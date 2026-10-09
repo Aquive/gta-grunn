@@ -1,23 +1,23 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { flatPolygon, extrudeRing } from './geometry.js';
 import { BUILDING_MATERIALS, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture } from './materials.js';
 
-function shapeFromRing(ring) {
-  const s = new THREE.Shape();
-  ring.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z)));
-  return s;
-}
-
-/** Vlakke polygon op hoogte y; Shape ligt in XY, we draaien naar XZ. */
-function flatPolygon(ring, y) {
-  const geo = new THREE.ShapeGeometry(shapeFromRing(ring));
-  geo.rotateX(-Math.PI / 2);
-  geo.translate(0, y, 0);
-  return geo;
+/** mergeGeometries eist gelijke indexering en attributen: alles non-indexed, zonder uv. */
+function uniform(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  g.deleteAttribute('uv');
+  return g;
 }
 
 /** Strook met breedte langs polyline, als losse quads per segment. */
 function stripGeometry(points, width, y) {
+  const cap = (cx, cz) => {
+    const c = new THREE.CircleGeometry(width / 2, 8);
+    c.rotateX(-Math.PI / 2);
+    c.translate(cx, y, cz);
+    return uniform(c);
+  };
   const geos = [];
   for (let i = 0; i < points.length - 1; i++) {
     const [ax, az] = points[i], [bx, bz] = points[i + 1];
@@ -31,20 +31,11 @@ function stripGeometry(points, width, y) {
     ]);
     geo.setAttribute('position', new THREE.BufferAttribute(v, 3));
     geo.computeVertexNormals();
-    geos.push(geo);
-    // rond knooppunt dicht
-    const cap = new THREE.CircleGeometry(width / 2, 8);
-    cap.rotateX(-Math.PI / 2);
-    cap.translate(bx, y, bz);
-    geos.push(cap);
+    geos.push(uniform(geo));
+    geos.push(cap(bx, bz)); // rond knooppunt dicht
   }
+  if (points.length > 1) geos.push(cap(points[0][0], points[0][1]));
   return geos;
-}
-
-function extrudeBuilding(footprint, height) {
-  const geo = new THREE.ExtrudeGeometry(shapeFromRing(footprint), { depth: height, bevelEnabled: false });
-  geo.rotateX(-Math.PI / 2);
-  return geo;
 }
 
 function merged(geos, material) {
@@ -53,6 +44,9 @@ function merged(geos, material) {
   m.receiveShadow = true;
   return m;
 }
+
+// Net boven de grond, onder groen (0.01) en wegen (0.02), zodat bruggen/wegen over grachten tekenen.
+const WATER_Y = 0.005;
 
 function addIf(group, mesh) {
   if (mesh) group.add(mesh);
@@ -71,18 +65,18 @@ export function buildWorld(city) {
   ground.receiveShadow = true;
   group.add(ground);
 
-  addIf(group, merged(city.green.map((g) => flatPolygon(g.polygon, 0.01)), new THREE.MeshLambertMaterial({ color: GREEN_COLOR })));
+  addIf(group, merged(city.green.map((g) => uniform(flatPolygon(g.polygon, 0.01))), new THREE.MeshLambertMaterial({ color: GREEN_COLOR })));
 
-  const waterMat = new THREE.MeshLambertMaterial({ color: WATER_COLOR, transparent: true, opacity: 0.9 });
+  const waterMat = new THREE.MeshLambertMaterial({ color: WATER_COLOR });
   const waterGeos = [];
   for (const w of city.water) {
-    if (w.polygon) waterGeos.push(flatPolygon(w.polygon, -0.3));
-    else waterGeos.push(...stripGeometry(w.line, w.width, -0.3));
+    if (w.polygon) waterGeos.push(uniform(flatPolygon(w.polygon, WATER_Y)));
+    else waterGeos.push(...stripGeometry(w.line, w.width, WATER_Y));
   }
   addIf(group, merged(waterGeos, waterMat));
 
   const cobble = new THREE.MeshLambertMaterial({ map: cobbleTexture() });
-  addIf(group, merged(city.plazas.map((p) => flatPolygon(p.polygon, 0.015)), cobble));
+  addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, 0.015))), cobble));
 
   for (const kind of ['road', 'pedestrian', 'cycleway']) {
     const geos = city.roads.filter((r) => r.group === kind).flatMap((r) => stripGeometry(r.points, r.width, kind === 'road' ? 0.02 : 0.018));
@@ -94,7 +88,7 @@ export function buildWorld(city) {
   for (const bld of city.buildings) {
     collisionPolygons.push(bld.footprint);
     if (bld.landmark) continue; // landmarks.js plaatst deze
-    byMat[buildingMaterialIndex(bld.id)].push(extrudeBuilding(bld.footprint, bld.height));
+    byMat[buildingMaterialIndex(bld.id)].push(uniform(extrudeRing(bld.footprint, bld.height)));
   }
   byMat.forEach((geos, i) => {
     const m = merged(geos, BUILDING_MATERIALS[i]);

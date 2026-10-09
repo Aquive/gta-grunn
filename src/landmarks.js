@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { centroid, bboxOf } from './lib/polygon.js';
+import { extrudeRing } from './geometry.js';
 import { project } from './lib/coords.js';
 
 const FALLBACK = {
@@ -13,15 +14,8 @@ const M = {
   white: mat('#f1ede4'), roofGreen: mat('#3f7d5a'), slate: mat('#4a4f5a'),
 };
 
-function shapeFromRing(ring) {
-  const s = new THREE.Shape();
-  ring.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z)));
-  return s;
-}
 function extrude(ring, height, material) {
-  const geo = new THREE.ExtrudeGeometry(shapeFromRing(ring), { depth: height, bevelEnabled: false });
-  geo.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(geo, material);
+  const m = new THREE.Mesh(extrudeRing(ring, height), material);
   m.castShadow = true;
   return m;
 }
