@@ -47,6 +47,7 @@ import { buildParkedCars } from './parked.js';
 import { setupDepth } from './depth.js';
 import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
+import { createFpsCounter } from './fps.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -278,6 +279,7 @@ async function main() {
   chase.snap();
   const statsEl = q.get('stats') === '1' ? document.getElementById('help') : null; // dev-only
   let lastStats = 0;
+  const fpsCounter = createFpsCounter(renderer);
   let last = performance.now(), acc = 0;
   let prev = { x: car.x, z: car.z, heading: car.heading };
   function frame(now) {
@@ -417,6 +419,7 @@ async function main() {
       lastStats = now;
       statsEl.textContent = `calls ${renderer.info.render.calls} · triangles ${renderer.info.render.triangles}`;
     }
+    fpsCounter.update(now);
     requestAnimationFrame(frame);
   }
   loadingReady();
