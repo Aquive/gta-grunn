@@ -191,7 +191,13 @@ function contact(poly, car, T) {
   return best > 0;
 }
 
-const MAX_TURN = 0.08; // rad per contact
+const MAX_TURN = 0.08;      // rad per contact
+const MAX_STEP_TURN = 0.15; // rad draaiing door botsingen per vaste stap (geen zichtbare snap bij hoekhits)
+
+// Per aanroep van resolveCollision(s): weggedempte normaalsnelheid (m/s, max) en totale draaiing.
+const STEP = { impact: 0, turn: 0 };
+/** Impact (m/s) van de laatste resolveCollision(s): max snelheid richting het obstakel die is weggenomen. */
+export const lastImpact = () => STEP.impact;
 
 /**
  * Duwt de auto uit langs C (positionele depenetratie als star lichaam): het contactpunt gaat precies
@@ -206,8 +212,9 @@ function pushOut(car, T) {
   const k = (T.length * T.length + T.width * T.width) / 12; // traagheid / massa van een rechthoek
   const lambda = d / (1 + (J * J) / k);
   let dTh = (lambda * J) / k;
-  if (dTh > MAX_TURN) dTh = MAX_TURN; else if (dTh < -MAX_TURN) dTh = -MAX_TURN;
-  car.heading += dTh;
+  const lim = Math.min(MAX_TURN, Math.max(0, MAX_STEP_TURN - Math.abs(STEP.turn)));
+  if (dTh > lim) dTh = lim; else if (dTh < -lim) dTh = -lim;
+  car.heading += dTh; STEP.turn += dTh;
   // restant (door de begrenzing) via verschuiving, zodat het punt toch d uit de muur komt
   const lin = d - dTh * J;
   car.x += C.nx * lin; car.z += C.nz * lin;
@@ -219,6 +226,7 @@ function dampAlong(car, nx, nz) {
   let vx = fx * car.speed + rx * car.lateral, vz = fz * car.speed + rz * car.lateral;
   const vn = vx * nx + vz * nz;
   if (vn >= 0) return;
+  if (-vn > STEP.impact) STEP.impact = -vn;
   vx -= (1 + RESTITUTION) * vn * nx; vz -= (1 + RESTITUTION) * vn * nz;
   car.speed = vx * fx + vz * fz;
   car.lateral = vx * rx + vz * rz;
@@ -272,12 +280,15 @@ function revert(car, grid, T) {
   cornersInto(prv, car.prevX, car.prevZ, car.prevHeading ?? car.heading, T);
   if (grid && overlapsStatic(grid, prv)) return;
   car.x = car.prevX; car.z = car.prevZ; car.heading = car.prevHeading ?? car.heading;
+  const v = Math.hypot(car.speed, car.lateral);
+  if (v > STEP.impact) STEP.impact = v;
   car.speed *= -RESTITUTION; car.lateral = 0;
 }
 
 /** Eén hit oplossen (compat): uitduwen langs de contactnormaal, anders terug naar de vorige pose. */
 export function resolveCollision(car, hit) {
   const T = car.tuning ?? TUNING;
+  STEP.impact = 0; STEP.turn = 0;
   cornersInto(prv, car.prevX ?? car.x, car.prevZ ?? car.z, car.prevHeading ?? car.heading, T);
   for (let it = 0; it < MAX_ITER; it++) {
     cornersInto(cur, car.x, car.z, car.heading, T);
@@ -295,10 +306,12 @@ export function resolveCollision(car, hit) {
  * (gebouwen, kades, props, …) en bewegende rechthoeken (arrays van ringen met `.agent`).
  * Statisch: de speler wordt langs de contactnormaal uitgeduwd, alleen de normaalsnelheid wordt gedempt.
  * Verkeer/politie: de agent wordt opzij geduwd (nooit de speler in een muur); de speler verliest alleen
- * de snelheid richting de agent. `rectsA`/`rectsB`: verkeer en politie (nearbyRects). Geeft de eerste hit terug (polygoon of ring met `.agent`), of null.
+ * de snelheid richting de agent. De impact (weggedempte normaalsnelheid) staat daarna in lastImpact().
+ * `rectsA`/`rectsB`: verkeer en politie (nearbyRects). Geeft de eerste hit terug (polygoon of ring met `.agent`), of null.
  */
 export function resolveCollisions(car, grid, rectsA = null, rectsB = null) {
   const T = car.tuning ?? TUNING;
+  STEP.impact = 0; STEP.turn = 0;
   let first = null, stuck = false;
   for (let it = 0; it < MAX_ITER; it++) {
     let any = false;

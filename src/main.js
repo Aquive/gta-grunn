@@ -29,7 +29,7 @@ import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
 import { buildMarket } from './market.js';
 import { buildFurniture } from './furniture.js';
-import { createGrid, resolveCollisions } from './lib/collision.js';
+import { createGrid, resolveCollisions, lastImpact } from './lib/collision.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic } from './lib/traffic.js';
 import { createTrafficMeshes } from './traffic.js';
@@ -262,8 +262,8 @@ async function main() {
       stepCar(car, inp, FIXED_DT, tuning);
       traffic.step(FIXED_DT, car);
       const caught = police.step(FIXED_DT, car);
-      const before = car.speed, hit = resolveCollisions(car, grid, traffic.nearbyRects(car), police.nearbyRects(car));
-      if (hit) impact = Math.max(impact, Math.abs(before - car.speed));
+      const hit = resolveCollisions(car, grid, traffic.nearbyRects(car), police.nearbyRects(car));
+      if (hit) impact = Math.max(impact, lastImpact());
       if (mission) {
         pathLen += Math.hypot(car.x - car.prevX, car.z - car.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }

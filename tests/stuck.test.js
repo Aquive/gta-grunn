@@ -1,7 +1,8 @@
 // Reproductie "auto loopt vast na botsingen": zelfde volgorde als de vaste stap in main.js
 // (stepCar → verkeer → resolveCollisions), met echte botsfuncties.
 import { describe, it, expect } from 'vitest';
-import { createGrid, findCollision, resolveCollisions } from '../src/lib/collision.js';
+import { createGrid, findCollision, resolveCollisions, lastImpact } from '../src/lib/collision.js';
+import { createPolice } from '../src/lib/police.js';
 import { createCar, stepCar, carCorners } from '../src/lib/car.js';
 import { rectIntersectsPolygon } from '../src/lib/polygon.js';
 import { buildRoadGraph } from '../src/lib/roadGraph.js';
@@ -168,5 +169,60 @@ describe('vastlopen na botsingen', () => {
     resolveCollisions(car, wall, null, null);
     expect(car.speed).toBeCloseTo(-3, 5);
     expect(findCollision(wall, car)).toBeNull();
+  });
+
+  it('politieauto wordt weggeduwd (ox/oz), de speler blijft staan', () => {
+    const roads = [];
+    for (let v = -300; v <= 300; v += 100) {
+      roads.push({ id: 1, kind: 'residential', group: 'road', width: 6, name: null, points: [[-300, v], [300, v]] });
+      roads.push({ id: 2, kind: 'residential', group: 'road', width: 6, name: null, points: [[v, -300], [v, 300]] });
+    }
+    const pol = createPolice(buildRoadGraph(roads), { stars: 3 });
+    const far = createCar({ x: 0, z: 0, heading: 0 });
+    for (let i = 0; i < 600 && !pol.cops.some((c) => c.active); i++) pol.step(DT, far);
+    const c = pol.cops.find((k) => k.active);
+    expect(c).toBeTruthy();
+    // speler naast de flank van de agent, 1,5 m hart-op-hart (overlap ~0,35 m)
+    const rx = Math.cos(c.heading), rz = Math.sin(c.heading);
+    const car = createCar({ x: c.x + rx * 1.5, z: c.z + rz * 1.5, heading: c.heading });
+    const x0 = car.x, z0 = car.z, ox0 = c.ox, oz0 = c.oz;
+    const hit = resolveCollisions(car, createGrid([], 50), null, pol.nearbyRects(car));
+    expect(hit?.agent).toBe(c);
+    expect(car.x).toBeCloseTo(x0, 6);
+    expect(car.z).toBeCloseTo(z0, 6);
+    expect(Math.hypot(c.ox - ox0, c.oz - oz0)).toBeGreaterThan(0.3);
+    expect(rectIntersectsPolygon(carCorners(car), pol.nearbyRects(car)[0])).toBe(false);
+  });
+
+  it('impact: schampen onder 20° geeft impact > 0, evenredig met de snelheid', () => {
+    const glance = (v) => {
+      // rijdt oostwaarts, 20° richting de muur (noord); voorhoek net door de gevel bij z = -10
+      const h = Math.PI / 2 - (20 * Math.PI) / 180;
+      const car = createCar({ x: 0, z: -10 + 1.2, heading: h });
+      car.speed = v;
+      car.prevX = car.x; car.prevZ = car.z;
+      stepCar(car, IDLE, DT);
+      let n = 0;
+      while (!resolveCollisions(car, wall, null, null) && n++ < 120) stepCar(car, IDLE, DT);
+      return lastImpact();
+    };
+    const a = glance(8), b = glance(16);
+    expect(a).toBeGreaterThan(0.8); // boven de crash-drempel van audioMath
+    expect(b / a).toBeGreaterThan(1.6);
+    expect(b / a).toBeLessThan(2.4);
+    expect(a).toBeLessThan(8 * 0.5); // alleen de normaalcomponent (sin 20° ≈ 0,34)
+  });
+
+  it('heading-snap door botsingen is begrensd tot 0,15 rad per stap', () => {
+    const corner = createGrid([rect(-50, -20, 50, -10), rect(5, -20, 20, 50)], 50);
+    for (const h of [0.3, 0.6, 0.9, 1.2]) {
+      const car = createCar({ x: 0, z: 0, heading: h });
+      for (let i = 0; i < 240; i++) {
+        stepCar(car, { ...GAS, steer: 0.5 }, DT);
+        const before = car.heading;
+        resolveCollisions(car, corner, null, null);
+        expect(Math.abs(car.heading - before)).toBeLessThanOrEqual(0.15 + 1e-9);
+      }
+    }
   });
 });
