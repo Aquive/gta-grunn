@@ -154,6 +154,30 @@ export function createAudio(opts = {}) {
     for (let i = 0; i < strikes; i++) bellNote(220, t1 + i * 2, gain, 2.5);
   }
 
+  // Sirene: driehoek 700 Hz ± 100 via een blok-LFO van 1 Hz = afwisselend 600 en 800 Hz. level 0..1 (0 = uit).
+  let sirenOsc = null, sirenLfo = null, sirenGain = null, sirenOffAt = 0;
+  function siren(level) {
+    if (!ctx) return;
+    if (!sirenOsc) {
+      if (!(level > 0)) return;
+      sirenOsc = ctx.createOscillator(); sirenOsc.type = 'triangle'; sirenOsc.frequency.value = 700;
+      const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 1;
+      const depth = ctx.createGain(); depth.gain.value = 100;
+      lfo.connect(depth); depth.connect(sirenOsc.frequency);
+      sirenGain = ctx.createGain(); sirenGain.gain.value = 0;
+      sirenOsc.connect(sirenGain); sirenGain.connect(master);
+      sirenOsc.start(); lfo.start(); sirenLfo = lfo;
+    }
+    sirenGain.gain.setTargetAtTime(level > 0 ? 0.07 * Math.min(1, level) : 0, ctx.currentTime, 0.1);
+    // > 2 s stil: oscillators stoppen; bij een nieuwe achtervolging opnieuw aanmaken
+    if (level > 0) sirenOffAt = 0;
+    else if (!sirenOffAt) sirenOffAt = ctx.currentTime;
+    else if (ctx.currentTime - sirenOffAt > 2) {
+      sirenOsc.stop(); sirenLfo.stop(); sirenGain.disconnect();
+      sirenOsc = sirenLfo = sirenGain = null; sirenOffAt = 0;
+    }
+  }
+
   function update(car, events) {
     if (!ctx) return;
     const t = ctx.currentTime;
@@ -165,6 +189,7 @@ export function createAudio(opts = {}) {
     engGain.gain.setTargetAtTime(engineGain(throttle), t, TC);
     skidG.gain.setTargetAtTime(skidGain(car.lateral, !!ev.handbrake, car.speed), t, TC);
     if (ev.collision) crash(ev.impact || 0);
+    siren(ev.siren || 0);
     if (t >= nextBell) { bikeBell(t); nextBell = t + rnd(6, 14); }
     if (t >= nextGull) { gull(t); nextGull = t + rnd(20, 40); }
     if (tower && t >= nextCarillon) {
@@ -180,5 +205,5 @@ export function createAudio(opts = {}) {
     return muted;
   }
 
-  return { start, update, toggleMute, getState: () => (ctx ? ctx.state : 'off') };
+  return { start, update, siren, toggleMute, getState: () => (ctx ? ctx.state : 'off') };
 }

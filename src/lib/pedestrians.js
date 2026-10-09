@@ -1,0 +1,187 @@
+// Voetgangers (pure, geen three): lopen over voetpaden/voetgangersstraten (langs de lijn) en over pleinen
+// (willekeurig punt in de polygoon → ander punt). Stoppen als de speler binnen 3 m is; geraakt = geen
+// botsschade, maar step() telt de nieuwe aanrijdingen (voor −50 punten, missie- en wanted-telling).
+import { cumulative, pointAlong } from './roadGraph.js';
+import { bboxOf, pointInPolygon } from './polygon.js';
+import { mulberry32 } from './traffic.js';
+
+export const PED = { count: 120, speed: 1.3, radius: 0.22, stopDist: 3, hotWeight: 3, cooldown: 3, hitSpeed: 1.5 };
+export const PED_DESPAWN = 180;       // m van de speler (per as)
+export const PED_RESPAWN = [40, 150]; // m van de speler
+const HOT_ROAD = /Herestraat/;
+const HOT_PLAZA = /^Grote Markt$/;
+const PLAYER = { length: 4.2, width: 1.9 };
+
+/**
+ * Loopgebieden met gewicht ∝ lengte (lijnen) of ∝ 2·√oppervlak (pleinen); Herestraat en Grote Markt ×3.
+ * @returns {{areas: object[], cumWeight: Float64Array}}
+ */
+export function buildWalkAreas(roads = [], plazas = []) {
+  const areas = [];
+  for (const r of roads) {
+    if ((r.kind !== 'pedestrian' && r.kind !== 'footway') || !r.points || r.points.length < 2) continue;
+    const cum = cumulative(r.points);
+    const length = cum.at(-1);
+    if (length < 3) continue;
+    const hot = HOT_ROAD.test(r.name ?? '');
+    const half = Math.max(0, (r.width ?? 2) / 2 - 0.4);
+    areas.push({ type: 'line', points: r.points, cum, length, half, hot, weight: length * (hot ? PED.hotWeight : 1) });
+  }
+  for (const p of plazas) {
+    const poly = p.polygon;
+    if (!poly || poly.length < 3) continue;
+    let a2 = 0;
+    for (let i = 0; i < poly.length; i++) { const q = poly[i], s = poly[(i + 1) % poly.length]; a2 += q[0] * s[1] - s[0] * q[1]; }
+    const area = Math.abs(a2) / 2;
+    if (area < 20) continue;
+    const hot = HOT_PLAZA.test(p.name ?? '');
+    areas.push({ type: 'poly', polygon: poly, bbox: bboxOf(poly), hot, weight: 2 * Math.sqrt(area) * (hot ? PED.hotWeight : 1) });
+  }
+  const cumWeight = new Float64Array(areas.length);
+  let acc = 0;
+  areas.forEach((a, i) => { acc += a.weight; cumWeight[i] = acc; });
+  return { areas, cumWeight };
+}
+
+/** Afstand van punt (px, pz) tot de rechthoek van de speler (0 = erin). */
+export function distToPlayer(px, pz, player) {
+  const dx = px - player.x, dz = pz - player.z;
+  const fx = Math.sin(player.heading), fz = -Math.cos(player.heading);
+  const f = Math.abs(dx * fx + dz * fz) - PLAYER.length / 2;
+  const r = Math.abs(dx * -fz + dz * fx) - PLAYER.width / 2;
+  const ef = f > 0 ? f : 0, er = r > 0 ? r : 0;
+  return Math.sqrt(ef * ef + er * er);
+}
+
+/**
+ * @param {{areas, cumWeight}} walk  uit buildWalkAreas
+ * @param {{count?, rng?, center?: {x,z}|null}} opts  center null → plaatsen bij de eerste step()
+ */
+export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41), center = { x: 0, z: 0 } } = {}) {
+  const { areas, cumWeight } = walk;
+  const total = cumWeight.length ? cumWeight[cumWeight.length - 1] : 0;
+  const peds = [];
+  for (let i = 0; i < (areas.length ? count : 0); i++) {
+    peds.push({ id: i, area: -1, x: 0, z: 0, heading: 0, prevX: 0, prevZ: 0, prevHeading: 0, speed: 0,
+      t: 0, tt: 0, lat: 0, tx: 0, tz: 0, ox: 0, oz: 0, cooldown: 0, retry: 0, stopped: false });
+  }
+  let ref0 = center ? { x: center.x, z: center.z } : null;
+  const P = { x: 0, z: 0, dx: 0, dz: 0 };
+
+  function pickArea() {
+    const r = rng() * total;
+    let lo = 0, hi = cumWeight.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (cumWeight[m] < r) lo = m + 1; else hi = m; }
+    return lo;
+  }
+  const pt = [0, 0];
+  function pointInArea(a) {
+    const b = a.bbox;
+    for (let i = 0; i < 30; i++) {
+      pt[0] = b.minX + rng() * (b.maxX - b.minX); pt[1] = b.minZ + rng() * (b.maxZ - b.minZ);
+      if (pointInPolygon(pt, a.polygon)) return true;
+    }
+    return false;
+  }
+  function newTarget(p) {
+    const a = areas[p.area];
+    if (a.type === 'line') p.tt = rng() * a.length;
+    else if (pointInArea(a)) { p.tx = pt[0]; p.tz = pt[1]; }
+  }
+  function place(p) {
+    const a = areas[p.area];
+    if (a.type === 'line') {
+      pointAlong(a.points, a.cum, p.t, P);
+      p.x = P.x - P.dz * p.lat + p.ox; p.z = P.z + P.dx * p.lat + p.oz;
+    }
+  }
+
+  /** Plaatst p in een gewogen willekeurig gebied op lo–hi m van ref. */
+  function relocate(p, ref, lo, hi) {
+    for (let i = 0; i < 80; i++) {
+      const ai = pickArea(), a = areas[ai];
+      let x, z;
+      if (a.type === 'line') {
+        const t = rng() * a.length;
+        pointAlong(a.points, a.cum, t, P); x = P.x; z = P.z;
+        const d = Math.hypot(x - ref.x, z - ref.z);
+        if (d < lo || d > hi) continue;
+        p.area = ai; p.t = t; p.lat = (rng() * 2 - 1) * a.half;
+      } else {
+        if (!pointInArea(a)) continue;
+        x = pt[0]; z = pt[1];
+        const d = Math.hypot(x - ref.x, z - ref.z);
+        if (d < lo || d > hi) continue;
+        p.area = ai; p.x = x; p.z = z;
+      }
+      p.ox = p.oz = 0; p.cooldown = 0; p.speed = PED.speed;
+      newTarget(p);
+      place(p);
+      p.prevX = p.x; p.prevZ = p.z; p.prevHeading = p.heading;
+      return true;
+    }
+    return false;
+  }
+
+  function step(dt, player = null) {
+    if (!ref0) {
+      ref0 = { x: player?.x ?? 0, z: player?.z ?? 0 };
+      for (const p of peds) if (!relocate(p, ref0, 6, PED_RESPAWN[1])) relocate(p, ref0, 6, Infinity);
+    }
+    const ref = player ?? ref0;
+    let hits = 0;
+    const k = 1 - Math.exp(-dt * 1.5);
+    for (let i = 0; i < peds.length; i++) {
+      const p = peds[i];
+      p.prevX = p.x; p.prevZ = p.z; p.prevHeading = p.heading;
+      if (p.retry > 0) p.retry -= dt;
+      else if (p.area < 0 || Math.abs(p.x - ref.x) > PED_DESPAWN || Math.abs(p.z - ref.z) > PED_DESPAWN) {
+        if (relocate(p, ref, PED_RESPAWN[0], PED_RESPAWN[1])) continue;
+        p.retry = 1;
+        if (p.area < 0) continue;
+      }
+      if (p.cooldown > 0) p.cooldown -= dt;
+      const a = areas[p.area];
+
+      // speler: aanrijding (binnen de straal) of stoppen (binnen 3 m)
+      p.stopped = false;
+      if (player && Math.abs(p.x - player.x) < 8 && Math.abs(p.z - player.z) < 8) {
+        const d = distToPlayer(p.x, p.z, player);
+        if (d < PED.radius) {
+          // alleen een aanrijding als de speler echt rijdt (> 1,5 m/s); stilstaan/kruipen duwt alleen opzij
+          if (p.cooldown <= 0 && Math.abs(player.speed ?? 0) > PED.hitSpeed) { hits++; p.cooldown = PED.cooldown; }
+          // opzij geduwd, naar de dichtstbijzijnde zijkant van de auto
+          const rx = Math.cos(player.heading), rz = Math.sin(player.heading);
+          const side = (p.x - player.x) * rx + (p.z - player.z) * rz >= 0 ? 1 : -1;
+          const r = Math.abs((p.x - player.x) * rx + (p.z - player.z) * rz);
+          const push = PLAYER.width / 2 + PED.radius + 0.3 - r;
+          if (a.type === 'line') { p.ox += rx * side * push; p.oz += rz * side * push; }
+          else { p.x += rx * side * push; p.z += rz * side * push; }
+        }
+        if (d < PED.stopDist) p.stopped = true;
+      }
+
+      if (a.type === 'line') {
+        if (!p.stopped) { p.ox -= p.ox * k; p.oz -= p.oz * k; } // duw-offset veert pas terug als de speler weg is
+        if (!p.stopped) {
+          const rem = p.tt - p.t;
+          const s = PED.speed * dt;
+          if (Math.abs(rem) <= s) { p.t = p.tt; newTarget(p); } else p.t += rem > 0 ? s : -s;
+        }
+        const dir = p.tt >= p.t ? 1 : -1;
+        place(p);
+        if (!p.stopped) p.heading = Math.atan2(P.dx * dir, -P.dz * dir);
+      } else if (!p.stopped) {
+        const dx = p.tx - p.x, dz = p.tz - p.z;
+        const d = Math.sqrt(dx * dx + dz * dz), s = PED.speed * dt;
+        if (d <= s) { p.x = p.tx; p.z = p.tz; newTarget(p); }
+        else { p.x += (dx / d) * s; p.z += (dz / d) * s; p.heading = Math.atan2(dx, -dz); }
+      }
+      p.speed = p.stopped ? 0 : PED.speed;
+    }
+    return hits;
+  }
+
+  if (ref0) for (const p of peds) if (!relocate(p, ref0, 6, PED_RESPAWN[1])) relocate(p, ref0, 6, Infinity);
+  return { peds, step, get placed() { return ref0 !== null; } };
+}

@@ -32,6 +32,8 @@ import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic } from './lib/traffic.js';
 import { createTrafficMeshes } from './traffic.js';
 import { createExtras, resolveCarKind, chaseFor } from './extras.js';
+import { createPedestrianSystem } from './pedestrians.js';
+import { createPoliceSystem } from './police.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -92,7 +94,9 @@ async function main() {
   const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
   const arrow = createArrow(); scene.add(arrow.mesh);
   const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
+  const peds = createPedestrianSystem(city); scene.add(peds.group);
   const grid = createGrid(collisionPolygons, 50);
+  const police = createPoliceSystem(city, grid); scene.add(police.group);
 
   const q = new URLSearchParams(location.search);
   const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
@@ -237,12 +241,17 @@ async function main() {
       prev = { x: car.x, z: car.z, heading: car.heading };
       stepCar(car, inp, FIXED_DT, tuning);
       traffic.step(FIXED_DT, car);
-      const hit = findCollision(grid, car) || findDynamicCollision(car, traffic.nearbyRects(car));
+      const caught = police.step(FIXED_DT, car);
+      const hit = findCollision(grid, car) || findDynamicCollision(car, traffic.nearbyRects(car)) || findDynamicCollision(car, police.nearbyRects(car));
       if (hit) { const before = car.speed; resolveCollision(car, hit); impact = Math.max(impact, Math.abs(before - car.speed)); }
       if (mission) {
         pathLen += Math.hypot(car.x - car.prevX, car.z - car.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }
       }
+      const pedHits = peds.step(FIXED_DT, car);
+      if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
+      if (!caught) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
+      if (caught) { addScore(-500); police.busted(); respawnCar(); }
       prevHit = !!hit;
       const dp = driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);
       if (dp > 0) driftAcc += dp;
@@ -256,6 +265,7 @@ async function main() {
     carMesh.group.rotation.y = -pose.heading;
     carMesh.update(car, dt);
     trafficMeshes.update(acc / FIXED_DT);
+    peds.update(acc / FIXED_DT); police.update(acc / FIXED_DT, now);
     const view = { ...pose, speed: car.speed };
     if (inspect) {
       // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid
@@ -291,7 +301,7 @@ async function main() {
           nextMissionAt = now + 2500;
         } else { ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
       }
-      audio.update(car, { collision: impact > 0, impact, handbrake: inp.handbrake, throttle: inp.throttle });
+      audio.update(car, { collision: impact > 0, impact, handbrake: inp.handbrake, throttle: inp.throttle, siren: game.paused ? 0 : police.siren });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
         audioOn = !audioOn;
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
