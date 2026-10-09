@@ -1,0 +1,99 @@
+// Wegengraaf voor verkeer (pure, geen three). Knopen waar wegen een punt delen (snap 0,5 m) en op wegeinden;
+// gerichte kanten per rijrichting, punten al verschoven naar de rijstrook (NL: rechts rijden).
+
+export const LANE_OFFSET = { road: 1.6, cycleway: 0.8 };
+const SNAP = 0.5;
+const key = ([x, z]) => `${Math.round(x / SNAP)},${Math.round(z / SNAP)}`;
+
+/** Rechts = (-dz, dx) bij heading-conventie 0 = -z (zie car.js). */
+export function offsetPolyline(pts, d) {
+  if (!d) return pts.map(([x, z]) => [x, z]);
+  const n = pts.length;
+  const normals = [];
+  for (let i = 0; i + 1 < n; i++) {
+    const dx = pts[i + 1][0] - pts[i][0], dz = pts[i + 1][1] - pts[i][1];
+    const l = Math.hypot(dx, dz) || 1;
+    normals.push([-dz / l, dx / l]);
+  }
+  return pts.map(([x, z], i) => {
+    const a = normals[Math.max(0, i - 1)], b = normals[Math.min(normals.length - 1, i)];
+    let nx = a[0] + b[0], nz = a[1] + b[1];
+    const l = Math.hypot(nx, nz);
+    if (l < 1e-6) { nx = b[0]; nz = b[1]; } else { nx /= l; nz /= l; }
+    const cos = Math.max(0.5, nx * b[0] + nz * b[1]); // miter, begrensd op 2×
+    return [x + (nx * d) / cos, z + (nz * d) / cos];
+  });
+}
+
+function cumulative(pts) {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return cum;
+}
+
+/**
+ * @param {Array<{group:string, kind?:string, oneway?:boolean, points:number[][]}>} roads
+ * @returns {{nodes: {x:number,z:number}[], edges: object[], out: number[][]}}
+ *   edge: {from, to, length, points, cum, kind: 'road'|'cycleway', hw, seg, oneway}
+ */
+export function buildRoadGraph(roads) {
+  const usable = roads.filter((r) => (r.group === 'road' || r.group === 'cycleway') && r.points.length >= 2);
+  const count = new Map();
+  for (const r of usable) for (const p of r.points) count.set(key(p), (count.get(key(p)) ?? 0) + 1);
+
+  const nodes = [];
+  const nodeOf = new Map();
+  const nodeAt = (p) => {
+    const k = key(p);
+    if (!nodeOf.has(k)) { nodeOf.set(k, nodes.length); nodes.push({ x: p[0], z: p[1] }); }
+    return nodeOf.get(k);
+  };
+
+  const edges = [];
+  let seg = 0;
+  for (const r of usable) {
+    const last = r.points.length - 1;
+    let start = 0;
+    for (let i = 1; i <= last; i++) {
+      if (i !== last && count.get(key(r.points[i])) < 2) continue;
+      const center = r.points.slice(start, i + 1);
+      const a = nodeAt(r.points[start]), b = nodeAt(r.points[i]);
+      start = i;
+      const len = cumulative(center).at(-1);
+      if (len < 0.5) continue;
+      const kind = r.group;
+      const off = r.oneway ? 0 : LANE_OFFSET[kind];
+      const add = (from, to, pts) => {
+        const points = offsetPolyline(pts, off);
+        const cum = cumulative(points);
+        edges.push({ from, to, length: cum.at(-1), points, cum, kind, hw: r.kind ?? null, seg, oneway: !!r.oneway });
+      };
+      add(a, b, center);
+      if (!r.oneway) add(b, a, [...center].reverse());
+      seg++;
+    }
+  }
+  const out = nodes.map(() => []);
+  edges.forEach((e, i) => out[e.from].push(i));
+  return { nodes, edges, out };
+}
+
+/** Punt en richting op afstand s langs een polyline met cumulatieve lengtes. */
+export function pointAlong(points, cum, s) {
+  const n = points.length;
+  if (s <= 0) return seg(points, 0, 0);
+  if (s >= cum[n - 1]) return seg(points, n - 2, 1);
+  let i = 0;
+  while (i < n - 2 && cum[i + 1] < s) i++;
+  const l = cum[i + 1] - cum[i];
+  return seg(points, i, l > 0 ? (s - cum[i]) / l : 0);
+}
+
+function seg(points, i, f) {
+  const [x0, z0] = points[i], [x1, z1] = points[i + 1];
+  const dx = x1 - x0, dz = z1 - z0;
+  const l = Math.hypot(dx, dz) || 1;
+  return { x: x0 + dx * f, z: z0 + dz * f, dx: dx / l, dz: dz / l };
+}
+
+export { cumulative };

@@ -12,7 +12,10 @@ import { pickTarget, createMission, isArrived, scoreFor, distanceTo } from './li
 import { createMissionUi } from './missions-ui.js';
 import { createCar, stepCar } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
-import { createGrid, findCollision, resolveCollision } from './lib/collision.js';
+import { createGrid, findCollision, findDynamicCollision, resolveCollision } from './lib/collision.js';
+import { buildRoadGraph } from './lib/roadGraph.js';
+import { createTraffic } from './lib/traffic.js';
+import { createTrafficMeshes } from './traffic.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -62,6 +65,7 @@ async function main() {
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
   scene.add(buildLandmarks(city));
+  const traffic = createTraffic(buildRoadGraph(city.roads), { buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const grid = createGrid(collisionPolygons, 50);
 
   const q = new URLSearchParams(location.search);
@@ -91,6 +95,7 @@ async function main() {
   const chase = createChaseCamera(camera);
   const input = createInput();
   const hud = createHud(city);
+  hud.setTraffic(traffic.agents.filter((a) => a.kind === 'bus'));
   const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren') });
   const helpEl = document.getElementById('help');
   const helpBase = helpEl.textContent;
@@ -157,7 +162,8 @@ async function main() {
     while (!game.paused && acc >= FIXED_DT) {
       prev = { x: car.x, z: car.z, heading: car.heading };
       stepCar(car, inp, FIXED_DT);
-      const hit = findCollision(grid, car);
+      traffic.step(FIXED_DT, car);
+      const hit = findCollision(grid, car) || findDynamicCollision(car, traffic.nearbyRects(car));
       if (hit) { const before = car.speed; resolveCollision(car, hit); impact = Math.max(impact, Math.abs(before - car.speed)); }
       if (mission) {
         pathLen += Math.hypot(car.x - car.prevX, car.z - car.prevZ);
@@ -172,6 +178,7 @@ async function main() {
     carMesh.group.position.set(pose.x, 0, pose.z);
     carMesh.group.rotation.y = -pose.heading;
     carMesh.update(car, dt);
+    trafficMeshes.update(acc / FIXED_DT);
     const view = { ...pose, speed: car.speed };
     if (inspect) {
       // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid

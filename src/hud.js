@@ -8,11 +8,12 @@ export function createHud(city, { range = 220 } = {}) {
   const scale = W / (range * 2);
   const roadIndex = createRoadIndex(city.roads);
   const signEl = document.getElementById('streetsign');
-  let frame = 0, shown = null, candidate = null, target = null;
+  let frame = 0, shown = null, candidate = null, target = null, buses = [];
 
   return {
     get currentStreet() { return shown; },
     setTarget(point) { target = point; },
+    setTraffic(list) { buses = list; },
     update(car) {
       speedEl.textContent = `${Math.round(Math.abs(car.speed) * 3.6)} km/u`;
       if (++frame % 6 === 0) {
@@ -52,6 +53,11 @@ export function createHud(city, { range = 220 } = {}) {
         if (!b.landmark) continue;
         const [x, z] = b.footprint[0];
         g.beginPath(); g.arc(x * scale, z * scale, 3, 0, Math.PI * 2); g.fill();
+      }
+      g.strokeStyle = '#ffd400'; g.lineWidth = 3; g.lineCap = 'butt'; // bussen als gele streepjes
+      for (const bus of buses) {
+        const fx = Math.sin(bus.heading) * 6, fz = -Math.cos(bus.heading) * 6;
+        g.beginPath(); g.moveTo(bus.x * scale - fx, bus.z * scale - fz); g.lineTo(bus.x * scale + fx, bus.z * scale + fz); g.stroke();
       }
       g.restore();
 

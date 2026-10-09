@@ -45,3 +45,13 @@ export function resolveCollision(car) {
   car.speed *= -0.3;
   car.lateral = 0;
 }
+
+/** Bewegende rechthoeken (verkeer): zelfde hit-vorm als findCollision (een ring), met `.agent`. */
+export function findDynamicCollision(car, rects) {
+  if (!rects.length) return null;
+  const corners = carCorners(car);
+  for (const ring of rects) {
+    if (rectIntersectsPolygon(corners, ring)) return ring;
+  }
+  return null;
+}

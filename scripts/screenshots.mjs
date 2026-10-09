@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 
-const URL = 'http://localhost:5179/';
+const PORT = process.env.PORT || '5179';
+const URL = `http://localhost:${PORT}/`;
 const spots = [
   { name: 'spawn', query: '' },
   { name: 'martinitoren', query: '?x=70&z=120&h=0.42' },
@@ -24,6 +25,9 @@ const spots = [
   { name: 'cam-goudkantoor', query: '?cam=-15,101&from=ne&d=35&y=16' },
   { name: 'cam-grotemarkt-noordwand', query: '?cam=60,20&from=s' },
   { name: 'cam-grotemarkt-zuidwand', query: '?cam=100,140&from=n' },
+  // Verkeer (taak 40)
+  { name: 'verkeer', query: '', press: 'w', hold: 6000 },
+  { name: 'herestraat', query: '?x=160&z=530&h=-0.18', wait: 8000 },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
@@ -37,7 +41,7 @@ async function waitForServer(timeoutMs = 15000) {
   throw new Error('dev-server startte niet binnen 15 s');
 }
 
-const server = spawn('npx', ['vite', '--port', '5179', '--strictPort'], { stdio: 'ignore' });
+const server = spawn('npx', ['vite', '--port', PORT, '--strictPort'], { stdio: 'ignore' });
 let browser;
 try {
   await waitForServer();
@@ -48,8 +52,8 @@ try {
     await page.goto(URL + spot.query);
     await page.waitForSelector('canvas');
     await page.waitForTimeout(1500);
-    await page.waitForTimeout(500);
-    if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(3500); await page.keyboard.up(spot.press); }
+    await page.waitForTimeout(500 + (spot.wait ?? 0));
+    if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(spot.hold ?? 3500); await page.keyboard.up(spot.press); }
     if (spot.click) { await page.click(spot.click); await page.waitForTimeout(300); }
     await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
     console.log(`screenshot: docs/screenshots/${spot.name}.png`);
