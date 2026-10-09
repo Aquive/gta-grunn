@@ -8,7 +8,7 @@ import { createCarMesh } from './car-mesh.js';
 import { createChaseCamera } from './camera.js';
 import { createChangelog } from './changelog.js';
 import { createHud } from './hud.js';
-import { pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
+import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
 import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
 import { createArrow } from './arrow.js';
 import { createMissionUi } from './missions-ui.js';
@@ -119,7 +119,10 @@ async function main() {
   let mission = null, pathLen = 0, prevHit = false, nextMissionAt = null, started = false;
   const landmarkList = [...new Set(city.buildings.map((bd) => bd.landmark).filter(Boolean))]
     .map((id) => ({ id, c: landmarkCentre(city, id) })).filter((l) => l.c && LANDMARK_NAMES[l.id])
-    .map((l) => ({ id: l.id, name: LANDMARK_NAMES[l.id], x: l.c.x, z: l.c.z }));
+    .map((l) => ({
+      id: l.id, name: LANDMARK_NAMES[l.id], x: l.c.x, z: l.c.z,
+      wallDist: Math.min(Infinity, ...city.buildings.filter((bd) => bd.landmark === l.id).map((bd) => wallDistance(bd.footprint, [l.c.x, l.c.z]))),
+    }));
   let missionIndex = 0, streak = 0, driftAcc = 0;
   const today = () => new Date().toISOString().slice(0, 10);
   function addScore(n) {

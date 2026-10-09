@@ -1,3 +1,4 @@
+import { distToSegment } from './polygon.js';
 import { missionPoints } from '../score.js';
 // Pure missielogica: doelstraat kiezen, aankomst detecteren, punten berekenen.
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -33,6 +34,13 @@ export function pickTarget(roads, car, rng = Math.random, { minDist = 150, maxDi
   return candidates[Math.min(candidates.length - 1, Math.floor(rng() * candidates.length))];
 }
 
+/** Afstand van punt tot dichtstbijzijnde rand van een footprint-ring. */
+export function wallDistance(ring, point) {
+  let best = Infinity;
+  for (let i = 1; i < ring.length; i++) best = Math.min(best, distToSegment(point, ring[i - 1], ring[i]));
+  return best;
+}
+
 export const MISSION_KINDS = ['street', 'deliver', 'photo'];
 /** Deterministisch afwisselen: rij-naar-straat, bezorg, foto. */
 export const kindFor = (index) => MISSION_KINDS[((index % 3) + 3) % 3];
@@ -57,7 +65,8 @@ export function pickLandmarkTarget(landmarks, car, kind, rng = Math.random, { mi
     .sort((a, b) => (a.l.id < b.l.id ? -1 : 1));
   if (!c.length) return null;
   const { l } = c[Math.min(c.length - 1, Math.floor(rng() * c.length))];
-  return { name: l.name, point: [l.x, l.z], kind, id: l.id };
+  const base = kind === 'photo' ? 10 : 15;
+  return { name: l.name, point: [l.x, l.z], kind, id: l.id, radius: Math.max(base, (l.wallDist || 0) + 4) };
 }
 
 export function createMission(target, now, startPos = null, kind = target.kind || 'street') {
@@ -71,8 +80,9 @@ export function isArrived(mission, ctx, now) {
   if (kind === 'street') ok = ctx.street === mission.target.name;
   else {
     const d = Math.hypot(mission.target.point[0] - ctx.x, mission.target.point[1] - ctx.z);
-    if (kind === 'deliver') return d <= 15;
-    ok = d <= 10 && Math.abs(ctx.speed) < 0.5;
+    const r = mission.target.radius ?? (kind === 'photo' ? 10 : 15);
+    if (kind === 'deliver') return d <= r;
+    ok = d <= r && Math.abs(ctx.speed) < 0.5;
   }
   if (!ok) { mission.arrivedSince = null; return false; }
   if (mission.arrivedSince == null) mission.arrivedSince = now;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress } from '../src/lib/missions.js';
+import { pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress, wallDistance } from '../src/lib/missions.js';
 
 const road = (name, pts, group = 'road') => ({ name, group, points: pts });
 const roads = [
@@ -69,6 +69,16 @@ describe('missietypen', () => {
     expect(photoProgress(m, 2000)).toBe(0.5);
     expect(isArrived(m, S(null, { x: 95 }), 2900)).toBe(false);
     expect(isArrived(m, S(null, { x: 95 }), 3000)).toBe(true);
+  });
+  it('radius houdt rekening met de gevel (30x30 m footprint)', () => {
+    const ring = [[-15, -15], [15, -15], [15, 15], [-15, 15], [-15, -15]];
+    const wd = wallDistance(ring, [0, 0]);
+    expect(wd).toBe(15);
+    const t = pickLandmarkTarget([{ id: 'a', name: 'A', x: 100, z: 0, wallDist: wd }], { x: 0, z: 0 }, 'photo', () => 0);
+    expect(t.radius).toBeGreaterThanOrEqual(19);
+    const m = createMission(t, 0, null, 'photo');
+    expect(isArrived(m, S(null, { x: 118 }), 0)).toBe(false);
+    expect(isArrived(m, S(null, { x: 118 }), 2000)).toBe(true);
   });
   it('pickLandmarkTarget kiest binnen bereik', () => {
     const ls = [{ id: 'a', name: 'A', x: 10, z: 0 }, { id: 'b', name: 'B', x: 300, z: 0 }];
