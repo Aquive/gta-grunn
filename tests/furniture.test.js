@@ -21,8 +21,8 @@ describe('buildFurniture', () => {
   it('telt per soort en maakt bordjes voor beide uiteinden', () => {
     expect(f.counts).toMatchObject({ bench: 1, bin: 1, signal: 1, sign: 2, flowerbed: 1, plates: 2, platePoles: 1 });
   });
-  it('gebruikt hoogstens 10 meshes (draw calls)', () => {
-    expect(f.group.children.length).toBeLessThanOrEqual(10);
+  it('gebruikt hoogstens 12 meshes, inclusief drie dynamische lichtfasen', () => {
+    expect(f.group.children.length).toBeLessThanOrEqual(12);
   });
   it('bankje, verkeerslicht, bordpalen en paaltjes botsen; bak en perk niet', () => {
     expect(f.collisionPolygons).toHaveLength(1 + 1 + 2 + 1);

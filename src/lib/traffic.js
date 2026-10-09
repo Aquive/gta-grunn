@@ -1,8 +1,12 @@
-// Verkeerssimulatie (pure, geen three): auto's en fietsers over de wegengraaf, bussen over hun route.
+// Verkeerssimulatie (pure, geen three): auto's (waarvan ~12 % taxi) en fietsers over de wegengraaf, bussen over hun route.
 // Wordt in de vaste stap van main.js aangeroepen: step(dt, player).
-import { pointAlong, cumulative, offsetPolyline } from './roadGraph.js';
+// Toegang (zie access.js): auto's alleen op 'all' en heel soms als bestemmingsverkeer een 'dest'-straat in en terug;
+// taxi's ook op psv-busbanen (niet op bus-only) en taxi-wegen. Beide blijven binnen een sterk samenhangende component (≥ 300 m) van hun deelgraaf.
+import { pointAlong, cumulative, offsetPolyline, strongCore } from './roadGraph.js';
+import { isTaxi } from './taxi.js';
 import { laneOffset } from './laneOffset.js';
 import { rectIntersectsPolygon, distToSegment } from './polygon.js';
+import { approachesFromRight, mustStopForSignal, turnIndicator } from './trafficSignals.js';
 
 export const SPEC = {
   car: { speed: 8, accel: 2.5, length: 4.2, width: 1.8 },
@@ -16,6 +20,9 @@ export const HIDDEN_ANGLE = (70 * Math.PI) / 180;
 export const STUN = 2;             // s stilstand na een aanrijding
 const BIKE_ROAD_SHIFT = 0.9;       // fietser op de rijbaan: extra naar rechts
 const STOP_RADIUS = 12, DWELL = 4;
+export const TAXI_DWELL = 5;       // s stilstand bij een standplaats
+const TAXI_STAND_RADIUS = 25, TAXI_COOLDOWN = 90, KERB = 0.6;
+export const DEST_CHANCE = 0.05;   // kans dat een auto een bestemmingsverkeer-straat in (en weer uit) rijdt
 const PLAYER = { length: 4.2, width: 1.9 };
 
 export function mulberry32(seed) {
@@ -57,16 +64,47 @@ export function agentRing(a, ring = newRing(5)) {
  * @param {{nodes, edges, out}} graph  uit buildRoadGraph
  * @param {{cars?, bikes?, buses?: {points, stops?}[], stops?: ([x,z]|{x,z})[], rng?, center?: {x,z,heading?}|null}} opts
  */
-export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops = [], rng = mulberry32(40), center = { x: 0, z: 0 } } = {}) {
+export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops = [], signals = [], rng = mulberry32(40), center = { x: 0, z: 0 }, taxiStands = [], pinTaxi = null } = {}) {
   const { edges, out } = graph;
+  const acc = (e) => e.access ?? 'all';
   const allowed = {
-    car: (e) => e.kind === 'road',
-    bike: (e) => e.kind === 'cycleway' || (e.kind === 'road' && e.hw !== 'service'),
+    car: (e) => e.kind === 'road' && acc(e) === 'all',
+    taxi: (e) => e.kind === 'road' && (acc(e) === 'all' || acc(e) === 'psv' || acc(e) === 'taxi'), // niet op bus-only
+    bike: (e) => e.kind === 'cycleway' || (e.kind === 'road' && e.hw !== 'service' && e.hw !== 'busway'),
   };
+  // Kern per soort: sterk samenhangende componenten (≥ 300 m), zodat niemand een fuik of afgesloten stukje in rijdt.
+  const core = { car: strongCore(graph, allowed.car), taxi: strongCore(graph, allowed.taxi) };
   const spawnable = {
-    car: edges.map((e, i) => i).filter((i) => edges[i].kind === 'road' && edges[i].hw !== 'service' && edges[i].length > 8),
+    car: edges.map((e, i) => i).filter((i) => core.car[i] && edges[i].hw !== 'service' && edges[i].length > 8),
+    taxi: edges.map((e, i) => i).filter((i) => core.taxi[i] && edges[i].hw !== 'service' && edges[i].length > 8),
     bike: edges.map((e, i) => i).filter((i) => allowed.bike(edges[i]) && edges[i].length > 4),
   };
+  // Tegenrichting per kant (zelfde wegstuk, omgekeerde knopen), voor het keren na bestemmingsverkeer.
+  const rev = new Int32Array(edges.length).fill(-1);
+  { const bySeg = new Map(); edges.forEach((e, i) => { const l = bySeg.get(e.seg); if (l) l.push(i); else bySeg.set(e.seg, [i]); });
+    for (const l of bySeg.values()) for (const i of l) for (const j of l) if (i !== j && edges[i].from === edges[j].to && edges[i].to === edges[j].from) rev[i] = j; }
+  // Standplaatsen: per taxikant de positie t van de dichtstbijzijnde standplaats binnen 25 m.
+  const standAt = new Float64Array(edges.length).fill(-1);
+  if (taxiStands.length) {
+    edges.forEach((e, i) => {
+      if (!core.taxi[i] || e.length < 8) return;
+      let bd = TAXI_STAND_RADIUS;
+      for (const st of taxiStands) {
+        const pr = projectOnto(e.points, e.cum, [st.x, st.z]);
+        if (pr.d < bd && pr.t > 3 && pr.t < e.length - 3) { bd = pr.d; standAt[i] = pr.t; }
+      }
+    });
+  }
+
+  // Een signaal geldt voor kanten die binnen 14 m vóór het OSM-verkeerslicht eindigen.
+  const signalAt = new Uint8Array(edges.length);
+  if (signals.length) {
+    edges.forEach((edge, i) => {
+      if (edge.kind !== 'road') return;
+      const end = edge.points.at(-1);
+      signalAt[i] = signals.some((s) => Math.hypot(end[0] - s.x, end[1] - s.z) <= 14) ? 1 : 0;
+    });
+  }
 
   // buslijn: dezelfde rijstrookregel als de dichtstbijzijnde weg (eenmalig bij het opzetten)
   const busLane = (p) => {
@@ -91,29 +129,48 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   // center: null → plaatsen bij de eerste step(), rond de speler
   let player0 = center ? { x: center.x, z: center.z, heading: center.heading ?? 0 } : null;
   let id = 0;
-  const make = (kind) => ({ id: id++, kind, x: 0, z: 0, heading: 0, speed: 0, edge: -1, t: 0, target: -1, route: -1,
-    prevX: 0, prevZ: 0, prevHeading: 0, stun: 0, lat: 0, ox: 0, oz: 0, wait: 0, ghost: 0, dwell: 0, nextStop: 0, retry: 0, pendingShift: 0 });
+  const make = (kind) => { const myId = id++; return { id: myId, kind, taxi: kind === 'car' && isTaxi(myId), x: 0, z: 0, heading: 0, speed: 0, edge: -1, t: 0, target: -1, route: -1,
+    prevX: 0, prevZ: 0, prevHeading: 0, stun: 0, lat: 0, ox: 0, oz: 0, wait: 0, ghost: 0, dwell: 0, nextStop: 0, retry: 0, pendingShift: 0,
+    excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false, indicator: 0, braking: false }; };
   for (let i = 0; i < cars; i++) agents.push(make('car'));
   for (let i = 0; i < bikes; i++) agents.push(make('bike'));
   routes.forEach((r, i) => { const a = make('bus'); a.route = i; agents.push(a); });
 
-  function edgeOk(kind, e) { return allowed[kind](edges[e]); }
+  /** Voertuigklasse voor toegang: 'car' | 'taxi' | 'bike' (bussen rijden hun route). */
+  const clsOf = (a) => (a.taxi ? 'taxi' : a.kind);
 
-  const nextCache = { car: new Map(), bike: new Map() };
+  const nextCache = { car: new Map(), taxi: new Map(), bike: new Map() };
+  const destCache = new Map();
   function chooseNext(a, e) {
-    let cands = nextCache[a.kind].get(e);
-    if (!cands) { cands = candidates(a, e); nextCache[a.kind].set(e, cands); }
+    const cls = clsOf(a);
+    if (a.excursion) { a.excursion = 0; return rev[e]; } // bestemming bereikt: keren en terug naar de kern
+    let cands = nextCache[cls].get(e);
+    if (!cands) { cands = candidates(cls, e); nextCache[cls].set(e, cands); }
+    if (cls !== 'bike') {
+      // bestemmingsverkeer: lage kans, en alleen een tweerichtingsstraat in die vanaf hier terug kan
+      let dest = destCache.get(e);
+      if (!dest) { dest = out[edges[e].to].filter((n) => edges[n].kind === 'road' && acc(edges[n]) === 'dest' && rev[n] >= 0 && edges[n].seg !== edges[e].seg); destCache.set(e, dest); }
+      if (dest.length && rng() < DEST_CHANCE) { a.excursion = 1; return dest[Math.floor(rng() * dest.length)]; }
+    }
     if (!cands.length) return -1;
     return cands[Math.floor(rng() * cands.length)];
   }
 
-  function candidates(a, e) {
+  function candidates(cls, e) {
     const cur = edges[e];
-    const opts = out[cur.to].filter((n) => edgeOk(a.kind, n));
+    let opts = cls === 'bike' ? [] : out[cur.to].filter((n) => core[cls][n]);
+    if (!opts.length) opts = out[cur.to].filter((n) => allowed[cls](edges[n])); // buiten de kern (bv. fietsers): gewone regels
     let cands = opts.filter((n) => edges[n].seg !== cur.seg);
-    if (a.kind === 'car' && cands.some((n) => edges[n].hw !== 'service')) cands = cands.filter((n) => edges[n].hw !== 'service');
+    if (cls !== 'bike' && cands.some((n) => edges[n].hw !== 'service')) cands = cands.filter((n) => edges[n].hw !== 'service');
     if (!cands.length) cands = opts; // doodlopend: keren
     return cands;
+  }
+
+  /** Taxi op een nieuwe kant: af en toe (om de andere keer) stoppen bij een standplaats op deze kant. */
+  function enterStand(a) {
+    a.standT = -1;
+    if (!a.taxi || a.standCool > 0 || standAt[a.edge] < 0) return;
+    if ((a.id + a.standVisits++) % 2 === 0) a.standT = standAt[a.edge];
   }
 
   const P = { x: 0, z: 0, dx: 0, dz: 0 }; // scratch: pointAlong-resultaat
@@ -159,7 +216,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       if (!found && initial) { a.t = rng() * r.length; found = true; }
       if (found) a.nextStop = r.stops.findIndex((s) => s >= a.t);
     } else {
-      const pool = spawnable[a.kind];
+      const pool = spawnable[clsOf(a)];
       if (!pool.length) return false;
       for (let i = 0; i < 100 && !found; i++) {
         const e = pool[Math.floor(rng() * pool.length)];
@@ -170,11 +227,12 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
         a.edge = e; a.t = t; found = true;
       }
       if (!found && initial) { a.edge = pool[Math.floor(rng() * pool.length)]; a.t = edges[a.edge].length / 2; found = true; }
-      if (found) a.target = chooseNext(a, a.edge);
+      if (found) { a.excursion = 0; a.target = chooseNext(a, a.edge); }
     }
     if (!found) return false;
     a.speed = SPEC[a.kind].speed * 0.6;
     a.stun = a.lat = a.ox = a.oz = a.wait = a.ghost = a.dwell = 0;
+    if (a.kind !== 'bus') { a.standT = -1; enterStand(a); }
     const p = place(a);
     a.heading = headingOf(p.dx, p.dz);
     a.prevX = a.x; a.prevZ = a.z; a.prevHeading = a.heading;
@@ -236,10 +294,26 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   const rings = agents.map(() => newRing(5));
   const nearby = [];
 
+  function mustYieldAtJunction(a, remaining) {
+    if (!signals.length || signalAt[a.edge] || remaining > 12) return false;
+    const nodeIndex = edges[a.edge].to;
+    const node = graph.nodes[nodeIndex];
+    for (const other of agents) {
+      if (other === a || other.kind === 'bus' || other.edge < 0 || edges[other.edge].to !== nodeIndex) continue;
+      const otherRemaining = edges[other.edge].length - other.t;
+      if (otherRemaining < -1 || otherRemaining > 12 || other.speed < 0.1) continue;
+      if (approachesFromRight(a.heading, node.x, node.z, other.x, other.z)) return true;
+    }
+    return false;
+  }
+
+  let simulationTime = 0;
   function step(dt, player = null) {
+    simulationTime += dt;
     if (!player0) {
       player0 = { x: player?.x ?? 0, z: player?.z ?? 0, heading: player?.heading ?? 0 };
       for (const a of agents) relocate(a, player0, true);
+      pin();
     }
     const ref = player ?? player0;
     for (let i = 0; i < agents.length; i++) {
@@ -277,14 +351,28 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
       // te ver weg: verplaatsen buiten beeld
+      if (a.pinned) { a.speed = 0; place(a); continue; }
       if (a.retry > 0) a.retry -= dt;
       else if (Math.hypot(a.x - ref.x, a.z - ref.z) > DESPAWN) { if (relocate(a, ref)) continue; a.retry = 0.5; }
       const s = SPEC[a.kind];
       if (a.stun > 0) { a.stun -= dt; a.speed = 0; place(a); continue; }
-      a.lat -= a.lat * k * 0.3;
+      if (a.taxi && a.dwell > 0) a.lat += (KERB - a.lat) * k; // aan de stoeprand
+      else a.lat -= a.lat * k * 0.3;
       if (a.ghost > 0) a.ghost -= dt;
 
       let vmax = s.speed;
+      a.braking = false;
+      a.indicator = 0;
+      if (a.taxi) {
+        if (a.standCool > 0) a.standCool -= dt;
+        if (a.dwell > 0) { a.dwell -= dt; vmax = 0; }
+        else if (a.standT >= 0) {
+          const d = a.standT - a.t;
+          if (d < -2) a.standT = -1;
+          else if (d < 0.5) { vmax = 0; if (a.speed < 0.5) { a.dwell = TAXI_DWELL; a.standT = -1; a.standCool = TAXI_COOLDOWN; } }
+          else vmax = Math.min(vmax, Math.sqrt(2 * 2 * d));
+        }
+      }
       if (a.kind === 'bus') {
         const r = routes[a.route];
         if (a.dwell > 0) { a.dwell -= dt; vmax = 0; if (a.dwell <= 0) a.nextStop = a.nextStop + 1 < r.stops.length ? a.nextStop + 1 : -1; }
@@ -295,11 +383,25 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
           else vmax = Math.min(vmax, Math.sqrt(2 * 2 * d));
         }
       }
+      if (a.kind !== 'bus' && a.target >= 0) {
+        const remaining = edges[a.edge].length - a.t;
+        const next = pointAlong(edges[a.target].points, edges[a.target].cum, 0, P);
+        a.indicator = turnIndicator(a.heading, headingOf(next.dx, next.dz), remaining);
+        if (signalAt[a.edge] && remaining < 24 && mustStopForSignal(simulationTime, a.heading)) {
+          const signalSpeed = Math.sqrt(Math.max(0, 4 * (remaining - 2)));
+          if (signalSpeed < vmax) { vmax = signalSpeed; a.braking = true; }
+        }
+        if (mustYieldAtJunction(a, remaining)) {
+          const yieldSpeed = Math.sqrt(Math.max(0, 4 * (remaining - 2)));
+          if (yieldSpeed < vmax) { vmax = yieldSpeed; a.braking = true; }
+        }
+      }
       gapAhead(a, player);
       if (gap < 2 + a.speed * 1.2) {
+        a.braking = true;
         a.speed = Math.max(0, a.speed - BRAKE * dt);
         if (gap < 0.3) a.speed = 0;
-      } else if (a.speed > vmax) a.speed = Math.max(vmax, a.speed - BRAKE * dt);
+      } else if (a.speed > vmax) { a.braking = true; a.speed = Math.max(vmax, a.speed - BRAKE * dt); }
       else a.speed = Math.min(vmax, a.speed + s.accel * dt);
       // vastgelopen op een andere agent (kruispunt): even 'spook' worden
       if (a.speed < 0.05 && byAgent && a.dwell <= 0) { a.wait += dt; if (a.wait > 8) { a.wait = 0; a.ghost = 3; } } else a.wait = 0;
@@ -329,6 +431,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
           a.t -= old.length;
           a.edge = a.target;
           a.target = chooseNext(a, a.edge);
+          if (a.taxi) enterStand(a);
         }
       }
       a.ox -= a.ox * k * 1.5; a.oz -= a.oz * k * 1.5;
@@ -349,8 +452,25 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return nearby;
   }
 
-  if (player0) for (const a of agents) relocate(a, player0, true);
-  return { agents, routes, step, nearbyRects, get placed() { return player0 !== null; } };
+  /** Debug (?taxi=x,z): eerste taxi stil op de dichtstbijzijnde taxikant bij pinTaxi. */
+  function pin() {
+    const a = pinTaxi && agents.find((b) => b.taxi);
+    if (!a) return;
+    let best = null;
+    for (let i = 0; i < edges.length; i++) {
+      if (!core.taxi[i] || edges[i].length < 6) continue;
+      const pr = projectOnto(edges[i].points, edges[i].cum, [pinTaxi.x, pinTaxi.z]);
+      if (!best || pr.d < best.d) best = { e: i, t: Math.min(Math.max(pr.t, 3), edges[i].length - 3), d: pr.d };
+    }
+    if (!best) return;
+    a.edge = best.e; a.t = best.t; a.pinned = true; a.speed = 0; a.lat = a.ox = a.oz = 0;
+    const p = place(a);
+    a.heading = headingOf(p.dx, p.dz);
+    a.prevX = a.x; a.prevZ = a.z; a.prevHeading = a.heading;
+  }
+
+  if (player0) { for (const a of agents) relocate(a, player0, true); pin(); }
+  return { agents, routes, step, nearbyRects, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
 }
 
 function projectOnto(points, cum, [px, pz]) {

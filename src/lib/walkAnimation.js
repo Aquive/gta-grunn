@@ -6,9 +6,11 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
  */
 export function walkCycle(phase, speed, steer = 0, idleTime = 0) {
   const pace = Math.abs(speed);
-  const activity = clamp(pace / 0.7, 0, 1);
+  // Ook bij draaien op de plaats moeten de voeten kleine stapjes zetten.
+  const turnActivity = Math.abs(steer) * (pace < 0.25 ? 0.72 : 0);
+  const activity = Math.max(clamp(pace / 0.7, 0, 1), turnActivity);
   const run = clamp((pace - 2.4) / 3, 0, 1);
-  const direction = speed < 0 ? -1 : 1;
+  const direction = speed < -0.05 ? -1 : 1;
   const wave = Math.sin(phase), opposite = -wave;
   const stride = (0.62 + run * 0.28) * activity * direction;
   const knee = (w) => -(0.06 + Math.max(0, -w) * (0.75 + run * 0.35)) * activity;
@@ -40,6 +42,7 @@ export function walkCycle(phase, speed, steer = 0, idleTime = 0) {
 }
 
 /** Loopsnelheid van de animatiefase; afstandsgestuurd voorkomt glijdende voeten. */
-export function advanceWalkPhase(phase, speed, dt) {
-  return phase + Math.abs(speed) * dt * 2.55;
+export function advanceWalkPhase(phase, speed, dt, steer = 0) {
+  const turnPace = Math.abs(speed) < 0.25 ? Math.abs(steer) * 1.05 : 0;
+  return phase + (Math.abs(speed) + turnPace) * dt * 2.55;
 }

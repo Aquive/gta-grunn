@@ -134,6 +134,7 @@ export function createRiggedCharacter(fallback) {
   fallback.group.visible = true;
 
   let mixer = null, modelRoot = null, current = null, currentName = null, ready = false, locked = false, headBone = null;
+  let displayHeading = null, displayLean = 0;
   let baseModelY = 0, groundLift = 0;
   const actions = new Map();
   const groundProfiles = new Map();
@@ -218,17 +219,27 @@ export function createRiggedCharacter(fallback) {
     get ready() { return ready; },
     playOnce,
     update(walker, pose, dt) {
-      group.position.set(pose.x, 0, pose.z);
-      group.rotation.y = -pose.heading;
+      group.position.set(pose.x, pose.y ?? 0, pose.z);
+      const targetHeading = -pose.heading;
+      if (displayHeading === null) displayHeading = targetHeading;
+      const headingDelta = Math.atan2(Math.sin(targetHeading - displayHeading), Math.cos(targetHeading - displayHeading));
+      displayHeading += headingDelta * (1 - Math.exp(-dt * 18));
+      group.rotation.y = displayHeading;
+      displayLean += ((pose.lean ?? 0) - displayLean) * (1 - Math.exp(-dt * 15));
+      group.rotation.z = displayLean;
       if (!ready) { fallback.update(walker, { x: 0, z: 0, heading: 0 }, dt); return; }
       if (!locked) {
         const speed = Math.abs(walker.speed);
         const moving = speed > 0.12;
+        const turning = !moving && Math.abs(walker.steer) > 0.08;
         const runThreshold = (walker.tuning?.walkSpeed ?? 2.4) + 0.55;
-        transition(!moving ? 'idle' : speed > runThreshold ? 'run' : 'walk');
+        transition(!moving && !turning ? 'idle' : speed > runThreshold ? 'run' : 'walk');
         const walk = actions.get('walk');
         const run = actions.get('run');
-        if (walk) walk.timeScale = clamp(speed / (walker.tuning?.walkSpeed ?? 2.4), 0.72, 1.16);
+        if (walk) {
+          const direction = walker.speed < -0.08 ? -1 : 1;
+          walk.timeScale = turning ? 0.62 : direction * clamp(speed / (walker.tuning?.walkSpeed ?? 2.4), 0.72, 1.16);
+        }
         if (run) run.timeScale = clamp(speed / (walker.tuning?.runSpeed ?? 5.4), 0.78, 1.2);
       }
       mixer.update(dt);

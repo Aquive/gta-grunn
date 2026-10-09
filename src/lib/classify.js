@@ -1,6 +1,6 @@
 export const ROAD_WIDTHS = {
   primary: 10, secondary: 10, tertiary: 8,
-  residential: 6, unclassified: 6, living_street: 6, service: 4,
+  residential: 6, unclassified: 6, living_street: 6, service: 4, busway: 6,
 };
 const PEDESTRIAN = new Set(['pedestrian', 'footway']);
 const GREEN = [['leisure', 'park'], ['landuse', 'grass'], ['natural', 'wood']];

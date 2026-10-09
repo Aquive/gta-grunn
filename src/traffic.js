@@ -2,10 +2,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
 import { createBusGeometries, createBusMaterials } from './bus-mesh.js';
+import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js';
+import { taxiColor } from './lib/taxi.js';
 import { PASSENGER_CAR_KINDS } from './car-mesh.js';
 
-// Verkeer als InstancedMeshes: auto (carrosserie, details, wielen), bus (5 materialen, zie bus-mesh.js),
-// fiets (frame, wielen, fietser) = 11 draw calls. Wielen draaien niet; geen schaduw (budget).
+// Verkeer als InstancedMeshes: auto per carrosserie (4 soorten × lak/details/wielen = 12), bus (5 materialen, zie
+// bus-mesh.js), fiets (frame, wielen, fietser = 3), gele kentekens voor alle niet-taxi's (1, z per soort via de
+// instance-schaal) en taxi-opbouw (blauw kenteken + TAXI-daklicht, 1) = 22 draw calls.
+// Taxi = agent.taxi uit de simulatie (OSM-toegang, ~12 %): altijd de 'taxi'-carrosserie, donker gespoten.
+// Wielen draaien niet; geen schaduw (budget).
 
 // NL-kleurverdeling: grijs 30 %, zwart 25 %, wit 20 %, blauw 10 %, rood 8 %, overig 7 %
 const CAR_COLORS = [[0.30, '#8a8d91'], [0.25, '#1c1d20'], [0.20, '#e9e9e6'], [0.10, '#2a4d8f'], [0.08, '#b3261e'], [0.07, '#4f6b3a']];
@@ -18,13 +23,23 @@ export function carColor(id) {
   return CAR_COLORS.at(-1)[1];
 }
 
-/** Vaste maar gevarieerde carrosserie per verkeersagent. */
-export function trafficCarKind(id) {
+/**
+ * Vaste maar gevarieerde carrosserie per verkeersagent. Taxi's zijn de agents met `taxi` (zie lib/taxi.js); alle andere
+ * auto's (ook geparkeerde) verdelen zich over de niet-taxi-carrosserieën, dus geen taxi-model zonder taxi-rol.
+ */
+export function trafficCarKind(id, taxi = false) {
+  if (taxi) return 'taxi';
   const r = frac(id * 1.731);
-  if (r < 0.46) return 'hatchback';
-  if (r < 0.76) return 'sedan';
-  if (r < 0.91) return 'sport';
-  return 'taxi';
+  if (r < 0.5) return 'hatchback';
+  if (r < 0.83) return 'sedan';
+  return 'sport';
+}
+
+/** Voor- en achterkant (bumper) en daktop van een carrosserie, uit de samengevoegde geometrie. */
+function extentOf(cg) {
+  const box = new THREE.Box3();
+  for (const g of [cg.body, cg.detail]) { g.computeBoundingBox(); box.union(g.boundingBox); }
+  return { front: -box.min.z, rear: box.max.z, top: box.max.y, width: box.max.x - box.min.x };
 }
 
 /** Vertex-kleuren uit het materiaal, zodat delen met verschillende materialen samen één mesh worden. */
@@ -81,6 +96,7 @@ function bikeGeometries() {
 export function createTrafficMeshes(traffic, carMeshFactory) {
   const group = new THREE.Group();
   const cars = traffic.agents.filter((a) => a.kind === 'car');
+  const plain = cars.filter((a) => !a.taxi), taxis = cars.filter((a) => a.taxi);
   const buses = traffic.agents.filter((a) => a.kind === 'bus');
   const bikes = traffic.agents.filter((a) => a.kind === 'bike');
   const vc = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, ...o });
@@ -98,10 +114,10 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const busG = createBusGeometries(), busM = createBusMaterials();
 
   const carSets = PASSENGER_CAR_KINDS.map((kind) => {
-    const list = cars.filter((a) => trafficCarKind(a.id) === kind);
+    const list = cars.filter((a) => trafficCarKind(a.id, a.taxi) === kind);
     const cg = carGeometries(carMeshFactory, kind);
     return {
-      kind, list,
+      kind, list, ext: extentOf(cg),
       body: make(cg.body, vc({ metalness: 0.3, roughness: 0.45 }), list),
       detail: make(cg.detail, vc({ metalness: 0.4, roughness: 0.35 }), list),
       wheels: make(cg.wheels, vc({ roughness: 0.9 }), list),
@@ -109,19 +125,39 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   });
   const busSets = ['body', 'glass', 'livery', 'display', 'lights'].map((k) => make(busG[k], busM[k], buses));
   const bikeSets = [make(bg.frame, vc(), bikes), make(bg.wheels, vc({ roughness: 0.9 }), bikes), make(bg.rider, vc({ roughness: 0.8 }), bikes)];
-  const sets = [...carSets.flatMap((s) => [s.body, s.detail, s.wheels]), ...busSets, ...bikeSets];
+  // Knipperlichten en remlichten als kleine instanced overlays; toestand komt uit de pure verkeerssimulatie.
+  const signalMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  const indicatorSets = carSets.flatMap((set) => [-1, 1].map((side) => {
+    const g = new THREE.BoxGeometry(0.18, 0.11, 0.055);
+    g.translate(side * (set.ext.width / 2 - 0.24), 0.68, set.ext.rear + 0.065);
+    return { ...make(g, signalMat, set.list), side };
+  }));
+  const brakeSets = carSets.map((set) => {
+    const lamp = (side) => new THREE.BoxGeometry(0.24, 0.1, 0.055).translate(side * (set.ext.width / 2 - 0.34), 0.52, set.ext.rear + 0.067);
+    return make(mergeGeometries([lamp(-1), lamp(1)]), signalMat, set.list);
+  });
+  // Kentekens en taxi-opbouw: één atlas-textuur, licht zelflichtend zodat letters en daklicht leesbaar blijven.
+  // Gele platen: één mesh voor alle carrosserieën; de plaat ligt op z = ±1 en de instance-matrix schaalt z naar de bumper.
+  const plateTex = createPlateTexture();
+  const plateMat = new THREE.MeshStandardMaterial({ map: plateTex, emissiveMap: plateTex, emissive: '#ffffff', emissiveIntensity: 0.25, roughness: 0.5 });
+  const plateZ = new Map(carSets.map((s) => [s.kind, s.ext.rear + 0.005]));
+  const plateSet = make(plateGeometry(1), plateMat, plain);
+  plateSet.scaleZ = plain.map((a) => plateZ.get(trafficCarKind(a.id)));
+  const taxiExt = carSets.find((s) => s.kind === 'taxi').ext;
+  const taxiSet = make(taxiGeometry({ plateZ: taxiExt.rear + 0.005, signTop: taxiExt.top }), plateMat, taxis);
+  const sets = [...carSets.flatMap((s) => [s.body, s.detail, s.wheels]), ...busSets, ...bikeSets, plateSet, taxiSet, ...indicatorSets, ...brakeSets];
   const color = new THREE.Color();
   for (const set of carSets) {
-    set.list.forEach((a, i) => set.body.m.setColorAt(i, color.set(set.kind === 'taxi' ? '#f1c40f' : carColor(a.id))));
+    set.list.forEach((a, i) => set.body.m.setColorAt(i, color.set(a.taxi ? taxiColor(a.id) : carColor(a.id))));
     if (set.body.m.instanceColor) set.body.m.instanceColor.needsUpdate = true;
   }
   bikes.forEach((a, i) => bikeSets[0].m.setColorAt(i, color.set(JACKETS[a.id % JACKETS.length])));
   if (bikeSets[0].m.instanceColor) bikeSets[0].m.instanceColor.needsUpdate = true;
 
-  const mat = new THREE.Matrix4();
-  function update(alpha) {
+  const mat = new THREE.Matrix4(), scl = new THREE.Matrix4();
+  function update(alpha, nowSeconds = 0) {
     const show = traffic.placed !== false; // vóór de eerste stap staat alles nog op de oorsprong
-    for (const { m, list } of sets) {
+    for (const { m, list, scaleZ } of sets) {
       m.count = show ? list.length : 0;
       m.visible = show && list.length > 0;
       for (let i = 0; i < list.length; i++) {
@@ -130,9 +166,19 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
         const h = a.prevHeading + wrapAngle(a.heading - a.prevHeading) * alpha;
         mat.makeRotationY(-h);
         mat.setPosition(x, 0, z);
+        if (scaleZ) mat.multiply(scl.makeScale(1, 1, scaleZ[i]));
         m.setMatrixAt(i, mat);
       }
       m.instanceMatrix.needsUpdate = true;
+    }
+    const blink = Math.floor(nowSeconds * 2.2) % 2 === 0;
+    for (const set of indicatorSets) {
+      set.list.forEach((a, i) => set.m.setColorAt(i, color.set(blink && a.indicator === set.side ? '#ff9f1a' : '#241b0b')));
+      if (set.m.instanceColor) set.m.instanceColor.needsUpdate = true;
+    }
+    for (const set of brakeSets) {
+      set.list.forEach((a, i) => set.m.setColorAt(i, color.set(a.braking ? '#ff2418' : '#4a0806')));
+      if (set.m.instanceColor) set.m.instanceColor.needsUpdate = true;
     }
   }
   update(1);

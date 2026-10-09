@@ -47,6 +47,17 @@ function createBigVehicle(kind) {
     box(0.3, 0.15, 0.05, head, sx * (W / 2 - 0.35), 0.75, -L / 2 - 0.02);
     box(0.3, 0.15, 0.05, tail, sx * (W / 2 - 0.35), 0.75, L / 2 + 0.02);
   }
+  const doorPivots = new Map();
+  const doorLength = bus ? 1.05 : 0.9, doorHeight = bus ? 1.8 : 1.25;
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * (W / 2 + 0.012), 0, -L / 2 + 0.72);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.055, doorHeight, doorLength), paint);
+    panel.position.set(side * 0.018, y0 + doorHeight / 2, doorLength / 2);
+    panel.castShadow = true;
+    pivot.add(panel); body.add(pivot);
+    doorPivots.set(side < 0 ? 'left' : 'right', pivot);
+  }
   const wr = bus ? 0.5 : 0.36;
   const tireGeo = new THREE.CylinderGeometry(wr, wr, 0.3, 16), rimGeo = new THREE.CylinderGeometry(wr * 0.6, wr * 0.6, 0.31, 8);
   const wheels = [];
@@ -61,6 +72,10 @@ function createBigVehicle(kind) {
   }
   // Geen koplampbundels of spotlights (gebruikerswens); setLights blijft voor de daycycle-API.
   const setLights = () => {};
+  const setDoor = (side = 'left', amount = 0) => {
+    const pivot = doorPivots.get(side);
+    if (pivot) pivot.rotation.y = (side === 'left' ? -1 : 1) * clamp(amount, 0, 1) * 1.12;
+  };
   function update(car, dt) {
     if (!(dt > 0)) return;
     const k = 1 - Math.exp(-dt * 6);
@@ -70,7 +85,7 @@ function createBigVehicle(kind) {
       w.roll.rotation.x -= (car.speed * dt) / w.wr;
     }
   }
-  return { group, update, setLights, kind };
+  return { group, update, setLights, setDoor, kind };
 }
 
 function createPassengerCar(kind) {
@@ -124,6 +139,32 @@ function createPassengerCar(kind) {
   if (spec.sport) {
     box(W * 0.78, 0.08, 0.16, mat.bumper, 0, 1.03, L / 2 - 0.18);
     for (const x of [-0.55, 0.55]) box(0.07, 0.22, 0.07, mat.bumper, x, 0.92, L / 2 - 0.18);
+  }
+
+  // Afzonderlijke voordeuren. De carrosserie erachter blijft dicht zodat er nooit een gat
+  // zichtbaar wordt; het deurblad en raam draaien rond de voorste stijl naar buiten.
+  const doorPivots = new Map();
+  const doorLength = Math.max(0.82, spec.cabinL * 0.48);
+  for (const side of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * (W / 2 + 0.012), 0, spec.cabinZ - doorLength / 2);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.42, doorLength), mat.paint);
+    panel.position.set(side * 0.018, cabinBase + 0.19, doorLength / 2);
+    panel.castShadow = true;
+    panel.userData.carPart = 'paint';
+    const window = new THREE.Mesh(new THREE.BoxGeometry(0.035, Math.max(0.2, spec.cabinH * 0.5), doorLength * 0.72), mat.glass);
+    window.position.set(side * 0.03, cabinBase + spec.cabinH * 0.68, doorLength * 0.48);
+    window.userData.carPart = 'detail';
+    pivot.add(panel, window);
+    body.add(pivot);
+    doorPivots.set(side < 0 ? 'left' : 'right', pivot);
+  }
+
+  function setDoor(side = 'left', amount = 0) {
+    const pivot = doorPivots.get(side);
+    if (!pivot) return;
+    const direction = side === 'left' ? -1 : 1;
+    pivot.rotation.y = direction * clamp(amount, 0, 1) * 1.18;
   }
 
   // Bumpers, koplampen, achterlichten
@@ -182,5 +223,5 @@ function createPassengerCar(kind) {
     }
   }
 
-  return { group, update, setLights, kind };
+  return { group, update, setLights, setDoor, kind };
 }
