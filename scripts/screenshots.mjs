@@ -117,6 +117,11 @@ const spots = [
   // (click op de paneeltitel klapt het changelog-paneel in)
   { name: 'taxi', query: '?taxi=353,-21&cam=353,-21&from=se&d=6&y=1.6', wait: 1500, click: '#whatsnew-panel .wn-title' },
   { name: 'grotemarkt-autovrij', query: '?cars=400&cam=30,50&from=s&d=120&y=75', wait: 6000, click: '#whatsnew-panel .wn-title' },
+  // Graffiti in steegjes en bouwschutting naast het Forum (OSM way 1268354458)
+  { name: 'graffiti-steeg', query: '?cam=-1.1,289.1&from=n&d=6&y=1.8' },
+  { name: 'graffiti-steeg2', query: '?cam=284.4,70&from=n&d=7&y=1.8' },
+  { name: 'schutting-forum', query: '?cam=250,10&from=se&d=40&y=12' },
+  { name: 'schutting-forum-dicht', query: '?cam=262,-9&from=n&d=10&y=2' },
   { name: 'vcp-knip-herestraat', query: '?cars=80&cam=160,520&from=s&d=45&y=22', wait: 6000 },
   { name: 'kruidvat-se15', query: '?cam=-78.6,196.3&from=se&d=15&y=4' },
   { name: 'borden-abn-sw', query: '?cam=64.1,25.5&from=sw&d=18&y=3' },
