@@ -16,7 +16,15 @@ const spots = [
   { name: 'cam-academiegebouw-s', query: '?cam=academiegebouw&from=s' },
   { name: 'cam-korenbeurs-se', query: '?cam=korenbeurs&from=se' },
   { name: 'cam-korenbeurs-ne', query: '?cam=korenbeurs&from=ne' },
+  // Grote Markt (taak 17)
+  { name: 'grotemarkt-west', query: '?x=40&z=30&h=-1.57' },
+  { name: 'cam-stadhuis-e', query: '?cam=stadhuis&from=e' },
+  { name: 'cam-goudkantoor', query: '?cam=-15,101&from=ne&d=35&y=16' },
+  { name: 'cam-grotemarkt-noordwand', query: '?cam=60,20&from=s' },
+  { name: 'cam-grotemarkt-zuidwand', query: '?cam=100,140&from=n' },
 ];
+// ONLY=naam1,naam2 beperkt de run tot die spots
+const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
 
 async function waitForServer(timeoutMs = 15000) {
   const end = Date.now() + timeoutMs;
@@ -33,7 +41,7 @@ try {
   await waitForServer();
   await mkdir('docs/screenshots', { recursive: true });
   browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  for (const spot of spots) {
+  for (const spot of spots.filter((s) => !only || only.has(s.name))) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     await page.goto(URL + spot.query);
     await page.waitForSelector('canvas');

@@ -213,7 +213,9 @@ describe('linkOsmNames', () => {
       { name: null, landmark: null, footprint: sq(-6, 96, 4, 107) },
       { name: 'Nergens', landmark: null, footprint: sq(500, 500, 510, 510) },
     ];
-    expect(linkOsmNames(osm, bag)).toBe(1);
+    const logs = [];
+    expect(linkOsmNames(osm, bag, { log: (m) => logs.push(m) })).toBe(1);
+    expect(logs).toEqual(['1 OSM-namen niet gekoppeld: Nergens']);
     expect(bag[0].name).toBe('Goudkantoor');
     expect(bag[1].name).toBeNull();
   });

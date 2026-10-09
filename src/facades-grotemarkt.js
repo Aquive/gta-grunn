@@ -1,4 +1,4 @@
-import { pointInPolygon, bboxOf, centroid } from './lib/polygon.js';
+import { pointInPolygon, bboxOf, centroid, distToSegment, signedArea2 } from './lib/polygon.js';
 
 /** Naam van het plein in city.plazas (uit OSM-relatie 15568627, zie osm.js relationPlazas). */
 export const PLAZA_NAME = 'Grote Markt';
@@ -10,14 +10,6 @@ export const MAX_DIST = 6;
  */
 export const NAMED_STYLES = { Goudkantoor: 'goudkantoor' };
 export const NAMED_MAX_DIST = 30;
-
-function distToSegment([px, pz], [ax, az], [bx, bz]) {
-  const dx = bx - ax, dz = bz - az;
-  const len2 = dx * dx + dz * dz;
-  let t = len2 ? ((px - ax) * dx + (pz - az) * dz) / len2 : 0;
-  t = Math.max(0, Math.min(1, t));
-  return Math.hypot(px - ax - t * dx, pz - az - t * dz);
-}
 
 /** Kortste afstand van punt p tot de rand van ring (open of gesloten). */
 function distToRing(p, ring) {
@@ -109,6 +101,8 @@ export function styleFor(entry, building) {
   if (building?.landmark === 'stadhuis') return 'stadhuis';
   if (building?.landmark) return null;
   if (entry.name && NAMED_STYLES[entry.name]) return NAMED_STYLES[entry.name];
+  // historische panden (o.a. de zuidzijde, 1225-1929) houden hun bouwperiode-gevel
+  if (Number.isFinite(building?.bouwjaar) && building.bouwjaar < 1940) return null;
   if (entry.side === 'W' && isWederopbouw(building?.bouwjaar)) return 'noordwand';
   return SIDE_STYLE[entry.side] ?? null;
 }
@@ -118,9 +112,7 @@ export function styleFor(entry, building) {
  * de zijde); bij gelijke afstand (± 0,5 m) de langste. normal = horizontale normaal naar buiten (eenheid).
  */
 export function frontEdge(footprint, polygons) {
-  let area2 = 0;
-  for (let i = 0; i < footprint.length - 1; i++) area2 += footprint[i][0] * footprint[i + 1][1] - footprint[i + 1][0] * footprint[i][1];
-  const sgn = area2 >= 0 ? 1 : -1;
+  const sgn = signedArea2(footprint) >= 0 ? 1 : -1;
   let best = null;
   for (let i = 0; i < footprint.length - 1; i++) {
     const a = footprint[i], b = footprint[i + 1];

@@ -54,3 +54,20 @@ export function rectIntersectsPolygon(rect, polygon) {
   }
   return false;
 }
+
+/** Kortste afstand van punt [px, pz] tot segment a-b. */
+export function distToSegment([px, pz], [ax, az], [bx, bz]) {
+  const dx = bx - ax, dz = bz - az;
+  const len2 = dx * dx + dz * dz;
+  const t = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / len2)) : 0;
+  return Math.hypot(px - ax - t * dx, pz - az - t * dz);
+}
+
+/** Tweemaal de getekende oppervlakte van een gesloten ring (shoelace; > 0 = tegen de klok in in x-z). */
+export function signedArea2(ring) {
+  let a = 0;
+  for (let i = 0; i < ring.length - 1; i++) a += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+  return a;
+}
+
+export const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };

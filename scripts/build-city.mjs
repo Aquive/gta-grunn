@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile, rename, access, readdir } from 'node:fs/pro
 import { BBOX, ORIGIN } from '../src/lib/coords.js';
 import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings, linkOsmNames } from '../src/lib/osm.js';
 import { localFrame } from '../src/lib/rd.js';
+import { median } from '../src/lib/polygon.js';
 import { parseBagFeature, packBuildings, BUILDINGS_FORMAT } from '../src/lib/bag.js';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
@@ -74,7 +75,6 @@ async function loadBag(stats) {
   return out;
 }
 
-const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 
 async function main() {
   const xmls = [];

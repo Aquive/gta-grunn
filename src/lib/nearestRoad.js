@@ -1,3 +1,5 @@
+import { distToSegment } from './polygon.js';
+
 const key = (cx, cz) => `${cx},${cz}`;
 
 /** Segment-index per gridcel; alleen wegen met naam. */
@@ -21,15 +23,6 @@ export function createRoadIndex(roads, cellSize = 50) {
   return { cells, cellSize };
 }
 
-function distToSegment(px, pz, [ax, az], [bx, bz]) {
-  const dx = bx - ax, dz = bz - az;
-  const len2 = dx * dx + dz * dz;
-  let t = len2 ? ((px - ax) * dx + (pz - az) * dz) / len2 : 0;
-  t = Math.max(0, Math.min(1, t));
-  const qx = ax + t * dx, qz = az + t * dz;
-  return Math.hypot(px - qx, pz - qz);
-}
-
 export function nearestRoadName(index, x, z, maxDist = 12) {
   const { cells, cellSize } = index;
   const reach = Math.ceil(maxDist / cellSize);
@@ -38,7 +31,7 @@ export function nearestRoadName(index, x, z, maxDist = 12) {
   for (let cx = cx0 - reach; cx <= cx0 + reach; cx++) {
     for (let cz = cz0 - reach; cz <= cz0 + reach; cz++) {
       for (const seg of cells.get(key(cx, cz)) ?? []) {
-        const d = distToSegment(x, z, seg.a, seg.b);
+        const d = distToSegment([x, z], seg.a, seg.b);
         if (d < bestD) { bestD = d; best = seg.name; }
       }
     }

@@ -9,7 +9,7 @@ import {
 import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { selectGroteMarktBuildings, styleFor, groteMarktPlaza, frontEdge } from './facades-grotemarkt.js';
 import { STYLES, bandOffset, groteMarktMaterial, edgeBox } from './skins/grotemarkt.js';
-import { pointInPolygon, bboxOf } from './lib/polygon.js';
+import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 
 /** public/buildings.bin → Int16Array (xyz per vertex in BUILDINGS_FORMAT.scale-eenheden, 9 per driehoek). */
 export async function loadBuildings(url) {
@@ -139,12 +139,6 @@ function cornerTop(verts, [px, pz], r = 0.5) {
   for (const [x, y, z] of verts) if (Math.hypot(x - px, z - pz) < r && y > top) top = y;
   return top;
 }
-function segDist([px, , pz], [ax, az], [bx, bz]) {
-  const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
-  const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2)) : 0;
-  return Math.hypot(px - ax - t * dx, pz - az - t * dz);
-}
-const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 
 /**
  * Extra geometrie rond de Grote Markt, in dezelfde atlas-merge als de muren:
@@ -164,9 +158,7 @@ function groteMarktExtras(styled, positions, plaza, buildings) {
       const tops = fp.slice(0, -1).map((p) => cornerTop(verts, p)).filter(Number.isFinite);
       if (!tops.length) continue;
       const y = median(tops);
-      let area2 = 0;
-      for (let i = 0; i < fp.length - 1; i++) area2 += fp[i][0] * fp[i + 1][1] - fp[i + 1][0] * fp[i][1];
-      const sgn = area2 >= 0 ? 1 : -1;
+      const sgn = signedArea2(fp) >= 0 ? 1 : -1;
       for (let i = 0; i < fp.length - 1; i++) {
         const a = fp[i], b = fp[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
         if (len < 1) continue;
@@ -180,7 +172,7 @@ function groteMarktExtras(styled, positions, plaza, buildings) {
       if (!f) continue;
       let eave = Math.min(cornerTop(verts, f.a), cornerTop(verts, f.b));
       let ridge = -Infinity;
-      for (const v of verts) if (segDist(v, f.a, f.b) < 0.4 && v[1] > ridge) ridge = v[1];
+      for (const v of verts) if (distToSegment([v[0], v[2]], f.a, f.b) < 0.4 && v[1] > ridge) ridge = v[1];
       if (!Number.isFinite(eave) || !Number.isFinite(ridge)) continue;
       if (ridge - eave < 2) { eave = ridge; ridge += 4; } // geen puntgevel in BAG: treden bovenop de muur
       const ux = (f.b[0] - f.a[0]) / f.length, uz = (f.b[1] - f.a[1]) / f.length;

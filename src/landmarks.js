@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { centroid, bboxOf, pointInPolygon } from './lib/polygon.js';
+import { centroid, bboxOf, pointInPolygon, signedArea2 } from './lib/polygon.js';
 import { extrudeRing, orientedBox } from './geometry.js';
 import { project } from './lib/coords.js';
 import { skinMaterial } from './materials.js';
@@ -270,9 +270,7 @@ function martinikerk(rings) {
   l.add(gablePrism(L * 0.25, span, rise, M.darkRoof, L * 0.375, 29, 0));
   g.add(l);
   // steunberen langs de footprint-zijden die (bijna) evenwijdig aan de lengteas lopen
-  let area2 = 0;
-  for (let i = 0; i < main.length - 1; i++) area2 += main[i][0] * main[i + 1][1] - main[i + 1][0] * main[i][1];
-  const sgn = area2 >= 0 ? 1 : -1;
+  const sgn = signedArea2(main) >= 0 ? 1 : -1;
   for (let i = 0; i < main.length - 1; i++) {
     const [ax, az] = main[i], [bx, bz] = main[i + 1];
     const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);

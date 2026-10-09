@@ -79,6 +79,13 @@ describe('styleFor', () => {
     expect(styleFor({ side: 'W', name: null }, { id: 'x', bouwjaar: 1954 })).toBe('noordwand');
     expect(styleFor({ side: 'S', name: null }, { id: 'x', bouwjaar: 1954 })).toBe('zuidwand');
   });
+  it('historische panden (< 1940) houden hun era-gevel, behalve stijlen op naam', () => {
+    expect(styleFor({ side: 'S', name: null }, { id: 'x', bouwjaar: 1450 })).toBeNull();
+    expect(styleFor({ side: 'E', name: null }, { id: 'x', bouwjaar: 1840 })).toBeNull();
+    expect(styleFor({ side: 'S', name: 'Goudkantoor' }, { id: 'x', bouwjaar: 1635 })).toBe('goudkantoor');
+    expect(styleFor({ side: 'S', name: null }, { id: 'x', bouwjaar: 1996 })).toBe('zuidwand');
+    expect(styleFor({ side: 'E', name: null }, { id: 'x', bouwjaar: 2014 })).toBe('oostwand');
+  });
   it('andere landmarks (Martinitoren) houden hun eigen gevel', () => {
     expect(styleFor({ side: 'E', name: 'Martinitoren' }, { landmark: 'martinitoren' })).toBeNull();
   });

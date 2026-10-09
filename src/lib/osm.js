@@ -166,14 +166,16 @@ function relationPlazaRings(data, plazaWays) {
  * Zet de OSM-naam op BAG-panden: per genoemd OSM-gebouw het BAG-pand waarvan de footprint het OSM-centroid
  * bevat. Landmarks worden overgeslagen (die blijven OSM-gebouwen). Muteert bagMeta; geeft het aantal koppelingen.
  */
-export function linkOsmNames(osmBuildings, bagMeta) {
+export function linkOsmNames(osmBuildings, bagMeta, { log = console.log } = {}) {
   let linked = 0;
+  const unlinked = [];
   for (const o of osmBuildings) {
     if (!o.name || o.landmark) continue;
     const c = centroid(o.footprint);
     const host = bagMeta.find((b) => !b.name && pointInPolygon(c, b.footprint));
-    if (host) { host.name = o.name; linked++; }
+    if (host) { host.name = o.name; linked++; } else unlinked.push(o.name);
   }
+  if (unlinked.length) log(`${unlinked.length} OSM-namen niet gekoppeld: ${unlinked.join(', ')}`);
   return linked;
 }
 
