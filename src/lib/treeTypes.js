@@ -27,7 +27,8 @@ function typeFromTags(tree) {
   for (const raw of [tree.genus, tree.species]) {
     if (!raw) continue;
     const s = String(raw).toLowerCase().trim();
-    const hit = GENUS[s.split(/[\s×x]+/)[0]] ?? DUTCH.find(([re]) => re.test(s))?.[1];
+    const g = s.split(/[\s×x]+/)[0];
+    const hit = (Object.hasOwn(GENUS, g) ? GENUS[g] : undefined) ?? DUTCH.find(([re]) => re.test(s))?.[1]; // geen prototype-sleutels uit OSM-tags
     if (hit) return hit;
   }
   return null;
