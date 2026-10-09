@@ -39,7 +39,7 @@ const spots = [
   { name: 'cam-stadhuis-e', query: '?cam=stadhuis&from=e' },
   { name: 'cam-goudkantoor', query: '?cam=-15,101&from=ne&d=35&y=16' },
   { name: 'cam-grotemarkt-noordwand', query: '?cam=60,20&from=s' },
-  { name: 'vismarkt', query: '?x=-60&z=218&h=1.57' },
+  { name: 'vismarkt', query: '?x=-124.5&z=240.5&h=1.03' },
   { name: 'terras', query: '?x=85&z=100&h=3.14' },
   // Taak 34: Prinsenhof, Harmonie/UB, Herestraat-puien, Waagstraat-erkers
   { name: 'cam-prinsenhof', query: '?cam=prinsenhof&from=n&d=90&y=45' },
@@ -57,6 +57,40 @@ const spots = [
   // Sfeer (taak 37): regen, muurreclame
   { name: 'regen', query: '?weather=rain' },
   { name: 'muurreclame', query: '?cam=114,-146&from=sw&d=16&y=5' },
+  { name: 'bus', query: '?car=bus' },
+  { name: 'race', query: '', key: 'g' },
+  // Rechtsverkeer: tegenliggers op een brede tweerichtingsweg (8 m) ten oosten van het centrum
+  { name: 'verkeer-tegenliggers', query: '?cars=400&x=353&z=-21&h=2.8&cam=353,-21&from=s&d=30&y=22', wait: 6000 },
+  // Marktkramen: dichtbij tussen de kramen op de Vismarkt
+  { name: 'markt-close', query: '?cam=-124.5,240.5&from=n&d=7&y=2.0' },
+  { name: 'markt-grotemarkt-oost', query: '?cam=122,85&from=w&d=32&y=11' },
+  // Arriva-bus dichtbij (T-bus): camera op de busroute, wacht tot er een bus langskomt
+  { name: 'bus-close', query: '?cam=339,-121&from=ne&d=11&y=1.8', wait: 6000 },
+  { name: 'bus-close-voor', query: '?cam=339,-121&from=n&d=9&y=1.6', wait: 6000 },
+  // Zuidstrook (taak 35): Hoofdstation, Groninger Museum, Oosterpoort
+  { name: 'cam-station', query: '?cam=station&from=n' },
+  { name: 'cam-museum', query: '?cam=museum&from=n' },
+  { name: 'cam-oosterpoort', query: '?cam=oosterpoort' },
+  { name: 'cam-oosterpoort-pui', query: '?cam=oosterpoort&from=nw&d=90&y=20' },
+  // Verdiepte grachten: lage camera langs het Zuiderdiep, kademuur en water 1,3 m onder straat
+  { name: 'gracht-kade', query: '?cam=183,-260&from=se&d=25&y=3' },
+  // Voetgangers en politie (taak 41)
+  { name: 'voetgangers', query: '?x=14&z=168&h=2.68', wait: 3000 },
+  { name: 'politie', query: '?cam=car&x=160&z=530&h=-0.18&wanted=3&copd=12', wait: 2000 },
+  // Gevelborden: merkstijlen, maten en uithangborden in de Herestraat
+  { name: 'herestraat', query: '?x=44&z=228&h=2.67' },
+  { name: 'gevelborden', query: '?cam=50,222&from=sw&d=12&y=3' },
+  { name: 'uithangborden', query: '?cam=46,148&from=ne&d=9&y=4' },
+  // Wegdetails (taak 26): Grote Markt-noord met kinderkopjes, zebrapad close-up, geparkeerde auto's aan de Noorderhaven
+  { name: 'grotemarkt-noord', query: '?x=60&z=40&h=0' },
+  { name: 'zebrapad', query: '?cam=78.6,-48.2&from=s&d=9&y=5' },
+  { name: 'geparkeerd', query: '?cam=-420,-105&from=e&d=16&y=5' },
+  // Straatmeubilair (taak 32)
+  { name: 'grotemarkt-noord', query: '?cam=0,-45&from=s&d=30&y=6' },
+  { name: 'verkeerslicht', query: '?cam=-74.8,-283.9&from=s&d=9&y=3' },
+  { name: 'straatnaambordje', query: '?cam=-70,32.6&from=n&d=3&y=2.6' },
+  { name: 'monument', query: '?x=108&z=120&h=3.14', wait: 4000 },
+  { name: 'monument-gevel', query: '?cam=230,-201&from=s&d=28&y=9' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

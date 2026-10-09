@@ -105,6 +105,15 @@ describe('buildFacadeDetails', () => {
     expect(bb.min.z).toBeLessThan(0); // deur/trede vóór de gevel aan de straatkant
     expect(bb.min.z).toBeGreaterThan(-1);
   });
+  it('monument.type bepaalt de gevelvorm, ook bij modern pand; ankers en materiaalkleur', () => {
+    for (const [type, key] of [['trapgevel', 'trap'], ['klokgevel', 'klok'], ['halsgevel', 'hals'], ['lijstgevel', 'lijst'], ['puntgevel', 'punt']]) {
+      const { counts } = buildFacadeDetails(city({ bouwjaar: 1990, monument: { nr: 1, type } }), pos).userData;
+      expect(counts[key], type).toBe(1);
+    }
+    const g = buildFacadeDetails(city({ monument: { nr: 1, type: 'lijstgevel', ankers: true } }), pos);
+    expect(g.userData.counts.anker).toBe(4);
+    expect(g.userData.counts.trap).toBe(0);
+  });
   it('deterministisch: tweemaal bouwen geeft dezelfde vertices', () => {
     const a = buildFacadeDetails(city(), pos).children[0].geometry.attributes.position.array;
     const b = buildFacadeDetails(city(), pos).children[0].geometry.attributes.position.array;

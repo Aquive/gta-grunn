@@ -1,5 +1,9 @@
+import { mapGamepad, strongest } from './lib/gamepad.js';
+
 export function createInput(target = window) {
   const down = new Set();
+  let race = false, share = false, gpRespawn = false, gpPause = false;
+  const sources = []; // extra invoerbronnen (touch): () => {steer, throttle, handbrake}
   let respawn = false, skip = false, mute = false, changelog = false, dayCycle = false, map = false, photo = false, menu = false, highscores = false;
   let weather = false;
   target.addEventListener('keydown', (e) => {
@@ -14,6 +18,8 @@ export function createInput(target = window) {
     if (e.code === 'KeyP' && !e.repeat) photo = true;
     if (e.code === 'Escape' && !e.repeat) menu = true;
     if (e.code === 'KeyH' && !e.repeat) highscores = true;
+    if (e.code === 'KeyG' && !e.repeat) race = true;
+    if (e.code === 'KeyL' && !e.repeat) share = true;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   });
   target.addEventListener('keyup', (e) => down.delete(e.code));
@@ -21,11 +27,28 @@ export function createInput(target = window) {
   const any = (...codes) => codes.some((c) => down.has(c));
   return {
     read() {
-      const throttle = (any('KeyW', 'ArrowUp') ? 1 : 0) - (any('KeyS', 'ArrowDown') ? 1 : 0);
-      const steer = (any('KeyD', 'ArrowRight') ? 1 : 0) - (any('KeyA', 'ArrowLeft') ? 1 : 0);
-      return { throttle, steer, handbrake: any('Space') };
+      let throttle = (any('KeyW', 'ArrowUp') ? 1 : 0) - (any('KeyS', 'ArrowDown') ? 1 : 0);
+      let steer = (any('KeyD', 'ArrowRight') ? 1 : 0) - (any('KeyA', 'ArrowLeft') ? 1 : 0);
+      let handbrake = any('Space');
+      const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const pad of pads) {
+        if (!pad) continue;
+        const g = mapGamepad(pad.axes, pad.buttons);
+        throttle = strongest(throttle, g.throttle); steer = strongest(steer, g.steer); handbrake = handbrake || g.handbrake;
+        if (g.respawn && !gpRespawn) respawn = true;
+        if (g.pause && !gpPause) menu = true;
+        gpRespawn = g.respawn; gpPause = g.pause;
+      }
+      for (const src of sources) {
+        const t = src();
+        throttle = strongest(throttle, t.throttle); steer = strongest(steer, t.steer); handbrake = handbrake || !!t.handbrake;
+      }
+      return { throttle, steer, handbrake };
     },
     consumeWeather() { const r = weather; weather = false; return r; },
+    addSource(fn) { sources.push(fn); },
+    consumeRace() { const r = race; race = false; return r; },
+    consumeShare() { const r = share; share = false; return r; },
     consumeSkip() { const r = skip; skip = false; return r; },
     consumeMute() { const m = mute; mute = false; return m; },
     consumeChangelog() { const r = changelog; changelog = false; return r; },

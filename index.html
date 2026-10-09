@@ -21,6 +21,13 @@
       opacity: 0; transition: opacity 200ms ease; white-space: nowrap;
     }
     #streetsign.visible { opacity: 1; }
+    #monument {
+      position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%);
+      padding: 5px 14px; background: #4a3a22; color: #f4ead2; font-size: 15px; font-weight: 600; letter-spacing: 0.03em;
+      font-family: "Helvetica Neue", Arial, sans-serif; border: 2px solid #c9a24a; border-radius: 4px;
+      box-shadow: 0 2px 8px #0008; opacity: 0; transition: opacity 300ms ease; white-space: nowrap;
+    }
+    #monument.visible { opacity: 1; }
     #mission { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 2px 6px #000; display: none; }
     #mission::before { content: 'MISSIE'; display: block; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; color: #f5c400; }
     #mission .m-street { font-size: 32px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
@@ -33,6 +40,10 @@
     #highscores ol { margin: 0; padding-left: 22px; }
     #score { position: absolute; top: 24px; right: 24px; font-size: 26px; font-weight: 800; color: #fff; text-shadow: 0 2px 0 #f5c400, 0 2px 8px #000; }
     #mission-result { position: absolute; top: 38%; left: 50%; transform: translateX(-50%); font-size: 40px; font-weight: 800; color: #f5c400; text-shadow: 0 3px 10px #000; white-space: nowrap; display: none; }
+    #wanted { position: absolute; top: 62px; right: 24px; font-size: 26px; letter-spacing: 2px; color: #f5c400; text-shadow: 0 2px 6px #000; display: none; }
+    #hud #highscores { top: 100px; } /* onder #wanted */
+    #busted { position: absolute; inset: 0; display: none; place-items: center; background: radial-gradient(#0000 40%, #1a2a6c99); font-size: 72px; font-weight: 900; letter-spacing: .12em; color: #fff; text-shadow: 0 4px 0 #1f4fa8, 0 0 18px #000; }
+    #busted span { display: block; font-size: 28px; text-align: center; letter-spacing: .05em; color: #f5c400; }
     #help { position: absolute; left: 24px; top: 24px; font-size: 14px; opacity: .8; }
     #whatsnew-panel { position: fixed; right: 24px; bottom: 84px; width: 300px; box-sizing: border-box; z-index: 5; pointer-events: auto; background: #101418b3; border-radius: 8px; padding: 10px 12px; color: #fff; font-family: system-ui, sans-serif; }
     #whatsnew-panel[hidden], #whatsnew-badge[hidden], #changelog[hidden] { display: none; }
@@ -83,11 +94,14 @@
     <div id="mission"><div class="m-street"></div><div class="m-info"></div></div>
     <div id="score">SCORE 0</div>
     <div id="mission-result"></div>
+    <div id="wanted"></div>
+    <div id="busted">GEPAKT<span>−500</span></div>
     <div id="drift"></div>
     <div id="photo-frame"></div>
     <div id="highscores"><h3>HIGHSCORES</h3><ol></ol></div>
     <button id="whatsnew" type="button" hidden>✦ Wat is nieuw<span id="whatsnew-badge" hidden></span></button>
     <div id="streetsign" aria-live="polite"></div>
+    <div id="monument" aria-live="polite"></div>
     <canvas id="minimap" width="200" height="200"></canvas>
     <div id="speed">0 km/u</div>
     <div id="error"></div>

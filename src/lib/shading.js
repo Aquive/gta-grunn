@@ -11,6 +11,10 @@ export function roofShade(steep) { return steep ? STEEP_ROOF_SHADE : 1; }
 
 /** Luchtfoto's zijn donkerder dan de spelverlichting verwacht; mild optillen (begrensd op 1). */
 export const ROOF_GAIN = 1.3;
+export function liftHex(hex, gain = ROOF_GAIN) {
+  const c = [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * gain)));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+}
 export function liftRoofRgb([r, g, b], gain = ROOF_GAIN) {
   return [Math.min(1, r * gain), Math.min(1, g * gain), Math.min(1, b * gain)];
 }

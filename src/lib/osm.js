@@ -1,9 +1,13 @@
 import { XMLParser } from 'fast-xml-parser';
 import { project, ORIGIN, BBOX } from './coords.js';
 import { classifyWay, buildingHeight } from './classify.js';
-import { isClosed, pointInPolygon, centroid } from './polygon.js';
-import { createRoadIndex, nearestRoadSegment } from './nearestRoad.js';
+import { isClosed, pointInPolygon, centroid, signedArea2 } from './polygon.js';
+import { buildingTagsOf, poiKindOf } from './osmBuildingTags.js';
+import { createRoadIndex, nearestRoadSegment, segmentHeading } from './nearestRoad.js';
 import { buildBusRoutes } from './busRoutes.js';
+import { parkingSides, flipSide, extractMarkings } from './roadDetails.js';
+
+export { segmentHeading }; // rotation.y langs een segment, in [0, π)
 
 const asArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const round1 = (v) => Math.round(v * 10) / 10 + 0; // + 0 maakt -0 tot 0
@@ -23,6 +27,7 @@ export function parseOsmXml(xml) {
       for (const t of tagList) node.tags[t.k] = String(t.v);
     }
     if (asArray(n.tag).some((t) => t.k === 'highway' && t.v === 'bus_stop')) node.busStop = true;
+    if (node.tags) { const poi = poiKindOf(node.tags); if (poi) node.poi = poi; } // winkel/horeca → `use` van het BAG-pand
     nodes.set(String(n.id), node);
   }
   const ways = asArray(osm.way).map((w) => {
@@ -94,6 +99,12 @@ export function buildCity(data, landmarkNames = {}) {
       const ow = way.tags.oneway;
       if (ow === '-1') pts.reverse();
       if (ow === 'yes' || ow === '1' || ow === 'true' || ow === '-1' || (way.tags.junction === 'roundabout' && ow !== 'no')) road.oneway = true;
+      if (way.tags.surface) road.surface = way.tags.surface;
+      if (cls.kind === 'cycleway' && isRedCycleway(way.tags)) road.red = true;
+      if (cls.kind === 'road') {
+        const side = parkingSides(way.tags);
+        if (side) road.parking = ow === '-1' ? flipSide(side) : side; // punten zijn bij oneway=-1 omgekeerd
+      }
       city.roads.push(road);
       continue;
     }
@@ -105,7 +116,10 @@ export function buildCity(data, landmarkNames = {}) {
     if (missing || !isClosed(pts)) { stats.skippedOpen++; continue; }
     if (cls.kind === 'building') {
       const landmark = name && landmarkNames[name] ? landmarkNames[name] : null;
-      city.buildings.push({ id, name, height: buildingHeight(way.tags, Number(way.id)), landmark, footprint: pts });
+      const b = { id, name, height: buildingHeight(way.tags, Number(way.id)), landmark, footprint: pts };
+      const tags = buildingTagsOf(way.tags); // kleur/materiaal; linkOsmTags zet ze op het BAG-pand en ruimt `tags` op
+      if (Object.keys(tags).length) b.tags = tags;
+      city.buildings.push(b);
     } else if (cls.kind === 'water') {
       city.water.push({ id, polygon: pts });
     } else if (cls.kind === 'green') {
@@ -148,8 +162,19 @@ export function buildCity(data, landmarkNames = {}) {
   city.bounds = { minX: round1(sw.x), maxX: round1(ne.x), minZ: round1(ne.z), maxZ: round1(sw.z) };
   city.props = extractProps(data, city.roads, city.bounds);
   city.spawn = findSpawn(city);
+  city.markings = extractMarkings([...nodes.values()].filter((n) => n.tags).map((n) => ({ ...project(n.lat, n.lon), tags: n.tags })), city.roads);
   city.busRoutes = buildBusRoutes(data, (n) => { const { x, z } = project(n.lat, n.lon); return [x, z]; }, { bounds: city.bounds });
   return city;
+}
+
+const NOT_RED_SURFACE = new Set(['paving_stones', 'sett', 'cobblestone', 'gravel', 'fine_gravel', 'pebblestone', 'ground', 'dirt', 'unpaved', 'grass']);
+/**
+ * Rood asfalt voor echte fietspaden: cycleway=*, cycleway:*=*, bicycle=designated of colour=red; highway=cycleway is zelf
+ * al bicycle=designated, maar alleen op asfalt/beton (of onbekend) rood: klinker- en grindpaden blijven grijs.
+ */
+export function isRedCycleway(tags) {
+  if (Object.keys(tags).some((k) => k === 'cycleway' || ['cycleway:left', 'cycleway:right', 'cycleway:both'].includes(k)) || tags.bicycle === 'designated' || tags.colour === 'red') return true;
+  return tags.highway === 'cycleway' && !NOT_RED_SURFACE.has(tags.surface);
 }
 
 // Veiligheidsgrens voor city.json (<= 2 MB); in de huidige data (761 bomen) niet bereikt.
@@ -161,9 +186,17 @@ export function parseCapacity(v) {
   return Number.isFinite(n) && n > 0 ? Math.min(n, 60) : 10;
 }
 
+/** Eerste waarde van een traffic_sign-tag ("NL:B6;NL:C1" → "NL:B6"); leeg → null. */
+export function firstSignCode(v) {
+  const c = String(v ?? '').split(';')[0].trim();
+  return c || null;
+}
+
+export const FLOWERBED_MAX_AREA = 400; // m²
+
 /**
  * Straatobjecten uit OSM-punten: bomen, fietsenrekken (nodes en ways), lantaarns, bushaltes met naam.
- * rot = rotation.y waarmee lokale +z langs de dichtstbijzijnde benoemde weg wijst (0..π); alleen voor bikes/busstop.
+ * rot = rotation.y waarmee lokale +z langs de dichtstbijzijnde benoemde weg wijst (0..π); voor bikes/busstop/bench/signal/sign.
  */
 export function extractProps(data, roads, bounds) {
   const index = createRoadIndex(roads);
@@ -172,13 +205,14 @@ export function extractProps(data, roads, bounds) {
     const seg = nearestRoadSegment(index, x, z, 30);
     return seg ? Math.round(seg.rot * 100) / 100 : 0;
   };
-  const out = { tree: [], bikes: [], lamp: [], busstop: [] };
+  const out = { tree: [], bikes: [], lamp: [], busstop: [], bench: [], bin: [], signal: [], sign: [], flowerbed: [] };
+  const ROTATED = new Set(['bikes', 'busstop', 'bench', 'signal', 'sign']);
   const add = (kind, lat, lon, extra) => {
     const p = project(lat, lon);
     const x = round1(p.x), z = round1(p.z);
     if (!inside(x, z)) return;
     const prop = { kind, x, z };
-    if (kind === 'bikes' || kind === 'busstop') prop.rot = rotAt(x, z);
+    if (ROTATED.has(kind)) prop.rot = rotAt(x, z);
     out[kind].push(Object.assign(prop, extra));
   };
   for (const n of data.nodes.values()) {
@@ -188,8 +222,25 @@ export function extractProps(data, roads, bounds) {
     else if (t.amenity === 'bicycle_parking') add('bikes', n.lat, n.lon, { capacity: parseCapacity(t.capacity) });
     else if (t.highway === 'street_lamp') add('lamp', n.lat, n.lon);
     else if (t.highway === 'bus_stop' && t.name) add('busstop', n.lat, n.lon, { name: t.name });
+    else if (t.amenity === 'bench') add('bench', n.lat, n.lon);
+    else if (t.amenity === 'waste_basket') add('bin', n.lat, n.lon);
+    else if (t.highway === 'traffic_signals') add('signal', n.lat, n.lon);
+    else if (t.traffic_sign || t.highway === 'stop' || t.highway === 'give_way') {
+      const code = firstSignCode(t.traffic_sign) ?? (t.highway === 'stop' ? 'NL:B7' : t.highway === 'give_way' ? 'NL:B6' : null);
+      if (code) add('sign', n.lat, n.lon, { code });
+    }
   }
   for (const w of data.ways) {
+    if (w.tags.landuse === 'flowerbed' || w.tags.leisure === 'garden') {
+      const ring = w.nodeIds.map((id) => data.nodes.get(id));
+      if (ring.length < 4 || ring.some((n) => !n) || w.nodeIds[0] !== w.nodeIds[w.nodeIds.length - 1]) continue;
+      const poly = ring.map((n) => { const p = project(n.lat, n.lon); return [round1(p.x), round1(p.z)]; });
+      const area = Math.abs(signedArea2(poly)) / 2;
+      const c = centroid(poly);
+      if (area < 1 || area >= FLOWERBED_MAX_AREA || !inside(c[0], c[1])) continue;
+      out.flowerbed.push({ kind: 'flowerbed', x: round1(c[0]), z: round1(c[1]), polygon: poly });
+      continue;
+    }
     if (w.tags.amenity !== 'bicycle_parking') continue;
     const pts = w.nodeIds.map((id) => data.nodes.get(id)).filter(Boolean).map((n) => [n.lat, n.lon]);
     if (!pts.length) continue;
@@ -200,7 +251,7 @@ export function extractProps(data, roads, bounds) {
     out.tree.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
     out.tree.length = MAX_TREES;
   }
-  return [...out.tree, ...out.bikes, ...out.lamp, ...out.busstop];
+  return [...out.tree, ...out.bikes, ...out.lamp, ...out.busstop, ...out.bench, ...out.bin, ...out.signal, ...out.sign, ...out.flowerbed];
 }
 
 /**
@@ -261,6 +312,27 @@ export function linkOsmNames(osmBuildings, bagMeta, { log = console.log } = {}) 
   }
   if (unlinked.length) log(`${unlinked.length} OSM-namen niet gekoppeld: ${unlinked.join(', ')}`);
   return linked;
+}
+
+/**
+ * Winkel-/horeca-poi's als [x, z, kind]: getagde nodes plus gesloten ways (centroid), bv. een gebouw met shop=*.
+ */
+export function osmPois(data) {
+  const out = [];
+  for (const n of data.nodes.values()) {
+    if (!n.poi) continue;
+    const { x, z } = project(n.lat, n.lon);
+    out.push([x, z, n.poi]);
+  }
+  for (const w of data.ways) {
+    const kind = poiKindOf(w.tags);
+    if (!kind) continue;
+    const pts = w.nodeIds.map((id) => data.nodes.get(id)).filter(Boolean).map((n) => project(n.lat, n.lon));
+    if (pts.length < 3) continue;
+    const [x, z] = centroid(pts.map((p) => [p.x, p.z]));
+    out.push([x, z, kind]);
+  }
+  return out;
 }
 
 /** BAG-panden waarvan het footprint-zwaartepunt in een (handgemaakte) landmark valt, vervallen. */

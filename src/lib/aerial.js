@@ -73,7 +73,12 @@ export function averageFootprintColor(footprint, sample, step = 0.5) {
 
 export const toHex = ([r, g, b]) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 
-export const AERIAL_COLS = 4, AERIAL_ROWS = 2, AERIAL_SIZE = 1024;
+export const AERIAL_COLS = 4, AERIAL_ROWS = 4, AERIAL_SIZE = 1024;
+
+/** Korte tag van de bbox + rasterafmeting: verandert de kaart, dan verandert de cachenaam (oude tegels blijven staan, ongebruikt). */
+export function aerialTag(bbox, cols = AERIAL_COLS, rows = AERIAL_ROWS) {
+  return `${[bbox.minLon, bbox.minLat, bbox.maxLon, bbox.maxLat].map((v) => Math.round(v * 1e5)).join('_')}-${cols}x${rows}`;
+}
 
 /** Tegel-bboxen [minLon,minLat,maxLon,maxLat], rij 0 = noord, kolom 0 = west. */
 export function aerialTiles(bbox, cols = AERIAL_COLS, rows = AERIAL_ROWS) {

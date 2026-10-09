@@ -57,18 +57,18 @@ describe('averageFootprintColor', () => {
 
 describe('sampler en tegels', () => {
   const bbox = { minLon: 0, minLat: 0, maxLon: 2, maxLat: 2 };
-  it('dekt de bbox met 4x2 tegels, noord-west eerst', () => {
+  it('dekt de bbox met 4x4 tegels, noord-west eerst', () => {
     const t = aerialTiles(bbox);
-    expect(t).toHaveLength(8);
-    expect(t[0].bbox).toEqual([0, 1, 0.5, 2]);
-    expect(t[7].bbox).toEqual([1.5, 0, 2, 1]);
+    expect(t).toHaveLength(16);
+    expect(t[0].bbox).toEqual([0, 1.5, 0.5, 2]);
+    expect(t[15].bbox).toEqual([1.5, 0, 2, 0.5]);
   });
   it('kiest pixel via lon/lat', () => {
     const img = (v) => ({ width: 1, height: 1, data: new Uint8Array([v, 0, 0, 255]) });
-    const images = Array.from({ length: 8 }, (_, i) => img(i * 10));
+    const images = Array.from({ length: 16 }, (_, i) => img(i * 10));
     const s = makeAerialSampler(images, bbox, (x, z) => [x, -z]);
     expect(s(0.1, -1.9)[0]).toBe(0);   // noordwest
-    expect(s(1.9, -0.1)[0]).toBe(70);  // zuidoost
+    expect(s(1.9, -0.1)[0]).toBe(150); // zuidoost
     expect(s(5, 0)).toBeNull();
   });
   it('toHex', () => expect(toHex([255, 0, 16.4])).toBe('#ff0010'));

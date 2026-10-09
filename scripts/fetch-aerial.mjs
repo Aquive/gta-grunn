@@ -1,11 +1,11 @@
 import { mkdir, writeFile, rename, access } from 'node:fs/promises';
 import { BBOX } from '../src/lib/coords.js';
-import { aerialTiles, AERIAL_SIZE } from '../src/lib/aerial.js';
+import { aerialTiles, aerialTag, AERIAL_SIZE } from '../src/lib/aerial.js';
 
 // PDOK Luchtfoto RGB (Actueel_ortho25), licentie CC BY 4.0. De laag levert alleen JPEG; tegels in EPSG:4326 (lineair met project()).
 const WMS = 'https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0';
 export const AERIAL_CACHE = '.cache/aerial';
-export const tileFile = (t) => `${AERIAL_CACHE}/tile-${t.row}-${t.col}.jpg`;
+export const tileFile = (t) => `${AERIAL_CACHE}/${aerialTag(BBOX)}-r${t.row}c${t.col}.jpg`;
 const exists = (f) => access(f).then(() => true, () => false);
 
 export function tileUrl(t) {

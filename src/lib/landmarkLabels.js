@@ -8,6 +8,9 @@ const LABELS = {
   stadhuis: 'Stadhuis',
   korenbeurs: 'Korenbeurs',
   nieuwekerk: 'Nieuwe Kerk',
+  station: 'Station',
+  museum: 'Museum',
+  oosterpoort: 'Oosterpoort',
 };
 
 export function landmarkLabel(id) {

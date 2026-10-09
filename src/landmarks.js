@@ -5,12 +5,14 @@ import { extrudeRing, orientedBox } from './geometry.js';
 import { project } from './lib/coords.js';
 import { skinMaterial } from './materials.js';
 import { stadhuisMaterial } from './skins/grotemarkt.js';
+import { SOUTH_BUILDERS, SOUTH_FALLBACK } from './landmarks-south.js';
 
 const FALLBACK = {
   martinitoren: [53.2194, 6.5683], martinikerk: [53.2196, 6.5690], forum: [53.2176, 6.5688],
   academiegebouw: [53.2193, 6.5629], aakerk: [53.2172, 6.5620], stadhuis: [53.2188, 6.5660],
   korenbeurs: [53.2178, 6.5622], nieuwekerk: [53.2222, 6.5668],
   prinsenhof: [53.2209, 6.5690], harmonie: [53.2190, 6.5607], ub: [53.2189, 6.5629],
+  ...SOUTH_FALLBACK,
 };
 
 const mat = (color) => new THREE.MeshLambertMaterial({ color });
@@ -432,6 +434,7 @@ const BUILDERS = {
   nieuwekerk: (rings) => nieuwekerk(rings),
   aakerk: (rings, x, z) => aakerk(rings, x, z),
   stadhuis: (rings) => stadhuis(rings),
+  ...SOUTH_BUILDERS,
 };
 
 const EDGE_COLORS = { forum: '#55555a' };
@@ -447,7 +450,7 @@ function mergeByMaterial(group) {
   group.traverse((o) => {
     if (!o.isMesh || Array.isArray(o.material)) return;
     const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
-    for (const name of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(name)) geo.deleteAttribute(name);
+    for (const name of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(name)) geo.deleteAttribute(name);
     if (!byMat.has(o.material)) byMat.set(o.material, []);
     byMat.get(o.material).push(geo);
     used.push(o);

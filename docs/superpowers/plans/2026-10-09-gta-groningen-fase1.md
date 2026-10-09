@@ -2513,3 +2513,47 @@ Gebruiker (vervolg op T43). RCE-open data (CC0): `https://api.rce.nl/...` of de 
 - T28's geveltop-logica gebruikt `monument.type` als het bestaat (anders de bouwjaar-heuristiek); `halsgevel` = klokgevel met rechte hals; `lijstgevel` = kroonlijst 0,5 m; ankers = 4 zwarte `BoxGeometry(0.3, 0.05, 0.05)` op 1/3 en 2/3 hoogte.
 - HUD: bij stilstaan ≥ 2 s binnen 8 m van een monument een klein infobordje onderin "Rijksmonument · <naam> · <bouwjaar>".
 - [ ] Commit "feat: rijksmonumenten uit RCE-register bepalen geveltypen en infobordjes".
+
+---
+
+### Task 45: Gevelstijlen naar referentiefoto: herenhuis 19e eeuw en trapgevel; eigen-foto-pipeline
+
+Gebruiker stuurde een referentiefoto (docs/references/herenhuis-referentie.png, lokaal, niet gecommit — auteursrecht derden; alleen als voorbeeld gebruiken). Vereist T43 (foto-baksteen in `facadeTexture`).
+
+- **Stijl `herenhuis`** (panden 1850–1920 zonder Grote Markt-stijl, met straatzijde): canvas-textuur in meters, per verdieping: bel-etage-ramen 1,4 × 2,8 m, verdiepingsramen 1,4 × 2,4 m, raster 2,5 m hart-op-hart; kozijnen roomwit `#efe6d2` 0,12 m breed met **roedeverdeling** (2 kolommen × 3 rijen, roeden 0,04 m) en lichte dagkant-schaduw; donker glas met lichte hemelreflectie-gradiënt; **kroonlijst** bovenaan 0,9 m hoog roomwit met consoles (0,3 × 0,6 m) om de 2,5 m; **muurankers** zwart (0,05 × 0,6 m) tussen de ramen ter hoogte van de vloeren; **plint** grijs `#8e8e88` 0,6 m; baksteen uit de T43-foto getint `#7b4f3a`. **Voordeur** (via T28 `buildFacadeDetails`): bruin `#6b3f1f` met bovenlicht (kruisroede) en roomwitte omlijsting 0,25 m; deur op de middelste raamas van de straatzijde. **Dakkapel** (T28): dubbel raam met roomwitte omlijsting en klein fronton.
+- **Stijl `trapgevel-luiken`** (panden < 1700, 30 %): gele/bruine baksteen `#9c7a52`, kruiskozijnen, **luiken** in rood-wit diagonaal (zandloper-patroon) boven de ramen, natuurstenen banden; trapgevel uit T28.
+- **Eigen-foto-pipeline** (`scripts/import-photos.mjs`, `npm run import:photos`): leest `photos/<stijl>/*.jpg` (door de gebruiker zelf gemaakt of CC-gelicentieerd met `photos/<stijl>/CREDITS.txt`), schaalt naar 1024 px breed (pure JS JPEG-decoder niet nodig: gebruik de browser — het script start Playwright, laadt de foto in een canvas, schaalt, en schrijft `public/textures/photo-<stijl>-<n>.jpg`); `public/textures/photos.json` `{stijl: [{file, widthM, heightM, credit}]}`; `widthM` uit bestandsnaam `…_8.5m.jpg` of standaard 8 m. In world.js: panden van die stijl met een gevelbreedte binnen ±30 % van `widthM` krijgen de foto als textuur op de straatzijde (eigen merge-materiaal per foto, max 16 foto's), overige zijden de procedurele stijl. README-sectie "Eigen gevelfoto's toevoegen" met licentie-uitleg.
+- Tests: stijlkeuze per bouwjaar (pure `facadeStyleFor(building)`), breedte-match foto, `photos.json`-parser.
+- [ ] Screenshots `straat`, `herestraat`, close-up `herenhuis` (zoek een pand 1850–1920 aan een straat) → commit "feat: gevelstijlen herenhuis en trapgevel met luiken; eigen-foto-pipeline".
+
+---
+
+### Task 45 (herzien): Gevelclassificatie B/S/G + modulaire gevelgenerator
+
+**Vervangt de eerdere Task 45-tekst hierboven.** Bron: `docs/references/gevelreferenties.md` (gebruikersdocument: gebouwtypen B01–B15, stijlen S01–S08, beganegrondtypen G01–G06, geveltoppen, dakvormen, datamodel, regels). Lokale stijlreferentie: `docs/references/herenhuis-referentie.png` (niet gecommit, auteursrecht derden). Vereist T43 (foto-baksteen, `use`) en T44 (monumentdata) gemerged.
+
+- **Pure classifier** `src/lib/facadeClass.js` → `classifyBuilding(b, ctx)` geeft precies het datamodel uit §6: `{building_type, facade_style, ground_floor_type, facade_top, roof_type, floor_count, facade_material, window_layout, ornament_level, classification_confidence, is_landmark, synthetic: true}`. Regels (deterministisch op id, geen Math.random):
+  - `is_landmark`: landmark-id of naam uit §5 (prio 1 + 2) → generator slaat het pand over.
+  - `facade_style` uit monument-stijl/bouwjaar (T44) of anders bouwjaar: <1600 S01, 1600–1750 S02, 1750–1850 S03, 1850–1890 S04, 1890–1915 S04 (25 % S05), 1915–1940 S06, 1945–1970 S07, ≥1970 S08; 1940–1945 S07.
+  - `ground_floor_type` uit `use` (T43): winkel → G02 als stijl ≤ S05 anders G03; horeca G04; kantoor/overig-instelling G05; wonen G01; pakhuis G06.
+  - `building_type`: B13 kerk (OSM building=church/amenity=place_of_worship), B04 pakhuis (naam/tag warehouse of straat Hoge der A/Noorderhaven/Lage der A en stijl ≤ S03), B15 gasthuis (naam bevat "gasthuis"), B12 modern publiek (S08 en footprint > 1500 m²), B10 (S07/S08 en G03), B11 (S07/S08, ≥ 4 lagen, wonen), B09 (S07 overig), B08 (S06), B07 (S05 of S04 met ornament high), B06 (S03/S04 en gevelbreedte ≥ 9 m), B02 (S02 en breedte ≥ 9 m), B03 (G02/G03 onder ≤ S05), B05 (≤ 2 lagen), anders B01.
+  - `floor_count` = round((height − 0,5) / laaghoogte), laaghoogte 3,6 m voor ≤ S04, 3,2 m S05–S06, 3,0 m S07+.
+  - `facade_top`: S01/S02 → trapgevel/tuitgevel/klokgevel (verdeling 40/30/30 op id) als dakType zadeldak en straatgevel ≤ 9 m; S03/S04 lijstgevel; S05 ornamentale_topgevel 50 %; S06+ moderne_rechte_gevel.
+  - `roof_type` uit 3D BAG dakType + hoogteverschil (`plat_dak`, `zadeldak`, `schilddak`; mansardedak bij S04/S06 met afgeplat schilddak).
+  - `classification_confidence`: 0,9 monument met stijl, 0,6 bouwjaar + use, 0,4 alleen bouwjaar.
+- **build-city** schrijft per gebouw compact `fc: [B, S, G, top, roof, floors, orn]` (indices, geen strings; budget city.json 3 MB) — classificatie bij build, niet in de browser.
+- **Modulaire generator** (`src/facadegen.js`, gebruikt door world.js/materials.js): vier modules gescheiden zoals §7.4: **begane grond** (G01 deur + raam + brievenbus, G02 houten pui met stijlen/bovenlichten, G03 glas + signband, G04 grote ramen + luifel, G05 entreepartij, G06 laaddeuren + luiken), **bovenverdiepingen** (raamraster per stijl: S03/S04 hoge ramen met roedes en roomwitte kozijnen en muurankers zoals de herenhuisreferentie; S06 horizontale banden en erkers als textuur; S07 rasterstroken; S08 grote glasvlakken), **geveltop** (bestaande T28-toppen + klokgevel + ornamentale top), **dak** (bestaande daken + mansarde). Historische variatie (§7.6): verdiepingshoogte ±8 %, raamas-afwijking, baksteentint per pand. Performance (§7.7): stijltexturen in één atlas per stijl, geen extra draw call per pand; maximaal +10 draw calls totaal.
+- **Panden die nu al mooi zijn** (Grote Markt-skins T24, landmarks) blijven ongemoeid.
+- Tests: classifier per regel (minstens één test per B-, S- en G-tak), determinisme, landmark-skip, `fc`-encoding round-trip.
+- [ ] Screenshots `straat`, `herestraat`, `oude-boteringestraat` (nieuw spot), `hoge-der-a` (nieuw spot) → commit "feat: gevelclassificatie (gebouwtype, stijl, begane grond) en modulaire gevels".
+
+### Task 46: Wikimedia Commons-referentiefoto's met licentiecheck
+
+Bron: `docs/references/gevelreferenties.md` §8 en de regels §7.3 en §7.9. Onafhankelijk van andere taken (alleen nieuwe bestanden + één npm-script).
+
+- `scripts/fetch-commons.mjs` (`npm run fetch:commons`): voor elke link in het referentiedocument (Category- en MediaSearch-zoektermen) via de MediaWiki API (`commons.wikimedia.org/w/api.php`, `list=categorymembers` of `list=search&srnamespace=6`, daarna `prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1024`) maximaal 12 bestanden per referentie ophalen. Cache in `.cache/commons/`. Nette User-Agent `GTA-Grunn/0.1 (hobbyproject)`, max 1 request per 200 ms.
+- Licentiefilter (pure `src/lib/commonsLicense.js`, getest): toegestaan `CC0`, `Public domain`/`PD-*`, `CC BY *`, `CC BY-SA *`; alles anders (incl. ontbrekend, `GFDL`-only, fair use) → overslaan. Sla per foto op: titel, bestand-URL, pagina-URL, auteur (HTML gestript), licentie, licentie-URL, datum, referentie-ID (B/S-code uit het document).
+- Output `public/references/commons.json` (alleen metadata en thumbnail-URL's, geen afbeeldingen in de repo) en `docs/references/commons-overzicht.md` (tabel per B/S-code met thumbnaillinks), zodat de gebruiker kan kiezen welke foto's als echte textuur mogen dienen.
+- Credits: in het spelmenu (Esc) knop "Bronnen" die `commons.json`-gegevens van **in het spel gebruikte** foto's toont (in deze taak nog leeg: alleen de lijst-UI + OSM/3D BAG/Poly Haven-regels).
+- Tests: licentieparser (minstens 8 gevallen inclusief `CC BY-SA 4.0`, `Public domain`, `GFDL` → nee), auteur-HTML strippen, parser van de links uit het referentiedocument.
+- [ ] Commit "feat: Wikimedia Commons-referentiefoto's met licentiecheck en bronnenlijst".

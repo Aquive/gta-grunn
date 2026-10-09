@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
+import { createBusGeometries, createBusMaterials } from './bus-mesh.js';
 
-// Verkeer als InstancedMeshes: auto (carrosserie, details, wielen), bus (bak, ramenstrook),
-// fiets (frame, wielen, fietser) = 8 draw calls. Wielen draaien niet; geen schaduw (budget).
+// Verkeer als InstancedMeshes: auto (carrosserie, details, wielen), bus (5 materialen, zie bus-mesh.js),
+// fiets (frame, wielen, fietser) = 11 draw calls. Wielen draaien niet; geen schaduw (budget).
 
 // NL-kleurverdeling: grijs 30 %, zwart 25 %, wit 20 %, blauw 10 %, rood 8 %, overig 7 %
 const CAR_COLORS = [[0.30, '#8a8d91'], [0.25, '#1c1d20'], [0.20, '#e9e9e6'], [0.10, '#2a4d8f'], [0.08, '#b3261e'], [0.07, '#4f6b3a']];
@@ -30,12 +31,12 @@ function painted(geo, color) {
 }
 
 /** Splits createCarMesh() in drie samengevoegde geometrieën: lak, details (glas/bumpers/lichten), wielen. */
-function carGeometries(carMeshFactory) {
+export function carGeometries(carMeshFactory) {
   const { group } = carMeshFactory();
   group.updateMatrixWorld(true);
   const parts = { body: [], detail: [], wheels: [] };
   group.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || !o.visible) return; // verborgen lichtkegels horen er niet bij
     const mat = o.material;
     const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
     const isWheel = o.geometry.type === 'CylinderGeometry';
@@ -85,24 +86,21 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   };
   const cg = carGeometries(carMeshFactory);
   const bg = bikeGeometries();
-  const busBody = new THREE.BoxGeometry(2.5, 3.2, 12); busBody.translate(0, 1.85, 0);
-  const busWin = new THREE.BoxGeometry(2.56, 0.9, 10.6); busWin.translate(0, 2.35, 0.3);
-  const busFront = new THREE.BoxGeometry(2.3, 1.4, 0.06); busFront.translate(0, 2.3, -6.01);
+  const busG = createBusGeometries(), busM = createBusMaterials();
 
   const sets = [
     make(cg.body, vc({ metalness: 0.3, roughness: 0.45 }), cars),
     make(cg.detail, vc({ metalness: 0.4, roughness: 0.35 }), cars),
     make(cg.wheels, vc({ roughness: 0.9 }), cars),
-    make(busBody, new THREE.MeshStandardMaterial({ color: '#f2c200', roughness: 0.5 }), buses),
-    make(mergeGeometries([busWin, busFront]), new THREE.MeshStandardMaterial({ color: '#1b2a3a', metalness: 0.5, roughness: 0.25 }), buses),
+    ...['body', 'glass', 'livery', 'display', 'lights'].map((k) => make(busG[k], busM[k], buses)),
     make(bg.frame, vc(), bikes),
     make(bg.wheels, vc({ roughness: 0.9 }), bikes),
     make(bg.rider, vc({ roughness: 0.8 }), bikes),
   ];
   const color = new THREE.Color();
   cars.forEach((a, i) => sets[0].m.setColorAt(i, color.set(carColor(a.id))));
-  bikes.forEach((a, i) => sets[7].m.setColorAt(i, color.set(JACKETS[a.id % JACKETS.length])));
-  for (const s of [sets[0], sets[7]]) if (s.m.instanceColor) s.m.instanceColor.needsUpdate = true;
+  bikes.forEach((a, i) => sets[10].m.setColorAt(i, color.set(JACKETS[a.id % JACKETS.length])));
+  for (const s of [sets[0], sets[10]]) if (s.m.instanceColor) s.m.instanceColor.needsUpdate = true;
 
   const mat = new THREE.Matrix4();
   function update(alpha) {

@@ -1,3 +1,6 @@
 node_modules/
 dist/
 .cache/
+docs/references/*.png
+.env
+.env.local

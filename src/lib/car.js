@@ -16,6 +16,14 @@ export const TUNING = {
   width: 1.9,
 };
 
+/** Per auto-soort: TUNING-overrides (hatchback = standaard). */
+export const CAR_TUNING = {
+  hatchback: TUNING,
+  bestelbus: { ...TUNING, length: 4.8, maxSpeed: 25, accel: 9 },
+  bus: { ...TUNING, length: 12, width: 2.5, maxSpeed: 20, accel: 6, wheelbase: 6, grip: 4 },
+};
+export const tuningFor = (kind) => CAR_TUNING[kind] ?? TUNING;
+
 export function createCar(spawn) {
   return { x: spawn.x, z: spawn.z, heading: spawn.heading ?? 0, speed: 0, lateral: 0, steer: 0, prevX: spawn.x, prevZ: spawn.z, prevHeading: spawn.heading ?? 0 };
 }
@@ -59,7 +67,7 @@ export function stepCar(car, input, dt, T = TUNING) {
   return car;
 }
 
-export function carCorners(car, T = TUNING) {
+export function carCorners(car, T = car.tuning ?? TUNING) {
   const hl = T.length / 2, hw = T.width / 2;
   const fx = Math.sin(car.heading), fz = -Math.cos(car.heading);
   const rx = Math.cos(car.heading), rz = Math.sin(car.heading);
