@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildSigns } from './signs.js';
 import { buildWorld, loadBuildings } from './world.js';
 import { validateBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
@@ -66,6 +67,7 @@ async function main() {
   const props = buildProps(city);
   scene.add(props.group);
   collisionPolygons.push(...props.collisionPolygons);
+  scene.add(buildSigns(city));
   const grid = createGrid(collisionPolygons, 50);
 
   const q = new URLSearchParams(location.search);

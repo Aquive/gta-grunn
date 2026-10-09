@@ -2,7 +2,8 @@ import { mkdir, readFile, writeFile, rename, access, readdir } from 'node:fs/pro
 import { BBOX, ORIGIN } from '../src/lib/coords.js';
 import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings, linkOsmNames } from '../src/lib/osm.js';
 import { localFrame } from '../src/lib/rd.js';
-import { median } from '../src/lib/polygon.js';
+import { extractPois } from '../src/lib/pois.js';
+import { median, centroid } from '../src/lib/polygon.js';
 import { parseBagFeature, packBuildings, BUILDINGS_FORMAT } from '../src/lib/bag.js';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
@@ -96,6 +97,10 @@ async function main() {
   const gm = city.plazas.filter((p) => p.name === 'Grote Markt').length;
   if (!gm) console.warn('plein "Grote Markt" niet gevonden; gevels rond de Grote Markt vallen terug op bouwperiode');
   console.log(`OSM-namen gekoppeld aan BAG-panden: ${linked}; Goudkantoor: ${meta.some((m) => m.name === 'Goudkantoor') ? 'ja' : 'NEE'}; pleindelen Grote Markt: ${gm}`);
+  const gmPlaza = city.plazas.find((p) => p.name === 'Grote Markt');
+  const gmCentre = gmPlaza ? centroid(gmPlaza.polygon) : [0, 0];
+  city.pois = extractPois(merged, city.bounds, { limit: 600, origin: gmCentre });
+  console.log(`POI's: ${city.pois.length}`);
   city.buildingsFormat = BUILDINGS_FORMAT;
   console.log(`3D BAG: ${bagStats.total} panden; weg: ${bagStats.noLod22} zonder LoD 2.2, ${bagStats.status} status ≠ in gebruik, `
     + `${bagStats.noFootprint} zonder footprint, ${inLandmark} in landmark, ${bagStats.duplicate} dubbel; over: ${kept.length}`);
