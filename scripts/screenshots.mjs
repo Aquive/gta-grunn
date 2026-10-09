@@ -61,6 +61,9 @@ const spots = [
   // Marktkramen: dichtbij tussen de kramen op de Vismarkt
   { name: 'markt-close', query: '?cam=-124.5,240.5&from=n&d=7&y=2.0' },
   { name: 'markt-grotemarkt-oost', query: '?cam=122,85&from=w&d=32&y=11' },
+  // Arriva-bus dichtbij (T-bus): camera op de busroute, wacht tot er een bus langskomt
+  { name: 'bus-close', query: '?cam=339,-121&from=ne&d=11&y=1.8', wait: 6000 },
+  { name: 'bus-close-voor', query: '?cam=339,-121&from=n&d=9&y=1.6', wait: 6000 },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
