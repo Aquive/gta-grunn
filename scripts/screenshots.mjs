@@ -100,6 +100,11 @@ const spots = [
   // (click op de paneeltitel klapt het changelog-paneel in)
   { name: 'taxi', query: '?taxi=353,-21&cam=353,-21&from=se&d=6&y=1.6', wait: 1500, click: '#whatsnew-panel .wn-title' },
   { name: 'grotemarkt-autovrij', query: '?cars=400&cam=30,50&from=s&d=120&y=75', wait: 6000, click: '#whatsnew-panel .wn-title' },
+  // Graffiti in steegjes en bouwschutting naast het Forum (OSM way 1268354458)
+  { name: 'graffiti-steeg', query: '?cam=-1.1,289.1&from=n&d=6&y=1.8' },
+  { name: 'graffiti-steeg2', query: '?cam=284.4,70&from=n&d=7&y=1.8' },
+  { name: 'schutting-forum', query: '?cam=250,10&from=se&d=40&y=12' },
+  { name: 'schutting-forum-dicht', query: '?cam=262,-9&from=n&d=10&y=2' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildSigns } from './signs.js';
+import { buildGraffiti } from './graffiti.js';
 import { buildWorld, loadBuildings } from './world.js';
 import { validateBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
@@ -128,6 +129,7 @@ async function main() {
   scene.add(props.group);
   collisionPolygons.push(...props.collisionPolygons);
   scene.add(buildSigns(city));
+  const graffiti = buildGraffiti(city, positions); scene.add(graffiti.group); collisionPolygons.push(...graffiti.collisionPolygons);
   const furniture = buildFurniture(city); scene.add(furniture.group); collisionPolygons.push(...furniture.collisionPolygons);
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   scene.add(buildFacadeDetails(city, positions));
