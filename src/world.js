@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
 import {
-  getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture,
+  getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture, waterNormalTexture, WATER_UV_METERS,
   getEraMaterials, eraIndex, getRoofMaterials, roofIndex,
 } from './materials.js';
 import { BUILDINGS_FORMAT } from './lib/bag.js';
@@ -206,13 +206,21 @@ export function buildWorld(city, positions = new Int16Array(0)) {
 
   addIf(group, merged(city.green.map((g) => uniform(flatPolygon(g.polygon, GREEN))), new THREE.MeshLambertMaterial({ color: GREEN_COLOR })));
 
-  const waterMat = new THREE.MeshLambertMaterial({ color: WATER_COLOR });
+  const waterMat = new THREE.MeshStandardMaterial({ color: WATER_COLOR, roughness: 0.15, metalness: 0.3, normalMap: waterNormalTexture(), normalScale: new THREE.Vector2(0.15, 0.15) });
   const waterGeos = [];
   for (const w of city.water) {
     if (w.polygon) waterGeos.push(uniform(flatPolygon(w.polygon, WATER_Y)));
     else waterGeos.push(...stripGeometry(w.line, w.width, WATER_Y));
   }
-  addIf(group, merged(waterGeos, waterMat));
+  const waterMesh = merged(waterGeos, waterMat);
+  if (waterMesh) { // wereld-uv voor de normal-map, normalen recht omhoog
+    const pos = waterMesh.geometry.attributes.position, n = pos.count;
+    const uv = new Float32Array(n * 2), nor = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { uv[i * 2] = pos.getX(i) / WATER_UV_METERS; uv[i * 2 + 1] = pos.getZ(i) / WATER_UV_METERS; nor[i * 3 + 1] = 1; }
+    waterMesh.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    waterMesh.geometry.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  }
+  addIf(group, waterMesh);
 
   const cobble = new THREE.MeshLambertMaterial({ map: cobbleTexture() });
   addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, PLAZA), true)), cobble));

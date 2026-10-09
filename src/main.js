@@ -5,6 +5,9 @@ import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createCarMesh } from './car-mesh.js';
+import { createSky } from './sky.js';
+import { createDayCycle } from './daycycle.js';
+import { getLitMaterials } from './materials.js';
 import { createChaseCamera } from './camera.js';
 import { createChangelog } from './changelog.js';
 import { createHud } from './hud.js';
@@ -46,8 +49,8 @@ async function main() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b8c6d4');
   scene.fog = new THREE.Fog('#b8c6d4', 350, 1100);
-  scene.add(new THREE.HemisphereLight('#dfe8f2', '#8a7f72', 2.6));
-  scene.add(new THREE.AmbientLight('#ffffff', 0.5));
+  const hemi = new THREE.HemisphereLight('#dfe8f2', '#8a7f72', 2.6), ambient = new THREE.AmbientLight('#ffffff', 0.5);
+  scene.add(hemi, ambient);
   const sun = new THREE.DirectionalLight('#fff1dc', 2.4);
   sun.position.set(-180, 220, 140); // laag in het zuidwesten: zijlicht op gevels
   sun.castShadow = true;
@@ -56,7 +59,7 @@ async function main() {
   sun.shadow.camera.right = sun.shadow.camera.top = 250;
   sun.shadow.camera.far = 1200;
   scene.add(sun, sun.target);
-  const SUN_OFFSET = sun.position.clone();
+  const SUN_OFFSET = sun.userData.offset = sun.position.clone(); // daycycle past dit aan
   const SNAP = 2;
 
   const { group: world, collisionPolygons } = buildWorld(city, positions);
@@ -71,6 +74,7 @@ async function main() {
   const car = createCar(spawn);
   const carMesh = createCarMesh();
   scene.add(carMesh.group);
+  const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
 
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
   let inspect = null;
@@ -139,6 +143,7 @@ async function main() {
     const dt = Math.min((now - last) / 1000, 0.1);
     acc += dt;
     last = now;
+    if (input.consumeDayCycle()) day.toggle();
     if (input.consumeChangelog()) changelog.toggle();
     if (game.paused) acc = 0;
     if (input.consumeRespawn() && !game.paused) {
@@ -209,6 +214,7 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
+    sky.update(dt); day.update(dt);
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
     const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;

@@ -2,9 +2,12 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 
-const URL = 'http://localhost:5179/';
+const PORT = process.env.PORT || '5179';
+const URL = `http://localhost:${PORT}/`;
 const spots = [
   { name: 'spawn', query: '' },
+  { name: 'nacht', query: '?time=night' },
+  { name: 'avond', query: '?time=evening' },
   { name: 'martinitoren', query: '?x=70&z=120&h=0.42' },
   { name: 'academiegebouw', query: '?x=-267.9&z=5.6&h=0.49' },
   { name: 'straat', query: '?x=-71&z=31&h=1.19' },
@@ -37,7 +40,7 @@ async function waitForServer(timeoutMs = 15000) {
   throw new Error('dev-server startte niet binnen 15 s');
 }
 
-const server = spawn('npx', ['vite', '--port', '5179', '--strictPort'], { stdio: 'ignore' });
+const server = spawn('npx', ['vite', '--port', PORT, '--strictPort'], { stdio: 'ignore' });
 let browser;
 try {
   await waitForServer();
