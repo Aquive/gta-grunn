@@ -3,6 +3,7 @@ import { buildWorld, loadBuildings } from './world.js';
 import { validateBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { createInput } from './input.js';
+import { createCarMesh } from './car-mesh.js';
 import { createChaseCamera } from './camera.js';
 import { createHud } from './hud.js';
 import { createCar, stepCar } from './lib/car.js';
@@ -21,16 +22,6 @@ async function loadCity() {
   const res = await fetch('./city.json');
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
-}
-
-function makeCarMesh() {
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.9, 4.2), new THREE.MeshLambertMaterial({ color: '#e63946' }));
-  body.position.y = 0.6; body.castShadow = true;
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 2.0), new THREE.MeshLambertMaterial({ color: '#2b2d42' }));
-  roof.position.set(0, 1.3, -0.2);
-  g.add(body, roof);
-  return g;
 }
 
 async function main() {
@@ -74,8 +65,8 @@ async function main() {
     ? { x: Number(q.get('x')), z: Number(q.get('z')), heading: Number(q.get('h')) || 0 }
     : city.spawn;
   const car = createCar(spawn);
-  const carMesh = makeCarMesh();
-  scene.add(carMesh);
+  const carMesh = createCarMesh();
+  scene.add(carMesh.group);
 
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
   let inspect = null;
@@ -87,7 +78,7 @@ async function main() {
     else console.warn(`?cam=${v}: onbekend landmark`);
   }
   if (inspect) {
-    carMesh.visible = false;
+    carMesh.group.visible = false;
     document.getElementById('hud').style.display = 'none';
   }
 
@@ -128,8 +119,9 @@ async function main() {
       acc -= FIXED_DT;
     }
     const pose = interpolatePose(prev, car, acc / FIXED_DT);
-    carMesh.position.set(pose.x, 0, pose.z);
-    carMesh.rotation.y = -pose.heading;
+    carMesh.group.position.set(pose.x, 0, pose.z);
+    carMesh.group.rotation.y = -pose.heading;
+    carMesh.update(car, dt);
     const view = { ...pose, speed: car.speed };
     if (inspect) {
       // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid

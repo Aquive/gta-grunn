@@ -1,0 +1,92 @@
+import * as THREE from 'three';
+
+const WHEEL_R = 0.33;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+// Lowpoly hatchback als één Group. Lokaal: -z = voor, +z = achter, y omhoog.
+// Gedeelde materialen en 17 meshes houden de draw calls laag.
+export function createCarMesh() {
+  const group = new THREE.Group();
+  const body = new THREE.Group(); // roteert voor rol/pitch; group krijgt positie + heading van main.js
+  group.add(body);
+
+  const mat = {
+    paint: new THREE.MeshStandardMaterial({ color: '#d62828', metalness: 0.3, roughness: 0.45 }),
+    glass: new THREE.MeshStandardMaterial({ color: '#1b2a3a', metalness: 0.6, roughness: 0.2 }),
+    rubber: new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.9 }),
+    rim: new THREE.MeshStandardMaterial({ color: '#c8ccd0', metalness: 0.5, roughness: 0.4 }),
+    bumper: new THREE.MeshStandardMaterial({ color: '#2e2e33', roughness: 0.7 }),
+    head: new THREE.MeshStandardMaterial({ color: '#fff4c8', emissive: '#fff4c8', emissiveIntensity: 0.8 }),
+    tail: new THREE.MeshStandardMaterial({ color: '#b30000', emissive: '#ff1a1a', emissiveIntensity: 0.8 }),
+  };
+
+  const box = (w, h, d, material, x, y, z, shadow = false) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    m.position.set(x, y, z);
+    m.castShadow = shadow;
+    body.add(m);
+    return m;
+  };
+
+  box(1.8, 0.5, 4.0, mat.paint, 0, 0.55, 0, true); // carrosserie
+  const hood = box(1.7, 0.25, 1.3, mat.paint, 0, 0.92, -1.1, true);
+  hood.rotation.x = -0.08; // voorkant lager: kap loopt af naar voren
+
+  // Cabine: trapezium (onder 1,9 m, boven 1,3 m, hoogte 0,55) over 1,6 m breedte
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.95, 0); shape.lineTo(0.95, 0); shape.lineTo(0.65, 0.55); shape.lineTo(-0.65, 0.55); shape.closePath();
+  const cabinGeo = new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: false });
+  cabinGeo.translate(0, 0, -0.8);
+  const cabin = new THREE.Mesh(cabinGeo, mat.glass);
+  cabin.rotation.y = Math.PI / 2; // shape-x -> wereld-z, extrusie -> wereld-x
+  cabin.position.set(0, 0.8, 0.1); // direct op de carrosserie (bovenkant y 0,8)
+  cabin.castShadow = true;
+  body.add(cabin);
+  box(1.5, 0.05, 1.2, mat.paint, 0, 1.375, 0.1); // dakplaat
+
+  // Bumpers, koplampen, achterlichten
+  box(1.85, 0.2, 0.15, mat.bumper, 0, 0.35, -2.04);
+  box(1.85, 0.2, 0.15, mat.bumper, 0, 0.35, 2.04);
+  for (const sx of [-1, 1]) {
+    box(0.3, 0.15, 0.05, mat.head, sx * 0.6, 0.7, -2.02);
+    box(0.3, 0.15, 0.05, mat.tail, sx * 0.6, 0.7, 2.02);
+  }
+
+  // Wielen: pivot (sturen) -> roll (rollen) -> band + velg
+  const tireGeo = new THREE.CylinderGeometry(WHEEL_R, WHEEL_R, 0.22, 16);
+  const rimGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.23, 8);
+  const wheels = [];
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const pivot = new THREE.Group();
+      pivot.position.set(sx * 0.85, WHEEL_R, sz * 1.3);
+      const roll = new THREE.Group();
+      const tire = new THREE.Mesh(tireGeo, mat.rubber);
+      const rim = new THREE.Mesh(rimGeo, mat.rim);
+      tire.rotation.z = rim.rotation.z = Math.PI / 2;
+      tire.castShadow = true;
+      roll.add(tire, rim);
+      pivot.add(roll);
+      body.add(pivot);
+      wheels.push({ pivot, roll, front: sz < 0 });
+    }
+  }
+
+  let prevSpeed = 0;
+  function update(car, dt) {
+    if (!(dt > 0)) return;
+    const k = 1 - Math.exp(-dt * 8);
+    const accel = (car.speed - prevSpeed) / dt;
+    prevSpeed = car.speed;
+    const pitchT = clamp(accel * 0.004, -0.05, 0.05);
+    const rollT = -car.steer * Math.min(Math.abs(car.speed) / 28, 1) * 0.06;
+    body.rotation.x += (pitchT - body.rotation.x) * k;
+    body.rotation.z += (rollT - body.rotation.z) * k;
+    for (const w of wheels) {
+      if (w.front) w.pivot.rotation.y = car.steer;
+      w.roll.rotation.x -= (car.speed * dt) / WHEEL_R; // -z is voor: vooruit rolt de bovenkant naar voren
+    }
+  }
+
+  return { group, update };
+}
