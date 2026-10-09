@@ -220,3 +220,26 @@ describe('linkOsmNames', () => {
     expect(bag[1].name).toBeNull();
   });
 });
+
+describe('landmark-naam-match op multipolygon-relaties en tuinen', () => {
+  const p = (i, dx, dz) => `<node id="${i}" lat="${lat + dz}" lon="${lon + dx}"/>`;
+  const relXml = `<osm>${p(1, 0, 0)}${p(2, d, 0)}${p(3, d, d)}${p(4, 0, d)}${p(5, 2 * d, 2 * d)}
+    <way id="20"><nd ref="1"/><nd ref="2"/><nd ref="3"/></way>
+    <way id="21"><nd ref="3"/><nd ref="4"/><nd ref="1"/></way>
+    <relation id="30"><member type="way" ref="20" role="outer"/><member type="way" ref="21" role="outer"/>
+      <tag k="type" v="multipolygon"/><tag k="building" v="university"/><tag k="name" v="Harmoniegebouw"/></relation>
+    <way id="22"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="leisure" v="garden"/><tag k="name" v="Prinsentuin"/></way>
+    <way id="23"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="leisure" v="garden"/><tag k="name" v="Anders"/></way>
+  </osm>`;
+  const city = buildCity(parseOsmXml(relXml), { Harmoniegebouw: 'harmonie', Prinsentuin: 'prinsentuin' });
+  it('relatie met building-tag: buitenringen worden samengevoegd en krijgen het landmark', () => {
+    const b = city.buildings.find((x) => x.landmark === 'harmonie');
+    expect(b).toBeTruthy();
+    expect(b.name).toBe('Harmoniegebouw');
+    expect(b.footprint).toHaveLength(5);
+    expect(b.footprint[0]).toEqual(b.footprint[4]);
+  });
+  it('genoemde tuin wordt groen met landmark-id; andere tuinen niet', () => {
+    expect(city.green.map((g) => g.landmark)).toEqual(['prinsentuin']);
+  });
+});

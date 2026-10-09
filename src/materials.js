@@ -185,6 +185,26 @@ export function skinTexture(kind) {
       g.fillStyle = '#d9caa3'; g.fillRect(0, 0, tw, 0.3);
       break;
     }
+    case 'prinsenhof': {
+      tw = 4; th = 6; // rode baksteen #8c3b2e, witte speklagen om de 1,2 m, kleine ramen
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#8c3b2e'); hlines(0.25, '#762f24', 0.04);
+      g.fillStyle = '#f1ede4';
+      for (let y = 0; y < th; y += 1.2) g.fillRect(0, y, tw, 0.14);
+      g.fillStyle = '#e8e0cf'; g.fillRect(tw / 2 - 0.5, 2.5, 1, 1.6);
+      g.fillStyle = '#2a3140'; g.fillRect(tw / 2 - 0.4, 2.6, 0.8, 1.4);
+      break;
+    }
+    case 'ub': {
+      tw = 6; th = 3.4; // roodbruine baksteen #9b4a3c, witte betonbanden per verdieping, doorlopende raamstrook
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#9b4a3c'); hlines(0.25, '#823d31', 0.04);
+      g.fillStyle = '#2a3340'; g.fillRect(0, 0.75, tw, 1.5);
+      g.fillStyle = '#d9d6cc'; g.fillRect(0, 0.7, tw, 0.06); g.fillRect(0, 2.25, tw, 0.06);
+      g.fillStyle = '#4a5666'; for (let x = 0; x < tw; x += 1.5) g.fillRect(x, 0.75, 0.05, 1.5); // stijlen
+      g.fillStyle = '#ece8de'; g.fillRect(0, 2.95, tw, 0.45); // betonband op verdiepingshoogte
+      break;
+    }
     case 'stadhuis': {
       tw = 5; th = 6;
       g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);

@@ -69,10 +69,16 @@ export function buildCity(data, landmarkNames = {}) {
 
   for (const way of ways) {
     const cls = classifyWay(way.tags);
-    if (!cls) continue;
+    const gardenLm = !cls && way.tags.leisure === 'garden' && way.tags.name && landmarkNames[way.tags.name];
+    if (!cls && !gardenLm) continue;
     const { pts, missing } = toPoints(way, nodes, stats);
     const id = seq++;
     const name = way.tags.name ?? null;
+    if (gardenLm) { // genoemde landmark-tuin (Prinsentuin): groenvlak met landmark-id
+      if (!missing && isClosed(pts)) city.green.push({ id, polygon: pts, name, landmark: gardenLm });
+      else stats.skippedOpen++;
+      continue;
+    }
 
     if (cls.kind === 'road' || cls.kind === 'pedestrian' || cls.kind === 'cycleway') {
       if (pts.length < 2) { stats.skippedShort++; continue; }
@@ -105,6 +111,15 @@ export function buildCity(data, landmarkNames = {}) {
     city.plazas.push({ id: seq++, name: ring.name, polygon: pts });
   }
   for (const p of city.plazas) delete p.wayId;
+
+  // Multipolygon-gebouwen (building=* op de relatie): buitenringen als losse gebouwen; naam-match zoals bij ways.
+  const buildingWays = new Set(ways.filter((w) => w.tags.building).map((w) => w.id));
+  for (const ring of relationRings(data, (t) => classifyWay(t)?.kind === 'building', buildingWays)) {
+    const { pts, missing } = toPoints({ nodeIds: ring.nodeIds }, nodes, stats);
+    if (missing || !isClosed(pts)) { stats.skippedOpen++; continue; }
+    const landmark = ring.name && landmarkNames[ring.name] ? landmarkNames[ring.name] : null;
+    city.buildings.push({ id: seq++, name: ring.name, height: buildingHeight(ring.tags, Number(ring.relId)), landmark, footprint: pts });
+  }
 
   // Landmarks die in OSM alleen als genoemd punt bestaan: markeer het gebouw eromheen.
   for (const n of nodes.values()) {
@@ -149,18 +164,22 @@ export function joinRings(parts) {
   return rings;
 }
 
-/** Buitenringen van multipolygon-relaties die als plein classificeren; ringen uit één way die al plein is, vallen weg. */
-function relationPlazaRings(data, plazaWays) {
+/**
+ * Buitenringen van multipolygon-relaties waarvan de tags `match` voldoen; een relatie met één buitenring die al
+ * als losse way in `skipWays` zit, valt weg (die is al verwerkt).
+ */
+export function relationRings(data, match, skipWays = new Set()) {
   const byId = new Map(data.ways.map((w) => [w.id, w]));
   const out = [];
   for (const rel of data.relations ?? []) {
-    if (rel.tags.type !== 'multipolygon' || classifyWay(rel.tags)?.kind !== 'plaza') continue;
+    if (rel.tags.type !== 'multipolygon' || !match(rel.tags)) continue;
     const outer = rel.members.filter((m) => m.type === 'way' && (m.role === 'outer' || m.role === '') && byId.has(m.ref));
-    if (outer.length === 1 && plazaWays.has(outer[0].ref)) continue;
-    for (const nodeIds of joinRings(outer.map((m) => byId.get(m.ref).nodeIds))) out.push({ name: rel.tags.name ?? null, nodeIds });
+    if (outer.length === 1 && skipWays.has(outer[0].ref)) continue;
+    for (const nodeIds of joinRings(outer.map((m) => byId.get(m.ref).nodeIds))) out.push({ name: rel.tags.name ?? null, nodeIds, tags: rel.tags, relId: rel.id });
   }
   return out;
 }
+const relationPlazaRings = (data, plazaWays) => relationRings(data, (t) => classifyWay(t)?.kind === 'plaza', plazaWays);
 
 /**
  * Zet de OSM-naam op BAG-panden: per genoemd OSM-gebouw het BAG-pand waarvan de footprint het OSM-centroid
