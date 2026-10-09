@@ -53,17 +53,8 @@ function createBigVehicle(kind) {
     roll.add(tire, r); pivot.add(roll); body.add(pivot);
     wheels.push({ pivot, roll, front: az === axles[0], wr });
   }
-  const spots = [];
-  const setLights = (level) => {
-    const l = Math.min(1, Math.max(0, Number(level) || 0));
-    for (const s of spots) s.intensity = 400 * l;
-  };
-  for (const sx of [-1, 1]) {
-    const spot = new THREE.SpotLight('#fff4d0', 0, 70, 0.5, 0.5, 1.2);
-    spot.position.set(sx * (W / 2 - 0.35), 0.75, -L / 2);
-    spot.target.position.set(sx * (W / 2 - 0.35), 0.2, -L / 2 - 20);
-    body.add(spot, spot.target); spots.push(spot);
-  }
+  // Geen koplampbundels of spotlights (gebruikerswens); setLights blijft voor de daycycle-API.
+  const setLights = () => {};
   function update(car, dt) {
     if (!(dt > 0)) return;
     const k = 1 - Math.exp(-dt * 6);
