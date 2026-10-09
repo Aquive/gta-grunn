@@ -54,6 +54,10 @@ const spots = [
   // Verkeer (taak 40)
   { name: 'verkeer', query: '', press: 'w', hold: 6000 },
   { name: 'herestraat', query: '?x=160&z=530&h=-0.18', wait: 8000 },
+  // Gevelborden: merkstijlen, maten en uithangborden in de Herestraat
+  { name: 'herestraat', query: '?x=44&z=228&h=2.67' },
+  { name: 'gevelborden', query: '?cam=50,222&from=sw&d=12&y=3' },
+  { name: 'uithangborden', query: '?cam=46,148&from=ne&d=9&y=4' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
