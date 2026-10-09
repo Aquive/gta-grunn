@@ -12,6 +12,11 @@ try {
 } catch (e) {
   console.warn(`build-changelog: git niet beschikbaar (${e.message.split('\n')[0]}); schrijf lege changelog`);
 }
-mkdirSync('public', { recursive: true });
-writeFileSync('public/changelog.json', JSON.stringify({ generatedAt: new Date().toISOString(), days }, null, 1) + '\n');
-console.log(`build-changelog: ${days.reduce((n, d) => n + d.entries.length, 0)} regels in ${days.length} dagen`);
+const count = days.reduce((n, d) => n + d.entries.length, 0);
+if (count === 0) {
+  console.warn('build-changelog: geen regels gevonden; bestaande public/changelog.json blijft ongemoeid');
+} else {
+  mkdirSync('public', { recursive: true });
+  writeFileSync('public/changelog.json', JSON.stringify({ days }, null, 1) + '\n');
+  console.log(`build-changelog: ${count} regels in ${days.length} dagen`);
+}

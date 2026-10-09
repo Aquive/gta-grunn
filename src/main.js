@@ -109,7 +109,7 @@ async function main() {
     last = now;
     if (input.consumeChangelog()) changelog.toggle();
     if (game.paused) acc = 0;
-    if (input.consumeRespawn()) {
+    if (input.consumeRespawn() && !game.paused) {
       Object.assign(car, createCar(spawn));
       prev = { x: car.x, z: car.z, heading: car.heading };
       chase.snap();

@@ -1,9 +1,14 @@
 {
- "generatedAt": "2026-10-09T11:52:31.380Z",
  "days": [
   {
    "date": "2026-10-09",
    "entries": [
+    {
+     "hash": "bad6973cefb9a021f910894bf5d679f5447038ba",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "changelog 'Wat is nieuw' in het spel, gegenereerd uit git"
+    },
     {
      "hash": "bdc266c93d4a2d054dadd791e86667e13e4b58dc",
      "date": "2026-10-09",

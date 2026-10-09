@@ -6,7 +6,7 @@ export function parseLog(text) {
   for (const line of String(text).split('\n')) {
     const [hash, date, subject] = line.split('\x1f');
     if (!hash || !date || !subject) continue;
-    const m = /^(\w+):\s*(.*\S)\s*$/.exec(subject);
+    const m = /^(\w+)(?:\([^)]*\))?!?:\s*(.*\S)\s*$/.exec(subject);
     if (!m || !TYPES.has(m[1])) continue;
     out.push({ hash, date, type: m[1], text: m[2] });
   }

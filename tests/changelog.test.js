@@ -29,6 +29,16 @@ describe('parseLog', () => {
   });
 });
 
+describe('parseLog prefixen', () => {
+  it('accepteert scoped en breaking prefixen', () => {
+    const r = parseLog(`a${S}2026-01-01${S}feat(ui): knop\nb${S}2026-01-01${S}fix!: kapot`);
+    expect(r.map((e) => [e.type, e.text])).toEqual([['feat', 'knop'], ['fix', 'kapot']]);
+  });
+  it('dropt merge-regels en onbekende prefixen', () => {
+    expect(parseLog(`a${S}2026-01-01${S}Merge branch 'x'\nb${S}2026-01-01${S}tune: iets`)).toEqual([]);
+  });
+});
+
 describe('groupByDate', () => {
   it('groepeert per dag in volgorde van verschijnen', () => {
     const days = groupByDate(parseLog(log));

@@ -76,7 +76,7 @@ export function createChangelog(game = { paused: false }) {
   };
 
   addEventListener('keydown', (e) => { if (e.code === 'Escape') api.close(); });
-  if (btn) btn.addEventListener('click', () => api.toggle());
+  if (btn) btn.addEventListener('click', () => { btn.blur(); api.toggle(); });
 
   fetch('changelog.json')
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
