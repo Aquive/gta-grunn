@@ -92,8 +92,8 @@ async function main() {
   const arrow = createArrow(); scene.add(arrow.mesh);
   const traffic = createTraffic(buildRoadGraph(city.roads), { buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const peds = createPedestrianSystem(city); scene.add(peds.group);
-  const police = createPoliceSystem(city); scene.add(police.group);
   const grid = createGrid(collisionPolygons, 50);
+  const police = createPoliceSystem(city, grid); scene.add(police.group);
 
   const q = new URLSearchParams(location.search);
   const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
@@ -204,7 +204,7 @@ async function main() {
   let last = performance.now(), acc = 0;
   let prev = { x: car.x, z: car.z, heading: car.heading };
   function frame(now) {
-    const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // rAF-tijd kan vóór `last` liggen (trage eerste frame)
+    const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // eerste rAF-tijdstempel kan vóór performance.now() liggen
     acc += dt;
     last = now;
     if (input.consumeDayCycle()) day.toggle();
@@ -243,7 +243,7 @@ async function main() {
       }
       const pedHits = peds.step(FIXED_DT, car);
       if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
-      police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
+      if (!caught) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
       if (caught) { addScore(-500); police.busted(); respawnCar(); }
       prevHit = !!hit;
       const dp = driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);
@@ -294,7 +294,7 @@ async function main() {
           nextMissionAt = now + 2500;
         } else { ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
       }
-      audio.update(car, { collision: impact > 0, impact, handbrake: inp.handbrake, throttle: inp.throttle, siren: police.siren });
+      audio.update(car, { collision: impact > 0, impact, handbrake: inp.handbrake, throttle: inp.throttle, siren: game.paused ? 0 : police.siren });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
         audioOn = !audioOn;
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;

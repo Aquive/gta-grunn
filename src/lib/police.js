@@ -1,11 +1,11 @@
 // Politie (pure, geen three): wanted-sterren, kortste pad over de wegengraaf (A* met herbruikbare heap)
 // en 1–3 politieauto's die de speler achtervolgen (over wegen én fietspaden: politie mag overal door).
 import { pointAlong } from './roadGraph.js';
-import { rectIntersectsPolygon } from './polygon.js';
+import { rectIntersectsPolygon, segmentsIntersect } from './polygon.js';
 
 export const WANTED = { incidents: 3, window: 60, decay: 40, max: 3 };
 export const COP = {
-  speed: 15, accel: 6, length: 4.4, width: 1.9, spawnBehind: 150, replan: 2, direct: 28, turn: 2.6,
+  speed: 15, accel: 6, length: 4.4, width: 1.9, spawnBehind: 150, replan: 2, direct: 20, turn: 2.6, losEvery: 0.25, directBlock: 1.5,
   hitsToBust: 3, hitCooldown: 1.5, stillTime: 5, stillRadius: 6, stillSpeed: 0.5, stun: 1,
 };
 export const BUSTED = 1;
@@ -156,9 +156,11 @@ const newRing = (n) => Array.from({ length: n }, () => [0, 0]);
 
 /**
  * @param {{nodes, edges, out}} graph  uit buildRoadGraph
- * @param {{stars?: number, spawnBehind?: number}} opts  stars: begin-wanted (bijv. ?wanted=3); spawnBehind: afstand achter de speler
+ * @param {{stars?: number, spawnBehind?: number, grid?: {cells: Map, cellSize: number}|null}} opts
+ *   stars: begin-wanted (bijv. ?wanted=3); spawnBehind: afstand achter de speler;
+ *   grid: botsingsgrid (createGrid) voor zichtlijn en gebouwbotsing in de directe modus (null = vrij veld)
  */
-export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind } = {}) {
+export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, grid = null } = {}) {
   const { edges, nodes } = graph;
   const pf = createPathFinder(graph);
   const wanted = createWanted();
@@ -166,12 +168,44 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind }
   const cops = [];
   for (let i = 0; i < WANTED.max; i++) {
     cops.push({ id: i, kind: 'police', active: false, x: 0, z: 0, heading: 0, prevX: 0, prevZ: 0, prevHeading: 0, speed: 0,
-      edge: -1, t: 0, ox: 0, oz: 0, path: new Int32Array(4096), pathLen: 0, pathIdx: 0, replan: 0, direct: false, stun: 0 });
+      edge: -1, t: 0, ox: 0, oz: 0, path: new Int32Array(4096), pathLen: 0, pathIdx: 0, replan: 0, direct: false, stun: 0,
+      los: false, losT: 0, block: 0, retry: 0 });
   }
-  const state = { hits: 0, hitCd: 0, still: 0, busted: 0, siren: 0, nearest: Infinity };
+  const state = { hits: 0, hitCd: 0, still: 0, siren: 0, nearest: Infinity };
   const res = { edge: -1, t: 0, d: Infinity };
   const P = { x: 0, z: 0, dx: 0, dz: 0 };
   const playerRing = newRing(4), rings = cops.map(() => newRing(5)), nearby = [];
+  const segA = [0, 0], segB = [0, 0], bodyRing = newRing(4);
+
+  /** Roept fn(poly) aan voor elke gridpolygoon in de bbox; stopt bij true. Geen Set: dubbele polygonen zijn onschuldig. */
+  function anyPoly(minX, minZ, maxX, maxZ, fn) {
+    if (!grid) return false;
+    const cs = grid.cellSize;
+    for (let cx = Math.floor(minX / cs); cx <= Math.floor(maxX / cs); cx++) {
+      for (let cz = Math.floor(minZ / cs); cz <= Math.floor(maxZ / cs); cz++) {
+        const list = grid.cells.get(`${cx},${cz}`);
+        if (!list) continue;
+        for (let i = 0; i < list.length; i++) if (fn(list[i])) return true;
+      }
+    }
+    return false;
+  }
+  const segHits = (poly) => {
+    const n = poly.length;
+    for (let j = 0; j < n; j++) if (segmentsIntersect(segA, segB, poly[j], poly[(j + 1) % n])) return true;
+    return false;
+  };
+  /** Vrije zichtlijn tussen (ax, az) en (bx, bz): geen gebouw-/objectrand ertussen. */
+  function losClear(ax, az, bx, bz) {
+    segA[0] = ax; segA[1] = az; segB[0] = bx; segB[1] = bz;
+    return !anyPoly(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), segHits);
+  }
+  const rectHits = (poly) => rectIntersectsPolygon(bodyRing, poly);
+  function hitsBuilding(c) {
+    cornersInto(bodyRing, c.x, c.z, c.heading, COP.length, COP.width);
+    const r = COP.length / 2 + 0.5;
+    return anyPoly(c.x - r, c.z - r, c.x + r, c.z + r, rectHits);
+  }
 
   function placeOnEdge(c) {
     const e = edges[c.edge];
@@ -199,6 +233,7 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind }
     }
     c.active = true; c.edge = ei; c.t = t; c.ox = c.oz = 0;
     c.speed = COP.speed * 0.5; c.pathLen = c.pathIdx = 0; c.replan = c.id * 0.4; c.direct = false; c.stun = 0;
+    c.los = false; c.losT = 0; c.block = 0;
     const p = placeOnEdge(c);
     c.heading = headingOf(p.dx, p.dz);
     c.prevX = c.x; c.prevZ = c.z; c.prevHeading = c.heading;
@@ -232,8 +267,14 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind }
     const dx = player.x - c.x, dz = player.z - c.z;
     const dist = Math.sqrt(dx * dx + dz * dz);
     if (c.stun > 0) { c.stun -= dt; c.speed = Math.max(-2, c.speed - COP.accel * 2 * dt); }
-    if (!c.direct && dist < COP.direct) c.direct = true;
-    else if (c.direct && dist > COP.direct * 1.5) snap(c);
+    if (c.block > 0) c.block -= dt;
+    // zichtlijn (elke 0,25 s) bepaalt of hij direct op de speler af mag; anders volgt hij de graaf
+    if (dist < COP.direct * 1.5) {
+      c.losT -= dt;
+      if (c.losT <= 0) { c.losT = COP.losEvery; c.los = losClear(c.x, c.z, player.x, player.z); }
+    } else { c.los = false; c.losT = 0; }
+    if (!c.direct && dist < COP.direct && c.los && c.block <= 0) c.direct = true;
+    else if (c.direct && (dist > COP.direct * 1.5 || !c.los)) snap(c);
 
     if (c.direct) {
       // vrij sturen naar de speler (rammen)
@@ -246,6 +287,12 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind }
       }
       c.x += Math.sin(c.heading) * c.speed * dt;
       c.z += -Math.cos(c.heading) * c.speed * dt;
+      if (hitsBuilding(c)) {
+        // tegen een gevel/object: stoppen en via de graaf verder
+        c.x = c.prevX; c.z = c.prevZ; c.heading = c.prevHeading; c.speed = 0;
+        c.block = COP.directBlock;
+        snap(c);
+      }
       return dist;
     }
 
@@ -281,14 +328,11 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind }
 
   /** Eén vaste stap. Geeft BUSTED (1) als de speler gepakt is, anders 0. */
   function step(dt, player) {
-    if (state.busted > 0) state.busted -= dt;
     wantedStep(wanted, dt);
-    let active = 0;
-    for (let i = 0; i < cops.length; i++) if (cops[i].active) active++;
-    // aantal auto's = aantal sterren
+    // aantal auto's = aantal sterren (mislukte spawn: 1 s wachten)
     for (let i = 0; i < cops.length; i++) {
       const c = cops[i];
-      if (i < wanted.stars && !c.active && player) spawn(c, player);
+      if (i < wanted.stars && !c.active && player) { if (c.retry > 0) c.retry -= dt; else if (!spawn(c, player)) c.retry = 1; }
       else if (i >= wanted.stars && c.active) c.active = false;
     }
     if (wanted.stars === 0) { state.hits = 0; state.still = 0; state.siren = 0; state.nearest = Infinity; return 0; }
@@ -296,7 +340,7 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind }
 
     if (state.hitCd > 0) state.hitCd -= dt;
     const pc = cornersInto(playerRing, player.x, player.z, player.heading, PLAYER.length, PLAYER.width);
-    let nearest = Infinity;
+    let nearest = Infinity, holding = false;
     for (let i = 0; i < cops.length; i++) {
       const c = cops[i];
       if (!c.active) continue;
@@ -305,6 +349,8 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind }
       if (c.replan <= 0 && !c.direct) { c.replan = COP.replan; plan(c, player); }
       const d = moveCop(c, player, dt);
       if (d < nearest) nearest = d;
+      // vasthouden telt alleen met vrije zichtlijn (niet door een gebouw heen)
+      if (!holding && Math.hypot(c.x - player.x, c.z - player.z) <= COP.stillRadius && losClear(c.x, c.z, player.x, player.z)) holding = true;
       if (Math.abs(c.x - player.x) < 8 && Math.abs(c.z - player.z) < 8 &&
           rectIntersectsPolygon(pc, cornersInto(rings[i], c.x, c.z, c.heading, COP.length, COP.width))) {
         if (state.hitCd <= 0) { state.hits++; state.hitCd = COP.hitCooldown; }
@@ -314,11 +360,10 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind }
     }
     state.nearest = nearest;
     state.siren = Math.max(0.15, Math.min(1, 1 - nearest / 300));
-    if (nearest <= COP.stillRadius && Math.abs(player.speed ?? 0) < COP.stillSpeed) state.still += dt;
+    if (holding && Math.abs(player.speed ?? 0) < COP.stillSpeed) state.still += dt;
     else state.still = 0;
     if (state.hits >= COP.hitsToBust || state.still >= COP.stillTime) {
       reset();
-      state.busted = 3;
       return BUSTED;
     }
     return 0;

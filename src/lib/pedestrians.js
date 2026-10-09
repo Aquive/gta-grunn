@@ -5,7 +5,7 @@ import { cumulative, pointAlong } from './roadGraph.js';
 import { bboxOf, pointInPolygon } from './polygon.js';
 import { mulberry32 } from './traffic.js';
 
-export const PED = { count: 120, speed: 1.3, radius: 0.22, stopDist: 3, hotWeight: 3, cooldown: 3 };
+export const PED = { count: 120, speed: 1.3, radius: 0.22, stopDist: 3, hotWeight: 3, cooldown: 3, hitSpeed: 1.5 };
 export const PED_DESPAWN = 180;       // m van de speler (per as)
 export const PED_RESPAWN = [40, 150]; // m van de speler
 const HOT_ROAD = /Herestraat/;
@@ -148,7 +148,8 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
       if (player && Math.abs(p.x - player.x) < 8 && Math.abs(p.z - player.z) < 8) {
         const d = distToPlayer(p.x, p.z, player);
         if (d < PED.radius) {
-          if (p.cooldown <= 0) { hits++; p.cooldown = PED.cooldown; }
+          // alleen een aanrijding als de speler echt rijdt (> 1,5 m/s); stilstaan/kruipen duwt alleen opzij
+          if (p.cooldown <= 0 && Math.abs(player.speed ?? 0) > PED.hitSpeed) { hits++; p.cooldown = PED.cooldown; }
           // opzij geduwd, naar de dichtstbijzijnde zijkant van de auto
           const rx = Math.cos(player.heading), rz = Math.sin(player.heading);
           const side = (p.x - player.x) * rx + (p.z - player.z) * rz >= 0 ? 1 : -1;
@@ -161,7 +162,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
       }
 
       if (a.type === 'line') {
-        p.ox -= p.ox * k; p.oz -= p.oz * k;
+        if (!p.stopped) { p.ox -= p.ox * k; p.oz -= p.oz * k; } // duw-offset veert pas terug als de speler weg is
         if (!p.stopped) {
           const rem = p.tt - p.t;
           const s = PED.speed * dt;

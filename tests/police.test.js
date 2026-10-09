@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildRoadGraph } from '../src/lib/roadGraph.js';
+import { createGrid } from '../src/lib/collision.js';
 import { createPathFinder, createWanted, wantedIncident, wantedStep, createPolice, WANTED, COP, BUSTED } from '../src/lib/police.js';
 
 const road = (points, extra = {}) => ({ id: 1, kind: 'residential', group: 'road', width: 6, name: null, points, ...extra });
@@ -138,6 +139,34 @@ describe('police: achtervolging', () => {
       busted = pol.step(DT, player);
       for (let k = 0; k < Math.ceil(COP.hitCooldown / DT) + 1 && !busted && i < 2; k++) { c.x = 50; c.z = 50; busted = pol.step(DT, player); }
     }
+    expect(busted).toBe(BUSTED);
+  });
+
+  // Speler 7 m ten zuiden van de weg z=0, met een muur (z 2,6–4) tussen weg en speler.
+  const wall = [[0, 2.6], [100, 2.6], [100, 4], [0, 4], [0, 2.6]];
+  const chase = (grid, walled) => {
+    const pol = createPolice(g, { stars: 1, spawnBehind: 60, grid });
+    const player = { x: 50, z: 7, heading: Math.PI / 2, speed: 0 };
+    let busted = 0, minD = Infinity;
+    for (let i = 0; i < 60 * 30 && !busted; i++) {
+      busted = pol.step(DT, player);
+      const c = pol.cops[0];
+      if (c.active) minD = Math.min(minD, Math.hypot(c.x - player.x, c.z - player.z));
+      if (c.active && walled) {
+        expect(c.z < 2.6 - 0.5 || c.z > 4 + 0.5 || c.x < -1 || c.x > 101).toBe(true); // nooit in de muur
+      }
+    }
+    return { busted, minD };
+  };
+
+  it('geen "gepakt" door een gebouw heen; politie rijdt niet door de muur', () => {
+    const { busted, minD } = chase(createGrid([wall], 50), true);
+    expect(busted).toBe(0);
+    expect(minD).toBeLessThan(COP.stillRadius + 2); // hij kwam wel dichtbij (langs de weg)
+  });
+
+  it('zonder muur wel gepakt (controle)', () => {
+    const { busted } = chase(createGrid([], 50), false);
     expect(busted).toBe(BUSTED);
   });
 });

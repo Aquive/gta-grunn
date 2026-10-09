@@ -155,7 +155,7 @@ export function createAudio(opts = {}) {
   }
 
   // Sirene: driehoek 700 Hz ± 100 via een blok-LFO van 1 Hz = afwisselend 600 en 800 Hz. level 0..1 (0 = uit).
-  let sirenOsc = null, sirenGain = null;
+  let sirenOsc = null, sirenLfo = null, sirenGain = null, sirenOffAt = 0;
   function siren(level) {
     if (!ctx) return;
     if (!sirenOsc) {
@@ -166,9 +166,16 @@ export function createAudio(opts = {}) {
       lfo.connect(depth); depth.connect(sirenOsc.frequency);
       sirenGain = ctx.createGain(); sirenGain.gain.value = 0;
       sirenOsc.connect(sirenGain); sirenGain.connect(master);
-      sirenOsc.start(); lfo.start();
+      sirenOsc.start(); lfo.start(); sirenLfo = lfo;
     }
     sirenGain.gain.setTargetAtTime(level > 0 ? 0.07 * Math.min(1, level) : 0, ctx.currentTime, 0.1);
+    // > 2 s stil: oscillators stoppen; bij een nieuwe achtervolging opnieuw aanmaken
+    if (level > 0) sirenOffAt = 0;
+    else if (!sirenOffAt) sirenOffAt = ctx.currentTime;
+    else if (ctx.currentTime - sirenOffAt > 2) {
+      sirenOsc.stop(); sirenLfo.stop(); sirenGain.disconnect();
+      sirenOsc = sirenLfo = sirenGain = null; sirenOffAt = 0;
+    }
   }
 
   function update(car, events) {

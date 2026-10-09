@@ -73,6 +73,19 @@ describe('pedestrians: lopen en stoppen', () => {
     expect(hits).toBe(1);
   });
 
+  it('stilstaan of kruipen tegen een voetganger geeft geen hits (30 s)', () => {
+    const { sim, p } = one();
+    sim.step(DT, null);
+    const still = { x: p.x, z: p.z, heading: Math.PI / 2, speed: 0 };
+    let hits = 0;
+    for (let i = 0; i < 60 * 30; i++) hits += sim.step(DT, still);
+    expect(hits).toBe(0);
+    expect(distToPlayer(p.x, p.z, still)).toBeGreaterThan(PED.radius); // opzij geduwd en blijft daar
+    const crawl = { ...still, speed: 0.3 };
+    for (let i = 0; i < 60 * 30; i++) { crawl.x += 0.3 * DT; hits += sim.step(DT, crawl); }
+    expect(hits).toBe(0);
+  });
+
   it('verplaatst zich naar de buurt van een ver weggereden speler', () => {
     const w = buildWalkAreas([path([[0, 0], [200, 0]]), path([[2000, 0], [2200, 0]])], []);
     const sim = createPedestrians(w, { count: 10, rng: mulberry32(9), center: { x: 100, z: 0 } });

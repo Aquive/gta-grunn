@@ -6,7 +6,7 @@ import { createPolice, WANTED } from './lib/police.js';
 
 // Politie: auto's als InstancedMeshes (carrosserie met striping, zwaailicht links/rechts) = 3 draw calls,
 // wanted-sterren in #wanted, 'Gepakt'-overlay in #busted. ?wanted=1..3 zet de sterren bij de start;
-// ?copd=<m> (dev, screenshots) laat ze dichterbij dan 150 m spawnen.
+// ?copd=<m> (dev, screenshots; begrensd op 8–150 m) laat ze dichterbij dan 150 m spawnen.
 
 function painted(geo, color) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
@@ -39,9 +39,11 @@ function copBody() {
 
 function starsText(n) { return '★'.repeat(n) + '☆'.repeat(WANTED.max - n); }
 
-export function createPoliceSystem(city, search = location.search) {
+export function createPoliceSystem(city, grid = null, search = location.search) {
   const q = new URLSearchParams(search);
-  const sim = createPolice(buildRoadGraph(city.roads), { stars: Number(q.get('wanted')) || 0, ...(Number(q.get('copd')) > 0 ? { spawnBehind: Number(q.get('copd')) } : {}) });
+  const copd = Number(q.get('copd'));
+  const sim = createPolice(buildRoadGraph(city.roads), { grid, stars: Number(q.get('wanted')) || 0,
+    ...(Number.isFinite(copd) && copd > 0 ? { spawnBehind: Math.min(150, Math.max(8, copd)) } : {}) });
   const group = new THREE.Group();
   const n = sim.cops.length;
   const make = (geo, mat) => {
@@ -54,6 +56,7 @@ export function createPoliceSystem(city, search = location.search) {
   const lampL = lightMat(), lampR = lightMat();
   const lg = (x) => { const g = new THREE.BoxGeometry(0.4, 0.16, 0.28); g.translate(x, 1.61, 0.1); return g; };
   const left = make(lg(-0.22), lampL), right = make(lg(0.22), lampR);
+  const meshes = [body, left, right];
 
   const wantedEl = document.getElementById('wanted');
   const bustedEl = document.getElementById('busted');
@@ -70,7 +73,7 @@ export function createPoliceSystem(city, search = location.search) {
       body.setMatrixAt(k, mat); left.setMatrixAt(k, mat); right.setMatrixAt(k, mat);
       k++;
     }
-    for (const m of [body, left, right]) { m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = true; }
+    for (const m of meshes) { m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = true; }
     // zwaailicht: links/rechts wisselend, 2 Hz
     const phase = Math.floor(nowMs / 250) % 2;
     lampL.emissiveIntensity = phase ? 4 : 0.2;
