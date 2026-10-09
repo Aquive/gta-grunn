@@ -53,7 +53,7 @@ import { createFpsCounter } from './fps.js';
 import { initSurface, footprintY } from './lib/surface.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
-import { edgeBrake } from './lib/edgeLine.js';
+import { loadCityTiles, playEdgeBrake, clampToPlay, createTileCuller } from './hoogkerk.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -92,7 +92,7 @@ function showError(msg) {
 async function loadCity() {
   const res = await fetch('./city.json');
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
+  return loadCityTiles(await res.json()); // + city-<tegel>.json van de Hoogkerk-uitbreiding
 }
 
 async function main() {
@@ -156,7 +156,7 @@ async function main() {
   const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
   await paintLoading(58, 'Straten en gebouwen bouwen');
   const arrow = createArrow(); scene.add(arrow.mesh);
-  const edge = createEdge(city); scene.add(edge.mesh); loadContext(scene, city); // rijgrens + contextring (async)
+  const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city)); // rijgrens + contextring (async) + tegel-culling
   const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   scene.add(buildRoadDetails(city).group);
@@ -360,9 +360,8 @@ async function main() {
       const dp = onFoot.active ? 0 : driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);
       if (dp > 0) driftAcc += dp;
       else if (driftAcc > 0) { const n = Math.round(driftAcc); driftAcc = 0; if (n > 0) { addScore(n); ui.flashDrift(`+${n} drift`); } }
-      if (!onFoot.active) edgeBrake(car, b, FIXED_DT); // zacht afremmen tegen de rijgrens (alleen rijdend); de klem hieronder blijft de harde grens
-      actor.x = Math.min(b.maxX, Math.max(b.minX, actor.x));
-      actor.z = Math.min(b.maxZ, Math.max(b.minZ, actor.z));
+      if (!onFoot.active) playEdgeBrake(car, city, FIXED_DT); // zacht afremmen tegen de rijgrens (alleen rijdend); de klem hieronder blijft de harde grens
+      clampToPlay(actor, city); // speelgebied-polygoon (binnenstad + Hoendiep + Hoogkerk)
       acc -= FIXED_DT;
     }
     const actor = onFoot.actor;
@@ -419,6 +418,7 @@ async function main() {
       }
     }
     sky.update(dt); day.update(dt); weather.update(dt, camera); gulls.update(dt); furniture.update?.(traffic.time);
+    tileCuller.update(camera.position.x, camera.position.z); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
     const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;

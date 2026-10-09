@@ -5,6 +5,7 @@ const LABELS = {
   martinitoren: 'Martinitoren', martinikerk: 'Martinikerk', forum: 'Forum', academiegebouw: 'Academiegebouw',
   aakerk: 'Der Aa-kerk', stadhuis: 'Stadhuis', korenbeurs: 'Korenbeurs', nieuwekerk: 'Nieuwe Kerk',
 };
+const FIT_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('kaart') === 'heel';
 const ROAD_COLOUR = { road: '#e8e2d2', pedestrian: '#b9a98a', cycleway: '#c48a8a' };
 
 export function createBigMap(city, game) {
@@ -39,6 +40,7 @@ export function createBigMap(city, game) {
     if (!best[b.landmark] || area > best[b.landmark].area) best[b.landmark] = { area, x: (Math.max(...xs) + Math.min(...xs)) / 2, z: (Math.max(...zs) + Math.min(...zs)) / 2 };
   }
   for (const [id, v] of Object.entries(best)) marks.push({ label: LABELS[id], x: v.x, z: v.z });
+  for (const l of city.mapLabels ?? []) marks.push({ label: l.label, x: l.x, z: l.z }); // o.a. Hoogkerk (kerk)
   const streets = [];
   for (const r of city.roads) {
     if (!r.name || polylineLength(r.points) <= 60) continue;
@@ -54,12 +56,15 @@ export function createBigMap(city, game) {
   // Gebied buiten de rijgrens dempen en de grens als brede, subtiele stippellijn tekenen.
   function drawBoundary(W, H) {
     const [x, y, w, h] = rectToCanvas(bounds, view, W, H);
+    const ring = city.playArea; // speelgebied-polygoon (binnenstad + Hoendiep + Hoogkerk)
     g.save();
     g.fillStyle = 'rgba(14,16,19,0.55)';
-    g.beginPath(); g.rect(0, 0, W, H); g.rect(x, y, w, h); g.fill('evenodd');
+    g.beginPath(); g.rect(0, 0, W, H);
+    if (ring) { path(ring); g.closePath(); } else g.rect(x, y, w, h);
+    g.fill('evenodd');
     g.strokeStyle = 'rgba(255,236,170,0.55)'; g.lineWidth = 4; g.lineCap = 'butt';
     g.setLineDash([14, 12]);
-    g.strokeRect(x, y, w, h);
+    if (ring) { g.beginPath(); path(ring); g.closePath(); g.stroke(); } else g.strokeRect(x, y, w, h);
     g.restore();
   }
   const zoomBy = (f, px = canvas.width / 2, py = canvas.height / 2) => { view = zoomClamped(view, f, px, py, canvas.width, canvas.height, bounds); dirty = true; };
@@ -180,6 +185,7 @@ export function createBigMap(city, game) {
       size();
       pointers.clear(); pinch = null;
       view = car ? centerOn(car.x, car.z, 0.6, canvas.width, canvas.height, bounds) : clampView(view, bounds, canvas.width, canvas.height);
+      if (FIT_ALL) view = clampView({ cx: 0, cz: 0, scale: 0 }, bounds, canvas.width, canvas.height); // ?kaart=heel: hele speelgebied
     },
     close() { if (!open) return; open = false; game.paused = false; canvas.hidden = true; bar.hidden = true; },
     toggle() { open ? api.close() : api.open(); },

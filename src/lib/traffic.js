@@ -5,6 +5,7 @@
 import { pointAlong, cumulative, offsetPolyline, strongCore } from './roadGraph.js';
 import { isTaxi } from './taxi.js';
 import { laneOffset } from './laneOffset.js';
+import { createNearPool, boxOfPoints } from './nearPool.js';
 import { rectIntersectsPolygon, distToSegment } from './polygon.js';
 import { approachesFromRight, mustStopForSignal, turnIndicator } from './trafficSignals.js';
 
@@ -79,6 +80,9 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     taxi: edges.map((e, i) => i).filter((i) => core.taxi[i] && edges[i].hw !== 'service' && edges[i].length > 8),
     bike: edges.map((e, i) => i).filter((i) => allowed.bike(edges[i]) && edges[i].length > 4),
   };
+  // Spawnpool per soort rond de speler: wegkanten binnen RESPAWN[1] + 150 m (cityTiles/nearPool.js)
+  const nearPool = Object.fromEntries(Object.entries(spawnable).map(([k, pool]) =>
+    [k, createNearPool(pool, (i) => boxOfPoints(edges[i].points), { radius: RESPAWN[1] + 150 })]));
   // Tegenrichting per kant (zelfde wegstuk, omgekeerde knopen), voor het keren na bestemmingsverkeer.
   const rev = new Int32Array(edges.length).fill(-1);
   { const bySeg = new Map(); edges.forEach((e, i) => { const l = bySeg.get(e.seg); if (l) l.push(i); else bySeg.set(e.seg, [i]); });
@@ -216,8 +220,11 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       if (!found && initial) { a.t = rng() * r.length; found = true; }
       if (found) a.nextStop = r.stops.findIndex((s) => s >= a.t);
     } else {
-      const pool = spawnable[clsOf(a)];
-      if (!pool.length) return false;
+      const cls = clsOf(a), all = spawnable[cls];
+      if (!all.length) return false;
+      // alleen wegkanten rond de speler (Hoogkerk-uitbreiding); bij een klein net (bijna alles binnen bereik) de hele pool
+      const near = nearPool[cls](player.x, player.z).idx;
+      const pool = near.length && near.length < all.length / 2 ? near : all;
       for (let i = 0; i < 100 && !found; i++) {
         const e = pool[Math.floor(rng() * pool.length)];
         const t = edges[e].length * (0.1 + 0.8 * rng());

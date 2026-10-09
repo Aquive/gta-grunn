@@ -259,10 +259,35 @@ function addIf(group, mesh) {
   if (mesh) group.add(mesh);
 }
 
+const TILED = ['roads', 'buildings', 'water', 'green', 'plazas'];
+/**
+ * Wereld = kern (binnenstad, items zonder `tile`, exact als voorheen) + per uitbreidingstegel (Hoendiep-corridor,
+ * Hoogkerk; cityTiles.js) een eigen groep met dezelfde opbouw. Tegelgroepen staan standaard uit; de tegel-culler
+ * (hoogkerk.js) zet ze aan als de camera in de buurt komt — daarbuiten tekent de contextring LOD-blokken.
+ * userData.tiles: Map(tegel-id → THREE.Group).
+ */
 export function buildWorld(city, positions = new Float32Array(0)) {
+  const pick = (pred) => Object.fromEntries(TILED.map((k) => [k, (city[k] ?? []).filter(pred)]));
+  const core = buildWorldPart({ ...city, ...pick((it) => !it.tile) }, positions, { ground: true });
+  const tiles = new Map();
+  for (const t of city.tiles ?? []) {
+    const part = buildWorldPart({ ...city, ...pick((it) => it.tile === t.id) }, positions, { ground: false });
+    part.group.name = `tegel-${t.id}`;
+    part.group.visible = false;
+    core.group.add(part.group);
+    core.collisionPolygons.push(...part.collisionPolygons);
+    (core.group.userData.roadMaterials ??= []).push(...(part.group.userData.roadMaterials ?? []));
+    tiles.set(t.id, part.group);
+  }
+  core.group.userData.tiles = tiles;
+  return core;
+}
+
+function buildWorldPart(city, positions, { ground: withGround = true } = {}) {
   const group = new THREE.Group();
   const b = city.bounds;
 
+  if (withGround) {
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(b.maxX - b.minX + 400, b.maxZ - b.minZ + 400),
     layerMaterial(new THREE.MeshLambertMaterial({ color: GROUND_COLOR }), 'GROUND'), // iets naar achter: zie depthCutter
@@ -272,6 +297,7 @@ export function buildWorld(city, positions = new Float32Array(0)) {
   ground.position.set((b.minX + b.maxX) / 2, GROUND, (b.minZ + b.maxZ) / 2);
   ground.receiveShadow = true;
   group.add(ground);
+  }
 
   addIf(group, merged(city.green.map((g) => uniform(flatPolygon(g.polygon, GREEN))), layerMaterial(new THREE.MeshLambertMaterial({ color: GREEN_COLOR }), 'GREEN')));
 

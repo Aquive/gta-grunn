@@ -14,17 +14,21 @@ export function boundsCorners(b) {
  * @returns {number[][][]}
  */
 export function dashSegments(b, dash = 3, gap = 3) {
-  const corners = boundsCorners(b);
-  const edges = corners.map((p, i) => [p, corners[(i + 1) % 4]]);
+  return dashSegmentsRing(boundsCorners(b), dash, gap);
+}
+
+/** Als dashSegments, maar langs een willekeurige gesloten ring (zonder sluitpunt), bv. city.playArea. */
+export function dashSegmentsRing(corners, dash = 3, gap = 3) {
+  const N = corners.length;
+  const edges = corners.map((p, i) => [p, corners[(i + 1) % N]]);
   const lens = edges.map(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]));
   const total = lens.reduce((a, c) => a + c, 0);
   const at = (s) => { // punt op afstand s langs de omtrek, plus randindex
     let e = 0;
-    while (e < 3 && s > lens[e]) { s -= lens[e]; e++; }
+    while (e < N - 1 && s > lens[e]) { s -= lens[e]; e++; }
     const [p, q] = edges[e], t = lens[e] ? Math.min(1, s / lens[e]) : 0;
     return { pt: [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], e };
   };
-  const startOf = [0]; for (let i = 0; i < 4; i++) startOf.push(startOf[i] + lens[i]);
   const out = [];
   const period = dash + gap;
   const n = Math.floor(total / period);
