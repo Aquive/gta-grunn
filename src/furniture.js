@@ -1,0 +1,265 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { flatPolygon, extrudeRing } from './geometry.js';
+import { plateSites } from './lib/streetPlates.js';
+
+const WOOD = '#8a6a46', STEEL = '#444444', BIN_GREEN = '#2d5a3a', BED_GREEN = '#4c7a3a', BED_RIM = '#8d8678';
+const PLATE_W = 0.7, PLATE_H = 0.18, PLATE_Y = 2.6;
+const CELL_W = 256, CELL_H = 66, ATLAS = 2048, COLS = ATLAS / CELL_W, ROWS = Math.floor(ATLAS / CELL_H);
+const SIGN_CELL = 128, SIGN_COLS = 8;
+
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
+const Y = new THREE.Vector3(0, 1, 0);
+
+function colouredGeometry(geo, colour) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const c = new THREE.Color(colour);
+  const arr = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < arr.length; i += 3) { arr[i] = c.r; arr[i + 1] = c.g; arr[i + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  g.deleteAttribute('uv');
+  return g;
+}
+const box = (w, h, l, x, y, z, colour) => colouredGeometry(new THREE.BoxGeometry(w, h, l).translate(x, y, z), colour);
+const cyl = (rt, rb, h, x, y, z, colour) => colouredGeometry(new THREE.CylinderGeometry(rt, rb, h, 8).translate(x, y, z), colour);
+
+function instanced(geometry, material, count, castShadow = true) {
+  const m = new THREE.InstancedMesh(geometry, material, Math.max(count, 1));
+  m.count = count;
+  m.castShadow = castShadow;
+  m.frustumCulled = false; // instances liggen over de hele stad
+  return m;
+}
+
+/** Gesloten vierkant (palen) of rechthoek, georiënteerd langs rot; lokale z = (sin rot, cos rot). */
+function square(cx, cz, halfW, halfL = halfW, rot = 0) {
+  const fx = Math.sin(rot), fz = Math.cos(rot), rx = Math.cos(rot), rz = -Math.sin(rot);
+  const c = (w, l) => [cx + rx * w + fx * l, cz + rz * w + fz * l];
+  const ring = [c(-halfW, -halfL), c(halfW, -halfL), c(halfW, halfL), c(-halfW, halfL)];
+  ring.push(ring[0]);
+  return ring;
+}
+
+function remapUv(geo, u0, v0, u1, v1) {
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) ? u1 : u0, uv.getY(i) ? v1 : v0);
+}
+
+function makeCanvas(w, h) {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return c;
+}
+function toTexture(c) {
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** Atlas (2048²) met alle straatnamen: wit op #1b4ea1. Null zonder DOM. */
+function nameAtlas(names) {
+  const c = makeCanvas(ATLAS, ATLAS);
+  if (!c) return null;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1b4ea1';
+  g.fillRect(0, 0, ATLAS, ATLAS);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  names.forEach((name, i) => {
+    const x = (i % COLS) * CELL_W, y = Math.floor(i / COLS) * CELL_H;
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 2;
+    g.strokeRect(x + 3, y + 3, CELL_W - 6, CELL_H - 6);
+    g.fillStyle = '#ffffff';
+    const size = Math.round(CELL_H * (0.12 / PLATE_H)); // letterhoogte 0,12 m op een bordje van 0,18 m
+    g.font = `bold ${size}px "Helvetica Neue", Arial, sans-serif`;
+    const w = g.measureText(name).width;
+    const maxW = CELL_W - 16;
+    g.save();
+    g.translate(x + CELL_W / 2, y + CELL_H / 2 + 2);
+    if (w > maxW) g.scale(maxW / w, 1); // lange namen smaller, zoals op echte bordjes
+    g.fillText(name, 0, 0);
+    g.restore();
+  });
+  return toTexture(c);
+}
+
+/** Verkeersbord-symbolen per code-categorie; onbekend → blauw vierkant. */
+function drawSign(g, x, y, s, code) {
+  const base = String(code ?? '').replace(/^[A-Z]{2}:/, '').toUpperCase();
+  const cx = x + s / 2, cy = y + s / 2, r = s * 0.46;
+  const disc = (fill, ring) => { g.fillStyle = ring ?? fill; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); if (ring) { g.fillStyle = fill; g.beginPath(); g.arc(cx, cy, r * 0.8, 0, Math.PI * 2); g.fill(); } };
+  g.fillStyle = '#f2f2f2';
+  g.fillRect(x, y, s, s);
+  if (/^B6/.test(base) || /^B1\b/.test(base)) { // haaientand: wit driehoek met rode rand, punt omlaag
+    g.fillStyle = '#c8191e';
+    g.beginPath(); g.moveTo(cx - r, cy - r * 0.75); g.lineTo(cx + r, cy - r * 0.75); g.lineTo(cx, cy + r * 0.95); g.closePath(); g.fill();
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.moveTo(cx - r * 0.62, cy - r * 0.5); g.lineTo(cx + r * 0.62, cy - r * 0.5); g.lineTo(cx, cy + r * 0.55); g.closePath(); g.fill();
+  } else if (/^B7/.test(base)) { // stop: rood achthoek
+    g.fillStyle = '#c8191e';
+    g.beginPath();
+    for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + (i * Math.PI) / 4; g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+    g.fill();
+    g.fillStyle = '#fff'; g.font = `bold ${Math.round(s * 0.26)}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', cx, cy);
+  } else if (/^C1\b|^C1$|^C2|^C3/.test(base) || /^C/.test(base)) { // verbod: rood met wit midden (C1 balk)
+    disc('#ffffff', '#c8191e');
+    if (/^C1/.test(base) || /^C2/.test(base)) { g.fillStyle = '#c8191e'; g.fillRect(cx - r * 0.65, cy - r * 0.14, r * 1.3, r * 0.28); }
+    else { g.fillStyle = '#222'; g.fillRect(cx - r * 0.12, cy - r * 0.5, r * 0.24, r); }
+  } else if (/^A1/.test(base) || /^A01/.test(base)) { // zone/maximumsnelheid 30
+    disc('#ffffff', '#c8191e');
+    g.fillStyle = '#111'; g.font = `bold ${Math.round(s * 0.42)}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('30', cx, cy + 2);
+  } else { // onbekend: blauw vierkant
+    g.fillStyle = '#1b4ea1';
+    g.fillRect(x + s * 0.06, y + s * 0.06, s * 0.88, s * 0.88);
+    g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(x + s * 0.12, y + s * 0.12, s * 0.76, s * 0.76);
+  }
+}
+
+/** Atlas van verkeersborden: één cel per unieke code. */
+function signAtlas(codes) {
+  const rows = Math.max(1, Math.ceil(codes.length / SIGN_COLS));
+  const c = makeCanvas(SIGN_CELL * SIGN_COLS, SIGN_CELL * rows);
+  if (!c) return null;
+  const g = c.getContext('2d');
+  codes.forEach((code, i) => drawSign(g, (i % SIGN_COLS) * SIGN_CELL, Math.floor(i / SIGN_COLS) * SIGN_CELL, SIGN_CELL, code));
+  return { tex: toTexture(c), rows };
+}
+
+const transformed = (geo, x, y, z, rotY) => geo.applyMatrix4(M.compose(V.set(x, y, z), Q.setFromAxisAngle(Y, rotY), ONE));
+
+/**
+ * Straatmeubilair uit city.props (bench, bin, signal, sign, flowerbed) en 3D-straatnaambordjes uit city.roads.
+ * Alles als InstancedMesh of samengevoegd per materiaal (9 draw calls).
+ * @returns {{group: THREE.Group, collisionPolygons: number[][][], counts: Record<string, number>}}
+ */
+export function buildFurniture(city) {
+  const group = new THREE.Group();
+  group.name = 'furniture';
+  const collisionPolygons = [];
+  const props = city.props ?? [];
+  const by = (k) => props.filter((p) => p.kind === k);
+  const benches = by('bench'), bins = by('bin'), signals = by('signal'), signs = by('sign'), beds = by('flowerbed');
+  const vcMat = (extra = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...extra });
+
+  // Bankjes: zitting + rug + 2 poten (hout/staal), zitting langs de weg.
+  if (benches.length) {
+    const geo = mergeGeometries([
+      box(1.8, 0.05, 0.45, 0, 0.45, 0, WOOD),
+      box(1.8, 0.4, 0.04, 0, 0.72, -0.2, WOOD),
+      box(0.05, 0.45, 0.45, -0.8, 0.225, 0, STEEL),
+      box(0.05, 0.45, 0.45, 0.8, 0.225, 0, STEEL),
+    ]);
+    const mesh = instanced(geo, vcMat(), benches.length);
+    benches.forEach((b, i) => {
+      const th = (b.rot ?? 0) - Math.PI / 2; // lokale x (zitting) langs de weg
+      mesh.setMatrixAt(i, M.compose(V.set(b.x, 0, b.z), Q.setFromAxisAngle(Y, th), ONE));
+      collisionPolygons.push(square(b.x, b.z, 0.9, 0.3, th));
+    });
+    group.add(mesh);
+  }
+
+  // Prullenbakken (zonder botsing: klein en vaak bij een bankje).
+  if (bins.length) {
+    const mesh = instanced(new THREE.CylinderGeometry(0.25, 0.22, 0.9, 10).translate(0, 0.45, 0), new THREE.MeshStandardMaterial({ color: BIN_GREEN, roughness: 0.6, metalness: 0.2 }), bins.length);
+    bins.forEach((b, i) => mesh.setMatrixAt(i, M.makeTranslation(b.x, 0, b.z)));
+    group.add(mesh);
+  }
+
+  // Verkeerslichten: paal 3,5 m + kast met 3 bolletjes (rood aan); lampjes apart (basic, vertex colours) voor dag én nacht.
+  if (signals.length) {
+    const body = mergeGeometries([cyl(0.06, 0.07, 3.5, 0, 1.75, 0, '#2b2b2b'), box(0.3, 0.9, 0.3, 0, 3.3, 0, '#111111')]);
+    const lights = mergeGeometries([
+      colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.6, 0.16), '#ff2a1a'),
+      colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.3, 0.16), '#4a3a10'),
+      colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.0, 0.16), '#0e3a1a'),
+    ]);
+    const poles = instanced(body, vcMat({ roughness: 0.6, metalness: 0.3 }), signals.length);
+    const bulbs = instanced(lights, new THREE.MeshBasicMaterial({ vertexColors: true }), signals.length, false);
+    signals.forEach((s, i) => {
+      const m = M.compose(V.set(s.x, 0, s.z), Q.setFromAxisAngle(Y, s.rot ?? 0), ONE);
+      poles.setMatrixAt(i, m);
+      bulbs.setMatrixAt(i, m);
+      collisionPolygons.push(square(s.x, s.z, 0.2));
+    });
+    group.add(poles, bulbs);
+  }
+
+  // Verkeersborden: paal 2,3 m + rond bord (CircleGeometry 0,35) met symbool uit het atlas (lookup op code).
+  if (signs.length) {
+    const codes = [...new Set(signs.map((s) => s.code))];
+    const atlas = signAtlas(codes);
+    const poles = instanced(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 6).translate(0, 1.15, 0), new THREE.MeshStandardMaterial({ color: '#7d8084', roughness: 0.5, metalness: 0.5 }), signs.length);
+    const faces = [];
+    signs.forEach((s, i) => {
+      poles.setMatrixAt(i, M.makeTranslation(s.x, 0, s.z));
+      collisionPolygons.push(square(s.x, s.z, 0.2));
+      const k = codes.indexOf(s.code);
+      const u0 = (k % SIGN_COLS) / SIGN_COLS, u1 = u0 + 1 / SIGN_COLS;
+      const row = Math.floor(k / SIGN_COLS), rows = atlas ? atlas.rows : 1;
+      const v1 = 1 - row / rows, v0 = 1 - (row + 1) / rows;
+      const g = new THREE.CircleGeometry(0.35, 20);
+      const uv = g.attributes.uv;
+      for (let q = 0; q < uv.count; q++) uv.setXY(q, u0 + uv.getX(q) * (u1 - u0), v0 + uv.getY(q) * (v1 - v0));
+      // bord kijkt langs de weg (naar het verkeer toe), 5 cm voor de paal; dubbelzijdig
+      const face = s.rot ?? 0;
+      faces.push(transformed(g, s.x + Math.sin(face) * 0.05, 2.0, s.z + Math.cos(face) * 0.05, face));
+    });
+    const mesh = new THREE.Mesh(mergeGeometries(faces), new THREE.MeshStandardMaterial({ map: atlas?.tex ?? null, color: atlas ? '#ffffff' : '#1b4ea1', roughness: 0.5, side: THREE.DoubleSide }));
+    mesh.frustumCulled = false;
+    group.add(poles, mesh);
+  }
+
+  // Perken: groen vlak 0,15 m hoog met stenen rand.
+  if (beds.length) {
+    const parts = [];
+    for (const b of beds) {
+      const ring = b.polygon;
+      parts.push(colouredGeometry(extrudeRing(ring, 0.15), BED_RIM));
+      parts.push(colouredGeometry(flatPolygon(ring, 0.16), BED_GREEN));
+    }
+    const mesh = new THREE.Mesh(mergeGeometries(parts), vcMat({ roughness: 0.95 }));
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    group.add(mesh);
+  }
+
+  // Straatnaambordjes: één atlas, één samengevoegde mesh; paaltjes als InstancedMesh.
+  const sites = plateSites(city.roads ?? [], city.buildings ?? []);
+  const names = [];
+  for (const s of sites) if (!names.includes(s.name) && names.length < COLS * ROWS) names.push(s.name);
+  const plates = sites.filter((s) => names.includes(s.name));
+  if (plates.length) {
+    const atlas = nameAtlas(names);
+    const geos = plates.map((s) => {
+      const i = names.indexOf(s.name);
+      const col = i % COLS, row = Math.floor(i / COLS);
+      const g = new THREE.PlaneGeometry(PLATE_W, PLATE_H);
+      remapUv(g, col * CELL_W / ATLAS, 1 - (row + 1) * CELL_H / ATLAS, (col + 1) * CELL_W / ATLAS, 1 - row * CELL_H / ATLAS);
+      return transformed(g, s.x, PLATE_Y + s.tier * (PLATE_H + 0.03), s.z, s.rot);
+    });
+    const mesh = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ map: atlas ?? null, color: atlas ? '#ffffff' : '#1b4ea1', roughness: 0.55 }));
+    mesh.name = 'streetPlates';
+    mesh.frustumCulled = false;
+    group.add(mesh);
+    const polePlates = plates.filter((s) => s.pole);
+    if (polePlates.length) {
+      const poles = instanced(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 6).translate(0, 1.3, 0), new THREE.MeshStandardMaterial({ color: '#555a5f', roughness: 0.5, metalness: 0.5 }), polePlates.length);
+      polePlates.forEach((s, i) => {
+        // paal 4 cm achter het bordje (tegen de kijkrichting in)
+        const px = s.x - Math.sin(s.rot) * 0.04, pz = s.z - Math.cos(s.rot) * 0.04;
+        poles.setMatrixAt(i, M.makeTranslation(px, 0, pz));
+        collisionPolygons.push(square(px, pz, 0.2));
+      });
+      group.add(poles);
+    }
+  }
+
+  return {
+    group,
+    collisionPolygons,
+    counts: { bench: benches.length, bin: bins.length, signal: signals.length, sign: signs.length, flowerbed: beds.length, plates: plates.length, platePoles: plates.filter((s) => s.pole).length },
+  };
+}

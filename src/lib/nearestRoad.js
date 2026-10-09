@@ -1,5 +1,13 @@
 import { distToSegment } from './polygon.js';
 
+/** Richting van segment a→b als rotation.y waarmee lokale +z langs het segment wijst, in [0, π). */
+export function segmentHeading(a, b) {
+  let rot = Math.atan2(b[0] - a[0], b[1] - a[1]);
+  if (rot < 0) rot += Math.PI;
+  if (rot >= Math.PI) rot -= Math.PI;
+  return rot;
+}
+
 const key = (cx, cz) => `${cx},${cz}`;
 
 /** Segment-index per gridcel; alleen wegen met naam. */
@@ -60,8 +68,6 @@ export function nearestRoadSegment(index, x, z, maxDist = 12) {
   const dx = best.b[0] - best.a[0], dz = best.b[1] - best.a[1];
   const len2 = dx * dx + dz * dz;
   const t = len2 ? Math.max(0, Math.min(1, ((x - best.a[0]) * dx + (z - best.a[1]) * dz) / len2)) : 0;
-  let rot = Math.atan2(dx, dz);
-  if (rot < 0) rot += Math.PI;
-  if (rot >= Math.PI) rot -= Math.PI;
+  const rot = segmentHeading(best.a, best.b);
   return { name: best.name, a: best.a, b: best.b, point: [best.a[0] + t * dx, best.a[1] + t * dz], dist: bestD, rot };
 }

@@ -26,6 +26,7 @@ import { createCar, stepCar } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
 import { buildMarket } from './market.js';
+import { buildFurniture } from './furniture.js';
 import { createGrid, findCollision, findDynamicCollision, resolveCollision } from './lib/collision.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic } from './lib/traffic.js';
@@ -83,6 +84,7 @@ async function main() {
   scene.add(props.group);
   collisionPolygons.push(...props.collisionPolygons);
   scene.add(buildSigns(city));
+  const furniture = buildFurniture(city); scene.add(furniture.group); collisionPolygons.push(...furniture.collisionPolygons);
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   scene.add(buildFacadeDetails(city, positions));
   scene.add(buildStreetStyles(city));
