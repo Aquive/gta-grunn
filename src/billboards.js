@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { filterAdsBySigns } from './lib/signDedupe.js';
 import { findBlindWalls, AD_TEXTS, hash01 } from './lib/billboards.js';
 
 const TEX_W = 512, ROW_H = 160; // atlas: één rij per tekst
@@ -34,9 +35,15 @@ function adAtlas() {
 }
 
 /** Muurreclames op blinde muren: één merged mesh, 0,05 m vóór de muur. */
-export function buildWallAds(city) {
+export function buildWallAds(city, signRects = []) {
   const group = new THREE.Group();
-  const walls = findBlindWalls(city.buildings, city.roads);
+  // gevelbord wint: muurreclames die een gevelbord overlappen vervallen
+  const all = findBlindWalls(city.buildings, city.roads).map((w) => {
+    const aw = Math.min(w.width - 1, 5), ah = aw * (ROW_H / TEX_W);
+    const y0 = Math.min(w.height - ah - 1, Math.max(3, w.height * 0.5));
+    return { ...w, w: aw, y0, y1: y0 + ah };
+  });
+  const walls = filterAdsBySigns(all, signRects);
   if (!walls.length) return { group, count: 0 };
   const pos = [], uv = [], idx = [];
   for (const w of walls) {

@@ -8,7 +8,7 @@ const roads = [{ points: [[-50, 20], [50, 20]] }];
 describe('placeSign', () => {
   it('kiest de zijde naar de weg, normaal naar buiten', () => {
     const s = placeSign({ name: 'Test', kind: 'shop', x: 5, z: 9 }, [b], roads);
-    expect(s.cx).toBeCloseTo(5); expect(s.cz).toBeCloseTo(10.05);
+    expect(s.cx).toBeCloseTo(5); expect(s.cz).toBeCloseTo(10.15);
     expect(s.nx).toBeCloseTo(0); expect(s.nz).toBeCloseTo(1);
   });
   it('klemt de breedte op 90 % van de gevelzijde', () => {

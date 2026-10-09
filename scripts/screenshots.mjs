@@ -96,6 +96,13 @@ const spots = [
   // Gevelclassificatie (taak 45): herenhuizen Oude Boteringestraat, pakhuizen Hoge der A
   { name: 'oude-boteringestraat', query: '?cam=-190,-76&from=e&d=15&y=8' },
   { name: 'hoge-der-a', query: '?cam=-474,156&from=w&d=14&y=7' },
+  // dubbele gevelborden (fix signs): plekken waar twee borden op dezelfde gevel overlapten
+  { name: 'borden-werkman', query: '?cam=77.8,134.1&from=n&d=14&y=4' },
+  { name: 'borden-abn', query: '?cam=64.1,25.5&from=s&d=14&y=4' },
+  { name: 'borden-kou', query: '?cam=-14.4,86.1&from=s&d=14&y=4' },
+  // Kruidvat Herestraat: bord stond 5 cm voor de gevel (dieptebuffer) -> nu SIGN_OFFSET 15 cm
+  { name: 'kruidvat-s8', query: '?cam=-78.6,196.3&from=s&d=8&y=4' },
+  { name: 'kruidvat-sw12', query: '?cam=-78.6,196.3&from=sw&d=12&y=4' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
@@ -128,7 +135,7 @@ try {
     await page.waitForTimeout(500 + (spot.wait ?? 0));
     if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(spot.hold ?? 3500); await page.keyboard.up(spot.press); }
     if (spot.click) { await page.click(spot.click); await page.waitForTimeout(300); }
-    await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
+    await page.screenshot({ path: `docs/screenshots/${spot.name}.png`, timeout: 180000 });
     console.log(`screenshot: docs/screenshots/${spot.name}.png`);
     await page.close();
   }
