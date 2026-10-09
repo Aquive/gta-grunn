@@ -2100,3 +2100,35 @@ Gebruiker: "maak de auto ook mooier". Nu: twee blokken. Doel: lowpoly hatchback 
 - [ ] **Step 1**: `src/car-mesh.js` schrijven zoals hierboven; `main.js` `makeCarMesh` verwijderen en `const carMesh = createCarMesh(); scene.add(carMesh.group); … carMesh.update(car, FIXED_DT)` per fysica-stap (of per frame met frame-dt).
 - [ ] **Step 2**: screenshot `docs/screenshots/auto.png` op spot `spawn` maar met camera dichterbij is niet nodig: voeg in `scripts/screenshots.mjs` spot `auto` toe met `?x=…` op de Grote Markt (x=0, z=30, h=2.3) zodat de auto schuin van voren in beeld is; bekijk met Read: wielen, ruiten, koplampen zichtbaar, geen zwevende delen.
 - [ ] **Step 3**: `npm test` groen; commit "feat: lowpoly auto met wielen, ruiten en verlichting".
+
+---
+
+### Task 17: Kenmerkende gevels rond de Grote Markt
+
+Gebruiker: "geef het stadhuis op Grote Markt en eigenlijk alles rondom Grote Markt hun kenmerkende gevels". Vereist taak 15 (BAG-panden met footprint, bouwjaar) en taak 14 (`skinTexture`, metrische uv).
+
+**Files:**
+- Create: `src/facades-grotemarkt.js` (selectie + stijltoewijzing), `src/skins/grotemarkt.js` (procedurele gevels), `tests/facades-grotemarkt.test.js`
+- Modify: `src/world.js` (per-pand materiaal-override), `src/landmarks.js` (Stadhuis-gevel), `scripts/build-city.mjs` (plein-polygoon "Grote Markt" en OSM-namen Goudkantoor e.d. doorgeven)
+
+**Selectie (`selectGroteMarktBuildings(city) → Map<buildingId, {side, name}>`):**
+- Pleinpolygoon = `city.plazas` met `name === 'Grote Markt'` (als meerdere: unie van bboxes). Een pand hoort erbij als de afstand van zijn footprint tot de pleinpolygoon ≤ 6 m is (segment-afstand zoals in `nearestRoad.js`).
+- `side` = N/E/S/W op basis van de richting van het pand-centroid t.o.v. het plein-centroid (noord = −z).
+- `name` uit OSM-naam van een gebouw met overlappende footprint-centroid (pipeline schrijft `name` al in buildings; voor BAG-panden koppelt de pipeline de OSM-naam via centroid-in-footprint).
+
+**Stijlen (`src/skins/grotemarkt.js`, elk een canvas-textuur in meters zoals `skinTexture`, plus muurkleur):**
+- `stadhuis` (west, landmark): wit pleister `#f3efe6`; begane grond met rustica-voegen (horizontale groeven om 0,6 m); hoge ramen 1,4 × 3,2 m met donkere kozijnen op 2 verdiepingen; pilasters als lichtgrijze verticale banden om de 4,2 m; fronton: driehoekig prisma op het midden van de oostgevel (`ExtrudeGeometry` driehoek 12 m breed, 3 m hoog, 1 m diep) in `landmarks.js`; zuilen blijven.
+- `goudkantoor` (zuidwest, 1635): rode baksteen `#9c3f2c` met zandstenen speklagen `#e2d4b0` om 1,5 m, ramen met zandstenen omlijsting, bovenaan een trapgevel: 5 treden (boxen) in dezelfde steen op de voorgevel. Hoogte uit BAG.
+- `noordwand` (side N, wederopbouw jaren '50): bruinrode baksteen `#8f4e3a`, begane grond als arcade: donkere boogopeningen 3 m breed om de 4,5 m tot 4 m hoog; daarboven 3 lagen ramen 1,2 × 1,8 m in regelmatig raster; betonnen daklijst `#d8d2c6` 0,4 m.
+- `oostwand` (side E, nieuwbouw naast Forum): lichte baksteen `#d9c9ad` met grote ramen 2 × 2,4 m, strak raster, geen lijsten.
+- `zuidwand` (side S, Waagstraat-zijde, jaren '90 Natalini): rode baksteen `#a8503a` met lichte horizontale banden om 3 m en kleine ramen 1 × 1,6 m, afgeronde hoekaccenten niet nodig.
+- Overige panden rond het plein zonder specifieke stijl: `side`-stijl.
+- Martinikerk en Martinitoren: blijven zoals in taak 14.
+
+**Toepassing (`world.js`):** BAG-muren van geselecteerde panden gaan niet in de era-merge maar in een merge per stijl (max 5 extra draw calls). Overrides komen uit `selectGroteMarktBuildings`.
+
+- [ ] **Step 1 (TDD)**: `selectGroteMarktBuildings` met fixture: plein-vierkant 60×60 op (0,0), vier panden op ≤6 m aan elke zijde, één pand op 30 m afstand (niet geselecteerd), één pand met naam "Goudkantoor" → `name` ingevuld. Verwacht sides N/E/S/W correct (noord = −z).
+- [ ] **Step 2**: pipeline: OSM-naam koppelen aan BAG-panden (centroid-in-footprint) en plein-naam "Grote Markt" controleren in city.json (`grep -c '"Grote Markt"' public/city.json` ≥ 1; anders OSM-naam opzoeken in `.cache/osm` en pipeline aanpassen).
+- [ ] **Step 3**: skins + world.js-override + Stadhuis-fronton en gevel in landmarks.js.
+- [ ] **Step 4**: screenshots: spot `grotemarkt-west` (x=40, z=30, h=-1.57 richting Stadhuis), `grotemarkt-noord` (x=0, z=60, h=0), `grotemarkt-zuid` (x=0, z=-30, h=3.14). Beoordeel: Stadhuis wit met zuilen en fronton, Goudkantoor met trapgevel en speklagen, noordwand met arcade.
+- [ ] **Step 5**: `npm test` groen, commits: "feat: kenmerkende gevels rond de Grote Markt".
