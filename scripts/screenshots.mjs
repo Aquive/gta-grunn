@@ -100,6 +100,10 @@ const spots = [
   { name: 'zfight-straat-ver', query: '?cam=-260,866&from=e&d=300&y=20' },
   { name: 'zfight-plein', query: '?cam=0,0&from=se&d=120&y=20' },
   { name: 'zfight-kruising', query: '?cam=-23,869&from=se&d=40&y=12' },
+  // Toegangsregels + taxi's: vastgezette taxi (?taxi=x,z) met blauw kenteken; Grote Markt van boven zonder auto's
+  // (click op de paneeltitel klapt het changelog-paneel in)
+  { name: 'taxi', query: '?taxi=353,-21&cam=353,-21&from=se&d=6&y=1.6', wait: 1500, click: '#whatsnew-panel .wn-title' },
+  { name: 'grotemarkt-autovrij', query: '?cars=400&cam=30,50&from=s&d=120&y=75', wait: 6000, click: '#whatsnew-panel .wn-title' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
