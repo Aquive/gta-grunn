@@ -16,7 +16,8 @@
     "build:changelog": "node scripts/build-changelog.mjs",
     "build:city": "node scripts/build-city.mjs",
     "screenshots": "node scripts/screenshots.mjs",
-    "fetch:bag": "node scripts/fetch-bag.mjs"
+    "fetch:bag": "node scripts/fetch-bag.mjs",
+    "fetch:commons": "node scripts/fetch-commons.mjs"
   },
   "keywords": [],
   "author": "",

@@ -1,4 +1,5 @@
 import { mergeSettings } from './lib/mapView.js';
+import { createCredits } from './credits.js';
 
 const KEY = 'gta-grun.settings';
 const CONTROLS = [
@@ -32,12 +33,14 @@ export function createMenu(game, { audio, setQuality, respawn }) {
   const bSound = btn(() => api.setMuted(audio.toggleMute()));
   const bQual = btn(() => { settings.quality = settings.quality === 'hoog' ? 'laag' : 'hoog'; setQuality(settings.quality); save(); render(); });
   const bResp = btn(() => { api.close(); respawn?.(); });
+  const credits = createCredits();
+  btn(() => credits.toggle()).textContent = 'Bronnen';
   bResume.textContent = 'Doorgaan'; bHelp.textContent = 'Bediening'; bResp.textContent = 'Respawn';
   function render() {
     bSound.textContent = settings.muted ? 'Geluid: uit' : 'Geluid: aan';
     bQual.textContent = `Kwaliteit: ${settings.quality}`;
   }
-  panel.append(h, list, help);
+  panel.append(h, list, help, credits.el);
   el.append(panel);
   document.body.append(el);
 
