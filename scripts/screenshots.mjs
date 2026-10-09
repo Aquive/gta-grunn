@@ -5,7 +5,11 @@ import { mkdir } from 'node:fs/promises';
 const PORT = process.env.PORT ?? '5179';
 const URL = `http://localhost:${PORT}/`;
 const spots = [
+  { name: 'titel', query: '', noKey: true },
   { name: 'spawn', query: '' },
+  { name: 'nacht', query: '?time=night' },
+  { name: 'avond', query: '?time=evening' },
+  { name: 'water', query: '?cam=-92,-273&from=s&d=40&y=25' },
   { name: 'martinitoren', query: '?x=70&z=120&h=0.42' },
   { name: 'academiegebouw', query: '?x=-267.9&z=5.6&h=0.49' },
   { name: 'straat', query: '?x=-71&z=31&h=1.19' },
@@ -15,18 +19,56 @@ const spots = [
   { name: 'aakerk', query: '?x=-246.2&z=373.1&h=-0.55' },
   ...['martinitoren', 'aakerk', 'academiegebouw', 'forum', 'stadhuis', 'korenbeurs', 'nieuwekerk', 'martinikerk']
     .map((id) => ({ name: `cam-${id}`, query: `?cam=${id}` })),
+  { name: 'changelog', query: '', click: '#whatsnew-panel .wn-all' },
+  // Grachten (taak 25): Herebrug ligt in OSM als knoop (geen weg), 40 m ervoor; Diepenring bij de Kijk in 't Jatbrug
+  { name: 'herebrug', query: '?x=260&z=789&h=-0.41' },
+  { name: 'diepenring', query: '?x=-362&z=-121&h=-0.4' },
   { name: 'changelog', query: '', click: '#whatsnew' },
+  { name: 'kaart', query: '', key: 'k' },
+  { name: 'menu', query: '', key: 'Escape' },
   { name: 'cam-academiegebouw-s', query: '?cam=academiegebouw&from=s' },
   { name: 'cam-korenbeurs-se', query: '?cam=korenbeurs&from=se' },
   { name: 'cam-korenbeurs-ne', query: '?cam=korenbeurs&from=ne' },
   // Grote Markt (taak 17)
   { name: 'grotemarkt-west', query: '?x=40&z=30&h=-1.57' },
+  // Straatobjecten (taak 18): halte Zuiderdiep met bus, 30 m ervoor
+  { name: 'props', query: '?x=276.3&z=409.8&h=0.92' },
+  { name: 'props-halte', query: '?cam=300.2,391.7&from=n&d=14&y=4' },
+  { name: 'herestraat', query: '?x=-20&z=150&h=0' },
+  { name: 'winkelborden', query: '?x=-39.2&z=147.8&h=0.93' },
   { name: 'cam-stadhuis-e', query: '?cam=stadhuis&from=e' },
   { name: 'cam-goudkantoor', query: '?cam=-15,101&from=ne&d=35&y=16' },
   { name: 'cam-grotemarkt-noordwand', query: '?cam=60,20&from=s' },
+  { name: 'vismarkt', query: '?x=-124.5&z=240.5&h=1.03' },
+  { name: 'terras', query: '?x=85&z=100&h=3.14' },
+  // Taak 34: Prinsenhof, Harmonie/UB, Herestraat-puien, Waagstraat-erkers
+  { name: 'cam-prinsenhof', query: '?cam=prinsenhof&from=n&d=90&y=45' },
+  { name: 'cam-prinsenhof-poort', query: '?cam=150.6,-255.9&from=s&d=22&y=5' },
+  { name: 'cam-harmonie', query: '?cam=harmonie&from=se&d=80&y=30' },
+  { name: 'cam-ub', query: '?cam=ub&from=se&d=60&y=25' },
+  { name: 'herestraat-puien', query: '?cam=8,166&from=nw&d=16&y=4' },
+  { name: 'cam-waagstraat', query: '?cam=-47,108&from=sw&d=20&y=6' },
   { name: 'cam-grotemarkt-zuidwand', query: '?cam=100,140&from=n' },
-  // Herestraat (taak 43): winkelstraat met puien, vanaf de Grote Markt naar het zuiden
-  { name: 'herestraat', query: '?x=44&z=228&h=2.67' },
+  // Gevelverfijning (taak 28): rij panden van vóór 1700 met trapgevels, deuren en schoorstenen
+  { name: 'cam-geveltoppen', query: '?cam=31,226&from=n&d=34&y=12' },
+  // Verkeer (taak 40)
+  { name: 'verkeer', query: '', press: 'w', hold: 6000 },
+  { name: 'herestraat', query: '?x=160&z=530&h=-0.18', wait: 8000 },
+  { name: 'bus', query: '?car=bus' },
+  { name: 'race', query: '', key: 'g' },
+  // Rechtsverkeer: tegenliggers op een brede tweerichtingsweg (8 m) ten oosten van het centrum
+  { name: 'verkeer-tegenliggers', query: '?cars=400&x=353&z=-21&h=2.8&cam=353,-21&from=s&d=30&y=22', wait: 6000 },
+  // Marktkramen: dichtbij tussen de kramen op de Vismarkt
+  { name: 'markt-close', query: '?cam=-124.5,240.5&from=n&d=7&y=2.0' },
+  { name: 'markt-grotemarkt-oost', query: '?cam=122,85&from=w&d=32&y=11' },
+  // Arriva-bus dichtbij (T-bus): camera op de busroute, wacht tot er een bus langskomt
+  { name: 'bus-close', query: '?cam=339,-121&from=ne&d=11&y=1.8', wait: 6000 },
+  { name: 'bus-close-voor', query: '?cam=339,-121&from=n&d=9&y=1.6', wait: 6000 },
+  // Zuidstrook (taak 35): Hoofdstation, Groninger Museum, Oosterpoort
+  { name: 'cam-station', query: '?cam=station&from=n' },
+  { name: 'cam-museum', query: '?cam=museum&from=n' },
+  { name: 'cam-oosterpoort', query: '?cam=oosterpoort' },
+  { name: 'cam-oosterpoort-pui', query: '?cam=oosterpoort&from=nw&d=90&y=20' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
@@ -52,7 +94,12 @@ try {
     await page.waitForSelector('canvas');
     await page.waitForTimeout(1500);
     await page.waitForTimeout(500);
+    // titelscherm weghalen (zonder gas te geven), behalve voor de titel-spot
+    if (!spot.noKey && !spot.press) { await page.keyboard.press('Shift'); await page.waitForTimeout(200); }
     if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(3500); await page.keyboard.up(spot.press); }
+    if (spot.key) { await page.keyboard.press(spot.key); await page.waitForTimeout(500); }
+    await page.waitForTimeout(500 + (spot.wait ?? 0));
+    if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(spot.hold ?? 3500); await page.keyboard.up(spot.press); }
     if (spot.click) { await page.click(spot.click); await page.waitForTimeout(300); }
     await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
     console.log(`screenshot: docs/screenshots/${spot.name}.png`);

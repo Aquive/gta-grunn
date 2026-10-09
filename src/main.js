@@ -1,18 +1,37 @@
 import * as THREE from 'three';
+import { buildSigns } from './signs.js';
 import { buildWorld, loadBuildings } from './world.js';
 import { validateBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
+import { buildFacadeDetails } from './facades.js';
+import { buildStreetStyles } from './streetstyles.js';
+import { buildCanals } from './canals.js';
+import { buildRailways } from './rails.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createCarMesh } from './car-mesh.js';
+import { createSky } from './sky.js';
+import { createDayCycle } from './daycycle.js';
+import { getLitMaterials } from './materials.js';
 import { createChaseCamera } from './camera.js';
 import { createChangelog } from './changelog.js';
+import { createBigMap } from './bigmap.js';
+import { createFreeCam } from './freecam.js';
+import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
-import { pickTarget, createMission, isArrived, scoreFor, distanceTo } from './lib/missions.js';
+import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
+import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
+import { createArrow } from './arrow.js';
 import { createMissionUi } from './missions-ui.js';
-import { createCar, stepCar } from './lib/car.js';
+import { createCar, stepCar, tuningFor } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
-import { createGrid, findCollision, resolveCollision } from './lib/collision.js';
+import { buildProps } from './props.js';
+import { buildMarket } from './market.js';
+import { createGrid, findCollision, findDynamicCollision, resolveCollision } from './lib/collision.js';
+import { buildRoadGraph } from './lib/roadGraph.js';
+import { createTraffic } from './lib/traffic.js';
+import { createTrafficMeshes } from './traffic.js';
+import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -46,8 +65,8 @@ async function main() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b8c6d4');
   scene.fog = new THREE.Fog('#b8c6d4', 350, 1100);
-  scene.add(new THREE.HemisphereLight('#dfe8f2', '#8a7f72', 2.6));
-  scene.add(new THREE.AmbientLight('#ffffff', 0.5));
+  const hemi = new THREE.HemisphereLight('#dfe8f2', '#8a7f72', 2.6), ambient = new THREE.AmbientLight('#ffffff', 0.5);
+  scene.add(hemi, ambient);
   const sun = new THREE.DirectionalLight('#fff1dc', 2.4);
   sun.position.set(-180, 220, 140); // laag in het zuidwesten: zijlicht op gevels
   sun.castShadow = true;
@@ -56,21 +75,36 @@ async function main() {
   sun.shadow.camera.right = sun.shadow.camera.top = 250;
   sun.shadow.camera.far = 1200;
   scene.add(sun, sun.target);
-  const SUN_OFFSET = sun.position.clone();
+  const SUN_OFFSET = sun.userData.offset = sun.position.clone(); // daycycle past dit aan
   const SNAP = 2;
 
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
   scene.add(buildLandmarks(city));
+  const props = buildProps(city);
+  scene.add(props.group);
+  collisionPolygons.push(...props.collisionPolygons);
+  scene.add(buildSigns(city));
+  const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
+  scene.add(buildFacadeDetails(city, positions));
+  scene.add(buildStreetStyles(city));
+  const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
+  const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
+  const arrow = createArrow(); scene.add(arrow.mesh);
+  const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const grid = createGrid(collisionPolygons, 50);
 
   const q = new URLSearchParams(location.search);
   const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
     ? { x: Number(q.get('x')), z: Number(q.get('z')), heading: Number(q.get('h')) || 0 }
     : city.spawn;
+  const carKind = resolveCarKind(q), tuning = tuningFor(carKind);
   const car = createCar(spawn);
-  const carMesh = createCarMesh();
+  car.tuning = tuning;
+  const carMesh = createCarMesh(carKind);
   scene.add(carMesh.group);
+  const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
+  if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
 
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
   let inspect = null;
@@ -88,15 +122,18 @@ async function main() {
   }
 
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1.0, 1500);
-  const chase = createChaseCamera(camera);
+  const chase = createChaseCamera(camera, chaseFor(carKind));
   const input = createInput();
   const hud = createHud(city);
+  hud.setTraffic(traffic.agents.filter((a) => a.kind === 'bus'));
   const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren') });
   const helpEl = document.getElementById('help');
   const helpBase = helpEl.textContent;
   let audioOn = false;
+  if (inspect || carFront) document.getElementById('title')?.remove();
   if (!inspect) {
     const go = () => {
+      document.getElementById('title')?.remove();
       audio.start();
       if (audio.getState() === 'running') { removeEventListener('keydown', go); removeEventListener('pointerdown', go); }
     };
@@ -104,7 +141,24 @@ async function main() {
     addEventListener('pointerdown', go);
   }
   const game = { paused: false };
+  const clOpen = () => document.getElementById('changelog')?.hidden === false;
+  let escHadChangelog = false;
+  addEventListener('keydown', (e) => { if (e.code === 'Escape') escHadChangelog = clOpen(); }); // vóór changelog's eigen Esc-handler
   const changelog = createChangelog(game);
+  const setQuality = (qv) => {
+    const low = qv === 'laag';
+    renderer.shadowMap.enabled = !low;
+    renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    sun.castShadow = !low;
+        scene.traverse((o) => { if (o.isLineSegments) o.visible = !low; if (o.material) o.material.needsUpdate = true; });
+  };
+
+  let respawnCar = () => {};
+  const bigmap = createBigMap(city, game);
+  const freecam = createFreeCam(camera, renderer.domElement, game);
+  const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
+  const extras = createExtras({ scene, city, car, input, menu, carKind, inspect });
   const b = city.bounds;
 
   // Missies: 'rij naar straat X'. Gepauzeerd in inspectiemodus.
@@ -114,14 +168,30 @@ async function main() {
   try { score = Number(localStorage.getItem(SCORE_KEY)) || 0; } catch { /* geen storage */ }
   ui.setScore(score);
   let mission = null, pathLen = 0, prevHit = false, nextMissionAt = null, started = false;
+  const landmarkList = [...new Set(city.buildings.map((bd) => bd.landmark).filter(Boolean))]
+    .map((id) => ({ id, c: landmarkCentre(city, id) })).filter((l) => l.c && LANDMARK_NAMES[l.id])
+    .map((l) => ({
+      id: l.id, name: LANDMARK_NAMES[l.id], x: l.c.x, z: l.c.z,
+      wallDist: Math.min(Infinity, ...city.buildings.filter((bd) => bd.landmark === l.id).map((bd) => wallDistance(bd.footprint, [l.c.x, l.c.z]))),
+    }));
+  let missionIndex = 0, streak = 0, driftAcc = 0;
+  const today = () => new Date().toISOString().slice(0, 10);
+  function addScore(n) {
+    score += n;
+    try { localStorage.setItem(SCORE_KEY, String(score)); } catch { /* geen storage */ }
+    ui.setScore(score);
+  }
   function startMission(now) {
-    let t = pickTarget(city.roads, car);
+    const kind = kindFor(missionIndex++);
+    let t = kind === 'street' ? null : pickLandmarkTarget(landmarkList, car, kind);
+    const mk = t ? kind : 'street';
+    if (!t) t = pickTarget(city.roads, car);
     if (!t) t = pickTarget(city.roads, car, Math.random, { maxDist: 1200 });
     if (!t) { mission = null; ui.hide(); hud.setTarget(null); nextMissionAt = now + 5000; return; }
-    mission = createMission(t, now, { x: car.x, z: car.z });
+    mission = createMission(t, now, { x: car.x, z: car.z }, mk);
     pathLen = 0; prevHit = false; nextMissionAt = null;
     hud.setTarget(t.point);
-    ui.show(t.name);
+    ui.show(missionText(mk, t.name)); ui.setPhoto(0);
   }
 
   addEventListener('resize', () => {
@@ -136,34 +206,47 @@ async function main() {
   let last = performance.now(), acc = 0;
   let prev = { x: car.x, z: car.z, heading: car.heading };
   function frame(now) {
-    const dt = Math.min((now - last) / 1000, 0.1);
+    const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // eerste rAF-tijdstempel kan vóór performance.now() liggen
     acc += dt;
     last = now;
-    if (input.consumeChangelog()) changelog.toggle();
+    if (input.consumeDayCycle()) day.toggle();
+    if (input.consumeChangelog() && !bigmap.isOpen && !menu.isOpen && !freecam.active) changelog.toggle();
+    // Esc sluit alleen het bovenste overlay (changelog sluit zichzelf in changelog.js)
+    const esc = input.consumeMenu();
+    if (esc && !escHadChangelog) { if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
+    if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
+    if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
+    if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
     if (game.paused) acc = 0;
-    if (input.consumeRespawn() && !game.paused) {
+    respawnCar = () => {
       Object.assign(car, createCar(spawn));
       prev = { x: car.x, z: car.z, heading: car.heading };
       chase.snap();
-    }
+    };
+    if (input.consumeRespawn() && !game.paused) respawnCar();
     const inp = input.read();
     if (!inspect) {
       if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; }
       if (input.consumeSkip() && started) startMission(now);
       else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
     }
-    if (input.consumeMute()) audio.toggleMute();
+    extras.update(game.paused ? 0 : dt, now, game.paused);
+    if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
       prev = { x: car.x, z: car.z, heading: car.heading };
-      stepCar(car, inp, FIXED_DT);
-      const hit = findCollision(grid, car);
+      stepCar(car, inp, FIXED_DT, tuning);
+      traffic.step(FIXED_DT, car);
+      const hit = findCollision(grid, car) || findDynamicCollision(car, traffic.nearbyRects(car));
       if (hit) { const before = car.speed; resolveCollision(car, hit); impact = Math.max(impact, Math.abs(before - car.speed)); }
       if (mission) {
         pathLen += Math.hypot(car.x - car.prevX, car.z - car.prevZ);
-        if (hit && !prevHit) mission.collisions++;
+        if (hit && !prevHit) { mission.collisions++; streak = 0; }
       }
       prevHit = !!hit;
+      const dp = driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);
+      if (dp > 0) driftAcc += dp;
+      else if (driftAcc > 0) { const n = Math.round(driftAcc); driftAcc = 0; if (n > 0) { addScore(n); ui.flashDrift(`+${n} drift`); } }
       car.x = Math.min(b.maxX, Math.max(b.minX, car.x));
       car.z = Math.min(b.maxZ, Math.max(b.minZ, car.z));
       acc -= FIXED_DT;
@@ -172,6 +255,7 @@ async function main() {
     carMesh.group.position.set(pose.x, 0, pose.z);
     carMesh.group.rotation.y = -pose.heading;
     carMesh.update(car, dt);
+    trafficMeshes.update(acc / FIXED_DT);
     const view = { ...pose, speed: car.speed };
     if (inspect) {
       // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid
@@ -186,22 +270,26 @@ async function main() {
       camera.position.set(inspect.x + dx * d, camY, inspect.z + dz * d);
       camera.lookAt(inspect.x, Math.min(20, camY / 2), inspect.z);
     } else {
-      chase.update(view, dt);
+      if (!freecam.active) chase.update(view, dt);
       if (carFront) {
         camera.position.set(pose.x + Math.sin(pose.heading) * 7, 2.5, pose.z - Math.cos(pose.heading) * 7);
         camera.lookAt(pose.x, 0.8, pose.z);
       }
       hud.update(view);
+      bigmap.update(view, mission?.target.point); freecam.update(dt);
+      arrow.update(pose, mission ? mission.target.point : null, now / 1000);
       if (mission) {
-        if (isArrived(mission, hud.currentStreet, now)) {
+        if (isArrived(mission, { street: hud.currentStreet, x: car.x, z: car.z, speed: car.speed }, now)) {
           const r = scoreFor(mission, now, pathLen);
-          score += r.points;
-          try { localStorage.setItem(SCORE_KEY, String(score)); } catch { /* geen storage */ }
-          ui.setScore(score);
-          ui.flash(`+ ${r.points} PUNTEN · gem. ${r.avgKmh} km/u`);
-          mission = null; ui.hide(); hud.setTarget(null);
+          if (mission.collisions === 0) streak++; else streak = 0;
+          const mult = comboMultiplier(streak);
+          const pts = Math.round(r.points * mult);
+          addScore(pts);
+          saveHighscore(localStorage, { score: pts, date: today() });
+          ui.flash(`+ ${pts} PUNTEN · gem. ${r.avgKmh} km/u${mult > 1 ? ` · combo x${mult}` : ''}`);
+          mission = null; ui.hide(); ui.setPhoto(0); hud.setTarget(null);
           nextMissionAt = now + 2500;
-        } else ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000);
+        } else { ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
       }
       audio.update(car, { collision: impact > 0, impact, handbrake: inp.handbrake, throttle: inp.throttle });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
@@ -209,6 +297,7 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
+    sky.update(dt); day.update(dt);
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
     const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;
@@ -216,6 +305,10 @@ async function main() {
     sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
     sun.target.updateMatrixWorld();
     renderer.render(scene, camera);
+    if (freecam.consumeShot()) {
+      const nm = `gta-grunn-${Math.round(camera.position.x)}-${Math.round(camera.position.z)}.png`;
+      renderer.domElement.toBlob((bl) => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = nm; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+    }
     if (statsEl && now - lastStats > 1000) {
       lastStats = now;
       statsEl.textContent = `calls ${renderer.info.render.calls} · triangles ${renderer.info.render.triangles}`;

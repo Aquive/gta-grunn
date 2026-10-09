@@ -16,12 +16,42 @@ export function facadeTexture() {
   return tex;
 }
 
+/** Deterministische hash 0..1 per raam (cel cx,cy) en soort. */
+export function windowHash(kind, cx, cy) {
+  let h = 2166136261;
+  for (const ch of `${kind}:${cx}:${cy}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+export const WINDOW_LIT_FRACTION = 0.3;
+export const windowLit = (kind, cx, cy) => windowHash(kind, cx, cy) < WINDOW_LIT_FRACTION;
+
+const EMISSIVE_CELLS = 4;
+/** Zelfde raamlayout als facadeTexture, maar 4x4 cellen groot; alleen ~30 % van de ramen warmgeel, rest zwart. Zelfde wereldmaat per cel dus zelfde uv. */
+export function facadeEmissiveTexture(kind = 'era') {
+  const n = EMISSIVE_CELLS;
+  const c = document.createElement('canvas');
+  c.width = 128 * n; c.height = 128 * n;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000000'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#ffd890';
+  for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) {
+    if (windowLit(kind, cx, cy)) g.fillRect(cx * 128 + 40, cy * 128 + 28, 48, 64);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1 / (6 * n), 1 / (3.2 * n));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const EMISSIVE = { emissive: '#ffd890', emissiveIntensity: 0 };
+
 let buildingMats = null;
 /** Lazy: de canvas-textuur heeft `document` nodig. */
 export function getBuildingMaterials() {
   if (!buildingMats) {
-    const map = facadeTexture();
-    buildingMats = BRICK_PALETTE.map((c) => new THREE.MeshLambertMaterial({ color: c, map }));
+    const map = facadeTexture(), emissiveMap = facadeEmissiveTexture('bld');
+    buildingMats = BRICK_PALETTE.map((c) => new THREE.MeshLambertMaterial({ color: c, map, emissiveMap, ...EMISSIVE }));
   }
   return buildingMats;
 }
@@ -184,7 +214,11 @@ function withPui(mat) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShop = aShop;\nvWallM = uv;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vShop;\nvarying vec2 vWallM;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+// pui: geen raamverlichting van de bovenverdiepingen; 's nachts gloeit het etalageglas (emissive = daycycle-intensiteit)
+if (puiGlass >= 0.0) totalEmissiveRadiance = emissive * puiGlass * 0.6;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+float puiGlass = -1.0;
 if (vShop > 0.5 && vWallM.y < ${PUI_HEIGHT.toFixed(2)}) {
   float h = vWallM.y, u = mod(vWallM.x, 2.8);
   vec3 glass = mix(vec3(0.02, 0.03, 0.04), vec3(0.07, 0.085, 0.10), smoothstep(0.8, 2.4, h)); // spiegeling naar boven
@@ -195,6 +229,7 @@ if (vShop > 0.5 && vWallM.y < ${PUI_HEIGHT.toFixed(2)}) {
   if (u < 0.1 || h < 0.3 || (h > 2.45 && h < 2.53) || (h > 2.86 && h < 2.94) || h > 3.3) c = frame;
   else if (h > 2.94) c = band;
   diffuseColor.rgb = c;
+  puiGlass = c == glass ? 1.0 : 0.0;
 }`);
   };
   return mat;
@@ -205,17 +240,50 @@ const ERA_STYLES = ['oud', 'negentiende', 'vooroorlogs', 'wederopbouw', 'modern'
 export const PLASTER_COLOR = '#ebe5d8';
 
 let eraMats = null, roofMats = null, plasterMat = null, roofTileMat = null;
-const wallMat = (map) => withPui(new THREE.MeshLambertMaterial({ color: '#ffffff', map, vertexColors: true }));
+/**
+ * Nachtverlichting voor een gevelstijl: zelfde raamindeling als drawWindows over 4 × 4 tegels, ~30 % van de ramen
+ * warmgeel (windowLit), de rest zwart. Zelfde wereldmaat per tegel, dus dezelfde metrische uv als de gevel.
+ */
+const styleEmissive = new Map();
+function styleEmissiveTexture(style) {
+  if (styleEmissive.has(style)) return styleEmissive.get(style);
+  const n = EMISSIVE_CELLS, S = WINDOW_STYLES[style];
+  const PX = 20; // 20 px/m volstaat voor een gloeiend raam (480 × 256 px voor 4 × 4 tegels)
+  const tw = FACADE_W * PX, th = Math.round(FACADE_H * PX);
+  const c = document.createElement('canvas');
+  c.width = tw * n; c.height = th * n;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000000'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#ffd890';
+  for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) {
+    S.wins.forEach(([x, w], k) => {
+      if (!windowLit(style, cx * S.wins.length + k, cy)) return;
+      g.fillRect(cx * tw + x * PX, cy * th + th - (S.sill + S.h) * PX, w * PX, S.h * PX);
+    });
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1 / (FACADE_W * n), 1 / (FACADE_H * n));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  styleEmissive.set(style, tex);
+  return tex;
+}
+
+const wallMat = (map, style) => withPui(new THREE.MeshLambertMaterial({
+  color: '#ffffff', map, vertexColors: true, emissiveMap: styleEmissiveTexture(style), ...EMISSIVE,
+}));
 /** Lazy (canvas). Per bouwperiode een eigen getinte foto + raamstijl; kleur per pand via vertexColors. */
 export function getEraMaterials() {
-  if (!eraMats) eraMats = ERA_COLORS.map((color, i) => wallMat(eraFacadeTexture(color, ERA_PHOTOS[i], ERA_STYLES[i])));
+  if (!eraMats) eraMats = ERA_COLORS.map((color, i) => wallMat(eraFacadeTexture(color, ERA_PHOTOS[i], ERA_STYLES[i]), ERA_STYLES[i]));
   return eraMats;
 }
 /** Pleister/stuc (OSM building:material, of een lichte building:colour). */
 export function getPlasterMaterial() {
-  if (!plasterMat) plasterMat = wallMat(eraFacadeTexture(PLASTER_COLOR, TEXTURES.plaster, 'pleister'));
+  if (!plasterMat) plasterMat = wallMat(eraFacadeTexture(PLASTER_COLOR, TEXTURES.plaster, 'pleister'), 'pleister');
   return plasterMat;
 }
+/** Materialen met verlichte ramen (voor de daycycle): ook de pleistergevels. */
+export function getLitMaterials() { return [...getBuildingMaterials(), ...getEraMaterials(), getPlasterMaterial()]; }
 export function getRoofMaterials() {
   if (!roofMats) roofMats = ROOF_COLORS.map((color) => new THREE.MeshLambertMaterial({ color, vertexColors: true }));
   return roofMats;
@@ -310,7 +378,7 @@ export function shopFlag(bld) { return bld.use === 'horeca' ? 2 : bld.use === 'w
 
 export const ROAD_COLORS = { road: '#3a3a3c', pedestrian: '#b9a78a', cycleway: '#8c3b2e' };
 export const GROUND_COLOR = '#cfc6b4';
-export const WATER_COLOR = '#2f6f7a';
+export const WATER_COLOR = '#3b6e78';
 export const GREEN_COLOR = '#5f8f4a';
 
 /** Kinderkopjes: procedureel, vervangen door de CC0-foto (2 × 2 fototegels op 4 m) zodra die geladen is. */
@@ -438,6 +506,26 @@ export function skinTexture(kind) {
       g.fillStyle = '#d9caa3'; g.fillRect(0, 0, tw, 0.3);
       break;
     }
+    case 'prinsenhof': {
+      tw = 4; th = 6; // rode baksteen #8c3b2e, witte speklagen om de 1,2 m, kleine ramen
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#8c3b2e'); hlines(0.25, '#762f24', 0.04);
+      g.fillStyle = '#f1ede4';
+      for (let y = 0; y < th; y += 1.2) g.fillRect(0, y, tw, 0.14);
+      g.fillStyle = '#e8e0cf'; g.fillRect(tw / 2 - 0.5, 2.5, 1, 1.6);
+      g.fillStyle = '#2a3140'; g.fillRect(tw / 2 - 0.4, 2.6, 0.8, 1.4);
+      break;
+    }
+    case 'ub': {
+      tw = 6; th = 3.4; // roodbruine baksteen #9b4a3c, witte betonbanden per verdieping, doorlopende raamstrook
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#9b4a3c'); hlines(0.25, '#823d31', 0.04);
+      g.fillStyle = '#2a3340'; g.fillRect(0, 0.75, tw, 1.5);
+      g.fillStyle = '#d9d6cc'; g.fillRect(0, 0.7, tw, 0.06); g.fillRect(0, 2.25, tw, 0.06);
+      g.fillStyle = '#4a5666'; for (let x = 0; x < tw; x += 1.5) g.fillRect(x, 0.75, 0.05, 1.5); // stijlen
+      g.fillStyle = '#ece8de'; g.fillRect(0, 2.95, tw, 0.45); // betonband op verdiepingshoogte
+      break;
+    }
     case 'stadhuis': {
       tw = 5; th = 6;
       g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
@@ -445,6 +533,22 @@ export function skinTexture(kind) {
       g.fillStyle = '#d6d0c2'; g.fillRect(0, 0, tw, 0.08);
       g.fillStyle = '#c6c0b0'; g.fillRect(tw / 2 - 0.95, 0.9, 1.9, 4.2);
       g.fillStyle = '#2a3140'; g.fillRect(tw / 2 - 0.8, 1, 1.6, 4);
+      break;
+    }
+    case 'station': {
+      tw = 4.5; th = 5.5; // neorenaissance: rode baksteen, zandstenen banden, rondboogvenster 3 m hoog
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#8c3b2e'); hlines(0.25, '#76301f', 0.04);
+      g.fillStyle = '#d9cfb8'; g.fillRect(0, 0, tw, 0.35); g.fillRect(0, th - 0.9, tw, 0.25); // banden
+      const ww = 1.8, wy0 = th - 1.2, wy1 = wy0 - 3, cx = tw / 2; // onderkant 1,2 m boven de tegelvoet
+      const arch = (w, grow) => {
+        g.beginPath();
+        g.moveTo(cx - w / 2, wy0 + grow); g.lineTo(cx - w / 2, wy1 + w / 2);
+        g.arc(cx, wy1 + w / 2, w / 2, Math.PI, 0); g.lineTo(cx + w / 2, wy0 + grow); g.closePath(); g.fill();
+      };
+      g.fillStyle = '#d9cfb8'; arch(ww + 0.36, 0.1); // zandstenen omlijsting
+      g.fillStyle = '#26303b'; arch(ww, 0);
+      g.fillStyle = '#d9cfb8'; g.fillRect(cx - 0.04, wy1 + ww / 2, 0.08, 3 - ww / 2); g.fillRect(cx - ww / 2, wy0 - 1.1, ww, 0.07); // roedes
       break;
     }
     default:
@@ -462,3 +566,57 @@ export function skinMaterial(kind) {
   if (!SKIN_CACHE.has(kind)) SKIN_CACHE.set(kind, new THREE.MeshLambertMaterial({ map: skinTexture(kind) }));
   return SKIN_CACHE.get(kind);
 }
+
+export const QUAY_COLOR = '#5a4034';
+/** Baksteen met voegen voor kademuren; uv in meters (1 m × 1 m = 4 stenen × 8 lagen). Wit/grijs: kleur komt van het materiaal. */
+export function quayTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#9a9288'; // voeg
+  g.fillRect(0, 0, 128, 128);
+  for (let row = 0; row < 8; row++) {
+    const off = row % 2 ? 16 : 0;
+    for (let col = -1; col < 5; col++) {
+      const v = 205 + ((row * 7 + col * 13) % 5) * 10; // lichte variatie per steen
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.fillRect(col * 32 + off + 1, row * 16 + 1, 30, 14);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+/** Tileable hoogteruis (som van sinussen met gehele frequenties) -> normal-map, 256x256. */
+let waterNormal = null;
+export function waterNormalTexture() {
+  if (waterNormal) return waterNormal;
+  const N = 256, h = new Float32Array(N * N);
+  const waves = [[3, 1, 0.5], [2, 5, 0.9], [7, 3, 2.1], [5, 11, 4.0], [13, 6, 1.3], [9, 17, 5.2]];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let v = 0;
+    for (const [fx, fy, ph] of waves) v += Math.sin(((fx * x + fy * y) / N) * 2 * Math.PI + ph) / Math.hypot(fx, fy);
+    h[y * N + x] = v;
+  }
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d');
+  const img = g.createImageData(N, N);
+  const at = (x, y) => h[((y + N) % N) * N + ((x + N) % N)];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * 12, dy = (at(x, y + 1) - at(x, y - 1)) * 12;
+    const l = Math.hypot(dx, dy, 1), i = (y * N + x) * 4;
+    img.data[i] = (-dx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; img.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  waterNormal = new THREE.CanvasTexture(c);
+  waterNormal.wrapS = waterNormal.wrapT = THREE.RepeatWrapping;
+  return waterNormal;
+}
+/** uv-scroll 0,02 per seconde. */
+export function scrollWater(dt) {
+  if (!waterNormal) return;
+  waterNormal.offset.x = (waterNormal.offset.x + 0.02 * dt) % 1;
+}
+export const WATER_UV_METERS = 8; // één normal-map tegel per 8 m

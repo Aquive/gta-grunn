@@ -1,0 +1,60 @@
+import { mergeSettings } from './lib/mapView.js';
+
+const KEY = 'gta-grun.settings';
+const CONTROLS = [
+  ['W / S / pijltjes', 'gas / rem'], ['A / D', 'sturen'], ['Spatie', 'handrem'], ['R', 'respawn'],
+  ['N', 'andere missie'], ['M', 'geluid aan/uit'], ['K', 'grote kaart'], ['P', 'fotomodus (Enter = PNG)'],
+  ['C', 'wat is nieuw'], ['Esc', 'menu'],
+];
+
+export function loadSettings() {
+  try { return mergeSettings(JSON.parse(localStorage.getItem(KEY))); } catch { return mergeSettings(null); }
+}
+
+export function createMenu(game, { audio, setQuality, respawn }) {
+  const settings = loadSettings();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* geen opslag */ } };
+  const el = document.createElement('div');
+  el.id = 'menu';
+  el.hidden = true;
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+  const h = document.createElement('h2'); h.textContent = 'Pauze';
+  const list = document.createElement('div'); list.className = 'items';
+  const help = document.createElement('table'); help.className = 'controls'; help.hidden = true;
+  for (const [k, d] of CONTROLS) {
+    const tr = help.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = d;
+  }
+  const btn = (fn) => { const b = document.createElement('button'); b.type = 'button'; b.addEventListener('click', fn); list.append(b); return b; };
+  let open = false;
+  const bResume = btn(() => api.close());
+  const bHelp = btn(() => { help.hidden = !help.hidden; });
+  const bSound = btn(() => api.setMuted(audio.toggleMute()));
+  const bQual = btn(() => { settings.quality = settings.quality === 'hoog' ? 'laag' : 'hoog'; setQuality(settings.quality); save(); render(); });
+  const bResp = btn(() => { api.close(); respawn?.(); });
+  bResume.textContent = 'Doorgaan'; bHelp.textContent = 'Bediening'; bResp.textContent = 'Respawn';
+  function render() {
+    bSound.textContent = settings.muted ? 'Geluid: uit' : 'Geluid: aan';
+    bQual.textContent = `Kwaliteit: ${settings.quality}`;
+  }
+  panel.append(h, list, help);
+  el.append(panel);
+  document.body.append(el);
+
+  const api = {
+    /** Extra menuknop (en optioneel een Bediening-regel) voor andere modules. */
+    addButton(label, fn) { const b = btn(fn); b.textContent = label; return b; },
+    addControl(k, d) { const tr = help.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = d; },
+    get isOpen() { return open; },
+    setMuted(m) { settings.muted = !!m; save(); render(); },
+    open() { if (open) return; open = true; el.hidden = false; game.paused = true; render(); },
+    close() { if (!open) return; open = false; el.hidden = true; game.paused = false; },
+    toggle() { open ? api.close() : api.open(); },
+    settings,
+  };
+  // opgeslagen instellingen toepassen
+  setQuality(settings.quality);
+  if (settings.muted) audio.toggleMute();
+  render();
+  return api;
+}

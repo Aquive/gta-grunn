@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
 import {
-  getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture,
+  getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture, waterNormalTexture, WATER_UV_METERS,
   getEraMaterials, getRoofMaterials, getPlasterMaterial, getRoofTileMaterial, roofBucket, ROOF_BUCKET_COLORS,
   wallBucket, wallTint, roofTint, shopFlag,
 } from './materials.js';
@@ -94,7 +94,7 @@ function addBuildingAttrs(geo, entries, streets) {
     const c = wallTint(bld), s = shopFlag(bld);
     for (const end = v + count / 3; v < end; v += 3) {
       for (let k = 0; k < 3; k++) col.set(c, (v + k) * 3);
-      if (!s) continue;
+      if (!s || !streets) continue;
       const i = v * 3; // eerste vertex van de driehoek (x, y, z)
       const mid = [(pos[i] + pos[i + 3] + pos[i + 6]) / 3, (pos[i + 2] + pos[i + 5] + pos[i + 8]) / 3];
       if (facesStreet(streets, mid, [nrm[i], nrm[i + 2]])) shop[v] = shop[v + 1] = shop[v + 2] = s;
@@ -240,6 +240,9 @@ function groteMarktExtras(styled, positions, plaza, buildings) {
   return geos;
 }
 
+/** Vaste uv [u, v] (m) die in elke gevelstijl op effen muur valt (links-onder, naast ramen/band): binnenmuur zonder ramen, zelfde draw call. */
+const PLAIN_UV = [0.15, 0.35];
+
 function addIf(group, mesh) {
   if (mesh) group.add(mesh);
 }
@@ -259,13 +262,21 @@ export function buildWorld(city, positions = new Int16Array(0)) {
 
   addIf(group, merged(city.green.map((g) => uniform(flatPolygon(g.polygon, GREEN))), new THREE.MeshLambertMaterial({ color: GREEN_COLOR })));
 
-  const waterMat = new THREE.MeshLambertMaterial({ color: WATER_COLOR });
+  const waterMat = new THREE.MeshStandardMaterial({ color: WATER_COLOR, roughness: 0.15, metalness: 0.3, normalMap: waterNormalTexture(), normalScale: new THREE.Vector2(0.15, 0.15) });
   const waterGeos = [];
   for (const w of city.water) {
     if (w.polygon) waterGeos.push(uniform(flatPolygon(w.polygon, WATER_Y)));
     else waterGeos.push(...stripGeometry(w.line, w.width, WATER_Y));
   }
-  addIf(group, merged(waterGeos, waterMat));
+  const waterMesh = merged(waterGeos, waterMat);
+  if (waterMesh) { // wereld-uv voor de normal-map, normalen recht omhoog
+    const pos = waterMesh.geometry.attributes.position, n = pos.count;
+    const uv = new Float32Array(n * 2), nor = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { uv[i * 2] = pos.getX(i) / WATER_UV_METERS; uv[i * 2 + 1] = pos.getZ(i) / WATER_UV_METERS; nor[i * 3 + 1] = 1; }
+    waterMesh.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    waterMesh.geometry.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  }
+  addIf(group, waterMesh);
 
   const cobble = new THREE.MeshLambertMaterial({ map: cobbleTexture() });
   addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, PLAZA), true)), cobble));
@@ -280,6 +291,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   const collisionPolygons = [];
   const pitched = [], caps = [];
   const eraRanges = getEraMaterials().map(() => []), plasterRanges = [], roofRanges = [];
+  const innerRanges = getEraMaterials().map(() => []), plasterInner = []; // v3: binnenmuren, effen muurkleur zonder ramen/pui
   // Grote Markt: muren van de pleinwand-panden gaan naar een eigen stijl-merge i.p.v. de bouwperiode-merge.
   const gmSel = selectGroteMarktBuildings(city);
   const styleRanges = Object.fromEntries(STYLES.map((s) => [s, []]));
@@ -292,9 +304,13 @@ export function buildWorld(city, positions = new Int16Array(0)) {
       if (style && styleRanges[style]) {
         styleRanges[style].push([bld.wallStart, bld.wallCount]);
         styled.push({ bld, style });
-      } else {
-        const bucket = wallBucket(bld);
+      }
+      const bucket = wallBucket(bld);
+      if (!style || !styleRanges[style]) {
         (bucket === 'plaster' ? plasterRanges : eraRanges[bucket]).push({ range: [bld.wallStart, bld.wallCount], bld });
+      }
+      if (bld.innerWallCount) {
+        (bucket === 'plaster' ? plasterInner : innerRanges[bucket]).push({ range: [bld.innerWallStart, bld.innerWallCount], bld });
       }
       roofRanges.push({ range: [bld.roofStart, bld.roofCount], bld });
       continue;
@@ -314,13 +330,26 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   if (roofMesh) { roofMesh.castShadow = true; group.add(roofMesh); group.add(edgeLines(roofMesh.geometry)); }
   addIf(group, merged(caps, new THREE.MeshLambertMaterial({ color: '#6e5a4e' })));
 
-  // 3D BAG: één mesh per bouwperiode + één pleister-mesh (muren, met randlijnen); kleur/pui per pand in vertex-attributen.
+  // 3D BAG: één mesh per bouwperiode + één pleister-mesh (buiten- en binnenmuren, met randlijnen);
+  // kleur/pui per pand in vertex-attributen; binnenmuren effen (PLAIN_UV) en zonder pui.
   const streets = createStreetIndex(city.roads);
-  const wallSets = [...getEraMaterials().map((mat, i) => [mat, eraRanges[i]]), [getPlasterMaterial(), plasterRanges]];
-  for (const [mat, entries] of wallSets) {
-    const geo = sliceGeometry(positions, entries.map((e) => e.range));
-    if (!geo) continue;
-    const m = new THREE.Mesh(addBuildingAttrs(addWallUv(geo), entries, streets), mat);
+  const wallSets = [
+    ...getEraMaterials().map((mat, i) => [mat, eraRanges[i], innerRanges[i]]),
+    [getPlasterMaterial(), plasterRanges, plasterInner],
+  ];
+  for (const [mat, entries, innerEntries] of wallSets) {
+    const outer = sliceGeometry(positions, entries.map((e) => e.range));
+    const inner = sliceGeometry(positions, innerEntries.map((e) => e.range));
+    if (inner) {
+      const uv = new Float32Array(inner.attributes.position.count * 2);
+      for (let i = 0; i < uv.length; i += 2) { uv[i] = PLAIN_UV[0]; uv[i + 1] = PLAIN_UV[1]; }
+      inner.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      addBuildingAttrs(inner, innerEntries, null);
+    }
+    const parts = [outer && addBuildingAttrs(addWallUv(outer), entries, streets), inner].filter(Boolean);
+    if (!parts.length) continue;
+    const geo = parts.length > 1 ? mergeGeometries(parts, false) : parts[0];
+    const m = new THREE.Mesh(geo, mat);
     m.castShadow = m.receiveShadow = true;
     group.add(m, edgeLines(geo));
   }
@@ -350,7 +379,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
     m.castShadow = m.receiveShadow = true;
     group.add(m);
   });
-  for (const w of city.water) if (w.polygon) collisionPolygons.push(w.polygon);
+  // water botst via de kademuren van canals.js (bruggen blijven zo berijdbaar)
 
   return { group, collisionPolygons };
 }

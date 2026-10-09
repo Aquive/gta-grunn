@@ -38,3 +38,30 @@ export function nearestRoadName(index, x, z, maxDist = 12) {
   }
   return best;
 }
+
+/**
+ * Dichtstbijzijnde benoemde wegsegment: {name, a, b, point, dist, rot}. rot = rotation.y waarmee lokale +z
+ * langs het segment wijst, genormaliseerd naar [0, π). null als er niets binnen maxDist ligt.
+ */
+export function nearestRoadSegment(index, x, z, maxDist = 12) {
+  const { cells, cellSize } = index;
+  const reach = Math.ceil(maxDist / cellSize);
+  const cx0 = Math.floor(x / cellSize), cz0 = Math.floor(z / cellSize);
+  let best = null, bestD = maxDist;
+  for (let cx = cx0 - reach; cx <= cx0 + reach; cx++) {
+    for (let cz = cz0 - reach; cz <= cz0 + reach; cz++) {
+      for (const seg of cells.get(key(cx, cz)) ?? []) {
+        const d = distToSegment([x, z], seg.a, seg.b);
+        if (d < bestD) { bestD = d; best = seg; }
+      }
+    }
+  }
+  if (!best) return null;
+  const dx = best.b[0] - best.a[0], dz = best.b[1] - best.a[1];
+  const len2 = dx * dx + dz * dz;
+  const t = len2 ? Math.max(0, Math.min(1, ((x - best.a[0]) * dx + (z - best.a[1]) * dz) / len2)) : 0;
+  let rot = Math.atan2(dx, dz);
+  if (rot < 0) rot += Math.PI;
+  if (rot >= Math.PI) rot -= Math.PI;
+  return { name: best.name, a: best.a, b: best.b, point: [best.a[0] + t * dx, best.a[1] + t * dz], dist: bestD, rot };
+}

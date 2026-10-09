@@ -3,6 +3,8 @@ import { project, ORIGIN, BBOX } from './coords.js';
 import { classifyWay, buildingHeight } from './classify.js';
 import { isClosed, pointInPolygon, centroid } from './polygon.js';
 import { buildingTagsOf, poiKindOf } from './osmBuildingTags.js';
+import { createRoadIndex, nearestRoadSegment } from './nearestRoad.js';
+import { buildBusRoutes } from './busRoutes.js';
 
 const asArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const round1 = (v) => Math.round(v * 10) / 10 + 0; // + 0 maakt -0 tot 0
@@ -14,11 +16,15 @@ export function parseOsmXml(xml) {
   const nodes = new Map();
   for (const n of asArray(osm.node)) {
     const node = { lat: parseFloat(n.lat), lon: parseFloat(n.lon) };
-    const tags = asArray(n.tag);
-    const name = tags.find((t) => t.k === 'name');
+    const tagList = asArray(n.tag);
+    const name = tagList.find((t) => t.k === 'name');
     if (name) node.name = String(name.v); // POI-naam, o.a. voor landmarks die alleen als punt bestaan
-    const poi = poiKindOf(Object.fromEntries(tags.map((t) => [t.k, String(t.v)])));
-    if (poi) node.poi = poi; // winkel/horeca, voor het gebruik van het BAG-pand eromheen
+    if (tagList.length) { // alleen nodes met tags, om geheugen te sparen
+      node.tags = {};
+      for (const t of tagList) node.tags[t.k] = String(t.v);
+    }
+    if (asArray(n.tag).some((t) => t.k === 'highway' && t.v === 'bus_stop')) node.busStop = true;
+    if (node.tags) { const poi = poiKindOf(node.tags); if (poi) node.poi = poi; } // winkel/horeca → `use` van het BAG-pand
     nodes.set(String(n.id), node);
   }
   const ways = asArray(osm.way).map((w) => {
@@ -68,19 +74,29 @@ function toPoints(way, nodes, stats) {
 export function buildCity(data, landmarkNames = {}) {
   const { nodes, ways } = data;
   const stats = { skippedOpen: 0, skippedMissingNodes: 0, skippedShort: 0 };
-  const city = { origin: null, bounds: null, roads: [], buildings: [], water: [], green: [], plazas: [], spawn: null, stats };
+  const city = { origin: null, bounds: null, roads: [], buildings: [], water: [], green: [], plazas: [], props: [], spawn: null, stats };
   let seq = 1;
 
   for (const way of ways) {
     const cls = classifyWay(way.tags);
-    if (!cls) continue;
+    const gardenLm = !cls && way.tags.leisure === 'garden' && way.tags.name && landmarkNames[way.tags.name];
+    if (!cls && !gardenLm) continue;
     const { pts, missing } = toPoints(way, nodes, stats);
     const id = seq++;
     const name = way.tags.name ?? null;
+    if (gardenLm) { // genoemde landmark-tuin (Prinsentuin): groenvlak met landmark-id
+      if (!missing && isClosed(pts)) city.green.push({ id, polygon: pts, name, landmark: gardenLm });
+      else stats.skippedOpen++;
+      continue;
+    }
 
     if (cls.kind === 'road' || cls.kind === 'pedestrian' || cls.kind === 'cycleway') {
       if (pts.length < 2) { stats.skippedShort++; continue; }
-      city.roads.push({ id, kind: way.tags.highway, group: cls.kind, width: cls.width, name, points: pts });
+      const road = { id, kind: way.tags.highway, group: cls.kind, width: cls.width, name, points: pts };
+      const ow = way.tags.oneway;
+      if (ow === '-1') pts.reverse();
+      if (ow === 'yes' || ow === '1' || ow === 'true' || ow === '-1' || (way.tags.junction === 'roundabout' && ow !== 'no')) road.oneway = true;
+      city.roads.push(road);
       continue;
     }
     if (cls.kind === 'water' && cls.width) {
@@ -113,6 +129,15 @@ export function buildCity(data, landmarkNames = {}) {
   }
   for (const p of city.plazas) delete p.wayId;
 
+  // Multipolygon-gebouwen (building=* op de relatie): buitenringen als losse gebouwen; naam-match zoals bij ways.
+  const buildingWays = new Set(ways.filter((w) => w.tags.building).map((w) => w.id));
+  for (const ring of relationRings(data, (t) => classifyWay(t)?.kind === 'building', buildingWays)) {
+    const { pts, missing } = toPoints({ nodeIds: ring.nodeIds }, nodes, stats);
+    if (missing || !isClosed(pts)) { stats.skippedOpen++; continue; }
+    const landmark = ring.name && landmarkNames[ring.name] ? landmarkNames[ring.name] : null;
+    city.buildings.push({ id: seq++, name: ring.name, height: buildingHeight(ring.tags, Number(ring.relId)), landmark, footprint: pts });
+  }
+
   // Landmarks die in OSM alleen als genoemd punt bestaan: markeer het gebouw eromheen.
   for (const n of nodes.values()) {
     const id = n.name && landmarkNames[n.name];
@@ -126,8 +151,61 @@ export function buildCity(data, landmarkNames = {}) {
   const ne = project(BBOX.maxLat, BBOX.maxLon);
   city.origin = { lat: ORIGIN.lat, lon: ORIGIN.lon };
   city.bounds = { minX: round1(sw.x), maxX: round1(ne.x), minZ: round1(ne.z), maxZ: round1(sw.z) };
+  city.props = extractProps(data, city.roads, city.bounds);
   city.spawn = findSpawn(city);
+  city.busRoutes = buildBusRoutes(data, (n) => { const { x, z } = project(n.lat, n.lon); return [x, z]; }, { bounds: city.bounds });
   return city;
+}
+
+// Veiligheidsgrens voor city.json (<= 2 MB); in de huidige data (761 bomen) niet bereikt.
+export const MAX_TREES = 1500;
+
+/** capacity-tag → 1..60; "20;30" → 20; ontbrekend of onleesbaar → 10. */
+export function parseCapacity(v) {
+  const n = parseInt(String(v ?? '').split(';')[0], 10);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 60) : 10;
+}
+
+/**
+ * Straatobjecten uit OSM-punten: bomen, fietsenrekken (nodes en ways), lantaarns, bushaltes met naam.
+ * rot = rotation.y waarmee lokale +z langs de dichtstbijzijnde benoemde weg wijst (0..π); alleen voor bikes/busstop.
+ */
+export function extractProps(data, roads, bounds) {
+  const index = createRoadIndex(roads);
+  const inside = (x, z) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
+  const rotAt = (x, z) => {
+    const seg = nearestRoadSegment(index, x, z, 30);
+    return seg ? Math.round(seg.rot * 100) / 100 : 0;
+  };
+  const out = { tree: [], bikes: [], lamp: [], busstop: [] };
+  const add = (kind, lat, lon, extra) => {
+    const p = project(lat, lon);
+    const x = round1(p.x), z = round1(p.z);
+    if (!inside(x, z)) return;
+    const prop = { kind, x, z };
+    if (kind === 'bikes' || kind === 'busstop') prop.rot = rotAt(x, z);
+    out[kind].push(Object.assign(prop, extra));
+  };
+  for (const n of data.nodes.values()) {
+    const t = n.tags;
+    if (!t) continue;
+    if (t.natural === 'tree') add('tree', n.lat, n.lon);
+    else if (t.amenity === 'bicycle_parking') add('bikes', n.lat, n.lon, { capacity: parseCapacity(t.capacity) });
+    else if (t.highway === 'street_lamp') add('lamp', n.lat, n.lon);
+    else if (t.highway === 'bus_stop' && t.name) add('busstop', n.lat, n.lon, { name: t.name });
+  }
+  for (const w of data.ways) {
+    if (w.tags.amenity !== 'bicycle_parking') continue;
+    const pts = w.nodeIds.map((id) => data.nodes.get(id)).filter(Boolean).map((n) => [n.lat, n.lon]);
+    if (!pts.length) continue;
+    const c = centroid(pts);
+    add('bikes', c[0], c[1], { capacity: parseCapacity(w.tags.capacity) });
+  }
+  if (out.tree.length > MAX_TREES) {
+    out.tree.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+    out.tree.length = MAX_TREES;
+  }
+  return [...out.tree, ...out.bikes, ...out.lamp, ...out.busstop];
 }
 
 /**
@@ -156,18 +234,22 @@ export function joinRings(parts) {
   return rings;
 }
 
-/** Buitenringen van multipolygon-relaties die als plein classificeren; ringen uit één way die al plein is, vallen weg. */
-function relationPlazaRings(data, plazaWays) {
+/**
+ * Buitenringen van multipolygon-relaties waarvan de tags `match` voldoen; een relatie met één buitenring die al
+ * als losse way in `skipWays` zit, valt weg (die is al verwerkt).
+ */
+export function relationRings(data, match, skipWays = new Set()) {
   const byId = new Map(data.ways.map((w) => [w.id, w]));
   const out = [];
   for (const rel of data.relations ?? []) {
-    if (rel.tags.type !== 'multipolygon' || classifyWay(rel.tags)?.kind !== 'plaza') continue;
+    if (rel.tags.type !== 'multipolygon' || !match(rel.tags)) continue;
     const outer = rel.members.filter((m) => m.type === 'way' && (m.role === 'outer' || m.role === '') && byId.has(m.ref));
-    if (outer.length === 1 && plazaWays.has(outer[0].ref)) continue;
-    for (const nodeIds of joinRings(outer.map((m) => byId.get(m.ref).nodeIds))) out.push({ name: rel.tags.name ?? null, nodeIds });
+    if (outer.length === 1 && skipWays.has(outer[0].ref)) continue;
+    for (const nodeIds of joinRings(outer.map((m) => byId.get(m.ref).nodeIds))) out.push({ name: rel.tags.name ?? null, nodeIds, tags: rel.tags, relId: rel.id });
   }
   return out;
 }
+const relationPlazaRings = (data, plazaWays) => relationRings(data, (t) => classifyWay(t)?.kind === 'plaza', plazaWays);
 
 /**
  * Zet de OSM-naam op BAG-panden: per genoemd OSM-gebouw het BAG-pand waarvan de footprint het OSM-centroid

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createRoadIndex, nearestRoadName } from '../src/lib/nearestRoad.js';
+import { createRoadIndex, nearestRoadName, nearestRoadSegment } from '../src/lib/nearestRoad.js';
 
 const roads = [
   { id: 1, group: 'road', name: 'Oude Boteringestraat', points: [[0, 0], [0, -100]] },
@@ -27,5 +27,21 @@ describe('nearestRoadName', () => {
   });
   it('werkt over celgrenzen', () => {
     expect(nearestRoadName(idx, -499, -450)).toBe('Fietspad');
+  });
+});
+
+describe('nearestRoadSegment', () => {
+  it('geeft segment, dichtstbijzijnd punt en rot (lokale +z langs de weg)', () => {
+    const s = nearestRoadSegment(idx, 3, -50);
+    expect(s.name).toBe('Oude Boteringestraat');
+    expect(s.point[0]).toBeCloseTo(0);
+    expect(s.point[1]).toBeCloseTo(-50);
+    expect(s.dist).toBeCloseTo(3);
+    expect(s.rot).toBeCloseTo(0); // noord-zuid weg: +z langs de weg
+  });
+  it('oost-west weg geeft rot π/2; null buiten maxDist', () => {
+    const i2 = createRoadIndex([{ name: 'X', points: [[0, 0], [100, 0]] }], 50);
+    expect(nearestRoadSegment(i2, 50, 4).rot).toBeCloseTo(Math.PI / 2);
+    expect(nearestRoadSegment(i2, 50, 40, 12)).toBeNull();
   });
 });

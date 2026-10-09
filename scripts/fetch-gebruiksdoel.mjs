@@ -2,8 +2,9 @@
 // Per pagina alleen [pandidentificatie, gebruiksdoel]-paren; build-city.mjs aggregeert per pand tot `use`.
 // Paging op sortBy=identificatie (stabiele volgorde); na een volledige run done.json {total, bbox}: zonder dat
 // bestand (of bij een andere bbox) gebruikt build-city de cache niet.
-import { mkdir, writeFile, rename, access, readFile } from 'node:fs/promises';
+import { mkdir, writeFile, rename, access, readFile, rm } from 'node:fs/promises';
 import { rdBbox } from './fetch-bag.mjs';
+import { BBOX } from '../src/lib/coords.js';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
 export const VBO_CACHE = '.cache/bag-vbo';
@@ -33,15 +34,15 @@ async function hits(bbox) {
 }
 
 async function main() {
-  await mkdir(VBO_CACHE, { recursive: true });
-  const bbox = rdBbox().join(',');
+  const bbox = rdBbox(BBOX).join(','); // volledige kaart (BASE_BBOX + zuid/oost-stroken)
   const doneFile = `${VBO_CACHE}/done.json`;
   if (await exists(doneFile)) {
     const done = JSON.parse(await readFile(doneFile, 'utf8'));
     if (done.bbox === bbox) { console.log(`cache compleet: ${done.total} verblijfsobjecten`); return; }
-    console.warn(`cache hoort bij bbox ${done.bbox}; verwijder ${VBO_CACHE} voor een verse download`);
-    process.exit(1);
+    console.warn(`cache hoort bij bbox ${done.bbox}, kaart is nu ${bbox}: cache wordt opnieuw opgehaald`);
+    await rm(VBO_CACHE, { recursive: true, force: true });
   }
+  await mkdir(VBO_CACHE, { recursive: true });
   const total = await hits(bbox);
   console.log(`PDOK: ${total} verblijfsobjecten in bbox ${bbox}`);
   let downloaded = 0, got = 0;
@@ -50,7 +51,7 @@ async function main() {
     let rows;
     if (await exists(file)) {
       const page = JSON.parse(await readFile(file, 'utf8'));
-      if (page.bbox !== bbox) throw new Error(`${file} hoort bij bbox ${page.bbox}; verwijder ${VBO_CACHE}`);
+      if (page.bbox !== bbox) throw new Error(`${file} hoort bij bbox ${page.bbox} (onvoltooide oude run); verwijder ${VBO_CACHE}`);
       rows = page.rows;
     } else {
       const url = `${WFS}?service=WFS&version=2.0.0&request=GetFeature&typeName=bag:verblijfsobject`
