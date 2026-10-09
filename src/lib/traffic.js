@@ -1,7 +1,7 @@
 // Verkeerssimulatie (pure, geen three): auto's (waarvan ~12 % taxi) en fietsers over de wegengraaf, bussen over hun route.
 // Wordt in de vaste stap van main.js aangeroepen: step(dt, player).
 // Toegang (zie access.js): auto's alleen op 'all' en heel soms als bestemmingsverkeer een 'dest'-straat in en terug;
-// taxi's ook op busbanen en taxi-wegen. Beide blijven binnen een sterk samenhangende component (≥ 300 m) van hun deelgraaf.
+// taxi's ook op psv-busbanen (niet op bus-only) en taxi-wegen. Beide blijven binnen een sterk samenhangende component (≥ 300 m) van hun deelgraaf.
 import { pointAlong, cumulative, offsetPolyline, strongCore } from './roadGraph.js';
 import { isTaxi } from './taxi.js';
 import { laneOffset } from './laneOffset.js';
@@ -68,7 +68,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   const acc = (e) => e.access ?? 'all';
   const allowed = {
     car: (e) => e.kind === 'road' && acc(e) === 'all',
-    taxi: (e) => e.kind === 'road' && (acc(e) === 'all' || acc(e) === 'bus' || acc(e) === 'taxi'),
+    taxi: (e) => e.kind === 'road' && (acc(e) === 'all' || acc(e) === 'psv' || acc(e) === 'taxi'), // niet op bus-only
     bike: (e) => e.kind === 'cycleway' || (e.kind === 'road' && e.hw !== 'service' && e.hw !== 'busway'),
   };
   // Kern per soort: sterk samenhangende componenten (≥ 300 m), zodat niemand een fuik of afgesloten stukje in rijdt.
@@ -118,9 +118,9 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   // center: null → plaatsen bij de eerste step(), rond de speler
   let player0 = center ? { x: center.x, z: center.z, heading: center.heading ?? 0 } : null;
   let id = 0;
-  const make = (kind) => ({ id: id, kind, taxi: kind === 'car' && isTaxi(id++), x: 0, z: 0, heading: 0, speed: 0, edge: -1, t: 0, target: -1, route: -1,
+  const make = (kind) => { const myId = id++; return { id: myId, kind, taxi: kind === 'car' && isTaxi(myId), x: 0, z: 0, heading: 0, speed: 0, edge: -1, t: 0, target: -1, route: -1,
     prevX: 0, prevZ: 0, prevHeading: 0, stun: 0, lat: 0, ox: 0, oz: 0, wait: 0, ghost: 0, dwell: 0, nextStop: 0, retry: 0, pendingShift: 0,
-    excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false });
+    excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false }; };
   for (let i = 0; i < cars; i++) agents.push(make('car'));
   for (let i = 0; i < bikes; i++) agents.push(make('bike'));
   routes.forEach((r, i) => { const a = make('bus'); a.route = i; agents.push(a); });

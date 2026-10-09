@@ -1,7 +1,8 @@
 // Toegangsregels uit OSM-tags (pure). Per weg één compacte waarde per rijrichting:
 //   'all'  iedereen (auto's, taxi's, bussen)
 //   'dest' alleen bestemmingsverkeer (access/motor_vehicle=destination of customers)
-//   'bus'  busbaan: bussen, en taxi's (psv omvat taxi's; in Groningen mogen taxi's op veel busbanen)
+//   'psv'  busbaan voor bussen én taxi's (psv=yes/designated of taxi=yes; in OSM valt taxi onder psv)
+//   'bus'  alleen bussen (bus=yes/designated of een kale highway=busway, zonder psv/taxi): taxi's niet
 //   'taxi' verder gesloten weg met taxi=yes
 //   'none' geen motorverkeer (voetgangersgebied, fietspad, steeg, private/permit, venstertijden)
 // OSM-hiërarchie: access > vehicle > motor_vehicle > motorcar | psv > bus/taxi; de specifiekere sleutel wint,
@@ -10,7 +11,7 @@
 // Groningse venstertijden (laden/lossen 05–12 u) maken de straat buiten het venster autovrij.
 // Conditionals met alleen een datumbereik worden tegen GAME_DATE geëvalueerd.
 
-export const ACCESS_VALUES = ['all', 'dest', 'bus', 'taxi', 'none'];
+export const ACCESS_VALUES = ['all', 'dest', 'psv', 'bus', 'taxi', 'none'];
 
 /** Vaste speeldatum voor datum-conditionals (deterministische build). */
 export const GAME_DATE = '2026-10-09';
@@ -72,7 +73,7 @@ export function parseConditional(str) {
 
 function defaultFor(tags, cls) {
   const hw = tags.highway;
-  if (hw === 'busway') return cls === 'car' ? 'no' : 'yes';
+  if (hw === 'busway') return cls === 'bus' ? 'yes' : 'no'; // taxi alleen met expliciete psv/taxi-tag
   if (CLOSED_HW.has(hw)) return 'no';
   if (hw === 'service' && tags.service === 'alley') return 'no';
   return 'yes';
@@ -102,8 +103,10 @@ export function accessFor(tags, dir = 'forward') {
   const car = classAccess(tags, 'car', dir);
   if (car === 'yes') return 'all';
   if (car === 'dest') return 'dest';
-  if (classAccess(tags, 'bus', dir) !== 'no') return 'bus';
-  if (classAccess(tags, 'taxi', dir) !== 'no') return 'taxi';
+  const bus = classAccess(tags, 'bus', dir) !== 'no', taxi = classAccess(tags, 'taxi', dir) !== 'no';
+  if (bus && taxi) return 'psv';
+  if (bus) return 'bus';
+  if (taxi) return 'taxi';
   return 'none';
 }
 
@@ -120,6 +123,6 @@ export function roadAccess(tags) {
 /** Welke toegangswaarden een voertuigklasse mag berijden ('dest' alleen met beperking, zie traffic.js). */
 export const ALLOWED_ACCESS = {
   car: new Set(['all', 'dest']),
-  taxi: new Set(['all', 'dest', 'bus', 'taxi']),
-  bus: new Set(['all', 'bus']),
+  taxi: new Set(['all', 'dest', 'psv', 'taxi']),
+  bus: new Set(['all', 'psv', 'bus']),
 };

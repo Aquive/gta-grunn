@@ -9,13 +9,15 @@ const road = (points, extra = {}) => ({ id: 1, kind: 'residential', group: 'road
 const DT = 1 / 60;
 
 /**
- * Lus A(0,0)–B(200,0)–C(200,200)–D(0,200) voor iedereen; busbaan B–E(400,0)–F(400,200)–C; taxiweg A–H(0,-200);
+ * Lus A(0,0)–B(200,0)–C(200,200)–D(0,200) voor iedereen; psv-busbaan B–E(400,0)–F(400,200)–C; bus-only B–K(200,-200);
+ * taxiweg A–H(0,-200);
  * voetgangersgebied D–G(-200,200); eenrichtingsfuik C→I(200,400); bestemmingsstraat A–J(-200,0).
  */
 function town() {
   return buildRoadGraph([
     road([[0, 0], [200, 0]]), road([[200, 0], [200, 200]]), road([[200, 200], [0, 200]]), road([[0, 200], [0, 0]]),
-    road([[200, 0], [400, 0], [400, 200], [200, 200]], { kind: 'busway', access: 'bus' }),
+    road([[200, 0], [400, 0], [400, 200], [200, 200]], { kind: 'busway', access: 'psv' }),
+    road([[200, 0], [200, -200]], { kind: 'busway', access: 'bus' }),
     road([[0, 0], [0, -200]], { access: 'taxi' }),
     road([[0, 200], [-200, 200]], { access: 'none' }),
     road([[200, 200], [200, 400]], { oneway: true }),
@@ -27,16 +29,17 @@ const isFuik = (g, e) => g.nodes[e.to].z === 400 || g.nodes[e.from].z === 400;
 describe('graafselectie per voertuigsoort', () => {
   const g = town();
   it('kanten dragen access (default all)', () => {
-    expect(new Set(g.edges.map((e) => e.access))).toEqual(new Set(['all', 'bus', 'taxi', 'none', 'dest']));
+    expect(new Set(g.edges.map((e) => e.access))).toEqual(new Set(['all', 'psv', 'bus', 'taxi', 'none', 'dest']));
   });
 
-  it('strongCore: eenrichtingsfuik valt weg, de lus blijft; taxi-kern bevat busbaan en taxiweg', () => {
+  it('strongCore: eenrichtingsfuik valt weg, de lus blijft; taxi-kern bevat psv-busbaan en taxiweg, niet bus-only', () => {
     const car = strongCore(g, (e) => e.access === 'all');
-    const taxi = strongCore(g, (e) => ['all', 'bus', 'taxi'].includes(e.access));
+    const taxi = strongCore(g, (e) => ['all', 'psv', 'taxi'].includes(e.access));
     g.edges.forEach((e, i) => {
       if (isFuik(g, e)) { expect(car[i]).toBe(0); expect(taxi[i]).toBe(0); }
       else if (e.access === 'all') expect(car[i]).toBe(1);
-      if (e.access === 'bus' || e.access === 'taxi') { expect(car[i]).toBe(0); expect(taxi[i]).toBe(1); }
+      if (e.access === 'psv' || e.access === 'taxi') { expect(car[i]).toBe(0); expect(taxi[i]).toBe(1); }
+      if (e.access === 'bus') { expect(car[i]).toBe(0); expect(taxi[i]).toBe(0); }
       if (e.access === 'none' || e.access === 'dest') { expect(car[i]).toBe(0); expect(taxi[i]).toBe(0); }
     });
   });
@@ -63,7 +66,8 @@ describe('graafselectie per voertuigsoort', () => {
     }
     expect([...seen.car].sort()).toEqual(['all', 'dest']);
     expect(seen.taxi.has('none')).toBe(false);
-    expect(seen.taxi.has('bus') || seen.taxi.has('taxi')).toBe(true);
+    expect(seen.taxi.has('bus')).toBe(false); // bus-only: geen taxi's
+    expect(seen.taxi.has('psv') || seen.taxi.has('taxi')).toBe(true);
     expect(destBack).toBeGreaterThan(0);
   });
 
@@ -73,7 +77,7 @@ describe('graafselectie per voertuigsoort', () => {
       for (const a of tr.agents) {
         const e = g.edges[a.edge];
         expect(isFuik(g, e)).toBe(false);
-        expect(a.taxi ? ['all', 'bus', 'taxi'] : ['all']).toContain(e.access);
+        expect(a.taxi ? ['all', 'psv', 'taxi'] : ['all']).toContain(e.access);
       }
     }
   });
@@ -88,6 +92,14 @@ describe('taxi’s', () => {
     expect(n / 10000).toBeGreaterThan(0.1);
     expect(n / 10000).toBeLessThan(0.15);
     expect(Array.from({ length: 50 }, (_, i) => isTaxi(i))).toEqual(Array.from({ length: 50 }, (_, i) => isTaxi(i)));
+  });
+
+  it('ids zijn uniek over alle soorten; fietsers krijgen verschillende ids (jaskleuren)', () => {
+    const tr = createTraffic(town(), { cars: 30, bikes: 20, buses: [{ points: [[0, 0], [200, 0]] }], rng: mulberry32(4) });
+    const ids = tr.agents.map((a) => a.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(ids.map((_, i) => i));
+    expect(new Set(tr.agents.filter((a) => a.kind === 'bike').map((a) => a.id % 6)).size).toBe(6);
   });
 
   it('alleen auto’s kunnen taxi zijn; taxikleur zwart of donkerblauw', () => {

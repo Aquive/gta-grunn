@@ -39,7 +39,7 @@ function cumulative(pts) {
 /**
  * @param {Array<{group:string, kind?:string, oneway?:boolean, points:number[][]}>} roads
  * @returns {{nodes: {x:number,z:number}[], edges: object[], out: number[][]}}
- *   edge: {from, to, length, points, cum, kind: 'road'|'cycleway', hw, seg, oneway, access: 'all'|'dest'|'bus'|'taxi'|'none'}
+ *   edge: {from, to, length, points, cum, kind: 'road'|'cycleway', hw, seg, oneway, access: 'all'|'dest'|'psv'|'bus'|'taxi'|'none'}
  */
 export function buildRoadGraph(roads) {
   const usable = roads.filter((r) => (r.group === 'road' || r.group === 'cycleway') && r.points.length >= 2);
