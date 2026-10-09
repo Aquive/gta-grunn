@@ -49,6 +49,9 @@ import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
 import { initSurface, footprintY } from './lib/surface.js';
+import { createEdge } from './edge.js';
+import { loadContext } from './context.js';
+import { edgeBrake } from './lib/edgeLine.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -150,6 +153,7 @@ async function main() {
   const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
   await paintLoading(58, 'Straten en gebouwen bouwen');
   const arrow = createArrow(); scene.add(arrow.mesh);
+  const edge = createEdge(city); scene.add(edge.mesh); loadContext(scene, city); // rijgrens + contextring (async)
   const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   scene.add(buildRoadDetails(city).group);
@@ -353,6 +357,7 @@ async function main() {
       const dp = onFoot.active ? 0 : driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);
       if (dp > 0) driftAcc += dp;
       else if (driftAcc > 0) { const n = Math.round(driftAcc); driftAcc = 0; if (n > 0) { addScore(n); ui.flashDrift(`+${n} drift`); } }
+      if (!onFoot.active) edgeBrake(car, b, FIXED_DT); // zacht afremmen tegen de rijgrens (alleen rijdend); de klem hieronder blijft de harde grens
       actor.x = Math.min(b.maxX, Math.max(b.minX, actor.x));
       actor.z = Math.min(b.maxZ, Math.max(b.minZ, actor.z));
       acc -= FIXED_DT;
@@ -390,6 +395,7 @@ async function main() {
       monumentSign.update(view);
       bigmap.update(view, mission?.target.point); freecam.update(dt);
       arrow.update(pose, mission ? mission.target.point : null, now / 1000);
+      edge.update(pose, now);
       if (mission) {
         if (isArrived(mission, { street: hud.currentStreet, x: actor.x, z: actor.z, speed: actor.speed }, now)) {
           const r = scoreFor(mission, now, pathLen);
