@@ -20,6 +20,6 @@ function changelogOnCommit() {
 
 export default defineConfig({
   base: './',
-  plugins: [changelogOnCommit()],
+  plugins: process.env.VITEST ? [] : [changelogOnCommit()],
   test: { environment: 'node', include: ['tests/**/*.test.js'] },
 });
