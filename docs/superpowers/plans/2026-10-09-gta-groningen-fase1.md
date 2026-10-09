@@ -2227,3 +2227,43 @@ Gebruiker: "zet het straatnaambord onderin, maak simpele missies, rij naar straa
 **Integratie (`main.js`):** missie start 3 s na laden (na eerste toets); `N` slaat over; score cumulatief in `localStorage` (`gta-grun-score`), tonen bij laden. HUD-minimap: doelpunt als gele cirkel met zwarte rand; als het buiten de minimap valt, een gele driehoek aan de rand in de richting van het doel. Botsingsteller via `findCollision`-hits per missie.
 
 - [ ] Steps: TDD missions.js → index.html/hud.js/missions-ui.js → main.js → Playwright: na laden `#mission` toont een straatnaam; `#streetsign` staat onderin (bounding box y > 600 bij 720 hoog); screenshot `docs/screenshots/missie.png` → commit "feat: missies 'rij naar straat X' met snelheidspunten, straatnaambord onderin".
+
+---
+
+### Task 24: Extra landmarks: Academiegebouw, Martinikerk, Korenbeurs, Nieuwe Kerk
+
+Backlog 8, 9, 10, 13. Zelfde patroon als taak 14/17: OSM-naam → landmark-id in `scripts/build-city.mjs` `LANDMARKS`, builder in `src/landmarks.js`, skin in `materials.js`/`src/skins/`. Controleer de exacte OSM-namen met `grep -ho 'k="name" v="[^"]*"' .cache/osm/*.osm | sort -u | grep -iE 'korenbeurs|nieuwe kerk|academie|martinikerk'`.
+
+- **Academiegebouw** (Broerstraat, 1909): rode baksteen met witte zandsteen-speklagen om de 1,8 m (skin bestaat; verfijnen met hogere ramen op verdieping 1), centrale ingangspartij: trap `BoxGeometry(10, 1.2, 4)` lichtgrijs vóór de voorgevel-midden, portaal met 2 zuilen en een fronton 10 m breed, 2 hoektorens 6×6 m tot 32 m met groene spitsen (bestaat), middentoren 8×8 m tot 36 m met lantaarn.
+- **Martinikerk**: footprint uit OSM, muren 25 m rode baksteen (skin: hoge spitsboogramen 2,5 × 10 m om de 6 m), steunberen: `BoxGeometry(1, 20, 2)` om de 6 m langs de lange zijden (uit footprint-segmenten), leien zadeldak `#3a3f47` (bestaat), koor aan de oostkant 4 m hoger (laatste 25 % van de lengte).
+- **Korenbeurs** (Vismarkt, 1865): wit-crème pleister `#efe8d8`, 16 m hoog, voorgevel naar de Vismarkt met 6 zuilen 0,8 m diameter 9 m hoog in een rij, fronton 18 m breed, 3 nissen met donkere "beelden" (`CylinderGeometry` 0,5 × 2,5 donkergrijs).
+- **Nieuwe Kerk** (Nieuwe Kerkhof, 1664): kruisvormige footprint uit OSM, 18 m muren rode baksteen, hoog leien dak, centrale toren 10×10 m tot 45 m met open lantaarn (4 pilaren) en groene spits.
+- Alle builders hergebruiken `extrudeRing`, `box`, `spire`, `addEdges`; skins via `skinTexture` met nieuwe kinds `korenbeurs`, `nieuwekerk`, `martinikerk2`.
+- [ ] Steps: namen checken → LANDMARKS uitbreiden → build:city (landmark-OSM-gebouwen komen terug in city.json, BAG-panden eronder worden gedropt) → builders → screenshots spots `academie` (x=-200, z=-20, h=-1.2), `korenbeurs` (x=-250, z=300, h=-2.6), `nieuwekerk` (x=-30, z=-260, h=0.3) → commit "feat: Academiegebouw, Martinikerk, Korenbeurs en Nieuwe Kerk uitgewerkt".
+
+---
+
+### Task 25: Grachten: kademuren, bruggen, bootjes
+
+Backlog 25, 26, 50. De Diepenring is dé oriëntatie van de binnenstad.
+
+**Files:** Create `src/canals.js` (`buildCanals(city) → {group, collisionPolygons}`), Modify `src/world.js`/`main.js`, `scripts/build-city.mjs` (bruglocaties: wegsegmenten die een waterpolygoon of -lijn kruisen → `city.bridges = [{x, z, rot, length, width}]`), `tests/canals.test.js` (segment-kruising, kade-offsets).
+
+- **Kademuren**: langs elke rand van elke water-polygoon een muur: strook 0,4 m breed, 1,3 m hoog (van y −0,2 tot 1,1), aan de landzijde van de rand (normaal naar buiten = weg van het polygoon-centroid), donkere baksteen `#5a4034` met voegen-textuur; bovenop een lichte dekrand 0,5 m breed `#bdb5a6`. Alle kades gemerged (1 draw call + edges). Water-lijnen (`line`-type) krijgen kades op ±width/2.
+- **Bruggen**: voor elk wegsegment dat water kruist (test: segment snijdt een polygoonrand of ligt binnen `width/2 + 2` van een waterlijn): brugdek = de weg zelf (ligt al op y 0,02); voeg leuningen toe: 2 rijen balusters `BoxGeometry(0.08, 1.0, 0.08)` om de 1,5 m langs beide zijden over de kruisingslengte + 4 m, met bovenrail `BoxGeometry(len, 0.06, 0.08)`, kleur zwart-groen `#2f4a3a` (Gronings bruggroen); landhoofden: `BoxGeometry(width + 2, 1.5, 1.2)` in kadesteen aan beide uiteinden. Herebrug en Visserbrug (OSM `name` bevat "Herebrug"/"Visserbrug"): extra 2 hameipalen `BoxGeometry(0.6, 9, 0.6)` en een balans `BoxGeometry(0.4, 0.4, 8)` schuin omhoog (ophaalbrug-silhouet), wit `#f2f2ee`.
+- **Bootjes**: 8 statische bootjes op water-polygonen (deterministische posities op ≥ 3 m van de rand, pointInPolygon): romp `BoxGeometry(2, 0.6, 5)` met afgeschuinde boeg (`ExtrudeGeometry` van een boogvorm), kleuren wit/donkerblauw/groen, kajuit `BoxGeometry(1.6, 0.9, 2)`.
+- **Botsing**: kademuren als dunne polygonen in `collisionPolygons` (auto kan niet het water in rijden behalve via bruggen); brugleuningen ook.
+- [ ] Steps: TDD kruisingsdetectie en kade-offset → pipeline → canals.js → screenshots `herebrug` (zoek de Herebrug-coördinaat in city.json roads met name "Herebrug" en zet de spot 40 m ervoor) en `diepenring` → commit "feat: kademuren, bruggen met leuningen en bootjes langs de Diepenring".
+
+---
+
+### Task 26: Wegdetails en geparkeerde auto's
+
+Backlog 27, 28, 29, 58, 61, 57.
+
+- **Kinderkopjes uit OSM**: pipeline schrijft `surface` van wegen door; in world.js krijgen `pedestrian`/`road` met `surface in (sett, cobblestone, paving_stones)` het `cobbleTexture`-materiaal (met uv, aparte merge).
+- **Rode fietspaden**: alleen `cycleway` of `cycleway:*` / `bicycle=designated`; andere `cycleway`-ways zonder deze tags → grijs.
+- **Wegmarkering**: onderbroken witte kantlijnen (strook 0,12 m, 1 m streep / 2 m gat) langs `road`-wegen ≥ 6 m breed; middenstreep niet (NL binnenstad heeft die meestal niet). Haaientanden: driehoekjes 0,5 m bij OSM-nodes `highway=give_way` dwars op de weg. Zebrapaden: witte banen 0,5 × wegbreedte om de 0,5 m bij nodes `crossing=zebra`. Alles als platte geometrie op y 0,025 in één merge.
+- **Trottoirband**: langs elke `road`-weg een band 0,25 m breed, 0,12 m hoog aan beide zijden `#c8c2b4`; auto hobbelt niet (fysica blijft 2D), puur visueel.
+- **Geparkeerde auto's**: pipeline: wegen met `parking:lane:*`/`parking:both`/`parking:right`/`parking:left` ≠ no → langs die zijde om de 6,5 m een geparkeerde auto met 60 % bezetting (deterministisch). Mesh: hergebruik `createCarMesh` uit taak 16 als `InstancedMesh`-variant (eenvoudige versie: carrosserie + cabine + wielen als 3 InstancedMeshes), NL-kleurverdeling: grijs 30 %, zwart 25 %, wit 20 %, blauw 10 %, rood 8 %, overig 7 %. Botsing: rechthoek 4,2 × 1,8.
+- [ ] Steps: pipeline (TDD: surface doorgeven, parking-zijden, give_way/zebra-nodes) → world.js → screenshots `straat` en `grotemarkt-noord` → commit "feat: kinderkopjes, wegmarkering, trottoirbanden en geparkeerde auto's uit OSM".
