@@ -11,6 +11,7 @@ import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { createStreetIndex, facesStreet } from './lib/streetWall.js';
 import { selectGroteMarktBuildings, styleFor, groteMarktPlaza, frontEdge } from './facades-grotemarkt.js';
 import { STYLES, bandOffset, groteMarktMaterial, edgeBox } from './skins/grotemarkt.js';
+import { addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
 
@@ -312,6 +313,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   if (patch) { patch.renderOrder = RO_PATCH; group.add(patch); }
 
   const cobble = new THREE.MeshLambertMaterial({ map: cobbleTexture() });
+  (group.userData.roadMaterials ??= []).push(cobble);
   addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, PLAZA), true)), cobble));
 
   // Kinderkopjes: wegen/voetpaden met surface sett/cobblestone/paving_stones krijgen de keitjes-textuur (wereld-uv, eigen merge).
@@ -325,15 +327,16 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   }
   addIf(group, merged(cobbleGeos, cobble));
 
+  const wetRoad = (color) => { const m = new THREE.MeshLambertMaterial({ color }); (group.userData.roadMaterials ??= []).push(m); return m; }; // weather.registerWetMaterial
   for (const kind of ['road', 'pedestrian', 'cycleway']) {
     const plain = city.roads.filter((r) => r.group === kind && !cobbled(r));
     const layer = kind === 'road' ? ROAD : kind === 'pedestrian' ? PED : CYCLE;
     if (kind === 'cycleway') { // rood alleen voor echte fietspaden, de rest grijs
-      addIf(group, merged(plain.filter((r) => r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cycleway })));
-      addIf(group, merged(plain.filter((r) => !r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cyclewayGrey })));
+      addIf(group, merged(plain.filter((r) => r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(ROAD_COLORS.cycleway)));
+      addIf(group, merged(plain.filter((r) => !r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(ROAD_COLORS.cyclewayGrey)));
       continue;
     }
-    addIf(group, merged(plain.flatMap((r) => stripGeometry(r.points, r.width, layer)), new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] })));
+    addIf(group, merged(plain.flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(ROAD_COLORS[kind])));
   }
 
   const buildingMats = getBuildingMaterials();
@@ -395,9 +398,9 @@ export function buildWorld(city, positions = new Int16Array(0)) {
       const uv = new Float32Array(inner.attributes.position.count * 2);
       for (let i = 0; i < uv.length; i += 2) { uv[i] = PLAIN_UV[0]; uv[i + 1] = PLAIN_UV[1]; }
       inner.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      addBuildingAttrs(inner, innerEntries, null);
+      addPlinthColors(addBuildingAttrs(inner, innerEntries, null));
     }
-    const parts = [outer && addBuildingAttrs(addWallUv(outer), entries, streets), inner].filter(Boolean);
+    const parts = [outer && addPlinthColors(addBuildingAttrs(addWallUv(outer), entries, streets)), inner].filter(Boolean);
     if (!parts.length) continue;
     const geo = parts.length > 1 ? mergeGeometries(parts, false) : parts[0];
     const m = new THREE.Mesh(geo, mat);
@@ -425,8 +428,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   const roofMats = [getRoofTileMaterial(), ...getRoofMaterials()]; // volgorde = roofBucket
   roofGeometries(positions, roofRanges).forEach((geo, i) => {
     if (!geo) return;
-    const mat = roofMats[i];
-    const m = new THREE.Mesh(geo, mat);
+    const m = new THREE.Mesh(geo, roofMats[i]);
     m.castShadow = m.receiveShadow = true;
     group.add(m);
   });

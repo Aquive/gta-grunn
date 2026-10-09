@@ -19,7 +19,8 @@ import { createBigMap } from './bigmap.js';
 import { createFreeCam } from './freecam.js';
 import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
-import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
+import { createMonumentSign } from './monumentSign.js';
+import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
 import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
 import { createArrow } from './arrow.js';
 import { createMissionUi } from './missions-ui.js';
@@ -28,10 +29,15 @@ import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
 import { buildMarket } from './market.js';
 import { buildFurniture } from './furniture.js';
-import { createGrid, findCollision, findDynamicCollision, resolveCollision } from './lib/collision.js';
+import { createGrid, resolveCollisions, lastImpact } from './lib/collision.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic } from './lib/traffic.js';
 import { createTrafficMeshes } from './traffic.js';
+import { createWeather } from './weather.js';
+import { createSeagulls } from './seagulls.js';
+import { buildWallAds } from './billboards.js';
+import { initLang, t } from './strings.js';
+import { addMlyTex } from './mlytex.js';
 import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 import { createPedestrianSystem } from './pedestrians.js';
 import { createPoliceSystem } from './police.js';
@@ -94,6 +100,7 @@ async function main() {
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   scene.add(buildFacadeDetails(city, positions));
   scene.add(buildStreetStyles(city));
+  addMlyTex(scene); // dev: ?mlytex=1
   const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
   const arrow = createArrow(); scene.add(arrow.mesh);
@@ -101,16 +108,21 @@ async function main() {
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   scene.add(buildRoadDetails(city).group);
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
+  scene.add(buildWallAds(city).group);
+  const gulls = createSeagulls(city); scene.add(gulls.group);
   const grid = createGrid(collisionPolygons, 50);
   const police = createPoliceSystem(city, grid); scene.add(police.group);
 
   const q = new URLSearchParams(location.search);
+  initLang();
+  const weather = createWeather(scene, world.userData.roadMaterials, { rain: q.get('weather') === 'rain' }); scene.add(weather.points);
   const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
     ? { x: Number(q.get('x')), z: Number(q.get('z')), heading: Number(q.get('h')) || 0 }
     : city.spawn;
   const carKind = resolveCarKind(q), tuning = tuningFor(carKind);
   const car = createCar(spawn);
   car.tuning = tuning;
+  if (q.get('debug') === '1') window.__game = { car, grid };
   const carMesh = createCarMesh(carKind);
   scene.add(carMesh.group);
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
@@ -135,6 +147,7 @@ async function main() {
   const chase = createChaseCamera(camera, chaseFor(carKind));
   const input = createInput();
   const hud = createHud(city);
+  const monumentSign = createMonumentSign(city, () => game.paused);
   hud.setTraffic(traffic.agents.filter((a) => a.kind === 'bus'));
   const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren') });
   const helpEl = document.getElementById('help');
@@ -220,6 +233,7 @@ async function main() {
     acc += dt;
     last = now;
     if (input.consumeDayCycle()) day.toggle();
+    if (input.consumeWeather()) weather.toggle();
     if (input.consumeChangelog() && !bigmap.isOpen && !menu.isOpen && !freecam.active) changelog.toggle();
     // Esc sluit alleen het bovenste overlay (changelog sluit zichzelf in changelog.js)
     const esc = input.consumeMenu();
@@ -236,7 +250,7 @@ async function main() {
     if (input.consumeRespawn() && !game.paused) respawnCar();
     const inp = input.read();
     if (!inspect) {
-      if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; }
+      if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; ui.flash(t('greeting'), 2000); }
       if (input.consumeSkip() && started) startMission(now);
       else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
     }
@@ -248,8 +262,8 @@ async function main() {
       stepCar(car, inp, FIXED_DT, tuning);
       traffic.step(FIXED_DT, car);
       const caught = police.step(FIXED_DT, car);
-      const hit = findCollision(grid, car) || findDynamicCollision(car, traffic.nearbyRects(car)) || findDynamicCollision(car, police.nearbyRects(car));
-      if (hit) { const before = car.speed; resolveCollision(car, hit); impact = Math.max(impact, Math.abs(before - car.speed)); }
+      const hit = resolveCollisions(car, grid, traffic.nearbyRects(car), police.nearbyRects(car));
+      if (hit) impact = Math.max(impact, lastImpact());
       if (mission) {
         pathLen += Math.hypot(car.x - car.prevX, car.z - car.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }
@@ -292,6 +306,7 @@ async function main() {
         camera.lookAt(pose.x, 0.8, pose.z);
       }
       hud.update(view);
+      monumentSign.update(view);
       bigmap.update(view, mission?.target.point); freecam.update(dt);
       arrow.update(pose, mission ? mission.target.point : null, now / 1000);
       if (mission) {
@@ -302,7 +317,7 @@ async function main() {
           const pts = Math.round(r.points * mult);
           addScore(pts);
           saveHighscore(localStorage, { score: pts, date: today() });
-          ui.flash(`+ ${pts} PUNTEN · gem. ${r.avgKmh} km/u${mult > 1 ? ` · combo x${mult}` : ''}`);
+          ui.flash(missionResultText(pts, r.avgKmh, mult));
           mission = null; ui.hide(); ui.setPhoto(0); hud.setTarget(null);
           nextMissionAt = now + 2500;
         } else { ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
@@ -313,7 +328,7 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
-    sky.update(dt); day.update(dt);
+    sky.update(dt); day.update(dt); weather.update(dt, camera); gulls.update(dt);
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
     const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;

@@ -16,9 +16,15 @@
     "build:changelog": "node scripts/build-changelog.mjs",
     "build:city": "node scripts/build-city.mjs",
     "screenshots": "node scripts/screenshots.mjs",
+    "fetch:aerial": "node scripts/fetch-aerial.mjs",
     "fetch:bag": "node scripts/fetch-bag.mjs",
     "fetch:gebruiksdoel": "node scripts/fetch-gebruiksdoel.mjs",
-    "fetch:textures": "node scripts/fetch-textures.mjs"
+    "fetch:textures": "node scripts/fetch-textures.mjs",
+    "fetch:monumenten": "node scripts/fetch-monumenten.mjs",
+    "fetch:commons": "node scripts/fetch-commons.mjs",
+    "test:mapillary": "node scripts/mapillary-test.mjs",
+    "mapillary:fetch": "node scripts/mapillary-fetch.mjs",
+    "mapillary:experiment": "node scripts/mapillary-experiment.mjs --corners tools/mapillary-corners/0014100010938867.json"
   },
   "keywords": [],
   "author": "",
@@ -29,6 +35,7 @@
   },
   "devDependencies": {
     "fast-xml-parser": "^5.11.2",
+    "jpeg-js": "^0.4.4",
     "playwright": "^1.64.0",
     "vite": "^8.3.4",
     "vitest": "^4.1.11"

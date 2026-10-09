@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   facadeChoice, assignFacades, periodOf, RED_CATEGORIES, FACADE_PALETTES, colorDistance, NEIGHBOUR_MIN_DISTANCE,
-  roofChoice, ROOF_PALETTES,
+  roofChoice, ROOF_PALETTES, MONUMENT_MATERIAL_COLORS,
 } from '../src/lib/facadePalette.js';
 
 const YEARS = { p1700: 1620, p1850: 1760, p1915: 1890, p1945: 1928, p1975: 1962, modern: 1995 };
@@ -87,6 +87,10 @@ describe('gevelpalet: determinisme en voorrang', () => {
       expect(facadeChoice({ id: i, bouwjaar: 1760, monument: { materiaal: 'baksteen' } }).material).toBe('brick');
     }
     expect(facadeChoice({ id: 1, colour: '#7a2a24', monument: { materiaal: 'gepleisterd' } }).hex).toBe('#7a2a24');
+    // fase1-monumentdata: vaste kleur, gelijk aan de geveltop (facades.js MATERIAL_COLORS)
+    expect(facadeChoice({ id: 5, bouwjaar: 1650, monument: { materiaal: 'zandsteen' } })).toMatchObject({ hex: MONUMENT_MATERIAL_COLORS.zandsteen, material: 'brick' });
+    expect(facadeChoice({ id: 5, bouwjaar: 1650, monument: { materiaal: 'pleister' } })).toMatchObject({ hex: MONUMENT_MATERIAL_COLORS.pleister, material: 'plaster' });
+    expect(facadeChoice({ id: 5, bouwjaar: 1650, monument: { materiaal: 'natuursteen' } }).hex).toBe(MONUMENT_MATERIAL_COLORS.natuursteen);
   });
 });
 

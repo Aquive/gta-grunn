@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assignFacades, facadeChoice, roofChoice, WALL_MATERIAL_COLORS } from './lib/facadePalette.js';
+import { liftHex } from './lib/shading.js';
 
 const BRICK_PALETTE = ['#b5593f', '#c4704f', '#a94e38', '#d08a66', '#e6dccb', '#f1ebe0', '#9c5a44', '#c9825f'];
 
@@ -417,11 +418,11 @@ export function wallTint(bld) {
 }
 
 /**
- * Dakkleur (hex) van een pand voor bucket 0/1 (schuin) of 2 (plat). Voorrang: bld.roofColor (luchtfoto, latere
- * taak) → OSM roof:colour → OSM roof:material → deterministisch palet per periode (roofChoice).
+ * Dakkleur (hex) van een pand voor bucket 0/1 (schuin) of 2 (plat). Voorrang: bld.roofColor (luchtfoto, PDOK;
+ * opgetild met liftHex want de foto is donkerder dan de spelverlichting) → OSM roof:colour → OSM roof:material → deterministisch palet per periode (roofChoice).
  */
 export function roofHex(bld, bucket = 0) {
-  const explicit = bld.roofColor ?? bld.roofColour ?? ROOF_MATERIAL_COLORS[bld.roofMaterial];
+  const explicit = bld.roofColor ? liftHex(bld.roofColor) : bld.roofColour ?? ROOF_MATERIAL_COLORS[bld.roofMaterial];
   if (explicit) return explicit;
   const r = roofChoice(bld);
   return bucket === 2 ? r.flat : r.pitched;

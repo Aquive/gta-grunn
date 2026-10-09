@@ -1,3 +1,4 @@
+import { t } from './strings.js';
 const fmtScore = (n) => n.toLocaleString('nl-NL');
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -28,13 +29,13 @@ export function createMissionUi() {
       if (show) {
         const ol = hsEl.querySelector('ol'); ol.replaceChildren();
         for (const e of list) { const li = document.createElement('li'); li.textContent = `${fmtScore(e.score)} · ${e.date}`; ol.append(li); }
-        if (!list.length) { const li = document.createElement('li'); li.textContent = 'nog geen scores'; ol.append(li); }
+        if (!list.length) { const li = document.createElement('li'); li.textContent = t('mission.none'); ol.append(li); }
       }
     },
-    setScore(n) { scoreEl.textContent = `SCORE ${fmtScore(n)}`; },
+    setScore(n) { scoreEl.textContent = t('score', { n: fmtScore(n) }); },
     show(name) { root.style.display = 'block'; street.textContent = name; },
     hide() { root.style.display = 'none'; },
-    update(distM, elapsedS) { info.textContent = `afstand ${Math.round(distM)} m · ${fmtTime(elapsedS)}`; },
+    update(distM, elapsedS) { info.textContent = `${t('mission.distance', { m: Math.round(distM) })} · ${fmtTime(elapsedS)}`; },
     flash(text, ms = 2500) {
       resultEl.textContent = text; resultEl.style.display = 'block';
       clearTimeout(resultTimer);

@@ -110,6 +110,14 @@ const PLASTER_MATERIALS = new Set(['plaster', 'stucco', 'render', 'concrete', 's
 export const WALL_MATERIAL_COLORS = { concrete: '#b9b5ad', stone: '#cfc4a8', sandstone: '#d8c69a', limestone: '#ddd6c4', wood: '#8a6a4a', metal: '#9aa0a6' };
 const BRICK_CATS = CATEGORIES.filter((c) => FACADE_PALETTES[c].material === 'brick');
 
+/**
+ * Rijksmonument-materiaal (src/lib/monumenten.js: pleister | zandsteen | natuursteen) → vaste gevelkleur. Dezelfde
+ * kleur krijgen de geveltoppen in facades.js (MATERIAL_COLORS), zodat top en gevel gelijk zijn. Zandsteen en
+ * natuursteen in de baksteen-bucket (voegen), met een eigen lichtgeel-grijze resp. grijze tint.
+ */
+export const MONUMENT_MATERIAL_COLORS = { zandsteen: '#c9b48a', pleister: '#e8e2d4', natuursteen: '#8f8f8a' };
+const MONUMENT_MATERIAL_BUCKET = { zandsteen: 'brick', pleister: 'plaster', natuursteen: 'brick' };
+
 /** Monumentregister-materiaalhint (vrije tekst) → categorie, of null. */
 export function monumentCategory(text) {
   if (!text) return null;
@@ -143,6 +151,8 @@ export function facadeChoice(bld) {
     }
     if (category) return pickInCategory(category, id, 'osm');
   }
+  const mm = bld.monument?.materiaal;
+  if (MONUMENT_MATERIAL_COLORS[mm]) return { material: MONUMENT_MATERIAL_BUCKET[mm], category: 'monument', index: 0, hex: MONUMENT_MATERIAL_COLORS[mm], source: 'monument' };
   const hint = monumentCategory(bld.monument?.materiaal ?? bld.monument?.material);
   if (hint === 'stone') return { material: 'plaster', category: 'stone', index: 0, hex: jitter(WALL_MATERIAL_COLORS.stone, id), source: 'monument' };
   if (hint === 'brick') return pickInCategory(pickWeighted(weightsFor(bld), u, (k) => BRICK_CATS.includes(k)), id, 'monument');
