@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile, rename, access, readdir } from 'node:fs/pro
 import { BBOX, ORIGIN } from '../src/lib/coords.js';
 import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings } from '../src/lib/osm.js';
 import { localFrame } from '../src/lib/rd.js';
-import { parseBagFeature, packBuildings } from '../src/lib/bag.js';
+import { parseBagFeature, packBuildings, BUILDINGS_FORMAT } from '../src/lib/bag.js';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
 const CACHE = '.cache/osm';
@@ -86,10 +86,11 @@ async function main() {
   const bagStats = { total: 0, duplicate: 0, noLod22: 0, status: 0, noFootprint: 0 };
   const bag = await loadBag(bagStats);
   const { kept, dropped: inLandmark } = outsideLandmarks(bag, city.buildings.filter((b) => b.landmark));
-  // Budget ≤ 12 MB: binnenmuren (on_footprint_edge: false, de opstanden tussen dakdelen) vallen weg.
-  const { bin, meta, stats: packStats } = packBuildings(kept, { dropInnerWalls: true });
+  // Stapmuren (on_footprint_edge: false, opstanden tussen dakdelen) blijven: zichtbaar en Int16 houdt het < 12 MB.
+  const { bin, meta, stats: packStats } = packBuildings(kept, { dropInnerWalls: false });
   const osmCount = city.buildings.length;
   withBagBuildings(city, meta);
+  city.buildingsFormat = BUILDINGS_FORMAT;
   console.log(`3D BAG: ${bagStats.total} panden; weg: ${bagStats.noLod22} zonder LoD 2.2, ${bagStats.status} status ≠ in gebruik, `
     + `${bagStats.noFootprint} zonder footprint, ${inLandmark} in landmark, ${bagStats.duplicate} dubbel; over: ${kept.length}`);
   console.log(`driehoeken ${packStats.triangles}, gedegenereerde vlakken ${packStats.degenerate}, binnenmuren weggelaten ${packStats.innerWallsDropped}`);

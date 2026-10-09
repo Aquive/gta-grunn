@@ -140,8 +140,27 @@ function simplifyRing(closed, tol = 0.2) {
   return [...pts, pts[0]];
 }
 
+/** Formaat van public/buildings.bin; staat ook in city.json.buildingsFormat en wordt bij laden gecontroleerd. */
+export const BUILDINGS_FORMAT = { type: 'int16', scale: 0.025, version: 2 };
+const MAX_COORD = 32767 * BUILDINGS_FORMAT.scale; // ±819 m
+
 /**
- * Pak gebouwen in één Float32Array (xyz per vertex, 9 floats per driehoek; per gebouw eerst muren, dan daken).
+ * Controleer city.json tegen buildings.bin (aantal Int16-elementen). Gooit Error('formaat') of Error('lengte …').
+ */
+export function validateBuildings(city, length) {
+  const f = city.buildingsFormat;
+  if (!f || f.type !== BUILDINGS_FORMAT.type || f.scale !== BUILDINGS_FORMAT.scale || f.version !== BUILDINGS_FORMAT.version) {
+    throw new Error('formaat');
+  }
+  const bag = city.buildings.filter((b) => b.source === 'bag');
+  const last = bag[bag.length - 1];
+  const end = last ? last.roofStart + last.roofCount : 0;
+  if (end !== length) throw new Error(`lengte ${length} ≠ ${end}`);
+}
+
+/**
+ * Pak gebouwen in één Int16Array: xyz per vertex in eenheden van 2,5 cm (BUILDINGS_FORMAT), 9 waarden
+ * per driehoek; per gebouw eerst muren, dan daken. start/count in Int16-elementen.
  * @param {{dropInnerWalls?: boolean}} opts  binnenmuren (on_footprint_edge: false) weglaten.
  * @returns {{bin: ArrayBuffer, meta: object[], stats: {triangles, degenerate, innerWallsDropped}}}
  */
@@ -150,15 +169,19 @@ export function packBuildings(buildings, opts = {}) {
   let length = 0;
   const stats = { triangles: 0, degenerate: 0, innerWallsDropped: 0 };
   const meta = [];
-  const emit = (surfaces) => {
+  const q = (v, id) => {
+    if (Math.abs(v) > MAX_COORD) throw new Error(`gebouw ${id}: coördinaat ${v} buiten ±${MAX_COORD.toFixed(0)} m (Int16)`);
+    return Math.round(v / BUILDINGS_FORMAT.scale);
+  };
+  const emit = (surfaces, id) => {
     const start = length;
     for (const s of surfaces) {
       const tris = triangulateSurface(s);
       if (!tris.length) { stats.degenerate++; continue; }
       const pts = surfacePoints(s);
-      const arr = new Float32Array(tris.length * 9);
+      const arr = new Int16Array(tris.length * 9);
       let k = 0;
-      for (const t of tris) for (const i of t) { arr[k++] = r2(pts[i][0]); arr[k++] = r2(pts[i][1]); arr[k++] = r2(pts[i][2]); }
+      for (const t of tris) for (const i of t) for (let c = 0; c < 3; c++) arr[k++] = q(pts[i][c], id);
       chunks.push(arr);
       length += arr.length;
       stats.triangles += tris.length;
@@ -168,8 +191,8 @@ export function packBuildings(buildings, opts = {}) {
   for (const b of buildings) {
     const walls = b.surfaces.filter((s) => s.kind === 'wall' && (!opts.dropInnerWalls || s.onEdge !== false));
     stats.innerWallsDropped += b.surfaces.filter((s) => s.kind === 'wall').length - walls.length;
-    const [wallStart, wallCount] = emit(walls);
-    const [roofStart, roofCount] = emit(b.surfaces.filter((s) => s.kind === 'roof'));
+    const [wallStart, wallCount] = emit(walls, b.id);
+    const [roofStart, roofCount] = emit(b.surfaces.filter((s) => s.kind === 'roof'), b.id);
     meta.push({
       // footprint vereenvoudigd en op 0,1 m (zoals OSM): alleen voor botsing, houdt city.json < 2 MB
       id: b.id, bouwjaar: b.bouwjaar, dakType: b.dakType, levels: b.levels, height: b.height,
@@ -177,7 +200,7 @@ export function packBuildings(buildings, opts = {}) {
       wallStart, wallCount, roofStart, roofCount, name: null, landmark: null, source: 'bag',
     });
   }
-  const all = new Float32Array(length);
+  const all = new Int16Array(length);
   let off = 0;
   for (const c of chunks) { all.set(c, off); off += c.length; }
   return { bin: all.buffer, meta, stats };

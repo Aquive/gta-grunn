@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildWorld, loadBuildings } from './world.js';
+import { validateBuildings } from './lib/bag.js';
 import { buildLandmarks } from './landmarks.js';
 import { createInput } from './input.js';
 import { createChaseCamera } from './camera.js';
@@ -37,7 +38,7 @@ async function main() {
   let city, positions;
   try { city = await cityP; }
   catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
-  try { positions = await bldP; }
+  try { positions = await bldP; validateBuildings(city, positions.length); }
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });

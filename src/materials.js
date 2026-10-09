@@ -50,15 +50,11 @@ export function roofIndex(normalY) {
 }
 
 let eraMats = null, roofMats = null;
-/**
- * Lazy (canvas). Muren dubbelzijdig: de opstanden tussen dakdelen (on_footprint_edge: false) zitten
- * niet in buildings.bin, door zo'n kier zie je dan de binnenkant van de overstaande gevel i.p.v. lucht.
- * shadowSide BackSide (zoals bij enkelzijdig): anders shadow acne in strepen over de gevels.
- */
+/** Lazy (canvas). Eén facadeTexture gedeeld door alle bouwperiodes. */
 export function getEraMaterials() {
   if (!eraMats) {
     const map = facadeTexture();
-    eraMats = ERA_COLORS.map((color) => new THREE.MeshLambertMaterial({ color, map, side: THREE.DoubleSide, shadowSide: THREE.BackSide }));
+    eraMats = ERA_COLORS.map((color) => new THREE.MeshLambertMaterial({ color, map }));
   }
   return eraMats;
 }

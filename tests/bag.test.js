@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { parseBagFeature, triangulateSurface, packBuildings } from '../src/lib/bag.js';
+import { parseBagFeature, triangulateSurface, packBuildings, BUILDINGS_FORMAT, validateBuildings } from '../src/lib/bag.js';
 import { localFrame } from '../src/lib/rd.js';
 import { ORIGIN } from '../src/lib/coords.js';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/bag-pand.json', import.meta.url), 'utf8'));
 const transform = fixture.transform ?? fixture.metadata.transform;
 const frame = localFrame(ORIGIN);
+// Eenmalig berekend met de affiene localFrame (rd.js), niet met kale RD-aftrek; vangt regressies in de projectie.
+const PIN_X = -266.11, PIN_Z = -142.36;
 
 function normalOf(tri, pts) {
   const [a, b, c] = tri.map((i) => pts[i]);
@@ -30,6 +32,11 @@ describe('parseBagFeature', () => {
     const ground = b.surfaces.find((s) => s.kind === 'ground');
     expect(b.footprint.slice(0, 4)).toEqual(ground.ring.map(([x, , z]) => [x, z]));
     for (const p of b.footprint) expect(p.length).toBe(2);
+  });
+  it('eerste grondpunt vastgepind (lokale meters via de affiene localFrame)', () => {
+    const [x, , z] = b.surfaces.find((s) => s.kind === 'ground').ring[0];
+    expect(x).toBeCloseTo(PIN_X, 2);
+    expect(z).toBeCloseTo(PIN_Z, 2);
   });
   it('LoD 2.2: 4 muren, 1 dak, 1 grondvlak', () => {
     expect(b.surfaces.filter((s) => s.kind === 'wall').length).toBe(4);
@@ -110,8 +117,8 @@ describe('triangulateSurface', () => {
 describe('packBuildings', () => {
   const b = parseBagFeature(fixture.feature, frame, transform);
   const { bin, meta, stats } = packBuildings([b]);
-  const pos = new Float32Array(bin);
-  it('muren dan daken, 9 floats per driehoek, start/count in floats', () => {
+  const pos = new Int16Array(bin);
+  it('muren dan daken, 9 waarden per driehoek, start/count in Int16-elementen', () => {
     const m = meta[0];
     expect(m.wallStart).toBe(0);
     expect(m.wallCount).toBe(9 * 8); // 4 muren × 2 driehoeken
@@ -126,8 +133,19 @@ describe('packBuildings', () => {
     for (const [x, z] of meta[0].footprint) { expect(x * 10).toBeCloseTo(Math.round(x * 10), 6); expect(z * 10).toBeCloseTo(Math.round(z * 10), 6); }
     expect(meta[0].surfaces).toBeUndefined();
   });
-  it('floats afgerond op 0,01', () => {
-    for (const v of pos) expect(Math.abs(v * 100 - Math.round(v * 100))).toBeLessThan(1e-3 * Math.max(1, Math.abs(v)));
+  it('Int16 in eenheden van 2,5 cm: 1,000 m → 40', () => {
+    expect(BUILDINGS_FORMAT).toEqual({ type: 'int16', scale: 0.025, version: 2 });
+    const wall = { kind: 'wall', onEdge: true, ring: [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], holes: [] };
+    const q = new Int16Array(packBuildings([{ id: 'q', footprint: [[0, 0], [1, 0], [1, 1], [0, 0]], surfaces: [wall] }]).bin);
+    expect(q.length).toBe(18);
+    expect([...q].filter((v) => v !== 0).every((v) => v === 40)).toBe(true);
+    const roof = b.surfaces.find((s) => s.kind === 'roof');
+    const maxY = Math.max(...roof.ring.map((p) => p[1]));
+    expect(Math.max(...pos.subarray(meta[0].roofStart).filter((_, i) => i % 3 === 1))).toBe(Math.round(maxY / 0.025));
+  });
+  it('coördinaat buiten ±819 m → fout met gebouw-id', () => {
+    const far = { kind: 'wall', ring: [[820, 0, 0], [821, 0, 0], [821, 1, 0]], holes: [] };
+    expect(() => packBuildings([{ id: 'ver-weg', footprint: [], surfaces: [far] }])).toThrow(/ver-weg/);
   });
   it('binnenmuren (on_footprint_edge: false) optioneel weglaten', () => {
     const c = structuredClone(b);
@@ -144,6 +162,20 @@ describe('triangulateSurface met gesloten ringen', () => {
     const tris = triangulateSurface({ kind: 'roof', ring, holes: [hole] });
     expect(tris.length).toBe(8);
     expect(Math.max(...tris.flat())).toBe(7);
+  });
+});
+
+describe('validateBuildings', () => {
+  const meta = [{ source: 'bag', wallStart: 0, wallCount: 18, roofStart: 18, roofCount: 9 }];
+  it('juist formaat en lengte → geen fout', () => {
+    expect(() => validateBuildings({ buildingsFormat: BUILDINGS_FORMAT, buildings: meta }, 27)).not.toThrow();
+  });
+  it('ander/ontbrekend formaat → fout "formaat"', () => {
+    expect(() => validateBuildings({ buildingsFormat: { type: 'float32', version: 1 }, buildings: meta }, 27)).toThrow('formaat');
+    expect(() => validateBuildings({ buildings: meta }, 27)).toThrow('formaat');
+  });
+  it('laatste roofStart + roofCount ≠ lengte → fout', () => {
+    expect(() => validateBuildings({ buildingsFormat: BUILDINGS_FORMAT, buildings: meta }, 36)).toThrow(/lengte/);
   });
 });
 

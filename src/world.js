@@ -5,22 +5,29 @@ import {
   getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture,
   getEraMaterials, eraIndex, getRoofMaterials, roofIndex,
 } from './materials.js';
+import { BUILDINGS_FORMAT } from './lib/bag.js';
 
-/** public/buildings.bin → Float32Array (xyz per vertex, 9 floats per driehoek). */
+/** public/buildings.bin → Int16Array (xyz per vertex in BUILDINGS_FORMAT.scale-eenheden, 9 per driehoek). */
 export async function loadBuildings(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return new Float32Array(await res.arrayBuffer());
+  return new Int16Array(await res.arrayBuffer());
 }
 
-/** Plak [start, count]-slices uit `positions` aaneen tot één non-indexed BufferGeometry. */
-function sliceGeometry(positions, ranges) {
+/**
+ * Plak [start, count]-slices uit `positions` aaneen tot één non-indexed BufferGeometry in meters.
+ * `scale` = meters per eenheid (Int16-bron); 1 voor een Float32Array die al in meters is.
+ */
+function sliceGeometry(positions, ranges, scale = BUILDINGS_FORMAT.scale) {
   let total = 0;
   for (const [, count] of ranges) total += count;
   if (!total) return null;
   const arr = new Float32Array(total);
   let off = 0;
-  for (const [start, count] of ranges) { arr.set(positions.subarray(start, start + count), off); off += count; }
+  for (const [start, count] of ranges) {
+    for (let i = 0; i < count; i++) arr[off + i] = positions[start + i] * scale;
+    off += count;
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
   geo.computeVertexNormals(); // non-indexed: vlakke normaal per driehoek
@@ -38,7 +45,7 @@ function roofGeometries(positions, ranges, count) {
     b.arr.set(pos.subarray(t, t + 9), b.n);
     b.n += 9;
   }
-  return buckets.map((b) => sliceGeometry(b.arr, [[0, b.n]]));
+  return buckets.map((b) => sliceGeometry(b.arr, [[0, b.n]], 1));
 }
 
 /**
@@ -118,7 +125,7 @@ function addIf(group, mesh) {
   if (mesh) group.add(mesh);
 }
 
-export function buildWorld(city, positions = new Float32Array(0)) {
+export function buildWorld(city, positions = new Int16Array(0)) {
   const group = new THREE.Group();
   const b = city.bounds;
 
