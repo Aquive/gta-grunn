@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { wrapAngle } from './lib/pose.js';
+import { surfaceY } from './lib/surface.js';
 import { buildWalkAreas, createPedestrians } from './lib/pedestrians.js';
 
 // Voetgangers: één InstancedMesh (capsule 0,22 × 1,0 m), 8 jaskleuren per id. 1 draw call.
@@ -26,7 +27,8 @@ export function createPedestrianSystem(city) {
       const p = sim.peds[i];
       const h = p.prevHeading + wrapAngle(p.heading - p.prevHeading) * alpha;
       mat.makeRotationY(-h);
-      mat.setPosition(p.prevX + (p.x - p.prevX) * alpha, 0, p.prevZ + (p.z - p.prevZ) * alpha);
+      const px = p.prevX + (p.x - p.prevX) * alpha, pz = p.prevZ + (p.z - p.prevZ) * alpha;
+      mat.setPosition(px, surfaceY(px, pz), pz);
       mesh.setMatrixAt(i, mat);
     }
     mesh.instanceMatrix.needsUpdate = true;

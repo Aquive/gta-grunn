@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
+import { footprintY } from './lib/surface.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createPolice, WANTED } from './lib/police.js';
 
@@ -69,7 +70,8 @@ export function createPoliceSystem(city, grid = null, search = location.search) 
       if (!c.active) continue;
       const h = c.prevHeading + wrapAngle(c.heading - c.prevHeading) * alpha;
       mat.makeRotationY(-h);
-      mat.setPosition(c.prevX + (c.x - c.prevX) * alpha, 0, c.prevZ + (c.z - c.prevZ) * alpha);
+      const cx = c.prevX + (c.x - c.prevX) * alpha, cz = c.prevZ + (c.z - c.prevZ) * alpha;
+      mat.setPosition(cx, footprintY(cx, cz, h, 1.3, 0.8), cz);
       body.setMatrixAt(k, mat); left.setMatrixAt(k, mat); right.setMatrixAt(k, mat);
       k++;
     }

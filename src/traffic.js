@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
+import { footprintY } from './lib/surface.js';
 import { createBusGeometries, createBusMaterials } from './bus-mesh.js';
 import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js';
 import { taxiColor } from './lib/taxi.js';
@@ -93,6 +94,9 @@ function bikeGeometries() {
   return { frame, wheels, rider: painted(rider, '#ffffff') };
 }
 
+// halve wielbasis en halve spoorbreedte per soort (m): de banden bepalen de hoogte op het oppervlak
+const WHEELS = { car: [1.3, 0.8], bus: [3.5, 1.1], bike: [0.8, 0.05] };
+
 export function createTrafficMeshes(traffic, carMeshFactory) {
   const group = new THREE.Group();
   const cars = traffic.agents.filter((a) => a.kind === 'car');
@@ -146,6 +150,12 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const mat = new THREE.Matrix4(), scl = new THREE.Matrix4();
   function update(alpha) {
     const show = traffic.placed !== false; // vóór de eerste stap staat alles nog op de oorsprong
+    if (show) { // één hoogtebepaling per agent per frame (alle meshes van die agent delen hem)
+      for (const a of traffic.agents) {
+        const [hl, hw] = WHEELS[a.kind] ?? WHEELS.car;
+        a.gy = footprintY(a.prevX + (a.x - a.prevX) * alpha, a.prevZ + (a.z - a.prevZ) * alpha, a.heading, hl, hw);
+      }
+    }
     for (const { m, list, scaleZ } of sets) {
       m.count = show ? list.length : 0;
       m.visible = show && list.length > 0;
@@ -154,7 +164,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
         const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
         const h = a.prevHeading + wrapAngle(a.heading - a.prevHeading) * alpha;
         mat.makeRotationY(-h);
-        mat.setPosition(x, 0, z);
+        mat.setPosition(x, a.gy ?? 0, z);
         if (scaleZ) mat.multiply(scl.makeScale(1, 1, scaleZ[i]));
         m.setMatrixAt(i, mat);
       }
