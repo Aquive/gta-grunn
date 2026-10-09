@@ -1,0 +1,1754 @@
+# GTA Groningen fase 1 – implementatieplan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Een browsergame waarin je met een auto door een uit OpenStreetMap opgebouwde Groningse binnenstad rijdt, met herkenbare landmarks en chase-camera.
+
+**Architecture:** Een Node-script haalt OSM-data in vier tegels op en bakt die naar `public/city.json`. De game (Vite + Three.js, vanilla ES modules) laadt dat bestand, bouwt meshes, en draait een game-loop met eigen 2D arcade-fysica en polygon-botsingen. Pure logica (projectie, classificatie, polygonen, auto, botsing) staat in `src/lib/` en wordt gedeeld door script en game zodat Vitest alles kan testen zonder WebGL.
+
+**Tech Stack:** Node 25, Vite, Three.js, Vitest, fast-xml-parser, Playwright (alleen screenshots).
+
+**Spec:** `docs/superpowers/specs/2026-10-09-gta-groningen-fase1-design.md`
+
+## Global Constraints
+
+- Gebied: bbox lon 6.5560–6.5760, lat 53.2130–53.2240; oorsprong Grote Markt lat 53.2194, lon 6.5665; noorden = -z.
+- `city.json` onder 2 MB, coördinaten afgerond op 0,1 m.
+- OSM-API User-Agent: `gta-grun/0.1 (hackathon project)`.
+- Gebouwhoogte: `height` → `building:levels × 3,2` → 9,6 m.
+- Wegbreedtes: service 4, residential/unclassified/living_street 6, tertiary 8, primary/secondary 10, pedestrian/footway 3, cycleway 2.
+- Auto: 4,2 × 1,9 m, max 28 m/s vooruit, 8 m/s achteruit, botsing → vorige positie en snelheid × -0,3.
+- Vaste fysica-stap 1/60 s met accumulator.
+- Onder 300 draw calls; 60 fps in Chrome op een MacBook.
+- Nooit een half `city.json` schrijven (tmp + rename).
+- Taal in UI en commits: Nederlands; code-identifiers Engels.
+
+## Review Focus
+
+1. Een OSM-way die nodes buiten alle tegels refereert (tegelgrens) → moet worden overgeslagen of afgekapt, niet crashen op `undefined`. Test in Task 4.
+2. Een gebouw met `building:levels="4;5"` of `height="12 m"` → parse robuust: eerste getal gebruiken, anders fallback. Test in Task 3.
+3. Auto raakt tegelijk twee polygonen (hoek) → één terugzetting, snelheid één keer gekeerd, geen vastzitten. Test in Task 7.
+4. Auto start exact op spawn die per ongeluk in een footprint ligt → respawn moet een vrije plek zijn; spawn wordt in de pipeline gecontroleerd. Test in Task 4.
+5. `city.json` laadt niet (404) → zichtbare foutmelding, geen lege wereld. Test handmatig in Task 10 met hernoemd bestand.
+
+---
+
+## Bestandsstructuur
+
+```
+package.json, vite.config.js, index.html, .gitignore
+scripts/build-city.mjs        download + parse + schrijven city.json
+src/lib/coords.js             project(lat, lon) → {x, z}
+src/lib/classify.js           classifyWay(tags), buildingHeight(tags), parseFirstNumber
+src/lib/polygon.js            isClosed, centroid, pointInPolygon, segmentsIntersect, rectIntersectsPolygon
+src/lib/car.js                TUNING, createCar, stepCar
+src/lib/collision.js          createGrid, carCorners, findCollision
+src/main.js                   opstart en game-loop
+src/world.js                  meshes uit city.json
+src/landmarks.js              handgemaakte landmarks
+src/camera.js                 chase-camera
+src/hud.js                    snelheid + minimap
+src/input.js                  toetsenbord
+src/materials.js              palet en kinderkopjes-textuur
+tests/*.test.js               Vitest
+scripts/screenshots.mjs       Playwright-screenshots
+```
+
+---
+
+### Task 1: Projectopzet en coördinaatprojectie
+
+**Files:**
+- Create: `package.json`, `vite.config.js`, `index.html`, `src/lib/coords.js`, `tests/coords.test.js`
+
+**Interfaces:**
+- Produces: `ORIGIN = {lat, lon}`, `project(lat, lon) → {x, z}` (meters, noorden = -z), `BBOX = {minLon, minLat, maxLon, maxLat}`.
+
+- [ ] **Step 1: npm-project aanmaken en dependencies installeren**
+
+```bash
+cd /Users/akif/boxes/other-projects/gta-grun
+npm init -y >/dev/null
+npm pkg set type=module
+npm pkg set scripts.dev="vite" scripts.build="vite build" scripts.preview="vite preview" scripts.test="vitest run" scripts.build:city="node scripts/build-city.mjs" scripts.screenshots="node scripts/screenshots.mjs"
+npm install three
+npm install -D vite vitest fast-xml-parser playwright
+```
+
+- [ ] **Step 2: vite.config.js en index.html**
+
+`vite.config.js`:
+```js
+import { defineConfig } from 'vite';
+export default defineConfig({
+  base: './',
+  test: { environment: 'node', include: ['tests/**/*.test.js'] },
+});
+```
+
+`index.html`:
+```html
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GTA Groningen</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1a1a; font-family: system-ui, sans-serif; }
+    #app { width: 100%; height: 100%; }
+    #hud { position: fixed; inset: 0; pointer-events: none; color: #fff; }
+    #speed { position: absolute; right: 24px; bottom: 24px; font-size: 40px; font-weight: 700; text-shadow: 0 2px 6px #000; }
+    #minimap { position: absolute; left: 24px; bottom: 24px; width: 200px; height: 200px; border-radius: 50%; border: 3px solid #fff8; background: #0008; }
+    #error { position: absolute; inset: 0; display: none; place-items: center; font-size: 22px; text-align: center; padding: 24px; }
+    #help { position: absolute; left: 24px; top: 24px; font-size: 14px; opacity: .8; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="hud">
+    <div id="help">WASD / pijltjes rijden · spatie handrem · R respawn</div>
+    <canvas id="minimap" width="200" height="200"></canvas>
+    <div id="speed">0 km/u</div>
+    <div id="error"></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
+```
+
+- [ ] **Step 3: Failing test voor projectie**
+
+`tests/coords.test.js`:
+```js
+import { describe, it, expect } from 'vitest';
+import { project, ORIGIN, BBOX } from '../src/lib/coords.js';
+
+describe('project', () => {
+  it('oorsprong Grote Markt wordt (0,0)', () => {
+    const p = project(ORIGIN.lat, ORIGIN.lon);
+    expect(p.x).toBeCloseTo(0, 6);
+    expect(p.z).toBeCloseTo(0, 6);
+  });
+  it('1 km noord geeft z ≈ -1000', () => {
+    const p = project(ORIGIN.lat + 1000 / 111320, ORIGIN.lon);
+    expect(p.x).toBeCloseTo(0, 6);
+    expect(Math.abs(p.z + 1000)).toBeLessThan(2);
+  });
+  it('oost geeft positieve x', () => {
+    const p = project(ORIGIN.lat, ORIGIN.lon + 0.001);
+    expect(p.x).toBeGreaterThan(60);
+    expect(p.x).toBeLessThan(70);
+  });
+  it('bbox omsluit de oorsprong', () => {
+    expect(ORIGIN.lat).toBeGreaterThan(BBOX.minLat);
+    expect(ORIGIN.lat).toBeLessThan(BBOX.maxLat);
+    expect(ORIGIN.lon).toBeGreaterThan(BBOX.minLon);
+    expect(ORIGIN.lon).toBeLessThan(BBOX.maxLon);
+  });
+});
+```
+
+- [ ] **Step 4: Run test, verwacht FAIL**
+
+Run: `npx vitest run tests/coords.test.js`
+Expected: FAIL, "Failed to resolve import ../src/lib/coords.js".
+
+- [ ] **Step 5: Implementeer coords.js**
+
+```js
+export const ORIGIN = { lat: 53.2194, lon: 6.5665 };
+export const BBOX = { minLon: 6.5560, minLat: 53.2130, maxLon: 6.5760, maxLat: 53.2240 };
+
+const R = 6371000;
+const DEG = Math.PI / 180;
+
+/** Equirectangular projectie rond ORIGIN. x = oost, z = zuid (noorden is -z). */
+export function project(lat, lon, origin = ORIGIN) {
+  const x = (lon - origin.lon) * DEG * R * Math.cos(origin.lat * DEG);
+  const z = -(lat - origin.lat) * DEG * R;
+  return { x, z };
+}
+```
+
+- [ ] **Step 6: Run test, verwacht PASS**
+
+Run: `npx vitest run tests/coords.test.js`
+Expected: 4 passed.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add package.json package-lock.json vite.config.js index.html src/lib/coords.js tests/coords.test.js
+git commit -m "chore: projectopzet met Vite, Three.js en Vitest; coördinaatprojectie"
+```
+
+---
+
+### Task 2: Polygon-hulpfuncties
+
+**Files:**
+- Create: `src/lib/polygon.js`, `tests/polygon.test.js`
+
+**Interfaces:**
+- Produces: `isClosed(points)`, `centroid(points) → [x, z]`, `pointInPolygon([x,z], polygon)`, `segmentsIntersect(a, b, c, d)`, `rectIntersectsPolygon(rectCorners, polygon)`, `bboxOf(points) → {minX, maxX, minZ, maxZ}`. Punten zijn altijd `[x, z]`-arrays.
+
+- [ ] **Step 1: Failing tests**
+
+`tests/polygon.test.js`:
+```js
+import { describe, it, expect } from 'vitest';
+import { isClosed, centroid, pointInPolygon, segmentsIntersect, rectIntersectsPolygon, bboxOf } from '../src/lib/polygon.js';
+
+const square = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
+const lShape = [[0, 0], [10, 0], [10, 4], [4, 4], [4, 10], [0, 10], [0, 0]];
+
+describe('polygon', () => {
+  it('isClosed herkent gesloten en open ringen', () => {
+    expect(isClosed(square)).toBe(true);
+    expect(isClosed(square.slice(0, 4))).toBe(false);
+    expect(isClosed([[0, 0], [1, 1]])).toBe(false);
+  });
+  it('centroid van vierkant is het midden', () => {
+    const [x, z] = centroid(square);
+    expect(x).toBeCloseTo(5);
+    expect(z).toBeCloseTo(5);
+  });
+  it('pointInPolygon werkt ook voor concave vorm', () => {
+    expect(pointInPolygon([2, 2], lShape)).toBe(true);
+    expect(pointInPolygon([8, 8], lShape)).toBe(false);
+    expect(pointInPolygon([20, 20], square)).toBe(false);
+  });
+  it('segmentsIntersect', () => {
+    expect(segmentsIntersect([0, 0], [10, 10], [0, 10], [10, 0])).toBe(true);
+    expect(segmentsIntersect([0, 0], [1, 1], [5, 5], [6, 6])).toBe(false);
+  });
+  it('rectIntersectsPolygon: raak via overlap, via omsluiting, en niet raak', () => {
+    const rectInside = [[1, 1], [3, 1], [3, 2], [1, 2]];
+    const rectCrossing = [[8, 8], [12, 8], [12, 9], [8, 9]];
+    const rectOutside = [[20, 20], [24, 20], [24, 22], [20, 22]];
+    const rectAround = [[-1, -1], [11, -1], [11, 11], [-1, 11]];
+    expect(rectIntersectsPolygon(rectInside, square)).toBe(true);
+    expect(rectIntersectsPolygon(rectCrossing, square)).toBe(true);
+    expect(rectIntersectsPolygon(rectOutside, square)).toBe(false);
+    expect(rectIntersectsPolygon(rectAround, square)).toBe(true);
+  });
+  it('bboxOf', () => {
+    expect(bboxOf(lShape)).toEqual({ minX: 0, maxX: 10, minZ: 0, maxZ: 10 });
+  });
+});
+```
+
+- [ ] **Step 2: Run, verwacht FAIL** — `npx vitest run tests/polygon.test.js`
+
+- [ ] **Step 3: Implementeer polygon.js**
+
+```js
+export function isClosed(points) {
+  if (points.length < 4) return false;
+  const [a, b] = [points[0], points[points.length - 1]];
+  return a[0] === b[0] && a[1] === b[1];
+}
+
+export function centroid(points) {
+  const ring = isClosed(points) ? points.slice(0, -1) : points;
+  let x = 0, z = 0;
+  for (const p of ring) { x += p[0]; z += p[1]; }
+  return [x / ring.length, z / ring.length];
+}
+
+export function bboxOf(points) {
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const [x, z] of points) {
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  }
+  return { minX, maxX, minZ, maxZ };
+}
+
+/** Even-odd ray casting; polygon mag open of gesloten zijn. */
+export function pointInPolygon([px, pz], polygon) {
+  let inside = false;
+  const n = polygon.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const [xi, zi] = polygon[i], [xj, zj] = polygon[j];
+    const crosses = (zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi;
+    if (crosses) inside = !inside;
+  }
+  return inside;
+}
+
+function cross(o, a, b) {
+  return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+}
+
+export function segmentsIntersect(a, b, c, d) {
+  const d1 = cross(c, d, a), d2 = cross(c, d, b), d3 = cross(a, b, c), d4 = cross(a, b, d);
+  return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+}
+
+/** rect: 4 hoekpunten in volgorde. polygon: ring. */
+export function rectIntersectsPolygon(rect, polygon) {
+  for (const corner of rect) if (pointInPolygon(corner, polygon)) return true;
+  for (const v of polygon) if (pointInPolygon(v, rect)) return true;
+  const n = polygon.length;
+  for (let i = 0; i < 4; i++) {
+    const a = rect[i], b = rect[(i + 1) % 4];
+    for (let j = 0; j < n - 1; j++) {
+      if (segmentsIntersect(a, b, polygon[j], polygon[j + 1])) return true;
+    }
+  }
+  return false;
+}
+```
+
+- [ ] **Step 4: Run, verwacht PASS** — `npx vitest run tests/polygon.test.js` → 6 passed.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/lib/polygon.js tests/polygon.test.js
+git commit -m "feat: polygon-hulpfuncties voor pipeline en botsing"
+```
+
+---
+
+### Task 3: Classificatie van OSM-tags
+
+**Files:**
+- Create: `src/lib/classify.js`, `tests/classify.test.js`
+
+**Interfaces:**
+- Produces: `classifyWay(tags) → {kind, width?} | null` met kind ∈ `road | pedestrian | cycleway | building | water | green | plaza`; `buildingHeight(tags) → number`; `parseFirstNumber(str) → number | null`; `ROAD_WIDTHS`.
+
+- [ ] **Step 1: Failing tests**
+
+`tests/classify.test.js`:
+```js
+import { describe, it, expect } from 'vitest';
+import { classifyWay, buildingHeight, parseFirstNumber } from '../src/lib/classify.js';
+
+describe('parseFirstNumber', () => {
+  it('haalt eerste getal uit rommelige strings', () => {
+    expect(parseFirstNumber('12')).toBe(12);
+    expect(parseFirstNumber('12 m')).toBe(12);
+    expect(parseFirstNumber('4;5')).toBe(4);
+    expect(parseFirstNumber('3.5')).toBe(3.5);
+    expect(parseFirstNumber('3,5')).toBe(3.5);
+    expect(parseFirstNumber('hoog')).toBeNull();
+    expect(parseFirstNumber(undefined)).toBeNull();
+  });
+});
+
+describe('buildingHeight', () => {
+  it('height gaat voor levels, levels voor fallback', () => {
+    expect(buildingHeight({ height: '25' })).toBe(25);
+    expect(buildingHeight({ height: '25 m', 'building:levels': '2' })).toBe(25);
+    expect(buildingHeight({ 'building:levels': '4' })).toBeCloseTo(12.8);
+    expect(buildingHeight({ 'building:levels': '4;5' })).toBeCloseTo(12.8);
+    expect(buildingHeight({})).toBeCloseTo(9.6);
+    expect(buildingHeight({ height: 'onzin' })).toBeCloseTo(9.6);
+  });
+  it('onzinnige hoogtes worden begrensd', () => {
+    expect(buildingHeight({ height: '0' })).toBeCloseTo(9.6);
+    expect(buildingHeight({ height: '900' })).toBe(120);
+  });
+});
+
+describe('classifyWay', () => {
+  it('wegen met breedte', () => {
+    expect(classifyWay({ highway: 'residential' })).toEqual({ kind: 'road', width: 6 });
+    expect(classifyWay({ highway: 'service' })).toEqual({ kind: 'road', width: 4 });
+    expect(classifyWay({ highway: 'tertiary' })).toEqual({ kind: 'road', width: 8 });
+    expect(classifyWay({ highway: 'primary' })).toEqual({ kind: 'road', width: 10 });
+    expect(classifyWay({ highway: 'living_street' })).toEqual({ kind: 'road', width: 6 });
+  });
+  it('voetgangers en fietsers', () => {
+    expect(classifyWay({ highway: 'pedestrian' })).toEqual({ kind: 'pedestrian', width: 3 });
+    expect(classifyWay({ highway: 'footway' })).toEqual({ kind: 'pedestrian', width: 3 });
+    expect(classifyWay({ highway: 'cycleway' })).toEqual({ kind: 'cycleway', width: 2 });
+  });
+  it('plaza wint van pedestrian bij area=yes', () => {
+    expect(classifyWay({ highway: 'pedestrian', area: 'yes' })).toEqual({ kind: 'plaza' });
+    expect(classifyWay({ place: 'square' })).toEqual({ kind: 'plaza' });
+  });
+  it('gebouwen, water, groen', () => {
+    expect(classifyWay({ building: 'yes' })).toEqual({ kind: 'building' });
+    expect(classifyWay({ building: 'church', 'building:levels': '2' })).toEqual({ kind: 'building' });
+    expect(classifyWay({ natural: 'water' })).toEqual({ kind: 'water' });
+    expect(classifyWay({ waterway: 'canal' })).toEqual({ kind: 'water', width: 10 });
+    expect(classifyWay({ waterway: 'river' })).toEqual({ kind: 'water', width: 10 });
+    expect(classifyWay({ leisure: 'park' })).toEqual({ kind: 'green' });
+    expect(classifyWay({ landuse: 'grass' })).toEqual({ kind: 'green' });
+    expect(classifyWay({ natural: 'wood' })).toEqual({ kind: 'green' });
+  });
+  it('onbekende tags geven null', () => {
+    expect(classifyWay({ highway: 'steps' })).toBeNull();
+    expect(classifyWay({ amenity: 'cafe' })).toBeNull();
+    expect(classifyWay({})).toBeNull();
+  });
+});
+```
+
+- [ ] **Step 2: Run, verwacht FAIL** — `npx vitest run tests/classify.test.js`
+
+- [ ] **Step 3: Implementeer classify.js**
+
+```js
+export const ROAD_WIDTHS = {
+  primary: 10, secondary: 10, tertiary: 8,
+  residential: 6, unclassified: 6, living_street: 6, service: 4,
+};
+const PEDESTRIAN = new Set(['pedestrian', 'footway']);
+const GREEN = [['leisure', 'park'], ['landuse', 'grass'], ['natural', 'wood']];
+const LEVEL_HEIGHT = 3.2;
+const DEFAULT_HEIGHT = 9.6;
+const MAX_HEIGHT = 120;
+
+export function parseFirstNumber(str) {
+  if (typeof str !== 'string') return null;
+  const m = str.replace(',', '.').match(/-?\d+(\.\d+)?/);
+  return m ? parseFloat(m[0]) : null;
+}
+
+export function buildingHeight(tags) {
+  const h = parseFirstNumber(tags.height);
+  if (h !== null && h > 0) return Math.min(h, MAX_HEIGHT);
+  const levels = parseFirstNumber(tags['building:levels']);
+  if (levels !== null && levels > 0) return Math.min(levels * LEVEL_HEIGHT, MAX_HEIGHT);
+  return DEFAULT_HEIGHT;
+}
+
+export function classifyWay(tags) {
+  if (tags.building) return { kind: 'building' };
+  if (tags.place === 'square' || (tags.highway === 'pedestrian' && tags.area === 'yes')) return { kind: 'plaza' };
+  if (tags.highway) {
+    const hw = tags.highway;
+    if (hw in ROAD_WIDTHS) return { kind: 'road', width: ROAD_WIDTHS[hw] };
+    if (PEDESTRIAN.has(hw)) return { kind: 'pedestrian', width: 3 };
+    if (hw === 'cycleway') return { kind: 'cycleway', width: 2 };
+    return null;
+  }
+  if (tags.natural === 'water') return { kind: 'water' };
+  if (tags.waterway === 'canal' || tags.waterway === 'river') return { kind: 'water', width: 10 };
+  for (const [k, v] of GREEN) if (tags[k] === v) return { kind: 'green' };
+  return null;
+}
+```
+
+- [ ] **Step 4: Run, verwacht PASS** — 8 passed.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/lib/classify.js tests/classify.test.js
+git commit -m "feat: classificatie van OSM-tags naar wegen, gebouwen, water, groen"
+```
+
+---
+
+### Task 4: Pipeline build-city.mjs
+
+**Files:**
+- Create: `scripts/build-city.mjs`, `src/lib/osm.js`, `tests/osm.test.js`
+- Modify: `.gitignore` (voeg `.cache/` toe als die ontbreekt; `public/city.json` wél committen)
+
+**Interfaces:**
+- Consumes: `project`, `BBOX` (Task 1); `classifyWay`, `buildingHeight` (Task 3); `isClosed`, `centroid`, `pointInPolygon`, `bboxOf` (Task 2).
+- Produces: `src/lib/osm.js` met `parseOsmXml(xmlString) → {nodes: Map<id,{lat,lon}>, ways: Array<{id, nodeIds, tags}>}` en `buildCity({nodes, ways}, landmarkNames) → city`-object conform spec. `scripts/build-city.mjs` schrijft `public/city.json`.
+
+- [ ] **Step 1: Failing tests voor parseOsmXml en buildCity**
+
+`tests/osm.test.js`:
+```js
+import { describe, it, expect } from 'vitest';
+import { parseOsmXml, buildCity } from '../src/lib/osm.js';
+import { ORIGIN } from '../src/lib/coords.js';
+
+const d = 0.0001; // ~11 m noord-zuid, ~6,7 m oost-west
+const lat = ORIGIN.lat, lon = ORIGIN.lon;
+const xml = `<?xml version="1.0"?><osm version="0.6">
+ <node id="1" lat="${lat}" lon="${lon}"/>
+ <node id="2" lat="${lat}" lon="${lon + d}"/>
+ <node id="3" lat="${lat + d}" lon="${lon + d}"/>
+ <node id="4" lat="${lat + d}" lon="${lon}"/>
+ <node id="5" lat="${lat + 3 * d}" lon="${lon}"/>
+ <way id="10"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+   <tag k="building" v="yes"/><tag k="building:levels" v="3"/><tag k="name" v="Testhuis"/></way>
+ <way id="11"><nd ref="1"/><nd ref="5"/><tag k="highway" v="residential"/><tag k="name" v="Teststraat"/></way>
+ <way id="12"><nd ref="1"/><nd ref="2"/><nd ref="3"/><tag k="building" v="yes"/></way>
+ <way id="13"><nd ref="1"/><nd ref="999"/><tag k="highway" v="service"/></way>
+ <way id="14"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="natural" v="water"/></way>
+</osm>`;
+
+describe('parseOsmXml', () => {
+  it('leest nodes en ways met tags', () => {
+    const { nodes, ways } = parseOsmXml(xml);
+    expect(nodes.size).toBe(5);
+    expect(nodes.get('1').lat).toBeCloseTo(lat);
+    const w = ways.find((w) => w.id === '10');
+    expect(w.nodeIds).toEqual(['1', '2', '3', '4', '1']);
+    expect(w.tags.building).toBe('yes');
+    expect(w.tags['building:levels']).toBe('3');
+  });
+  it('way met één nd en één tag wordt ook een array', () => {
+    const { ways } = parseOsmXml(`<osm><node id="1" lat="1" lon="1"/><way id="2"><nd ref="1"/><tag k="highway" v="service"/></way></osm>`);
+    expect(ways[0].nodeIds).toEqual(['1']);
+    expect(ways[0].tags.highway).toBe('service');
+  });
+});
+
+describe('buildCity', () => {
+  const data = parseOsmXml(xml);
+  const city = buildCity(data, { Testhuis: 'testhuis' });
+
+  it('gebouw met gesloten ring, hoogte en landmark-markering', () => {
+    expect(city.buildings).toHaveLength(1);
+    const b = city.buildings[0];
+    expect(b.height).toBeCloseTo(9.6);
+    expect(b.landmark).toBe('testhuis');
+    expect(b.footprint[0]).toEqual([0, 0]);
+    expect(b.footprint).toHaveLength(5);
+  });
+  it('open ring als gebouw wordt overgeslagen en geteld', () => {
+    expect(city.stats.skippedOpen).toBe(1);
+  });
+  it('weg met onbekende node wordt afgekapt tot bestaande nodes, te kort → overgeslagen', () => {
+    expect(city.roads.map((r) => r.name)).toEqual(['Teststraat']);
+    expect(city.stats.skippedMissingNodes).toBe(1);
+  });
+  it('weg heeft kind, width, punten afgerond op 0,1 m', () => {
+    const r = city.roads[0];
+    expect(r.kind).toBe('residential');
+    expect(r.width).toBe(6);
+    expect(r.points[1][1]).toBeCloseTo(-33.4, 1);
+    for (const p of r.points) for (const v of p) expect(Math.round(v * 10) / 10).toBe(v);
+  });
+  it('water als polygon', () => {
+    expect(city.water).toHaveLength(1);
+    expect(city.water[0].polygon).toHaveLength(5);
+  });
+  it('spawn ligt niet in een gebouw of water', () => {
+    const { pointInPolygon } = require('../src/lib/polygon.js');
+    for (const b of city.buildings) expect(pointInPolygon([city.spawn.x, city.spawn.z], b.footprint)).toBe(false);
+    for (const w of city.water) expect(pointInPolygon([city.spawn.x, city.spawn.z], w.polygon)).toBe(false);
+  });
+  it('bounds omsluiten alle punten', () => {
+    expect(city.bounds.minX).toBeLessThanOrEqual(0);
+    expect(city.bounds.maxZ).toBeGreaterThanOrEqual(0);
+    expect(city.bounds.minZ).toBeLessThanOrEqual(-33);
+  });
+});
+```
+
+Let op: vervang in de spawn-test `require(...)` door een gewone import bovenin: `import { pointInPolygon } from '../src/lib/polygon.js';`.
+
+- [ ] **Step 2: Run, verwacht FAIL** — `npx vitest run tests/osm.test.js`
+
+- [ ] **Step 3: Implementeer src/lib/osm.js**
+
+```js
+import { XMLParser } from 'fast-xml-parser';
+import { project } from './coords.js';
+import { classifyWay, buildingHeight } from './classify.js';
+import { isClosed, pointInPolygon, bboxOf } from './polygon.js';
+
+const asArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+const round1 = (v) => Math.round(v * 10) / 10;
+
+export function parseOsmXml(xml) {
+  const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '' });
+  const doc = parser.parse(xml);
+  const osm = doc.osm ?? {};
+  const nodes = new Map();
+  for (const n of asArray(osm.node)) nodes.set(String(n.id), { lat: parseFloat(n.lat), lon: parseFloat(n.lon) });
+  const ways = asArray(osm.way).map((w) => {
+    const tags = {};
+    for (const t of asArray(w.tag)) tags[t.k] = String(t.v);
+    return { id: String(w.id), nodeIds: asArray(w.nd).map((nd) => String(nd.ref)), tags };
+  });
+  return { nodes, ways };
+}
+
+/** Voeg meerdere geparste tegels samen; dubbele ids winnen de laatste. */
+export function mergeTiles(tiles) {
+  const nodes = new Map();
+  const ways = new Map();
+  for (const t of tiles) {
+    for (const [id, n] of t.nodes) nodes.set(id, n);
+    for (const w of t.ways) ways.set(w.id, w);
+  }
+  return { nodes, ways: [...ways.values()] };
+}
+
+function toPoints(way, nodes, stats) {
+  const pts = [];
+  let missing = false;
+  for (const id of way.nodeIds) {
+    const n = nodes.get(id);
+    if (!n) { missing = true; continue; }
+    const { x, z } = project(n.lat, n.lon);
+    pts.push([round1(x), round1(z)]);
+  }
+  if (missing) stats.skippedMissingNodes++;
+  return { pts, missing };
+}
+
+/**
+ * @param {{nodes: Map, ways: Array}} data
+ * @param {Record<string,string>} landmarkNames  OSM name → landmark-id
+ */
+export function buildCity(data, landmarkNames = {}) {
+  const { nodes, ways } = data;
+  const stats = { skippedOpen: 0, skippedMissingNodes: 0, skippedShort: 0 };
+  const city = { origin: null, bounds: null, roads: [], buildings: [], water: [], green: [], plazas: [], spawn: null, stats };
+  let seq = 1;
+  const all = [];
+
+  for (const way of ways) {
+    const cls = classifyWay(way.tags);
+    if (!cls) continue;
+    const { pts, missing } = toPoints(way, nodes, stats);
+    const id = seq++;
+    const name = way.tags.name ?? null;
+
+    if (cls.kind === 'road' || cls.kind === 'pedestrian' || cls.kind === 'cycleway') {
+      if (pts.length < 2) { stats.skippedShort++; continue; }
+      city.roads.push({ id, kind: way.tags.highway, group: cls.kind, width: cls.width, name, points: pts });
+      all.push(...pts);
+      continue;
+    }
+    if (cls.kind === 'water' && cls.width) {
+      if (pts.length < 2) { stats.skippedShort++; continue; }
+      city.water.push({ id, line: pts, width: cls.width });
+      all.push(...pts);
+      continue;
+    }
+    if (missing || !isClosed(pts)) { stats.skippedOpen++; continue; }
+    all.push(...pts);
+    if (cls.kind === 'building') {
+      const landmark = name && landmarkNames[name] ? landmarkNames[name] : null;
+      city.buildings.push({ id, name, height: buildingHeight(way.tags), landmark, footprint: pts });
+    } else if (cls.kind === 'water') {
+      city.water.push({ id, polygon: pts });
+    } else if (cls.kind === 'green') {
+      city.green.push({ id, polygon: pts });
+    } else if (cls.kind === 'plaza') {
+      city.plazas.push({ id, name, polygon: pts });
+    }
+  }
+
+  city.bounds = all.length ? bboxOf(all) : { minX: -700, maxX: 700, minZ: -650, maxZ: 650 };
+  city.spawn = findSpawn(city);
+  return city;
+}
+
+function blocked(city, x, z) {
+  for (const b of city.buildings) if (pointInPolygon([x, z], b.footprint)) return true;
+  for (const w of city.water) if (w.polygon && pointInPolygon([x, z], w.polygon)) return true;
+  return false;
+}
+
+/** Zoek vrije plek in spiraal vanaf (0, 30), stappen van 5 m. */
+export function findSpawn(city) {
+  const start = { x: 0, z: 30 };
+  for (let r = 0; r < 200; r += 5) {
+    for (let a = 0; a < 360; a += 30) {
+      const x = round1(start.x + r * Math.cos((a * Math.PI) / 180));
+      const z = round1(start.z + r * Math.sin((a * Math.PI) / 180));
+      if (!blocked(city, x, z)) return { x, z, heading: 0 };
+    }
+  }
+  return { x: start.x, z: start.z, heading: 0 };
+}
+```
+
+Pas de test aan zodat `osm.test.js` ook `mergeTiles` importeert en één test toevoegt:
+```js
+it('mergeTiles ontdubbelt ways op id', () => {
+  const a = parseOsmXml(xml), b = parseOsmXml(xml);
+  const m = mergeTiles([a, b]);
+  expect(m.ways).toHaveLength(5);
+  expect(m.nodes.size).toBe(5);
+});
+```
+
+- [ ] **Step 4: Run, verwacht PASS** — `npx vitest run tests/osm.test.js`
+
+Let op bij de weg-test: way 13 heeft een ontbrekende node → `toPoints` telt `skippedMissingNodes` en levert 1 punt → `skippedShort`. De test verwacht alleen Teststraat als weg; dat klopt.
+
+- [ ] **Step 5: Schrijf scripts/build-city.mjs**
+
+```js
+import { mkdir, readFile, writeFile, rename, access } from 'node:fs/promises';
+import { BBOX } from '../src/lib/coords.js';
+import { parseOsmXml, mergeTiles, buildCity } from '../src/lib/osm.js';
+
+const UA = 'gta-grun/0.1 (hackathon project)';
+const CACHE = '.cache/osm';
+const OUT = 'public/city.json';
+
+/** OSM-naam → landmark-id; landmarks.js kent dezelfde ids. */
+const LANDMARKS = {
+  'Martinitoren': 'martinitoren',
+  'Martinikerk': 'martinikerk',
+  'Forum Groningen': 'forum',
+  'Academiegebouw': 'academiegebouw',
+  'Der Aa-kerk': 'aakerk',
+  'Stadhuis': 'stadhuis',
+};
+
+function tiles() {
+  const midLon = (BBOX.minLon + BBOX.maxLon) / 2;
+  const midLat = (BBOX.minLat + BBOX.maxLat) / 2;
+  return [
+    [BBOX.minLon, BBOX.minLat, midLon, midLat],
+    [midLon, BBOX.minLat, BBOX.maxLon, midLat],
+    [BBOX.minLon, midLat, midLon, BBOX.maxLat],
+    [midLon, midLat, BBOX.maxLon, BBOX.maxLat],
+  ];
+}
+
+async function fetchTile(bbox, i) {
+  await mkdir(CACHE, { recursive: true });
+  const file = `${CACHE}/tile-${i}.osm`;
+  try { await access(file); console.log(`tegel ${i}: uit cache`); return readFile(file, 'utf8'); } catch {}
+  const url = `https://api.openstreetmap.org/api/0.6/map?bbox=${bbox.join(',')}`;
+  console.log(`tegel ${i}: download ${url}`);
+  const res = await fetch(url, { headers: { 'User-Agent': UA } });
+  if (res.status !== 200) {
+    throw new Error(`tegel ${i} (bbox ${bbox.join(',')}): HTTP ${res.status} ${await res.text()}`);
+  }
+  const xml = await res.text();
+  await writeFile(file, xml);
+  return xml;
+}
+
+async function main() {
+  const xmls = [];
+  for (const [i, bbox] of tiles().entries()) xmls.push(await fetchTile(bbox, i));
+  const merged = mergeTiles(xmls.map(parseOsmXml));
+  console.log(`nodes: ${merged.nodes.size}, ways: ${merged.ways.length}`);
+  const city = buildCity(merged, LANDMARKS);
+  const found = new Set(city.buildings.map((b) => b.landmark).filter(Boolean));
+  for (const id of Object.values(LANDMARKS)) if (!found.has(id)) console.warn(`landmark niet gevonden in OSM: ${id}`);
+  const json = JSON.stringify(city);
+  await mkdir('public', { recursive: true });
+  await writeFile(`${OUT}.tmp`, json);
+  await rename(`${OUT}.tmp`, OUT);
+  console.log(`wegen ${city.roads.length}, gebouwen ${city.buildings.length}, water ${city.water.length}, groen ${city.green.length}, pleinen ${city.plazas.length}`);
+  console.log(`overgeslagen: open ${city.stats.skippedOpen}, ontbrekende nodes ${city.stats.skippedMissingNodes}, te kort ${city.stats.skippedShort}`);
+  console.log(`spawn: ${JSON.stringify(city.spawn)}; grootte ${(json.length / 1e6).toFixed(2)} MB`);
+}
+
+main().catch((e) => { console.error('build-city mislukt:', e.message); process.exit(1); });
+```
+
+- [ ] **Step 6: Draai de pipeline**
+
+Run: `npm run build:city`
+Expected: vier tegels gedownload, `public/city.json` geschreven, grootte onder 2 MB, alle zes landmarks gevonden (anders: controleer de OSM-naam met `grep -o 'k="name" v="[^"]*[Mm]artini[^"]*"' .cache/osm/*.osm | sort -u` en pas `LANDMARKS` aan). Als het bestand groter is dan 2 MB: verwijder `name` van wegen zonder naam en controleer dat `round1` is toegepast.
+
+- [ ] **Step 7: Controleer inhoud**
+
+Run: `node -e "const c=require('./public/city.json');console.log(Object.keys(c), c.buildings.filter(b=>b.landmark).map(b=>b.landmark+':'+b.name), c.spawn, c.bounds)"`
+Expected: zes landmark-regels, spawn met heading 0.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add scripts/build-city.mjs src/lib/osm.js tests/osm.test.js public/city.json .gitignore
+git commit -m "feat: OSM-pipeline die city.json bakt voor de binnenstad"
+```
+
+---
+
+### Task 5: Auto-fysica
+
+**Files:**
+- Create: `src/lib/car.js`, `tests/car.test.js`
+
+**Interfaces:**
+- Produces: `TUNING` (object), `createCar(spawn) → car`, `stepCar(car, input, dt)`, `carCorners(car) → [[x,z]×4]`. `car = {x, z, heading, speed, lateral, steer, prevX, prevZ}`. `input = {throttle: -1..1, steer: -1..1, handbrake: bool}`. heading in radialen, 0 = naar -z (noord), positief = rechtsom gezien van boven.
+
+- [ ] **Step 1: Failing tests**
+
+`tests/car.test.js`:
+```js
+import { describe, it, expect } from 'vitest';
+import { TUNING, createCar, stepCar, carCorners } from '../src/lib/car.js';
+
+const dt = 1 / 60;
+const idle = { throttle: 0, steer: 0, handbrake: false };
+const run = (car, input, frames) => { for (let i = 0; i < frames; i++) stepCar(car, input, dt); return car; };
+
+describe('car', () => {
+  it('start op spawn met heading', () => {
+    const car = createCar({ x: 1, z: 2, heading: 0.5 });
+    expect(car).toMatchObject({ x: 1, z: 2, heading: 0.5, speed: 0 });
+  });
+  it('gas geven verhoogt snelheid tot max', () => {
+    const car = run(createCar({ x: 0, z: 0, heading: 0 }), { ...idle, throttle: 1 }, 60);
+    expect(car.speed).toBeGreaterThan(5);
+    run(car, { ...idle, throttle: 1 }, 60 * 30);
+    expect(car.speed).toBeLessThanOrEqual(TUNING.maxSpeed + 1e-6);
+    expect(car.speed).toBeGreaterThan(TUNING.maxSpeed * 0.95);
+  });
+  it('achteruit is begrensd', () => {
+    const car = run(createCar({ x: 0, z: 0, heading: 0 }), { ...idle, throttle: -1 }, 60 * 20);
+    expect(car.speed).toBeLessThan(0);
+    expect(-car.speed).toBeLessThanOrEqual(TUNING.maxReverse + 1e-6);
+  });
+  it('heading 0 rijdt naar -z (noord)', () => {
+    const car = run(createCar({ x: 0, z: 0, heading: 0 }), { ...idle, throttle: 1 }, 60);
+    expect(car.z).toBeLessThan(-1);
+    expect(Math.abs(car.x)).toBeLessThan(0.01);
+  });
+  it('sturen zonder snelheid verandert heading niet', () => {
+    const car = run(createCar({ x: 0, z: 0, heading: 0 }), { ...idle, steer: 1 }, 60);
+    expect(car.heading).toBeCloseTo(0);
+  });
+  it('sturen met snelheid draait heading', () => {
+    const car = run(createCar({ x: 0, z: 0, heading: 0 }), { ...idle, throttle: 1 }, 60);
+    run(car, { ...idle, throttle: 1, steer: 1 }, 60);
+    expect(car.heading).toBeGreaterThan(0.2);
+  });
+  it('loslaten remt af door rolweerstand', () => {
+    const car = run(createCar({ x: 0, z: 0, heading: 0 }), { ...idle, throttle: 1 }, 120);
+    const v = car.speed;
+    run(car, idle, 120);
+    expect(car.speed).toBeLessThan(v);
+    expect(car.speed).toBeGreaterThan(0);
+  });
+  it('handrem remt harder dan loslaten', () => {
+    const a = run(createCar({ x: 0, z: 0, heading: 0 }), { ...idle, throttle: 1 }, 120);
+    const b = run(createCar({ x: 0, z: 0, heading: 0 }), { ...idle, throttle: 1 }, 120);
+    run(a, idle, 60);
+    run(b, { ...idle, handbrake: true }, 60);
+    expect(b.speed).toBeLessThan(a.speed);
+  });
+  it('prevX/prevZ bewaren de vorige positie', () => {
+    const car = run(createCar({ x: 0, z: 0, heading: 0 }), { ...idle, throttle: 1 }, 30);
+    const { x, z } = car;
+    stepCar(car, { ...idle, throttle: 1 }, dt);
+    expect(car.prevX).toBe(x);
+    expect(car.prevZ).toBe(z);
+  });
+  it('carCorners geeft rechthoek 4,2 × 1,9 rond het midden', () => {
+    const c = carCorners({ x: 10, z: 20, heading: 0 });
+    expect(c).toHaveLength(4);
+    const xs = c.map((p) => p[0]), zs = c.map((p) => p[1]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1.9);
+    expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(4.2);
+  });
+});
+```
+
+- [ ] **Step 2: Run, verwacht FAIL** — `npx vitest run tests/car.test.js`
+
+- [ ] **Step 3: Implementeer car.js**
+
+```js
+export const TUNING = {
+  accel: 9,          // m/s² bij vol gas
+  brake: 14,         // m/s² bij gas tegen rijrichting in
+  drag: 0.35,        // rolweerstand (fractie/s)
+  handbrakeDrag: 2.5,
+  maxSpeed: 28,
+  maxReverse: 8,
+  maxSteer: 0.61,    // 35°
+  steerSpeed: 6,     // hoe snel steer naar input gaat (per s)
+  wheelbase: 2.6,
+  grip: 6,           // afbouw laterale snelheid (per s)
+  handbrakeGrip: 1.5,
+  length: 4.2,
+  width: 1.9,
+};
+
+export function createCar(spawn) {
+  return { x: spawn.x, z: spawn.z, heading: spawn.heading ?? 0, speed: 0, lateral: 0, steer: 0, prevX: spawn.x, prevZ: spawn.z };
+}
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+export function stepCar(car, input, dt, T = TUNING) {
+  car.prevX = car.x;
+  car.prevZ = car.z;
+
+  // gas / rem
+  const throttle = clamp(input.throttle ?? 0, -1, 1);
+  const braking = throttle !== 0 && Math.sign(throttle) !== Math.sign(car.speed) && car.speed !== 0;
+  car.speed += throttle * (braking ? T.brake : T.accel) * dt;
+
+  // weerstand
+  const drag = input.handbrake ? T.handbrakeDrag : T.drag;
+  car.speed -= car.speed * drag * dt;
+  if (Math.abs(car.speed) < 0.02 && throttle === 0) car.speed = 0;
+  car.speed = clamp(car.speed, -T.maxReverse, T.maxSpeed);
+
+  // sturen (minder uitslag bij hoge snelheid)
+  const target = clamp(input.steer ?? 0, -1, 1) * T.maxSteer / (1 + Math.abs(car.speed) / 20);
+  car.steer += (target - car.steer) * clamp(T.steerSpeed * dt, 0, 1);
+  if (Math.abs(car.speed) > 0.01) {
+    car.heading += (car.speed / T.wheelbase) * Math.tan(car.steer) * dt;
+  }
+
+  // drift: deel van de draai wordt zijwaartse snelheid
+  const grip = input.handbrake ? T.handbrakeGrip : T.grip;
+  car.lateral += car.speed * Math.tan(car.steer) * 0.15 * dt * 60 * (input.handbrake ? 1 : 0.3);
+  car.lateral -= car.lateral * clamp(grip * dt, 0, 1);
+
+  // positie: heading 0 = -z, rechtsom positief
+  const fx = Math.sin(car.heading), fz = -Math.cos(car.heading);
+  const rx = Math.cos(car.heading), rz = Math.sin(car.heading);
+  car.x += (fx * car.speed + rx * car.lateral) * dt;
+  car.z += (fz * car.speed + rz * car.lateral) * dt;
+  return car;
+}
+
+export function carCorners(car, T = TUNING) {
+  const hl = T.length / 2, hw = T.width / 2;
+  const fx = Math.sin(car.heading), fz = -Math.cos(car.heading);
+  const rx = Math.cos(car.heading), rz = Math.sin(car.heading);
+  const pt = (f, r) => [car.x + fx * f + rx * r, car.z + fz * f + rz * r];
+  return [pt(hl, -hw), pt(hl, hw), pt(-hl, hw), pt(-hl, -hw)];
+}
+```
+
+- [ ] **Step 4: Run, verwacht PASS** — `npx vitest run tests/car.test.js` → 10 passed. Als "sturen met snelheid" te weinig draait: controleer dat `steerSpeed × dt` niet 0 wordt en dat `maxSteer` 0.61 is.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/lib/car.js tests/car.test.js
+git commit -m "feat: arcade-autofysica met drift en handrem"
+```
+
+---
+
+### Task 6: Botsingsgrid
+
+**Files:**
+- Create: `src/lib/collision.js`, `tests/collision.test.js`
+
+**Interfaces:**
+- Consumes: `rectIntersectsPolygon`, `bboxOf` (Task 2); `carCorners` (Task 5).
+- Produces: `createGrid(polygons, cellSize = 50) → grid`, `queryGrid(grid, corners) → polygon[]` (kandidaten), `findCollision(grid, car) → polygon | null`, `resolveCollision(car, polygon)` (zet terug op prev en keert snelheid × -0,3; zet lateral op 0).
+
+- [ ] **Step 1: Failing tests**
+
+`tests/collision.test.js`:
+```js
+import { describe, it, expect } from 'vitest';
+import { createGrid, queryGrid, findCollision, resolveCollision } from '../src/lib/collision.js';
+import { createCar, stepCar, carCorners } from '../src/lib/car.js';
+
+const block = (x0, z0, s) => [[x0, z0], [x0 + s, z0], [x0 + s, z0 + s], [x0, z0 + s], [x0, z0]];
+
+describe('collision', () => {
+  const polys = [block(100, 100, 20), block(-500, -500, 20), block(0, -40, 10)];
+  const grid = createGrid(polys, 50);
+
+  it('queryGrid geeft alleen polygonen in de buurt', () => {
+    const near = queryGrid(grid, carCorners({ x: 105, z: 95, heading: 0 }));
+    expect(near).toContain(polys[0]);
+    expect(near).not.toContain(polys[1]);
+  });
+  it('findCollision null in de vrije ruimte', () => {
+    expect(findCollision(grid, { x: 0, z: 0, heading: 0 })).toBeNull();
+  });
+  it('findCollision vindt polygon waar de auto in staat', () => {
+    expect(findCollision(grid, { x: 110, z: 110, heading: 0.3 })).toBe(polys[0]);
+  });
+  it('auto die naar noorden rijdt botst op blok bij z=-40 en wordt teruggezet', () => {
+    const car = createCar({ x: 5, z: 0, heading: 0 });
+    let hit = null;
+    for (let i = 0; i < 600 && !hit; i++) {
+      stepCar(car, { throttle: 1, steer: 0, handbrake: false }, 1 / 60);
+      hit = findCollision(grid, car);
+      if (hit) resolveCollision(car, hit);
+    }
+    expect(hit).toBe(polys[2]);
+    expect(car.z).toBeGreaterThan(-30 + 2.1 - 0.5); // voorkant net voor het blok
+    expect(car.speed).toBeLessThan(0);
+    expect(findCollision(grid, car)).toBeNull();
+  });
+  it('polygon op celgrens zit in beide cellen', () => {
+    const g = createGrid([block(45, 45, 10)], 50);
+    expect(queryGrid(g, [[40, 40], [42, 40], [42, 42], [40, 42]])).toHaveLength(1);
+    expect(queryGrid(g, [[58, 58], [60, 58], [60, 60], [58, 60]])).toHaveLength(1);
+  });
+});
+```
+
+- [ ] **Step 2: Run, verwacht FAIL**
+
+- [ ] **Step 3: Implementeer collision.js**
+
+```js
+import { rectIntersectsPolygon, bboxOf } from './polygon.js';
+import { carCorners } from './car.js';
+
+const key = (cx, cz) => `${cx},${cz}`;
+
+export function createGrid(polygons, cellSize = 50) {
+  const cells = new Map();
+  for (const poly of polygons) {
+    const b = bboxOf(poly);
+    for (let cx = Math.floor(b.minX / cellSize); cx <= Math.floor(b.maxX / cellSize); cx++) {
+      for (let cz = Math.floor(b.minZ / cellSize); cz <= Math.floor(b.maxZ / cellSize); cz++) {
+        const k = key(cx, cz);
+        if (!cells.has(k)) cells.set(k, []);
+        cells.get(k).push(poly);
+      }
+    }
+  }
+  return { cells, cellSize };
+}
+
+export function queryGrid(grid, corners) {
+  const b = bboxOf(corners);
+  const out = new Set();
+  for (let cx = Math.floor(b.minX / grid.cellSize); cx <= Math.floor(b.maxX / grid.cellSize); cx++) {
+    for (let cz = Math.floor(b.minZ / grid.cellSize); cz <= Math.floor(b.maxZ / grid.cellSize); cz++) {
+      for (const p of grid.cells.get(key(cx, cz)) ?? []) out.add(p);
+    }
+  }
+  return [...out];
+}
+
+export function findCollision(grid, car) {
+  const corners = carCorners(car);
+  for (const poly of queryGrid(grid, corners)) {
+    if (rectIntersectsPolygon(corners, poly)) return poly;
+  }
+  return null;
+}
+
+export function resolveCollision(car) {
+  car.x = car.prevX;
+  car.z = car.prevZ;
+  car.speed *= -0.3;
+  car.lateral = 0;
+}
+```
+
+- [ ] **Step 4: Run, verwacht PASS** — `npx vitest run tests/collision.test.js`
+
+- [ ] **Step 5: Test voor dubbele botsing (Review Focus 3)**
+
+Voeg toe aan `tests/collision.test.js`:
+```js
+it('hoek tussen twee blokken: één terugzetting, auto komt vrij', () => {
+  const g = createGrid([block(0, -40, 10), block(10, -40, 10)], 50);
+  const car = createCar({ x: 10, z: 0, heading: 0 });
+  for (let i = 0; i < 600; i++) {
+    stepCar(car, { throttle: 1, steer: 0, handbrake: false }, 1 / 60);
+    const hit = findCollision(g, car);
+    if (hit) { resolveCollision(car, hit); break; }
+  }
+  expect(findCollision(g, car)).toBeNull();
+  expect(car.speed).toBeLessThan(0);
+});
+```
+Run: `npx vitest run tests/collision.test.js` → PASS.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src/lib/collision.js tests/collision.test.js
+git commit -m "feat: botsingsgrid en botsingsafhandeling voor de auto"
+```
+
+---
+
+### Task 7: Materialen en wereld-meshes
+
+**Files:**
+- Create: `src/materials.js`, `src/world.js`
+
+**Interfaces:**
+- Consumes: `city.json`-structuur (Task 4).
+- Produces: `buildWorld(city, THREE) → {group, collisionPolygons}`; `materials.js` exporteert `buildingMaterialFor(id)`, `ROAD_COLORS`, `cobbleTexture()`.
+
+Geen Vitest hier (WebGL). Visuele controle in Task 10.
+
+- [ ] **Step 1: materials.js**
+
+```js
+import * as THREE from 'three';
+
+const BRICK_PALETTE = ['#8a4b32', '#9b5a3c', '#7a3f2b', '#b0714f', '#c9b79c', '#e2d8c3', '#6e4a3a', '#a86a4a'];
+const buildingMats = BRICK_PALETTE.map((c) => new THREE.MeshLambertMaterial({ color: c }));
+
+export function buildingMaterialIndex(id) { return id % BRICK_PALETTE.length; }
+export function buildingMaterialFor(id) { return buildingMats[buildingMaterialIndex(id)]; }
+export const BUILDING_MATERIALS = buildingMats;
+
+export const ROAD_COLORS = { road: '#3a3a3c', pedestrian: '#b9a78a', cycleway: '#8c3b2e' };
+export const GROUND_COLOR = '#cfc6b4';
+export const WATER_COLOR = '#2f6f7a';
+export const GREEN_COLOR = '#5f8f4a';
+
+export function cobbleTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#6b6560';
+  g.fillRect(0, 0, 256, 256);
+  const size = 16;
+  for (let y = 0; y < 256; y += size) {
+    for (let x = 0; x < 256; x += size) {
+      const off = (y / size) % 2 ? size / 2 : 0;
+      const shade = 110 + Math.floor(Math.random() * 40);
+      g.fillStyle = `rgb(${shade},${shade - 8},${shade - 14})`;
+      g.fillRect(x + off + 1, y + 1, size - 2, size - 2);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(0.25, 0.25); // 1 textuur per 4 m
+  return tex;
+}
+```
+
+- [ ] **Step 2: world.js**
+
+```js
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { BUILDING_MATERIALS, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture } from './materials.js';
+
+function shapeFromRing(ring) {
+  const s = new THREE.Shape();
+  ring.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z)));
+  return s;
+}
+
+/** Vlakke polygon op hoogte y; Shape ligt in XY, we draaien naar XZ. */
+function flatPolygon(ring, y, material) {
+  const geo = new THREE.ShapeGeometry(shapeFromRing(ring));
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, y, 0);
+  return geo;
+}
+
+/** Strook met breedte langs polyline, als losse quads per segment. */
+function stripGeometry(points, width, y) {
+  const geos = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [ax, az] = points[i], [bx, bz] = points[i + 1];
+    const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+    if (len < 0.01) continue;
+    const nx = (-dz / len) * width / 2, nz = (dx / len) * width / 2;
+    const geo = new THREE.BufferGeometry();
+    const v = new Float32Array([
+      ax + nx, y, az + nz,  bx + nx, y, bz + nz,  bx - nx, y, bz - nz,
+      ax + nx, y, az + nz,  bx - nx, y, bz - nz,  ax - nx, y, az - nz,
+    ]);
+    geo.setAttribute('position', new THREE.BufferAttribute(v, 3));
+    geo.computeVertexNormals();
+    geos.push(geo);
+    // rond knooppunt dicht
+    const cap = new THREE.CircleGeometry(width / 2, 8);
+    cap.rotateX(-Math.PI / 2);
+    cap.translate(bx, y, bz);
+    geos.push(cap);
+  }
+  return geos;
+}
+
+function extrudeBuilding(footprint, height) {
+  const geo = new THREE.ExtrudeGeometry(shapeFromRing(footprint), { depth: height, bevelEnabled: false });
+  geo.rotateX(-Math.PI / 2);
+  return geo;
+}
+
+function merged(geos, material) {
+  if (!geos.length) return null;
+  const m = new THREE.Mesh(mergeGeometries(geos, false), material);
+  m.receiveShadow = true;
+  return m;
+}
+
+export function buildWorld(city) {
+  const group = new THREE.Group();
+  const b = city.bounds;
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(b.maxX - b.minX + 400, b.maxZ - b.minZ + 400),
+    new THREE.MeshLambertMaterial({ color: GROUND_COLOR }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2);
+  ground.receiveShadow = true;
+  group.add(ground);
+
+  group.add(merged(city.green.map((g) => flatPolygon(g.polygon, 0.01)), new THREE.MeshLambertMaterial({ color: GREEN_COLOR })));
+
+  const waterMat = new THREE.MeshLambertMaterial({ color: WATER_COLOR, transparent: true, opacity: 0.9 });
+  const waterGeos = [];
+  for (const w of city.water) {
+    if (w.polygon) waterGeos.push(flatPolygon(w.polygon, -0.3));
+    else waterGeos.push(...stripGeometry(w.line, w.width, -0.3));
+  }
+  group.add(merged(waterGeos, waterMat));
+
+  const cobble = new THREE.MeshLambertMaterial({ map: cobbleTexture() });
+  group.add(merged(city.plazas.map((p) => flatPolygon(p.polygon, 0.015)), cobble));
+
+  for (const kind of ['road', 'pedestrian', 'cycleway']) {
+    const geos = city.roads.filter((r) => r.group === kind).flatMap((r) => stripGeometry(r.points, r.width, kind === 'road' ? 0.02 : 0.018));
+    group.add(merged(geos, new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] })));
+  }
+
+  const byMat = BUILDING_MATERIALS.map(() => []);
+  const collisionPolygons = [];
+  for (const bld of city.buildings) {
+    collisionPolygons.push(bld.footprint);
+    if (bld.landmark) continue; // landmarks.js plaatst deze
+    byMat[buildingMaterialIndex(bld.id)].push(extrudeBuilding(bld.footprint, bld.height));
+  }
+  byMat.forEach((geos, i) => {
+    const m = merged(geos, BUILDING_MATERIALS[i]);
+    if (m) { m.castShadow = true; group.add(m); }
+  });
+  for (const w of city.water) if (w.polygon) collisionPolygons.push(w.polygon);
+
+  group.children = group.children.filter(Boolean);
+  return { group, collisionPolygons };
+}
+```
+
+Let op: `flatPolygon` en `extrudeBuilding` gebruiken `-z` als Y van de Shape en draaien dan met `rotateX(-π/2)`; dat levert z terug met het juiste teken. Controleer in Task 10 dat de Martinitoren ten noordoosten van de spawn staat (rechtsboven op de minimap).
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add src/materials.js src/world.js
+git commit -m "feat: wereld-meshes uit city.json met gemergede gebouwen"
+```
+
+---
+
+### Task 8: Landmarks
+
+**Files:**
+- Create: `src/landmarks.js`
+
+**Interfaces:**
+- Consumes: `city.buildings[].landmark`, `centroid` (Task 2).
+- Produces: `buildLandmarks(city) → THREE.Group`. Fallback-coördinaten (meters t.o.v. Grote Markt, uit projectie van bekende lat/lon):
+
+| id | lat, lon | fallback x, z |
+|---|---|---|
+| martinitoren | 53.2194, 6.5683 | 120, 0 |
+| martinikerk | 53.2196, 6.5690 | 167, -22 |
+| forum | 53.2176, 6.5688 | 153, 200 |
+| academiegebouw | 53.2193, 6.5629 | -240, 11 |
+| aakerk | 53.2172, 6.5620 | -300, 245 |
+| stadhuis | 53.2188, 6.5660 | -33, 67 |
+
+- [ ] **Step 1: landmarks.js**
+
+```js
+import * as THREE from 'three';
+import { centroid } from './lib/polygon.js';
+import { project } from './lib/coords.js';
+
+const FALLBACK = {
+  martinitoren: [53.2194, 6.5683], martinikerk: [53.2196, 6.5690], forum: [53.2176, 6.5688],
+  academiegebouw: [53.2193, 6.5629], aakerk: [53.2172, 6.5620], stadhuis: [53.2188, 6.5660],
+};
+
+const mat = (color) => new THREE.MeshLambertMaterial({ color });
+const M = {
+  brickYellow: mat('#c9a86a'), brickRed: mat('#8a4b32'), concrete: mat('#d9d9d4'),
+  white: mat('#f1ede4'), roofGreen: mat('#3f7d5a'), slate: mat('#4a4f5a'),
+};
+
+function shapeFromRing(ring) {
+  const s = new THREE.Shape();
+  ring.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z)));
+  return s;
+}
+function extrude(ring, height, material, scaleTop = 1) {
+  const geo = new THREE.ExtrudeGeometry(shapeFromRing(ring), { depth: height, bevelEnabled: false });
+  geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, material);
+  m.castShadow = true;
+  return m;
+}
+function box(w, h, d, material, x, y, z) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  m.position.set(x, y + h / 2, z);
+  m.castShadow = true;
+  return m;
+}
+function spire(radius, h, material, x, y, z) {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(radius, h, 4), material);
+  m.position.set(x, y + h / 2, z);
+  m.rotation.y = Math.PI / 4;
+  return m;
+}
+
+/** Martinitoren: vier trappen, 97 m totaal. */
+function martinitoren(x, z) {
+  const g = new THREE.Group();
+  g.add(box(20, 40, 20, M.brickYellow, x, 0, z));
+  g.add(box(15, 25, 15, M.brickYellow, x, 40, z));
+  g.add(box(10, 17, 10, M.brickYellow, x, 65, z));
+  g.add(spire(7, 15, M.roofGreen, x, 82, z));
+  return g;
+}
+function withFootprint(ring, height, material, extra = () => []) {
+  const g = new THREE.Group();
+  g.add(extrude(ring, height, material));
+  const [cx, cz] = centroid(ring);
+  for (const m of extra(cx, cz)) g.add(m);
+  return g;
+}
+
+const BUILDERS = {
+  martinitoren: (ring, x, z) => martinitoren(x, z),
+  martinikerk: (ring) => withFootprint(ring, 25, M.brickRed, (cx, cz) => [box(14, 6, 60, M.slate, cx, 25, cz)]),
+  forum: (ring) => {
+    const g = withFootprint(ring, 45, M.concrete);
+    g.children[0].scale.set(1, 1, 1);
+    const [cx, cz] = centroid(ring);
+    g.add(box(28, 12, 28, M.concrete, cx, 45, cz)); // dakterras-blok
+    return g;
+  },
+  academiegebouw: (ring) => withFootprint(ring, 20, M.brickRed, (cx, cz) => [
+    box(6, 12, 6, M.brickRed, cx - 10, 20, cz), box(6, 12, 6, M.brickRed, cx + 10, 20, cz),
+    spire(4, 6, M.roofGreen, cx - 10, 32, cz), spire(4, 6, M.roofGreen, cx + 10, 32, cz),
+  ]),
+  aakerk: (ring) => withFootprint(ring, 22, M.brickYellow, (cx, cz) => [
+    box(12, 54, 12, M.brickYellow, cx - 20, 0, cz), spire(8, 22, M.roofGreen, cx - 20, 54, cz),
+  ]),
+  stadhuis: (ring) => withFootprint(ring, 18, M.white, (cx, cz) => {
+    const pillars = [];
+    for (let i = -3; i <= 3; i++) {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 10, 10), M.white);
+      p.position.set(cx + i * 3, 5, cz - 14);
+      pillars.push(p);
+    }
+    return pillars;
+  }),
+};
+
+export function buildLandmarks(city) {
+  const group = new THREE.Group();
+  const byId = new Map(city.buildings.filter((b) => b.landmark).map((b) => [b.landmark, b]));
+  for (const id of Object.keys(BUILDERS)) {
+    const b = byId.get(id);
+    let ring, x, z;
+    if (b) {
+      ring = b.footprint;
+      [x, z] = centroid(ring);
+    } else {
+      console.warn(`landmark ${id} niet in city.json; fallback-positie gebruikt`);
+      ({ x, z } = project(...FALLBACK[id]));
+      const s = 10;
+      ring = [[x - s, z - s], [x + s, z - s], [x + s, z + s], [x - s, z + s], [x - s, z - s]];
+    }
+    group.add(BUILDERS[id](ring, x, z));
+  }
+  return group;
+}
+```
+
+- [ ] **Step 2: Commit**
+
+```bash
+git add src/landmarks.js
+git commit -m "feat: handgemaakte landmarks Martinitoren, Forum, Academiegebouw, Der Aa-kerk, Stadhuis"
+```
+
+---
+
+### Task 9: Input, camera, HUD
+
+**Files:**
+- Create: `src/input.js`, `src/camera.js`, `src/hud.js`
+
+**Interfaces:**
+- Produces: `createInput() → {read(): {throttle, steer, handbrake}, consumeRespawn(): bool}`; `createChaseCamera(camera) → {update(car, dt)}`; `createHud(city) → {update(car)}`.
+
+- [ ] **Step 1: input.js**
+
+```js
+export function createInput(target = window) {
+  const down = new Set();
+  let respawn = false;
+  target.addEventListener('keydown', (e) => {
+    down.add(e.code);
+    if (e.code === 'KeyR') respawn = true;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  });
+  target.addEventListener('keyup', (e) => down.delete(e.code));
+  window.addEventListener('blur', () => down.clear());
+  const any = (...codes) => codes.some((c) => down.has(c));
+  return {
+    read() {
+      const throttle = (any('KeyW', 'ArrowUp') ? 1 : 0) - (any('KeyS', 'ArrowDown') ? 1 : 0);
+      const steer = (any('KeyD', 'ArrowRight') ? 1 : 0) - (any('KeyA', 'ArrowLeft') ? 1 : 0);
+      return { throttle, steer, handbrake: any('Space') };
+    },
+    consumeRespawn() { const r = respawn; respawn = false; return r; },
+  };
+}
+```
+
+- [ ] **Step 2: camera.js**
+
+```js
+import * as THREE from 'three';
+
+export function createChaseCamera(camera, { back = 7, up = 3.5, lookUp = 1, lerp = 0.1 } = {}) {
+  const target = new THREE.Vector3();
+  const desired = new THREE.Vector3();
+  let first = true;
+  return {
+    update(car) {
+      const fx = Math.sin(car.heading), fz = -Math.cos(car.heading);
+      desired.set(car.x - fx * back, up, car.z - fz * back);
+      if (first) { camera.position.copy(desired); first = false; }
+      else camera.position.lerp(desired, lerp);
+      target.set(car.x, lookUp, car.z);
+      camera.lookAt(target);
+    },
+  };
+}
+```
+
+- [ ] **Step 3: hud.js**
+
+```js
+export function createHud(city, { range = 220 } = {}) {
+  const speedEl = document.getElementById('speed');
+  const canvas = document.getElementById('minimap');
+  const g = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const scale = W / (range * 2);
+
+  return {
+    update(car) {
+      speedEl.textContent = `${Math.round(Math.abs(car.speed) * 3.6)} km/u`;
+      g.clearRect(0, 0, W, H);
+      g.save();
+      g.beginPath(); g.arc(W / 2, H / 2, W / 2, 0, Math.PI * 2); g.clip();
+      g.fillStyle = '#1d1f22'; g.fillRect(0, 0, W, H);
+      g.translate(W / 2, H / 2);
+      g.rotate(-car.heading);
+      g.translate(-car.x * scale, -car.z * scale);
+
+      g.fillStyle = '#2f6f7a';
+      for (const w of city.water) {
+        if (!w.polygon) continue;
+        g.beginPath();
+        w.polygon.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale)));
+        g.fill();
+      }
+      g.strokeStyle = '#d8d2c4'; g.lineCap = 'round';
+      for (const r of city.roads) {
+        if (r.group !== 'road') continue;
+        g.lineWidth = Math.max(1, r.width * scale);
+        g.beginPath();
+        r.points.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale)));
+        g.stroke();
+      }
+      g.fillStyle = '#f0c040';
+      for (const b of city.buildings) {
+        if (!b.landmark) continue;
+        const [x, z] = b.footprint[0];
+        g.beginPath(); g.arc(x * scale, z * scale, 3, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+
+      g.save();
+      g.translate(W / 2, H / 2);
+      g.fillStyle = '#ff4d4d';
+      g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(-5, 6); g.closePath(); g.fill();
+      g.restore();
+    },
+  };
+}
+```
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/input.js src/camera.js src/hud.js
+git commit -m "feat: toetsenbordinput, chase-camera en HUD met minimap"
+```
+
+---
+
+### Task 10: main.js en game-loop, eerste visuele controle
+
+**Files:**
+- Create: `src/main.js`
+
+**Interfaces:**
+- Consumes: alles uit Task 5–9.
+
+- [ ] **Step 1: main.js**
+
+```js
+import * as THREE from 'three';
+import { buildWorld } from './world.js';
+import { buildLandmarks } from './landmarks.js';
+import { createInput } from './input.js';
+import { createChaseCamera } from './camera.js';
+import { createHud } from './hud.js';
+import { createCar, stepCar } from './lib/car.js';
+import { createGrid, findCollision, resolveCollision } from './lib/collision.js';
+
+const FIXED_DT = 1 / 60;
+
+function showError(msg) {
+  const el = document.getElementById('error');
+  el.style.display = 'grid';
+  el.textContent = msg;
+}
+
+async function loadCity() {
+  const res = await fetch('./city.json');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+function makeCarMesh() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.9, 4.2), new THREE.MeshLambertMaterial({ color: '#e63946' }));
+  body.position.y = 0.6; body.castShadow = true;
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 2.0), new THREE.MeshLambertMaterial({ color: '#2b2d42' }));
+  roof.position.set(0, 1.3, -0.2);
+  g.add(body, roof);
+  return g;
+}
+
+async function main() {
+  let city;
+  try { city = await loadCity(); }
+  catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  document.getElementById('app').appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#9fc5e8');
+  scene.fog = new THREE.Fog('#9fc5e8', 300, 900);
+  scene.add(new THREE.HemisphereLight('#ffffff', '#6b6b6b', 0.9));
+  const sun = new THREE.DirectionalLight('#fff4e0', 1.1);
+  sun.position.set(200, 300, 100);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -400;
+  sun.shadow.camera.right = sun.shadow.camera.top = 400;
+  sun.shadow.camera.far = 1200;
+  scene.add(sun);
+
+  const { group: world, collisionPolygons } = buildWorld(city);
+  scene.add(world);
+  scene.add(buildLandmarks(city));
+  const grid = createGrid(collisionPolygons, 50);
+
+  const car = createCar(city.spawn);
+  const carMesh = makeCarMesh();
+  scene.add(carMesh);
+
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.5, 2000);
+  const chase = createChaseCamera(camera);
+  const input = createInput();
+  const hud = createHud(city);
+  const b = city.bounds;
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  let last = performance.now(), acc = 0;
+  function frame(now) {
+    acc += Math.min((now - last) / 1000, 0.1);
+    last = now;
+    if (input.consumeRespawn()) Object.assign(car, createCar(city.spawn));
+    const inp = input.read();
+    while (acc >= FIXED_DT) {
+      stepCar(car, inp, FIXED_DT);
+      const hit = findCollision(grid, car);
+      if (hit) resolveCollision(car, hit);
+      car.x = Math.min(b.maxX, Math.max(b.minX, car.x));
+      car.z = Math.min(b.maxZ, Math.max(b.minZ, car.z));
+      acc -= FIXED_DT;
+    }
+    carMesh.position.set(car.x, 0, car.z);
+    carMesh.rotation.y = -car.heading;
+    chase.update(car);
+    hud.update(car);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+main();
+```
+
+Let op de auto-rotatie: Three.js draait positief tegen de klok in rond +Y gezien van boven, onze heading is rechtsom; daarom `rotation.y = -car.heading`. De BoxGeometry-lengte ligt langs z; heading 0 kijkt naar -z. Als de auto zijwaarts lijkt te rijden in Step 3: controleer dit teken eerst.
+
+- [ ] **Step 2: Start dev-server en open in browser**
+
+Run: `npm run dev` en open de URL. Verwacht: stad zichtbaar, auto op spawn, WASD rijdt, botsen tegen gebouw werkt, minimap draait mee, snelheid in km/u.
+
+- [ ] **Step 3: Controleer oriëntatie**
+
+Rijd van de spawn naar het oosten (D ingedrukt tot heading ≈ 90°, dan W). Verwacht: Martinitoren komt dichterbij. Op de minimap staat de Martinitoren-stip rechts van het midden bij heading 0. Als de stad gespiegeld is: in `world.js` en `landmarks.js` staat `s.lineTo(x, -z)`; controleer dat het `-z` is en dat `rotateX(-Math.PI/2)` gebruikt wordt.
+
+- [ ] **Step 4: Controleer foutpad (Review Focus 5)**
+
+Run: `mv public/city.json public/city.json.bak`, herlaad. Verwacht: tekst "Kaart kon niet laden (HTTP 404). Draai: npm run build:city" in het midden. Dan `mv public/city.json.bak public/city.json`.
+
+- [ ] **Step 5: Draw calls meten**
+
+Voeg tijdelijk in `frame` toe: `if (now % 2000 < 20) console.log('calls', renderer.info.render.calls);`. Verwacht onder 300. Verwijder de regel daarna.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src/main.js
+git commit -m "feat: game-loop met vaste fysica-stap, botsingen en respawn"
+```
+
+---
+
+### Task 11: Afstemmen rijgevoel en landmarkposities
+
+**Files:**
+- Modify: `src/lib/car.js` (TUNING), `src/landmarks.js`, `scripts/build-city.mjs` (LANDMARKS-namen indien nodig)
+
+- [ ] **Step 1: Controleer landmark-namen in de data**
+
+Run: `grep -ho 'k="name" v="[^"]*"' .cache/osm/*.osm | sort -u | grep -iE 'martini|forum|academie|aa-kerk|a-kerk|stadhuis'`
+Pas `LANDMARKS` in `scripts/build-city.mjs` aan op de exacte OSM-spelling, draai `npm run build:city` opnieuw, controleer in de console dat er geen "landmark niet gevonden"-waarschuwing meer is.
+
+- [ ] **Step 2: Rij een ronde en stel TUNING af**
+
+Doel: Grote Markt → Vismarkt → Der Aa-kerk in één vloeiende rit zonder vastlopen. Draai aan `accel` (te traag → 11), `grip` (te glad → 8), `maxSteer/steerSpeed` (te scherp bij hoge snelheid → deler `/20` naar `/15`). Houd `maxSpeed` 28.
+
+- [ ] **Step 3: Draai alle tests**
+
+Run: `npm test`
+Expected: alle tests PASS. Als de TUNING-wijziging een car-test breekt (bijv. "sturen met snelheid draait heading" onder 0.2), pas de drempel in de test aan met uitleg in de commit.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add src/lib/car.js src/landmarks.js scripts/build-city.mjs public/city.json
+git commit -m "tune: rijgevoel en landmark-namen afgestemd op OSM-data"
+```
+
+---
+
+### Task 12: Playwright-screenshots en README
+
+**Files:**
+- Create: `scripts/screenshots.mjs`, `README.md`, `docs/screenshots/.gitkeep`
+
+- [ ] **Step 1: Installeer Chromium voor Playwright**
+
+Run: `npx playwright install chromium`
+
+- [ ] **Step 2: scripts/screenshots.mjs**
+
+```js
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+
+const spots = [
+  { name: 'spawn', keys: [] },
+  { name: 'oost-naar-martini', keys: [['KeyD', 900], ['KeyW', 3500]] },
+  { name: 'west-naar-academie', keys: [['KeyA', 900], ['KeyW', 5000]] },
+];
+
+const server = spawn('npx', ['vite', '--port', '5179', '--strictPort'], { stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 2500));
+await mkdir('docs/screenshots', { recursive: true });
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+try {
+  for (const spot of spots) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    await page.goto('http://localhost:5179/');
+    await page.waitForSelector('canvas');
+    await page.waitForTimeout(1500);
+    for (const [key, ms] of spot.keys) {
+      await page.keyboard.down(key);
+      await page.waitForTimeout(ms);
+      await page.keyboard.up(key);
+    }
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
+    console.log(`screenshot: docs/screenshots/${spot.name}.png`);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  server.kill();
+}
+```
+
+- [ ] **Step 3: Draai en bekijk**
+
+Run: `npm run screenshots`
+Open de drie PNG's. Verwacht: herkenbare stad, Martinitoren in beeld op de tweede, Academiegebouw op de derde. Bij zwart beeld: WebGL in headless werkt niet; probeer `chromium.launch({ headless: false })` of accepteer handmatige screenshots.
+
+- [ ] **Step 4: README.md**
+
+```markdown
+# GTA Groningen
+
+Rijd met een auto door de Groningse binnenstad, opgebouwd uit OpenStreetMap-data.
+
+## Draaien
+
+    npm install
+    npm run build:city   # haalt OSM-data op en bakt public/city.json (eenmalig)
+    npm run dev          # open de getoonde URL
+
+Besturing: WASD of pijltjes, spatie handrem, R respawn.
+
+## Ontwikkelen
+
+    npm test             # Vitest: projectie, classificatie, polygonen, auto, botsing
+    npm run screenshots  # Playwright-screenshots in docs/screenshots/
+    npm run build        # statische build in dist/ (GitHub Pages-klaar, base './')
+
+Spec en plan: `docs/superpowers/`. Kaartdata © OpenStreetMap-bijdragers, ODbL.
+```
+
+- [ ] **Step 5: Productiebuild controleren**
+
+Run: `npm run build && npx vite preview --port 5180` en open de URL. Verwacht: zelfde beeld als dev.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add scripts/screenshots.mjs README.md docs/screenshots
+git commit -m "docs: README en Playwright-screenshots"
+```
+
+---
+
+## Self-review
+
+- **Spec coverage:** pipeline (T4), coords (T1), classificatie (T3), polygonen (T2), wereld (T7), landmarks (T8), auto (T5), botsing (T6), camera/HUD/input (T9), loop en foutpad (T10), afstemming en prestatie (T10 stap 5, T11), tests en screenshots (T12). Kinderkopjes-plein: T7 `cobbleTexture`. Schaduwen laag niveau: T10 shadowMap. Buiten bounds clampen: T10. Nooit half city.json: T4 tmp+rename.
+- **Type consistency:** `city.roads[].group` (road/pedestrian/cycleway) wordt in T4 gezet en in T7 en T9 gelezen; `kind` bevat de ruwe highway-waarde. `car.heading` 0 = -z in T5, T9 (camera), T10 (`rotation.y = -heading`). `landmark`-ids identiek in T4 `LANDMARKS` en T8 `BUILDERS`.
+- **Review Focus:** 1 → T4 test "onbekende node"; 2 → T3 parseFirstNumber-tests; 3 → T6 stap 5; 4 → T4 spawn-test en `findSpawn`; 5 → T10 stap 4.
