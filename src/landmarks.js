@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { centroid, bboxOf } from './lib/polygon.js';
-import { extrudeRing } from './geometry.js';
+import { extrudeRing, orientedBox } from './geometry.js';
 import { project } from './lib/coords.js';
 import { skinMaterial } from './materials.js';
 
@@ -91,6 +91,46 @@ function largestBox(rings) {
   return { w: b.maxX - b.minX, d: b.maxZ - b.minZ };
 }
 
+/** Zadeldakprisma in lokale ruimte: nok langs x, `len` lang, `span` breed, basis op y0, nokhoogte `rise`. */
+function gablePrism(len, span, rise, material, x, y0, z, rotY = 0) {
+  const tri = new THREE.Shape();
+  tri.moveTo(-span / 2, 0); tri.lineTo(span / 2, 0); tri.lineTo(0, rise);
+  const geo = new THREE.ExtrudeGeometry(tri, { depth: len, bevelEnabled: false });
+  geo.translate(0, 0, -len / 2);
+  geo.rotateY(Math.PI / 2); // nok langs x
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x, y0, z);
+  m.rotation.y = rotY;
+  m.castShadow = true;
+  return m;
+}
+
+/** Der Aa-kerk: alles langs de lengteas van de footprint, toren op het westelijke uiteinde (kleinste x). */
+function aakerk(rings, x, z) {
+  const main = rings.reduce((a, r) => (bboxArea(r) > bboxArea(a) ? r : a));
+  const ob = orientedBox(main);
+  const g = new THREE.Group();
+  for (const ring of rings) g.add(extrude(ring, 22, skinMaterial('aakerk')));
+  if (!ob) return g;
+  const { theta, cx, cz, length: L, width: B } = ob;
+  const local = new THREE.Group(); // lokale x = lengteas
+  local.position.set(cx, 0, cz);
+  local.rotation.y = -theta;
+  const s = Math.cos(theta) >= 0 ? -1 : 1; // teken van het westelijke uiteinde op de lokale x-as
+  const towerX = s * (L / 2 - 6);
+  local.add(gablePrism(L, B, B / 2, M.darkRoof, 0, 22, 0));
+  local.add(gablePrism(B * 1.1, B * 0.7, B * 0.35, M.darkRoof, -s * (0.6 * L - L / 2), 22, 0, Math.PI / 2));
+  local.add(box(12, 54, 12, skinMaterial('aakerk'), towerX, 0, 0));
+  const onion = new THREE.Mesh(new THREE.SphereGeometry(5.5, 12, 8), M.darkSpire);
+  onion.scale.set(1, 0.8, 1);
+  onion.position.set(towerX, 57, 0);
+  const lantern = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 5, 8), M.darkSpire);
+  lantern.position.set(towerX, 63, 0);
+  local.add(onion, lantern, spire(2.2, 10, M.darkSpire, towerX, 65.5, 0, 8));
+  g.add(local);
+  return g;
+}
+
 const BUILDERS = {
   martinitoren: (rings, x, z) => martinitoren(x, z),
   martinikerk: (rings, x, z) => withFootprint(rings, x, z, 25, skinMaterial('martinikerk'), (cx, cz) => [box(14, 6, 60, M.slate, cx, 25, cz)]),
@@ -106,22 +146,7 @@ const BUILDERS = {
     box(6, 12, 6, skinMaterial('academiegebouw'), cx - 10, 20, cz), box(6, 12, 6, skinMaterial('academiegebouw'), cx + 10, 20, cz),
     spire(4, 6, M.roofGreen, cx - 10, 32, cz), spire(4, 6, M.roofGreen, cx + 10, 32, cz),
   ]),
-  aakerk: (rings, x, z) => withFootprint(rings, x, z, 22, skinMaterial('aakerk'), (cx, cz, rs) => {
-    const tx = cx - 20;
-    const { w, d } = largestBox(rs);
-    // zadeldak: balk 45° gedraaid om de lengteas, nokhoogte = 22 + breedte/2
-    const alongX = w >= d, len = Math.max(w, d), span = Math.min(w, d), side = span / Math.SQRT2;
-    const roof = new THREE.Mesh(alongX ? new THREE.BoxGeometry(len, side, side) : new THREE.BoxGeometry(side, side, len), M.darkRoof);
-    roof.position.set(cx, 22, cz);
-    if (alongX) roof.rotation.x = Math.PI / 4; else roof.rotation.z = Math.PI / 4;
-    roof.castShadow = true;
-    const onion = new THREE.Mesh(new THREE.SphereGeometry(7, 12, 8), M.darkSpire);
-    onion.position.set(tx, 58, cz);
-    return [
-      box(12, 54, 12, skinMaterial('aakerk'), tx, 0, cz), roof, onion,
-      spire(3, 14, M.darkSpire, tx, 62, cz, 8),
-    ];
-  }),
+  aakerk: (rings, x, z) => aakerk(rings, x, z),
   stadhuis: (rings, x, z) => withFootprint(rings, x, z, 18, skinMaterial('stadhuis'), (cx, cz) => {
     const pillars = [];
     for (let i = -3; i <= 3; i++) {
