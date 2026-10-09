@@ -1,0 +1,308 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createRoadIndex } from './lib/nearestRoad.js';
+import { distToSegment, pointInPolygon, signedArea2 } from './lib/polygon.js';
+import { BUILDINGS_FORMAT } from './lib/bag.js';
+import { ERA_COLORS, eraIndex } from './materials.js';
+import { selectGroteMarktBuildings } from './facades-grotemarkt.js';
+
+/**
+ * Gevelverfijning op basis van BAG-bouwjaar (taak 28): geveltoppen, schoorstenen, dakkapellen en deuren.
+ * Alles deterministisch per pand-id; samengevoegd tot één vertex-gekleurde mesh (+ randlijnen op de geveltoppen).
+ */
+
+export const CHIMNEY_COLOR = '#7a4a3a';
+export const DORMER_COLOR = '#f1ede4';
+export const DORMER_WINDOW_COLOR = '#23272e';
+export const DOOR_COLORS = ['#1f3b2c', '#17171a', '#4a2f20']; // donkergroen, zwart, bruin
+export const STEP_COLOR = '#9a958c';
+/** Zijde van de footprint telt als straatzijde als een benoemde weg ≤ STREET_MAX_DIST m voor de zijde ligt. */
+export const STREET_MAX_DIST = 25;
+const GABLE_THICKNESS = 0.4;
+
+/** FNV-1a op de id → [0, 1); `salt` geeft onafhankelijke keuzes per onderdeel. */
+export function rand(id, salt = '') {
+  let h = 2166136261;
+  const s = `${id}:${salt}`;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) / 4294967296;
+}
+
+/** 'trap' (< 1700), 'klok' (1700–1800, 40 %) of null. */
+export function gableKind(b) {
+  if (!Number.isFinite(b.bouwjaar)) return null;
+  if (b.bouwjaar < 1700) return 'trap';
+  if (b.bouwjaar < 1800 && rand(b.id, 'klok') < 0.4) return 'klok';
+  return null;
+}
+/** Aantal treden van een trapgevel: 3–5. */
+export const stepCount = (id) => 3 + Math.floor(rand(id, 'treden') * 3);
+/** 1 schoorsteen per 8 m nok (minstens 1, hoogstens 4). */
+export const chimneyCount = (ridgeLength) => Math.min(4, Math.max(1, Math.round(ridgeLength / 8)));
+const isSlanted = (b) => b.dakType === 'slanted' || b.dakType === 'multiple horizontal' || b.dakType === 'multiple';
+/** Woonhuis met schuin dak (footprint 40–200 m²) krijgt met 50 % kans een dakkapel. */
+export function wantsDormer(b, area) {
+  return b.dakType === 'slanted' && area >= 40 && area <= 200 && rand(b.id, 'dakkapel') < 0.5;
+}
+export const doorColor = (id) => DOOR_COLORS[Math.floor(rand(id, 'deur') * DOOR_COLORS.length)];
+
+/** Afstand van punt p tot de dichtstbijzijnde benoemde weg in de roadIndex (Infinity als > maxDist). */
+function roadDistance(index, [x, z], maxDist) {
+  const { cells, cellSize } = index;
+  const reach = Math.ceil(maxDist / cellSize);
+  const cx0 = Math.floor(x / cellSize), cz0 = Math.floor(z / cellSize);
+  let best = Infinity;
+  for (let cx = cx0 - reach; cx <= cx0 + reach; cx++) {
+    for (let cz = cz0 - reach; cz <= cz0 + reach; cz++) {
+      for (const seg of cells.get(`${cx},${cz}`) ?? []) best = Math.min(best, distToSegment([x, z], seg.a, seg.b));
+    }
+  }
+  return best <= maxDist ? best : Infinity;
+}
+
+/**
+ * Straatzijde: de footprint-zijde (≥ 2 m) waarvan het punt 1 m vóór het midden het dichtst bij een benoemde weg ligt,
+ * mits de weg aan de buitenkant ligt (vóór de zijde dichterbij dan op het midden zelf).
+ * @returns {{a, b, length, u:[ux,uz], n:[nx,nz], dist}|null}  n = naar buiten gerichte normaal.
+ */
+export function streetEdge(footprint, roadIndex, maxDist = STREET_MAX_DIST) {
+  const sgn = signedArea2(footprint) >= 0 ? 1 : -1;
+  let best = null;
+  for (let i = 0; i < footprint.length - 1; i++) {
+    const a = footprint[i], b = footprint[i + 1];
+    const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
+    if (length < 2) continue;
+    const u = [dx / length, dz / length];
+    let n = [u[1] * sgn, -u[0] * sgn];
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (pointInPolygon([mid[0] + n[0] * 0.3, mid[1] + n[1] * 0.3], footprint)) n = [-n[0], -n[1]];
+    const probe = [mid[0] + n[0], mid[1] + n[1]];
+    const dist = roadDistance(roadIndex, probe, maxDist);
+    if (!Number.isFinite(dist) || dist >= roadDistance(roadIndex, mid, maxDist + 1)) continue;
+    if (!best || dist < best.dist) best = { a, b, length, u, n, mid, dist };
+  }
+  return best;
+}
+
+// --- geometrie --------------------------------------------------------------------------------------------
+
+const tmpColor = new THREE.Color();
+/** Non-indexed, alleen position/normal + effen kleur (sRGB-hex → lineair, zoals material.color). */
+function painted(geo, hex) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  tmpColor.set(hex);
+  const c = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < c.length; i += 3) { c[i] = tmpColor.r; c[i + 1] = tmpColor.g; c[i + 2] = tmpColor.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
+}
+
+/** Plaats geo (lokaal: x langs de zijde, y omhoog, z naar buiten) met de oorsprong op [x, y, z]. */
+function place(geo, u, n, [x, y, z]) {
+  const m = new THREE.Matrix4().makeBasis(
+    new THREE.Vector3(u[0], 0, u[1]), new THREE.Vector3(0, 1, 0), new THREE.Vector3(n[0], 0, n[1]),
+  );
+  // rechtshandig vereist u × y = n, d.w.z. n = (−uz, ux); anders spiegelt de basis: draai dan de x-as om
+  if (u[0] * n[1] - u[1] * n[0] < 0) m.makeBasis(new THREE.Vector3(-u[0], 0, -u[1]), new THREE.Vector3(0, 1, 0), new THREE.Vector3(n[0], 0, n[1]));
+  m.setPosition(x, y, z);
+  geo.applyMatrix4(m);
+  return geo;
+}
+
+/** Muur- en dakvertices van één pand in meters. */
+function runVerts(positions, start, count) {
+  const s = BUILDINGS_FORMAT.scale, out = [];
+  for (let i = start; i < start + count; i += 3) out.push([positions[i] * s, positions[i + 1] * s, positions[i + 2] * s]);
+  return out;
+}
+
+/** Dakhoogte op (x, z): hoogste dakdriehoek boven het punt, of null. */
+function roofHeightAt(roof, x, z) {
+  let best = null;
+  for (let t = 0; t + 2 < roof.length; t += 3) {
+    const [a, b, c] = [roof[t], roof[t + 1], roof[t + 2]];
+    const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+    if (Math.abs(d) < 1e-9) continue;
+    const l1 = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d;
+    const l2 = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d;
+    const l3 = 1 - l1 - l2;
+    if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+    const y = l1 * a[1] + l2 * b[1] + l3 * c[1];
+    if (best === null || y > best) best = y;
+  }
+  return best;
+}
+
+/** Gevelvlak van de straatzijde: goot (laagste hoektop), top (hoogste muurpunt op de zijde) en uitstek t.o.v. de footprint. */
+function facePlane(walls, e) {
+  let eaveA = -Infinity, eaveB = -Infinity, top = -Infinity, out = -Infinity;
+  for (const [x, y, z] of walls) {
+    const rx = x - e.a[0], rz = z - e.a[1];
+    const along = rx * e.u[0] + rz * e.u[1], across = rx * e.n[0] + rz * e.n[1];
+    if (Math.abs(across) > 0.5 || along < -0.5 || along > e.length + 0.5) continue;
+    top = Math.max(top, y);
+    out = Math.max(out, across);
+    if (Math.hypot(rx, rz) < 0.6) eaveA = Math.max(eaveA, y);
+    if (Math.hypot(x - e.b[0], z - e.b[1]) < 0.6) eaveB = Math.max(eaveB, y);
+  }
+  const eave = Math.min(eaveA, eaveB);
+  if (!Number.isFinite(eave) || !Number.isFinite(top)) return null;
+  return { eave, top, out };
+}
+
+/** Trapgevel: n treden, oplopend naar het midden; op de puntgevel (goot → nok) of bovenop een rechte muur. */
+function stepGable(e, f, n, at) {
+  const geos = [];
+  const rise = f.top - f.eave >= 2 ? f.top - f.eave + 0.6 : Math.min(4, Math.max(2, e.length * 0.45));
+  const y0 = f.top - f.eave >= 2 ? f.eave : f.top;
+  const h = rise / n;
+  for (let i = 0; i < n; i++) {
+    const w = e.length * (1 - i / n);
+    const box = new THREE.BoxGeometry(w, h, GABLE_THICKNESS);
+    geos.push(place(box, e.u, e.n, [at[0], y0 + (i + 0.5) * h, at[1]]));
+  }
+  return geos;
+}
+
+/** Klokgevel: klokprofiel (holle schouders, halve cirkel boven) als ExtrudeGeometry, 0,4 m dik. */
+function bellGable(e, f, at) {
+  const w = e.length;
+  const pointed = f.top - f.eave >= 2;
+  const H = pointed ? f.top - f.eave + 0.8 : Math.min(5, Math.max(2.5, w * 0.6));
+  const y0 = pointed ? f.eave : f.top;
+  const half = w / 2, body = w * 0.3, shoulder = H * 0.45;
+  const r = Math.min(body, H - shoulder - 0.3);
+  const pts = [];
+  const N = 8;
+  // rechterschouder: kwartcirkel om (half, shoulder) van (half, 0) naar (body, shoulder) — hol, als een klok
+  for (let k = 0; k <= N; k++) {
+    const t = (k / N) * (Math.PI / 2);
+    pts.push(new THREE.Vector2(half - (half - body) * Math.sin(t), shoulder - shoulder * Math.cos(t)));
+  }
+  // halve (elliptische) boog over de top
+  for (let k = 0; k <= 2 * N; k++) {
+    const t = (k / (2 * N)) * Math.PI;
+    pts.push(new THREE.Vector2(body * Math.cos(t), H - r + r * Math.sin(t)));
+  }
+  // linkerschouder, gespiegeld
+  for (let k = N; k >= 0; k--) {
+    const t = (k / N) * (Math.PI / 2);
+    pts.push(new THREE.Vector2(-(half - (half - body) * Math.sin(t)), shoulder - shoulder * Math.cos(t)));
+  }
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: GABLE_THICKNESS, bevelEnabled: false, curveSegments: 1 });
+  geo.translate(0, 0, -GABLE_THICKNESS / 2);
+  return [place(geo, e.u, e.n, [at[0], y0, at[1]])];
+}
+
+/** Hoogste dakvertices = nok; schoorstenen gelijkmatig erlangs, 1 m opzij. */
+function chimneys(roof, id) {
+  let top = -Infinity;
+  for (const v of roof) top = Math.max(top, v[1]);
+  if (!(top > 6)) return [];
+  const ridge = [];
+  for (const v of roof) if (v[1] > top - 0.1 && !ridge.some((p) => Math.hypot(p[0] - v[0], p[2] - v[2]) < 0.2)) ridge.push(v);
+  let a = ridge[0], b = ridge[0], len = 0;
+  for (const p of ridge) for (const q of ridge) {
+    const d = Math.hypot(p[0] - q[0], p[2] - q[2]);
+    if (d > len) { len = d; a = p; b = q; }
+  }
+  const count = chimneyCount(len);
+  const ux = len > 0 ? (b[0] - a[0]) / len : 1, uz = len > 0 ? (b[2] - a[2]) / len : 0;
+  const side = rand(id, 'schoorsteen') < 0.5 ? 1 : -1;
+  const geos = [];
+  for (let i = 0; i < count; i++) {
+    const t = len * ((i + 0.5) / count);
+    const x = a[0] + ux * t - uz * side, z = a[2] + uz * t + ux * side;
+    const base = roofHeightAt(roof, x, z) ?? top - 0.5;
+    geos.push(painted(new THREE.BoxGeometry(0.6, 1.2, 0.6).translate(x, base + 0.6 - 0.15, z), CHIMNEY_COLOR));
+  }
+  return geos;
+}
+
+/** Dakkapel op het dakvlak aan de straatzijde, 1,2 m boven de dakvoet; null als het dak daar niet oploopt. */
+function dormer(roof, e, f) {
+  const [mx, mz] = e.mid;
+  const foot = roofHeightAt(roof, mx - e.n[0] * 0.2, mz - e.n[1] * 0.2);
+  if (foot === null) return null;
+  for (let d = 0.4; d <= 5; d += 0.2) {
+    const x = mx - e.n[0] * d, z = mz - e.n[1] * d;
+    const y = roofHeightAt(roof, x, z);
+    if (y === null) return null;
+    if (y - foot >= 1.2) {
+      if (y + 0.9 > f.top + 0.5 && f.top - f.eave < 2) return null; // geen dakkapel boven de nok uit
+      const body = place(new THREE.BoxGeometry(1.8, 1.2, 1.2), e.u, e.n, [x, y + 0.45, z]);
+      const win = place(new THREE.PlaneGeometry(1.1, 0.7), e.u, e.n, [x + e.n[0] * 0.61, y + 0.45, z + e.n[1] * 0.61]);
+      return [painted(body, DORMER_COLOR), painted(win, DORMER_WINDOW_COLOR)];
+    }
+  }
+  return null;
+}
+
+/** Deur (1,0 × 2,2 m) op 1/3 van de straatzijde, 0,02 m vóór de gevel, plus een stoeptrede. */
+function door(e, f, id) {
+  const t = e.length / 3;
+  const off = Math.max(0, f.out) + 0.02;
+  const x = e.a[0] + e.u[0] * t + e.n[0] * off, z = e.a[1] + e.u[1] * t + e.n[1] * off;
+  const leaf = place(new THREE.PlaneGeometry(1.0, 2.2), e.u, e.n, [x, 1.1, z]);
+  const step = place(new THREE.BoxGeometry(1.4, 0.15, 0.4), e.u, e.n, [x + e.n[0] * 0.2, 0.075, z + e.n[1] * 0.2]);
+  return [painted(leaf, doorColor(id)), painted(step, STEP_COLOR)];
+}
+
+function areaOf(fp) { return Math.abs(signedArea2(fp)) / 2; }
+
+/**
+ * Geveltoppen, schoorstenen, dakkapellen en deuren voor alle BAG-panden behalve landmarks en Grote Markt-panden.
+ * @returns {THREE.Group}  ≤ 2 draw calls (detailmesh met vertexkleuren + randlijnen van de geveltoppen).
+ */
+export function buildFacadeDetails(city, positions = new Int16Array(0)) {
+  const group = new THREE.Group();
+  group.name = 'gevel-details';
+  const roadIndex = createRoadIndex(city.roads ?? []);
+  const skip = selectGroteMarktBuildings(city);
+  const details = [], gables = [];
+  const counts = { trap: 0, klok: 0, schoorsteen: 0, dakkapel: 0, deur: 0 };
+  for (const b of city.buildings) {
+    if (b.landmark || b.source !== 'bag' || skip.has(b.id) || !b.footprint || b.footprint.length < 4) continue;
+    const roof = runVerts(positions, b.roofStart, b.roofCount);
+    if (isSlanted(b)) {
+      const c = chimneys(roof, b.id);
+      counts.schoorsteen += c.length;
+      details.push(...c);
+    }
+    const e = streetEdge(b.footprint, roadIndex);
+    if (!e) continue;
+    const f = facePlane(runVerts(positions, b.wallStart, b.wallCount), e);
+    if (!f) continue;
+    details.push(...door(e, f, b.id));
+    counts.deur++;
+    const kind = gableKind(b);
+    // top − goot > breedte: hoger bouwdeel naast de zijde, geen eigen puntgevel → geen geveltop
+    if (kind && e.length >= 3 && e.length <= 14 && f.top - f.eave <= Math.max(2, e.length * 1.1)) {
+      const at = [e.mid[0] + e.n[0] * (f.out - GABLE_THICKNESS / 2), e.mid[1] + e.n[1] * (f.out - GABLE_THICKNESS / 2)];
+      const g = kind === 'trap' ? stepGable(e, f, stepCount(b.id), at) : bellGable(e, f, at);
+      const hex = ERA_COLORS[eraIndex(b.bouwjaar)];
+      gables.push(...g.map((geo) => painted(geo, hex)));
+      counts[kind]++;
+    }
+    if (wantsDormer(b, areaOf(b.footprint))) {
+      const d = dormer(roof, e, f);
+      if (d) { details.push(...d); counts.dakkapel++; }
+    }
+  }
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const all = [...details, ...gables];
+  if (all.length) {
+    const m = new THREE.Mesh(mergeGeometries(all, false), mat);
+    m.castShadow = m.receiveShadow = true;
+    m.name = 'gevel-details';
+    group.add(m);
+  }
+  if (gables.length) {
+    const g = mergeGeometries(gables, false);
+    group.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 40),
+      new THREE.LineBasicMaterial({ color: '#2b1d16', transparent: true, opacity: 0.55 })));
+  }
+  group.userData.counts = counts;
+  return group;
+}

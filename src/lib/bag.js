@@ -140,8 +140,13 @@ function simplifyRing(closed, tol = 0.2) {
   return [...pts, pts[0]];
 }
 
-/** Formaat van public/buildings.bin; staat ook in city.json.buildingsFormat en wordt bij laden gecontroleerd. */
-export const BUILDINGS_FORMAT = { type: 'int16', scale: 0.025, version: 2 };
+/**
+ * Formaat van public/buildings.bin; staat ook in city.json.buildingsFormat en wordt bij laden gecontroleerd.
+ * v3: per gebouw buitenmuren (on_footprint_edge), dan binnenmuren (`innerWallStart/innerWallCount`, alleen
+ * als er zijn), dan daken. v2 (geen binnenmuur-runs; alle muren in wallStart/wallCount) wordt nog geaccepteerd.
+ */
+export const BUILDINGS_FORMAT = { type: 'int16', scale: 0.025, version: 3 };
+const ACCEPTED_VERSIONS = [2, 3];
 const MAX_COORD = 32767 * BUILDINGS_FORMAT.scale; // ±819 m
 
 /**
@@ -149,7 +154,7 @@ const MAX_COORD = 32767 * BUILDINGS_FORMAT.scale; // ±819 m
  */
 export function validateBuildings(city, length) {
   const f = city.buildingsFormat;
-  if (!f || f.type !== BUILDINGS_FORMAT.type || f.scale !== BUILDINGS_FORMAT.scale || f.version !== BUILDINGS_FORMAT.version) {
+  if (!f || f.type !== BUILDINGS_FORMAT.type || f.scale !== BUILDINGS_FORMAT.scale || !ACCEPTED_VERSIONS.includes(f.version)) {
     throw new Error('formaat');
   }
   const bag = city.buildings.filter((b) => b.source === 'bag');
@@ -160,7 +165,8 @@ export function validateBuildings(city, length) {
 
 /**
  * Pak gebouwen in één Int16Array: xyz per vertex in eenheden van 2,5 cm (BUILDINGS_FORMAT), 9 waarden
- * per driehoek; per gebouw eerst muren, dan daken. start/count in Int16-elementen.
+ * per driehoek; per gebouw eerst buitenmuren, dan binnenmuren (on_footprint_edge: false), dan daken.
+ * start/count in Int16-elementen; innerWallStart/innerWallCount alleen in meta als er binnenmuren zijn.
  * @param {{dropInnerWalls?: boolean}} opts  binnenmuren (on_footprint_edge: false) weglaten.
  * @returns {{bin: ArrayBuffer, meta: object[], stats: {triangles, degenerate, innerWallsDropped}}}
  */
@@ -189,15 +195,18 @@ export function packBuildings(buildings, opts = {}) {
     return [start, length - start];
   };
   for (const b of buildings) {
-    const walls = b.surfaces.filter((s) => s.kind === 'wall' && (!opts.dropInnerWalls || s.onEdge !== false));
-    stats.innerWallsDropped += b.surfaces.filter((s) => s.kind === 'wall').length - walls.length;
-    const [wallStart, wallCount] = emit(walls, b.id);
+    const walls = b.surfaces.filter((s) => s.kind === 'wall');
+    const inner = walls.filter((s) => s.onEdge === false);
+    if (opts.dropInnerWalls) stats.innerWallsDropped += inner.length;
+    const [wallStart, wallCount] = emit(walls.filter((s) => s.onEdge !== false), b.id);
+    const [innerWallStart, innerWallCount] = opts.dropInnerWalls ? [0, 0] : emit(inner, b.id);
     const [roofStart, roofCount] = emit(b.surfaces.filter((s) => s.kind === 'roof'), b.id);
     meta.push({
       // footprint vereenvoudigd en op 0,1 m (zoals OSM): alleen voor botsing, houdt city.json < 2 MB
       id: b.id, bouwjaar: b.bouwjaar, dakType: b.dakType, levels: b.levels, height: b.height,
       footprint: simplifyRing(b.footprint).map(([x, z]) => [r1(x), r1(z)]),
-      wallStart, wallCount, roofStart, roofCount, name: null, landmark: null, source: 'bag',
+      wallStart, wallCount, ...(innerWallCount ? { innerWallStart, innerWallCount } : {}),
+      roofStart, roofCount, name: null, landmark: null, source: 'bag',
     });
   }
   const all = new Int16Array(length);

@@ -33,6 +33,8 @@ const spots = [
   { name: 'vismarkt', query: '?x=-60&z=218&h=1.57' },
   { name: 'terras', query: '?x=85&z=100&h=3.14' },
   { name: 'cam-grotemarkt-zuidwand', query: '?cam=100,140&from=n' },
+  // Gevelverfijning (taak 28): rij panden van vóór 1700 met trapgevels, deuren en schoorstenen
+  { name: 'cam-geveltoppen', query: '?cam=31,226&from=n&d=34&y=12' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

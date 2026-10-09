@@ -94,6 +94,8 @@ async function main() {
   const osmCount = city.buildings.length;
   const linked = linkOsmNames(city.buildings, meta); // OSM-namen (Goudkantoor e.d.) op BAG-panden
   withBagBuildings(city, meta);
+  // name/landmark: null weglaten (alle lezers testen op truthy); houdt city.json < 2 MB met de v3-binnenmuurvelden.
+  for (const m of meta) { if (m.name == null) delete m.name; if (m.landmark == null) delete m.landmark; }
   const gm = city.plazas.filter((p) => p.name === 'Grote Markt').length;
   if (!gm) console.warn('plein "Grote Markt" niet gevonden; gevels rond de Grote Markt vallen terug op bouwperiode');
   console.log(`OSM-namen gekoppeld aan BAG-panden: ${linked}; Goudkantoor: ${meta.some((m) => m.name === 'Goudkantoor') ? 'ja' : 'NEE'}; pleindelen Grote Markt: ${gm}`);
@@ -104,7 +106,7 @@ async function main() {
   city.buildingsFormat = BUILDINGS_FORMAT;
   console.log(`3D BAG: ${bagStats.total} panden; weg: ${bagStats.noLod22} zonder LoD 2.2, ${bagStats.status} status ≠ in gebruik, `
     + `${bagStats.noFootprint} zonder footprint, ${inLandmark} in landmark, ${bagStats.duplicate} dubbel; over: ${kept.length}`);
-  console.log(`driehoeken ${packStats.triangles}, gedegenereerde vlakken ${packStats.degenerate}, binnenmuren weggelaten ${packStats.innerWallsDropped}`);
+  console.log(`driehoeken ${packStats.triangles}, gedegenereerde vlakken ${packStats.degenerate}, binnenmuren weggelaten ${packStats.innerWallsDropped}, panden met binnenmuur-run ${meta.filter((m) => m.innerWallCount).length}`);
   const hs = meta.map((m) => m.height).filter((h) => h != null);
   console.log(`hoogte min ${Math.min(...hs).toFixed(1)} / mediaan ${median(hs).toFixed(1)} / max ${Math.max(...hs).toFixed(1)} m; `
     + `OSM-gebouwen ${osmCount} → ${city.buildings.length - meta.length} landmarks`);
