@@ -17,6 +17,10 @@ const spots = [
   ...['martinitoren', 'aakerk', 'academiegebouw', 'forum', 'stadhuis', 'korenbeurs', 'nieuwekerk', 'martinikerk']
     .map((id) => ({ name: `cam-${id}`, query: `?cam=${id}` })),
   { name: 'changelog', query: '', click: '#whatsnew-panel .wn-all' },
+  // Grachten (taak 25): Herebrug ligt in OSM als knoop (geen weg), 40 m ervoor; Diepenring bij de Kijk in 't Jatbrug
+  { name: 'herebrug', query: '?x=260&z=789&h=-0.41' },
+  { name: 'diepenring', query: '?x=-362&z=-121&h=-0.4' },
+  { name: 'changelog', query: '', click: '#whatsnew' },
   { name: 'cam-academiegebouw-s', query: '?cam=academiegebouw&from=s' },
   { name: 'cam-korenbeurs-se', query: '?cam=korenbeurs&from=se' },
   { name: 'cam-korenbeurs-ne', query: '?cam=korenbeurs&from=ne' },

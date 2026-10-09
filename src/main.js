@@ -5,6 +5,7 @@ import { validateBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { buildFacadeDetails } from './facades.js';
 import { buildStreetStyles } from './streetstyles.js';
+import { buildCanals } from './canals.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createCarMesh } from './car-mesh.js';
@@ -74,6 +75,7 @@ async function main() {
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   scene.add(buildFacadeDetails(city, positions));
   scene.add(buildStreetStyles(city));
+  const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const grid = createGrid(collisionPolygons, 50);
 
   const q = new URLSearchParams(location.search);

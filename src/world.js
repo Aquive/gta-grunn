@@ -301,7 +301,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
     m.castShadow = m.receiveShadow = true;
     group.add(m);
   });
-  for (const w of city.water) if (w.polygon) collisionPolygons.push(w.polygon);
+  // water botst via de kademuren van canals.js (bruggen blijven zo berijdbaar)
 
   return { group, collisionPolygons };
 }

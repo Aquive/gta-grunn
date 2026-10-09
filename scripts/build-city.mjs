@@ -1,9 +1,11 @@
 import { mkdir, readFile, writeFile, rename, access, readdir } from 'node:fs/promises';
-import { BBOX, ORIGIN } from '../src/lib/coords.js';
+import { BBOX, ORIGIN, project } from '../src/lib/coords.js';
 import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings, linkOsmNames } from '../src/lib/osm.js';
 import { localFrame } from '../src/lib/rd.js';
 import { extractPois } from '../src/lib/pois.js';
 import { median, centroid } from '../src/lib/polygon.js';
+import { median } from '../src/lib/polygon.js';
+import { findBridges } from '../src/lib/bridges.js';
 import { parseBagFeature, packBuildings, BUILDINGS_FORMAT } from '../src/lib/bag.js';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
@@ -115,6 +117,8 @@ async function main() {
   console.log(`hoogte min ${Math.min(...hs).toFixed(1)} / mediaan ${median(hs).toFixed(1)} / max ${Math.max(...hs).toFixed(1)} m; `
     + `OSM-gebouwen ${osmCount} → ${city.buildings.length - meta.length} landmarks`);
 
+  city.bridges = findBridges(city, [...merged.nodes.values()].filter((n) => n.name === 'Herebrug' || n.name === 'Visserbrug').map((n) => ({ name: n.name, ...project(n.lat, n.lon) })));
+  console.log(`bruggen: ${city.bridges.length}`);
   const json = JSON.stringify(city);
   await mkdir('public', { recursive: true });
   await writeFile(`${OUT}.tmp`, json);
