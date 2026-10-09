@@ -1,0 +1,1 @@
+herenhuis-referentie.png: aangeleverd door de gebruiker als stijlreferentie (waarschijnlijk makelaarsfoto, auteursrecht van derden). Alleen gebruiken om procedurele gevels na te tekenen; nooit als textuur in public/ of in een build.

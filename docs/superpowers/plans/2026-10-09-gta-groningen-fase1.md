@@ -2513,3 +2513,15 @@ Gebruiker (vervolg op T43). RCE-open data (CC0): `https://api.rce.nl/...` of de 
 - T28's geveltop-logica gebruikt `monument.type` als het bestaat (anders de bouwjaar-heuristiek); `halsgevel` = klokgevel met rechte hals; `lijstgevel` = kroonlijst 0,5 m; ankers = 4 zwarte `BoxGeometry(0.3, 0.05, 0.05)` op 1/3 en 2/3 hoogte.
 - HUD: bij stilstaan ≥ 2 s binnen 8 m van een monument een klein infobordje onderin "Rijksmonument · <naam> · <bouwjaar>".
 - [ ] Commit "feat: rijksmonumenten uit RCE-register bepalen geveltypen en infobordjes".
+
+---
+
+### Task 45: Gevelstijlen naar referentiefoto: herenhuis 19e eeuw en trapgevel; eigen-foto-pipeline
+
+Gebruiker stuurde een referentiefoto (docs/references/herenhuis-referentie.png, lokaal, niet gecommit — auteursrecht derden; alleen als voorbeeld gebruiken). Vereist T43 (foto-baksteen in `facadeTexture`).
+
+- **Stijl `herenhuis`** (panden 1850–1920 zonder Grote Markt-stijl, met straatzijde): canvas-textuur in meters, per verdieping: bel-etage-ramen 1,4 × 2,8 m, verdiepingsramen 1,4 × 2,4 m, raster 2,5 m hart-op-hart; kozijnen roomwit `#efe6d2` 0,12 m breed met **roedeverdeling** (2 kolommen × 3 rijen, roeden 0,04 m) en lichte dagkant-schaduw; donker glas met lichte hemelreflectie-gradiënt; **kroonlijst** bovenaan 0,9 m hoog roomwit met consoles (0,3 × 0,6 m) om de 2,5 m; **muurankers** zwart (0,05 × 0,6 m) tussen de ramen ter hoogte van de vloeren; **plint** grijs `#8e8e88` 0,6 m; baksteen uit de T43-foto getint `#7b4f3a`. **Voordeur** (via T28 `buildFacadeDetails`): bruin `#6b3f1f` met bovenlicht (kruisroede) en roomwitte omlijsting 0,25 m; deur op de middelste raamas van de straatzijde. **Dakkapel** (T28): dubbel raam met roomwitte omlijsting en klein fronton.
+- **Stijl `trapgevel-luiken`** (panden < 1700, 30 %): gele/bruine baksteen `#9c7a52`, kruiskozijnen, **luiken** in rood-wit diagonaal (zandloper-patroon) boven de ramen, natuurstenen banden; trapgevel uit T28.
+- **Eigen-foto-pipeline** (`scripts/import-photos.mjs`, `npm run import:photos`): leest `photos/<stijl>/*.jpg` (door de gebruiker zelf gemaakt of CC-gelicentieerd met `photos/<stijl>/CREDITS.txt`), schaalt naar 1024 px breed (pure JS JPEG-decoder niet nodig: gebruik de browser — het script start Playwright, laadt de foto in een canvas, schaalt, en schrijft `public/textures/photo-<stijl>-<n>.jpg`); `public/textures/photos.json` `{stijl: [{file, widthM, heightM, credit}]}`; `widthM` uit bestandsnaam `…_8.5m.jpg` of standaard 8 m. In world.js: panden van die stijl met een gevelbreedte binnen ±30 % van `widthM` krijgen de foto als textuur op de straatzijde (eigen merge-materiaal per foto, max 16 foto's), overige zijden de procedurele stijl. README-sectie "Eigen gevelfoto's toevoegen" met licentie-uitleg.
+- Tests: stijlkeuze per bouwjaar (pure `facadeStyleFor(building)`), breedte-match foto, `photos.json`-parser.
+- [ ] Screenshots `straat`, `herestraat`, close-up `herenhuis` (zoek een pand 1850–1920 aan een straat) → commit "feat: gevelstijlen herenhuis en trapgevel met luiken; eigen-foto-pipeline".
