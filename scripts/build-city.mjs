@@ -1,6 +1,9 @@
 import { mkdir, readFile, writeFile, rename, access, readdir } from 'node:fs/promises';
 import { BBOX, ORIGIN, project } from '../src/lib/coords.js';
-import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings, linkOsmNames } from '../src/lib/osm.js';
+import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings, linkOsmNames, osmPois } from '../src/lib/osm.js';
+import { linkOsmTags } from '../src/lib/osmBuildingTags.js';
+import { vboCacheUsable, groupByPand, assignUse } from '../src/lib/bagVbo.js';
+import { rdBbox } from './fetch-bag.mjs';
 import { localFrame } from '../src/lib/rd.js';
 import { osmTiles } from '../src/lib/tiles.js';
 import { extractRailways, stationBikeRacks } from '../src/lib/rails.js';
@@ -14,6 +17,7 @@ const CACHE = '.cache/osm';
 const OUT = 'public/city.json';
 const BAG_CACHE = '.cache/bag';
 const BIN = 'public/buildings.bin';
+const VBO_CACHE = '.cache/bag-vbo';
 
 /** OSM-naam → landmark-id; landmarks.js kent dezelfde ids. */
 const LANDMARKS = {
@@ -75,6 +79,20 @@ async function loadBag(stats) {
   return out;
 }
 
+/**
+ * pandidentificatie → gebruiksdoelen uit de cache van fetch-gebruiksdoel.mjs; null (met reden) als die ontbreekt,
+ * onvolledig is of bij een andere bbox hoort (vboCacheUsable).
+ */
+async function loadGebruiksdoel() {
+  let done = null;
+  try { done = JSON.parse(await readFile(`${VBO_CACHE}/done.json`, 'utf8')); } catch { /* ontbreekt */ }
+  let files;
+  try { files = (await readdir(VBO_CACHE)).filter((f) => /^page-\d+\.json$/.test(f)).sort(); } catch { files = []; }
+  const rows = [];
+  for (const f of files) rows.push(...JSON.parse(await readFile(`${VBO_CACHE}/${f}`, 'utf8')).rows);
+  const check = vboCacheUsable(done, rdBbox(BBOX).join(','), rows.length);
+  return check.ok ? { byPand: groupByPand(rows) } : { byPand: null, reason: check.reason };
+}
 
 async function main() {
   const xmls = [];
@@ -92,6 +110,15 @@ async function main() {
   const { bin, meta, stats: packStats } = packBuildings(kept, { dropInnerWalls: false });
   const osmCount = city.buildings.length;
   const linked = linkOsmNames(city.buildings, meta); // OSM-namen (Goudkantoor e.d.) op BAG-panden
+  const tagCounts = linkOsmTags(city.buildings, meta); // building:colour/material, roof:colour/material
+  for (const b of city.buildings) delete b.tags;
+  console.log(`OSM-gebouwtags op BAG-panden: ${tagCounts.buildings} panden; kleur ${tagCounts.colour}, materiaal ${tagCounts.material}, `
+    + `dakkleur ${tagCounts.roofColour}, dakmateriaal ${tagCounts.roofMaterial}`);
+  const { byPand, reason } = await loadGebruiksdoel();
+  if (byPand) {
+    const pois = osmPois(merged);
+    console.log(`gebruik (BAG-gebruiksdoel ${byPand.size} panden + ${pois.length} OSM-poi's): ${JSON.stringify(assignUse(meta, byPand, pois))}`);
+  } else console.warn(`LET OP: BAG-gebruiksdoel-cache in ${VBO_CACHE} onbruikbaar (${reason}); draai npm run fetch:gebruiksdoel. Panden krijgen GEEN \`use\` (geen winkelpuien).`);
   withBagBuildings(city, meta);
   // name/landmark: null weglaten (alle lezers testen op truthy); houdt city.json < 2 MB met de v3-binnenmuurvelden.
   for (const m of meta) { if (m.name == null) delete m.name; if (m.landmark == null) delete m.landmark; }

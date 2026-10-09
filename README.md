@@ -7,6 +7,8 @@ Rijd met een auto door de Groningse binnenstad: straten uit OpenStreetMap, gebou
 
     npm install
     npm run fetch:bag    # haalt 3D BAG-panden op naar .cache/bag/ (eenmalig, ~36 MB)
+    npm run fetch:gebruiksdoel  # BAG-verblijfsobjecten (gebruiksdoel) via PDOK naar .cache/bag-vbo/ (optioneel)
+    npm run fetch:textures      # CC0-materialen van Poly Haven naar public/textures/ (al gecommit)
     npm run build:city   # haalt OSM-data op en bakt public/city.json + public/buildings.bin
     npm run dev          # open de getoonde URL
 
@@ -27,3 +29,10 @@ Spec en plan: `docs/superpowers/`.
 - Straten, water, groen, landmarks: © OpenStreetMap-bijdragers, ODbL.
 - Gebouwen: 3D BAG v2023.10.08 (3dbag.nl), CC BY 4.0, door de 3D geoinformation-groep van TU Delft.
 - Gebouwregistratie: BAG (Basisregistratie Adressen en Gebouwen), © Kadaster.
+- Gebruiksdoel per pand (wonen/winkel/kantoor; horeca uit OSM-poi's): BAG-verblijfsobjecten via de PDOK BAG WFS
+  (service.pdok.nl/lv/bag/wfs/v2_0), © Kadaster, CC0.
+- Gevel- en dakkleur/-materiaal: OSM-tags `building:colour`, `building:material`, `roof:colour`, `roof:material`
+  (ODbL), gekoppeld aan het BAG-pand onder het OSM-zwaartepunt.
+- Materiaalfoto's in `public/textures/`: [Poly Haven](https://polyhaven.com), CC0 (geen naamsvermelding vereist;
+  we doen het toch). Assets: `brick_wall_02` (rode baksteen), `brick_4` (bruine baksteen), `cobblestone_floor_08`
+  (kinderkopjes), `roof_tiles_14` (dakpannen), `plastered_wall_04` (pleister); 1k diffuse, verkleind naar 512².

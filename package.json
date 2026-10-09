@@ -16,7 +16,9 @@
     "build:changelog": "node scripts/build-changelog.mjs",
     "build:city": "node scripts/build-city.mjs",
     "screenshots": "node scripts/screenshots.mjs",
-    "fetch:bag": "node scripts/fetch-bag.mjs"
+    "fetch:bag": "node scripts/fetch-bag.mjs",
+    "fetch:gebruiksdoel": "node scripts/fetch-gebruiksdoel.mjs",
+    "fetch:textures": "node scripts/fetch-textures.mjs"
   },
   "keywords": [],
   "author": "",
