@@ -5,8 +5,9 @@ import { mkdir } from 'node:fs/promises';
 const URL = 'http://localhost:5179/';
 const spots = [
   { name: 'spawn', query: '' },
-  { name: 'martinitoren', query: '?x=70.3&z=-32.4&h=2.25' },
+  { name: 'martinitoren', query: '?x=70&z=120&h=0.42' },
   { name: 'academiegebouw', query: '?x=-267.9&z=5.6&h=0.49' },
+  { name: 'straat', query: '?x=-71&z=31&h=1.19' },
   { name: 'aakerk', query: '?x=-246.2&z=373.1&h=-0.55' },
 ];
 

@@ -53,3 +53,98 @@ export function cobbleTexture() {
   tex.repeat.set(0.25, 0.25); // 1 textuur per 4 m
   return tex;
 }
+
+/** Spitsboogvenster: onderkant y0, hoogte h, breedte w, in tekenmeters. */
+function lancet(g, cx, y0, w, h, fill, frame) {
+  const shoulder = y0 - h + w * 0.9;
+  const path = () => {
+    g.beginPath();
+    g.moveTo(cx - w / 2, y0);
+    g.lineTo(cx - w / 2, shoulder);
+    g.quadraticCurveTo(cx - w / 2, shoulder - w * 0.5, cx, y0 - h);
+    g.quadraticCurveTo(cx + w / 2, shoulder - w * 0.5, cx + w / 2, shoulder);
+    g.lineTo(cx + w / 2, y0);
+    g.closePath();
+  };
+  if (frame) { g.strokeStyle = frame; g.lineWidth = 0.18; path(); g.stroke(); }
+  g.fillStyle = fill; path(); g.fill();
+}
+
+const SKIN_CACHE = new Map();
+const skinTextures = new Map();
+
+/**
+ * Procedurele landmark-textuur (256x256). Tekenen gebeurt in meters (g.scale), de repeat zorgt dat
+ * één tegel `tw` x `th` meter beslaat; geometrie moet dus uv in meters hebben (zie scaleUv in landmarks.js).
+ */
+export function skinTexture(kind) {
+  if (skinTextures.has(kind)) return skinTextures.get(kind);
+  let tw = 6, th = 12;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const paint = (base) => { g.fillStyle = base; g.fillRect(0, 0, tw, th); };
+  const hlines = (step, color, lw = 0.05) => {
+    g.fillStyle = color;
+    for (let y = 0; y < th; y += step) g.fillRect(0, y, tw, lw);
+  };
+  switch (kind) {
+    case 'martinitoren':
+    case 'martinikerk': {
+      const tall = kind === 'martinitoren';
+      th = tall ? 12 : 8;
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#d9caa3'); hlines(1.2, '#b9a982');
+      lancet(g, tw / 2, tall ? 9 : 6.5, 1.5, tall ? 6 : 4, '#3b3326', '#b9a982');
+      break;
+    }
+    case 'aakerk': {
+      th = 12;
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#d2b57a'); hlines(0.6, '#b3955c');
+      lancet(g, tw / 2, 10.5, 2, 8, '#2f2a24', '#efe2bd');
+      break;
+    }
+    case 'forum': {
+      tw = 3; th = 4;
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#e3e3df');
+      g.fillStyle = '#b4b4b0'; g.fillRect(0, 0, 0.05, th); g.fillRect(0, 0, tw, 0.05); // panelvoegen
+      g.fillStyle = '#4a5560';
+      g.fillRect(0.55, 0.8, 0.5, 2.4); g.fillRect(1.95, 0.8, 0.5, 2.4);
+      break;
+    }
+    case 'academiegebouw': {
+      tw = 4; th = 6;
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#a94e38'); hlines(0.25, '#8e3f2d', 0.04);
+      g.fillStyle = '#f1ede4';
+      for (let y = 0; y < th; y += 2) g.fillRect(0, y, tw, 0.22); // speklagen om de 2 m
+      g.fillStyle = '#f1ede4'; g.fillRect(tw / 2 - 1.05, 1.4, 2.1, 3.2); // kozijn
+      g.fillStyle = '#2a3140'; g.fillRect(tw / 2 - 0.9, 1.5, 1.8, 3);
+      break;
+    }
+    case 'stadhuis': {
+      tw = 5; th = 6;
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#f1ede4');
+      g.fillStyle = '#d6d0c2'; g.fillRect(0, 0, tw, 0.08);
+      g.fillStyle = '#c6c0b0'; g.fillRect(tw / 2 - 0.95, 0.9, 1.9, 4.2);
+      g.fillStyle = '#2a3140'; g.fillRect(tw / 2 - 0.8, 1, 1.6, 4);
+      break;
+    }
+    default:
+      g.fillStyle = '#cccccc'; g.fillRect(0, 0, 256, 256);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1 / tw, 1 / th);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  skinTextures.set(kind, tex);
+  return tex;
+}
+
+export function skinMaterial(kind) {
+  if (!SKIN_CACHE.has(kind)) SKIN_CACHE.set(kind, new THREE.MeshLambertMaterial({ map: skinTexture(kind) }));
+  return SKIN_CACHE.get(kind);
+}

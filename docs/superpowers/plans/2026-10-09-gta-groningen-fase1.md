@@ -2006,3 +2006,72 @@ Procedurele canvas-texturen (256×256, `RepeatWrapping`, repeat in meters zoals 
 Elke textuur is een functie `skinTexture(kind)` in `materials.js` met een `switch`; textuurkeuze per landmark in `landmarks.js`.
 
 - [ ] **Step 5a: Screenshots**: voeg spot `straat` toe (x=-120, z=60, h=1.2) om de rij puntdaken en gevels te tonen. Beoordeel: variërende hoogtes, puntdaken, ramen, landmark-skins herkenbaar.
+
+---
+
+### Task 15: Echte gebouwen uit 3D BAG (hoogte, daken, bouwjaar)
+
+Toegevoegd na de vraag "hoe kunnen we dat automatiseren zodat het gebaseerd is op echte data?". 3D BAG (api.3dbag.nl, CC-BY 4.0) levert per pand lidar-hoogte, daktype, bouwlagen, bouwjaar en LoD 2.2-geometrie in RD-coördinaten (EPSG:7415). Verkenning: `GET https://api.3dbag.nl/collections/pand/items?bbox=<RD minx,miny,maxx,maxy>&limit=100` → CityJSON-features, `links[rel=next]` voor paginering, ~11.800 panden in onze bbox, ~0,47 MB per pagina. RD-bbox van onze BBOX: ca. 233080,581342 – 234396,582588. Grote Markt ≈ RD (233770, 582065).
+
+**Files:**
+- Create: `src/lib/rd.js`, `tests/rd.test.js`, `src/lib/bag.js`, `tests/bag.test.js`, `scripts/fetch-bag.mjs`, `public/buildings.bin`
+- Modify: `scripts/build-city.mjs`, `src/lib/osm.js` (OSM-gebouwen alleen nog voor landmarks), `src/world.js` (BAG-meshes laden), `src/materials.js` (era-palet), `src/main.js` (buildings.bin laden), `README.md` (bron + licentie 3D BAG)
+
+**Interfaces:**
+- `toRD(lat, lon) → {x, y}` (Schreutelkorst-benadering, ±0,5 m).
+- `parseBagFeature(feature, originRD) → {id, bouwjaar, dakType, levels, height, footprint:[[x,z]...], surfaces:[{kind:'wall'|'roof'|'ground', ring:[[x,y,z]...], holes:[...]}]} | null` — lokale meters: X = rdX − origin.x, Z = −(rdY − origin.y), Y = rdZ − b3_h_maaiveld. LoD 2.2-solid gebruiken; `null` als die ontbreekt.
+- `triangulateSurface(surface) → number[][]` (triangles als vertexindexen) via projectie op dominante as en `THREE.ShapeUtils.triangulateShape`.
+- `packBuildings(buildings) → {bin: ArrayBuffer, meta: [...]}`; binair formaat: `Float32Array positions` (xyz per vertex, flat per triangle, dus 9 floats per driehoek), per gebouw in `meta`: `{id, bouwjaar, dakType, height, footprint, wallStart, wallCount, roofStart, roofCount}` (start/count in floats). `meta` komt in `city.json.buildings`; OSM-gebouwen blijven alleen voor landmarks (`landmark` ≠ null).
+- `loadBuildings(url) → Float32Array` in world.js; `buildWorld(city, positions)`.
+
+- [ ] **Step 1: RD-conversie (TDD)**
+
+```js
+// src/lib/rd.js
+const Rp = [[0,1,190094.945],[1,1,-11832.228],[2,1,-114.221],[0,3,-32.391],[1,0,-0.705],[3,1,-2.340],[1,3,-0.608],[0,2,-0.008],[2,3,0.148]];
+const Rq = [[1,0,309056.544],[0,2,3638.893],[2,0,73.077],[1,2,-157.984],[3,0,59.788],[0,1,0.433],[2,2,-6.439],[1,1,-0.032],[0,4,0.092],[1,4,-0.054]];
+export function toRD(lat, lon) {
+  const dphi = 0.36 * (lat - 52.15517440), dlam = 0.36 * (lon - 5.38720621);
+  let x = 155000, y = 463000;
+  for (const [p, q, c] of Rp) x += c * dphi ** p * dlam ** q;
+  for (const [p, q, c] of Rq) y += c * dphi ** p * dlam ** q;
+  return { x, y };
+}
+```
+Tests: RD-oorsprong (52.15517440, 5.38720621) → (155000, 463000) ±0,01; Grote Markt (53.2194, 6.5665) → x binnen 233770±5, y binnen 582065±5; noord → y stijgt, oost → x stijgt.
+
+- [ ] **Step 2: fetch-bag.mjs**
+
+Bereken RD-bbox uit `BBOX` (toRD van de vier hoeken, min/max). Haal pagina's op met `limit=100`, volg `links[rel=next]`, schrijf elke pagina naar `.cache/bag/page-NNN.json` (overslaan als aanwezig), User-Agent zoals OSM. Schrijf eerst naar `.tmp` en hernoem. Log voortgang per 10 pagina's. Bij HTTP ≠ 200: één keer 10 s wachten en opnieuw, daarna stoppen met duidelijke fout. Aanroepbaar als `npm run fetch:bag`; `build:city` roept de parser aan over de cache.
+
+- [ ] **Step 3: bag.js parser (TDD met fixture)**
+
+Fixture: sla één echte feature op als `tests/fixtures/bag-pand.json` (uit de verkenning: pand 0014100010903956, LoD 2.2 solid, 12 vertices, met `transform.scale` 0,001 en `translate`). CityJSON-vertices zijn ints: `rd = v * scale + translate`. Semantiek per surface via `semantics.surfaces[values[...]]` (`GroundSurface`, `WallSurface`, `RoofSurface`). Tests: id, bouwjaar 1979, dakType 'slanted'→'slanted', levels 3, height ≈ 15,05 − 6,57 = 8,48; footprint = GroundSurface-ring in lokale meters (y weggelaten), gesloten; aantal walls 4, roofs 1; alle Y ≥ −0,1; X/Z binnen ±1000.
+
+- [ ] **Step 4: triangulatie en packing (TDD)**
+
+`triangulateSurface`: bepaal normaal via Newell, projecteer op het vlak met grootste normaalcomponent, `ShapeUtils.triangulateShape(outer2D, holes2D)`; zorg dat de driehoekswinding met de normaal mee is (roof naar boven: controleer `cross` en keer anders om). Test: horizontale vierkant-roof → 2 driehoeken met opwaartse normaal; verticale muur → 2 driehoeken; concave L-vorm → 4 driehoeken.
+`packBuildings`: test roundtrip-lengtes (wallCount = 9 × #driehoeken), floats afgerond op 0,01.
+
+- [ ] **Step 5: build-city.mjs integreren**
+
+- Parse alle cache-pagina's; drop panden met `status` ≠ "Pand in gebruik" of zonder LoD 2.2; drop panden waarvan de footprint-centroid in een OSM-landmark-footprint ligt (landmarks blijven handgemaakt).
+- `city.buildings` = landmark-OSM-gebouwen (ongewijzigd veld-formaat) + BAG-meta met `landmark: null`, `source: 'bag'`.
+- Collision-polygonen: BAG-footprints + landmark-footprints (world.js verzamelt zoals nu).
+- Schrijf `public/buildings.bin` (tmp + rename). Log aantallen, bin-grootte, hoogte-statistiek (min/mediaan/max).
+- `city.json` blijft < 2 MB zonder geometrie; `buildings.bin` naar verwachting 5–10 MB (binair, gzip-vriendelijk). Commit beide.
+
+- [ ] **Step 6: world.js en materials.js**
+
+- Era-palet (muren) op `bouwjaar`: < 1800 `#8d4a33`; 1800–1899 `#b5593f`; 1900–1944 `#a94e38`; 1945–1979 `#c9b79c`; ≥ 1980 `#d8d2c6`; onbekend `#b0714f`. Alle muurmaterialen met `facadeTexture` (uit taak 14). Daken: `dakType` slanted/multiple → dakpannen `#8c3f2c`; flat/horizontal → `#5e5650`.
+- Per materiaalgroep één `BufferGeometry` uit de `positions`-slices (concat van de ranges), `computeVertexNormals()` (flat per driehoek omdat non-indexed). Muur-uv: per driehoek u = horizontale afstand langs de muur (gebruik `atan2`-vrije projectie: u = x·cosθ + z·sinθ met θ uit de eerste edge), v = y; zo werkt de raamtextuur in meters. Daken zonder uv-map (effen kleur). EdgesGeometry alleen op muren (drempel 40°).
+- Procedurele puntdaken uit taak 14 alleen nog voor OSM-gebouwen zonder BAG (in de praktijk 0 na deze taak; code mag blijven).
+- Draw calls: 6 muur + 2 dak + 6 edges ≈ 14 extra. Doel: 60 fps.
+
+- [ ] **Step 7: main.js**: laad `./buildings.bin` parallel met `city.json` (`fetch → arrayBuffer → Float32Array`), geef door aan `buildWorld`. Bij fout: zelfde foutmelding-pad ("Gebouwen konden niet laden").
+
+- [ ] **Step 8: Screenshots** (`npm run screenshots`): beoordeel of daken echte vormen hebben (zadeldaken, schilddaken), hoogtes per straat variëren, en de Martinitoren nog klopt (handgemaakt). Voeg `straat`-spot toe als die er nog niet is.
+
+- [ ] **Step 9: README**: bron "3D BAG v2023.10.08, CC BY 4.0, 3dbag.nl" en "BAG (Kadaster)" onder Kaartdata.
+
+- [ ] **Step 10: Commits** (Nederlands): "feat: RD-conversie en 3D BAG-ophaler", "feat: 3D BAG-parser, triangulatie en binair gebouwenformaat", "feat: echte gebouwen uit 3D BAG met bouwjaar-palet", "docs: screenshots en bronvermelding 3D BAG".
