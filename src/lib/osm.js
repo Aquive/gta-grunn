@@ -2,6 +2,7 @@ import { XMLParser } from 'fast-xml-parser';
 import { project, ORIGIN, BBOX } from './coords.js';
 import { classifyWay, buildingHeight } from './classify.js';
 import { isClosed, pointInPolygon, centroid } from './polygon.js';
+import { buildingTagsOf, poiKindOf } from './osmBuildingTags.js';
 
 const asArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const round1 = (v) => Math.round(v * 10) / 10 + 0; // + 0 maakt -0 tot 0
@@ -13,8 +14,11 @@ export function parseOsmXml(xml) {
   const nodes = new Map();
   for (const n of asArray(osm.node)) {
     const node = { lat: parseFloat(n.lat), lon: parseFloat(n.lon) };
-    const name = asArray(n.tag).find((t) => t.k === 'name');
+    const tags = asArray(n.tag);
+    const name = tags.find((t) => t.k === 'name');
     if (name) node.name = String(name.v); // POI-naam, o.a. voor landmarks die alleen als punt bestaan
+    const poi = poiKindOf(Object.fromEntries(tags.map((t) => [t.k, String(t.v)])));
+    if (poi) node.poi = poi; // winkel/horeca, voor het gebruik van het BAG-pand eromheen
     nodes.set(String(n.id), node);
   }
   const ways = asArray(osm.way).map((w) => {
@@ -87,7 +91,10 @@ export function buildCity(data, landmarkNames = {}) {
     if (missing || !isClosed(pts)) { stats.skippedOpen++; continue; }
     if (cls.kind === 'building') {
       const landmark = name && landmarkNames[name] ? landmarkNames[name] : null;
-      city.buildings.push({ id, name, height: buildingHeight(way.tags, Number(way.id)), landmark, footprint: pts });
+      const b = { id, name, height: buildingHeight(way.tags, Number(way.id)), landmark, footprint: pts };
+      const tags = buildingTagsOf(way.tags); // kleur/materiaal; linkOsmTags zet ze op het BAG-pand en ruimt `tags` op
+      if (Object.keys(tags).length) b.tags = tags;
+      city.buildings.push(b);
     } else if (cls.kind === 'water') {
       city.water.push({ id, polygon: pts });
     } else if (cls.kind === 'green') {
@@ -177,6 +184,27 @@ export function linkOsmNames(osmBuildings, bagMeta, { log = console.log } = {}) 
   }
   if (unlinked.length) log(`${unlinked.length} OSM-namen niet gekoppeld: ${unlinked.join(', ')}`);
   return linked;
+}
+
+/**
+ * Winkel-/horeca-poi's als [x, z, kind]: getagde nodes plus gesloten ways (centroid), bv. een gebouw met shop=*.
+ */
+export function osmPois(data) {
+  const out = [];
+  for (const n of data.nodes.values()) {
+    if (!n.poi) continue;
+    const { x, z } = project(n.lat, n.lon);
+    out.push([x, z, n.poi]);
+  }
+  for (const w of data.ways) {
+    const kind = poiKindOf(w.tags);
+    if (!kind) continue;
+    const pts = w.nodeIds.map((id) => data.nodes.get(id)).filter(Boolean).map((n) => project(n.lat, n.lon));
+    if (pts.length < 3) continue;
+    const [x, z] = centroid(pts.map((p) => [p.x, p.z]));
+    out.push([x, z, kind]);
+  }
+  return out;
 }
 
 /** BAG-panden waarvan het footprint-zwaartepunt in een (handgemaakte) landmark valt, vervallen. */

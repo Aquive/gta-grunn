@@ -49,25 +49,271 @@ export function roofIndex(normalY) {
   return normalY < FLAT_COS ? 0 : 1;
 }
 
-let eraMats = null, roofMats = null;
-/** Lazy (canvas). Eén facadeTexture gedeeld door alle bouwperiodes. */
-export function getEraMaterials() {
-  if (!eraMats) {
-    const map = facadeTexture();
-    eraMats = ERA_COLORS.map((color) => new THREE.MeshLambertMaterial({ color, map }));
+/**
+ * CC0-foto's van Poly Haven (scripts/fetch-textures.mjs → public/textures/<id>.jpg); `size` = meters per fototegel.
+ * De renderer tekent eerst procedureel en wisselt de foto in zodra hij geladen is; ontbreekt het bestand, dan blijft
+ * het procedurele beeld staan.
+ */
+export const TEXTURES = {
+  brickRed: { id: 'brick_wall_02', size: 2 },
+  brickBrown: { id: 'brick_4', size: 1 }, // Poly Haven noemt 0,5 m, maar ~13 lagen → ~1 m echte maat
+  cobble: { id: 'cobblestone_floor_08', size: 2 },
+  roofTiles: { id: 'roof_tiles_14', size: 2 },
+  plaster: { id: 'plastered_wall_04', size: 3.2 },
+};
+
+const photos = new Map();
+/** id → Promise<HTMLImageElement|null> (null bij een ontbrekend bestand: procedureel blijft staan). */
+function loadPhoto(id) {
+  if (!photos.has(id)) {
+    photos.set(id, new Promise((resolve) => {
+      if (typeof Image === 'undefined') { resolve(null); return; }
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => { console.warn(`textuur ontbreekt: textures/${id}.jpg (procedureel blijft)`); resolve(null); };
+      img.src = new URL(`textures/${id}.jpg`, document.baseURI).href;
+    }));
   }
+  return photos.get(id);
+}
+
+const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+
+/**
+ * Foto getint naar `hex`: per kanaal vermenigvuldigd met hex / fotogemiddelde (een 'multiply' met genormaliseerde
+ * versterking, zodat voegen lichter blijven dan stenen en het gemiddelde precies de doelkleur is).
+ */
+const tinted = new Map();
+function tintPhoto(img, hex) {
+  const key = `${img.src}|${hex}`;
+  if (tinted.has(key)) return tinted.get(key);
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  const data = g.getImageData(0, 0, c.width, c.height);
+  const d = data.data, mean = [0, 0, 0];
+  for (let i = 0; i < d.length; i += 4) { mean[0] += d[i]; mean[1] += d[i + 1]; mean[2] += d[i + 2]; }
+  const px = d.length / 4, target = hexRgb(hex);
+  const gain = mean.map((m, k) => target[k] / Math.max(1, m / px));
+  for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) d[i + k] = Math.min(255, d[i + k] * gain[k]);
+  g.putImageData(data, 0, 0);
+  tinted.set(key, c);
+  return c;
+}
+
+/** Tegel de (getinte) foto naadloos over w × h px: een geheel aantal fototegels per as, dus licht geschaald. */
+function tilePhoto(g, src, w, h, tilesX, tilesY) {
+  const cw = w / tilesX, ch = h / tilesY;
+  for (let y = 0; y < tilesY; y++) for (let x = 0; x < tilesX; x++) g.drawImage(src, x * cw, y * ch, cw, ch);
+}
+
+const FACADE_W = 6, FACADE_H = 3.2, FACADE_PX = 80; // 6 × 3,2 m per tegel, 80 px/m
+const GLASS_TOP = '#40505f', GLASS_BOTTOM = '#18212b';
+
+/** Raamindeling per stijl, in meters (x vanaf links, h vanaf de vloer). Elke bouwperiode z'n eigen gevelritme. */
+const WINDOW_STYLES = {
+  // < 1800: twee smalle hoge ramen met kruiskozijn en een donkere strek erboven
+  oud: { wins: [[1.0, 1.1], [3.9, 1.1]], sill: 0.75, h: 1.85, frame: '#f2efe6', lintel: 'dark', cross: true },
+  // 1800–1899: twee hoge ramen, T-kozijn, lichte natuurstenen latei en dorpel
+  negentiende: { wins: [[0.95, 1.2], [3.85, 1.2]], sill: 0.7, h: 2.0, frame: '#f4f1ea', lintel: '#e6dfcf', tbar: 0.72 },
+  // 1900–1944: drie ramen met bovenlicht, rollaag erboven
+  vooroorlogs: { wins: [[0.5, 1.05], [2.48, 1.05], [4.45, 1.05]], sill: 0.8, h: 1.65, frame: '#efe9da', lintel: 'dark', tbar: 0.75 },
+  // 1945–1979: doorlopende raamstrook met aluminium stijlen en een betonnen vloerband
+  wederopbouw: { wins: [[0.3, 5.4]], sill: 0.9, h: 1.45, frame: '#b9bcbf', mullions: 1.35, band: '#cfcac0' },
+  // ≥ 1980: grote glasvlakken met dunne donkere kozijnen
+  modern: { wins: [[0.45, 2.4], [3.15, 2.4]], sill: 0.45, h: 2.35, frame: '#4a4e52', mullions: 1.2 },
+  // pleisterwerk: hoge ramen met witte omlijsting
+  pleister: { wins: [[1.0, 1.15], [3.85, 1.15]], sill: 0.75, h: 1.95, frame: '#ffffff', lintel: '#ffffff', tbar: 0.7 },
+};
+
+function darker(hex, f = 0.72) { return `#${hexRgb(hex).map((v) => Math.round(v * f).toString(16).padStart(2, '0')).join('')}`; }
+
+function drawWindows(g, style, base) {
+  const S = WINDOW_STYLES[style];
+  const H = FACADE_H * FACADE_PX;
+  const R = (x, h0, w, hh, fill) => { g.fillStyle = fill; g.fillRect(x * FACADE_PX, H - (h0 + hh) * FACADE_PX, w * FACADE_PX, hh * FACADE_PX); };
+  if (S.band) R(0, 0, FACADE_W, 0.28, S.band);
+  for (const [x, w] of S.wins) {
+    const top = S.sill + S.h;
+    if (S.lintel) R(x - 0.12, top, w + 0.24, 0.2, S.lintel === 'dark' ? darker(base) : S.lintel);
+    if (S.lintel && S.lintel !== 'dark') R(x - 0.06, S.sill - 0.1, w + 0.12, 0.1, S.lintel); // dorpel
+    R(x, S.sill, w, S.h, S.frame);
+    const f = 0.07;
+    const grad = g.createLinearGradient(0, H - top * FACADE_PX, 0, H - S.sill * FACADE_PX);
+    grad.addColorStop(0, GLASS_TOP); grad.addColorStop(1, GLASS_BOTTOM);
+    R(x + f, S.sill + f, w - 2 * f, S.h - 2 * f, grad);
+    if (S.cross) { R(x + w / 2 - 0.03, S.sill, 0.06, S.h, S.frame); R(x, S.sill + S.h * 0.62, w, 0.06, S.frame); }
+    if (S.tbar) { R(x, S.sill + S.h * S.tbar, w, 0.07, S.frame); R(x + w / 2 - 0.03, S.sill, 0.06, S.h * S.tbar, S.frame); }
+    if (S.mullions) for (let m = x + S.mullions; m < x + w - 0.2; m += S.mullions) R(m - 0.03, S.sill, 0.06, S.h, S.frame);
+  }
+}
+
+/**
+ * Geveltextuur 6 × 3,2 m (uv metrisch, zie addWallUv): muur in `base` (procedureel: effen; met `photo` zodra de
+ * CC0-foto geladen is: foto getint naar `base`), ramen erover in de stijl van de bouwperiode.
+ */
+function eraFacadeTexture(base, photo, style) {
+  const c = document.createElement('canvas');
+  c.width = FACADE_W * FACADE_PX; c.height = Math.round(FACADE_H * FACADE_PX);
+  const g = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
+  const paint = (img) => {
+    g.fillStyle = base; g.fillRect(0, 0, c.width, c.height);
+    if (img) tilePhoto(g, tintPhoto(img, base), c.width, c.height, Math.max(1, Math.round(FACADE_W / photo.size)), Math.max(1, Math.round(FACADE_H / photo.size)));
+    drawWindows(g, style, base);
+  };
+  paint(null);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1 / FACADE_W, 1 / FACADE_H);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  if (photo) loadPhoto(photo.id).then((img) => { if (img) { paint(img); tex.needsUpdate = true; } });
+  return tex;
+}
+
+/**
+ * Winkelpui: op panden met aShop > 0 (use winkel = 1, horeca = 2) wordt de begane grond (v < 3,4 m) donker glas
+ * met lichte stijlen en een lichte lijst; horeca krijgt een donkerrode luifelband. Eén shader-patch, geen extra merge.
+ */
+export const PUI_HEIGHT = 3.4;
+function withPui(mat) {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aShop;\nvarying float vShop;\nvarying vec2 vWallM;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShop = aShop;\nvWallM = uv;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vShop;\nvarying vec2 vWallM;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+if (vShop > 0.5 && vWallM.y < ${PUI_HEIGHT.toFixed(2)}) {
+  float h = vWallM.y, u = mod(vWallM.x, 2.8);
+  vec3 glass = mix(vec3(0.02, 0.03, 0.04), vec3(0.07, 0.085, 0.10), smoothstep(0.8, 2.4, h)); // spiegeling naar boven
+  glass += vec3(0.16, 0.11, 0.05) * (1.0 - smoothstep(0.4, 1.8, h)); // warm verlichte etalage
+  vec3 frame = vec3(0.70, 0.69, 0.66);
+  vec3 band = vShop > 1.5 ? vec3(0.20, 0.025, 0.02) : vec3(0.05, 0.06, 0.07); // horeca: rode luifel, winkel: donker reclamebord
+  vec3 c = glass;
+  if (u < 0.1 || h < 0.3 || (h > 2.45 && h < 2.53) || (h > 2.86 && h < 2.94) || h > 3.3) c = frame;
+  else if (h > 2.94) c = band;
+  diffuseColor.rgb = c;
+}`);
+  };
+  return mat;
+}
+
+const ERA_PHOTOS = [TEXTURES.brickBrown, TEXTURES.brickRed, TEXTURES.brickBrown, TEXTURES.brickRed, TEXTURES.plaster, TEXTURES.brickRed];
+const ERA_STYLES = ['oud', 'negentiende', 'vooroorlogs', 'wederopbouw', 'modern', 'negentiende'];
+export const PLASTER_COLOR = '#ebe5d8';
+
+let eraMats = null, roofMats = null, plasterMat = null, roofTileMat = null;
+const wallMat = (map) => withPui(new THREE.MeshLambertMaterial({ color: '#ffffff', map, vertexColors: true }));
+/** Lazy (canvas). Per bouwperiode een eigen getinte foto + raamstijl; kleur per pand via vertexColors. */
+export function getEraMaterials() {
+  if (!eraMats) eraMats = ERA_COLORS.map((color, i) => wallMat(eraFacadeTexture(color, ERA_PHOTOS[i], ERA_STYLES[i])));
   return eraMats;
 }
+/** Pleister/stuc (OSM building:material, of een lichte building:colour). */
+export function getPlasterMaterial() {
+  if (!plasterMat) plasterMat = wallMat(eraFacadeTexture(PLASTER_COLOR, TEXTURES.plaster, 'pleister'));
+  return plasterMat;
+}
 export function getRoofMaterials() {
-  if (!roofMats) roofMats = ROOF_COLORS.map((color) => new THREE.MeshLambertMaterial({ color }));
+  if (!roofMats) roofMats = ROOF_COLORS.map((color) => new THREE.MeshLambertMaterial({ color, vertexColors: true }));
   return roofMats;
 }
+/** Dakpannen-foto, getint naar ROOF_COLORS[0], 1 tegel = 2 m (uv metrisch langs het dakvlak). */
+export function getRoofTileMaterial() {
+  if (!roofTileMat) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    const base = ROOF_COLORS[0];
+    const paint = (img) => {
+      g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+      if (img) tilePhoto(g, tintPhoto(img, base), 256, 256, 1, 1);
+      else { g.fillStyle = darker(base, 0.8); for (let y = 0; y < 256; y += 16) g.fillRect(0, y, 256, 3); } // procedurele pannenrijen
+    };
+    paint(null);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1 / TEXTURES.roofTiles.size, 1 / TEXTURES.roofTiles.size);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    loadPhoto(TEXTURES.roofTiles.id).then((img) => { if (img) { paint(img); tex.needsUpdate = true; } });
+    roofTileMat = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
+  }
+  return roofTileMat;
+}
+
+/** Dakdriehoek → 0 pannen-foto (> 25°, of > 10° met roof:material=roof_tiles), 1 schuin effen, 2 plat. */
+const TILE_COS = Math.cos((25 * Math.PI) / 180);
+export function roofBucket(normalY, roofMaterial) {
+  if (roofIndex(normalY) === 1) return 2;
+  return normalY < TILE_COS || roofMaterial === 'roof_tiles' ? 0 : 1;
+}
+/** Basiskleur per dakbucket (waar de vertex-tint ten opzichte van rekent). */
+export const ROOF_BUCKET_COLORS = [ROOF_COLORS[0], ROOF_COLORS[0], ROOF_COLORS[1]];
+
+/** Kleur bij OSM-materiaal als er geen expliciete kleur is. */
+export const WALL_MATERIAL_COLORS = { concrete: '#b9b5ad', stone: '#cfc4a8', sandstone: '#d8c69a', limestone: '#ddd6c4', wood: '#8a6a4a', metal: '#9aa0a6' };
+export const ROOF_MATERIAL_COLORS = {
+  slate: '#4a4f57', metal: '#7d848c', copper: '#5f9a85', glass: '#6f8796', concrete: '#8e8b86', tar_paper: '#3c3a38',
+  roofing_felt: '#3c3a38', asphalt: '#3c3a38', gravel: '#8a857c', grass: '#5f8f4a', plants: '#5f8f4a', thatch: '#8c7a4a',
+};
+const PLASTER_MATERIALS = new Set(['plaster', 'stucco', 'concrete', 'stone', 'sandstone', 'limestone']);
+
+function luminance(hex) { const [r, g, b] = hexRgb(hex); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+
+/** Muurmateriaal-bucket van een BAG-pand: 'plaster' of eraIndex. */
+export function wallBucket(bld) {
+  if (PLASTER_MATERIALS.has(bld.material) || (bld.colour && luminance(bld.colour) > 0.6)) return 'plaster';
+  return eraIndex(bld.bouwjaar);
+}
+
+/** FNV-1a op de pand-id → [0, 1). */
+function hash01(id, salt = 0) {
+  let h = 2166136261 ^ salt;
+  for (const ch of String(id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 100000) / 100000;
+}
+/** Per pand ±6 % variatie: helderheid ±4 %, warm/koud ±2 %, zodat buurpanden in dezelfde textuur toch verschillen. */
+export function buildingVariation(id) {
+  const f = 1 + 0.04 * (2 * hash01(id, 1) - 1), w = 0.02 * (2 * hash01(id, 2) - 1);
+  return [f * (1 + w), f, f * (1 - w)];
+}
+
+const _a = new THREE.Color(), _b = new THREE.Color();
+/** Lineaire vermenigvuldiger die `base` (de textuurkleur) naar `target` brengt; per kanaal begrensd op [0,05, 6]. */
+export function tintRatio(target, base) {
+  _a.set(target); _b.set(base);
+  const r = (t, b) => Math.min(6, Math.max(0.05, t / Math.max(1e-4, b)));
+  return [r(_a.r, _b.r), r(_a.g, _b.g), r(_a.b, _b.b)];
+}
+
+/** Vertex-kleur (lineair) voor de muren van een pand: OSM-kleur of materiaalkleur t.o.v. de bucket-basis, × variatie. */
+export function wallTint(bld) {
+  const bucket = wallBucket(bld);
+  const base = bucket === 'plaster' ? PLASTER_COLOR : ERA_COLORS[bucket];
+  const target = bld.colour ?? WALL_MATERIAL_COLORS[bld.material];
+  const t = target ? tintRatio(target, base) : [1, 1, 1];
+  const v = buildingVariation(bld.id);
+  return [t[0] * v[0], t[1] * v[1], t[2] * v[2]];
+}
+/** Vertex-kleur voor een dakdriehoek in `bucket` (zie roofBucket). */
+export function roofTint(bld, bucket) {
+  const target = bld.roofColour ?? ROOF_MATERIAL_COLORS[bld.roofMaterial];
+  const t = target ? tintRatio(target, ROOF_BUCKET_COLORS[bucket]) : [1, 1, 1];
+  const v = buildingVariation(bld.id);
+  return [t[0] * v[0], t[1] * v[1], t[2] * v[2]];
+}
+/** aShop-waarde: 0 geen pui, 1 winkel, 2 horeca. */
+export function shopFlag(bld) { return bld.use === 'horeca' ? 2 : bld.use === 'winkel' ? 1 : 0; }
 
 export const ROAD_COLORS = { road: '#3a3a3c', pedestrian: '#b9a78a', cycleway: '#8c3b2e' };
 export const GROUND_COLOR = '#cfc6b4';
 export const WATER_COLOR = '#2f6f7a';
 export const GREEN_COLOR = '#5f8f4a';
 
+/** Kinderkopjes: procedureel, vervangen door de CC0-foto (2 × 2 fototegels op 4 m) zodra die geladen is. */
 export function cobbleTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
@@ -86,6 +332,13 @@ export function cobbleTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(0.25, 0.25); // 1 textuur per 4 m
+  tex.anisotropy = 4;
+  loadPhoto(TEXTURES.cobble.id).then((img) => {
+    if (!img) return;
+    tilePhoto(g, img, 256, 256, 4 / TEXTURES.cobble.size, 4 / TEXTURES.cobble.size);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+  });
   return tex;
 }
 
