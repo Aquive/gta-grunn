@@ -12,7 +12,7 @@ import { extractPois } from '../src/lib/pois.js';
 import { median, centroid } from '../src/lib/polygon.js';
 import { findBridges } from '../src/lib/bridges.js';
 import { linkMonuments } from '../src/lib/monumenten.js';
-import { parseBagFeature, packBuildings, BUILDINGS_FORMAT } from '../src/lib/bag.js';
+import { parseBagFeature, packBuildings, BUILDINGS_FORMAT, decodeBuildings } from '../src/lib/bag.js';
 import { classifyBuilding, encodeFc, roofShape } from '../src/lib/facadeClass.js';
 import { streetEdge } from '../src/lib/streetEdge.js';
 import { createRoadIndex, nearestRoadName } from '../src/lib/nearestRoad.js';
@@ -66,7 +66,7 @@ async function fetchTile(bbox, i) {
  * dakvorm uit de daktriangels in buildings.bin. Het OSM-veld `kind` (kerk/pakhuis) is daarna niet meer nodig.
  */
 function addFacadeClasses(meta, roads, bin) {
-  const pos = new Int16Array(bin), s = BUILDINGS_FORMAT.scale;
+  const pos = decodeBuildings(new Int16Array(bin), meta), s = 1; // meters (v5: oorsprong per gebouw)
   const index = createRoadIndex(roads);
   const tally = { B: {}, S: {}, G: {}, top: {}, roof: {}, landmark: 0, conf: {} };
   for (const m of meta) {

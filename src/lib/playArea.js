@@ -298,3 +298,34 @@ export function ringMask(ring, bounds, w, h, valueAt = () => 255) {
   }
   return data;
 }
+
+/**
+ * Knip een polylijn op de ring: de delen binnen de ring (of binnen `margin` m buiten de rand), met de
+ * snijpunten op de rand als eindpunten (bisectie, ~1 cm). Geeft een lijst van polylijnen met ≥ 2 punten.
+ */
+export function clipPolylineToRing(points, ring, margin = 0) {
+  const ok = (p) => insideRing(ring, p[0], p[1]) || (margin > 0 && nearestOnRing(ring, p[0], p[1]).d <= margin);
+  const cross = (a, b) => { // a binnen, b buiten
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 14; k++) {
+      const m = (lo + hi) / 2, p = [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m];
+      if (ok(p)) lo = m; else hi = m;
+    }
+    return [Math.round((a[0] + (b[0] - a[0]) * lo) * 10) / 10, Math.round((a[1] + (b[1] - a[1]) * lo) * 10) / 10];
+  };
+  const out = [];
+  let cur = null;
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i], inP = ok(p);
+    if (inP) {
+      if (!cur) { cur = []; if (i > 0) cur.push(cross(p, points[i - 1])); }
+      cur.push(p);
+    } else if (cur) {
+      cur.push(cross(points[i - 1], p));
+      if (cur.length >= 2) out.push(cur);
+      cur = null;
+    }
+  }
+  if (cur && cur.length >= 2) out.push(cur);
+  return out;
+}

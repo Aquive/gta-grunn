@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { rand, gableKind, stepCount, chimneyCount, wantsDormer, doorColor, streetEdge, buildFacadeDetails, DOOR_COLORS } from '../src/facades.js';
 import { createRoadIndex } from '../src/lib/nearestRoad.js';
-import { BUILDINGS_FORMAT } from '../src/lib/bag.js';
 
 describe('deterministische keuzes per id', () => {
   it('rand is stabiel, in [0, 1) en verschilt per salt', () => {
@@ -67,9 +66,8 @@ describe('streetEdge', () => {
   });
 });
 
-/** Doos-pand met zadeldak (nok evenwijdig aan x, hoogte 6 → 10 m) als Int16-runs. */
+/** Doos-pand met zadeldak (nok evenwijdig aan x, hoogte 6 → 10 m) als gedecodeerde runs in meters (v5). */
 function boxBuilding() {
-  const q = (v) => Math.round(v / BUILDINGS_FORMAT.scale);
   const tris = [];
   const quad = (a, b, c, d) => tris.push(a, b, c, a, c, d);
   // muren
@@ -81,7 +79,7 @@ function boxBuilding() {
   // dak: nok op z = 5, y = 10
   quad([0, 6, 0], [6, 6, 0], [6, 10, 5], [0, 10, 5]);
   quad([6, 6, 10], [0, 6, 10], [0, 10, 5], [6, 10, 5]);
-  const pos = new Int16Array(tris.flatMap((p) => p.map(q)));
+  const pos = new Float32Array(tris.flat());
   return { pos, meta: { wallStart: 0, wallCount, roofStart: wallCount, roofCount: pos.length - wallCount } };
 }
 

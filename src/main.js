@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildSigns } from './signs.js';
 import { buildGraffiti } from './graffiti.js';
 import { buildWorld, loadBuildings } from './world.js';
-import { validateBuildings } from './lib/bag.js';
+import { validateBuildings, decodeBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { buildFacadeDetails } from './facades.js';
 import { buildStreetStyles } from './streetstyles.js';
@@ -102,7 +102,7 @@ async function main() {
   let city, positions;
   try { city = await cityP; }
   catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
-  try { positions = await bldP; validateBuildings(city, positions.length); }
+  try { positions = await bldP; validateBuildings(city, positions.length); positions = decodeBuildings(positions, city.buildings); }
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
   await paintLoading(24, 'Stadsgegevens verwerken');
   initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)

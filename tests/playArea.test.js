@@ -94,3 +94,31 @@ describe('klem en afremmen op de polygoon', () => {
     expect(at(-100, 5)).toBe(0);
   });
 });
+
+describe('clipPolylineToRing', () => {
+  const ring = unionOutline([rect], { cell: 1, tolerance: 0.5 });
+  it('knipt op de rand en splitst bij een uitstapje', async () => {
+    const { clipPolylineToRing } = await import('../src/lib/playArea.js');
+    const parts = clipPolylineToRing([[-50, 30], [50, 30], [50, 120], [60, 120], [60, 30], [80, 30]], ring);
+    expect(parts.length).toBe(2);
+    expect(parts[0][0][0]).toBeCloseTo(0, 0);
+    expect(parts[0].at(-1)[1]).toBeCloseTo(60, 0);
+    expect(parts[1][0][1]).toBeCloseTo(60, 0);
+    expect(parts[1].at(-1)).toEqual([80, 30]);
+    expect(clipPolylineToRing([[-50, 30], [-10, 30]], ring)).toEqual([]);
+  });
+});
+
+describe('rdGridFrame', () => {
+  it('RD → lokaal klopt ook in Hoogkerk tot op cm (localFrame wijkt daar ~2 m af)', async () => {
+    const { toRD, rdGridFrame, localFrame } = await import('../src/lib/rd.js');
+    const { ORIGIN } = await import('../src/lib/coords.js');
+    const f = rdGridFrame(ORIGIN), coarse = localFrame(ORIGIN);
+    const lat = 53.2165, lon = 6.501;
+    const r = toRD(lat, lon), p = project(lat, lon);
+    const [x, z] = f.toLocal(r.x, r.y);
+    expect(Math.hypot(x - p.x, z - p.z)).toBeLessThan(0.02);
+    const [cx, cz] = coarse.toLocal(r.x, r.y);
+    expect(Math.hypot(cx - p.x, cz - p.z)).toBeGreaterThan(1);
+  });
+});
