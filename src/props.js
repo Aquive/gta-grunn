@@ -88,6 +88,7 @@ function signAtlas(names) {
  * @returns {{group: THREE.Group, collisionPolygons: number[][][], counts: Record<string, number>}}
  */
 export function buildProps(city) {
+  let lampMaterial = null;
   const group = new THREE.Group();
   group.name = 'props';
   const collisionPolygons = [];
@@ -142,6 +143,7 @@ export function buildProps(city) {
   if (lamps.length) {
     const pole = instanced(new THREE.CylinderGeometry(0.06, 0.08, 6, 6), new THREE.MeshStandardMaterial({ color: '#3a3d40', roughness: 0.7, metalness: 0.4 }), lamps.length);
     const head = instanced(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffe7b0', emissiveIntensity: 0.6 }), lamps.length, false);
+    lampMaterial = head.material;
     lamps.forEach((l, i) => {
       pole.setMatrixAt(i, M.makeTranslation(l.x, 3, l.z));
       head.setMatrixAt(i, M.makeTranslation(l.x, 6, l.z));
@@ -209,6 +211,7 @@ export function buildProps(city) {
   return {
     group,
     collisionPolygons,
+    lampMaterial, // voor dag/nacht: emissive aan bij nacht
     counts: { tree: trees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, busstop: stops.length },
   };
 }

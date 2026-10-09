@@ -24,7 +24,6 @@ import { createArrow } from './arrow.js';
 import { createMissionUi } from './missions-ui.js';
 import { createCar, stepCar } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
-import { createGrid, findCollision, resolveCollision } from './lib/collision.js';
 import { buildProps } from './props.js';
 import { buildMarket } from './market.js';
 import { createGrid, findCollision, findDynamicCollision, resolveCollision } from './lib/collision.js';
@@ -100,6 +99,7 @@ async function main() {
   const carMesh = createCarMesh();
   scene.add(carMesh.group);
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
+  if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
 
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
   let inspect = null;
@@ -204,7 +204,6 @@ async function main() {
     acc += dt;
     last = now;
     if (input.consumeDayCycle()) day.toggle();
-    if (input.consumeChangelog()) changelog.toggle();
     if (input.consumeChangelog() && !bigmap.isOpen && !menu.isOpen && !freecam.active) changelog.toggle();
     // Esc sluit alleen het bovenste overlay (changelog sluit zichzelf in changelog.js)
     const esc = input.consumeMenu();

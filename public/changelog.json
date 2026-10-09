@@ -4,10 +4,160 @@
    "date": "2026-10-09",
    "entries": [
     {
+     "hash": "d49fff10586b2ec175b6d3e8c9906036fa3c1826",
+     "date": "2026-10-09",
+     "type": "perf",
+     "text": "verkeerssimulatie zonder allocaties per stap"
+    },
+    {
+     "hash": "c758a6a4adc7d8bf6f93b90868787db53be69283",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "bruggen berijdbaar, water botst via kademuren"
+    },
+    {
+     "hash": "8263dca3ef10918615665224a60b5eb8e8e3dfc6",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "koplampbundel naar voren, emissive-hook voor lantaarns, water-screenshot"
+    },
+    {
+     "hash": "884fbefdf930125a08d06eba29b58455bb3da58f",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "aankomststraal landmark-missies houdt rekening met de gevel"
+    },
+    {
+     "hash": "bf464590e313e5778363e8952f862175475e64fe",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "kwaliteit laag verbergt alle randlijnen; GTA Grunn"
+    },
+    {
+     "hash": "3d7c2db5d66627237a04afabc279cbafdeaec2c5",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "spel heet nu GTA Grunn"
+    },
+    {
+     "hash": "41f7f4864f000b69510ce92ff9557f75def490dc",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "geparkeerde bus alleen bij brede halte"
+    },
+    {
+     "hash": "6f6ff41fb77aa025ac788ec1e01a1a4a3c6716d0",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "gevelborden 1,0 m hoog en straatniveau-screenshot"
+    },
+    {
+     "hash": "2396cc50aa09258fcfd3664cd99e58cdb75f70d5",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "verkeer — auto's, Qbuzz-bussen en fietsers over de OSM-wegengraaf"
+    },
+    {
+     "hash": "7419d341ad2e49ad0b7fe0566efcfdb192971ec7",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "geveltoppen, dakkapellen, schoorstenen en deuren op basis van bouwjaar"
+    },
+    {
+     "hash": "17597b67f3ce3c411cdbd31d8d0de274ed5b5ffe",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "Prinsenhof met zonnewijzerpoort, Harmonie/UB, Herestraat-puien en Waagstraat-erkers"
+    },
+    {
+     "hash": "de75bf96594f05e6c4a3f9641cbde6dab79815d4",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "kademuren, bruggen met leuningen en bootjes langs de Diepenring"
+    },
+    {
+     "hash": "8f8efa8c7f6234ef65c0569629b9950142d14d85",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "grote kaart, fotomodus en pauzemenu"
+    },
+    {
+     "hash": "368fcfe5d7b698ef521640d662ae09e5d48a4d60",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "water met reflectie, lucht met wolken en dag/avond/nacht"
+    },
+    {
+     "hash": "1c7b5588200d03f9124beaec26e85bbe1a225389",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "missietypen, richtingpijl, combo en drift-score met highscores"
+    },
+    {
+     "hash": "8f05a7c368408125623041f29d6f238eba3fabac",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "markt op Vismarkt en Grote Markt, terrassen aan de zuidzijde"
+    },
+    {
+     "hash": "f2cdc4b9055cf2108ca281c1403685fdd7f8ff68",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "'Wat is nieuw' als uitgeklapt paneel rechtsonder met de laatste 5 items"
+    },
+    {
+     "hash": "d833e551b7703ecba46969f42613a61d91022e07",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "titelscherm en landmark-labels op de minimap"
+    },
+    {
+     "hash": "7899eba84d9aa392dd348368b822e9464b363846",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "bomen, fietsenrekken, lantaarns en bushaltes uit OSM"
+    },
+    {
+     "hash": "b8e32d6d8a96315baf59f9db3a9326131ac2e9eb",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "winkel- en horecanamen uit OSM als gevelborden"
+    },
+    {
+     "hash": "40ca792541feefd9cdd88652c269a32b10bb41e5",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "changelog-generator overschrijft niet bij git-fout, deterministische uitvoer, scoped prefixes"
+    },
+    {
      "hash": "bad6973cefb9a021f910894bf5d679f5447038ba",
      "date": "2026-10-09",
      "type": "feat",
      "text": "changelog 'Wat is nieuw' in het spel, gegenereerd uit git"
+    },
+    {
+     "hash": "c14a65f1d34bfa93b1464b367d4ee1974f91b2ef",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "botsgeluid met cooldown, motorvolume en AudioContext-resume"
+    },
+    {
+     "hash": "b16650d690b7402a674104131b0e4291c262398d",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "historische panden rond de Grote Markt houden hun era-gevel; screenshot-spots"
+    },
+    {
+     "hash": "3b4b90690e30efaacf8aa44bff5ddb05726de83a",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "gesynthetiseerd geluid: motor, banden, botsing, stadsgeluid en Martini-beiaard"
+    },
+    {
+     "hash": "ad803a4e83e24da592aaa714514b37fb56a9af49",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "missies 'rij naar straat X' met snelheidspunten, straatnaambord onderin"
     },
     {
      "hash": "bdc266c93d4a2d054dadd791e86667e13e4b58dc",

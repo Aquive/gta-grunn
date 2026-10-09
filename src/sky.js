@@ -52,7 +52,7 @@ export function createSky(scene, renderer) {
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { top: { value: new THREE.Color(MODES.day.skyTop) }, horizon: { value: new THREE.Color(MODES.day.skyHorizon) } },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 horizon; varying vec3 vDir; void main(){ float h = clamp(vDir.y, 0.0, 1.0); gl_FragColor = vec4(mix(horizon, top, pow(h, 0.6)), 1.0); #include <colorspace_fragment>\n }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 horizon; varying vec3 vDir; void main(){ float h = clamp(vDir.y, 0.0, 1.0); gl_FragColor = vec4(mix(horizon, top, pow(h, 0.6)), 1.0);\n#include <colorspace_fragment>\n}',
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(SKY_R, 24, 12), skyMat);
   dome.renderOrder = -1000;

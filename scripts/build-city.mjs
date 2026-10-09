@@ -4,7 +4,6 @@ import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings,
 import { localFrame } from '../src/lib/rd.js';
 import { extractPois } from '../src/lib/pois.js';
 import { median, centroid } from '../src/lib/polygon.js';
-import { median } from '../src/lib/polygon.js';
 import { findBridges } from '../src/lib/bridges.js';
 import { parseBagFeature, packBuildings, BUILDINGS_FORMAT } from '../src/lib/bag.js';
 

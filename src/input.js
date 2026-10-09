@@ -1,8 +1,6 @@
 export function createInput(target = window) {
   const down = new Set();
-  let respawn = false, skip = false, mute = false, changelog = false, dayCycle = false;
-  let respawn = false, skip = false, mute = false, changelog = false, map = false, photo = false, menu = false;
-  let respawn = false, skip = false, mute = false, changelog = false, highscores = false;
+  let respawn = false, skip = false, mute = false, changelog = false, dayCycle = false, map = false, photo = false, menu = false, highscores = false;
   target.addEventListener('keydown', (e) => {
     down.add(e.code);
     if (e.code === 'KeyR') respawn = true;
