@@ -2487,3 +2487,29 @@ Gebruiker: "laat de wat is nieuw uitgeklapt rechts onderin zien met de laatste 5
 - **Inklappen**: klik op de kop klapt in tot alleen de kop (chevron ▾/▸), onthouden in `localStorage['gta-grun.whatsnew.collapsed']`. Op schermen smaller dan 700 px start hij ingeklapt. De oude knop `#whatsnew` rechtsboven vervalt (de kop van het widget neemt die rol over, badge met ongelezen aantal blijft, bij de kop).
 - **Pure helper** `latestEntries(days, n = 5)` in `src/lib/changelog.js` (test: over dagen heen, nieuwste eerst, n groter dan totaal).
 - [ ] Steps: TDD latestEntries → widget → Playwright: `#whatsnew-panel` toont 5 `li`, klik kop → ingeklapt, "alles ›" opent `#changelog` → screenshot `spawn` → commit "feat: 'Wat is nieuw' als uitgeklapt paneel rechtsonder met de laatste 5 items".
+
+---
+
+### Task 43: Echte textuurinformatie: OSM-tags, CC0-materialen, BAG-gebruiksdoel
+
+Gebruiker: "meer unieke textures? kunnen we texture informatie ergens vandaan halen?"
+
+**Files:** Create `scripts/fetch-textures.mjs`, `public/textures/*.jpg` (CC0, ≤ 1024², ≤ 150 KB elk, max 8 bestanden), `scripts/fetch-gebruiksdoel.mjs`, `src/lib/osmBuildingTags.js`, `tests/osmBuildingTags.test.js`; Modify `src/lib/osm.js`, `scripts/build-city.mjs`, `src/materials.js`, `src/world.js`, `README.md` (bronnen).
+
+- **OSM-gebouwtags → BAG-pand**: in de pipeline (naast de bestaande naam-koppeling via centroid-in-footprint) ook `building:colour`, `building:material`, `roof:colour`, `roof:material` overnemen als `colour`, `material`, `roofColour`, `roofMaterial` (hex of CSS-kleurnaam → hex via een tabel van 40 namen; onbekend → weglaten). Pure functie `buildingTagsOf(tags) → {colour?, material?, roofColour?, roofMaterial?}` met tests (`#ab3` → `#aabb33`, `brick` → material `brick`, `red` → `#cc0000`). Log hoeveel panden een kleur/materiaal kregen.
+- **BAG-gebruiksdoel**: `scripts/fetch-gebruiksdoel.mjs` haalt via PDOK BAG WFS (`https://service.pdok.nl/lv/bag/wfs/v2_0?service=WFS&version=2.0.0&request=GetFeature&typeName=bag:verblijfsobject&bbox=<RD>&outputFormat=json&count=1000&startIndex=…`) de verblijfsobjecten met `gebruiksdoel` en `pandidentificatie` op (cache `.cache/bag-vbo/`), aggregeert per pand → `use` = `winkel` | `horeca` (uit OSM pois binnen footprint) | `wonen` | `kantoor` | `overig`; schrijft `use` in `city.json`. Mislukt de fetch → geen `use`, waarschuwing. Budget city.json ≤ 2,1 MB (ruling: +0,1 MB).
+- **CC0-materialen**: `scripts/fetch-textures.mjs` downloadt van Poly Haven (CC0) via `https://api.polyhaven.com/files/<id>` de 1k JPG diffuse (+ normal waar klein) voor: `brick_wall_02` (rode baksteen), `brick_4` (bruine baksteen), `cobblestone_floor_08` (kinderkopjes), `roof_tiles_14` (dakpannen), `plastered_wall_04` (pleister); namen controleren via `https://api.polyhaven.com/assets?t=textures&c=brick` en bij ontbreken een vergelijkbare kiezen (rapporteer de ids). Cache in `public/textures/`, gecommit (CC0, bron en id in README).
+- **Toepassing** (`src/materials.js`): `facadeTexture` tekent de ramen voortaan óver een foto-tegel (baksteen per era-kleur getint via `globalCompositeOperation = 'multiply'` met de era-kleur; pleister voor panden met `material in (plaster, stucco)` of `colour` licht); `cobbleTexture` gebruikt de kinderkopjes-foto; daken met `roofMaterial = roof_tiles` of helling > 25° krijgen de dakpannen-tegel (uv metrisch 1 tegel = 2 m). Per pand met `colour`: muurkleur = die kleur (tint), met `roofColour`: dakkleur. `use = winkel/horeca`: begane grond 3,4 m als pui (donker glas + lichte lijst) in de textuur (aparte uv-band v < 3,4; eenvoudig: tweede materiaal-merge "pui" voor die panden).
+- **Variatie**: per pand seeded (id) kleine hue-/helderheidsvariatie ±6 % via `vertexColors` zodat buurpanden verschillen zonder extra texturen.
+- [ ] Steps: TDD tags → pipeline → fetch-scripts (met cache; `npm run fetch:textures`, `fetch:gebruiksdoel`) → materials/world → screenshots `straat`, `grotemarkt-west`, `herestraat` → README-bronnen → commit "feat: echte textuurinformatie uit OSM-tags, BAG-gebruiksdoel en CC0-materialen".
+
+---
+
+### Task 44: Rijksmonumentenregister → geveltypen
+
+Gebruiker (vervolg op T43). RCE-open data (CC0): `https://api.rce.nl/...` of de PDOK-laag `rce:rijksmonumenten` (WFS `https://service.pdok.nl/rce/rijksmonumenten/wfs/v1_0?...&typeName=rce:rijksmonumenten&bbox=<RD>&outputFormat=json`, velden `rijksmonumentnummer`, `naam`, `omschrijving` (lange tekst), `bouwjaar`).
+
+- `scripts/fetch-monumenten.mjs` (cache `.cache/rce/`), koppelt op geometrie (punt in BAG-footprint) → `monument = {nr, type}`; `type` uit `omschrijving` met regex-tabel (pure functie `facadeTypeFrom(text)` met tests): `trapgevel`, `klokgevel`, `halsgevel`, `lijstgevel`, `tuitgevel`, `puntgevel`; materiaal-hints `zandsteen`, `pleister`, `natuursteen`; `jaartalankers` → ankers-decoratie.
+- T28's geveltop-logica gebruikt `monument.type` als het bestaat (anders de bouwjaar-heuristiek); `halsgevel` = klokgevel met rechte hals; `lijstgevel` = kroonlijst 0,5 m; ankers = 4 zwarte `BoxGeometry(0.3, 0.05, 0.05)` op 1/3 en 2/3 hoogte.
+- HUD: bij stilstaan ≥ 2 s binnen 8 m van een monument een klein infobordje onderin "Rijksmonument · <naam> · <bouwjaar>".
+- [ ] Commit "feat: rijksmonumenten uit RCE-register bepalen geveltypen en infobordjes".
