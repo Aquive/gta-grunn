@@ -1,4 +1,4 @@
-import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD } from './layers.js';
+import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN } from './layers.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
@@ -10,6 +10,7 @@ import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { selectGroteMarktBuildings, styleFor, groteMarktPlaza, frontEdge } from './facades-grotemarkt.js';
 import { STYLES, bandOffset, groteMarktMaterial, edgeBox } from './skins/grotemarkt.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
+import { overlapsWater } from './lib/quays.js';
 
 /** public/buildings.bin → Int16Array (xyz per vertex in BUILDINGS_FORMAT.scale-eenheden, 9 per driehoek). */
 export async function loadBuildings(url) {
@@ -115,8 +116,25 @@ function merged(geos, material) {
   return m;
 }
 
-// Laaghoogtes staan in layers.js (water onder groen en wegen, zodat bruggen/wegen over grachten tekenen).
+// Laaghoogtes staan in layers.js; het water ligt verdiept (WATER < GROUND), de grond krijgt daar een gat.
 const WATER_Y = WATER;
+
+/**
+ * Gat in het grondvlak via de dieptebuffer (de renderer heeft geen stencil). Volgorde (renderOrder):
+ *  -5  water en alles van canals.js (ligt in het gat onder GROUND),
+ *  -4  grondkleurige vlakjes onder gebouwen die het water raken (daar géén gat),
+ *  -3  het water op GROUND-hoogte als onzichtbare dieptevuller (alleen depth, geen kleur),
+ *  -1  de grond (met polygonOffset iets naar achter) faalt waar de vuller diepte schreef.
+ * Grond en vuller liggen in hetzelfde vlak, dus het gat is pixel-exact, ook bij overlappende
+ * polygonen en waterlijnen. Alles wat je door het gat ziet ligt onder GROUND en is al getekend.
+ */
+
+const RO_PATCH = -4, RO_CUT = -3, RO_GROUND = -1;
+function depthCutter(geos) {
+  const m = merged(geos, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }));
+  if (m) { m.receiveShadow = false; m.renderOrder = RO_CUT; m.name = 'grond-uitsparing'; }
+  return m;
+}
 
 function edgeLines(geometry, color = '#2b1d16', opacity = 0.55) {
   return new THREE.LineSegments(
@@ -200,8 +218,11 @@ export function buildWorld(city, positions = new Int16Array(0)) {
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(b.maxX - b.minX + 400, b.maxZ - b.minZ + 400),
-    new THREE.MeshLambertMaterial({ color: GROUND_COLOR, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }),
+    new THREE.MeshLambertMaterial({
+      color: GROUND_COLOR, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+    }),
   );
+  ground.renderOrder = RO_GROUND; // na de uitsparing
   ground.rotation.x = -Math.PI / 2;
   ground.position.set((b.minX + b.maxX) / 2, GROUND, (b.minZ + b.maxZ) / 2);
   ground.receiveShadow = true;
@@ -223,7 +244,18 @@ export function buildWorld(city, positions = new Int16Array(0)) {
     waterMesh.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     waterMesh.geometry.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   }
+  if (waterMesh) waterMesh.renderOrder = RO_SUNKEN;
   addIf(group, waterMesh);
+
+  const cutGeos = [];
+  for (const w of city.water) {
+    if (w.polygon) cutGeos.push(uniform(flatPolygon(w.polygon, GROUND)));
+    else cutGeos.push(...stripGeometry(w.line, w.width, GROUND));
+  }
+  addIf(group, depthCutter(cutGeos));
+  const keep = city.buildings.filter((bl) => overlapsWater(bl.footprint, city.water)).map((bl) => uniform(flatPolygon(bl.footprint, GROUND)));
+  const patch = merged(keep, new THREE.MeshLambertMaterial({ color: GROUND_COLOR }));
+  if (patch) { patch.renderOrder = RO_PATCH; group.add(patch); }
 
   const cobble = new THREE.MeshLambertMaterial({ map: cobbleTexture() });
   addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, PLAZA), true)), cobble));

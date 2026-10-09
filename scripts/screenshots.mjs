@@ -69,6 +69,8 @@ const spots = [
   { name: 'cam-museum', query: '?cam=museum&from=n' },
   { name: 'cam-oosterpoort', query: '?cam=oosterpoort' },
   { name: 'cam-oosterpoort-pui', query: '?cam=oosterpoort&from=nw&d=90&y=20' },
+  // Verdiepte grachten: lage camera langs het Zuiderdiep, kademuur en water 1,3 m onder straat
+  { name: 'gracht-kade', query: '?cam=183,-260&from=se&d=25&y=3' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
