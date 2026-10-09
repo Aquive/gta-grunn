@@ -42,6 +42,9 @@ export function createMenu(game, { audio, setQuality, respawn }) {
   document.body.append(el);
 
   const api = {
+    /** Extra menuknop (en optioneel een Bediening-regel) voor andere modules. */
+    addButton(label, fn) { const b = btn(fn); b.textContent = label; return b; },
+    addControl(k, d) { const tr = help.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = d; },
     get isOpen() { return open; },
     setMuted(m) { settings.muted = !!m; save(); render(); },
     open() { if (open) return; open = true; el.hidden = false; game.paused = true; render(); },

@@ -76,3 +76,16 @@ describe('car', () => {
     expect(car.lateral).toBeLessThan(0);
   });
 });
+
+import { tuningFor, TUNING as BASE_TUNING, carCorners as corners2 } from '../src/lib/car.js';
+describe('auto-soorten', () => {
+  it('bus overschrijft tuning, onbekend valt terug op hatchback', () => {
+    expect(tuningFor('bus')).toMatchObject({ maxSpeed: 20, accel: 6, wheelbase: 6, grip: 4, length: 12, width: 2.5 });
+    expect(tuningFor('hatchback')).toBe(BASE_TUNING);
+    expect(tuningFor('nope')).toBe(BASE_TUNING);
+  });
+  it('carCorners gebruikt car.tuning', () => {
+    const c = corners2({ x: 0, z: 0, heading: 0, tuning: tuningFor('bus') });
+    expect(c[0][1]).toBeCloseTo(-6);
+  });
+});

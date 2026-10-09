@@ -5,7 +5,78 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 // Lowpoly hatchback als één Group. Lokaal: -z = voor, +z = achter, y omhoog.
 // Gedeelde materialen en 17 meshes houden de draw calls laag.
-export function createCarMesh() {
+export const CAR_KINDS = ['hatchback', 'bestelbus', 'bus'];
+
+export function createCarMesh(kind = 'hatchback') {
+  if (kind === 'bestelbus' || kind === 'bus') return createBigVehicle(kind);
+  return createHatchback();
+}
+
+// Bestelbus (4,8 m lang, 2,0 m hoge bak, wit) en Qbuzz-stadsbus (12 x 2,5 x 3,2 m, geel).
+function createBigVehicle(kind) {
+  const bus = kind === 'bus';
+  const L = bus ? 12 : 4.8, W = bus ? 2.5 : 1.9, H = bus ? 3.2 : 2.0, y0 = 0.45;
+  const group = new THREE.Group();
+  const body = new THREE.Group();
+  group.add(body);
+  const paint = new THREE.MeshStandardMaterial({ color: bus ? '#f2c200' : '#f4f4f2', metalness: 0.2, roughness: 0.5 });
+  const dark = new THREE.MeshStandardMaterial({ color: bus ? '#111111' : '#1b2a3a', metalness: 0.5, roughness: 0.25 });
+  const rubber = new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.9 });
+  const rim = new THREE.MeshStandardMaterial({ color: '#c8ccd0', metalness: 0.5, roughness: 0.4 });
+  const head = new THREE.MeshStandardMaterial({ color: '#fff4c8', emissive: '#fff4c8', emissiveIntensity: 0.8 });
+  const tail = new THREE.MeshStandardMaterial({ color: '#b30000', emissive: '#ff1a1a', emissiveIntensity: 0.8 });
+  const box = (w, h, d, m, x, y, z, shadow = false) => {
+    const e = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    e.position.set(x, y, z); e.castShadow = shadow; body.add(e); return e;
+  };
+  box(W, H - y0, L, paint, 0, y0 + (H - y0) / 2, 0, true);
+  if (bus) {
+    box(W + 0.02, 0.9, L - 0.6, dark, 0, 2.2, 0); // zwarte raamband
+    box(W - 0.2, 0.9, 0.05, dark, 0, 2.2, -L / 2 - 0.01); // voorruit
+  } else {
+    box(W - 0.1, 0.7, 0.05, dark, 0, 1.45, -L / 2 - 0.01); // voorruit
+    box(W + 0.02, 0.5, 1.2, dark, 0, 1.45, -L / 2 + 0.9);  // zijruiten cabine
+  }
+  for (const sx of [-1, 1]) {
+    box(0.3, 0.15, 0.05, head, sx * (W / 2 - 0.35), 0.75, -L / 2 - 0.02);
+    box(0.3, 0.15, 0.05, tail, sx * (W / 2 - 0.35), 0.75, L / 2 + 0.02);
+  }
+  const wr = bus ? 0.5 : 0.36;
+  const tireGeo = new THREE.CylinderGeometry(wr, wr, 0.3, 16), rimGeo = new THREE.CylinderGeometry(wr * 0.6, wr * 0.6, 0.31, 8);
+  const wheels = [];
+  const axles = bus ? [-L / 2 + 2.1, L / 2 - 2.4] : [-L / 2 + 1.0, L / 2 - 1.0];
+  for (const sx of [-1, 1]) for (const az of axles) {
+    const pivot = new THREE.Group(); pivot.position.set(sx * (W / 2 - 0.1), wr, az);
+    const roll = new THREE.Group();
+    const tire = new THREE.Mesh(tireGeo, rubber), r = new THREE.Mesh(rimGeo, rim);
+    tire.rotation.z = r.rotation.z = Math.PI / 2; tire.castShadow = true;
+    roll.add(tire, r); pivot.add(roll); body.add(pivot);
+    wheels.push({ pivot, roll, front: az === axles[0], wr });
+  }
+  const spots = [];
+  const setLights = (level) => {
+    const l = Math.min(1, Math.max(0, Number(level) || 0));
+    for (const s of spots) s.intensity = 400 * l;
+  };
+  for (const sx of [-1, 1]) {
+    const spot = new THREE.SpotLight('#fff4d0', 0, 70, 0.5, 0.5, 1.2);
+    spot.position.set(sx * (W / 2 - 0.35), 0.75, -L / 2);
+    spot.target.position.set(sx * (W / 2 - 0.35), 0.2, -L / 2 - 20);
+    body.add(spot, spot.target); spots.push(spot);
+  }
+  function update(car, dt) {
+    if (!(dt > 0)) return;
+    const k = 1 - Math.exp(-dt * 6);
+    body.rotation.z += (car.steer * Math.min(Math.abs(car.speed) / 28, 1) * 0.03 - body.rotation.z) * k;
+    for (const w of wheels) {
+      if (w.front) w.pivot.rotation.y = -car.steer;
+      w.roll.rotation.x -= (car.speed * dt) / w.wr;
+    }
+  }
+  return { group, update, setLights, kind };
+}
+
+function createHatchback() {
   const group = new THREE.Group();
   const body = new THREE.Group(); // roteert voor rol/pitch; group krijgt positie + heading van main.js
   group.add(body);
@@ -99,5 +170,5 @@ export function createCarMesh() {
     }
   }
 
-  return { group, update, setLights };
+  return { group, update, setLights, kind: 'hatchback' };
 }

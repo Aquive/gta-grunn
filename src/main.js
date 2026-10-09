@@ -22,7 +22,7 @@ import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceT
 import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
 import { createArrow } from './arrow.js';
 import { createMissionUi } from './missions-ui.js';
-import { createCar, stepCar } from './lib/car.js';
+import { createCar, stepCar, tuningFor } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
 import { buildMarket } from './market.js';
@@ -30,6 +30,7 @@ import { createGrid, findCollision, findDynamicCollision, resolveCollision } fro
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic } from './lib/traffic.js';
 import { createTrafficMeshes } from './traffic.js';
+import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -95,8 +96,10 @@ async function main() {
   const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
     ? { x: Number(q.get('x')), z: Number(q.get('z')), heading: Number(q.get('h')) || 0 }
     : city.spawn;
+  const carKind = resolveCarKind(q), tuning = tuningFor(carKind);
   const car = createCar(spawn);
-  const carMesh = createCarMesh();
+  car.tuning = tuning;
+  const carMesh = createCarMesh(carKind);
   scene.add(carMesh.group);
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
@@ -117,7 +120,7 @@ async function main() {
   }
 
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1.0, 1500);
-  const chase = createChaseCamera(camera);
+  const chase = createChaseCamera(camera, chaseFor(carKind));
   const input = createInput();
   const hud = createHud(city);
   hud.setTraffic(traffic.agents.filter((a) => a.kind === 'bus'));
@@ -153,6 +156,7 @@ async function main() {
   const bigmap = createBigMap(city, game);
   const freecam = createFreeCam(camera, renderer.domElement, game);
   const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
+  const extras = createExtras({ scene, city, car, input, menu, carKind, inspect });
   const b = city.bounds;
 
   // Missies: 'rij naar straat X'. Gepauzeerd in inspectiemodus.
@@ -224,11 +228,12 @@ async function main() {
       if (input.consumeSkip() && started) startMission(now);
       else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
     }
+    extras.update(game.paused ? 0 : dt, now, game.paused);
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
       prev = { x: car.x, z: car.z, heading: car.heading };
-      stepCar(car, inp, FIXED_DT);
+      stepCar(car, inp, FIXED_DT, tuning);
       traffic.step(FIXED_DT, car);
       const hit = findCollision(grid, car) || findDynamicCollision(car, traffic.nearbyRects(car));
       if (hit) { const before = car.speed; resolveCollision(car, hit); impact = Math.max(impact, Math.abs(before - car.speed)); }
