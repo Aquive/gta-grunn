@@ -104,6 +104,11 @@ const spots = [
   // (click op de paneeltitel klapt het changelog-paneel in)
   { name: 'taxi', query: '?taxi=353,-21&cam=353,-21&from=se&d=6&y=1.6', wait: 1500, click: '#whatsnew-panel .wn-title' },
   { name: 'grotemarkt-autovrij', query: '?cars=400&cam=30,50&from=s&d=120&y=75', wait: 6000, click: '#whatsnew-panel .wn-title' },
+  // Mensfiguren (VAT-voetgangers en -fietsers): Herestraat, fietser op het Vismarkt-fietspad, Grote Markt, variaties (?lineup)
+  { name: 'mensen-herestraat', query: '?x=14&z=190&cam=14,190&from=n&d=14&y=3', wait: 3000, click: '#whatsnew-panel .wn-title' },
+  { name: 'mensen-fietspad', query: '?x=-173&z=281&cam=-173,285&from=s&d=16&y=4', wait: 10000, click: '#whatsnew-panel .wn-title' },
+  { name: 'mensen-overzicht', query: '?x=20&z=20&cam=20,20&from=se&d=45&y=18', wait: 4000, click: '#whatsnew-panel .wn-title' },
+  { name: 'mensen-variaties', query: '?lineup=20,20&cam=20,18&from=nw&d=7&y=1.8', click: '#whatsnew-panel .wn-title' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

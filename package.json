@@ -15,6 +15,7 @@
     "preview": "vite preview",
     "build:changelog": "node scripts/build-changelog.mjs",
     "build:city": "node scripts/build-city.mjs",
+    "bake:people": "node scripts/bake-people.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "fetch:aerial": "node scripts/fetch-aerial.mjs",
     "fetch:bag": "node scripts/fetch-bag.mjs",
