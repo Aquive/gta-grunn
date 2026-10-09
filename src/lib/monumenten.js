@@ -3,31 +3,36 @@ import { bboxOf, pointInPolygon, distToSegment } from './polygon.js';
 
 /**
  * Rijksmonumentenregister (RCE, CC0) → geveltypen (taak 44).
- * Volgorde = prioriteit: specifiekere gevelvormen eerst ("halsgevel" voor "klokgevel", want een halsgevel
- * wordt vaak als "gevel met halsgevel ... klokvormige afsluiting" beschreven).
+ * Volgorde = prioriteit (klokgevel boven halsgevel). Bij twijfel null: de bouwjaar-heuristiek in facades.js neemt het over.
  */
 const TYPE_TABLE = [
-  ['trapgevel', /\btrap(?:pen)?(?:-|\s)?(?:gevel|top|vormige?\s+(?:top|gevel|afsluiting))|\btrapgev|\bgetrapte?\s+(?:top|gevel|afsluiting)/i],
-  ['halsgevel', /\bhals(?:gevel|top)?\b|\bhalsgev/i],
-  ['klokgevel', /\bklok(?:gevel|vormige?|top)|\bklokgev/i],
-  ['tuitgevel', /\btuit(?:gevel|vormige?)?\b|\btuitgev/i],
-  ['puntgevel', /\bpunt(?:gevel|vormige?\s+(?:gevel|top))|\bpuntgev/i],
-  ['lijstgevel', /\blijst(?:gevel)\b|\blijstgev|\b(?:zware|brede|houten)?\s*(?:kroon|geprofileerde\s+hoofd)lijst\b/i],
+  ['trapgevel', /\btrap(?:pen)?(?:-|\s)?(?:gevel|top)|\btrapgev|\bgetrapte?\s+(?:top|gevel|afsluiting)|\btrapvormige?\s+(?:top|gevel|afsluiting)/i],
+  ['klokgevel', /\bklok(?:gevel|top)|\bklokgev|\bklokvormige?\s+(?:gevel|top|afsluiting)/i],
+  ['halsgevel', /\bhals(?:gevel|top)|\bhalsgev/i],
+  ['tuitgevel', /\btuit(?:gevel|top)|\btuitgev|\btuitvormige?\s+(?:gevel|top)/i],
+  ['puntgevel', /\bpunt(?:gevel|top)|\bpuntgev|\bpuntvormige?\s+(?:gevel|top)/i],
+  ['lijstgevel', /\blijstgevel|\blijstgev/i],
 ];
+/** Een kroonlijst alleen zegt weinig: pas lijstgevel als de tekst over de voorgevel gaat en geen andere topgevel noemt. */
+const CORNICE_RE = /\b(?:kroon|hoofd)lijst\b/i;
+const FRONT_RE = /\bvoorgevel\b/i;
+/** "voormalige trapgevel", "tegen de trapgevel van nr 5": niet de gevel van dit pand. */
+const NOT_THIS_RE = /\b(?:voormalige?|vroegere?)\s+\w*(?:gevel|top)\b|\bvroeger\s+\w+\s+door\s+(?:een|de)\s+\w*(?:gevel|top)\b|\b(?:tegen|naast|van)\s+(?:de|het)\s+\w*(?:gevel|top)\s+van\s+(?:nr|nummer|het\s+buurpand)\b/gi;
 const MATERIAL_TABLE = [
   ['zandsteen', /\bzandsteen(?:en)?\b|\bbentheimer\b/i],
   ['pleister', /\bgepleisterd|\bpleister|\bstuc(?:werk|omlijsting)?\b|\bgestucte?\b/i],
   ['natuursteen', /\bnatuursteen|\bnatuurstenen|\bhardsteen|\bhardstenen|\bmergel/i],
 ];
-const ANKER_RE = /\bjaar(?:tal)?ankers?\b|\bmuurankers?\b.*\b1[0-9]{3}\b|\banker(?:s)?\s+met\s+(?:het\s+)?jaartal|\bjaartal\b.*\bankers?\b/i;
+const ANKER_RE = /\bjaar(?:tal)?ankers?\b|anker(?:s)?\b[^.;]{0,40}\b1[0-9]{3}\b|\bjaartal[^.;]{0,25}anker/i;
 
 export const GABLE_TYPES = TYPE_TABLE.map(([t]) => t);
 
 /** Geveltype uit een RCE-omschrijving, of null. */
 export function facadeTypeFrom(text) {
   if (!text) return null;
-  for (const [type, re] of TYPE_TABLE) if (re.test(text)) return type;
-  return null;
+  const t = text.replace(NOT_THIS_RE, ' ');
+  for (const [type, re] of TYPE_TABLE) if (re.test(t)) return type;
+  return CORNICE_RE.test(t) && FRONT_RE.test(t) ? 'lijstgevel' : null;
 }
 /** Materiaalhint (zandsteen | pleister | natuursteen) of null. */
 export function materialFrom(text) {

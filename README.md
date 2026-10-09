@@ -26,4 +26,5 @@ Spec en plan: `docs/superpowers/`.
 
 - Straten, water, groen, landmarks: © OpenStreetMap-bijdragers, ODbL.
 - Gebouwen: 3D BAG v2023.10.08 (3dbag.nl), CC BY 4.0, door de 3D geoinformation-groep van TU Delft.
+- Rijksmonumenten: Rijksdienst voor het Cultureel Erfgoed, Monumentenregister (https://monumentenregister.cultureelerfgoed.nl), open data (CC0); punten via PDOK (api.pdok.nl/rce/beschermde-gebieden-cultuurhistorie).
 - Gebouwregistratie: BAG (Basisregistratie Adressen en Gebouwen), © Kadaster.

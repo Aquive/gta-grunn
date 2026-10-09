@@ -13,7 +13,7 @@ export function monumentList(city) {
 
 /** "Rijksmonument · <naam> · <bouwjaar>"; ontbrekende delen vervallen. */
 export function monumentText(b) {
-  return ['Rijksmonument', b.monument?.naam, Number.isFinite(b.bouwjaar) ? b.bouwjaar : null].filter((v) => v != null && v !== '').join(' · ');
+  return ['Rijksmonument', b.monument?.naam, Number.isFinite(b.bouwjaar) ? b.bouwjaar : null, 'bron: RCE'].filter((v) => v != null && v !== '').join(' · ');
 }
 
 /** Afstand van (x, z) tot het pand (0 erin). */
@@ -42,7 +42,8 @@ export function nearestMonument(list, x, z, range = MONUMENT_RANGE) {
 export function createDwell(list) {
   let still = 0;
   return {
-    update(car, dt) {
+    update(car, dt, paused = false) {
+      if (paused) { still = 0; return null; }
       still = Math.abs(car.speed) < STILL_SPEED ? still + dt : 0;
       if (still < MONUMENT_DWELL) return null;
       return nearestMonument(list, car.x, car.z)?.text ?? null;

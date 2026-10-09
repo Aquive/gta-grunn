@@ -13,6 +13,7 @@ describe('facadeTypeFrom', () => {
     ['Smal hoekpand onder diep zadeldak tegen eenvoudige puntgevel.', 'puntgevel'],
     ['Pakhuis met verdieping en zolderverdieping onder zadeldak tegen tuitgevel.', 'tuitgevel'],
     ['Voorgevel in de 19e eeuw verhoogd, afgesloten met zware kroonlijst en versierd met stucomlijsting.', 'lijstgevel'],
+    ['Kerk met driebeukig schip, kroonlijst op de zijbeuken en ingebouwde toren.', null],
     ['Herenhuis met lijstgevel van vier traveeën.', 'lijstgevel'],
     ['Kerk met driebeukig schip en ingebouwde toren.', null],
     ['', null],
@@ -23,6 +24,31 @@ describe('facadeTypeFrom', () => {
   }
   it('trapgevel gaat vóór kroonlijst', () => {
     expect(facadeTypeFrom('Trapgevel boven een gepleisterde kroonlijst')).toBe('trapgevel');
+  });
+});
+
+describe('facadeTypeFrom: echte RCE-fragmenten, valse positieven, prioriteit', () => {
+  const real = [
+    [18705, 'Pand zonder verdieping onder dwars zadeldak, waarvoor grote Vlaamse top met halsgeveltje en twee vensters.', 'halsgevel'],
+    [18604, 'Smal pandje met verdieping onder zadeldak tegen halsgevel, waarvan de top verloren is gegaan.', 'halsgevel'],
+    [18632, 'Onderkelderd pand met verdieping, lage tweede verdieping en zolderverdieping onder zadeldak tegen klokgevel met aanzetkrullen.', 'klokgevel'],
+    [485811, 'Het gebouw is opgetrokken op een rechthoekige plattegrond en telt vier bouwlagen onder een zadeldak achter een tuitgevel.', 'tuitgevel'],
+    [18738, 'Het voorhuis is voorzien van een gepleisterde negentiende eeuwse lijstgevel (1876) met bescheiden stuc-ornamentering.', 'lijstgevel'],
+    [18455, 'Voorgevel in de 19e eeuw verhoogd, afgesloten met zware kroonlijst en versierd met stucomlijsting rond de vensters.', 'lijstgevel'],
+    [18685, 'De middelste travee hoger opgetrokken en vroeger bekroond door een klokgevel met natuurstenen afdekplaat.', null],
+  ];
+  for (const [nr, text, expected] of real) it(`RCE ${nr} → ${expected}`, () => expect(facadeTypeFrom(text)).toBe(expected));
+  it('klokgevel gaat vóór halsgevel in dezelfde tekst', () => {
+    expect(facadeTypeFrom('Pand met klokgevel; de oudere halsgevel is verdwenen.')).toBe('klokgevel');
+  });
+  it('valse positieven: hals van een toren, losse tuit, kroonlijst zonder voorgevel', () => {
+    expect(facadeTypeFrom('Toren met een korte hals onder de spits.')).toBeNull();
+    expect(facadeTypeFrom('Theepot met tuit en klokkenstoel.')).toBeNull();
+    expect(facadeTypeFrom('Schuur met houten kroonlijst langs de dakrand.')).toBeNull();
+    expect(facadeTypeFrom('Voormalige trapgevel is vervangen door een rechte lijst.')).toBeNull();
+  });
+  it('kroonlijst met een andere topgevel is geen lijstgevel', () => {
+    expect(facadeTypeFrom('Voorgevel met kroonlijst en puntgevel aan de zijkant.')).toBe('puntgevel');
   });
 });
 
@@ -37,6 +63,8 @@ describe('materiaal en ankers', () => {
   it('jaartalankers', () => {
     expect(hasYearAnchors('Voorgevel met jaartalankers 1634')).toBe(true);
     expect(hasYearAnchors('Voorgevel met bakstenen pilasters')).toBe(false);
+    expect(hasYearAnchors('Muren met muurankers. Het pand werd verbouwd in 1902.')).toBe(false);
+    expect(hasYearAnchors('Voorgevel met muurankers in de vorm van het jaartal 1650')).toBe(true);
   });
 });
 
@@ -60,7 +88,7 @@ describe('linkMonuments', () => {
     const buildings = [{ id: 'a', footprint: sq(0, 0) }, { id: 'b', footprint: sq(50, 0) }, { id: 'c', footprint: sq(100, 0) }];
     const n = linkMonuments(buildings, [
       { nr: 1, naam: 'A 1', omschrijving: 'Trapgevel van zandsteen', ...geo(5, 5) },
-      { nr: 2, naam: 'B 2', omschrijving: 'Kroonlijst', ...geo(51, -2) },
+      { nr: 2, naam: 'B 2', omschrijving: 'Gepleisterde lijstgevel', ...geo(51, -2) },
       { nr: 3, naam: 'C 3', omschrijving: 'Kerk', ...geo(150, 5) },
     ]);
     expect(n).toBe(2);
@@ -86,8 +114,8 @@ describe('geveltop uit monument', () => {
 describe('infobordje', () => {
   const city = { buildings: [{ id: 'a', bouwjaar: 1650, footprint: [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]], monument: { nr: 1, naam: 'Vismarkt 46' } }, { id: 'z', footprint: [[0, 0], [1, 0], [1, 1], [0, 0]] }] };
   it('tekst', () => {
-    expect(monumentText(city.buildings[0])).toBe('Rijksmonument · Vismarkt 46 · 1650');
-    expect(monumentText({ monument: { nr: 2 } })).toBe('Rijksmonument');
+    expect(monumentText(city.buildings[0])).toBe('Rijksmonument · Vismarkt 46 · 1650 · bron: RCE');
+    expect(monumentText({ monument: { nr: 2 } })).toBe('Rijksmonument · bron: RCE');
   });
   it('binnen 8 m', () => {
     const list = monumentList(city);
@@ -100,7 +128,7 @@ describe('infobordje', () => {
     const d = createDwell(monumentList(city));
     const car = { x: 14, z: 5, speed: 0 };
     expect(d.update(car, 1)).toBeNull();
-    expect(d.update(car, 1.1)).toBe('Rijksmonument · Vismarkt 46 · 1650');
+    expect(d.update(car, 1.1)).toBe('Rijksmonument · Vismarkt 46 · 1650 · bron: RCE');
     expect(d.update({ ...car, speed: 5 }, 0.1)).toBeNull();
     expect(d.update(car, 1)).toBeNull();
   });

@@ -121,7 +121,7 @@ async function main() {
   const chase = createChaseCamera(camera);
   const input = createInput();
   const hud = createHud(city);
-  const monumentSign = createMonumentSign(city);
+  const monumentSign = createMonumentSign(city, () => game.paused);
   hud.setTraffic(traffic.agents.filter((a) => a.kind === 'bus'));
   const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren') });
   const helpEl = document.getElementById('help');
