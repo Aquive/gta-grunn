@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildWorld, loadBuildings } from './world.js';
 import { validateBuildings } from './lib/bag.js';
-import { buildLandmarks } from './landmarks.js';
+import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { createInput } from './input.js';
 import { createChaseCamera } from './camera.js';
 import { createHud } from './hud.js';
@@ -77,6 +77,20 @@ async function main() {
   const carMesh = makeCarMesh();
   scene.add(carMesh);
 
+  // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
+  let inspect = null;
+  if (q.has('cam')) {
+    const v = q.get('cam');
+    const m = v.split(',').map(Number);
+    const c = m.length === 2 && m.every(Number.isFinite) ? { x: m[0], z: m[1] } : landmarkCentre(city, v);
+    if (c) inspect = c;
+    else console.warn(`?cam=${v}: onbekend landmark`);
+  }
+  if (inspect) {
+    carMesh.visible = false;
+    document.getElementById('hud').style.display = 'none';
+  }
+
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1.0, 1500);
   const chase = createChaseCamera(camera);
   const input = createInput();
@@ -115,10 +129,18 @@ async function main() {
     carMesh.position.set(pose.x, 0, pose.z);
     carMesh.rotation.y = -pose.heading;
     const view = { ...pose, speed: car.speed };
-    chase.update(view, dt);
-    hud.update(view);
+    if (inspect) {
+      // 70 m vanuit het zuidwesten (west = -x, zuid = +z), 35 m hoog, kijkend naar 15 m boven het centroid
+      const d = 70 / Math.SQRT2;
+      camera.position.set(inspect.x - d, 35, inspect.z + d);
+      camera.lookAt(inspect.x, 15, inspect.z);
+    } else {
+      chase.update(view, dt);
+      hud.update(view);
+    }
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
-    const sx = Math.round(pose.x / SNAP) * SNAP, sz = Math.round(pose.z / SNAP) * SNAP;
+    const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
+    const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;
     sun.target.position.set(sx, 0, sz);
     sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
     sun.target.updateMatrixWorld();

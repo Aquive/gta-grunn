@@ -157,6 +157,16 @@ function bboxArea(ring) {
   return (b.maxX - b.minX) * (b.maxZ - b.minZ);
 }
 
+/** Centroid (x, z) van de grootste footprint per landmark-id; fallback-coördinaat als de footprint ontbreekt. */
+export function landmarkCentre(city, id) {
+  let best = null;
+  for (const b of city.buildings) {
+    if (b.landmark === id && (!best || bboxArea(b.footprint) > bboxArea(best))) best = b.footprint;
+  }
+  if (best) { const [x, z] = centroid(best); return { x, z }; }
+  return FALLBACK[id] ? project(...FALLBACK[id]) : null;
+}
+
 export function buildLandmarks(city) {
   const group = new THREE.Group();
   const byId = new Map();
