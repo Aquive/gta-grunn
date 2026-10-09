@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildRoadGraph } from '../src/lib/roadGraph.js';
 import { createTraffic, mulberry32, SPEC, RESPAWN, HIDDEN_ANGLE } from '../src/lib/traffic.js';
-import { findDynamicCollision, resolveCollision } from '../src/lib/collision.js';
+import { findDynamicCollision, resolveCollisions } from '../src/lib/collision.js';
 import { createCar } from '../src/lib/car.js';
 
 const road = (points, extra = {}) => ({ id: 1, kind: 'residential', group: 'road', width: 6, name: null, points, ...extra });
@@ -156,8 +156,9 @@ describe('traffic: botsing met de speler', () => {
     expect(hit.agent).toBe(a);
     expect(a.speed).toBe(0);
     car.speed = 5;
-    resolveCollision(car, hit);
-    expect(car.speed).toBeCloseTo(-1.5);
+    expect(resolveCollisions(car, null, tr.nearbyRects(car))).toBe(hit);
+    expect(car.speed).toBeCloseTo(5); // zijdelings contact: snelheid langs de agent blijft
+    expect(findDynamicCollision(car, tr.nearbyRects(car))).toBeNull(); // agent is opzij geduwd
     const x0 = a.x;
     tr.step(DT, null);
     expect(a.x - x0).toBeCloseTo(-0.3, 1); // weg van de speler (speler zat oostelijk)

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createGrid, queryGrid, findCollision, resolveCollision } from '../src/lib/collision.js';
+import { createGrid, queryGrid, findCollision, resolveCollision, resolveCollisions } from '../src/lib/collision.js';
 import { createCar, stepCar, carCorners } from '../src/lib/car.js';
 
 const block = (x0, z0, s) => [[x0, z0], [x0 + s, z0], [x0 + s, z0 + s], [x0, z0 + s], [x0, z0]];
@@ -44,29 +44,20 @@ describe('collision', () => {
     let resolves = 0;
     for (let i = 0; i < 600; i++) {
       stepCar(car, { throttle: 1, steer: 0, handbrake: false }, 1 / 60);
-      const hit = findCollision(g, car);
-      if (hit) { resolveCollision(car, hit); resolves++; break; }
+      if (resolveCollisions(car, g)) { resolves++; break; } // beide blokken in één stap
     }
     expect(resolves).toBe(1);
     expect(findCollision(g, car)).toBeNull();
     expect(car.speed).toBeLessThan(0);
   });
-  it('schuine botsing met sturen: heading wordt hersteld en auto blijft niet overlappen', () => {
+  it('schuine botsing met sturen: auto blijft na geen enkele stap overlappen (heading wordt niet teruggezet)', () => {
     const g = createGrid([block(14, -14, 10)], 50);
     const car = createCar({ x: 5, z: 0, heading: 0 });
-    let prevOverlap = false, resolves = 0;
+    let resolves = 0;
     for (let i = 0; i < 600; i++) {
       stepCar(car, { throttle: 1, steer: 0.6, handbrake: false }, 1 / 60);
-      const hit = findCollision(g, car);
-      if (hit) {
-        const h = car.prevHeading;
-        resolveCollision(car, hit);
-        resolves++;
-        expect(car.heading).toBe(h);
-      }
-      const overlap = findCollision(g, car) !== null;
-      expect(overlap && prevOverlap).toBe(false);
-      prevOverlap = overlap;
+      if (resolveCollisions(car, g)) resolves++;
+      expect(findCollision(g, car)).toBeNull();
     }
     expect(resolves).toBeGreaterThan(0);
   });
