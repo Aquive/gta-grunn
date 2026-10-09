@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createBreakables } from './lib/breakable.js';
 import { createRoadIndex, nearestRoadSegment } from './lib/nearestRoad.js';
 
 const TREE_GREENS = ['#4f7d3a', '#5f9048', '#3f6b30'];
@@ -88,7 +89,7 @@ function signAtlas(names) {
  * @returns {{group: THREE.Group, collisionPolygons: number[][][], counts: Record<string, number>}}
  */
 export function buildProps(city) {
-  let lampMaterial = null;
+  let lampMaterial = null, lampControl = null;
   const group = new THREE.Group();
   group.name = 'props';
   const collisionPolygons = [];
@@ -144,10 +145,51 @@ export function buildProps(city) {
     const pole = instanced(new THREE.CylinderGeometry(0.06, 0.08, 6, 6), new THREE.MeshStandardMaterial({ color: '#3a3d40', roughness: 0.7, metalness: 0.4 }), lamps.length);
     const head = instanced(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffe7b0', emissiveIntensity: 0.6 }), lamps.length, false);
     lampMaterial = head.material;
+    // emissive volgt de instancekleur (rood-kanaal): omgereden lamp = licht uit
+    lampMaterial.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.r;');
+    };
+    const white = new THREE.Color('#ffffff'), dead = new THREE.Color('#3a3a3a');
+    const breakables = createBreakables(lamps.length);
+    const place = (i, angle = 0, dir = null) => {
+      const l = lamps[i];
+      if (!angle) { pole.setMatrixAt(i, M.makeTranslation(l.x, 3, l.z)); head.setMatrixAt(i, M.makeTranslation(l.x, 6, l.z)); return; }
+      // kantelen om de voet: as = Y × richting
+      Q.setFromAxisAngle(V.set(dir.z, 0, -dir.x), angle);
+      const b = BASE.compose(new THREE.Vector3(l.x, 0, l.z), Q, ONE);
+      pole.setMatrixAt(i, part(b, 0, 3, 0));
+      head.setMatrixAt(i, part(b, 0, 6, 0));
+    };
     lamps.forEach((l, i) => {
-      pole.setMatrixAt(i, M.makeTranslation(l.x, 3, l.z));
-      head.setMatrixAt(i, M.makeTranslation(l.x, 6, l.z));
+      place(i);
+      head.setColorAt(i, white);
+      const poly = [[l.x - 0.2, l.z - 0.2], [l.x + 0.2, l.z - 0.2], [l.x + 0.2, l.z + 0.2], [l.x - 0.2, l.z + 0.2], [l.x - 0.2, l.z - 0.2]];
+      poly.breakable = true; poly.lampIndex = i;
+      collisionPolygons.push(poly);
     });
+    lampControl = {
+      /** Paal i laten omvallen in richting (dx,dz); false als hij al lag. */
+      breakLamp(i, dx, dz) {
+        if (!breakables.breakAt(i, dx, dz)) return false;
+        head.setColorAt(i, dead); head.instanceColor.needsUpdate = true;
+        return true;
+      },
+      /** Per frame: animeer vallende palen. */
+      update(dt) {
+        const ch = breakables.update(dt);
+        if (!ch.length) return;
+        for (const i of ch) place(i, breakables.angle(i), breakables.dir(i));
+        pole.instanceMatrix.needsUpdate = true; head.instanceMatrix.needsUpdate = true;
+      },
+      /** Alle palen weer rechtop (respawn/herladen van de wereld). */
+      reset() {
+        breakables.reset();
+        lamps.forEach((l, i) => { place(i); head.setColorAt(i, white); });
+        for (const p of collisionPolygons) if (p.breakable) p.broken = false;
+        pole.instanceMatrix.needsUpdate = true; head.instanceMatrix.needsUpdate = true; head.instanceColor.needsUpdate = true;
+      },
+      isBroken: (i) => breakables.isBroken(i),
+    };
     group.add(pole, head);
   }
 
@@ -211,6 +253,7 @@ export function buildProps(city) {
   return {
     group,
     collisionPolygons,
+    lamps: lampControl,
     lampMaterial, // voor dag/nacht: emissive aan bij nacht
     counts: { tree: trees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, busstop: stops.length },
   };
