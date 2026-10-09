@@ -1,0 +1,98 @@
+import { describe, it, expect } from 'vitest';
+import { parseOsmXml, buildCity, mergeTiles } from '../src/lib/osm.js';
+import { ORIGIN } from '../src/lib/coords.js';
+import { pointInPolygon } from '../src/lib/polygon.js';
+
+const d = 0.0001; // ~11 m noord-zuid, ~6,7 m oost-west
+const lat = ORIGIN.lat, lon = ORIGIN.lon;
+const xml = `<?xml version="1.0"?><osm version="0.6">
+ <node id="1" lat="${lat}" lon="${lon}"/>
+ <node id="2" lat="${lat}" lon="${lon + d}"/>
+ <node id="3" lat="${lat + d}" lon="${lon + d}"/>
+ <node id="4" lat="${lat + d}" lon="${lon}"/>
+ <node id="5" lat="${lat + 3 * d}" lon="${lon}"/>
+ <way id="10"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+   <tag k="building" v="yes"/><tag k="building:levels" v="3"/><tag k="name" v="Testhuis"/></way>
+ <way id="11"><nd ref="1"/><nd ref="5"/><tag k="highway" v="residential"/><tag k="name" v="Teststraat"/></way>
+ <way id="12"><nd ref="1"/><nd ref="2"/><nd ref="3"/><tag k="building" v="yes"/></way>
+ <way id="13"><nd ref="1"/><nd ref="999"/><tag k="highway" v="service"/></way>
+ <way id="14"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="natural" v="water"/></way>
+</osm>`;
+
+describe('parseOsmXml', () => {
+  it('leest nodes en ways met tags', () => {
+    const { nodes, ways } = parseOsmXml(xml);
+    expect(nodes.size).toBe(5);
+    expect(nodes.get('1').lat).toBeCloseTo(lat);
+    const w = ways.find((w) => w.id === '10');
+    expect(w.nodeIds).toEqual(['1', '2', '3', '4', '1']);
+    expect(w.tags.building).toBe('yes');
+    expect(w.tags['building:levels']).toBe('3');
+  });
+  it('way met één nd en één tag wordt ook een array', () => {
+    const { ways } = parseOsmXml(`<osm><node id="1" lat="1" lon="1"/><way id="2"><nd ref="1"/><tag k="highway" v="service"/></way></osm>`);
+    expect(ways[0].nodeIds).toEqual(['1']);
+    expect(ways[0].tags.highway).toBe('service');
+  });
+});
+
+describe('mergeTiles', () => {
+  it('mergeTiles ontdubbelt ways op id', () => {
+    const a = parseOsmXml(xml), b = parseOsmXml(xml);
+    const m = mergeTiles([a, b]);
+    expect(m.ways).toHaveLength(5);
+    expect(m.nodes.size).toBe(5);
+  });
+});
+
+describe('buildCity', () => {
+  const data = parseOsmXml(xml);
+  const city = buildCity(data, { Testhuis: 'testhuis' });
+
+  it('gebouw met gesloten ring, hoogte en landmark-markering', () => {
+    expect(city.buildings).toHaveLength(1);
+    const b = city.buildings[0];
+    expect(b.height).toBeCloseTo(9.6);
+    expect(b.landmark).toBe('testhuis');
+    expect(b.footprint[0]).toEqual([0, 0]);
+    expect(b.footprint).toHaveLength(5);
+  });
+  it('open ring als gebouw wordt overgeslagen en geteld', () => {
+    expect(city.stats.skippedOpen).toBe(1);
+  });
+  it('weg met onbekende node wordt afgekapt tot bestaande nodes, te kort → overgeslagen', () => {
+    expect(city.roads.map((r) => r.name)).toEqual(['Teststraat']);
+    expect(city.stats.skippedMissingNodes).toBe(1);
+  });
+  it('weg heeft kind, width, punten afgerond op 0,1 m', () => {
+    const r = city.roads[0];
+    expect(r.kind).toBe('residential');
+    expect(r.width).toBe(6);
+    expect(r.points[1][1]).toBeCloseTo(-33.4, 1);
+    for (const p of r.points) for (const v of p) expect(Math.round(v * 10) / 10).toBe(v);
+  });
+  it('water als polygon', () => {
+    expect(city.water).toHaveLength(1);
+    expect(city.water[0].polygon).toHaveLength(5);
+  });
+  it('spawn ligt niet in een gebouw of water', () => {
+    for (const b of city.buildings) expect(pointInPolygon([city.spawn.x, city.spawn.z], b.footprint)).toBe(false);
+    for (const w of city.water) expect(pointInPolygon([city.spawn.x, city.spawn.z], w.polygon)).toBe(false);
+  });
+  it('bounds omsluiten alle punten', () => {
+    expect(city.bounds.minX).toBeLessThanOrEqual(0);
+    expect(city.bounds.maxZ).toBeGreaterThanOrEqual(0);
+    expect(city.bounds.minZ).toBeLessThanOrEqual(-33);
+  });
+});
+
+describe('landmark als genoemd punt', () => {
+  it('markeert het gebouw rond een genoemd node', () => {
+    const x2 = `<osm><node id="1" lat="${lat}" lon="${lon}"/><node id="2" lat="${lat}" lon="${lon + d}"/>
+      <node id="3" lat="${lat + d}" lon="${lon + d}"/><node id="4" lat="${lat + d}" lon="${lon}"/>
+      <node id="5" lat="${lat + d / 2}" lon="${lon + d / 2}"><tag k="name" v="Raadhuis"/></node>
+      <way id="10"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="building" v="yes"/></way></osm>`;
+    const c = buildCity(parseOsmXml(x2), { Raadhuis: 'raadhuis' });
+    expect(c.buildings[0].landmark).toBe('raadhuis');
+  });
+});
