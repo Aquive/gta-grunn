@@ -92,10 +92,23 @@ const spots = [
   // Gevelkleuren: luchtfoto-achtig overzicht van de binnenstad
   { name: 'cam-overzicht', query: '?cam=0,100&from=s&d=300&y=180' },
   { name: 'monument', query: '?x=108&z=120&h=3.14', wait: 4000 },
+  // Bomen (variatie en locaties)
+  { name: 'bomen-plantsoen', query: '?cam=-500,-360&from=s&d=60&y=22' },
+  { name: 'bomen-ossenmarkt', query: '?cam=125,-8&from=w&d=40&y=10' },
+  { name: 'bomen-martinikerkhof', query: '?cam=163,-57&from=n&d=45&y=14' },
+  { name: 'bomen-straat', query: '?cam=-150,549&from=w&d=35&y=7' },
+  { name: 'bomen-grotemarkt-oost', query: '?cam=100,70&from=w&d=45&y=14' },
   { name: 'monument-gevel', query: '?cam=230,-201&from=s&d=28&y=9' },
   // Gevelclassificatie (taak 45): herenhuizen Oude Boteringestraat, pakhuizen Hoge der A
   { name: 'oude-boteringestraat', query: '?cam=-190,-76&from=e&d=15&y=8' },
   { name: 'hoge-der-a', query: '?cam=-474,156&from=w&d=14&y=7' },
+  // dubbele gevelborden (fix signs): plekken waar twee borden op dezelfde gevel overlapten
+  { name: 'borden-werkman', query: '?cam=77.8,134.1&from=n&d=14&y=4' },
+  { name: 'borden-abn', query: '?cam=64.1,25.5&from=s&d=14&y=4' },
+  { name: 'borden-kou', query: '?cam=-14.4,86.1&from=s&d=14&y=4' },
+  // Kruidvat Herestraat: bord stond 5 cm voor de gevel (dieptebuffer) -> nu SIGN_OFFSET 15 cm
+  { name: 'kruidvat-s8', query: '?cam=-78.6,196.3&from=s&d=8&y=4' },
+  { name: 'kruidvat-sw12', query: '?cam=-78.6,196.3&from=sw&d=12&y=4' },
   // Z-fighting: Stationsweg 300 m ver (laagovergangen voetpad/fietspad/klinkers), Grote Markt, kruising met zebra's
   { name: 'zfight-straat-ver', query: '?cam=-260,866&from=e&d=300&y=20' },
   { name: 'zfight-plein', query: '?cam=0,0&from=se&d=120&y=20' },
@@ -104,6 +117,27 @@ const spots = [
   // (click op de paneeltitel klapt het changelog-paneel in)
   { name: 'taxi', query: '?taxi=353,-21&cam=353,-21&from=se&d=6&y=1.6', wait: 1500, click: '#whatsnew-panel .wn-title' },
   { name: 'grotemarkt-autovrij', query: '?cars=400&cam=30,50&from=s&d=120&y=75', wait: 6000, click: '#whatsnew-panel .wn-title' },
+  // Graffiti in steegjes en bouwschutting naast het Forum (OSM way 1268354458)
+  { name: 'graffiti-steeg', query: '?cam=-1.1,289.1&from=n&d=6&y=1.8' },
+  { name: 'graffiti-steeg2', query: '?cam=284.4,70&from=n&d=7&y=1.8' },
+  { name: 'schutting-forum', query: '?cam=250,10&from=se&d=40&y=12' },
+  { name: 'schutting-forum-dicht', query: '?cam=262,-9&from=n&d=10&y=2' },
+  { name: 'vcp-knip-herestraat', query: '?cars=80&cam=160,520&from=s&d=45&y=22', wait: 6000 },
+  { name: 'kruidvat-se15', query: '?cam=-78.6,196.3&from=se&d=15&y=4' },
+  { name: 'borden-abn-sw', query: '?cam=64.1,25.5&from=sw&d=18&y=3' },
+  // Rijgrens en contextring: auto 12 m voor de noordrand (Nieuwe Ebbingestraat), hoog overzicht op de zuidoostring
+  { name: 'rand-dichtbij', query: '?x=-215&z=-501&h=-0.58' },
+  { name: 'rand-overzicht', query: '?cam=700,1000&from=se&d=500&y=250&clouds=0', wait: 9000 },
+  // Brug in de contextring (Oosterhaven-oost): brugdek boven het verdiepte ringwater
+  { name: 'rand-brug', query: '?cam=900,260&from=sw&d=70&y=35', wait: 9000 },
+  // Straatnaambordjes: max. 1 per hoek
+  { name: 'straatnaam-hoek1', query: '?cam=-230.4,135.3&from=w&d=5&y=2.4', wait: 1500 },
+  { name: 'straatnaam-hoek2', query: '?cam=-298.9,123.1&from=sw&d=5&y=2.4', wait: 1500 },
+  // Mensfiguren (VAT-voetgangers en -fietsers): Herestraat, fietser op het Vismarkt-fietspad, Grote Markt, variaties (?lineup)
+  { name: 'mensen-herestraat', query: '?x=14&z=190&cam=14,190&from=n&d=14&y=3', wait: 3000, click: '#whatsnew-panel .wn-title' },
+  { name: 'mensen-fietspad', query: '?x=-173&z=281&cam=-173,285&from=s&d=16&y=4', wait: 10000, click: '#whatsnew-panel .wn-title' },
+  { name: 'mensen-overzicht', query: '?x=20&z=20&cam=20,20&from=se&d=45&y=18', wait: 4000, click: '#whatsnew-panel .wn-title' },
+  { name: 'mensen-variaties', query: '?lineup=20,20&cam=20,18&from=nw&d=7&y=1.8', click: '#whatsnew-panel .wn-title' },
   // Studentenverenigingen: Vindicat (Grote Markt) en Dizkartes (Peperstraat), overdag en 's nachts
   { name: 'studenten-vindicat-dag', query: '?cam=118,50&from=w&d=8&y=3.2' },
   { name: 'studenten-vindicat-nacht', query: '?time=night&cam=118,50&from=w&d=8&y=3.2' },
@@ -141,7 +175,7 @@ try {
     await page.waitForTimeout(500 + (spot.wait ?? 0));
     if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(spot.hold ?? 3500); await page.keyboard.up(spot.press); }
     if (spot.click) { await page.click(spot.click); await page.waitForTimeout(300); }
-    await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
+    await page.screenshot({ path: `docs/screenshots/${spot.name}.png`, timeout: 180000 });
     console.log(`screenshot: docs/screenshots/${spot.name}.png`);
     await page.close();
   }

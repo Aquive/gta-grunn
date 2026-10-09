@@ -1,4 +1,5 @@
-import { worldToCanvas, zoomAt, panBy, longestSegment, polylineLength } from './lib/mapView.js';
+import { worldToCanvas, longestSegment, polylineLength } from './lib/mapView.js';
+import { ZOOM_STEP, zoomClamped, panClamped, clampView, centerOn, pinchMetrics, pinchDelta, rectToCanvas } from './lib/mapZoom.js';
 
 const LABELS = {
   martinitoren: 'Martinitoren', martinikerk: 'Martinikerk', forum: 'Forum', academiegebouw: 'Academiegebouw',
@@ -12,7 +13,21 @@ export function createBigMap(city, game) {
   canvas.hidden = true;
   document.body.append(canvas);
   const g = canvas.getContext('2d');
-  let open = false, view = { cx: 0, cz: 0, scale: 0.5 }, car = null, target = null, drag = null, dirty = true;
+  const bounds = city.bounds;
+  let open = false, view = { cx: 0, cz: 0, scale: 0.5 }, car = null, target = null, dirty = true;
+  const pointers = new Map(); // pointerId -> {x, y}
+  let pinch = null;
+  const bar = document.createElement('div');
+  bar.id = 'bigmap-controls';
+  bar.hidden = true;
+  document.body.append(bar);
+  const mkBtn = (txt, title, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = txt; b.title = title;
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('click', fn);
+    bar.append(b);
+  };
 
   // Landmarks (grootste footprint per id) en straatlabels eenmalig bepalen.
   const marks = [];
@@ -31,10 +46,28 @@ export function createBigMap(city, game) {
     if (s && s.len > 25) streets.push({ name: r.name, ...s });
   }
 
-  const size = () => { canvas.width = innerWidth; canvas.height = innerHeight; dirty = true; };
+  const size = () => { canvas.width = innerWidth; canvas.height = innerHeight; view = clampView(view, bounds, canvas.width, canvas.height); dirty = true; };
   const path = (pts) => {
     pts.forEach(([x, z], i) => { const [px, py] = worldToCanvas(x, z, view, canvas.width, canvas.height); i ? g.lineTo(px, py) : g.moveTo(px, py); });
   };
+
+  // Gebied buiten de rijgrens dempen en de grens als brede, subtiele stippellijn tekenen.
+  function drawBoundary(W, H) {
+    const [x, y, w, h] = rectToCanvas(bounds, view, W, H);
+    g.save();
+    g.fillStyle = 'rgba(14,16,19,0.55)';
+    g.beginPath(); g.rect(0, 0, W, H); g.rect(x, y, w, h); g.fill('evenodd');
+    g.strokeStyle = 'rgba(255,236,170,0.55)'; g.lineWidth = 4; g.lineCap = 'butt';
+    g.setLineDash([14, 12]);
+    g.strokeRect(x, y, w, h);
+    g.restore();
+  }
+  const zoomBy = (f, px = canvas.width / 2, py = canvas.height / 2) => { view = zoomClamped(view, f, px, py, canvas.width, canvas.height, bounds); dirty = true; };
+  const recentre = () => { if (car) { view = centerOn(car.x, car.z, Math.max(view.scale, 0.6), canvas.width, canvas.height, bounds); dirty = true; } };
+  mkBtn('+', 'Inzoomen (+)', () => zoomBy(ZOOM_STEP));
+  mkBtn('−', 'Uitzoomen (−)', () => zoomBy(1 / ZOOM_STEP));
+  mkBtn('◎', 'Naar mijn positie (0)', recentre);
+  mkBtn('✕', 'Sluiten (K)', () => api.close());
 
   function draw() {
     const W = canvas.width, H = canvas.height, s = view.scale;
@@ -96,33 +129,59 @@ export function createBigMap(city, game) {
       g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke();
       g.restore();
     }
+    drawBoundary(W, H);
+    g.fillStyle = 'rgba(14,16,19,0.75)'; g.fillRect(0, H - 44, 620, 44);
     g.fillStyle = '#fffc'; g.font = '14px system-ui'; g.textAlign = 'left';
-    g.fillText('Scroll: zoom · slepen: verschuiven · K of Esc: sluiten', 20, H - 20);
+    g.fillText('Scroll / + − / knijpen: zoom · slepen: verschuiven · 0: naar jou · K of Esc: sluiten', 20, H - 20);
   }
 
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    view = zoomAt(view, e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY, canvas.width, canvas.height);
-    dirty = true;
+    zoomBy(Math.pow(ZOOM_STEP, -Math.sign(e.deltaY) * Math.min(3, Math.max(1, Math.abs(e.deltaY) / 100))), e.clientX, e.clientY);
   }, { passive: false });
-  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture?.(e.pointerId); });
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    view = panBy(view, e.clientX - drag.x, e.clientY - drag.y);
-    drag = { x: e.clientX, y: e.clientY }; dirty = true;
+  const pinchOf = () => { const [a, b] = [...pointers.values()]; return pinchMetrics(a, b); };
+  canvas.addEventListener('pointerdown', (e) => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    canvas.setPointerCapture?.(e.pointerId);
+    pinch = pointers.size === 2 ? pinchOf() : null;
   });
-  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('pointermove', (e) => {
+    const p = pointers.get(e.pointerId);
+    if (!p) return;
+    const W = canvas.width, H = canvas.height;
+    if (pointers.size === 2) {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const next = pinchOf(), d = pinchDelta(pinch, next);
+      view = panClamped(view, d.dx, d.dy, W, H, bounds);
+      view = zoomClamped(view, d.factor, next.mx, next.my, W, H, bounds);
+      pinch = next;
+    } else if (pointers.size === 1) {
+      view = panClamped(view, e.clientX - p.x, e.clientY - p.y, W, H, bounds);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    dirty = true;
+  });
+  const up = (e) => { pointers.delete(e.pointerId); pinch = pointers.size === 2 ? pinchOf() : null; };
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+  addEventListener('keydown', (e) => {
+    if (!open) return;
+    if (e.code === 'Equal' || e.code === 'NumpadAdd' || e.key === '+') zoomBy(ZOOM_STEP);
+    else if (e.code === 'Minus' || e.code === 'NumpadSubtract' || e.key === '-') zoomBy(1 / ZOOM_STEP);
+    else if (e.code === 'Digit0' || e.code === 'Numpad0') recentre();
+  });
   addEventListener('resize', () => { if (open) size(); });
 
   const api = {
     get isOpen() { return open; },
     open() {
       if (open) return;
-      open = true; game.paused = true; canvas.hidden = false;
+      open = true; game.paused = true; canvas.hidden = false; bar.hidden = false;
       size();
-      if (car) view = { cx: car.x, cz: car.z, scale: 0.6 };
+      pointers.clear(); pinch = null;
+      view = car ? centerOn(car.x, car.z, 0.6, canvas.width, canvas.height, bounds) : clampView(view, bounds, canvas.width, canvas.height);
     },
-    close() { if (!open) return; open = false; game.paused = false; canvas.hidden = true; },
+    close() { if (!open) return; open = false; game.paused = false; canvas.hidden = true; bar.hidden = true; },
     toggle() { open ? api.close() : api.open(); },
     update(carView, missionTarget) {
       car = carView; target = missionTarget || null;

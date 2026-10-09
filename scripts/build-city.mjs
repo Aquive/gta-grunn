@@ -17,6 +17,7 @@ import { classifyBuilding, encodeFc, roofShape } from '../src/lib/facadeClass.js
 import { streetEdge } from '../src/lib/streetEdge.js';
 import { createRoadIndex, nearestRoadName } from '../src/lib/nearestRoad.js';
 import { signedArea2, bboxOf } from '../src/lib/polygon.js';
+import { applyVcpOverrides } from '../src/lib/vcpOverrides.js';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
 const CACHE = '.cache/osm';
@@ -165,6 +166,7 @@ async function main() {
   const monuments = (await access(monFile).then(() => true, () => false)) ? JSON.parse(await readFile(monFile, 'utf8')) : [];
   const monLinked = linkMonuments(meta, monuments);
   console.log(`rijksmonumenten: ${monuments.length} in register, ${monLinked} gekoppeld aan BAG-panden, ${meta.filter((m) => m.monument?.type).length} met geveltype`);
+  console.log(`VCP-overrides toegepast op ${applyVcpOverrides(city.roads)} wegen`);
   addFacadeClasses(meta, city.roads, bin);
   // name/landmark: null weglaten (alle lezers testen op truthy); houdt city.json < 2 MB met de v3-binnenmuurvelden.
   for (const m of meta) { if (m.name == null) delete m.name; if (m.landmark == null) delete m.landmark; }

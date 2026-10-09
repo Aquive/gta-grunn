@@ -6,6 +6,7 @@ import { createGrid, queryGrid } from './lib/collision.js';
 import { rectIntersectsPolygon } from './lib/polygon.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paintedPlateGeometry } from './taxi-mesh.js';
+import { footprintY } from './lib/surface.js';
 
 // Geparkeerde auto's langs wegen met parking-tags: 3 InstancedMeshes (lak, details, wielen) uit dezelfde geometrie als het
 // verkeer. Elke auto is een botsingsrechthoek 4,2 × 1,8 (statisch, dus in de gewone grid).
@@ -33,7 +34,7 @@ export function buildParkedCars(city, collisionPolygons, carMeshFactory) {
       const mesh = new THREE.InstancedMesh(geo, mats[k], list.length);
       list.forEach((c, i) => {
         m4.makeRotationY(-c.heading);
-        m4.setPosition(c.x, 0, c.z);
+        m4.setPosition(c.x, footprintY(c.x, c.z, c.heading, 1.3, 0.8), c.z);
         mesh.setMatrixAt(i, m4);
         if (k === 0) mesh.setColorAt(i, color.set(carColor(parkedColorId(c.id))));
       });

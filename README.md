@@ -40,3 +40,8 @@ Spec en plan: `docs/superpowers/`.
   we doen het toch). Assets: `brick_wall_02` (rode baksteen), `brick_4` (bruine baksteen), `cobblestone_floor_08`
   (kinderkopjes), `roof_tiles_14` (dakpannen), `plastered_wall_04` (pleister); 1k diffuse, verkleind naar 512².
 - Rigged spelerpersonage en animaties: [Kenney Animated Characters Protagonists](https://kenney.nl/assets/animated-characters-protagonists), CC0.
+- Voetgangers en fietsers: hetzelfde Kenney-pakket (CC0); naast `criminalMaleA` ook de skins `skaterMaleA` en
+  `skaterFemaleA` uit de pakket-zip (https://kenney.nl/assets/animated-characters-protagonists, zonder account te
+  downloaden) in `public/models/people/` (met `License.txt`). `npm run bake:people` bakt het model naar
+  `people.bin`/`people.json` (vertex-animatietextuur: loop-, idle- en trapcyclus); de kleurvarianten worden in de
+  browser uit deze skins afgeleid.

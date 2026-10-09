@@ -3,6 +3,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { pointInPolygon } from './lib/polygon.js';
 import { hash01 } from './lib/facadeClass.js';
+import { surfaceY } from './lib/surface.js';
+import { pickVariant } from './lib/people.js';
+import { getPeople } from './people.js';
 import { placeSign } from './lib/signPlacement.js';
 import { resolveStyle } from './lib/brandStyles.js';
 import {
@@ -11,13 +14,13 @@ import {
 
 /**
  * Studentenverenigingen: spandoeken, vlaggen, naambordje, open deur, lichtsnoer, kratjes, fietsen, biertafel en
- * bierfiets (1 statische mesh met één canvas-atlas) + studenten met een biertje (4 InstancedMeshes).
- * Totaal 5 draw calls. Dichtheid volgt scene.userData.dayMode (daycycle): overdag rustig, 's nachts druk.
+ * bierfiets (1 statische mesh met één canvas-atlas) + studenten als dezelfde Kenney-VAT-figuren als de voetgangers
+ * (gedeelde renderer src/people.js, geen extra draw calls) met een biertje (1 InstancedMesh). Totaal +2 draw calls.
+ * Dichtheid volgt scene.userData.dayMode (daycycle): overdag rustig, 's nachts druk.
  *
- * Koppelvlak voor de figuren (zie rapport): `layouts[i].people` = [{x, z, heading, role, beer, bottle, rank, phase,
- * color, skin, height, cluster}] en `poseAt(person, t)` → {yaw, arm, sway, beerTilt}; de huidige weergave gebruikt de
- * capsule-figuur van src/pedestrians.js (+ hoofd en rechterarm met glas). Een andere figuurweergave hoeft alleen
- * `createCapsuleFigures` te vervangen (zelfde `setPerson(i, p, pose, visible)` / `commit()`).
+ * Koppelvlak: `layouts[i].people` = [{x, z, heading, role, beer, bottle, rank, phase, color, skin, height, cluster}]
+ * (puur, src/lib/students.js) en `poseAt(person, t)` → {yaw, lift, beerTilt}. createVatFigures zet per student een
+ * bron in getPeople() (kind 'ped', clip idle) en het glas op HAND; een nieuwe clip (bv. 'drink') kan daar per rol.
  */
 
 const ATLAS_W = 1024, ATLAS_H = 2048;
@@ -30,8 +33,6 @@ const TILE_Y = 1856, TILE = 64; // kratzijden en -bovenkanten
 const FLAG_COLORS = ['#b3261e', '#ffffff', '#1d3557', '#ffd23f', '#2a7f62', '#5b2a86', '#111111', '#e66b1e'];
 const CRATE_COLORS = ['#d9b100', '#b3261e', '#2a6b3a', '#5a3a22'];
 const BIKE_COLORS = ['#1b1b1b', '#2c4a7a', '#7a1f1f', '#d8d8d0', '#2f5e3a', '#6a6a6a'];
-const JACKETS = ['#1d2a3a', '#3b3b3b', '#6b1f2a', '#2f4f3a', '#c8b89a', '#1f3f6b', '#7a6a5a', '#2b2b2b', '#a83232', '#e8e2d0'];
-const SKINS = ['#f1c9a5', '#e0ac69', '#c68642', '#8d5524', '#f5d6c1'];
 
 function makeAtlas() {
   const c = document.createElement('canvas'), e = document.createElement('canvas');
@@ -110,77 +111,65 @@ function findBuilding(city, x, z) {
   return best;
 }
 
-/** Bewegingen (puur, deterministisch in tijd): yaw-afwijking, armhoek (rad, 0 = hangend), lichaamszwaai, glas-kanteling. */
+/** Bewegingen (puur, deterministisch in tijd): yaw-afwijking (praten), glas omhoog (m) en glas-kanteling (slokje/proosten). */
 export function poseAt(p, t) {
   const k = p.phase;
-  let arm = p.beer ? 0.9 : 0.1, tilt = 0;
+  let lift = 0, tilt = 0;
   if (p.beer) {
     const period = p.role === 'drink' ? 6.5 : p.role === 'lean' ? 11 : 9;
     const ph = ((t + k * 3.7) % period) / period;
-    if (ph < 0.18) { const q = Math.sin((ph / 0.18) * Math.PI); arm = 0.9 + q * 1.4; tilt = q * 0.9; } // slokje
+    if (ph < 0.12) { const q = Math.sin((ph / 0.12) * Math.PI); lift = q * 0.06; tilt = q * 0.25; } // glas kantelt even
     if (p.role === 'cheer') { // proosten: hele groepje tegelijk (fase per cluster)
       const c = ((t + (p.cluster + 1) * 2.3) % 10) / 10;
-      if (c > 0.85) { const q = Math.sin(((c - 0.85) / 0.15) * Math.PI); arm = Math.max(arm, 0.9 + q * 2.0); tilt = 0; }
+      if (c > 0.85) { const q = Math.sin(((c - 0.85) / 0.15) * Math.PI); lift = Math.max(lift, q * 0.12); tilt = 0; }
     }
   }
   const talk = p.role === 'talk' ? 0.12 * Math.sin(t * 1.3 + k) : 0.04 * Math.sin(t * 0.4 + k);
-  return { yaw: talk, arm, sway: 0.025 * Math.sin(t * 0.9 + k * 2), beerTilt: tilt };
+  return { yaw: talk, lift, beerTilt: tilt };
 }
 
 /**
- * Huidige figuren: capsule-lichaam als src/pedestrians.js (0,22 × 1,0 m) met linkerarm, plus hoofd, rechterarm en glas.
- * 4 InstancedMeshes = 4 draw calls.
+ * Figuren: dezelfde Kenney-VAT-figuren als de voetgangers (src/people.js, clip 'idle'), één bron per student zodat
+ * de dag/nacht-zichtbaarheid per persoon werkt; het biertje is een eigen InstancedMesh (1 draw call) in de rechterhand.
+ * Handpositie uit de idle-VAT (frame 16): (+0,31; 0,62; −0,07) m bij schaal 1, model kijkt naar −z.
  */
-function createCapsuleFigures(n) {
-  const bodyGeo = new THREE.CapsuleGeometry(0.22, 1.0, 3, 8); bodyGeo.translate(0, 0.72, 0);
-  const leftArm = new THREE.CapsuleGeometry(0.055, 0.45, 2, 6); leftArm.translate(-0.25, 1.0, 0); leftArm.rotateZ(0.0);
-  const body = new THREE.InstancedMesh(mergeGeometries([clean(bodyGeo), clean(leftArm)]), new THREE.MeshStandardMaterial({ roughness: 0.85 }), n);
-  const headGeo = new THREE.SphereGeometry(0.115, 10, 8); headGeo.translate(0, 1.56, 0);
-  const head = new THREE.InstancedMesh(headGeo, new THREE.MeshStandardMaterial({ roughness: 0.7 }), n);
-  const armGeo = new THREE.CapsuleGeometry(0.055, 0.42, 2, 6); armGeo.translate(0, -0.26, 0); // schouder in de oorsprong
-  const arm = new THREE.InstancedMesh(armGeo, new THREE.MeshStandardMaterial({ roughness: 0.85 }), n);
-  // pilsje: amber glas met schuimkraag (vertexkleuren)
-  const glass = new THREE.CylinderGeometry(0.05, 0.04, 0.16, 8); glass.translate(0, 0.08, 0); // iets groter dan echt: leesbaar op afstand
+export const HAND = { x: 0.31, y: 0.56, z: -0.08 };
+const ID_BASE = 3000; // variaties los van voetgangers (0..) en fietsers (500..)
+
+function createVatFigures(people) {
+  const renderer = getPeople();
+  const shown = new Uint8Array(people.length);
+  const agents = people.map((p, i) => {
+    const a = { id: 0, x: p.x, z: p.z, prevX: p.x, prevZ: p.z, heading: p.heading, prevHeading: p.heading, speed: 0 };
+    renderer.addSource({ list: [a], kind: 'ped', idBase: ID_BASE + i, visible: () => shown[i] === 1 });
+    return a;
+  });
+  const scales = people.map((_, i) => pickVariant(ID_BASE + i).scale);
+  // pilsje: amber glas met schuimkraag (vertexkleuren), iets groter dan echt: leesbaar op afstand
+  const glass = new THREE.CylinderGeometry(0.05, 0.04, 0.16, 8); glass.translate(0, 0.08, 0);
   const foam = new THREE.CylinderGeometry(0.052, 0.05, 0.04, 8); foam.translate(0, 0.18, 0);
   const tint = (geo, hex) => { const c = new THREE.Color(hex), a = new Float32Array(geo.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) { a[i] = c.r; a[i + 1] = c.g; a[i + 2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
   const beerGeo = mergeGeometries([tint(glass.toNonIndexed(), '#e0a020'), tint(foam.toNonIndexed(), '#fbf6e8')]);
-  const beer = new THREE.InstancedMesh(beerGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.0, emissive: '#3a2000', emissiveIntensity: 0.4 }), n);
-  const meshes = [body, head, arm, beer];
-  for (const m of meshes) { m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
+  const beer = new THREE.InstancedMesh(beerGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.0, emissive: '#3a2000', emissiveIntensity: 0.4 }), Math.max(1, people.length));
+  beer.name = 'studenten-bier';
+  beer.frustumCulled = false; beer.castShadow = false;
+  beer.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-  const HAND = new THREE.Vector3();
-  const M = new THREE.Matrix4(), S = new THREE.Matrix4(), A = new THREE.Matrix4(), T = new THREE.Matrix4(), col = new THREE.Color();
+  const M = new THREE.Matrix4(), R = new THREE.Matrix4(), T = new THREE.Matrix4(), v = new THREE.Vector3();
   return {
-    meshes,
-    setColors(i, p) {
-      body.setColorAt(i, col.set(JACKETS[p.color % JACKETS.length]));
-      arm.setColorAt(i, col);
-      head.setColorAt(i, col.set(SKINS[p.skin % SKINS.length]));
-    },
+    meshes: [beer],
     setPerson(i, p, pose, visible) {
-      if (!visible) { for (const m of meshes) m.setMatrixAt(i, zero); return; }
-      const h = p.heading + pose.yaw;
-      M.makeRotationY(-h).setPosition(p.x, 0, p.z);
-      S.makeRotationZ(pose.sway); M.multiply(S);
-      S.makeScale(1, p.height, 1); M.multiply(S);
-      body.setMatrixAt(i, M); head.setMatrixAt(i, M);
-      // rechterarm: schouder (0,25; 1,27), naar voren (−z) draaien = +x-rotatie
-      A.copy(M).multiply(T.makeTranslation(0.25, 1.27, 0)).multiply(S.makeRotationX(pose.arm));
-      if (pose.arm > 1.6) A.multiply(S.makeRotationZ(-0.35)); // hand richting mond / omhoog
-      arm.setMatrixAt(i, A);
-      if (p.beer) {
-        const hand = HAND.set(0, -0.5, 0).applyMatrix4(A);
-        T.makeRotationY(-h).multiply(S.makeRotationX(pose.beerTilt)); // bovenkant naar het gezicht
-        T.setPosition(hand.x, hand.y - 0.06, hand.z);
-        beer.setMatrixAt(i, T);
-      } else beer.setMatrixAt(i, zero);
+      shown[i] = visible ? 1 : 0;
+      const a = agents[i], h = p.heading + pose.yaw;
+      a.prevHeading = a.heading; a.heading = h;
+      if (!visible || !p.beer) { beer.setMatrixAt(i, zero); return; }
+      const sc = scales[i], y0 = surfaceY(p.x, p.z);
+      R.makeRotationY(-h);
+      v.set(HAND.x * sc, HAND.y * sc + pose.lift, HAND.z * sc).applyMatrix4(R);
+      M.copy(R).multiply(T.makeRotationX(pose.beerTilt)).setPosition(p.x + v.x, y0 + v.y, p.z + v.z);
+      beer.setMatrixAt(i, M);
     },
-    commit() {
-      for (const m of meshes) m.instanceMatrix.needsUpdate = true;
-      if (body.instanceColor) body.instanceColor.needsUpdate = true;
-      if (head.instanceColor) head.instanceColor.needsUpdate = true;
-      if (arm.instanceColor) arm.instanceColor.needsUpdate = true;
-    },
+    commit() { beer.instanceMatrix.needsUpdate = true; },
   };
 }
 
@@ -330,7 +319,7 @@ export function createStudents(city, positions = new Int16Array(0), { societies 
     // rekwisieten (lokaal: x langs gevel, y omhoog, z naar buiten)
     for (const p of crowd.props) {
       stats.props++;
-      const loc = new THREE.Matrix4().makeTranslation(lx(p.s), 0, base + p.d);
+      const loc = new THREE.Matrix4().makeTranslation(lx(p.s), surfaceY(p.x, p.z), base + p.d);
       const place = (geo) => { geo.applyMatrix4(loc); at(geo); };
       if (p.kind === 'crate') {
         for (let k = 0; k < p.count; k++) {
@@ -402,8 +391,7 @@ export function createStudents(city, positions = new Int16Array(0), { societies 
   // studenten
   const people = layouts.flatMap((L) => L.people.map((p) => ({ ...p, soc: L.society })));
   stats.people = people.length;
-  const fig = createCapsuleFigures(Math.max(1, people.length));
-  people.forEach((p, i) => fig.setColors(i, p));
+  const fig = createVatFigures(people);
   for (const m of fig.meshes) group.add(m);
 
   let lastNight = -1;
