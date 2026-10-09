@@ -84,7 +84,7 @@ async function main() {
   function frame(now) {
     acc += Math.min((now - last) / 1000, 0.1);
     last = now;
-    if (input.consumeRespawn()) Object.assign(car, createCar(city.spawn));
+    if (input.consumeRespawn()) Object.assign(car, createCar(spawn));
     const inp = input.read();
     while (acc >= FIXED_DT) {
       stepCar(car, inp, FIXED_DT);

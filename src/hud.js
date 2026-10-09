@@ -1,13 +1,27 @@
+import { createRoadIndex, nearestRoadName } from './lib/nearestRoad.js';
+
 export function createHud(city, { range = 220 } = {}) {
   const speedEl = document.getElementById('speed');
   const canvas = document.getElementById('minimap');
   const g = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
   const scale = W / (range * 2);
+  const roadIndex = createRoadIndex(city.roads);
+  const signEl = document.getElementById('streetsign');
+  let frame = 0, shown = null, candidate = null;
 
   return {
     update(car) {
       speedEl.textContent = `${Math.round(Math.abs(car.speed) * 3.6)} km/u`;
+      if (++frame % 6 === 0) {
+        const name = nearestRoadName(roadIndex, car.x, car.z);
+        if (name === candidate && name !== shown) {
+          shown = name;
+          if (name) { signEl.textContent = name; signEl.classList.add('visible'); }
+          else signEl.classList.remove('visible');
+        }
+        candidate = name;
+      }
       g.clearRect(0, 0, W, H);
       g.save();
       g.beginPath(); g.arc(W / 2, H / 2, W / 2, 0, Math.PI * 2); g.clip();
