@@ -38,3 +38,24 @@ export function createCredits({ usedPhotos = [] } = {}) {
   }
   return { el, toggle() { el.hidden = !el.hidden; } };
 }
+
+/**
+ * Naamsvermelding voor de fotogevels (taak 47): Mapillary-logo/link, licentie en de makers van de gebruikte beelden.
+ * `el` = het bronnen-paneel (#menu .credits); doet niets zonder paneel.
+ */
+export function appendMapillaryCredits(el, { creators = [], facades = 0, images = 0, logo = null } = {}) {
+  if (!el) return;
+  const h = document.createElement('h3');
+  const a = document.createElement('a'); a.href = 'https://www.mapillary.com/'; a.target = '_blank'; a.rel = 'noopener';
+  if (logo) {
+    const img = document.createElement('img'); img.src = logo; img.alt = 'Mapillary'; img.height = 16; img.style.verticalAlign = 'middle';
+    img.onerror = () => { img.replaceWith('Mapillary'); };
+    a.append(img);
+  } else a.textContent = 'Mapillary';
+  h.append('Gevelfoto’s: ', a);
+  const p = document.createElement('p');
+  p.textContent = `${facades} gevels uit ${images} straatbeelden van Mapillary-bijdragers, CC BY-SA 4.0; bewerkt (geprojecteerd, gerectificeerd, gefuseerd, kleurgecorrigeerd). Makers: ${creators.join(', ') || 'onbekend'}.`;
+  const lic = document.createElement('a'); lic.href = 'https://creativecommons.org/licenses/by-sa/4.0/deed.nl'; lic.target = '_blank'; lic.rel = 'noopener'; lic.textContent = 'Licentie';
+  p.append(' ', lic);
+  el.append(h, p);
+}
