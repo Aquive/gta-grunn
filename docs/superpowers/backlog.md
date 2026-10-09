@@ -13,13 +13,13 @@ Prioriteit: P1 = direct herkenbaar voor een Groninger, P2 = sfeer en geloofwaard
 8. ☐ Academiegebouw: neorenaissance speklagen, twee torentjes, centrale ingang met trap
 9. ☐ Martinikerk: steunberen, hoog koor, leien dak, roosvenster
 10. ☐ Korenbeurs aan de Vismarkt: neoclassicistisch, zuilenfront, beelden-nissen
-11. ☐ Hoofdstation (buiten bbox-rand): bbox 150 m naar het zuiden uitbreiden en station als landmark
-12. ☐ Prinsenhof en Prinsentuin: tuinmuur, zonnewijzerpoort, hagen
+11. ◐ T35 Hoofdstation (buiten bbox-rand): bbox 150 m naar het zuiden uitbreiden en station als landmark
+12. ◐ T34 Prinsenhof en Prinsentuin: tuinmuur, zonnewijzerpoort, hagen
 13. ☐ Nieuwe Kerk op het Nieuwe Kerkhof: kruisvorm, toren met lantaarn
-14. ☐ Groninger Museum (Mendini): kleurige gestapelde paviljoens op het water, bbox zuid
-15. ☐ Harmoniegebouw / universiteitsbibliotheek: rood-witte blokken
-16. ☐ Oosterpoort: donkere cultuurblok, grote glaspui
-17. ☐ Herestraat: winkelpuien, luifels, geen auto's (voetgangers later)
+14. ◐ T35 Groninger Museum (Mendini): kleurige gestapelde paviljoens op het water, bbox zuid
+15. ◐ T34 Harmoniegebouw / universiteitsbibliotheek: rood-witte blokken
+16. ◐ T35 Oosterpoort: donkere cultuurblok, grote glaspui
+17. ◐ T34 Herestraat: winkelpuien, luifels, geen auto's (voetgangers later)
 18. ☐ Vismarkt: markt (T21), Korenbeurs (10), Der Aa-kerk (6)
 19. ◐ T18 Fietsenrekken overal uit OSM-capaciteit
 20. ◐ T18 Bomen uit OSM-punten
@@ -38,14 +38,14 @@ Prioriteit: P1 = direct herkenbaar voor een Groninger, P2 = sfeer en geloofwaard
 33. ☐ Gronings vlag-kleuren in UI-accenten (rood-wit-blauw-groen)
 34. ☐ Beiaard Martinitoren (T19) en kerkklok op het hele uur
 35. ◐ T19 Fietsbel en meeuwen als stadsgeluid
-36. ☐ Wederopbouw-stijl Oostwand/ Waagstraat (Natalini) juist zetten: rode baksteen, ronde erkers
+36. ◐ T34 Wederopbouw-stijl Oostwand/ Waagstraat (Natalini) juist zetten: rode baksteen, ronde erkers
 37. ☐ Jumbo/AH/HEMA-huiskleuren op hun borden (T20 woordenboek)
 38. ☐ Stadsbus rijdend over OSM-busroutes (relations `route=bus`) — fase 2
 39. ☐ Fietsers rijdend over fietspaden en straten — fase 2
 40. ☐ Voetgangers in de Herestraat en op de Grote Markt — fase 2
 
 ## P2 – Sfeer en geloofwaardigheid
-41. ☐ Dakkleur per pand uit PDOK-luchtfoto (gemiddelde kleur boven footprint)
+41. ◐ T37 Dakkleur per pand uit PDOK-luchtfoto (gemiddelde kleur boven footprint)
 42. ☐ Gevelstijl per bouwjaarklasse (T15 era-palet) verfijnen: dakkapellen, kroonlijsten vóór 1900
 43. ☐ Trapgevels en klokgevels op panden van vóór 1700 (BAG bouwjaar) als geveltop-vorm
 44. ☐ Schoorstenen op schuine daken (1 per 8 m nok)
@@ -59,17 +59,17 @@ Prioriteit: P1 = direct herkenbaar voor een Groninger, P2 = sfeer en geloofwaard
 52. ☐ Lantaarns branden bij nacht (emissive) — dag/nacht-cyclus met toets T
 53. ☐ Schaduwen hoger van kwaliteit (cascaded of PCF soft) binnen 60 fps
 54. ☐ Lucht: zachte wolkenlaag (procedurele noise-sprite) i.p.v. effen kleur
-55. ☐ Regenmodus (Groningen!) met druppels op het scherm en nat wegdek (hogere reflectie)
-56. ☐ Vogels (meeuwen) als kleine sprites boven de Diepenring
+55. ◐ T37 Regenmodus (Groningen!) met druppels op het scherm en nat wegdek (hogere reflectie)
+56. ◐ T37 Vogels (meeuwen) als kleine sprites boven de Diepenring
 57. ☐ Trottoirbanden: 0,12 m verhoogde stoep langs wegen, auto hobbelt (kleine pitch)
 58. ☐ Zebrapaden uit OSM `crossing=zebra`
 59. ◐ T32 Verkeerslichten (statisch) bij `highway=traffic_signals`
 60. ◐ T32 Grasranden en perken uit OSM `landuse=flowerbed`
 61. ☐ Geparkeerde auto's langs straten met `parking:lane` (OSM) in NL-kleuren (veel grijs/zwart/wit)
-62. ☐ Ambient occlusion-achtig donkerder voetstuk van gevels (vertex color onderaan)
+62. ◐ T37 Ambient occlusion-achtig donkerder voetstuk van gevels (vertex color onderaan)
 63. ☐ Gevel-variatie: ramen willekeurig verlicht in de avond
-64. ☐ Reclame-uitingen op blinde muren (procedureel, Gronings: "Groningen, er gaat niets boven")
-65. ☐ Gronings dialect in UI-teksten als optie ("Moi!", "Goud zo")
+64. ◐ T37 Reclame-uitingen op blinde muren (procedureel, Gronings: "Groningen, er gaat niets boven")
+65. ◐ T37 Gronings dialect in UI-teksten als optie ("Moi!", "Goud zo")
 
 ## P3 – Gameplay en afwerking
 66. ◐ T23 Missies "rij naar straat X" met snelheidspunten
@@ -77,38 +77,38 @@ Prioriteit: P1 = direct herkenbaar voor een Groninger, P2 = sfeer en geloofwaard
 68. ◐ T31 Combo-bonus: meerdere missies zonder botsing
 69. ◐ T31 Tijdslimiet-modus en highscore-lijst in localStorage
 70. ☐ Politie-achtervolging na 3 botsingen (wanted-sterren) — fase 2
-71. ☐ Checkpoints-race over de Diepenring (ronde om de binnenstad)
+71. ◐ T36 Checkpoints-race over de Diepenring (ronde om de binnenstad)
 72. ◐ T31 Drift-score: punten voor gecontroleerde slides
 73. ◐ T31 Richting-pijl boven de auto naar het missiedoel
 74. ☐ Minimap: zoom met +/−, noorden-vast-optie
 75. ☐ Grote kaart (toets M → nu geluid; kaart op toets K) over het scherm met alle straatnamen
-76. ☐ Gamepad-ondersteuning (Gamepad API)
-77. ☐ Touch-bediening (virtuele joystick) voor mobiel
-78. ☐ Auto-keuze: 3 kleuren/modellen (hatchback, bestelbus, Qbuzz-bus rijden!)
+76. ◐ T36 Gamepad-ondersteuning (Gamepad API)
+77. ◐ T36 Touch-bediening (virtuele joystick) voor mobiel
+78. ◐ T36 Auto-keuze: 3 kleuren/modellen (hatchback, bestelbus, Qbuzz-bus rijden!)
 79. ☐ Achteruitrijcamera / vrije camera (toets C)
 80. ☐ Fotomodus met vrije camera en zonder HUD (toets P), download PNG
 81. ☐ Schade-indicatie (deuken via mesh-offset) en respawn-kosten
 82. ☐ Koplampen aan bij nacht, met echte spotlights
 83. ☐ Pauzemenu (Esc) met bediening, geluid aan/uit, kwaliteit laag/hoog
 84. ☐ Instructies-overlay bij eerste start (T22 titelscherm)
-85. ☐ Deelbare link naar positie (URL-sync van ?x=&z=&h= tijdens rijden, debounced)
+85. ◐ T36 Deelbare link naar positie (URL-sync van ?x=&z=&h= tijdens rijden, debounced)
 
 ## P4 – Techniek en polish
-86. ☐ Buildings.bin gzip/brotli via hosting en loader met voortgangsbalk
+86. ◐ T38 Buildings.bin gzip/brotli via hosting en loader met voortgangsbalk
 87. ◐ T33 Frustum-culling per 100 m-tegel: gebouwen in tegels mergen i.p.v. per materiaal stadsbreed
-88. ☐ LOD: buiten 400 m alleen blokken zonder ramen
+88. ◐ T38 LOD: buiten 400 m alleen blokken zonder ramen
 89. ☐ Instancing van ramen i.p.v. textuur (optioneel, mooier bij dichtbij)
-90. ☐ Textuur-atlas voor alle gevelstijlen (1 materiaal, minder draw calls)
+90. ◐ T38 Textuur-atlas voor alle gevelstijlen (1 materiaal, minder draw calls)
 91. ◐ T33 Web Worker voor het decoderen van buildings.bin en het bouwen van geometrie
 92. ◐ T33 Deterministische seed voor alle "willekeur" (kleuren, kramen) via één PRNG
-93. ☐ Playwright-screenshots in CI (GitHub Actions) + GitHub Pages deploy
-94. ☐ Unit tests voor hud-hysterese en missie-UI (DOM-tests met jsdom)
+93. ◐ T38 Playwright-screenshots in CI (GitHub Actions) + GitHub Pages deploy
+94. ◐ T38 Unit tests voor hud-hysterese en missie-UI (DOM-tests met jsdom)
 95. ◐ T33 Performance-HUD (fps, draw calls, triangles) achter toets F
 96. ◐ T33 Foutpad voor WebGL-niet-beschikbaar met nette melding
 97. ◐ T33 Pipeline-stap `npm run build:all` die OSM + BAG + city.json + bin in één keer doet, met checksum-cache
 98. ◐ T33 README met screenshots, bronvermeldingen en "hoe voeg je een landmark toe"
-99. ☐ Spec en plan bijwerken naar de werkelijke architectuur (BAG, props, missies)
-100. ☐ Code-opschoning: dubbele texture-caches, magic numbers naar constanten, ESLint
+99. ◐ T38 Spec en plan bijwerken naar de werkelijke architectuur (BAG, props, missies)
+100. ◐ T38 Code-opschoning: dubbele texture-caches, magic numbers naar constanten, ESLint
 
 ## Afgewerkt / in uitvoering
 - T1–T14: basis, pipeline, rijden, HUD, straatnaambord, herkenbaarheid (klaar)
