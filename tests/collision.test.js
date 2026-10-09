@@ -28,7 +28,8 @@ describe('collision', () => {
       if (hit) resolveCollision(car, hit);
     }
     expect(hit).toBe(polys[2]);
-    expect(car.z).toBeGreaterThan(-30 + 2.1 - 0.5); // voorkant net voor het blok
+    const minZ = Math.min(...carCorners(car).map((c) => c[1]));
+    expect(minZ).toBeGreaterThanOrEqual(-30); // voorkant dringt de blokwand niet binnen
     expect(car.speed).toBeLessThan(0);
     expect(findCollision(grid, car)).toBeNull();
   });
@@ -40,12 +41,33 @@ describe('collision', () => {
   it('hoek tussen twee blokken: één terugzetting, auto komt vrij', () => {
     const g = createGrid([block(0, -40, 10), block(10, -40, 10)], 50);
     const car = createCar({ x: 10, z: 0, heading: 0 });
+    let resolves = 0;
     for (let i = 0; i < 600; i++) {
       stepCar(car, { throttle: 1, steer: 0, handbrake: false }, 1 / 60);
       const hit = findCollision(g, car);
-      if (hit) { resolveCollision(car, hit); break; }
+      if (hit) { resolveCollision(car, hit); resolves++; break; }
     }
+    expect(resolves).toBe(1);
     expect(findCollision(g, car)).toBeNull();
     expect(car.speed).toBeLessThan(0);
+  });
+  it('schuine botsing met sturen: heading wordt hersteld en auto blijft niet overlappen', () => {
+    const g = createGrid([block(14, -14, 10)], 50);
+    const car = createCar({ x: 5, z: 0, heading: 0 });
+    let prevOverlap = false, resolves = 0;
+    for (let i = 0; i < 600; i++) {
+      stepCar(car, { throttle: 1, steer: 0.6, handbrake: false }, 1 / 60);
+      const hit = findCollision(g, car);
+      if (hit) {
+        const h = car.prevHeading;
+        resolveCollision(car, hit);
+        resolves++;
+        expect(car.heading).toBe(h);
+      }
+      const overlap = findCollision(g, car) !== null;
+      expect(overlap && prevOverlap).toBe(false);
+      prevOverlap = overlap;
+    }
+    expect(resolves).toBeGreaterThan(0);
   });
 });

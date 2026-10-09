@@ -15,7 +15,7 @@ export const TUNING = {
 };
 
 export function createCar(spawn) {
-  return { x: spawn.x, z: spawn.z, heading: spawn.heading ?? 0, speed: 0, lateral: 0, steer: 0, prevX: spawn.x, prevZ: spawn.z };
+  return { x: spawn.x, z: spawn.z, heading: spawn.heading ?? 0, speed: 0, lateral: 0, steer: 0, prevX: spawn.x, prevZ: spawn.z, prevHeading: spawn.heading ?? 0 };
 }
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -23,6 +23,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export function stepCar(car, input, dt, T = TUNING) {
   car.prevX = car.x;
   car.prevZ = car.z;
+  car.prevHeading = car.heading;
 
   // gas / rem
   const throttle = clamp(input.throttle ?? 0, -1, 1);

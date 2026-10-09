@@ -37,9 +37,11 @@ export function findCollision(grid, car) {
   return null;
 }
 
+// Invariant: de vorige pose (prevX, prevZ, prevHeading) was botsingsvrij.
 export function resolveCollision(car) {
   car.x = car.prevX;
   car.z = car.prevZ;
+  car.heading = car.prevHeading ?? car.heading;
   car.speed *= -0.3;
   car.lateral = 0;
 }

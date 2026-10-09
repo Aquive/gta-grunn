@@ -27,6 +27,11 @@ describe('car', () => {
     expect(car.z).toBeLessThan(-1);
     expect(Math.abs(car.x)).toBeLessThan(0.01);
   });
+  it('heading pi/2 rijdt naar +x (oost)', () => {
+    const car = run(createCar({ x: 0, z: 0, heading: Math.PI / 2 }), { ...idle, throttle: 1 }, 60);
+    expect(car.x).toBeGreaterThan(1);
+    expect(Math.abs(car.z)).toBeLessThan(0.01);
+  });
   it('sturen zonder snelheid verandert heading niet', () => {
     const car = run(createCar({ x: 0, z: 0, heading: 0 }), { ...idle, steer: 1 }, 60);
     expect(car.heading).toBeCloseTo(0);
