@@ -1,0 +1,112 @@
+import { pointInPolygon, centroid, distToSegment } from './polygon.js';
+
+export const SIGN_HEIGHT = 0.8;
+export const SIGN_Y = 3.4;
+export const SIGN_OFFSET = 0.05;
+export const MAX_POI_DIST = 15;
+
+export const KIND_STYLE = {
+  shop: { bg: '#1d3557', fg: '#ffffff' },
+  cafe: { bg: '#1f4d36', fg: '#f5ecd2' },
+  bar: { bg: '#1f4d36', fg: '#f5ecd2' },
+  pub: { bg: '#1f4d36', fg: '#f5ecd2' },
+  restaurant: { bg: '#6e1423', fg: '#ffffff' },
+  fast_food: { bg: '#c1121f', fg: '#ffffff' },
+  bank: { bg: '#6b7280', fg: '#ffffff' },
+  pharmacy: { bg: '#6b7280', fg: '#ffffff' },
+  cinema: { bg: '#2b2d42', fg: '#ffffff' },
+  theatre: { bg: '#2b2d42', fg: '#ffffff' },
+};
+
+/** Bekende ketens (naam bevat, hoofdletterongevoelig) → eigen huiskleur. */
+export const CHAINS = [
+  ['jumbo', { bg: '#ffd500', fg: '#111111' }],
+  ['albert heijn', { bg: '#00a0e2', fg: '#ffffff' }],
+  ['hema', { bg: '#d4002a', fg: '#ffffff' }],
+  ['kruidvat', { bg: '#e2001a', fg: '#ffffff' }],
+  ['etos', { bg: '#f58220', fg: '#ffffff' }],
+  ['action', { bg: '#e30613', fg: '#ffffff' }],
+  ['blokker', { bg: '#0054a6', fg: '#ffffff' }],
+  ['mcdonald', { bg: '#da291c', fg: '#ffc72c' }],
+  ['starbucks', { bg: '#00704a', fg: '#ffffff' }],
+  ['subway', { bg: '#00833e', fg: '#ffc600' }],
+];
+
+export function chainStyle(name, kind) {
+  const n = name.toLowerCase();
+  for (const [key, style] of CHAINS) if (n.includes(key)) return style;
+  return KIND_STYLE[kind] ?? KIND_STYLE.shop;
+}
+
+export function signWidth(chars, edgeLen) {
+  return Math.min(Math.min(Math.max(0.5 * chars, 2), 8), 0.9 * edgeLen);
+}
+
+/** Afstand van punt tot footprint-rand (0 binnenin). */
+function footprintDist(p, fp) {
+  if (pointInPolygon(p, fp)) return 0;
+  let d = Infinity;
+  for (let i = 0; i + 1 < fp.length; i++) d = Math.min(d, distToSegment(p, fp[i], fp[i + 1]));
+  return d;
+}
+
+const roadBox = new WeakMap();
+function boxOf(r, pts = r.points) {
+  let b = roadBox.get(r);
+  if (!b) {
+    b = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, z] of pts) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); }
+    roadBox.set(r, b);
+  }
+  return b;
+}
+
+function nearestRoadDist(p, roads) {
+  let d = Infinity;
+  for (const r of roads) for (let i = 0; i + 1 < r.points.length; i++) d = Math.min(d, distToSegment(p, r.points[i], r.points[i + 1]));
+  return d;
+}
+
+/**
+ * Plaats een bord voor een POI: dichtstbijzijnd pand (≤ 15 m), de footprint-zijde die het dichtst bij een weg ligt,
+ * bord gecentreerd op die zijde, 0,05 m naar buiten. null als er geen pand in de buurt is.
+ * @returns {{cx,cz,nx,nz,tx,tz,width}|null} tx,tz = eenheidsvector langs de gevel
+ */
+export function placeSign(poi, buildings, roads) {
+  const p = [poi.x, poi.z];
+  let best = null, bestD = MAX_POI_DIST;
+  for (const b of buildings) {
+    const fp = b.footprint;
+    const [minX, minZ, maxX, maxZ] = boxOf(b, fp);
+    if (p[0] < minX - MAX_POI_DIST || p[0] > maxX + MAX_POI_DIST || p[1] < minZ - MAX_POI_DIST || p[1] > maxZ + MAX_POI_DIST) continue;
+    const d = footprintDist(p, fp);
+    if (d < bestD || (best === null && d <= bestD)) { bestD = d; best = b; }
+  }
+  if (!best) return null;
+  const fp = best.footprint;
+  const c = centroid(fp);
+  const R = 120; // alleen wegen in de buurt; verder weg is nooit de dichtstbijzijnde zijde-weg
+  const near = roads.filter((r) => { const b = boxOf(r); return b[0] < c[0] + R && b[2] > c[0] - R && b[1] < c[1] + R && b[3] > c[1] - R; });
+  if (near.length) roads = near;
+  let edge = null, edgeD = Infinity;
+  for (let i = 0; i + 1 < fp.length; i++) {
+    const a = fp[i], e = fp[i + 1];
+    if (Math.hypot(e[0] - a[0], e[1] - a[1]) < 1.5) continue;
+    const mid = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2];
+    const d = nearestRoadDist(mid, roads);
+    if (d < edgeD) { edgeD = d; edge = [a, e]; }
+  }
+  if (!edge) return null;
+  const [a, e] = edge;
+  const len = Math.hypot(e[0] - a[0], e[1] - a[1]);
+  const tx = (e[0] - a[0]) / len, tz = (e[1] - a[1]) / len;
+  const mx = (a[0] + e[0]) / 2, mz = (a[1] + e[1]) / 2;
+  let nx = -tz, nz = tx;
+  // naar buiten: weg van het zwaartepunt, en bij concave panden niet het pand in
+  if ((mx - c[0]) * nx + (mz - c[1]) * nz < 0) { nx = -nx; nz = -nz; }
+  if (pointInPolygon([mx + nx * 0.3, mz + nz * 0.3], fp) && !pointInPolygon([mx - nx * 0.3, mz - nz * 0.3], fp)) { nx = -nx; nz = -nz; }
+  return {
+    cx: mx + nx * 0.05, cz: mz + nz * 0.05, nx, nz, tx, tz,
+    width: signWidth([...poi.name].length, len),
+  };
+}

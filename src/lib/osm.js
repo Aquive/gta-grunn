@@ -15,6 +15,11 @@ export function parseOsmXml(xml) {
     const node = { lat: parseFloat(n.lat), lon: parseFloat(n.lon) };
     const name = asArray(n.tag).find((t) => t.k === 'name');
     if (name) node.name = String(name.v); // POI-naam, o.a. voor landmarks die alleen als punt bestaan
+    const tagList = asArray(n.tag);
+    if (tagList.length) {
+      node.tags = {};
+      for (const t of tagList) node.tags[t.k] = String(t.v);
+    }
     nodes.set(String(n.id), node);
   }
   const ways = asArray(osm.way).map((w) => {
