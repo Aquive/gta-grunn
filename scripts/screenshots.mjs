@@ -39,7 +39,7 @@ const spots = [
   { name: 'cam-stadhuis-e', query: '?cam=stadhuis&from=e' },
   { name: 'cam-goudkantoor', query: '?cam=-15,101&from=ne&d=35&y=16' },
   { name: 'cam-grotemarkt-noordwand', query: '?cam=60,20&from=s' },
-  { name: 'vismarkt', query: '?x=-60&z=218&h=1.57' },
+  { name: 'vismarkt', query: '?x=-124.5&z=240.5&h=1.03' },
   { name: 'terras', query: '?x=85&z=100&h=3.14' },
   // Taak 34: Prinsenhof, Harmonie/UB, Herestraat-puien, Waagstraat-erkers
   { name: 'cam-prinsenhof', query: '?cam=prinsenhof&from=n&d=90&y=45' },
@@ -54,6 +54,9 @@ const spots = [
   // Verkeer (taak 40)
   { name: 'verkeer', query: '', press: 'w', hold: 6000 },
   { name: 'herestraat', query: '?x=160&z=530&h=-0.18', wait: 8000 },
+  // Marktkramen: dichtbij tussen de kramen op de Vismarkt
+  { name: 'markt-close', query: '?cam=-124.5,240.5&from=n&d=7&y=2.0' },
+  { name: 'markt-grotemarkt-oost', query: '?cam=122,85&from=w&d=32&y=11' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
