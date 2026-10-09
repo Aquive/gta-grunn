@@ -10,6 +10,7 @@ const FALLBACK = {
   martinitoren: [53.2194, 6.5683], martinikerk: [53.2196, 6.5690], forum: [53.2176, 6.5688],
   academiegebouw: [53.2193, 6.5629], aakerk: [53.2172, 6.5620], stadhuis: [53.2188, 6.5660],
   korenbeurs: [53.2178, 6.5622], nieuwekerk: [53.2222, 6.5668],
+  prinsenhof: [53.2209, 6.5690], harmonie: [53.2190, 6.5607], ub: [53.2189, 6.5629],
 };
 
 const mat = (color) => new THREE.MeshLambertMaterial({ color });
@@ -316,7 +317,106 @@ function stadhuis(rings) {
   return g;
 }
 
+/** Prinsenhof: rode baksteen met witte speklagen, leien zadeldak; Prinsentuin met muur, hagen en zonnewijzerpoort aan de Turfsingel. */
+function prinsenhof(rings, city) {
+  const skin = skinMaterial('prinsenhof');
+  const main = largestRing(rings);
+  const g = new THREE.Group();
+  for (const ring of rings) g.add(extrude(ring, 10, skin, M.slate));
+  const { g: l, L, W } = orientedGroup(main, 'east');
+  l.add(gablePrism(L * 0.96, Math.min(W * 0.96, 14), Math.min(W * 0.35, 5), M.slate, 0, 10, 0));
+  g.add(l);
+  const garden = city?.green?.find((p) => p.landmark === 'prinsentuin');
+  if (garden) g.add(prinsentuin(garden.polygon, city));
+  return g;
+}
+
+/** Tuinmuur 2,2 x 0,4 m langs de rand, 4 hagen langs de langste as, zonnewijzerpoort op de rand dichtst bij de Turfsingel. */
+function prinsentuin(ring, city) {
+  const g = new THREE.Group();
+  const wallMat = mat('#7a4a3a'), hedgeMat = mat('#3f6b35'), gateMat = mat('#efe9dc');
+  const dialMat = mat('#1f3f7a'), goldMat = mat('#c9a227');
+  const turf = city.roads.filter((r) => r.name === 'Turfsingel');
+  // poortzijde: de randzijde (>= 6 m) waarvan het midden het dichtst bij de Turfsingel ligt
+  let gate = -1, gd = Infinity;
+  if (turf.length) {
+    for (let i = 0; i < ring.length - 1; i++) {
+      const [ax, az] = ring[i], [bx, bz] = ring[i + 1];
+      if (Math.hypot(bx - ax, bz - az) < 6) continue;
+      const d = distToRoads((ax + bx) / 2, (az + bz) / 2, turf);
+      if (d < gd) { gd = d; gate = i; }
+    }
+  }
+  for (let i = 0; i < ring.length - 1; i++) {
+    const [ax, az] = ring[i], [bx, bz] = ring[i + 1];
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < 0.5) continue;
+    const ang = -Math.atan2(bz - az, bx - ax);
+    const seg = (t0, t1) => {
+      if (t1 - t0 < 0.2) return;
+      const tm = (t0 + t1) / 2;
+      const w = box(t1 - t0, 2.2, 0.4, wallMat, ax + ((bx - ax) * tm) / len, 0, az + ((bz - az) * tm) / len);
+      w.rotation.y = ang;
+      g.add(w);
+    };
+    if (i !== gate) { seg(0, len); continue; }
+    seg(0, len / 2 - 2); seg(len / 2 + 2, len);
+    // poortblok 4 x 5 x 1 m met ronde doorgang (hole) en wijzerplaat aan beide zijden
+    const shape = new THREE.Shape();
+    shape.moveTo(-2, 0); shape.lineTo(2, 0); shape.lineTo(2, 5); shape.lineTo(-2, 5); shape.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(-0.9, 0); hole.lineTo(0.9, 0); hole.lineTo(0.9, 2); hole.absarc(0, 2, 0.9, 0, Math.PI, false); hole.lineTo(-0.9, 0);
+    shape.holes.push(hole);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false });
+    geo.translate(0, 0, -0.5);
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    const pl = new THREE.Group();
+    pl.position.set(mx, 0, mz);
+    pl.rotation.y = ang;
+    const block = new THREE.Mesh(geo, gateMat);
+    block.castShadow = true;
+    pl.add(block);
+    for (const s of [-1, 1]) {
+      const dial = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24), dialMat);
+      dial.position.set(0, 3.9, s * 0.51);
+      dial.rotation.y = s > 0 ? 0 : Math.PI;
+      const ringG = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.2, 24), goldMat);
+      ringG.position.set(0, 3.9, s * 0.52);
+      ringG.rotation.y = dial.rotation.y;
+      pl.add(dial, ringG);
+    }
+    g.add(pl);
+  }
+  // vier rechte hagen 1,1 x 0,6 m evenwijdig aan de langste as, alleen als ze binnen de tuin vallen
+  const ob = orientedBox(ring, { longest: true });
+  if (ob) {
+    const c = Math.cos(ob.theta), s = Math.sin(ob.theta);
+    const hl = ob.length * 0.6;
+    for (const f of [-0.33, -0.11, 0.11, 0.33]) {
+      const v = f * ob.width;
+      const px = ob.cx - s * v, pz = ob.cz + c * v;
+      const ends = [-1, 0, 1].map((k) => [px + c * k * hl / 2, pz + s * k * hl / 2]);
+      if (!ends.every((p) => pointInPolygon(p, ring))) continue;
+      const hedge = box(hl, 1.1, 0.6, hedgeMat, px, 0, pz);
+      hedge.rotation.y = -ob.theta;
+      g.add(hedge);
+    }
+  }
+  return g;
+}
+
+/** Harmoniegebouw / UB: baksteen met witte betonbanden per 3,4 m en doorlopende raamstroken (skin 'ub'). */
+function uniBlock(rings, height) {
+  const skin = skinMaterial('ub');
+  const g = new THREE.Group();
+  for (const ring of rings) g.add(extrude(ring, height, skin, M.darkRoof));
+  return g;
+}
+
 const BUILDERS = {
+  prinsenhof: (rings, x, z, city) => prinsenhof(rings, city),
+  harmonie: (rings) => uniBlock(rings, 20),
+  ub: (rings) => uniBlock(rings, 22),
   martinitoren: (rings, x, z) => martinitoren(x, z),
   martinikerk: (rings) => martinikerk(rings),
   forum: (rings, x, z) => withFootprint(rings, x, z, 45, skinMaterial('forum'), (cx, cz) => {

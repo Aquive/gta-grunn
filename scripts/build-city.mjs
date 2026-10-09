@@ -21,6 +21,10 @@ const LANDMARKS = {
   'Akerk': 'aakerk',
   'Korenbeurs': 'korenbeurs',
   'Nieuwe Kerk': 'nieuwekerk',
+  'Prinsenhof': 'prinsenhof',
+  'Prinsentuin': 'prinsentuin' /* leisure=garden, geen gebouw: groenvlak met landmark-id */,
+  'Harmoniegebouw': 'harmonie',
+  'Universiteitsbibliotheek': 'ub' /* alleen als punt in OSM */,
   'Stadhuis Groningen': 'stadhuis' /* alleen als punt in OSM; gebouw eromheen wordt gemarkeerd */,
 };
 
@@ -83,7 +87,7 @@ async function main() {
   const merged = mergeTiles(xmls.map(parseOsmXml));
   console.log(`nodes: ${merged.nodes.size}, ways: ${merged.ways.length}`);
   const city = buildCity(merged, LANDMARKS);
-  const found = new Set(city.buildings.map((b) => b.landmark).filter(Boolean));
+  const found = new Set([...city.buildings, ...city.green].map((b) => b.landmark).filter(Boolean));
   for (const id of Object.values(LANDMARKS)) if (!found.has(id)) console.warn(`landmark niet gevonden in OSM: ${id}`);
 
   const bagStats = { total: 0, duplicate: 0, noLod22: 0, status: 0, noFootprint: 0 };

@@ -4,6 +4,7 @@ import { buildWorld, loadBuildings } from './world.js';
 import { validateBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { buildFacadeDetails } from './facades.js';
+import { buildStreetStyles } from './streetstyles.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createCarMesh } from './car-mesh.js';
@@ -72,6 +73,7 @@ async function main() {
   scene.add(buildSigns(city));
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   scene.add(buildFacadeDetails(city, positions));
+  scene.add(buildStreetStyles(city));
   const grid = createGrid(collisionPolygons, 50);
 
   const q = new URLSearchParams(location.search);
