@@ -1,0 +1,103 @@
+import * as THREE from 'three';
+import { buildWorld } from './world.js';
+import { buildLandmarks } from './landmarks.js';
+import { createInput } from './input.js';
+import { createChaseCamera } from './camera.js';
+import { createHud } from './hud.js';
+import { createCar, stepCar } from './lib/car.js';
+import { createGrid, findCollision, resolveCollision } from './lib/collision.js';
+
+const FIXED_DT = 1 / 60;
+
+function showError(msg) {
+  const el = document.getElementById('error');
+  el.style.display = 'grid';
+  el.textContent = msg;
+}
+
+async function loadCity() {
+  const res = await fetch('./city.json');
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+function makeCarMesh() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.9, 4.2), new THREE.MeshLambertMaterial({ color: '#e63946' }));
+  body.position.y = 0.6; body.castShadow = true;
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.6, 2.0), new THREE.MeshLambertMaterial({ color: '#2b2d42' }));
+  roof.position.set(0, 1.3, -0.2);
+  g.add(body, roof);
+  return g;
+}
+
+async function main() {
+  let city;
+  try { city = await loadCity(); }
+  catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  document.getElementById('app').appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#9fc5e8');
+  scene.fog = new THREE.Fog('#9fc5e8', 300, 900);
+  scene.add(new THREE.HemisphereLight('#ffffff', '#6b6b6b', 0.9));
+  const sun = new THREE.DirectionalLight('#fff4e0', 1.1);
+  sun.position.set(200, 300, 100);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -400;
+  sun.shadow.camera.right = sun.shadow.camera.top = 400;
+  sun.shadow.camera.far = 1200;
+  scene.add(sun);
+
+  const { group: world, collisionPolygons } = buildWorld(city);
+  scene.add(world);
+  scene.add(buildLandmarks(city));
+  const grid = createGrid(collisionPolygons, 50);
+
+  const car = createCar(city.spawn);
+  const carMesh = makeCarMesh();
+  scene.add(carMesh);
+
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.5, 2000);
+  const chase = createChaseCamera(camera);
+  const input = createInput();
+  const hud = createHud(city);
+  const b = city.bounds;
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  let last = performance.now(), acc = 0;
+  function frame(now) {
+    acc += Math.min((now - last) / 1000, 0.1);
+    last = now;
+    if (input.consumeRespawn()) Object.assign(car, createCar(city.spawn));
+    const inp = input.read();
+    while (acc >= FIXED_DT) {
+      stepCar(car, inp, FIXED_DT);
+      const hit = findCollision(grid, car);
+      if (hit) resolveCollision(car, hit);
+      car.x = Math.min(b.maxX, Math.max(b.minX, car.x));
+      car.z = Math.min(b.maxZ, Math.max(b.minZ, car.z));
+      acc -= FIXED_DT;
+    }
+    carMesh.position.set(car.x, 0, car.z);
+    carMesh.rotation.y = -car.heading;
+    chase.update(car);
+    hud.update(car);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+main();
