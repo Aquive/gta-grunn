@@ -14,7 +14,7 @@ function crossesRing(a, b, ring) {
 }
 
 /** Zit punt p in dit water (polygoon of lijn met breedte)? */
-function inWater(p, w) {
+export function inWater(p, w) {
   return w.polygon ? pointInPolygon(p, w.polygon) : distToLine(p, w.line) <= w.width / 2;
 }
 
