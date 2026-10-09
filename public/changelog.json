@@ -1,0 +1,195 @@
+{
+ "days": [
+  {
+   "date": "2026-10-09",
+   "entries": [
+    {
+     "hash": "bad6973cefb9a021f910894bf5d679f5447038ba",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "changelog 'Wat is nieuw' in het spel, gegenereerd uit git"
+    },
+    {
+     "hash": "bdc266c93d4a2d054dadd791e86667e13e4b58dc",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "kenmerkende gevels rond de Grote Markt"
+    },
+    {
+     "hash": "2906b2d59b547fcf8699ab5f6e0b1a194b348347",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "stuurrichting, carrosserierol, wielbreedte en frontaanzicht van de auto"
+    },
+    {
+     "hash": "cd209c59d4c267e2e23690005186f56b8bb2432a",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "lowpoly auto met wielen, ruiten en verlichting"
+    },
+    {
+     "hash": "881b539790a571bf121772d9a597b2b4438d62b2",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "landmark-draw-calls gemerged, inspectiecamera verder weg, maten geclampt op footprint"
+    },
+    {
+     "hash": "287f8885239979f291f93f2b0d0fe98a50b1fbc7",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "Academiegebouw, Martinikerk, Korenbeurs en Nieuwe Kerk uitgewerkt"
+    },
+    {
+     "hash": "a144f129357422812f92b7a9b02504283c1bd047",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "Der Aa-kerk langs lengteas met toren op het westeinde"
+    },
+    {
+     "hash": "64c01eb80247e6737dc26b31cbbd042bb681c290",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "inspectiecamera ?cam= voor landmarks"
+    },
+    {
+     "hash": "a99988a4dea6b112040313399eab5fe9d73e2807",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "render-interpolatie, tijdgebaseerde camera en dieptelagen tegen trilling en z-fighting"
+    },
+    {
+     "hash": "942c62342058a483a78fe28afaa9bd23734c4777",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "Int16-gebouwformaat, stapmuren terug en FrontSide-muren"
+    },
+    {
+     "hash": "e95d04d749813eb189cbeae62598a1852b383401",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "echte gebouwen uit 3D BAG met bouwjaar-palet"
+    },
+    {
+     "hash": "835f19ba92c161b9418643807b8bf656754ff316",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "3D BAG-parser, triangulatie en binair gebouwenformaat"
+    },
+    {
+     "hash": "e1f9e6e99493efdfb99d5b9d6a40534191f7d489",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "RD-conversie en 3D BAG-ophaler"
+    },
+    {
+     "hash": "8dcb6f2adf0b1fce0201f5a0bf32619590f9bdfb",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "hoogtehash via hoge bits en gemergede landmark-randlijnen"
+    },
+    {
+     "hash": "40743d7ba3cee3c4e3eb76a299c5f778a22e9398",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "hoogtevariatie en puntdaken"
+    },
+    {
+     "hash": "b54f773e975fa92499a5bf007b2d5226c768484d",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "zijlicht, gevelramen en randlijnen"
+    },
+    {
+     "hash": "7fc5160e7ec19f1aa1f1b09007bffa04a67a22e9",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "Nederlands straatnaambord in de HUD met dichtstbijzijnde straat"
+    },
+    {
+     "hash": "393b02e5b1fc7f81cb817a854b7f241b7b0d57bc",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "URL-spawn voor screenshots en landmark-screenshots"
+    },
+    {
+     "hash": "ae362f5998268a2e4aec10042614c93e53db51f0",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "spawn op een weg met vrije corridor"
+    },
+    {
+     "hash": "3d944b9a538976990c70b3a8f809727a678b5b18",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "game-loop met vaste fysica-stap, botsingen en respawn"
+    },
+    {
+     "hash": "33da9c610c940a13d3022deb4561af6c7144142d",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "toetsenbordinput, chase-camera en HUD met minimap"
+    },
+    {
+     "hash": "ae65785dd4ff9825cd07ec82d5c0b50c24ba5e3d",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "uniforme geometrie voor merge, zichtbaar water, gedeelde geometry-helper"
+    },
+    {
+     "hash": "4c419c430467fe3f6857d6c8abda377601352942",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "handgemaakte landmarks Martinitoren, Forum, Academiegebouw, Der Aa-kerk, Stadhuis"
+    },
+    {
+     "hash": "33e704b9f53c7c0443184b5915a7c8a1253cf3e8",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "wereld-meshes uit city.json met gemergede gebouwen"
+    },
+    {
+     "hash": "4c3b4bbfe8e8a1b2c5f7c34af1ea35dbe331fe2d",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "heading herstellen bij botsing en strakkere botsingstests"
+    },
+    {
+     "hash": "484292a846fe03e52f640d6cf22bb955b4aef6a2",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "botsingsgrid en botsingsafhandeling voor de auto"
+    },
+    {
+     "hash": "b217ef05d84b4aa967edfb5032a5d52605d9c182",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "arcade-autofysica met drift en handrem"
+    },
+    {
+     "hash": "5debf0f44bd540554332502d79c620f4baf8600d",
+     "date": "2026-10-09",
+     "type": "fix",
+     "text": "origin en bounds in city.json uit BBOX"
+    },
+    {
+     "hash": "2cd13b288aa626ac541052693078756f71e713bf",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "OSM-pipeline die city.json bakt voor de binnenstad"
+    },
+    {
+     "hash": "41c41eab6da7387715ac055bb5cfed08f03fdaff",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "classificatie van OSM-tags naar wegen, gebouwen, water, groen"
+    },
+    {
+     "hash": "3d53663cb52832526b6c12f272da64d2ec4ce96f",
+     "date": "2026-10-09",
+     "type": "feat",
+     "text": "polygon-hulpfuncties voor pipeline en botsing"
+    }
+   ]
+  }
+ ]
+}

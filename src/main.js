@@ -6,6 +6,7 @@ import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createCarMesh } from './car-mesh.js';
 import { createChaseCamera } from './camera.js';
+import { createChangelog } from './changelog.js';
 import { createHud } from './hud.js';
 import { pickTarget, createMission, isArrived, scoreFor, distanceTo } from './lib/missions.js';
 import { createMissionUi } from './missions-ui.js';
@@ -102,6 +103,8 @@ async function main() {
     addEventListener('keydown', go);
     addEventListener('pointerdown', go);
   }
+  const game = { paused: false };
+  const changelog = createChangelog(game);
   const b = city.bounds;
 
   // Missies: 'rij naar straat X'. Gepauzeerd in inspectiemodus.
@@ -136,7 +139,9 @@ async function main() {
     const dt = Math.min((now - last) / 1000, 0.1);
     acc += dt;
     last = now;
-    if (input.consumeRespawn()) {
+    if (input.consumeChangelog()) changelog.toggle();
+    if (game.paused) acc = 0;
+    if (input.consumeRespawn() && !game.paused) {
       Object.assign(car, createCar(spawn));
       prev = { x: car.x, z: car.z, heading: car.heading };
       chase.snap();
@@ -149,7 +154,7 @@ async function main() {
     }
     if (input.consumeMute()) audio.toggleMute();
     let impact = 0;
-    while (acc >= FIXED_DT) {
+    while (!game.paused && acc >= FIXED_DT) {
       prev = { x: car.x, z: car.z, heading: car.heading };
       stepCar(car, inp, FIXED_DT);
       const hit = findCollision(grid, car);
