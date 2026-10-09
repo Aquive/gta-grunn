@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseOsmXml, buildCity, mergeTiles, findSpawn, outsideLandmarks, withBagBuildings, joinRings, linkOsmNames, segmentHeading, firstSignCode } from '../src/lib/osm.js';
+import { parseOsmXml, buildCity, mergeTiles, findSpawn, outsideLandmarks, withBagBuildings, joinRings, linkOsmNames, segmentHeading, firstSignCode, treeTags } from '../src/lib/osm.js';
 import { ORIGIN, BBOX, project } from '../src/lib/coords.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 
@@ -362,5 +362,16 @@ describe('straatmeubilair uit OSM', () => {
   it('perk: alleen kleine polygonen (< 400 m²)', () => {
     expect(of('flowerbed')).toHaveLength(1);
     expect(of('flowerbed')[0].polygon.length).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe('treeTags', () => {
+  it('neemt species, genus en height mee, en niets anders', () => {
+    expect(treeTags({ natural: 'tree', species: 'Tilia cordata', genus: 'Tilia', leaf_type: 'broadleaved', height: '8,5', denotation: 'avenue' }))
+      .toEqual({ species: 'Tilia cordata', genus: 'Tilia', height: 8.5 });
+  });
+  it('geeft undefined zonder soortgegevens en negeert ongeldige hoogte', () => {
+    expect(treeTags({ natural: 'tree', denotation: 'urban' })).toBeUndefined();
+    expect(treeTags({ natural: 'tree', height: 'hoog' })).toBeUndefined();
   });
 });

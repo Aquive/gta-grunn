@@ -183,6 +183,16 @@ export function isRedCycleway(tags) {
 // Veiligheidsgrens voor city.json (<= 2 MB); in de huidige data (761 bomen) niet bereikt.
 export const MAX_TREES = 1500;
 
+/** Soortgegevens van een OSM-boom (alleen wat er is): species, genus, height (m); leaf_type is op 426 van 1267 bomen aanwezig maar zegt niets over de soort. */
+export function treeTags(t) {
+  const out = {};
+  if (t.species) out.species = String(t.species);
+  if (t.genus) out.genus = String(t.genus);
+  const h = parseFloat(String(t.height ?? '').replace(',', '.'));
+  if (Number.isFinite(h) && h > 0) out.height = h;
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** capacity-tag → 1..60; "20;30" → 20; ontbrekend of onleesbaar → 10. */
 export function parseCapacity(v) {
   const n = parseInt(String(v ?? '').split(';')[0], 10);
@@ -221,7 +231,7 @@ export function extractProps(data, roads, bounds) {
   for (const n of data.nodes.values()) {
     const t = n.tags;
     if (!t) continue;
-    if (t.natural === 'tree') add('tree', n.lat, n.lon);
+    if (t.natural === 'tree') add('tree', n.lat, n.lon, treeTags(t));
     else if (t.amenity === 'bicycle_parking') add('bikes', n.lat, n.lon, { capacity: parseCapacity(t.capacity) });
     else if (t.highway === 'street_lamp') add('lamp', n.lat, n.lon);
     else if (t.highway === 'bus_stop' && t.name) add('busstop', n.lat, n.lon, { name: t.name });

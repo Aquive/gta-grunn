@@ -21,8 +21,8 @@ describe('buildProps', () => {
   it('telt per soort, fietsen = ceil(capacity/2) met max 30 per rek', () => {
     expect(p.counts).toMatchObject({ tree: 2, bikes: 2, bicycles: 10 + 30, lamp: 1, busstop: 2 });
   });
-  it('gebruikt hoogstens 10 meshes (draw calls)', () => {
-    expect(p.group.children.length).toBeLessThanOrEqual(10);
+  it('gebruikt hoogstens 16 meshes (draw calls)', () => {
+    expect(p.group.children.length).toBeLessThanOrEqual(16);
   });
   it('bomen, bushaltes en lantaarns botsen, fietsenrekken niet', () => {
     // 2 bomen + 1 lantaarn + 2 abri's + 1 bus (alleen eerste halte, 1 op 3)
@@ -69,5 +69,24 @@ describe('omrijdbare lantaarns', () => {
     expect(findCollision(grid, { ...createCar({ x: -5, z: 5, heading: 0 }) })).toBeNull();
     p.lamps.reset();
     expect(findCollision(grid, createCar({ x: -5, z: 5, heading: 0 }))).not.toBeNull();
+  });
+});
+
+describe('bomen in buildProps', () => {
+  const trees = Array.from({ length: 60 }, (_, i) => ({ kind: 'tree', x: (i % 10) * 12, z: Math.floor(i / 10) * 12 + 20 }));
+  const c = { roads: [{ kind: 'residential', group: 'road', width: 6, points: [[-50, 0], [200, 0]] }], props: [...trees, { kind: 'tree', x: 5, z: 0.2 }, { kind: 'tree', x: 12.5, z: 20 }] };
+  const p = buildProps(c);
+  it('filtert rijbaan- en dubbele bomen en meldt aantallen', () => {
+    expect(p.counts.tree).toBe(60);
+    expect(p.treeStats.raw).toBe(62);
+    expect(p.treeStats.removed).toMatchObject({ road: 1, duplicate: 1 });
+    expect(p.collisionPolygons).toHaveLength(60);
+  });
+  it('gebruikt één stam-mesh en één kroon-mesh per soort (max 7 draw calls)', () => {
+    const meshes = p.group.children.filter((m) => m.name.startsWith('boom-'));
+    expect(meshes.length).toBeGreaterThan(2);
+    expect(meshes.length).toBeLessThanOrEqual(7);
+    expect(meshes.find((m) => m.name === 'boom-stam').count).toBe(60);
+    expect(meshes.filter((m) => m.name !== 'boom-stam').reduce((a, m) => a + m.count, 0)).toBe(60);
   });
 });
