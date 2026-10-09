@@ -2370,3 +2370,70 @@ Backlog 87, 91, 92, 95, 96, 97, 98.
 - **build:all**: `npm run build:all` = `fetch:osm` (cache) → `fetch:bag` (cache) → `build:city` → `vite build`; `scripts/build-all.mjs` slaat stappen over als de cache-checksum (`sha1` van `.cache/**`) gelijk is aan `.cache/checksum`.
 - **README**: secties "Screenshots" (`docs/screenshots/*.png`), "Bediening", "Databronnen en licenties" (OSM ODbL, 3D BAG CC BY 4.0), "Hoe voeg je een landmark toe" (LANDMARKS in build-city.mjs → BUILDERS in landmarks.js → screenshot-spot), "Pipeline" (build:all).
 - [ ] Steps: TDD prng + tileKey + decodeBuildings → worker → culling → foutpad → build-all → README → commit "perf: tegel-culling en worker-decoder; chore: seed, WebGL-foutpad, build:all, README".
+
+---
+
+### Task 34: Extra herkenningspunten binnen de bbox: Prinsenhof, Harmonie/UB, Herestraat, Waagstraat
+
+Backlog 12, 15, 17, 36. Zelfde mechaniek als T14/T24: `LANDMARKS` in `scripts/build-city.mjs` (OSM `name`-match, ook op `relation`-outer-rings), `BUILDERS` in `src/landmarks.js`, inspectie via `?cam=<id>`.
+
+- **Prinsenhof + Prinsentuin** (`prinsenhof`, OSM name "Prinsenhof"; tuin: `leisure=garden` met name "Prinsentuin"): hoofdgebouw rode baksteen `#8c3b2e` met witte speklagen om de 1,2 m, zadeldak leien; tuinmuur 2,2 m hoog, 0,4 m dik langs de tuin-polygoonrand (merge), `#7a4a3a`; **zonnewijzerpoort** aan de Turfsingel-zijde (zijde dichtst bij weg met name "Turfsingel"): poortblok `BoxGeometry(4, 5, 1)` wit `#efe9dc` met ronde doorgang (ExtrudeGeometry met hole) en blauwgouden wijzerplaat `CircleGeometry(1.2)` `#1f3f7a`; hagen in de tuin: 4 rechte hagen `BoxGeometry(L, 1.1, 0.6)` `#3f6b35` langs de langste as.
+- **Harmoniegebouw + Universiteitsbibliotheek** (`harmonie`, name "Harmoniegebouw"; `ub`, name "Universiteitsbibliotheek"): roodbruine baksteen `#9b4a3c` met witte horizontale betonbanden om de 3,4 m (verdiepingshoogte) en doorlopende raamstroken (skinTexture-variant `'ub'`).
+- **Herestraat** (geen landmark, wel straatstijl): alle BAG-panden met een zijde binnen 6 m van een weg met name "Herestraat" krijgen op die zijde op de begane grond een winkelpui: glasvlak `PlaneGeometry(zijde − 0,6, 3,2)` `#1b2a3a` metalness 0.6 op 0,05 m vóór de gevel, met luifel `BoxGeometry(zijde − 0,4, 0,1, 1,2)` `#2c2c2c` op 3,4 m. Herestraat is `highway=pedestrian`: auto rijdt er niet (bestaand gedrag? zo niet: pedestrian-wegen blijven berijdbaar, dit is fase 1) — géén wijziging in botsing.
+- **Waagstraat-complex (Natalini)** (`waagstraat`, name bevat "Waagstraat" of de panden aan de Grote Markt-westzijde zuid van het Stadhuis binnen 25 m van de weg "Waagstraat"): rode baksteen `#a04a3a`, ronde erkers: per 8 m zijde een halve `CylinderGeometry(1.6, 1.6, h − 1, 12, 1, false, 0, π)` tegen de gevel, lichte zandsteen band `#d9cfb8` op 1,0 m en bovenaan.
+- [ ] Steps: LANDMARKS uitbreiden (TDD: naam-match op relation outer) → builders → screenshots `cam-prinsenhof`, `cam-harmonie`, `herestraat` (spot op Herestraat x,z uit city.json roads), `cam-waagstraat` → commit "feat: Prinsenhof met zonnewijzerpoort, Harmonie/UB, Herestraat-puien en Waagstraat-erkers".
+
+---
+
+### Task 35: Bbox naar het zuiden: Hoofdstation, Groninger Museum, Oosterpoort
+
+Backlog 11, 14, 16. De zuidrand ligt nu op de Diepenring; station en museum zijn dé herkenning voor wie met de trein komt.
+
+- **Data**: `BBOX` in `src/lib/coords.js` 350 m naar het zuiden (lat min − 0,00315); `scripts/build-city.mjs` haalt de extra OSM-tegel(s) op (zelfde tiling, cache `.cache/osm/`), `scripts/fetch-bag.mjs` haalt extra BAG-pagina's voor de nieuwe strook (cache-bestanden `page-NNN.json` aanvullen; bestaande niet opnieuw ophalen). Budget: `buildings.bin` ≤ 11 MB, `city.json` ≤ 2,4 MB (ruling: spec-limiet 2 MB mag met 20 % groeien voor de stationsstrook); bij overschrijding: Int16-quantisatie behouden en ramen-uv weglaten voor panden < 40 m².
+- **Hoofdstation** (`station`, name "Groningen" + `railway=station` of building name "Hoofdstation"): neorenaissance: rode baksteen `#8c3b2e` met zandstenen banden `#d9cfb8`, middenrisaliet met hoog zadeldak + 2 hoektorens met leien spits (6 m), grote rondboogvensters (skinTexture `'station'` 3 m hoge bogen), stationsplein (plaza-polygoon) met fietsenstalling-blok (T18-fietsenrek ×20). Spoor: OSM `railway=rail` als donkergrijze strook 3 m met ballastkleur `#6b6b66` op `GROUND + 0.01`, perrons `railway=platform` lichtgrijs 0,8 m hoog.
+- **Groninger Museum** (`museum`, name "Groninger Museum"): drie paviljoens (footprint splitsen op de twee langste insnoeringen; valt dat tegen: drie oriented boxes van 1/3 lengte): west goud `#d8a21a` cilinder-ish (CylinderGeometry 12 m hoog), midden okergeel `#e2b84b` ronde kiosk, oost: Coop Himmelb(l)au-dek: lichtblauwe gekantelde platen `#8fb7d9` (3 × `BoxGeometry(14, 0.6, 9)` onder ±0,25 rad) op 10 m; Mendini-paviljoen gestapeld (`BoxGeometry` 2 lagen, rood `#c23b3b` en blauw `#2f5fa8`); op water (de museumbrug-polygoon bestaat in OSM als `bridge`): landhoofd-stroken.
+- **Oosterpoort** (`oosterpoort`, name "De Oosterpoort"): donkerbruin blok `#4a3a2e` met één grote glaspui (`#1b2a3a`, metalness 0.6) over de volle noordzijde (zijde dichtst bij "Trompsingel"), 8 m hoog.
+- [ ] Steps: bbox + fetch (TDD: tegel-indeling dekt nieuwe bbox) → budgetcheck → builders → screenshots `cam-station&from=n`, `cam-museum&from=n`, `cam-oosterpoort` → commit "feat: bbox zuidwaarts met Hoofdstation, Groninger Museum en Oosterpoort".
+
+---
+
+### Task 36: Bediening en modi: gamepad, touch, auto-keuze, Diepenring-race, deelbare link
+
+Backlog 71, 76, 77, 78, 85.
+
+- **Gamepad** (`src/input.js`): Gamepad API gepold per frame: linker stick x → steer (deadzone 0,15), RT/`buttons[7]` gas, LT/`buttons[6]` rem/achteruit, A handrem, Y respawn, Start = pauze (T30). Toetsenbord blijft werken; grootste absolute waarde wint.
+- **Touch** (`src/touch.js`): bij `navigator.maxTouchPoints > 0` een overlay met links een virtuele joystick (sturen) en rechts twee knoppen (gas, rem), `pointer events`, 64 px knoppen, semi-transparant; ook de HUD-schaal 1,25× op schermen < 700 px breed.
+- **Auto-keuze** (`src/car-mesh.js` krijgt `createCarMesh(kind)` met `kind in ('hatchback', 'bestelbus', 'bus')`): bestelbus = hogere bak (h 2,0, l 4,8) wit; Qbuzz-bus = 12 × 2,5 × 3,2 m geel `#f2c200` met zwarte raamband, `TUNING`-override: maxSpeed 20, accel 6, wheelbase 6, grip 4; keuze via `?car=` en in het pauzemenu/titelscherm (T22/T30), onthouden in localStorage.
+- **Diepenring-race** (`src/race.js`): toets R lang (of menu) start een checkpoint-race: 12 checkpoints langs de wegen met name in ("Noorderhaven", "Spilsluizen", "Turfsingel", "Schuitendiep", "Zuiderdiep", "Hereweg"?, "Westerhaven", "Hoge der A") — neem per naam het middelpunt van de langste weg; volgorde rechtsom; checkpoint = ring `TorusGeometry(4, 0.3)` geel; tijd en beste ronde in localStorage; HUD toont "Checkpoint 3/12" en tijd.
+- **Deelbare link**: tijdens rijden `history.replaceState` met `?x=&z=&h=` (1 decimaal), gedebounced 1 s, alleen als de auto bewoog; toets L kopieert de URL (`navigator.clipboard.writeText`) en toont "Link gekopieerd" 2 s.
+- Tests: deadzone/mapping pure functie (`mapGamepad(axes, buttons)`), race-checkpoint-volgorde (hoek rond origin oplopend), debounce-functie.
+- [ ] Steps: TDD mapGamepad + checkpoint-sort → input/touch → car kinds → race → link → Playwright: `?car=bus` laadt gele bus (screenshot `bus`) → commit "feat: gamepad, touch, auto-keuze, Diepenring-race en deelbare link".
+
+---
+
+### Task 37: Sfeer: dakkleuren uit luchtfoto, regen, meeuwen, gevelvoet, muurreclame, Gronings
+
+Backlog 41, 55, 56, 62, 64, 65.
+
+- **Dakkleur uit PDOK-luchtfoto** (pipeline, `scripts/fetch-aerial.mjs`): PDOK WMS `https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0` layer `Actueel_ortho25`, 8 tegels van 1024² over de bbox (cache `.cache/aerial/`), licentie CC BY 4.0 (vermeld in README). Per pand: gemiddelde kleur van de pixels in de footprint (rasterize via `pointInPolygon` op een 0,5 m-grid), opgeslagen als `roofColor` (hex) in `city.json` buildings; world.js kleurt roof-driehoeken met vertex colors uit `roofColor` (vervangt de helling-kleur; helling blijft als schaduwfactor ×0,85 voor steile vlakken). Mislukt de fetch → bestaande kleuren, waarschuwing.
+- **Regen** (toets `G` wisselt; `?weather=rain`): 1 `Points` met 4000 druppels in een 60 m-kolom rond de camera, `PointsMaterial` 0,08, blauwgrijs, snelheid 9 m/s, respawn bovenin; wegdek-materialen `roughness` 0,9 → 0,35 en `metalness` 0 → 0,25 in regen; mist dichter (200/700); lucht `#8f9aa6`.
+- **Meeuwen**: 12 `Sprite`s (canvas-vleugelvorm 2 frames, wisselend 4 Hz) die in 2 kringen van 40 m boven de Diepenring (water-polygoon-centroïden) vliegen op 25 m hoogte, 6 m/s.
+- **Gevelvoet**: BAG-muren krijgen `vertexColors`: vertex-kleur op y < 1,5 m lineair van 0,78 (onder) naar 1 (boven) → donkerder plint zonder extra geometrie (pipeline schrijft geen extra data; world.js berekent uit y).
+- **Muurreclame**: blinde muren (BAG-muur > 6 m breed, > 7 m hoog, geen straatzijde binnen 10 m) met 25 % kans een canvas-textuur `PlaneGeometry` 0,05 m vóór de muur: wit op donkerrood, teksten uit lijst: "Groningen, er gaat niets boven", "Moi!", "Stad", "Martini", "Nait soez'n"; verweerd (ruis-alpha).
+- **Gronings** (instelling, localStorage `gta-groningen.lang`): UI-strings via `src/strings.js` `{nl, gn}` (`t('mission.go')`); gn: "Moi!", "Goud zo!", "Rie noar …", "Haalt op bie …"; wisselbaar in pauzemenu (T30) of `?lang=gn`.
+- [ ] Steps: aerial-fetch (TDD: pixel-gemiddelde over footprint op een testraster) → roofColor → regen/meeuwen/voet/reclame → strings → screenshots `spawn` (dag) en `regen` (`?weather=rain`) → commit "feat: dakkleuren uit luchtfoto, regen, meeuwen, gevelplint, muurreclame en Gronings".
+
+---
+
+### Task 38: Techniek 2: compressie en laadbalk, LOD, textuur-atlas, CI, DOM-tests, opschoning
+
+Backlog 86, 88, 90, 93, 94, 99, 100.
+
+- **Compressie + laadbalk**: `vite-plugin-compression` (gzip + brotli) voor `dist/`; loader leest `buildings.bin` met `ReadableStream` en `Content-Length` → `#loading` voortgangsbalk ("Gebouwen laden… 43 %"); fallback zonder Content-Length: onbepaalde balk.
+- **LOD**: per tegel (T33) twee meshes: `near` (met ramen-uv) en `far` (zelfde geometrie, effen era-materiaal zonder map); per frame zichtbaar schakelen op afstand tegel-centrum → camera > 400 m (hysterese 40 m). Meet triangles vóór/na in het rapport.
+- **Textuur-atlas**: alle era-gevelstijlen (facadeTexture-varianten) in één 2048² canvas-atlas; uv-offset per era in de pipeline-run i.p.v. aparte materialen → BAG-muren 1 materiaal per tegel (draw calls per tegel 5 → 1). Edge lines ongewijzigd.
+- **CI**: `.github/workflows/ci.yml`: `npm ci`, `npm test`, `npm run build`, Playwright-screenshots (`npx playwright install chromium --with-deps`), artefact `docs/screenshots`; deploy naar GitHub Pages bij push op `main` (`actions/deploy-pages`, `base: '/gta-groningen/'` in vite.config via env).
+- **DOM-tests**: Vitest met `environment: 'jsdom'` voor `tests/hud.test.js` (bord-hysterese: 2 updates nodig voor wissel) en `tests/missions-ui.test.js` (overlay-tekst na `startMission`).
+- **Spec en plan bijwerken**: `docs/superpowers/specs/…-design.md` sectie "Werkelijke architectuur (na implementatie)": BAG-pipeline, binair formaat, landmarks, props, missies, audio; plan-header "Status" met afgeronde taken.
+- **Opschoning**: één texture-cache in `src/materials.js`; magic numbers in `world.js`/`landmarks.js`/`hud.js` naar benoemde constanten bovenaan het bestand; ESLint (`eslint:recommended`, `npm run lint`) zonder fouten; dode code (ongebruikte exports, `MARKING`-laag als ongebruikt) weg.
+- [ ] Steps: compressie/laadbalk → LOD → atlas → CI → DOM-tests → docs → lint → commit "chore: compressie, LOD, textuur-atlas, CI, DOM-tests, docs en lint".
