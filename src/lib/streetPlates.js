@@ -1,6 +1,7 @@
 import { distToSegment, bboxOf } from './polygon.js';
 
 export const PLATE_MAX_WALL = 8; // m: verder dan dit van een gevel → bordje op een paaltje
+export const CORNER_RADIUS = 3; // m: bordjes binnen deze afstand staan op dezelfde hoek (max. 1 per hoek)
 const SHARED_END = 1; // m: een eind waar een andere weg met dezelfde naam begint is geen echt straateinde
 
 /** Dichtstbijzijnde punt van p op segment a-b, met t in [tMin, tMax] (fractie) zodat een bordje niet op de hoek valt. */
@@ -30,7 +31,7 @@ export function plateSites(roads, buildings, { maxWall = PLATE_MAX_WALL } = {}) 
     byName.get(r.name).push(r);
   }
   const boxes = buildings.map((b) => ({ b, box: bboxOf(b.footprint) }));
-  const sites = [];
+  const items = [];
   const seen = new Set();
   for (const r of named) {
     const pts = r.points;
@@ -42,30 +43,49 @@ export function plateSites(roads, buildings, { maxWall = PLATE_MAX_WALL } = {}) 
       const key = `${r.name}|${Math.round(P[0])}|${Math.round(P[1])}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      let best = null;
+      const cands = [];
       for (const { b, box } of boxes) {
         if (P[0] < box.minX - maxWall || P[0] > box.maxX + maxWall || P[1] < box.minZ - maxWall || P[1] > box.maxZ + maxWall) continue;
         const f = b.footprint;
+        let best = null;
         for (let i = 0; i < f.length - 1; i++) {
           if (distToSegment(P, f[i], f[i + 1]) > maxWall) continue;
           const hit = closestOnEdge(P, f[i], f[i + 1], 0.5);
           if (hit && hit.d <= maxWall && (!best || hit.d < best.d)) best = hit;
         }
+        if (best) cands.push({ x: best.q[0] + best.n[0] * 0.05, z: best.q[1] + best.n[1] * 0.05, rot: Math.atan2(best.n[0], best.n[1]), pole: false, d: best.d });
       }
-      if (best) {
-        sites.push({ name: r.name, x: best.q[0] + best.n[0] * 0.05, z: best.q[1] + best.n[1] * 0.05, rot: Math.atan2(best.n[0], best.n[1]), pole: false });
-      } else {
+      cands.sort((a, b) => a.d - b.d || a.x - b.x || a.z - b.z);
+      if (!cands.length) {
         let dx = P[0] - Pn[0], dz = P[1] - Pn[1];
         const len = Math.hypot(dx, dz) || 1;
         dx /= len; dz /= len;
         const off = (r.width ?? 6) / 2 + 0.4;
-        sites.push({ name: r.name, x: P[0] - dz * off, z: P[1] + dx * off, rot: Math.atan2(-dx, -dz), pole: true });
+        cands.push({ x: P[0] - dz * off, z: P[1] + dx * off, rot: Math.atan2(-dx, -dz), pole: true, d: off });
+        cands.push({ x: P[0] + dz * off, z: P[1] - dx * off, rot: Math.atan2(dx, dz), pole: true, d: off });
       }
+      items.push({ name: r.name, cands });
     }
   }
-  // Plekken die (bijna) samenvallen: plaats de bordjes boven elkaar (tier 0, 1, 2…) i.p.v. in elkaar.
-  sites.forEach((s, i) => {
-    s.tier = sites.slice(0, i).filter((o) => Math.hypot(o.x - s.x, o.z - s.z) < 0.7 && Math.abs(Math.sin(o.rot - s.rot)) < 0.3).length;
-  });
+  return assignCorners(items);
+}
+
+/**
+ * Verdeelt bordjes over hoeken: per hoek (posities binnen CORNER_RADIUS) hooguit 1 bord. Elk item heeft kandidaat-hoeken
+ * (beste eerst); een bord neemt de eerste vrije, anders vervalt het. Deterministisch: volgorde op afstand van de
+ * beste kandidaat, dan naam. Een straatnaam die al op deze hoek hangt telt niet als extra bord.
+ * @param {{name:string,cands:{x:number,z:number,rot:number,pole:boolean}[]}[]} items
+ */
+export function assignCorners(items, radius = CORNER_RADIUS) {
+  const order = items.map((it, i) => ({ it, i })).filter(({ it }) => it.cands.length)
+    .sort((a, b) => (a.it.cands[0].d ?? 0) - (b.it.cands[0].d ?? 0) || (a.it.name < b.it.name ? -1 : a.it.name > b.it.name ? 1 : 0) || a.i - b.i);
+  const taken = [];
+  const sites = [];
+  for (const { it } of order) {
+    const c = it.cands.find((k) => !taken.some((t) => Math.hypot(t.x - k.x, t.z - k.z) < radius));
+    if (!c) continue;
+    taken.push(c);
+    sites.push({ name: it.name, x: c.x, z: c.z, rot: c.rot, pole: c.pole, tier: 0 });
+  }
   return sites;
 }

@@ -119,6 +119,9 @@ const spots = [
   { name: 'rand-overzicht', query: '?cam=700,1000&from=se&d=500&y=250&clouds=0', wait: 9000 },
   // Brug in de contextring (Oosterhaven-oost): brugdek boven het verdiepte ringwater
   { name: 'rand-brug', query: '?cam=900,260&from=sw&d=70&y=35', wait: 9000 },
+  // Straatnaambordjes: max. 1 per hoek
+  { name: 'straatnaam-hoek1', query: '?cam=-230.4,135.3&from=w&d=5&y=2.4', wait: 1500 },
+  { name: 'straatnaam-hoek2', query: '?cam=-298.9,123.1&from=sw&d=5&y=2.4', wait: 1500 },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
