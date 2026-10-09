@@ -2132,3 +2132,76 @@ Gebruiker: "geef het stadhuis op Grote Markt en eigenlijk alles rondom Grote Mar
 - [ ] **Step 3**: skins + world.js-override + Stadhuis-fronton en gevel in landmarks.js.
 - [ ] **Step 4**: screenshots: spot `grotemarkt-west` (x=40, z=30, h=-1.57 richting Stadhuis), `grotemarkt-noord` (x=0, z=60, h=0), `grotemarkt-zuid` (x=0, z=-30, h=3.14). Beoordeel: Stadhuis wit met zuilen en fronton, Goudkantoor met trapgevel en speklagen, noordwand met arcade.
 - [ ] **Step 5**: `npm test` groen, commits: "feat: kenmerkende gevels rond de Grote Markt".
+
+---
+
+### Task 18: Straatobjecten uit OSM-punten (bomen, fietsenrekken, lantaarns, bushaltes)
+
+Brainstorm-prioriteit 1 (herkenning: Groningen = fietsen en bomen langs de Diepenring). Alles uit echte OSM-nodes in de bestaande tegels.
+
+**Files:** Create `src/props.js`, `tests/props.test.js`; Modify `src/lib/osm.js` (nodes met tags exporteren), `scripts/build-city.mjs`, `src/world.js` (props toevoegen), `src/lib/collision.js`-gebruik in main.js (bomen en bushokjes botsen; fietsenrekken niet).
+
+**Pipeline:** `parseOsmXml` leest ook node-tags. `buildCity` schrijft `city.props = [{kind, x, z, rot?, capacity?, name?}]` met:
+- `tree`: nodes `natural=tree` (verwacht honderden in de binnenstad).
+- `bikes`: nodes `amenity=bicycle_parking` met `capacity` (default 10, max 60); ook ways met deze tag → centroid.
+- `lamp`: nodes `highway=street_lamp`.
+- `busstop`: nodes `highway=bus_stop` met `name`; `rot` = richting van de dichtstbijzijnde weg (segment-richting via `nearestRoad`-achtige zoektocht; hergebruik `createRoadIndex`).
+Alleen props binnen `bounds`. Test met synthetische fixture: elk soort één keer, capacity-parsing ("20", "20;30" → 20, ontbreekt → 10), punt buiten bounds weg.
+
+**Rendering (`src/props.js`, `buildProps(city) → {group, collisionPolygons}`), alles `InstancedMesh`:**
+- Boom: stam `CylinderGeometry(0.18, 0.25, 2.6, 6)` bruin `#5b4332`; kroon `IcosahedronGeometry(2.2, 1)` groen met 3 tinten (`#4f7d3a`, `#5f9048`, `#3f6b30`) per instance via `setColorAt`; schaal 0,8–1,4 deterministisch op index. Botsing: vierkant 0,8 m rond de stam.
+- Fietsenrek: per prop `n = ceil(capacity/2)` fietsen (max 30) in een rij van 0,45 m uit elkaar, richting `rot`; fiets = frame `BoxGeometry(0.05, 0.5, 1.7)` + 2 wielen `TorusGeometry(0.33, 0.03, 6, 12)` zwart; framekleuren per fiets uit 6 kleuren (zwart, blauw, rood, groen, wit, grijs). Eén InstancedMesh voor frames, één voor wielen.
+- Lantaarn: paal `CylinderGeometry(0.06, 0.08, 6, 6)` donkergrijs + kop `SphereGeometry(0.25)` warmwit emissive 0.6 op 6 m.
+- Bushalte: abri `BoxGeometry(3.5, 2.5, 1.4)` glas (transparant 0.4) met dak donkergrijs, gele Qbuzz-bus `BoxGeometry(2.5, 3.2, 12)` `#f5c400` met donkere ramenstrook, geparkeerd bij 1 op 3 haltes (deterministisch), bus botst. Naambordje op de abri met de haltenaam (canvas-textuur, hergebruik stijl straatnaambord maar geel).
+- Draw calls: 1 per instanced soort (~8 totaal).
+
+- [ ] Steps: TDD pipeline → build:city → props.js → main.js koppelt collision → screenshots spot `diepenring` (x=-250, z=-120, h=1.57) → commit "feat: bomen, fietsenrekken, lantaarns en bushaltes uit OSM".
+
+---
+
+### Task 19: Geluid (WebAudio, gesynthetiseerd)
+
+Gebruiker: "zorg ook voor geluid". Geen audiobestanden; alles met `AudioContext`, gestart bij de eerste toetsaanslag (autoplay-beleid). Knop `M` dempt.
+
+**Files:** Create `src/audio.js` (`createAudio() → {start(), update(car, events, dt), toggleMute()}`), Modify `src/main.js`, `index.html` (hint "M geluid"), `src/lib/collision.js`-gebruik: main.js geeft `events = {collision: bool, impact: |Δspeed|, handbrake: bool, nearTower: distance}` door.
+
+- **Motor**: 2 oscillators (sawtooth 55–220 Hz + square een octaaf lager) → lowpass 800 Hz → gain 0,12. Toonhoogte `f = 55 + |speed| × 6`, gain stijgt met throttle (0,06 stationair → 0,14 vol gas). Lichte tremolo via LFO 25 Hz.
+- **Banden/skid**: witte-ruis-buffer (2 s, loop) → bandpass 1200 Hz → gain; gain = `clamp(|lateral|/4, 0, 1) × 0,25` + 0,2 bij handrem met snelheid > 3 m/s.
+- **Botsing**: korte ruisburst (0,12 s) door lowpass 300 Hz met gain `min(impact/10, 1) × 0,8` plus een sinus-"thud" 80 Hz die in 0,15 s wegzakt.
+- **Omgeving**: zacht ruis-bed (brown noise, lowpass 400 Hz, gain 0,03) + om de 6–14 s een fietsbel: twee sinus-pings 2,4 kHz / 3,0 kHz van 0,08 s, gepand willekeurig links/rechts. Elke 20–40 s een meeuw: frequentie-sweep 1,8→1,2 kHz met vibrato, 0,5 s, gain 0,05.
+- **Martinitoren-beiaard**: binnen 180 m van de toren (`landmark martinitoren`-centroid uit city.json) speelt elke 45 s een korte melodie (8 noten, bijv. het begin van het "Grunnens Laid": G4 A4 B4 D5 B4 A4 G4 — met klokklank: sinus + 2 inharmonische boventonen ×2,76 en ×5,4, exponentiële decay 2 s), gain geschaald `1 − d/180`, max 0,35. Na de melodie slaat de klok 1× per lopend uur (`new Date().getHours() % 12 || 12`) in een lagere klok (220 Hz).
+- Alles via één master-gain; `toggleMute` zet die op 0/1. Volume-ramping met `setTargetAtTime` tegen klikken.
+
+- [ ] Steps: audio.js → main.js events → handmatige check via Playwright is beperkt (geen audio), dus: unit test voor pure helpers (`engineFrequency(speed)`, `skidGain(lateral, handbrake, speed)`, `bellGain(distance)`) in `tests/audio.test.js`; browsercheck: console zonder fouten na toetsaanslag en `audio.context.state === 'running'` gelogd via een tijdelijke `window.__audioState` is NIET toegestaan → in plaats daarvan `createAudio` exporteert `getState()` dat main.js in `#help` toont als "♪" wanneer actief. Commit "feat: gesynthetiseerd geluid: motor, banden, botsing, stad en Martinitoren-beiaard".
+
+---
+
+### Task 20: Winkel- en horecanamen als gevelborden
+
+Brainstorm-prioriteit 3. Uit OSM: nodes/ways met `shop=*`, `amenity in (cafe, restaurant, bar, pub, fast_food, bank, pharmacy, cinema, theatre)` en een `name`.
+
+**Files:** Create `src/signs.js`, Modify `src/lib/osm.js`/`build-city.mjs` (`city.pois = [{name, kind, x, z}]`, binnen bounds, max 600 — dichtstbij Grote Markt eerst), `src/world.js`.
+
+**Plaatsing:** voor elke POI: dichtstbijzijnde BAG-pand (footprint-afstand ≤ 15 m, anders overslaan) en daarvan de footprint-zijde die het dichtst bij de dichtstbijzijnde weg ligt; bord = `PlaneGeometry(min(max(0.5 × tekens, 2), 8), 0.8)` op 3,4 m hoogte, 0,05 m vóór de gevel, met canvas-textuur: tekst in vette schreefloze letters, kleur per `kind` (shop: wit op donkerblauw; cafe/bar/pub: crème op donkergroen; restaurant: wit op bordeaux; fast_food: wit op rood; bank/pharmacy: wit op grijs). Grote ketens krijgen hun bekende kleur via een klein woordenboek: Jumbo geel/zwart, Albert Heijn blauw/wit, HEMA rood/wit, Kruidvat rood/wit, Etos oranje... (max 10 regels). Eén `Mesh` per bord is te veel (600): gebruik een textuur-atlas (één canvas 2048×2048, 64 borden per rij) en één `InstancedMesh` met per-instance uv-offset via een eigen `ShaderMaterial` OF 10 gemergede meshes per kleurgroep met per-vertex uv in de atlas (eenvoudiger: gemergede `PlaneGeometry`s met atlas-uv, 1 draw call). Kies het laatste.
+
+- [ ] Steps: pipeline (TDD: POI-extractie, limiet, sortering) → signs.js → screenshots `grotemarkt-zuid` en `herestraat` (x=-20, z=150, h=0) → commit "feat: winkel- en horecanamen uit OSM als gevelborden".
+
+---
+
+### Task 21: Markt op Vismarkt en Grote Markt, terrassen
+
+Brainstorm-prioriteit 4. Statisch, altijd "marktdag".
+
+**Files:** Create `src/market.js`; Modify `src/world.js`, `src/main.js` (collision voor kramen).
+
+- Kramen op `plazas` met naam "Vismarkt" (vol) en "Grote Markt" (noordelijke helft): raster met 4 m pitch binnen de polygoon (pointInPolygon), 70 % bezet (deterministisch). Kraam = tafel `BoxGeometry(3, 0.9, 1.2)` + luifel: twee gekantelde platen `BoxGeometry(3.2, 0.04, 1.4)` in gestreept doek (canvas-textuur, strepen wit met rood/blauw/groen/oranje per kraam). Alle kramen: InstancedMesh per onderdeel, kleur via `setColorAt`. Botsing: rechthoek 3 × 1,2 m.
+- Terrassen: op de zuidzijde van de Grote Markt (strook van 8 m langs de zuidrand van de pleinpolygoon): parasols `ConeGeometry(1.6, 0.5, 8)` crème op `CylinderGeometry` 2,4 m, tafels `CylinderGeometry(0.4, 0.4, 0.75, 8)` donkergrijs, stoelen weggelaten; pitch 3 m.
+- [ ] Steps: market.js → screenshots `vismarkt` (x=-120, z=100, h=0) → commit "feat: markt op Vismarkt en Grote Markt en terrassen".
+
+---
+
+### Task 22: Titelscherm en minimap-labels
+
+- Titelscherm (`#title` overlay in index.html): "GTA GRONINGEN" in GTA-achtige brede letters (CSS, font-weight 900, letter-spacing), ondertitel "Stad in de steigers", Martinitoren-silhouet als inline SVG, "Druk op een toets". Verdwijnt bij eerste toets (zelfde moment als audio start).
+- Minimap: landmark-namen (afgekort: Martini, Forum, Academie, A-kerk, Stadhuis) naast de gele stippen, en de huidige straatnaam staat al bovenin.
+- [ ] Commit "feat: titelscherm en landmark-labels op de minimap".
