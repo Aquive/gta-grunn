@@ -138,6 +138,11 @@ const spots = [
   { name: 'mensen-fietspad', query: '?x=-173&z=281&cam=-173,285&from=s&d=16&y=4', wait: 10000, click: '#whatsnew-panel .wn-title' },
   { name: 'mensen-overzicht', query: '?x=20&z=20&cam=20,20&from=se&d=45&y=18', wait: 4000, click: '#whatsnew-panel .wn-title' },
   { name: 'mensen-variaties', query: '?lineup=20,20&cam=20,18&from=nw&d=7&y=1.8', click: '#whatsnew-panel .wn-title' },
+  // Studentenverenigingen: Vindicat (Grote Markt) en Dizkartes (Peperstraat), overdag en 's nachts
+  { name: 'studenten-vindicat-dag', query: '?cam=118,50&from=w&d=8&y=3.2' },
+  { name: 'studenten-vindicat-nacht', query: '?time=night&cam=118,50&from=w&d=8&y=3.2' },
+  { name: 'studenten-dizkartes-dag', query: '?cam=297,197&from=e&d=10&y=3.5' },
+  { name: 'studenten-dizkartes-nacht', query: '?time=night&cam=297,197&from=e&d=10&y=3.5' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
