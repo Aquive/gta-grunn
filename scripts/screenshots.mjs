@@ -92,6 +92,12 @@ const spots = [
   // Gevelkleuren: luchtfoto-achtig overzicht van de binnenstad
   { name: 'cam-overzicht', query: '?cam=0,100&from=s&d=300&y=180' },
   { name: 'monument', query: '?x=108&z=120&h=3.14', wait: 4000 },
+  // Bomen (variatie en locaties)
+  { name: 'bomen-plantsoen', query: '?cam=-500,-360&from=s&d=60&y=22' },
+  { name: 'bomen-ossenmarkt', query: '?cam=125,-8&from=w&d=40&y=10' },
+  { name: 'bomen-martinikerkhof', query: '?cam=163,-57&from=n&d=45&y=14' },
+  { name: 'bomen-straat', query: '?cam=-150,549&from=w&d=35&y=7' },
+  { name: 'bomen-grotemarkt-oost', query: '?cam=100,70&from=w&d=45&y=14' },
   { name: 'monument-gevel', query: '?cam=230,-201&from=s&d=28&y=9' },
   // Gevelclassificatie (taak 45): herenhuizen Oude Boteringestraat, pakhuizen Hoge der A
   { name: 'oude-boteringestraat', query: '?cam=-190,-76&from=e&d=15&y=8' },
@@ -132,7 +138,7 @@ try {
     await page.waitForTimeout(500 + (spot.wait ?? 0));
     if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(spot.hold ?? 3500); await page.keyboard.up(spot.press); }
     if (spot.click) { await page.click(spot.click); await page.waitForTimeout(300); }
-    await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
+    await page.screenshot({ path: `docs/screenshots/${spot.name}.png`, timeout: 180000 });
     console.log(`screenshot: docs/screenshots/${spot.name}.png`);
     await page.close();
   }
