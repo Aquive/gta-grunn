@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { liftHex } from './lib/shading.js';
 
 const BRICK_PALETTE = ['#b5593f', '#c4704f', '#a94e38', '#d08a66', '#e6dccb', '#f1ebe0', '#9c5a44', '#c9825f'];
 
@@ -368,7 +369,7 @@ export function wallTint(bld) {
 }
 /** Vertex-kleur voor een dakdriehoek in `bucket` (zie roofBucket). */
 export function roofTint(bld, bucket) {
-  const target = bld.roofColour ?? ROOF_MATERIAL_COLORS[bld.roofMaterial];
+  const target = bld.roofColor ? liftHex(bld.roofColor) : bld.roofColour ?? ROOF_MATERIAL_COLORS[bld.roofMaterial]; // roofColor = luchtfoto (PDOK), wint van OSM/materiaal
   const t = target ? tintRatio(target, ROOF_BUCKET_COLORS[bucket]) : [1, 1, 1];
   const v = buildingVariation(bld.id);
   return [t[0] * v[0], t[1] * v[1], t[2] * v[2]];

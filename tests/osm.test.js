@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseOsmXml, buildCity, mergeTiles, findSpawn, outsideLandmarks, withBagBuildings, joinRings, linkOsmNames } from '../src/lib/osm.js';
+import { parseOsmXml, buildCity, mergeTiles, findSpawn, outsideLandmarks, withBagBuildings, joinRings, linkOsmNames, segmentHeading, firstSignCode } from '../src/lib/osm.js';
 import { ORIGIN, BBOX, project } from '../src/lib/coords.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 
@@ -311,5 +311,56 @@ describe('wegdetails uit OSM (taak 26)', () => {
     const c = city(`<way id="20"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/></way>`);
     expect(c.markings.map((m) => m.k).sort()).toEqual(['g', 'z']);
     expect(c.markings[0].w).toBe(6);
+  });
+});
+
+describe('segmentHeading', () => {
+  it('oost-west → π/2, noord-zuid → 0, richting-onafhankelijk', () => {
+    expect(segmentHeading([0, 0], [10, 0])).toBeCloseTo(Math.PI / 2);
+    expect(segmentHeading([10, 0], [0, 0])).toBeCloseTo(Math.PI / 2);
+    expect(segmentHeading([0, 0], [0, 10])).toBeCloseTo(0);
+    expect(segmentHeading([0, 10], [0, 0])).toBeCloseTo(0);
+    expect(segmentHeading([0, 0], [10, 10])).toBeCloseTo(Math.PI / 4);
+  });
+});
+
+describe('firstSignCode', () => {
+  it('neemt de eerste waarde', () => {
+    expect(firstSignCode('NL:B6;NL:C1')).toBe('NL:B6');
+    expect(firstSignCode(undefined)).toBeNull();
+  });
+});
+
+describe('straatmeubilair uit OSM', () => {
+  const at = (id, dLat, dLon, tags) => `<node id="${id}" lat="${lat + dLat}" lon="${lon + dLon}">${Object.entries(tags).map(([k, v]) => `<tag k="${k}" v="${v}"/>`).join('')}</node>`;
+  const fxml = `<?xml version="1.0"?><osm version="0.6">
+ <node id="1" lat="${lat}" lon="${lon - 0.001}"/><node id="2" lat="${lat}" lon="${lon + 0.001}"/>
+ <way id="10"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/><tag k="name" v="Teststraat"/></way>
+ ${at(20, 0.0001, 0, { amenity: 'bench' })}
+ ${at(21, 0.0001, 0.0001, { amenity: 'waste_basket' })}
+ ${at(22, 0.0001, 0.0002, { highway: 'traffic_signals' })}
+ ${at(23, 0.0001, 0.0003, { traffic_sign: 'NL:B6;NL:C1' })}
+ ${at(24, 0.0001, 0.0004, { highway: 'stop' })}
+ ${at(25, 0.0001, 0.0005, { highway: 'give_way' })}
+ <node id="30" lat="${lat + 0.0003}" lon="${lon}"/><node id="31" lat="${lat + 0.0003}" lon="${lon + 0.0002}"/><node id="32" lat="${lat + 0.0004}" lon="${lon + 0.0002}"/><node id="33" lat="${lat + 0.0004}" lon="${lon}"/>
+ <way id="11"><nd ref="30"/><nd ref="31"/><nd ref="32"/><nd ref="33"/><nd ref="30"/><tag k="landuse" v="flowerbed"/></way>
+ <node id="40" lat="${lat + 0.002}" lon="${lon}"/><node id="41" lat="${lat + 0.002}" lon="${lon + 0.004}"/><node id="42" lat="${lat + 0.004}" lon="${lon + 0.004}"/><node id="43" lat="${lat + 0.004}" lon="${lon}"/>
+ <way id="12"><nd ref="40"/><nd ref="41"/><nd ref="42"/><nd ref="43"/><nd ref="40"/><tag k="leisure" v="garden"/></way>
+</osm>`;
+  const city = buildCity(parseOsmXml(fxml));
+  const of = (k) => city.props.filter((p) => p.kind === k);
+  it('geeft bankje, prullenbak en verkeerslicht; rot alleen waar het zin heeft', () => {
+    expect(of('bench')).toHaveLength(1);
+    expect(of('bench')[0].rot).toBeCloseTo(Math.PI / 2, 1);
+    expect(of('bin')).toHaveLength(1);
+    expect(of('bin')[0].rot).toBeUndefined();
+    expect(of('signal')).toHaveLength(1);
+  });
+  it('borden: eerste code, stop → B7, give_way → B6', () => {
+    expect(of('sign').map((s) => s.code).sort()).toEqual(['NL:B6', 'NL:B6', 'NL:B7']);
+  });
+  it('perk: alleen kleine polygonen (< 400 m²)', () => {
+    expect(of('flowerbed')).toHaveLength(1);
+    expect(of('flowerbed')[0].polygon.length).toBeGreaterThanOrEqual(5);
   });
 });
