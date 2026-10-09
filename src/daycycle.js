@@ -65,6 +65,8 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
   let idx = MODE_NAMES.indexOf(parseTimeParam(search));
   let from = MODES[MODE_NAMES[idx]], to = from, k = 1;
   let current = from;
+  const emissives = [];
+  const ramp = (m, on) => on * (m.windows / MODES.night.windows);
 
   function apply(m) {
     current = m;
@@ -79,12 +81,18 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
     sun.userData.offset?.set(m.sunOffset[0], m.sunOffset[1], m.sunOffset[2]);
     scene.environmentIntensity = m.env;
     for (const mat of materials) mat.emissiveIntensity = m.windows;
+    for (const e of emissives) e.material.emissiveIntensity = ramp(m, e.on);
     carMesh?.setLights(m.head);
   }
   apply(from);
 
   return {
     get mode() { return MODE_NAMES[idx]; },
+    /** Extra emissive materiaal (bv. lantaarnkoppen): emissiveIntensity gaat 0 (dag) -> onIntensity (nacht). */
+    registerEmissive(material, onIntensity) {
+      emissives.push({ material, on: onIntensity });
+      material.emissiveIntensity = ramp(current, onIntensity);
+    },
     toggle() {
       idx = (idx + 1) % MODE_NAMES.length;
       from = current; to = MODES[MODE_NAMES[idx]]; k = 0;

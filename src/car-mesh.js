@@ -55,7 +55,7 @@ export function createCarMesh() {
   // Koplampen: 2 SpotLights (intensiteit 0 = uit, zodat het aantal lichten gelijk blijft) + lichtkegel
   const coneGeo = new THREE.ConeGeometry(1.6, 10, 16, 1, true);
   coneGeo.translate(0, -5, 0); // punt in de oorsprong
-  coneGeo.rotateX(-Math.PI / 2); // opening naar -z
+  coneGeo.rotateX(Math.PI / 2); // opening naar -z (z -10..0)
   const coneMat = new THREE.MeshBasicMaterial({ color: '#fff4c8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
   const spots = [];
   for (const sx of [-1, 1]) {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MODES, lerpMode, modeAt, parseTimeParam } from '../src/daycycle.js';
+import { MODES, createDayCycle, lerpMode, modeAt, parseTimeParam } from '../src/daycycle.js';
 import { windowLit, WINDOW_LIT_FRACTION } from '../src/materials.js';
 
 describe('lerpMode', () => {
@@ -40,5 +40,20 @@ describe('verlichte ramen', () => {
     for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { n++; if (windowLit('era', x, y)) lit++; }
     expect(windowLit('era', 3, 2)).toBe(windowLit('era', 3, 2));
     expect(Math.abs(lit / n - WINDOW_LIT_FRACTION)).toBeLessThan(0.05);
+  });
+});
+
+describe('registerEmissive', () => {
+  it('ramp 0 (dag) -> onIntensity (nacht)', () => {
+    const col = () => ({ set() {} });
+    const scene = { fog: { color: col(), near: 0, far: 0 }, background: col(), userData: {} };
+    const lights = { hemi: { color: col(), groundColor: col() }, ambient: {}, sun: { color: col(), userData: {} } };
+    const day = createDayCycle(scene, lights, [], '?time=day');
+    const lamp = { emissiveIntensity: 9 };
+    day.registerEmissive(lamp, 2);
+    expect(lamp.emissiveIntensity).toBe(0);
+    day.toggle(); day.toggle();
+    day.update(5);
+    expect(lamp.emissiveIntensity).toBeCloseTo(2);
   });
 });
