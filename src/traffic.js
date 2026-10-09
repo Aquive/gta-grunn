@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
 import { createBusGeometries, createBusMaterials } from './bus-mesh.js';
+import { PASSENGER_CAR_KINDS } from './car-mesh.js';
 
 // Verkeer als InstancedMeshes: auto (carrosserie, details, wielen), bus (5 materialen, zie bus-mesh.js),
 // fiets (frame, wielen, fietser) = 11 draw calls. Wielen draaien niet; geen schaduw (budget).
@@ -15,6 +16,15 @@ export function carColor(id) {
   let r = frac(id), acc = 0;
   for (const [p, c] of CAR_COLORS) { acc += p; if (r < acc) return c; }
   return CAR_COLORS.at(-1)[1];
+}
+
+/** Vaste maar gevarieerde carrosserie per verkeersagent. */
+export function trafficCarKind(id) {
+  const r = frac(id * 1.731);
+  if (r < 0.46) return 'hatchback';
+  if (r < 0.76) return 'sedan';
+  if (r < 0.91) return 'sport';
+  return 'taxi';
 }
 
 /** Vertex-kleuren uit het materiaal, zodat delen met verschillende materialen samen één mesh worden. */
@@ -31,17 +41,17 @@ function painted(geo, color) {
 }
 
 /** Splits createCarMesh() in drie samengevoegde geometrieën: lak, details (glas/bumpers/lichten), wielen. */
-export function carGeometries(carMeshFactory) {
-  const { group } = carMeshFactory();
+export function carGeometries(carMeshFactory, kind = 'hatchback') {
+  const { group } = carMeshFactory(kind);
   group.updateMatrixWorld(true);
   const parts = { body: [], detail: [], wheels: [] };
   group.traverse((o) => {
     if (!o.isMesh || !o.visible) return; // verborgen lichtkegels horen er niet bij
     const mat = o.material;
     const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
-    const isWheel = o.geometry.type === 'CylinderGeometry';
+    const isWheel = o.userData.carPart === 'wheel' || o.geometry.type === 'CylinderGeometry';
     // lak krijgt de instance-kleur (wit materiaal × instanceColor)
-    const isPaint = !isWheel && mat.color.getHexString() === 'd62828';
+    const isPaint = o.userData.carPart === 'paint';
     (isWheel ? parts.wheels : isPaint ? parts.body : parts.detail).push(painted(geo, isPaint ? '#ffffff' : mat.color));
   });
   return Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, mergeGeometries(v)]));
@@ -84,23 +94,29 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     group.add(m);
     return { m, list };
   };
-  const cg = carGeometries(carMeshFactory);
   const bg = bikeGeometries();
   const busG = createBusGeometries(), busM = createBusMaterials();
 
-  const sets = [
-    make(cg.body, vc({ metalness: 0.3, roughness: 0.45 }), cars),
-    make(cg.detail, vc({ metalness: 0.4, roughness: 0.35 }), cars),
-    make(cg.wheels, vc({ roughness: 0.9 }), cars),
-    ...['body', 'glass', 'livery', 'display', 'lights'].map((k) => make(busG[k], busM[k], buses)),
-    make(bg.frame, vc(), bikes),
-    make(bg.wheels, vc({ roughness: 0.9 }), bikes),
-    make(bg.rider, vc({ roughness: 0.8 }), bikes),
-  ];
+  const carSets = PASSENGER_CAR_KINDS.map((kind) => {
+    const list = cars.filter((a) => trafficCarKind(a.id) === kind);
+    const cg = carGeometries(carMeshFactory, kind);
+    return {
+      kind, list,
+      body: make(cg.body, vc({ metalness: 0.3, roughness: 0.45 }), list),
+      detail: make(cg.detail, vc({ metalness: 0.4, roughness: 0.35 }), list),
+      wheels: make(cg.wheels, vc({ roughness: 0.9 }), list),
+    };
+  });
+  const busSets = ['body', 'glass', 'livery', 'display', 'lights'].map((k) => make(busG[k], busM[k], buses));
+  const bikeSets = [make(bg.frame, vc(), bikes), make(bg.wheels, vc({ roughness: 0.9 }), bikes), make(bg.rider, vc({ roughness: 0.8 }), bikes)];
+  const sets = [...carSets.flatMap((s) => [s.body, s.detail, s.wheels]), ...busSets, ...bikeSets];
   const color = new THREE.Color();
-  cars.forEach((a, i) => sets[0].m.setColorAt(i, color.set(carColor(a.id))));
-  bikes.forEach((a, i) => sets[10].m.setColorAt(i, color.set(JACKETS[a.id % JACKETS.length])));
-  for (const s of [sets[0], sets[10]]) if (s.m.instanceColor) s.m.instanceColor.needsUpdate = true;
+  for (const set of carSets) {
+    set.list.forEach((a, i) => set.body.m.setColorAt(i, color.set(set.kind === 'taxi' ? '#f1c40f' : carColor(a.id))));
+    if (set.body.m.instanceColor) set.body.m.instanceColor.needsUpdate = true;
+  }
+  bikes.forEach((a, i) => bikeSets[0].m.setColorAt(i, color.set(JACKETS[a.id % JACKETS.length])));
+  if (bikeSets[0].m.instanceColor) bikeSets[0].m.instanceColor.needsUpdate = true;
 
   const mat = new THREE.Matrix4();
   function update(alpha) {

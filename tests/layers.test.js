@@ -64,7 +64,7 @@ describe('polygonOffset per laag', () => {
   });
 
   it('houdt de hellingsfactor klein zodat banden en stoepranden niet wegvallen', () => {
-    for (const { name } of STACK) expect(Math.abs(layerOffset(name, MAX_SUB).factor)).toBeLessThanOrEqual(2.5);
+    for (const { name } of STACK) expect(Math.abs(layerOffset(name, MAX_SUB).factor)).toBeLessThanOrEqual(1);
   });
 
   it('layerMaterial zet de offset op het materiaal en geeft het terug', () => {

@@ -1,3 +1,4 @@
+import { t, getLang } from '../strings.js';
 import { distToSegment } from './polygon.js';
 import { missionPoints } from '../score.js';
 // Pure missielogica: doelstraat kiezen, aankomst detecteren, punten berekenen.
@@ -53,9 +54,15 @@ export const LANDMARK_NAMES = {
 };
 
 export function missionText(kind, name) {
-  if (kind === 'deliver') return `Bezorg bij ${name}`;
-  if (kind === 'photo') return `Fotografeer ${name}`;
-  return `Rij naar ${name}`;
+  if (kind === 'deliver') return t('mission.deliver', { name });
+  if (kind === 'photo') return t('mission.photo', { name });
+  return t('mission.go', { name });
+}
+
+/** Missie-afronding: "Goud zo!" (alleen Gronings) + punten, snelheid en combo. */
+export function missionResultText(pts, avgKmh, mult = 1, lang = getLang()) {
+  const well = lang === 'gn' ? `${t('mission.well', {}, lang)} ` : '';
+  return `${well}${t('mission.result', { pts, kmh: avgKmh }, lang)}${mult > 1 ? ` · ${t('combo', { mult }, lang)}` : ''}`;
 }
 
 /** landmarks: [{id, name, x, z}] -> {name, point, kind} of null. */

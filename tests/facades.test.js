@@ -105,6 +105,15 @@ describe('buildFacadeDetails', () => {
     expect(bb.min.z).toBeLessThan(0); // deur/trede vóór de gevel aan de straatkant
     expect(bb.min.z).toBeGreaterThan(-1);
   });
+  it('monument.type bepaalt de gevelvorm, ook bij modern pand; ankers en materiaalkleur', () => {
+    for (const [type, key] of [['trapgevel', 'trap'], ['klokgevel', 'klok'], ['halsgevel', 'hals'], ['lijstgevel', 'lijst'], ['puntgevel', 'punt']]) {
+      const { counts } = buildFacadeDetails(city({ bouwjaar: 1990, monument: { nr: 1, type } }), pos).userData;
+      expect(counts[key], type).toBe(1);
+    }
+    const g = buildFacadeDetails(city({ monument: { nr: 1, type: 'lijstgevel', ankers: true } }), pos);
+    expect(g.userData.counts.anker).toBe(4);
+    expect(g.userData.counts.trap).toBe(0);
+  });
   it('deterministisch: tweemaal bouwen geeft dezelfde vertices', () => {
     const a = buildFacadeDetails(city(), pos).children[0].geometry.attributes.position.array;
     const b = buildFacadeDetails(city(), pos).children[0].geometry.attributes.position.array;
@@ -119,6 +128,25 @@ describe('buildFacadeDetails', () => {
   it('modern plat dak: alleen een deur', () => {
     const { counts } = buildFacadeDetails(city({ bouwjaar: 1990, dakType: 'horizontal' }), pos).userData;
     expect(counts).toMatchObject({ trap: 0, klok: 0, schoorsteen: 0, dakkapel: 0, deur: 1 });
+  });
+  it('taak 45: met fc kiest de classificatie de geveltop; geen losse deur (begane grondmodule tekent die)', () => {
+    // fc = [B, S, G, top, roof, floors, orn]; top-index: 0 lijst, 1 trap, 2 tuit, 3 klok, 4 ornamentaal, 5 modern recht
+    const fc = (top, b = 0) => ({ fc: [b, 2, 0, top, 1, 3, 1] });
+    expect(buildFacadeDetails(city({ bouwjaar: 1990, ...fc(1) }), pos).userData.counts).toMatchObject({ trap: 1, deur: 0 });
+    expect(buildFacadeDetails(city({ bouwjaar: 1650, ...fc(5) }), pos).userData.counts).toMatchObject({ trap: 0, lijst: 0 });
+    expect(buildFacadeDetails(city(fc(0)), pos).userData.counts.lijst).toBe(1);
+    expect(buildFacadeDetails(city(fc(3)), pos).userData.counts.klok).toBe(1);
+    expect(buildFacadeDetails(city(fc(4)), pos).userData.counts.orn).toBe(1);
+    expect(buildFacadeDetails(city(fc(2)), pos).userData.counts.punt).toBe(1);
+  });
+  it('taak 45: pakhuis (B04) krijgt een hijsbalk; monumenttype wint van fc', () => {
+    expect(buildFacadeDetails(city({ fc: [3, 1, 5, 2, 1, 3, 1] }), pos).userData.counts.hijsbalk).toBe(1);
+    expect(buildFacadeDetails(city({ fc: [0, 1, 0, 2, 1, 3, 1], monument: { nr: 1, type: 'trapgevel' } }), pos).userData.counts.trap).toBe(1);
+  });
+  it('geveltop uit fc via gableKind', () => {
+    expect(gableKind({ id: 'x', bouwjaar: 1990, fc: [0, 7, 0, 1, 1, 3, 0] })).toBe('trap');
+    expect(gableKind({ id: 'x', bouwjaar: 1650, fc: [0, 7, 0, 5, 1, 3, 0] })).toBeNull();
+    expect(gableKind({ id: 'x', bouwjaar: 1900, fc: [6, 4, 0, 4, 1, 3, 2] })).toBe('orn');
   });
   it('vertexkleuren voor één materiaal', () => {
     const mesh = buildFacadeDetails(city(), pos).children.find((c) => c.isMesh);

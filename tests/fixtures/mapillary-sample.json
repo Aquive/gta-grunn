@@ -1,0 +1,166 @@
+{
+ "_note": "SYNTHETISCH: ids uit de specificatie, coordinaten en hoeken verzonnen (specbestand ontbrak). Niet voor echte metingen.",
+ "pages": [
+  {
+   "data": [
+    {
+     "id": "1127645781049792",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       6.567236,
+       53.2184018
+      ]
+     },
+     "computed_geometry": {
+      "type": "Point",
+      "coordinates": [
+       6.567221,
+       53.2183928
+      ]
+     },
+     "compass_angle": 359,
+     "computed_compass_angle": 355,
+     "captured_at": 1655200800000,
+     "is_pano": false,
+     "camera_type": "perspective",
+     "creator": {
+      "id": "100792",
+      "username": "fixture_a"
+     },
+     "sequence": "seq9792",
+     "thumb_1024_url": "https://scontent.example/1127645781049792_1024.jpg",
+     "thumb_2048_url": "https://scontent.example/1127645781049792_2048.jpg",
+     "thumb_original_url": "https://scontent.example/1127645781049792_orig.jpg"
+    },
+    {
+     "id": "1097524710753578",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       6.5674162,
+       53.2183478
+      ]
+     },
+     "computed_geometry": {
+      "type": "Point",
+      "coordinates": [
+       6.5674012,
+       53.2183388
+      ]
+     },
+     "compass_angle": 344,
+     "computed_compass_angle": 340,
+     "captured_at": 1619958600000,
+     "is_pano": false,
+     "camera_type": "perspective",
+     "creator": {
+      "id": "100578",
+      "username": "fixture_b"
+     },
+     "sequence": "seq3578",
+     "thumb_1024_url": "https://scontent.example/1097524710753578_1024.jpg",
+     "thumb_2048_url": "https://scontent.example/1097524710753578_2048.jpg",
+     "thumb_original_url": "https://scontent.example/1097524710753578_orig.jpg"
+    },
+    {
+     "id": "143917397661023",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       6.5671158,
+       53.2184377
+      ]
+     },
+     "computed_geometry": {
+      "type": "Point",
+      "coordinates": [
+       6.5671008,
+       53.2184287
+      ]
+     },
+     "compass_angle": 14,
+     "computed_compass_angle": 10,
+     "captured_at": 1695197700000,
+     "is_pano": false,
+     "camera_type": "fisheye",
+     "creator": {
+      "id": "100023",
+      "username": "fixture_a"
+     },
+     "sequence": "seq1023",
+     "thumb_1024_url": "https://scontent.example/143917397661023_1024.jpg",
+     "thumb_2048_url": "https://scontent.example/143917397661023_2048.jpg",
+     "thumb_original_url": "https://scontent.example/143917397661023_orig.jpg"
+    }
+   ],
+   "paging": {
+    "next": "https://graph.mapillary.com/images?page=2"
+   }
+  },
+  {
+   "data": [
+    {
+     "id": "1121500708363209",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       6.5675664,
+       53.2182399
+      ]
+     },
+     "computed_geometry": {
+      "type": "Point",
+      "coordinates": [
+       6.5675514,
+       53.2182309
+      ]
+     },
+     "compass_angle": 329,
+     "computed_compass_angle": 325,
+     "captured_at": 1586619900000,
+     "is_pano": true,
+     "camera_type": "spherical",
+     "creator": {
+      "id": "100209",
+      "username": "fixture_c"
+     },
+     "sequence": "seq3209",
+     "thumb_1024_url": "https://scontent.example/1121500708363209_1024.jpg",
+     "thumb_2048_url": "https://scontent.example/1121500708363209_2048.jpg",
+     "thumb_original_url": "https://scontent.example/1121500708363209_orig.jpg"
+    },
+    {
+     "id": "1415733518785612",
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       6.5669656,
+       53.2185097
+      ]
+     },
+     "computed_geometry": {
+      "type": "Point",
+      "coordinates": [
+       6.5669506,
+       53.2185007
+      ]
+     },
+     "compass_angle": 94,
+     "computed_compass_angle": 90,
+     "captured_at": 1709456400000,
+     "is_pano": false,
+     "camera_type": "perspective",
+     "creator": {
+      "id": "100612",
+      "username": "fixture_b"
+     },
+     "sequence": "seq5612",
+     "thumb_1024_url": "https://scontent.example/1415733518785612_1024.jpg",
+     "thumb_2048_url": "https://scontent.example/1415733518785612_2048.jpg",
+     "thumb_original_url": "https://scontent.example/1415733518785612_orig.jpg"
+    }
+   ]
+  }
+ ]
+}

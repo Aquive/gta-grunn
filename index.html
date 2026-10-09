@@ -21,6 +21,13 @@
       opacity: 0; transition: opacity 200ms ease; white-space: nowrap;
     }
     #streetsign.visible { opacity: 1; }
+    #monument {
+      position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%);
+      padding: 5px 14px; background: #4a3a22; color: #f4ead2; font-size: 15px; font-weight: 600; letter-spacing: 0.03em;
+      font-family: "Helvetica Neue", Arial, sans-serif; border: 2px solid #c9a24a; border-radius: 4px;
+      box-shadow: 0 2px 8px #0008; opacity: 0; transition: opacity 300ms ease; white-space: nowrap;
+    }
+    #monument.visible { opacity: 1; }
     #mission { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 2px 6px #000; display: none; }
     #mission::before { content: 'MISSIE'; display: block; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; color: #f5c400; }
     #mission .m-street { font-size: 32px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
@@ -64,8 +71,12 @@
     #title h1 { margin: 0; font-weight: 900; letter-spacing: 0.08em; font-size: clamp(32px, 9vw, 72px); line-height: 1; text-shadow: 0 4px 0 #000; }
     #title h1 span { color: #f5c400; }
     #title .sub { font-size: clamp(14px, 3.5vw, 22px); letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.8; }
-    #title svg { height: 160px; width: auto; margin: 8px 0; }
+    #title .martini-art { height: min(34vh, 250px); width: auto; margin: 4px 0; object-fit: contain; }
+    #title .loading { width: min(360px, 72vw); height: 12px; overflow: hidden; border: 2px solid #fff; border-radius: 8px; background: #080a0d; box-shadow: 0 3px 0 #000; }
+    #title .loading-fill { width: 0; height: 100%; background: #f5c400; transition: width 180ms ease-out; }
+    #title .loading-status { min-height: 20px; font-size: 14px; font-weight: 700; letter-spacing: .08em; color: #f5c400; }
     #title .press { font-size: clamp(16px, 4vw, 24px); font-weight: 700; animation: title-pulse 1.4s ease-in-out infinite; }
+    #title .press[hidden] { display: none; }
     @keyframes title-pulse { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
     #changelog .tag.feat { background: #1f6b3a; } #changelog .tag.fix { background: #8a3a1f; } #changelog .tag.perf { background: #1f4f8a; }
     #bigmap { position: fixed; inset: 0; z-index: 8; width: 100%; height: 100%; cursor: grab; }
@@ -83,7 +94,7 @@
 <body>
   <div id="app"></div>
   <div id="hud">
-    <div id="help">WASD / pijltjes rijden · spatie handrem · R respawn · N andere missie · M geluid</div>
+    <div id="help">WASD / pijltjes bewegen · Klik + sleep camera · E uit-/instappen · Shift rennen · R respawn · N andere missie · M geluid</div>
     <div id="mission"><div class="m-street"></div><div class="m-info"></div></div>
     <div id="score">SCORE 0</div>
     <div id="mission-result"></div>
@@ -94,6 +105,7 @@
     <div id="highscores"><h3>HIGHSCORES</h3><ol></ol></div>
     <button id="whatsnew" type="button" hidden>✦ Wat is nieuw<span id="whatsnew-badge" hidden></span></button>
     <div id="streetsign" aria-live="polite"></div>
+    <div id="monument" aria-live="polite"></div>
     <canvas id="minimap" width="200" height="200"></canvas>
     <div id="speed">0 km/u</div>
     <div id="error"></div>
@@ -101,14 +113,10 @@
   <div id="title">
     <h1>GTA <span>GRUNN</span></h1>
     <div class="sub">Stad in de steigers</div>
-    <svg viewBox="0 0 60 160" aria-hidden="true" fill="#f5c400">
-      <path d="M30 0 L33 30 H27 Z"/>
-      <path d="M24 30 H36 L37 52 H23 Z"/>
-      <path d="M21 52 H39 L41 80 H19 Z"/>
-      <path d="M17 80 H43 L46 118 H14 Z"/>
-      <path d="M11 118 H49 L52 160 H8 Z"/>
-    </svg>
-    <div class="press">Druk op een toets</div>
+    <img class="martini-art" src="/martinitoren-title-yellow.png" alt="Silhouet van de Martinikerk en Martinitoren">
+    <div class="loading" role="progressbar" aria-label="Spel laden" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loading-fill"></div></div>
+    <div class="loading-status" aria-live="polite">Kaart laden… 0%</div>
+    <div class="press" hidden>Druk op een toets</div>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>

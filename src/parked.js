@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { carGeometries, carColor } from './traffic.js';
+import { carGeometries, carColor, trafficCarKind } from './traffic.js';
+import { PASSENGER_CAR_KINDS } from './car-mesh.js';
 import { parkedCars, parkedColorId } from './lib/parking.js';
 import { createGrid, queryGrid } from './lib/collision.js';
 import { rectIntersectsPolygon } from './lib/polygon.js';
@@ -16,22 +17,26 @@ export function buildParkedCars(city, collisionPolygons, carMeshFactory) {
   group.name = 'geparkeerd';
   if (!cars.length) return { group, collisionPolygons: [], count: 0 };
 
-  const cg = carGeometries(carMeshFactory);
   const vc = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   const mats = [vc({ metalness: 0.3, roughness: 0.45 }), vc({ metalness: 0.4, roughness: 0.35 }), vc({ roughness: 0.9 })];
   const m4 = new THREE.Matrix4(), color = new THREE.Color();
-  [cg.body, cg.detail, cg.wheels].forEach((geo, k) => {
-    const mesh = new THREE.InstancedMesh(geo, mats[k], cars.length);
-    cars.forEach((c, i) => {
-      m4.makeRotationY(-c.heading);
-      m4.setPosition(c.x, 0, c.z);
-      mesh.setMatrixAt(i, m4);
-      if (k === 0) mesh.setColorAt(i, color.set(carColor(parkedColorId(c.id))));
+  for (const kind of PASSENGER_CAR_KINDS) {
+    const list = cars.filter((c) => trafficCarKind(c.id) === kind);
+    if (!list.length) continue;
+    const cg = carGeometries(carMeshFactory, kind);
+    [cg.body, cg.detail, cg.wheels].forEach((geo, k) => {
+      const mesh = new THREE.InstancedMesh(geo, mats[k], list.length);
+      list.forEach((c, i) => {
+        m4.makeRotationY(-c.heading);
+        m4.setPosition(c.x, 0, c.z);
+        mesh.setMatrixAt(i, m4);
+        if (k === 0) mesh.setColorAt(i, color.set(kind === 'taxi' ? '#f1c40f' : carColor(parkedColorId(c.id))));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.frustumCulled = false;
+      group.add(mesh);
     });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.frustumCulled = false;
-    group.add(mesh);
-  });
+  }
   return { group, collisionPolygons: cars.map((c) => c.ring), count: cars.length };
 }

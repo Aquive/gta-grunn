@@ -48,14 +48,17 @@ export function layerRank(name) {
  * Negatief = naar de camera (WebGL-conventie; src/depth.js houdt dat ook bij een omgekeerde dieptebuffer zo).
  * GROUND wordt juist iets naar achter geduwd: de grachtuitsparing in world.js leunt daarop.
  * Hogere laag = strikt meer naar voren dan elke variant van een lagere laag (sub ≤ MAX_SUB).
- * factor (hellingafhankelijk) blijft klein (≤ 2,2) zodat banden, stoepranden en paaltjes niet wegvallen.
+ * factor (hellingafhankelijk) blijft klein (≤ 0,9): tussen lagen doen de 2 cm hoogte en units het werk, de factor
+ * is vooral voor coplanaire varianten; zo zakken banden, stoepranden en paaltjes in de verte niet weg.
  */
 export const MAX_SUB = 2;
+/** Namen voor `sub` (variant binnen één laag): effen < getextureerd (klinkers) < accent (rood fietspad). */
+export const SURFACE_PRIORITY = Object.freeze({ base: 0, textured: 1, accent: 2 });
 export function layerOffset(name, sub = 0) {
   const rank = layerRank(name);
   if (!(Number.isInteger(sub) && sub >= 0 && sub <= MAX_SUB)) throw new Error(`variant buiten 0..${MAX_SUB}: ${sub}`);
   if (rank === 0) return { factor: 1, units: 1 };
-  return { factor: -0.25 * (rank + 0.4 * sub), units: -(4 * rank + sub) };
+  return { factor: -0.1 * (rank + 0.4 * sub), units: -(4 * rank + sub) };
 }
 
 /** Zet polygonOffset voor laag `name` (en variant `sub`) op een materiaal; geeft het materiaal terug. */

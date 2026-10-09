@@ -1,11 +1,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRoadIndex } from './lib/nearestRoad.js';
-import { distToSegment, pointInPolygon, signedArea2 } from './lib/polygon.js';
+import { signedArea2 } from './lib/polygon.js';
+import { streetEdge, STREET_MAX_DIST } from './lib/streetEdge.js';
+
+export { streetEdge, STREET_MAX_DIST };
 import { BUILDINGS_FORMAT } from './lib/bag.js';
-import { ERA_COLORS, eraIndex } from './materials.js';
+import { facadeHex } from './materials.js';
+import { MONUMENT_MATERIAL_COLORS } from './lib/facadePalette.js';
 import { selectGroteMarktBuildings } from './facades-grotemarkt.js';
 import { pullTowardCamera } from './depth.js';
+import { decodeFc } from './lib/facadeClass.js';
 
 /**
  * Gevelverfijning op basis van BAG-bouwjaar (taak 28): geveltoppen, schoorstenen, dakkapellen en deuren.
@@ -17,8 +22,6 @@ export const DORMER_COLOR = '#f1ede4';
 export const DORMER_WINDOW_COLOR = '#23272e';
 export const DOOR_COLORS = ['#1f3b2c', '#17171a', '#4a2f20']; // donkergroen, zwart, bruin
 export const STEP_COLOR = '#9a958c';
-/** Zijde van de footprint telt als straatzijde als een benoemde weg ≤ STREET_MAX_DIST m voor de zijde ligt. */
-export const STREET_MAX_DIST = 25;
 const GABLE_THICKNESS = 0.4;
 
 /** FNV-1a op de id → [0, 1); `salt` geeft onafhankelijke keuzes per onderdeel. */
@@ -29,8 +32,27 @@ export function rand(id, salt = '') {
   return (h >>> 0) / 4294967296;
 }
 
-/** 'trap' (< 1700), 'klok' (1700–1800, 40 %) of null. */
+/** RCE-geveltype (taak 44) → gevelvorm. */
+const MONUMENT_KIND = { trapgevel: 'trap', klokgevel: 'klok', halsgevel: 'hals', lijstgevel: 'lijst', tuitgevel: 'punt', puntgevel: 'punt' };
+export const MATERIAL_COLORS = MONUMENT_MATERIAL_COLORS; // zelfde kleur als de gevel (facadePalette)
+export const ANCHOR_COLOR = '#0b0b0b';
+export const LIJST_HEIGHT = 0.5;
+
+/** Gevelclassificatie (taak 45, fc) → gevelvorm; moderne rechte gevel = geen top. */
+const FC_KIND = { lijstgevel: 'lijst', trapgevel: 'trap', tuitgevel: 'punt', klokgevel: 'klok', ornamentale_topgevel: 'orn', moderne_rechte_gevel: null };
+/** Lijstkleur per stijl: natuursteen (S01/S02), roomwit (S03, herenhuisreferentie), wit (S04), crème (S05). */
+export const LIJST_COLORS = { S01: '#d8cfba', S02: '#d8cfba', S03: '#efe7d2', S04: '#f4f1ea', S05: '#ece5d2' };
+export const HIJSBALK_COLOR = '#3b2a20';
+
+/**
+ * Geveltop: rijksmonument-type wint; dan de gevelclassificatie (fc, taak 45): 'trap' | 'klok' | 'punt' | 'lijst' | 'orn' | null;
+ * zonder fc de bouwjaar-heuristiek: 'trap' (< 1700), 'klok' (1700–1800, 40 %) of null.
+ */
 export function gableKind(b) {
+  const fromMonument = MONUMENT_KIND[b.monument?.type];
+  if (fromMonument) return fromMonument;
+  const fc = decodeFc(b.fc);
+  if (fc) return FC_KIND[fc.facade_top] ?? null;
   if (!Number.isFinite(b.bouwjaar)) return null;
   if (b.bouwjaar < 1700) return 'trap';
   if (b.bouwjaar < 1800 && rand(b.id, 'klok') < 0.4) return 'klok';
@@ -46,44 +68,6 @@ export function wantsDormer(b, area) {
   return b.dakType === 'slanted' && area >= 40 && area <= 200 && rand(b.id, 'dakkapel') < 0.5;
 }
 export const doorColor = (id) => DOOR_COLORS[Math.floor(rand(id, 'deur') * DOOR_COLORS.length)];
-
-/** Afstand van punt p tot de dichtstbijzijnde benoemde weg in de roadIndex (Infinity als > maxDist). */
-function roadDistance(index, [x, z], maxDist) {
-  const { cells, cellSize } = index;
-  const reach = Math.ceil(maxDist / cellSize);
-  const cx0 = Math.floor(x / cellSize), cz0 = Math.floor(z / cellSize);
-  let best = Infinity;
-  for (let cx = cx0 - reach; cx <= cx0 + reach; cx++) {
-    for (let cz = cz0 - reach; cz <= cz0 + reach; cz++) {
-      for (const seg of cells.get(`${cx},${cz}`) ?? []) best = Math.min(best, distToSegment([x, z], seg.a, seg.b));
-    }
-  }
-  return best <= maxDist ? best : Infinity;
-}
-
-/**
- * Straatzijde: de footprint-zijde (≥ 2 m) waarvan het punt 1 m vóór het midden het dichtst bij een benoemde weg ligt,
- * mits de weg aan de buitenkant ligt (vóór de zijde dichterbij dan op het midden zelf).
- * @returns {{a, b, length, u:[ux,uz], n:[nx,nz], dist}|null}  n = naar buiten gerichte normaal.
- */
-export function streetEdge(footprint, roadIndex, maxDist = STREET_MAX_DIST) {
-  const sgn = signedArea2(footprint) >= 0 ? 1 : -1;
-  let best = null;
-  for (let i = 0; i < footprint.length - 1; i++) {
-    const a = footprint[i], b = footprint[i + 1];
-    const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
-    if (length < 2) continue;
-    const u = [dx / length, dz / length];
-    let n = [u[1] * sgn, -u[0] * sgn];
-    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    if (pointInPolygon([mid[0] + n[0] * 0.3, mid[1] + n[1] * 0.3], footprint)) n = [-n[0], -n[1]];
-    const probe = [mid[0] + n[0], mid[1] + n[1]];
-    const dist = roadDistance(roadIndex, probe, maxDist);
-    if (!Number.isFinite(dist) || dist >= roadDistance(roadIndex, mid, maxDist + 1)) continue;
-    if (!best || dist < best.dist) best = { a, b, length, u, n, mid, dist };
-  }
-  return best;
-}
 
 // --- geometrie --------------------------------------------------------------------------------------------
 
@@ -196,6 +180,74 @@ function bellGable(e, f, at) {
   return [place(geo, e.u, e.n, [at[0], y0, at[1]])];
 }
 
+/** Halsgevel: klokgevel met rechte hals (verticale zijkanten) onder de klokkroon. */
+function neckGable(e, f, at) {
+  const w = e.length, pointed = f.top - f.eave >= 2;
+  const H = pointed ? f.top - f.eave + 0.8 : Math.min(5, Math.max(2.5, w * 0.6));
+  const y0 = pointed ? f.eave : f.top;
+  const nw = w * 0.32, hs = H * 0.3, r = Math.min(nw, H - hs - 0.2), half = w / 2;
+  const pts = [new THREE.Vector2(half, 0), new THREE.Vector2(half, hs * 0.5), new THREE.Vector2(nw, hs), new THREE.Vector2(nw, H - r)];
+  for (let k = 1; k <= 12; k++) { const t = (k / 12) * Math.PI; pts.push(new THREE.Vector2(nw * Math.cos(t), H - r + r * Math.sin(t))); }
+  pts.push(new THREE.Vector2(-nw, hs), new THREE.Vector2(-half, hs * 0.5), new THREE.Vector2(-half, 0));
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: GABLE_THICKNESS, bevelEnabled: false, curveSegments: 1 });
+  geo.translate(0, 0, -GABLE_THICKNESS / 2);
+  return [place(geo, e.u, e.n, [at[0], y0, at[1]])];
+}
+
+/** Tuit-/puntgevel: driehoekige gevelpunt. */
+function pointGable(e, f, at) {
+  const w = e.length, pointed = f.top - f.eave >= 2;
+  const H = pointed ? f.top - f.eave + 0.8 : Math.min(4, Math.max(2, w * 0.5));
+  const y0 = pointed ? f.eave : f.top;
+  const shape = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, H)]);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: GABLE_THICKNESS, bevelEnabled: false });
+  geo.translate(0, 0, -GABLE_THICKNESS / 2);
+  return [place(geo, e.u, e.n, [at[0], y0, at[1]])];
+}
+
+/** Lijstgevel: kroonlijst van 0,5 m langs de hele gevel, iets uitstekend. */
+function cornice(e, f, at) {
+  const y = (f.top - f.eave >= 2 ? f.eave : f.top) + LIJST_HEIGHT / 2;
+  return [place(new THREE.BoxGeometry(e.length + 0.2, LIJST_HEIGHT, GABLE_THICKNESS + 0.3), e.u, e.n, [at[0], y, at[1]])];
+}
+
+/**
+ * Ornamentale topgevel (S05, jugendstil/eclectisch): verhoogd middendeel boven de goot met afgeronde schouders
+ * en een rondboog, ± 45 % van de gevelbreedte.
+ */
+function ornamentGable(e, f, at) {
+  const w = Math.min(5, Math.max(2.4, e.length * 0.45)), H = 2.2;
+  const y0 = f.top - f.eave >= 2 ? f.eave : f.top;
+  const half = w / 2, r = Math.min(half * 0.55, 0.9);
+  const pts = [new THREE.Vector2(half, 0), new THREE.Vector2(half, H * 0.55)];
+  for (let k = 1; k <= 6; k++) { const t = (k / 6) * (Math.PI / 2); pts.push(new THREE.Vector2(half - (half - r) * Math.sin(t), H * 0.55 + (H * 0.2) * Math.sin(t))); }
+  for (let k = 0; k <= 12; k++) { const t = (k / 12) * Math.PI; pts.push(new THREE.Vector2(r * Math.cos(t), H - r + r * Math.sin(t))); }
+  for (let k = 6; k >= 1; k--) { const t = (k / 6) * (Math.PI / 2); pts.push(new THREE.Vector2(-(half - (half - r) * Math.sin(t)), H * 0.55 + (H * 0.2) * Math.sin(t))); }
+  pts.push(new THREE.Vector2(-half, H * 0.55), new THREE.Vector2(-half, 0));
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: GABLE_THICKNESS, bevelEnabled: false, curveSegments: 1 });
+  geo.translate(0, 0, -GABLE_THICKNESS / 2);
+  return [place(geo, e.u, e.n, [at[0], y0, at[1]])];
+}
+
+/** Hijsbalk (pakhuis B04): houten balk 1,2 m uit de gevel, net onder de top, midden boven de laaddeuren. */
+function hoistBeam(e, f) {
+  const y = f.top - f.eave >= 2 ? f.top - 1.2 : f.top - 0.4;
+  const off = Math.max(0, f.out) + 0.6;
+  const x = e.mid[0] + e.n[0] * off, z = e.mid[1] + e.n[1] * off;
+  return [painted(place(new THREE.BoxGeometry(0.22, 0.22, 1.2), e.u, e.n, [x, y, z]), HIJSBALK_COLOR)];
+}
+
+/** Jaartalankers: 4 zwarte muurankers (0,3 × 0,05 × 0,05) op 1/3 en 2/3 van de gevelhoogte, aan weerszijden van het midden. */
+function wallAnchors(e, f) {
+  const geos = [];
+  for (const h of [1 / 3, 2 / 3]) for (const t of [0.3, 0.7]) {
+    const x = e.a[0] + e.u[0] * e.length * t + e.n[0] * (Math.max(0, f.out) + 0.03);
+    const z = e.a[1] + e.u[1] * e.length * t + e.n[1] * (Math.max(0, f.out) + 0.03);
+    geos.push(painted(place(new THREE.BoxGeometry(0.3, 0.05, 0.05), e.u, e.n, [x, f.eave * h, z]), ANCHOR_COLOR));
+  }
+  return geos;
+}
+
 /** Hoogste dakvertices = nok; schoorstenen gelijkmatig erlangs, 1 m opzij. */
 function chimneys(roof, id) {
   let top = -Infinity;
@@ -262,7 +314,7 @@ export function buildFacadeDetails(city, positions = new Int16Array(0)) {
   const roadIndex = createRoadIndex(city.roads ?? []);
   const skip = selectGroteMarktBuildings(city);
   const details = [], gables = [];
-  const counts = { trap: 0, klok: 0, schoorsteen: 0, dakkapel: 0, deur: 0 };
+  const counts = { trap: 0, klok: 0, hals: 0, lijst: 0, punt: 0, orn: 0, hijsbalk: 0, anker: 0, schoorsteen: 0, dakkapel: 0, deur: 0 };
   for (const b of city.buildings) {
     if (b.landmark || b.source !== 'bag' || skip.has(b.id) || !b.footprint || b.footprint.length < 4) continue;
     const roof = runVerts(positions, b.roofStart, b.roofCount);
@@ -275,14 +327,20 @@ export function buildFacadeDetails(city, positions = new Int16Array(0)) {
     if (!e) continue;
     const f = facePlane(runVerts(positions, b.wallStart, b.wallCount), e);
     if (!f) continue;
-    details.push(...door(e, f, b.id));
-    counts.deur++;
+    const fc = decodeFc(b.fc);
+    if (!fc) { details.push(...door(e, f, b.id)); counts.deur++; } // met fc tekent de beganegrondmodule (facadegen) de deur
+    if (fc?.building_type === 'B04') { details.push(...hoistBeam(e, f)); counts.hijsbalk++; }
+    if (b.monument?.ankers) { details.push(...wallAnchors(e, f)); counts.anker += 4; }
     const kind = gableKind(b);
     // top − goot > breedte: hoger bouwdeel naast de zijde, geen eigen puntgevel → geen geveltop
-    if (kind && e.length >= 3 && e.length <= 14 && f.top - f.eave <= Math.max(2, e.length * 1.1)) {
+    // lijst uit de classificatie op een puntgevel (nok loodrecht op de straat) zou als richel halverwege hangen: overslaan
+    const ledge = kind === 'lijst' && fc && !MONUMENT_KIND[b.monument?.type] && f.top - f.eave >= 2;
+    if (kind && !ledge && e.length >= 3 && (e.length <= 14 || kind === 'lijst') && f.top - f.eave <= Math.max(2, e.length * 1.1)) {
       const at = [e.mid[0] + e.n[0] * (f.out - GABLE_THICKNESS / 2), e.mid[1] + e.n[1] * (f.out - GABLE_THICKNESS / 2)];
-      const g = kind === 'trap' ? stepGable(e, f, stepCount(b.id), at) : bellGable(e, f, at);
-      const hex = ERA_COLORS[eraIndex(b.bouwjaar)];
+      const g = kind === 'trap' ? stepGable(e, f, stepCount(b.id), at) : kind === 'klok' ? bellGable(e, f, at)
+        : kind === 'hals' ? neckGable(e, f, at) : kind === 'lijst' ? cornice(e, f, at) : kind === 'orn' ? ornamentGable(e, f, at) : pointGable(e, f, at);
+      // monumentmateriaal, anders de gevelkleur; een lijst uit de classificatie in de lijstkleur van de stijl (natuursteen/roomwit)
+      const hex = MATERIAL_COLORS[b.monument?.materiaal] ?? ((kind === 'lijst' && LIJST_COLORS[fc?.facade_style]) || facadeHex(b));
       gables.push(...g.map((geo) => painted(geo, hex)));
       counts[kind]++;
     }

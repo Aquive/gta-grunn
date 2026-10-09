@@ -2,11 +2,13 @@ import { mapGamepad, strongest } from './lib/gamepad.js';
 
 export function createInput(target = window) {
   const down = new Set();
-  let race = false, share = false, gpRespawn = false, gpPause = false;
+  let race = false, share = false, interact = false, gpRespawn = false, gpPause = false;
   const sources = []; // extra invoerbronnen (touch): () => {steer, throttle, handbrake}
   let respawn = false, skip = false, mute = false, changelog = false, dayCycle = false, map = false, photo = false, menu = false, highscores = false;
+  let weather = false;
   target.addEventListener('keydown', (e) => {
     down.add(e.code);
+    if (e.code === 'KeyJ' && !e.repeat) weather = true;
     if (e.code === 'KeyR') respawn = true;
     if (e.code === 'KeyN') skip = true;
     if (e.code === 'KeyM' && !e.repeat) mute = true;
@@ -18,6 +20,7 @@ export function createInput(target = window) {
     if (e.code === 'KeyH' && !e.repeat) highscores = true;
     if (e.code === 'KeyG' && !e.repeat) race = true;
     if (e.code === 'KeyL' && !e.repeat) share = true;
+    if (e.code === 'KeyE' && !e.repeat) interact = true;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   });
   target.addEventListener('keyup', (e) => down.delete(e.code));
@@ -41,11 +44,13 @@ export function createInput(target = window) {
         const t = src();
         throttle = strongest(throttle, t.throttle); steer = strongest(steer, t.steer); handbrake = handbrake || !!t.handbrake;
       }
-      return { throttle, steer, handbrake };
+      return { throttle, steer, handbrake, run: any('ShiftLeft', 'ShiftRight') };
     },
+    consumeWeather() { const r = weather; weather = false; return r; },
     addSource(fn) { sources.push(fn); },
     consumeRace() { const r = race; race = false; return r; },
     consumeShare() { const r = share; share = false; return r; },
+    consumeInteract() { const r = interact; interact = false; return r; },
     consumeSkip() { const r = skip; skip = false; return r; },
     consumeMute() { const m = mute; mute = false; return m; },
     consumeChangelog() { const r = changelog; changelog = false; return r; },

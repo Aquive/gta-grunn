@@ -1,0 +1,243 @@
+import * as THREE from 'three';
+
+const ASSET_ROOT = './models/character/';
+const url = (file) => new URL(ASSET_ROOT + file, document.baseURI).href;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const HEAD_SCALE = 0.72;
+
+/** Kies de bedoelde FBX-clip; Kenney-bestanden zetten soms een statische Targeting Pose vooraan. */
+export function selectAnimationClip(animations, name) {
+  const wanted = name.toLowerCase();
+  return animations.find((clip) => clip.name.split('|').at(-1).toLowerCase() === wanted)
+    ?? animations.find((clip) => clip.name.toLowerCase().includes(wanted) && !clip.name.toLowerCase().includes('targeting pose'))
+    ?? animations.find((clip) => !clip.name.toLowerCase().includes('targeting pose'))
+    ?? animations[0];
+}
+
+function walkRotationWeight(trackName) {
+  if (/UpLeg|Leg|Foot|Toe|Knee/i.test(trackName)) return 0.58;
+  if (/Arm|ForeArm|Hand|Shoulder/i.test(trackName)) return 0.4;
+  if (/Spine|Chest|Neck|Head/i.test(trackName)) return 0.24;
+  return 0.34;
+}
+
+/**
+ * Bouw een echte wandelstate uit dezelfde rigdata: een langere cyclus, kortere
+ * passen en vrijwel geen ren-bounce. Dit verandert de pose, niet alleen de snelheid.
+ */
+export function createWalkClip(runClip, idleClip, duration = 1.02) {
+  const idleTracks = new Map(idleClip.tracks.map((track) => [track.name, track]));
+  const tracks = runClip.tracks.map((source) => {
+    const track = source.clone();
+    const idle = idleTracks.get(source.name);
+    if (!idle) return track;
+    const size = source.getValueSize();
+    const base = idle.values.slice(0, size);
+    if (source.name.endsWith('.quaternion')) {
+      const weight = walkRotationWeight(source.name);
+      for (let i = 0; i < track.values.length; i += 4) {
+        THREE.Quaternion.slerpFlat(track.values, i, base, 0, source.values, i, weight);
+      }
+    } else if (source.name.endsWith('.position')) {
+      const weight = /Hips/i.test(source.name) ? 0.12 : (/Foot|Knee/i.test(source.name) ? 0.48 : 0.25);
+      for (let i = 0; i < track.values.length; i++) {
+        track.values[i] = base[i % size] + (source.values[i] - base[i % size]) * weight;
+      }
+    } else if (source.name.endsWith('.scale')) {
+      for (let i = 0; i < track.values.length; i++) track.values[i] = base[i % size];
+    }
+    return track;
+  });
+  const clip = new THREE.AnimationClip('Generated|Walk', runClip.duration, tracks);
+  const timeScale = duration / runClip.duration;
+  for (const track of clip.tracks) track.scale(timeScale);
+  clip.duration = duration;
+  return clip;
+}
+
+function applySkin(model, texture) {
+  texture.colorSpace = THREE.SRGBColorSpace;
+  model.traverse((node) => {
+    if (!node.isMesh) return;
+    node.castShadow = true;
+    node.receiveShadow = false;
+    const skin = (mat) => {
+      const copy = mat.clone();
+      copy.map = texture;
+      copy.roughness = 0.82;
+      copy.metalness = 0;
+      copy.needsUpdate = true;
+      return copy;
+    };
+    node.material = Array.isArray(node.material) ? node.material.map(skin) : skin(node.material);
+  });
+}
+
+function fitHeight(model, height = 1.76) {
+  model.updateMatrixWorld(true);
+  const first = new THREE.Box3().setFromObject(model);
+  const size = first.getSize(new THREE.Vector3());
+  model.scale.setScalar(height / Math.max(size.y, 1e-6));
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model);
+  const center = box.getCenter(new THREE.Vector3());
+  model.position.set(-center.x, -box.min.y, -center.z);
+}
+
+function animatedMinY(model) {
+  let minY = Infinity;
+  model.updateMatrixWorld(true);
+  model.traverse((node) => {
+    if (!node.isSkinnedMesh) return;
+    node.skeleton.update();
+    node.computeBoundingBox();
+    const box = node.boundingBox.clone().applyMatrix4(node.matrixWorld);
+    minY = Math.min(minY, box.min.y);
+  });
+  return Number.isFinite(minY) ? minY : 0;
+}
+
+/** Vooraf berekende zoolcorrectie; geen dure vertexscan tijdens iedere renderframe. */
+function createGroundProfile(model, clip, baseY, samples = 48) {
+  const preview = new THREE.AnimationMixer(model);
+  preview.clipAction(clip).play();
+  const lifts = [];
+  for (let i = 0; i < samples; i++) {
+    preview.setTime((clip.duration * i) / samples);
+    model.position.y = baseY;
+    lifts.push(Math.max(0, -animatedMinY(model) + 0.003));
+  }
+  preview.stopAllAction();
+  preview.uncacheRoot(model);
+  model.position.y = baseY;
+  return { duration: clip.duration, lifts };
+}
+
+export function sampleGroundProfile(profile, time) {
+  if (!profile?.lifts.length) return 0;
+  const n = profile.lifts.length;
+  const phase = ((((time / profile.duration) % 1) + 1) % 1) * n;
+  const index = Math.floor(phase) % n;
+  const next = (index + 1) % n;
+  const mix = phase - Math.floor(phase);
+  return profile.lifts[index] + (profile.lifts[next] - profile.lifts[index]) * mix;
+}
+
+/**
+ * Rigged FBX-personage met locomotion-crossfades en generieke one-shot acties.
+ * `playOnce('openDoor')` werkt zodra zo'n clip aan het assetpakket wordt toegevoegd.
+ */
+export function createRiggedCharacter(fallback) {
+  const group = new THREE.Group();
+  group.visible = false;
+  group.add(fallback.group);
+  fallback.group.visible = true;
+
+  let mixer = null, modelRoot = null, current = null, currentName = null, ready = false, locked = false, headBone = null;
+  let baseModelY = 0, groundLift = 0;
+  const actions = new Map();
+  const groundProfiles = new Map();
+
+  function transition(name, fade = 0.22) {
+    const next = actions.get(name);
+    if (!next || current === next) return;
+    next.enabled = true;
+    next.reset().fadeIn(fade).play();
+    if (current) current.fadeOut(fade);
+    current = next;
+    currentName = name;
+  }
+
+  async function load() {
+    // Alleen laden wanneer het character-systeem echt start; houdt de initiële gamebundle kleiner.
+    const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
+    const loader = new FBXLoader();
+    const textureLoader = new THREE.TextureLoader();
+    const [model, texture, idleFile, runFile, jumpFile] = await Promise.all([
+      loader.loadAsync(url('characterMedium.fbx')),
+      textureLoader.loadAsync(url('criminalMaleA.png')),
+      loader.loadAsync(url('idle.fbx')),
+      loader.loadAsync(url('run.fbx')),
+      loader.loadAsync(url('jump.fbx')),
+    ]);
+    applySkin(model, texture);
+    modelRoot = model;
+    model.rotation.y = Math.PI; // Kenney-FBX kijkt standaard naar +z; in de game is vooruit -z
+    fitHeight(model);
+    baseModelY = model.position.y;
+    headBone = model.getObjectByName('Head');
+    if (headBone) headBone.scale.setScalar(HEAD_SCALE);
+    group.add(model);
+    const idleClip = selectAnimationClip(idleFile.animations, 'idle');
+    const runClip = selectAnimationClip(runFile.animations, 'run');
+    const jumpClip = selectAnimationClip(jumpFile.animations, 'jump');
+    const clips = new Map();
+    if (idleClip) clips.set('idle', idleClip);
+    if (runClip && idleClip) clips.set('walk', createWalkClip(runClip, idleClip));
+    if (runClip) clips.set('run', runClip);
+    if (jumpClip) clips.set('jump', jumpClip);
+    for (const [name, clip] of clips) groundProfiles.set(name, createGroundProfile(model, clip, baseModelY));
+    // De profielberekening gebruikt tijdelijke mixers; maak de echte mixer pas erna.
+    mixer = new THREE.AnimationMixer(model);
+    for (const [name, clip] of clips) actions.set(name, mixer.clipAction(clip));
+    fallback.group.visible = false;
+    ready = true;
+    transition('idle', 0);
+  }
+  load().catch((error) => console.warn('character: rigged model kon niet laden; procedurele fallback actief', error.message));
+
+  function playOnce(name, { fade = 0.15, onFinished } = {}) {
+    if (!mixer || !actions.has(name)) return false;
+    const previous = current;
+    const action = actions.get(name);
+    locked = true;
+    action.reset().setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    if (previous && previous !== action) previous.fadeOut(fade);
+    action.fadeIn(fade).play();
+    current = action;
+    currentName = name;
+    const done = (event) => {
+      if (event.action !== action) return;
+      mixer.removeEventListener('finished', done);
+      action.fadeOut(fade);
+      action.clampWhenFinished = false;
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      locked = false;
+      current = null;
+      currentName = null;
+      transition('idle', fade);
+      onFinished?.();
+    };
+    mixer.addEventListener('finished', done);
+    return true;
+  }
+
+  return {
+    group,
+    get ready() { return ready; },
+    playOnce,
+    update(walker, pose, dt) {
+      group.position.set(pose.x, 0, pose.z);
+      group.rotation.y = -pose.heading;
+      if (!ready) { fallback.update(walker, { x: 0, z: 0, heading: 0 }, dt); return; }
+      if (!locked) {
+        const speed = Math.abs(walker.speed);
+        const moving = speed > 0.12;
+        const runThreshold = (walker.tuning?.walkSpeed ?? 2.4) + 0.55;
+        transition(!moving ? 'idle' : speed > runThreshold ? 'run' : 'walk');
+        const walk = actions.get('walk');
+        const run = actions.get('run');
+        if (walk) walk.timeScale = clamp(speed / (walker.tuning?.walkSpeed ?? 2.4), 0.72, 1.16);
+        if (run) run.timeScale = clamp(speed / (walker.tuning?.runSpeed ?? 5.4), 0.78, 1.2);
+      }
+      mixer.update(dt);
+      // FBX-clips bevatten scale-tracks; zet de gekozen hoofdverhouding na de mixer terug.
+      if (headBone) headBone.scale.setScalar(HEAD_SCALE);
+      const desiredLift = sampleGroundProfile(groundProfiles.get(currentName), current?.time ?? 0);
+      const easedLift = groundLift + (desiredLift - groundLift) * (1 - Math.exp(-dt * 24));
+      groundLift = desiredLift > groundLift ? desiredLift : easedLift;
+      modelRoot.position.y = baseModelY + groundLift;
+    },
+  };
+}

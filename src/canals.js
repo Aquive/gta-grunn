@@ -10,7 +10,7 @@ import { wallPieces } from './lib/quays.js';
 // daarop een lage deksteen (0,05–0,2 m, per strook) die 5 cm over het water steekt.
 export const WALL_W = 0.4, WALL_Y0 = -2.8, WALL_Y1 = GROUND;
 const COPING_W = 0.5, COPING_LIP = 0.05;
-const DECK_Y = ROAD; // leuningen staan op rijbaanhoogte; het dek zelf eindigt op DECK (net onder de rijbaan)
+const RAIL_BASE_Y = ROAD; // leuningen staan op rijbaanhoogte; het dek zelf eindigt op DECK (net onder de rijbaan)
 const SLAB_TOP = BRIDGE_SLAB, SLAB_Y0 = -0.5; // brugonderkant: net onder fiets-/voet-/rijbaan
 const RAIL_GREEN = '#2f4a3a', WHITE = '#f2f2ee';
 const BOAT_COLORS = ['#f2f2ee', '#1f3a66', '#2f6b45'];
@@ -167,10 +167,10 @@ export function buildCanals(city) {
     for (const s of [1, -1]) {
       for (let a = -L / 2; a <= L / 2 + 0.01; a += 1.5) {
         const [x, z] = at(a, s * off);
-        rails.push(prep(box(0.08, 1.0, 0.08, x, DECK_Y + 0.5, z)));
+        rails.push(prep(box(0.08, 1.0, 0.08, x, RAIL_BASE_Y + 0.5, z)));
       }
       const [rx, rz] = at(0, s * off);
-      rails.push(prep(box(L, 0.06, 0.08, rx, DECK_Y + 1.03, rz, -br.rot)));
+      rails.push(prep(box(L, 0.06, 0.08, rx, RAIL_BASE_Y + 1.03, rz, -br.rot)));
       collisionPolygons.push(rectRing(rx, rz, br.rot, L, 0.15));
     }
     // onderkant: bakstenen plaat onder het dek (bovenkant onder de rijbaan), zodat het dek niet zweeft
