@@ -1,7 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
-import { project } from './coords.js';
+import { project, ORIGIN, BBOX } from './coords.js';
 import { classifyWay, buildingHeight } from './classify.js';
-import { isClosed, pointInPolygon, bboxOf } from './polygon.js';
+import { isClosed, pointInPolygon } from './polygon.js';
 
 const asArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const round1 = (v) => Math.round(v * 10) / 10 + 0; // + 0 maakt -0 tot 0
@@ -58,7 +58,6 @@ export function buildCity(data, landmarkNames = {}) {
   const stats = { skippedOpen: 0, skippedMissingNodes: 0, skippedShort: 0 };
   const city = { origin: null, bounds: null, roads: [], buildings: [], water: [], green: [], plazas: [], spawn: null, stats };
   let seq = 1;
-  const all = [];
 
   for (const way of ways) {
     const cls = classifyWay(way.tags);
@@ -70,17 +69,14 @@ export function buildCity(data, landmarkNames = {}) {
     if (cls.kind === 'road' || cls.kind === 'pedestrian' || cls.kind === 'cycleway') {
       if (pts.length < 2) { stats.skippedShort++; continue; }
       city.roads.push({ id, kind: way.tags.highway, group: cls.kind, width: cls.width, name, points: pts });
-      all.push(...pts);
       continue;
     }
     if (cls.kind === 'water' && cls.width) {
       if (pts.length < 2) { stats.skippedShort++; continue; }
       city.water.push({ id, line: pts, width: cls.width });
-      all.push(...pts);
       continue;
     }
     if (missing || !isClosed(pts)) { stats.skippedOpen++; continue; }
-    all.push(...pts);
     if (cls.kind === 'building') {
       const landmark = name && landmarkNames[name] ? landmarkNames[name] : null;
       city.buildings.push({ id, name, height: buildingHeight(way.tags), landmark, footprint: pts });
@@ -102,7 +98,10 @@ export function buildCity(data, landmarkNames = {}) {
     if (host) { host.landmark = id; host.name = host.name ?? n.name; }
   }
 
-  city.bounds = all.length ? bboxOf(all) : { minX: -700, maxX: 700, minZ: -650, maxZ: 650 };
+  const sw = project(BBOX.minLat, BBOX.minLon);
+  const ne = project(BBOX.maxLat, BBOX.maxLon);
+  city.origin = { lat: ORIGIN.lat, lon: ORIGIN.lon };
+  city.bounds = { minX: round1(sw.x), maxX: round1(ne.x), minZ: round1(ne.z), maxZ: round1(sw.z) };
   city.spawn = findSpawn(city);
   return city;
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseOsmXml, buildCity, mergeTiles } from '../src/lib/osm.js';
-import { ORIGIN } from '../src/lib/coords.js';
+import { ORIGIN, BBOX, project } from '../src/lib/coords.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 
 const d = 0.0001; // ~11 m noord-zuid, ~6,7 m oost-west
@@ -79,10 +79,19 @@ describe('buildCity', () => {
     for (const b of city.buildings) expect(pointInPolygon([city.spawn.x, city.spawn.z], b.footprint)).toBe(false);
     for (const w of city.water) expect(pointInPolygon([city.spawn.x, city.spawn.z], w.polygon)).toBe(false);
   });
-  it('bounds omsluiten alle punten', () => {
-    expect(city.bounds.minX).toBeLessThanOrEqual(0);
-    expect(city.bounds.maxZ).toBeGreaterThanOrEqual(0);
-    expect(city.bounds.minZ).toBeLessThanOrEqual(-33);
+  it('origin is ORIGIN', () => {
+    expect(city.origin).toEqual(ORIGIN);
+  });
+  it('bounds zijn de geprojecteerde BBOX en bevatten (0,0)', () => {
+    const sw = project(BBOX.minLat, BBOX.minLon), ne = project(BBOX.maxLat, BBOX.maxLon);
+    expect(city.bounds.minX).toBeCloseTo(sw.x, 1);
+    expect(city.bounds.maxZ).toBeCloseTo(sw.z, 1);
+    expect(city.bounds.maxX).toBeCloseTo(ne.x, 1);
+    expect(city.bounds.minZ).toBeCloseTo(ne.z, 1);
+    expect(city.bounds.minX).toBeLessThan(0);
+    expect(city.bounds.maxX).toBeGreaterThan(0);
+    expect(city.bounds.minZ).toBeLessThan(0);
+    expect(city.bounds.maxZ).toBeGreaterThan(0);
   });
 });
 
