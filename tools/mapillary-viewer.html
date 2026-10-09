@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapillary-viewer</title>
+<style>
+  :root { color-scheme: dark; --bg:#14171a; --panel:#1d2227; --fg:#e6e9ec; --mut:#8b95a0; --acc:#5cc8ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px system-ui,sans-serif; background:var(--bg); color:var(--fg); display:flex; height:100vh; }
+  #side { width:300px; padding:12px; background:var(--panel); overflow:auto; flex:none; }
+  #map { flex:1; display:block; cursor:grab; min-width:0; }
+  h1 { font-size:15px; margin:0 0 8px; }
+  label { display:block; margin:8px 0 2px; color:var(--mut); }
+  input[type=range] { width:100%; }
+  .row { display:flex; gap:6px; align-items:center; }
+  #info img { width:100%; margin-top:8px; border-radius:4px; background:#000; min-height:60px; }
+  #stats, #meta { color:var(--mut); line-height:1.5; margin:6px 0; }
+  a { color:var(--acc); }
+  #banner { background:#5a4300; color:#ffd; padding:4px 6px; border-radius:4px; margin:6px 0; display:none; }
+</style>
+</head>
+<body>
+<div id="side">
+  <h1>Mapillary-viewer</h1>
+  <div id="banner"></div>
+  <input type="file" id="file" accept=".json">
+  <div id="stats"></div>
+  <label>Datum vanaf: <span id="dfromv"></span></label><input type="range" id="dfrom">
+  <label>Datum tot: <span id="dtov"></span></label><input type="range" id="dto">
+  <label>Kijkrichting (graden, vanaf noord): <span id="afv"></span></label>
+  <div class="row"><input type="number" id="afrom" value="0" min="0" max="360" style="width:70px"> tot <input type="number" id="ato" value="360" min="0" max="360" style="width:70px"></div>
+  <label><input type="checkbox" id="pano" checked> panorama's tonen</label>
+  <label><input type="checkbox" id="ring" checked> diepenring-polygoon</label>
+  <label><input type="checkbox" id="arrows" checked> kijkrichtingen</label>
+  <div id="info"></div>
+</div>
+<canvas id="map"></canvas>
+<script type="module" src="./mapillary-viewer.js"></script>
+</body>
+</html>

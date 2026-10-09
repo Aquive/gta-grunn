@@ -37,6 +37,7 @@ import { createWeather } from './weather.js';
 import { createSeagulls } from './seagulls.js';
 import { buildWallAds } from './billboards.js';
 import { initLang, t } from './strings.js';
+import { addMlyTex } from './mlytex.js';
 import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 import { createPedestrianSystem } from './pedestrians.js';
 import { createPoliceSystem } from './police.js';
@@ -99,6 +100,7 @@ async function main() {
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   scene.add(buildFacadeDetails(city, positions));
   scene.add(buildStreetStyles(city));
+  addMlyTex(scene); // dev: ?mlytex=1
   const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
   const arrow = createArrow(); scene.add(arrow.mesh);
