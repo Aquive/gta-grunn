@@ -3,9 +3,9 @@ import { project, ORIGIN, BBOX } from './coords.js';
 import { classifyWay, buildingHeight } from './classify.js';
 import { isClosed, pointInPolygon, centroid, signedArea2 } from './polygon.js';
 import { createRoadIndex, nearestRoadSegment, segmentHeading } from './nearestRoad.js';
+import { buildBusRoutes } from './busRoutes.js';
 
 export { segmentHeading }; // rotation.y langs een segment, in [0, π)
-import { buildBusRoutes } from './busRoutes.js';
 
 const asArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const round1 = (v) => Math.round(v * 10) / 10 + 0; // + 0 maakt -0 tot 0

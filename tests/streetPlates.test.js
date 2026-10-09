@@ -29,9 +29,8 @@ describe('plateSites', () => {
     expect(s).toHaveLength(2);
   });
   it('zet samenvallende bordjes boven elkaar (tier)', () => {
-    const s = plateSites([road('A', [[0, 0], [10, 0]]), road('B', [[10, 0], [10, 10]])], [], {});
-    const at = s.filter((x) => Math.hypot(x.x - s[0].x, x.z - s[0].z) < 0.7);
-    expect(s.map((x) => x.tier).every((t) => t >= 0)).toBe(true);
-    expect(at.length).toBeGreaterThan(0);
+    const s = plateSites([road('A', [[0, 0], [10, 0]]), road('B', [[0, 2], [10, 0]])], [{ footprint: [[14, -20], [30, -20], [30, 20], [14, 20], [14, -20]] }]);
+    const at = s.filter((x) => !x.pole);
+    expect(at.map((x) => x.tier).sort()).toEqual([0, 1]);
   });
 });

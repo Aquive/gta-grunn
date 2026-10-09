@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing } from './geometry.js';
 import { plateSites } from './lib/streetPlates.js';
+import { createPlacer } from './lib/placement.js';
 
 const WOOD = '#8a6a46', STEEL = '#444444', BIN_GREEN = '#2d5a3a', BED_GREEN = '#4c7a3a', BED_RIM = '#8d8678';
 const PLATE_W = 0.7, PLATE_H = 0.18, PLATE_Y = 2.6;
-const CELL_W = 256, CELL_H = 66, ATLAS = 2048, COLS = ATLAS / CELL_W, ROWS = Math.floor(ATLAS / CELL_H);
+const CELL_W = 256, CELL_H = 48, ATLAS = 2048, COLS = ATLAS / CELL_W, ROWS = Math.floor(ATLAS / CELL_H);
 const SIGN_CELL = 128, SIGN_COLS = 8;
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
@@ -140,7 +141,22 @@ export function buildFurniture(city) {
   group.name = 'furniture';
   const collisionPolygons = [];
   const props = city.props ?? [];
-  const by = (k) => props.filter((p) => p.kind === k);
+  const placer = createPlacer(city.roads ?? [], city.buildings ?? []);
+  // Meubilair naar de wegrand (I1), uit footprints (M2) en weg van de rijbaan; krijgt wegrichting (fx,fz) en buitennormaal (nx,nz).
+  const prepared = props.map((p) => {
+    if (p.kind === 'flowerbed') {
+      const [x, z] = placer.pushOut(p.x, p.z);
+      if (placer.onRoadway(x, z)) return null;
+      const dx = x - p.x, dz = z - p.z;
+      return dx || dz ? { ...p, x, z, polygon: p.polygon.map(([a, b]) => [a + dx, b + dz]) } : p;
+    }
+    if (!['bench', 'bin', 'signal', 'sign'].includes(p.kind)) return p;
+    const t = placer.toRoadside(p.x, p.z);
+    const [x, z] = placer.pushOut(t.x, t.z);
+    if (placer.onRoadway(x, z)) return null;
+    return { ...p, x, z, nx: t.nx, nz: t.nz, fx: t.road?.dx, fz: t.road?.dz, oneway: !!t.road?.oneway };
+  }).filter(Boolean);
+  const by = (k) => prepared.filter((p) => p.kind === k);
   const benches = by('bench'), bins = by('bin'), signals = by('signal'), signs = by('sign'), beds = by('flowerbed');
   const vcMat = (extra = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...extra });
 
@@ -154,7 +170,8 @@ export function buildFurniture(city) {
     ]);
     const mesh = instanced(geo, vcMat(), benches.length);
     benches.forEach((b, i) => {
-      const th = (b.rot ?? 0) - Math.PI / 2; // lokale x (zitting) langs de weg
+      // zitting langs de weg, rug naar de weg (lokale +z = zitrichting = van de weg af)
+      const th = b.nx || b.nz ? Math.atan2(b.nx, b.nz) : (b.rot ?? 0) - Math.PI / 2;
       mesh.setMatrixAt(i, M.compose(V.set(b.x, 0, b.z), Q.setFromAxisAngle(Y, th), ONE));
       collisionPolygons.push(square(b.x, b.z, 0.9, 0.3, th));
     });
@@ -175,11 +192,14 @@ export function buildFurniture(city) {
       colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.6, 0.16), '#ff2a1a'),
       colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.3, 0.16), '#4a3a10'),
       colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.0, 0.16), '#0e3a1a'),
+      colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.6, -0.16), '#ff2a1a'), // tweede lampkast (rot + π)
+      colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.3, -0.16), '#4a3a10'),
+      colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.0, -0.16), '#0e3a1a'),
     ]);
     const poles = instanced(body, vcMat({ roughness: 0.6, metalness: 0.3 }), signals.length);
     const bulbs = instanced(lights, new THREE.MeshBasicMaterial({ vertexColors: true }), signals.length, false);
     signals.forEach((s, i) => {
-      const m = M.compose(V.set(s.x, 0, s.z), Q.setFromAxisAngle(Y, s.rot ?? 0), ONE);
+      const m = M.compose(V.set(s.x, 0, s.z), Q.setFromAxisAngle(Y, s.fx !== undefined ? Math.atan2(s.fx, s.fz) : (s.rot ?? 0)), ONE);
       poles.setMatrixAt(i, m);
       bulbs.setMatrixAt(i, m);
       collisionPolygons.push(square(s.x, s.z, 0.2));
@@ -203,11 +223,13 @@ export function buildFurniture(city) {
       const g = new THREE.CircleGeometry(0.35, 20);
       const uv = g.attributes.uv;
       for (let q = 0; q < uv.count; q++) uv.setXY(q, u0 + uv.getX(q) * (u1 - u0), v0 + uv.getY(q) * (v1 - v0));
-      // bord kijkt langs de weg (naar het verkeer toe), 5 cm voor de paal; dubbelzijdig
-      const face = s.rot ?? 0;
+      // bord naar de rijrichting: het verkeer komt uit -richting en ziet het voorvlak; tweerichtingswegen krijgen ook een achterbord
+      const face = s.fx !== undefined ? Math.atan2(-s.fx, -s.fz) : (s.rot ?? 0);
+      const back = face + Math.PI;
       faces.push(transformed(g, s.x + Math.sin(face) * 0.05, 2.0, s.z + Math.cos(face) * 0.05, face));
+      if (!s.oneway) faces.push(transformed(g.clone(), s.x + Math.sin(back) * 0.05, 2.0, s.z + Math.cos(back) * 0.05, back));
     });
-    const mesh = new THREE.Mesh(mergeGeometries(faces), new THREE.MeshStandardMaterial({ map: atlas?.tex ?? null, color: atlas ? '#ffffff' : '#1b4ea1', roughness: 0.5, side: THREE.DoubleSide }));
+    const mesh = new THREE.Mesh(mergeGeometries(faces), new THREE.MeshStandardMaterial({ map: atlas?.tex ?? null, color: atlas ? '#ffffff' : '#1b4ea1', roughness: 0.5 }));
     mesh.frustumCulled = false;
     group.add(poles, mesh);
   }
@@ -227,10 +249,21 @@ export function buildFurniture(city) {
   }
 
   // Straatnaambordjes: één atlas, één samengevoegde mesh; paaltjes als InstancedMesh.
-  const sites = plateSites(city.roads ?? [], city.buildings ?? []);
-  const names = [];
-  for (const s of sites) if (!names.includes(s.name) && names.length < COLS * ROWS) names.push(s.name);
-  const plates = sites.filter((s) => names.includes(s.name));
+  const sites = plateSites(city.roads ?? [], city.buildings ?? []).map((s) => {
+    const [x, z] = placer.pushOut(s.x, s.z);
+    return { ...s, x, z, moved: x !== s.x || z !== s.z };
+  }).filter((s) => !(s.moved || s.pole) || !placer.onRoadway(s.x, s.z)); // muurbordjes op hun gevel blijven staan
+  const unique = [...new Set(sites.map((s) => s.name))];
+  if (unique.length > COLS * ROWS) {
+    // belangrijkste eerst: dichtst bij het centrum (Grote Markt = oorsprong)
+    const nearest = new Map();
+    for (const s of sites) nearest.set(s.name, Math.min(nearest.get(s.name) ?? Infinity, Math.hypot(s.x, s.z)));
+    unique.sort((a, b) => nearest.get(a) - nearest.get(b));
+    console.warn(`straatnaambordjes: ${unique.length} namen, atlas heeft ruimte voor ${COLS * ROWS}; de rest krijgt geen bordje`);
+  }
+  const names = unique.slice(0, COLS * ROWS);
+  const nameSet = new Set(names);
+  const plates = sites.filter((s) => nameSet.has(s.name));
   if (plates.length) {
     const atlas = nameAtlas(names);
     const geos = plates.map((s) => {
@@ -260,6 +293,7 @@ export function buildFurniture(city) {
   return {
     group,
     collisionPolygons,
+    plateNames: names,
     counts: { bench: benches.length, bin: bins.length, signal: signals.length, sign: signs.length, flowerbed: beds.length, plates: plates.length, platePoles: plates.filter((s) => s.pole).length },
   };
 }
