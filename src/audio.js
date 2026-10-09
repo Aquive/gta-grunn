@@ -1,0 +1,181 @@
+// Fully synthesized WebAudio. Graph:
+// engine: saw + square(f/2) -> lowpass 800 -> engineGain(+tremolo LFO 25 Hz) -> master
+// skid: looped white noise -> bandpass 1200 -> skidGain -> master
+// ambience: brown noise -> lowpass 400 -> gain 0.03 -> master; bike bells + gulls as one-shots
+// crash / carillon: one-shots created on demand -> master
+// master gain (mute 0/1) -> destination
+import { engineFrequency, engineGain, skidGain, collisionGain, carillonGain, noteFrequency, MELODY, hourStrikes, CARILLON_RADIUS } from './lib/audioMath.js';
+
+const TC = 0.05; // setTargetAtTime time constant
+
+export function createAudio(opts = {}) {
+  const tower = opts.tower || null; // {x, z}
+  let ctx = null, master, muted = false;
+  let saw, sq, engGain, skidG, skidFilter;
+  let noiseBuf;
+  let nextBell = 0, nextGull = 0, nextCarillon = 0;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  function noiseBuffer(seconds, brown) {
+    const n = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < n; i++) {
+      const w = Math.random() * 2 - 1;
+      if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w;
+    }
+    return buf;
+  }
+  function loopNoise(buf) {
+    const s = ctx.createBufferSource();
+    s.buffer = buf; s.loop = true; s.start();
+    return s;
+  }
+
+  function start() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = muted ? 0 : 1;
+    master.connect(ctx.destination);
+    noiseBuf = noiseBuffer(2, false);
+
+    // engine
+    saw = ctx.createOscillator(); saw.type = 'sawtooth'; saw.frequency.value = 55;
+    sq = ctx.createOscillator(); sq.type = 'square'; sq.frequency.value = 27.5;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 800;
+    const mix = ctx.createGain(); mix.gain.value = 0.12;
+    engGain = ctx.createGain(); engGain.gain.value = 0.06;
+    const trem = ctx.createGain(); trem.gain.value = 1;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 25;
+    const lfoDepth = ctx.createGain(); lfoDepth.gain.value = 0.08;
+    lfo.connect(lfoDepth); lfoDepth.connect(trem.gain);
+    saw.connect(lp); sq.connect(lp);
+    lp.connect(mix); mix.connect(engGain); engGain.connect(trem); trem.connect(master);
+    saw.start(); sq.start(); lfo.start();
+
+    // skid
+    skidFilter = ctx.createBiquadFilter(); skidFilter.type = 'bandpass'; skidFilter.frequency.value = 1200;
+    skidG = ctx.createGain(); skidG.gain.value = 0;
+    loopNoise(noiseBuf).connect(skidFilter);
+    skidFilter.connect(skidG); skidG.connect(master);
+
+    // ambient bed
+    const bedLp = ctx.createBiquadFilter(); bedLp.type = 'lowpass'; bedLp.frequency.value = 400;
+    const bedG = ctx.createGain(); bedG.gain.value = 0.03;
+    loopNoise(noiseBuffer(4, true)).connect(bedLp);
+    bedLp.connect(bedG); bedG.connect(master);
+
+    const t = ctx.currentTime;
+    nextBell = t + rnd(6, 14);
+    nextGull = t + rnd(20, 40);
+    nextCarillon = t + 1;
+  }
+
+  function ping(freq, t0, dur, peak, dest) {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(dest);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+
+  function bikeBell(t0) {
+    const p = ctx.createStereoPanner(); p.pan.value = rnd(-1, 1); p.connect(master);
+    ping(2400, t0, 0.08, 0.06, p);
+    ping(3000, t0 + 0.09, 0.08, 0.06, p);
+  }
+
+  function gull(t0) {
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(1800, t0);
+    o.frequency.exponentialRampToValueAtTime(1200, t0 + 0.5);
+    const v = ctx.createOscillator(); v.frequency.value = 12;
+    const vd = ctx.createGain(); vd.gain.value = 60;
+    v.connect(vd); vd.connect(o.frequency);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.05, t0 + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
+    const p = ctx.createStereoPanner(); p.pan.value = rnd(-1, 1);
+    o.connect(g); g.connect(p); p.connect(master);
+    o.start(t0); v.start(t0); o.stop(t0 + 0.55); v.stop(t0 + 0.55);
+  }
+
+  function crash(impact) {
+    const t0 = ctx.currentTime, gain = collisionGain(impact);
+    if (gain <= 0.01) return;
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+    s.connect(lp); lp.connect(g); g.connect(master);
+    s.start(t0, Math.random() * 1.5, 0.12);
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(80, t0);
+    o.frequency.exponentialRampToValueAtTime(30, t0 + 0.15);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(gain, t0);
+    og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
+    o.connect(og); og.connect(master);
+    o.start(t0); o.stop(t0 + 0.2);
+  }
+
+  // bell tone: sine + inharmonic partials x2.76, x5.4, exponential decay
+  function bellNote(freq, t0, peak, decay) {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(peak, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
+    g.connect(master);
+    [[1, 1], [2.76, 0.4], [5.4, 0.2]].forEach(([m, a]) => {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq * m;
+      const pg = ctx.createGain(); pg.gain.value = a;
+      o.connect(pg); pg.connect(g);
+      o.start(t0); o.stop(t0 + decay + 0.05);
+    });
+  }
+
+  function carillon(gain) {
+    const t0 = ctx.currentTime + 0.05;
+    const peak = gain * 0.5;
+    MELODY.forEach((m, i) => bellNote(noteFrequency(m), t0 + i * 0.45, peak, 2));
+    const strikes = hourStrikes(new Date());
+    const t1 = t0 + MELODY.length * 0.45 + 1;
+    for (let i = 0; i < strikes; i++) bellNote(220, t1 + i * 2, gain, 2.5);
+  }
+
+  function update(car, events, dt) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const ev = events || {};
+    const throttle = ev.throttle || 0;
+    const f = engineFrequency(car.speed);
+    saw.frequency.setTargetAtTime(f, t, TC);
+    sq.frequency.setTargetAtTime(f / 2, t, TC);
+    engGain.gain.setTargetAtTime(engineGain(throttle), t, TC);
+    skidG.gain.setTargetAtTime(skidGain(car.lateral, !!ev.handbrake, car.speed), t, TC);
+    if (ev.collision) crash(ev.impact || 0);
+    if (t >= nextBell) { bikeBell(t); nextBell = t + rnd(6, 14); }
+    if (t >= nextGull) { gull(t); nextGull = t + rnd(20, 40); }
+    if (tower && t >= nextCarillon) {
+      const d = Math.hypot(car.x - tower.x, car.z - tower.z);
+      if (d < CARILLON_RADIUS) { carillon(carillonGain(d)); nextCarillon = t + 45; }
+      else nextCarillon = t + 1;
+    }
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    if (ctx) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.02);
+    return muted;
+  }
+
+  return { start, update, toggleMute, getState: () => (ctx ? ctx.state : 'off') };
+}
