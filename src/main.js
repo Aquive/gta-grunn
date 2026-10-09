@@ -70,7 +70,8 @@ async function main() {
 
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
   let inspect = null;
-  if (q.has('cam')) {
+  const carFront = q.get('cam') === 'car'; // ?cam=car: camera 7 m voor de auto, auto en HUD zichtbaar
+  if (q.has('cam') && !carFront) {
     const v = q.get('cam');
     const m = v.split(',').map(Number);
     const c = m.length === 2 && v.split(',').every((t) => t.trim() !== '') && m.every(Number.isFinite) ? { x: m[0], z: m[1] } : landmarkCentre(city, v);
@@ -134,6 +135,10 @@ async function main() {
       camera.lookAt(inspect.x, 20, inspect.z);
     } else {
       chase.update(view, dt);
+      if (carFront) {
+        camera.position.set(pose.x + Math.sin(pose.heading) * 7, 2.5, pose.z - Math.cos(pose.heading) * 7);
+        camera.lookAt(pose.x, 0.8, pose.z);
+      }
       hud.update(view);
     }
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet

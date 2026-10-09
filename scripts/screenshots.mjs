@@ -9,6 +9,7 @@ const spots = [
   { name: 'academiegebouw', query: '?x=-267.9&z=5.6&h=0.49' },
   { name: 'straat', query: '?x=-71&z=31&h=1.19' },
   { name: 'auto', query: '?x=0&z=30&h=2.3' },
+  { name: 'auto-front', query: '?cam=car&x=0&z=30&h=2.3' },
   { name: 'aakerk', query: '?x=-246.2&z=373.1&h=-0.55' },
   ...['martinitoren', 'aakerk', 'academiegebouw', 'forum', 'stadhuis', 'korenbeurs', 'nieuwekerk', 'martinikerk']
     .map((id) => ({ name: `cam-${id}`, query: `?cam=${id}` })),

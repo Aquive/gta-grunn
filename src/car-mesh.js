@@ -59,7 +59,7 @@ export function createCarMesh() {
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       const pivot = new THREE.Group();
-      pivot.position.set(sx * 0.85, WHEEL_R, sz * 1.3);
+      pivot.position.set(sx * 0.92, WHEEL_R, sz * 1.3);
       const roll = new THREE.Group();
       const tire = new THREE.Mesh(tireGeo, mat.rubber);
       const rim = new THREE.Mesh(rimGeo, mat.rim);
@@ -72,18 +72,22 @@ export function createCarMesh() {
     }
   }
 
-  let prevSpeed = 0;
+  let prevSpeed = 0, accel = 0, sampleT = 0;
   function update(car, dt) {
     if (!(dt > 0)) return;
     const k = 1 - Math.exp(-dt * 8);
-    const accel = (car.speed - prevSpeed) / dt;
-    prevSpeed = car.speed;
+    sampleT += dt;
+    if (sampleT >= 1 / 60) { // versnelling hoogstens eens per fysica-stap meten: stabiel bij frame-jitter
+      accel = (car.speed - prevSpeed) / sampleT;
+      prevSpeed = car.speed;
+      sampleT = 0;
+    }
     const pitchT = clamp(accel * 0.004, -0.05, 0.05);
-    const rollT = -car.steer * Math.min(Math.abs(car.speed) / 28, 1) * 0.06;
+    const rollT = car.steer * Math.min(Math.abs(car.speed) / 28, 1) * 0.06;
     body.rotation.x += (pitchT - body.rotation.x) * k;
     body.rotation.z += (rollT - body.rotation.z) * k;
     for (const w of wheels) {
-      if (w.front) w.pivot.rotation.y = car.steer;
+      if (w.front) w.pivot.rotation.y = -car.steer // steer > 0 = rechtsaf; +rotation.y draait de voorkant naar links;
       w.roll.rotation.x -= (car.speed * dt) / WHEEL_R; // -z is voor: vooruit rolt de bovenkant naar voren
     }
   }
