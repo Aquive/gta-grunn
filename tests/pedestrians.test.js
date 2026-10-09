@@ -1,0 +1,83 @@
+import { describe, it, expect } from 'vitest';
+import { buildWalkAreas, createPedestrians, distToPlayer, PED } from '../src/lib/pedestrians.js';
+import { mulberry32 } from '../src/lib/traffic.js';
+
+const DT = 1 / 60;
+const path = (points, extra = {}) => ({ id: 1, kind: 'pedestrian', group: 'pedestrian', width: 3, name: null, points, ...extra });
+
+describe('pedestrians: loopgebieden', () => {
+  it('alleen pedestrian/footway-wegen en pleinen; Herestraat en Grote Markt gewicht 3', () => {
+    const roads = [
+      path([[0, 0], [100, 0]]),
+      path([[0, 10], [100, 10]], { name: 'Herestraat' }),
+      path([[0, 20], [100, 20]], { kind: 'footway' }),
+      { id: 2, kind: 'residential', group: 'road', width: 6, points: [[0, 30], [100, 30]] },
+    ];
+    const sq = (s) => [[0, 0], [s, 0], [s, s], [0, s]];
+    const { areas } = buildWalkAreas(roads, [{ name: 'Grote Markt', polygon: sq(100) }, { name: 'Vismarkt', polygon: sq(100) }]);
+    expect(areas).toHaveLength(5);
+    expect(areas[1].weight).toBeCloseTo(3 * areas[0].weight);
+    expect(areas[2].weight).toBeCloseTo(areas[0].weight);
+    expect(areas[3].weight).toBeCloseTo(3 * areas[4].weight);
+  });
+
+  it('pleinvoetgangers blijven in de polygoon', () => {
+    const poly = [[0, 0], [40, 0], [40, 40], [0, 40]];
+    const sim = createPedestrians(buildWalkAreas([], [{ name: 'X', polygon: poly }]), { count: 20, rng: mulberry32(3), center: { x: 20, z: 20 } });
+    for (let i = 0; i < 600; i++) sim.step(DT, null);
+    for (const p of sim.peds) {
+      expect(p.x).toBeGreaterThanOrEqual(0); expect(p.x).toBeLessThanOrEqual(40);
+      expect(p.z).toBeGreaterThanOrEqual(0); expect(p.z).toBeLessThanOrEqual(40);
+    }
+  });
+});
+
+describe('pedestrians: lopen en stoppen', () => {
+  const walk = buildWalkAreas([path([[0, 0], [200, 0]])], []);
+  const one = () => {
+    const sim = createPedestrians(walk, { count: 1, rng: mulberry32(7), center: { x: 100, z: 0 } });
+    const p = sim.peds[0];
+    p.t = 100; p.tt = 190; p.lat = 0; p.ox = p.oz = 0;
+    return { sim, p };
+  };
+
+  it('loopt 1,3 m/s', () => {
+    const { sim, p } = one();
+    for (let i = 0; i < 60; i++) sim.step(DT, null);
+    expect(p.t - 100).toBeCloseTo(PED.speed, 3);
+    expect(p.x).toBeCloseTo(100 + PED.speed, 3);
+  });
+
+  it('stopt als de speler binnen 3 m is, loopt verder als hij weg is', () => {
+    const { sim, p } = one();
+    sim.step(DT, null);
+    const player = { x: p.x + 4.2, z: 0, heading: Math.PI / 2, speed: 0 }; // achterbumper 2,1 m voor de voetganger
+    expect(distToPlayer(p.x, p.z, player)).toBeLessThan(3);
+    const x0 = p.x;
+    for (let i = 0; i < 60; i++) sim.step(DT, player);
+    expect(p.x).toBeCloseTo(x0, 6);
+    expect(p.stopped).toBe(true);
+    const far = { ...player, x: p.x + 20 };
+    for (let i = 0; i < 60; i++) sim.step(DT, far);
+    expect(p.x).toBeGreaterThan(x0 + 1);
+  });
+
+  it('aanrijding telt één keer (cooldown) en duwt de voetganger opzij', () => {
+    const { sim, p } = one();
+    sim.step(DT, null);
+    const player = { x: p.x, z: p.z, heading: Math.PI / 2, speed: 5 };
+    let hits = sim.step(DT, player);
+    expect(hits).toBe(1);
+    expect(distToPlayer(p.x, p.z, player)).toBeGreaterThan(PED.radius);
+    for (let i = 0; i < 30; i++) hits += sim.step(DT, player);
+    expect(hits).toBe(1);
+  });
+
+  it('verplaatst zich naar de buurt van een ver weggereden speler', () => {
+    const w = buildWalkAreas([path([[0, 0], [200, 0]]), path([[2000, 0], [2200, 0]])], []);
+    const sim = createPedestrians(w, { count: 10, rng: mulberry32(9), center: { x: 100, z: 0 } });
+    const player = { x: 2100, z: 0, heading: 0, speed: 0 };
+    for (let i = 0; i < 5; i++) sim.step(DT, player);
+    for (const p of sim.peds) expect(Math.abs(p.x - 2100)).toBeLessThan(300);
+  });
+});

@@ -30,6 +30,8 @@ import { createGrid, findCollision, findDynamicCollision, resolveCollision } fro
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic } from './lib/traffic.js';
 import { createTrafficMeshes } from './traffic.js';
+import { createPedestrianSystem } from './pedestrians.js';
+import { createPoliceSystem } from './police.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -89,6 +91,8 @@ async function main() {
   const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const arrow = createArrow(); scene.add(arrow.mesh);
   const traffic = createTraffic(buildRoadGraph(city.roads), { buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
+  const peds = createPedestrianSystem(city); scene.add(peds.group);
+  const police = createPoliceSystem(city); scene.add(police.group);
   const grid = createGrid(collisionPolygons, 50);
 
   const q = new URLSearchParams(location.search);
@@ -200,7 +204,7 @@ async function main() {
   let last = performance.now(), acc = 0;
   let prev = { x: car.x, z: car.z, heading: car.heading };
   function frame(now) {
-    const dt = Math.min((now - last) / 1000, 0.1);
+    const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // rAF-tijd kan vóór `last` liggen (trage eerste frame)
     acc += dt;
     last = now;
     if (input.consumeDayCycle()) day.toggle();
@@ -230,12 +234,17 @@ async function main() {
       prev = { x: car.x, z: car.z, heading: car.heading };
       stepCar(car, inp, FIXED_DT);
       traffic.step(FIXED_DT, car);
-      const hit = findCollision(grid, car) || findDynamicCollision(car, traffic.nearbyRects(car));
+      const caught = police.step(FIXED_DT, car);
+      const hit = findCollision(grid, car) || findDynamicCollision(car, traffic.nearbyRects(car)) || findDynamicCollision(car, police.nearbyRects(car));
       if (hit) { const before = car.speed; resolveCollision(car, hit); impact = Math.max(impact, Math.abs(before - car.speed)); }
       if (mission) {
         pathLen += Math.hypot(car.x - car.prevX, car.z - car.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }
       }
+      const pedHits = peds.step(FIXED_DT, car);
+      if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
+      police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
+      if (caught) { addScore(-500); police.busted(); respawnCar(); }
       prevHit = !!hit;
       const dp = driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);
       if (dp > 0) driftAcc += dp;
@@ -249,6 +258,7 @@ async function main() {
     carMesh.group.rotation.y = -pose.heading;
     carMesh.update(car, dt);
     trafficMeshes.update(acc / FIXED_DT);
+    peds.update(acc / FIXED_DT); police.update(acc / FIXED_DT, now);
     const view = { ...pose, speed: car.speed };
     if (inspect) {
       // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid
@@ -284,7 +294,7 @@ async function main() {
           nextMissionAt = now + 2500;
         } else { ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
       }
-      audio.update(car, { collision: impact > 0, impact, handbrake: inp.handbrake, throttle: inp.throttle });
+      audio.update(car, { collision: impact > 0, impact, handbrake: inp.handbrake, throttle: inp.throttle, siren: police.siren });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
         audioOn = !audioOn;
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;

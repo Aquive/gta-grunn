@@ -54,6 +54,9 @@ const spots = [
   // Verkeer (taak 40)
   { name: 'verkeer', query: '', press: 'w', hold: 6000 },
   { name: 'herestraat', query: '?x=160&z=530&h=-0.18', wait: 8000 },
+  // Voetgangers en politie (taak 41)
+  { name: 'voetgangers', query: '?x=14&z=168&h=2.68', wait: 3000 },
+  { name: 'politie', query: '?cam=car&x=160&z=530&h=-0.18&wanted=3&copd=12', wait: 2000 },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
