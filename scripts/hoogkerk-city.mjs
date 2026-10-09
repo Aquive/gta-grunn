@@ -14,6 +14,7 @@ import { hkTiles, HK_CACHE, HK_PLAY_BBOX, HK_AERIAL, HK_CHURCH } from '../src/li
 import { insideRing, nearestOnRing, clipPolylineToRing, ringBounds } from '../src/lib/playArea.js';
 import { centroid } from '../src/lib/polygon.js';
 import { extractPois } from '../src/lib/pois.js';
+import { ringFlats } from '../src/lib/contextOsm.js';
 import { aerialTiles, makeAerialSampler, averageFootprintColor, toHex } from '../src/lib/aerial.js';
 import { hkAerialFile, aerialNeeded } from './fetch-hoogkerk.mjs';
 
@@ -55,7 +56,13 @@ export async function buildHoogkerk({ ring, core, coreBagIds }) {
   const waterLines = clipLines(c.water.filter((w) => w.line), 'line', 2);
   const polys = (items) => items.filter((it) => !it.polygon.some(inCore) && inPlay(centroid(it.polygon)));
   const water = [...polys(c.water.filter((w) => w.polygon)), ...waterLines];
-  const green = polys(c.green);
+  // groen: de bredere contextdefinitie (ook weiland, bos, sportvelden) zodat de corridor niet kaal oogt tussen de
+  // groene weilanden van de contextring; houden als een hoekpunt of het zwaartepunt in het speelgebied ligt
+  const toXZ = (n) => { const { x, z } = project(n.lat, n.lon); return [Math.round(x * 10) / 10, Math.round(z * 10) / 10]; };
+  const green = [...polys(c.green), ...ringFlats(data, toXZ, (p) => !p.some(inCore) && (p.some(inPlay) || inPlay(centroid(p))))
+    .filter((f) => f.kind === 'green' && !f.width && f.points.length >= 4)
+    .map((f) => ({ polygon: f.points }))]
+    .filter((g, i, all) => all.findIndex((h) => JSON.stringify(h.polygon) === JSON.stringify(g.polygon)) === i);
   const plazas = polys(c.plazas);
   const markings = (c.markings ?? []).filter((m) => ext([m.x, m.z]));
   const osmBuildings = c.buildings.filter((b) => !b.landmark && ext(centroid(b.footprint)));

@@ -144,6 +144,7 @@ const spots = [
   { name: 'kerkstraat-hoogkerk', query: '?x=-4392&z=360&h=0&cam=-4392,240&from=s&d=70&y=9', wait: 6000 },
   { name: 'hoogkerk-overzicht', query: '?cam=-4380,300&from=s&d=260&y=120', wait: 6000 },
   { name: 'kaart-hoogkerk', query: '?kaart=heel', key: 'k', wait: 1000 },
+  { name: 'rand-corridor', query: '?cam=-2950,395&from=s&d=60&y=25', wait: 6000 },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

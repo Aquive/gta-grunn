@@ -102,9 +102,17 @@ export function dropInsideFootprints(dashes, footprints) {
     for (const [x, z] of f) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     return [x0, z0, x1, z1];
   });
+  // raster van 50 m op de bbox'en: de polygoonrand van 13 km × 7700 panden blijft zo ~10 ms i.p.v. ~400 ms
+  const C = 50, grid = new Map();
+  boxes.forEach((b, i) => {
+    for (let gx = Math.floor(b[0] / C); gx <= Math.floor(b[2] / C); gx++) for (let gz = Math.floor(b[1] / C); gz <= Math.floor(b[3] / C); gz++) {
+      const k = `${gx},${gz}`; const l = grid.get(k); if (l) l.push(i); else grid.set(k, [i]);
+    }
+  });
   return dashes.filter((d) => {
     const mid = midpoint(d);
-    return !footprints.some((f, i) => inBox(mid, boxes[i]) && pip(mid, f));
+    const cand = grid.get(`${Math.floor(mid[0] / C)},${Math.floor(mid[1] / C)}`) ?? [];
+    return !cand.some((i) => inBox(mid, boxes[i]) && pip(mid, footprints[i]));
   });
 }
 
