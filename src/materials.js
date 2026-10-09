@@ -209,3 +209,25 @@ export function skinMaterial(kind) {
   if (!SKIN_CACHE.has(kind)) SKIN_CACHE.set(kind, new THREE.MeshLambertMaterial({ map: skinTexture(kind) }));
   return SKIN_CACHE.get(kind);
 }
+
+export const QUAY_COLOR = '#5a4034';
+/** Baksteen met voegen voor kademuren; uv in meters (1 m × 1 m = 4 stenen × 8 lagen). Wit/grijs: kleur komt van het materiaal. */
+export function quayTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#9a9288'; // voeg
+  g.fillRect(0, 0, 128, 128);
+  for (let row = 0; row < 8; row++) {
+    const off = row % 2 ? 16 : 0;
+    for (let col = -1; col < 5; col++) {
+      const v = 205 + ((row * 7 + col * 13) % 5) * 10; // lichte variatie per steen
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.fillRect(col * 32 + off + 1, row * 16 + 1, 30, 14);
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

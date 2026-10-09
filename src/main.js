@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildWorld, loadBuildings } from './world.js';
 import { validateBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
+import { buildCanals } from './canals.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createCarMesh } from './car-mesh.js';
@@ -62,6 +63,7 @@ async function main() {
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
   scene.add(buildLandmarks(city));
+  const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const grid = createGrid(collisionPolygons, 50);
 
   const q = new URLSearchParams(location.search);

@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 
-const URL = 'http://localhost:5179/';
+const PORT = process.env.PORT ?? '5179';
+const URL = `http://localhost:${PORT}/`;
 const spots = [
   { name: 'spawn', query: '' },
   { name: 'martinitoren', query: '?x=70&z=120&h=0.42' },
@@ -14,6 +15,9 @@ const spots = [
   { name: 'aakerk', query: '?x=-246.2&z=373.1&h=-0.55' },
   ...['martinitoren', 'aakerk', 'academiegebouw', 'forum', 'stadhuis', 'korenbeurs', 'nieuwekerk', 'martinikerk']
     .map((id) => ({ name: `cam-${id}`, query: `?cam=${id}` })),
+  // Grachten (taak 25): Herebrug ligt in OSM als knoop (geen weg), 40 m ervoor; Diepenring bij de Kijk in 't Jatbrug
+  { name: 'herebrug', query: '?x=260&z=789&h=-0.41' },
+  { name: 'diepenring', query: '?x=-362&z=-121&h=-0.4' },
   { name: 'changelog', query: '', click: '#whatsnew' },
   { name: 'cam-academiegebouw-s', query: '?cam=academiegebouw&from=s' },
   { name: 'cam-korenbeurs-se', query: '?cam=korenbeurs&from=se' },
@@ -37,7 +41,7 @@ async function waitForServer(timeoutMs = 15000) {
   throw new Error('dev-server startte niet binnen 15 s');
 }
 
-const server = spawn('npx', ['vite', '--port', '5179', '--strictPort'], { stdio: 'ignore' });
+const server = spawn('npx', ['vite', '--port', PORT, '--strictPort'], { stdio: 'ignore' });
 let browser;
 try {
   await waitForServer();
