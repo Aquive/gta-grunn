@@ -1,0 +1,49 @@
+export function createHud(city, { range = 220 } = {}) {
+  const speedEl = document.getElementById('speed');
+  const canvas = document.getElementById('minimap');
+  const g = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const scale = W / (range * 2);
+
+  return {
+    update(car) {
+      speedEl.textContent = `${Math.round(Math.abs(car.speed) * 3.6)} km/u`;
+      g.clearRect(0, 0, W, H);
+      g.save();
+      g.beginPath(); g.arc(W / 2, H / 2, W / 2, 0, Math.PI * 2); g.clip();
+      g.fillStyle = '#1d1f22'; g.fillRect(0, 0, W, H);
+      g.translate(W / 2, H / 2);
+      g.rotate(-car.heading);
+      g.translate(-car.x * scale, -car.z * scale);
+
+      g.fillStyle = '#2f6f7a';
+      for (const w of city.water) {
+        if (!w.polygon) continue;
+        g.beginPath();
+        w.polygon.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale)));
+        g.fill();
+      }
+      g.strokeStyle = '#d8d2c4'; g.lineCap = 'round';
+      for (const r of city.roads) {
+        if (r.group !== 'road') continue;
+        g.lineWidth = Math.max(1, r.width * scale);
+        g.beginPath();
+        r.points.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale)));
+        g.stroke();
+      }
+      g.fillStyle = '#f0c040';
+      for (const b of city.buildings) {
+        if (!b.landmark) continue;
+        const [x, z] = b.footprint[0];
+        g.beginPath(); g.arc(x * scale, z * scale, 3, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+
+      g.save();
+      g.translate(W / 2, H / 2);
+      g.fillStyle = '#ff4d4d';
+      g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(-5, 6); g.closePath(); g.fill();
+      g.restore();
+    },
+  };
+}
