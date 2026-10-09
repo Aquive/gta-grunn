@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { angleDiff, bearingTo, matchImagesToFacade, unproject, streetFacade } from '../src/lib/mapillaryMatch.js';
+import { angleDiff, bearingTo, matchImagesToFacade, unproject, streetFacade, isSightBlocked, pickBestImages } from '../src/lib/mapillaryMatch.js';
 import { project } from '../src/lib/coords.js';
 import { createRoadIndex } from '../src/lib/nearestRoad.js';
 
@@ -76,5 +76,24 @@ describe('streetFacade', () => {
     expect(f.mid).toEqual([0, 4]);
     expect(f.road).toBe('Teststraat');
     expect(streetFacade([[100, 100], [110, 100], [110, 110], [100, 110], [100, 100]], idx)).toBeNull();
+  });
+});
+
+describe('zichtlijn en keuze', () => {
+  const wall = [[-5, 4], [5, 4], [5, 6], [-5, 6], [-5, 4]]; // pand tussen camera (z=10) en gevel (z=0)
+  it('blokkeert bij een tussenliggend pand, niet zonder', () => {
+    expect(isSightBlocked([0, 10], [0, 0], [wall])).toBe(true);
+    expect(isSightBlocked([0, 10], [0, 0], [])).toBe(false);
+    expect(isSightBlocked([20, 10], [20, 0], [wall])).toBe(false);
+  });
+  it('camera binnen een ander pand telt als geblokkeerd', () => {
+    expect(isSightBlocked([0, 5], [0, -10], [wall])).toBe(true);
+  });
+  it('pickBestImages laat geblokkeerde weg en neemt maximaal n', () => {
+    const mk = (id, x, z) => ({ id, x, z, angle: 0, isPano: false, captured: 1.6e12 });
+    const ms = matchImagesToFacade([0, 0], [mk('blocked', 0, 10), mk('a', 12, 6.5), mk('b', 14, 7), mk('c', 16, 8), mk('d', 18, 9)], { maxAngle: 90 });
+    const r = pickBestImages(ms, [wall], 3, [0, 0]);
+    expect(r).toHaveLength(3);
+    expect(r.find((i) => i.id === 'blocked')).toBeUndefined();
   });
 });

@@ -4,3 +4,5 @@ dist/
 docs/references/*.png
 .env.local
 docs/references/mapillary-test.html
+data/
+.env

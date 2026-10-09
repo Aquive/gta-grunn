@@ -8,21 +8,12 @@ import { project } from '../src/lib/coords.js';
 import { centroid, bboxOf } from '../src/lib/polygon.js';
 import { createRoadIndex } from '../src/lib/nearestRoad.js';
 import { unproject, matchImagesToFacade, streetFacade } from '../src/lib/mapillaryMatch.js';
+import { collect } from '../src/lib/mapillaryFetch.js';
+import { loadToken } from './mapillary-fetch.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, '.cache/mapillary');
 const OUT_HTML = path.join(ROOT, 'docs/references/mapillary-test.html');
-
-function loadToken() {
-  if (process.env.MAPILLARY_TOKEN) return process.env.MAPILLARY_TOKEN.trim();
-  const f = path.join(ROOT, '.env.local');
-  if (!fs.existsSync(f)) return null;
-  for (const line of fs.readFileSync(f, 'utf8').split(/\r?\n/)) {
-    const m = line.match(/^\s*(?:export\s+)?MAPILLARY_TOKEN\s*=\s*(.*)$/);
-    if (m) return m[1].trim().replace(/^(['"])(.*)\1$/, '$2') || null;
-  }
-  return null;
-}
 
 const token = loadToken();
 if (!token) {
@@ -34,8 +25,8 @@ Zo maak je er een aan:
      of wat past; callback-URL mag http://localhost zijn).
   3. Open de aangemaakte applicatie en kopieer de "Client Token" (begint met MLY|...).
   4. Zet in .env.local in de projectroot (staat in .gitignore):
-       MAPILLARY_TOKEN=MLY|123456789|abcdef...
-     of exporteer het als omgevingsvariabele MAPILLARY_TOKEN.
+       MAPILLARY_ACCESS_TOKEN=MLY|123456789|abcdef...
+     of exporteer het als omgevingsvariabele MAPILLARY_ACCESS_TOKEN (MAPILLARY_TOKEN werkt ook).
   5. Draai opnieuw: npm run test:mapillary
 
 Zonder token geeft graph.mapillary.com: {"error":{"message":"Invalid OAuth 2.0 Access Token","code":190}}`);
@@ -72,11 +63,12 @@ async function fetchRetry(url, { binary = false } = {}) {
 }
 async function cachedImages(name, bbox) {
   const b = [bbox.minLon, bbox.minLat, bbox.maxLon, bbox.maxLat].map((v) => v.toFixed(6)).join(',');
-  const key = crypto.createHash('sha1').update(`${FIELDS}|${b}`).digest('hex').slice(0, 12);
+  const key = crypto.createHash('sha1').update(`${FIELDS}|${b}|v2`).digest('hex').slice(0, 12);
   const f = path.join(CACHE, `images-${name.replace(/\W+/g, '_')}-${key}.json`);
   if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f, 'utf8'));
-  const url = `https://graph.mapillary.com/images?access_token=${encodeURIComponent(token)}&fields=${FIELDS}&bbox=${b}&limit=2000`;
-  const json = await fetchRetry(url);
+  // Tegels van 0,0005 graden: grotere tegels geven bij de Graph API stille deelresultaten.
+  const images = await collect({ bbox, opts: { token, throttle } });
+  const json = { data: images.map((i) => ({ ...i, creator: i.creator })) };
   fs.writeFileSync(f, JSON.stringify(json));
   return json;
 }
@@ -132,8 +124,7 @@ for (const area of areaBoxes()) {
   const dates = imgs.map((i) => i.captured).filter(Boolean).sort((a, b) => a - b);
   const panos = imgs.filter((i) => i.isPano).length;
   const creators = new Set(imgs.map((i) => i.creator)).size;
-  const truncated = raws.length >= 2000;
-  console.log(`  beelden: ${imgs.length}${truncated ? ' (LIMIET 2000 bereikt, mogelijk meer)' : ''}`);
+  console.log(`  beelden: ${imgs.length}`);
   console.log(`  datums: ${dates.length ? `${fmtDate(dates[0])} .. ${fmtDate(dates.at(-1))}` : '-'}`);
   console.log(`  panorama's: ${panos} (${pct(panos, imgs.length)}), unieke creators: ${creators}`);
 

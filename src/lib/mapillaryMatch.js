@@ -66,3 +66,32 @@ export function streetFacade(footprint, roadIndex, { minLen = 4, maxRoad = 25 } 
   }
   return best;
 }
+
+import { segmentsIntersect, pointInPolygon } from './polygon.js';
+
+/**
+ * Zichtlijncheck: true als de lijn camera -> gevelmidden een andere footprint kruist, of de camera
+ * binnen een andere footprint staat. `footprints` zijn de ringen van alle ANDERE panden.
+ * De lijn wordt aan de gevelkant 0,3 m ingekort zodat de eigen gevel niet meetelt.
+ */
+export function isSightBlocked(cam, target, footprints) {
+  const dx = target[0] - cam[0], dz = target[1] - cam[1];
+  const len = Math.hypot(dx, dz);
+  if (len < 1e-6) return false;
+  const end = [target[0] - (dx / len) * 0.3, target[1] - (dz / len) * 0.3];
+  for (const ring of footprints) {
+    if (pointInPolygon(cam, ring)) return true;
+    for (let i = 0; i < ring.length - 1; i++) {
+      if (segmentsIntersect(cam, end, ring[i], ring[i + 1])) return true;
+    }
+  }
+  return false;
+}
+
+/** Kies de beste n beelden: eerst vrij zicht, dan lage hoekafwijking en afstand rond 12 m, dan nieuwste. */
+export function pickBestImages(matches, footprints, n = 3, facadeMid) {
+  const scored = matches
+    .map((m) => ({ ...m, blocked: facadeMid ? isSightBlocked([m.x, m.z], facadeMid, footprints) : false }))
+    .map((m) => ({ ...m, score: (m.blocked ? 1000 : 0) + (m.angleOff ?? 20) + Math.abs(m.dist - 12) * 1.5 - (m.captured ?? 0) / 3.15e10 }));
+  return scored.sort((a, b) => a.score - b.score || String(a.id).localeCompare(String(b.id))).filter((m) => !m.blocked).slice(0, n);
+}
