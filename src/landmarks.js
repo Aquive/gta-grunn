@@ -87,11 +87,6 @@ function withFootprint(rings, x, z, height, material, extra = () => []) {
   for (const m of extra(x, z, rings)) g.add(m);
   return g;
 }
-function largestBox(rings) {
-  const r = rings.reduce((a, c) => (bboxArea(c) > bboxArea(a) ? c : a));
-  const b = bboxOf(r);
-  return { w: b.maxX - b.minX, d: b.maxZ - b.minZ };
-}
 
 /** Zadeldakprisma in lokale ruimte: nok langs x, `len` lang, `span` breed, basis op y0, nokhoogte `rise`. */
 function gablePrism(len, span, rise, material, x, y0, z, rotY = 0) {
@@ -119,10 +114,11 @@ function aakerk(rings, x, z) {
   local.position.set(cx, 0, cz);
   local.rotation.y = -theta;
   const s = Math.cos(theta) >= 0 ? -1 : 1; // teken van het westelijke uiteinde op de lokale x-as
-  const towerX = s * (L / 2 - 6);
+  const tw = Math.min(12, 0.9 * B);
+  const towerX = s * (L / 2 - tw / 2 - 0.3); // 0,3 m van de kopgevel: geen z-fighting
   local.add(gablePrism(L, B, B / 2, M.darkRoof, 0, 22, 0));
   local.add(gablePrism(B * 1.1, B * 0.7, B * 0.35, M.darkRoof, -s * (0.6 * L - L / 2), 22, 0, Math.PI / 2));
-  local.add(box(12, 54, 12, skinMaterial('aakerk'), towerX, 0, 0));
+  local.add(box(tw, 54, tw, skinMaterial('aakerk'), towerX, 0, 0));
   const onion = new THREE.Mesh(new THREE.SphereGeometry(5.5, 12, 8), M.darkSpire);
   onion.scale.set(1, 0.8, 1);
   onion.position.set(towerX, 57, 0);
@@ -155,21 +151,26 @@ function distToRoads(px, pz, roads) {
  */
 function orientedGroup(ring, front, city, streetName) {
   const ob = orientedBox(ring, { longest: true });
-  let { theta } = ob;
+  let { theta } = ob, L = ob.length, W = ob.width;
   if (front === 'east') {
     if (Math.cos(theta) < 0) theta += Math.PI;
   } else if (city) {
+    // vier kandidaat-zijden (±lengteas, ±dwarsas): voorzijde = die het dichtst bij de straat ligt
     const named = streetName ? city.roads.filter((r) => r.name === streetName) : [];
     const roads = named.length ? named : city.roads;
-    const nx = -Math.sin(theta), nz = Math.cos(theta), off = ob.width / 2 + 8;
-    const dFront = distToRoads(ob.cx + nx * off, ob.cz + nz * off, roads);
-    const dBack = distToRoads(ob.cx - nx * off, ob.cz - nz * off, roads);
-    if (dBack < dFront) theta += Math.PI;
+    let best = Infinity, bestK = 0;
+    for (let k = 0; k < 4; k++) {
+      const th = theta + (k * Math.PI) / 2, half = (k % 2 ? L : W) / 2 + 8;
+      const d = distToRoads(ob.cx - Math.sin(th) * half, ob.cz + Math.cos(th) * half, roads);
+      if (d < best) { best = d; bestK = k; }
+    }
+    theta += (bestK * Math.PI) / 2;
+    if (bestK % 2) [L, W] = [W, L];
   }
   const g = new THREE.Group();
   g.position.set(ob.cx, 0, ob.cz);
   g.rotation.y = -theta;
-  return { g, L: ob.length, W: ob.width, theta, cx: ob.cx, cz: ob.cz };
+  return { g, L, W, theta, cx: ob.cx, cz: ob.cz };
 }
 
 /** Driehoekig fronton (breedte w, hoogte h, diepte d) met voorvlak naar +z, basis op y0. */
@@ -199,18 +200,21 @@ function academiegebouw(rings, city) {
   const f = orientedGroup(main, 'road', city, 'Broerstraat');
   const { g: l, L, W } = f;
   const fz = W / 2;
+  const pw = Math.min(10, 0.4 * W);
   // portaal in het midden van de voorgevel
-  l.add(box(10, 1.2, 4, M.stepGrey, 0, 0, fz + 2));
-  l.add(box(10, 0.8, 2.6, M.white, 0, 9.2, fz + 1.3));
-  l.add(column(0.7, 8, M.white, -3, 1.2, fz + 1.2), column(0.7, 8, M.white, 3, 1.2, fz + 1.2));
-  l.add(pediment(10, 2.4, 2.6, M.white, 0, 10, fz + 1.3));
+  l.add(box(pw, 1.2, 4, M.stepGrey, 0, 0, fz + 2));
+  l.add(box(pw, 0.8, 2.6, M.white, 0, 9.2, fz + 1.3));
+  l.add(column(0.7, 8, M.white, -pw * 0.3, 1.2, fz + 1.2), column(0.7, 8, M.white, pw * 0.3, 1.2, fz + 1.2));
+  l.add(pediment(pw, 2.4, 2.6, M.white, 0, 10, fz + 1.3));
   // hoektorens 6x6 tot 32 m met groene spitsen, aan de voorzijde; middentoren 8x8 tot 36 m met lantaarn
   for (const sx of [-1, 1]) {
     const tx = sx * (L / 2 - 4), tz = fz - 4;
     l.add(box(6, 12, 6, skin, tx, 20, tz), spire(4.4, 8, M.roofGreen, tx, 32, tz));
   }
-  l.add(box(8, 16, 8, skin, 0, 20, fz - 10));
-  l.add(box(5, 3.5, 5, M.lantern, 0, 36, fz - 10), spire(3.8, 7, M.roofGreen, 0, 39.5, fz - 10));
+  if (W > 20) {
+    l.add(box(8, 16, 8, skin, 0, 20, fz - 10));
+    l.add(box(5, 3.5, 5, M.lantern, 0, 36, fz - 10), spire(3.8, 7, M.roofGreen, 0, 39.5, fz - 10));
+  }
   g.add(l);
   return g;
 }
@@ -220,12 +224,12 @@ function korenbeurs(rings, city) {
   const skin = skinMaterial('korenbeurs');
   const g = new THREE.Group();
   for (const ring of rings) g.add(extrude(ring, 16, skin, M.korenWhite));
-  const { g: l, W } = orientedGroup(largestRing(rings), 'road', city, 'Vismarkt');
-  const fz = W / 2, pz = fz + 1.4;
-  for (let i = 0; i < 6; i++) l.add(column(0.4, 9, M.korenWhite, -7.5 + i * 3, 0, pz));
-  l.add(box(18, 0.9, 2.8, M.korenWhite, 0, 9, fz + 1.4));
-  l.add(pediment(18, 3, 2.8, M.korenWhite, 0, 9.9, fz + 1.4));
-  for (const x of [-6, 0, 6]) {
+  const { g: l, L, W } = orientedGroup(largestRing(rings), 'road', city, 'Vismarkt');
+  const fz = W / 2, pz = fz + 1.4, pw = Math.min(18, 0.9 * L);
+  for (let i = 0; i < 6; i++) l.add(column(0.4, 9, M.korenWhite, -pw / 2 + 0.4 + (i * (pw - 0.8)) / 5, 0, pz));
+  l.add(box(pw, 0.9, 2.8, M.korenWhite, 0, 9, fz + 1.4));
+  l.add(pediment(pw, 3, 2.8, M.korenWhite, 0, 9.9, fz + 1.4));
+  for (const x of [-pw / 3, 0, pw / 3]) {
     l.add(box(1.6, 3.2, 0.3, M.niche, x, 2.9, fz + 0.15));
     const st = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2.5, 8), M.statue);
     st.position.set(x, 3.2 + 1.25, fz + 0.6);
@@ -244,9 +248,10 @@ function nieuwekerk(rings) {
   const arm = Math.min(L, W) * 0.4;
   l.add(gablePrism(L * 0.96, arm, arm * 0.8, M.darkRoof, 0, 18, 0));
   l.add(gablePrism(W * 0.96, arm, arm * 0.8, M.darkRoof, 0, 18, 0, Math.PI / 2));
-  l.add(box(10, 27, 10, skin, 0, 18, 0), box(10.8, 0.6, 10.8, M.sandBand, 0, 44.4, 0));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) l.add(box(1, 6, 1, M.white, sx * 4, 45, sz * 4));
-  l.add(box(10, 0.6, 10, M.slate, 0, 51, 0), spire(5.2, 13, M.roofGreen, 0, 51.6, 0));
+  const tw = Math.min(10, 0.6 * Math.min(L, W)), k = tw / 10;
+  l.add(box(tw, 27, tw, skin, 0, 18, 0), box(tw * 1.08, 0.6, tw * 1.08, M.sandBand, 0, 44.4, 0));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) l.add(box(1, 6, 1, M.white, sx * 0.4 * tw, 45, sz * 0.4 * tw));
+  l.add(box(tw, 0.6, tw, M.slate, 0, 51, 0), spire(5.2 * k, 13, M.roofGreen, 0, 51.6, 0));
   g.add(l);
   return g;
 }
@@ -317,6 +322,25 @@ function edgeMaterial(color) {
   if (!edgeMats.has(color)) edgeMats.set(color, new THREE.LineBasicMaterial({ color }));
   return edgeMats.get(color);
 }
+/** Voegt alle enkelvoudige-materiaal meshes van een landmark samen tot één mesh per materiaal (minder draw calls). */
+function mergeByMaterial(group) {
+  group.updateMatrixWorld(true);
+  const byMat = new Map(), used = [];
+  group.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material)) return;
+    const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+    for (const name of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(name)) geo.deleteAttribute(name);
+    if (!byMat.has(o.material)) byMat.set(o.material, []);
+    byMat.get(o.material).push(geo);
+    used.push(o);
+  });
+  for (const o of used) o.removeFromParent();
+  for (const [material, geos] of byMat) {
+    const m = new THREE.Mesh(mergeGeometries(geos, false), material);
+    m.castShadow = true;
+    group.add(m);
+  }
+}
 /** Eén LineSegments per landmark: randen van alle meshes samengevoegd in wereldruimte. */
 function addEdges(group, color) {
   group.updateMatrixWorld(true);
@@ -366,6 +390,7 @@ export function buildLandmarks(city) {
       rings = [[[x - s, z - s], [x + s, z - s], [x + s, z + s], [x - s, z + s], [x - s, z - s]]];
     }
     const lm = BUILDERS[id](rings, x, z, city);
+    mergeByMaterial(lm);
     addEdges(lm, EDGE_COLORS[id] ?? '#3a2a20');
     group.add(lm);
   }

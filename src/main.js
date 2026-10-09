@@ -82,7 +82,7 @@ async function main() {
   if (q.has('cam')) {
     const v = q.get('cam');
     const m = v.split(',').map(Number);
-    const c = m.length === 2 && m.every(Number.isFinite) ? { x: m[0], z: m[1] } : landmarkCentre(city, v);
+    const c = m.length === 2 && v.split(',').every((t) => t.trim() !== '') && m.every(Number.isFinite) ? { x: m[0], z: m[1] } : landmarkCentre(city, v);
     if (c) inspect = c;
     else console.warn(`?cam=${v}: onbekend landmark`);
   }
@@ -104,6 +104,8 @@ async function main() {
   });
 
   chase.snap();
+  const statsEl = q.get('stats') === '1' ? document.getElementById('help') : null; // dev-only
+  let lastStats = 0;
   let last = performance.now(), acc = 0;
   let prev = { x: car.x, z: car.z, heading: car.heading };
   function frame(now) {
@@ -130,13 +132,14 @@ async function main() {
     carMesh.rotation.y = -pose.heading;
     const view = { ...pose, speed: car.speed };
     if (inspect) {
-      // 70 m vanuit het zuidwesten (west = -x, zuid = +z), 35 m hoog, kijkend naar 15 m boven het centroid
+      // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid
       // optioneel &from=n|ne|e|se|s|sw|w|nw (standaard sw) voor als het zuidwesten door een ander gebouw geblokkeerd is
       const dirs = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0], nw: [-1, -1] };
-      const [dx, dz] = dirs[q.get('from')] ?? dirs.sw;
-      const d = 70 / Math.hypot(dx, dz);
-      camera.position.set(inspect.x + dx * d, 35, inspect.z + dz * d);
-      camera.lookAt(inspect.x, 15, inspect.z);
+      const fromKey = q.get('from');
+      const [dx, dz] = Object.hasOwn(dirs, fromKey) ? dirs[fromKey] : dirs.sw;
+      const d = 110 / Math.hypot(dx, dz);
+      camera.position.set(inspect.x + dx * d, 60, inspect.z + dz * d);
+      camera.lookAt(inspect.x, 20, inspect.z);
     } else {
       chase.update(view, dt);
       hud.update(view);
@@ -148,6 +151,10 @@ async function main() {
     sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
     sun.target.updateMatrixWorld();
     renderer.render(scene, camera);
+    if (statsEl && now - lastStats > 1000) {
+      lastStats = now;
+      statsEl.textContent = `calls ${renderer.info.render.calls} · triangles ${renderer.info.render.triangles}`;
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

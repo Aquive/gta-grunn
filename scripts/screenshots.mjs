@@ -11,6 +11,7 @@ const spots = [
   { name: 'aakerk', query: '?x=-246.2&z=373.1&h=-0.55' },
   ...['martinitoren', 'aakerk', 'academiegebouw', 'forum', 'stadhuis', 'korenbeurs', 'nieuwekerk', 'martinikerk']
     .map((id) => ({ name: `cam-${id}`, query: `?cam=${id}` })),
+  { name: 'cam-academiegebouw-s', query: '?cam=academiegebouw&from=s' },
   { name: 'cam-korenbeurs-se', query: '?cam=korenbeurs&from=se' },
   { name: 'cam-korenbeurs-ne', query: '?cam=korenbeurs&from=ne' },
 ];
