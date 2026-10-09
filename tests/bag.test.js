@@ -45,6 +45,14 @@ describe('parseBagFeature', () => {
     const roof = b.surfaces.find((s) => s.kind === 'roof');
     for (const [, y] of roof.ring) expect(y).toBeGreaterThan(7);
   });
+  it('zonder dakhoogte-attributen: hoogte = hoogste dakpunt', () => {
+    const f = structuredClone(fixture.feature);
+    const attrs = f.CityObjects['NL.IMBAG.Pand.0014100010903956'].attributes;
+    delete attrs.b3_h_dak_50p; delete attrs.b3_h_dak_max;
+    const c = parseBagFeature(f, frame, transform);
+    const roofMax = Math.max(...c.surfaces.filter((s) => s.kind === 'roof').flatMap((s) => s.ring.map((p) => p[1])));
+    expect(c.height).toBe(roofMax);
+  });
   it('geen LoD 2.2 → null', () => {
     const f = structuredClone(fixture.feature);
     for (const o of Object.values(f.CityObjects)) if (o.geometry) o.geometry = o.geometry.filter((g) => g.lod !== '2.2');
@@ -115,6 +123,7 @@ describe('packBuildings', () => {
   it('meta draagt de BAG-velden en geen geometrie', () => {
     expect(meta[0]).toMatchObject({ id: '0014100010903956', bouwjaar: 1979, dakType: 'slanted', levels: 3, name: null, landmark: null, source: 'bag' });
     expect(meta[0].footprint.length).toBe(5);
+    for (const [x, z] of meta[0].footprint) { expect(x * 10).toBeCloseTo(Math.round(x * 10), 6); expect(z * 10).toBeCloseTo(Math.round(z * 10), 6); }
     expect(meta[0].surfaces).toBeUndefined();
   });
   it('floats afgerond op 0,01', () => {
@@ -135,5 +144,13 @@ describe('triangulateSurface met gesloten ringen', () => {
     const tris = triangulateSurface({ kind: 'roof', ring, holes: [hole] });
     expect(tris.length).toBe(8);
     expect(Math.max(...tris.flat())).toBe(7);
+  });
+});
+
+describe('packBuildings footprint', () => {
+  it('bijna-collineaire punten (< 0,2 m van de lijn) vallen weg, ring blijft gesloten', () => {
+    const fp = [[0, 0], [5, 0.05], [10, 0], [10, 10], [5, 10.5], [0, 10], [0, 0]];
+    const { meta } = packBuildings([{ id: 'x', footprint: fp, surfaces: [] }]);
+    expect(meta[0].footprint).toEqual([[0, 0], [10, 0], [10, 10], [5, 10.5], [0, 10], [0, 0]]);
   });
 });

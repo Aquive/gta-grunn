@@ -2,6 +2,7 @@ import { ShapeUtils, Vector2 } from 'three';
 
 const KIND = { GroundSurface: 'ground', WallSurface: 'wall', RoofSurface: 'roof' };
 const r2 = (v) => Math.round(v * 100) / 100 + 0; // + 0 maakt -0 tot 0
+const r1 = (v) => Math.round(v * 10) / 10 + 0;
 
 function ringArea2D(ring) {
   let a = 0;
@@ -65,13 +66,14 @@ export function parseBagFeature(feature, frame, transform) {
     footprint.push([...footprint[0]]);
   }
   const top = a.b3_h_dak_50p ?? a.b3_h_dak_max;
+  const roofTop = Math.max(...surfaces.filter((s) => s.kind === 'roof').flatMap((s) => s.ring.map((p) => p[1])));
   return {
     id: String(a.identificatie ?? parentKey).replace(/^NL\.IMBAG\.Pand\./, ''),
     status: a.status ?? null,
     bouwjaar: a.oorspronkelijkbouwjaar ?? null,
     dakType: a.b3_dak_type ?? null,
     levels: a.b3_bouwlagen ?? null,
-    height: top != null ? r2(top - ground) : null,
+    height: top != null ? r2(top - ground) : Number.isFinite(roofTop) ? roofTop : null,
     footprint,
     surfaces,
   };
@@ -121,6 +123,23 @@ export function triangulateSurface(surface) {
   return out;
 }
 
+/** Haal punten weg die < tol van de lijn tussen hun buren liggen (gesloten ring in, gesloten ring uit). */
+function simplifyRing(closed, tol = 0.2) {
+  const pts = closed.slice(0, -1);
+  let changed = true;
+  while (changed && pts.length > 3) {
+    changed = false;
+    for (let i = 0; i < pts.length && pts.length > 3; i++) {
+      const a = pts[(i + pts.length - 1) % pts.length], p = pts[i], b = pts[(i + 1) % pts.length];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const d = len < 1e-9 ? Math.hypot(p[0] - a[0], p[1] - a[1])
+        : Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / len;
+      if (d < tol) { pts.splice(i, 1); i--; changed = true; }
+    }
+  }
+  return [...pts, pts[0]];
+}
+
 /**
  * Pak gebouwen in één Float32Array (xyz per vertex, 9 floats per driehoek; per gebouw eerst muren, dan daken).
  * @param {{dropInnerWalls?: boolean}} opts  binnenmuren (on_footprint_edge: false) weglaten.
@@ -152,7 +171,9 @@ export function packBuildings(buildings, opts = {}) {
     const [wallStart, wallCount] = emit(walls);
     const [roofStart, roofCount] = emit(b.surfaces.filter((s) => s.kind === 'roof'));
     meta.push({
-      id: b.id, bouwjaar: b.bouwjaar, dakType: b.dakType, levels: b.levels, height: b.height, footprint: b.footprint,
+      // footprint vereenvoudigd en op 0,1 m (zoals OSM): alleen voor botsing, houdt city.json < 2 MB
+      id: b.id, bouwjaar: b.bouwjaar, dakType: b.dakType, levels: b.levels, height: b.height,
+      footprint: simplifyRing(b.footprint).map(([x, z]) => [r1(x), r1(z)]),
       wallStart, wallCount, roofStart, roofCount, name: null, landmark: null, source: 'bag',
     });
   }

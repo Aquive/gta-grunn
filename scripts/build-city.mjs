@@ -1,10 +1,14 @@
-import { mkdir, readFile, writeFile, rename, access } from 'node:fs/promises';
-import { BBOX } from '../src/lib/coords.js';
-import { parseOsmXml, mergeTiles, buildCity } from '../src/lib/osm.js';
+import { mkdir, readFile, writeFile, rename, access, readdir } from 'node:fs/promises';
+import { BBOX, ORIGIN } from '../src/lib/coords.js';
+import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings } from '../src/lib/osm.js';
+import { localFrame } from '../src/lib/rd.js';
+import { parseBagFeature, packBuildings } from '../src/lib/bag.js';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
 const CACHE = '.cache/osm';
 const OUT = 'public/city.json';
+const BAG_CACHE = '.cache/bag';
+const BIN = 'public/buildings.bin';
 
 /** OSM-naam → landmark-id; landmarks.js kent dezelfde ids. */
 const LANDMARKS = {
@@ -42,6 +46,34 @@ async function fetchTile(bbox, i) {
   return xml;
 }
 
+/** Alle 3D BAG-cachepagina's → geparste panden in gebouw-lokale meters. */
+async function loadBag(stats) {
+  let files;
+  try { files = (await readdir(BAG_CACHE)).filter((f) => /^page-\d+\.json$/.test(f)).sort(); }
+  catch { files = []; }
+  if (!files.length) throw new Error(`geen 3D BAG-cache in ${BAG_CACHE}; draai eerst: npm run fetch:bag`);
+  const frame = localFrame(ORIGIN);
+  const seen = new Set();
+  const out = [];
+  for (const f of files) {
+    const page = JSON.parse(await readFile(`${BAG_CACHE}/${f}`, 'utf8'));
+    const transform = page.metadata?.transform ?? page.transform;
+    for (const feature of page.features) {
+      if (seen.has(feature.id)) { stats.duplicate++; continue; }
+      seen.add(feature.id);
+      stats.total++;
+      const b = parseBagFeature(feature, frame, transform);
+      if (!b) { stats.noLod22++; continue; }
+      if (!String(b.status).startsWith('Pand in gebruik')) { stats.status++; continue; }
+      if (b.footprint.length < 4) { stats.noFootprint++; continue; }
+      out.push(b);
+    }
+  }
+  return out;
+}
+
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+
 async function main() {
   const xmls = [];
   for (const [i, bbox] of tiles().entries()) xmls.push(await fetchTile(bbox, i));
@@ -50,10 +82,28 @@ async function main() {
   const city = buildCity(merged, LANDMARKS);
   const found = new Set(city.buildings.map((b) => b.landmark).filter(Boolean));
   for (const id of Object.values(LANDMARKS)) if (!found.has(id)) console.warn(`landmark niet gevonden in OSM: ${id}`);
+
+  const bagStats = { total: 0, duplicate: 0, noLod22: 0, status: 0, noFootprint: 0 };
+  const bag = await loadBag(bagStats);
+  const { kept, dropped: inLandmark } = outsideLandmarks(bag, city.buildings.filter((b) => b.landmark));
+  // Budget ≤ 12 MB: binnenmuren (on_footprint_edge: false, de opstanden tussen dakdelen) vallen weg.
+  const { bin, meta, stats: packStats } = packBuildings(kept, { dropInnerWalls: true });
+  const osmCount = city.buildings.length;
+  withBagBuildings(city, meta);
+  console.log(`3D BAG: ${bagStats.total} panden; weg: ${bagStats.noLod22} zonder LoD 2.2, ${bagStats.status} status ≠ in gebruik, `
+    + `${bagStats.noFootprint} zonder footprint, ${inLandmark} in landmark, ${bagStats.duplicate} dubbel; over: ${kept.length}`);
+  console.log(`driehoeken ${packStats.triangles}, gedegenereerde vlakken ${packStats.degenerate}, binnenmuren weggelaten ${packStats.innerWallsDropped}`);
+  const hs = meta.map((m) => m.height).filter((h) => h != null);
+  console.log(`hoogte min ${Math.min(...hs).toFixed(1)} / mediaan ${median(hs).toFixed(1)} / max ${Math.max(...hs).toFixed(1)} m; `
+    + `OSM-gebouwen ${osmCount} → ${city.buildings.length - meta.length} landmarks`);
+
   const json = JSON.stringify(city);
   await mkdir('public', { recursive: true });
   await writeFile(`${OUT}.tmp`, json);
   await rename(`${OUT}.tmp`, OUT);
+  await writeFile(`${BIN}.tmp`, new Uint8Array(bin));
+  await rename(`${BIN}.tmp`, BIN);
+  console.log(`buildings.bin ${(bin.byteLength / 1e6).toFixed(2)} MB`);
   console.log(`wegen ${city.roads.length}, gebouwen ${city.buildings.length}, water ${city.water.length}, groen ${city.green.length}, pleinen ${city.plazas.length}`);
   console.log(`overgeslagen: open ${city.stats.skippedOpen}, ontbrekende nodes ${city.stats.skippedMissingNodes}, te kort ${city.stats.skippedShort}`);
   console.log(`spawn: ${JSON.stringify(city.spawn)}; grootte ${(json.length / 1e6).toFixed(2)} MB`);

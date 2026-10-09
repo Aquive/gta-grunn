@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseOsmXml, buildCity, mergeTiles, findSpawn } from '../src/lib/osm.js';
+import { parseOsmXml, buildCity, mergeTiles, findSpawn, outsideLandmarks, withBagBuildings } from '../src/lib/osm.js';
 import { ORIGIN, BBOX, project } from '../src/lib/coords.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 
@@ -138,5 +138,28 @@ describe('findSpawn', () => {
     const city = { roads: [road([[0, 30], [0, 10]], 'pedestrian')], buildings: [], water: [] };
     const s = findSpawn(city);
     expect(s.heading).toBe(0); // spiraal-fallback
+  });
+});
+
+describe('BAG-gebouwen naast OSM-landmarks', () => {
+  const sq = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
+  const landmark = { id: 1, name: 'Toren', height: 90, landmark: 'toren', footprint: sq(0, 0, 10, 10) };
+  const osmHouse = { id: 2, name: null, height: 9, landmark: null, footprint: sq(50, 50, 60, 60) };
+
+  it('outsideLandmarks laat panden met centroid in een landmark vallen', () => {
+    const bag = [{ id: 'a', footprint: sq(2, 2, 8, 8) }, { id: 'b', footprint: sq(20, 0, 30, 10) }];
+    const { kept, dropped } = outsideLandmarks(bag, [landmark]);
+    expect(kept.map((b) => b.id)).toEqual(['b']);
+    expect(dropped).toBe(1);
+  });
+  it('withBagBuildings: alleen landmark-OSM-gebouwen + BAG-meta, spawn opnieuw vrij', () => {
+    const city = {
+      roads: [{ group: 'road', points: [[-100, 30], [100, 30]] }],
+      buildings: [landmark, osmHouse], water: [], spawn: { x: 0, z: 30, heading: 0 },
+    };
+    const bag = { id: 'c', footprint: sq(-3, 25, 3, 35), source: 'bag', landmark: null };
+    withBagBuildings(city, [bag]);
+    expect(city.buildings).toEqual([landmark, bag]);
+    expect(pointInPolygon([city.spawn.x, city.spawn.z], bag.footprint)).toBe(false);
   });
 });

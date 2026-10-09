@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildWorld } from './world.js';
+import { buildWorld, loadBuildings } from './world.js';
 import { buildLandmarks } from './landmarks.js';
 import { createInput } from './input.js';
 import { createChaseCamera } from './camera.js';
@@ -32,9 +32,13 @@ function makeCarMesh() {
 }
 
 async function main() {
-  let city;
-  try { city = await loadCity(); }
+  const cityP = loadCity(), bldP = loadBuildings('./buildings.bin');
+  bldP.catch(() => {}); // fout wordt hieronder gemeld; voorkomt unhandled rejection als city.json eerst faalt
+  let city, positions;
+  try { city = await cityP; }
   catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
+  try { positions = await bldP; }
+  catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -56,7 +60,7 @@ async function main() {
   sun.shadow.camera.far = 1200;
   scene.add(sun);
 
-  const { group: world, collisionPolygons } = buildWorld(city);
+  const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
   scene.add(buildLandmarks(city));
   const grid = createGrid(collisionPolygons, 50);

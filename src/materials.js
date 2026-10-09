@@ -28,6 +28,45 @@ export function getBuildingMaterials() {
 export function buildingMaterialIndex(id) { return id % BRICK_PALETTE.length; }
 export const BUILDING_MATERIAL_COUNT = BRICK_PALETTE.length;
 
+/** Muurkleur per bouwperiode (3D BAG oorspronkelijkbouwjaar); laatste = onbekend. */
+export const ERA_COLORS = ['#8d4a33', '#b5593f', '#a94e38', '#c9b79c', '#d8d2c6', '#b0714f'];
+export function eraIndex(bouwjaar) {
+  if (!Number.isFinite(bouwjaar)) return 5;
+  if (bouwjaar < 1800) return 0;
+  if (bouwjaar < 1900) return 1;
+  if (bouwjaar < 1945) return 2;
+  if (bouwjaar < 1980) return 3;
+  return 4;
+}
+
+/**
+ * Dakkleur [pannen, plat] per driehoek op helling (normaal-y), niet per b3_dak_type: vrijwel alle
+ * binnenstadspanden heten 'slanted' terwijl ze ook platte delen hebben, die werden anders rood.
+ */
+export const ROOF_COLORS = ['#8c3f2c', '#5e5650'];
+const FLAT_COS = Math.cos((10 * Math.PI) / 180);
+export function roofIndex(normalY) {
+  return normalY < FLAT_COS ? 0 : 1;
+}
+
+let eraMats = null, roofMats = null;
+/**
+ * Lazy (canvas). Muren dubbelzijdig: de opstanden tussen dakdelen (on_footprint_edge: false) zitten
+ * niet in buildings.bin, door zo'n kier zie je dan de binnenkant van de overstaande gevel i.p.v. lucht.
+ * shadowSide BackSide (zoals bij enkelzijdig): anders shadow acne in strepen over de gevels.
+ */
+export function getEraMaterials() {
+  if (!eraMats) {
+    const map = facadeTexture();
+    eraMats = ERA_COLORS.map((color) => new THREE.MeshLambertMaterial({ color, map, side: THREE.DoubleSide, shadowSide: THREE.BackSide }));
+  }
+  return eraMats;
+}
+export function getRoofMaterials() {
+  if (!roofMats) roofMats = ROOF_COLORS.map((color) => new THREE.MeshLambertMaterial({ color }));
+  return roofMats;
+}
+
 export const ROAD_COLORS = { road: '#3a3a3c', pedestrian: '#b9a78a', cycleway: '#8c3b2e' };
 export const GROUND_COLOR = '#cfc6b4';
 export const WATER_COLOR = '#2f6f7a';

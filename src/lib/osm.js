@@ -1,7 +1,7 @@
 import { XMLParser } from 'fast-xml-parser';
 import { project, ORIGIN, BBOX } from './coords.js';
 import { classifyWay, buildingHeight } from './classify.js';
-import { isClosed, pointInPolygon } from './polygon.js';
+import { isClosed, pointInPolygon, centroid } from './polygon.js';
 
 const asArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const round1 = (v) => Math.round(v * 10) / 10 + 0; // + 0 maakt -0 tot 0
@@ -102,6 +102,22 @@ export function buildCity(data, landmarkNames = {}) {
   const ne = project(BBOX.maxLat, BBOX.maxLon);
   city.origin = { lat: ORIGIN.lat, lon: ORIGIN.lon };
   city.bounds = { minX: round1(sw.x), maxX: round1(ne.x), minZ: round1(ne.z), maxZ: round1(sw.z) };
+  city.spawn = findSpawn(city);
+  return city;
+}
+
+/** BAG-panden waarvan het footprint-zwaartepunt in een (handgemaakte) landmark valt, vervallen. */
+export function outsideLandmarks(bagBuildings, landmarks) {
+  const kept = bagBuildings.filter((b) => {
+    const c = centroid(b.footprint);
+    return !landmarks.some((l) => pointInPolygon(c, l.footprint));
+  });
+  return { kept, dropped: bagBuildings.length - kept.length };
+}
+
+/** OSM-gebouwen blijven alleen voor landmarks; de rest komt uit 3D BAG. Spawn opnieuw bepalen. */
+export function withBagBuildings(city, bagMeta) {
+  city.buildings = [...city.buildings.filter((b) => b.landmark), ...bagMeta];
   city.spawn = findSpawn(city);
   return city;
 }

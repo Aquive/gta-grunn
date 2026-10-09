@@ -1,7 +1,66 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
-import { getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture } from './materials.js';
+import {
+  getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture,
+  getEraMaterials, eraIndex, getRoofMaterials, roofIndex,
+} from './materials.js';
+
+/** public/buildings.bin → Float32Array (xyz per vertex, 9 floats per driehoek). */
+export async function loadBuildings(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return new Float32Array(await res.arrayBuffer());
+}
+
+/** Plak [start, count]-slices uit `positions` aaneen tot één non-indexed BufferGeometry. */
+function sliceGeometry(positions, ranges) {
+  let total = 0;
+  for (const [, count] of ranges) total += count;
+  if (!total) return null;
+  const arr = new Float32Array(total);
+  let off = 0;
+  for (const [start, count] of ranges) { arr.set(positions.subarray(start, start + count), off); off += count; }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  geo.computeVertexNormals(); // non-indexed: vlakke normaal per driehoek
+  return geo;
+}
+
+/** Dakdriehoeken uit `ranges`, verdeeld over de dakmaterialen op helling (zie roofIndex). */
+function roofGeometries(positions, ranges, count) {
+  const all = sliceGeometry(positions, ranges);
+  if (!all) return [];
+  const pos = all.attributes.position.array, nrm = all.attributes.normal.array;
+  const buckets = Array.from({ length: count }, () => ({ arr: new Float32Array(pos.length), n: 0 }));
+  for (let t = 0; t < pos.length; t += 9) {
+    const b = buckets[roofIndex(nrm[t + 1])];
+    b.arr.set(pos.subarray(t, t + 9), b.n);
+    b.n += 9;
+  }
+  return buckets.map((b) => sliceGeometry(b.arr, [[0, b.n]]));
+}
+
+/**
+ * Metrische muur-uv: u = afstand langs de horizontale richting van het vlak (vanaf de wereldoorsprong,
+ * dus doorlopend over alle driehoeken van één gevel), v = hoogte. facadeTexture herhaalt per 6 × 3,2 m.
+ */
+function addWallUv(geo) {
+  const pos = geo.attributes.position.array, nrm = geo.attributes.normal.array;
+  const uv = new Float32Array((pos.length / 3) * 2);
+  for (let t = 0; t < pos.length; t += 9) {
+    let dx = nrm[t + 2], dz = -nrm[t]; // horizontaal, loodrecht op de normaal
+    const len = Math.hypot(dx, dz);
+    if (len < 1e-6) { dx = 1; dz = 0; } else { dx /= len; dz /= len; }
+    for (let k = 0; k < 9; k += 3) {
+      const i = ((t + k) / 3) * 2;
+      uv[i] = pos[t + k] * dx + pos[t + k + 2] * dz;
+      uv[i + 1] = pos[t + k + 1];
+    }
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
+}
 
 /** mergeGeometries eist gelijke indexering en attributen: alles non-indexed; uv alleen behouden als de hele set uv heeft. */
 function uniform(geo, keepUv = false) {
@@ -59,7 +118,7 @@ function addIf(group, mesh) {
   if (mesh) group.add(mesh);
 }
 
-export function buildWorld(city) {
+export function buildWorld(city, positions = new Float32Array(0)) {
   const group = new THREE.Group();
   const b = city.bounds;
 
@@ -94,9 +153,16 @@ export function buildWorld(city) {
   const byMat = buildingMats.map(() => []);
   const collisionPolygons = [];
   const pitched = [], caps = [];
+  const eraRanges = getEraMaterials().map(() => []), roofRanges = [];
   for (const bld of city.buildings) {
     collisionPolygons.push(bld.footprint);
     if (bld.landmark) continue; // landmarks.js plaatst deze
+    if (bld.source === 'bag') {
+      eraRanges[eraIndex(bld.bouwjaar)].push([bld.wallStart, bld.wallCount]);
+      roofRanges.push([bld.roofStart, bld.roofCount]);
+      continue;
+    }
+    // OSM-gebouw zonder BAG (na taak 15 in de praktijk geen): extrusie + procedureel dak
     byMat[buildingMaterialIndex(bld.id)].push(uniform(extrudeRing(bld.footprint, bld.height), true));
     const roof = roofForRing(bld.footprint, bld.height);
     if (roof?.geo) pitched.push(uniform(roof.geo, true));
@@ -110,6 +176,23 @@ export function buildWorld(city) {
   const roofMesh = merged(pitched, new THREE.MeshLambertMaterial({ color: '#8c3f2c' }));
   if (roofMesh) { roofMesh.castShadow = true; group.add(roofMesh); group.add(edgeLines(roofMesh.geometry)); }
   addIf(group, merged(caps, new THREE.MeshLambertMaterial({ color: '#6e5a4e' })));
+
+  // 3D BAG: één mesh per bouwperiode (muren, met randlijnen) en per dakmateriaal (pannen/plat op helling).
+  getEraMaterials().forEach((mat, i) => {
+    const geo = sliceGeometry(positions, eraRanges[i]);
+    if (!geo) return;
+    const m = new THREE.Mesh(addWallUv(geo), mat);
+    m.castShadow = m.receiveShadow = true;
+    group.add(m, edgeLines(geo));
+  });
+  const roofMats = getRoofMaterials();
+  roofGeometries(positions, roofRanges, roofMats.length).forEach((geo, i) => {
+    if (!geo) return;
+    const mat = roofMats[i];
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = m.receiveShadow = true;
+    group.add(m);
+  });
   for (const w of city.water) if (w.polygon) collisionPolygons.push(w.polygon);
 
   return { group, collisionPolygons };
