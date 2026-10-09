@@ -20,6 +20,7 @@ const spots = [
   // Grote Markt (taak 17)
   { name: 'grotemarkt-west', query: '?x=40&z=30&h=-1.57' },
   { name: 'herestraat', query: '?x=-20&z=150&h=0' },
+  { name: 'winkelborden', query: '?x=-39.2&z=147.8&h=0.93' },
   { name: 'cam-stadhuis-e', query: '?cam=stadhuis&from=e' },
   { name: 'cam-goudkantoor', query: '?cam=-15,101&from=ne&d=35&y=16' },
   { name: 'cam-grotemarkt-noordwand', query: '?cam=60,20&from=s' },

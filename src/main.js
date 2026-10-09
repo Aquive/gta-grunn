@@ -1,5 +1,5 @@
-import { buildSigns } from './signs.js';
 import * as THREE from 'three';
+import { buildSigns } from './signs.js';
 import { buildWorld, loadBuildings } from './world.js';
 import { validateBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';

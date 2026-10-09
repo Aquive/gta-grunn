@@ -14,7 +14,7 @@ function drawCell(g, col, row, name, style, width) {
   g.fillRect(x0, y0, CELL_W, 1); g.fillRect(x0, y0 + CELL_H - 1, CELL_W, 1); // dun randje
   g.globalAlpha = 1;
   const sx = (SIGN_HEIGHT / CELL_H) / (width / CELL_W); // m per px verticaal / horizontaal
-  let size = 24;
+  let size = 28;
   g.font = `bold ${size}px Arial, Helvetica, sans-serif`;
   const tw = g.measureText(name).width * sx;
   const avail = CELL_W * 0.94;

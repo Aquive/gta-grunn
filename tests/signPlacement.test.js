@@ -11,6 +11,11 @@ describe('placeSign', () => {
     expect(s.cx).toBeCloseTo(5); expect(s.cz).toBeCloseTo(10.05);
     expect(s.nx).toBeCloseTo(0); expect(s.nz).toBeCloseTo(1);
   });
+  it('klemt de breedte op 90 % van de gevelzijde', () => {
+    const small = { id: 2, footprint: [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]] };
+    const s = placeSign({ name: 'Een heel lange winkelnaam hier', kind: 'shop', x: 2, z: 3 }, [small], roads);
+    expect(s.width).toBeCloseTo(3.6);
+  });
   it('slaat over zonder pand binnen 15 m', () => {
     expect(placeSign({ name: 'Ver', kind: 'shop', x: 100, z: 100 }, [b], roads)).toBeNull();
   });
