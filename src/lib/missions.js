@@ -1,3 +1,4 @@
+import { t } from '../strings.js';
 import { distToSegment } from './polygon.js';
 import { missionPoints } from '../score.js';
 // Pure missielogica: doelstraat kiezen, aankomst detecteren, punten berekenen.
@@ -52,9 +53,9 @@ export const LANDMARK_NAMES = {
 };
 
 export function missionText(kind, name) {
-  if (kind === 'deliver') return `Bezorg bij ${name}`;
-  if (kind === 'photo') return `Fotografeer ${name}`;
-  return `Rij naar ${name}`;
+  if (kind === 'deliver') return t('mission.deliver', { name });
+  if (kind === 'photo') return t('mission.photo', { name });
+  return t('mission.go', { name });
 }
 
 /** landmarks: [{id, name, x, z}] -> {name, point, kind} of null. */

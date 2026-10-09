@@ -1,10 +1,11 @@
 import { mergeSettings } from './lib/mapView.js';
+import { getLang, setLang, t } from './strings.js';
 
 const KEY = 'gta-grun.settings';
 const CONTROLS = [
   ['W / S / pijltjes', 'gas / rem'], ['A / D', 'sturen'], ['Spatie', 'handrem'], ['R', 'respawn'],
   ['N', 'andere missie'], ['M', 'geluid aan/uit'], ['K', 'grote kaart'], ['P', 'fotomodus (Enter = PNG)'],
-  ['C', 'wat is nieuw'], ['Esc', 'menu'],
+  ['J', 'regen aan/uit'], ['C', 'wat is nieuw'], ['Esc', 'menu'],
 ];
 
 export function loadSettings() {
@@ -31,11 +32,13 @@ export function createMenu(game, { audio, setQuality, respawn }) {
   const bHelp = btn(() => { help.hidden = !help.hidden; });
   const bSound = btn(() => api.setMuted(audio.toggleMute()));
   const bQual = btn(() => { settings.quality = settings.quality === 'hoog' ? 'laag' : 'hoog'; setQuality(settings.quality); save(); render(); });
+  const bLang = btn(() => { setLang(getLang() === 'nl' ? 'gn' : 'nl'); location.reload(); }); // taal: pagina herlaadt
   const bResp = btn(() => { api.close(); respawn?.(); });
   bResume.textContent = 'Doorgaan'; bHelp.textContent = 'Bediening'; bResp.textContent = 'Respawn';
   function render() {
     bSound.textContent = settings.muted ? 'Geluid: uit' : 'Geluid: aan';
     bQual.textContent = `Kwaliteit: ${settings.quality}`;
+    bLang.textContent = t('menu.lang');
   }
   panel.append(h, list, help);
   el.append(panel);

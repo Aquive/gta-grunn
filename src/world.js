@@ -4,11 +4,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
 import {
   getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture, waterNormalTexture, WATER_UV_METERS,
-  getEraMaterials, eraIndex, getRoofMaterials, roofIndex,
+  getEraMaterials, eraIndex, getRoofMaterials,
 } from './materials.js';
 import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { selectGroteMarktBuildings, styleFor, groteMarktPlaza, frontEdge } from './facades-grotemarkt.js';
 import { STYLES, bandOffset, groteMarktMaterial, edgeBox } from './skins/grotemarkt.js';
+import { roofGeometriesColored, enableVertexColors, addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 
 /** public/buildings.bin → Int16Array (xyz per vertex in BUILDINGS_FORMAT.scale-eenheden, 9 per driehoek). */
@@ -36,20 +37,6 @@ function sliceGeometry(positions, ranges, scale = BUILDINGS_FORMAT.scale) {
   geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
   geo.computeVertexNormals(); // non-indexed: vlakke normaal per driehoek
   return geo;
-}
-
-/** Dakdriehoeken uit `ranges`, verdeeld over de dakmaterialen op helling (zie roofIndex). */
-function roofGeometries(positions, ranges, count) {
-  const all = sliceGeometry(positions, ranges);
-  if (!all) return [];
-  const pos = all.attributes.position.array, nrm = all.attributes.normal.array;
-  const buckets = Array.from({ length: count }, () => ({ arr: new Float32Array(pos.length), n: 0 }));
-  for (let t = 0; t < pos.length; t += 9) {
-    const b = buckets[roofIndex(nrm[t + 1])];
-    b.arr.set(pos.subarray(t, t + 9), b.n);
-    b.n += 9;
-  }
-  return buckets.map((b) => sliceGeometry(b.arr, [[0, b.n]], 1));
 }
 
 /**
@@ -230,7 +217,10 @@ export function buildWorld(city, positions = new Int16Array(0)) {
 
   for (const kind of ['road', 'pedestrian', 'cycleway']) {
     const geos = city.roads.filter((r) => r.group === kind).flatMap((r) => stripGeometry(r.points, r.width, kind === 'road' ? ROAD : kind === 'pedestrian' ? PED : CYCLE));
-    addIf(group, merged(geos, new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] })));
+    const mat = new THREE.MeshStandardMaterial({ color: ROAD_COLORS[kind], roughness: 0.9, metalness: 0 });
+    mat.userData.wettable = true; // weather.js: nat wegdek (roughness/metalness)
+    (group.userData.roadMaterials ??= []).push(mat);
+    addIf(group, merged(geos, mat));
   }
 
   const buildingMats = getBuildingMaterials();
@@ -253,7 +243,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
         styled.push({ bld, style });
       } else eraRanges[eraIndex(bld.bouwjaar)].push([bld.wallStart, bld.wallCount]);
       if (bld.innerWallCount) innerRanges[eraIndex(bld.bouwjaar)].push([bld.innerWallStart, bld.innerWallCount]);
-      roofRanges.push([bld.roofStart, bld.roofCount]);
+      roofRanges.push([bld.roofStart, bld.roofCount, bld.roofColor]); // roofColor: luchtfoto-hex (fetch-aerial)
       continue;
     }
     // OSM-gebouw zonder BAG (na taak 15 in de praktijk geen): extrusie + procedureel dak
@@ -275,6 +265,9 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   getEraMaterials().forEach((mat, i) => {
     const outer = sliceGeometry(positions, eraRanges[i]);
     const inner = sliceGeometry(positions, innerRanges[i]);
+    mat.vertexColors = true; // gevelvoet: donkerder plint (zie addPlinthColors)
+    if (outer) addPlinthColors(outer);
+    if (inner) addPlinthColors(inner);
     if (inner) inner.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(inner.attributes.position.count * 2).fill(PLAIN_UV), 2));
     const parts = [outer && addWallUv(outer), inner].filter(Boolean);
     if (!parts.length) return;
@@ -302,9 +295,9 @@ export function buildWorld(city, positions = new Int16Array(0)) {
     group.add(m, edgeLines(m.geometry));
   }
   const roofMats = getRoofMaterials();
-  roofGeometries(positions, roofRanges, roofMats.length).forEach((geo, i) => {
+  roofGeometriesColored(positions, roofRanges, roofMats.length).forEach((geo, i) => {
     if (!geo) return;
-    const mat = roofMats[i];
+    const mat = enableVertexColors(roofMats[i]);
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = m.receiveShadow = true;
     group.add(m);

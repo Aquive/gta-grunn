@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile, rename, access, readdir } from 'node:fs/promises';
 import { BBOX, ORIGIN, project } from '../src/lib/coords.js';
+import { addRoofColors } from './roof-colors.mjs';
 import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings, linkOsmNames } from '../src/lib/osm.js';
 import { localFrame } from '../src/lib/rd.js';
 import { extractPois } from '../src/lib/pois.js';
@@ -99,6 +100,7 @@ async function main() {
   const osmCount = city.buildings.length;
   const linked = linkOsmNames(city.buildings, meta); // OSM-namen (Goudkantoor e.d.) op BAG-panden
   withBagBuildings(city, meta);
+  await addRoofColors(city.buildings);
   // name/landmark: null weglaten (alle lezers testen op truthy); houdt city.json < 2 MB met de v3-binnenmuurvelden.
   for (const m of meta) { if (m.name == null) delete m.name; if (m.landmark == null) delete m.landmark; }
   const gm = city.plazas.filter((p) => p.name === 'Grote Markt').length;
