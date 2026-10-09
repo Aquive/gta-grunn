@@ -96,6 +96,10 @@ const spots = [
   // Gevelclassificatie (taak 45): herenhuizen Oude Boteringestraat, pakhuizen Hoge der A
   { name: 'oude-boteringestraat', query: '?cam=-190,-76&from=e&d=15&y=8' },
   { name: 'hoge-der-a', query: '?cam=-474,156&from=w&d=14&y=7' },
+  // Toegangsregels + taxi's: vastgezette taxi (?taxi=x,z) met blauw kenteken; Grote Markt van boven zonder auto's
+  // (click op de paneeltitel klapt het changelog-paneel in)
+  { name: 'taxi', query: '?taxi=353,-21&cam=353,-21&from=se&d=6&y=1.6', wait: 1500, click: '#whatsnew-panel .wn-title' },
+  { name: 'grotemarkt-autovrij', query: '?cars=400&cam=30,50&from=s&d=120&y=75', wait: 6000, click: '#whatsnew-panel .wn-title' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

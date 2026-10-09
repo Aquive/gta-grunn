@@ -4,6 +4,8 @@ import { PASSENGER_CAR_KINDS } from './car-mesh.js';
 import { parkedCars, parkedColorId } from './lib/parking.js';
 import { createGrid, queryGrid } from './lib/collision.js';
 import { rectIntersectsPolygon } from './lib/polygon.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { paintedPlateGeometry } from './taxi-mesh.js';
 
 // Geparkeerde auto's langs wegen met parking-tags: 3 InstancedMeshes (lak, details, wielen) uit dezelfde geometrie als het
 // verkeer. Elke auto is een botsingsrechthoek 4,2 × 1,8 (statisch, dus in de gewone grid).
@@ -24,13 +26,16 @@ export function buildParkedCars(city, collisionPolygons, carMeshFactory) {
     const list = cars.filter((c) => trafficCarKind(c.id) === kind);
     if (!list.length) continue;
     const cg = carGeometries(carMeshFactory, kind);
+    cg.detail.computeBoundingBox();
+    // gele kentekens op het bumpervlak van deze carrosserie, in de detail-mesh (geen extra draw call)
+    cg.detail = mergeGeometries([cg.detail, paintedPlateGeometry('#f2c318', cg.detail.boundingBox.max.z + 0.005)]) ?? cg.detail;
     [cg.body, cg.detail, cg.wheels].forEach((geo, k) => {
       const mesh = new THREE.InstancedMesh(geo, mats[k], list.length);
       list.forEach((c, i) => {
         m4.makeRotationY(-c.heading);
         m4.setPosition(c.x, 0, c.z);
         mesh.setMatrixAt(i, m4);
-        if (k === 0) mesh.setColorAt(i, color.set(kind === 'taxi' ? '#f1c40f' : carColor(parkedColorId(c.id))));
+        if (k === 0) mesh.setColorAt(i, color.set(carColor(parkedColorId(c.id))));
       });
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
