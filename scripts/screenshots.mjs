@@ -82,6 +82,10 @@ const spots = [
   { name: 'grotemarkt-noord', query: '?x=60&z=40&h=0' },
   { name: 'zebrapad', query: '?cam=78.6,-48.2&from=s&d=9&y=5' },
   { name: 'geparkeerd', query: '?cam=-420,-105&from=e&d=16&y=5' },
+  // Straatmeubilair (taak 32)
+  { name: 'grotemarkt-noord', query: '?cam=0,-45&from=s&d=30&y=6' },
+  { name: 'verkeerslicht', query: '?cam=-74.8,-283.9&from=s&d=9&y=3' },
+  { name: 'straatnaambordje', query: '?cam=-70,32.6&from=n&d=3&y=2.6' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
