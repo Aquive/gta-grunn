@@ -168,8 +168,21 @@ describe('taxi-mesh', () => {
     expect(b.max.y).toBeGreaterThan(1.5); expect(b.max.y).toBeLessThan(1.7);
     expect(b.min.z).toBeCloseTo(-2.125); expect(b.max.z).toBeCloseTo(2.125);
     expect(uvIn(g, [0, 0, 512, 256])).toBe(true);
-    expect(g.attributes.uv.count).toBe(6 + 6 + 36 + 36);
-    expect(g).toBeInstanceOf(THREE.BufferGeometry);
+    expect(g.attributes.uv.count).toBe(6 + 6 + 36);
+  });
+  it('taxi-opbouw past op de taxi-carrosserie: platen op het bumpervlak, daklicht omsluit het model-daklicht', () => {
+    const cg = carGeometries(createCarMesh, 'taxi');
+    const car = new THREE.Box3();
+    for (const k of ['body', 'detail']) { cg[k].computeBoundingBox(); car.union(cg[k].boundingBox); }
+    const g = taxiGeometry({ plateZ: car.max.z + 0.005, signTop: car.max.y });
+    const b = box(g);
+    expect(b.max.z).toBeGreaterThan(car.max.z);
+    expect(b.max.z - car.max.z).toBeLessThan(0.01);
+    expect(b.max.y).toBeGreaterThan(car.max.y);
+  });
+  it('plateGeometry(1) ligt op z = ±1 (instance-schaal zet hem per carrosserie op de bumper)', () => {
+    const b = box(plateGeometry(1));
+    expect(b.min.z).toBeCloseTo(-1); expect(b.max.z).toBeCloseTo(1);
   });
   it('geparkeerde auto’s: gele platen passen in de bestaande detail-mesh (geen extra draw call)', () => {
     const detail = carGeometries(createCarMesh).detail;

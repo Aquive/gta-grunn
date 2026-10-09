@@ -6,6 +6,7 @@ const STATIC_CREDITS = [
   { name: 'OpenStreetMap', text: 'Kaartdata © OpenStreetMap-bijdragers, ODbL', url: 'https://www.openstreetmap.org/copyright' },
   { name: '3D BAG', text: 'Gebouwgegevens: 3D BAG / BAG, TU Delft en Kadaster, CC BY 4.0', url: 'https://3dbag.nl/' },
   { name: 'Poly Haven', text: 'Texturen en HDRI’s: Poly Haven, CC0', url: 'https://polyhaven.com/' },
+  { name: 'Kenney', text: 'Rigged spelerpersonage en animaties: Animated Characters Protagonists, CC0', url: 'https://kenney.nl/assets/animated-characters-protagonists' },
 ];
 
 /** usedPhotos: array van commons.json-records die in het spel gebruikt worden. */

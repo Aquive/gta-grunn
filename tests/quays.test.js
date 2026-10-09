@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { copingHeight, capChords, wallPieces, overlapsWater, COPING_MIN, COPING_MAX } from '../src/lib/quays.js';
 import { buildCanals } from '../src/canals.js';
-import { WATER, GROUND, ROAD } from '../src/layers.js';
+import { WATER, GROUND, ROAD, MARKING, BRIDGE_DECK, SURFACE_PRIORITY, surfaceLayer } from '../src/layers.js';
 import { pointInPolygon, distToSegment } from '../src/lib/polygon.js';
 import * as THREE from 'three';
 
@@ -14,6 +14,9 @@ describe('grachtniveau', () => {
     expect(GROUND - WATER).toBeGreaterThanOrEqual(1.5);
     expect(GROUND - WATER).toBeLessThanOrEqual(2.5);
     expect(ROAD).toBeGreaterThan(GROUND);
+    expect(BRIDGE_DECK).toBeLessThan(ROAD);
+    expect(surfaceLayer(ROAD, SURFACE_PRIORITY.textured)).toBeLessThan(MARKING);
+    expect(surfaceLayer(ROAD, SURFACE_PRIORITY.accent)).toBeLessThan(MARKING);
   });
 });
 

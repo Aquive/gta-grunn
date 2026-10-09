@@ -3,8 +3,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Kentekens en taxi-opbouw voor het verkeer: één canvas-atlas, twee extra draw calls.
 //  - kentekens: gele NL-plaat (zwarte letters) voor en achter op gewone auto's
-//  - taxi: blauwe taxiplaat (lichtblauwe letters) voor en achter, daklicht "TAXI" en een stationwagen-achterkant
-// Zelfde lokale assen als car-mesh.js: -z = voor, y omhoog; bumpers op z = ±2,04 (diepte 0,15).
+//  - taxi: blauwe taxiplaat (lichtblauwe letters) voor en achter en een daklicht "TAXI" over het daklicht van de
+//    'taxi'-carrosserie (sedan) uit car-mesh.js
+// Zelfde lokale assen als car-mesh.js: -z = voor, y omhoog. De plaat-z hangt af van de carrosserie (bumpervlak).
 
 const W = 512, H = 256;
 /** Atlasregio's in canvas-pixels [x0, y0, x1, y1]. */
@@ -27,27 +28,31 @@ function toRegion(geo, [x0, y0, x1, y1]) {
   return g;
 }
 
-function plates(region) {
+function plates(region, z) {
   const front = new THREE.PlaneGeometry(PLATE_W, PLATE_H);
   front.rotateY(Math.PI); // kijkt naar -z (voor)
-  front.translate(0, PLATE_Y, -PLATE_Z);
+  front.translate(0, PLATE_Y, -z);
   const rear = new THREE.PlaneGeometry(PLATE_W, PLATE_H);
-  rear.translate(0, PLATE_Y, PLATE_Z);
+  rear.translate(0, PLATE_Y, z);
   return [toRegion(front, ATLAS[region]), toRegion(rear, ATLAS[region])];
 }
 
-/** Gele kentekens (voor + achter) voor gewone auto's. */
-export function plateGeometry() {
-  return mergeGeometries(plates('yellow'));
+/**
+ * Gele kentekens (voor + achter) voor gewone auto's op z = ±z. Met z = 1 schaalt de instance-matrix de platen naar de
+ * bumper van elke carrosserie (vlakke platen loodrecht op z vervormen niet).
+ */
+export function plateGeometry(z = PLATE_Z) {
+  return mergeGeometries(plates('yellow', z));
 }
 
-/** Taxi-opbouw: blauwe kentekens, daklicht en een donkere stationwagen-achterkant boven de achterbak. */
-export function taxiGeometry() {
-  const sign = new THREE.BoxGeometry(0.6, 0.17, 0.24);
-  sign.translate(0, 1.4 + 0.085, -0.05);
-  const estate = new THREE.BoxGeometry(1.42, 0.52, 1.0);
-  estate.translate(0, 0.8 + 0.26, 1.4);
-  return mergeGeometries([...plates('blue'), toRegion(sign, ATLAS.sign), toRegion(estate, ATLAS.glass)]);
+/**
+ * Taxi-opbouw: blauwe kentekens op ±plateZ en een TAXI-daklicht dat het daklicht van de taxi-carrosserie (0,62 × 0,2 ×
+ * 0,28 m, top op signTop, z −0,1) net omsluit.
+ */
+export function taxiGeometry({ plateZ = PLATE_Z, signTop = 1.57 } = {}) {
+  const sign = new THREE.BoxGeometry(0.66, 0.22, 0.32);
+  sign.translate(0, signTop + 0.005 - 0.11, -0.1);
+  return mergeGeometries([...plates('blue', plateZ), toRegion(sign, ATLAS.sign)]);
 }
 
 /** Canvas-atlas met beide kentekens, het daklicht en een effen ruitkleur (alleen in de browser). */
@@ -79,8 +84,8 @@ export function createPlateTexture() {
 }
 
 /** Gele kentekens zonder tekst als vertexkleur-geometrie (position/normal/color), om in een bestaande detail-mesh te mergen. */
-export function paintedPlateGeometry(color = '#f2c318') {
-  const g = plateGeometry();
+export function paintedPlateGeometry(color = '#f2c318', z = PLATE_Z) {
+  const g = plateGeometry(z);
   g.deleteAttribute('uv');
   const c = new THREE.Color(color);
   const arr = new Float32Array(g.attributes.position.count * 3);

@@ -38,6 +38,12 @@ describe('buildingTagsOf', () => {
     expect(buildingTagsOf({ 'building:material': 'brick;glass' })).toEqual({ material: 'brick' });
     expect(buildingTagsOf({ 'roof:material': '<script>' })).toEqual({});
   });
+  it('soort (taak 45): kerk via building=church/chapel of amenity=place_of_worship, pakhuis via building=warehouse', () => {
+    expect(buildingTagsOf({ building: 'church' })).toEqual({ kind: 'church' });
+    expect(buildingTagsOf({ building: 'yes', amenity: 'place_of_worship' })).toEqual({ kind: 'church' });
+    expect(buildingTagsOf({ building: 'warehouse' })).toEqual({ kind: 'warehouse' });
+    expect(buildingTagsOf({ building: 'house' })).toEqual({});
+  });
 });
 
 describe('useOf', () => {
@@ -66,7 +72,7 @@ describe('linkOsmTags', () => {
       { footprint: sq(0, 0, 4), landmark: 'x', tags: { colour: '#cc0000' } },
     ];
     const bag = [{ id: 'a', footprint: sq(-5, -5, 20) }, { id: 'b', footprint: sq(50, 50) }];
-    expect(linkOsmTags(osm, bag)).toEqual({ colour: 1, material: 1, roofColour: 0, roofMaterial: 0, buildings: 1 });
+    expect(linkOsmTags(osm, bag)).toEqual({ colour: 1, material: 1, roofColour: 0, roofMaterial: 0, kind: 0, buildings: 1 });
     expect(bag[0]).toMatchObject({ colour: '#ffffff', material: 'plaster' });
     expect(bag[1]).not.toHaveProperty('colour');
   });

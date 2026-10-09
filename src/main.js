@@ -13,7 +13,7 @@ import { createCarMesh } from './car-mesh.js';
 import { createSky } from './sky.js';
 import { createDayCycle } from './daycycle.js';
 import { getLitMaterials } from './materials.js';
-import { createChaseCamera } from './camera.js';
+import { createChaseCamera, createDragOrbit } from './camera.js';
 import { createChangelog } from './changelog.js';
 import { createBigMap } from './bigmap.js';
 import { createFreeCam } from './freecam.js';
@@ -44,13 +44,40 @@ import { createPedestrianSystem } from './pedestrians.js';
 import { createPoliceSystem } from './police.js';
 import { buildRoadDetails } from './roadDetails.js';
 import { buildParkedCars } from './parked.js';
+import { createOnFootSystem } from './player.js';
 
 const FIXED_DT = 1 / 60;
+
+const loadingTitle = document.getElementById('title');
+const loadingBar = loadingTitle?.querySelector('.loading');
+const loadingFill = loadingTitle?.querySelector('.loading-fill');
+const loadingStatus = loadingTitle?.querySelector('.loading-status');
+const startPrompt = loadingTitle?.querySelector('.press');
+
+function loadingProgress(value, label) {
+  const percentage = Math.max(0, Math.min(100, Math.round(value)));
+  if (loadingFill) loadingFill.style.width = `${percentage}%`;
+  loadingBar?.setAttribute('aria-valuenow', String(percentage));
+  if (loadingStatus) loadingStatus.textContent = `${label}… ${percentage}%`;
+}
+
+function paintLoading(value, label) {
+  loadingProgress(value, label);
+  return new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+function loadingReady() {
+  loadingProgress(100, 'Klaar');
+  if (loadingStatus) loadingStatus.textContent = 'Klaar · 100%';
+  if (startPrompt) startPrompt.hidden = false;
+}
 
 function showError(msg) {
   const el = document.getElementById('error');
   el.style.display = 'grid';
   el.textContent = msg;
+  if (loadingStatus) loadingStatus.textContent = 'Laden mislukt';
+  loadingBar?.setAttribute('aria-invalid', 'true');
 }
 
 async function loadCity() {
@@ -60,6 +87,7 @@ async function loadCity() {
 }
 
 async function main() {
+  await paintLoading(4, 'Kaartgegevens laden');
   const cityP = loadCity(), bldP = loadBuildings('./buildings.bin');
   bldP.catch(() => {}); // fout wordt hieronder gemeld; voorkomt unhandled rejection als city.json eerst faalt
   let city, positions;
@@ -67,8 +95,10 @@ async function main() {
   catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
   try { positions = await bldP; validateBuildings(city, positions.length); }
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
+  await paintLoading(24, 'Stadsgegevens verwerken');
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt.
+  const renderer = new THREE.WebGLRenderer({ antialias: true, reversedDepthBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
@@ -89,6 +119,7 @@ async function main() {
   scene.add(sun, sun.target);
   const SUN_OFFSET = sun.userData.offset = sun.position.clone(); // daycycle past dit aan
   const SNAP = 2;
+  await paintLoading(35, 'Renderer starten');
 
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
@@ -104,6 +135,7 @@ async function main() {
   addMlyTex(scene); // dev: ?mlytex=1
   const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
+  await paintLoading(58, 'Straten en gebouwen bouwen');
   const arrow = createArrow(); scene.add(arrow.mesh);
   const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const peds = createPedestrianSystem(city); scene.add(peds.group);
@@ -113,6 +145,7 @@ async function main() {
   const gulls = createSeagulls(city); scene.add(gulls.group);
   const grid = createGrid(collisionPolygons, 50);
   const police = createPoliceSystem(city, grid); scene.add(police.group);
+  await paintLoading(78, 'Verkeer plaatsen');
 
   const q = new URLSearchParams(location.search);
   initLang();
@@ -123,11 +156,14 @@ async function main() {
   const carKind = resolveCarKind(q), tuning = tuningFor(carKind);
   const car = createCar(spawn);
   car.tuning = tuning;
-  if (q.get('debug') === '1') window.__game = { car, grid };
   const carMesh = createCarMesh(carKind);
   scene.add(carMesh.group);
+  const onFoot = createOnFootSystem({ car, grid });
+  scene.add(onFoot.group);
+  if (q.get('debug') === '1') window.__game = { car, grid, onFoot };
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
+  await paintLoading(90, 'Speler en omgeving voorbereiden');
 
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
   let inspect = null;
@@ -146,6 +182,8 @@ async function main() {
 
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1.0, 1500);
   const chase = createChaseCamera(camera, chaseFor(carKind));
+  const walkChase = createChaseCamera(camera, { back: 5.5, up: 2.65, lookUp: 1.55, rate: 10, lookAhead: 0.1, maxAhead: 1 });
+  const dragOrbit = createDragOrbit(renderer.domElement);
   const input = createInput();
   const hud = createHud(city);
   const monumentSign = createMonumentSign(city, () => game.paused);
@@ -182,6 +220,9 @@ async function main() {
   const bigmap = createBigMap(city, game);
   const freecam = createFreeCam(camera, renderer.domElement, game);
   const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
+  menu.addControl('E', 'uit-/instappen');
+  menu.addControl('Shift', 'rennen (te voet)');
+  menu.addControl('Klik + sleep', 'camera tijdelijk draaien');
   const extras = createExtras({ scene, city, car, input, menu, carKind, inspect });
   const b = city.bounds;
 
@@ -206,13 +247,14 @@ async function main() {
     ui.setScore(score);
   }
   function startMission(now) {
+    const actor = onFoot.actor;
     const kind = kindFor(missionIndex++);
-    let t = kind === 'street' ? null : pickLandmarkTarget(landmarkList, car, kind);
+    let t = kind === 'street' ? null : pickLandmarkTarget(landmarkList, actor, kind);
     const mk = t ? kind : 'street';
-    if (!t) t = pickTarget(city.roads, car);
-    if (!t) t = pickTarget(city.roads, car, Math.random, { maxDist: 1200 });
+    if (!t) t = pickTarget(city.roads, actor);
+    if (!t) t = pickTarget(city.roads, actor, Math.random, { maxDist: 1200 });
     if (!t) { mission = null; ui.hide(); hud.setTarget(null); nextMissionAt = now + 5000; return; }
-    mission = createMission(t, now, { x: car.x, z: car.z }, mk);
+    mission = createMission(t, now, { x: actor.x, z: actor.z }, mk);
     pathLen = 0; prevHit = false; nextMissionAt = null;
     hud.setTarget(t.point);
     ui.show(missionText(mk, t.name)); ui.setPhoto(0);
@@ -244,12 +286,23 @@ async function main() {
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
     if (game.paused) acc = 0;
     respawnCar = () => {
+      onFoot.respawn();
       Object.assign(car, createCar(spawn));
       prev = { x: car.x, z: car.z, heading: car.heading };
-      chase.snap();
+      chase.snap(); walkChase.snap();
     };
     if (input.consumeRespawn() && !game.paused) respawnCar();
     const inp = input.read();
+    if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
+      const result = onFoot.toggle();
+      ui.flash(result.message, 1200);
+      if (result.changed) {
+        const actor = onFoot.actor;
+        prev = { x: actor.x, z: actor.z, heading: actor.heading };
+        acc = 0;
+        chase.snap(); walkChase.snap();
+      }
+    }
     if (!inspect) {
       if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; ui.flash(t('greeting'), 2000); }
       if (input.consumeSkip() && started) startMission(now);
@@ -259,35 +312,44 @@ async function main() {
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
-      prev = { x: car.x, z: car.z, heading: car.heading };
-      stepCar(car, inp, FIXED_DT, tuning);
-      traffic.step(FIXED_DT, car);
-      const caught = police.step(FIXED_DT, car);
-      const hit = resolveCollisions(car, grid, traffic.nearbyRects(car), police.nearbyRects(car));
+      const actor = onFoot.actor;
+      prev = { x: actor.x, z: actor.z, heading: actor.heading };
+      let hit;
+      if (onFoot.active) {
+        hit = onFoot.step(inp, FIXED_DT, traffic.nearbyRects(actor), police.nearbyRects(actor));
+      } else {
+        stepCar(car, inp, FIXED_DT, tuning);
+        hit = resolveCollisions(car, grid, traffic.nearbyRects(car), police.nearbyRects(car));
+      }
+      traffic.step(FIXED_DT, actor);
+      const caught = police.step(FIXED_DT, actor);
       if (hit) impact = Math.max(impact, lastImpact());
       if (mission) {
-        pathLen += Math.hypot(car.x - car.prevX, car.z - car.prevZ);
+        pathLen += Math.hypot(actor.x - actor.prevX, actor.z - actor.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }
       }
-      const pedHits = peds.step(FIXED_DT, car);
+      const pedHits = peds.step(FIXED_DT, onFoot.active ? null : car);
       if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
-      if (!caught) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
+      if (!caught && !onFoot.active) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
       if (caught) { addScore(-500); police.busted(); respawnCar(); }
       prevHit = !!hit;
-      const dp = driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);
+      const dp = onFoot.active ? 0 : driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);
       if (dp > 0) driftAcc += dp;
       else if (driftAcc > 0) { const n = Math.round(driftAcc); driftAcc = 0; if (n > 0) { addScore(n); ui.flashDrift(`+${n} drift`); } }
-      car.x = Math.min(b.maxX, Math.max(b.minX, car.x));
-      car.z = Math.min(b.maxZ, Math.max(b.minZ, car.z));
+      actor.x = Math.min(b.maxX, Math.max(b.minX, actor.x));
+      actor.z = Math.min(b.maxZ, Math.max(b.minZ, actor.z));
       acc -= FIXED_DT;
     }
-    const pose = interpolatePose(prev, car, acc / FIXED_DT);
-    carMesh.group.position.set(pose.x, 0, pose.z);
-    carMesh.group.rotation.y = -pose.heading;
-    carMesh.update(car, dt);
+    const actor = onFoot.actor;
+    const pose = interpolatePose(prev, actor, acc / FIXED_DT);
+    const carPose = onFoot.active ? car : pose;
+    carMesh.group.position.set(carPose.x, 0, carPose.z);
+    carMesh.group.rotation.y = -carPose.heading;
+    carMesh.update(car, onFoot.active ? 0 : dt);
+    onFoot.update(pose, dt);
     trafficMeshes.update(acc / FIXED_DT);
     peds.update(acc / FIXED_DT); police.update(acc / FIXED_DT, now);
-    const view = { ...pose, speed: car.speed };
+    const view = { ...pose, speed: actor.speed };
     if (inspect) {
       // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid
       // optioneel &from=n|ne|e|se|s|sw|w|nw (standaard sw) voor als het zuidwesten door een ander gebouw geblokkeerd is
@@ -301,7 +363,8 @@ async function main() {
       camera.position.set(inspect.x + dx * d, camY, inspect.z + dz * d);
       camera.lookAt(inspect.x, Math.min(20, camY / 2), inspect.z);
     } else {
-      if (!freecam.active) chase.update(view, dt);
+      dragOrbit.update(dt);
+      if (!freecam.active) (onFoot.active ? walkChase : chase).update(view, dt, dragOrbit);
       if (carFront) {
         camera.position.set(pose.x + Math.sin(pose.heading) * 7, 2.5, pose.z - Math.cos(pose.heading) * 7);
         camera.lookAt(pose.x, 0.8, pose.z);
@@ -311,7 +374,7 @@ async function main() {
       bigmap.update(view, mission?.target.point); freecam.update(dt);
       arrow.update(pose, mission ? mission.target.point : null, now / 1000);
       if (mission) {
-        if (isArrived(mission, { street: hud.currentStreet, x: car.x, z: car.z, speed: car.speed }, now)) {
+        if (isArrived(mission, { street: hud.currentStreet, x: actor.x, z: actor.z, speed: actor.speed }, now)) {
           const r = scoreFor(mission, now, pathLen);
           if (mission.collisions === 0) streak++; else streak = 0;
           const mult = comboMultiplier(streak);
@@ -321,9 +384,9 @@ async function main() {
           ui.flash(missionResultText(pts, r.avgKmh, mult));
           mission = null; ui.hide(); ui.setPhoto(0); hud.setTarget(null);
           nextMissionAt = now + 2500;
-        } else { ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
+        } else { ui.update(distanceTo(mission, actor), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
       }
-      audio.update(car, { collision: impact > 0, impact, handbrake: inp.handbrake, throttle: inp.throttle, siren: game.paused ? 0 : police.siren });
+      audio.update(car, { collision: !onFoot.active && impact > 0, impact, handbrake: !onFoot.active && inp.handbrake, throttle: onFoot.active ? 0 : inp.throttle, siren: game.paused ? 0 : police.siren });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
         audioOn = !audioOn;
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
@@ -347,6 +410,7 @@ async function main() {
     }
     requestAnimationFrame(frame);
   }
+  loadingReady();
   requestAnimationFrame(frame);
 }
 
