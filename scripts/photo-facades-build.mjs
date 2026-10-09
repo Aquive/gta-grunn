@@ -9,7 +9,7 @@ import { perturbCamera } from '../src/lib/photoCamera.js';
 import { sampleFacade, facadePoint } from '../src/lib/photoProject.js';
 import { rayBlocked, createFootprintIndex, createTreeIndex, treeBlocked } from '../src/lib/photoVisibility.js';
 import { detectionRings, rasterizeRings, shouldMask } from '../src/lib/mvt.js';
-import { toGray, axisScore, gradMag, ncc, bestShift } from '../src/lib/photoAlign.js';
+import { toGray, axisScore, gradMag, ncc, bestShift, boundaryScore } from '../src/lib/photoAlign.js';
 import { harmonize, fuseLayers, whiteBalance } from '../src/lib/photoFuse.js';
 import { rowCoverage, qualityGate, removeSky } from '../src/lib/photoQuality.js';
 import { fitScale } from '../src/lib/atlasPack.js';
@@ -18,7 +18,7 @@ import { recencyWeight } from '../src/lib/photoSelect.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const CACHE = path.join(ROOT, '.cache/mapillary');
-const PPM = 40, LOW = 8, ATLAS = 2048, MAX_ATLASES = 12, FADE = 0.8, MIN_PAIR_R = Number(process.env.PHOTO_MIN_PAIR_R ?? 0.3);
+const PPM = 40, LOW = 8, ATLAS = 2048, MAX_ATLASES = 12, FADE = 0.8, MIN_PAIR_R = Number(process.env.PHOTO_MIN_PAIR_R ?? 0.3), ANCHOR_GAIN = Number(process.env.PHOTO_ANCHOR_GAIN ?? 1.3);
 const REFINE = process.env.PHOTO_REFINE !== '0';
 const DEG = Math.PI / 180;
 
@@ -138,6 +138,18 @@ function processFacade(f, recById, heights, index, trees) {
   const kept = layers.filter((l, i) => i === anchor || l.shift.r >= MIN_PAIR_R);
   kept.sort((a, b) => (a === layers[anchor] ? -1 : b === layers[anchor] ? 1 : 0));
   layers.length = 0; layers.push(...kept);
+  // absolute positie van het anker: verschuif ±1 m (stappen 0,25 m) zodat pandgrenzen en goot op de beeldrand vallen
+  const A = layers[0];
+  const bscore = (du, dv) => { const s = sampleFacade(A.img, A.cam, shifted(f, du), { ppm: LOW, y0: y0 + dv, y1: y1 + dv, grid: 4, mask: A.mask }); return boundaryScore(toGray(s.rgb, s.W * s.H), s.W, s.H, s.valid); };
+  const b0 = bscore(0, 0);
+  let bb = { du: 0, dv: 0, s: b0 };
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+    if (!i && !j) continue;
+    const sc = bscore(i * 0.25, j * 0.25);
+    if (sc > bb.s + 1e-9) bb = { du: i * 0.25, dv: j * 0.25, s: sc };
+  }
+  // onzeker (piek op de zoekgrens of te weinig winst): niet verschuiven
+  const anchorShift = bb.s >= b0 * ANCHOR_GAIN && Math.abs(bb.du) < 1 && Math.abs(bb.dv) < 1 ? { du: bb.du, dv: bb.dv } : { du: 0, dv: 0 };
   // volle resolutie
   let ppm = PPM;
   if (f.len * ppm > 2040) ppm = 2040 / f.len;
@@ -145,7 +157,7 @@ function processFacade(f, recById, heights, index, trees) {
   const full = [];
   for (const l of layers) {
     // verschuiving (dx, dy) px in lage resolutie: b(x+dx, y+dy) ≈ a(x, y) -> monster op gevel verschoven met +dx/LOW m en hoogte -dy/LOW m
-    const du = l.shift.dx / LOW, dv = -l.shift.dy / LOW;
+    const du = l.shift.dx / LOW + anchorShift.du, dv = -l.shift.dy / LOW + anchorShift.dv;
     const fs2 = shifted(f, du);
     const s = sampleFacade(l.img, l.cam, fs2, { ppm, y0: y0 + dv, y1: y1 + dv, grid: 8, mask: l.mask });
     const wmap = visibilityMap(index, trees, l.cam, f, s.W, s.H, y0, y1);
@@ -175,7 +187,7 @@ function processFacade(f, recById, heights, index, trees) {
   }
   const rows = rowCoverage(fused.count, W, H);
   const gate = qualityGate({ rows, y0, y1, pxPerM, axis, consistency, sources: contributing.length });
-  const meta = { key: f.key, sky, dropped: N - layers.length, W, H, ppm, pxPerM, axis, consistency, n: contributing.length, coverage: gate.coverage, refine: layers.map((l) => ({ id: l.p.id, rot: l.refine.rot, gain: l.refine.gain, shift: [l.shift.dx, l.shift.dy, Math.round(l.shift.r * 100) / 100] })) };
+  const meta = { key: f.key, sky, anchorShift, dropped: N - layers.length, W, H, ppm, pxPerM, axis, consistency, n: contributing.length, coverage: gate.coverage, refine: layers.map((l) => ({ id: l.p.id, rot: l.refine.rot, gain: l.refine.gain, shift: [l.shift.dx, l.shift.dy, Math.round(l.shift.r * 100) / 100] })) };
   if (!gate.ok) return { ok: false, reason: gate.reason, meta, fused, W, H };
   // uitsnede tot top (partial), gaten vullen, alfa-overgang bovenaan bij partial
   const topRows = Math.round((y1 - gate.top) * ppm);

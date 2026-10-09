@@ -75,3 +75,23 @@ export function bestShift(a, va, b, vb, W, H, max = 4) {
   }
   return { ...best, margin: best.r - zero };
 }
+
+/**
+ * Randenergie van een gerectificeerd gevelbeeld: verticale randen (|gx|) in de kolommen bij de gevelgrenzen links/rechts en
+ * horizontale randen (|gy|) in de bovenste rij (goot), elk gedeeld door het gemiddelde in het hele beeld. Klopt de positie,
+ * dan vallen pandgrenzen en goot op de rand en is de score hoog. band = breedte van de randstrook in px.
+ */
+export function boundaryScore(g, W, H, valid = null, band = 2) {
+  let sx = 0, nx = 0, sy = 0, ny = 0, tx = 0, ty = 0, n = 0;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    if (valid && !(valid[i - 1] && valid[i + 1] && valid[i - W] && valid[i + W])) continue;
+    const ax = Math.abs(g[i + 1] - g[i - 1]), ay = Math.abs(g[i + W] - g[i - W]);
+    tx += ax; ty += ay; n++;
+    if (x <= band || x >= W - 1 - band) { sx += ax; nx++; }
+    if (y <= band) { sy += ay; ny++; }
+  }
+  if (!n) return 0;
+  const mx = tx / n || 1e-9, my = ty / n || 1e-9;
+  return (nx ? sx / nx / mx : 0) + (ny ? sy / ny / my : 0);
+}

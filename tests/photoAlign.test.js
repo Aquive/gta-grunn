@@ -44,3 +44,14 @@ describe('hulpfuncties', () => {
     expect(gm[2 * 5 + 2]).toBeCloseTo(20);
   });
 });
+
+import { boundaryScore } from '../src/lib/photoAlign.js';
+describe('boundaryScore', () => {
+  it('hoger als de pandgrens op de beeldrand valt dan verschoven', () => {
+    const W = 40, H = 30;
+    // pand (helder) van x 0..39, buurpand (donker) erbuiten; rand bij x = 1 vs. verschoven naar x = 6
+    const at = (edge) => grid(W, H, (x, y) => (x < edge ? 40 : 160) + (y < 2 ? 0 : 30));
+    expect(boundaryScore(at(1), W, H)).toBeGreaterThan(boundaryScore(at(6), W, H));
+    expect(boundaryScore(new Float32Array(W * H), W, H)).toBe(0);
+  });
+});
