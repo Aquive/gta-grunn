@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseOsmXml, buildCity, mergeTiles } from '../src/lib/osm.js';
+import { parseOsmXml, buildCity, mergeTiles, findSpawn } from '../src/lib/osm.js';
 import { ORIGIN, BBOX, project } from '../src/lib/coords.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 
@@ -103,5 +103,31 @@ describe('landmark als genoemd punt', () => {
       <way id="10"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="building" v="yes"/></way></osm>`;
     const c = buildCity(parseOsmXml(x2), { Raadhuis: 'raadhuis' });
     expect(c.buildings[0].landmark).toBe('raadhuis');
+  });
+});
+
+describe('findSpawn', () => {
+  const road = (pts, group = 'road') => ({ group, width: 6, points: pts });
+  const box = (x0, z0, x1, z1) => ({ footprint: [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]] });
+
+  it('staat op de weg met heading langs de weg', () => {
+    const city = { roads: [road([[-50, 30], [50, 30]])], buildings: [], water: [] };
+    const s = findSpawn(city);
+    expect(s.z).toBe(30);
+    expect(Math.abs(Math.sin(s.heading))).toBeCloseTo(1, 2); // oost of west
+  });
+  it('verwerpt een weg met een gebouw 3 m voor de auto en kiest een vrije weg', () => {
+    const city = {
+      roads: [road([[0, 30], [0, 10]]), road([[200, 30], [300, 30]])],
+      buildings: [box(-20, 14, 20, 16), box(-20, 24, 20, 26)],
+      water: [],
+    };
+    const s = findSpawn(city);
+    expect(s.x).toBeGreaterThan(100);
+  });
+  it('negeert voetgangerswegen', () => {
+    const city = { roads: [road([[0, 30], [0, 10]], 'pedestrian')], buildings: [], water: [] };
+    const s = findSpawn(city);
+    expect(s.heading).toBe(0); // spiraal-fallback
   });
 });

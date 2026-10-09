@@ -112,9 +112,41 @@ function blocked(city, x, z) {
   return false;
 }
 
-/** Zoek vrije plek in spiraal vanaf (0, 30), stappen van 5 m. */
+function corridorFree(city, x, z, heading) {
+  const fx = Math.sin(heading), fz = -Math.cos(heading);
+  const rx = Math.cos(heading), rz = Math.sin(heading);
+  for (let t = -5; t <= 20; t += 2) {
+    for (const side of [-1.2, 1.2]) {
+      if (blocked(city, x + fx * t + rx * side, z + fz * t + rz * side)) return false;
+    }
+  }
+  return true;
+}
+
+/** Spawn op het midden van een autoweg-segment met vrije corridor, het dichtst bij (0, 30). */
 export function findSpawn(city) {
   const start = { x: 0, z: 30 };
+  let best = null, bestD = Infinity;
+  for (const r of city.roads) {
+    if (r.group !== 'road') continue;
+    for (let i = 0; i + 1 < r.points.length; i++) {
+      const [x0, z0] = r.points[i], [x1, z1] = r.points[i + 1];
+      const dx = x1 - x0, dz = z1 - z0;
+      if (dx === 0 && dz === 0) continue;
+      const x = round1((x0 + x1) / 2), z = round1((z0 + z1) / 2);
+      const d = Math.hypot(x - start.x, z - start.z);
+      if (d >= bestD) continue;
+      const h = Math.atan2(dx, -dz);
+      for (const heading of [h, h + Math.PI]) {
+        if (corridorFree(city, x, z, heading)) {
+          best = { x, z, heading: Math.round(heading * 1000) / 1000 };
+          bestD = d;
+          break;
+        }
+      }
+    }
+  }
+  if (best) return best;
   for (let r = 0; r < 200; r += 5) {
     for (let a = 0; a < 360; a += 30) {
       const x = round1(start.x + r * Math.cos((a * Math.PI) / 180));
