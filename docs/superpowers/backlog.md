@@ -40,9 +40,9 @@ Prioriteit: P1 = direct herkenbaar voor een Groninger, P2 = sfeer en geloofwaard
 35. ☑ T19 Fietsbel en meeuwen als stadsgeluid
 36. ◐ T34 Wederopbouw-stijl Oostwand/ Waagstraat (Natalini) juist zetten: rode baksteen, ronde erkers
 37. ◐ T20 Jumbo/AH/HEMA-huiskleuren op hun borden (T20 woordenboek)
-38. ☐ Stadsbus rijdend over OSM-busroutes (relations `route=bus`) — fase 2
-39. ☐ Fietsers rijdend over fietspaden en straten — fase 2
-40. ☐ Voetgangers in de Herestraat en op de Grote Markt — fase 2
+38. ◐ T40 Stadsbus rijdend over OSM-busroutes (relations `route=bus`) — fase 2
+39. ◐ T40 Fietsers rijdend over fietspaden en straten — fase 2
+40. ◐ T41 Voetgangers in de Herestraat en op de Grote Markt — fase 2
 
 ## P2 – Sfeer en geloofwaardigheid
 41. ◐ T37 Dakkleur per pand uit PDOK-luchtfoto (gemiddelde kleur boven footprint)
@@ -76,7 +76,7 @@ Prioriteit: P1 = direct herkenbaar voor een Groninger, P2 = sfeer en geloofwaard
 67. ◐ T31 Missietypes: bezorg bij landmark, haal op bij station, "fotografeer" (stop binnen 10 m, 2 s)
 68. ◐ T31 Combo-bonus: meerdere missies zonder botsing
 69. ◐ T31 Tijdslimiet-modus en highscore-lijst in localStorage
-70. ☐ Politie-achtervolging na 3 botsingen (wanted-sterren) — fase 2
+70. ◐ T41 Politie-achtervolging na 3 botsingen (wanted-sterren) — fase 2
 71. ◐ T36 Checkpoints-race over de Diepenring (ronde om de binnenstad)
 72. ◐ T31 Drift-score: punten voor gecontroleerde slides
 73. ◐ T31 Richting-pijl boven de auto naar het missiedoel
