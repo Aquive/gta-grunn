@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MARKING, ROAD } from './layers.js';
+import { MARKING, ROAD, PLAZA, layerMaterial } from './layers.js';
 import { edgeDashes, kerbPieces, zebraQuads, teethTriangles, KERB, createSegIndex } from './lib/roadDetails.js';
 
 // Wegmarkering (kantlijnen, haaientanden, zebra's: één merge) en trottoirbanden (één merge). Puur visueel, geen botsing.
@@ -28,7 +28,7 @@ const triUp = (t) => ((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0
 /** Kerb als dak + twee zijvlakken per stuk (onderkant ligt op/onder het wegdek en is nooit zichtbaar). */
 function kerbGeometry(pieces) {
   const tris = [];
-  const y0 = ROAD - 0.02, y1 = ROAD + KERB.height;
+  const y0 = PLAZA, y1 = ROAD + KERB.height; // zijvlakken reiken tot onder fiets-/voetpad en rijbaan
   const v = [];
   for (const { a, b } of pieces) {
     const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
@@ -60,7 +60,7 @@ export function buildRoadDetails(city) {
     else if (m.k === 'g') for (const t of teethTriangles(m)) tris.push(triUp(t));
   }
   if (tris.length) {
-    const mesh = new THREE.Mesh(flatGeometry(tris, MARKING), new THREE.MeshLambertMaterial({ color: '#f2f2ee', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const mesh = new THREE.Mesh(flatGeometry(tris, MARKING), layerMaterial(new THREE.MeshLambertMaterial({ color: '#f2f2ee', side: THREE.DoubleSide }), 'MARKING'));
     mesh.name = 'wegmarkering';
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -68,7 +68,7 @@ export function buildRoadDetails(city) {
 
   const pieces = kerbPieces(roads, index);
   if (pieces.length) {
-    const mesh = new THREE.Mesh(kerbGeometry(pieces), new THREE.MeshLambertMaterial({ color: KERB_COLOR, side: THREE.DoubleSide }));
+    const mesh = new THREE.Mesh(kerbGeometry(pieces), layerMaterial(new THREE.MeshLambertMaterial({ color: KERB_COLOR, side: THREE.DoubleSide }), 'ROAD', 2));
     mesh.name = 'trottoirbanden';
     mesh.receiveShadow = true;
     group.add(mesh);

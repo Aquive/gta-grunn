@@ -6,6 +6,7 @@ import { project } from './lib/coords.js';
 import { skinMaterial } from './materials.js';
 import { stadhuisMaterial } from './skins/grotemarkt.js';
 import { SOUTH_BUILDERS, SOUTH_FALLBACK } from './landmarks-south.js';
+import { pullTowardCamera } from './depth.js';
 
 const FALLBACK = {
   martinitoren: [53.2194, 6.5683], martinikerk: [53.2196, 6.5690], forum: [53.2176, 6.5688],
@@ -440,7 +441,7 @@ const BUILDERS = {
 const EDGE_COLORS = { forum: '#55555a' };
 const edgeMats = new Map();
 function edgeMaterial(color) {
-  if (!edgeMats.has(color)) edgeMats.set(color, new THREE.LineBasicMaterial({ color }));
+  if (!edgeMats.has(color)) edgeMats.set(color, pullTowardCamera(new THREE.LineBasicMaterial({ color })));
   return edgeMats.get(color);
 }
 /** Voegt alle enkelvoudige-materiaal meshes van een landmark samen tot één mesh per materiaal (minder draw calls). */

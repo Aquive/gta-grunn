@@ -82,6 +82,10 @@ const spots = [
   { name: 'grotemarkt-noord', query: '?x=60&z=40&h=0' },
   { name: 'zebrapad', query: '?cam=78.6,-48.2&from=s&d=9&y=5' },
   { name: 'geparkeerd', query: '?cam=-420,-105&from=e&d=16&y=5' },
+  // Z-fighting: Stationsweg 300 m ver (laagovergangen voetpad/fietspad/klinkers), Grote Markt, kruising met zebra's
+  { name: 'zfight-straat-ver', query: '?cam=-260,866&from=e&d=300&y=20' },
+  { name: 'zfight-plein', query: '?cam=0,0&from=se&d=120&y=20' },
+  { name: 'zfight-kruising', query: '?cam=-23,869&from=se&d=40&y=12' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

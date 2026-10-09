@@ -36,6 +36,7 @@ import { createPedestrianSystem } from './pedestrians.js';
 import { createPoliceSystem } from './police.js';
 import { buildRoadDetails } from './roadDetails.js';
 import { buildParkedCars } from './parked.js';
+import { setupDepth } from './depth.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -60,7 +61,7 @@ async function main() {
   try { positions = await bldP; validateBuildings(city, positions.length); }
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, reversedDepthBuffer: true }); // z-fighting: zie src/depth.js
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
@@ -79,6 +80,7 @@ async function main() {
   sun.shadow.camera.right = sun.shadow.camera.top = 250;
   sun.shadow.camera.far = 1200;
   scene.add(sun, sun.target);
+  setupDepth(renderer, sun);
   const SUN_OFFSET = sun.userData.offset = sun.position.clone(); // daycycle past dit aan
   const SNAP = 2;
 
