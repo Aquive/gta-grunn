@@ -15,6 +15,7 @@ import { createCar, stepCar } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
 import { createGrid, findCollision, resolveCollision } from './lib/collision.js';
 import { buildProps } from './props.js';
+import { buildMarket } from './market.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -68,6 +69,7 @@ async function main() {
   scene.add(props.group);
   collisionPolygons.push(...props.collisionPolygons);
   scene.add(buildSigns(city));
+  const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   const grid = createGrid(collisionPolygons, 50);
 
   const q = new URLSearchParams(location.search);

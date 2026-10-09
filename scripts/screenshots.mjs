@@ -30,6 +30,8 @@ const spots = [
   { name: 'cam-stadhuis-e', query: '?cam=stadhuis&from=e' },
   { name: 'cam-goudkantoor', query: '?cam=-15,101&from=ne&d=35&y=16' },
   { name: 'cam-grotemarkt-noordwand', query: '?cam=60,20&from=s' },
+  { name: 'vismarkt', query: '?x=-60&z=218&h=1.57' },
+  { name: 'terras', query: '?x=85&z=100&h=3.14' },
   { name: 'cam-grotemarkt-zuidwand', query: '?cam=100,140&from=n' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
