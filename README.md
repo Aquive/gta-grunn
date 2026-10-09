@@ -1,4 +1,4 @@
-# GTA Groningen
+# GTA Grunn
 
 Rijd met een auto door de Groningse binnenstad: straten uit OpenStreetMap, gebouwen uit 3D BAG
 (lidar-hoogtes, echte dakvormen, kleur per bouwjaar).
