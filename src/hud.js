@@ -8,9 +8,11 @@ export function createHud(city, { range = 220 } = {}) {
   const scale = W / (range * 2);
   const roadIndex = createRoadIndex(city.roads);
   const signEl = document.getElementById('streetsign');
-  let frame = 0, shown = null, candidate = null;
+  let frame = 0, shown = null, candidate = null, target = null;
 
   return {
+    get currentStreet() { return shown; },
+    setTarget(point) { target = point; },
     update(car) {
       speedEl.textContent = `${Math.round(Math.abs(car.speed) * 3.6)} km/u`;
       if (++frame % 6 === 0) {
@@ -52,6 +54,23 @@ export function createHud(city, { range = 220 } = {}) {
         g.beginPath(); g.arc(x * scale, z * scale, 3, 0, Math.PI * 2); g.fill();
       }
       g.restore();
+
+      if (target) {
+        const dx = (target[0] - car.x) * scale, dz = (target[1] - car.z) * scale;
+        const c = Math.cos(car.heading), s = Math.sin(car.heading);
+        const sx = dx * c + dz * s, sy = -dx * s + dz * c;
+        const R = W / 2 - 10, d = Math.hypot(sx, sy);
+        g.save();
+        g.translate(W / 2, H / 2);
+        g.fillStyle = '#f5c400'; g.strokeStyle = '#000'; g.lineWidth = 2;
+        if (d <= R) {
+          g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fill(); g.stroke();
+        } else {
+          g.rotate(Math.atan2(sy, sx) + Math.PI / 2);
+          g.beginPath(); g.moveTo(0, -R - 4); g.lineTo(8, -R + 10); g.lineTo(-8, -R + 10); g.closePath(); g.fill(); g.stroke();
+        }
+        g.restore();
+      }
 
       g.save();
       g.translate(W / 2, H / 2);
