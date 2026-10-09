@@ -57,6 +57,40 @@ function pip([x, z], ring) {
   return inside;
 }
 
+/** Middelpunt langs een polyline. */
+function midpoint(d) {
+  let s = polylineLength(d) / 2;
+  for (let i = 1; i < d.length; i++) {
+    const l = Math.hypot(d[i][0] - d[i - 1][0], d[i][1] - d[i - 1][1]);
+    if (s <= l) { const t = l ? s / l : 0; return [d[i - 1][0] + (d[i][0] - d[i - 1][0]) * t, d[i - 1][1] + (d[i][1] - d[i - 1][1]) * t]; }
+    s -= l;
+  }
+  return d[d.length - 1];
+}
+
+function distSeg([px, pz], [ax, az], [bx, bz]) {
+  const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz;
+  const t = L2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / L2)) : 0;
+  return Math.hypot(px - ax - t * dx, pz - az - t * dz);
+}
+
+/**
+ * Laat streepjes weg boven water (city.water: {polygon} of {line, width}); de grachten liggen verdiept,
+ * een lijn op straathoogte zou erboven zweven. Midden én beide uiteinden moeten droog liggen (marge 0,5 m).
+ */
+export function dropOverWater(dashes, water) {
+  const items = water.map((w) => {
+    const pts = w.polygon ?? w.line ?? [];
+    const m = w.polygon ? 0 : (w.width ?? 0) / 2 + 0.5;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const [x, z] of pts) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+    return { w, box: [x0 - m, z0 - m, x1 + m, z1 + m] };
+  });
+  const wet = (p) => items.some(({ w, box }) => inBox(p, box) && (w.polygon ? pip(p, w.polygon)
+    : w.line.some((q, i) => i > 0 && distSeg(p, w.line[i - 1], q) < (w.width ?? 0) / 2 + 0.5)));
+  return dashes.filter((d) => !wet(midpoint(d)) && !wet(d[0]) && !wet(d[d.length - 1]));
+}
+
 /** Laat streepjes weg waarvan het midden in een gebouw-footprint ligt (lijn loopt niet door panden). */
 export function dropInsideFootprints(dashes, footprints) {
   const boxes = footprints.map((f) => {
@@ -65,14 +99,7 @@ export function dropInsideFootprints(dashes, footprints) {
     return [x0, z0, x1, z1];
   });
   return dashes.filter((d) => {
-    const L = polylineLength(d);
-    // middelpunt langs de lijn
-    let s = L / 2, mid = d[0];
-    for (let i = 1; i < d.length; i++) {
-      const l = Math.hypot(d[i][0] - d[i - 1][0], d[i][1] - d[i - 1][1]);
-      if (s <= l) { const t = l ? s / l : 0; mid = [d[i - 1][0] + (d[i][0] - d[i - 1][0]) * t, d[i - 1][1] + (d[i][1] - d[i - 1][1]) * t]; break; }
-      s -= l;
-    }
+    const mid = midpoint(d);
     return !footprints.some((f, i) => inBox(mid, boxes[i]) && pip(mid, f));
   });
 }
@@ -108,22 +135,30 @@ export function edgeDistance(x, z, b) {
 }
 
 /**
- * Zacht afremmen tegen de grens: binnen `zone` m van een rand en met snelheid naar buiten neemt de weerstand
- * toe tot `k`/s op de rand zelf. Muteert `car` (speed, lateral). Botsen blijft de harde klem in main.js.
- * @returns {number} gebruikte remfactor (0 = niets gedaan), voor tests
+ * Zacht afremmen tegen de grens: alleen de snelheidscomponent loodrecht naar buiten wordt gedempt, evenredig met
+ * de nabijheid (0 aan de binnenkant van de `zone`, `k`/s op de rand, kwadratisch). Evenwijdig langs de rand
+ * rijden of driften blijft ongemoeid. Muteert `car.speed` en `car.lateral`; de harde klem in main.js blijft.
+ * @returns {number} gedempte snelheid in m/s (0 = niets gedaan), voor tests
  */
 export function edgeBrake(car, b, dt, zone = 14, k = 5) {
   const fx = Math.sin(car.heading), fz = -Math.cos(car.heading);
   const rx = Math.cos(car.heading), rz = Math.sin(car.heading);
-  const vx = fx * car.speed + rx * (car.lateral ?? 0), vz = fz * car.speed + rz * (car.lateral ?? 0);
-  let t = 0;
-  const near = (d, outward) => { if (d < zone && outward > 0.05) t = Math.max(t, 1 - Math.max(0, d) / zone); };
-  near(car.x - b.minX, -vx); near(b.maxX - car.x, vx); near(car.z - b.minZ, -vz); near(b.maxZ - car.z, vz);
-  if (!t) return 0;
-  const f = Math.exp(-k * t * t * dt);
-  car.speed *= f;
-  if (car.lateral) car.lateral *= f;
-  return 1 - f;
+  const lat = car.lateral ?? 0;
+  let vx = fx * car.speed + rx * lat, vz = fz * car.speed + rz * lat;
+  let removed = 0;
+  const damp = (d, nx, nz) => {
+    if (d >= zone) return;
+    const vn = vx * nx + vz * nz; // naar buiten > 0
+    if (vn <= 0) return;
+    const t = 1 - Math.max(0, d) / zone;
+    const cut = vn * (1 - Math.exp(-k * t * t * dt));
+    vx -= nx * cut; vz -= nz * cut; removed += cut;
+  };
+  damp(car.x - b.minX, -1, 0); damp(b.maxX - car.x, 1, 0); damp(car.z - b.minZ, 0, -1); damp(b.maxZ - car.z, 0, 1);
+  if (!removed) return 0;
+  car.speed = vx * fx + vz * fz;
+  if (car.lateral !== undefined) car.lateral = vx * rx + vz * rz;
+  return removed;
 }
 
 /** Oplichten bij nadering: 0 verder dan `range` m van de rand, 1 op de rand. */

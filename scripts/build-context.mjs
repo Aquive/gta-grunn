@@ -6,9 +6,11 @@ import { BBOX, ORIGIN, project } from '../src/lib/coords.js';
 import { localFrame } from '../src/lib/rd.js';
 import { ringBbox, ringOsmTiles, OSM_RING_FIRST_TILE } from '../src/lib/contextRing.js';
 import { osmTiles } from '../src/lib/tiles.js';
+import { pointInPolygon } from '../src/lib/polygon.js';
 import { parseOsmXml, mergeTiles } from '../src/lib/osm.js';
 import { ringFlats } from '../src/lib/contextOsm.js';
-import { simplifyRing, simplifyLine, ringArea, hashId, dedupeById, encodeContext, decodeContext, CONTEXT_FORMAT } from '../src/lib/contextBin.js';
+import { simplifyRing, simplifyLine, ringArea, dedupeById, encodeContext, decodeContext, CONTEXT_FORMAT } from '../src/lib/contextBin.js';
+import { facadeChoice, roofChoice } from '../src/lib/facadePalette.js';
 
 const OUT = 'public/context.bin';
 const MAX_BYTES = 4e6;
@@ -78,7 +80,13 @@ async function main() {
     if (!s) { stats.noFootprint++; continue; }
     const bj = Number.isFinite(a.oorspronkelijkbouwjaar) ? a.oorspronkelijkbouwjaar : 0;
     eraCount[bj ? Math.floor(bj / 50) * 50 : 'onbekend'] = (eraCount[bj ? Math.floor(bj / 50) * 50 : 'onbekend'] ?? 0) + 1;
-    buildings.push({ footprint: s.map(([x, z]) => [r1(x), r1(z)]), eave: r1(eave), top: r1(top), bouwjaar: bj, roof: slanted ? 1 : 0, tint: hashId(id) & 255 });
+    // zelfde kleurlogica als de binnenstad (facadePalette.js): periode-gewichten + hash op pand-id
+    const pand = { id, bouwjaar: bj || null, dakType: a.b3_dak_type ?? null };
+    const roofC = roofChoice(pand);
+    buildings.push({
+      footprint: s.map(([x, z]) => [r1(x), r1(z)]), eave: r1(eave), top: r1(top), bouwjaar: bj, roof: slanted ? 1 : 0,
+      wall: facadeChoice(pand).hex, roofPitched: roofC.pitched, roofFlat: roofC.flat,
+    });
   }
 
   // OSM
@@ -100,6 +108,14 @@ async function main() {
     if (!pts || pts.length < 2) continue;
     flats.push({ kind: f.kind, width: f.width, points: pts.map(([x, z]) => [r1(x), r1(z)]) });
     flatCount[f.kind] = (flatCount[f.kind] ?? 0) + 1;
+  }
+  // rivier-/grachtlijnen die in een waterpolygoon liggen (oever al gemapt) weglaten: anders kades midden in het water
+  const waterPolys = flats.filter((f) => f.kind === 'water' && !f.width).map((f) => f.points);
+  for (let i = flats.length - 1; i >= 0; i--) {
+    const f = flats[i];
+    if (f.kind !== 'water' || !f.width) continue;
+    const mid = f.points[Math.floor(f.points.length / 2)];
+    if (waterPolys.some((p) => pointInPolygon(mid, p))) { flats.splice(i, 1); flatCount.water--; flatCount.waterLineInPolygon = (flatCount.waterLineInPolygon ?? 0) + 1; }
   }
   const order = ['ground', 'green', 'water', 'paved', 'plaza', 'rail', 'cycleway', 'pedestrian', 'road'];
   flats.sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind));

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { simplifyLine, simplifyRing, ringArea, hashId, dedupeById, encodeContext, decodeContext, FLAT_KINDS } from '../src/lib/contextBin.js';
-import { buildingTriangles, orientedBox, flatTriangles, sideOf, mutedColor } from '../src/lib/contextGeom.js';
+import { buildingTriangles, orientedBox, flatTriangles, sideOf, mutedColor, quayTriangles } from '../src/lib/contextGeom.js';
 import { joinRings, flatKindOf, ringFlats } from '../src/lib/contextOsm.js';
 import { ringStrips, ringOsmTiles, ringBbox } from '../src/lib/contextRing.js';
 
@@ -38,8 +38,8 @@ describe('context.bin', () => {
   const data = {
     ring: { minX: -1200, minZ: -1011.5, maxX: 1266.3, maxZ: 1562 },
     buildings: [
-      { footprint: [[-1100.1, 5.2], [-1090, 5.2], [-1090, 15], [-1100.1, 15]], eave: 6.3, top: 11.7, bouwjaar: 1912, roof: 1, tint: 200 },
-      { footprint: [[900, -800], [920, -800], [910, -780]], eave: 0, top: 20.4, bouwjaar: null, roof: 0, tint: 3 },
+      { footprint: [[-1100.1, 5.2], [-1090, 5.2], [-1090, 15], [-1100.1, 15]], eave: 6.3, top: 11.7, bouwjaar: 1912, roof: 1, wall: '#b8603f', roofPitched: '#8c3f2c', roofFlat: '#5e5650' },
+      { footprint: [[900, -800], [920, -800], [910, -780]], eave: 0, top: 20.4, bouwjaar: null, roof: 0, wall: '#efebe2', roofPitched: '#000000', roofFlat: '#ffffff' },
     ],
     flats: [
       { kind: 'green', width: 0, points: [[0, 0], [10, 0], [10, 10]] },
@@ -48,7 +48,7 @@ describe('context.bin', () => {
   };
   it('roundtrip', () => {
     const bin = encodeContext(data);
-    expect(bin.byteLength).toBe(28 + (10 + 16) + (10 + 12) + (4 + 12) + (4 + 8));
+    expect(bin.byteLength).toBe(28 + (18 + 16) + (18 + 12) + (4 + 12) + (4 + 8));
     const back = decodeContext(bin);
     expect(back).toEqual(data);
   });
@@ -126,6 +126,26 @@ describe('gebouwgeometrie', () => {
     expect(m[2]).toBeGreaterThan(0x33 / 255); // naar grijs
     expect(mutedColor(base, 0)[0]).toBeLessThan(mutedColor(base, 255)[0]);
   });
+});
+
+it('quayTriangles: kademuren van y0 tot y1, normalen naar het water', () => {
+  const sq = [[0, 0], [10, 0], [10, 10], [0, 10]];
+  for (const ring of [sq, sq.slice().reverse()]) {
+    const t = quayTriangles({ width: 0, points: ring }, -2, 0);
+    expect(t.length).toBe(4 * 2 * 9);
+    for (let i = 0; i < t.length; i += 9) {
+      const u = [t[i + 3] - t[i], t[i + 4] - t[i + 1], t[i + 5] - t[i + 2]], v = [t[i + 6] - t[i], t[i + 7] - t[i + 1], t[i + 8] - t[i + 2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const cx = (t[i] + t[i + 3] + t[i + 6]) / 3, cz = (t[i + 2] + t[i + 5] + t[i + 8]) / 3;
+      expect(n[0] * (5 - cx) + n[2] * (5 - cz)).toBeGreaterThan(0); // naar het midden van het water
+    }
+  }
+  const line = quayTriangles({ width: 10, points: [[0, 0], [20, 0]] }, -2, 0);
+  for (let i = 0; i < line.length; i += 9) {
+    const u = [line[i + 3] - line[i], line[i + 4] - line[i + 1], line[i + 5] - line[i + 2]], v = [line[i + 6] - line[i], line[i + 7] - line[i + 1], line[i + 8] - line[i + 2]];
+    const nz = u[0] * v[1] - u[1] * v[0];
+    expect(nz * -line[i + 2]).toBeGreaterThan(0);
+  }
 });
 
 describe('OSM-vlakken', () => {

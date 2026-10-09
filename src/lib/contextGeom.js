@@ -153,3 +153,35 @@ export function mutedColor(base, tint = 128, haze = CONTEXT_HAZE, mix = 0.4) {
   const k = 1 + ((tint / 255) - 0.5) * 0.12;
   return c.map((v, i) => Math.min(1, (v * (1 - mix) + g[i] * mix) * k));
 }
+
+/**
+ * Kademuren rond verdiept water: verticale vlakken van `y0` (water) tot `y1` (straat) langs een polygoonrand,
+ * naar het water toe gewonden (zichtbaar vanaf de overkant). Met `width` > 0 (lijnwater) beide zijden van elk segment.
+ * @returns {number[]} 9 getallen per driehoek
+ */
+export function quayTriangles(f, y0, y1) {
+  const out = [];
+  const wall = (p, q) => { // normaal ∝ (−ez, ex): voor een ring met signedArea2 < 0 naar buiten, dus hier omgedraaid
+    out.push(p[0], y0, p[1], q[0], y1, q[1], q[0], y0, q[1], p[0], y0, p[1], p[0], y1, p[1], q[0], y1, q[1]);
+  };
+  if (f.width > 0) {
+    const h = f.width / 2;
+    for (let i = 1; i < f.points.length; i++) {
+      const [ax, az] = f.points[i - 1], [bx, bz] = f.points[i];
+      const l = Math.hypot(bx - ax, bz - az);
+      if (l < 1e-3) continue;
+      const nx = -(bz - az) / l * h, nz = (bx - ax) / l * h;
+      wall([ax + nx, az + nz], [bx + nx, bz + nz]); // linkeroever, normaal naar het water
+      wall([bx - nx, bz - nz], [ax - nx, az - nz]);
+    }
+    return out;
+  }
+  let ring = f.points;
+  const a = ring[0], z = ring[ring.length - 1];
+  if (ring.length > 1 && a[0] === z[0] && a[1] === z[1]) ring = ring.slice(0, -1);
+  if (ring.length < 3) return out;
+  ring = ring.slice();
+  if (signedArea2(ring) > 0) ring.reverse();
+  for (let i = 0; i < ring.length; i++) wall(ring[i], ring[(i + 1) % ring.length]);
+  return out;
+}

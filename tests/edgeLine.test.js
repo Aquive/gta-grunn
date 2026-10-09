@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dashSegments, dashQuads, polylineLength, dropInsideFootprints, edgeDistance, edgeBrake, edgeGlow, boundsCorners } from '../src/lib/edgeLine.js';
+import { dashSegments, dashQuads, polylineLength, dropInsideFootprints, dropOverWater, edgeDistance, edgeBrake, edgeGlow, boundsCorners } from '../src/lib/edgeLine.js';
 
 const B = { minX: 0, maxX: 30, minZ: 0, maxZ: 12 }; // omtrek 84 m
 
@@ -82,5 +82,38 @@ describe('grens', () => {
     expect(edgeGlow(15, 6, { minX: -100, maxX: 100, minZ: -100, maxZ: 100 })).toBe(0);
     expect(edgeGlow(100, 0, { minX: -100, maxX: 100, minZ: -100, maxZ: 100 })).toBe(1);
     expect(edgeGlow(87.5, 0, { minX: -100, maxX: 100, minZ: -100, maxZ: 100 })).toBeCloseTo(0.5);
+  });
+});
+
+describe('fixronde 1', () => {
+  const Big = { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
+  it('edgeBrake: evenwijdig langs de rand met een kleine naar-buiten-component blijft vrijwel ongemoeid', () => {
+    // 5 m van de oostrand, rijdend naar het noorden (heading 0) met 3° naar buiten
+    const car = { x: 95, z: 0, heading: 3 * Math.PI / 180, speed: 20, lateral: 0 };
+    for (let i = 0; i < 60; i++) edgeBrake(car, Big, 1 / 60);
+    expect(car.speed).toBeGreaterThan(19.8);
+    expect(Math.abs(car.lateral)).toBeLessThan(1.1); // alleen de uitwaartse ~1 m/s is weggenomen
+  });
+  it('edgeBrake: zijwaarts driften naar de rand dempt alleen de lateral naar buiten, niet de voorwaartse snelheid', () => {
+    const car = { x: 95, z: 0, heading: 0, speed: 15, lateral: 4 }; // lateral + = naar rechts = oost = naar buiten
+    edgeBrake(car, Big, 1 / 60);
+    expect(car.speed).toBeCloseTo(15, 6);
+    expect(car.lateral).toBeLessThan(4);
+    const inward = { x: 95, z: 0, heading: 0, speed: 15, lateral: -4 };
+    expect(edgeBrake(inward, Big, 1 / 60)).toBe(0);
+  });
+  it('edgeBrake: recht op de rand af neemt de demping toe met de nabijheid', () => {
+    const far = { x: 90, z: 0, heading: Math.PI / 2, speed: 20, lateral: 0 };
+    const near = { x: 99, z: 0, heading: Math.PI / 2, speed: 20, lateral: 0 };
+    expect(edgeBrake(near, Big, 1 / 60)).toBeGreaterThan(edgeBrake(far, Big, 1 / 60));
+  });
+  it('dropOverWater: streepjes boven waterpolygonen en lijnwater vallen weg', () => {
+    const d = dashSegments(B);
+    const poly = [[10, -5], [20, -5], [20, 5], [10, 5]]; // dekt de noordrand tussen x 10 en 20
+    const left = dropOverWater(d, [{ polygon: poly }]);
+    expect(left.length).toBeLessThan(d.length);
+    for (const s of left) for (const [x, z] of s) if (z === 0) expect(x < 10 || x > 20).toBe(true);
+    const line = dropOverWater(d, [{ line: [[0, 6], [40, 6]], width: 4 }]); // langs z = 6 kruist de oost- en westrand
+    expect(line.length).toBeLessThan(d.length);
   });
 });

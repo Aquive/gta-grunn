@@ -5,10 +5,12 @@
  *
  * Indeling (little-endian):
  *   header 'GCX1' | u16 versie | u16 0 | f32 schaal (m per eenheid) | i16×4 ring (minX, minZ, maxX, maxZ) | u32 #gebouwen | u32 #vlakken
- *   gebouw: u16 n | u16 goot (dm) | u16 top (dm) | u16 bouwjaar (0 = onbekend) | u8 dak (0 plat, 1 schuin) | u8 tint | n × (i16 x, i16 z)
+ *   gebouw: u16 n | u16 goot (dm) | u16 top (dm) | u16 bouwjaar (0 = onbekend) | u8 dak (0 plat, 1 schuin)
+ *           | u8×3 gevel-rgb | u8×3 schuin-dak-rgb | u8×3 plat-dak-rgb (sRGB, uit facadePalette.js op pand-id) | n × (i16 x, i16 z)
+ * v2: kleuren per pand i.p.v. één tint-byte.
  *   vlak:   u8 soort | u8 breedte (dm, 0 = vlak) | u16 n | n × (i16 x, i16 z)
  */
-export const CONTEXT_FORMAT = { magic: 'GCX1', version: 1, scale: 0.1 };
+export const CONTEXT_FORMAT = { magic: 'GCX1', version: 2, scale: 0.1 };
 /** Vlaksoorten; volgorde = tekenvolgorde (later ligt bovenop). */
 export const FLAT_KINDS = ['ground', 'green', 'water', 'paved', 'plaza', 'rail', 'cycleway', 'pedestrian', 'road'];
 
@@ -83,16 +85,23 @@ export function dedupeById(items, exclude = new Set()) {
   return { kept, duplicate, inMain };
 }
 
+/** '#rrggbb' ↔ [r, g, b] (0..255). */
+export function hexRgb(hex) {
+  const h = String(hex ?? '#808080').replace('#', '');
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) || 0);
+}
+export const rgbHex = (r, g, b) => '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+
 /** Bytes die encodeContext nodig heeft. */
 function byteSize({ buildings, flats }) {
   let n = 4 + 2 + 2 + 4 + 8 + 4 + 4;
-  for (const b of buildings) n += 10 + b.footprint.length * 4;
+  for (const b of buildings) n += 18 + b.footprint.length * 4;
   for (const f of flats) n += 4 + f.points.length * 4;
   return n;
 }
 
 /**
- * @param {{ring: {minX,minZ,maxX,maxZ}, buildings: {footprint, eave, top, bouwjaar, roof, tint}[], flats: {kind, width, points}[]}} data
+ * @param {{ring: {minX,minZ,maxX,maxZ}, buildings: {footprint, eave, top, bouwjaar, roof, wall, roofPitched, roofFlat}[], flats: {kind, width, points}[]}} data
  * @returns {ArrayBuffer}
  */
 export function encodeContext(data, scale = CONTEXT_FORMAT.scale) {
@@ -116,7 +125,8 @@ export function encodeContext(data, scale = CONTEXT_FORMAT.scale) {
   v.setUint32(o, data.flats.length, true); o += 4;
   for (const b of data.buildings) {
     if (b.footprint.length > 65535) throw new Error('footprint te lang');
-    u16(b.footprint.length); u16(b.eave * 10); u16(b.top * 10); u16(b.bouwjaar ?? 0); u8(b.roof ? 1 : 0); u8(b.tint ?? 0);
+    u16(b.footprint.length); u16(b.eave * 10); u16(b.top * 10); u16(b.bouwjaar ?? 0); u8(b.roof ? 1 : 0);
+    for (const hex of [b.wall, b.roofPitched, b.roofFlat]) for (const c of hexRgb(hex)) u8(c);
     for (const [x, z] of b.footprint) { i16(x); i16(z); }
   }
   for (const f of data.flats) {
@@ -147,10 +157,11 @@ export function decodeContext(buf) {
   const nf = v.getUint32(o, true); o += 4;
   const buildings = [], flats = [];
   for (let i = 0; i < nb; i++) {
-    const n = u16(), eave = u16() / 10, top = u16() / 10, bj = u16(), roof = u8(), tint = u8();
+    const n = u16(), eave = u16() / 10, top = u16() / 10, bj = u16(), roof = u8();
+    const [wall, roofPitched, roofFlat] = [0, 1, 2].map(() => rgbHex(u8(), u8(), u8()));
     const footprint = [];
     for (let k = 0; k < n; k++) footprint.push([i16(), i16()]);
-    buildings.push({ footprint, eave, top, bouwjaar: bj || null, roof, tint });
+    buildings.push({ footprint, eave, top, bouwjaar: bj || null, roof, wall, roofPitched, roofFlat });
   }
   for (let i = 0; i < nf; i++) {
     const kind = FLAT_KINDS[u8()], width = u8() / 10, n = u16();

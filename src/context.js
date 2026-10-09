@@ -1,22 +1,27 @@
 import * as THREE from 'three';
 import { decodeContext } from './lib/contextBin.js';
-import { buildingTriangles, flatTriangles, sideOf, mutedColor } from './lib/contextGeom.js';
-import { ERA_COLORS, eraIndex, ROOF_COLORS, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR } from './materials.js';
+import { buildingTriangles, flatTriangles, quayTriangles, mutedColor } from './lib/contextGeom.js';
+import { ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, QUAY_COLOR } from './materials.js';
+import { WATER } from './layers.js';
 
 /**
  * Contextring buiten de speelwereld (public/context.bin): echte 3D BAG-panden als eenvoudige blokken met
- * plat/zadeldak, gedempte bouwperiodekleur; OSM-wegen/water/groen als vlakken. Geen botsing, geen schaduw.
- * Draw calls: 1 voor alle vlakken + 1 per zichtbare helft (noord+west, zuid+oost) voor de gebouwen.
+ * plat/zadeldak in de kleuren van facadePalette.js (per pand-id, bij het bouwen bepaald); OSM-wegen/groen als
+ * vlakken; OSM-water verdiept op grachtniveau met kademuren, zodat het bij de rand naadloos op de grachten van
+ * de speelwereld aansluit. Geen botsing, geen schaduw.
+ * Draw calls (3): vlakken, dieptesnede boven het water, panden + water + kades in één mesh.
  */
 const FLAT_COLORS = {
   ground: GROUND_COLOR, green: GREEN_COLOR, water: WATER_COLOR, paved: '#77746f', plaza: '#a59d92', rail: '#6b625a',
   cycleway: ROAD_COLORS.cycleway, pedestrian: ROAD_COLORS.pedestrian, road: ROAD_COLORS.road,
 };
-const FLAT_Y = 0.02; // alle vlakken op één hoogte; volgorde in de buffer bepaalt wat bovenop ligt (depthWrite uit)
-const ROOF_SLANT = ROOF_COLORS[0], ROOF_FLAT = ROOF_COLORS[1];
+const FLAT_Y = 0.03; // alle vlakken op één hoogte; volgorde in de buffer bepaalt wat bovenop ligt (depthWrite uit)
+const CUT_Y = 0.06; // dieptesnede boven het ringwater: grond/vlakken (0,03) vallen daar weg, zoals in world.js
+const WATER_Y = WATER - 0.03; // net onder het hoofdwater (−2,0): waar beide liggen wint de hoofdwereld
+const HAZE = 0.15; // gevel/dak 15 % naar mistgrijs: zelfde palet als de binnenstad, iets terug als achtergrond
 
 /** Fragmenten binnen de speelwereld (daar ligt de echte wereld) of buiten de ring weggooien. */
-function clipMaterial(mat, bounds, ring) {
+function clipMaterial(mat, bounds, ring, key) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uInner = { value: new THREE.Vector4(bounds.minX, bounds.minZ, bounds.maxX, bounds.maxZ) };
     sh.uniforms.uOuter = { value: new THREE.Vector4(ring.minX, ring.minZ, ring.maxX, ring.maxZ) };
@@ -29,7 +34,7 @@ function clipMaterial(mat, bounds, ring) {
   if (all(greaterThan(vCtxXZ, uInner.xy)) && all(lessThan(vCtxXZ, uInner.zw))) discard;
   if (any(lessThan(vCtxXZ, uOuter.xy)) || any(greaterThan(vCtxXZ, uOuter.zw))) discard;`);
   };
-  mat.customProgramCacheKey = () => 'context-clip';
+  mat.customProgramCacheKey = () => `context-clip-${key}`;
   return mat;
 }
 
@@ -47,71 +52,88 @@ function meshFrom(pos, col, mat) {
   return m;
 }
 
-/** Bouw de groep uit gedecodeerde data (synchroon). */
-export function buildContext(data, bounds) {
+const yieldTask = () => new Promise((ok) => setTimeout(ok, 0));
+
+/**
+ * Bouw de groep uit gedecodeerde data. Async in taken van `batch` panden (≈ 20–40 ms per taak) zodat de
+ * hoofdthread niet ~150 ms blokkeert; zonder `yieldTask` (tests) gewoon achter elkaar.
+ */
+export async function buildContext(data, bounds, { batch = 1500, pause = yieldTask } = {}) {
   const group = new THREE.Group();
   group.name = 'context';
-  // vlakken: grond + OSM, één mesh
-  const fp = [], fc = [];
-  const add = (tris, rgb) => { for (let i = 0; i < tris.length; i += 3) { fp.push(tris[i], tris[i + 1], tris[i + 2]); fc.push(...rgb); } };
   const r = data.ring;
-  add(flatTriangles({ width: 0, points: [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]] }, FLAT_Y), lin(FLAT_COLORS.ground));
+  // vlakken: grond + OSM behalve water, één mesh
+  const fp = [], fc = [];
+  const add = (pos, col, tris, rgb) => { for (let i = 0; i < tris.length; i += 3) { pos.push(tris[i], tris[i + 1], tris[i + 2]); col.push(...rgb); } };
+  add(fp, fc, flatTriangles({ width: 0, points: [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]] }, FLAT_Y), lin(FLAT_COLORS.ground));
   const colorOf = Object.fromEntries(Object.entries(FLAT_COLORS).map(([k, v]) => [k, lin(v)]));
-  for (const f of data.flats) add(flatTriangles(f, FLAT_Y), colorOf[f.kind]); // al gesorteerd op FLAT_KINDS
-  const flatMat = clipMaterial(new THREE.MeshLambertMaterial({
-    vertexColors: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
-  }), bounds, r);
-  const flats = meshFrom(fp, fc, flatMat);
-  flats.renderOrder = -0.5; // na de hoofdgrond (−1), vóór de rest; schrijft geen diepte
+  const water = data.flats.filter((f) => f.kind === 'water');
+  for (const f of data.flats) if (f.kind !== 'water') add(fp, fc, flatTriangles(f, FLAT_Y), colorOf[f.kind]); // al gesorteerd op FLAT_KINDS
+  const flats = meshFrom(fp, fc, clipMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false }), bounds, r, 'vlak'));
+  flats.renderOrder = -0.5; // na de hoofdgrond (−1) en de snedes (−3), vóór de rest; schrijft geen diepte
   flats.name = 'context-vlakken';
   flats.frustumCulled = false;
   group.add(flats);
 
-  // gebouwen per zijde
-  // twee chunks (noord+west, zuid+oost): frustum culling per helft, max. 2 draw calls voor alle contextpanden
-  const halves = { nw: [[], []], zo: [[], []] };
-  const sides = { n: halves.nw, w: halves.nw, s: halves.zo, e: halves.zo };
-  const roofSlant = {}, roofFlat = {}, wallCol = {};
+  // dieptesnede boven het ringwater (renderOrder −3 zoals world.js): grond en vlakken vallen daar weg
+  const cp = [];
+  for (const f of water) cp.push(...flatTriangles(f, CUT_Y));
+  if (cp.length) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3));
+    const cut = new THREE.Mesh(g, clipMaterial(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }), bounds, r, 'snede'));
+    cut.renderOrder = -3; cut.name = 'context-water-snede';
+    group.add(cut);
+  }
+
+  // panden + verdiept water + kades: één mesh, getekend vóór de snede (renderOrder −5 zoals RO_SUNKEN)
+  const pos = [], col = [];
+  const waterRgb = lin(WATER_COLOR), quayRgb = srgb(mutedColor(QUAY_COLOR, 128, undefined, HAZE));
+  for (const f of water) {
+    add(pos, col, flatTriangles(f, WATER_Y), waterRgb);
+    add(pos, col, quayTriangles(f, WATER_Y, 0), quayRgb);
+  }
+  const colors = new Map();
+  const colour = (hex) => { let c = colors.get(hex); if (!c) colors.set(hex, c = srgb(mutedColor(hex, 128, undefined, HAZE))); return c; };
   let triangles = 0;
-  for (const b of data.buildings) {
-    const c = b.footprint.reduce((s, p) => [s[0] + p[0] / b.footprint.length, s[1] + p[1] / b.footprint.length], [0, 0]);
-    const [pos, col] = sides[sideOf(c, bounds)];
-    const { walls, roof } = buildingTriangles(b);
-    const key = `${eraIndex(b.bouwjaar ?? NaN)}:${b.tint}`;
-    const wc = wallCol[key] ??= srgb(mutedColor(ERA_COLORS[eraIndex(b.bouwjaar ?? NaN)], b.tint));
-    const rs = roofSlant[b.tint] ??= srgb(mutedColor(ROOF_SLANT, b.tint));
-    const rf = roofFlat[b.tint] ??= srgb(mutedColor(ROOF_FLAT, b.tint, undefined, 0.3));
-    for (let i = 0; i < walls.length; i += 3) {
-      pos.push(walls[i], walls[i + 1], walls[i + 2]);
-      const k = walls[i + 1] < 0.01 ? 0.82 : 1; // voet iets donkerder
-      col.push(wc[0] * k, wc[1] * k, wc[2] * k);
+  for (let i0 = 0; i0 < data.buildings.length; i0 += batch) {
+    if (i0) await pause();
+    for (const b of data.buildings.slice(i0, i0 + batch)) {
+      const { walls, roof } = buildingTriangles(b);
+      const wc = colour(b.wall), rs = colour(b.roofPitched), rf = colour(b.roofFlat);
+      for (let i = 0; i < walls.length; i += 3) {
+        pos.push(walls[i], walls[i + 1], walls[i + 2]);
+        const k = walls[i + 1] < 0.01 ? 0.82 : 1; // voet iets donkerder
+        col.push(wc[0] * k, wc[1] * k, wc[2] * k);
+      }
+      for (let i = 0; i < roof.length; i += 9) {
+        const sloped = roof[i + 1] !== roof[i + 4] || roof[i + 1] !== roof[i + 7];
+        const rc = sloped ? rs : rf;
+        for (let j = 0; j < 9; j += 3) { pos.push(roof[i + j], roof[i + j + 1], roof[i + j + 2]); col.push(...rc); }
+      }
+      triangles += (walls.length + roof.length) / 9;
     }
-    for (let i = 0; i < roof.length; i += 9) {
-      const sloped = roof[i + 1] !== roof[i + 4] || roof[i + 1] !== roof[i + 7];
-      const rc = sloped ? rs : rf;
-      for (let j = 0; j < 9; j += 3) { pos.push(roof[i + j], roof[i + j + 1], roof[i + j + 2]); col.push(...rc); }
-    }
-    triangles += (walls.length + roof.length) / 9;
   }
-  const bMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  for (const [k, [pos, col]] of Object.entries(halves)) {
-    if (!pos.length) continue;
-    const m = meshFrom(pos, col, bMat);
-    m.name = `context-gebouwen-${k}`;
-    group.add(m);
-  }
-  group.userData.stats = { buildings: data.buildings.length, flats: data.flats.length, triangles };
+  await pause();
+  const m = meshFrom(pos, col, clipMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), bounds, r, 'pand'));
+  m.renderOrder = -5;
+  m.name = 'context-gebouwen';
+  group.add(m);
+  group.userData.stats = { buildings: data.buildings.length, flats: data.flats.length, water: water.length, triangles };
   return group;
 }
 
-/** Laad context.bin na de start (niet-blokkerend). Fout = alleen een waarschuwing; de game draait door. */
+/** Laad context.bin na de start (niet-blokkerend, in batches). Fout = alleen een waarschuwing; de game draait door. */
 export function loadContext(scene, city, url = './context.bin') {
+  let t0 = 0;
   return fetch(url)
     .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.arrayBuffer(); })
-    .then((buf) => new Promise((ok) => setTimeout(() => ok(buf), 0)))
-    .then((buf) => {
-      const t0 = performance.now();
-      const group = buildContext(decodeContext(buf), city.bounds);
+    .then(async (buf) => {
+      await yieldTask();
+      t0 = performance.now();
+      return buildContext(decodeContext(buf), city.bounds);
+    })
+    .then((group) => {
       scene.add(group);
       group.userData.stats.ms = Math.round(performance.now() - t0);
       console.info('contextring', group.userData.stats);
