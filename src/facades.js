@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRoadIndex } from './lib/nearestRoad.js';
 import { distToSegment, pointInPolygon, signedArea2 } from './lib/polygon.js';
 import { BUILDINGS_FORMAT } from './lib/bag.js';
-import { ERA_COLORS, eraIndex } from './materials.js';
+import { facadeHex } from './materials.js';
+import { MONUMENT_MATERIAL_COLORS } from './lib/facadePalette.js';
 import { selectGroteMarktBuildings } from './facades-grotemarkt.js';
 
 /**
@@ -30,7 +31,7 @@ export function rand(id, salt = '') {
 
 /** RCE-geveltype (taak 44) → gevelvorm. */
 const MONUMENT_KIND = { trapgevel: 'trap', klokgevel: 'klok', halsgevel: 'hals', lijstgevel: 'lijst', tuitgevel: 'punt', puntgevel: 'punt' };
-export const MATERIAL_COLORS = { zandsteen: '#c9b48a', pleister: '#e8e2d4', natuursteen: '#8f8f8a' };
+export const MATERIAL_COLORS = MONUMENT_MATERIAL_COLORS; // zelfde kleur als de gevel (facadePalette)
 export const ANCHOR_COLOR = '#0b0b0b';
 export const LIJST_HEIGHT = 0.5;
 
@@ -333,7 +334,7 @@ export function buildFacadeDetails(city, positions = new Int16Array(0)) {
       const at = [e.mid[0] + e.n[0] * (f.out - GABLE_THICKNESS / 2), e.mid[1] + e.n[1] * (f.out - GABLE_THICKNESS / 2)];
       const g = kind === 'trap' ? stepGable(e, f, stepCount(b.id), at) : kind === 'klok' ? bellGable(e, f, at)
         : kind === 'hals' ? neckGable(e, f, at) : kind === 'lijst' ? cornice(e, f, at) : pointGable(e, f, at);
-      const hex = MATERIAL_COLORS[b.monument?.materiaal] ?? ERA_COLORS[eraIndex(b.bouwjaar)];
+      const hex = MATERIAL_COLORS[b.monument?.materiaal] ?? facadeHex(b); // monumentmateriaal, anders de gevelkleur (alle topvormen)
       gables.push(...g.map((geo) => painted(geo, hex)));
       counts[kind]++;
     }

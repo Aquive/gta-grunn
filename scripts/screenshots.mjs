@@ -89,6 +89,8 @@ const spots = [
   { name: 'grotemarkt-noord', query: '?cam=0,-45&from=s&d=30&y=6' },
   { name: 'verkeerslicht', query: '?cam=-74.8,-283.9&from=s&d=9&y=3' },
   { name: 'straatnaambordje', query: '?cam=-70,32.6&from=n&d=3&y=2.6' },
+  // Gevelkleuren: luchtfoto-achtig overzicht van de binnenstad
+  { name: 'cam-overzicht', query: '?cam=0,100&from=s&d=300&y=180' },
   { name: 'monument', query: '?x=108&z=120&h=3.14', wait: 4000 },
   { name: 'monument-gevel', query: '?cam=230,-201&from=s&d=28&y=9' },
 ];
