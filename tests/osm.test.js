@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseOsmXml, buildCity, mergeTiles, findSpawn, outsideLandmarks, withBagBuildings } from '../src/lib/osm.js';
+import { parseOsmXml, buildCity, mergeTiles, findSpawn, outsideLandmarks, withBagBuildings, joinRings, linkOsmNames } from '../src/lib/osm.js';
 import { ORIGIN, BBOX, project } from '../src/lib/coords.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 
@@ -161,5 +161,60 @@ describe('BAG-gebouwen naast OSM-landmarks', () => {
     withBagBuildings(city, [bag]);
     expect(city.buildings).toEqual([landmark, bag]);
     expect(pointInPolygon([city.spawn.x, city.spawn.z], bag.footprint)).toBe(false);
+  });
+});
+
+describe('plein uit multipolygon-relatie', () => {
+  // Grote Markt: relatie met place=square + highway=pedestrian, buitenring als ongetagde way(s).
+  const rx = `<osm>
+    <node id="1" lat="${lat}" lon="${lon}"/><node id="2" lat="${lat}" lon="${lon + d}"/>
+    <node id="3" lat="${lat + d}" lon="${lon + d}"/><node id="4" lat="${lat + d}" lon="${lon}"/>
+    <way id="20"><nd ref="1"/><nd ref="2"/><nd ref="3"/></way>
+    <way id="21"><nd ref="1"/><nd ref="4"/><nd ref="3"/></way>
+    <way id="22"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="highway" v="pedestrian"/><tag k="area" v="yes"/><tag k="name" v="Vismarkt"/></way>
+    <relation id="30"><member type="way" ref="20" role="outer"/><member type="way" ref="21" role="outer"/>
+      <tag k="type" v="multipolygon"/><tag k="place" v="square"/><tag k="highway" v="pedestrian"/><tag k="name" v="Grote Markt"/></relation>
+    <relation id="31"><member type="way" ref="22" role="outer"/><tag k="type" v="multipolygon"/><tag k="place" v="square"/><tag k="name" v="Vismarkt"/></relation>
+    <relation id="32"><member type="way" ref="20" role="outer"/><member type="way" ref="21" role="outer"/><tag k="type" v="multipolygon"/><tag k="landuse" v="retail"/></relation>
+  </osm>`;
+  const parsed = parseOsmXml(rx);
+
+  it('parseOsmXml leest relaties met leden en tags; mergeTiles ontdubbelt ze', () => {
+    expect(parsed.relations).toHaveLength(3);
+    expect(parsed.relations[0].members[1]).toEqual({ type: 'way', ref: '21', role: 'outer' });
+    expect(parsed.relations[0].tags.name).toBe('Grote Markt');
+    expect(mergeTiles([parsed, parsed]).relations).toHaveLength(3);
+  });
+  it('buildCity maakt een plein van de aaneengevoegde buitenring, zonder dubbel voor een way-plein', () => {
+    const c = buildCity(parsed);
+    expect(c.plazas.map((p) => p.name).sort()).toEqual(['Grote Markt', 'Vismarkt']);
+    const gm = c.plazas.find((p) => p.name === 'Grote Markt');
+    expect(gm.polygon).toHaveLength(5);
+    expect(gm.polygon[0]).toEqual(gm.polygon[4]);
+    expect(gm).not.toHaveProperty('wayId');
+    expect(c.plazas.find((p) => p.name === 'Vismarkt')).not.toHaveProperty('wayId');
+  });
+  it('joinRings draait stukken om waar nodig en laat open stukken vallen', () => {
+    expect(joinRings([['a', 'b', 'c'], ['a', 'd', 'c']])).toEqual([['a', 'b', 'c', 'd', 'a']]);
+    expect(joinRings([['a', 'b'], ['x', 'y', 'z', 'x']])).toEqual([['x', 'y', 'z', 'x']]);
+  });
+});
+
+describe('linkOsmNames', () => {
+  const sq = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
+  it('zet de OSM-naam op het BAG-pand dat het OSM-centroid bevat', () => {
+    const bag = [
+      { id: '0014100010938867', footprint: sq(-21, 95, -8, 108), name: null },
+      { id: 'buur', footprint: sq(-8, 95, 5, 108), name: null },
+    ];
+    const osm = [
+      { name: 'Goudkantoor', landmark: null, footprint: sq(-20, 96, -9, 107) },
+      { name: 'Stadhuis Groningen', landmark: 'stadhuis', footprint: sq(-6, 96, 4, 107) }, // landmark: niet koppelen
+      { name: null, landmark: null, footprint: sq(-6, 96, 4, 107) },
+      { name: 'Nergens', landmark: null, footprint: sq(500, 500, 510, 510) },
+    ];
+    expect(linkOsmNames(osm, bag)).toBe(1);
+    expect(bag[0].name).toBe('Goudkantoor');
+    expect(bag[1].name).toBeNull();
   });
 });

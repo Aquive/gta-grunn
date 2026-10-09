@@ -4,6 +4,7 @@ import { centroid, bboxOf, pointInPolygon } from './lib/polygon.js';
 import { extrudeRing, orientedBox } from './geometry.js';
 import { project } from './lib/coords.js';
 import { skinMaterial } from './materials.js';
+import { stadhuisMaterial } from './skins/grotemarkt.js';
 
 const FALLBACK = {
   martinitoren: [53.2194, 6.5683], martinikerk: [53.2196, 6.5690], forum: [53.2176, 6.5688],
@@ -290,6 +291,33 @@ function martinikerk(rings) {
   return g;
 }
 
+/**
+ * Stadhuis: wit pleister (rustica, pilasters, hoge ramen; zie skins/grotemarkt.js), 18 m. Op het midden van de
+ * oostgevel (naar de Grote Markt) een fronton (12 x 3 x 1 m) op de kroonlijst en de zuilenportiek met balkon.
+ */
+function stadhuis(rings) {
+  const skin = stadhuisMaterial();
+  const H = 18;
+  const g = new THREE.Group();
+  for (const ring of rings) g.add(extrude(ring, H, skin, M.slate));
+  const ob = orientedBox(largestRing(rings));
+  if (!ob) return g;
+  // zijde van de georiënteerde bbox waarvan de buitennormaal (-sin θ, cos θ) het meest naar +x (oost) wijst
+  let k = 0;
+  for (let i = 1; i < 4; i++) if (-Math.sin(ob.theta + (i * Math.PI) / 2) > -Math.sin(ob.theta + (k * Math.PI) / 2)) k = i;
+  const theta = ob.theta + (k * Math.PI) / 2;
+  const fz = (k % 2 ? ob.length : ob.width) / 2;
+  const l = new THREE.Group();
+  l.position.set(ob.cx, 0, ob.cz);
+  l.rotation.y = -theta;
+  l.add(pediment(12, 3, 1, M.white, 0, H, fz - 0.2));
+  l.add(box(12.6, 0.6, 1.2, M.white, 0, H - 0.6, fz)); // kroonlijst onder het fronton
+  for (let i = -3; i <= 3; i++) l.add(column(0.6, 10, M.white, i * 2, 0, fz + 2.2));
+  l.add(box(14, 0.7, 3.4, M.white, 0, 10, fz + 1.6)); // balkon op de zuilen
+  g.add(l);
+  return g;
+}
+
 const BUILDERS = {
   martinitoren: (rings, x, z) => martinitoren(x, z),
   martinikerk: (rings) => martinikerk(rings),
@@ -305,15 +333,7 @@ const BUILDERS = {
   korenbeurs: (rings, x, z, city) => korenbeurs(rings, city),
   nieuwekerk: (rings) => nieuwekerk(rings),
   aakerk: (rings, x, z) => aakerk(rings, x, z),
-  stadhuis: (rings, x, z) => withFootprint(rings, x, z, 18, skinMaterial('stadhuis'), (cx, cz) => {
-    const pillars = [];
-    for (let i = -3; i <= 3; i++) {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 10, 10), M.white);
-      p.position.set(cx + i * 3, 5, cz - 14);
-      pillars.push(p);
-    }
-    return pillars;
-  }),
+  stadhuis: (rings) => stadhuis(rings),
 };
 
 const EDGE_COLORS = { forum: '#55555a' };

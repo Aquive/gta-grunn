@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile, rename, access, readdir } from 'node:fs/promises';
 import { BBOX, ORIGIN } from '../src/lib/coords.js';
-import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings } from '../src/lib/osm.js';
+import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings, linkOsmNames } from '../src/lib/osm.js';
 import { localFrame } from '../src/lib/rd.js';
 import { parseBagFeature, packBuildings, BUILDINGS_FORMAT } from '../src/lib/bag.js';
 
@@ -91,7 +91,11 @@ async function main() {
   // Stapmuren (on_footprint_edge: false, opstanden tussen dakdelen) blijven: zichtbaar en Int16 houdt het < 12 MB.
   const { bin, meta, stats: packStats } = packBuildings(kept, { dropInnerWalls: false });
   const osmCount = city.buildings.length;
+  const linked = linkOsmNames(city.buildings, meta); // OSM-namen (Goudkantoor e.d.) op BAG-panden
   withBagBuildings(city, meta);
+  const gm = city.plazas.filter((p) => p.name === 'Grote Markt').length;
+  if (!gm) console.warn('plein "Grote Markt" niet gevonden; gevels rond de Grote Markt vallen terug op bouwperiode');
+  console.log(`OSM-namen gekoppeld aan BAG-panden: ${linked}; Goudkantoor: ${meta.some((m) => m.name === 'Goudkantoor') ? 'ja' : 'NEE'}; pleindelen Grote Markt: ${gm}`);
   city.buildingsFormat = BUILDINGS_FORMAT;
   console.log(`3D BAG: ${bagStats.total} panden; weg: ${bagStats.noLod22} zonder LoD 2.2, ${bagStats.status} status ≠ in gebruik, `
     + `${bagStats.noFootprint} zonder footprint, ${inLandmark} in landmark, ${bagStats.duplicate} dubbel; over: ${kept.length}`);

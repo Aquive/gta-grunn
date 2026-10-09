@@ -7,6 +7,9 @@ import {
   getEraMaterials, eraIndex, getRoofMaterials, roofIndex,
 } from './materials.js';
 import { BUILDINGS_FORMAT } from './lib/bag.js';
+import { selectGroteMarktBuildings, styleFor, groteMarktPlaza, frontEdge } from './facades-grotemarkt.js';
+import { STYLES, bandOffset, groteMarktMaterial, edgeBox } from './skins/grotemarkt.js';
+import { pointInPolygon, bboxOf } from './lib/polygon.js';
 
 /** public/buildings.bin → Int16Array (xyz per vertex in BUILDINGS_FORMAT.scale-eenheden, 9 per driehoek). */
 export async function loadBuildings(url) {
@@ -122,6 +125,76 @@ function edgeLines(geometry, color = '#2b1d16', opacity = 0.55) {
   );
 }
 
+/** Muurvertices [x, y, z] (meters) van één BAG-pand. */
+function wallVertices(positions, bld, scale = BUILDINGS_FORMAT.scale) {
+  const out = [];
+  for (let i = bld.wallStart; i < bld.wallStart + bld.wallCount; i += 3) {
+    out.push([positions[i] * scale, positions[i + 1] * scale, positions[i + 2] * scale]);
+  }
+  return out;
+}
+/** Hoogste muurvertex binnen `r` m (horizontaal) van punt p; -Infinity als er geen is. */
+function cornerTop(verts, [px, pz], r = 0.5) {
+  let top = -Infinity;
+  for (const [x, y, z] of verts) if (Math.hypot(x - px, z - pz) < r && y > top) top = y;
+  return top;
+}
+function segDist([px, , pz], [ax, az], [bx, bz]) {
+  const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+  const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2)) : 0;
+  return Math.hypot(px - ax - t * dx, pz - az - t * dz);
+}
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+
+/**
+ * Extra geometrie rond de Grote Markt, in dezelfde atlas-merge als de muren:
+ * - noordwand: betonnen daklijst 0,4 m op de muurtop (mediaan van de hoek-tops), alleen langs buitenzijden;
+ * - goudkantoor: trapgevel van 5 treden op de voorgevel (zijde naar het plein), van goot tot nok.
+ */
+function groteMarktExtras(styled, positions, plaza, buildings) {
+  const geos = [];
+  const others = buildings.map((b) => ({ b, box: bboxOf(b.footprint) }));
+  const insideOther = (self, [x, z]) => others.some(({ b, box }) => b !== self
+    && x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ && pointInPolygon([x, z], b.footprint));
+  for (const { bld, style } of styled) {
+    const verts = wallVertices(positions, bld);
+    if (!verts.length) continue;
+    const fp = bld.footprint;
+    if (style === 'noordwand') {
+      const tops = fp.slice(0, -1).map((p) => cornerTop(verts, p)).filter(Number.isFinite);
+      if (!tops.length) continue;
+      const y = median(tops);
+      let area2 = 0;
+      for (let i = 0; i < fp.length - 1; i++) area2 += fp[i][0] * fp[i + 1][1] - fp[i + 1][0] * fp[i][1];
+      const sgn = area2 >= 0 ? 1 : -1;
+      for (let i = 0; i < fp.length - 1; i++) {
+        const a = fp[i], b = fp[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < 1) continue;
+        const n = [((b[1] - a[1]) / len) * sgn, (-(b[0] - a[0]) / len) * sgn];
+        const probe = [(a[0] + b[0]) / 2 + n[0], (a[1] + b[1]) / 2 + n[1]];
+        if (insideOther(bld, probe)) continue; // gemene muur met een buurpand
+        geos.push(edgeBox(a, b, n, { y0: y - 0.4, y1: y, depth: 0.35, out: 0.1, extend: 0.15, style }));
+      }
+    } else if (style === 'goudkantoor') {
+      const f = frontEdge(fp, plaza.polygons);
+      if (!f) continue;
+      let eave = Math.min(cornerTop(verts, f.a), cornerTop(verts, f.b));
+      let ridge = -Infinity;
+      for (const v of verts) if (segDist(v, f.a, f.b) < 0.4 && v[1] > ridge) ridge = v[1];
+      if (!Number.isFinite(eave) || !Number.isFinite(ridge)) continue;
+      if (ridge - eave < 2) { eave = ridge; ridge += 4; } // geen puntgevel in BAG: treden bovenop de muur
+      const ux = (f.b[0] - f.a[0]) / f.length, uz = (f.b[1] - f.a[1]) / f.length;
+      const mx = (f.a[0] + f.b[0]) / 2, mz = (f.a[1] + f.b[1]) / 2, h = (ridge - eave) / 5;
+      for (let i = 0; i < 5; i++) {
+        const half = (f.length * (1 - i / 5)) / 2;
+        geos.push(edgeBox([mx - ux * half, mz - uz * half], [mx + ux * half, mz + uz * half], f.normal,
+          { y0: eave + i * h, y1: eave + (i + 1) * h, depth: 0.6, out: 0.15, style }));
+      }
+    }
+  }
+  return geos;
+}
+
 function addIf(group, mesh) {
   if (mesh) group.add(mesh);
 }
@@ -162,11 +235,19 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   const collisionPolygons = [];
   const pitched = [], caps = [];
   const eraRanges = getEraMaterials().map(() => []), roofRanges = [];
+  // Grote Markt: muren van de pleinwand-panden gaan naar een eigen stijl-merge i.p.v. de bouwperiode-merge.
+  const gmSel = selectGroteMarktBuildings(city);
+  const styleRanges = Object.fromEntries(STYLES.map((s) => [s, []]));
+  const styled = [];
   for (const bld of city.buildings) {
     collisionPolygons.push(bld.footprint);
     if (bld.landmark) continue; // landmarks.js plaatst deze
     if (bld.source === 'bag') {
-      eraRanges[eraIndex(bld.bouwjaar)].push([bld.wallStart, bld.wallCount]);
+      const style = styleFor(gmSel.get(bld.id), bld);
+      if (style && styleRanges[style]) {
+        styleRanges[style].push([bld.wallStart, bld.wallCount]);
+        styled.push({ bld, style });
+      } else eraRanges[eraIndex(bld.bouwjaar)].push([bld.wallStart, bld.wallCount]);
       roofRanges.push([bld.roofStart, bld.roofCount]);
       continue;
     }
@@ -193,6 +274,24 @@ export function buildWorld(city, positions = new Int16Array(0)) {
     m.castShadow = m.receiveShadow = true;
     group.add(m, edgeLines(geo));
   });
+  // Grote Markt: alle stijlen samen in één mesh op de atlas-textuur (v-band per stijl), plus daklijsten/trapgevel.
+  const gmGeos = [];
+  for (const style of STYLES) {
+    const geo = sliceGeometry(positions, styleRanges[style]);
+    if (!geo) continue;
+    addWallUv(geo);
+    const uv = geo.attributes.uv.array, off = bandOffset(style);
+    for (let i = 1; i < uv.length; i += 2) uv[i] += off;
+    gmGeos.push(geo);
+  }
+  const plaza = groteMarktPlaza(city);
+  if (plaza && gmGeos.length) gmGeos.push(...groteMarktExtras(styled, positions, plaza, city.buildings));
+  if (gmGeos.length) {
+    const m = new THREE.Mesh(mergeGeometries(gmGeos, false), groteMarktMaterial());
+    m.castShadow = m.receiveShadow = true;
+    m.name = 'grotemarkt-gevels';
+    group.add(m, edgeLines(m.geometry));
+  }
   const roofMats = getRoofMaterials();
   roofGeometries(positions, roofRanges, roofMats.length).forEach((geo, i) => {
     if (!geo) return;

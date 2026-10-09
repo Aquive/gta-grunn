@@ -130,9 +130,12 @@ async function main() {
       const dirs = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0], nw: [-1, -1] };
       const fromKey = q.get('from');
       const [dx, dz] = Object.hasOwn(dirs, fromKey) ? dirs[fromKey] : dirs.sw;
-      const d = 110 / Math.hypot(dx, dz);
-      camera.position.set(inspect.x + dx * d, 60, inspect.z + dz * d);
-      camera.lookAt(inspect.x, 20, inspect.z);
+      // optioneel &d=<afstand m>&y=<hoogte m> voor close-ups (standaard 110 / 60, kijkdoel 20 m hoog, bij lage y op y/2)
+      const dist = Number(q.get('d')) > 0 ? Number(q.get('d')) : 110;
+      const camY = Number(q.get('y')) > 0 ? Number(q.get('y')) : 60;
+      const d = dist / Math.hypot(dx, dz);
+      camera.position.set(inspect.x + dx * d, camY, inspect.z + dz * d);
+      camera.lookAt(inspect.x, Math.min(20, camY / 2), inspect.z);
     } else {
       chase.update(view, dt);
       if (carFront) {

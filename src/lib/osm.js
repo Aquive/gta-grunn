@@ -22,18 +22,26 @@ export function parseOsmXml(xml) {
     for (const t of asArray(w.tag)) tags[t.k] = String(t.v);
     return { id: String(w.id), nodeIds: asArray(w.nd).map((nd) => String(nd.ref)), tags };
   });
-  return { nodes, ways };
+  const relations = asArray(osm.relation).map((r) => {
+    const tags = {};
+    for (const t of asArray(r.tag)) tags[t.k] = String(t.v);
+    const members = asArray(r.member).map((m) => ({ type: String(m.type), ref: String(m.ref), role: String(m.role ?? '') }));
+    return { id: String(r.id), members, tags };
+  });
+  return { nodes, ways, relations };
 }
 
 /** Voeg meerdere geparste tegels samen; dubbele ids winnen de laatste. */
 export function mergeTiles(tiles) {
   const nodes = new Map();
   const ways = new Map();
+  const relations = new Map();
   for (const t of tiles) {
     for (const [id, n] of t.nodes) nodes.set(id, n);
     for (const w of t.ways) ways.set(w.id, w);
+    for (const r of t.relations ?? []) relations.set(r.id, r);
   }
-  return { nodes, ways: [...ways.values()] };
+  return { nodes, ways: [...ways.values()], relations: [...relations.values()] };
 }
 
 function toPoints(way, nodes, stats) {
@@ -85,9 +93,18 @@ export function buildCity(data, landmarkNames = {}) {
     } else if (cls.kind === 'green') {
       city.green.push({ id, polygon: pts });
     } else if (cls.kind === 'plaza') {
-      city.plazas.push({ id, name, polygon: pts });
+      city.plazas.push({ id, name, polygon: pts, wayId: way.id });
     }
   }
+
+  // Multipolygon-relaties die een plein zijn (o.a. de Grote Markt: relatie 15568627 met een ongetagde buitenring).
+  const plazaWays = new Set(city.plazas.map((p) => p.wayId));
+  for (const ring of relationPlazaRings(data, plazaWays)) {
+    const { pts, missing } = toPoints({ nodeIds: ring.nodeIds }, nodes, stats);
+    if (missing || !isClosed(pts)) { stats.skippedOpen++; continue; }
+    city.plazas.push({ id: seq++, name: ring.name, polygon: pts });
+  }
+  for (const p of city.plazas) delete p.wayId;
 
   // Landmarks die in OSM alleen als genoemd punt bestaan: markeer het gebouw eromheen.
   for (const n of nodes.values()) {
@@ -104,6 +121,60 @@ export function buildCity(data, landmarkNames = {}) {
   city.bounds = { minX: round1(sw.x), maxX: round1(ne.x), minZ: round1(ne.z), maxZ: round1(sw.z) };
   city.spawn = findSpawn(city);
   return city;
+}
+
+/**
+ * Voeg de ways van een relatie aaneen tot gesloten ringen (op gedeelde eindnodes, zo nodig omgekeerd).
+ * @param {string[][]} parts  node-id-lijsten
+ * @returns {string[][]} gesloten ringen (eerste === laatste); onsluitbare stukken vallen weg
+ */
+export function joinRings(parts) {
+  const rest = parts.filter((p) => p.length >= 2).map((p) => [...p]);
+  const rings = [];
+  while (rest.length) {
+    let ring = rest.shift();
+    let grown = true;
+    while (ring[0] !== ring[ring.length - 1] && grown) {
+      grown = false;
+      const end = ring[ring.length - 1];
+      const i = rest.findIndex((p) => p[0] === end || p[p.length - 1] === end);
+      if (i >= 0) {
+        const [p] = rest.splice(i, 1);
+        ring = ring.concat((p[0] === end ? p : p.reverse()).slice(1));
+        grown = true;
+      }
+    }
+    if (ring.length >= 4 && ring[0] === ring[ring.length - 1]) rings.push(ring);
+  }
+  return rings;
+}
+
+/** Buitenringen van multipolygon-relaties die als plein classificeren; ringen uit één way die al plein is, vallen weg. */
+function relationPlazaRings(data, plazaWays) {
+  const byId = new Map(data.ways.map((w) => [w.id, w]));
+  const out = [];
+  for (const rel of data.relations ?? []) {
+    if (rel.tags.type !== 'multipolygon' || classifyWay(rel.tags)?.kind !== 'plaza') continue;
+    const outer = rel.members.filter((m) => m.type === 'way' && (m.role === 'outer' || m.role === '') && byId.has(m.ref));
+    if (outer.length === 1 && plazaWays.has(outer[0].ref)) continue;
+    for (const nodeIds of joinRings(outer.map((m) => byId.get(m.ref).nodeIds))) out.push({ name: rel.tags.name ?? null, nodeIds });
+  }
+  return out;
+}
+
+/**
+ * Zet de OSM-naam op BAG-panden: per genoemd OSM-gebouw het BAG-pand waarvan de footprint het OSM-centroid
+ * bevat. Landmarks worden overgeslagen (die blijven OSM-gebouwen). Muteert bagMeta; geeft het aantal koppelingen.
+ */
+export function linkOsmNames(osmBuildings, bagMeta) {
+  let linked = 0;
+  for (const o of osmBuildings) {
+    if (!o.name || o.landmark) continue;
+    const c = centroid(o.footprint);
+    const host = bagMeta.find((b) => !b.name && pointInPolygon(c, b.footprint));
+    if (host) { host.name = o.name; linked++; }
+  }
+  return linked;
 }
 
 /** BAG-panden waarvan het footprint-zwaartepunt in een (handgemaakte) landmark valt, vervallen. */
