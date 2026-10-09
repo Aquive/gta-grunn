@@ -2329,9 +2329,9 @@ Backlog 75, 79, 80, 83.
 
 ### Task 31: Missies uitgebreid: typen, richtingpijl, combo, highscore, drift-score
 
-Backlog 67, 68, 69, 72, 73. Bouwt op `src/missions.js` uit taak 23 (`startMission`, `updateMission(car, dt)`, `#mission`-overlay).
+Backlog 67, 68, 69, 72, 73. Bouwt op `src/lib/missions.js` (`pickTarget`, `createMission`, `isArrived`, `scoreFor`) en `src/missions-ui.js` (`#mission`-paneel) uit taak 23; `missionPoints` hieronder vervangt de snelheidsformule in `scoreFor` (botsingsaftrek blijft).
 
-**Files:** Modify `src/missions.js`, `src/hud.js`, `index.html`; Create `src/arrow.js`, `src/score.js`, `tests/score.test.js`.
+**Files:** Modify `src/lib/missions.js`, `src/missions-ui.js`, `src/hud.js`, `index.html`; Create `src/arrow.js`, `src/score.js`, `tests/score.test.js`.
 
 - **Missietypen** (deterministisch afgewisseld: rij-naar-straat, bezorg, foto): *bezorg* = rij binnen 15 m van een landmark-centroid (`city.landmarks`), tekst "Bezorg bij het Academiegebouw"; *foto* = stop (|v| < 0,5 m/s) binnen 10 m van het doel en blijf 2 s staan, tekst "Fotografeer de Martinitoren", HUD toont een zoomende witte kaderhoek 2 s; *rij-naar-straat* ongewijzigd.
 - **Richtingpijl**: `src/arrow.js` exporteert `createArrow()` → `{mesh, update(carPose, target)}`: platte pijl `ExtrudeGeometry` (lengte 1,6 m, geel `#ffcc00`, emissive 0,4) 2,4 m boven de auto, draait naar het doel (`atan2`), deint 0,15 m op `sin(t·3)`; verborgen zonder actieve missie.
