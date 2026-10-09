@@ -2,9 +2,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
 import { createBusGeometries, createBusMaterials } from './bus-mesh.js';
+import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js';
+import { taxiColor } from './lib/taxi.js';
 
 // Verkeer als InstancedMeshes: auto (carrosserie, details, wielen), bus (5 materialen, zie bus-mesh.js),
-// fiets (frame, wielen, fietser) = 11 draw calls. Wielen draaien niet; geen schaduw (budget).
+// fiets (frame, wielen, fietser), gele kentekens, taxi-opbouw (blauw kenteken + daklicht) = 13 draw calls.
+// Wielen draaien niet; geen schaduw (budget).
 
 // NL-kleurverdeling: grijs 30 %, zwart 25 %, wit 20 %, blauw 10 %, rood 8 %, overig 7 %
 const CAR_COLORS = [[0.30, '#8a8d91'], [0.25, '#1c1d20'], [0.20, '#e9e9e6'], [0.10, '#2a4d8f'], [0.08, '#b3261e'], [0.07, '#4f6b3a']];
@@ -71,6 +74,7 @@ function bikeGeometries() {
 export function createTrafficMeshes(traffic, carMeshFactory) {
   const group = new THREE.Group();
   const cars = traffic.agents.filter((a) => a.kind === 'car');
+  const plain = cars.filter((a) => !a.taxi), taxis = cars.filter((a) => a.taxi);
   const buses = traffic.agents.filter((a) => a.kind === 'bus');
   const bikes = traffic.agents.filter((a) => a.kind === 'bike');
   const vc = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, ...o });
@@ -97,8 +101,12 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     make(bg.wheels, vc({ roughness: 0.9 }), bikes),
     make(bg.rider, vc({ roughness: 0.8 }), bikes),
   ];
+  // Kentekens en taxi-opbouw: één atlas-textuur, licht zelflichtend zodat letters en daklicht leesbaar blijven.
+  const plateTex = createPlateTexture();
+  const plateMat = new THREE.MeshStandardMaterial({ map: plateTex, emissiveMap: plateTex, emissive: '#ffffff', emissiveIntensity: 0.25, roughness: 0.5 });
+  sets.push(make(plateGeometry(), plateMat, plain), make(taxiGeometry(), plateMat, taxis));
   const color = new THREE.Color();
-  cars.forEach((a, i) => sets[0].m.setColorAt(i, color.set(carColor(a.id))));
+  cars.forEach((a, i) => sets[0].m.setColorAt(i, color.set(a.taxi ? taxiColor(a.id) : carColor(a.id))));
   bikes.forEach((a, i) => sets[10].m.setColorAt(i, color.set(JACKETS[a.id % JACKETS.length])));
   for (const s of [sets[0], sets[10]]) if (s.m.instanceColor) s.m.instanceColor.needsUpdate = true;
 

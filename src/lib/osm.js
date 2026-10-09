@@ -6,6 +6,7 @@ import { buildingTagsOf, poiKindOf } from './osmBuildingTags.js';
 import { createRoadIndex, nearestRoadSegment } from './nearestRoad.js';
 import { buildBusRoutes } from './busRoutes.js';
 import { parkingSides, flipSide, extractMarkings } from './roadDetails.js';
+import { roadAccess } from './access.js';
 
 const asArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const round1 = (v) => Math.round(v * 10) / 10 + 0; // + 0 maakt -0 tot 0
@@ -98,6 +99,8 @@ export function buildCity(data, landmarkNames = {}) {
       if (ow === '-1') pts.reverse();
       if (ow === 'yes' || ow === '1' || ow === 'true' || ow === '-1' || (way.tags.junction === 'roundabout' && ow !== 'no')) road.oneway = true;
       if (way.tags.surface) road.surface = way.tags.surface;
+      Object.assign(road, roadAccess(way.tags)); // access (+ accessBack als de terugrichting afwijkt)
+      if (road.oneway) delete road.accessBack;
       if (cls.kind === 'cycleway' && isRedCycleway(way.tags)) road.red = true;
       if (cls.kind === 'road') {
         const side = parkingSides(way.tags);
@@ -185,7 +188,7 @@ export function parseCapacity(v) {
 }
 
 /**
- * Straatobjecten uit OSM-punten: bomen, fietsenrekken (nodes en ways), lantaarns, bushaltes met naam.
+ * Straatobjecten uit OSM-punten: bomen, fietsenrekken (nodes en ways), lantaarns, bushaltes met naam, taxistandplaatsen.
  * rot = rotation.y waarmee lokale +z langs de dichtstbijzijnde benoemde weg wijst (0..π); alleen voor bikes/busstop.
  */
 export function extractProps(data, roads, bounds) {
@@ -195,7 +198,7 @@ export function extractProps(data, roads, bounds) {
     const seg = nearestRoadSegment(index, x, z, 30);
     return seg ? Math.round(seg.rot * 100) / 100 : 0;
   };
-  const out = { tree: [], bikes: [], lamp: [], busstop: [] };
+  const out = { tree: [], bikes: [], lamp: [], busstop: [], taxi: [] };
   const add = (kind, lat, lon, extra) => {
     const p = project(lat, lon);
     const x = round1(p.x), z = round1(p.z);
@@ -211,6 +214,7 @@ export function extractProps(data, roads, bounds) {
     else if (t.amenity === 'bicycle_parking') add('bikes', n.lat, n.lon, { capacity: parseCapacity(t.capacity) });
     else if (t.highway === 'street_lamp') add('lamp', n.lat, n.lon);
     else if (t.highway === 'bus_stop' && t.name) add('busstop', n.lat, n.lon, { name: t.name });
+    else if (t.amenity === 'taxi') add('taxi', n.lat, n.lon, t.name ? { name: t.name } : undefined); // taxistandplaats
   }
   for (const w of data.ways) {
     if (w.tags.amenity !== 'bicycle_parking') continue;
@@ -223,7 +227,7 @@ export function extractProps(data, roads, bounds) {
     out.tree.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
     out.tree.length = MAX_TREES;
   }
-  return [...out.tree, ...out.bikes, ...out.lamp, ...out.busstop];
+  return [...out.tree, ...out.bikes, ...out.lamp, ...out.busstop, ...out.taxi];
 }
 
 /**
@@ -345,7 +349,7 @@ export function findSpawn(city) {
   const start = { x: 0, z: 30 };
   let best = null, bestD = Infinity;
   for (const r of city.roads) {
-    if (r.group !== 'road') continue;
+    if (r.group !== 'road' || r.kind === 'busway') continue; // busbanen sinds de toegangsregels in roads; spawn ongewijzigd
     for (let i = 0; i + 1 < r.points.length; i++) {
       const [x0, z0] = r.points[i], [x1, z1] = r.points[i + 1];
       const dx = x1 - x0, dz = z1 - z0;

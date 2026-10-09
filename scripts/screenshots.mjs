@@ -82,6 +82,9 @@ const spots = [
   { name: 'grotemarkt-noord', query: '?x=60&z=40&h=0' },
   { name: 'zebrapad', query: '?cam=78.6,-48.2&from=s&d=9&y=5' },
   { name: 'geparkeerd', query: '?cam=-420,-105&from=e&d=16&y=5' },
+  // Toegangsregels + taxi's: vastgezette taxi (?taxi=x,z) met blauw kenteken; Grote Markt van boven zonder auto's
+  { name: 'taxi', query: '?taxi=353,-21&cam=353,-21&from=se&d=6&y=1.6', wait: 1500 },
+  { name: 'grotemarkt-autovrij', query: '?cars=400&cam=30,50&from=s&d=120&y=75', wait: 6000 },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

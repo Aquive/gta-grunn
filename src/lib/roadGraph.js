@@ -39,7 +39,7 @@ function cumulative(pts) {
 /**
  * @param {Array<{group:string, kind?:string, oneway?:boolean, points:number[][]}>} roads
  * @returns {{nodes: {x:number,z:number}[], edges: object[], out: number[][]}}
- *   edge: {from, to, length, points, cum, kind: 'road'|'cycleway', hw, seg, oneway}
+ *   edge: {from, to, length, points, cum, kind: 'road'|'cycleway', hw, seg, oneway, access: 'all'|'dest'|'bus'|'taxi'|'none'}
  */
 export function buildRoadGraph(roads) {
   const usable = roads.filter((r) => (r.group === 'road' || r.group === 'cycleway') && r.points.length >= 2);
@@ -68,13 +68,14 @@ export function buildRoadGraph(roads) {
       if (len < 0.5) continue;
       const kind = r.group;
       const off = laneOffset(r.width, r.oneway, kind);
-      const add = (from, to, pts) => {
+      const add = (from, to, pts, access) => {
         const points = offsetPolyline(pts, off);
         const cum = cumulative(points);
-        edges.push({ from, to, length: cum.at(-1), points, cum, kind, hw: r.kind ?? null, width: r.width ?? null, seg, oneway: !!r.oneway });
+        edges.push({ from, to, length: cum.at(-1), points, cum, kind, hw: r.kind ?? null, width: r.width ?? null, seg, oneway: !!r.oneway, access });
       };
-      add(a, b, center);
-      if (!r.oneway) add(b, a, [...center].reverse());
+      const access = r.access ?? 'all';
+      add(a, b, center, access);
+      if (!r.oneway) add(b, a, [...center].reverse(), r.accessBack ?? access);
       seg++;
     }
   }
@@ -104,3 +105,49 @@ function seg(points, i, f, out) {
 }
 
 export { cumulative };
+
+/**
+ * Sterk samenhangende componenten van de deelgraaf met kanten waarvoor `allow(edge)` geldt (iteratieve Tarjan).
+ * @param {number} [minLength]  componenten met minder rijlengte (m) vallen weg (de grootste blijft altijd)
+ * @returns {Uint8Array} per kant 1 als die binnen één component van minstens minLength m ligt: daarin kan een
+ *   voertuig altijd verder en altijd terug, dus geen vastlopen op doodlopende stukjes of eenrichtingsfuiken.
+ *   Kanten tússen componenten vallen weg (anders loopt een auto een component uit en komt niet terug).
+ */
+export function strongCore(graph, allow, minLength = 300) {
+  const { nodes, edges, out } = graph;
+  const n = nodes.length;
+  const index = new Int32Array(n).fill(-1), low = new Int32Array(n), comp = new Int32Array(n).fill(-1);
+  const onStack = new Uint8Array(n);
+  const stack = [];
+  let idx = 0, nComp = 0;
+  const ok = edges.map((e) => !!allow(e));
+  for (let s = 0; s < n; s++) {
+    if (index[s] >= 0) continue;
+    const work = [[s, 0]];
+    index[s] = low[s] = idx++; stack.push(s); onStack[s] = 1;
+    while (work.length) {
+      const top = work[work.length - 1];
+      const v = top[0];
+      const list = out[v];
+      if (top[1] < list.length) {
+        const ei = list[top[1]++];
+        if (!ok[ei]) continue;
+        const w = edges[ei].to;
+        if (index[w] < 0) { index[w] = low[w] = idx++; stack.push(w); onStack[w] = 1; work.push([w, 0]); }
+        else if (onStack[w]) low[v] = Math.min(low[v], index[w]);
+      } else {
+        work.pop();
+        if (work.length) { const u = work[work.length - 1][0]; low[u] = Math.min(low[u], low[v]); }
+        if (low[v] === index[v]) {
+          let w;
+          do { w = stack.pop(); onStack[w] = 0; comp[w] = nComp; } while (w !== v);
+          nComp++;
+        }
+      }
+    }
+  }
+  const size = new Float64Array(nComp);
+  edges.forEach((e, i) => { if (ok[i] && comp[e.from] === comp[e.to]) size[comp[e.from]] += e.length; });
+  const min = Math.min(minLength, Math.max(0, ...size)) || Infinity; // de grootste component telt altijd mee
+  return Uint8Array.from(edges, (e, i) => (ok[i] && comp[e.from] === comp[e.to] && size[comp[e.from]] >= min ? 1 : 0));
+}
