@@ -2,6 +2,8 @@ import { mkdir, readFile, writeFile, rename, access, readdir } from 'node:fs/pro
 import { BBOX, ORIGIN, project } from '../src/lib/coords.js';
 import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings, linkOsmNames } from '../src/lib/osm.js';
 import { localFrame } from '../src/lib/rd.js';
+import { osmTiles } from '../src/lib/tiles.js';
+import { extractRailways, stationBikeRacks } from '../src/lib/rails.js';
 import { extractPois } from '../src/lib/pois.js';
 import { median, centroid } from '../src/lib/polygon.js';
 import { findBridges } from '../src/lib/bridges.js';
@@ -27,18 +29,10 @@ const LANDMARKS = {
   'Harmoniegebouw': 'harmonie',
   'Universiteitsbibliotheek': 'ub' /* alleen als punt in OSM */,
   'Stadhuis Groningen': 'stadhuis' /* alleen als punt in OSM; gebouw eromheen wordt gemarkeerd */,
+  'Hoofdstation': 'station',
+  'Groninger Museum': 'museum' /* multipolygon-relatie; buitenringen */,
+  'De Oosterpoort': 'oosterpoort' /* theaterpunt aan de Trompsingel; gebouw eromheen */,
 };
-
-function tiles() {
-  const midLon = (BBOX.minLon + BBOX.maxLon) / 2;
-  const midLat = (BBOX.minLat + BBOX.maxLat) / 2;
-  return [
-    [BBOX.minLon, BBOX.minLat, midLon, midLat],
-    [midLon, BBOX.minLat, BBOX.maxLon, midLat],
-    [BBOX.minLon, midLat, midLon, BBOX.maxLat],
-    [midLon, midLat, BBOX.maxLon, BBOX.maxLat],
-  ];
-}
 
 async function fetchTile(bbox, i) {
   await mkdir(CACHE, { recursive: true });
@@ -84,7 +78,7 @@ async function loadBag(stats) {
 
 async function main() {
   const xmls = [];
-  for (const [i, bbox] of tiles().entries()) xmls.push(await fetchTile(bbox, i));
+  for (const [i, bbox] of osmTiles().entries()) xmls.push(await fetchTile(bbox, i));
   const merged = mergeTiles(xmls.map(parseOsmXml));
   console.log(`nodes: ${merged.nodes.size}, ways: ${merged.ways.length}`);
   const city = buildCity(merged, LANDMARKS);
@@ -116,6 +110,21 @@ async function main() {
   console.log(`hoogte min ${Math.min(...hs).toFixed(1)} / mediaan ${median(hs).toFixed(1)} / max ${Math.max(...hs).toFixed(1)} m; `
     + `OSM-gebouwen ${osmCount} → ${city.buildings.length - meta.length} landmarks`);
 
+  city.railways = extractRailways(merged, (n) => { const { x, z } = project(n.lat, n.lon); return [x, z]; }, city.bounds);
+  const station = city.buildings.filter((b) => b.landmark === 'station').map((b) => b.footprint)
+    .sort((a, b) => b.length - a.length)[0];
+  if (station) {
+    const [sx, sz] = centroid(station);
+    const near = (ring) => { const [x, z] = centroid(ring); return Math.hypot(x - sx, z - sz); };
+    const others = city.buildings.filter((b) => b.landmark !== 'station' && near(b.footprint) < 250).map((b) => b.footprint);
+    const water = city.water.filter((w) => w.polygon && near(w.polygon) < 400).map((w) => w.polygon);
+    const roads = city.roads.filter((r) => r.points.some(([x, z]) => Math.hypot(x - sx, z - sz) < 250));
+    const { racks, plaza } = stationBikeRacks(station, { buildings: others, roads, water });
+    if (plaza) city.plazas.push({ id: Math.max(0, ...[city.roads, city.buildings, city.water, city.green, city.plazas].flat().map((o) => (typeof o.id === 'number' ? o.id : 0))) + 1, name: 'Stationsplein', polygon: plaza });
+    city.props.push(...racks);
+    console.log(`station: fietsenstalling ${racks.length} rekken`);
+  }
+  console.log(`spoor: ${city.railways.filter((r) => r.kind === 'rail').length} sporen, ${city.railways.filter((r) => r.kind === 'platform').length} perrons`);
   city.bridges = findBridges(city, [...merged.nodes.values()].filter((n) => n.name === 'Herebrug' || n.name === 'Visserbrug').map((n) => ({ name: n.name, ...project(n.lat, n.lon) })));
   console.log(`bruggen: ${city.bridges.length}`);
   const json = JSON.stringify(city);

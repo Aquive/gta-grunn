@@ -5,12 +5,14 @@ import { extrudeRing, orientedBox } from './geometry.js';
 import { project } from './lib/coords.js';
 import { skinMaterial } from './materials.js';
 import { stadhuisMaterial } from './skins/grotemarkt.js';
+import { SOUTH_BUILDERS, SOUTH_FALLBACK } from './landmarks-south.js';
 
 const FALLBACK = {
   martinitoren: [53.2194, 6.5683], martinikerk: [53.2196, 6.5690], forum: [53.2176, 6.5688],
   academiegebouw: [53.2193, 6.5629], aakerk: [53.2172, 6.5620], stadhuis: [53.2188, 6.5660],
   korenbeurs: [53.2178, 6.5622], nieuwekerk: [53.2222, 6.5668],
   prinsenhof: [53.2209, 6.5690], harmonie: [53.2190, 6.5607], ub: [53.2189, 6.5629],
+  ...SOUTH_FALLBACK,
 };
 
 const mat = (color) => new THREE.MeshLambertMaterial({ color });
@@ -432,6 +434,7 @@ const BUILDERS = {
   nieuwekerk: (rings) => nieuwekerk(rings),
   aakerk: (rings, x, z) => aakerk(rings, x, z),
   stadhuis: (rings) => stadhuis(rings),
+  ...SOUTH_BUILDERS,
 };
 
 const EDGE_COLORS = { forum: '#55555a' };

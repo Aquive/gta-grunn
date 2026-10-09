@@ -133,18 +133,20 @@ describe('packBuildings', () => {
     for (const [x, z] of meta[0].footprint) { expect(x * 10).toBeCloseTo(Math.round(x * 10), 6); expect(z * 10).toBeCloseTo(Math.round(z * 10), 6); }
     expect(meta[0].surfaces).toBeUndefined();
   });
-  it('Int16 in eenheden van 2,5 cm: 1,000 m → 40', () => {
-    expect(BUILDINGS_FORMAT).toEqual({ type: 'int16', scale: 0.025, version: 3 });
+  it('Int16 in eenheden van 4 cm: 1,000 m → 25', () => {
+    expect(BUILDINGS_FORMAT).toEqual({ type: 'int16', scale: 0.04, version: 3 });
     const wall = { kind: 'wall', onEdge: true, ring: [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], holes: [] };
     const q = new Int16Array(packBuildings([{ id: 'q', footprint: [[0, 0], [1, 0], [1, 1], [0, 0]], surfaces: [wall] }]).bin);
     expect(q.length).toBe(18);
-    expect([...q].filter((v) => v !== 0).every((v) => v === 40)).toBe(true);
+    expect([...q].filter((v) => v !== 0).every((v) => v === 25)).toBe(true);
     const roof = b.surfaces.find((s) => s.kind === 'roof');
     const maxY = Math.max(...roof.ring.map((p) => p[1]));
-    expect(Math.max(...pos.subarray(meta[0].roofStart).filter((_, i) => i % 3 === 1))).toBe(Math.round(maxY / 0.025));
+    expect(Math.max(...pos.subarray(meta[0].roofStart).filter((_, i) => i % 3 === 1))).toBe(Math.round(maxY / 0.04));
   });
-  it('coördinaat buiten ±819 m → fout met gebouw-id', () => {
-    const far = { kind: 'wall', ring: [[820, 0, 0], [821, 0, 0], [821, 1, 0]], holes: [] };
+  it('coördinaat buiten ±1310 m → fout met gebouw-id; zuidrand (station, z ≈ 1065 m) past', () => {
+    const south = { kind: 'wall', ring: [[0, 0, 1065], [1, 0, 1065], [1, 1, 1065]], holes: [] };
+    expect(() => packBuildings([{ id: 'station', footprint: [[0, 1065], [1, 1065], [1, 1066], [0, 1065]], surfaces: [south] }])).not.toThrow();
+    const far = { kind: 'wall', ring: [[1311, 0, 0], [1312, 0, 0], [1312, 1, 0]], holes: [] };
     expect(() => packBuildings([{ id: 'ver-weg', footprint: [], surfaces: [far] }])).toThrow(/ver-weg/);
   });
   it('binnenmuren (on_footprint_edge: false) optioneel weglaten', () => {
