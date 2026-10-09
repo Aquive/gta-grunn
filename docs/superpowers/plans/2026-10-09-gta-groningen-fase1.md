@@ -2205,3 +2205,25 @@ Brainstorm-prioriteit 4. Statisch, altijd "marktdag".
 - Titelscherm (`#title` overlay in index.html): "GTA GRONINGEN" in GTA-achtige brede letters (CSS, font-weight 900, letter-spacing), ondertitel "Stad in de steigers", Martinitoren-silhouet als inline SVG, "Druk op een toets". Verdwijnt bij eerste toets (zelfde moment als audio start).
 - Minimap: landmark-namen (afgekort: Martini, Forum, Academie, A-kerk, Stadhuis) naast de gele stippen, en de huidige straatnaam staat al bovenin.
 - [ ] Commit "feat: titelscherm en landmark-labels op de minimap".
+
+---
+
+### Task 23: Straatnaambord onderin, missies "rij naar straat X" met snelheidspunten
+
+Gebruiker: "zet het straatnaambord onderin, maak simpele missies, rij naar straat X, geef punten op basis van snelheid".
+
+**Files:** Create `src/lib/missions.js`, `tests/missions.test.js`, `src/missions-ui.js`; Modify `index.html` (bord onderin, missiepaneel, score), `src/hud.js` (doelmarkering op minimap), `src/main.js`.
+
+**HUD-indeling:** straatnaambord `#streetsign` naar `bottom: 24px; left: 50%` (boven de onderrand, tussen minimap en snelheid). Missiepaneel `#mission` bovenin midden: regel 1 klein "MISSIE" geel `#f5c400`, regel 2 groot de doelstraat in kapitalen, regel 3 "afstand 420 m · 0:12". Score `#score` rechtsboven: "SCORE 1.250" wit met gele schaduw. Bij voltooiing 2,5 s een overlay "+ 340 PUNTEN · gem. 38 km/u" in geel, dan automatisch de volgende missie.
+
+**Logica (`src/lib/missions.js`, puur, testbaar):**
+- `pickTarget(roads, car, rng, {minDist = 150, maxDist = 700}) → {name, point:[x,z]}`: kies uit wegen met `group === 'road'` en een naam (uniek per naam; neem het midden van het langste segment van die straat), op afstand tussen min en max van de auto; `rng` is een injecteerbare functie (default `Math.random`), test met vaste rng.
+- `createMission(target, now) → {target, startedAt: now, startPos}`.
+- `isArrived(mission, currentStreetName, now)`: true zodra `currentStreetName === target.name` (de HUD levert dit al via `nearestRoadName`) gedurende ≥ 1 s (bijhouden `arrivedSince`).
+- `scoreFor(mission, now, pathLength)`: `elapsed = (now − startedAt)/1000`, `avgSpeed = pathLength / elapsed` (m/s), `points = 100 + round(avgSpeed × 3.6 × 8)` (38 km/u ≈ 404), botsingen tijdens de missie: −25 per botsing (max −100). `pathLength` = som van afgelegde afstand per fysica-stap (main.js telt `hypot(dx, dz)`).
+- `distanceTo(mission, car)` voor de HUD.
+- Tests: pickTarget respecteert afstanden en kiest alleen benoemde `road`s; isArrived vereist 1 s; scoreFor-voorbeelden (500 m in 47 s ≈ 38 km/u → 404; met 2 botsingen 354; nooit onder 50).
+
+**Integratie (`main.js`):** missie start 3 s na laden (na eerste toets); `N` slaat over; score cumulatief in `localStorage` (`gta-grun-score`), tonen bij laden. HUD-minimap: doelpunt als gele cirkel met zwarte rand; als het buiten de minimap valt, een gele driehoek aan de rand in de richting van het doel. Botsingsteller via `findCollision`-hits per missie.
+
+- [ ] Steps: TDD missions.js → index.html/hud.js/missions-ui.js → main.js → Playwright: na laden `#mission` toont een straatnaam; `#streetsign` staat onderin (bounding box y > 600 bij 720 hoog); screenshot `docs/screenshots/missie.png` → commit "feat: missies 'rij naar straat X' met snelheidspunten, straatnaambord onderin".
