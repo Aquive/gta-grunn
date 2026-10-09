@@ -1752,3 +1752,160 @@ git commit -m "docs: README en Playwright-screenshots"
 - **Spec coverage:** pipeline (T4), coords (T1), classificatie (T3), polygonen (T2), wereld (T7), landmarks (T8), auto (T5), botsing (T6), camera/HUD/input (T9), loop en foutpad (T10), afstemming en prestatie (T10 stap 5, T11), tests en screenshots (T12). Kinderkopjes-plein: T7 `cobbleTexture`. Schaduwen laag niveau: T10 shadowMap. Buiten bounds clampen: T10. Nooit half city.json: T4 tmp+rename.
 - **Type consistency:** `city.roads[].group` (road/pedestrian/cycleway) wordt in T4 gezet en in T7 en T9 gelezen; `kind` bevat de ruwe highway-waarde. `car.heading` 0 = -z in T5, T9 (camera), T10 (`rotation.y = -heading`). `landmark`-ids identiek in T4 `LANDMARKS` en T8 `BUILDERS`.
 - **Review Focus:** 1 → T4 test "onbekende node"; 2 → T3 parseFirstNumber-tests; 3 → T6 stap 5; 4 → T4 spawn-test en `findSpawn`; 5 → T10 stap 4.
+
+---
+
+### Task 13: Straatnaambord in de HUD
+
+Toegevoegd op verzoek van de gebruiker tijdens uitvoering: "zorg dat wanneer je ergens rijdt er een straatnaambordje zoals het ontwerp van NL in beeld komt zodat je weet waar je rijdt".
+
+**Files:**
+- Create: `src/lib/nearestRoad.js`, `tests/nearestRoad.test.js`
+- Modify: `index.html` (bord-element + CSS), `src/hud.js` (bord bijwerken), `src/main.js` (geen wijziging nodig als hud.update(car) het zelf doet)
+
+**Interfaces:**
+- Consumes: `city.roads[{name, group, points}]`, `car.x/z`.
+- Produces: `createRoadIndex(roads, cellSize = 50) → index`, `nearestRoadName(index, x, z, maxDist = 12) → string | null`. Alleen wegen met een `name` tellen mee; alle groups (road, pedestrian, cycleway), want de Herestraat is pedestrian.
+
+**Ontwerp van het bord (Nederlands straatnaambord):** rechthoek, achtergrond `#0a3d91` (verkeersblauw), witte tekst in vette schreefloze kapitalen, witte rand van 3 px met daarbinnen 2 px blauw en dan nog een dunne witte lijn (dubbele rand), licht afgeronde hoeken (4 px), hoogte ca. 44 px, breedte past zich aan de tekst aan, bovenaan in het midden van het scherm met 24 px marge. Verdwijnt met fade (opacity-transition 200 ms) als er geen weg binnen 12 m is. Tekst wisselt pas als de nieuwe naam twee opeenvolgende updates hetzelfde is (hysterese tegen flikkeren op kruisingen). Bijwerken elke 6 frames (10×/s) volstaat.
+
+- [ ] **Step 1: Failing tests**
+
+`tests/nearestRoad.test.js`:
+```js
+import { describe, it, expect } from 'vitest';
+import { createRoadIndex, nearestRoadName } from '../src/lib/nearestRoad.js';
+
+const roads = [
+  { id: 1, group: 'road', name: 'Oude Boteringestraat', points: [[0, 0], [0, -100]] },
+  { id: 2, group: 'pedestrian', name: 'Herestraat', points: [[50, 0], [50, 100]] },
+  { id: 3, group: 'road', name: null, points: [[200, 0], [300, 0]] },
+  { id: 4, group: 'cycleway', name: 'Fietspad', points: [[-500, -500], [-500, -400]] },
+];
+const idx = createRoadIndex(roads, 50);
+
+describe('nearestRoadName', () => {
+  it('vindt de dichtstbijzijnde benoemde weg', () => {
+    expect(nearestRoadName(idx, 2, -50)).toBe('Oude Boteringestraat');
+    expect(nearestRoadName(idx, 48, 50)).toBe('Herestraat');
+  });
+  it('negeert wegen zonder naam', () => {
+    expect(nearestRoadName(idx, 250, 1)).toBeNull();
+  });
+  it('geeft null buiten maxDist', () => {
+    expect(nearestRoadName(idx, 20, -50, 12)).toBeNull();
+    expect(nearestRoadName(idx, 20, -50, 25)).toBe('Oude Boteringestraat');
+  });
+  it('meet afstand tot het segment, niet tot de eindpunten', () => {
+    expect(nearestRoadName(idx, 1, -50)).toBe('Oude Boteringestraat');
+    expect(nearestRoadName(idx, 1, -150)).toBeNull();
+  });
+  it('werkt over celgrenzen', () => {
+    expect(nearestRoadName(idx, -499, -450)).toBe('Fietspad');
+  });
+});
+```
+
+- [ ] **Step 2: Run, verwacht FAIL** — `npx vitest run tests/nearestRoad.test.js`
+
+- [ ] **Step 3: Implementeer src/lib/nearestRoad.js**
+
+```js
+const key = (cx, cz) => `${cx},${cz}`;
+
+/** Segment-index per gridcel; alleen wegen met naam. */
+export function createRoadIndex(roads, cellSize = 50) {
+  const cells = new Map();
+  for (const r of roads) {
+    if (!r.name) continue;
+    for (let i = 0; i < r.points.length - 1; i++) {
+      const seg = { name: r.name, a: r.points[i], b: r.points[i + 1] };
+      const minX = Math.min(seg.a[0], seg.b[0]), maxX = Math.max(seg.a[0], seg.b[0]);
+      const minZ = Math.min(seg.a[1], seg.b[1]), maxZ = Math.max(seg.a[1], seg.b[1]);
+      for (let cx = Math.floor(minX / cellSize); cx <= Math.floor(maxX / cellSize); cx++) {
+        for (let cz = Math.floor(minZ / cellSize); cz <= Math.floor(maxZ / cellSize); cz++) {
+          const k = key(cx, cz);
+          if (!cells.has(k)) cells.set(k, []);
+          cells.get(k).push(seg);
+        }
+      }
+    }
+  }
+  return { cells, cellSize };
+}
+
+function distToSegment(px, pz, [ax, az], [bx, bz]) {
+  const dx = bx - ax, dz = bz - az;
+  const len2 = dx * dx + dz * dz;
+  let t = len2 ? ((px - ax) * dx + (pz - az) * dz) / len2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  const qx = ax + t * dx, qz = az + t * dz;
+  return Math.hypot(px - qx, pz - qz);
+}
+
+export function nearestRoadName(index, x, z, maxDist = 12) {
+  const { cells, cellSize } = index;
+  const reach = Math.ceil(maxDist / cellSize);
+  const cx0 = Math.floor(x / cellSize), cz0 = Math.floor(z / cellSize);
+  let best = null, bestD = maxDist;
+  for (let cx = cx0 - reach; cx <= cx0 + reach; cx++) {
+    for (let cz = cz0 - reach; cz <= cz0 + reach; cz++) {
+      for (const seg of cells.get(key(cx, cz)) ?? []) {
+        const d = distToSegment(x, z, seg.a, seg.b);
+        if (d < bestD) { bestD = d; best = seg.name; }
+      }
+    }
+  }
+  return best;
+}
+```
+
+- [ ] **Step 4: Run, verwacht PASS**
+
+- [ ] **Step 5: Bord in index.html**
+
+Voeg in `#hud` toe, vóór de minimap:
+```html
+<div id="streetsign" aria-live="polite"></div>
+```
+CSS in `<style>`:
+```css
+#streetsign {
+  position: absolute; top: 24px; left: 50%; transform: translateX(-50%);
+  padding: 8px 18px; min-height: 28px; display: grid; place-items: center;
+  background: #0a3d91; color: #fff; font-weight: 800; font-size: 22px; letter-spacing: 0.06em;
+  text-transform: uppercase; font-family: "Helvetica Neue", Arial, sans-serif;
+  border: 3px solid #fff; border-radius: 4px;
+  box-shadow: inset 0 0 0 2px #0a3d91, inset 0 0 0 3px #fff, 0 2px 8px #0008;
+  opacity: 0; transition: opacity 200ms ease; white-space: nowrap;
+}
+#streetsign.visible { opacity: 1; }
+```
+
+- [ ] **Step 6: hud.js bijwerken**
+
+In `createHud(city, ...)`: maak `const roadIndex = createRoadIndex(city.roads)`, pak `const signEl = document.getElementById('streetsign')`, houd `let frame = 0, shown = null, candidate = null`. In `update(car)`:
+```js
+if (++frame % 6 === 0) {
+  const name = nearestRoadName(roadIndex, car.x, car.z);
+  if (name === candidate) {
+    if (name !== shown) {
+      shown = name;
+      if (name) { signEl.textContent = name; signEl.classList.add('visible'); }
+      else signEl.classList.remove('visible');
+    }
+  }
+  candidate = name;
+}
+```
+
+- [ ] **Step 7: Browsercheck met Playwright (scratchpad-script, niet committen)**
+
+Vanaf spawn 1 s wachten, `#streetsign` moet class `visible` hebben en niet-lege tekst; na 3 s W rijden tekst loggen. Screenshot `docs/screenshots/straatnaambord.png`.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add src/lib/nearestRoad.js tests/nearestRoad.test.js index.html src/hud.js docs/screenshots/straatnaambord.png
+git commit -m "feat: Nederlands straatnaambord in de HUD met dichtstbijzijnde straat"
+```
