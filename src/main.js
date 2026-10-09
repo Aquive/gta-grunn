@@ -93,7 +93,10 @@ async function main() {
   const helpBase = helpEl.textContent;
   let audioOn = false;
   if (!inspect) {
-    const go = () => { audio.start(); removeEventListener('keydown', go); removeEventListener('pointerdown', go); };
+    const go = () => {
+      audio.start();
+      if (audio.getState() === 'running') { removeEventListener('keydown', go); removeEventListener('pointerdown', go); }
+    };
     addEventListener('keydown', go);
     addEventListener('pointerdown', go);
   }
@@ -155,7 +158,7 @@ async function main() {
         camera.lookAt(pose.x, 0.8, pose.z);
       }
       hud.update(view);
-      audio.update(car, { collision: impact > 0, impact, handbrake: inp.handbrake, throttle: inp.throttle }, dt);
+      audio.update(car, { collision: impact > 0, impact, handbrake: inp.handbrake, throttle: inp.throttle });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
         audioOn = !audioOn;
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;

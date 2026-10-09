@@ -4,7 +4,7 @@
 // ambience: brown noise -> lowpass 400 -> gain 0.03 -> master; bike bells + gulls as one-shots
 // crash / carillon: one-shots created on demand -> master
 // master gain (mute 0/1) -> destination
-import { engineFrequency, engineGain, skidGain, collisionGain, carillonGain, noteFrequency, MELODY, hourStrikes, CARILLON_RADIUS } from './lib/audioMath.js';
+import { engineFrequency, engineGain, skidGain, collisionGain, carillonGain, noteFrequency, MELODY, hourStrikes, shouldCrash, CARILLON_RADIUS } from './lib/audioMath.js';
 
 const TC = 0.05; // setTargetAtTime time constant
 
@@ -13,7 +13,7 @@ export function createAudio(opts = {}) {
   let ctx = null, master, muted = false;
   let saw, sq, engGain, skidG, skidFilter;
   let noiseBuf;
-  let nextBell = 0, nextGull = 0, nextCarillon = 0;
+  let lastCrash = -1, nextBell = 0, nextGull = 0, nextCarillon = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   function noiseBuffer(seconds, brown) {
@@ -34,10 +34,11 @@ export function createAudio(opts = {}) {
   }
 
   function start() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
+    ctx.resume();
     master = ctx.createGain();
     master.gain.value = muted ? 0 : 1;
     master.connect(ctx.destination);
@@ -47,7 +48,7 @@ export function createAudio(opts = {}) {
     saw = ctx.createOscillator(); saw.type = 'sawtooth'; saw.frequency.value = 55;
     sq = ctx.createOscillator(); sq.type = 'square'; sq.frequency.value = 27.5;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 800;
-    const mix = ctx.createGain(); mix.gain.value = 0.12;
+    const mix = ctx.createGain(); mix.gain.value = 1;
     engGain = ctx.createGain(); engGain.gain.value = 0.06;
     const trem = ctx.createGain(); trem.gain.value = 1;
     const lfo = ctx.createOscillator(); lfo.frequency.value = 25;
@@ -104,12 +105,14 @@ export function createAudio(opts = {}) {
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
     const p = ctx.createStereoPanner(); p.pan.value = rnd(-1, 1);
     o.connect(g); g.connect(p); p.connect(master);
+    o.onended = () => { v.disconnect(); vd.disconnect(); o.disconnect(); g.disconnect(); p.disconnect(); };
     o.start(t0); v.start(t0); o.stop(t0 + 0.55); v.stop(t0 + 0.55);
   }
 
   function crash(impact) {
     const t0 = ctx.currentTime, gain = collisionGain(impact);
-    if (gain <= 0.01) return;
+    if (!shouldCrash(impact, t0, lastCrash)) return;
+    lastCrash = t0;
     const s = ctx.createBufferSource(); s.buffer = noiseBuf;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300;
     const g = ctx.createGain();
@@ -151,7 +154,7 @@ export function createAudio(opts = {}) {
     for (let i = 0; i < strikes; i++) bellNote(220, t1 + i * 2, gain, 2.5);
   }
 
-  function update(car, events, dt) {
+  function update(car, events) {
     if (!ctx) return;
     const t = ctx.currentTime;
     const ev = events || {};

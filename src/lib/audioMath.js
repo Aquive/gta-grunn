@@ -38,3 +38,8 @@ export const MELODY = [67, 69, 71, 74, 71, 69, 67, 62];
 export function hourStrikes(date) {
   return date.getHours() % 12 || 12;
 }
+
+// Crash sounds: ignore tiny scrapes and rate-limit continuous wall contact
+export function shouldCrash(impact, now, lastCrashAt, { threshold = 0.8, cooldown = 0.25 } = {}) {
+  return impact >= threshold && now - lastCrashAt >= cooldown;
+}

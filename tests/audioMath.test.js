@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { engineFrequency, engineGain, skidGain, collisionGain, carillonGain, noteFrequency, MELODY, hourStrikes } from '../src/lib/audioMath.js';
+import { engineFrequency, engineGain, skidGain, collisionGain, carillonGain, noteFrequency, MELODY, hourStrikes, shouldCrash } from '../src/lib/audioMath.js';
 
 describe('audioMath', () => {
   it('engineFrequency: 55 + |speed|*6, clamped to 220', () => {
@@ -42,5 +42,10 @@ describe('audioMath', () => {
     expect(hourStrikes(new Date(2026, 0, 1, 0))).toBe(12);
     expect(hourStrikes(new Date(2026, 0, 1, 15))).toBe(3);
     expect(hourStrikes(new Date(2026, 0, 1, 12))).toBe(12);
+  });
+  it('shouldCrash: threshold and cooldown', () => {
+    expect(shouldCrash(0.3, 10, 0)).toBe(false);
+    expect(shouldCrash(5, 10.1, 10)).toBe(false);
+    expect(shouldCrash(5, 10.3, 10)).toBe(true);
   });
 });
