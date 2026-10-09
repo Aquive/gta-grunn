@@ -2437,3 +2437,16 @@ Backlog 86, 88, 90, 93, 94, 99, 100.
 - **Spec en plan bijwerken**: `docs/superpowers/specs/…-design.md` sectie "Werkelijke architectuur (na implementatie)": BAG-pipeline, binair formaat, landmarks, props, missies, audio; plan-header "Status" met afgeronde taken.
 - **Opschoning**: één texture-cache in `src/materials.js`; magic numbers in `world.js`/`landmarks.js`/`hud.js` naar benoemde constanten bovenaan het bestand; ESLint (`eslint:recommended`, `npm run lint`) zonder fouten; dode code (ongebruikte exports, `MARKING`-laag als ongebruikt) weg.
 - [ ] Steps: compressie/laadbalk → LOD → atlas → CI → DOM-tests → docs → lint → commit "chore: compressie, LOD, textuur-atlas, CI, DOM-tests, docs en lint".
+
+---
+
+### Task 39: Changelog in het spel ("Wat is nieuw")
+
+Gebruiker: "hou een changelog bij die ik kan openen in het spel door ergens op te klikken en kan zien wat de laatste verbeteringen zijn geweest".
+
+**Files:** Create `scripts/build-changelog.mjs`, `public/changelog.json` (gegenereerd, wél gecommit), `src/changelog.js`, `tests/changelog.test.js`; Modify `index.html`, `src/main.js`, `package.json`.
+
+- **Generator** (`scripts/build-changelog.mjs`, `npm run build:changelog`, ook als `prebuild`- en `predev`-stap): leest `git log --date=short --format=%H%x1f%ad%x1f%s` en houdt commits met prefix `feat:`/`fix:`/`perf:` (niet `docs:`/`chore:`/`test:`). Pure functie `parseLog(text) → [{hash, date, type, text}]` en `groupByDate(entries) → [{date, entries}]` in `src/lib/changelog.js` (getest: prefix-filter, volgorde nieuwste eerst, groepering per dag, `type` = feat|fix|perf). Schrijft `public/changelog.json` `{generatedAt, days: [...]}`, max 200 regels. Tekst in het Nederlands zoals de commit-berichten al zijn; het prefix wordt in de UI een label ("nieuw", "fix", "sneller").
+- **UI** (`src/changelog.js`, `createChangelog() → {toggle(), close()}`): knop `#whatsnew` rechtsboven onder de score: "✦ Wat is nieuw" (klikbaar, `pointer-events: auto`, 14 px, halftransparant donker vlak, gele tekst `#f5c400`); badge met het aantal nieuwe regels sinds het laatste bezoek (`localStorage['gta-grun.changelog.seen']` = laatst geziene commit-hash). Overlay `#changelog`: gecentreerd paneel max 560 px breed, 70 % hoogte, scrollbaar, donker `#101418ee`, titel "Wat is nieuw", per dag een kop (datum als "9 oktober 2026" via `Intl.DateTimeFormat('nl-NL', {dateStyle:'long'})`) met daaronder regels `[label] tekst`. Sluiten via knop ✕, Esc of klik buiten het paneel; toets `C` opent/sluit ook. Zolang de overlay open is, pauzeert de fysica (main.js: `paused` vlag, zelfde haakje als het latere pauzemenu uit T30).
+- **Fetch**: `fetch('changelog.json')` bij laden, fout → knop verbergen (geen crash).
+- [ ] Steps: TDD parseLog/groupByDate → generator + npm-scripts → UI → Playwright: klik `#whatsnew` → `#changelog` zichtbaar met ≥ 1 regel; Esc sluit; screenshot `docs/screenshots/changelog.png` → commit "feat: changelog 'Wat is nieuw' in het spel, gegenereerd uit git".
