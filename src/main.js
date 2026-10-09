@@ -43,11 +43,12 @@ async function main() {
   document.getElementById('app').appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#9fc5e8');
-  scene.fog = new THREE.Fog('#9fc5e8', 300, 900);
-  scene.add(new THREE.HemisphereLight('#ffffff', '#6b6b6b', 0.9));
-  const sun = new THREE.DirectionalLight('#fff4e0', 1.1);
-  sun.position.set(200, 300, 100);
+  scene.background = new THREE.Color('#b8c6d4');
+  scene.fog = new THREE.Fog('#b8c6d4', 350, 1100);
+  scene.add(new THREE.HemisphereLight('#dfe8f2', '#8a7f72', 1.4));
+  scene.add(new THREE.AmbientLight('#ffffff', 0.25));
+  const sun = new THREE.DirectionalLight('#fff1dc', 1.6);
+  sun.position.set(-180, 220, 140); // laag in het zuidwesten: zijlicht op gevels
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = sun.shadow.camera.bottom = -400;

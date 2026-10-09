@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing } from './geometry.js';
-import { BUILDING_MATERIALS, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture } from './materials.js';
+import { getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture } from './materials.js';
 
-/** mergeGeometries eist gelijke indexering en attributen: alles non-indexed, zonder uv. */
-function uniform(geo) {
+/** mergeGeometries eist gelijke indexering en attributen: alles non-indexed; uv alleen behouden als de hele set uv heeft. */
+function uniform(geo, keepUv = false) {
   const g = geo.index ? geo.toNonIndexed() : geo;
-  g.deleteAttribute('uv');
+  if (!keepUv) g.deleteAttribute('uv');
   return g;
 }
 
@@ -48,6 +48,13 @@ function merged(geos, material) {
 // Net boven de grond, onder groen (0.01) en wegen (0.02), zodat bruggen/wegen over grachten tekenen.
 const WATER_Y = 0.005;
 
+function edgeLines(geometry, color = '#2b1d16', opacity = 0.55) {
+  return new THREE.LineSegments(
+    new THREE.EdgesGeometry(geometry, 40),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
+  );
+}
+
 function addIf(group, mesh) {
   if (mesh) group.add(mesh);
 }
@@ -76,23 +83,24 @@ export function buildWorld(city) {
   addIf(group, merged(waterGeos, waterMat));
 
   const cobble = new THREE.MeshLambertMaterial({ map: cobbleTexture() });
-  addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, 0.015))), cobble));
+  addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, 0.015), true)), cobble));
 
   for (const kind of ['road', 'pedestrian', 'cycleway']) {
     const geos = city.roads.filter((r) => r.group === kind).flatMap((r) => stripGeometry(r.points, r.width, kind === 'road' ? 0.02 : 0.018));
     addIf(group, merged(geos, new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] })));
   }
 
-  const byMat = BUILDING_MATERIALS.map(() => []);
+  const buildingMats = getBuildingMaterials();
+  const byMat = buildingMats.map(() => []);
   const collisionPolygons = [];
   for (const bld of city.buildings) {
     collisionPolygons.push(bld.footprint);
     if (bld.landmark) continue; // landmarks.js plaatst deze
-    byMat[buildingMaterialIndex(bld.id)].push(uniform(extrudeRing(bld.footprint, bld.height)));
+    byMat[buildingMaterialIndex(bld.id)].push(uniform(extrudeRing(bld.footprint, bld.height), true));
   }
   byMat.forEach((geos, i) => {
-    const m = merged(geos, BUILDING_MATERIALS[i]);
-    if (m) { m.castShadow = true; group.add(m); }
+    const m = merged(geos, buildingMats[i]);
+    if (m) { m.castShadow = true; group.add(m); group.add(edgeLines(m.geometry)); }
   });
   for (const w of city.water) if (w.polygon) collisionPolygons.push(w.polygon);
 
