@@ -9,7 +9,7 @@ import { osmTiles } from '../src/lib/tiles.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 import { parseOsmXml, mergeTiles } from '../src/lib/osm.js';
 import { ringFlats } from '../src/lib/contextOsm.js';
-import { simplifyRing, simplifyLine, ringArea, dedupeById, encodeContext, decodeContext, CONTEXT_FORMAT } from '../src/lib/contextBin.js';
+import { simplifyRing, simplifyLine, ringArea, dedupeById, encodeContext, decodeContext, CONTEXT_FORMAT, FLAT_KINDS } from '../src/lib/contextBin.js';
 import { facadeChoice, roofChoice } from '../src/lib/facadePalette.js';
 
 const OUT = 'public/context.bin';
@@ -117,7 +117,7 @@ async function main() {
     const mid = f.points[Math.floor(f.points.length / 2)];
     if (waterPolys.some((p) => pointInPolygon(mid, p))) { flats.splice(i, 1); flatCount.water--; flatCount.waterLineInPolygon = (flatCount.waterLineInPolygon ?? 0) + 1; }
   }
-  const order = ['ground', 'green', 'water', 'paved', 'plaza', 'rail', 'cycleway', 'pedestrian', 'road'];
+  const order = FLAT_KINDS;
   flats.sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind));
 
   const bin = encodeContext({ ring: { minX: r1(ring.minX), minZ: r1(ring.minZ), maxX: r1(ring.maxX), maxZ: r1(ring.maxZ) }, buildings, flats });

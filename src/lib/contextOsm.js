@@ -13,7 +13,21 @@ const GREEN = {
 };
 
 /** Soort (+ breedte voor lijnen) van een OSM-object, of null. */
+/** OSM-brug: bridge=* (behalve no) of layer ≥ 1. */
+export function isBridge(tags) {
+  return (tags.bridge != null && tags.bridge !== 'no') || Number(tags.layer) >= 1;
+}
+
+/** Brugdek-soort voor een lijnvormige weg/pad/spoor op een brug: 'bridge-road' | 'bridge-path' | 'bridge-rail'. */
+const BRIDGE_KIND = { road: 'bridge-road', pedestrian: 'bridge-path', cycleway: 'bridge-path', rail: 'bridge-rail' };
+
 export function flatKindOf(tags, closed) {
+  const k = baseKindOf(tags, closed);
+  if (k?.width && BRIDGE_KIND[k.kind] && isBridge(tags)) return { kind: BRIDGE_KIND[k.kind], width: k.width };
+  return k;
+}
+
+function baseKindOf(tags, closed) {
   const hw = tags.highway;
   if (hw) {
     if (closed && (tags.area === 'yes') && (hw === 'pedestrian' || hw === 'footway')) return { kind: 'plaza' };

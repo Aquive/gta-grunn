@@ -60,7 +60,8 @@ describe('context.bin', () => {
     expect(() => decodeContext(new Uint8Array([1, 2, 3, 4, 0, 0, 0, 0]).buffer)).toThrow(/context/);
   });
   it('FLAT_KINDS: wegen bovenop', () => {
-    expect(FLAT_KINDS.at(-1)).toBe('road');
+    expect(FLAT_KINDS.at(-1)).toBe('bridge-road');
+    expect(FLAT_KINDS.indexOf('road')).toBeLessThan(FLAT_KINDS.indexOf('bridge-path'));
     expect(FLAT_KINDS[0]).toBe('ground');
   });
 });
@@ -161,6 +162,11 @@ describe('OSM-vlakken', () => {
     expect(flatKindOf({ leisure: 'park' }, false)).toBeNull();
     expect(flatKindOf({ natural: 'water' }, true).kind).toBe('water');
     expect(flatKindOf({ building: 'yes' }, true)).toBeNull();
+    expect(flatKindOf({ highway: 'residential', bridge: 'yes' }, false)).toEqual({ kind: 'bridge-road', width: 6 });
+    expect(flatKindOf({ highway: 'cycleway', layer: '1' }, false)).toEqual({ kind: 'bridge-path', width: 2 });
+    expect(flatKindOf({ railway: 'rail', bridge: 'viaduct' }, false)).toEqual({ kind: 'bridge-rail', width: 3 });
+    expect(flatKindOf({ highway: 'residential', bridge: 'no' }, false).kind).toBe('road');
+    expect(flatKindOf({ highway: 'residential', layer: '-1' }, false).kind).toBe('road');
   });
   it('ringFlats: ways en multipolygon-buitenringen; onvolledige relaties vallen weg', () => {
     const nodes = new Map(['1', '2', '3', '4', '5'].map((id, i) => [id, { lat: i, lon: i * i }]));

@@ -13,6 +13,9 @@
 export const CONTEXT_FORMAT = { magic: 'GCX1', version: 2, scale: 0.1 };
 /** Vlaksoorten; volgorde = tekenvolgorde (later ligt bovenop). */
 export const FLAT_KINDS = ['ground', 'green', 'water', 'paved', 'plaza', 'rail', 'cycleway', 'pedestrian', 'road'];
+/** Brugdekken (OSM bridge=* of layer ≥ 1) apart: die tekent context.js op DECK-hoogte boven het verdiepte water. */
+export const BRIDGE_KINDS = ['bridge-path', 'bridge-rail', 'bridge-road'];
+FLAT_KINDS.push(...BRIDGE_KINDS);
 
 /** Afstand van p tot lijnstuk ab. */
 function segDist(p, a, b) {

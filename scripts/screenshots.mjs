@@ -107,6 +107,8 @@ const spots = [
   // Rijgrens en contextring: auto 12 m voor de noordrand (Nieuwe Ebbingestraat), hoog overzicht op de zuidoostring
   { name: 'rand-dichtbij', query: '?x=-215&z=-501&h=-0.58' },
   { name: 'rand-overzicht', query: '?cam=700,1000&from=se&d=500&y=250&clouds=0', wait: 9000 },
+  // Brug in de contextring (Oosterhaven-oost): brugdek boven het verdiepte ringwater
+  { name: 'rand-brug', query: '?cam=900,260&from=sw&d=70&y=35', wait: 9000 },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

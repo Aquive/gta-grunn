@@ -1,12 +1,13 @@
 import * as THREE from 'three';
+import { MARKING, MIN_GAP } from './layers.js';
 import { dashSegments, dashQuads, dropInsideFootprints, dropOverWater, edgeGlow } from './lib/edgeLine.js';
 
 /**
  * Subtiele brede stippellijn op de rijgrens (city.bounds): 0,8 m breed, 3 m streep / 3 m gat, lichte kern met
  * smalle donkere zoom (leesbaar op asfalt én trottoir) op ~30 % dekking, zachte randen via de alpha-gradiënt. Eén mesh, één draw call; ligt boven wegen
- * en pleinen (y 0,16), niet in panden en niet boven (verdiept) water; vervaagt in de mist. Binnen 25 m van de rand licht hij zacht op.
+ * en pleinen (y = MARKING + MIN_GAP), niet in panden en niet boven (verdiept) water; vervaagt in de mist. Binnen 25 m van de rand licht hij zacht op.
  */
-const WIDTH = 0.8, Y = 0.16, BASE = 0.3, GLOW = 0.16;
+const WIDTH = 0.8, Y = MARKING + MIN_GAP, BASE = 0.3, GLOW = 0.16; // Y: net boven de wegmarkering (layers.js)
 
 function softTexture() {
   const w = 32, h = 64;
