@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BBOX } from '../src/lib/coords.js';
-import { BASE_BBOX, osmTiles, southStrip } from '../src/lib/tiles.js';
+import { BASE_BBOX, osmTiles, southStrip, eastStrip } from '../src/lib/tiles.js';
+import { project } from '../src/lib/coords.js';
 
 const inside = ([w, s, e, n], lon, lat) => lon >= w && lon <= e && lat >= s && lat <= n;
 
@@ -9,7 +10,13 @@ describe('osmTiles', () => {
     expect(BBOX.minLat).toBeCloseTo(BASE_BBOX.minLat - 0.00315, 6);
     expect(BBOX.maxLat).toBe(BASE_BBOX.maxLat);
     expect(BBOX.minLon).toBe(BASE_BBOX.minLon);
-    expect(BBOX.maxLon).toBe(BASE_BBOX.maxLon);
+  });
+  it('BBOX is oostwaarts verbreed tot voorbij De Oosterpoort (footprint tot x = 706 m)', () => {
+    expect(project(53.215, BBOX.maxLon).x).toBeGreaterThan(730);
+  });
+  it('eastStrip: strook ten oosten van de basis-bbox, over de volle (nieuwe) hoogte', () => {
+    expect(eastStrip()).toEqual({ minLon: BASE_BBOX.maxLon, maxLon: BBOX.maxLon, minLat: BBOX.minLat, maxLat: BBOX.maxLat });
+    expect(eastStrip(BASE_BBOX)).toBeNull();
   });
   it('de eerste vier tegels zijn de ongewijzigde kwadranten van de basis-bbox (cache tile-0..3 blijft geldig)', () => {
     const t = osmTiles();
@@ -30,8 +37,10 @@ describe('osmTiles', () => {
   it('zonder uitbreiding geen extra tegels', () => {
     expect(osmTiles(BASE_BBOX)).toHaveLength(4);
     expect(southStrip(BASE_BBOX)).toBeNull();
+    expect(osmTiles()).toHaveLength(8);
   });
   it('southStrip is de strook tussen de nieuwe en de oude zuidrand', () => {
     expect(southStrip()).toEqual({ ...BASE_BBOX, minLat: BBOX.minLat, maxLat: BASE_BBOX.minLat });
+    expect(osmTiles()[4]).toEqual([6.556, 53.20985, 6.566, 53.213]); // cache tile-4/5 blijft geldig
   });
 });

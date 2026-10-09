@@ -450,7 +450,7 @@ function mergeByMaterial(group) {
   group.traverse((o) => {
     if (!o.isMesh || Array.isArray(o.material)) return;
     const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
-    for (const name of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(name)) geo.deleteAttribute(name);
+    for (const name of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(name)) geo.deleteAttribute(name);
     if (!byMat.has(o.material)) byMat.set(o.material, []);
     byMat.get(o.material).push(geo);
     used.push(o);

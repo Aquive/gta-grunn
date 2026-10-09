@@ -1,5 +1,5 @@
 import { mkdir, writeFile, rename, access, readFile } from 'node:fs/promises';
-import { BASE_BBOX, southStrip } from '../src/lib/tiles.js';
+import { BASE_BBOX, southStrip, eastStrip } from '../src/lib/tiles.js';
 import { toRD } from '../src/lib/rd.js';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
@@ -18,8 +18,8 @@ export function rdBbox(BBOX = BASE_BBOX) {
   ];
 }
 
-/** Pagina-index waar de zuidstrook begint; 000.. is BASE_BBOX (bestaande cache blijft geldig). */
-const STRIP_OFFSET = 500;
+/** Pagina-index waar de zuid- en oostrook beginnen; 000.. is BASE_BBOX (bestaande cache blijft geldig). */
+const STRIP_OFFSET = 500, EAST_OFFSET = 600;
 const pageFile = (i) => `${CACHE}/page-${String(i).padStart(3, '0')}.json`;
 const exists = (f) => access(f).then(() => true, () => false);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -68,10 +68,12 @@ async function main() {
   const regions = [[BASE_BBOX, 0]];
   const strip = southStrip();
   if (strip) regions.push([strip, STRIP_OFFSET]);
+  const east = eastStrip();
+  if (east) regions.push([east, EAST_OFFSET]);
   let downloaded = 0;
   for (const [bbox, first] of regions) {
     const r = await fetchRegion(bbox, first);
-    if (r.pages >= STRIP_OFFSET) throw new Error(`te veel pagina's (${r.pages}) voor offset ${STRIP_OFFSET}`);
+    if (r.pages >= 100 && first > 0 || r.pages >= STRIP_OFFSET) throw new Error(`te veel pagina's (${r.pages}) voor offset ${STRIP_OFFSET}`);
     downloaded += r.downloaded;
   }
   console.log(`klaar; ${downloaded} pagina's gedownload, rest uit cache`);

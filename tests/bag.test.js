@@ -134,7 +134,7 @@ describe('packBuildings', () => {
     expect(meta[0].surfaces).toBeUndefined();
   });
   it('Int16 in eenheden van 4 cm: 1,000 m → 25', () => {
-    expect(BUILDINGS_FORMAT).toEqual({ type: 'int16', scale: 0.04, version: 3 });
+    expect(BUILDINGS_FORMAT).toEqual({ type: 'int16', scale: 0.04, version: 4 });
     const wall = { kind: 'wall', onEdge: true, ring: [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], holes: [] };
     const q = new Int16Array(packBuildings([{ id: 'q', footprint: [[0, 0], [1, 0], [1, 1], [0, 0]], surfaces: [wall] }]).bin);
     expect(q.length).toBe(18);
@@ -192,8 +192,8 @@ describe('validateBuildings', () => {
     expect(() => validateBuildings({ buildingsFormat: { type: 'float32', version: 1 }, buildings: meta }, 27)).toThrow('formaat');
     expect(() => validateBuildings({ buildings: meta }, 27)).toThrow('formaat');
   });
-  it('v2 (zonder binnenmuur-runs) blijft geldig', () => {
-    expect(() => validateBuildings({ buildingsFormat: { ...BUILDINGS_FORMAT, version: 2 }, buildings: meta }, 27)).not.toThrow();
+  it('v2/v3 (schaal 0,025) worden geweigerd: alleen v4', () => {
+    expect(() => validateBuildings({ buildingsFormat: { ...BUILDINGS_FORMAT, version: 3 }, buildings: meta }, 27)).toThrow('formaat');
     expect(() => validateBuildings({ buildingsFormat: { ...BUILDINGS_FORMAT, version: 1 }, buildings: meta }, 27)).toThrow('formaat');
   });
   it('laatste roofStart + roofCount ≠ lengte → fout', () => {

@@ -35,7 +35,8 @@ function mesh(geos, material) {
 
 /**
  * Spoor en perrons (city.railways): ballaststrook 3 m (#6b6b66) op GROUND + 0,01 met twee stalen staven,
- * perrons lichtgrijs 0,8 m hoog. Drie draw calls in totaal.
+ * perrons lichtgrijs 0,8 m hoog (met botsing). Drie draw calls in totaal.
+ * @returns {{group: THREE.Group, collisionPolygons: number[][][]}}
  */
 export function buildRailways(city) {
   const group = new THREE.Group();
@@ -51,5 +52,5 @@ export function buildRailways(city) {
   }), new THREE.MeshLambertMaterial({ color: '#c9c9c4' }));
   for (const m of [ballast, steel, plat]) if (m) group.add(m);
   if (plat) plat.castShadow = true;
-  return group;
+  return { group, collisionPolygons: platforms.map((p) => p.polygon) };
 }

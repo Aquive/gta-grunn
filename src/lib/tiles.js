@@ -12,7 +12,16 @@ export function southStrip(bbox = BBOX) {
   return { ...BASE_BBOX, minLat: bbox.minLat, maxLat: BASE_BBOX.minLat };
 }
 
-/** OSM-tegels [w, s, e, n]: vier kwadranten van BASE_BBOX, daarna de zuidstrook in een west- en oosthelft. */
+/** Strook ten oosten van BASE_BBOX over de volle hoogte van `bbox`, of null. */
+export function eastStrip(bbox = BBOX) {
+  if (bbox.maxLon <= BASE_BBOX.maxLon) return null;
+  return { minLon: BASE_BBOX.maxLon, maxLon: bbox.maxLon, minLat: bbox.minLat, maxLat: bbox.maxLat };
+}
+
+/**
+ * OSM-tegels [w, s, e, n]: vier kwadranten van BASE_BBOX (tile-0..3), de zuidstrook in een west- en oosthelft
+ * (tile-4/5), dan de ooststrook in een zuid- en noordhelft (tile-6/7). Bestaande tegelnummers blijven gelijk.
+ */
 export function osmTiles(bbox = BBOX) {
   const b = BASE_BBOX;
   const midLon = (b.minLon + b.maxLon) / 2;
@@ -25,5 +34,7 @@ export function osmTiles(bbox = BBOX) {
   ];
   const s = southStrip(bbox);
   if (s) tiles.push([s.minLon, s.minLat, midLon, s.maxLat], [midLon, s.minLat, s.maxLon, s.maxLat]);
+  const e = eastStrip(bbox);
+  if (e) tiles.push([e.minLon, e.minLat, e.maxLon, midLat], [e.minLon, midLat, e.maxLon, e.maxLat]);
   return tiles;
 }

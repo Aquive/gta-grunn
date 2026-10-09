@@ -1,13 +1,17 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { extrudeRing, orientedBox } from './geometry.js';
 import { skinMaterial } from './materials.js';
 import { bboxOf } from './lib/polygon.js';
 import { facingEdges } from './lib/rails.js';
 import { ROAD } from './layers.js';
+import { project } from './lib/coords.js';
 
 /**
  * Landmarks ten zuiden van de Diepenring (taak 35): Hoofdstation, Groninger Museum, De Oosterpoort.
  * Wordt in landmarks.js in BUILDERS/FALLBACK opgenomen; zelfde signatuur (rings, x, z, city) → Group.
+ * Draw calls: de builder van 'station' bouwt alle drie en voegt ze samen tot 3 meshes (skin, effen kleuren via
+ * vertex colors, metaal/glas via vertex colors); 'museum' en 'oosterpoort' geven een lege groep.
  */
 export const SOUTH_FALLBACK = {
   station: [53.2105, 6.5640], museum: [53.2125, 6.5660], oosterpoort: [53.2140, 6.5762],
@@ -210,8 +214,72 @@ function oosterpoort(rings, city) {
   return g;
 }
 
+const FLAT = new THREE.MeshLambertMaterial({ vertexColors: true });
+const METAL = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.3 });
+
+/**
+ * Voegt alle meshes van `group` samen tot hoogstens 3 meshes: textuur (skin, met uv), effen Lambert-kleuren en
+ * Standard-metaal; kleuren per vertex. Meshes met een materiaal-array (extrude: deksel + zijkanten) worden per groep gesplitst.
+ */
+export function mergeSouth(group) {
+  group.updateMatrixWorld(true);
+  const buckets = { skin: [], flat: [], metal: [] };
+  let skin = null;
+  const add = (geo, material) => {
+    const kind = material.map ? 'skin' : material.isMeshStandardMaterial ? 'metal' : 'flat';
+    if (kind === 'skin') skin = material;
+    for (const name of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(name)) geo.deleteAttribute(name);
+    if (kind === 'skin') { if (!geo.attributes.uv) return; }
+    else {
+      geo.deleteAttribute('uv');
+      const c = material.color, n = geo.attributes.position.count, col = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    buckets[kind].push(geo);
+  };
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+    if (!Array.isArray(o.material)) { add(geo, o.material); return; }
+    const groups = geo.groups.length ? geo.groups : [{ start: 0, count: geo.attributes.position.count, materialIndex: 0 }];
+    for (const gr of groups) {
+      const part = new THREE.BufferGeometry();
+      for (const [name, attr] of Object.entries(geo.attributes)) {
+        const k = attr.itemSize;
+        part.setAttribute(name, new THREE.BufferAttribute(attr.array.slice(gr.start * k, (gr.start + gr.count) * k), k));
+      }
+      add(part, o.material[gr.materialIndex]);
+    }
+  });
+  const out = new THREE.Group();
+  for (const [kind, geos] of Object.entries(buckets)) {
+    if (!geos.length) continue;
+    const m = new THREE.Mesh(mergeGeometries(geos, false), kind === 'skin' ? skin : kind === 'metal' ? METAL : FLAT);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    out.add(m);
+  }
+  return out;
+}
+
+function ringsOf(city, id) {
+  const rings = (city?.buildings ?? []).filter((b) => b.landmark === id).map((b) => b.footprint);
+  if (rings.length) return rings;
+  const [lat, lon] = SOUTH_FALLBACK[id];
+  const { x, z } = project(lat, lon), s = 10;
+  return [[[x - s, z - s], [x + s, z - s], [x + s, z + s], [x - s, z + s], [x - s, z - s]]];
+}
+
+/** Alle drie de zuid-landmarks in één groep van hoogstens 3 meshes. */
+export function buildSouthLandmarks(city, stationRings = ringsOf(city, 'station')) {
+  const g = new THREE.Group();
+  g.add(station(stationRings), museum(ringsOf(city, 'museum'), city), oosterpoort(ringsOf(city, 'oosterpoort'), city));
+  return mergeSouth(g);
+}
+
 export const SOUTH_BUILDERS = {
-  station: (rings) => station(rings),
-  museum: (rings, x, z, city) => museum(rings, city),
-  oosterpoort: (rings, x, z, city) => oosterpoort(rings, city),
+  station: (rings, x, z, city) => buildSouthLandmarks(city, rings),
+  museum: () => new THREE.Group(), // zit in de groep van 'station'
+  oosterpoort: () => new THREE.Group(),
 };

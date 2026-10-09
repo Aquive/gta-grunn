@@ -49,6 +49,7 @@ export const LANDMARK_NAMES = {
   martinitoren: 'de Martinitoren', aakerk: 'de Aa-kerk', academiegebouw: 'het Academiegebouw',
   forum: 'het Forum', stadhuis: 'het Stadhuis', korenbeurs: 'de Korenbeurs',
   nieuwekerk: 'de Nieuwe Kerk', martinikerk: 'de Martinikerk',
+  station: 'het Hoofdstation', museum: 'het Groninger Museum', oosterpoort: 'De Oosterpoort',
 };
 
 export function missionText(kind, name) {

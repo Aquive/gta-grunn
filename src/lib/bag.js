@@ -143,10 +143,10 @@ function simplifyRing(closed, tol = 0.2) {
 /**
  * Formaat van public/buildings.bin; staat ook in city.json.buildingsFormat en wordt bij laden gecontroleerd.
  * v3: per gebouw buitenmuren (on_footprint_edge), dan binnenmuren (`innerWallStart/innerWallCount`, alleen
- * als er zijn), dan daken. v2 (geen binnenmuur-runs; alle muren in wallStart/wallCount) wordt nog geaccepteerd.
+ * als er zijn), dan daken. v4: v3-indeling met schaal 0,04 (zuidrand); oudere versies worden geweigerd.
  */
-export const BUILDINGS_FORMAT = { type: 'int16', scale: 0.04, version: 3 }; // 4 cm: ±1310 m dekt de zuidrand (station, z ≈ 1065 m)
-const ACCEPTED_VERSIONS = [2, 3];
+export const BUILDINGS_FORMAT = { type: 'int16', scale: 0.04, version: 4 }; // 4 cm: ±1310 m dekt de zuidrand (station, z ≈ 1065 m)
+const ACCEPTED_VERSIONS = [4]; // v4 = v3-indeling met schaal 0,04; v2/v3 (schaal 0,025) zijn niet meer leesbaar
 const MAX_COORD = 32767 * BUILDINGS_FORMAT.scale; // ±1310 m
 
 /**
