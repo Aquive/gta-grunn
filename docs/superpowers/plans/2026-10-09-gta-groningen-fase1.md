@@ -1909,3 +1909,75 @@ Vanaf spawn 1 s wachten, `#streetsign` moet class `visible` hebben en niet-lege 
 git add src/lib/nearestRoad.js tests/nearestRoad.test.js index.html src/hud.js docs/screenshots/straatnaambord.png
 git commit -m "feat: Nederlands straatnaambord in de HUD met dichtstbijzijnde straat"
 ```
+
+---
+
+### Task 14: Herkenbaarheid — licht, gevels, randen, landmarks, sfeer
+
+Toegevoegd na de screenshots van taak 12: gevels renderen als bijna zwarte platen, landmarks zijn niet te onderscheiden. Gebruiker vroeg "hoe kunnen we de boel herkenbaarder maken?"; dit is de eerste, puur visuele slag (geen nieuwe data, geen gameplay).
+
+**Files:**
+- Modify: `src/main.js` (licht, lucht, mist), `src/materials.js` (palet, raamtextuur), `src/world.js` (uv behouden voor gebouwen, randlijnen), `src/landmarks.js` (Martinitoren, Der Aa-kerk, Forum)
+- Geen unit tests (rendering); verificatie via `npm run screenshots` en de Read-tool op de PNG's.
+
+**Interfaces:** ongewijzigd. `buildWorld` blijft `{group, collisionPolygons}` teruggeven.
+
+- [ ] **Step 1: Licht en sfeer (`src/main.js`)**
+
+Vervang de lichtopstelling door:
+```js
+scene.background = new THREE.Color('#b8c6d4');
+scene.fog = new THREE.Fog('#b8c6d4', 350, 1100);
+scene.add(new THREE.HemisphereLight('#dfe8f2', '#8a7f72', 1.4));
+scene.add(new THREE.AmbientLight('#ffffff', 0.25));
+const sun = new THREE.DirectionalLight('#fff1dc', 1.6);
+sun.position.set(-180, 220, 140); // laag in het zuidwesten: zijlicht op gevels
+```
+Rest van de schaduwinstellingen ongewijzigd. Doel: geen gevel donkerder dan ~35 % grijs in een screenshot.
+
+- [ ] **Step 2: Gevelpalet en raamtextuur (`src/materials.js`)**
+
+Palet vervangen door lichtere Groningse tinten (6 baksteen, 2 pleister):
+```js
+const BRICK_PALETTE = ['#b5593f', '#c4704f', '#a94e38', '#d08a66', '#e6dccb', '#f1ebe0', '#9c5a44', '#c9825f'];
+```
+Voeg een procedurele raamtextuur toe die op alle gebouwmaterialen gaat (`map`), met `RepeatWrapping` en `repeat.set(1/6, 1/3.2)` (één raam per 6 m breed, per verdieping van 3,2 m hoog — ExtrudeGeometry-zijvlakken hebben uv in wereldmeters):
+```js
+export function facadeTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 128);          // wit = basiskleur van het materiaal blijft zichtbaar
+  g.fillStyle = 'rgba(30,40,60,0.85)'; g.fillRect(40, 28, 48, 64); // raam
+  g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(36, 24, 56, 4); g.fillRect(36, 92, 56, 4); // witte lijsten
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1 / 6, 1 / 3.2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+```
+De materialen worden lazy aangemaakt (`getBuildingMaterials()`) zodat `document` pas bij gebruik nodig is; `BUILDING_MATERIALS` wordt daardoor een functie-aanroep in world.js. Tests mogen niet breken (materials.js wordt nergens in tests geïmporteerd; controleer).
+
+- [ ] **Step 3: UV behouden en randlijnen (`src/world.js`)**
+
+- `uniform(geo, keepUv = false)`: alleen `uv` verwijderen als `keepUv` false is. Voor gebouwen `uniform(extrudeRing(...), true)` — alle gebouw-geometrieën zijn ExtrudeGeometry en hebben dus allemaal uv, de merge blijft consistent. Wegen/water/groen/pleinen blijven zonder uv (plazas gebruiken `cobbleTexture`; die hebben wél uv nodig → ook `keepUv = true` voor plazas, alle ShapeGeometry → consistent).
+- Randlijnen voor leesbaarheid: per gemergede gebouwmesh `new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 40), new THREE.LineBasicMaterial({ color: '#2b1d16', transparent: true, opacity: 0.55 }))`, toegevoegd aan de group. Maximaal 8 extra draw calls.
+
+- [ ] **Step 4: Landmarks scherper (`src/landmarks.js`)**
+
+- **Martinitoren**: zandsteenkleur `#d9caa3`; vier geledingen 20→16→12→8 m breed op hoogtes 0–40, 40–62, 62–80, 80–88 (laatste als octagon: `CylinderGeometry(4, 4, 8, 8)`), daarop groene spits `ConeGeometry(4.5, 9, 8)` tot 97 m. Op elke geleding een donkere band van 0,6 m (`BoxGeometry` iets breder, kleur `#6b5a44`) als kroonlijst.
+- **Der Aa-kerk**: toren 12×12 m tot 54 m in gele baksteen `#d2b57a`; daarboven een donkere ui-vorm: `SphereGeometry(7, 12, 8)` op 58 m in `#2f3338` en een `ConeGeometry(3, 14, 8)` tot 76 m in dezelfde kleur. Kerkschip 22 m met donker zadeldak (`BoxGeometry` geroteerd 45° om de lengteas, kleur `#3a3f47`).
+- **Forum**: hoofdmassa 45 m in lichtgrijs `#e3e3df`; daarop twee gekantelde platen `BoxGeometry(26, 14, 26)` met `rotation.z = 0.14` en `rotation.x = -0.1` in `#cfcfca` — de kenmerkende schuine vlakken. Randlijnen (EdgesGeometry) op alle Forum-meshes in `#55555a`.
+- Alle landmark-meshes krijgen ook `EdgesGeometry`-lijnen in `#3a2a20`.
+
+- [ ] **Step 5: Screenshots en beoordeling**
+
+Run `npm run screenshots`. Bekijk de vier PNG's met de Read-tool. Criteria: gevels zijn duidelijk gekleurd (niet zwart), ramen zichtbaar, gebouwranden leesbaar, Martinitoren herkenbaar als trapvormige gele toren met groene spits, Der Aa-kerk met donkere spits, Forum als lichte massa met schuine platen. Als de Martinitoren buiten beeld valt door de nabijheid, verplaats het screenshot-punt in `scripts/screenshots.mjs` verder weg (bijv. x=70,z=120,h=0.6) tot de toren in beeld is.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src/main.js src/materials.js src/world.js src/landmarks.js scripts/screenshots.mjs docs/screenshots
+git commit -m "feat: herkenbaarheid — zijlicht, gevelramen, randlijnen en scherpere landmarks"
+```
