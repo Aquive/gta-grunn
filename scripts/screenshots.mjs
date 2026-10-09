@@ -153,6 +153,10 @@ const spots = [
   { name: 'martinikerk-noord', query: '?cam=martinikerk&from=n&d=85&y=6&ly=15', click: '#whatsnew-panel .wn-title' },
   { name: 'stadhuis-front', query: '?cam=45,93&from=ne&d=45&y=3&ly=9', click: '#whatsnew-panel .wn-title' },
   { name: 'stadhuis-front-nacht', query: '?cam=45,93&from=ne&d=45&y=3&ly=9&time=night', click: '#whatsnew-panel .wn-title' },
+  // Haflinger met amazone (debug ?horse=; in het spel alleen in de Kerkstraat van Hoogkerk)
+  { name: 'paard-zij', query: '?horse=-71,31&horsestill=0.1&horseh=0&cam=-71,31&from=e&d=4.5&y=2.2', wait: 12000, click: '#whatsnew-panel .wn-title' },
+  { name: 'paard-achter', query: '?horse=-71,31&horsestill=0.3&horseh=0&cam=-71,31&from=s&d=4.5&y=2.4', wait: 12000, click: '#whatsnew-panel .wn-title' },
+  { name: 'paard-straat', query: '?horse=34,-306&cam=34,-306&from=n&d=16&y=6', wait: 12000, click: '#whatsnew-panel .wn-title' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
