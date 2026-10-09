@@ -2,7 +2,7 @@ import { pointInPolygon, centroid, distToSegment } from './polygon.js';
 
 export const SIGN_HEIGHT = 1.0;
 export const SIGN_Y = 3.4;
-export const SIGN_OFFSET = 0.05;
+export const SIGN_OFFSET = 0.15; // 15 cm voor de gevel: bij 5 cm z-fighting (flikkeren) op afstand
 export const MAX_POI_DIST = 15;
 
 export const KIND_STYLE = {
