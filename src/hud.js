@@ -1,12 +1,19 @@
 import { landmarkLabel } from './lib/landmarkLabels.js';
+import { stepMinimapRange } from './lib/mapZoom.js';
 import { createRoadIndex, nearestRoadName } from './lib/nearestRoad.js';
 
 export function createHud(city, { range = 220 } = {}) {
+  // range is aanpasbaar met +/- (minimap-zoom)
   const speedEl = document.getElementById('speed');
   const canvas = document.getElementById('minimap');
   const g = canvas.getContext('2d');
   const W = canvas.width, H = canvas.height;
-  const scale = W / (range * 2);
+  let scale = W / (range * 2);
+  addEventListener('keydown', (e) => {
+    if (e.repeat || document.getElementById('bigmap')?.hidden === false) return;
+    const dir = e.code === 'NumpadAdd' || e.key === '+' ? 1 : e.code === 'NumpadSubtract' || e.key === '-' ? -1 : 0;
+    if (dir) { range = stepMinimapRange(range, dir); scale = W / (range * 2); }
+  });
   const roadIndex = createRoadIndex(city.roads);
   const signEl = document.getElementById('streetsign');
   let frame = 0, shown = null, candidate = null, target = null, buses = [];
@@ -48,6 +55,16 @@ export function createHud(city, { range = 220 } = {}) {
         g.beginPath();
         r.points.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale)));
         g.stroke();
+      }
+      // buiten de rijgrens dempen + stippellijn
+      const bd = city.bounds;
+      if (bd) {
+        const bx = bd.minX * scale, bz = bd.minZ * scale, bw = (bd.maxX - bd.minX) * scale, bh = (bd.maxZ - bd.minZ) * scale, R = W * 4;
+        g.fillStyle = 'rgba(14,16,19,0.55)';
+        g.beginPath(); g.rect(car.x * scale - R, car.z * scale - R, R * 2, R * 2); g.rect(bx, bz, bw, bh); g.fill('evenodd');
+        g.strokeStyle = 'rgba(255,236,170,0.6)'; g.lineWidth = 3; g.lineCap = 'butt'; g.setLineDash([9, 7]);
+        g.strokeRect(bx, bz, bw, bh);
+        g.setLineDash([]);
       }
       g.fillStyle = '#f0c040';
       const labelled = new Set();
