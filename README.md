@@ -39,3 +39,4 @@ Spec en plan: `docs/superpowers/`.
 - Materiaalfoto's in `public/textures/`: [Poly Haven](https://polyhaven.com), CC0 (geen naamsvermelding vereist;
   we doen het toch). Assets: `brick_wall_02` (rode baksteen), `brick_4` (bruine baksteen), `cobblestone_floor_08`
   (kinderkopjes), `roof_tiles_14` (dakpannen), `plastered_wall_04` (pleister); 1k diffuse, verkleind naar 512².
+- Rigged spelerpersonage en animaties: [Kenney Animated Characters Protagonists](https://kenney.nl/assets/animated-characters-protagonists), CC0.

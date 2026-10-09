@@ -19,6 +19,9 @@ export const TUNING = {
 /** Per auto-soort: TUNING-overrides (hatchback = standaard). */
 export const CAR_TUNING = {
   hatchback: TUNING,
+  sedan: { ...TUNING, length: 4.7, width: 1.86, maxSpeed: 30, accel: 10, wheelbase: 2.9, grip: 6.5 },
+  sport: { ...TUNING, length: 4.35, width: 1.94, maxSpeed: 35, accel: 15, brake: 17, wheelbase: 2.7, grip: 7.5, driftGain: 0.18 },
+  taxi: { ...TUNING, length: 4.7, width: 1.86, maxSpeed: 29, accel: 10, wheelbase: 2.9 },
   bestelbus: { ...TUNING, length: 4.8, maxSpeed: 25, accel: 9 },
   bus: { ...TUNING, length: 12, width: 2.5, maxSpeed: 20, accel: 6, wheelbase: 6, grip: 4 },
 };

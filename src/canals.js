@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ROAD, GROUND, WATER, RO_SUNKEN } from './layers.js';
+import { ROAD, GROUND, WATER, RO_SUNKEN, BRIDGE_DECK } from './layers.js';
 import { quayTexture, QUAY_COLOR } from './materials.js';
 import { quayEdges, quayPieces } from './lib/bridges.js';
 import { pointInPolygon, distToSegment, bboxOf } from './lib/polygon.js';
@@ -10,7 +10,7 @@ import { wallPieces } from './lib/quays.js';
 // daarop een lage deksteen (0,05–0,2 m, per strook) die 5 cm over het water steekt.
 export const WALL_W = 0.4, WALL_Y0 = -2.8, WALL_Y1 = GROUND;
 const COPING_W = 0.5, COPING_LIP = 0.05;
-const DECK_Y = ROAD;
+const DECK_Y = BRIDGE_DECK;
 const SLAB_TOP = 0.09, SLAB_Y0 = -0.5; // brugonderkant: net onder fiets-/voet-/rijbaan
 const RAIL_GREEN = '#2f4a3a', WHITE = '#f2f2ee';
 const BOAT_COLORS = ['#f2f2ee', '#1f3a66', '#2f6b45'];

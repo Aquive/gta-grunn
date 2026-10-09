@@ -1,4 +1,5 @@
-import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN } from './layers.js';
+import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, surfaceLayer } from './layers.js';
+import { withDepthPriority } from './renderDepth.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
@@ -312,14 +313,15 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   const patch = merged(keep, new THREE.MeshLambertMaterial({ color: GROUND_COLOR }));
   if (patch) { patch.renderOrder = RO_PATCH; group.add(patch); }
 
-  const cobble = new THREE.MeshLambertMaterial({ map: cobbleTexture() });
+  // Klinkers winnen deterministisch van een overlappende effen strook op kruisingen.
+  const cobble = withDepthPriority(new THREE.MeshLambertMaterial({ map: cobbleTexture() }), SURFACE_PRIORITY.textured);
   (group.userData.roadMaterials ??= []).push(cobble);
   addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, PLAZA), true)), cobble));
 
   // Kinderkopjes: wegen/voetpaden met surface sett/cobblestone/paving_stones krijgen de keitjes-textuur (wereld-uv, eigen merge).
   const cobbled = (r) => (r.group === 'road' || r.group === 'pedestrian') && COBBLE_SURFACES.has(r.surface);
   const layerOf = (r) => (r.group === 'road' ? ROAD : r.group === 'pedestrian' ? PED : CYCLE);
-  const cobbleGeos = city.roads.filter(cobbled).flatMap((r) => stripGeometry(r.points, r.width, layerOf(r)));
+  const cobbleGeos = city.roads.filter(cobbled).flatMap((r) => stripGeometry(r.points, r.width, surfaceLayer(layerOf(r), SURFACE_PRIORITY.textured)));
   for (const g of cobbleGeos) { // uv in meters; de textuur herhaalt per 4 m
     const pos = g.attributes.position, uv = new Float32Array(pos.count * 2);
     for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i); uv[i * 2 + 1] = pos.getZ(i); }
@@ -327,12 +329,16 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   }
   addIf(group, merged(cobbleGeos, cobble));
 
-  const wetRoad = (color) => { const m = new THREE.MeshLambertMaterial({ color }); (group.userData.roadMaterials ??= []).push(m); return m; }; // weather.registerWetMaterial
+  const wetRoad = (color, priority = SURFACE_PRIORITY.base) => {
+    const m = withDepthPriority(new THREE.MeshLambertMaterial({ color }), priority);
+    (group.userData.roadMaterials ??= []).push(m);
+    return m;
+  }; // weather.registerWetMaterial
   for (const kind of ['road', 'pedestrian', 'cycleway']) {
     const plain = city.roads.filter((r) => r.group === kind && !cobbled(r));
     const layer = kind === 'road' ? ROAD : kind === 'pedestrian' ? PED : CYCLE;
     if (kind === 'cycleway') { // rood alleen voor echte fietspaden, de rest grijs
-      addIf(group, merged(plain.filter((r) => r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(ROAD_COLORS.cycleway)));
+      addIf(group, merged(plain.filter((r) => r.red).flatMap((r) => stripGeometry(r.points, r.width, surfaceLayer(layer, SURFACE_PRIORITY.accent))), wetRoad(ROAD_COLORS.cycleway, SURFACE_PRIORITY.accent)));
       addIf(group, merged(plain.filter((r) => !r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(ROAD_COLORS.cyclewayGrey)));
       continue;
     }

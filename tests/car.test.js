@@ -84,6 +84,10 @@ describe('auto-soorten', () => {
     expect(tuningFor('hatchback')).toBe(BASE_TUNING);
     expect(tuningFor('nope')).toBe(BASE_TUNING);
   });
+  it('sportwagen en sedan hebben verschillende afmetingen en prestaties', () => {
+    expect(tuningFor('sport')).toMatchObject({ maxSpeed: 35, accel: 15, length: 4.35 });
+    expect(tuningFor('sedan')).toMatchObject({ maxSpeed: 30, length: 4.7 });
+  });
   it('carCorners gebruikt car.tuning', () => {
     const c = corners2({ x: 0, z: 0, heading: 0, tuning: tuningFor('bus') });
     expect(c[0][1]).toBeCloseTo(-6);

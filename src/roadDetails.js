@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { MARKING, ROAD } from './layers.js';
+import { MARKING, ROAD, SURFACE_PRIORITY } from './layers.js';
+import { withDepthPriority } from './renderDepth.js';
 import { edgeDashes, kerbPieces, zebraQuads, teethTriangles, KERB, createSegIndex } from './lib/roadDetails.js';
 
 // Wegmarkering (kantlijnen, haaientanden, zebra's: één merge) en trottoirbanden (één merge). Puur visueel, geen botsing.
@@ -60,7 +61,8 @@ export function buildRoadDetails(city) {
     else if (m.k === 'g') for (const t of teethTriangles(m)) tris.push(triUp(t));
   }
   if (tris.length) {
-    const mesh = new THREE.Mesh(flatGeometry(tris, MARKING), new THREE.MeshLambertMaterial({ color: '#f2f2ee', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const material = withDepthPriority(new THREE.MeshLambertMaterial({ color: '#f2f2ee', side: THREE.DoubleSide }), SURFACE_PRIORITY.marking);
+    const mesh = new THREE.Mesh(flatGeometry(tris, MARKING), material);
     mesh.name = 'wegmarkering';
     mesh.receiveShadow = true;
     group.add(mesh);
