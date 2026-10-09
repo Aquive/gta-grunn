@@ -2075,3 +2075,28 @@ Fixture: sla één echte feature op als `tests/fixtures/bag-pand.json` (uit de v
 - [ ] **Step 9: README**: bron "3D BAG v2023.10.08, CC BY 4.0, 3dbag.nl" en "BAG (Kadaster)" onder Kaartdata.
 
 - [ ] **Step 10: Commits** (Nederlands): "feat: RD-conversie en 3D BAG-ophaler", "feat: 3D BAG-parser, triangulatie en binair gebouwenformaat", "feat: echte gebouwen uit 3D BAG met bouwjaar-palet", "docs: screenshots en bronvermelding 3D BAG".
+
+---
+
+### Task 16: Mooiere auto
+
+Gebruiker: "maak de auto ook mooier". Nu: twee blokken. Doel: lowpoly hatchback die als auto leest, nog steeds één Group, < 20 draw calls.
+
+**Files:**
+- Create: `src/car-mesh.js` (`createCarMesh() → {group, update(car, dt)}`)
+- Modify: `src/main.js` (gebruik car-mesh.js i.p.v. `makeCarMesh`)
+
+**Ontwerp (meters, lokaal: +z = achter, −z = voor, y omhoog):**
+- Onderstel/carrosserie: `BoxGeometry(1.8, 0.5, 4.0)` op y 0,55, rood `#d62828`, `MeshStandardMaterial` met `metalness 0.3, roughness 0.45`.
+- Motorkap: `BoxGeometry(1.7, 0.25, 1.3)` op y 0,92, z −1,1, iets geroteerd (`rotation.x = 0.08`) zodat hij afloopt naar voren.
+- Cabine: `BoxGeometry(1.6, 0.55, 1.9)` op y 1,2, z 0,1, met afgeschuinde voor- en achterruit: gebruik een `ExtrudeGeometry` van een trapezium (onder 1,9 m, boven 1,3 m, hoogte 0,55) geëxtrudeerd over 1,6 m breed, materiaal donker glas `#1b2a3a` met `metalness 0.6, roughness 0.2`; dakplaat erbovenop `BoxGeometry(1.5, 0.05, 1.2)` rood.
+- Wielen: 4 × `CylinderGeometry(0.33, 0.33, 0.22, 16)` geroteerd `rotation.z = π/2`, zwart rubber `#111`, met velg `CylinderGeometry(0.2, 0.2, 0.23, 8)` lichtgrijs; posities x ±0,85, z ±1,3, y 0,33. Voorwielen sturen mee: `rotation.y = car.steer`. Alle wielen rollen: `rotation.x += speed × dt / 0,33`.
+- Koplampen: 2 × `BoxGeometry(0.3, 0.15, 0.05)` warmwit `#fff4c8` emissive 0.8 aan de voorkant (z −2,0, y 0,7, x ±0,6); achterlichten rood emissive aan de achterkant.
+- Bumpers: `BoxGeometry(1.85, 0.2, 0.15)` donkergrijs voor en achter.
+- Schaduw: `castShadow` op carrosserie, cabine en wielen.
+- Carrosserie-rol: `group.rotation.z = -car.steer × min(|speed|/28, 1) × 0,06`; pitch bij remmen/accelereren: `rotation.x = (speed − prevSpeed)/dt × 0,004` geclampt ±0,05 (eenvoudige lerp).
+- Oriëntatie: de group wordt in main.js nog steeds met `rotation.y = -car.heading` geplaatst; car-mesh.js roteert alleen de interne `body`-subgroup voor rol/pitch.
+
+- [ ] **Step 1**: `src/car-mesh.js` schrijven zoals hierboven; `main.js` `makeCarMesh` verwijderen en `const carMesh = createCarMesh(); scene.add(carMesh.group); … carMesh.update(car, FIXED_DT)` per fysica-stap (of per frame met frame-dt).
+- [ ] **Step 2**: screenshot `docs/screenshots/auto.png` op spot `spawn` maar met camera dichterbij is niet nodig: voeg in `scripts/screenshots.mjs` spot `auto` toe met `?x=…` op de Grote Markt (x=0, z=30, h=2.3) zodat de auto schuin van voren in beeld is; bekijk met Read: wielen, ruiten, koplampen zichtbaar, geen zwevende delen.
+- [ ] **Step 3**: `npm test` groen; commit "feat: lowpoly auto met wielen, ruiten en verlichting".
