@@ -13,10 +13,10 @@ export function parkOffset(roadWidth) {
   return Math.max(clearOfLane, roadWidth / 2 - 1.0);
 }
 
-/** Hoekpunten (gesloten ring, 5 punten) van de botsingsrechthoek 4,2 × 1,8 voor een auto op (x, z) met heading (0 = -z). */
-export function parkedRing(x, z, heading) {
+/** Hoekpunten (gesloten ring, 5 punten) van de botsingsrechthoek (standaard 4,2 × 1,8) op (x, z) met heading (0 = -z). */
+export function parkedRing(x, z, heading, length = PARKED.length, width = PARKED.width) {
   const fx = Math.sin(heading), fz = -Math.cos(heading), rx = Math.cos(heading), rz = Math.sin(heading);
-  const hl = PARKED.length / 2, hw = PARKED.width / 2;
+  const hl = length / 2, hw = width / 2;
   const pt = (f, r) => [Math.round((x + fx * f + rx * r) * 100) / 100, Math.round((z + fz * f + rz * r) * 100) / 100];
   const ring = [pt(hl, -hw), pt(hl, hw), pt(-hl, hw), pt(-hl, -hw)];
   return [...ring, ring[0]];
@@ -24,10 +24,11 @@ export function parkedRing(x, z, heading) {
 
 /**
  * @param {Array} roads  city.roads
- * @param {{blocked?: (ring:number[][]) => boolean}} opts  blocked: ring overlapt iets (gebouw, kade, ...)
+ * @param {{blocked?: (ring:number[][]) => boolean, size?: (id:number) => {length:number, width:number}}} opts
+ *   blocked: ring overlapt iets (gebouw, kade, ...); size: maten per auto (carrosserie), standaard PARKED
  * @returns {Array<{id:number, x:number, z:number, heading:number, ring:number[][]}>}
  */
-export function parkedCars(roads, { blocked = () => false } = {}) {
+export function parkedCars(roads, { blocked = () => false, size = null } = {}) {
   const index = createSegIndex(roads);
   const out = [];
   for (const r of roads) {
@@ -46,7 +47,8 @@ export function parkedCars(roads, { blocked = () => false } = {}) {
         if (onOtherRoad(index, p.x, p.z, r.id, 1.5)) continue;
         // rechterzijde parkeert in rijrichting, linkerzijde tegen de rijrichting in (zoals het verkeer zelf zou staan)
         const heading = Math.atan2(side * p.dx, -side * p.dz);
-        const ring = parkedRing(p.x, p.z, heading);
+        const dims = size?.(id);
+        const ring = parkedRing(p.x, p.z, heading, dims?.length, dims?.width);
         if (blocked(ring)) continue;
         out.push({ id, x: p.x, z: p.z, heading, ring });
       }

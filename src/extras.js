@@ -4,7 +4,7 @@ import { debounce, shareQuery } from './lib/debounce.js';
 import { CAR_KINDS } from './car-mesh.js';
 
 export const CAR_KEY = 'gta-grun.car';
-const LABELS = { hatchback: 'hatchback', sedan: 'sedan', sport: 'sportwagen', taxi: 'taxi', bestelbus: 'bestelbus', bus: 'Qbuzz-bus' };
+const LABELS = { city: 'stadsautootje', hatchback: 'hatchback', ev: 'elektrische hatchback', suv: 'compacte SUV', wagon: 'stationwagen', sedan: 'sedan', mpv: 'MPV/bestelauto', sport: 'sportwagen', taxi: 'taxi', bestelbus: 'bestelbus', bus: 'Qbuzz-bus' };
 
 /** Auto-soort uit ?car= (wint) of localStorage, anders hatchback. */
 export function resolveCarKind(q) {

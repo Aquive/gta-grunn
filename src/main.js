@@ -9,7 +9,8 @@ import { buildCanals } from './canals.js';
 import { buildRailways } from './rails.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { createCarMesh } from './car-mesh.js';
+import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
+import { createVehicleSwap } from './vehicles.js';
 import { createSky } from './sky.js';
 import { createDayCycle } from './daycycle.js';
 import { getLitMaterials } from './materials.js';
@@ -166,11 +167,12 @@ async function main() {
   const carKind = resolveCarKind(q), tuning = tuningFor(carKind);
   const car = createCar(spawn);
   car.tuning = tuning;
-  const carMesh = createCarMesh(carKind);
+  const carMesh = createSwappableCarMesh(carKind);
   scene.add(carMesh.group);
   const onFoot = createOnFootSystem({ car, grid, carMesh });
   scene.add(onFoot.group);
-  if (q.get('debug') === '1') window.__game = { car, grid, onFoot };
+  const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
+  if (q.get('debug') === '1') window.__game = { car, grid, onFoot, traffic, parked, carMesh, vehicles };
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
   await paintLoading(90, 'Speler en omgeving voorbereiden');
@@ -305,7 +307,7 @@ async function main() {
     if (input.consumeRespawn() && !game.paused) respawnCar();
     const inp = input.read();
     if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
-      const result = onFoot.toggle();
+      const result = vehicles.interact();
       ui.flash(result.message, 1200);
       if (result.changed) {
         const actor = onFoot.actor;
@@ -329,7 +331,7 @@ async function main() {
       if (onFoot.active) {
         hit = onFoot.step(inp, FIXED_DT, traffic.nearbyRects(actor), police.nearbyRects(actor));
       } else {
-        stepCar(car, inp, FIXED_DT, tuning);
+        stepCar(car, inp, FIXED_DT, car.tuning);
         hit = resolveCollisions(car, grid, traffic.nearbyRects(car), police.nearbyRects(car));
       }
       traffic.step(FIXED_DT, actor);

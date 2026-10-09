@@ -47,3 +47,31 @@ export function lerpPose(from, to, amount) {
     heading: from.heading + (to.heading - from.heading) * t,
   };
 }
+
+/** Instappen bij een andere auto: hoogstens zo ver (m, tot het midden) en zo snel (m/s) mag die auto zijn. */
+export const ENTER_RADIUS = 2.5;
+export const ENTER_MAX_SPEED = 2;
+
+/**
+ * Dichtstbijzijnde geschikte auto om in te stappen. candidates: { x, z, speed?, radius? } (radius per kandidaat
+ * overschrijft ENTER_RADIUS, bv. de eigen auto). Te snel rijdende auto's (|speed| > maxSpeed) tellen niet mee.
+ */
+export function pickEnterableCar(walker, candidates, { radius = ENTER_RADIUS, maxSpeed = ENTER_MAX_SPEED } = {}) {
+  let best = null, bestD = Infinity;
+  for (const c of candidates) {
+    if (Math.abs(c.speed ?? 0) > maxSpeed) continue;
+    const d = Math.hypot(c.x - walker.x, c.z - walker.z);
+    if (d <= (c.radius ?? radius) && d < bestD) { best = c; bestD = d; }
+  }
+  return best;
+}
+
+/** De speler-auto neemt pose en tuning over van een geparkeerde auto of verkeersagent (stilstaand, rechte wielen). */
+export function takeOver(car, target, tuning) {
+  Object.assign(car, {
+    x: target.x, z: target.z, heading: target.heading,
+    prevX: target.x, prevZ: target.z, prevHeading: target.heading,
+    speed: 0, lateral: 0, steer: 0, tuning,
+  });
+  return car;
+}

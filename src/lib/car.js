@@ -14,16 +14,25 @@ export const TUNING = {
   driftIdle: 0.3,    // fractie van driftGain zonder handrem
   length: 4.2,
   width: 1.9,
+  mass: 1150,       // kg, informatief
 };
 
-/** Per auto-soort: TUNING-overrides (hatchback = standaard). */
+/**
+ * Per auto-soort: TUNING-overrides (hatchback = standaard). mass (kg) is informatief en verklaart de rest: zwaarder =
+ * trager optrekken, langer remmen en minder grip; EV's trekken krachtig op maar zijn begrensd.
+ */
 export const CAR_TUNING = {
   hatchback: TUNING,
-  sedan: { ...TUNING, length: 4.7, width: 1.86, maxSpeed: 30, accel: 10, wheelbase: 2.9, grip: 6.5 },
-  sport: { ...TUNING, length: 4.35, width: 1.94, maxSpeed: 35, accel: 15, brake: 17, wheelbase: 2.7, grip: 7.5, driftGain: 0.18 },
-  taxi: { ...TUNING, length: 4.7, width: 1.86, maxSpeed: 29, accel: 10, wheelbase: 2.9 },
-  bestelbus: { ...TUNING, length: 4.8, maxSpeed: 25, accel: 9 },
-  bus: { ...TUNING, length: 12, width: 2.5, maxSpeed: 20, accel: 6, wheelbase: 6, grip: 4 },
+  city: { ...TUNING, mass: 900, length: 3.6, width: 1.66, maxSpeed: 25, accel: 10, wheelbase: 2.35, grip: 6.2, maxSteer: 0.66 },
+  ev: { ...TUNING, mass: 1750, length: 4.25, width: 1.81, maxSpeed: 29, accel: 14, brake: 14, wheelbase: 2.75, grip: 6.3 },
+  suv: { ...TUNING, mass: 1450, length: 4.4, width: 1.84, maxSpeed: 29, accel: 9.5, brake: 13, wheelbase: 2.65, grip: 5.4, driftGain: 0.13 },
+  wagon: { ...TUNING, mass: 1450, length: 4.7, width: 1.83, maxSpeed: 31, accel: 10, wheelbase: 2.8, grip: 6.3 },
+  sedan: { ...TUNING, mass: 1400, length: 4.7, width: 1.84, maxSpeed: 30, accel: 10, wheelbase: 2.9, grip: 6.5 },
+  mpv: { ...TUNING, mass: 1500, length: 4.45, width: 1.84, maxSpeed: 25, accel: 8, brake: 12.5, wheelbase: 2.75, grip: 5, driftGain: 0.12 },
+  sport: { ...TUNING, mass: 1350, length: 4.35, width: 1.92, maxSpeed: 35, accel: 15, brake: 17, wheelbase: 2.7, grip: 7.5, driftGain: 0.18 },
+  taxi: { ...TUNING, mass: 1450, length: 4.7, width: 1.83, maxSpeed: 29, accel: 10, wheelbase: 2.8 },
+  bestelbus: { ...TUNING, mass: 2100, length: 4.8, maxSpeed: 25, accel: 9 },
+  bus: { ...TUNING, mass: 12000, length: 12, width: 2.5, maxSpeed: 20, accel: 6, wheelbase: 6, grip: 4 },
 };
 export const tuningFor = (kind) => CAR_TUNING[kind] ?? TUNING;
 
