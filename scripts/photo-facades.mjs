@@ -16,7 +16,7 @@ import { selectGroteMarktBuildings, styleFor } from '../src/facades-grotemarkt.j
 import { centroid } from '../src/lib/polygon.js';
 import { META_FIELDS, metaRecord, cameraHeights, cameraFor } from '../src/lib/photoMeta.js';
 import { createFootprintIndex } from '../src/lib/photoVisibility.js';
-import { streetFacades, segmentEaveHeight } from '../src/lib/photoFacadeGeom.js';
+import { streetFacades, segmentEaveHeight, segmentWallOffset } from '../src/lib/photoFacadeGeom.js';
 import { facadeMetrics, selectTopK, recencyWeight } from '../src/lib/photoSelect.js';
 import { projectToPixel } from '../src/lib/photoCamera.js';
 import { facadePoint } from '../src/lib/photoProject.js';
@@ -141,7 +141,9 @@ export function areaFacades(area, city, positions) {
   const byId = new Map(city.buildings.map((b) => [b.id, b]));
   for (const f of facades) {
     const b = byId.get(f.id);
-    f.y1 = Math.round(segmentEaveHeight(wallVerts(positions, b), f.a, f.b, b.height ?? 10) * 100) / 100;
+    const verts = wallVerts(positions, b);
+    f.y1 = Math.round(segmentEaveHeight(verts, f.a, f.b, b.height ?? 10) * 100) / 100;
+    f.out = Math.round(segmentWallOffset(verts, f.a, f.b, f.normal) * 100) / 100; // echte muur t.o.v. de footprint
     f.y0 = 0;
   }
   const skipped = city.buildings.filter((b) => skip.has(b.id) && (() => { const c = centroid(b.footprint); return inArea(area, c[0], c[1]); })()).length;

@@ -301,7 +301,8 @@ export async function buildPhotoFacades({ area, sel, recs, city, out, limit = In
       if (X < 0 || Y < 0 || X >= ATLAS || Y >= ATLAS) continue;
       A.set(px.subarray((sy * sz.w + sx) * 4, (sy * sz.w + sx) * 4 + 4), (Y * ATLAS + X) * 4);
     }
-    facades.push({ id: a.f.id, seg: a.f.seg, a: a.f.a, b: a.f.b, normal: a.f.normal, y0: a.f.y0, top: a.top, fade: a.fade, mode: a.mode, atlas: pl.atlas, x: pl.x, y: pl.y, w: sz.w, h: sz.h, q: a.q, sources: a.sources });
+    const o = a.f.out ?? 0, nn = a.f.normal; // quad op het echte muurvlak
+    facades.push({ id: a.f.id, seg: a.f.seg, a: [a.f.a[0] + nn[0] * o, a.f.a[1] + nn[1] * o], b: [a.f.b[0] + nn[0] * o, a.f.b[1] + nn[1] * o], normal: a.f.normal, y0: a.f.y0, top: a.top, fade: a.fade, mode: a.mode, atlas: pl.atlas, x: pl.x, y: pl.y, w: sz.w, h: sz.h, q: a.q, sources: a.sources });
   }
   const names = [];
   let bytes = 0;

@@ -107,3 +107,22 @@ export function segmentEaveHeight(verts, a, b, fallback = 10, r = 0.6) {
   const h = Math.min(top(a), top(b));
   return Number.isFinite(h) && h > 1 ? h : fallback;
 }
+
+/**
+ * Hoe ver staat de echte 3D BAG-muur vóór (+) of achter (−) de footprint-rand a-b (meter langs de buitennormaal)?
+ * Mediaan van de normaalafstand van muurvertices die binnen `tol` m van de rand liggen (en tussen a en b). 0 zonder vertices.
+ */
+export function segmentWallOffset(verts, a, b, normal, tol = 0.6) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz;
+  if (L2 < 1e-9) return 0;
+  const d = [];
+  for (const v of verts) {
+    const t = ((v[0] - a[0]) * dx + (v[2] - a[1]) * dz) / L2;
+    if (t < 0.02 || t > 0.98) continue;
+    const off = (v[0] - a[0]) * normal[0] + (v[2] - a[1]) * normal[1];
+    if (Math.abs(off) <= tol) d.push(off);
+  }
+  if (!d.length) return 0;
+  d.sort((p, q) => p - q);
+  return d[Math.floor(d.length / 2)];
+}

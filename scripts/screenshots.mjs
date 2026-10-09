@@ -94,7 +94,7 @@ const spots = [
   { name: 'monument', query: '?x=108&z=120&h=3.14', wait: 4000 },
   { name: 'monument-gevel', query: '?cam=230,-201&from=s&d=28&y=9' },
   // Echte gevelfoto's uit Mapillary (taak 47): telkens met (na) en zonder (voor, ?photos=0); data lokaal, niet in git
-  ...[['grotemarkt', '?cam=166,136&from=e&d=13&y=4'], ['vismarkt', '?cam=-30,212&from=nw&d=26&y=7'], ['oude-ebbinge', '?cam=-25,-228&from=s&d=12&y=3'], ['herestraat', '?cam=60,300&from=w&d=22&y=6']]
+  ...[['grotemarkt', '?cam=166,136&from=e&d=13&y=4'], ['vismarkt', '?cam=-30,212&from=nw&d=26&y=7'], ['oude-ebbinge', '?cam=-5,-227&from=sw&d=7&y=2.5'], ['herestraat', '?cam=160,492&from=w&d=11&y=3']]
     .flatMap(([n, q]) => [{ name: `foto-${n}`, query: q, wait: 2500 }, { name: `foto-${n}-voor`, query: `${q}&photos=0`, wait: 1000 }]),
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots

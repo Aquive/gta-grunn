@@ -6,7 +6,7 @@ import { decodeIndex } from './lib/photoIndex.js';
 import { appendMapillaryCredits } from './credits.js';
 
 const KEY = 'gta-grun.photos';
-const OFFSET = 0.05; // m voor de muur (geen z-fighting met de BAG-muur)
+const OFFSET = 0.08; // m voor de muur: geen z-fighting, en vóór de generatordeuren (0,02 m)
 const BASE = 'photo-facades/';
 
 /** Quads per atlas -> BufferGeometry (positie, normaal, uv). */

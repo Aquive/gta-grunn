@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { outwardNormal, mergeCollinear, streetFacades, segmentEaveHeight } from '../src/lib/photoFacadeGeom.js';
+import { outwardNormal, mergeCollinear, streetFacades, segmentEaveHeight, segmentWallOffset } from '../src/lib/photoFacadeGeom.js';
 import { createFootprintIndex, rayBlocked, buildingAt, createTreeIndex, treeBlocked } from '../src/lib/photoVisibility.js';
 
 const sq = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
@@ -84,5 +84,13 @@ describe('bomen als occluder', () => {
     expect(treeBlocked(idx, [0, 1.6, 0.6], [10, 1.6, 0.6])).toBe(false); // naast de stam, onder de kroon
     expect(treeBlocked(idx, [0, 2, 4], [10, 8, 4])).toBe(false);
     expect(treeBlocked(idx, [0, 9.5, 0], [10, 12, 0])).toBe(false); // boven de kroon
+  });
+});
+
+describe('segmentWallOffset', () => {
+  it('mediaan van de muurvertices langs de normaal, verre vertices tellen niet', () => {
+    const verts = [[2, 0, -0.2], [5, 3, -0.2], [8, 6, -0.2], [5, 2, 5]]; // muur 0,2 m naar het noorden (normaal -z)
+    expect(segmentWallOffset(verts, [0, 0], [10, 0], [0, -1])).toBeCloseTo(0.2);
+    expect(segmentWallOffset([], [0, 0], [10, 0], [0, -1])).toBe(0);
   });
 });
