@@ -24,6 +24,8 @@ const spots = [
   { name: 'herebrug', query: '?x=260&z=789&h=-0.41' },
   { name: 'diepenring', query: '?x=-362&z=-121&h=-0.4' },
   { name: 'changelog', query: '', click: '#whatsnew' },
+  { name: 'kaart', query: '', key: 'k' },
+  { name: 'menu', query: '', key: 'Escape' },
   { name: 'cam-academiegebouw-s', query: '?cam=academiegebouw&from=s' },
   { name: 'cam-korenbeurs-se', query: '?cam=korenbeurs&from=se' },
   { name: 'cam-korenbeurs-ne', query: '?cam=korenbeurs&from=ne' },
@@ -77,6 +79,7 @@ try {
     // titelscherm weghalen (zonder gas te geven), behalve voor de titel-spot
     if (!spot.noKey && !spot.press) { await page.keyboard.press('Shift'); await page.waitForTimeout(200); }
     if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(3500); await page.keyboard.up(spot.press); }
+    if (spot.key) { await page.keyboard.press(spot.key); await page.waitForTimeout(500); }
     if (spot.click) { await page.click(spot.click); await page.waitForTimeout(300); }
     await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
     console.log(`screenshot: docs/screenshots/${spot.name}.png`);
