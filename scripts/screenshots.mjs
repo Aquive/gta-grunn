@@ -88,6 +88,9 @@ const spots = [
   { name: 'straatnaambordje', query: '?cam=-70,32.6&from=n&d=3&y=2.6' },
   { name: 'monument', query: '?x=108&z=120&h=3.14', wait: 4000 },
   { name: 'monument-gevel', query: '?cam=230,-201&from=s&d=28&y=9' },
+  // Rijgrens en contextring: auto 12 m voor de noordrand (Nieuwe Ebbingestraat), hoog overzicht op de zuidoostring
+  { name: 'rand-dichtbij', query: '?x=-215&z=-501&h=-0.58' },
+  { name: 'rand-overzicht', query: '?cam=700,1000&from=se&d=500&y=250&clouds=0', wait: 9000 },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

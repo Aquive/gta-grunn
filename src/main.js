@@ -38,6 +38,9 @@ import { createPedestrianSystem } from './pedestrians.js';
 import { createPoliceSystem } from './police.js';
 import { buildRoadDetails } from './roadDetails.js';
 import { buildParkedCars } from './parked.js';
+import { createEdge } from './edge.js';
+import { loadContext } from './context.js';
+import { edgeBrake } from './lib/edgeLine.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -98,6 +101,7 @@ async function main() {
   const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
   const arrow = createArrow(); scene.add(arrow.mesh);
+  const edge = createEdge(city); scene.add(edge.mesh); loadContext(scene, city); // rijgrens + contextring (async)
   const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   scene.add(buildRoadDetails(city).group);
@@ -264,6 +268,7 @@ async function main() {
       const dp = driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);
       if (dp > 0) driftAcc += dp;
       else if (driftAcc > 0) { const n = Math.round(driftAcc); driftAcc = 0; if (n > 0) { addScore(n); ui.flashDrift(`+${n} drift`); } }
+      edgeBrake(car, b, FIXED_DT); // zacht afremmen tegen de rijgrens; de klem hieronder blijft de harde grens
       car.x = Math.min(b.maxX, Math.max(b.minX, car.x));
       car.z = Math.min(b.maxZ, Math.max(b.minZ, car.z));
       acc -= FIXED_DT;
@@ -297,6 +302,7 @@ async function main() {
       monumentSign.update(view);
       bigmap.update(view, mission?.target.point); freecam.update(dt);
       arrow.update(pose, mission ? mission.target.point : null, now / 1000);
+      edge.update(pose, now);
       if (mission) {
         if (isArrived(mission, { street: hud.currentStreet, x: car.x, z: car.z, speed: car.speed }, now)) {
           const r = scoreFor(mission, now, pathLen);
