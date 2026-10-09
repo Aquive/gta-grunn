@@ -93,6 +93,13 @@ const spots = [
   { name: 'cam-overzicht', query: '?cam=0,100&from=s&d=300&y=180' },
   { name: 'monument', query: '?x=108&z=120&h=3.14', wait: 4000 },
   { name: 'monument-gevel', query: '?cam=230,-201&from=s&d=28&y=9' },
+  // Gevelclassificatie (taak 45): herenhuizen Oude Boteringestraat, pakhuizen Hoge der A
+  { name: 'oude-boteringestraat', query: '?cam=-190,-76&from=e&d=15&y=8' },
+  { name: 'hoge-der-a', query: '?cam=-474,156&from=w&d=14&y=7' },
+  // Toegangsregels + taxi's: vastgezette taxi (?taxi=x,z) met blauw kenteken; Grote Markt van boven zonder auto's
+  // (click op de paneeltitel klapt het changelog-paneel in)
+  { name: 'taxi', query: '?taxi=353,-21&cam=353,-21&from=se&d=6&y=1.6', wait: 1500, click: '#whatsnew-panel .wn-title' },
+  { name: 'grotemarkt-autovrij', query: '?cars=400&cam=30,50&from=s&d=120&y=75', wait: 6000, click: '#whatsnew-panel .wn-title' },
   // Rijgrens en contextring: auto 12 m voor de noordrand (Nieuwe Ebbingestraat), hoog overzicht op de zuidoostring
   { name: 'rand-dichtbij', query: '?x=-215&z=-501&h=-0.58' },
   { name: 'rand-overzicht', query: '?cam=700,1000&from=se&d=500&y=250&clouds=0', wait: 9000 },

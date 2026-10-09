@@ -4,7 +4,7 @@ import { debounce, shareQuery } from './lib/debounce.js';
 import { CAR_KINDS } from './car-mesh.js';
 
 export const CAR_KEY = 'gta-grun.car';
-const LABELS = { hatchback: 'hatchback', bestelbus: 'bestelbus', bus: 'Qbuzz-bus' };
+const LABELS = { hatchback: 'hatchback', sedan: 'sedan', sport: 'sportwagen', taxi: 'taxi', bestelbus: 'bestelbus', bus: 'Qbuzz-bus' };
 
 /** Auto-soort uit ?car= (wint) of localStorage, anders hatchback. */
 export function resolveCarKind(q) {
@@ -14,7 +14,7 @@ export function resolveCarKind(q) {
 }
 
 /** Chaseafstand per auto-soort (grote voertuigen verder weg). */
-export const chaseFor = (kind) => (kind === 'bus' ? { back: 20, up: 9, lookUp: 2.5 } : kind === 'bestelbus' ? { back: 12, up: 6 } : {});
+export const chaseFor = (kind) => (kind === 'bus' ? { back: 20, up: 7.5, lookUp: 2.8 } : kind === 'bestelbus' ? { back: 12, up: 5, lookUp: 2 } : {});
 
 /** Touch, Diepenring-race, auto-keuze en deelbare link; één update per frame. */
 export function createExtras({ scene, city, car, input, menu, carKind, inspect }) {
