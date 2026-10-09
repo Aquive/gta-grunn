@@ -22,7 +22,7 @@ export function buildingHeight(tags, id) {
   if (levels !== null && levels > 0) return Math.min(levels * LEVEL_HEIGHT, MAX_HEIGHT);
   const n = Number(id);
   const levelCount = Number.isFinite(n) && id !== undefined && id !== null
-    ? 2 + ((Math.imul(n, 2654435761) >>> 0) % 4)
+    ? 2 + (((Math.imul(n, 2654435761) >>> 0) >>> 16) % 4)
     : FALLBACK_LEVELS;
   return levelCount * LEVEL_HEIGHT;
 }

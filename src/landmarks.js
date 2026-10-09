@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { centroid, bboxOf } from './lib/polygon.js';
 import { extrudeRing } from './geometry.js';
 import { project } from './lib/coords.js';
@@ -133,12 +134,22 @@ const BUILDERS = {
 };
 
 const EDGE_COLORS = { forum: '#55555a' };
+const edgeMats = new Map();
+function edgeMaterial(color) {
+  if (!edgeMats.has(color)) edgeMats.set(color, new THREE.LineBasicMaterial({ color }));
+  return edgeMats.get(color);
+}
+/** Eén LineSegments per landmark: randen van alle meshes samengevoegd in wereldruimte. */
 function addEdges(group, color) {
-  const meshes = [];
-  group.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  for (const m of meshes) {
-    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 40), new THREE.LineBasicMaterial({ color })));
-  }
+  group.updateMatrixWorld(true);
+  const geos = [];
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    const e = new THREE.EdgesGeometry(o.geometry, 40);
+    e.applyMatrix4(o.matrixWorld);
+    geos.push(e);
+  });
+  if (geos.length) group.add(new THREE.LineSegments(mergeGeometries(geos, false), edgeMaterial(color)));
 }
 
 function bboxArea(ring) {

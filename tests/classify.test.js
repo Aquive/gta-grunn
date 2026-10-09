@@ -14,6 +14,15 @@ describe('parseFirstNumber', () => {
 });
 
 describe('buildingHeight', () => {
+  it('hash gebruikt hoge bits: opeenvolgende ids niet periodiek met periode 4', () => {
+    const hs = [];
+    for (let id = 1000; id <= 1019; id++) hs.push(buildingHeight({}, id));
+    expect(new Set(hs).size).toBeGreaterThanOrEqual(3);
+    let differs = false;
+    for (let i = 0; i + 4 < hs.length; i++) if (hs[i] !== hs[i + 4]) differs = true;
+    expect(differs).toBe(true);
+  });
+
   it('hoogtevariatie: deterministisch per id, 2-5 lagen, explicit tags gaan voor', () => {
     expect(buildingHeight({}, 123456789)).toBe(buildingHeight({}, 123456789));
     const hs = new Set();
