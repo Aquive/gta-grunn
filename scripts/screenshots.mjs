@@ -51,6 +51,9 @@ const spots = [
   { name: 'cam-grotemarkt-zuidwand', query: '?cam=100,140&from=n' },
   // Gevelverfijning (taak 28): rij panden van vóór 1700 met trapgevels, deuren en schoorstenen
   { name: 'cam-geveltoppen', query: '?cam=31,226&from=n&d=34&y=12' },
+  // Verkeer (taak 40)
+  { name: 'verkeer', query: '', press: 'w', hold: 6000 },
+  { name: 'herestraat', query: '?x=160&z=530&h=-0.18', wait: 8000 },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
@@ -80,6 +83,8 @@ try {
     if (!spot.noKey && !spot.press) { await page.keyboard.press('Shift'); await page.waitForTimeout(200); }
     if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(3500); await page.keyboard.up(spot.press); }
     if (spot.key) { await page.keyboard.press(spot.key); await page.waitForTimeout(500); }
+    await page.waitForTimeout(500 + (spot.wait ?? 0));
+    if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(spot.hold ?? 3500); await page.keyboard.up(spot.press); }
     if (spot.click) { await page.click(spot.click); await page.waitForTimeout(300); }
     await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
     console.log(`screenshot: docs/screenshots/${spot.name}.png`);

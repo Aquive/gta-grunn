@@ -3,6 +3,7 @@ import { project, ORIGIN, BBOX } from './coords.js';
 import { classifyWay, buildingHeight } from './classify.js';
 import { isClosed, pointInPolygon, centroid } from './polygon.js';
 import { createRoadIndex, nearestRoadSegment } from './nearestRoad.js';
+import { buildBusRoutes } from './busRoutes.js';
 
 const asArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const round1 = (v) => Math.round(v * 10) / 10 + 0; // + 0 maakt -0 tot 0
@@ -21,6 +22,7 @@ export function parseOsmXml(xml) {
       node.tags = {};
       for (const t of tagList) node.tags[t.k] = String(t.v);
     }
+    if (asArray(n.tag).some((t) => t.k === 'highway' && t.v === 'bus_stop')) node.busStop = true;
     nodes.set(String(n.id), node);
   }
   const ways = asArray(osm.way).map((w) => {
@@ -88,7 +90,11 @@ export function buildCity(data, landmarkNames = {}) {
 
     if (cls.kind === 'road' || cls.kind === 'pedestrian' || cls.kind === 'cycleway') {
       if (pts.length < 2) { stats.skippedShort++; continue; }
-      city.roads.push({ id, kind: way.tags.highway, group: cls.kind, width: cls.width, name, points: pts });
+      const road = { id, kind: way.tags.highway, group: cls.kind, width: cls.width, name, points: pts };
+      const ow = way.tags.oneway;
+      if (ow === '-1') pts.reverse();
+      if (ow === 'yes' || ow === '1' || ow === 'true' || ow === '-1' || (way.tags.junction === 'roundabout' && ow !== 'no')) road.oneway = true;
+      city.roads.push(road);
       continue;
     }
     if (cls.kind === 'water' && cls.width) {
@@ -142,6 +148,7 @@ export function buildCity(data, landmarkNames = {}) {
   city.bounds = { minX: round1(sw.x), maxX: round1(ne.x), minZ: round1(ne.z), maxZ: round1(sw.z) };
   city.props = extractProps(data, city.roads, city.bounds);
   city.spawn = findSpawn(city);
+  city.busRoutes = buildBusRoutes(data, (n) => { const { x, z } = project(n.lat, n.lon); return [x, z]; }, { bounds: city.bounds });
   return city;
 }
 
