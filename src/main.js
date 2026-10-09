@@ -19,6 +19,7 @@ import { createBigMap } from './bigmap.js';
 import { createFreeCam } from './freecam.js';
 import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
+import { createMonumentSign } from './monumentSign.js';
 import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
 import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
 import { createArrow } from './arrow.js';
@@ -135,6 +136,7 @@ async function main() {
   const chase = createChaseCamera(camera, chaseFor(carKind));
   const input = createInput();
   const hud = createHud(city);
+  const monumentSign = createMonumentSign(city, () => game.paused);
   hud.setTraffic(traffic.agents.filter((a) => a.kind === 'bus'));
   const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren') });
   const helpEl = document.getElementById('help');
@@ -292,6 +294,7 @@ async function main() {
         camera.lookAt(pose.x, 0.8, pose.z);
       }
       hud.update(view);
+      monumentSign.update(view);
       bigmap.update(view, mission?.target.point); freecam.update(dt);
       arrow.update(pose, mission ? mission.target.point : null, now / 1000);
       if (mission) {

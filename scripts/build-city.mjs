@@ -10,6 +10,7 @@ import { extractRailways, stationBikeRacks } from '../src/lib/rails.js';
 import { extractPois } from '../src/lib/pois.js';
 import { median, centroid } from '../src/lib/polygon.js';
 import { findBridges } from '../src/lib/bridges.js';
+import { linkMonuments } from '../src/lib/monumenten.js';
 import { parseBagFeature, packBuildings, BUILDINGS_FORMAT } from '../src/lib/bag.js';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
@@ -120,6 +121,10 @@ async function main() {
     console.log(`gebruik (BAG-gebruiksdoel ${byPand.size} panden + ${pois.length} OSM-poi's): ${JSON.stringify(assignUse(meta, byPand, pois))}`);
   } else console.warn(`LET OP: BAG-gebruiksdoel-cache in ${VBO_CACHE} onbruikbaar (${reason}); draai npm run fetch:gebruiksdoel. Panden krijgen GEEN \`use\` (geen winkelpuien).`);
   withBagBuildings(city, meta);
+  const monFile = '.cache/rce/monumenten.json'; // npm run fetch:monumenten; zonder cache geen monumenten
+  const monuments = (await access(monFile).then(() => true, () => false)) ? JSON.parse(await readFile(monFile, 'utf8')) : [];
+  const monLinked = linkMonuments(meta, monuments);
+  console.log(`rijksmonumenten: ${monuments.length} in register, ${monLinked} gekoppeld aan BAG-panden, ${meta.filter((m) => m.monument?.type).length} met geveltype`);
   // name/landmark: null weglaten (alle lezers testen op truthy); houdt city.json < 2 MB met de v3-binnenmuurvelden.
   for (const m of meta) { if (m.name == null) delete m.name; if (m.landmark == null) delete m.landmark; }
   const gm = city.plazas.filter((p) => p.name === 'Grote Markt').length;

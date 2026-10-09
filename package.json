@@ -18,7 +18,8 @@
     "screenshots": "node scripts/screenshots.mjs",
     "fetch:bag": "node scripts/fetch-bag.mjs",
     "fetch:gebruiksdoel": "node scripts/fetch-gebruiksdoel.mjs",
-    "fetch:textures": "node scripts/fetch-textures.mjs"
+    "fetch:textures": "node scripts/fetch-textures.mjs",
+    "fetch:monumenten": "node scripts/fetch-monumenten.mjs"
   },
   "keywords": [],
   "author": "",
