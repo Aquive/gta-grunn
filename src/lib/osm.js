@@ -2,6 +2,7 @@ import { XMLParser } from 'fast-xml-parser';
 import { project, ORIGIN, BBOX } from './coords.js';
 import { classifyWay, buildingHeight } from './classify.js';
 import { isClosed, pointInPolygon, centroid } from './polygon.js';
+import { createRoadIndex, nearestRoadSegment } from './nearestRoad.js';
 
 const asArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const round1 = (v) => Math.round(v * 10) / 10 + 0; // + 0 maakt -0 tot 0
@@ -13,8 +14,13 @@ export function parseOsmXml(xml) {
   const nodes = new Map();
   for (const n of asArray(osm.node)) {
     const node = { lat: parseFloat(n.lat), lon: parseFloat(n.lon) };
-    const name = asArray(n.tag).find((t) => t.k === 'name');
+    const tagList = asArray(n.tag);
+    const name = tagList.find((t) => t.k === 'name');
     if (name) node.name = String(name.v); // POI-naam, o.a. voor landmarks die alleen als punt bestaan
+    if (tagList.length) { // alleen nodes met tags, om geheugen te sparen
+      node.tags = {};
+      for (const t of tagList) node.tags[t.k] = String(t.v);
+    }
     nodes.set(String(n.id), node);
   }
   const ways = asArray(osm.way).map((w) => {
@@ -64,7 +70,7 @@ function toPoints(way, nodes, stats) {
 export function buildCity(data, landmarkNames = {}) {
   const { nodes, ways } = data;
   const stats = { skippedOpen: 0, skippedMissingNodes: 0, skippedShort: 0 };
-  const city = { origin: null, bounds: null, roads: [], buildings: [], water: [], green: [], plazas: [], spawn: null, stats };
+  const city = { origin: null, bounds: null, roads: [], buildings: [], water: [], green: [], plazas: [], props: [], spawn: null, stats };
   let seq = 1;
 
   for (const way of ways) {
@@ -119,8 +125,60 @@ export function buildCity(data, landmarkNames = {}) {
   const ne = project(BBOX.maxLat, BBOX.maxLon);
   city.origin = { lat: ORIGIN.lat, lon: ORIGIN.lon };
   city.bounds = { minX: round1(sw.x), maxX: round1(ne.x), minZ: round1(ne.z), maxZ: round1(sw.z) };
+  city.props = extractProps(data, city.roads, city.bounds);
   city.spawn = findSpawn(city);
   return city;
+}
+
+// Veiligheidsgrens voor city.json (<= 2 MB); in de huidige data (761 bomen) niet bereikt.
+export const MAX_TREES = 1500;
+
+/** capacity-tag → 1..60; "20;30" → 20; ontbrekend of onleesbaar → 10. */
+export function parseCapacity(v) {
+  const n = parseInt(String(v ?? '').split(';')[0], 10);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 60) : 10;
+}
+
+/**
+ * Straatobjecten uit OSM-punten: bomen, fietsenrekken (nodes en ways), lantaarns, bushaltes met naam.
+ * rot = rotation.y waarmee lokale +z langs de dichtstbijzijnde benoemde weg wijst (0..π); alleen voor bikes/busstop.
+ */
+export function extractProps(data, roads, bounds) {
+  const index = createRoadIndex(roads);
+  const inside = (x, z) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
+  const rotAt = (x, z) => {
+    const seg = nearestRoadSegment(index, x, z, 30);
+    return seg ? Math.round(seg.rot * 100) / 100 : 0;
+  };
+  const out = { tree: [], bikes: [], lamp: [], busstop: [] };
+  const add = (kind, lat, lon, extra) => {
+    const p = project(lat, lon);
+    const x = round1(p.x), z = round1(p.z);
+    if (!inside(x, z)) return;
+    const prop = { kind, x, z };
+    if (kind === 'bikes' || kind === 'busstop') prop.rot = rotAt(x, z);
+    out[kind].push(Object.assign(prop, extra));
+  };
+  for (const n of data.nodes.values()) {
+    const t = n.tags;
+    if (!t) continue;
+    if (t.natural === 'tree') add('tree', n.lat, n.lon);
+    else if (t.amenity === 'bicycle_parking') add('bikes', n.lat, n.lon, { capacity: parseCapacity(t.capacity) });
+    else if (t.highway === 'street_lamp') add('lamp', n.lat, n.lon);
+    else if (t.highway === 'bus_stop' && t.name) add('busstop', n.lat, n.lon, { name: t.name });
+  }
+  for (const w of data.ways) {
+    if (w.tags.amenity !== 'bicycle_parking') continue;
+    const pts = w.nodeIds.map((id) => data.nodes.get(id)).filter(Boolean).map((n) => [n.lat, n.lon]);
+    if (!pts.length) continue;
+    const c = centroid(pts);
+    add('bikes', c[0], c[1], { capacity: parseCapacity(w.tags.capacity) });
+  }
+  if (out.tree.length > MAX_TREES) {
+    out.tree.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+    out.tree.length = MAX_TREES;
+  }
+  return [...out.tree, ...out.bikes, ...out.lamp, ...out.busstop];
 }
 
 /**
