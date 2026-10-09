@@ -1,48 +1,91 @@
 import * as THREE from 'three';
-import { carGeometries, carColor, trafficCarKind } from './traffic.js';
-import { PASSENGER_CAR_KINDS } from './car-mesh.js';
-import { parkedCars, parkedColorId } from './lib/parking.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { carColor, trafficCarKind, createCarBatches, anchorsOf } from './traffic.js';
+import { CAR_KINDS, PASSENGER_CAR_KINDS } from './car-mesh.js';
+import { MODEL_DIMS } from './lib/carModels.js';
+import { parkedCars, parkedColorId, parkedRing } from './lib/parking.js';
 import { createGrid, queryGrid } from './lib/collision.js';
 import { rectIntersectsPolygon } from './lib/polygon.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { tuningFor } from './lib/car.js';
 import { paintedPlateGeometry } from './taxi-mesh.js';
 import { footprintY } from './lib/surface.js';
 
-// Geparkeerde auto's langs wegen met parking-tags: 3 InstancedMeshes (lak, details, wielen) uit dezelfde geometrie als het
-// verkeer. Elke auto is een botsingsrechthoek 4,2 × 1,8 (statisch, dus in de gewone grid).
+// Geparkeerde auto's langs wegen met parking-tags: 3 BatchedMeshes (lak, details, wielen) met alle carrosserieën, uit
+// dezelfde geometrie als het verkeer. Elke auto is een statische botsingsrechthoek (maten per carrosserie) in de grid.
+// Dynamisch: remove(car) verbergt een auto (de speler stapt erin), add(...) parkeert een auto (de vorige auto van de
+// speler). De grid-administratie doet de aanroeper (addToGrid/removeFromGrid met car.ring).
+
+const SPARE = 32; // ruimte voor achtergelaten speler-auto's; daarna verdwijnt de oudste
 
 export function buildParkedCars(city, collisionPolygons, carMeshFactory) {
   const grid = createGrid(collisionPolygons, 50);
-  const cars = parkedCars(city.roads, {
+  const raw = parkedCars(city.roads, {
     blocked: (ring) => queryGrid(grid, ring).some((poly) => rectIntersectsPolygon(ring.slice(0, 4), poly)),
+    size: (id) => MODEL_DIMS[trafficCarKind(id)],
   });
   const group = new THREE.Group();
   group.name = 'geparkeerd';
-  if (!cars.length) return { group, collisionPolygons: [], count: 0 };
 
   const vc = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
-  const mats = [vc({ metalness: 0.3, roughness: 0.45 }), vc({ metalness: 0.4, roughness: 0.35 }), vc({ roughness: 0.9 })];
-  const m4 = new THREE.Matrix4(), color = new THREE.Color();
-  for (const kind of PASSENGER_CAR_KINDS) {
-    const list = cars.filter((c) => trafficCarKind(c.id) === kind);
-    if (!list.length) continue;
-    const cg = carGeometries(carMeshFactory, kind);
+  // gele kentekens op het bumpervlak van elke carrosserie, in de detail-mesh (geen extra draw call)
+  const withPlates = (kind, cg) => {
     cg.detail.computeBoundingBox();
-    // gele kentekens op het bumpervlak van deze carrosserie, in de detail-mesh (geen extra draw call)
-    cg.detail = mergeGeometries([cg.detail, paintedPlateGeometry('#f2c318', cg.detail.boundingBox.max.z + 0.005)]) ?? cg.detail;
-    [cg.body, cg.detail, cg.wheels].forEach((geo, k) => {
-      const mesh = new THREE.InstancedMesh(geo, mats[k], list.length);
-      list.forEach((c, i) => {
-        m4.makeRotationY(-c.heading);
-        m4.setPosition(c.x, footprintY(c.x, c.z, c.heading, 1.3, 0.8), c.z);
-        mesh.setMatrixAt(i, m4);
-        if (k === 0) mesh.setColorAt(i, color.set(carColor(parkedColorId(c.id))));
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.frustumCulled = false;
-      group.add(mesh);
+    const z = PASSENGER_CAR_KINDS.includes(kind) ? anchorsOf(kind).rear + 0.012 : cg.detail.boundingBox.max.z + 0.005;
+    const plate = paintedPlateGeometry('#f2c318', z);
+    if (PASSENGER_CAR_KINDS.includes(kind)) plate.translate(0, anchorsOf(kind).plateDy, 0);
+    return mergeGeometries([cg.detail, plate]);
+  };
+  const batches = createCarBatches(carMeshFactory, CAR_KINDS, raw.length + SPARE,
+    [vc({ metalness: 0.35, roughness: 0.4 }), vc({ metalness: 0.4, roughness: 0.35 }), vc({ roughness: 0.9 })], withPlates);
+  for (const { mesh } of batches) { mesh.perObjectFrustumCulled = true; group.add(mesh); }
+
+  const m4 = new THREE.Matrix4(), color = new THREE.Color();
+  const place = (car) => {
+    m4.makeRotationY(-car.heading);
+    const T = tuningFor(car.kind); // banden op het maaiveld: halve wielbasis en spoorbreedte per carrosserie
+    m4.setPosition(car.x, footprintY(car.x, car.z, car.heading, T.wheelbase / 2, T.width / 2 - 0.1), car.z);
+    car.instances = batches.map(({ mesh, ids }) => {
+      const id = mesh.addInstance(ids[car.kind]);
+      mesh.setMatrixAt(id, m4);
+      return id;
     });
+    batches[0].mesh.setColorAt(car.instances[0], color.set(car.color));
+  };
+
+  const cars = raw.map((c) => {
+    const kind = trafficCarKind(c.id);
+    return { ...c, kind, color: carColor(parkedColorId(c.id), kind), parked: true };
+  });
+  cars.forEach(place);
+  const added = [];
+
+  /** Verbergt een geparkeerde auto (instance weg); de botsingsrechthoek haalt de aanroeper uit de grid. */
+  function remove(car) {
+    if (!car.instances) return;
+    batches.forEach(({ mesh }, i) => mesh.deleteInstance(car.instances[i]));
+    car.instances = null;
+    const i = cars.indexOf(car);
+    if (i >= 0) cars.splice(i, 1);
+    const j = added.indexOf(car);
+    if (j >= 0) added.splice(j, 1);
   }
-  return { group, collisionPolygons: cars.map((c) => c.ring), count: cars.length };
+
+  /** Parkeert een auto (kind/kleur) op (x, z, heading). Geeft { car, evicted } terug (evicted: oudste die plaats maakte). */
+  function add({ x, z, heading, kind, color: paint }) {
+    let evicted = null;
+    if (added.length >= SPARE) { evicted = added[0]; remove(evicted); }
+    const T = tuningFor(kind);
+    const car = { id: -1, x, z, heading, kind, color: paint, ring: parkedRing(x, z, heading, T.length, T.width), parked: true };
+    place(car);
+    cars.push(car);
+    added.push(car);
+    return { car, evicted };
+  }
+
+  /** Geparkeerde auto's waarvan het midden binnen r m van (x, z) ligt. */
+  function near(x, z, r = 6) {
+    return cars.filter((c) => Math.abs(c.x - x) <= r && Math.abs(c.z - z) <= r && Math.hypot(c.x - x, c.z - z) <= r);
+  }
+
+  return { group, collisionPolygons: cars.map((c) => c.ring), get count() { return cars.length; }, cars, remove, add, near };
 }

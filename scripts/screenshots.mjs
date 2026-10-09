@@ -143,6 +143,9 @@ const spots = [
   { name: 'studenten-vindicat-nacht', query: '?time=night&cam=118,50&from=w&d=8&y=3.2' },
   { name: 'studenten-dizkartes-dag', query: '?cam=297,197&from=e&d=10&y=3.5' },
   { name: 'studenten-dizkartes-nacht', query: '?time=night&cam=297,197&from=e&d=10&y=3.5' },
+  // Wagenpark NL: verkeer en parkeerrij met de nieuwe carrosserieën
+  { name: 'verkeer-straat', query: '?cars=400&x=-430&z=-100&cam=-420,-105&from=e&d=22&y=4', wait: 8000 },
+  { name: 'parkeerrij', query: '?cam=-420,-105&from=se&d=14&y=2.6' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

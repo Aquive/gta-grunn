@@ -1,21 +1,35 @@
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MODEL_DIMS } from './lib/carModels.js';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 // Lokaal: -z = voor, +z = achter, y omhoog.
-export const PASSENGER_CAR_KINDS = ['hatchback', 'sedan', 'sport', 'taxi'];
+// Personenauto's: generieke, merkloze carrosserieën naar het NL-wagenpark (zie lib/carModels.js). Elke vorm is een
+// zijprofiel (met wielkasten) dat met afgeronde randen (bevel) over de breedte geëxtrudeerd wordt, plus een smallere,
+// naar boven toe versmallende cabine; neus en kont lopen in bovenaanzicht iets in. Gladde normalen, lage polycount.
+export const PASSENGER_CAR_KINDS = ['city', 'hatchback', 'ev', 'suv', 'wagon', 'sedan', 'mpv', 'sport', 'taxi'];
 export const CAR_KINDS = [...PASSENGER_CAR_KINDS, 'bestelbus', 'bus'];
 
-const CAR_SPECS = {
-  hatchback: { color: '#d62828', length: 4.2, width: 1.8, wheelR: 0.33, axle: 1.3, bodyY: 0.55, bodyH: 0.5, cabinH: 0.55, cabinL: 1.9, cabinW: 1.6, cabinZ: 0.1, hood: 1.3 },
-  sedan: { color: '#244f8f', length: 4.7, width: 1.86, wheelR: 0.34, axle: 1.5, bodyY: 0.54, bodyH: 0.48, cabinH: 0.52, cabinL: 2.15, cabinW: 1.62, cabinZ: -0.05, hood: 1.45 },
-  sport: { color: '#ef8b18', length: 4.35, width: 1.94, wheelR: 0.36, axle: 1.4, bodyY: 0.5, bodyH: 0.42, cabinH: 0.4, cabinL: 1.7, cabinW: 1.5, cabinZ: 0.12, hood: 1.55, sport: true },
-  taxi: { color: '#f1c40f', length: 4.7, width: 1.86, wheelR: 0.34, axle: 1.5, bodyY: 0.54, bodyH: 0.48, cabinH: 0.52, cabinL: 2.15, cabinW: 1.62, cabinZ: -0.05, hood: 1.45, taxi: true },
+// H dakhoogte, belt raamlijn, nose bovenkant neus, clear bodemvrijheid, R wielstraal, axleF/axleR as vanaf voor/achter,
+// hood motorkap tot voorruitvoet, aRun horizontale lengte voorruit, roofEnd/rearBase einde dak/cabinevoet vanaf achter,
+// shoulder schouder per kant, tumble versmalling cabine naar het dak, door voordeurlengte.
+const PROFILES = {
+  city: { color: '#3d6198', H: 1.49, belt: 0.93, nose: 0.7, clear: 0.27, R: 0.3, axleF: 0.62, axleR: 0.55, hood: 0.66, aRun: 0.8, roofEnd: 0.4, rearBase: 0.08, door: 0.98 },
+  hatchback: { color: '#c4302b', H: 1.46, belt: 0.94, nose: 0.7, clear: 0.27, R: 0.32, axleF: 0.8, axleR: 0.68, hood: 0.92, aRun: 0.86, roofEnd: 0.44, rearBase: 0.1, door: 1.0 },
+  ev: { color: '#e8eae8', H: 1.56, belt: 1.0, nose: 0.72, clear: 0.28, R: 0.34, axleF: 0.78, axleR: 0.7, hood: 0.8, aRun: 1.02, roofEnd: 0.46, rearBase: 0.12, door: 1.02, closedGrille: true, darkRims: true, lightBar: true },
+  suv: { color: '#7f8489', H: 1.62, belt: 1.06, nose: 0.84, clear: 0.36, R: 0.36, axleF: 0.86, axleR: 0.8, hood: 1.0, aRun: 0.84, roofEnd: 0.36, rearBase: 0.12, door: 1.02, rails: true, cladding: true, lightBar: true },
+  wagon: { color: '#1f3556', H: 1.48, belt: 0.96, nose: 0.7, clear: 0.27, R: 0.33, axleF: 0.9, axleR: 1.0, hood: 1.12, aRun: 0.86, roofEnd: 0.2, rearBase: 0.08, door: 1.05, rails: true },
+  sedan: { color: '#16171a', H: 1.44, belt: 0.95, nose: 0.69, clear: 0.27, R: 0.33, axleF: 0.9, axleR: 0.98, hood: 1.15, aRun: 0.86, roofEnd: 1.25, rearBase: 0.9, door: 1.05 },
+  mpv: { color: '#e8eae8', H: 1.82, belt: 1.02, nose: 0.82, clear: 0.32, R: 0.34, axleF: 0.82, axleR: 0.86, hood: 0.76, aRun: 0.68, roofEnd: 0.08, rearBase: 0.04, door: 1.0, shoulder: 0.05, tumble: 0.05, noseTaper: 0.06, cladding: true },
+  sport: { color: '#ef8b18', H: 1.27, belt: 0.82, nose: 0.58, clear: 0.2, R: 0.35, axleF: 0.95, axleR: 0.85, hood: 1.35, aRun: 0.95, roofEnd: 1.05, rearBase: 0.36, door: 1.15, tumble: 0.15, darkRims: true, spoiler: true },
+  taxi: { color: '#141518', H: 1.48, belt: 0.96, nose: 0.7, clear: 0.27, R: 0.33, axleF: 0.9, axleR: 1.0, hood: 1.12, aRun: 0.86, roofEnd: 0.2, rearBase: 0.08, door: 1.05, rails: false, sign: true },
 };
 
-export function createCarMesh(kind = 'hatchback') {
+/** @param {string} kind  carrosserie uit CAR_KINDS; @param {{color?: string}} [opts]  lakkleur (standaard per soort) */
+export function createCarMesh(kind = 'hatchback', opts = {}) {
   if (kind === 'bestelbus' || kind === 'bus') return createBigVehicle(kind);
-  return createPassengerCar(PASSENGER_CAR_KINDS.includes(kind) ? kind : 'hatchback');
+  return createPassengerCar(PASSENGER_CAR_KINDS.includes(kind) ? kind : 'hatchback', opts);
 }
 
 // Bestelbus (4,8 m lang, 2,0 m hoge bak, wit) en Qbuzz-stadsbus (12 x 2,5 x 3,2 m, geel).
@@ -33,7 +47,9 @@ function createBigVehicle(kind) {
   const tail = new THREE.MeshStandardMaterial({ color: '#b30000', emissive: '#ff1a1a', emissiveIntensity: 0.8 });
   const box = (w, h, d, m, x, y, z, shadow = false) => {
     const e = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-    e.position.set(x, y, z); e.castShadow = shadow; body.add(e); return e;
+    e.position.set(x, y, z); e.castShadow = shadow; body.add(e);
+    if (m === paint) e.userData.carPart = 'paint'; // lak krijgt de instance-kleur als hij geparkeerd wordt
+    return e;
   };
   box(W, H - y0, L, paint, 0, y0 + (H - y0) / 2, 0, true);
   if (bus) {
@@ -55,6 +71,7 @@ function createBigVehicle(kind) {
     const panel = new THREE.Mesh(new THREE.BoxGeometry(0.055, doorHeight, doorLength), paint);
     panel.position.set(side * 0.018, y0 + doorHeight / 2, doorLength / 2);
     panel.castShadow = true;
+    panel.userData.carPart = 'paint';
     pivot.add(panel); body.add(pivot);
     doorPivots.set(side < 0 ? 'left' : 'right', pivot);
   }
@@ -85,77 +102,264 @@ function createBigVehicle(kind) {
       w.roll.rotation.x -= (car.speed * dt) / w.wr;
     }
   }
-  return { group, update, setLights, setDoor, kind };
+  return { group, update, setLights, setDoor, kind, color: `#${paint.color.getHexString()}` };
 }
 
-function createPassengerCar(kind) {
-  const spec = CAR_SPECS[kind];
-  const { length: L, width: W, wheelR } = spec;
+/** Volledige profielmaat per soort: PROFILES + afmetingen uit MODEL_DIMS. */
+export function carProfile(kind) {
+  const p = PROFILES[kind] ?? PROFILES.hatchback;
+  const d = MODEL_DIMS[kind] ?? MODEL_DIMS.hatchback;
+  return { shoulder: 0.09, tumble: 0.1, noseTaper: 0.1, ...p, L: d.length, W: d.width };
+}
+
+/** Punten [x, y, r] (r = afrondingsstraal van die hoek) naar een Shape met kwadratische afrondingen. */
+function roundedShape(pts) {
+  const shape = new THREE.Shape();
+  const n = pts.length;
+  const corner = (i) => {
+    const [x, y, r] = pts[i];
+    if (!r) return { a: [x, y], b: [x, y], c: [x, y] };
+    const [px, py] = pts[(i - 1 + n) % n], [nx, ny] = pts[(i + 1) % n];
+    const l0 = Math.hypot(px - x, py - y), l1 = Math.hypot(nx - x, ny - y);
+    const r0 = Math.min(r, l0 / 2), r1 = Math.min(r, l1 / 2);
+    return { a: [x + (px - x) / l0 * r0, y + (py - y) / l0 * r0], c: [x, y], b: [x + (nx - x) / l1 * r1, y + (ny - y) / l1 * r1] };
+  };
+  const cs = pts.map((_, i) => corner(i));
+  shape.moveTo(...cs[0].b);
+  for (let i = 1; i <= n; i++) {
+    const c = cs[i % n];
+    shape.lineTo(...c.a);
+    if (c.a[0] !== c.b[0] || c.a[1] !== c.b[1]) shape.quadraticCurveTo(...c.c, ...c.b);
+  }
+  return shape;
+}
+
+/** Wielkast als boog boven de as (punten van achter naar voor of omgekeerd, in looprichting van de onderrand). */
+function archPoints(z, p, segs = 7) {
+  const R = p.R + 0.07, out = [];
+  out.push([z - R, p.clear, 0]);
+  for (let i = 0; i <= segs; i++) {
+    const a = Math.PI - (i / segs) * Math.PI;
+    out.push([z + Math.cos(a) * R, p.R + Math.sin(a) * R, 0]);
+  }
+  out.push([z + R, p.clear, 0]);
+  return out;
+}
+
+/** Zijprofiel onderbak (z = lengte, y = hoogte), tegen de klok in: onderrand naar achter, kont, dek/motorkap, neus. */
+function lowerProfile(p) {
+  const zf = -p.L / 2, zr = p.L / 2, c = p.clear, belt = p.belt, nose = p.nose;
+  const cowl = zf + p.hood;
+  return [
+    [zf + 0.05, c, 0.14],
+    ...archPoints(zf + p.axleF, p),
+    ...archPoints(zr - p.axleR, p),
+    [zr, c, 0.16],
+    [zr, belt - 0.04, 0.14],
+    [zr - 0.25, belt + 0.01, 0],
+    [cowl + 0.05, belt, 0],
+    [cowl - p.hood * 0.45, belt - (belt - nose) * 0.3, 0.25],
+    [zf + 0.04, nose, 0.17],
+    [zf - 0.01, c + 0.2, 0.12],
+  ];
+}
+
+/** Cabine (z, y): voet voor, voet achter, dak achter, dak voor. */
+function cabinQuad(p) {
+  const zf = -p.L / 2, zr = p.L / 2, base = p.belt - 0.03;
+  return [[zf + p.hood - 0.02, base], [zr - p.rearBase, base], [zr - p.roofEnd, p.H], [zf + p.hood + p.aRun, p.H]];
+}
+
+/** Verkleint een convexe, tegen de klok in lopende polygoon met per rand een eigen inspringing. */
+function insetPolygon(pts, d) {
+  const n = pts.length, lines = [];
+  for (let i = 0; i < n; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % n];
+    const l = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / l, ny = (bx - ax) / l;
+    lines.push({ px: ax + nx * d[i], py: ay + ny * d[i], dx: (bx - ax) / l, dy: (by - ay) / l });
+  }
+  return lines.map((l1, i) => {
+    const l0 = lines[(i - 1 + n) % n];
+    const den = l0.dx * l1.dy - l0.dy * l1.dx;
+    const t = ((l1.px - l0.px) * l1.dy - (l1.py - l0.py) * l1.dx) / den;
+    return [l0.px + l0.dx * t, l0.py + l0.dy * t];
+  });
+}
+
+/** Snijdt een polygoon af op z ≤ cut (keep < 0) of z ≥ cut (keep > 0). */
+function clipZ(pts, cut, keep) {
+  const inside = (q) => (keep < 0 ? q[0] <= cut : q[0] >= cut);
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    if (inside(a)) out.push(a);
+    if (inside(a) !== inside(b)) { const t = (cut - a[0]) / (b[0] - a[0]); out.push([cut, a[1] + (b[1] - a[1]) * t]); }
+  }
+  return out;
+}
+
+/** Vlakke polygoon (z, y) op x, met de normaal naar `side` (±1). */
+function sidePolygon(pts, x, side) {
+  const tris = THREE.ShapeUtils.triangulateShape(pts.map(([z, y]) => new THREE.Vector2(z, y)), []);
+  const pos = [];
+  for (const [a, b, c] of tris) {
+    const [A, B, C] = [pts[a], pts[b], pts[c]];
+    // x-component van (B-A)×(C-A) met punten (x, y, z): dyB*dzC - dzB*dyC
+    const nx = (B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]);
+    const order = Math.sign(nx) === side ? [A, B, C] : [A, C, B];
+    for (const q of order) pos.push(x, q[1], q[0]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Vierhoek (vier punten [x, y, z], rondgaand) met de normaal in de richting van `n`. */
+function quadGeo(q, n) {
+  const v = q.map((a) => new THREE.Vector3(...a));
+  const nrm = new THREE.Vector3().subVectors(v[1], v[0]).cross(new THREE.Vector3().subVectors(v[2], v[0]));
+  const order = nrm.dot(new THREE.Vector3(...n)) >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(order.flatMap((i) => q[i]), 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Bevelde extrusie van een zijprofiel over breedte `width` (x gecentreerd); de profielrand blijft exact de omtrek. */
+function extrudeProfile(shape, width, bevel, segs = 3) {
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.01, width - 2 * bevel), bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel,
+    bevelSegments: 2, curveSegments: segs,
+  });
+  g.rotateY(-Math.PI / 2); // profiel-x -> wereld-z, extrusie -> wereld -x
+  g.translate(width / 2 - bevel, 0, 0);
+  return g;
+}
+
+/** Gladde normalen: dubbele hoekpunten samenvoegen (alleen positie), daarna opnieuw berekenen. */
+function smooth(geo) {
+  for (const k of Object.keys(geo.attributes)) if (k !== 'position') geo.deleteAttribute(k);
+  const g = mergeVertices(geo, 1e-4);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Bovenaanzicht: neus en kont lopen in, de cabine versmalt naar het dak (tumblehome). */
+function warp(geo, p) {
+  const pos = geo.attributes.position, zf = -p.L / 2, zr = p.L / 2;
+  const cl = (v) => Math.min(1, Math.max(0, v));
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i), z = pos.getZ(i);
+    const tf = cl((zf + 0.8 - z) / 0.8), tr = cl((z - (zr - 0.5)) / 0.5), th = cl((y - p.belt) / (p.H - p.belt));
+    pos.setX(i, pos.getX(i) * (1 - p.noseTaper * tf * tf) * (1 - 0.05 * tr * tr) * (1 - p.tumble * th));
+  }
+  pos.needsUpdate = true;
+  geo.computeBoundingBox();
+  return geo;
+}
+
+function createPassengerCar(kind, opts = {}) {
+  const p = carProfile(kind);
+  const { L, W, R } = p;
+  const zf = -L / 2, zr = L / 2;
   const group = new THREE.Group();
   const body = new THREE.Group(); // roteert voor rol/pitch; group krijgt positie + heading van main.js
   group.add(body);
 
   const mat = {
-    paint: new THREE.MeshStandardMaterial({ color: spec.color, metalness: 0.3, roughness: 0.45 }),
-    glass: new THREE.MeshStandardMaterial({ color: '#1b2a3a', metalness: 0.6, roughness: 0.2 }),
-    rubber: new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.9 }),
-    rim: new THREE.MeshStandardMaterial({ color: '#c8ccd0', metalness: 0.5, roughness: 0.4 }),
-    bumper: new THREE.MeshStandardMaterial({ color: '#2e2e33', roughness: 0.7 }),
-    head: new THREE.MeshStandardMaterial({ color: '#fff4c8', emissive: '#fff4c8', emissiveIntensity: 0.8 }),
-    tail: new THREE.MeshStandardMaterial({ color: '#b30000', emissive: '#ff1a1a', emissiveIntensity: 0.8 }),
+    paint: new THREE.MeshStandardMaterial({ color: opts.color ?? p.color, metalness: 0.35, roughness: 0.38 }),
+    glass: new THREE.MeshStandardMaterial({ color: '#1a2633', metalness: 0.6, roughness: 0.15 }),
+    rubber: new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.9 }),
+    rim: new THREE.MeshStandardMaterial({ color: p.darkRims ? '#3a3d42' : '#c3c7cc', metalness: 0.6, roughness: 0.35 }),
+    trim: new THREE.MeshStandardMaterial({ color: '#232428', roughness: 0.75 }),
+    well: new THREE.MeshStandardMaterial({ color: '#0c0c0d', roughness: 1 }),
+    head: new THREE.MeshStandardMaterial({ color: '#f4f1e4', emissive: '#fff4c8', emissiveIntensity: 0.8 }),
+    tail: new THREE.MeshStandardMaterial({ color: '#a50f0f', emissive: '#ff1a1a', emissiveIntensity: 0.6 }),
     sign: new THREE.MeshStandardMaterial({ color: '#fff3b0', emissive: '#ffc928', emissiveIntensity: 0.35, roughness: 0.7 }),
+    chrome: new THREE.MeshStandardMaterial({ color: '#a9adb2', metalness: 0.7, roughness: 0.3 }),
   };
-
-  const box = (w, h, d, material, x, y, z, shadow = false, part = 'detail') => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-    m.position.set(x, y, z);
-    m.castShadow = shadow;
+  const add = (geo, material, part = 'detail', parent = body, shadow = false) => {
+    const m = new THREE.Mesh(geo, material);
     m.userData.carPart = part;
-    body.add(m);
+    m.castShadow = shadow;
+    parent.add(m);
     return m;
   };
+  const boxGeo = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+  const box = (w, h, d, material, x, y, z, part = 'detail') => add(warp(boxGeo(w, h, d, x, y, z), p), material, part);
 
-  box(W, spec.bodyH, L - 0.2, mat.paint, 0, spec.bodyY, 0, true, 'paint');
-  const hoodZ = -L / 2 + spec.hood / 2 + 0.08;
-  const hood = box(W - 0.1, spec.sport ? 0.16 : 0.25, spec.hood, mat.paint, 0, spec.bodyY + spec.bodyH / 2 + 0.12, hoodZ, true, 'paint');
-  hood.rotation.x = -0.08; // voorkant lager: kap loopt af naar voren
+  // Onderbak en cabine: geëxtrudeerde zijprofielen met afgeronde randen.
+  add(smooth(warp(extrudeProfile(roundedShape(lowerProfile(p)), W, 0.11), p)), mat.paint, 'paint', body, true);
+  const cq = cabinQuad(p);
+  const cabinW = W - 2 * p.shoulder, cabBevel = 0.08;
+  const cabinShape = roundedShape([[...cq[0], 0], [...cq[1], 0.06], [...cq[2], 0.16], [...cq[3], 0.14]]);
+  add(smooth(warp(extrudeProfile(cabinShape, cabinW, cabBevel, 4), p)), mat.paint, 'paint', body, true);
 
-  // Cabine als trapezium; lengte/hoogte verschillen zichtbaar per carrosserietype.
-  const shape = new THREE.Shape();
-  shape.moveTo(-spec.cabinL / 2, 0); shape.lineTo(spec.cabinL / 2, 0);
-  shape.lineTo(spec.cabinL * 0.34, spec.cabinH); shape.lineTo(-spec.cabinL * 0.34, spec.cabinH); shape.closePath();
-  const cabinGeo = new THREE.ExtrudeGeometry(shape, { depth: spec.cabinW, bevelEnabled: false });
-  cabinGeo.translate(0, 0, -spec.cabinW / 2);
-  const cabin = new THREE.Mesh(cabinGeo, mat.glass);
-  cabin.userData.carPart = 'detail';
-  cabin.rotation.y = Math.PI / 2; // shape-x -> wereld-z, extrusie -> wereld-x
-  const cabinBase = spec.bodyY + spec.bodyH / 2;
-  cabin.position.set(0, cabinBase, spec.cabinZ);
-  cabin.castShadow = true;
-  body.add(cabin);
-  const roofY = cabinBase + spec.cabinH + 0.025;
-  box(spec.cabinW - 0.1, 0.05, spec.cabinL * 0.62, mat.paint, 0, roofY, spec.cabinZ, false, 'paint');
-  if (spec.taxi) box(0.62, 0.2, 0.28, mat.sign, 0, roofY + 0.12, spec.cabinZ - 0.05);
-  if (spec.sport) {
-    box(W * 0.78, 0.08, 0.16, mat.bumper, 0, 1.03, L / 2 - 0.18);
-    for (const x of [-0.55, 0.55]) box(0.07, 0.22, 0.07, mat.bumper, x, 0.92, L / 2 - 0.18);
+  // Ruiten: zijruiten (voor/achter, B-stijl ertussen), voorruit en achterruit iets buiten het cabinevlak.
+  const win = insetPolygon(cq, [0.07, 0.12, 0.11, 0.12]);
+  const doorFront = zf + p.hood + p.aRun * 0.3;
+  const bPillar = doorFront + p.door;
+  const frontWin = clipZ(win, bPillar - 0.04, -1), rearWin = clipZ(win, bPillar + 0.04, 1);
+  for (const side of [-1, 1]) {
+    for (const poly of [frontWin, rearWin]) if (poly.length >= 3) add(warp(sidePolygon(poly, side * (cabinW / 2 + 0.006), side), p), mat.glass);
+  }
+  const slopeGlass = (a, b, inset) => {
+    const dz = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dz, dy);
+    const nz = -dy / l, ny = dz / l; // naar buiten (voor: vooruit-omhoog, achter: achteruit-omhoog)
+    const off = 0.012, hw = cabinW / 2 - cabBevel - 0.02;
+    const at = (t) => [a[0] + dz * t + nz * off, a[1] + dy * t + ny * off];
+    const [z0, y0] = at(inset / l), [z1, y1] = at(1 - inset / l);
+    add(warp(quadGeo([[-hw, y0, z0], [hw, y0, z0], [hw, y1, z1], [-hw, y1, z1]], [0, ny, nz]), p), mat.glass);
+  };
+  slopeGlass(cq[0], cq[3], 0.06); // voorruit
+  slopeGlass(cq[2], cq[1], 0.06); // achterruit
+
+  // Wielkasten donker (anders kijk je door de kast heen), wielen.
+  for (const az of [zf + p.axleF, zr - p.axleR]) {
+    const top = p.R + p.R + 0.07 - 0.01;
+    add(boxGeo(W - 0.36, top - p.clear, 2 * (p.R + 0.07) - 0.06, 0, (top + p.clear) / 2, az), mat.well);
   }
 
-  // Afzonderlijke voordeuren. De carrosserie erachter blijft dicht zodat er nooit een gat
-  // zichtbaar wordt; het deurblad en raam draaien rond de voorste stijl naar buiten.
+  // Neus: koplampen, grille/luchthapper (EV: dichte neus met lichtbalk).
+  const lampY = p.nose - 0.12;
+  for (const sx of [-1, 1]) {
+    box(0.36, 0.1, 0.1, mat.head, sx * (W / 2 - 0.27), lampY, zf + 0.05);
+    box(0.32, 0.13, 0.1, mat.tail, sx * (W / 2 - 0.24), p.belt - 0.17, zr - 0.04);
+  }
+  if (p.lightBar) box(W - 0.75, 0.035, 0.06, p.closedGrille ? mat.head : mat.tail, 0, p.closedGrille ? lampY + 0.05 : p.belt - 0.13, p.closedGrille ? zf + 0.04 : zr - 0.02);
+  if (!p.closedGrille) box(0.62, 0.13, 0.06, mat.trim, 0, lampY - 0.03, zf + 0.04);
+  box(W * (p.closedGrille ? 0.4 : 0.56), p.closedGrille ? 0.06 : 0.12, 0.06, mat.trim, 0, p.clear + 0.17, zf + 0.03); // onderste luchtinlaat
+  box(W * 0.62, 0.1, 0.06, mat.trim, 0, p.clear + 0.1, zr - 0.02); // diffuser achter
+  if (p.cladding) {
+    // donkere dorpels tussen de wielkasten (crossover/bestel-look)
+    const a = zf + p.axleF + p.R + 0.07, b = zr - p.axleR - p.R - 0.07;
+    box(W + 0.012, 0.12, b - a, mat.trim, 0, p.clear + 0.06, (a + b) / 2);
+  }
+  // Spiegels (lak), dakrails, spoiler, taxi-daklicht.
+  for (const sx of [-1, 1]) box(0.2, 0.11, 0.1, mat.paint, sx * (W / 2 + 0.05), p.belt + 0.06, zf + p.hood + 0.14, 'paint');
+  if (p.rails) {
+    const a = cq[3][0] + 0.12, b = cq[2][0] - 0.06;
+    for (const sx of [-1, 1]) box(0.045, 0.045, b - a, mat.chrome, sx * (cabinW / 2 - 0.16), p.H + 0.02, (a + b) / 2);
+  }
+  if (p.spoiler) box(W * 0.8, 0.04, 0.2, mat.trim, 0, p.belt + 0.06, zr - 0.15);
+  if (p.sign) box(0.62, 0.2, 0.28, mat.sign, 0, p.H + 0.1, -0.1);
+
+  // Afzonderlijke voordeuren. De carrosserie erachter blijft dicht zodat er nooit een gat zichtbaar wordt; het deurblad
+  // en de ruit draaien rond de voorste stijl naar buiten.
   const doorPivots = new Map();
-  const doorLength = Math.max(0.82, spec.cabinL * 0.48);
+  const doorLo = p.clear + 0.16, doorHi = p.belt - 0.09;
   for (const side of [-1, 1]) {
     const pivot = new THREE.Group();
-    pivot.position.set(side * (W / 2 + 0.012), 0, spec.cabinZ - doorLength / 2);
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.42, doorLength), mat.paint);
-    panel.position.set(side * 0.018, cabinBase + 0.19, doorLength / 2);
-    panel.castShadow = true;
+    const px = side * (W / 2 + 0.008);
+    pivot.position.set(px, 0, doorFront);
+    const panel = add(boxGeo(0.03, doorHi - doorLo, p.door, side * 0.015, (doorLo + doorHi) / 2, p.door / 2), mat.paint, 'paint', pivot, true);
     panel.userData.carPart = 'paint';
-    const window = new THREE.Mesh(new THREE.BoxGeometry(0.035, Math.max(0.2, spec.cabinH * 0.5), doorLength * 0.72), mat.glass);
-    window.position.set(side * 0.03, cabinBase + spec.cabinH * 0.68, doorLength * 0.48);
-    window.userData.carPart = 'detail';
-    pivot.add(panel, window);
+    if (frontWin.length >= 3) {
+      const g = warp(sidePolygon(frontWin, side * (cabinW / 2 + 0.014), side), p);
+      g.translate(-px, 0, -doorFront);
+      add(g, mat.glass, 'detail', pivot);
+    }
     body.add(pivot);
     doorPivots.set(side < 0 ? 'left' : 'right', pivot);
   }
@@ -167,14 +371,6 @@ function createPassengerCar(kind) {
     pivot.rotation.y = direction * clamp(amount, 0, 1) * 1.18;
   }
 
-  // Bumpers, koplampen, achterlichten
-  box(W + 0.05, 0.2, 0.15, mat.bumper, 0, 0.34, -L / 2 - 0.02);
-  box(W + 0.05, 0.2, 0.15, mat.bumper, 0, 0.34, L / 2 + 0.02);
-  for (const sx of [-1, 1]) {
-    box(0.3, 0.15, 0.05, mat.head, sx * (W / 2 - 0.3), 0.68, -L / 2 - 0.03);
-    box(0.3, 0.15, 0.05, mat.tail, sx * (W / 2 - 0.3), 0.68, L / 2 + 0.03);
-  }
-
   // Koplampen: geen lichtbundels of spotlights; alleen de lampjes zelf lichten 's nachts op (mat.head emissive).
   /** level 0..1 (of boolean): 's nachts aan. */
   function setLights(level) {
@@ -182,14 +378,14 @@ function createPassengerCar(kind) {
     if (mat.head.emissive) mat.head.emissiveIntensity = 0.2 + 1.8 * l;
   }
 
-  // Wielen: pivot (sturen) -> roll (rollen) -> band + velg
-  const tireGeo = new THREE.CylinderGeometry(wheelR, wheelR, 0.22, 16);
-  const rimGeo = new THREE.CylinderGeometry(wheelR * 0.61, wheelR * 0.61, 0.23, 8);
+  // Wielen: pivot (sturen) -> roll (rollen) -> band + velg (+ naaf)
+  const tireGeo = new THREE.CylinderGeometry(R, R, 0.21, 14);
+  const rimGeo = new THREE.CylinderGeometry(R * 0.64, R * 0.64, 0.215, 10);
   const wheels = [];
   for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
+    for (const az of [zf + p.axleF, zr - p.axleR]) {
       const pivot = new THREE.Group();
-      pivot.position.set(sx * (W / 2 + 0.02), wheelR, sz * spec.axle);
+      pivot.position.set(sx * (W / 2 - 0.14), R, az);
       const roll = new THREE.Group();
       const tire = new THREE.Mesh(tireGeo, mat.rubber);
       const rim = new THREE.Mesh(rimGeo, mat.rim);
@@ -199,7 +395,7 @@ function createPassengerCar(kind) {
       roll.add(tire, rim);
       pivot.add(roll);
       body.add(pivot);
-      wheels.push({ pivot, roll, front: sz < 0 });
+      wheels.push({ pivot, roll, front: az < 0 });
     }
   }
 
@@ -218,10 +414,38 @@ function createPassengerCar(kind) {
     body.rotation.x += (pitchT - body.rotation.x) * k;
     body.rotation.z += (rollT - body.rotation.z) * k;
     for (const w of wheels) {
-      if (w.front) w.pivot.rotation.y = -car.steer // steer > 0 = rechtsaf; +rotation.y draait de voorkant naar links;
-      w.roll.rotation.x -= (car.speed * dt) / wheelR; // -z is voor: vooruit rolt de bovenkant naar voren
+      if (w.front) w.pivot.rotation.y = -car.steer; // steer > 0 = rechtsaf; +rotation.y draait de voorkant naar links
+      w.roll.rotation.x -= (car.speed * dt) / R; // -z is voor: vooruit rolt de bovenkant naar voren
     }
   }
 
-  return { group, update, setLights, setDoor, kind };
+  return { group, update, setLights, setDoor, kind, color: `#${mat.paint.color.getHexString()}` };
+}
+
+/**
+ * Speler-automesh die van carrosserie kan wisselen (andere auto's gebruiken): vaste `group` als houder, alle aanroepen
+ * (update/setLights/setDoor) gaan naar het actuele model. setKind(kind, color) bouwt het nieuwe model.
+ */
+export function createSwappableCarMesh(kind = 'hatchback', color = undefined) {
+  const group = new THREE.Group();
+  let inner = null, light = 0;
+  const api = {
+    group,
+    get kind() { return inner.kind; },
+    get color() { return inner.color ?? null; },
+    setKind(nextKind, nextColor) {
+      if (inner) {
+        group.remove(inner.group);
+        inner.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.(); } });
+      }
+      inner = createCarMesh(nextKind, nextColor ? { color: nextColor } : {});
+      inner.setLights?.(light);
+      group.add(inner.group);
+    },
+    update(car, dt) { inner.update(car, dt); },
+    setLights(level) { light = level; inner.setLights?.(level); },
+    setDoor(side, amount) { inner.setDoor?.(side, amount); },
+  };
+  api.setKind(kind, color);
+  return api;
 }
