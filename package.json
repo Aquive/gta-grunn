@@ -20,7 +20,8 @@
     "fetch:bag": "node scripts/fetch-bag.mjs",
     "fetch:gebruiksdoel": "node scripts/fetch-gebruiksdoel.mjs",
     "fetch:textures": "node scripts/fetch-textures.mjs",
-    "fetch:monumenten": "node scripts/fetch-monumenten.mjs"
+    "fetch:monumenten": "node scripts/fetch-monumenten.mjs",
+    "fetch:commons": "node scripts/fetch-commons.mjs"
   },
   "keywords": [],
   "author": "",

@@ -1,5 +1,6 @@
 import { mergeSettings } from './lib/mapView.js';
 import { getLang, setLang, nextLang, stripLangParam, t } from './strings.js';
+import { createCredits } from './credits.js';
 
 const KEY = 'gta-grun.settings';
 const CONTROLS = [
@@ -34,13 +35,15 @@ export function createMenu(game, { audio, setQuality, respawn }) {
   const bQual = btn(() => { settings.quality = settings.quality === 'hoog' ? 'laag' : 'hoog'; setQuality(settings.quality); save(); render(); });
   const bLang = btn(() => { setLang(nextLang(getLang())); history.replaceState(null, '', stripLangParam(location.href)); location.reload(); }); // ?lang weg, anders wint de URL
   const bResp = btn(() => { api.close(); respawn?.(); });
+  const credits = createCredits();
+  btn(() => credits.toggle()).textContent = 'Bronnen';
   function render() {
     bResume.textContent = t('menu.resume'); bHelp.textContent = t('menu.controls'); bResp.textContent = t('menu.respawn');
     bSound.textContent = t('menu.sound', { state: t(settings.muted ? 'off' : 'on') });
     bQual.textContent = t('menu.quality', { q: settings.quality });
     bLang.textContent = t('menu.lang');
   }
-  panel.append(h, list, help);
+  panel.append(h, list, help, credits.el);
   el.append(panel);
   document.body.append(el);
 
