@@ -1981,3 +1981,28 @@ Run `npm run screenshots`. Bekijk de vier PNG's met de Read-tool. Criteria: geve
 git add src/main.js src/materials.js src/world.js src/landmarks.js scripts/screenshots.mjs docs/screenshots
 git commit -m "feat: herkenbaarheid — zijlicht, gevelramen, randlijnen en scherpere landmarks"
 ```
+
+#### Task 14 — uitbreiding op verzoek gebruiker: hoogtevariatie, daken, landmark-skins
+
+Gebruiker: "kan je skins maken voor de herkenbare gebouwen? De gebouwen in een straat zijn ook allemaal even hoog, kan je ze ook een gevel geven?"
+
+- [ ] **Step 4a: Hoogtevariatie (`src/lib/classify.js` + pipeline)**
+
+`buildingHeight(tags, id)`: als er geen `height` en geen `building:levels` is, geef `levels = 2 + (hash(id) % 4)` (2–5 lagen) × 3,2 m i.p.v. vaste 9,6. `hash` = eenvoudige integer-hash (`id * 2654435761 >>> 0`). Werkt deterministisch per OSM-way-id. Test: zelfde id → zelfde hoogte; twee verschillende ids geven (over 20 ids) minstens 3 verschillende hoogtes; `height`/`levels` gaan nog steeds voor. Pipeline (`src/lib/osm.js`) geeft `way.id` door. `npm run build:city` opnieuw, city.json committen.
+
+- [ ] **Step 4b: Puntdaken (`src/world.js`)**
+
+Per niet-landmark-gebouw een dak: bepaal de langste zijde van de footprint-ring (richting θ) en de georiënteerde bounding box in die richting (lengte L, breedte B, centrum c). Maak een driehoekig prisma (`ExtrudeGeometry` van een driehoek met basis B en hoogte `min(B × 0,45, 4)`, geëxtrudeerd over L), roteer naar θ, plaats op `height`. Materiaal dakpannen `#8c3f2c`, met randlijnen. Alle daken mergen in één mesh (`uniform(..., false)`). Gebouwen met `B > 25` m of `L > 60` m (hallen) krijgen geen puntdak maar een plat, iets donkerder dakvlak (`flatPolygon` op height + 0,05 in `#6e5a4e`). Doel: straatbeeld met rijen puntdaken zoals vanuit de auto zichtbaar.
+
+- [ ] **Step 4c: Landmark-skins (`src/landmarks.js`, `src/materials.js`)**
+
+Procedurele canvas-texturen (256×256, `RepeatWrapping`, repeat in meters zoals `facadeTexture`) per landmark; de landmark-geometrieën behouden uv (`ExtrudeGeometry` en `BoxGeometry` hebben die):
+- `martinitoren`: zandsteen `#d9caa3` met horizontale voegen om de 1,2 m en per geleding een rij hoge spitsboogramen (donker, 1,5 × 6 m) aan elke zijde.
+- `aakerk`: gele baksteen `#d2b57a` met voegen, spitsboogramen 2 × 8 m om de 6 m; toren dezelfde textuur.
+- `forum`: lichte betonpanelen `#e3e3df` met panelvoegen om de 3 m en rijen smalle ramen.
+- `academiegebouw`: rode baksteen `#a94e38` met witte speklagen om de 2 m (neorenaissance) en ramen 1,8 × 3 m.
+- `stadhuis`: witte pleister `#f1ede4` met hoge ramen 1,6 × 4 m; zuilen blijven wit.
+- `martinikerk`: zelfde als Martinitoren, lagere ramen.
+Elke textuur is een functie `skinTexture(kind)` in `materials.js` met een `switch`; textuurkeuze per landmark in `landmarks.js`.
+
+- [ ] **Step 5a: Screenshots**: voeg spot `straat` toe (x=-120, z=60, h=1.2) om de rij puntdaken en gevels te tonen. Beoordeel: variërende hoogtes, puntdaken, ramen, landmark-skins herkenbaar.
