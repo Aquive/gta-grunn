@@ -78,22 +78,24 @@ export function buildRoadGraph(roads) {
   return { nodes, edges, out };
 }
 
-/** Punt en richting op afstand s langs een polyline met cumulatieve lengtes. */
-export function pointAlong(points, cum, s) {
+/** Punt en richting op afstand s langs een polyline met cumulatieve lengtes. `out` (optioneel) wordt hergebruikt. */
+export function pointAlong(points, cum, s, out = { x: 0, z: 0, dx: 0, dz: 0 }) {
   const n = points.length;
-  if (s <= 0) return seg(points, 0, 0);
-  if (s >= cum[n - 1]) return seg(points, n - 2, 1);
+  if (s <= 0) return seg(points, 0, 0, out);
+  if (s >= cum[n - 1]) return seg(points, n - 2, 1, out);
   let i = 0;
   while (i < n - 2 && cum[i + 1] < s) i++;
   const l = cum[i + 1] - cum[i];
-  return seg(points, i, l > 0 ? (s - cum[i]) / l : 0);
+  return seg(points, i, l > 0 ? (s - cum[i]) / l : 0, out);
 }
 
-function seg(points, i, f) {
-  const [x0, z0] = points[i], [x1, z1] = points[i + 1];
-  const dx = x1 - x0, dz = z1 - z0;
+function seg(points, i, f, out) {
+  const p0 = points[i], p1 = points[i + 1];
+  const x0 = p0[0], z0 = p0[1];
+  const dx = p1[0] - x0, dz = p1[1] - z0;
   const l = Math.hypot(dx, dz) || 1;
-  return { x: x0 + dx * f, z: z0 + dz * f, dx: dx / l, dz: dz / l };
+  out.x = x0 + dx * f; out.z = z0 + dz * f; out.dx = dx / l; out.dz = dz / l;
+  return out;
 }
 
 export { cumulative };

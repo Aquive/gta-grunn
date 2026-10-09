@@ -106,7 +106,10 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
 
   const mat = new THREE.Matrix4();
   function update(alpha) {
+    const show = traffic.placed !== false; // vóór de eerste stap staat alles nog op de oorsprong
     for (const { m, list } of sets) {
+      m.count = show ? list.length : 0;
+      m.visible = show && list.length > 0;
       for (let i = 0; i < list.length; i++) {
         const a = list[i];
         const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;

@@ -1,7 +1,6 @@
 // Verkeerssimulatie (pure, geen three): auto's en fietsers over de wegengraaf, bussen over hun route.
 // Wordt in de vaste stap van main.js aangeroepen: step(dt, player).
 import { pointAlong, cumulative, offsetPolyline, LANE_OFFSET } from './roadGraph.js';
-import { carCorners } from './car.js';
 import { rectIntersectsPolygon } from './polygon.js';
 
 export const SPEC = {
@@ -33,11 +32,22 @@ const TAU = Math.PI * 2;
 const wrap = (a) => a - TAU * Math.round(a / TAU);
 const headingOf = (dx, dz) => Math.atan2(dx, -dz);
 
+/** Schrijft de hoeken van een rechthoek in `ring` (bestaande [x, z]-paren), zelfde volgorde als carCorners. */
+function cornersInto(ring, x, z, heading, length, width) {
+  const hl = length / 2, hw = width / 2;
+  const fx = Math.sin(heading), fz = -Math.cos(heading);
+  const rx = Math.cos(heading), rz = Math.sin(heading);
+  const set = (p, f, r) => { p[0] = x + fx * f + rx * r; p[1] = z + fz * f + rz * r; };
+  set(ring[0], hl, -hw); set(ring[1], hl, hw); set(ring[2], -hl, hw); set(ring[3], -hl, -hw);
+  if (ring.length > 4) { ring[4][0] = ring[0][0]; ring[4][1] = ring[0][1]; }
+  return ring;
+}
+const newRing = (n) => Array.from({ length: n }, () => [0, 0]);
+
 /** Rechthoek (4 hoeken + sluitpunt) van een agent, zelfde volgorde als carCorners. */
-export function agentRing(a) {
+export function agentRing(a, ring = newRing(5)) {
   const s = SPEC[a.kind];
-  const ring = carCorners(a, { length: s.length, width: s.width });
-  ring.push(ring[0]);
+  cornersInto(ring, a.x, a.z, a.heading, s.length, s.width);
   ring.agent = a;
   return ring;
 }
@@ -73,27 +83,34 @@ export function createTraffic(graph, { cars = 60, bikes = 80, buses = [], stops 
   for (let i = 0; i < cars; i++) agents.push(make('car'));
   for (let i = 0; i < bikes; i++) agents.push(make('bike'));
   routes.forEach((r, i) => { const a = make('bus'); a.route = i; agents.push(a); });
-  if (player0) for (const a of agents) relocate(a, player0, true);
 
   function edgeOk(kind, e) { return allowed[kind](edges[e]); }
 
+  const nextCache = { car: new Map(), bike: new Map() };
   function chooseNext(a, e) {
+    let cands = nextCache[a.kind].get(e);
+    if (!cands) { cands = candidates(a, e); nextCache[a.kind].set(e, cands); }
+    if (!cands.length) return -1;
+    return cands[Math.floor(rng() * cands.length)];
+  }
+
+  function candidates(a, e) {
     const cur = edges[e];
     const opts = out[cur.to].filter((n) => edgeOk(a.kind, n));
     let cands = opts.filter((n) => edges[n].seg !== cur.seg);
     if (a.kind === 'car' && cands.some((n) => edges[n].hw !== 'service')) cands = cands.filter((n) => edges[n].hw !== 'service');
     if (!cands.length) cands = opts; // doodlopend: keren
-    if (!cands.length) return -1;
-    return cands[Math.floor(rng() * cands.length)];
+    return cands;
   }
 
+  const P = { x: 0, z: 0, dx: 0, dz: 0 }; // scratch: pointAlong-resultaat
   function rawPos(a) {
     if (a.kind === 'bus') {
       const r = routes[a.route];
-      return pointAlong(r.points, r.cum, a.t);
+      return pointAlong(r.points, r.cum, a.t, P);
     }
     const e = edges[a.edge];
-    const p = pointAlong(e.points, e.cum, a.t);
+    const p = pointAlong(e.points, e.cum, a.t, P);
     if (a.kind === 'bike' && e.kind === 'road') { p.x += -p.dz * BIKE_ROAD_SHIFT; p.z += p.dx * BIKE_ROAD_SHIFT; }
     return p;
   }
@@ -123,7 +140,7 @@ export function createTraffic(graph, { cars = 60, bikes = 80, buses = [], stops 
       const r = routes[a.route];
       for (let i = 0; i < 40 && !found; i++) {
         const t = rng() * r.length;
-        const p = pointAlong(r.points, r.cum, t);
+        const p = pointAlong(r.points, r.cum, t, P);
         if (ok(p.x, p.z)) { a.t = t; found = true; }
       }
       if (!found && initial) { a.t = rng() * r.length; found = true; }
@@ -134,7 +151,7 @@ export function createTraffic(graph, { cars = 60, bikes = 80, buses = [], stops 
       for (let i = 0; i < 100 && !found; i++) {
         const e = pool[Math.floor(rng() * pool.length)];
         const t = edges[e].length * (0.1 + 0.8 * rng());
-        const p = pointAlong(edges[e].points, edges[e].cum, t);
+        const p = pointAlong(edges[e].points, edges[e].cum, t, P);
         if (!ok(p.x, p.z)) continue;
         if (agents.some((b) => b !== a && b.edge === e && Math.abs(b.t - t) < 10)) continue;
         a.edge = e; a.t = t; found = true;
@@ -151,20 +168,36 @@ export function createTraffic(graph, { cars = 60, bikes = 80, buses = [], stops 
     return true;
   }
 
-  /** Vrije afstand vóór a (bumper tot bumper) tot een agent of de speler. */
-  function gapAhead(a, buckets, player, buses) {
+  // Scratch voor gapAhead: geen objecten of closures per stap.
+  let gap = Infinity, byAgent = false;
+  function look(a, s, fx, fz, ox, oz, len, wid, isAgent) {
+    const dx = ox - a.x, dz = oz - a.z;
+    const f = dx * fx + dz * fz;
+    if (f <= 0 || f > 40) return;
+    const l = Math.abs(dx * -fz + dz * fx);
+    if (l > (s.width + wid) / 2 + 0.4) return;
+    const g = f - (s.length + len) / 2;
+    if (g < gap) { gap = g; byAgent = isAgent; }
+  }
+
+  /** Vrije afstand vóór a (bumper tot bumper) tot een agent of de speler; resultaat in `gap` / `byAgent`. */
+  function gapAhead(a, player) {
     const s = SPEC[a.kind];
-    let gap = Infinity, byAgent = false;
+    gap = Infinity; byAgent = false;
     const ghost = a.ghost > 0;
     if (a.kind !== 'bus' && !ghost) {
-      for (const o of buckets.get(a.edge) ?? []) {
+      const here = buckets[a.edge];
+      for (let i = 0; i < here.length; i++) {
+        const o = here[i];
         if (o === a || o.t <= a.t) continue;
         const g = o.t - a.t - (s.length + SPEC[o.kind].length) / 2;
         if (g < gap) { gap = g; byAgent = true; }
       }
       if (a.target >= 0) {
         const rest = edges[a.edge].length - a.t;
-        for (const o of buckets.get(a.target) ?? []) {
+        const next = buckets[a.target];
+        for (let i = 0; i < next.length; i++) {
+          const o = next[i];
           if (o === a) continue;
           const g = rest + o.t - (s.length + SPEC[o.kind].length) / 2;
           if (g < gap) { gap = g; byAgent = true; }
@@ -172,22 +205,23 @@ export function createTraffic(graph, { cars = 60, bikes = 80, buses = [], stops 
       }
     }
     const fx = Math.sin(a.heading), fz = -Math.cos(a.heading);
-    const look = (o, len, wid, isAgent) => {
-      const dx = o.x - a.x, dz = o.z - a.z;
-      const f = dx * fx + dz * fz;
-      if (f <= 0 || f > 40) return;
-      const l = Math.abs(dx * -fz + dz * fx);
-      if (l > (s.width + wid) / 2 + 0.4) return;
-      const g = f - (s.length + len) / 2;
-      if (g < gap) { gap = g; byAgent = isAgent; }
-    };
-    if (player) look(player, PLAYER.length, PLAYER.width, false);
+    if (player) look(a, s, fx, fz, player.x, player.z, PLAYER.length, PLAYER.width, false);
     if (!ghost) {
-      const others = a.kind === 'bus' ? agents : buses;
-      for (const o of others) if (o !== a && Math.abs(o.x - a.x) < 40 && Math.abs(o.z - a.z) < 40) look(o, SPEC[o.kind].length, SPEC[o.kind].width, true);
+      const others = a.kind === 'bus' ? agents : busList;
+      for (let i = 0; i < others.length; i++) {
+        const o = others[i];
+        if (o !== a && Math.abs(o.x - a.x) < 40 && Math.abs(o.z - a.z) < 40) look(a, s, fx, fz, o.x, o.z, SPEC[o.kind].length, SPEC[o.kind].width, true);
+      }
     }
-    return { gap, byAgent };
   }
+
+  // Persistente buckets per kant (in place geleegd), buslijst, botsrechthoeken.
+  const buckets = edges.map(() => []);
+  const used = [];
+  const busList = agents.filter((a) => a.kind === 'bus');
+  const playerRing = newRing(4);
+  const rings = agents.map(() => newRing(5));
+  const nearby = [];
 
   function step(dt, player = null) {
     if (!player0) {
@@ -195,17 +229,19 @@ export function createTraffic(graph, { cars = 60, bikes = 80, buses = [], stops 
       for (const a of agents) relocate(a, player0, true);
     }
     const ref = player ?? player0;
-    for (const a of agents) {
+    for (let i = 0; i < agents.length; i++) {
+      const a = agents[i];
       a.prevX = a.x; a.prevZ = a.z; a.prevHeading = a.heading;
       if (a.pendingShift) { a.lat += a.pendingShift; a.pendingShift = 0; place(a); }
     }
 
     // Aanrijding met de speler: stilstand 2 s en 0,3 m opzij (pas in de volgende stap, zodat de botsing nu nog raak is).
     if (player) {
-      const pc = carCorners(player);
-      for (const a of agents) {
+      const pc = cornersInto(playerRing, player.x, player.z, player.heading, PLAYER.length, PLAYER.width);
+      for (let i = 0; i < agents.length; i++) {
+        const a = agents[i];
         if (Math.abs(a.x - player.x) > 12 || Math.abs(a.z - player.z) > 12) continue;
-        if (!rectIntersectsPolygon(pc, agentRing(a))) continue;
+        if (!rectIntersectsPolygon(pc, agentRing(a, rings[i]))) continue;
         if (a.stun <= 0) {
           const rx = Math.cos(a.heading), rz = Math.sin(a.heading);
           a.pendingShift = (a.x - player.x) * rx + (a.z - player.z) * rz >= 0 ? 0.3 : -0.3;
@@ -214,16 +250,19 @@ export function createTraffic(graph, { cars = 60, bikes = 80, buses = [], stops 
       }
     }
 
-    const buckets = new Map();
-    for (const a of agents) {
-      if (a.kind === 'bus') continue;
-      if (!buckets.has(a.edge)) buckets.set(a.edge, []);
-      buckets.get(a.edge).push(a);
+    for (let i = 0; i < used.length; i++) buckets[used[i]].length = 0;
+    used.length = 0;
+    for (let i = 0; i < agents.length; i++) {
+      const a = agents[i];
+      if (a.kind === 'bus' || a.edge < 0) continue;
+      const b = buckets[a.edge];
+      if (!b.length) used.push(a.edge);
+      b.push(a);
     }
-    const buses = agents.filter((a) => a.kind === 'bus');
     const k = 1 - Math.exp(-dt * 3);
 
-    for (const a of agents) {
+    for (let i = 0; i < agents.length; i++) {
+      const a = agents[i];
       // te ver weg: verplaatsen buiten beeld
       if (a.retry > 0) a.retry -= dt;
       else if (Math.hypot(a.x - ref.x, a.z - ref.z) > DESPAWN) { if (relocate(a, ref)) continue; a.retry = 0.5; }
@@ -243,7 +282,7 @@ export function createTraffic(graph, { cars = 60, bikes = 80, buses = [], stops 
           else vmax = Math.min(vmax, Math.sqrt(2 * 2 * d));
         }
       }
-      const { gap, byAgent } = gapAhead(a, buckets, player, buses);
+      gapAhead(a, player);
       if (gap < 2 + a.speed * 1.2) {
         a.speed = Math.max(0, a.speed - BRAKE * dt);
         if (gap < 0.3) a.speed = 0;
@@ -257,7 +296,7 @@ export function createTraffic(graph, { cars = 60, bikes = 80, buses = [], stops 
         const r = routes[a.route];
         if (a.t >= r.length) {
           a.t = r.length;
-          const st = pointAlong(r.points, r.cum, 0);
+          const st = pointAlong(r.points, r.cum, 0, P);
           if (outOfView(st.x, st.z, ref) || Math.hypot(st.x - ref.x, st.z - ref.z) > RESPAWN[1]) {
             a.t = 0; a.nextStop = r.stops.length ? 0 : -1;
             const p = place(a); a.heading = headingOf(p.dx, p.dz);
@@ -286,17 +325,19 @@ export function createTraffic(graph, { cars = 60, bikes = 80, buses = [], stops 
     }
   }
 
-  /** Rechthoeken van agenten binnen r m van de auto, voor findDynamicCollision. */
+  /** Rechthoeken van agenten binnen r m van de auto, voor findDynamicCollision. De array en ringen worden hergebruikt. */
   function nearbyRects(car, r = 30) {
-    const out = [];
-    for (const a of agents) {
+    nearby.length = 0;
+    for (let i = 0; i < agents.length; i++) {
+      const a = agents[i];
       if (Math.abs(a.x - car.x) > r || Math.abs(a.z - car.z) > r) continue;
-      if (Math.hypot(a.x - car.x, a.z - car.z) <= r) out.push(agentRing(a));
+      if (Math.hypot(a.x - car.x, a.z - car.z) <= r) nearby.push(agentRing(a, rings[i]));
     }
-    return out;
+    return nearby;
   }
 
-  return { agents, routes, step, nearbyRects };
+  if (player0) for (const a of agents) relocate(a, player0, true);
+  return { agents, routes, step, nearbyRects, get placed() { return player0 !== null; } };
 }
 
 function projectOnto(points, cum, [px, pz]) {

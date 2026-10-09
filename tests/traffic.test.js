@@ -194,3 +194,31 @@ describe('traffic: uitgestelde plaatsing', () => {
     expect(tr.routes[0].stops[0]).toBeCloseTo(200, 0);
   });
 });
+
+describe('traffic: regressie (zelfde seed → zelfde posities)', () => {
+  it('600 stappen geven dezelfde posities als vóór de allocatie-refactor', () => {
+    const roads = [];
+    const ticks = [];
+    for (let v = -600; v <= 600; v += 100) ticks.push(v);
+    for (const v of ticks) { roads.push(road(ticks.map((u) => [u, v]))); roads.push(road(ticks.map((u) => [v, u]))); }
+    const tr = createTraffic(buildRoadGraph(roads), { cars: 30, bikes: 30, buses: [{ points: [[-600, 0], [600, 0]], stops: [[0, 3]] }], rng: mulberry32(42), center: { x: 0, z: 0 } });
+    const player = { x: 0, z: 0, heading: 0 };
+    for (let i = 0; i < 600; i++) { player.x = i * 0.5; tr.step(DT, player); }
+    const expected = [[101.6, 76.158, 0], [404.739, 201.6, 1.571], [556.782, 198.4, -1.571], [84.329, 2.5, 1.571], [-120.522, -102.5, -1.571], [-87.034, 1.6, 1.571]];
+    [0, 7, 29, 30, 45, 60].forEach((i, k) => {
+      expect(tr.agents[i].x).toBeCloseTo(expected[k][0], 2);
+      expect(tr.agents[i].z).toBeCloseTo(expected[k][1], 2);
+      expect(tr.agents[i].heading).toBeCloseTo(expected[k][2], 2);
+    });
+    expect(tr.agents.reduce((s, a) => s + a.x + a.z, 0)).toBeCloseTo(13927.265, 1);
+  });
+});
+
+describe('traffic: placed', () => {
+  it('false tot de eerste stap bij center: null', () => {
+    const tr = createTraffic(lattice(), { cars: 2, bikes: 2, rng: mulberry32(1), center: null });
+    expect(tr.placed).toBe(false);
+    tr.step(DT, { x: 0, z: 0, heading: 0 });
+    expect(tr.placed).toBe(true);
+  });
+});
