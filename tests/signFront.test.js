@@ -23,12 +23,24 @@ describe('frontAt', () => {
 
 describe('liftSign', () => {
   it('niets ervoor: geen lift, geen verschuiving', () => {
-    expect(liftSign(createSegmentIndex([]), base, box)).toEqual({ along: 0, lift: 0, front: 0 });
+    expect(liftSign(createSegmentIndex([]), base, box)).toEqual({ along: 0, lift: 0, front: 0, w: 3 });
   });
-  it('klein uitsteeksel: bord komt er 0,15 m voor', () => {
-    const r = liftSign(createSegmentIndex([seg(-5, 0.3, 5, 0.3)]), base, box);
+  it('klein uitsteeksel (<= 0,2 m): bord komt er SIGN_OFFSET voor, lift = uitsteeksel', () => {
+    const r = liftSign(createSegmentIndex([seg(-5, 0.18, 5, 0.18)]), base, box);
     expect(r.along).toBe(0);
-    expect(r.lift).toBeCloseTo(0.45);
+    expect(r.lift).toBeCloseTo(0.18);
+    expect(0.15 + r.lift).toBeLessThanOrEqual(0.35 + 1e-9);
+  });
+  it('uitsteeksel > 0,2 m over de hele gevel: weglaten, niet laten zweven', () => {
+    expect(liftSign(createSegmentIndex([seg(-9, 0.3, 9, 0.3)]), base, box)).toBeNull();
+  });
+  it('uitsteeksel over een deel van de breedte: smaller bord naast het uitsteeksel', () => {
+    // gevel 4,4 m: stuk van x=0.4..2.2 steekt 0,5 m uit; bord 3 m past alleen smaller aan de linkerkant
+    const idx = createSegmentIndex([seg(0.4, 0.5, 2.2, 0.5)]);
+    const r = liftSign(idx, base, { w: 3, y0: 3.5, y1: 4.5, edgeLen: 4.4 });
+    expect(r).not.toBeNull();
+    expect(r.w).toBeLessThan(3);
+    expect(r.front).toBeLessThanOrEqual(0.2);
   });
   it('erker in het midden: bord schuift opzij naar vrije gevel, binnen het segment', () => {
     const idx = createSegmentIndex(bulgeSegments(0, 0, 0, 1, 1.75, 0, 9));

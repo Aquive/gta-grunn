@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { filterAdsBySigns } from './lib/signDedupe.js';
+import { frontAt, MAX_FRONT } from './lib/signFront.js';
+import { SIGN_OFFSET } from './lib/signPlacement.js';
 import { findBlindWalls, AD_TEXTS, hash01 } from './lib/billboards.js';
 
 const TEX_W = 512, ROW_H = 160; // atlas: één rij per tekst
@@ -34,8 +36,8 @@ function adAtlas() {
   return tex;
 }
 
-/** Muurreclames op blinde muren: één merged mesh, 0,05 m vóór de muur. */
-export function buildWallAds(city, signRects = []) {
+/** Muurreclames op blinde muren: één merged mesh, SIGN_OFFSET (0,15 m) vóór de muur, bij een uitsteeksel er net voor; > MAX_FRONT: weglaten. */
+export function buildWallAds(city, signRects = [], frontIndex = null) {
   const group = new THREE.Group();
   // gevelbord wint: muurreclames die een gevelbord overlappen vervallen
   const all = findBlindWalls(city.buildings, city.roads).map((w) => {
@@ -43,14 +45,17 @@ export function buildWallAds(city, signRects = []) {
     const y0 = Math.min(w.height - ah - 1, Math.max(3, w.height * 0.5));
     return { ...w, w: aw, y0, y1: y0 + ah };
   });
-  const walls = filterAdsBySigns(all, signRects);
+  const walls = filterAdsBySigns(all, signRects).map((w) => {
+    const front = frontIndex ? frontAt(frontIndex, { x: w.x, z: w.z, nx: w.nx, nz: w.nz, half: w.w / 2, y0: w.y0, y1: w.y1 }) : 0;
+    return { ...w, dist: SIGN_OFFSET + front, front };
+  }).filter((w) => w.front <= MAX_FRONT);
   if (!walls.length) return { group, count: 0 };
   const pos = [], uv = [], idx = [];
   for (const w of walls) {
     const aw = Math.min(w.width - 1, 5), ah = aw * (ROW_H / TEX_W);
     const y0 = Math.min(w.height - ah - 1, Math.max(3, w.height * 0.5));
     const tx = -w.nz, tz = w.nx; // langs de muur
-    const cx = w.x + w.nx * 0.05, cz = w.z + w.nz * 0.05;
+    const cx = w.x + w.nx * w.dist, cz = w.z + w.nz * w.dist;
     const row = AD_TEXTS.indexOf(w.text);
     const v0 = 1 - (row + 1) / AD_TEXTS.length, v1 = 1 - row / AD_TEXTS.length;
     const base = pos.length / 3;

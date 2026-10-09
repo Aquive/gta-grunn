@@ -3,9 +3,10 @@
  * de footprint-zijde (erkers, vooruitspringende buurpanden) verbergen een bord dat vlak op de footprint-lijn staat.
  * Puur (geen THREE/DOM): segmenten {ax,az,bx,bz,y0,y1} in meters.
  */
-export const FRONT_MARGIN = 0.15; // m: bord altijd minstens zoveel vóór het voorste vlak
 export const REACH_FRONT = 2.0; // m: verder vooruit is het de overkant van de straat, geen uitsteeksel van dit gevelvlak
-export const MAX_FRONT = 0.6; // m: verder naar voren zetten we een bord niet (het zou in de lucht hangen)
+export const MAX_FRONT = 0.2; // m: bord hangt max. SIGN_OFFSET (0,15) + 0,2 = 0,35 m vóór zijn eigen gevelvlak; meer zou zweven
+export const SHRINK = [1, 0.75, 0.55]; // breedtefactoren die we proberen als schuiven niet helpt
+export const MIN_SHRUNK_W = 1.0;
 const CELL = 8;
 const key = (i, j) => i * 100003 + j;
 
@@ -82,22 +83,28 @@ export function frontAt(index, { x, z, nx, nz, half, y0, y1 }, tol = 0.06) {
 }
 
 /**
- * Plaatst een bord vóór het voorste muurvlak: kandidaten langs de gevel (0, ±0,5, ±1, …) binnen het segment
- * (marge 0,2 m); eerste met uitsteeksel ≤ MAX_FRONT wint. -> {along, lift} (lift = extra afstand vóór de footprint-lijn)
- * of null als overal geblokkeerd.
- * `base` = {x,z,nx,nz,tx,tz} van de footprint-lijn (bord gecentreerd op x,z); alongPref = gewenste positie.
+ * Plaatst een bord vóór het voorste muurvlak. Volgorde: kandidaten langs de gevel (voorkeur, ±0,5, ±1, …) binnen het
+ * segment (marge 0,2 m) op volle breedte; lukt dat niet, dan op 75 % en 55 % van de breedte (min. 1 m). Eerste kandidaat
+ * met uitsteeksel ≤ MAX_FRONT wint. -> {along, lift, front, w} (lift = extra afstand vóór SIGN_OFFSET, gelijk aan het
+ * uitsteeksel) of null als overal geblokkeerd.
+ * `base` = {x,z,nx,nz,tx,tz}: midden van de footprint-zijde.
  */
 export function liftSign(index, base, { w, y0, y1, edgeLen, alongPref = 0, blade = false }) {
-  const half = blade ? 0.1 : w / 2;
-  const room = Math.max(0, edgeLen / 2 - 0.2 - half);
-  const cands = [Math.max(-room, Math.min(room, alongPref))];
-  for (let k = 1; k * 0.5 <= room + 1e-9; k++) cands.push(Math.max(-room, Math.min(room, alongPref + k * 0.5)), Math.max(-room, Math.min(room, alongPref - k * 0.5)));
-  const tried = new Set();
-  for (const along of cands) {
-    if (tried.has(along)) continue;
-    tried.add(along);
-    const front = frontAt(index, { x: base.x + base.tx * along, z: base.z + base.tz * along, nx: base.nx, nz: base.nz, half, y0, y1 });
-    if (front <= MAX_FRONT) return { along, lift: front > 0 ? front + FRONT_MARGIN : 0, front };
+  for (const k of blade ? [1] : SHRINK) {
+    const wk = w * k;
+    if (k < 1 && wk < MIN_SHRUNK_W) break;
+    const half = blade ? 0.1 : wk / 2;
+    const room = Math.max(0, edgeLen / 2 - 0.2 - half);
+    const clamp = (a) => Math.max(-room, Math.min(room, a));
+    const cands = [clamp(alongPref)];
+    for (let i = 1, n = Math.ceil((2 * room + Math.abs(alongPref)) / 0.5); i <= n; i++) cands.push(clamp(alongPref + i * 0.5), clamp(alongPref - i * 0.5));
+    const tried = new Set();
+    for (const along of cands) {
+      if (tried.has(along)) continue;
+      tried.add(along);
+      const front = frontAt(index, { x: base.x + base.tx * along, z: base.z + base.tz * along, nx: base.nx, nz: base.nz, half, y0, y1 });
+      if (front <= MAX_FRONT) return { along, lift: front, front, w: wk };
+    }
   }
   return null;
 }

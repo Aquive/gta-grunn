@@ -229,7 +229,7 @@ export function buildSigns(city, positions = null) {
     if (!s) { stats.skipped++; continue; }
     const style = resolveStyle(poi.name, poi.kind, s.bouwjaar);
     const text = applyCase(poi.name, style.caps);
-    const { w, h } = signSize(style, measureEm(g, text, style), s.edgeLen);
+    const { w: w0, h } = signSize(style, measureEm(g, text, style), s.edgeLen);
     const blade = style.mount === 'blade';
     // zijdelings verschoven uithangbord (deterministisch), binnen de gevel
     const room = Math.max(0, s.edgeLen / 2 - 0.6);
@@ -237,9 +237,10 @@ export function buildSigns(city, positions = null) {
     const yc = Math.max(SIGN_Y, FLAT_BOTTOM + h / 2);
     const y1 = blade ? BLADE_TOP : yc + h / 2, y0 = blade ? BLADE_TOP - h : yc - h / 2;
     // vóór het voorste muurvlak (erker, vooruitspringend buurpand): schuif langs de gevel of zet het bord naar voren
-    const fit = liftSign(frontIndex, { x: s.mx, z: s.mz, nx: s.nx, nz: s.nz, tx: s.tx, tz: s.tz }, { w, y0, y1, edgeLen: s.edgeLen, alongPref, blade });
+    const fit = liftSign(frontIndex, { x: s.mx, z: s.mz, nx: s.nx, nz: s.nz, tx: s.tx, tz: s.tz }, { w: w0, y0, y1, edgeLen: s.edgeLen, alongPref, blade });
     if (!fit) { stats.blocked++; continue; }
     const dist = (blade ? 0.05 : SIGN_OFFSET) + fit.lift; // uithangbord: muurplaat tegen de gevel
+    const w = fit.w; // evt. versmald naast een uitsteeksel
     const cx = s.mx + s.nx * dist, cz = s.mz + s.nz * dist;
     if (fit.lift > 0) stats.lifted++;
     if (fit.along !== alongPref) stats.shifted++;
@@ -248,6 +249,9 @@ export function buildSigns(city, positions = null) {
   const kept = dedupeSigns(cands);
   stats.deduped = cands.length - kept.length;
   group.userData.rects = kept.map(signRect);
+  group.userData.frontIndex = frontIndex; // voor muurreclames (billboards.js)
+  stats.liftHist = { '0': 0, '<=0.1': 0, '<=0.2': 0 };
+  for (const c of kept) { const l = (c.cx - c.mx) * c.nx + (c.cz - c.mz) * c.nz - (c.blade ? 0.05 : SIGN_OFFSET); stats.liftHist[l < 0.005 ? '0' : l <= 0.105 ? '<=0.1' : '<=0.2']++; }
 
   const B = createBuffers();
   for (const c of kept) {
