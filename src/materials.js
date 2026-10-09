@@ -95,7 +95,7 @@ export const TEXTURES = {
 
 const photos = new Map();
 /** id → Promise<HTMLImageElement|null> (null bij een ontbrekend bestand: procedureel blijft staan). */
-function loadPhoto(id) {
+export function loadPhoto(id) {
   if (!photos.has(id)) {
     photos.set(id, new Promise((resolve) => {
       if (typeof Image === 'undefined') { resolve(null); return; }
@@ -117,7 +117,7 @@ const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16
  * per pand uit de vertexkleur (multiply), zodat geel en bruin net zo schoon worden als rood.
  */
 const neutral = new Map();
-function neutralPhoto(img, grey, chroma = 0.35) {
+export function neutralPhoto(img, grey, chroma = 0.35) {
   const key = `${img.src}|${grey}|${chroma}`;
   if (neutral.has(key)) return neutral.get(key);
   const c = document.createElement('canvas');
@@ -142,7 +142,7 @@ function neutralPhoto(img, grey, chroma = 0.35) {
 }
 
 /** Tegel de (getinte) foto naadloos over w × h px: een geheel aantal fototegels per as, dus licht geschaald. */
-function tilePhoto(g, src, w, h, tilesX, tilesY) {
+export function tilePhoto(g, src, w, h, tilesX, tilesY) {
   const cw = w / tilesX, ch = h / tilesY;
   for (let y = 0; y < tilesY; y++) for (let x = 0; x < tilesX; x++) g.drawImage(src, x * cw, y * ch, cw, ch);
 }
@@ -328,7 +328,11 @@ export function getPlasterMaterial() {
   return plasterMat;
 }
 /** Materialen met verlichte ramen (voor de daycycle): ook de pleistergevels. */
-export function getLitMaterials() { return [...getBuildingMaterials(), ...getEraMaterials(), getPlasterMaterial()]; }
+const extraLit = new Set();
+/** Extra materialen met verlichte ramen (gevelgenerator, src/facadegen.js); de daycycle zet hun emissiveIntensity. */
+export function registerLitMaterial(m) { extraLit.add(m); }
+/** Alleen materialen die echt gemaakt zijn (de periode-/pleistergevels zijn sinds taak 45 vervangen door facadegen). */
+export function getLitMaterials() { return [...getBuildingMaterials(), ...(eraMats ?? []), ...(plasterMat ? [plasterMat] : []), ...extraLit]; }
 export function getRoofMaterials() {
   if (!roofMats) roofMats = ROOF_COLORS.map(() => new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true }));
   return roofMats;
