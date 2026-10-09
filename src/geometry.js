@@ -25,8 +25,9 @@ export function extrudeRing(ring, height) {
 /**
  * Georiënteerde bbox: lengteas = langste zijde van de ring (hoek theta, atan2(dz, dx)).
  * cx, cz = middelpunt in wereldcoördinaten; length langs de as, width dwars erop. Null bij een degeneratie.
+ * `longest`: draai de as zo dat length >= width.
  */
-export function orientedBox(ring) {
+export function orientedBox(ring, { longest = false } = {}) {
   let best = 0, theta = 0;
   for (let i = 0; i < ring.length - 1; i++) {
     const dx = ring[i + 1][0] - ring[i][0], dz = ring[i + 1][1] - ring[i][1];
@@ -42,7 +43,12 @@ export function orientedBox(ring) {
     minV = Math.min(minV, v); maxV = Math.max(maxV, v);
   }
   const cu = (minU + maxU) / 2, cv = (minV + maxV) / 2;
-  return { theta, cx: cu * c - cv * s, cz: cu * s + cv * c, length: maxU - minU, width: maxV - minV };
+  const box = { theta, cx: cu * c - cv * s, cz: cu * s + cv * c, length: maxU - minU, width: maxV - minV };
+  if (longest && box.width > box.length) { // lengteas = de langste afmeting, niet per se de langste zijde
+    box.theta += Math.PI / 2;
+    [box.length, box.width] = [box.width, box.length];
+  }
+  return box;
 }
 
 /**

@@ -131,8 +131,11 @@ async function main() {
     const view = { ...pose, speed: car.speed };
     if (inspect) {
       // 70 m vanuit het zuidwesten (west = -x, zuid = +z), 35 m hoog, kijkend naar 15 m boven het centroid
-      const d = 70 / Math.SQRT2;
-      camera.position.set(inspect.x - d, 35, inspect.z + d);
+      // optioneel &from=n|ne|e|se|s|sw|w|nw (standaard sw) voor als het zuidwesten door een ander gebouw geblokkeerd is
+      const dirs = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0], nw: [-1, -1] };
+      const [dx, dz] = dirs[q.get('from')] ?? dirs.sw;
+      const d = 70 / Math.hypot(dx, dz);
+      camera.position.set(inspect.x + dx * d, 35, inspect.z + dz * d);
       camera.lookAt(inspect.x, 15, inspect.z);
     } else {
       chase.update(view, dt);

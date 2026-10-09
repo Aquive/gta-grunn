@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { centroid, bboxOf } from './lib/polygon.js';
+import { centroid, bboxOf, pointInPolygon } from './lib/polygon.js';
 import { extrudeRing, orientedBox } from './geometry.js';
 import { project } from './lib/coords.js';
 import { skinMaterial } from './materials.js';
@@ -8,12 +8,13 @@ import { skinMaterial } from './materials.js';
 const FALLBACK = {
   martinitoren: [53.2194, 6.5683], martinikerk: [53.2196, 6.5690], forum: [53.2176, 6.5688],
   academiegebouw: [53.2193, 6.5629], aakerk: [53.2172, 6.5620], stadhuis: [53.2188, 6.5660],
+  korenbeurs: [53.2178, 6.5622], nieuwekerk: [53.2222, 6.5668],
 };
 
 const mat = (color) => new THREE.MeshLambertMaterial({ color });
 const M = {
   sandBand: mat('#6b5a44'), roofGreen: mat('#3f7d5a'), slate: mat('#4a4f5a'),
-  darkRoof: mat('#3a3f47'), darkSpire: mat('#2f3338'), plate: mat('#cfcfca'), white: mat('#f1ede4'),
+  darkRoof: mat('#3a3f47'), stepGrey: mat('#bdbdb8'), lantern: mat('#2a3140'), korenWhite: mat('#efe8d8'), niche: mat('#c9c0aa'), statue: mat('#3b3d42'), darkSpire: mat('#2f3338'), plate: mat('#cfcfca'), white: mat('#f1ede4'),
 };
 
 /** uv van niet-extrude-geometrie naar meters, zodat skinTexture (repeat per meter) klopt. */
@@ -36,8 +37,9 @@ function metricBox(w, h, d) {
   return geo;
 }
 
-function extrude(ring, height, material) {
-  const m = new THREE.Mesh(extrudeRing(ring, height), material);
+/** `cap`: materiaal voor het dakvlak (ExtrudeGeometry groep 0 = deksel, 1 = zijkanten); zonder cap krijgt het dak de gevelskin. */
+function extrude(ring, height, material, cap = M.darkRoof) {
+  const m = new THREE.Mesh(extrudeRing(ring, height), [cap, material]);
   m.castShadow = true;
   return m;
 }
@@ -81,7 +83,7 @@ function martinitoren(x, z) {
 /** Extrudeert alle footprints; extras komen op (x, z) van de grootste footprint. */
 function withFootprint(rings, x, z, height, material, extra = () => []) {
   const g = new THREE.Group();
-  for (const ring of rings) g.add(extrude(ring, height, material));
+  for (const ring of rings) g.add(extrude(ring, height, material, material));
   for (const m of extra(x, z, rings)) g.add(m);
   return g;
 }
@@ -108,7 +110,7 @@ function gablePrism(len, span, rise, material, x, y0, z, rotY = 0) {
 /** Der Aa-kerk: alles langs de lengteas van de footprint, toren op het westelijke uiteinde (kleinste x). */
 function aakerk(rings, x, z) {
   const main = rings.reduce((a, r) => (bboxArea(r) > bboxArea(a) ? r : a));
-  const ob = orientedBox(main);
+  const ob = orientedBox(main, { longest: true });
   const g = new THREE.Group();
   for (const ring of rings) g.add(extrude(ring, 22, skinMaterial('aakerk')));
   if (!ob) return g;
@@ -131,9 +133,161 @@ function aakerk(rings, x, z) {
   return g;
 }
 
+const largestRing = (rings) => rings.reduce((a, r) => (bboxArea(r) > bboxArea(a) ? r : a));
+
+function distToRoads(px, pz, roads) {
+  let best = Infinity;
+  for (const r of roads) {
+    const pts = r.points;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+      const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+      const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2)) : 0;
+      best = Math.min(best, Math.hypot(px - ax - t * dx, pz - az - t * dz));
+    }
+  }
+  return best;
+}
+
+/**
+ * Lokale groep op de georiënteerde bbox: x langs de lengteas, +z = voorzijde.
+ * front 'road': voorzijde = lange zijde het dichtst bij een weg; 'east': +x wijst naar het oosten.
+ */
+function orientedGroup(ring, front, city, streetName) {
+  const ob = orientedBox(ring, { longest: true });
+  let { theta } = ob;
+  if (front === 'east') {
+    if (Math.cos(theta) < 0) theta += Math.PI;
+  } else if (city) {
+    const named = streetName ? city.roads.filter((r) => r.name === streetName) : [];
+    const roads = named.length ? named : city.roads;
+    const nx = -Math.sin(theta), nz = Math.cos(theta), off = ob.width / 2 + 8;
+    const dFront = distToRoads(ob.cx + nx * off, ob.cz + nz * off, roads);
+    const dBack = distToRoads(ob.cx - nx * off, ob.cz - nz * off, roads);
+    if (dBack < dFront) theta += Math.PI;
+  }
+  const g = new THREE.Group();
+  g.position.set(ob.cx, 0, ob.cz);
+  g.rotation.y = -theta;
+  return { g, L: ob.length, W: ob.width, theta, cx: ob.cx, cz: ob.cz };
+}
+
+/** Driehoekig fronton (breedte w, hoogte h, diepte d) met voorvlak naar +z, basis op y0. */
+function pediment(w, h, d, material, x, y0, z) {
+  const tri = new THREE.Shape();
+  tri.moveTo(-w / 2, 0); tri.lineTo(w / 2, 0); tri.lineTo(0, h);
+  const geo = new THREE.ExtrudeGeometry(tri, { depth: d, bevelEnabled: false });
+  geo.translate(0, 0, -d / 2);
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x, y0, z);
+  m.castShadow = true;
+  return m;
+}
+function column(r, h, material, x, y, z) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 12), material);
+  m.position.set(x, y + h / 2, z);
+  m.castShadow = true;
+  return m;
+}
+
+/** Academiegebouw: baksteen met speklagen, portaal met trap en fronton, 2 hoektorens, middentoren met lantaarn. */
+function academiegebouw(rings, city) {
+  const skin = skinMaterial('academiegebouw');
+  const main = largestRing(rings);
+  const g = new THREE.Group();
+  for (const ring of rings) g.add(extrude(ring, 20, skin, M.slate));
+  const f = orientedGroup(main, 'road', city, 'Broerstraat');
+  const { g: l, L, W } = f;
+  const fz = W / 2;
+  // portaal in het midden van de voorgevel
+  l.add(box(10, 1.2, 4, M.stepGrey, 0, 0, fz + 2));
+  l.add(box(10, 0.8, 2.6, M.white, 0, 9.2, fz + 1.3));
+  l.add(column(0.7, 8, M.white, -3, 1.2, fz + 1.2), column(0.7, 8, M.white, 3, 1.2, fz + 1.2));
+  l.add(pediment(10, 2.4, 2.6, M.white, 0, 10, fz + 1.3));
+  // hoektorens 6x6 tot 32 m met groene spitsen, aan de voorzijde; middentoren 8x8 tot 36 m met lantaarn
+  for (const sx of [-1, 1]) {
+    const tx = sx * (L / 2 - 4), tz = fz - 4;
+    l.add(box(6, 12, 6, skin, tx, 20, tz), spire(4.4, 8, M.roofGreen, tx, 32, tz));
+  }
+  l.add(box(8, 16, 8, skin, 0, 20, fz - 10));
+  l.add(box(5, 3.5, 5, M.lantern, 0, 36, fz - 10), spire(3.8, 7, M.roofGreen, 0, 39.5, fz - 10));
+  g.add(l);
+  return g;
+}
+
+/** Korenbeurs: cremewit pleister, 16 m, zuilenportiek van 6 zuilen met fronton en 3 nissen met beelden. */
+function korenbeurs(rings, city) {
+  const skin = skinMaterial('korenbeurs');
+  const g = new THREE.Group();
+  for (const ring of rings) g.add(extrude(ring, 16, skin, M.korenWhite));
+  const { g: l, W } = orientedGroup(largestRing(rings), 'road', city, 'Vismarkt');
+  const fz = W / 2, pz = fz + 1.4;
+  for (let i = 0; i < 6; i++) l.add(column(0.4, 9, M.korenWhite, -7.5 + i * 3, 0, pz));
+  l.add(box(18, 0.9, 2.8, M.korenWhite, 0, 9, fz + 1.4));
+  l.add(pediment(18, 3, 2.8, M.korenWhite, 0, 9.9, fz + 1.4));
+  for (const x of [-6, 0, 6]) {
+    l.add(box(1.6, 3.2, 0.3, M.niche, x, 2.9, fz + 0.15));
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2.5, 8), M.statue);
+    st.position.set(x, 3.2 + 1.25, fz + 0.6);
+    l.add(st);
+  }
+  g.add(l);
+  return g;
+}
+
+/** Nieuwe Kerk: kruisvorm 18 m baksteen, kruisdak, centrale toren 10x10 tot 45 m, open lantaarn, groene spits. */
+function nieuwekerk(rings) {
+  const skin = skinMaterial('nieuwekerk');
+  const g = new THREE.Group();
+  for (const ring of rings) g.add(extrude(ring, 18, skin));
+  const { g: l, L, W } = orientedGroup(largestRing(rings), 'east');
+  const arm = Math.min(L, W) * 0.4;
+  l.add(gablePrism(L * 0.96, arm, arm * 0.8, M.darkRoof, 0, 18, 0));
+  l.add(gablePrism(W * 0.96, arm, arm * 0.8, M.darkRoof, 0, 18, 0, Math.PI / 2));
+  l.add(box(10, 27, 10, skin, 0, 18, 0), box(10.8, 0.6, 10.8, M.sandBand, 0, 44.4, 0));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) l.add(box(1, 6, 1, M.white, sx * 4, 45, sz * 4));
+  l.add(box(10, 0.6, 10, M.slate, 0, 51, 0), spire(5.2, 13, M.roofGreen, 0, 51.6, 0));
+  g.add(l);
+  return g;
+}
+
+/** Martinikerk: 25 m baksteen, steunberen om de 6 m langs de lange zijden, leien dak, koor in het oosten 4 m hoger. */
+function martinikerk(rings) {
+  const skin = skinMaterial('martinikerk2');
+  const main = largestRing(rings);
+  const g = new THREE.Group();
+  for (const ring of rings) g.add(extrude(ring, 25, skin));
+  const { g: l, L, W, theta } = orientedGroup(main, 'east');
+  const span = W * 0.6, rise = Math.min(span * 0.35, 8);
+  l.add(gablePrism(L * 0.75, span, rise, M.darkRoof, -L * 0.125, 25, 0));
+  l.add(box(L * 0.25, 4, span, skin, L * 0.375, 25, 0));
+  l.add(gablePrism(L * 0.25, span, rise, M.darkRoof, L * 0.375, 29, 0));
+  g.add(l);
+  // steunberen langs de footprint-zijden die (bijna) evenwijdig aan de lengteas lopen
+  let area2 = 0;
+  for (let i = 0; i < main.length - 1; i++) area2 += main[i][0] * main[i + 1][1] - main[i + 1][0] * main[i][1];
+  const sgn = area2 >= 0 ? 1 : -1;
+  for (let i = 0; i < main.length - 1; i++) {
+    const [ax, az] = main[i], [bx, bz] = main[i + 1];
+    const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+    if (len < 6) continue;
+    const dAng = Math.abs(((Math.atan2(dz, dx) - theta) % Math.PI + Math.PI * 1.5) % Math.PI - Math.PI / 2);
+    if (dAng > 0.26) continue;
+    const nx = (dz / len) * sgn, nz = (-dx / len) * sgn;
+    const n = Math.floor(len / 6);
+    for (let k = 0; k < n; k++) {
+      const t = ((k + 0.5) / n) * len;
+      const b = box(1, 20, 2, skin, ax + (dx / len) * t + nx, 0, az + (dz / len) * t + nz);
+      b.rotation.y = -Math.atan2(dz, dx);
+      g.add(b);
+    }
+  }
+  return g;
+}
+
 const BUILDERS = {
   martinitoren: (rings, x, z) => martinitoren(x, z),
-  martinikerk: (rings, x, z) => withFootprint(rings, x, z, 25, skinMaterial('martinikerk'), (cx, cz) => [box(14, 6, 60, M.slate, cx, 25, cz)]),
+  martinikerk: (rings) => martinikerk(rings),
   forum: (rings, x, z) => withFootprint(rings, x, z, 45, skinMaterial('forum'), (cx, cz) => {
     // twee gekantelde platen: de kenmerkende schuine vlakken
     const a = box(26, 14, 26, M.plate, cx - 7, 45, cz - 5);
@@ -142,10 +296,9 @@ const BUILDERS = {
     b.rotation.z = -0.14; b.rotation.x = -0.1;
     return [a, b];
   }),
-  academiegebouw: (rings, x, z) => withFootprint(rings, x, z, 20, skinMaterial('academiegebouw'), (cx, cz) => [
-    box(6, 12, 6, skinMaterial('academiegebouw'), cx - 10, 20, cz), box(6, 12, 6, skinMaterial('academiegebouw'), cx + 10, 20, cz),
-    spire(4, 6, M.roofGreen, cx - 10, 32, cz), spire(4, 6, M.roofGreen, cx + 10, 32, cz),
-  ]),
+  academiegebouw: (rings, x, z, city) => academiegebouw(rings, city),
+  korenbeurs: (rings, x, z, city) => korenbeurs(rings, city),
+  nieuwekerk: (rings) => nieuwekerk(rings),
   aakerk: (rings, x, z) => aakerk(rings, x, z),
   stadhuis: (rings, x, z) => withFootprint(rings, x, z, 18, skinMaterial('stadhuis'), (cx, cz) => {
     const pillars = [];
@@ -212,7 +365,7 @@ export function buildLandmarks(city) {
       const s = 10;
       rings = [[[x - s, z - s], [x + s, z - s], [x + s, z + s], [x - s, z + s], [x - s, z - s]]];
     }
-    const lm = BUILDERS[id](rings, x, z);
+    const lm = BUILDERS[id](rings, x, z, city);
     addEdges(lm, EDGE_COLORS[id] ?? '#3a2a20');
     group.add(lm);
   }

@@ -17,6 +17,8 @@ const LANDMARKS = {
   'Forum Groningen': 'forum',
   'Academiegebouw': 'academiegebouw',
   'Akerk': 'aakerk',
+  'Korenbeurs': 'korenbeurs',
+  'Nieuwe Kerk': 'nieuwekerk',
   'Stadhuis Groningen': 'stadhuis' /* alleen als punt in OSM; gebouw eromheen wordt gemarkeerd */,
 };
 

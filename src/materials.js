@@ -150,13 +150,39 @@ export function skinTexture(kind) {
       break;
     }
     case 'academiegebouw': {
-      tw = 4; th = 6;
+      tw = 4; th = 5.4;
       g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
       paint('#a94e38'); hlines(0.25, '#8e3f2d', 0.04);
       g.fillStyle = '#f1ede4';
-      for (let y = 0; y < th; y += 2) g.fillRect(0, y, tw, 0.22); // speklagen om de 2 m
-      g.fillStyle = '#f1ede4'; g.fillRect(tw / 2 - 1.05, 1.4, 2.1, 3.2); // kozijn
-      g.fillStyle = '#2a3140'; g.fillRect(tw / 2 - 0.9, 1.5, 1.8, 3);
+      for (let y = 0; y < th; y += 1.8) g.fillRect(0, y, tw, 0.2); // zandsteen speklagen om de 1,8 m
+      g.fillRect(tw / 2 - 0.95, 0.6, 1.9, 4.3); // kozijn: hoog raam op de verdieping
+      g.fillStyle = '#2a3140'; g.fillRect(tw / 2 - 0.8, 0.75, 1.6, 4);
+      g.fillStyle = '#f1ede4'; g.fillRect(tw / 2 - 0.8, 2.7, 1.6, 0.12); // kalf
+      break;
+    }
+    case 'martinikerk2': {
+      tw = 6; th = 25;
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#a8553d'); hlines(0.3, '#8a4431', 0.05);
+      lancet(g, tw / 2, 22, 2.5, 10, '#2c2a2e', '#d9caa3'); // spitsboograam 2,5 x 10 m
+      g.fillStyle = '#d9caa3'; g.fillRect(0, 0, tw, 0.4); g.fillRect(0, th - 3.2, tw, 0.25);
+      break;
+    }
+    case 'korenbeurs': {
+      tw = 4; th = 8;
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#efe8d8'); hlines(0.5, '#e0d8c3', 0.04);
+      g.fillStyle = '#d3cab2'; g.fillRect(0, 0, tw, 0.3); g.fillRect(0, th - 0.2, tw, 0.2);
+      g.fillStyle = '#d3cab2'; g.fillRect(tw / 2 - 0.85, 1.5, 1.7, 5);
+      g.fillStyle = '#3a3f4a'; g.fillRect(tw / 2 - 0.7, 1.65, 1.4, 4.7);
+      break;
+    }
+    case 'nieuwekerk': {
+      tw = 5; th = 18;
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#9c4a36'); hlines(0.3, '#7f3a2a', 0.05);
+      lancet(g, tw / 2, 14, 1.6, 8, '#2c2a2e', '#d9caa3');
+      g.fillStyle = '#d9caa3'; g.fillRect(0, 0, tw, 0.3);
       break;
     }
     case 'stadhuis': {
