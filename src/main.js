@@ -29,7 +29,7 @@ import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
 import { buildMarket } from './market.js';
 import { buildFurniture } from './furniture.js';
-import { createGrid, resolveCollisions, lastImpact } from './lib/collision.js';
+import { createGrid, resolveCollisions, lastImpact, takeBroken } from './lib/collision.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic } from './lib/traffic.js';
 import { createTrafficMeshes } from './traffic.js';
@@ -160,7 +160,7 @@ async function main() {
   scene.add(carMesh.group);
   const onFoot = createOnFootSystem({ car, grid });
   scene.add(onFoot.group);
-  if (q.get('debug') === '1') window.__game = { car, grid, onFoot };
+  if (q.get('debug') === '1') window.__game = { car, grid, onFoot, props };
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
   await paintLoading(90, 'Speler en omgeving voorbereiden');
@@ -286,6 +286,7 @@ async function main() {
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
     if (game.paused) acc = 0;
     respawnCar = () => {
+      props.lamps?.reset();
       onFoot.respawn();
       Object.assign(car, createCar(spawn));
       prev = { x: car.x, z: car.z, heading: car.heading };
@@ -309,6 +310,7 @@ async function main() {
       else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
     }
     extras.update(game.paused ? 0 : dt, now, game.paused);
+    props.lamps?.update(game.paused ? 0 : dt);
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
@@ -324,6 +326,7 @@ async function main() {
       traffic.step(FIXED_DT, actor);
       const caught = police.step(FIXED_DT, actor);
       if (hit) impact = Math.max(impact, lastImpact());
+      for (const b of takeBroken()) { props.lamps?.breakLamp(b.poly.lampIndex, b.dx, b.dz); impact = Math.max(impact, lastImpact(), 3); }
       if (mission) {
         pathLen += Math.hypot(actor.x - actor.prevX, actor.z - actor.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }

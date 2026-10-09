@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildProps } from '../src/props.js';
-import { createGrid, findCollision } from '../src/lib/collision.js';
+import { createGrid, findCollision, resolveCollisions, takeBroken } from '../src/lib/collision.js';
 import { createCar } from '../src/lib/car.js';
 
 const city = {
@@ -24,14 +24,14 @@ describe('buildProps', () => {
   it('gebruikt hoogstens 10 meshes (draw calls)', () => {
     expect(p.group.children.length).toBeLessThanOrEqual(10);
   });
-  it('bomen en bushaltes botsen, fietsenrekken en lantaarns niet', () => {
-    // 2 bomen + 2 abri's + 1 bus (alleen eerste halte, 1 op 3)
-    expect(p.collisionPolygons).toHaveLength(2 + 2 + 1);
+  it('bomen, bushaltes en lantaarns botsen, fietsenrekken niet', () => {
+    // 2 bomen + 1 lantaarn + 2 abri's + 1 bus (alleen eerste halte, 1 op 3)
+    expect(p.collisionPolygons).toHaveLength(2 + 1 + 2 + 1);
     const grid = createGrid(p.collisionPolygons, 50);
     const car = (x, z) => ({ ...createCar({ x, z, heading: 0 }), x, z });
     expect(findCollision(grid, car(10, 10))).not.toBeNull(); // boom
     expect(findCollision(grid, car(0, 5))).toBeNull(); // fietsenrek
-    expect(findCollision(grid, car(-5, 5))).toBeNull(); // lantaarn
+    expect(findCollision(grid, car(-5, 5))).not.toBeNull(); // lantaarn (staand)
   });
   it('is deterministisch', () => {
     const a = buildProps(city).group.children[1].instanceColor.array;
@@ -45,5 +45,29 @@ describe('buildProps', () => {
     const r = buildProps(narrow);
     expect(r.collisionPolygons).toHaveLength(1); // alleen de abri
     expect(r.group.children.length).toBeLessThan(buildProps({ roads: city.roads, props: [{ ...narrow.props[0], z: 5 }] }).group.children.length);
+  });
+});
+
+describe('omrijdbare lantaarns', () => {
+  it('valt om bij hoge snelheid en verdwijnt uit de botsing; langzaam blijft staan', () => {
+    const p = buildProps(city);
+    const grid = createGrid(p.collisionPolygons, 50);
+    const slow = { ...createCar({ x: -5, z: 8, heading: 0 }), speed: 2 }; // noord (-z) naar de paal op z=5
+    slow.z = 7.2; slow.prevZ = 7.2;
+    resolveCollisions(slow, grid);
+    expect(p.lamps.isBroken(0)).toBe(false);
+    expect(takeBroken()).toHaveLength(0);
+    const fast = { ...createCar({ x: -5, z: 7.2, heading: 0 }), speed: 9 };
+    fast.prevZ = 8;
+    resolveCollisions(fast, grid);
+    const b = takeBroken();
+    expect(b).toHaveLength(1);
+    expect(fast.speed).toBeGreaterThan(5); // geen harde stop
+    expect(p.lamps.breakLamp(b[0].poly.lampIndex, b[0].dx, b[0].dz)).toBe(true);
+    expect(p.lamps.breakLamp(0, 0, -1)).toBe(false);
+    p.lamps.update(0.7);
+    expect(findCollision(grid, { ...createCar({ x: -5, z: 5, heading: 0 }) })).toBeNull();
+    p.lamps.reset();
+    expect(findCollision(grid, createCar({ x: -5, z: 5, heading: 0 }))).not.toBeNull();
   });
 });
