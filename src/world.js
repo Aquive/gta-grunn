@@ -117,6 +117,7 @@ function merged(geos, material) {
 
 // Laaghoogtes staan in layers.js (water onder groen en wegen, zodat bruggen/wegen over grachten tekenen).
 const WATER_Y = WATER;
+const COBBLE_SURFACES = new Set(['sett', 'cobblestone', 'paving_stones']);
 
 function edgeLines(geometry, color = '#2b1d16', opacity = 0.55) {
   return new THREE.LineSegments(
@@ -228,9 +229,26 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   const cobble = new THREE.MeshLambertMaterial({ map: cobbleTexture() });
   addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, PLAZA), true)), cobble));
 
+  // Kinderkopjes: wegen/voetpaden met surface sett/cobblestone/paving_stones krijgen de keitjes-textuur (wereld-uv, eigen merge).
+  const cobbled = (r) => (r.group === 'road' || r.group === 'pedestrian') && COBBLE_SURFACES.has(r.surface);
+  const layerOf = (r) => (r.group === 'road' ? ROAD : r.group === 'pedestrian' ? PED : CYCLE);
+  const cobbleGeos = city.roads.filter(cobbled).flatMap((r) => stripGeometry(r.points, r.width, layerOf(r)));
+  for (const g of cobbleGeos) { // uv in meters; de textuur herhaalt per 4 m
+    const pos = g.attributes.position, uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i); uv[i * 2 + 1] = pos.getZ(i); }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  }
+  addIf(group, merged(cobbleGeos, cobble));
+
   for (const kind of ['road', 'pedestrian', 'cycleway']) {
-    const geos = city.roads.filter((r) => r.group === kind).flatMap((r) => stripGeometry(r.points, r.width, kind === 'road' ? ROAD : kind === 'pedestrian' ? PED : CYCLE));
-    addIf(group, merged(geos, new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] })));
+    const plain = city.roads.filter((r) => r.group === kind && !cobbled(r));
+    const layer = kind === 'road' ? ROAD : kind === 'pedestrian' ? PED : CYCLE;
+    if (kind === 'cycleway') { // rood alleen voor echte fietspaden, de rest grijs
+      addIf(group, merged(plain.filter((r) => r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cycleway })));
+      addIf(group, merged(plain.filter((r) => !r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cyclewayGrey })));
+      continue;
+    }
+    addIf(group, merged(plain.flatMap((r) => stripGeometry(r.points, r.width, layer)), new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] })));
   }
 
   const buildingMats = getBuildingMaterials();

@@ -30,6 +30,8 @@ import { createGrid, findCollision, findDynamicCollision, resolveCollision } fro
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic } from './lib/traffic.js';
 import { createTrafficMeshes } from './traffic.js';
+import { buildRoadDetails } from './roadDetails.js';
+import { buildParkedCars } from './parked.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -89,6 +91,8 @@ async function main() {
   const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const arrow = createArrow(); scene.add(arrow.mesh);
   const traffic = createTraffic(buildRoadGraph(city.roads), { buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
+  scene.add(buildRoadDetails(city).group);
+  const parked = buildParkedCars(city, collisionPolygons, createCarMesh); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
   const grid = createGrid(collisionPolygons, 50);
 
   const q = new URLSearchParams(location.search);

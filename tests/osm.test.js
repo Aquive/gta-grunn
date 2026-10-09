@@ -285,3 +285,30 @@ describe('landmark-naam-match op multipolygon-relaties en tuinen', () => {
     expect(city.green.map((g) => g.landmark)).toEqual(['prinsentuin']);
   });
 });
+
+describe('wegdetails uit OSM (taak 26)', () => {
+  const rd = (extra) => `<osm><node id="1" lat="${lat}" lon="${lon}"/><node id="2" lat="${lat + 5 * d}" lon="${lon}"/><node id="3" lat="${lat + 2 * d}" lon="${lon}"><tag k="highway" v="give_way"/></node><node id="4" lat="${lat + 4 * d}" lon="${lon}"><tag k="crossing" v="zebra"/></node>${extra}</osm>`;
+  const city = (way) => buildCity(parseOsmXml(rd(way)));
+  it('surface gaat door naar de weg', () => {
+    const c = city(`<way id="20"><nd ref="1"/><nd ref="3"/><nd ref="4"/><nd ref="2"/><tag k="highway" v="residential"/><tag k="surface" v="sett"/></way>`);
+    expect(c.roads[0].surface).toBe('sett');
+  });
+  it('parkeerzijde, gespiegeld bij oneway=-1', () => {
+    const t = (extra) => city(`<way id="20"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/>${extra}</way>`).roads[0];
+    expect(t('<tag k="parking:right" v="yes"/>').parking).toBe('right');
+    expect(t('<tag k="parking:right" v="yes"/><tag k="oneway" v="-1"/>').parking).toBe('left');
+    expect(t('<tag k="parking:both" v="no"/>').parking).toBeUndefined();
+  });
+  it('rode fietspaden: cycleway-tag, bicycle=designated of asfalt; klinker grijs', () => {
+    const t = (extra) => city(`<way id="20"><nd ref="1"/><nd ref="2"/><tag k="highway" v="cycleway"/>${extra}</way>`).roads[0];
+    expect(t('<tag k="bicycle" v="designated"/>').red).toBe(true);
+    expect(t('<tag k="cycleway:surface" v="asphalt"/>').red).toBe(true);
+    expect(t('<tag k="surface" v="paving_stones"/>').red).toBeUndefined(); // klinkerpad blijft grijs
+    expect(t('<tag k="surface" v="asphalt"/>').red).toBe(true);
+  });
+  it('give_way- en zebra-nodes op de weg worden markings', () => {
+    const c = city(`<way id="20"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/></way>`);
+    expect(c.markings.map((m) => m.k).sort()).toEqual(['g', 'z']);
+    expect(c.markings[0].w).toBe(6);
+  });
+});

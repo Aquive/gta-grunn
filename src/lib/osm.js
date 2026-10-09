@@ -4,6 +4,7 @@ import { classifyWay, buildingHeight } from './classify.js';
 import { isClosed, pointInPolygon, centroid } from './polygon.js';
 import { createRoadIndex, nearestRoadSegment } from './nearestRoad.js';
 import { buildBusRoutes } from './busRoutes.js';
+import { parkingSides, flipSide, extractMarkings } from './roadDetails.js';
 
 const asArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const round1 = (v) => Math.round(v * 10) / 10 + 0; // + 0 maakt -0 tot 0
@@ -94,6 +95,12 @@ export function buildCity(data, landmarkNames = {}) {
       const ow = way.tags.oneway;
       if (ow === '-1') pts.reverse();
       if (ow === 'yes' || ow === '1' || ow === 'true' || ow === '-1' || (way.tags.junction === 'roundabout' && ow !== 'no')) road.oneway = true;
+      if (way.tags.surface) road.surface = way.tags.surface;
+      if (cls.kind === 'cycleway' && isRedCycleway(way.tags)) road.red = true;
+      if (cls.kind === 'road') {
+        const side = parkingSides(way.tags);
+        if (side) road.parking = ow === '-1' ? flipSide(side) : side; // punten zijn bij oneway=-1 omgekeerd
+      }
       city.roads.push(road);
       continue;
     }
@@ -148,8 +155,19 @@ export function buildCity(data, landmarkNames = {}) {
   city.bounds = { minX: round1(sw.x), maxX: round1(ne.x), minZ: round1(ne.z), maxZ: round1(sw.z) };
   city.props = extractProps(data, city.roads, city.bounds);
   city.spawn = findSpawn(city);
+  city.markings = extractMarkings([...nodes.values()].filter((n) => n.tags).map((n) => ({ ...project(n.lat, n.lon), tags: n.tags })), city.roads);
   city.busRoutes = buildBusRoutes(data, (n) => { const { x, z } = project(n.lat, n.lon); return [x, z]; }, { bounds: city.bounds });
   return city;
+}
+
+const NOT_RED_SURFACE = new Set(['paving_stones', 'sett', 'cobblestone', 'gravel', 'fine_gravel', 'pebblestone', 'ground', 'dirt', 'unpaved', 'grass']);
+/**
+ * Rood asfalt voor echte fietspaden: cycleway=*, cycleway:*=*, bicycle=designated of colour=red; highway=cycleway is zelf
+ * al bicycle=designated, maar alleen op asfalt/beton (of onbekend) rood: klinker- en grindpaden blijven grijs.
+ */
+export function isRedCycleway(tags) {
+  if (Object.keys(tags).some((k) => k === 'cycleway' || k.startsWith('cycleway:')) || tags.bicycle === 'designated' || tags.colour === 'red') return true;
+  return tags.highway === 'cycleway' && !NOT_RED_SURFACE.has(tags.surface);
 }
 
 // Veiligheidsgrens voor city.json (<= 2 MB); in de huidige data (761 bomen) niet bereikt.

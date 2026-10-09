@@ -95,7 +95,7 @@ export function getRoofMaterials() {
   return roofMats;
 }
 
-export const ROAD_COLORS = { road: '#3a3a3c', pedestrian: '#b9a78a', cycleway: '#8c3b2e' };
+export const ROAD_COLORS = { road: '#3a3a3c', pedestrian: '#b9a78a', cycleway: '#8c3b2e', cyclewayGrey: '#8b8b8e' };
 export const GROUND_COLOR = '#cfc6b4';
 export const WATER_COLOR = '#3b6e78';
 export const GREEN_COLOR = '#5f8f4a';
