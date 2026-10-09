@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import { buildRoadGraph, strongCore } from '../src/lib/roadGraph.js';
 import { createTraffic, mulberry32, TAXI_DWELL } from '../src/lib/traffic.js';
 import { isTaxi, TAXI_PERCENT, taxiOptions, taxiColor } from '../src/lib/taxi.js';
-import { plateGeometry, taxiGeometry, ATLAS } from '../src/taxi-mesh.js';
+import { plateGeometry, taxiGeometry, paintedPlateGeometry, ATLAS } from '../src/taxi-mesh.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { carGeometries } from '../src/traffic.js';
+import { createCarMesh } from '../src/car-mesh.js';
 
 const road = (points, extra = {}) => ({ id: 1, kind: 'residential', group: 'road', width: 6, name: null, points, ...extra });
 const DT = 1 / 60;
@@ -167,5 +170,11 @@ describe('taxi-mesh', () => {
     expect(uvIn(g, [0, 0, 512, 256])).toBe(true);
     expect(g.attributes.uv.count).toBe(6 + 6 + 36 + 36);
     expect(g).toBeInstanceOf(THREE.BufferGeometry);
+  });
+  it('geparkeerde auto’s: gele platen passen in de bestaande detail-mesh (geen extra draw call)', () => {
+    const detail = carGeometries(createCarMesh).detail;
+    const merged = mergeGeometries([detail, paintedPlateGeometry()]);
+    expect(merged).not.toBeNull();
+    expect(merged.attributes.position.count).toBe(detail.attributes.position.count + 12);
   });
 });

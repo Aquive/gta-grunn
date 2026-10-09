@@ -77,3 +77,14 @@ export function createPlateTexture() {
   t.anisotropy = 4;
   return t;
 }
+
+/** Gele kentekens zonder tekst als vertexkleur-geometrie (position/normal/color), om in een bestaande detail-mesh te mergen. */
+export function paintedPlateGeometry(color = '#f2c318') {
+  const g = plateGeometry();
+  g.deleteAttribute('uv');
+  const c = new THREE.Color(color);
+  const arr = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < arr.length; i += 3) { arr[i] = c.r; arr[i + 1] = c.g; arr[i + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return g;
+}
