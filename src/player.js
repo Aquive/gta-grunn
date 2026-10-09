@@ -3,6 +3,7 @@ import { findCollision, resolveCollisions } from './lib/collision.js';
 import { createWalker, stepWalker, canEnterCar, exitCandidates } from './lib/onFoot.js';
 import { advanceWalkPhase, walkCycle } from './lib/walkAnimation.js';
 import { createRiggedCharacter } from './character.js';
+import { VEHICLE_INTERACTION_DURATION, characterAmount, doorAmount, driverDoorPose, driverSeatPose, lerpPose } from './lib/vehicleInteraction.js';
 
 function createFallbackCharacterMesh() {
   const group = new THREE.Group();
@@ -89,7 +90,7 @@ function createFallbackCharacterMesh() {
   function update(walker, pose, dt) {
     group.position.set(pose.x, 0, pose.z);
     group.rotation.y = -pose.heading;
-    phase = advanceWalkPhase(phase, walker.speed, dt);
+    phase = advanceWalkPhase(phase, walker.speed, dt, walker.steer);
     idleTime += dt;
     const p = walkCycle(phase, walker.speed, walker.steer, idleTime);
     const k = 1 - Math.exp(-dt * 16);
@@ -107,45 +108,89 @@ function createFallbackCharacterMesh() {
 }
 
 /** Modulair voertuig/voetganger-koppelstuk. De game-loop gebruikt alleen actor, toggle, step en update. */
-export function createOnFootSystem({ car, grid }) {
+export function createOnFootSystem({ car, grid, carMesh = null }) {
   const walker = createWalker(car);
   const mesh = createRiggedCharacter(createFallbackCharacterMesh());
-  let active = false;
+  let active = false, transition = null;
+
+  const closeDoors = () => {
+    carMesh?.setDoor?.('left', 0);
+    carMesh?.setDoor?.('right', 0);
+  };
+
+  function beginTransition(mode, side, from, to) {
+    transition = { mode, side, from, to, elapsed: 0 };
+    walker.speed = 0;
+    walker.steer = side;
+    mesh.group.visible = true;
+    active = true;
+  }
 
   function toggle() {
+    if (transition) return { changed: false, message: 'Even wachten…' };
     if (active) {
       if (!canEnterCar(walker, car)) return { changed: false, message: 'Ga dichter bij de auto staan' };
-      active = false;
-      walker.speed = 0;
-      mesh.group.visible = false;
-      return { changed: true, message: 'Ingestapt' };
+      const fx = Math.sin(car.heading), fz = -Math.cos(car.heading);
+      const rx = Math.cos(car.heading), rz = Math.sin(car.heading);
+      const side = ((walker.x - car.x) * rx + (walker.z - car.z) * rz) < 0 ? -1 : 1;
+      beginTransition('enter', side, { x: walker.x, z: walker.z, heading: walker.heading }, driverSeatPose(car, side));
+      return { changed: true, message: 'Instappen…' };
     }
     if (Math.abs(car.speed) > 0.75) return { changed: false, message: 'Stop eerst de auto' };
-    const candidate = exitCandidates(car).find((pose) => {
+    const candidates = exitCandidates(car).slice(0, 2);
+    const index = candidates.findIndex((pose) => {
       const probe = createWalker(pose);
       return !findCollision(grid, probe);
     });
-    if (!candidate) return { changed: false, message: 'Geen ruimte om uit te stappen' };
-    Object.assign(walker, createWalker(candidate));
+    if (index < 0) return { changed: false, message: 'Geen ruimte naast de auto' };
+    const side = index === 0 ? -1 : 1;
+    const from = driverSeatPose(car, side);
+    const candidate = driverDoorPose(car, side);
+    Object.assign(walker, createWalker(from));
     car.speed = 0; car.lateral = 0; car.steer = 0;
-    active = true;
-    mesh.group.visible = true;
-    return { changed: true, message: 'Uitgestapt' };
+    beginTransition('exit', side, from, candidate);
+    return { changed: true, message: 'Uitstappen…' };
   }
 
   return {
     group: mesh.group,
     walker,
     get active() { return active; },
+    get busy() { return !!transition; },
     get actor() { return active ? walker : car; },
     toggle,
     step(input, dt, dynamicA = null, dynamicB = null) {
-      if (!active) return null;
+      if (!active || transition) return null;
       stepWalker(walker, input, dt);
       return resolveCollisions(walker, grid, dynamicA, dynamicB);
     },
-    update(pose, dt) { if (active) mesh.update(walker, pose, dt); },
+    update(pose, dt) {
+      if (!active) return;
+      if (transition) {
+        transition.elapsed += dt;
+        const p = Math.min(1, transition.elapsed / VEHICLE_INTERACTION_DURATION);
+        const sideName = transition.side < 0 ? 'left' : 'right';
+        carMesh?.setDoor?.(sideName, doorAmount(p));
+        const movement = characterAmount(p);
+        const current = lerpPose(transition.from, transition.to, movement);
+        const crouch = Math.sin(movement * Math.PI);
+        current.y = -0.28 * crouch;
+        current.lean = transition.side * 0.2 * crouch;
+        Object.assign(walker, current, { speed: 0, steer: transition.side });
+        mesh.update(walker, current, dt);
+        if (p >= 1) {
+          carMesh?.setDoor?.(sideName, 0);
+          const entering = transition.mode === 'enter';
+          transition = null;
+          walker.steer = 0;
+          walker.y = walker.lean = 0;
+          if (entering) { active = false; mesh.group.visible = false; }
+        }
+        return;
+      }
+      mesh.update(walker, pose, dt);
+    },
     playAction(name, options) { return mesh.playOnce(name, options); },
-    respawn() { active = false; walker.speed = 0; mesh.group.visible = false; },
+    respawn() { active = false; transition = null; walker.speed = 0; mesh.group.visible = false; closeDoors(); },
   };
 }

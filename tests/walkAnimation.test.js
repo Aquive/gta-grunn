@@ -35,4 +35,10 @@ describe('procedurele loopanimatie', () => {
     expect(advanceWalkPhase(1, 0, 1)).toBe(1);
     expect(advanceWalkPhase(1, 4, 0.5)).toBeCloseTo(6.1);
   });
+
+  it('zet kleine stappen bij draaien op de plaats', () => {
+    expect(advanceWalkPhase(1, 0, 0.5, 1)).toBeGreaterThan(1);
+    const pose = walkCycle(Math.PI / 2, 0, 1, 0);
+    expect(Math.abs(pose.leftHip)).toBeGreaterThan(0.2);
+  });
 });

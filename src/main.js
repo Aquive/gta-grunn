@@ -45,6 +45,7 @@ import { createPoliceSystem } from './police.js';
 import { buildRoadDetails } from './roadDetails.js';
 import { buildParkedCars } from './parked.js';
 import { createOnFootSystem } from './player.js';
+import { buildBuildingDetails } from './buildingDetails.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -102,6 +103,7 @@ async function main() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
   document.getElementById('app').appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -116,6 +118,10 @@ async function main() {
   sun.shadow.camera.left = sun.shadow.camera.bottom = -250;
   sun.shadow.camera.right = sun.shadow.camera.top = 250;
   sun.shadow.camera.far = 1200;
+  sun.shadow.bias = -0.00012;
+  sun.shadow.normalBias = 0.025;
+  sun.shadow.radius = 2;
+  sun.shadow.blurSamples = 8;
   scene.add(sun, sun.target);
   const SUN_OFFSET = sun.userData.offset = sun.position.clone(); // daycycle past dit aan
   const SNAP = 2;
@@ -131,13 +137,14 @@ async function main() {
   const furniture = buildFurniture(city); scene.add(furniture.group); collisionPolygons.push(...furniture.collisionPolygons);
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   scene.add(buildFacadeDetails(city, positions));
+  scene.add(buildBuildingDetails(city));
   scene.add(buildStreetStyles(city));
   addMlyTex(scene); // dev: ?mlytex=1
   const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
   await paintLoading(58, 'Straten en gebouwen bouwen');
   const arrow = createArrow(); scene.add(arrow.mesh);
-  const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
+  const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   scene.add(buildRoadDetails(city).group);
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
@@ -158,7 +165,7 @@ async function main() {
   car.tuning = tuning;
   const carMesh = createCarMesh(carKind);
   scene.add(carMesh.group);
-  const onFoot = createOnFootSystem({ car, grid });
+  const onFoot = createOnFootSystem({ car, grid, carMesh });
   scene.add(onFoot.group);
   if (q.get('debug') === '1') window.__game = { car, grid, onFoot };
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
@@ -347,7 +354,7 @@ async function main() {
     carMesh.group.rotation.y = -carPose.heading;
     carMesh.update(car, onFoot.active ? 0 : dt);
     onFoot.update(pose, dt);
-    trafficMeshes.update(acc / FIXED_DT);
+    trafficMeshes.update(acc / FIXED_DT, now / 1000);
     peds.update(acc / FIXED_DT); police.update(acc / FIXED_DT, now);
     const view = { ...pose, speed: actor.speed };
     if (inspect) {
@@ -392,7 +399,7 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
-    sky.update(dt); day.update(dt); weather.update(dt, camera); gulls.update(dt);
+    sky.update(dt); day.update(dt); weather.update(dt, camera); gulls.update(dt); furniture.update?.(traffic.time);
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
     const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;
