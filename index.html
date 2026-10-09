@@ -22,12 +22,26 @@
     }
     #streetsign.visible { opacity: 1; }
     #help { position: absolute; left: 24px; top: 24px; font-size: 14px; opacity: .8; }
+    #whatsnew { position: absolute; right: 24px; top: 64px; pointer-events: auto; cursor: pointer; font: inherit; font-size: 14px; color: #f5c400; background: rgba(16,20,24,.55); border: 0; border-radius: 6px; padding: 6px 10px; }
+    #whatsnew[hidden], #whatsnew-badge[hidden], #changelog[hidden] { display: none; }
+    #whatsnew-badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #f5c400; color: #101418; font-size: 12px; font-weight: 700; text-align: center; }
+    #changelog { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.4); color: #fff; font-family: system-ui, sans-serif; }
+    #changelog .panel { box-sizing: border-box; width: min(560px, 92vw); max-height: 70vh; overflow-y: auto; background: #101418ee; border-radius: 10px; padding: 16px 22px 20px; }
+    #changelog .head { display: flex; justify-content: space-between; align-items: center; }
+    #changelog h2 { margin: 0; font-size: 20px; }
+    #changelog h3 { margin: 18px 0 6px; font-size: 14px; color: #f5c400; }
+    #changelog ul { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; }
+    #changelog li { margin: 3px 0; }
+    #changelog .close { font: inherit; font-size: 18px; color: #fff; background: none; border: 0; cursor: pointer; }
+    #changelog .tag { display: inline-block; min-width: 56px; text-align: center; font-size: 11px; border-radius: 4px; padding: 1px 6px; margin-right: 4px; background: #345; }
+    #changelog .tag.feat { background: #1f6b3a; } #changelog .tag.fix { background: #8a3a1f; } #changelog .tag.perf { background: #1f4f8a; }
   </style>
 </head>
 <body>
   <div id="app"></div>
   <div id="hud">
     <div id="help">WASD / pijltjes rijden · spatie handrem · R respawn</div>
+    <button id="whatsnew" type="button" hidden>✦ Wat is nieuw<span id="whatsnew-badge" hidden></span></button>
     <div id="streetsign" aria-live="polite"></div>
     <canvas id="minimap" width="200" height="200"></canvas>
     <div id="speed">0 km/u</div>

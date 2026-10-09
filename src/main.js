@@ -5,6 +5,7 @@ import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { createInput } from './input.js';
 import { createCarMesh } from './car-mesh.js';
 import { createChaseCamera } from './camera.js';
+import { createChangelog } from './changelog.js';
 import { createHud } from './hud.js';
 import { createCar, stepCar } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
@@ -87,6 +88,8 @@ async function main() {
   const chase = createChaseCamera(camera);
   const input = createInput();
   const hud = createHud(city);
+  const game = { paused: false };
+  const changelog = createChangelog(game);
   const b = city.bounds;
 
   addEventListener('resize', () => {
@@ -104,13 +107,15 @@ async function main() {
     const dt = Math.min((now - last) / 1000, 0.1);
     acc += dt;
     last = now;
+    if (input.consumeChangelog()) changelog.toggle();
+    if (game.paused) acc = 0;
     if (input.consumeRespawn()) {
       Object.assign(car, createCar(spawn));
       prev = { x: car.x, z: car.z, heading: car.heading };
       chase.snap();
     }
     const inp = input.read();
-    while (acc >= FIXED_DT) {
+    while (!game.paused && acc >= FIXED_DT) {
       prev = { x: car.x, z: car.z, heading: car.heading };
       stepCar(car, inp, FIXED_DT);
       const hit = findCollision(grid, car);

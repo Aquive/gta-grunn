@@ -13,6 +13,7 @@ const spots = [
   { name: 'aakerk', query: '?x=-246.2&z=373.1&h=-0.55' },
   ...['martinitoren', 'aakerk', 'academiegebouw', 'forum', 'stadhuis', 'korenbeurs', 'nieuwekerk', 'martinikerk']
     .map((id) => ({ name: `cam-${id}`, query: `?cam=${id}` })),
+  { name: 'changelog', query: '', click: '#whatsnew' },
   { name: 'cam-academiegebouw-s', query: '?cam=academiegebouw&from=s' },
   { name: 'cam-korenbeurs-se', query: '?cam=korenbeurs&from=se' },
   { name: 'cam-korenbeurs-ne', query: '?cam=korenbeurs&from=ne' },
@@ -39,6 +40,7 @@ try {
     await page.waitForSelector('canvas');
     await page.waitForTimeout(1500);
     await page.waitForTimeout(500);
+    if (spot.click) { await page.click(spot.click); await page.waitForTimeout(300); }
     await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
     console.log(`screenshot: docs/screenshots/${spot.name}.png`);
     await page.close();
