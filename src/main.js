@@ -4,6 +4,7 @@ import { buildGraffiti } from './graffiti.js';
 import { buildWorld, loadBuildings } from './world.js';
 import { validateBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
+import { landmarkEmissives } from './landmarks-grotemarkt.js';
 import { buildFacadeDetails } from './facades.js';
 import { buildStreetStyles } from './streetstyles.js';
 import { buildCanals } from './canals.js';
@@ -187,6 +188,7 @@ async function main() {
   if (q.get('debug') === '1') window.__game = { car, grid, onFoot, traffic, parked, carMesh, vehicles, props };
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
+  for (const [m, on] of landmarkEmissives()) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
   await paintLoading(90, 'Speler en omgeving voorbereiden');
 
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
@@ -390,7 +392,7 @@ async function main() {
       const camY = Number(q.get('y')) > 0 ? Number(q.get('y')) : 60;
       const d = dist / Math.hypot(dx, dz);
       camera.position.set(inspect.x + dx * d, camY, inspect.z + dz * d);
-      camera.lookAt(inspect.x, Math.min(20, camY / 2), inspect.z);
+      camera.lookAt(inspect.x, Number(q.get('ly')) || Math.min(20, camY / 2), inspect.z); // &ly=<kijkhoogte m>
     } else {
       dragOrbit.update(dt);
       if (!freecam.active) (onFoot.active ? walkChase : chase).update(view, dt, dragOrbit);

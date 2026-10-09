@@ -146,6 +146,13 @@ const spots = [
   // Wagenpark NL: verkeer en parkeerrij met de nieuwe carrosserieën
   { name: 'verkeer-straat', query: '?cars=400&x=-430&z=-100&cam=-420,-105&from=e&d=22&y=4', wait: 8000 },
   { name: 'parkeerrij', query: '?cam=-420,-105&from=se&d=14&y=2.6' },
+  // Martinitoren + Martinikerk + Stadhuis (handgemaakt, landmarks-grotemarkt.js); &ly = kijkhoogte
+  { name: 'martinitoren-dichtbij', query: '?cam=martinitoren&from=sw&d=75&y=4&ly=40', click: '#whatsnew-panel .wn-title' },
+  { name: 'martinitoren-ver', query: '?cam=122,23&from=sw&d=300&y=3&ly=40', click: '#whatsnew-panel .wn-title' }, // vanaf de Vismarkt
+  { name: 'martinitoren-nacht', query: '?cam=martinitoren&from=sw&d=75&y=4&ly=40&time=night', click: '#whatsnew-panel .wn-title' },
+  { name: 'martinikerk-noord', query: '?cam=martinikerk&from=n&d=85&y=6&ly=15', click: '#whatsnew-panel .wn-title' },
+  { name: 'stadhuis-front', query: '?cam=45,93&from=ne&d=45&y=3&ly=9', click: '#whatsnew-panel .wn-title' },
+  { name: 'stadhuis-front-nacht', query: '?cam=45,93&from=ne&d=45&y=3&ly=9&time=night', click: '#whatsnew-panel .wn-title' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
