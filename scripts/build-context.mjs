@@ -3,7 +3,6 @@
 // Vlakken: OSM (tegels 0..7 van de speelwereld + 20.. van de ring, zodat relaties over de rand heel blijven).
 import { readFile, readdir, writeFile, rename, access } from 'node:fs/promises';
 import { BBOX, ORIGIN, project } from '../src/lib/coords.js';
-import { localFrame } from '../src/lib/rd.js';
 import { ringBbox, ringOsmTiles, OSM_RING_FIRST_TILE } from '../src/lib/contextRing.js';
 import { osmTiles } from '../src/lib/tiles.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
@@ -11,6 +10,15 @@ import { parseOsmXml, mergeTiles } from '../src/lib/osm.js';
 import { ringFlats } from '../src/lib/contextOsm.js';
 import { simplifyRing, simplifyLine, ringArea, dedupeById, encodeContext, decodeContext, CONTEXT_FORMAT, FLAT_KINDS } from '../src/lib/contextBin.js';
 import { facadeChoice, roofChoice } from '../src/lib/facadePalette.js';
+import { rdGridFrame } from '../src/lib/rd.js';
+import { hkTiles, HK_CACHE, HK_REGIONS, playShapes } from '../src/lib/hoogkerk.js';
+import { unionOutline, insideRing } from '../src/lib/playArea.js';
+import { tileOf } from '../src/lib/cityTiles.js';
+
+// Hoogkerk-uitbreiding: de ring loopt ook langs de Hoendiep-corridor (HK_REGIONS), en panden/vlakken IN de
+// uitbreiding (buiten de binnenstad) staan er ook in: als LOD-blokken die de client toont zolang die tegel niet in
+// detail getekend wordt (masker in context.js). Coördinaten tot ~5 km van de Grote Markt: schaal 0,2 m.
+const SCALE = 0.2;
 
 const OUT = 'public/context.bin';
 const MAX_BYTES = 4e6;
@@ -31,17 +39,25 @@ const r1 = (v) => Math.round(v * 10) / 10 + 0;
 
 async function main() {
   const bounds = localRect(BBOX);
-  const ring = localRect(ringBbox());
+  const rb = ringBbox();
+  const ring = localRect({
+    minLon: Math.min(rb.minLon, ...HK_REGIONS.map((r) => r.minLon)), maxLon: Math.max(rb.maxLon, ...HK_REGIONS.map((r) => r.maxLon)),
+    minLat: Math.min(rb.minLat, ...HK_REGIONS.map((r) => r.minLat)), maxLat: Math.max(rb.maxLat, ...HK_REGIONS.map((r) => r.maxLat)),
+  });
+  const play = unionOutline(playShapes(project, BBOX));
+  // altijd in detail (kern): de binnenstad-rechthoek + het kerndeel van het speelgebied (cityTiles.tileOf = null)
+  const always = (p) => inRect(bounds, p) || (insideRing(play, p[0], p[1]) && tileOf(p[0], bounds) === null);
   const inRect = (r, [x, z]) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
 
   // hoofd-BAG-ids
   const mainIds = new Set();
   for (const f of await pages('.cache/bag')) for (const ft of JSON.parse(await readFile(f, 'utf8')).features) mainIds.add(normId(ft.id));
 
-  const frame = localFrame(ORIGIN);
+  const frame = rdGridFrame(ORIGIN); // localFrame wijkt in Hoogkerk ~2 m af
   const stats = { features: 0, status: 0, noFootprint: 0, inside: 0, small: 0, noHeight: 0 };
   const raw = [];
   const ringPages = await pages('.cache/bag-context');
+  for (const t of hkTiles()) ringPages.push(...await pages(`${HK_CACHE.bag}/${t.name}`));
   if (!ringPages.length) throw new Error('geen .cache/bag-context; draai eerst: node scripts/fetch-context.mjs');
   for (const f of ringPages) {
     const page = JSON.parse(await readFile(f, 'utf8'));
@@ -67,7 +83,7 @@ async function main() {
   const eraCount = {};
   for (const { id, a, fp } of kept) {
     const c = fp.reduce((s, p) => [s[0] + p[0] / fp.length, s[1] + p[1] / fp.length], [0, 0]);
-    if (inRect(bounds, c) || !inRect(ring, c)) { stats.inside++; continue; }
+    if (always(c) || !inRect(ring, c)) { stats.inside++; continue; }
     const ground = a.b3_h_maaiveld ?? 0;
     const slanted = a.b3_dak_type === 'slanted';
     const topAbs = slanted ? (a.b3_h_dak_max ?? a.b3_h_dak_70p) : (a.b3_h_dak_70p ?? a.b3_h_dak_max);
@@ -91,16 +107,16 @@ async function main() {
 
   // OSM
   const tiles = [...osmTiles().keys(), ...ringOsmTiles().map((_, i) => OSM_RING_FIRST_TILE + i)];
+  const osmFiles = [...tiles.map((n) => `.cache/osm/tile-${n}.osm`), ...hkTiles().map((t) => `${HK_CACHE.osm}/${t.name}.osm`)];
   const parsed = [];
-  for (const n of tiles) {
-    const file = `.cache/osm/tile-${n}.osm`;
+  for (const file of osmFiles) {
     if (!(await access(file).then(() => true, () => false))) throw new Error(`${file} ontbreekt; draai node scripts/fetch-context.mjs`);
     parsed.push(parseOsmXml(await readFile(file, 'utf8')));
   }
   const data = mergeTiles(parsed);
   const toXZ = (n) => { const { x, z } = project(n.lat, n.lon); return [x, z]; };
-  const LIM = 32767 * CONTEXT_FORMAT.scale - 1;
-  const keep = (pts) => pts.some((p) => !inRect(bounds, p)) && pts.some((p) => inRect(ring, p)) && pts.every(([x, z]) => Math.abs(x) < LIM && Math.abs(z) < LIM);
+  const LIM = 32767 * SCALE - 1;
+  const keep = (pts) => pts.some((p) => !always(p)) && pts.some((p) => inRect(ring, p)) && pts.every(([x, z]) => Math.abs(x) < LIM && Math.abs(z) < LIM);
   const flats = [];
   const flatCount = {};
   for (const f of ringFlats(data, toXZ, keep)) {
@@ -120,7 +136,7 @@ async function main() {
   const order = FLAT_KINDS;
   flats.sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind));
 
-  const bin = encodeContext({ ring: { minX: r1(ring.minX), minZ: r1(ring.minZ), maxX: r1(ring.maxX), maxZ: r1(ring.maxZ) }, buildings, flats });
+  const bin = encodeContext({ ring: { minX: r1(ring.minX), minZ: r1(ring.minZ), maxX: r1(ring.maxX), maxZ: r1(ring.maxZ) }, buildings, flats }, SCALE);
   const back = decodeContext(bin);
   if (back.buildings.length !== buildings.length || back.flats.length !== flats.length) throw new Error('roundtrip mislukt');
   if (bin.byteLength > MAX_BYTES) throw new Error(`context.bin ${(bin.byteLength / 1e6).toFixed(2)} MB > 4 MB`);

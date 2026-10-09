@@ -18,6 +18,10 @@ import { streetEdge } from '../src/lib/streetEdge.js';
 import { createRoadIndex, nearestRoadName } from '../src/lib/nearestRoad.js';
 import { signedArea2, bboxOf } from '../src/lib/polygon.js';
 import { applyVcpOverrides } from '../src/lib/vcpOverrides.js';
+import { playShapes, HK_CHURCH } from '../src/lib/hoogkerk.js';
+import { unionOutline, ringBounds } from '../src/lib/playArea.js';
+import { splitCity } from '../src/lib/cityTiles.js';
+import { buildHoogkerk, addHoogkerkRoofColors } from './hoogkerk-city.mjs';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
 const CACHE = '.cache/osm';
@@ -25,6 +29,7 @@ const OUT = 'public/city.json';
 const BAG_CACHE = '.cache/bag';
 const BIN = 'public/buildings.bin';
 const VBO_CACHE = '.cache/bag-vbo';
+const MAX_JSON = 4e6; // budget per JSON-bestand (city.json en elke city-<tegel>.json)
 
 /** OSM-naam → landmark-id; landmarks.js kent dezelfde ids. */
 const LANDMARKS = {
@@ -117,6 +122,7 @@ async function loadBag(stats) {
       out.push(b);
     }
   }
+  out.ids = seen;
   return out;
 }
 
@@ -146,6 +152,23 @@ async function main() {
 
   const bagStats = { total: 0, duplicate: 0, noLod22: 0, status: 0, noFootprint: 0 };
   const bag = await loadBag(bagStats);
+
+  // Uitbreiding Hoogkerk (Hoendiep-corridor + dorpskern): speelgebied-polygoon en de items daarbuiten de binnenstad.
+  const core = { ...city.bounds };
+  const ring = unionOutline(playShapes(project, BBOX));
+  const hk = await buildHoogkerk({ ring, core, coreBagIds: bag.ids });
+  let nextId = Math.max(0, ...[city.roads, city.buildings, city.water, city.green, city.plazas].flat().map((o) => (typeof o.id === 'number' ? o.id : 0))) + 1;
+  const fresh = (items) => items.map((it) => ({ ...it, id: nextId++ }));
+  city.roads.push(...fresh(hk.roads));
+  city.water.push(...fresh(hk.water));
+  city.green.push(...fresh(hk.green));
+  city.plazas.push(...fresh(hk.plazas));
+  city.buildings.push(...fresh(hk.osmBuildings)); // alleen voor naam/kleur-koppeling; withBagBuildings houdt BAG over
+  city.props.push(...hk.props);
+  city.markings.push(...hk.markings);
+  bag.push(...hk.bag);
+  console.log(`Hoogkerk: speelgebied ${ring.length} hoekpunten; ${JSON.stringify(hk.stats)}`);
+  if (!hk.stats.kerkstraat) console.warn('LET OP: Kerkstraat (Hoogkerk) niet gevonden in de uitbreiding');
   const { kept, dropped: inLandmark } = outsideLandmarks(bag, city.buildings.filter((b) => b.landmark));
   // Stapmuren (on_footprint_edge: false, opstanden tussen dakdelen) blijven: zichtbaar en Int16 houdt het < 12 MB.
   const { bin, meta, stats: packStats } = packBuildings(kept, { dropInnerWalls: false });
@@ -157,13 +180,15 @@ async function main() {
     + `dakkleur ${tagCounts.roofColour}, dakmateriaal ${tagCounts.roofMaterial}`);
   const { byPand, reason } = await loadGebruiksdoel();
   if (byPand) {
-    const pois = osmPois(merged);
+    for (const [k, v] of groupByPand(hk.vboRows)) if (!byPand.has(k)) byPand.set(k, v);
+    const pois = [...osmPois(merged), ...hk.osmPoiList];
     console.log(`gebruik (BAG-gebruiksdoel ${byPand.size} panden + ${pois.length} OSM-poi's): ${JSON.stringify(assignUse(meta, byPand, pois))}`);
   } else console.warn(`LET OP: BAG-gebruiksdoel-cache in ${VBO_CACHE} onbruikbaar (${reason}); draai npm run fetch:gebruiksdoel. Panden krijgen GEEN \`use\` (geen winkelpuien).`);
   withBagBuildings(city, meta);
   await addRoofColors(city.buildings);
+  console.log(`dakkleuren Hoogkerk-luchtfoto's: ${await addHoogkerkRoofColors(city.buildings)} panden`);
   const monFile = '.cache/rce/monumenten.json'; // npm run fetch:monumenten; zonder cache geen monumenten
-  const monuments = (await access(monFile).then(() => true, () => false)) ? JSON.parse(await readFile(monFile, 'utf8')) : [];
+  const monuments = [...((await access(monFile).then(() => true, () => false)) ? JSON.parse(await readFile(monFile, 'utf8')) : []), ...hk.monuments];
   const monLinked = linkMonuments(meta, monuments);
   console.log(`rijksmonumenten: ${monuments.length} in register, ${monLinked} gekoppeld aan BAG-panden, ${meta.filter((m) => m.monument?.type).length} met geveltype`);
   console.log(`VCP-overrides toegepast op ${applyVcpOverrides(city.roads)} wegen`);
@@ -175,7 +200,7 @@ async function main() {
   console.log(`OSM-namen gekoppeld aan BAG-panden: ${linked}; Goudkantoor: ${meta.some((m) => m.name === 'Goudkantoor') ? 'ja' : 'NEE'}; pleindelen Grote Markt: ${gm}`);
   const gmPlaza = city.plazas.find((p) => p.name === 'Grote Markt');
   const gmCentre = gmPlaza ? centroid(gmPlaza.polygon) : [0, 0];
-  city.pois = extractPois(merged, city.bounds, { limit: 600, origin: gmCentre });
+  city.pois = [...extractPois(merged, city.bounds, { limit: 600, origin: gmCentre }), ...hk.pois];
   console.log(`POI's: ${city.pois.length}`);
   city.buildingsFormat = BUILDINGS_FORMAT;
   console.log(`3D BAG: ${bagStats.total} panden; weg: ${bagStats.noLod22} zonder LoD 2.2, ${bagStats.status} status ≠ in gebruik, `
@@ -202,8 +227,24 @@ async function main() {
   console.log(`spoor: ${city.railways.filter((r) => r.kind === 'rail').length} sporen, ${city.railways.filter((r) => r.kind === 'platform').length} perrons`);
   city.bridges = findBridges(city, [...merged.nodes.values()].filter((n) => n.name === 'Herebrug' || n.name === 'Visserbrug').map((n) => ({ name: n.name, ...project(n.lat, n.lon) })));
   console.log(`bruggen: ${city.bridges.length}`);
-  const json = JSON.stringify(city);
+  // Speelgebied: polygoon i.p.v. rechthoek; bounds = bbox ervan (kaart/grond), core = de oude binnenstad-rechthoek.
+  city.playArea = ring;
+  const kerk = project(HK_CHURCH.lat, HK_CHURCH.lon);
+  city.mapLabels = [{ label: HK_CHURCH.name, x: Math.round(kerk.x), z: Math.round(kerk.z), kind: 'kerk' }];
+  city.core = core;
+  const rb = ringBounds(ring);
+  city.bounds = { minX: Math.floor(rb.minX), maxX: Math.ceil(rb.maxX), minZ: Math.floor(rb.minZ), maxZ: Math.ceil(rb.maxZ) };
+  const { core: coreCity, tiles } = splitCity(city);
+  const json = JSON.stringify(coreCity);
   await mkdir('public', { recursive: true });
+  for (const [id, doc] of tiles) {
+    const file = `public/city-${id}.json`, text = JSON.stringify({ id, ...doc });
+    if (text.length > MAX_JSON) throw new Error(`${file} ${(text.length / 1e6).toFixed(2)} MB > budget`);
+    await writeFile(`${file}.tmp`, text);
+    await rename(`${file}.tmp`, file);
+    console.log(`${file}: ${Object.entries(doc).map(([k, v]) => `${k} ${v.length}`).join(', ')}; ${(text.length / 1e6).toFixed(2)} MB`);
+  }
+  if (json.length > MAX_JSON) throw new Error(`city.json ${(json.length / 1e6).toFixed(2)} MB > budget`);
   await writeFile(`${OUT}.tmp`, json);
   await rename(`${OUT}.tmp`, OUT);
   await writeFile(`${BIN}.tmp`, new Uint8Array(bin));
