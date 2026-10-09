@@ -33,7 +33,15 @@ function materialOf(value) {
   return /^[a-z_]{2,32}$/.test(v) ? v : undefined;
 }
 
-/** OSM-tags → {colour?, material?, roofColour?, roofMaterial?}; afwezig/onbekend wordt weggelaten. */
+const CHURCH_BUILDINGS = new Set(['church', 'chapel', 'cathedral']);
+/** Soort pand voor de gevelclassificatie (taak 45): 'church' | 'warehouse' | undefined. */
+function buildingKindOf(t) {
+  if (CHURCH_BUILDINGS.has(t.building) || t.amenity === 'place_of_worship') return 'church';
+  if (t.building === 'warehouse') return 'warehouse';
+  return undefined;
+}
+
+/** OSM-tags → {colour?, material?, roofColour?, roofMaterial?, kind?}; afwezig/onbekend wordt weggelaten. */
 export function buildingTagsOf(tags = {}) {
   const t = tags ?? {};
   const out = {
@@ -41,12 +49,13 @@ export function buildingTagsOf(tags = {}) {
     material: materialOf(t['building:material']),
     roofColour: colourToHex(t['roof:colour']),
     roofMaterial: materialOf(t['roof:material']),
+    kind: buildingKindOf(t),
   };
   for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
   return out;
 }
 
-export const TAG_FIELDS = ['colour', 'material', 'roofColour', 'roofMaterial'];
+export const TAG_FIELDS = ['colour', 'material', 'roofColour', 'roofMaterial', 'kind'];
 
 /**
  * Zet OSM-gebouwtags (`o.tags`, uit buildingTagsOf) op het BAG-pand dat het OSM-centroid bevat
@@ -54,7 +63,7 @@ export const TAG_FIELDS = ['colour', 'material', 'roofColour', 'roofMaterial'];
  * Muteert bagMeta; geeft tellingen per veld en het aantal panden dat iets kreeg.
  */
 export function linkOsmTags(osmBuildings, bagMeta) {
-  const counts = { colour: 0, material: 0, roofColour: 0, roofMaterial: 0, buildings: 0 };
+  const counts = { colour: 0, material: 0, roofColour: 0, roofMaterial: 0, kind: 0, buildings: 0 };
   for (const o of osmBuildings) {
     if (o.landmark || !o.tags || !Object.keys(o.tags).length) continue;
     const c = centroid(o.footprint);

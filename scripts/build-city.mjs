@@ -13,6 +13,10 @@ import { median, centroid } from '../src/lib/polygon.js';
 import { findBridges } from '../src/lib/bridges.js';
 import { linkMonuments } from '../src/lib/monumenten.js';
 import { parseBagFeature, packBuildings, BUILDINGS_FORMAT } from '../src/lib/bag.js';
+import { classifyBuilding, encodeFc, roofShape } from '../src/lib/facadeClass.js';
+import { streetEdge } from '../src/lib/streetEdge.js';
+import { createRoadIndex, nearestRoadName } from '../src/lib/nearestRoad.js';
+import { signedArea2, bboxOf } from '../src/lib/polygon.js';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
 const CACHE = '.cache/osm';
@@ -53,6 +57,40 @@ async function fetchTile(bbox, i) {
   const xml = await res.text();
   await writeFile(file, xml);
   return xml;
+}
+
+/**
+ * Gevelclassificatie (taak 45) per BAG-pand → compact `fc` (src/lib/facadeClass.js); landmarks krijgen geen fc.
+ * Context: straatgevelbreedte (streetEdge, anders de korte bbox-zijde), footprint-oppervlak, straatnaam en de
+ * dakvorm uit de daktriangels in buildings.bin. Het OSM-veld `kind` (kerk/pakhuis) is daarna niet meer nodig.
+ */
+function addFacadeClasses(meta, roads, bin) {
+  const pos = new Int16Array(bin), s = BUILDINGS_FORMAT.scale;
+  const index = createRoadIndex(roads);
+  const tally = { B: {}, S: {}, G: {}, top: {}, roof: {}, landmark: 0, conf: {} };
+  for (const m of meta) {
+    const roofTris = new Float32Array(m.roofCount);
+    for (let i = 0; i < m.roofCount; i++) roofTris[i] = pos[m.roofStart + i] * s;
+    const e = streetEdge(m.footprint, index);
+    const box = bboxOf(m.footprint);
+    const frontage = e ? e.length : Math.min(box.maxX - box.minX, box.maxZ - box.minZ);
+    const at = e ? [e.mid[0] + e.n[0] * 2, e.mid[1] + e.n[1] * 2] : [(box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2];
+    const street = nearestRoadName(index, at[0], at[1], 25);
+    const c = classifyBuilding(m, { frontage, area: Math.abs(signedArea2(m.footprint)) / 2, street, roof: roofShape(roofTris) });
+    const fc = encodeFc(c);
+    if (fc) m.fc = fc; else tally.landmark++;
+    delete m.kind;
+    if (!fc) continue;
+    tally.B[c.building_type] = (tally.B[c.building_type] ?? 0) + 1;
+    tally.S[c.facade_style] = (tally.S[c.facade_style] ?? 0) + 1;
+    tally.G[c.ground_floor_type] = (tally.G[c.ground_floor_type] ?? 0) + 1;
+    tally.top[c.facade_top] = (tally.top[c.facade_top] ?? 0) + 1;
+    tally.roof[c.roof_type] = (tally.roof[c.roof_type] ?? 0) + 1;
+    tally.conf[c.classification_confidence] = (tally.conf[c.classification_confidence] ?? 0) + 1;
+  }
+  const sorted = (o) => JSON.stringify(Object.fromEntries(Object.entries(o).sort()));
+  console.log(`gevelclassificatie: ${meta.length - tally.landmark} panden, ${tally.landmark} landmark overgeslagen`);
+  for (const k of ['B', 'S', 'G', 'top', 'roof', 'conf']) console.log(`  ${k}: ${sorted(tally[k])}`);
 }
 
 /** Alle 3D BAG-cachepagina's → geparste panden in gebouw-lokale meters. */
@@ -127,6 +165,7 @@ async function main() {
   const monuments = (await access(monFile).then(() => true, () => false)) ? JSON.parse(await readFile(monFile, 'utf8')) : [];
   const monLinked = linkMonuments(meta, monuments);
   console.log(`rijksmonumenten: ${monuments.length} in register, ${monLinked} gekoppeld aan BAG-panden, ${meta.filter((m) => m.monument?.type).length} met geveltype`);
+  addFacadeClasses(meta, city.roads, bin);
   // name/landmark: null weglaten (alle lezers testen op truthy); houdt city.json < 2 MB met de v3-binnenmuurvelden.
   for (const m of meta) { if (m.name == null) delete m.name; if (m.landmark == null) delete m.landmark; }
   const gm = city.plazas.filter((p) => p.name === 'Grote Markt').length;
