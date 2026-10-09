@@ -6,6 +6,7 @@ import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { buildFacadeDetails } from './facades.js';
 import { buildStreetStyles } from './streetstyles.js';
 import { buildCanals } from './canals.js';
+import { buildRailways } from './rails.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createCarMesh } from './car-mesh.js';
@@ -88,6 +89,7 @@ async function main() {
   scene.add(buildFacadeDetails(city, positions));
   scene.add(buildStreetStyles(city));
   const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
+  const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
   const arrow = createArrow(); scene.add(arrow.mesh);
   const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const grid = createGrid(collisionPolygons, 50);

@@ -246,6 +246,22 @@ export function skinTexture(kind) {
       g.fillStyle = '#2a3140'; g.fillRect(tw / 2 - 0.8, 1, 1.6, 4);
       break;
     }
+    case 'station': {
+      tw = 4.5; th = 5.5; // neorenaissance: rode baksteen, zandstenen banden, rondboogvenster 3 m hoog
+      g.setTransform(256 / tw, 0, 0, 256 / th, 0, 0);
+      paint('#8c3b2e'); hlines(0.25, '#76301f', 0.04);
+      g.fillStyle = '#d9cfb8'; g.fillRect(0, 0, tw, 0.35); g.fillRect(0, th - 0.9, tw, 0.25); // banden
+      const ww = 1.8, wy0 = th - 1.2, wy1 = wy0 - 3, cx = tw / 2; // onderkant 1,2 m boven de tegelvoet
+      const arch = (w, grow) => {
+        g.beginPath();
+        g.moveTo(cx - w / 2, wy0 + grow); g.lineTo(cx - w / 2, wy1 + w / 2);
+        g.arc(cx, wy1 + w / 2, w / 2, Math.PI, 0); g.lineTo(cx + w / 2, wy0 + grow); g.closePath(); g.fill();
+      };
+      g.fillStyle = '#d9cfb8'; arch(ww + 0.36, 0.1); // zandstenen omlijsting
+      g.fillStyle = '#26303b'; arch(ww, 0);
+      g.fillStyle = '#d9cfb8'; g.fillRect(cx - 0.04, wy1 + ww / 2, 0.08, 3 - ww / 2); g.fillRect(cx - ww / 2, wy0 - 1.1, ww, 0.07); // roedes
+      break;
+    }
     default:
       g.fillStyle = '#cccccc'; g.fillRect(0, 0, 256, 256);
   }
