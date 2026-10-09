@@ -13,7 +13,8 @@ const cv = $('map'), ctx = cv.getContext('2d');
 let city = null, images = [], view = { cx: 0, cz: 100, scale: 0.6 }, shown = [], selected = null, exp = null;
 const DAY = 86400000;
 
-async function getJson(url) { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }
+// Alleen same-origin bronnen (?src=/?exp= mogen geen externe JSON laden).
+async function getJson(url) { if (new URL(url, location.href).origin !== location.origin) throw new Error(`${url}: geen same-origin`); const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }
 
 function toImages(j) {
   if (j.pages) return j.pages.flatMap((p) => p.data).map(normalizeRecord);
@@ -98,7 +99,7 @@ function draw() {
   drawExperiment(dpr);
   if (selected) { const [a, b] = px(selected.x, selected.z); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(a, b, 7 * dpr, 0, 7); ctx.stroke(); ctx.lineWidth = dpr; }
   const s = coverageStats(shown);
-  $('stats').innerHTML = `${shown.length} van ${images.length} beelden<br>${s.from ?? '-'} .. ${s.to ?? '-'}<br>${s.panoPct}% panorama, ${s.creators} creators`;
+  $('stats').replaceChildren(`${shown.length} van ${images.length} beelden`, document.createElement('br'), `${s.from ?? '-'} .. ${s.to ?? '-'}`, document.createElement('br'), `${s.panoPct}% panorama, ${s.creators} creators`);
   $('dfromv').textContent = new Date(dfrom).toISOString().slice(0, 10);
   $('dtov').textContent = new Date(dto - DAY).toISOString().slice(0, 10);
   $('afv').textContent = `${af} - ${at}`;
@@ -120,11 +121,20 @@ function select(i) {
   selected = i; draw();
   const date = i.captured_at ? new Date(i.captured_at).toISOString().slice(0, 10) : '?';
   const thumb = i.thumb_1024_url ?? i.thumb_2048_url ?? '';
-  $('info').innerHTML = `<img src="${thumb}" alt="thumbnail" referrerpolicy="no-referrer">
-    <div id="meta">id ${i.id}<br>${date}, ${i.camera_type ?? '?'}${i.is_pano ? ' (pano)' : ''}<br>
-    richting ${i.angle == null ? '?' : i.angle.toFixed(0) + '&deg;'} (computed ${i.computed_compass_angle?.toFixed(0) ?? '-'}, ruw ${i.compass_angle?.toFixed(0) ?? '-'})<br>
-    creator ${i.creator?.username ?? i.creator?.id ?? '?'}<br>${i.license ?? 'CC BY-SA 4.0'}<br>
-    <a href="https://www.mapillary.com/app/?pKey=${i.id}" target="_blank" rel="noopener">Open op Mapillary</a></div>`;
+  // Metadata via textContent: het JSON-bestand is externe data.
+  const info = $('info'); info.replaceChildren();
+  if (/^https:\/\//.test(thumb)) { const img = document.createElement('img'); img.src = thumb; img.alt = 'thumbnail'; img.referrerPolicy = 'no-referrer'; info.append(img); }
+  const meta = document.createElement('div'); meta.id = 'meta';
+  const lines = [
+    `id ${i.id}`,
+    `${date}, ${i.camera_type ?? '?'}${i.is_pano ? ' (pano)' : ''}`,
+    `richting ${i.angle == null ? '?' : i.angle.toFixed(0) + '°'} (computed ${i.computed_compass_angle?.toFixed(0) ?? '-'}, ruw ${i.compass_angle?.toFixed(0) ?? '-'})`,
+    `creator ${i.creator?.username ?? i.creator?.id ?? '?'}`,
+    `${i.license ?? 'CC BY-SA 4.0'}`,
+  ];
+  for (const l of lines) { meta.append(l, document.createElement('br')); }
+  const a = document.createElement('a'); a.href = 'https://www.mapillary.com/app/?pKey=' + encodeURIComponent(i.id); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open op Mapillary';
+  meta.append(a); info.append(meta);
 }
 
 cv.addEventListener('click', (e) => {
