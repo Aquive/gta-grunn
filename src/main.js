@@ -138,7 +138,8 @@ async function main() {
   const props = buildProps(city);
   scene.add(props.group);
   collisionPolygons.push(...props.collisionPolygons);
-  scene.add(buildSigns(city));
+  const signsGroup = buildSigns(city, positions);
+  scene.add(signsGroup);
   const furniture = buildFurniture(city); scene.add(furniture.group); collisionPolygons.push(...furniture.collisionPolygons);
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   scene.add(buildFacadeDetails(city, positions));
@@ -153,7 +154,7 @@ async function main() {
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   scene.add(buildRoadDetails(city).group);
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
-  scene.add(buildWallAds(city).group);
+  scene.add(buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex).group);
   const gulls = createSeagulls(city); scene.add(gulls.group);
   const grid = createGrid(collisionPolygons, 50);
   const police = createPoliceSystem(city, grid); scene.add(police.group);

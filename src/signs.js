@@ -1,6 +1,10 @@
 import * as THREE from 'three';
-import { placeSign, SIGN_Y } from './lib/signPlacement.js';
+import { placeSign, SIGN_Y, SIGN_OFFSET } from './lib/signPlacement.js';
 import { resolveStyle, signSize, signPadding, applyCase, unit, TEXT_FRAC } from './lib/brandStyles.js';
+import { dedupeSigns, signRect } from './lib/signDedupe.js';
+import { wallSegments, bulgeSegments, createSegmentIndex, liftSign } from './lib/signFront.js';
+import { streetSides } from './streetstyles.js';
+import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { cellFor, createShelfPacker } from './lib/signAtlas.js';
 
 const ATLAS_W = 2048, ATLAS_H = 4096;
@@ -185,12 +189,12 @@ function createBuffers() {
  * krijgt een dubbelzijdig uithangbord aan een smeedijzeren armpje.
  * @returns {THREE.Group & {userData: {placed: number, skipped: number, capped: number, blades: number, brands: number}}}
  */
-export function buildSigns(city) {
+export function buildSigns(city, positions = null) {
   const group = new THREE.Group();
   group.name = 'signs';
   const pois = city.pois ?? [];
   const roads = (city.roads ?? []).filter((r) => r.group === 'road' || r.group === 'pedestrian');
-  const stats = { placed: 0, skipped: 0, capped: 0, blades: 0, brands: 0 };
+  const stats = { placed: 0, skipped: 0, capped: 0, blades: 0, brands: 0, blocked: 0, lifted: 0, shifted: 0 };
   group.userData = stats;
 
   const canvas = document.createElement('canvas');
@@ -205,14 +209,55 @@ export function buildSigns(city) {
   const iu = (iron.x + 16) / ATLAS_W, iv = 1 - (iron.y + 16) / ATLAS_H;
   const ironUV = [iu, iv, iu, iv];
 
-  const B = createBuffers();
-  for (const poi of pois) {
-    if (stats.placed >= MAX_SIGNS) { stats.capped++; continue; }
+  // fase 1: plaatsing, maat en verticale band per bord; fase 2: dubbele borden op één gevelvlak ontdubbelen
+  const cands = [];
+  const obstacles = positions ? wallSegments(positions, city.buildings, BUILDINGS_FORMAT.scale) : [];
+  for (const b of city.buildings) { // Waagstraat-erkers (streetstyles.js): halve cilinders r 1,6 + banden r 1,75
+    if (b.landmark) continue;
+    for (const side of streetSides(b.footprint, city.roads, 'Waagstraat', { maxDist: 8, minLen: 5 })) {
+      const h = Math.max(4, b.height ?? 9), n = Math.max(1, Math.round(side.len / 8));
+      const ux = (side.bx - side.ax) / side.len, uz = (side.bz - side.az) / side.len;
+      for (let k = 0; k < n; k++) {
+        const t = ((k + 0.5) / n) * side.len;
+        obstacles.push(...bulgeSegments(side.ax + ux * t, side.az + uz * t, side.nx, side.nz, 1.75, 0.5, h - 0.5));
+      }
+    }
+  }
+  const frontIndex = createSegmentIndex(obstacles);
+  for (const [i, poi] of pois.entries()) {
     const s = placeSign(poi, city.buildings, roads);
     if (!s) { stats.skipped++; continue; }
     const style = resolveStyle(poi.name, poi.kind, s.bouwjaar);
     const text = applyCase(poi.name, style.caps);
-    const { w, h } = signSize(style, measureEm(g, text, style), s.edgeLen);
+    const { w: w0, h } = signSize(style, measureEm(g, text, style), s.edgeLen);
+    const blade = style.mount === 'blade';
+    // zijdelings verschoven uithangbord (deterministisch), binnen de gevel
+    const room = Math.max(0, s.edgeLen / 2 - 0.6);
+    const alongPref = blade ? (unit(poi.name, 'bladepos') * 2 - 1) * Math.min(room, 2.5) : 0;
+    const yc = Math.max(SIGN_Y, FLAT_BOTTOM + h / 2);
+    const y1 = blade ? BLADE_TOP : yc + h / 2, y0 = blade ? BLADE_TOP - h : yc - h / 2;
+    // vóór het voorste muurvlak (erker, vooruitspringend buurpand): schuif langs de gevel of zet het bord naar voren
+    const fit = liftSign(frontIndex, { x: s.mx, z: s.mz, nx: s.nx, nz: s.nz, tx: s.tx, tz: s.tz }, { w: w0, y0, y1, edgeLen: s.edgeLen, alongPref, blade });
+    if (!fit) { stats.blocked++; continue; }
+    const dist = (blade ? 0.05 : SIGN_OFFSET) + fit.lift; // uithangbord: muurplaat tegen de gevel
+    const w = fit.w; // evt. versmald naast een uitsteeksel
+    const cx = s.mx + s.nx * dist, cz = s.mz + s.nz * dist;
+    if (fit.lift > 0) stats.lifted++;
+    if (fit.along !== alongPref) stats.shifted++;
+    cands.push({ ...s, cx, cz, id: i, poi, style, text, w, h, blade, along: fit.along, y0, y1, brand: !!style.brand });
+  }
+  const kept = dedupeSigns(cands);
+  stats.deduped = cands.length - kept.length;
+  group.userData.rects = kept.map(signRect);
+  group.userData.frontIndex = frontIndex; // voor muurreclames (billboards.js)
+  stats.liftHist = { '0': 0, '<=0.1': 0, '<=0.2': 0 };
+  for (const c of kept) { const l = (c.cx - c.mx) * c.nx + (c.cz - c.mz) * c.nz - (c.blade ? 0.05 : SIGN_OFFSET); stats.liftHist[l < 0.005 ? '0' : l <= 0.105 ? '<=0.1' : '<=0.2']++; }
+
+  const B = createBuffers();
+  for (const c of kept) {
+    if (stats.placed >= MAX_SIGNS) { stats.capped++; continue; }
+    const { style, text, w, h, along: off } = c;
+    const s = c;
     const cell = cellFor(w, h);
     const at = packer.alloc(cell.w, cell.h);
     if (!at) { stats.capped++; continue; }
@@ -221,13 +266,11 @@ export function buildSigns(city) {
     stats.placed++;
     if (style.brand) stats.brands++;
 
-    if (style.mount === 'blade') {
+    if (c.blade) {
       stats.blades++;
-      // zijdelings verschoven (deterministisch), binnen de gevel
-      const room = Math.max(0, s.edgeLen / 2 - 0.6);
-      const off = (unit(poi.name, 'bladepos') * 2 - 1) * Math.min(room, 2.5);
-      const ax = s.cx + s.tx * off, az = s.cz + s.tz * off;
-      const y1 = BLADE_TOP, y0 = y1 - h;
+      const ax = c.cx + s.tx * off, az = c.cz + s.tz * off;
+      const y1 = BLADE_TOP;
+      const y0 = y1 - h;
       const mid = BLADE_GAP + w / 2, t = 0.018;
       const bx = ax + s.nx * mid, bz = az + s.nz * mid;
       B.upright(bx + s.tx * t, bz + s.tz * t, s.tx, s.tz, w / 2, y0, y1, uvr);
@@ -241,7 +284,7 @@ export function buildSigns(city) {
       B.upright(ax + s.nx * 0.01, az + s.nz * 0.01, s.nx, s.nz, 0.06, y1 - Math.min(0.65, h * 0.8), yb + 0.08, ironUV);
     } else {
       const yc = Math.max(SIGN_Y, FLAT_BOTTOM + h / 2);
-      B.upright(s.cx, s.cz, s.nx, s.nz, w / 2, yc - h / 2, yc + h / 2, uvr);
+      B.upright(c.cx + s.tx * off, c.cz + s.tz * off, s.nx, s.nz, w / 2, yc - h / 2, yc + h / 2, uvr);
     }
   }
   if (!stats.placed) return group;
