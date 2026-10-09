@@ -1,0 +1,64 @@
+export const TUNING = {
+  accel: 11,         // m/s² bij vol gas
+  brake: 14,         // m/s² bij gas tegen rijrichting in
+  drag: 0.35,        // rolweerstand (fractie/s)
+  handbrakeDrag: 2.5,
+  maxSpeed: 28,
+  maxReverse: 8,
+  maxSteer: 0.61,    // 35°
+  steerSpeed: 6,     // hoe snel steer naar input gaat (per s)
+  wheelbase: 2.6,
+  grip: 6,           // afbouw laterale snelheid (per s)
+  handbrakeGrip: 1.5,
+  length: 4.2,
+  width: 1.9,
+};
+
+export function createCar(spawn) {
+  return { x: spawn.x, z: spawn.z, heading: spawn.heading ?? 0, speed: 0, lateral: 0, steer: 0, prevX: spawn.x, prevZ: spawn.z };
+}
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+export function stepCar(car, input, dt, T = TUNING) {
+  car.prevX = car.x;
+  car.prevZ = car.z;
+
+  // gas / rem
+  const throttle = clamp(input.throttle ?? 0, -1, 1);
+  const braking = throttle !== 0 && Math.sign(throttle) !== Math.sign(car.speed) && car.speed !== 0;
+  car.speed += throttle * (braking ? T.brake : T.accel) * dt;
+
+  // weerstand
+  const drag = input.handbrake ? T.handbrakeDrag : T.drag;
+  car.speed -= car.speed * drag * dt;
+  if (Math.abs(car.speed) < 0.02 && throttle === 0) car.speed = 0;
+  car.speed = clamp(car.speed, -T.maxReverse, T.maxSpeed);
+
+  // sturen (minder uitslag bij hoge snelheid)
+  const target = clamp(input.steer ?? 0, -1, 1) * T.maxSteer / (1 + Math.abs(car.speed) / 20);
+  car.steer += (target - car.steer) * clamp(T.steerSpeed * dt, 0, 1);
+  if (Math.abs(car.speed) > 0.01) {
+    car.heading += (car.speed / T.wheelbase) * Math.tan(car.steer) * dt;
+  }
+
+  // drift: deel van de draai wordt zijwaartse snelheid
+  const grip = input.handbrake ? T.handbrakeGrip : T.grip;
+  car.lateral += car.speed * Math.tan(car.steer) * 0.15 * dt * 60 * (input.handbrake ? 1 : 0.3);
+  car.lateral -= car.lateral * clamp(grip * dt, 0, 1);
+
+  // positie: heading 0 = -z, rechtsom positief
+  const fx = Math.sin(car.heading), fz = -Math.cos(car.heading);
+  const rx = Math.cos(car.heading), rz = Math.sin(car.heading);
+  car.x += (fx * car.speed + rx * car.lateral) * dt;
+  car.z += (fz * car.speed + rz * car.lateral) * dt;
+  return car;
+}
+
+export function carCorners(car, T = TUNING) {
+  const hl = T.length / 2, hw = T.width / 2;
+  const fx = Math.sin(car.heading), fz = -Math.cos(car.heading);
+  const rx = Math.cos(car.heading), rz = Math.sin(car.heading);
+  const pt = (f, r) => [car.x + fx * f + rx * r, car.z + fz * f + rz * r];
+  return [pt(hl, -hw), pt(hl, hw), pt(-hl, hw), pt(-hl, -hw)];
+}
