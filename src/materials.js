@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { assignFacades, facadeChoice, roofChoice, WALL_MATERIAL_COLORS } from './lib/facadePalette.js';
 
 const BRICK_PALETTE = ['#b5593f', '#c4704f', '#a94e38', '#d08a66', '#e6dccb', '#f1ebe0', '#9c5a44', '#c9825f'];
 
@@ -110,13 +111,15 @@ function loadPhoto(id) {
 const hexRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 
 /**
- * Foto getint naar `hex`: per kanaal vermenigvuldigd met hex / fotogemiddelde (een 'multiply' met genormaliseerde
- * versterking, zodat voegen lichter blijven dan stenen en het gemiddelde precies de doelkleur is).
+ * Foto 'neutraal' gemaakt: per kanaal genormaliseerd op het fotogemiddelde (dus de eigen kleur van de steen
+ * verdwijnt), daarna gemiddeld naar grijs `grey` (0–255) met `chroma` van de oorspronkelijke kleurafwijking per
+ * pixel. Voegen blijven lichter dan stenen, stenen houden een beetje kleurverschil; de echte gevelkleur komt
+ * per pand uit de vertexkleur (multiply), zodat geel en bruin net zo schoon worden als rood.
  */
-const tinted = new Map();
-function tintPhoto(img, hex) {
-  const key = `${img.src}|${hex}`;
-  if (tinted.has(key)) return tinted.get(key);
+const neutral = new Map();
+function neutralPhoto(img, grey, chroma = 0.35) {
+  const key = `${img.src}|${grey}|${chroma}`;
+  if (neutral.has(key)) return neutral.get(key);
   const c = document.createElement('canvas');
   c.width = img.naturalWidth; c.height = img.naturalHeight;
   const g = c.getContext('2d', { willReadFrequently: true });
@@ -124,11 +127,17 @@ function tintPhoto(img, hex) {
   const data = g.getImageData(0, 0, c.width, c.height);
   const d = data.data, mean = [0, 0, 0];
   for (let i = 0; i < d.length; i += 4) { mean[0] += d[i]; mean[1] += d[i + 1]; mean[2] += d[i + 2]; }
-  const px = d.length / 4, target = hexRgb(hex);
-  const gain = mean.map((m, k) => target[k] / Math.max(1, m / px));
-  for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) d[i + k] = Math.min(255, d[i + k] * gain[k]);
+  const px = d.length / 4;
+  const inv = mean.map((m) => px / Math.max(1, m));
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] * inv[0], gg = d[i + 1] * inv[1], b = d[i + 2] * inv[2];
+    const L = 0.299 * r + 0.587 * gg + 0.114 * b;
+    d[i] = Math.min(255, grey * (L + chroma * (r - L)));
+    d[i + 1] = Math.min(255, grey * (L + chroma * (gg - L)));
+    d[i + 2] = Math.min(255, grey * (L + chroma * (b - L)));
+  }
   g.putImageData(data, 0, 0);
-  tinted.set(key, c);
+  neutral.set(key, c);
   return c;
 }
 
@@ -159,14 +168,19 @@ const WINDOW_STYLES = {
 
 function darker(hex, f = 0.72) { return `#${hexRgb(hex).map((v) => Math.round(v * f).toString(16).padStart(2, '0')).join('')}`; }
 
-function drawWindows(g, style, base) {
+/**
+ * Ramen op `g` (details: niet getint door de pandkleur); een donkere strek ('dark') hoort bij het metselwerk en
+ * gaat op `wall`, zodat hij meekleurt met de gevel.
+ */
+function drawWindows(g, style, base, wall = g) {
   const S = WINDOW_STYLES[style];
   const H = FACADE_H * FACADE_PX;
-  const R = (x, h0, w, hh, fill) => { g.fillStyle = fill; g.fillRect(x * FACADE_PX, H - (h0 + hh) * FACADE_PX, w * FACADE_PX, hh * FACADE_PX); };
+  const R = (x, h0, w, hh, fill, ctx = g) => { ctx.fillStyle = fill; ctx.fillRect(x * FACADE_PX, H - (h0 + hh) * FACADE_PX, w * FACADE_PX, hh * FACADE_PX); };
   if (S.band) R(0, 0, FACADE_W, 0.28, S.band);
   for (const [x, w] of S.wins) {
     const top = S.sill + S.h;
-    if (S.lintel) R(x - 0.12, top, w + 0.24, 0.2, S.lintel === 'dark' ? darker(base) : S.lintel);
+    if (S.lintel === 'dark') R(x - 0.12, top, w + 0.24, 0.2, darker(base), wall);
+    else if (S.lintel) R(x - 0.12, top, w + 0.24, 0.2, S.lintel);
     if (S.lintel && S.lintel !== 'dark') R(x - 0.06, S.sill - 0.1, w + 0.12, 0.1, S.lintel); // dorpel
     R(x, S.sill, w, S.h, S.frame);
     const f = 0.07;
@@ -179,19 +193,39 @@ function drawWindows(g, style, base) {
   }
 }
 
+/** Alfa van ramen/lijsten in de geveltextuur: < 0,75 = detail (niet getint), 1 = muur (× vertexkleur, zie withPui). */
+export const DETAIL_ALPHA = 128;
+
 /**
- * Geveltextuur 6 × 3,2 m (uv metrisch, zie addWallUv): muur in `base` (procedureel: effen; met `photo` zodra de
- * CC0-foto geladen is: foto getint naar `base`), ramen erover in de stijl van de bouwperiode.
+ * Geveltextuur 6 × 3,2 m (uv metrisch, zie addWallUv): muur in neutraal grijs `base` (procedureel: effen; met
+ * `photo` zodra de CC0-foto geladen is: neutrale foto), ramen erover in de stijl van de bouwperiode. De muur heeft
+ * alfa 1 en krijgt in de shader de pandkleur (vertexkleur); ramen en lijsten hebben alfa DETAIL_ALPHA en blijven
+ * zoals ze zijn (wit kozijn blijft wit op een donkerbruine gevel).
  */
-function eraFacadeTexture(base, photo, style) {
+function eraFacadeTexture(base, photo, style, grey) {
   const c = document.createElement('canvas');
   c.width = FACADE_W * FACADE_PX; c.height = Math.round(FACADE_H * FACADE_PX);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const det = document.createElement('canvas');
+  det.width = c.width; det.height = c.height;
+  const dg = det.getContext('2d', { willReadFrequently: true });
   const tex = new THREE.CanvasTexture(c);
+  tex.premultiplyAlpha = false;
   const paint = (img) => {
+    g.globalCompositeOperation = 'copy';
     g.fillStyle = base; g.fillRect(0, 0, c.width, c.height);
-    if (img) tilePhoto(g, tintPhoto(img, base), c.width, c.height, Math.max(1, Math.round(FACADE_W / photo.size)), Math.max(1, Math.round(FACADE_H / photo.size)));
-    drawWindows(g, style, base);
+    g.globalCompositeOperation = 'source-over';
+    if (img) tilePhoto(g, neutralPhoto(img, grey), c.width, c.height, Math.max(1, Math.round(FACADE_W / photo.size)), Math.max(1, Math.round(FACADE_H / photo.size)));
+    dg.clearRect(0, 0, det.width, det.height);
+    drawWindows(dg, style, base, g);
+    const wall = g.getImageData(0, 0, c.width, c.height), dd = dg.getImageData(0, 0, c.width, c.height).data, w = wall.data;
+    for (let i = 0; i < w.length; i += 4) {
+      const a = dd[i + 3] / 255;
+      if (!a) continue;
+      for (let k = 0; k < 3; k++) w[i + k] = w[i + k] * (1 - a) + dd[i + k] * a;
+      w[i + 3] = 255 - Math.round((255 - DETAIL_ALPHA) * a);
+    }
+    g.putImageData(wall, 0, 0);
   };
   paint(null);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -217,7 +251,11 @@ function withPui(mat) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 // pui: geen raamverlichting van de bovenverdiepingen; 's nachts gloeit het etalageglas (emissive = daycycle-intensiteit)
 if (puiGlass >= 0.0) totalEmissiveRadiance = emissive * puiGlass * 0.6;`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
+      .replace('#include <color_fragment>', `// muur (textuur-alfa 1) × pandkleur, ramen/lijsten (alfa DETAIL_ALPHA) ongetint
+#if defined( USE_COLOR )
+diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, step(0.75, diffuseColor.a));
+#endif
+diffuseColor.a = 1.0;
 float puiGlass = -1.0;
 if (vShop > 0.5 && vWallM.y < ${PUI_HEIGHT.toFixed(2)}) {
   float h = vWallM.y, u = mod(vWallM.x, 2.8);
@@ -235,9 +273,16 @@ if (vShop > 0.5 && vWallM.y < ${PUI_HEIGHT.toFixed(2)}) {
   return mat;
 }
 
-const ERA_PHOTOS = [TEXTURES.brickBrown, TEXTURES.brickRed, TEXTURES.brickBrown, TEXTURES.brickRed, TEXTURES.plaster, TEXTURES.brickRed];
+const ERA_PHOTOS = [TEXTURES.brickBrown, TEXTURES.brickRed, TEXTURES.brickBrown, TEXTURES.brickRed, TEXTURES.brickRed, TEXTURES.brickRed];
 const ERA_STYLES = ['oud', 'negentiende', 'vooroorlogs', 'wederopbouw', 'modern', 'negentiende'];
-export const PLASTER_COLOR = '#ebe5d8';
+/**
+ * Neutrale textuurbasis (grijs) van de baksteen- en de pleistergevels; de pandkleur komt als vertexkleur =
+ * doelkleur / basis (lineair). Grijs i.p.v. rood, zodat gele, bruine en witte panden geen rode zweem of
+ * uitgebeten voegen krijgen.
+ */
+export const BRICK_BASE = '#a0a0a0';
+export const PLASTER_COLOR = '#d4d4d4';
+const BRICK_GREY = 0xa0, PLASTER_GREY = 0xd4;
 
 let eraMats = null, roofMats = null, plasterMat = null, roofTileMat = null;
 /**
@@ -274,30 +319,30 @@ const wallMat = (map, style) => withPui(new THREE.MeshLambertMaterial({
 }));
 /** Lazy (canvas). Per bouwperiode een eigen getinte foto + raamstijl; kleur per pand via vertexColors. */
 export function getEraMaterials() {
-  if (!eraMats) eraMats = ERA_COLORS.map((color, i) => wallMat(eraFacadeTexture(color, ERA_PHOTOS[i], ERA_STYLES[i]), ERA_STYLES[i]));
+  if (!eraMats) eraMats = ERA_COLORS.map((_, i) => wallMat(eraFacadeTexture(BRICK_BASE, ERA_PHOTOS[i], ERA_STYLES[i], BRICK_GREY), ERA_STYLES[i]));
   return eraMats;
 }
 /** Pleister/stuc (OSM building:material, of een lichte building:colour). */
 export function getPlasterMaterial() {
-  if (!plasterMat) plasterMat = wallMat(eraFacadeTexture(PLASTER_COLOR, TEXTURES.plaster, 'pleister'), 'pleister');
+  if (!plasterMat) plasterMat = wallMat(eraFacadeTexture(PLASTER_COLOR, TEXTURES.plaster, 'pleister', PLASTER_GREY), 'pleister');
   return plasterMat;
 }
 /** Materialen met verlichte ramen (voor de daycycle): ook de pleistergevels. */
 export function getLitMaterials() { return [...getBuildingMaterials(), ...getEraMaterials(), getPlasterMaterial()]; }
 export function getRoofMaterials() {
-  if (!roofMats) roofMats = ROOF_COLORS.map((color) => new THREE.MeshLambertMaterial({ color, vertexColors: true }));
+  if (!roofMats) roofMats = ROOF_COLORS.map(() => new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true }));
   return roofMats;
 }
-/** Dakpannen-foto, getint naar ROOF_COLORS[0], 1 tegel = 2 m (uv metrisch langs het dakvlak). */
+/** Dakpannen-foto, neutraal grijs (ROOF_TILE_BASE; kleur per pand via roofTint), 1 tegel = 2 m (uv metrisch langs het dakvlak). */
 export function getRoofTileMaterial() {
   if (!roofTileMat) {
     const c = document.createElement('canvas');
     c.width = c.height = 256;
     const g = c.getContext('2d');
-    const base = ROOF_COLORS[0];
+    const base = ROOF_TILE_BASE;
     const paint = (img) => {
       g.fillStyle = base; g.fillRect(0, 0, 256, 256);
-      if (img) tilePhoto(g, tintPhoto(img, base), 256, 256, 1, 1);
+      if (img) tilePhoto(g, neutralPhoto(img, ROOF_TILE_GREY, 0.2), 256, 256, 1, 1);
       else { g.fillStyle = darker(base, 0.8); for (let y = 0; y < 256; y += 16) g.fillRect(0, y, 256, 3); } // procedurele pannenrijen
     };
     paint(null);
@@ -318,23 +363,28 @@ export function roofBucket(normalY, roofMaterial) {
   if (roofIndex(normalY) === 1) return 2;
   return normalY < TILE_COS || roofMaterial === 'roof_tiles' ? 0 : 1;
 }
-/** Basiskleur per dakbucket (waar de vertex-tint ten opzichte van rekent). */
-export const ROOF_BUCKET_COLORS = [ROOF_COLORS[0], ROOF_COLORS[0], ROOF_COLORS[1]];
+/** Basiskleur per dakbucket (waar de vertex-tint ten opzichte van rekent): neutrale pannenfoto, effen wit, effen wit. */
+export const ROOF_TILE_BASE = '#8c8c8c';
+const ROOF_TILE_GREY = 0x8c;
+export const ROOF_BUCKET_COLORS = [ROOF_TILE_BASE, '#ffffff', '#ffffff'];
 
-/** Kleur bij OSM-materiaal als er geen expliciete kleur is. */
-export const WALL_MATERIAL_COLORS = { concrete: '#b9b5ad', stone: '#cfc4a8', sandstone: '#d8c69a', limestone: '#ddd6c4', wood: '#8a6a4a', metal: '#9aa0a6' };
+export { WALL_MATERIAL_COLORS };
 export const ROOF_MATERIAL_COLORS = {
   slate: '#4a4f57', metal: '#7d848c', copper: '#5f9a85', glass: '#6f8796', concrete: '#8e8b86', tar_paper: '#3c3a38',
   roofing_felt: '#3c3a38', asphalt: '#3c3a38', gravel: '#8a857c', grass: '#5f8f4a', plants: '#5f8f4a', thatch: '#8c7a4a',
 };
-const PLASTER_MATERIALS = new Set(['plaster', 'stucco', 'concrete', 'stone', 'sandstone', 'limestone']);
+/**
+ * Gevelkeuze per pand (src/lib/facadePalette.js). prepareFacades(buildings) rekent alles in één keer uit met
+ * buurcontrole (aangrenzende panden niet bijna gelijk); zonder voorbereiding valt facadeOf terug op de keuze
+ * zonder buren.
+ */
+let facadeMap = null;
+export function prepareFacades(buildings) { facadeMap = assignFacades(buildings.filter((b) => !b.landmark)); return facadeMap; }
+export function facadeOf(bld) { return facadeMap?.get(bld.id) ?? facadeChoice(bld); }
 
-function luminance(hex) { const [r, g, b] = hexRgb(hex); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
-
-/** Muurmateriaal-bucket van een BAG-pand: 'plaster' of eraIndex. */
+/** Muurmateriaal-bucket van een BAG-pand: 'plaster' (pleister/beton/gesausd) of eraIndex (baksteen, raamstijl per periode). */
 export function wallBucket(bld) {
-  if (PLASTER_MATERIALS.has(bld.material) || (bld.colour && luminance(bld.colour) > 0.6)) return 'plaster';
-  return eraIndex(bld.bouwjaar);
+  return facadeOf(bld).material === 'plaster' ? 'plaster' : eraIndex(bld.bouwjaar);
 }
 
 /** FNV-1a op de pand-id → [0, 1). */
@@ -357,21 +407,29 @@ export function tintRatio(target, base) {
   return [r(_a.r, _b.r), r(_a.g, _b.g), r(_a.b, _b.b)];
 }
 
-/** Vertex-kleur (lineair) voor de muren van een pand: OSM-kleur of materiaalkleur t.o.v. de bucket-basis, × variatie. */
+/** Gevelkleur (hex) van een pand, zoals hij overdag bedoeld is (ook voor geveltoppen in facades.js). */
+export function facadeHex(bld) { return facadeOf(bld).hex; }
+
+/** Vertex-kleur (lineair) voor de muren van een pand: gevelkleur (palet of OSM) t.o.v. de neutrale textuurbasis. */
 export function wallTint(bld) {
-  const bucket = wallBucket(bld);
-  const base = bucket === 'plaster' ? PLASTER_COLOR : ERA_COLORS[bucket];
-  const target = bld.colour ?? WALL_MATERIAL_COLORS[bld.material];
-  const t = target ? tintRatio(target, base) : [1, 1, 1];
-  const v = buildingVariation(bld.id);
-  return [t[0] * v[0], t[1] * v[1], t[2] * v[2]];
+  const f = facadeOf(bld);
+  return tintRatio(f.hex, f.material === 'plaster' ? PLASTER_COLOR : BRICK_BASE);
 }
-/** Vertex-kleur voor een dakdriehoek in `bucket` (zie roofBucket). */
-export function roofTint(bld, bucket) {
-  const target = bld.roofColour ?? ROOF_MATERIAL_COLORS[bld.roofMaterial];
-  const t = target ? tintRatio(target, ROOF_BUCKET_COLORS[bucket]) : [1, 1, 1];
-  const v = buildingVariation(bld.id);
-  return [t[0] * v[0], t[1] * v[1], t[2] * v[2]];
+
+/**
+ * Dakkleur (hex) van een pand voor bucket 0/1 (schuin) of 2 (plat). Voorrang: OSM roof:colour (expliciet) →
+ * luchtfoto-klasse (bld.roofColor als classificatiesignaal, niet letterlijk: de foto heeft een groene zweem en
+ * weinig verzadiging, zie roofClassFromAerial) → OSM roof:material → deterministisch palet per periode.
+ */
+export function roofHex(bld, bucket = 0) {
+  if (bld.roofColour) return bld.roofColour;
+  if (!bld.roofColor && ROOF_MATERIAL_COLORS[bld.roofMaterial]) return ROOF_MATERIAL_COLORS[bld.roofMaterial];
+  const r = roofChoice(bld); // met luchtfoto: klasse uit de foto, kleur uit het realistische palet
+  return bucket === 2 ? r.flat : r.pitched;
+}
+/** Vertex-kleur voor een dakdriehoek in `bucket` (zie roofBucket): roofHex t.o.v. de bucketbasis. */
+export function roofTint(bld, bucket = 0) {
+  return tintRatio(roofHex(bld, bucket), ROOF_BUCKET_COLORS[bucket]);
 }
 /** aShop-waarde: 0 geen pui, 1 winkel, 2 horeca. */
 export function shopFlag(bld) { return bld.use === 'horeca' ? 2 : bld.use === 'winkel' ? 1 : 0; }

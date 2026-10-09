@@ -5,8 +5,10 @@ export function createInput(target = window) {
   let race = false, share = false, gpRespawn = false, gpPause = false;
   const sources = []; // extra invoerbronnen (touch): () => {steer, throttle, handbrake}
   let respawn = false, skip = false, mute = false, changelog = false, dayCycle = false, map = false, photo = false, menu = false, highscores = false;
+  let weather = false;
   target.addEventListener('keydown', (e) => {
     down.add(e.code);
+    if (e.code === 'KeyJ' && !e.repeat) weather = true;
     if (e.code === 'KeyR') respawn = true;
     if (e.code === 'KeyN') skip = true;
     if (e.code === 'KeyM' && !e.repeat) mute = true;
@@ -43,6 +45,7 @@ export function createInput(target = window) {
       }
       return { throttle, steer, handbrake };
     },
+    consumeWeather() { const r = weather; weather = false; return r; },
     addSource(fn) { sources.push(fn); },
     consumeRace() { const r = race; race = false; return r; },
     consumeShare() { const r = share; share = false; return r; },

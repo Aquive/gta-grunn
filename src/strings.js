@@ -1,0 +1,83 @@
+// UI-teksten: { nl, gn }. Taal: ?lang=gn of localStorage 'gta-groningen.lang'; standaard nl.
+export const STRINGS = {
+  nl: {
+    'mission.go': 'Rij naar {name}',
+    'mission.deliver': 'Bezorg bij {name}',
+    'mission.photo': 'Fotografeer {name}',
+    'mission.points': 'PUNTEN',
+    'mission.avg': 'gem. {kmh} km/u',
+    'mission.distance': 'afstand {m} m',
+    'score': 'SCORE {n}',
+    'greeting': 'Moi!',
+    'menu.lang': 'Taal: Nederlands',
+    'mission.none': 'nog geen scores',
+    'menu.title': 'Pauze', 'menu.resume': 'Doorgaan', 'menu.controls': 'Bediening', 'menu.respawn': 'Respawn',
+    'menu.sound': 'Geluid: {state}', 'menu.quality': 'Kwaliteit: {q}',
+    'ctl.drive': 'gas / rem', 'ctl.steer': 'sturen', 'ctl.handbrake': 'handrem', 'ctl.respawn': 'respawn',
+    'ctl.mission': 'andere missie', 'ctl.sound': 'geluid aan/uit', 'ctl.map': 'grote kaart', 'ctl.photo': 'fotomodus (Enter = PNG)',
+    'ctl.rain': 'regen aan/uit', 'ctl.changelog': 'wat is nieuw', 'ctl.menu': 'menu',
+    'ctl.keys.drive': 'W / S / pijltjes', 'ctl.keys.space': 'Spatie',
+    'on': 'aan', 'off': 'uit',
+    'mission.result': '+ {pts} PUNTEN · gem. {kmh} km/u',
+    'combo': 'combo x{mult}',
+  },
+  gn: {
+    'mission.go': 'Rie noar {name}',
+    'mission.deliver': 'Haalt op bie {name}',
+    'mission.photo': 'Nemt foto van {name}',
+    'mission.points': 'PUNTEN',
+    'mission.avg': 'gem. {kmh} km/u',
+    'mission.distance': 'ofstand {m} meter',
+    'score': 'SCORE {n}',
+    'greeting': 'Moi!',
+    'menu.lang': 'Taal: Grunnegs',
+    'mission.none': 'nog gien scores',
+    'menu.title': 'Pauze', 'menu.resume': 'Deurgoan', 'menu.controls': 'Bediening', 'menu.respawn': 'Opnij beginnen',
+    'menu.sound': 'Geluud: {state}', 'menu.quality': 'Kwaliteit: {q}',
+    'ctl.drive': 'gas / rem', 'ctl.steer': 'sturen', 'ctl.handbrake': 'haandrem', 'ctl.respawn': 'opnij beginnen',
+    'ctl.mission': 'aandere opdracht', 'ctl.sound': 'geluud aan/oet', 'ctl.map': 'grode kaart', 'ctl.photo': 'fotomodus (Enter = PNG)',
+    'ctl.rain': 'rain aan/oet', 'ctl.changelog': 'wat is nij', 'ctl.menu': 'menu',
+    'ctl.keys.drive': 'W / S / pijltjes', 'ctl.keys.space': 'Spoatie',
+    'on': 'aan', 'off': 'oet',
+    'mission.result': '+ {pts} PUNTEN · gem. {kmh} km/u',
+    'combo': 'combo x{mult}',
+    'mission.well': 'Goud zo!',
+  },
+};
+
+export const LANG_KEY = 'gta-groningen.lang';
+let lang = 'nl';
+
+/** `?lang=gn` wint van opslag; onbekend = nl. */
+export function resolveLang(search = '', stored = null) {
+  const q = new URLSearchParams(search).get('lang');
+  if (q && Object.hasOwn(STRINGS, q)) return q;
+  return stored && Object.hasOwn(STRINGS, stored) ? stored : 'nl';
+}
+
+export function initLang(search = typeof location === 'undefined' ? '' : location.search) {
+  let stored = null;
+  try { stored = localStorage.getItem(LANG_KEY); } catch { /* geen opslag */ }
+  lang = resolveLang(search, stored);
+  return lang;
+}
+export const getLang = () => lang;
+export function setLang(l) {
+  if (!Object.hasOwn(STRINGS, l)) return;
+  lang = l;
+  try { localStorage.setItem(LANG_KEY, l); } catch { /* geen opslag */ }
+}
+
+/** t('mission.go', { name }) → vertaling; ontbrekende gn-sleutel valt terug op nl, onbekende sleutel op de sleutel zelf. */
+export function t(key, vars = {}, l = lang) {
+  const s = STRINGS[l]?.[key] ?? STRINGS.nl[key] ?? key;
+  return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+}
+
+export const nextLang = (l) => (l === 'nl' ? 'gn' : 'nl');
+/** href zonder ?lang= (anders wint de URL na het wisselen weer van de opslag). */
+export function stripLangParam(href) {
+  const u = new URL(href);
+  u.searchParams.delete('lang');
+  return u.pathname + u.search + u.hash;
+}
