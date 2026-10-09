@@ -5,7 +5,7 @@ import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
 import {
   getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture, waterNormalTexture, WATER_UV_METERS,
   getEraMaterials, getRoofMaterials, getPlasterMaterial, getRoofTileMaterial, roofBucket, ROOF_BUCKET_COLORS,
-  wallBucket, wallTint, roofTint, shopFlag,
+  wallBucket, wallTint, roofTint, shopFlag, prepareFacades,
 } from './materials.js';
 import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { createStreetIndex, facesStreet } from './lib/streetWall.js';
@@ -344,6 +344,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   const innerRanges = getEraMaterials().map(() => []), plasterInner = []; // v3: binnenmuren, effen muurkleur zonder ramen/pui
   // Grote Markt: muren van de pleinwand-panden gaan naar een eigen stijl-merge i.p.v. de bouwperiode-merge.
   const gmSel = selectGroteMarktBuildings(city);
+  prepareFacades(city.buildings); // gevelkleur per pand, met buurcontrole (src/lib/facadePalette.js)
   const styleRanges = Object.fromEntries(STYLES.map((s) => [s, []]));
   const styled = [];
   for (const bld of city.buildings) {

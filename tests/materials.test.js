@@ -26,7 +26,7 @@ describe('bouwjaar-palet', () => {
   });
 });
 
-import { roofBucket, wallBucket, wallTint, roofTint, shopFlag, buildingVariation, tintRatio, PLASTER_COLOR } from '../src/materials.js';
+import { roofBucket, wallBucket, wallTint, roofTint, roofHex, shopFlag, buildingVariation, tintRatio, PLASTER_COLOR } from '../src/materials.js';
 
 describe('textuurinformatie per pand (taak 43)', () => {
   const tilt = (deg) => Math.cos((deg * Math.PI) / 180);
@@ -36,11 +36,11 @@ describe('textuurinformatie per pand (taak 43)', () => {
     expect(roofBucket(tilt(15), 'roof_tiles')).toBe(0);
     expect(roofBucket(tilt(5), 'roof_tiles')).toBe(2);
   });
-  it('muurbucket: pleister/stuc of lichte kleur → plaster, anders bouwperiode', () => {
-    expect(wallBucket({ bouwjaar: 1890 })).toBe(1);
-    expect(wallBucket({ bouwjaar: 1890, material: 'stucco' })).toBe('plaster');
-    expect(wallBucket({ bouwjaar: 1890, colour: '#ffffff' })).toBe('plaster');
-    expect(wallBucket({ bouwjaar: 1890, colour: '#7a2a24', material: 'brick' })).toBe(1);
+  it('muurbucket: pleister/stuc of lichte OSM-kleur → plaster, baksteen → bouwperiode', () => {
+    expect(wallBucket({ id: 1, bouwjaar: 1890, material: 'brick' })).toBe(1);
+    expect(wallBucket({ id: 1, bouwjaar: 1890, material: 'stucco' })).toBe('plaster');
+    expect(wallBucket({ id: 1, bouwjaar: 1890, colour: '#ffffff' })).toBe('plaster');
+    expect(wallBucket({ id: 1, bouwjaar: 1890, colour: '#7a2a24', material: 'brick' })).toBe(1);
   });
   it('variatie per pand: deterministisch, binnen ±6 %, buren verschillen', () => {
     const a = buildingVariation('0014100010903865');
@@ -48,13 +48,28 @@ describe('textuurinformatie per pand (taak 43)', () => {
     for (const v of a) expect(Math.abs(v - 1)).toBeLessThanOrEqual(0.0601);
     expect(buildingVariation('0014100010903866')).not.toEqual(a);
   });
-  it('tint: OSM-kleur t.o.v. de textuurbasis; zonder kleur alleen variatie', () => {
+  it('tint: gevelkleur t.o.v. de neutrale textuurbasis', () => {
     expect(tintRatio(PLASTER_COLOR, PLASTER_COLOR).map((v) => +v.toFixed(6))).toEqual([1, 1, 1]);
     const white = wallTint({ id: 'x', colour: '#ffffff' });
     for (const v of white) expect(v).toBeGreaterThan(1);
-    expect(wallTint({ id: 'x', bouwjaar: 1890 })).toEqual(buildingVariation('x'));
+    const red = wallTint({ id: 'x', colour: '#a0402c', material: 'brick' }); // rood: r > g > b
+    expect(red[0]).toBeGreaterThan(red[1]);
+    const yellow = wallTint({ id: 'x', colour: '#c9ae7e', material: 'brick' }); // geel: geen rode zweem, b niet afgekapt
+    expect(yellow[1] / yellow[0]).toBeGreaterThan(0.65); // lineair: #c9ae7e → g/r ≈ 0,72, b/r ≈ 0,36
+    expect(yellow[2] / yellow[0]).toBeGreaterThan(0.3);
+    for (const v of yellow) expect(v).toBeLessThan(6);
+    expect(wallTint({ id: 'q', bouwjaar: 1890 })).toEqual(wallTint({ id: 'q', bouwjaar: 1890 }));
     const black = roofTint({ id: 'x', roofColour: '#1e1e1e' }, 0);
-    for (const v of black) expect(v).toBeLessThan(0.6); // elk kanaal donkerder dan de rode pannenbasis
+    for (const v of black) expect(v).toBeLessThan(0.6); // elk kanaal donkerder dan de pannenbasis
+  });
+  it('dak: roofColor (luchtfoto) > roof:colour > roof:material > palet; plat apart', () => {
+    expect(roofHex({ id: 1, roofColor: '#112233', roofColour: '#445566' }, 0)).toBe('#112233');
+    expect(roofHex({ id: 1, roofColour: '#445566', roofMaterial: 'slate' }, 2)).toBe('#445566');
+    expect(roofHex({ id: 1, roofMaterial: 'slate' }, 1)).toBe('#4a4f57');
+    expect(roofHex({ id: 1, bouwjaar: 1900 }, 0)).not.toBe(roofHex({ id: 1, bouwjaar: 1900 }, 2));
+    const tints = new Set();
+    for (let i = 0; i < 50; i++) tints.add(roofTint({ id: i, bouwjaar: 1900 }, 0).map((v) => v.toFixed(2)).join());
+    expect(tints.size).toBeGreaterThan(20);
   });
   it('pui-vlag: winkel 1, horeca 2, rest 0', () => {
     expect(shopFlag({ use: 'winkel' })).toBe(1);

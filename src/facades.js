@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRoadIndex } from './lib/nearestRoad.js';
 import { distToSegment, pointInPolygon, signedArea2 } from './lib/polygon.js';
 import { BUILDINGS_FORMAT } from './lib/bag.js';
-import { ERA_COLORS, eraIndex } from './materials.js';
+import { facadeHex } from './materials.js';
 import { selectGroteMarktBuildings } from './facades-grotemarkt.js';
 
 /**
@@ -281,7 +281,7 @@ export function buildFacadeDetails(city, positions = new Int16Array(0)) {
     if (kind && e.length >= 3 && e.length <= 14 && f.top - f.eave <= Math.max(2, e.length * 1.1)) {
       const at = [e.mid[0] + e.n[0] * (f.out - GABLE_THICKNESS / 2), e.mid[1] + e.n[1] * (f.out - GABLE_THICKNESS / 2)];
       const g = kind === 'trap' ? stepGable(e, f, stepCount(b.id), at) : bellGable(e, f, at);
-      const hex = ERA_COLORS[eraIndex(b.bouwjaar)];
+      const hex = facadeHex(b); // zelfde kleur als de gevel eronder
       gables.push(...g.map((geo) => painted(geo, hex)));
       counts[kind]++;
     }
