@@ -44,6 +44,7 @@ import { createPedestrianSystem } from './pedestrians.js';
 import { createPoliceSystem } from './police.js';
 import { buildRoadDetails } from './roadDetails.js';
 import { buildParkedCars } from './parked.js';
+import { setupDepth } from './depth.js';
 import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 
@@ -98,7 +99,7 @@ async function main() {
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
   await paintLoading(24, 'Stadsgegevens verwerken');
 
-  // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt.
+  // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).
   const renderer = new THREE.WebGLRenderer({ antialias: true, reversedDepthBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
@@ -123,6 +124,7 @@ async function main() {
   sun.shadow.radius = 2;
   sun.shadow.blurSamples = 8;
   scene.add(sun, sun.target);
+  setupDepth(renderer, sun);
   const SUN_OFFSET = sun.userData.offset = sun.position.clone(); // daycycle past dit aan
   const SNAP = 2;
   await paintLoading(35, 'Renderer starten');
