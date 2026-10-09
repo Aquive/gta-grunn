@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseLog, groupByDate } from '../src/lib/changelog.js';
+import { parseLog, groupByDate, latestEntries } from '../src/lib/changelog.js';
 
 const S = '\x1f';
 const log = [
@@ -45,4 +45,23 @@ describe('groupByDate', () => {
     expect(days.map((d) => [d.date, d.entries.length])).toEqual([['2026-10-09', 1], ['2026-10-08', 2]]);
   });
   it('lege invoer geeft lege lijst', () => expect(groupByDate([])).toEqual([]));
+});
+
+describe('latestEntries', () => {
+  const days = [
+    { date: '2026-10-09', entries: [{ hash: 'a' }, { hash: 'b' }] },
+    { date: '2026-10-08', entries: [{ hash: 'c' }, { hash: 'd' }] },
+    { date: '2026-10-07', entries: [{ hash: 'e' }, { hash: 'f' }] },
+  ];
+  it('pakt over dagen heen de nieuwste n, standaard 5', () => {
+    expect(latestEntries(days).map((e) => e.hash)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(latestEntries(days, 3).map((e) => e.hash)).toEqual(['a', 'b', 'c']);
+  });
+  it('geeft alles terug als n groter is dan het totaal', () => {
+    expect(latestEntries(days, 50)).toHaveLength(6);
+  });
+  it('kan tegen lege of ontbrekende data', () => {
+    expect(latestEntries([])).toEqual([]);
+    expect(latestEntries(undefined)).toEqual([]);
+  });
 });
