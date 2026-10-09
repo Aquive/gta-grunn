@@ -40,4 +40,10 @@ describe('buildProps', () => {
   it('werkt zonder props', () => {
     expect(buildProps({ roads: [], props: [] }).group.children).toHaveLength(0);
   });
+  it('zet geen bus bij een halte binnen 4 m van de wegas', () => {
+    const narrow = { roads: city.roads, props: [{ kind: 'busstop', x: 30, z: 2, rot: 1.57, name: 'Smal' }] };
+    const r = buildProps(narrow);
+    expect(r.collisionPolygons).toHaveLength(1); // alleen de abri
+    expect(r.group.children.length).toBeLessThan(buildProps({ roads: city.roads, props: [{ ...narrow.props[0], z: 5 }] }).group.children.length);
+  });
 });

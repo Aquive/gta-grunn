@@ -159,14 +159,17 @@ export function buildProps(city) {
       box(2.56, 0.95, 10.6, 0, 2.2, 0, '#1d2630'),
       box(2.3, 1.1, 12.06, 0, 2.2, 0, '#1d2630'),
     ]);
-    const nBus = stops.filter((_, i) => hasBus(i)).length;
+    const segs = stops.map((s) => nearestRoadSegment(index, s.x, s.z, 30));
+    // bus alleen bij een brede halte (>= 4 m van de wegas), anders blokkeert hij smalle straten
+    const busAt = (i) => hasBus(i) && segs[i] && segs[i].dist >= 4;
+    const nBus = stops.filter((_, i) => busAt(i)).length;
     const bus = nBus ? instanced(busGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), nBus) : null;
     const atlas = signAtlas(stops.map((s) => s.name));
     const signGeos = [];
     let bi = 0;
     stops.forEach((s, i) => {
       const rot = s.rot ?? 0;
-      const seg = nearestRoadSegment(index, s.x, s.z, 30);
+      const seg = segs[i];
       // abri een halve meter weg van de weg, bus aan de wegkant
       let tx = 0, tz = 0;
       if (seg && seg.dist > 0.01) { tx = (seg.point[0] - s.x) / seg.dist; tz = (seg.point[1] - s.z) / seg.dist; }
@@ -188,7 +191,7 @@ export function buildProps(city) {
         g.applyMatrix4(m);
         signGeos.push(g);
       }
-      if (bus && hasBus(i)) {
+      if (bus && busAt(i)) {
         const bx = ax + tx * 2.6, bz = az + tz * 2.6; // naast de abri, op de weg
         bus.setMatrixAt(bi++, M.compose(V.set(bx, 0, bz), Q.setFromAxisAngle(Y, rot), ONE));
         collisionPolygons.push(orientedRect(bx, bz, 1.25, 6, rot));

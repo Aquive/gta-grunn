@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createRoadIndex, nearestRoadName } from '../src/lib/nearestRoad.js';
+import { createRoadIndex, nearestRoadName, nearestRoadSegment } from '../src/lib/nearestRoad.js';
 
 const roads = [
   { id: 1, group: 'road', name: 'Oude Boteringestraat', points: [[0, 0], [0, -100]] },
@@ -29,8 +29,6 @@ describe('nearestRoadName', () => {
     expect(nearestRoadName(idx, -499, -450)).toBe('Fietspad');
   });
 });
-
-import { nearestRoadSegment } from '../src/lib/nearestRoad.js';
 
 describe('nearestRoadSegment', () => {
   it('geeft segment, dichtstbijzijnd punt en rot (lokale +z langs de weg)', () => {

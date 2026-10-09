@@ -130,6 +130,7 @@ export function buildCity(data, landmarkNames = {}) {
   return city;
 }
 
+// Veiligheidsgrens voor city.json (<= 2 MB); in de huidige data (761 bomen) niet bereikt.
 export const MAX_TREES = 1500;
 
 /** capacity-tag → 1..60; "20;30" → 20; ontbrekend of onleesbaar → 10. */
