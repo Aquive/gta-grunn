@@ -324,7 +324,7 @@ export function cobbleTexture() {
   for (let y = 0; y < 256; y += size) {
     for (let x = 0; x < 256; x += size) {
       const off = (y / size) % 2 ? size / 2 : 0;
-      const shade = 110 + Math.floor(Math.random() * 40);
+      const shade = 110 + Math.floor(hash01(`${x},${y}`) * 40); // deterministisch
       g.fillStyle = `rgb(${shade},${shade - 8},${shade - 14})`;
       g.fillRect(x + off + 1, y + 1, size - 2, size - 2);
     }
@@ -332,11 +332,11 @@ export function cobbleTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(0.25, 0.25); // 1 textuur per 4 m
+  tex.colorSpace = THREE.SRGBColorSpace; // vóór de eerste upload, anders blijft het interne formaat lineair
   tex.anisotropy = 4;
   loadPhoto(TEXTURES.cobble.id).then((img) => {
     if (!img) return;
     tilePhoto(g, img, 256, 256, 4 / TEXTURES.cobble.size, 4 / TEXTURES.cobble.size);
-    tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
   });
   return tex;

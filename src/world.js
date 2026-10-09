@@ -8,6 +8,7 @@ import {
   wallBucket, wallTint, roofTint, shopFlag,
 } from './materials.js';
 import { BUILDINGS_FORMAT } from './lib/bag.js';
+import { createStreetIndex, facesStreet } from './lib/streetWall.js';
 import { selectGroteMarktBuildings, styleFor, groteMarktPlaza, frontEdge } from './facades-grotemarkt.js';
 import { STYLES, bandOffset, groteMarktMaterial, edgeBox } from './skins/grotemarkt.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
@@ -80,14 +81,24 @@ function roofGeometries(positions, entries) {
   });
 }
 
-/** Per pand (entries in volgorde van de slices) vertex-kleur (wallTint) en aShop (winkelpui, zie materials.js). */
-function addBuildingAttrs(geo, entries) {
+/**
+ * Per pand (entries in volgorde van de slices) vertex-kleur (wallTint) en aShop (winkelpui, zie materials.js).
+ * De pui komt alleen op straatwanden: per driehoek moet de buitennormaal naar een weg binnen 12 m wijzen (facesStreet).
+ */
+function addBuildingAttrs(geo, entries, streets) {
+  const pos = geo.attributes.position.array, nrm = geo.attributes.normal.array;
   const n = geo.attributes.position.count;
   const col = new Float32Array(n * 3), shop = new Float32Array(n);
   let v = 0;
   for (const { range: [, count], bld } of entries) {
     const c = wallTint(bld), s = shopFlag(bld);
-    for (const end = v + count / 3; v < end; v++) { col.set(c, v * 3); shop[v] = s; }
+    for (const end = v + count / 3; v < end; v += 3) {
+      for (let k = 0; k < 3; k++) col.set(c, (v + k) * 3);
+      if (!s) continue;
+      const i = v * 3; // eerste vertex van de driehoek (x, y, z)
+      const mid = [(pos[i] + pos[i + 3] + pos[i + 6]) / 3, (pos[i + 2] + pos[i + 5] + pos[i + 8]) / 3];
+      if (facesStreet(streets, mid, [nrm[i], nrm[i + 2]])) shop[v] = shop[v + 1] = shop[v + 2] = s;
+    }
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('aShop', new THREE.BufferAttribute(shop, 1));
@@ -304,11 +315,12 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   addIf(group, merged(caps, new THREE.MeshLambertMaterial({ color: '#6e5a4e' })));
 
   // 3D BAG: één mesh per bouwperiode + één pleister-mesh (muren, met randlijnen); kleur/pui per pand in vertex-attributen.
+  const streets = createStreetIndex(city.roads);
   const wallSets = [...getEraMaterials().map((mat, i) => [mat, eraRanges[i]]), [getPlasterMaterial(), plasterRanges]];
   for (const [mat, entries] of wallSets) {
     const geo = sliceGeometry(positions, entries.map((e) => e.range));
     if (!geo) continue;
-    const m = new THREE.Mesh(addBuildingAttrs(addWallUv(geo), entries), mat);
+    const m = new THREE.Mesh(addBuildingAttrs(addWallUv(geo), entries, streets), mat);
     m.castShadow = m.receiveShadow = true;
     group.add(m, edgeLines(geo));
   }

@@ -25,15 +25,24 @@ async function json(url) {
   return res.json();
 }
 
-function shrink(src, dst) {
-  for (const [size, q] of [[512, 75], [512, 60], [384, 60]]) {
-    if (has('sips')) {
-      execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', String(q), '-Z', String(size), src, '--out', dst], { stdio: 'ignore' });
-    } else if (has('magick') || has('convert')) {
-      execFileSync(has('magick') ? 'magick' : 'convert', [src, '-resize', `${size}x${size}`, '-strip', '-quality', String(q), dst]);
-    } else return false;
-    if (execFileSync('stat', process.platform === 'darwin' ? ['-f', '%z', dst] : ['-c', '%s', dst]).toString().trim() <= MAX_BYTES) return true;
+/** Her-encodeer naar ≤ 150 KB; false zonder encoder. Waarschuwt als zelfs de kleinste stap te groot blijft. */
+async function shrink(src, dst) {
+  let size = Infinity;
+  for (const [px, q] of [[512, 75], [512, 60], [384, 60]]) {
+    try {
+      if (has('sips')) {
+        execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', String(q), '-Z', String(px), src, '--out', dst], { stdio: 'ignore' });
+      } else if (has('magick') || has('convert')) {
+        execFileSync(has('magick') ? 'magick' : 'convert', [src, '-resize', `${px}x${px}`, '-strip', '-quality', String(q), dst]);
+      } else return false;
+    } catch (e) {
+      await unlink(dst).catch(() => {});
+      throw e;
+    }
+    size = (await stat(dst)).size;
+    if (size <= MAX_BYTES) return true;
   }
+  console.warn(`${dst}: ${size} B blijft boven ${MAX_BYTES} B`);
   return true;
 }
 
@@ -49,7 +58,7 @@ async function main() {
     if (!res.ok) throw new Error(`HTTP ${res.status} voor ${diff.url}`);
     const raw = `${file}.orig.jpg`;
     await writeFile(raw, new Uint8Array(await res.arrayBuffer()));
-    if (shrink(raw, `${file}.tmp.jpg`)) { await rename(`${file}.tmp.jpg`, file); await unlink(raw); }
+    if (await shrink(raw, `${file}.tmp.jpg`)) { await rename(`${file}.tmp.jpg`, file); await unlink(raw); }
     else { console.warn(`${id}: geen sips/ImageMagick; origineel van ${diff.size} B blijft staan`); await rename(raw, file); }
     console.log(`${id} (${role}): ${(await stat(file)).size} B ← ${diff.url}`);
   }

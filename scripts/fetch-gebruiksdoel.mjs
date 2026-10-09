@@ -1,5 +1,7 @@
 // BAG-verblijfsobjecten (gebruiksdoel + pandidentificatie) via PDOK BAG WFS → .cache/bag-vbo/page-NNN.json.
 // Per pagina alleen [pandidentificatie, gebruiksdoel]-paren; build-city.mjs aggregeert per pand tot `use`.
+// Paging op sortBy=identificatie (stabiele volgorde); na een volledige run done.json {total, bbox}: zonder dat
+// bestand (of bij een andere bbox) gebruikt build-city de cache niet.
 import { mkdir, writeFile, rename, access, readFile } from 'node:fs/promises';
 import { rdBbox } from './fetch-bag.mjs';
 
@@ -21,28 +23,50 @@ async function download(url) {
   }
 }
 
+/** Totaal aantal verblijfsobjecten in de bbox (resultType=hits → numberMatched). */
+async function hits(bbox) {
+  const url = `${WFS}?service=WFS&version=2.0.0&request=GetFeature&typeName=bag:verblijfsobject&bbox=${bbox}&resultType=hits`;
+  const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(60_000) });
+  const m = /numberMatched="(\d+)"/.exec(await res.text());
+  if (!res.ok || !m) throw new Error(`geen numberMatched voor ${url} (HTTP ${res.status})`);
+  return Number(m[1]);
+}
+
 async function main() {
   await mkdir(VBO_CACHE, { recursive: true });
   const bbox = rdBbox().join(',');
-  let downloaded = 0, total = 0;
-  for (let i = 0; ; i++) {
+  const doneFile = `${VBO_CACHE}/done.json`;
+  if (await exists(doneFile)) {
+    const done = JSON.parse(await readFile(doneFile, 'utf8'));
+    if (done.bbox === bbox) { console.log(`cache compleet: ${done.total} verblijfsobjecten`); return; }
+    console.warn(`cache hoort bij bbox ${done.bbox}; verwijder ${VBO_CACHE} voor een verse download`);
+    process.exit(1);
+  }
+  const total = await hits(bbox);
+  console.log(`PDOK: ${total} verblijfsobjecten in bbox ${bbox}`);
+  let downloaded = 0, got = 0;
+  for (let i = 0; got < total; i++) {
     const file = pageFile(i);
     let rows;
     if (await exists(file)) {
-      rows = JSON.parse(await readFile(file, 'utf8')).rows;
+      const page = JSON.parse(await readFile(file, 'utf8'));
+      if (page.bbox !== bbox) throw new Error(`${file} hoort bij bbox ${page.bbox}; verwijder ${VBO_CACHE}`);
+      rows = page.rows;
     } else {
       const url = `${WFS}?service=WFS&version=2.0.0&request=GetFeature&typeName=bag:verblijfsobject`
-        + `&bbox=${bbox}&outputFormat=json&count=${COUNT}&startIndex=${i * COUNT}`;
+        + `&bbox=${bbox}&outputFormat=json&sortBy=identificatie&count=${COUNT}&startIndex=${got}`;
       const page = await download(url);
       rows = (page.features ?? []).map((f) => [f.properties.pandidentificatie, f.properties.gebruiksdoel]);
-      await writeFile(`${file}.tmp`, JSON.stringify({ bbox, startIndex: i * COUNT, rows }));
+      await writeFile(`${file}.tmp`, JSON.stringify({ bbox, startIndex: got, rows }));
       await rename(`${file}.tmp`, file);
       downloaded++;
     }
-    total += rows.length;
+    if (!rows.length) throw new Error(`lege pagina bij startIndex ${got} van ${total}`);
+    got += rows.length;
     if (i % 5 === 0) console.log(`pagina ${i}: ${rows.length} verblijfsobjecten (${downloaded} gedownload)`);
-    if (rows.length < COUNT) break;
   }
+  if (got !== total) throw new Error(`${got} opgehaald, ${total} verwacht`);
+  await writeFile(doneFile, JSON.stringify({ total, bbox }));
   console.log(`klaar; ${total} verblijfsobjecten, ${downloaded} pagina's gedownload, rest uit cache`);
 }
 
