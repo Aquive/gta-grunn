@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 
-const URL = 'http://localhost:5179/';
+const PORT = process.env.PORT ?? '5179';
+const URL = `http://localhost:${PORT}/`;
 const spots = [
   { name: 'spawn', query: '' },
   { name: 'martinitoren', query: '?x=70&z=120&h=0.42' },
@@ -19,6 +20,9 @@ const spots = [
   { name: 'cam-korenbeurs-ne', query: '?cam=korenbeurs&from=ne' },
   // Grote Markt (taak 17)
   { name: 'grotemarkt-west', query: '?x=40&z=30&h=-1.57' },
+  // Straatobjecten (taak 18): halte Zuiderdiep met bus, 30 m ervoor
+  { name: 'props', query: '?x=276.3&z=409.8&h=0.92' },
+  { name: 'props-halte', query: '?cam=300.2,391.7&from=n&d=14&y=4' },
   { name: 'cam-stadhuis-e', query: '?cam=stadhuis&from=e' },
   { name: 'cam-goudkantoor', query: '?cam=-15,101&from=ne&d=35&y=16' },
   { name: 'cam-grotemarkt-noordwand', query: '?cam=60,20&from=s' },
@@ -36,7 +40,7 @@ async function waitForServer(timeoutMs = 15000) {
   throw new Error('dev-server startte niet binnen 15 s');
 }
 
-const server = spawn('npx', ['vite', '--port', '5179', '--strictPort'], { stdio: 'ignore' });
+const server = spawn('npx', ['vite', '--port', PORT, '--strictPort'], { stdio: 'ignore' });
 let browser;
 try {
   await waitForServer();

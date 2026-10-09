@@ -12,6 +12,7 @@ import { createMissionUi } from './missions-ui.js';
 import { createCar, stepCar } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
 import { createGrid, findCollision, resolveCollision } from './lib/collision.js';
+import { buildProps } from './props.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -61,6 +62,9 @@ async function main() {
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
   scene.add(buildLandmarks(city));
+  const props = buildProps(city);
+  scene.add(props.group);
+  collisionPolygons.push(...props.collisionPolygons);
   const grid = createGrid(collisionPolygons, 50);
 
   const q = new URLSearchParams(location.search);

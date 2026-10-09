@@ -220,3 +220,45 @@ describe('linkOsmNames', () => {
     expect(bag[1].name).toBeNull();
   });
 });
+
+describe('props uit OSM-nodes', () => {
+  const at = (id, dLat, dLon, tags) => `<node id="${id}" lat="${lat + dLat}" lon="${lon + dLon}">${Object.entries(tags).map(([k, v]) => `<tag k="${k}" v="${v}"/>`).join('')}</node>`;
+  const pxml = `<?xml version="1.0"?><osm version="0.6">
+ <node id="1" lat="${lat}" lon="${lon - 0.001}"/><node id="2" lat="${lat}" lon="${lon + 0.001}"/>
+ <way id="10"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/><tag k="name" v="Teststraat"/></way>
+ ${at(20, 0.0002, 0, { natural: 'tree' })}
+ ${at(21, 0.0002, 0.0002, { amenity: 'bicycle_parking', capacity: '20;30' })}
+ ${at(22, 0.0002, 0.0004, { amenity: 'bicycle_parking' })}
+ ${at(23, 0.0002, 0.0006, { highway: 'street_lamp' })}
+ ${at(24, 0.00005, 0.0008, { highway: 'bus_stop', name: 'Grote Markt' })}
+ ${at(25, 0.0002, 0.0001, { highway: 'bus_stop' })}
+ ${at(26, 0.5, 0, { natural: 'tree' })}
+ <node id="30" lat="${lat + 0.0003}" lon="${lon - 0.0002}"/><node id="31" lat="${lat + 0.0003}" lon="${lon - 0.0001}"/><node id="32" lat="${lat + 0.0004}" lon="${lon - 0.0001}"/>
+ <way id="11"><nd ref="30"/><nd ref="31"/><nd ref="32"/><nd ref="30"/><tag k="amenity" v="bicycle_parking"/><tag k="capacity" v="400"/></way>
+</osm>`;
+  const city = buildCity(parseOsmXml(pxml));
+  const of = (k) => city.props.filter((p) => p.kind === k);
+
+  it('bewaart node-tags alleen bij nodes met tags', () => {
+    const { nodes } = parseOsmXml(pxml);
+    expect(nodes.get('20').tags.natural).toBe('tree');
+    expect(nodes.get('1').tags).toBeUndefined();
+  });
+  it('geeft elk soort, en laat punten buiten bounds en haltes zonder naam weg', () => {
+    expect(of('tree')).toHaveLength(1);
+    expect(of('lamp')).toHaveLength(1);
+    expect(of('busstop')).toHaveLength(1);
+    expect(of('busstop')[0].name).toBe('Grote Markt');
+  });
+  it('parseert capacity: "20;30" → 20, ontbrekend → 10, max 60; way → centroid', () => {
+    const caps = of('bikes').map((b) => b.capacity).sort((a, b) => a - b);
+    expect(caps).toEqual([10, 20, 60]);
+    const wayBike = of('bikes').find((b) => b.capacity === 60);
+    expect(wayBike.x).toBeLessThan(0);
+  });
+  it('rot volgt de dichtstbijzijnde weg (oost-west → π/2) voor bikes en busstop', () => {
+    expect(of('busstop')[0].rot).toBeCloseTo(Math.PI / 2, 1);
+    expect(of('bikes')[0].rot).toBeCloseTo(Math.PI / 2, 1);
+    expect(of('tree')[0].rot).toBeUndefined();
+  });
+});
