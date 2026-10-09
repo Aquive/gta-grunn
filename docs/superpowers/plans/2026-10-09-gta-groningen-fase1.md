@@ -2289,3 +2289,38 @@ Gebruiker: "A-kerk ziet er gek uit". Oorzaken in `landmarks.js`: toren hardcoded
 - [ ] **Step 0: Inspectiecamera.** `?cam=<landmark-id>` (of `?cam=x,z`) in `main.js`: vaste camera op 70 m afstand van het landmark-centroid, 35 m hoog, kijkend naar centroid + 15 m hoogte, vanuit het zuidwesten; auto en HUD verborgen (`#hud` display none). Gebruik dit in `scripts/screenshots.mjs` voor spots `cam-martinitoren`, `cam-aakerk`, `cam-academiegebouw`, `cam-forum`, `cam-stadhuis`, `cam-korenbeurs`, `cam-nieuwekerk`.
 - [ ] **Step 0b: Der Aa-kerk.** Lengteas = langste zijde van de footprint (hergebruik de longest-edge/obb-helper uit `geometry.js` `roofForRing`); schip-dak als prisma langs die as; toren op het westelijke uiteinde van de as (het uiteinde met de kleinste x na projectie op de as), 12×12 m, 54 m hoog; ui-koepel `SphereGeometry(5.5, 12, 8)` geschaald (1, 0.8, 1) op 57 m, lantaarn `CylinderGeometry(2.5, 2.5, 5, 8)` op 62 m, spits `ConeGeometry(2.2, 10, 8)` tot 76 m; alles in `#2f3338` behalve de toren in gele baksteen-skin. Dwarsschip (transept) als tweede prisma dwars op de as op 60 % van de lengte, 70 % van de breedte.
 - [ ] Beoordeel met `cam-aakerk.png`: toren aan het westeinde, dak langs de kerk, spits slank.
+
+---
+
+### Task 28: Gevelverfijning uit BAG-bouwjaar: geveltoppen, dakkapellen, schoorstenen, deuren
+
+Backlog 42–47. Alles procedureel op basis van `bouwjaar`, `height`, `dakType` en footprint-zijden uit `city.json`; geometrie als InstancedMesh of gemergede meshes, ≤ 8 draw calls extra.
+
+- **Geveltoppen** (bouwjaar < 1700, of 1700–1800 bij 40 %): op de straatzijde (footprint-zijde dichtst bij de dichtstbijzijnde weg, hergebruik `nearestRoad`-index) een trapgevel: 3–5 treden `BoxGeometry` oplopend naar het midden, breedte = zijde, dikte 0,4 m, bovenop de muur, zelfde era-kleur; bij 1700–1800 een klokgevel: `ExtrudeGeometry` van een klokprofiel (halve cirkels) 0,4 m dik.
+- **Schoorstenen**: op daken met `dakType` slanted/multiple en nokhoogte > 6 m: 1 schoorsteen per 8 m nok, `BoxGeometry(0.6, 1.2, 0.6)` baksteen `#7a4a3a` op de nok (nok = hoogste roof-driehoeken: neem de hoogste vertex van de roof-run en zet de schoorsteen 1 m ernaast).
+- **Dakkapellen**: woonhuizen (footprint-oppervlak 40–200 m², slanted) met 50 % kans: één dakkapel `BoxGeometry(1.8, 1.2, 1.2)` wit `#f1ede4` met donker raam op het dakvlak aan de straatzijde, 1,2 m boven de dakvoet.
+- **Deuren**: op elke straatzijde van elk pand één deur: `PlaneGeometry(1.0, 2.2)` donkergroen/zwart/bruin (deterministisch) 0,02 m vóór de gevel op 0 m, op 1/3 van de zijde; plus een trede.
+- **Ramen alleen op buitenmuren**: in world.js de `facadeTexture` alleen op muren met `on_footprint_edge: true` (pipeline moet dit vlag doorgeven in de bin: gebruik een 2e Int16-run per gebouw `innerWallStart/innerWallCount`, gerenderd met effen era-kleur zonder ramen).
+- [ ] Steps: pipeline-vlag (TDD) → `src/facades.js` met `buildFacadeDetails(city)` → screenshots `straat`, `cam-aakerk` → commit "feat: geveltoppen, dakkapellen, schoorstenen en deuren op basis van bouwjaar".
+
+---
+
+### Task 29: Water, lucht en avond
+
+Backlog 49, 52, 54, 63, 82.
+
+- **Water**: `MeshStandardMaterial` met `roughness 0.15, metalness 0.3`, kleur `#3b6e78`, een normal-map uit een procedurele ruis-canvas (256², tileable) met `normalScale 0.15` en uv-scroll 0,02 m/s via `tex.offset` in de loop (uv moet behouden blijven voor water: `uniform(..., true)`). Reflectie: `scene.environment` = een klein `PMREM` van een procedurele lucht (`THREE.CubeTexture` uit 6 canvas-gradients) zodat water en autolak de lucht spiegelen.
+- **Lucht**: `Sky`-achtige gradient via een grote `SphereGeometry(1400)` met `BackSide`-ShaderMaterial: horizon `#dfe6ec` → zenit `#7fa7d0`; wolkenlaag: 40 platte `PlaneGeometry` sprites met zachte witte procedurele blobs op 300 m hoogte, langzaam drijvend.
+- **Dag/nacht** (toets T wisselt, 3 standen: dag, avond, nacht): zonhoogte/kleur, hemellicht, mist en luchtgradient interpoleren over 2 s; nacht: ramen van 30 % van de panden emissive warmgeel (2e facade-textuur met verlichte ramen, materiaal-wissel per era-mesh is te grof → gebruik een `emissiveMap` van dezelfde raamtextuur met `emissive #ffd890` en `emissiveIntensity` 0 (dag) → 0,8 (nacht)); lantaarns emissive aan; koplampen van de auto: 2 `SpotLight`s (alleen 's nachts aan) + lichtkegel-mesh.
+- [ ] Steps: `src/sky.js`, `src/daycycle.js` → main.js → screenshots `spawn` dag en `nacht` (via `?time=night`) → commit "feat: water met reflectie, lucht met wolken en dag/avond/nacht".
+
+---
+
+### Task 30: Grote kaart, fotomodus en pauzemenu
+
+Backlog 75, 79, 80, 83.
+
+- **Grote kaart** (toets K): fullscreen overlay-canvas met alle wegen, water, groen, pleinen, landmarks met naam en de auto; straatnamen langs wegen > 60 m lang (tekst gedraaid langs het langste segment); missiedoel (T23) gemarkeerd. Zoom met scroll, pan met slepen. Esc/K sluit.
+- **Vrije camera / fotomodus** (toets P): HUD verbergen, camera los van de auto: WASD beweegt de camera, muis-drag draait (pointer lock), Q/E omhoog/omlaag, Shift sneller; toets Enter download een PNG (`renderer.domElement.toBlob`), bestandsnaam `gta-groningen-<x>-<z>.png`. Spel pauzeert (fysica stopt).
+- **Pauzemenu** (Esc): overlay met "Doorgaan", "Bediening", "Geluid aan/uit", "Kwaliteit: hoog/laag" (laag = schaduwen uit, pixelRatio 1, geen edge lines), "Respawn". Instellingen in localStorage.
+- [ ] Steps: `src/bigmap.js`, `src/freecam.js`, `src/menu.js` → index.html overlays → Playwright: K toont `#bigmap`, Esc toont `#menu` → commit "feat: grote kaart, fotomodus en pauzemenu".
