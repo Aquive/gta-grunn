@@ -2267,3 +2267,17 @@ Backlog 27, 28, 29, 58, 61, 57.
 - **Trottoirband**: langs elke `road`-weg een band 0,25 m breed, 0,12 m hoog aan beide zijden `#c8c2b4`; auto hobbelt niet (fysica blijft 2D), puur visueel.
 - **Geparkeerde auto's**: pipeline: wegen met `parking:lane:*`/`parking:both`/`parking:right`/`parking:left` ≠ no → langs die zijde om de 6,5 m een geparkeerde auto met 60 % bezetting (deterministisch). Mesh: hergebruik `createCarMesh` uit taak 16 als `InstancedMesh`-variant (eenvoudige versie: carrosserie + cabine + wielen als 3 InstancedMeshes), NL-kleurverdeling: grijs 30 %, zwart 25 %, wit 20 %, blauw 10 %, rood 8 %, overig 7 %. Botsing: rechthoek 4,2 × 1,8.
 - [ ] Steps: pipeline (TDD: surface doorgeven, parking-zijden, give_way/zebra-nodes) → world.js → screenshots `straat` en `grotemarkt-noord` → commit "feat: kinderkopjes, wegmarkering, trottoirbanden en geparkeerde auto's uit OSM".
+
+---
+
+### Task 27: Beeldtrilling en flikkering verhelpen (interpolatie, camera, dieptelagen)
+
+Gebruiker: "soms trilt het beeld tijdens het rijden, artifacts?". Twee oorzaken: (a) vaste fysica-stap zonder render-interpolatie + camera-lerp per frame → schokken bij ≠ 60 Hz; (b) z-fighting door lagen op 5–20 mm en near-plane 0,5 m.
+
+**Files:** Modify `src/main.js`, `src/camera.js`, `src/world.js` (laaghoogtes), `src/materials.js` indien constanten daar staan; `tests/camera.test.js` (nieuw, pure helper).
+
+- [ ] **Step 1: Render-interpolatie.** In `main.js`: bewaar vóór elke fysica-stap `prev = {x, z, heading}` van de auto (de laatste stap vóór het renderen) en na de stappen `curr`. `alpha = acc / FIXED_DT` (0..1). Render-positie `x = prev.x + (curr.x − prev.x) × alpha`, idem z; heading via kortste hoekverschil (`wrap(curr.h − prev.h)`). Gebruik deze geïnterpoleerde pose voor `carMesh`, camera én HUD. Pure helper `interpolatePose(prev, curr, alpha)` in `src/lib/pose.js` met test (incl. hoek-wrap rond ±π).
+- [ ] **Step 2: Camera tijdgebaseerd.** `createChaseCamera`: lerp-factor `1 − Math.exp(−dt × 8)` i.p.v. vaste 0,1; `update(pose, dt)`. `first` resetten bij respawn (exporteer `snap()` en roep die in main.js bij R en bij start aan). Lookahead: kijkpunt 1,5 m boven én `speed × 0,15` m vóór de auto zodat de camera bij hoge snelheid iets verder kijkt (max 4 m).
+- [ ] **Step 3: Dieptelagen.** Laaghoogtes verhogen en centraliseren in `src/layers.js`: `GROUND 0, WATER 0.03, GREEN 0.06, PLAZA 0.08, CYCLE 0.10, PED 0.11, ROAD 0.12, MARKING 0.14`. Camera `near = 1.0`, `far = 1500`. Ground-materiaal `polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1` zodat vlakke lagen altijd winnen. Renderer: `logarithmicDepthBuffer` NIET gebruiken (kost prestaties en breekt EdgesGeometry-dieptes); test eerst met de offsets.
+- [ ] **Step 4: Schaduw-shimmer.** Schaduwcamera van de zon volgt de auto in stappen van 2 m (snap `sun.position` en `sun.target.position` op een 2 m-raster rond de auto, met bereik ±250 m i.p.v. ±400) zodat de schaduwresolutie hoger is en randen niet kruipen.
+- [ ] **Step 5: Verificatie.** Playwright-script in scratchpad: rij 3 s op W bij een geëmuleerde framerate van 30 fps (`page.evaluate` kan rAF niet throttlen; gebruik in plaats daarvan CDP `Emulation.setCPUThrottlingRate(4)`) en maak 2 screenshots 100 ms uit elkaar; de auto moet in beide op dezelfde schermpositie staan (chase-camera), verschil < 2 px — meet met een pixel-vergelijking van het rode carrosserie-centroid. Rapporteer de meting. `npm test` groen. Commit "fix: render-interpolatie, tijdgebaseerde camera en dieptelagen tegen trilling en z-fighting".
