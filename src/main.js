@@ -117,8 +117,7 @@ async function main() {
     renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2));
     renderer.setSize(innerWidth, innerHeight);
     sun.castShadow = !low;
-    world.traverse((o) => { if (o.isLineSegments) o.visible = !low; });
-    scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+        scene.traverse((o) => { if (o.isLineSegments) o.visible = !low; if (o.material) o.material.needsUpdate = true; });
   };
 
   let respawnCar = () => {};
@@ -244,7 +243,7 @@ async function main() {
     sun.target.updateMatrixWorld();
     renderer.render(scene, camera);
     if (freecam.consumeShot()) {
-      const nm = `gta-groningen-${Math.round(camera.position.x)}-${Math.round(camera.position.z)}.png`;
+      const nm = `gta-grunn-${Math.round(camera.position.x)}-${Math.round(camera.position.z)}.png`;
       renderer.domElement.toBlob((bl) => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = nm; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
     }
     if (statsEl && now - lastStats > 1000) {
