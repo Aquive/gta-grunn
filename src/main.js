@@ -3,6 +3,7 @@ import { buildWorld, loadBuildings } from './world.js';
 import { validateBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { createInput } from './input.js';
+import { createAudio } from './audio.js';
 import { createCarMesh } from './car-mesh.js';
 import { createChaseCamera } from './camera.js';
 import { createHud } from './hud.js';
@@ -89,6 +90,18 @@ async function main() {
   const chase = createChaseCamera(camera);
   const input = createInput();
   const hud = createHud(city);
+  const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren') });
+  const helpEl = document.getElementById('help');
+  const helpBase = helpEl.textContent;
+  let audioOn = false;
+  if (!inspect) {
+    const go = () => {
+      audio.start();
+      if (audio.getState() === 'running') { removeEventListener('keydown', go); removeEventListener('pointerdown', go); }
+    };
+    addEventListener('keydown', go);
+    addEventListener('pointerdown', go);
+  }
   const b = city.bounds;
 
   // Missies: 'rij naar straat X'. Gepauzeerd in inspectiemodus.
@@ -134,11 +147,13 @@ async function main() {
       if (input.consumeSkip() && started) startMission(now);
       else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
     }
+    if (input.consumeMute()) audio.toggleMute();
+    let impact = 0;
     while (acc >= FIXED_DT) {
       prev = { x: car.x, z: car.z, heading: car.heading };
       stepCar(car, inp, FIXED_DT);
       const hit = findCollision(grid, car);
-      if (hit) resolveCollision(car, hit);
+      if (hit) { const before = car.speed; resolveCollision(car, hit); impact = Math.max(impact, Math.abs(before - car.speed)); }
       if (mission) {
         pathLen += Math.hypot(car.x - car.prevX, car.z - car.prevZ);
         if (hit && !prevHit) mission.collisions++;
@@ -182,6 +197,11 @@ async function main() {
           mission = null; ui.hide(); hud.setTarget(null);
           nextMissionAt = now + 2500;
         } else ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000);
+      }
+      audio.update(car, { collision: impact > 0, impact, handbrake: inp.handbrake, throttle: inp.throttle });
+      if (!statsEl && (audio.getState() === 'running') !== audioOn) {
+        audioOn = !audioOn;
+        helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
