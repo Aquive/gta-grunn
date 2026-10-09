@@ -69,7 +69,7 @@ function nearestRoadDist(p, roads) {
 
 /**
  * Plaats een bord voor een POI: dichtstbijzijnd pand (≤ 15 m), de footprint-zijde die het dichtst bij een weg ligt,
- * bord gecentreerd op die zijde, 0,05 m naar buiten. null als er geen pand in de buurt is.
+ * bord gecentreerd op die zijde, SIGN_OFFSET naar buiten; mx,mz = midden van de zijde zelf. null als er geen pand in de buurt is.
  * @returns {{cx,cz,nx,nz,tx,tz,width,edgeLen,bouwjaar}|null} tx,tz = eenheidsvector langs de gevel; edgeLen = lengte gevelzijde
  */
 export function placeSign(poi, buildings, roads) {
@@ -106,8 +106,9 @@ export function placeSign(poi, buildings, roads) {
   if ((mx - c[0]) * nx + (mz - c[1]) * nz < 0) { nx = -nx; nz = -nz; }
   if (pointInPolygon([mx + nx * 0.3, mz + nz * 0.3], fp) && !pointInPolygon([mx - nx * 0.3, mz - nz * 0.3], fp)) { nx = -nx; nz = -nz; }
   return {
-    cx: mx + nx * 0.05, cz: mz + nz * 0.05, nx, nz, tx, tz,
+    cx: mx + nx * SIGN_OFFSET, cz: mz + nz * SIGN_OFFSET, mx, mz, nx, nz, tx, tz,
     width: signWidth([...poi.name].length, len),
     edgeLen: len, bouwjaar: best.bouwjaar ?? null,
+    buildingId: best.id, inside: pointInPolygon(p, fp),
   };
 }

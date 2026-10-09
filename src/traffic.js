@@ -1,19 +1,22 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
+import { footprintY } from './lib/surface.js';
 import { createBusGeometries, createBusMaterials } from './bus-mesh.js';
 import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js';
 import { taxiColor } from './lib/taxi.js';
 import { PASSENGER_CAR_KINDS, carProfile } from './car-mesh.js';
 import { carModelFor, carPaint } from './lib/carModels.js';
+import { getPeople } from './people.js';
+import { lineupFigures } from './lib/people.js';
 
 // Verkeer: auto's als BatchedMeshes (alle carrosserieën in één geometrie-set per materiaal: lak, details, wielen = 3 draw
-// calls), bus (5 materialen, zie bus-mesh.js), fiets (frame, wielen, fietser = 3), gele kentekens voor alle niet-taxi's
+// calls), bus (5 materialen, zie bus-mesh.js), fiets (frame, wielen = 2; de fietser is een VAT-figuur in src/people.js), gele kentekens voor alle niet-taxi's
 // (1; z per soort via de instance-schaal), taxi-opbouw (blauw kenteken + TAXI-daklicht, 1) en rem-/knipperlichten (1)
-// = 14 draw calls. Taxi = agent.taxi uit de simulatie (OSM-toegang, ~12 %): altijd de 'taxi'-carrosserie, donker gespoten.
+// = 13 draw calls. Taxi = agent.taxi uit de simulatie (OSM-toegang, ~12 %): altijd de 'taxi'-carrosserie, donker gespoten.
 // Wielen draaien niet; geen schaduw (budget). Carrosserie, kleur en rijstijl: lib/carModels.js (NL-wagenpark).
 
-const JACKETS = ['#c0392b', '#2c3e50', '#f1c40f', '#27ae60', '#8e44ad', '#ecf0f1'];
+const BIKE_FRAMES = ['#1c1c1f', '#2b2b2e', '#3a4a5a', '#7a2a2a', '#2f5a3a', '#c8c8c2', '#6a5a3a', '#2a4a8a'];
 
 /** Lakkleur van een (niet-taxi) auto: NL-kleurverdeling, per carrosserie (bestelauto's vaker wit). */
 export function carColor(id, model = carModelFor(id)) {
@@ -68,25 +71,37 @@ export function carGeometries(carMeshFactory, kind = 'hatchback') {
   return Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, mergeGeometries(v)]));
 }
 
+/**
+ * Stadsfiets op de maat van de Kenney-figuren (korte benen, zie scripts/bake-people.mjs): zadel boven op 0,6 m,
+ * handvatten 0,82 m, trapas 0,35 m, wielen r 0,25 m. Frame wit (instance-kleur = framekleur), zadel/stuur/drager donker.
+ */
 function bikeGeometries() {
-  const box = (w, h, d, x, y, z, rx = 0) => {
-    const g = new THREE.BoxGeometry(w, h, d);
-    g.rotateX(rx);
-    g.translate(x, y, z);
-    return painted(g, '#2b2b2e');
+  // buis in het yz-vlak van (y1, z1) naar (y2, z2)
+  const tube = (y1, z1, y2, z2, w = 0.035, color = '#ffffff', x = 0) => {
+    const dy = y2 - y1, dz = z2 - z1, len = Math.hypot(dy, dz);
+    const g = new THREE.BoxGeometry(w, w, len);
+    g.rotateX(Math.atan2(-dy, dz));
+    g.translate(x, (y1 + y2) / 2, (z1 + z2) / 2);
+    return painted(g, color);
   };
+  const box = (w, h, d, x, y, z, color) => painted(new THREE.BoxGeometry(w, h, d).translate(x, y, z), color);
+  const dark = '#2a2a2c';
   const frame = mergeGeometries([
-    box(0.05, 0.05, 0.95, 0, 0.75, 0),            // bovenbuis
-    box(0.05, 0.5, 0.05, 0, 0.55, 0.25, -0.2),    // zadelbuis
-    box(0.05, 0.55, 0.05, 0, 0.55, -0.45, 0.3),   // voorvork
-    box(0.55, 0.04, 0.04, 0, 1.0, -0.5),          // stuur
-    box(0.18, 0.06, 0.25, 0, 0.88, 0.3),          // zadel
+    tube(0.35, 0.0, 0.56, 0.17),                 // zadelbuis
+    tube(0.54, 0.15, 0.6, -0.33),                // bovenbuis
+    tube(0.35, 0.0, 0.55, -0.34),                // onderbuis
+    tube(0.35, 0.0, 0.26, 0.45, 0.025, '#ffffff', 0.05), tube(0.35, 0.0, 0.26, 0.45, 0.025, '#ffffff', -0.05), // liggende achtervork
+    tube(0.54, 0.15, 0.26, 0.45, 0.022, '#ffffff', 0.05), tube(0.54, 0.15, 0.26, 0.45, 0.022, '#ffffff', -0.05), // staande achtervork
+    tube(0.7, -0.33, 0.26, -0.45, 0.03),          // voorvork
+    tube(0.7, -0.33, 0.8, -0.3, 0.03, dark),      // stuurpen
+    box(0.46, 0.03, 0.03, 0, 0.81, -0.29, dark),  // stuur
+    box(0.13, 0.05, 0.22, 0, 0.6, 0.2, dark),     // zadel
+    box(0.16, 0.02, 0.3, 0, 0.53, 0.42, dark),    // bagagedrager
+    box(0.05, 0.05, 0.05, 0, 0.35, 0.0, dark),    // trapas
   ]);
-  const wheel = (z) => { const g = new THREE.TorusGeometry(0.33, 0.035, 4, 14); g.rotateY(Math.PI / 2); g.translate(0, 0.35, z); return painted(g, '#111111'); };
-  const wheels = mergeGeometries([wheel(-0.55), wheel(0.55)]);
-  const rider = new THREE.CapsuleGeometry(0.2, 0.8, 3, 8);
-  rider.translate(0, 1.45, 0.15);
-  return { frame, wheels, rider: painted(rider, '#ffffff') };
+  const wheel = (z) => { const g = new THREE.TorusGeometry(0.25, 0.03, 4, 14); g.rotateY(Math.PI / 2); g.translate(0, 0.26, z); return painted(g, '#111111'); };
+  const wheels = mergeGeometries([wheel(-0.45), wheel(0.45)]);
+  return { frame, wheels };
 }
 
 /** Vertex-kleur-geometrieën van alle personenauto-carrosserieën in één BatchedMesh per onderdeel (lak/details/wielen). */
@@ -110,6 +125,8 @@ export function anchorsOf(kind) {
   const p = carProfile(kind);
   return { rear: p.L / 2, width: p.W, tailY: p.belt - 0.17, plateDy: Math.max(0, p.clear + 0.18 - 0.35) };
 }
+// halve wielbasis en halve spoorbreedte per soort (m): de banden bepalen de hoogte op het oppervlak
+const WHEELS = { car: [1.3, 0.8], bus: [3.5, 1.1], bike: [0.8, 0.05] };
 
 export function createTrafficMeshes(traffic, carMeshFactory) {
   const group = new THREE.Group();
@@ -142,7 +159,18 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const anchors = Object.fromEntries(PASSENGER_CAR_KINDS.map((k) => [k, anchorsOf(k)]));
 
   const busSets = ['body', 'glass', 'livery', 'display', 'lights'].map((k) => make(busG[k], busM[k], buses));
-  const bikeSets = [make(bg.frame, vc(), bikes), make(bg.wheels, vc({ roughness: 0.9 }), bikes), make(bg.rider, vc({ roughness: 0.8 }), bikes)];
+  const bikeSets = [make(bg.frame, vc(), bikes), make(bg.wheels, vc({ roughness: 0.9 }), bikes)];
+  // fietsers: Kenney-figuur in trapcyclus via de gedeelde VAT-renderer (variaties op id, los van de voetgangers)
+  getPeople().addSource({ list: bikes, kind: 'rider', idBase: 100000, visible: () => traffic.placed !== false });
+  const lineup = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lineup'); // dev, zie lib/people.js
+  if (lineup) {
+    const { riders } = lineupFigures(...lineup.split(',').map(Number));
+    for (const g of [bg.frame, bg.wheels]) {
+      const m = new THREE.InstancedMesh(g, vc(), riders.length);
+      riders.forEach((r, i) => m.setMatrixAt(i, new THREE.Matrix4().makeRotationY(-r.heading).setPosition(r.x, 0, r.z)));
+      group.add(m);
+    }
+  }
   // Rem- en knipperlichten: één instanced overlay (4 per auto: rem L/R, knipper L/R) op de achterlichten.
   const signalMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
   const signals = make(new THREE.BoxGeometry(1, 1, 1), signalMat, cars, 4);
@@ -156,7 +184,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const taxiExt = extentOf({ body: taxiCg.body, detail: taxiCg.detail });
   const taxiSet = make(taxiGeometry({ plateZ: anchors.taxi.rear + 0.012, signTop: taxiExt.top }), plateMat, taxis);
   const sets = [...busSets, ...bikeSets, plateSet, taxiSet];
-  bikes.forEach((a, i) => bikeSets[0].m.setColorAt(i, color.set(JACKETS[a.id % JACKETS.length])));
+  bikes.forEach((a, i) => bikeSets[0].m.setColorAt(i, color.set(BIKE_FRAMES[a.id % BIKE_FRAMES.length])));
   if (bikeSets[0].m.instanceColor) bikeSets[0].m.instanceColor.needsUpdate = true;
 
   // Lokale matrices van de 4 lichtjes per carrosserie.
@@ -171,11 +199,17 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
     const h = a.prevHeading + wrapAngle(a.heading - a.prevHeading) * alpha;
     mat.makeRotationY(-h);
-    mat.setPosition(x, 0, z);
+    mat.setPosition(x, a.gy ?? 0, z);
     return mat;
   };
   function update(alpha, nowSeconds = 0) {
     const show = traffic.placed !== false; // vóór de eerste stap staat alles nog op de oorsprong
+    if (show) { // één hoogtebepaling per agent per frame (alle meshes van die agent delen hem)
+      for (const a of traffic.agents) {
+        const [hl, hw] = WHEELS[a.kind] ?? WHEELS.car;
+        a.gy = footprintY(a.prevX + (a.x - a.prevX) * alpha, a.prevZ + (a.z - a.prevZ) * alpha, a.heading, hl, hw);
+      }
+    }
     for (const { m, list, local } of sets) {
       m.count = show ? list.length : 0;
       m.visible = show && list.length > 0;
