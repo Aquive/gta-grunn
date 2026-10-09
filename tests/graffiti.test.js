@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { graffitiSpots, isNarrowRoad, hash32, fencePanels, fenceCollision, fenceGraffiti, FORUM_SITE, ccwRing, weedPoints, snapToWall, GRAFFITI_LIFT, GRAFFITI_MIN_Y, GRAFFITI_MAX_Y } from '../src/lib/graffiti.js';
+import { graffitiSpots, isNarrowRoad, hash32, fencePanels, fenceCollision, fenceGraffiti, FORUM_SITE, ccwRing, weedPoints, snapToWall, GRAFFITI_LIFT, GRAFFITI_LIFT_WALL, GRAFFITI_MIN_Y,KINDS,ASPECT,LAYER_STEP, GRAFFITI_MAX_Y } from '../src/lib/graffiti.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 import { project } from '../src/lib/coords.js';
 
@@ -48,11 +48,14 @@ describe('graffitiSpots', () => {
     for (const s of spots) {
       expect(s.y0).toBeGreaterThanOrEqual(GRAFFITI_MIN_Y - 1e-9);
       expect(s.y0 + s.h).toBeLessThanOrEqual(GRAFFITI_MAX_Y + 1e-9);
-      expect(GRAFFITI_LIFT).toBeGreaterThanOrEqual(0.03);
+      expect(GRAFFITI_LIFT_WALL).toBeGreaterThanOrEqual(0.03);
       expect(s.nz).toBeLessThan(-0.99); // gebouwen liggen z>2,5, straat op z=0: gevel kijkt naar -z
-      expect(s.z).toBeCloseTo(2.5 - GRAFFITI_LIFT, 5);
+      expect(s.z).toBeCloseTo(2.5 - GRAFFITI_LIFT_WALL - s.layer * LAYER_STEP, 5);
       expect(s.variant).toBeGreaterThanOrEqual(0);
-      expect(s.variant).toBeLessThan(16);
+      expect(s.variant).toBeLessThan(KINDS.tag.count);
+      expect(s.kind).toBe('tag');
+      expect(s.w).toBeLessThanOrEqual(1.0 + 1e-9);
+      expect(s.w / s.h).toBeCloseTo(ASPECT, 5);
     }
   });
   it('respecteert max', () => {
@@ -84,7 +87,24 @@ describe('braakliggend terrein bij het Forum', () => {
     const g = fenceGraffiti(panels);
     expect(g.length).toBeGreaterThan(3);
     expect(g.length).toBeLessThan(panels.length);
-    for (const s of g) { expect(s.y0).toBeGreaterThanOrEqual(GRAFFITI_MIN_Y - 1e-9); expect(s.y0 + s.h).toBeLessThanOrEqual(2.2); }
+    for (const s of g) { expect(s.y0).toBeGreaterThanOrEqual(0.1); expect(s.y0 + s.h).toBeLessThanOrEqual(2.2); }
+  });
+  it('schutting: pieces van 3,4-4,6 m, throw-ups, tags; grote delen beschilderd, niet alles', () => {
+    const g = fenceGraffiti(panels);
+    const count = (k) => g.filter((x) => x.kind === k).length;
+    expect(count('piece')).toBeGreaterThan(5);
+    expect(count('throw')).toBeGreaterThan(5);
+    expect(count('tag')).toBeGreaterThan(10);
+    for (const s of g.filter((x) => x.kind === 'piece')) { expect(s.w).toBeGreaterThanOrEqual(3.4 * 0.8); expect(s.w).toBeLessThanOrEqual(4.6 + 1e-9); }
+    const meters = g.filter((x) => x.layer === 0).reduce((a, x) => a + x.w, 0);
+    const total = panels.reduce((a, p) => a + p.len, 0);
+    expect(meters / total).toBeGreaterThan(0.4);
+    expect(meters / total).toBeLessThan(0.95);
+  });
+  it('tags over een stuk heen liggen in een hogere laag, voor het stuk', () => {
+    const g = fenceGraffiti(panels).filter((x) => x.layer === 1);
+    expect(g.length).toBeGreaterThan(2);
+    for (const s of g) expect(s.kind).toBe('tag');
   });
   it('onkruid ligt binnen het perceel', () => {
     const w = weedPoints(FORUM_SITE.polygon);
@@ -96,9 +116,12 @@ describe('braakliggend terrein bij het Forum', () => {
 describe('echte stad', () => {
   const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
   it('geeft een bescheiden aantal graffiti, geen landmarks', () => {
-    const spots = graffitiSpots(city);
-    expect(spots.length).toBeGreaterThan(10);
+    const buf = readFileSync(new URL('../public/buildings.bin', import.meta.url));
+    const positions = new Int16Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+    const spots = graffitiSpots(city, { positions });
+    expect(spots.length).toBeGreaterThan(30);
     expect(spots.length).toBeLessThanOrEqual(260);
+    for (const s of spots) { expect(s.kind).toBe('tag'); expect(s.y0).toBeGreaterThanOrEqual(0.9 - 1e-9); expect(s.y0 + s.h).toBeLessThanOrEqual(2.0); }
     const byId = new Map(city.buildings.map((b) => [b.id, b]));
     for (const s of spots) { const b = byId.get(s.buildingId); expect(b.monument || b.landmark).toBeFalsy(); }
   });

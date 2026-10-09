@@ -1,13 +1,16 @@
 import { distToSegment, pointInPolygon, signedArea2 } from './polygon.js';
+import { wallPlanes, layoutPlane, createFootprintIndex, insideOther } from './facadeLayout.js';
+import { decodeFc, styleFromYear } from './facadeClass.js';
 
 /** Hoogtebereik (m) waarin graffiti op gevels/schutting hangt: onder de winkelborden (≥ 3,4 m). */
 export const GRAFFITI_MIN_Y = 0.3;
 export const GRAFFITI_MAX_Y = 2.6;
 /** Afstand voor het vlak (m): geometrisch, geen polygonOffset. De gerenderde gevel steekt enkele cm voorbij de footprint-lijn (0,06 m was nog onzichtbaar), dus 0,12 m. */
 export const GRAFFITI_LIFT = 0.12;
+export const GRAFFITI_LIFT_WALL = 0.05; // bij echte muurvlakken (snapToWall)
+export const LAYER_STEP = 0.012; // per overlappende laag
 export const NARROW_KINDS = new Set(['footway', 'pedestrian', 'service', 'alley', 'path', 'steps']);
 export const NARROW_MAX_WIDTH = 4;
-export const ATLAS_CELLS = 16; // 4 × 4, celverhouding 2:1
 
 /** Deterministische 32-bit hash (FNV-1a) van een string of getal. */
 export function hash32(v) {
@@ -56,40 +59,96 @@ export function createSegmentIndex(roads, cell = 16) {
   };
 }
 
+/** Soorten graffiti: eigen cellen in de atlas, eigen schaal (m breed). */
+export const KINDS = {
+  tag: { count: 8, wMin: 0.6, wMax: 1.0 },
+  throw: { count: 8, wMin: 1.6, wMax: 2.8 },
+  piece: { count: 6, wMin: 3.4, wMax: 4.6 },
+};
+export const ASPECT = 1024 / 448; // alle cellen hebben dezelfde breedte/hoogte-verhouding
+
+function tagSize(tag, kind = 'tag', wMax = Infinity) {
+  const k = KINDS[kind];
+  const w = Math.min(k.wMin + unit01(`w${tag}`) * (k.wMax - k.wMin), wMax);
+  return { w, h: w / ASPECT };
+}
+
 /**
- * Graffitispots op gevels langs smalle straatjes. Sporadisch: één op `every` (standaard 10) geschikte gevelstukken
- * (deterministisch op gebouw-id + zijde), nooit op monumenten of landmarks.
- * @returns {{x,z,nx,nz,tx,tz,w,h,y0,variant,buildingId}[]} (x,z) = midden op de gevel; (nx,nz) = naar buiten
+ * Tags op gevels langs smalle straatjes, uit de echte muurvlakken (buildings.bin): een tag staat op een penant tussen
+ * twee raamassen (bay-grens volgens facadeLayout), nooit op de ramen. Sporadisch: één op `every` muurvlakken
+ * (deterministisch op pand-id + vlak), nooit op monumenten, landmarks, winkel-/horecapanden of muren tegen een buurpand.
+ * Zonder `positions` (tests): de footprint-zijden dienen als muurvlak en de tag staat in het midden.
+ * @returns {{kind,variant,x,z,nx,nz,tx,tz,w,h,y0,fade,layer,buildingId}[]} (x,z) = midden op de gevel; (nx,nz) = naar buiten
  */
-export function graffitiSpots(city, { every = 10, max = 260, streetDist = 4.5, minEdge = 3.5, positions = null, scale = 0.04 } = {}) {
-  const index = createSegmentIndex(city.roads ?? []);
+export function graffitiSpots(city, { every = 8, max = 260, streetDist = 4.5, minLen = 2.2, positions = null, scale = 0.04 } = {}) {
+  const roadIdx = createSegmentIndex(city.roads ?? []);
+  const fpIdx = positions ? createFootprintIndex(city.buildings ?? []) : null;
   const out = [];
+  // controleert of een wand (midden, normaal, richting) langs een smal straatje ligt
+  const alongLane = (mid, nx, nz, tx, tz) => {
+    const hit = roadIdx.nearest(mid, streetDist);
+    if (!hit || !isNarrowRoad(hit.seg.road)) return false;
+    const rdx = hit.seg.b[0] - hit.seg.a[0], rdz = hit.seg.b[1] - hit.seg.a[1];
+    const rl = Math.hypot(rdx, rdz) || 1;
+    if (Math.abs((rdx * tx + rdz * tz) / rl) < 0.7) return false; // wand loopt niet langs de straat
+    const toRoad = [(hit.seg.a[0] + hit.seg.b[0]) / 2 - mid[0], (hit.seg.a[1] + hit.seg.b[1]) / 2 - mid[1]];
+    return toRoad[0] * nx + toRoad[1] * nz > 0; // straat aan de buitenkant
+  };
+  const push = (spot, b) => { out.push({ ...spot, buildingId: b.id }); return out.length >= max; };
   for (const b of city.buildings ?? []) {
     if (b.monument || b.landmark || b.use === 'winkel' || b.use === 'horeca') continue; // geen puien
     const fp = b.footprint;
     if (!fp || fp.length < 4) continue;
-    const ccw = signedArea2(fp) > 0;
-    for (let i = 0; i + 1 < fp.length; i++) {
-      const a = fp[i], e = fp[i + 1];
-      const len = Math.hypot(e[0] - a[0], e[1] - a[1]);
-      if (len < minEdge) continue;
-      const tag = `${b.id}:${i}`;
+    let walls; // {mid,nx,nz,tx,tz,len,u0,bayW,nBays,id}[]
+    if (positions && b.wallStart != null && b.wallCount) {
+      const t = new Float32Array(b.wallCount);
+      for (let k = 0; k < t.length; k++) t[k] = positions[b.wallStart + k] * scale;
+      const style = decodeFc(b.fc)?.facade_style ?? styleFromYear(b.bouwjaar, b.id);
+      walls = wallPlanes(t).planes.map((p, i) => {
+        const lay = layoutPlane(p, { style, gType: 0, id: b.id });
+        return { id: i, mid: p.mid, nx: p.nx, nz: p.nz, tx: p.dx, tz: p.dz, len: p.len, nBays: lay.nBays, bayW: lay.bayW, eave: p.eave, c: [p.nx * p.d + p.dx * (p.u0 + p.len / 2), p.nz * p.d + p.dz * (p.u0 + p.len / 2)], u0: p.u0, d: p.d };
+      });
+    } else {
+      const ccw = signedArea2(fp) > 0;
+      walls = [];
+      for (let i = 0; i + 1 < fp.length; i++) {
+        const a = fp[i], e = fp[i + 1];
+        const len = Math.hypot(e[0] - a[0], e[1] - a[1]);
+        const tx = (e[0] - a[0]) / (len || 1), tz = (e[1] - a[1]) / (len || 1);
+        const mid = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2];
+        walls.push({ id: i, mid, c: mid, nx: ccw ? tz : -tz, nz: ccw ? -tx : tx, tx, tz, len, nBays: 0, bayW: len, eave: 9 });
+      }
+    }
+    for (const wl of walls) {
+      if (wl.len < minLen || wl.eave < 2.8) continue;
+      const tag = `${b.id}:${wl.id}`;
       if (hash32(`g${tag}`) % every !== 0) continue; // goedkoop filter eerst; eligibility is onafhankelijk van de hash
-      const tx = (e[0] - a[0]) / len, tz = (e[1] - a[1]) / len;
-      const nx = ccw ? tz : -tz, nz = ccw ? -tx : tx; // naar buiten
-      const mid = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2];
-      if (pointInPolygon([mid[0] + nx * 0.3, mid[1] + nz * 0.3], fp)) continue; // concave binnenhoek
-      const hit = index.nearest(mid, streetDist);
-      if (!hit || !isNarrowRoad(hit.seg.road)) continue;
-      const rdx = hit.seg.b[0] - hit.seg.a[0], rdz = hit.seg.b[1] - hit.seg.a[1];
-      const rl = Math.hypot(rdx, rdz) || 1;
-      if (Math.abs((rdx * tx + rdz * tz) / rl) < 0.7) continue; // gevel loopt niet langs de straat
-      const toRoad = [(hit.seg.a[0] + hit.seg.b[0]) / 2 - mid[0], (hit.seg.a[1] + hit.seg.b[1]) / 2 - mid[1]];
-      if (toRoad[0] * nx + toRoad[1] * nz <= 0) continue; // straat ligt aan de andere kant
-      const spot = placeOnWall(mid, tx, tz, nx, nz, len, tag, 1.4, 2.6);
-      if (positions) snapToWall(spot, b, positions, scale);
-      out.push({ ...spot, buildingId: b.id });
-      if (out.length >= max) return out;
+      if (!positions && pointInPolygon([wl.mid[0] + wl.nx * 0.3, wl.mid[1] + wl.nz * 0.3], fp)) continue; // concave binnenhoek
+      if (!alongLane(wl.mid, wl.nx, wl.nz, wl.tx, wl.tz)) continue;
+      if (fpIdx && insideOther(fpIdx, b, [wl.mid[0] + wl.nx * 0.6, wl.mid[1] + wl.nz * 0.6])) continue; // muur tegen buurpand
+      const n = 1 + (unit01(`n${tag}`) < 0.3 ? 1 : 0); // soms een tweede, overlappende tag
+      for (let q = 0; q < n; q++) {
+        const qt = `${tag}:${q}`;
+        const { w: w0 } = tagSize(qt);
+        // positie langs de wand: op een pijler tussen twee raamassen; zonder indeling het midden
+        let u;
+        const w = wl.nBays ? Math.min(w0, 0.3 * wl.bayW) : w0;
+        if (wl.nBays) {
+          const k = Math.floor(unit01(`k${tag}`) * (wl.nBays + 1)); // bay-grenzen 0..nBays
+          u = wl.u0 + Math.min(Math.max(k * wl.bayW, w / 2 + 0.1), wl.len - w / 2 - 0.1);
+          u += (q ? 0.18 : 0) * (unit01(`j${qt}`) * 2 - 1);
+        } else u = null;
+        const cx = u === null ? wl.c[0] : wl.nx * wl.d + wl.tx * u, cz = u === null ? wl.c[1] : wl.nz * wl.d + wl.tz * u;
+        const h = w / ASPECT;
+        const y0 = 0.9 + unit01(`y${qt}`) * Math.max(0, 1.9 - h - 0.9);
+        const lift = GRAFFITI_LIFT_WALL + q * LAYER_STEP;
+        const spot = {
+          kind: 'tag', variant: hash32(`v${qt}`) % KINDS.tag.count, x: cx + wl.nx * lift, z: cz + wl.nz * lift,
+          nx: wl.nx, nz: wl.nz, tx: wl.tx, tz: wl.tz, w, h, y0, fade: unit01(`f${qt}`) < 0.3 ? 0.7 : 1, layer: q,
+        };
+        if (positions) snapToWall(spot, b, positions, scale, lift, lift);
+        if (push(spot, b)) return out;
+      }
     }
   }
   return out;
@@ -101,9 +160,9 @@ export function graffitiSpots(city, { every = 10, max = 260, streetDist = 4.5, m
  * liggen en het vlak (tangentieel en op halve hoogte) bedekken; het vlak komt `lift` m voor de buitenste daarvan.
  * Zonder gevonden muur blijft de standaard GRAFFITI_LIFT staan.
  */
-export function snapToWall(spot, b, positions, scale = 0.04, lift = 0.05) {
+export function snapToWall(spot, b, positions, scale = 0.04, lift = 0.05, base = GRAFFITI_LIFT) {
   if (b.wallStart == null || !b.wallCount) return spot;
-  const base = GRAFFITI_LIFT; // spot.x/z liggen al `base` voor de footprint-lijn
+  // spot.x/z liggen al `base` m voor de referentielijn (footprint of muurvlak)
   const px = spot.x - spot.nx * base, pz = spot.z - spot.nz * base; // punt op de footprint-lijn
   const ym = spot.y0 + spot.h / 2, half = spot.w / 2;
   let best = null;
@@ -139,7 +198,7 @@ export function placeOnWall(mid, tx, tz, nx, nz, len, tag, wMin, wMax, margin = 
   const y0 = GRAFFITI_MIN_Y + unit01(`y${tag}`) * Math.max(0, GRAFFITI_MAX_Y - h - GRAFFITI_MIN_Y);
   return {
     x: mid[0] + tx * off + nx * GRAFFITI_LIFT, z: mid[1] + tz * off + nz * GRAFFITI_LIFT,
-    nx, nz, tx, tz, w, h, y0, variant: hash32(`v${tag}`) % ATLAS_CELLS,
+    nx, nz, tx, tz, w, h, y0, kind: 'throw', variant: hash32(`v${tag}`) % KINDS.throw.count, fade: 0.9, layer: 0,
   };
 }
 
@@ -184,7 +243,7 @@ export function fencePanels(polygon, { buildings = [], roads = [], panel = 2.4 }
       if (buildings.some((bl) => pointInPolygon(mid, bl.footprint))) continue;
       const hit = index.nearest(mid, 6);
       if (hit && hit.d < hit.seg.road.width / 2 - 0.2) continue;
-      out.push({ ax: a[0] + tx * s0, az: a[1] + tz * s0, bx: a[0] + tx * s1, bz: a[1] + tz * s1, nx, nz, tx, tz, len: step });
+      out.push({ ax: a[0] + tx * s0, az: a[1] + tz * s0, bx: a[0] + tx * s1, bz: a[1] + tz * s1, nx, nz, tx, tz, len: step, edge: i, k, s0, s1, edgeLen: L, ex: a[0], ez: a[1] });
     }
   }
   return out;
@@ -199,19 +258,48 @@ export function fenceCollision(panels, thick = 0.3) {
   });
 }
 
-/** Graffiti op de schutting: ~1 op 2 panelen, grotere stukken (tot paneelbreedte), op de buitenkant. */
-export function fenceGraffiti(panels, { siteId = FORUM_SITE.id, every = 2 } = {}) {
+/**
+ * Graffiti op de schutting: per rechte schuttingzijde een doorlopende reeks van grote pieces (3,4–4,6 m, over meerdere
+ * panelen), throw-ups (1,6–2,8 m) en tags (0,5–1 m), met open plekken ertussen; soms een tag over een piece heen
+ * (hogere laag). Een stuk wordt alleen geplaatst waar alle panelen eronder bestaan.
+ */
+export function fenceGraffiti(panels, { siteId = FORUM_SITE.id } = {}) {
+  const byEdge = new Map();
+  for (const p of panels) { if (!byEdge.has(p.edge)) byEdge.set(p.edge, []); byEdge.get(p.edge).push(p); }
   const out = [];
-  panels.forEach((p, i) => {
-    const tag = `${siteId}:${i}`;
-    if (hash32(`f${tag}`) % every !== 0) return;
-    const mid = [(p.ax + p.bx) / 2, (p.az + p.bz) / 2];
-    const spot = placeOnWall(mid, p.tx, p.tz, p.nx, p.nz, p.len, tag, 1.9, Math.min(2.3, p.len - 0.05), 0.1);
-    // vlak voor de buitenkant van het hek (plankdikte/2 + lift)
-    spot.x += p.nx * FENCE_THICK / 2; spot.z += p.nz * FENCE_THICK / 2;
-    spot.y0 = Math.min(spot.y0, FENCE_HEIGHT - spot.h - 0.05);
-    out.push(spot);
-  });
+  const T = FENCE_THICK / 2;
+  for (const [e, list] of byEdge) {
+    const p0 = list[0], L = p0.edgeLen;
+    const has = (s) => list.some((p) => s >= p.s0 - 1e-6 && s <= p.s1 + 1e-6);
+    const covered = (a, b) => { for (let s = a; s <= b + 1e-6; s += 0.4) if (!has(s)) return false; return has(b); };
+    const place = (kind, w, sMid, y0, variant, layer, fade, tag) => {
+      const h = w / ASPECT;
+      const x = p0.ex + p0.tx * sMid + p0.nx * (T + GRAFFITI_LIFT_WALL + 0.02 + layer * LAYER_STEP);
+      const z = p0.ez + p0.tz * sMid + p0.nz * (T + GRAFFITI_LIFT_WALL + 0.02 + layer * LAYER_STEP);
+      out.push({ kind, variant, x, z, nx: p0.nx, nz: p0.nz, tx: p0.tx, tz: p0.tz, w, h, y0: Math.min(y0, FENCE_HEIGHT - h - 0.04), fade, layer, tag });
+    };
+    let s = 0.2 + unit01(`${siteId}:${e}:start`) * 1.2, i = 0;
+    while (s < L - 0.6) {
+      const tag = `${siteId}:${e}:${i++}`;
+      const r = unit01(`k${tag}`);
+      const kind = r < 0.2 ? 'gap' : r < 0.45 ? 'tag' : r < 0.7 ? 'throw' : 'piece';
+      if (kind === 'gap') { s += 0.8 + unit01(`g${tag}`) * 2.2; continue; }
+      const k = KINDS[kind];
+      const w = Math.min(k.wMin + unit01(`w${tag}`) * (k.wMax - k.wMin), L - s - 0.2);
+      if (w < k.wMin * 0.8) break;
+      const variant = hash32(`v${tag}`) % k.count;
+      const fade = unit01(`f${tag}`) < 0.3 ? 0.5 : 1;
+      const y0 = kind === 'piece' ? 0.12 + unit01(`y${tag}`) * 0.1 : kind === 'throw' ? 0.2 + unit01(`y${tag}`) * 0.3 : 0.5 + unit01(`y${tag}`) * 1.0;
+      if (covered(s, s + w)) {
+        place(kind, w, s + w / 2, y0, variant, 0, fade, tag);
+        if (kind !== 'tag' && unit01(`o${tag}`) < 0.5) { // tag over het stuk heen
+          const tw = KINDS.tag.wMin + unit01(`ow${tag}`) * 0.4;
+          place('tag', tw, s + w * (0.2 + unit01(`op${tag}`) * 0.6), 0.9 + unit01(`oy${tag}`) * 0.5, hash32(`ov${tag}`) % KINDS.tag.count, 1, 0.95, `${tag}:o`);
+        }
+      }
+      s += w + 0.1 + unit01(`a${tag}`) * 0.9;
+    }
+  }
   return out;
 }
 
