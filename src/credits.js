@@ -29,7 +29,7 @@ export function createCredits({ usedPhotos = [] } = {}) {
     const pl = document.createElement('ul');
     for (const p of usedPhotos) {
       const li = document.createElement('li');
-      const a = document.createElement('a'); a.href = p.pageUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = p.title;
+      const a = document.createElement('a'); if (/^https:/.test(p.pageUrl)) a.href = p.pageUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = p.title;
       li.append(a, ' — ' + formatCreditLine(p));
       pl.append(li);
     }

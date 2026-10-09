@@ -6,5 +6,6 @@ export function formatCreditLine(p) {
 /** Selecteer records uit commons.json waarvan de pagina-URL in `usedPageUrls` staat. */
 export function selectUsedPhotos(commons, usedPageUrls) {
   const used = new Set(usedPageUrls);
-  return (commons?.photos || []).filter((p) => used.has(p.pageUrl));
+  const seen = new Set();
+  return (commons?.photos || []).filter((p) => used.has(p.pageUrl) && !seen.has(p.pageUrl) && seen.add(p.pageUrl));
 }
