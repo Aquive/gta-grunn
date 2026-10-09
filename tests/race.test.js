@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { pickCheckpoints, sortClockwise, polylineMidpoint, angleAround, formatTime } from '../src/lib/race.js';
+import { readFileSync } from 'node:fs';
+import { pickCheckpoints, createRaceRun, sortClockwise, polylineMidpoint, angleAround, formatTime } from '../src/lib/race.js';
 import { debounce, shareQuery } from '../src/lib/debounce.js';
 
 describe('race', () => {
@@ -7,18 +8,33 @@ describe('race', () => {
     expect(polylineMidpoint([[0, 0], [10, 0], [10, 10]])).toEqual([10, 0]);
     expect(polylineMidpoint([[0, 0], [10, 0]])).toEqual([5, 0]);
   });
-  it('checkpoints met oplopende hoek rond origin', () => {
-    const mk = (id, name, x, z) => ({ id, name, group: 'road', points: [[x - 5, z], [x + 5, z]] });
-    const roads = [mk(1, 'Noorderhaven', 0, -100), mk(2, 'Spilsluizen', 100, 0), mk(3, 'Turfsingel', 0, 100), mk(4, 'Westerhaven', -100, 0),
-      mk(5, 'Overig', 50, 50), { id: 6, name: 'Noorderhaven', group: 'road', points: [[0, -50], [0, -52]] }];
-    const pts = pickCheckpoints(roads, { count: 12 });
-    expect(pts.length).toBe(5 - 1 + 1); // 4 langste + kortere Noorderhaven
+  it('checkpoints gelijkmatig verdeeld op een synthetische ring', () => {
+    const roads = [{ id: 1, name: 'Turfsingel', group: 'road', points: Array.from({ length: 72 }, (_, i) => [300 * Math.cos(i * Math.PI / 36), 300 * Math.sin(i * Math.PI / 36)]) }];
+    const pts = pickCheckpoints(roads);
+    expect(pts.length).toBe(12);
     const a = pts.map((p) => angleAround(p));
     expect([...a].sort((x, y) => x - y)).toEqual(a);
   });
-  it('vult aan tot count met volgende wegen', () => {
-    const roads = Array.from({ length: 5 }, (_, i) => ({ id: i, name: 'Hoge der A', group: 'road', points: [[i * 10, 20 + i], [i * 10 + 5, 20 + i]] }));
-    expect(pickCheckpoints(roads, { count: 3 }).length).toBe(3);
+  it('echte data: 12 checkpoints, grootste sprong < 2,5x gemiddelde', () => {
+    const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
+    const pts = pickCheckpoints(city.roads);
+    expect(pts.length).toBe(12);
+    const d = pts.map((p, i) => { const q = pts[(i + 1) % pts.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]); });
+    const avg = d.reduce((x, y) => x + y) / d.length;
+    expect(Math.max(...d)).toBeLessThan(2.5 * avg);
+    expect(Math.min(...d)).toBeGreaterThan(100);
+  });
+  it('racetijd staat stil bij pauze (dt 0)', () => {
+    const run = createRaceRun([[100, 0], [200, 0]]);
+    run.tick({ x: 0, z: 0 }, 0.5);
+    run.tick({ x: 0, z: 0 }, 0); run.tick({ x: 0, z: 0 }, 0);
+    expect(run.elapsed).toBeCloseTo(0.5);
+    expect(run.tick({ x: 100, z: 0 }, 0.1)).toBe(true);
+    expect(run.idx).toBe(1);
+    run.tick({ x: 200, z: 0 }, 0.1);
+    expect(run.done).toBe(true);
+    const t = run.elapsed; run.tick({ x: 0, z: 0 }, 5);
+    expect(run.elapsed).toBe(t);
   });
   it('sortClockwise + formatTime', () => {
     expect(sortClockwise([[0, 1], [1, 0], [0, -1], [-1, 0]]).map((p) => p.join())).toEqual(['0,-1', '1,0', '0,1', '-1,0']);

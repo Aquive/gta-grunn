@@ -30,10 +30,7 @@ import { createGrid, findCollision, findDynamicCollision, resolveCollision } fro
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic } from './lib/traffic.js';
 import { createTrafficMeshes } from './traffic.js';
-import { createRace } from './race.js';
-import { createTouch } from './touch.js';
-import { debounce, shareQuery } from './lib/debounce.js';
-import { CAR_KINDS } from './car-mesh.js';
+import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -99,11 +96,7 @@ async function main() {
   const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
     ? { x: Number(q.get('x')), z: Number(q.get('z')), heading: Number(q.get('h')) || 0 }
     : city.spawn;
-  const CAR_KEY = 'gta-grun.car';
-  let carKind = q.get('car');
-  if (!CAR_KINDS.includes(carKind)) { try { carKind = localStorage.getItem(CAR_KEY); } catch { carKind = null; } }
-  if (!CAR_KINDS.includes(carKind)) carKind = 'hatchback';
-  const tuning = tuningFor(carKind);
+  const carKind = resolveCarKind(q), tuning = tuningFor(carKind);
   const car = createCar(spawn);
   car.tuning = tuning;
   const carMesh = createCarMesh(carKind);
@@ -127,9 +120,8 @@ async function main() {
   }
 
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1.0, 1500);
-  const chase = createChaseCamera(camera, carKind === 'bus' ? { back: 20, up: 9, lookUp: 2.5 } : carKind === 'bestelbus' ? { back: 12, up: 6 } : {});
+  const chase = createChaseCamera(camera, chaseFor(carKind));
   const input = createInput();
-  createTouch(input);
   const hud = createHud(city);
   hud.setTraffic(traffic.agents.filter((a) => a.kind === 'bus'));
   const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren') });
@@ -163,30 +155,8 @@ async function main() {
   let respawnCar = () => {};
   const bigmap = createBigMap(city, game);
   const freecam = createFreeCam(camera, renderer.domElement, game);
-  const race = createRace(city, scene);
-  const cycleCar = () => {
-    const next = CAR_KINDS[(CAR_KINDS.indexOf(carKind) + 1) % CAR_KINDS.length];
-    try { localStorage.setItem(CAR_KEY, next); } catch { /* geen storage */ }
-    const u = new URL(location.href); u.searchParams.delete('car'); // auto wisselt via herladen, positie blijft in ?x=&z=&h=
-    location.replace(u);
-  };
-  const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar(), startRace: () => race.start(car, performance.now()), carKind, cycleCar });
-  // Deelbare link: ?x=&z=&h= tijdens het rijden, gedebounced 1 s, alleen als de auto bewoog
-  let shared = { x: car.x, z: car.z };
-  const linkUrl = () => {
-    const u = new URL(location.href);
-    const [, x, z, h] = shareQuery(car).match(/x=(\S+?)&z=(\S+?)&h=(\S+)/);
-    u.searchParams.set('x', x); u.searchParams.set('z', z); u.searchParams.set('h', h);
-    return u;
-  };
-  const writeLink = debounce(() => {
-    shared = { x: car.x, z: car.z };
-    history.replaceState(null, '', linkUrl());
-  }, 1000);
-  const toast = document.createElement('div');
-  toast.style.cssText = 'position:fixed;top:30%;left:50%;transform:translateX(-50%);padding:8px 18px;background:#000b;color:#fff;font:700 20px system-ui;border-radius:6px;display:none;z-index:30';
-  document.body.append(toast);
-  let toastT = 0;
+  const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
+  const extras = createExtras({ scene, city, car, input, menu, carKind, inspect });
   const b = city.bounds;
 
   // Missies: 'rij naar straat X'. Gepauzeerd in inspectiemodus.
@@ -258,12 +228,7 @@ async function main() {
       if (input.consumeSkip() && started) startMission(now);
       else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
     }
-    if (input.consumeRace() && !game.paused && !inspect) { if (race.active) race.stop(); else race.start(car, now); }
-    if (input.consumeShare()) {
-      navigator.clipboard?.writeText(linkUrl().toString()).catch(() => {});
-      toast.textContent = 'Link gekopieerd'; toast.style.display = 'block';
-      clearTimeout(toastT); toastT = setTimeout(() => { toast.style.display = 'none'; }, 2000);
-    }
+    extras.update(game.paused ? 0 : dt, now, game.paused);
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
@@ -309,8 +274,6 @@ async function main() {
         camera.lookAt(pose.x, 0.8, pose.z);
       }
       hud.update(view);
-      race.update(car, now);
-      if (Math.hypot(car.x - shared.x, car.z - shared.z) > 0.5) writeLink();
       bigmap.update(view, mission?.target.point); freecam.update(dt);
       arrow.update(pose, mission ? mission.target.point : null, now / 1000);
       if (mission) {

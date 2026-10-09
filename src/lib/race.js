@@ -29,21 +29,71 @@ export function sortClockwise(points, origin = [0, 0]) {
 }
 
 /**
- * Kies `count` checkpoints: per naam het middelpunt van de langste weg, daarna
- * (als er minder dan `count` namen zijn) de volgende-langste wegen reeks voor reeks.
- * Gesorteerd rechtsom rond de oorsprong. Deterministisch.
+ * Diepenring: `count` checkpoints gelijkmatig verdeeld op hoek rond `center` (360/count graden
+ * per checkpoint). Per doelhoek het dichtstbijzijnde wegpunt (hoekverschil, dan straal dichtbij
+ * de mediaan) van een ringstraat; punten verder dan `maxRadius` van het midden tellen niet mee
+ * (zelfde straatnaam elders in de stad). Gesorteerd rechtsom, dubbele punten vervallen.
  */
-export function pickCheckpoints(roads, { names = RACE_NAMES, count = 12, origin = [0, 0] } = {}) {
-  const byName = names.map((n) => roads
-    .filter((r) => r.name === n && r.group === 'road' && r.points?.length >= 2)
-    .map((r) => ({ len: polylineLength(r.points), r }))
-    .sort((a, b) => b.len - a.len || String(a.r.id).localeCompare(String(b.r.id))))
-    .filter((l) => l.length);
-  const pts = [];
-  for (let round = 0; pts.length < count && byName.some((l) => l.length > round); round++) {
-    for (const l of byName) if (l[round] && pts.length < count) pts.push(polylineMidpoint(l[round].r.points));
+export function pickCheckpoints(roads, { names = RACE_NAMES, count = 12, center = [0, 0], maxRadius = 700 } = {}) {
+  const set = new Set(names);
+  const cand = [];
+  for (const r of roads) {
+    if (!set.has(r.name) || r.group !== 'road') continue;
+    for (const p of r.points ?? []) {
+      const rad = Math.hypot(p[0] - center[0], p[1] - center[1]);
+      if (rad > 1 && rad <= maxRadius) cand.push({ p, a: angleAround(p, center), rad });
+    }
   }
-  return sortClockwise(pts, origin);
+  if (!cand.length) return [];
+  const radii = cand.map((c) => c.rad).sort((x, y) => x - y);
+  const medR = radii[Math.floor(radii.length / 2)];
+  const step = (2 * Math.PI) / count;
+  // Waar de ringstraten ontbreken (zuiden: geen Zuiderdiep/Hereweg in de data): elke weg in de ringband
+  const band = [];
+  for (const r of roads) {
+    if (r.group !== 'road') continue;
+    for (const p of r.points ?? []) {
+      const rad = Math.hypot(p[0] - center[0], p[1] - center[1]);
+      if (rad > medR * 0.75 && rad < medR * 1.25) band.push({ p, a: angleAround(p, center), rad });
+    }
+  }
+  const out = [], seen = new Set();
+  for (let k = 0; k < count; k++) {
+    const target = -Math.PI + (k + 0.5) * step;
+    const nearest = (pool) => {
+      let best = null, bs = Infinity;
+      for (const c of pool) {
+        let d = Math.abs(c.a - target); d = Math.min(d, 2 * Math.PI - d);
+        const score = d * 1000 + Math.abs(c.rad - medR) * 0.01; // hoek eerst, straal als tiebreak
+        if (score < bs) { bs = score; best = { ...c, d }; }
+      }
+      return best;
+    };
+    let best = nearest(cand);
+    if (!best || best.d > step) best = nearest(band) ?? best;
+    if (!best) continue;
+    const key = best.p.join();
+    if (!seen.has(key)) { seen.add(key); out.push(best.p.slice()); }
+  }
+  return sortClockwise(out, center);
+}
+
+/** Pure race-toestand: tijd loopt alleen via tick(dt); dt 0 (pauze) verandert niets. */
+export function createRaceRun(order, hit = 7) {
+  return {
+    idx: 0, elapsed: 0, done: false,
+    tick(car, dt) {
+      if (this.done) return false;
+      this.elapsed += Math.max(0, dt);
+      const [px, pz] = order[this.idx];
+      if (Math.hypot(car.x - px, car.z - pz) < hit) {
+        this.idx++;
+        if (this.idx >= order.length) this.done = true;
+        return true;
+      }
+      return false;
+    },
+  };
 }
 
 export function formatTime(s) {

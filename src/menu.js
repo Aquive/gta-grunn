@@ -3,7 +3,7 @@ import { mergeSettings } from './lib/mapView.js';
 const KEY = 'gta-grun.settings';
 const CONTROLS = [
   ['W / S / pijltjes', 'gas / rem'], ['A / D', 'sturen'], ['Spatie', 'handrem'], ['R', 'respawn'],
-  ['N', 'andere missie'], ['G', 'Diepenring-race'], ['L', 'link kopiëren'], ['M', 'geluid aan/uit'], ['K', 'grote kaart'], ['P', 'fotomodus (Enter = PNG)'],
+  ['N', 'andere missie'], ['M', 'geluid aan/uit'], ['K', 'grote kaart'], ['P', 'fotomodus (Enter = PNG)'],
   ['C', 'wat is nieuw'], ['Esc', 'menu'],
 ];
 
@@ -11,7 +11,7 @@ export function loadSettings() {
   try { return mergeSettings(JSON.parse(localStorage.getItem(KEY))); } catch { return mergeSettings(null); }
 }
 
-export function createMenu(game, { audio, setQuality, respawn, startRace, carKind, cycleCar }) {
+export function createMenu(game, { audio, setQuality, respawn }) {
   const settings = loadSettings();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* geen opslag */ } };
   const el = document.createElement('div');
@@ -32,12 +32,9 @@ export function createMenu(game, { audio, setQuality, respawn, startRace, carKin
   const bSound = btn(() => api.setMuted(audio.toggleMute()));
   const bQual = btn(() => { settings.quality = settings.quality === 'hoog' ? 'laag' : 'hoog'; setQuality(settings.quality); save(); render(); });
   const bResp = btn(() => { api.close(); respawn?.(); });
-  const bCar = btn(() => cycleCar?.());
-  const bRace = btn(() => { api.close(); startRace?.(); });
-  bResume.textContent = 'Doorgaan'; bHelp.textContent = 'Bediening'; bResp.textContent = 'Respawn'; bRace.textContent = 'Diepenring-race';
+  bResume.textContent = 'Doorgaan'; bHelp.textContent = 'Bediening'; bResp.textContent = 'Respawn';
   function render() {
     bSound.textContent = settings.muted ? 'Geluid: uit' : 'Geluid: aan';
-    bCar.textContent = `Auto: ${carKind ?? 'hatchback'}`;
     bQual.textContent = `Kwaliteit: ${settings.quality}`;
   }
   panel.append(h, list, help);
@@ -45,6 +42,9 @@ export function createMenu(game, { audio, setQuality, respawn, startRace, carKin
   document.body.append(el);
 
   const api = {
+    /** Extra menuknop (en optioneel een Bediening-regel) voor andere modules. */
+    addButton(label, fn) { const b = btn(fn); b.textContent = label; return b; },
+    addControl(k, d) { const tr = help.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = d; },
     get isOpen() { return open; },
     setMuted(m) { settings.muted = !!m; save(); render(); },
     open() { if (open) return; open = true; el.hidden = false; game.paused = true; render(); },
