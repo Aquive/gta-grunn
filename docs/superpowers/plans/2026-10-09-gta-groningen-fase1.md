@@ -2476,3 +2476,14 @@ Backlog 40, 70. Vereist T40.
 - **Voetgangers**: 120 agenten op `pedestrian`/`footway`-wegen en plein-polygonen (willekeurig punt in polygoon, loopt naar een ander punt), 1,3 m/s, `CapsuleGeometry(0.22, 1.0)` InstancedMesh met 8 kleuren; stoppen voor de speler binnen 3 m (geen botsschade, wel −50 punten en "Kijk uit!" flits); Herestraat en Grote Markt krijgen de hoogste dichtheid (gewicht 3).
 - **Politie**: na 3 botsingen met verkeer of voetgangers binnen 60 s: wanted-ster (1–3) in de HUD; 1–3 politie-auto's (wit-blauw-oranje striping, blauw zwaailicht als emissive wisselend 2 Hz, sirene via T19-audio: twee tonen 600/800 Hz) spawnen 150 m achter de speler en volgen hem over de graaf (kortste pad naar de kant van de speler, herberekend elke 2 s); raakt een politieauto de speler 3× of staat de speler 5 s stil binnen 6 m → "Gepakt" overlay, score −500, respawn; sterren zakken na 40 s zonder incident.
 - [ ] Commit "feat: voetgangers en politie-achtervolging met wanted-sterren".
+
+---
+
+### Task 42: "Wat is nieuw" uitgeklapt rechtsonder met de laatste 5 items
+
+Gebruiker: "laat de wat is nieuw uitgeklapt rechts onderin zien met de laatste 5 items". Bouwt op T39 (`src/changelog.js`, `public/changelog.json`, `#whatsnew`, `#changelog`).
+
+- **Widget** `#whatsnew-panel` rechtsonder, boven de snelheid (`right: 24px; bottom: 84px; width: 300px`), `pointer-events: auto`, donker halftransparant `#101418b3`, afgeronde hoeken 8 px, padding 10 px 12 px; kop "✦ Wat is nieuw" (geel `#f5c400`, 13 px, vet) met rechts een klein "alles ›"-knopje dat de bestaande volledige overlay opent; daaronder de **laatste 5 regels** uit changelog.json (nieuwste eerst, over dagen heen), elk `[label] tekst` in 12 px, label-kleuren als in de overlay, tekst afgekapt op 2 regels (`-webkit-line-clamp: 2`). Datum per regel niet; wel een kleine grijze "vandaag"/"gisteren"/"9 okt" aanduiding rechts (`Intl.RelativeTimeFormat('nl')` voor 0/1 dag, anders `Intl.DateTimeFormat('nl-NL', {day:'numeric', month:'short'})`).
+- **Inklappen**: klik op de kop klapt in tot alleen de kop (chevron ▾/▸), onthouden in `localStorage['gta-grun.whatsnew.collapsed']`. Op schermen smaller dan 700 px start hij ingeklapt. De oude knop `#whatsnew` rechtsboven vervalt (de kop van het widget neemt die rol over, badge met ongelezen aantal blijft, bij de kop).
+- **Pure helper** `latestEntries(days, n = 5)` in `src/lib/changelog.js` (test: over dagen heen, nieuwste eerst, n groter dan totaal).
+- [ ] Steps: TDD latestEntries → widget → Playwright: `#whatsnew-panel` toont 5 `li`, klik kop → ingeklapt, "alles ›" opent `#changelog` → screenshot `spawn` → commit "feat: 'Wat is nieuw' als uitgeklapt paneel rechtsonder met de laatste 5 items".
