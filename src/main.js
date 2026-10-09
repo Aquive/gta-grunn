@@ -44,7 +44,11 @@ import { createPedestrianSystem } from './pedestrians.js';
 import { createPoliceSystem } from './police.js';
 import { buildRoadDetails } from './roadDetails.js';
 import { buildParkedCars } from './parked.js';
+import { setupDepth } from './depth.js';
 import { createOnFootSystem } from './player.js';
+import { buildBuildingDetails } from './buildingDetails.js';
+import { createFpsCounter } from './fps.js';
+import { initSurface, footprintY } from './lib/surface.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
 import { edgeBrake } from './lib/edgeLine.js';
@@ -99,12 +103,14 @@ async function main() {
   try { positions = await bldP; validateBuildings(city, positions.length); }
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
   await paintLoading(24, 'Stadsgegevens verwerken');
+  initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)
 
-  // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt.
+  // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).
   const renderer = new THREE.WebGLRenderer({ antialias: true, reversedDepthBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
   document.getElementById('app').appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -119,7 +125,12 @@ async function main() {
   sun.shadow.camera.left = sun.shadow.camera.bottom = -250;
   sun.shadow.camera.right = sun.shadow.camera.top = 250;
   sun.shadow.camera.far = 1200;
+  sun.shadow.bias = -0.00012;
+  sun.shadow.normalBias = 0.025;
+  sun.shadow.radius = 2;
+  sun.shadow.blurSamples = 8;
   scene.add(sun, sun.target);
+  setupDepth(renderer, sun);
   const SUN_OFFSET = sun.userData.offset = sun.position.clone(); // daycycle past dit aan
   const SNAP = 2;
   await paintLoading(35, 'Renderer starten');
@@ -134,6 +145,7 @@ async function main() {
   const furniture = buildFurniture(city); scene.add(furniture.group); collisionPolygons.push(...furniture.collisionPolygons);
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   scene.add(buildFacadeDetails(city, positions));
+  scene.add(buildBuildingDetails(city));
   scene.add(buildStreetStyles(city));
   addMlyTex(scene); // dev: ?mlytex=1
   const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
@@ -141,7 +153,7 @@ async function main() {
   await paintLoading(58, 'Straten en gebouwen bouwen');
   const arrow = createArrow(); scene.add(arrow.mesh);
   const edge = createEdge(city); scene.add(edge.mesh); loadContext(scene, city); // rijgrens + contextring (async)
-  const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
+  const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   scene.add(buildRoadDetails(city).group);
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
@@ -162,7 +174,7 @@ async function main() {
   car.tuning = tuning;
   const carMesh = createCarMesh(carKind);
   scene.add(carMesh.group);
-  const onFoot = createOnFootSystem({ car, grid });
+  const onFoot = createOnFootSystem({ car, grid, carMesh });
   scene.add(onFoot.group);
   if (q.get('debug') === '1') window.__game = { car, grid, onFoot };
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
@@ -273,6 +285,7 @@ async function main() {
   chase.snap();
   const statsEl = q.get('stats') === '1' ? document.getElementById('help') : null; // dev-only
   let lastStats = 0;
+  const fpsCounter = createFpsCounter(renderer);
   let last = performance.now(), acc = 0;
   let prev = { x: car.x, z: car.z, heading: car.heading };
   function frame(now) {
@@ -348,11 +361,11 @@ async function main() {
     const actor = onFoot.actor;
     const pose = interpolatePose(prev, actor, acc / FIXED_DT);
     const carPose = onFoot.active ? car : pose;
-    carMesh.group.position.set(carPose.x, 0, carPose.z);
+    carMesh.group.position.set(carPose.x, footprintY(carPose.x, carPose.z, carPose.heading, tuning.wheelbase / 2, tuning.width / 2 - 0.1), carPose.z);
     carMesh.group.rotation.y = -carPose.heading;
     carMesh.update(car, onFoot.active ? 0 : dt);
     onFoot.update(pose, dt);
-    trafficMeshes.update(acc / FIXED_DT);
+    trafficMeshes.update(acc / FIXED_DT, now / 1000);
     peds.update(acc / FIXED_DT); police.update(acc / FIXED_DT, now);
     const view = { ...pose, speed: actor.speed };
     if (inspect) {
@@ -398,7 +411,7 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
-    sky.update(dt); day.update(dt); weather.update(dt, camera); gulls.update(dt);
+    sky.update(dt); day.update(dt); weather.update(dt, camera); gulls.update(dt); furniture.update?.(traffic.time);
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
     const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;
@@ -414,6 +427,7 @@ async function main() {
       lastStats = now;
       statsEl.textContent = `calls ${renderer.info.render.calls} · triangles ${renderer.info.render.triangles}`;
     }
+    fpsCounter.update(now);
     requestAnimationFrame(frame);
   }
   loadingReady();

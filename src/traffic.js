@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
+import { footprintY } from './lib/surface.js';
 import { createBusGeometries, createBusMaterials } from './bus-mesh.js';
 import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js';
 import { taxiColor } from './lib/taxi.js';
@@ -39,7 +40,7 @@ export function trafficCarKind(id, taxi = false) {
 function extentOf(cg) {
   const box = new THREE.Box3();
   for (const g of [cg.body, cg.detail]) { g.computeBoundingBox(); box.union(g.boundingBox); }
-  return { front: -box.min.z, rear: box.max.z, top: box.max.y };
+  return { front: -box.min.z, rear: box.max.z, top: box.max.y, width: box.max.x - box.min.x };
 }
 
 /** Vertex-kleuren uit het materiaal, zodat delen met verschillende materialen samen één mesh worden. */
@@ -93,6 +94,9 @@ function bikeGeometries() {
   return { frame, wheels, rider: painted(rider, '#ffffff') };
 }
 
+// halve wielbasis en halve spoorbreedte per soort (m): de banden bepalen de hoogte op het oppervlak
+const WHEELS = { car: [1.3, 0.8], bus: [3.5, 1.1], bike: [0.8, 0.05] };
+
 export function createTrafficMeshes(traffic, carMeshFactory) {
   const group = new THREE.Group();
   const cars = traffic.agents.filter((a) => a.kind === 'car');
@@ -125,6 +129,17 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   });
   const busSets = ['body', 'glass', 'livery', 'display', 'lights'].map((k) => make(busG[k], busM[k], buses));
   const bikeSets = [make(bg.frame, vc(), bikes), make(bg.wheels, vc({ roughness: 0.9 }), bikes), make(bg.rider, vc({ roughness: 0.8 }), bikes)];
+  // Knipperlichten en remlichten als kleine instanced overlays; toestand komt uit de pure verkeerssimulatie.
+  const signalMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  const indicatorSets = carSets.flatMap((set) => [-1, 1].map((side) => {
+    const g = new THREE.BoxGeometry(0.18, 0.11, 0.055);
+    g.translate(side * (set.ext.width / 2 - 0.24), 0.68, set.ext.rear + 0.065);
+    return { ...make(g, signalMat, set.list), side };
+  }));
+  const brakeSets = carSets.map((set) => {
+    const lamp = (side) => new THREE.BoxGeometry(0.24, 0.1, 0.055).translate(side * (set.ext.width / 2 - 0.34), 0.52, set.ext.rear + 0.067);
+    return make(mergeGeometries([lamp(-1), lamp(1)]), signalMat, set.list);
+  });
   // Kentekens en taxi-opbouw: één atlas-textuur, licht zelflichtend zodat letters en daklicht leesbaar blijven.
   // Gele platen: één mesh voor alle carrosserieën; de plaat ligt op z = ±1 en de instance-matrix schaalt z naar de bumper.
   const plateTex = createPlateTexture();
@@ -134,7 +149,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   plateSet.scaleZ = plain.map((a) => plateZ.get(trafficCarKind(a.id)));
   const taxiExt = carSets.find((s) => s.kind === 'taxi').ext;
   const taxiSet = make(taxiGeometry({ plateZ: taxiExt.rear + 0.005, signTop: taxiExt.top }), plateMat, taxis);
-  const sets = [...carSets.flatMap((s) => [s.body, s.detail, s.wheels]), ...busSets, ...bikeSets, plateSet, taxiSet];
+  const sets = [...carSets.flatMap((s) => [s.body, s.detail, s.wheels]), ...busSets, ...bikeSets, plateSet, taxiSet, ...indicatorSets, ...brakeSets];
   const color = new THREE.Color();
   for (const set of carSets) {
     set.list.forEach((a, i) => set.body.m.setColorAt(i, color.set(a.taxi ? taxiColor(a.id) : carColor(a.id))));
@@ -144,8 +159,14 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   if (bikeSets[0].m.instanceColor) bikeSets[0].m.instanceColor.needsUpdate = true;
 
   const mat = new THREE.Matrix4(), scl = new THREE.Matrix4();
-  function update(alpha) {
+  function update(alpha, nowSeconds = 0) {
     const show = traffic.placed !== false; // vóór de eerste stap staat alles nog op de oorsprong
+    if (show) { // één hoogtebepaling per agent per frame (alle meshes van die agent delen hem)
+      for (const a of traffic.agents) {
+        const [hl, hw] = WHEELS[a.kind] ?? WHEELS.car;
+        a.gy = footprintY(a.prevX + (a.x - a.prevX) * alpha, a.prevZ + (a.z - a.prevZ) * alpha, a.heading, hl, hw);
+      }
+    }
     for (const { m, list, scaleZ } of sets) {
       m.count = show ? list.length : 0;
       m.visible = show && list.length > 0;
@@ -154,11 +175,20 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
         const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
         const h = a.prevHeading + wrapAngle(a.heading - a.prevHeading) * alpha;
         mat.makeRotationY(-h);
-        mat.setPosition(x, 0, z);
+        mat.setPosition(x, a.gy ?? 0, z);
         if (scaleZ) mat.multiply(scl.makeScale(1, 1, scaleZ[i]));
         m.setMatrixAt(i, mat);
       }
       m.instanceMatrix.needsUpdate = true;
+    }
+    const blink = Math.floor(nowSeconds * 2.2) % 2 === 0;
+    for (const set of indicatorSets) {
+      set.list.forEach((a, i) => set.m.setColorAt(i, color.set(blink && a.indicator === set.side ? '#ff9f1a' : '#241b0b')));
+      if (set.m.instanceColor) set.m.instanceColor.needsUpdate = true;
+    }
+    for (const set of brakeSets) {
+      set.list.forEach((a, i) => set.m.setColorAt(i, color.set(a.braking ? '#ff2418' : '#4a0806')));
+      if (set.m.instanceColor) set.m.instanceColor.needsUpdate = true;
     }
   }
   update(1);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ROAD, GROUND, WATER, RO_SUNKEN, BRIDGE_DECK } from './layers.js';
+import { ROAD, GROUND, WATER, RO_SUNKEN, DECK, BRIDGE_SLAB } from './layers.js';
 import { quayTexture, QUAY_COLOR } from './materials.js';
 import { quayEdges, quayPieces } from './lib/bridges.js';
 import { pointInPolygon, distToSegment, bboxOf } from './lib/polygon.js';
@@ -10,8 +10,8 @@ import { wallPieces } from './lib/quays.js';
 // daarop een lage deksteen (0,05–0,2 m, per strook) die 5 cm over het water steekt.
 export const WALL_W = 0.4, WALL_Y0 = -2.8, WALL_Y1 = GROUND;
 const COPING_W = 0.5, COPING_LIP = 0.05;
-const DECK_Y = BRIDGE_DECK;
-const SLAB_TOP = 0.09, SLAB_Y0 = -0.5; // brugonderkant: net onder fiets-/voet-/rijbaan
+const RAIL_BASE_Y = ROAD; // leuningen staan op rijbaanhoogte; het dek zelf eindigt op DECK (net onder de rijbaan)
+const SLAB_TOP = BRIDGE_SLAB, SLAB_Y0 = -0.5; // brugonderkant: net onder fiets-/voet-/rijbaan
 const RAIL_GREEN = '#2f4a3a', WHITE = '#f2f2ee';
 const BOAT_COLORS = ['#f2f2ee', '#1f3a66', '#2f6b45'];
 
@@ -162,15 +162,15 @@ export function buildCanals(city) {
     const L = br.length, off = br.width / 2 + 0.1;
     if (br.deck) {
       const [dx, dz] = at(0, 0);
-      misc.push(prep(box(L, 0.2, br.width, dx, DECK_Y - 0.1, dz, -br.rot), { color: '#3a3a3c' }));
+      misc.push(prep(box(L, 0.2, br.width, dx, DECK - 0.1, dz, -br.rot), { color: '#3a3a3c' })); // bovenkant DECK: niet in het rijbaanvlak
     }
     for (const s of [1, -1]) {
       for (let a = -L / 2; a <= L / 2 + 0.01; a += 1.5) {
         const [x, z] = at(a, s * off);
-        rails.push(prep(box(0.08, 1.0, 0.08, x, DECK_Y + 0.5, z)));
+        rails.push(prep(box(0.08, 1.0, 0.08, x, RAIL_BASE_Y + 0.5, z)));
       }
       const [rx, rz] = at(0, s * off);
-      rails.push(prep(box(L, 0.06, 0.08, rx, DECK_Y + 1.03, rz, -br.rot)));
+      rails.push(prep(box(L, 0.06, 0.08, rx, RAIL_BASE_Y + 1.03, rz, -br.rot)));
       collisionPolygons.push(rectRing(rx, rz, br.rot, L, 0.15));
     }
     // onderkant: bakstenen plaat onder het dek (bovenkant onder de rijbaan), zodat het dek niet zweeft

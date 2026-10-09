@@ -96,6 +96,10 @@ const spots = [
   // Gevelclassificatie (taak 45): herenhuizen Oude Boteringestraat, pakhuizen Hoge der A
   { name: 'oude-boteringestraat', query: '?cam=-190,-76&from=e&d=15&y=8' },
   { name: 'hoge-der-a', query: '?cam=-474,156&from=w&d=14&y=7' },
+  // Z-fighting: Stationsweg 300 m ver (laagovergangen voetpad/fietspad/klinkers), Grote Markt, kruising met zebra's
+  { name: 'zfight-straat-ver', query: '?cam=-260,866&from=e&d=300&y=20' },
+  { name: 'zfight-plein', query: '?cam=0,0&from=se&d=120&y=20' },
+  { name: 'zfight-kruising', query: '?cam=-23,869&from=se&d=40&y=12' },
   // Toegangsregels + taxi's: vastgezette taxi (?taxi=x,z) met blauw kenteken; Grote Markt van boven zonder auto's
   // (click op de paneeltitel klapt het changelog-paneel in)
   { name: 'taxi', query: '?taxi=353,-21&cam=353,-21&from=se&d=6&y=1.6', wait: 1500, click: '#whatsnew-panel .wn-title' },

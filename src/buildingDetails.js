@@ -1,0 +1,113 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { signedArea2 } from './lib/polygon.js';
+
+const SHOP_KINDS = new Set(['shop', 'cafe', 'restaurant', 'bar', 'pub', 'fast_food']);
+const AWNING_COLORS = ['#9e2f2f', '#285f73', '#d4a62a', '#35654b', '#ded7c8'];
+
+function coloured(geometry, colour) {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry;
+  const c = new THREE.Color(colour);
+  const colors = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < colors.length; i += 3) { colors[i] = c.r; colors[i + 1] = c.g; colors[i + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return g;
+}
+
+function projectSide(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+  const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2)) : 0;
+  const x = ax + dx * t, z = az + dz * t;
+  return { x, z, d: Math.hypot(x - px, z - pz), t, len: Math.sqrt(l2), ux: l2 ? dx / Math.sqrt(l2) : 1, uz: l2 ? dz / Math.sqrt(l2) : 0 };
+}
+
+function buildingGrid(buildings, cellSize = 40) {
+  const cells = new Map();
+  const key = (x, z) => `${x},${z}`;
+  buildings.forEach((building) => {
+    const xs = building.footprint.map((p) => p[0]), zs = building.footprint.map((p) => p[1]);
+    const minX = Math.floor(Math.min(...xs) / cellSize), maxX = Math.floor(Math.max(...xs) / cellSize);
+    const minZ = Math.floor(Math.min(...zs) / cellSize), maxZ = Math.floor(Math.max(...zs) / cellSize);
+    for (let x = minX; x <= maxX; x++) for (let z = minZ; z <= maxZ; z++) {
+      const k = key(x, z);
+      if (cells.has(k)) cells.get(k).push(building); else cells.set(k, [building]);
+    }
+  });
+  return { cells, cellSize, key };
+}
+
+/** Dichtstbijzijnde gevelzijde, gebruikt voor luifels bij echte winkel- en horecapunten. */
+export function nearestFacadeSide(index, x, z, maxDistance = 12) {
+  const cx = Math.floor(x / index.cellSize), cz = Math.floor(z / index.cellSize);
+  const candidates = new Set();
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+    for (const b of index.cells.get(index.key(cx + dx, cz + dz)) ?? []) candidates.add(b);
+  }
+  let best = null;
+  for (const building of candidates) {
+    const ring = building.footprint;
+    const orientation = signedArea2(ring) >= 0 ? 1 : -1;
+    for (let i = 0; i + 1 < ring.length; i++) {
+      const [ax, az] = ring[i], [bx, bz] = ring[i + 1];
+      const p = projectSide(x, z, ax, az, bx, bz);
+      if (p.len < 1.4 || p.d > maxDistance || (best && p.d >= best.d)) continue;
+      best = { ...p, building, nx: p.uz * orientation, nz: -p.ux * orientation };
+    }
+  }
+  return best;
+}
+
+export function buildBuildingDetails(city) {
+  const group = new THREE.Group();
+  group.name = 'building-details';
+  const buildings = (city.buildings ?? []).filter((b) => !b.landmark && b.footprint?.length > 3);
+
+  // Eén regenpijp per circa zeven panden; samengevoegd tot één draw call.
+  const pipes = [];
+  for (const building of buildings) {
+    if ((Number(building.id) || 0) % 7 !== 0 || (building.height ?? 0) < 4) continue;
+    const ring = building.footprint;
+    const cx = ring.slice(0, -1).reduce((n, p) => n + p[0], 0) / (ring.length - 1);
+    const cz = ring.slice(0, -1).reduce((n, p) => n + p[1], 0) / (ring.length - 1);
+    const corner = ring[Math.abs(Number(building.id) || 0) % (ring.length - 1)];
+    let ox = corner[0] - cx, oz = corner[1] - cz;
+    const length = Math.hypot(ox, oz) || 1; ox /= length; oz /= length;
+    const height = Math.min(10, building.height ?? 8);
+    const pipe = new THREE.CylinderGeometry(0.045, 0.055, height, 6);
+    pipe.translate(corner[0] + ox * 0.08, height / 2, corner[1] + oz * 0.08);
+    pipes.push(pipe);
+  }
+  if (pipes.length) {
+    const mesh = new THREE.Mesh(mergeGeometries(pipes), new THREE.MeshStandardMaterial({ color: '#596066', roughness: 0.55, metalness: 0.35 }));
+    mesh.castShadow = true;
+    group.add(mesh);
+  }
+
+  // Luifels bij echte OSM-winkels en horeca; gededupliceerd per gevelvak.
+  const index = buildingGrid(buildings);
+  const awnings = [], used = new Set();
+  (city.pois ?? []).filter((poi) => SHOP_KINDS.has(poi.kind)).forEach((poi, i) => {
+    const side = nearestFacadeSide(index, poi.x, poi.z);
+    if (!side) return;
+    const key = `${side.building.id}:${Math.round(side.x)}:${Math.round(side.z)}`;
+    if (used.has(key)) return;
+    used.add(key);
+    const width = Math.min(3.4, Math.max(1.4, side.len * 0.42));
+    const geometry = new THREE.BoxGeometry(width, 0.12, 0.95);
+    const matrix = new THREE.Matrix4().makeBasis(
+      new THREE.Vector3(side.ux, 0, side.uz),
+      new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(side.nx, 0, side.nz),
+    );
+    matrix.setPosition(side.x + side.nx * 0.48, 2.75, side.z + side.nz * 0.48);
+    awnings.push(coloured(geometry, AWNING_COLORS[i % AWNING_COLORS.length]).applyMatrix4(matrix));
+  });
+  if (awnings.length) {
+    const mesh = new THREE.Mesh(mergeGeometries(awnings), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05 }));
+    mesh.castShadow = true;
+    group.add(mesh);
+  }
+
+  group.userData.counts = { pipes: pipes.length, awnings: awnings.length };
+  return group;
+}

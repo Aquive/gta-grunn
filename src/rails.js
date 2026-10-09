@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GROUND } from './layers.js';
+import { BALLAST, STEEL, layerMaterial } from './layers.js';
 import { extrudeRing } from './geometry.js';
 
-const BALLAST_Y = GROUND + 0.01, STEEL_Y = GROUND + 0.02;
+const BALLAST_Y = BALLAST, STEEL_Y = STEEL;
 const BALLAST_W = 3, GAUGE = 1.435, STEEL_W = 0.12, PLATFORM_H = 0.8;
 
 /** Vlakke strook langs een polyline, verschoven over `offset` m dwars op de rijrichting; één quad per segment. */
@@ -34,7 +34,7 @@ function mesh(geos, material) {
 }
 
 /**
- * Spoor en perrons (city.railways): ballaststrook 3 m (#6b6b66) op GROUND + 0,01 met twee stalen staven,
+ * Spoor en perrons (city.railways): ballaststrook 3 m (#6b6b66) op laag BALLAST met twee stalen staven (STEEL),
  * perrons lichtgrijs 0,8 m hoog (met botsing). Drie draw calls in totaal.
  * @returns {{group: THREE.Group, collisionPolygons: number[][][]}}
  */
@@ -42,9 +42,9 @@ export function buildRailways(city) {
   const group = new THREE.Group();
   const rails = (city.railways ?? []).filter((r) => r.kind === 'rail');
   const platforms = (city.railways ?? []).filter((r) => r.kind === 'platform');
-  const ballast = mesh(rails.map((r) => strip(r.points, BALLAST_W, BALLAST_Y)), new THREE.MeshLambertMaterial({ color: '#6b6b66' }));
+  const ballast = mesh(rails.map((r) => strip(r.points, BALLAST_W, BALLAST_Y)), layerMaterial(new THREE.MeshLambertMaterial({ color: '#6b6b66' }), 'BALLAST'));
   const steel = mesh(rails.flatMap((r) => [-1, 1].map((s) => strip(r.points, STEEL_W, STEEL_Y, (s * GAUGE) / 2))),
-    new THREE.MeshLambertMaterial({ color: '#3a3836' }));
+    layerMaterial(new THREE.MeshLambertMaterial({ color: '#3a3836' }), 'STEEL'));
   const plat = mesh(platforms.map((p) => {
     const g = extrudeRing(p.polygon, PLATFORM_H);
     g.deleteAttribute('uv');

@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing } from './geometry.js';
 import { plateSites } from './lib/streetPlates.js';
 import { createPlacer } from './lib/placement.js';
+import { trafficSignalState } from './lib/trafficSignals.js';
 
 const WOOD = '#8a6a46', STEEL = '#444444', BIN_GREEN = '#2d5a3a', BED_GREEN = '#4c7a3a', BED_RIM = '#8d8678';
 const PLATE_W = 0.7, PLATE_H = 0.18, PLATE_Y = 2.6;
@@ -140,6 +141,7 @@ export function buildFurniture(city) {
   const group = new THREE.Group();
   group.name = 'furniture';
   const collisionPolygons = [];
+  let updateSignals = () => {};
   const props = city.props ?? [];
   const placer = createPlacer(city.roads ?? [], city.buildings ?? []);
   // Meubilair naar de wegrand (I1), uit footprints (M2) en weg van de rijbaan; krijgt wegrichting (fx,fz) en buitennormaal (nx,nz).
@@ -185,26 +187,38 @@ export function buildFurniture(city) {
     group.add(mesh);
   }
 
-  // Verkeerslichten: paal 3,5 m + kast met 3 bolletjes (rood aan); lampjes apart (basic, vertex colours) voor dag én nacht.
+  // Verkeerslichten: paal 3,5 m + drie afzonderlijk aanstuurbare lampen.
   if (signals.length) {
     const body = mergeGeometries([cyl(0.06, 0.07, 3.5, 0, 1.75, 0, '#2b2b2b'), box(0.3, 0.9, 0.3, 0, 3.3, 0, '#111111')]);
-    const lights = mergeGeometries([
-      colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.6, 0.16), '#ff2a1a'),
-      colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.3, 0.16), '#4a3a10'),
-      colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.0, 0.16), '#0e3a1a'),
-      colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.6, -0.16), '#ff2a1a'), // tweede lampkast (rot + π)
-      colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.3, -0.16), '#4a3a10'),
-      colouredGeometry(new THREE.SphereGeometry(0.09, 8, 6).translate(0, 3.0, -0.16), '#0e3a1a'),
+    const pair = (y) => mergeGeometries([
+      new THREE.SphereGeometry(0.09, 8, 6).translate(0, y, 0.16),
+      new THREE.SphereGeometry(0.09, 8, 6).translate(0, y, -0.16),
     ]);
     const poles = instanced(body, vcMat({ roughness: 0.6, metalness: 0.3 }), signals.length);
-    const bulbs = instanced(lights, new THREE.MeshBasicMaterial({ vertexColors: true }), signals.length, false);
+    const red = instanced(pair(3.6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), signals.length, false);
+    const amber = instanced(pair(3.3), new THREE.MeshBasicMaterial({ color: '#ffffff' }), signals.length, false);
+    const green = instanced(pair(3.0), new THREE.MeshBasicMaterial({ color: '#ffffff' }), signals.length, false);
+    const headings = [];
     signals.forEach((s, i) => {
+      const heading = s.fx !== undefined ? Math.atan2(s.fx, -s.fz) : (s.rot ?? 0);
+      headings.push(heading);
       const m = M.compose(V.set(s.x, 0, s.z), Q.setFromAxisAngle(Y, s.fx !== undefined ? Math.atan2(s.fx, s.fz) : (s.rot ?? 0)), ONE);
       poles.setMatrixAt(i, m);
-      bulbs.setMatrixAt(i, m);
+      red.setMatrixAt(i, m); amber.setMatrixAt(i, m); green.setMatrixAt(i, m);
       collisionPolygons.push(square(s.x, s.z, 0.2));
     });
-    group.add(poles, bulbs);
+    const color = new THREE.Color();
+    updateSignals = (timeSeconds) => {
+      signals.forEach((_, i) => {
+        const state = trafficSignalState(timeSeconds, headings[i]);
+        red.setColorAt(i, color.set(state === 'red' ? '#ff2a1a' : '#35100d'));
+        amber.setColorAt(i, color.set(state === 'amber' ? '#ffb51b' : '#34270d'));
+        green.setColorAt(i, color.set(state === 'green' ? '#22d060' : '#0b3218'));
+      });
+      red.instanceColor.needsUpdate = amber.instanceColor.needsUpdate = green.instanceColor.needsUpdate = true;
+    };
+    updateSignals(0);
+    group.add(poles, red, amber, green);
   }
 
   // Verkeersborden: paal 2,3 m + rond bord (CircleGeometry 0,35) met symbool uit het atlas (lookup op code).
@@ -293,6 +307,7 @@ export function buildFurniture(city) {
   return {
     group,
     collisionPolygons,
+    update: updateSignals,
     plateNames: names,
     counts: { bench: benches.length, bin: bins.length, signal: signals.length, sign: signs.length, flowerbed: beds.length, plates: plates.length, platePoles: plates.filter((s) => s.pole).length },
   };
