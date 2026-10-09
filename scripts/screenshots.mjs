@@ -78,6 +78,10 @@ const spots = [
   { name: 'herestraat', query: '?x=44&z=228&h=2.67' },
   { name: 'gevelborden', query: '?cam=50,222&from=sw&d=12&y=3' },
   { name: 'uithangborden', query: '?cam=46,148&from=ne&d=9&y=4' },
+  // Wegdetails (taak 26): Grote Markt-noord met kinderkopjes, zebrapad close-up, geparkeerde auto's aan de Noorderhaven
+  { name: 'grotemarkt-noord', query: '?x=60&z=40&h=0' },
+  { name: 'zebrapad', query: '?cam=78.6,-48.2&from=s&d=9&y=5' },
+  { name: 'geparkeerd', query: '?cam=-420,-105&from=e&d=16&y=5' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

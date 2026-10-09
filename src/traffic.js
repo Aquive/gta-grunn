@@ -31,12 +31,12 @@ function painted(geo, color) {
 }
 
 /** Splits createCarMesh() in drie samengevoegde geometrieën: lak, details (glas/bumpers/lichten), wielen. */
-function carGeometries(carMeshFactory) {
+export function carGeometries(carMeshFactory) {
   const { group } = carMeshFactory();
   group.updateMatrixWorld(true);
   const parts = { body: [], detail: [], wheels: [] };
   group.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || !o.visible) return; // verborgen lichtkegels horen er niet bij
     const mat = o.material;
     const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
     const isWheel = o.geometry.type === 'CylinderGeometry';

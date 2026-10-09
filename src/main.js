@@ -34,6 +34,8 @@ import { createTrafficMeshes } from './traffic.js';
 import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 import { createPedestrianSystem } from './pedestrians.js';
 import { createPoliceSystem } from './police.js';
+import { buildRoadDetails } from './roadDetails.js';
+import { buildParkedCars } from './parked.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -95,6 +97,8 @@ async function main() {
   const arrow = createArrow(); scene.add(arrow.mesh);
   const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const peds = createPedestrianSystem(city); scene.add(peds.group);
+  scene.add(buildRoadDetails(city).group);
+  const parked = buildParkedCars(city, collisionPolygons, createCarMesh); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
   const grid = createGrid(collisionPolygons, 50);
   const police = createPoliceSystem(city, grid); scene.add(police.group);
 
