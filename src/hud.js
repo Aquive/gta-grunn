@@ -1,3 +1,4 @@
+import { landmarkLabel } from './lib/landmarkLabels.js';
 import { createRoadIndex, nearestRoadName } from './lib/nearestRoad.js';
 
 export function createHud(city, { range = 220 } = {}) {
@@ -48,10 +49,27 @@ export function createHud(city, { range = 220 } = {}) {
         g.stroke();
       }
       g.fillStyle = '#f0c040';
+      const labelled = new Set();
       for (const b of city.buildings) {
         if (!b.landmark) continue;
         const [x, z] = b.footprint[0];
         g.beginPath(); g.arc(x * scale, z * scale, 3, 0, Math.PI * 2); g.fill();
+        const label = landmarkLabel(b.landmark);
+        if (!label || labelled.has(b.landmark)) continue;
+        // alleen labelen als de stip binnen de cirkel valt (schermpositie t.o.v. midden)
+        const dx = (x - car.x) * scale, dz = (z - car.z) * scale;
+        const c = Math.cos(car.heading), sn = Math.sin(car.heading);
+        const sx = dx * c + dz * sn, sy = -dx * sn + dz * c;
+        if (Math.hypot(sx, sy) > W / 2 - 4) continue;
+        labelled.add(b.landmark);
+        g.save();
+        g.translate(x * scale, z * scale);
+        g.rotate(car.heading);
+        g.font = 'bold 10px system-ui'; g.lineWidth = 2; g.lineJoin = 'round';
+        g.strokeStyle = '#0b0e12'; g.fillStyle = '#fff';
+        g.strokeText(label, 6, 3); g.fillText(label, 6, 3);
+        g.restore();
+        g.fillStyle = '#f0c040';
       }
       g.restore();
 

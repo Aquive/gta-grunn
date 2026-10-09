@@ -95,8 +95,10 @@ async function main() {
   const helpEl = document.getElementById('help');
   const helpBase = helpEl.textContent;
   let audioOn = false;
+  if (inspect || carFront) document.getElementById('title')?.remove();
   if (!inspect) {
     const go = () => {
+      document.getElementById('title')?.remove();
       audio.start();
       if (audio.getState() === 'running') { removeEventListener('keydown', go); removeEventListener('pointerdown', go); }
     };
