@@ -20,7 +20,7 @@ import { createFreeCam } from './freecam.js';
 import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
 import { createMonumentSign } from './monumentSign.js';
-import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
+import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
 import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
 import { createArrow } from './arrow.js';
 import { createMissionUi } from './missions-ui.js';
@@ -33,6 +33,10 @@ import { createGrid, findCollision, findDynamicCollision, resolveCollision } fro
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic } from './lib/traffic.js';
 import { createTrafficMeshes } from './traffic.js';
+import { createWeather } from './weather.js';
+import { createSeagulls } from './seagulls.js';
+import { buildWallAds } from './billboards.js';
+import { initLang, t } from './strings.js';
 import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 import { createPedestrianSystem } from './pedestrians.js';
 import { createPoliceSystem } from './police.js';
@@ -102,10 +106,14 @@ async function main() {
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   scene.add(buildRoadDetails(city).group);
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
+  scene.add(buildWallAds(city).group);
+  const gulls = createSeagulls(city); scene.add(gulls.group);
   const grid = createGrid(collisionPolygons, 50);
   const police = createPoliceSystem(city, grid); scene.add(police.group);
 
   const q = new URLSearchParams(location.search);
+  initLang();
+  const weather = createWeather(scene, world.userData.roadMaterials, { rain: q.get('weather') === 'rain' }); scene.add(weather.points);
   const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
     ? { x: Number(q.get('x')), z: Number(q.get('z')), heading: Number(q.get('h')) || 0 }
     : city.spawn;
@@ -222,6 +230,7 @@ async function main() {
     acc += dt;
     last = now;
     if (input.consumeDayCycle()) day.toggle();
+    if (input.consumeWeather()) weather.toggle();
     if (input.consumeChangelog() && !bigmap.isOpen && !menu.isOpen && !freecam.active) changelog.toggle();
     // Esc sluit alleen het bovenste overlay (changelog sluit zichzelf in changelog.js)
     const esc = input.consumeMenu();
@@ -238,7 +247,7 @@ async function main() {
     if (input.consumeRespawn() && !game.paused) respawnCar();
     const inp = input.read();
     if (!inspect) {
-      if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; }
+      if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; ui.flash(t('greeting'), 2000); }
       if (input.consumeSkip() && started) startMission(now);
       else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
     }
@@ -305,7 +314,7 @@ async function main() {
           const pts = Math.round(r.points * mult);
           addScore(pts);
           saveHighscore(localStorage, { score: pts, date: today() });
-          ui.flash(`+ ${pts} PUNTEN · gem. ${r.avgKmh} km/u${mult > 1 ? ` · combo x${mult}` : ''}`);
+          ui.flash(missionResultText(pts, r.avgKmh, mult));
           mission = null; ui.hide(); ui.setPhoto(0); hud.setTarget(null);
           nextMissionAt = now + 2500;
         } else { ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
@@ -316,7 +325,7 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
-    sky.update(dt); day.update(dt);
+    sky.update(dt); day.update(dt); weather.update(dt, camera); gulls.update(dt);
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
     const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;

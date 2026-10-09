@@ -54,6 +54,9 @@ const spots = [
   // Verkeer (taak 40)
   { name: 'verkeer', query: '', press: 'w', hold: 6000 },
   { name: 'herestraat', query: '?x=160&z=530&h=-0.18', wait: 8000 },
+  // Sfeer (taak 37): regen, muurreclame
+  { name: 'regen', query: '?weather=rain' },
+  { name: 'muurreclame', query: '?cam=114,-146&from=sw&d=16&y=5' },
   { name: 'bus', query: '?car=bus' },
   { name: 'race', query: '', key: 'g' },
   // Rechtsverkeer: tegenliggers op een brede tweerichtingsweg (8 m) ten oosten van het centrum

@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile, rename, access, readdir } from 'node:fs/promises';
 import { BBOX, ORIGIN, project } from '../src/lib/coords.js';
+import { addRoofColors } from './roof-colors.mjs';
 import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings, linkOsmNames, osmPois } from '../src/lib/osm.js';
 import { linkOsmTags } from '../src/lib/osmBuildingTags.js';
 import { vboCacheUsable, groupByPand, assignUse } from '../src/lib/bagVbo.js';
@@ -121,6 +122,7 @@ async function main() {
     console.log(`gebruik (BAG-gebruiksdoel ${byPand.size} panden + ${pois.length} OSM-poi's): ${JSON.stringify(assignUse(meta, byPand, pois))}`);
   } else console.warn(`LET OP: BAG-gebruiksdoel-cache in ${VBO_CACHE} onbruikbaar (${reason}); draai npm run fetch:gebruiksdoel. Panden krijgen GEEN \`use\` (geen winkelpuien).`);
   withBagBuildings(city, meta);
+  await addRoofColors(city.buildings);
   const monFile = '.cache/rce/monumenten.json'; // npm run fetch:monumenten; zonder cache geen monumenten
   const monuments = (await access(monFile).then(() => true, () => false)) ? JSON.parse(await readFile(monFile, 'utf8')) : [];
   const monLinked = linkMonuments(meta, monuments);
