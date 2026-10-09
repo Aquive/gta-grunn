@@ -134,7 +134,7 @@ describe('packBuildings', () => {
     expect(meta[0].surfaces).toBeUndefined();
   });
   it('Int16 in eenheden van 2,5 cm: 1,000 m → 40', () => {
-    expect(BUILDINGS_FORMAT).toEqual({ type: 'int16', scale: 0.025, version: 2 });
+    expect(BUILDINGS_FORMAT).toEqual({ type: 'int16', scale: 0.025, version: 3 });
     const wall = { kind: 'wall', onEdge: true, ring: [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], holes: [] };
     const q = new Int16Array(packBuildings([{ id: 'q', footprint: [[0, 0], [1, 0], [1, 1], [0, 0]], surfaces: [wall] }]).bin);
     expect(q.length).toBe(18);
@@ -151,7 +151,23 @@ describe('packBuildings', () => {
     const c = structuredClone(b);
     c.surfaces.find((s) => s.kind === 'wall').onEdge = false;
     expect(packBuildings([c], { dropInnerWalls: true }).meta[0].wallCount).toBe(9 * 6);
-    expect(packBuildings([c]).meta[0].wallCount).toBe(9 * 8);
+    expect(packBuildings([c]).meta[0].wallCount).toBe(9 * 6);
+  });
+  it('v3: binnenmuren in een eigen run tussen buitenmuren en daken', () => {
+    const c = structuredClone(b);
+    c.surfaces.find((s) => s.kind === 'wall').onEdge = false;
+    const { meta: [m], bin: buf } = packBuildings([c]);
+    expect(m.wallStart).toBe(0);
+    expect(m.wallCount).toBe(9 * 6);
+    expect(m.innerWallStart).toBe(9 * 6);
+    expect(m.innerWallCount).toBe(9 * 2);
+    expect(m.roofStart).toBe(9 * 8);
+    expect(new Int16Array(buf).length).toBe(m.roofStart + m.roofCount);
+  });
+  it('v3: zonder binnenmuren geen inner-velden (city.json blijft klein)', () => {
+    const [m] = packBuildings([b]).meta;
+    expect(m.innerWallCount).toBeUndefined();
+    expect(m.innerWallStart).toBeUndefined();
   });
 });
 
@@ -173,6 +189,10 @@ describe('validateBuildings', () => {
   it('ander/ontbrekend formaat → fout "formaat"', () => {
     expect(() => validateBuildings({ buildingsFormat: { type: 'float32', version: 1 }, buildings: meta }, 27)).toThrow('formaat');
     expect(() => validateBuildings({ buildings: meta }, 27)).toThrow('formaat');
+  });
+  it('v2 (zonder binnenmuur-runs) blijft geldig', () => {
+    expect(() => validateBuildings({ buildingsFormat: { ...BUILDINGS_FORMAT, version: 2 }, buildings: meta }, 27)).not.toThrow();
+    expect(() => validateBuildings({ buildingsFormat: { ...BUILDINGS_FORMAT, version: 1 }, buildings: meta }, 27)).toThrow('formaat');
   });
   it('laatste roofStart + roofCount ≠ lengte → fout', () => {
     expect(() => validateBuildings({ buildingsFormat: BUILDINGS_FORMAT, buildings: meta }, 36)).toThrow(/lengte/);

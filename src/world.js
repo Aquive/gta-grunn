@@ -187,6 +187,9 @@ function groteMarktExtras(styled, positions, plaza, buildings) {
   return geos;
 }
 
+/** Vaste uv (m) die in facadeTexture op effen wit valt (links van raam en lijsten): binnenmuur zonder ramen, zelfde draw call. */
+const PLAIN_UV = 0.5;
+
 function addIf(group, mesh) {
   if (mesh) group.add(mesh);
 }
@@ -227,6 +230,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   const collisionPolygons = [];
   const pitched = [], caps = [];
   const eraRanges = getEraMaterials().map(() => []), roofRanges = [];
+  const innerRanges = getEraMaterials().map(() => []); // v3: binnenmuren, effen era-kleur zonder ramen
   // Grote Markt: muren van de pleinwand-panden gaan naar een eigen stijl-merge i.p.v. de bouwperiode-merge.
   const gmSel = selectGroteMarktBuildings(city);
   const styleRanges = Object.fromEntries(STYLES.map((s) => [s, []]));
@@ -240,6 +244,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
         styleRanges[style].push([bld.wallStart, bld.wallCount]);
         styled.push({ bld, style });
       } else eraRanges[eraIndex(bld.bouwjaar)].push([bld.wallStart, bld.wallCount]);
+      if (bld.innerWallCount) innerRanges[eraIndex(bld.bouwjaar)].push([bld.innerWallStart, bld.innerWallCount]);
       roofRanges.push([bld.roofStart, bld.roofCount]);
       continue;
     }
@@ -260,9 +265,13 @@ export function buildWorld(city, positions = new Int16Array(0)) {
 
   // 3D BAG: één mesh per bouwperiode (muren, met randlijnen) en per dakmateriaal (pannen/plat op helling).
   getEraMaterials().forEach((mat, i) => {
-    const geo = sliceGeometry(positions, eraRanges[i]);
-    if (!geo) return;
-    const m = new THREE.Mesh(addWallUv(geo), mat);
+    const outer = sliceGeometry(positions, eraRanges[i]);
+    const inner = sliceGeometry(positions, innerRanges[i]);
+    if (inner) inner.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(inner.attributes.position.count * 2).fill(PLAIN_UV), 2));
+    const parts = [outer && addWallUv(outer), inner].filter(Boolean);
+    if (!parts.length) return;
+    const geo = parts.length > 1 ? mergeGeometries(parts, false) : parts[0];
+    const m = new THREE.Mesh(geo, mat);
     m.castShadow = m.receiveShadow = true;
     group.add(m, edgeLines(geo));
   });
