@@ -2324,3 +2324,49 @@ Backlog 75, 79, 80, 83.
 - **Vrije camera / fotomodus** (toets P): HUD verbergen, camera los van de auto: WASD beweegt de camera, muis-drag draait (pointer lock), Q/E omhoog/omlaag, Shift sneller; toets Enter download een PNG (`renderer.domElement.toBlob`), bestandsnaam `gta-groningen-<x>-<z>.png`. Spel pauzeert (fysica stopt).
 - **Pauzemenu** (Esc): overlay met "Doorgaan", "Bediening", "Geluid aan/uit", "Kwaliteit: hoog/laag" (laag = schaduwen uit, pixelRatio 1, geen edge lines), "Respawn". Instellingen in localStorage.
 - [ ] Steps: `src/bigmap.js`, `src/freecam.js`, `src/menu.js` → index.html overlays → Playwright: K toont `#bigmap`, Esc toont `#menu` → commit "feat: grote kaart, fotomodus en pauzemenu".
+
+---
+
+### Task 31: Missies uitgebreid: typen, richtingpijl, combo, highscore, drift-score
+
+Backlog 67, 68, 69, 72, 73. Bouwt op `src/missions.js` uit taak 23 (`startMission`, `updateMission(car, dt)`, `#mission`-overlay).
+
+**Files:** Modify `src/missions.js`, `src/hud.js`, `index.html`; Create `src/arrow.js`, `src/score.js`, `tests/score.test.js`.
+
+- **Missietypen** (deterministisch afgewisseld: rij-naar-straat, bezorg, foto): *bezorg* = rij binnen 15 m van een landmark-centroid (`city.landmarks`), tekst "Bezorg bij het Academiegebouw"; *foto* = stop (|v| < 0,5 m/s) binnen 10 m van het doel en blijf 2 s staan, tekst "Fotografeer de Martinitoren", HUD toont een zoomende witte kaderhoek 2 s; *rij-naar-straat* ongewijzigd.
+- **Richtingpijl**: `src/arrow.js` exporteert `createArrow()` → `{mesh, update(carPose, target)}`: platte pijl `ExtrudeGeometry` (lengte 1,6 m, geel `#ffcc00`, emissive 0,4) 2,4 m boven de auto, draait naar het doel (`atan2`), deint 0,15 m op `sin(t·3)`; verborgen zonder actieve missie.
+- **Score** (`src/score.js`, pure functies): `missionPoints(seconds, distanceM)` = `max(100, round(distanceM / seconds · 60))` (gemiddelde snelheid × 60); `comboMultiplier(streak)` = `1 + 0.25·min(streak, 8)` (streak = missies op rij zonder botsing, reset bij botsing: `resolveCollision` geeft al `hit`); `driftPoints(slipAngleRad, speed, dt)` = `speed · |slip| · 20 · dt` als `|slip| > 0,25` en `speed > 8`, anders 0 — opgeteld tot de slide eindigt en dan als "+N drift" getoond.
+- **Highscore**: `localStorage['gta-groningen.highscores']` JSON-array max 10 `{score, date}`; getoond in het pauzemenu (T30) of, zolang T30 niet bestaat, onder de score bij toets H.
+- Tests: `missionPoints(60, 1000) === 1000`, minimum 100; `comboMultiplier(0) === 1`, `(4) === 2`, `(20) === 3`; `driftPoints` 0 onder drempel en > 0 erboven; highscore-insert houdt gesorteerd max 10 (jsdom of een in-memory storage-object als parameter).
+- [ ] Steps: TDD score.js → arrow.js → missions.js-typen → HUD → Playwright: start, `#mission` bevat "Bezorg"/"Fotografeer"/"Rij naar" → commit "feat: missietypen, richtingpijl, combo en drift-score met highscores".
+
+---
+
+### Task 32: Straatmeubilair en bebording uit OSM
+
+Backlog 30, 31, 51, 59, 60. Alles uit OSM-nodes/-ways die de pipeline nu nog weggooit; props als `InstancedMesh` per type (≤ 10 draw calls totaal).
+
+**Files:** Modify `scripts/build-city.mjs`, `src/lib/osm.js` (TDD), Create `src/furniture.js` (`buildFurniture(city) → {group, collisionPolygons}`), `tests/furniture.test.js`.
+
+- **Pipeline**: `city.props` krijgt extra `kind`s: `bench` (`amenity=bench`), `bin` (`amenity=waste_basket`), `signal` (`highway=traffic_signals`), `sign` (`traffic_sign=*` of node `highway=stop`/`give_way`, met `code` = eerste waarde, bijv. `NL:B6`), `flowerbed` (polygon `landuse=flowerbed`/`leisure=garden` < 400 m²). `rot` voor nodes op een weg = richting van het dichtstbijzijnde wegsegment (functie `segmentHeading` in osm.js, getest).
+- **3D-straatnaambordjes**: voor elke weg met naam, aan beide uiteinden: een bordje `PlaneGeometry(0.7, 0.18)` met canvas-tekst (wit op `#1b4ea1`, letterhoogte 0,12 m, Nederlandse stijl) op 2,6 m hoogte, 0,05 m vóór de dichtstbijzijnde gevelmuur (zoek de dichtstbijzijnde BAG-footprint-rand binnen 8 m; anders op een paaltje `CylinderGeometry(0.03, 0.03, 2.6)`). Textuur-atlas 2048² met alle namen (één materiaal).
+- **Meubilair**: bankje = zitting `BoxGeometry(1.8, 0.05, 0.45)` + rug + 2 poten, hout `#8a6a46`/staal `#444`; prullenbak `CylinderGeometry(0.25, 0.22, 0.9)` groen `#2d5a3a`; verkeerslicht: paal 3,5 m + kast `BoxGeometry(0.3, 0.9, 0.3)` zwart met 3 emissive bolletjes (rood aan); verkeersbord: paal 2,3 m + rond `CircleGeometry(0.35)` met canvas (B6 haaientand-driehoek, C1 wit-rood inrijverbod, A1 "30" zone: lookup op `code`, onbekend → blauw vierkant); perk: `flatPolygon` groen `#4c7a3a` 0,15 m hoog met rand.
+- **Botsing**: bankjes, verkeerslichten en bordpalen als kleine vierkanten in `collisionPolygons` (palen 0,2 m).
+- [ ] Steps: TDD osm-extractie (`segmentHeading`, prop-kinds) → pipeline → furniture.js → screenshot `grotemarkt-noord`, `straat` → commit "feat: straatmeubilair, verkeersborden en 3D-straatnaambordjes uit OSM".
+
+---
+
+### Task 33: Techniek: tegel-culling, worker-decoder, seed, foutpaden, build:all, README
+
+Backlog 87, 91, 92, 95, 96, 97, 98.
+
+**Files:** Modify `src/world.js`, `src/main.js`, `scripts/*`, `package.json`, `README.md`; Create `src/lib/prng.js`, `src/worker/buildings.worker.js`, `tests/prng.test.js`, `tests/tiles.test.js`.
+
+- **Tegel-culling**: BAG-geometrie mergen per 100 m-tegel (`tileKey(x,z) = floor(x/100)+','+floor(z/100)`) × era-materiaal i.p.v. stadsbreed; per tegel één `Mesh` met correcte `boundingSphere` zodat Three frustum-culled; `?stats=1` toont vóór/na draw calls en triangles in het rapport (doel: triangles per frame −50 % bij grondcamera; draw calls ≤ 250).
+- **Worker**: `buildings.worker.js` decodeert `buildings.bin` (Int16 → Float32 posities/normalen/uv per tegel-materiaal) en post `Transferable` ArrayBuffers; main thread bouwt alleen `BufferGeometry`. Laadbalk `#loading` (bestaat vanaf T22 of maak hem) toont "Gebouwen decoderen…" met percentage. Vitest-test voor de pure decodeerfunctie (`decodeBuildings(buffer, format)`), gedeeld tussen worker en test.
+- **PRNG**: `src/lib/prng.js` exporteert `mulberry32(seed) → () => [0,1)`; alle `Math.random`/id-hash-willekeur in world.js, landmarks.js, props en kramen via één `rng = mulberry32(city.seed ?? 1337)`; test: twee generators met dezelfde seed geven dezelfde reeks, verschillende seeds verschillen.
+- **Foutpad**: geen WebGL2 (`canvas.getContext('webgl2') === null`) → `#error` toont "Deze browser ondersteunt geen WebGL 2. Probeer Chrome, Edge of Firefox." en de game-loop start niet; `renderer` in try/catch.
+- **Perf-HUD**: `?stats=1` ook via toets F toggelbaar (fps, draw calls, triangles, geladen tegels).
+- **build:all**: `npm run build:all` = `fetch:osm` (cache) → `fetch:bag` (cache) → `build:city` → `vite build`; `scripts/build-all.mjs` slaat stappen over als de cache-checksum (`sha1` van `.cache/**`) gelijk is aan `.cache/checksum`.
+- **README**: secties "Screenshots" (`docs/screenshots/*.png`), "Bediening", "Databronnen en licenties" (OSM ODbL, 3D BAG CC BY 4.0), "Hoe voeg je een landmark toe" (LANDMARKS in build-city.mjs → BUILDERS in landmarks.js → screenshot-spot), "Pipeline" (build:all).
+- [ ] Steps: TDD prng + tileKey + decodeBuildings → worker → culling → foutpad → build-all → README → commit "perf: tegel-culling en worker-decoder; chore: seed, WebGL-foutpad, build:all, README".
