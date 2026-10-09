@@ -23,3 +23,8 @@ export function groupByDate(entries) {
   }
   return days;
 }
+
+/** De nieuwste n regels over dagen heen (days is nieuwste eerst). */
+export function latestEntries(days, n = 5) {
+  return (days ?? []).flatMap((d) => d.entries).slice(0, n);
+}

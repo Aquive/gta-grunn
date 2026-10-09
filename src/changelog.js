@@ -1,8 +1,19 @@
-import { groupByDate } from './lib/changelog.js';
+import { groupByDate, latestEntries } from './lib/changelog.js';
 
 const SEEN_KEY = 'gta-grun.changelog.seen';
 const LABELS = { feat: 'nieuw', fix: 'fix', perf: 'sneller' };
 const fmt = new Intl.DateTimeFormat('nl-NL', { dateStyle: 'long' });
+
+const COLLAPSE_KEY = 'gta-grun.whatsnew.collapsed';
+const rtf = new Intl.RelativeTimeFormat('nl', { numeric: 'auto' });
+const short = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' });
+
+function when(date, now = new Date()) {
+  const d = new Date(date + 'T12:00:00');
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  const diff = Math.round((d - today) / 86400000);
+  return diff === 0 || diff === -1 ? rtf.format(diff, 'day') : short.format(d);
+}
 
 const store = {
   get() { try { return localStorage.getItem(SEEN_KEY); } catch { return null; } },
@@ -10,8 +21,9 @@ const store = {
 };
 
 export function createChangelog(game = { paused: false }) {
-  const btn = document.getElementById('whatsnew');
-  const badge = document.getElementById('whatsnew-badge');
+  let btn = null;
+  let badge = null;
+  let widget = null;
   let overlay = null;
   let data = null;
   let open = false;
@@ -55,6 +67,59 @@ export function createChangelog(game = { paused: false }) {
     document.body.append(overlay);
   }
 
+  function buildWidget() {
+    widget = document.createElement('div');
+    widget.id = 'whatsnew-panel';
+    widget.hidden = true;
+    const head = document.createElement('div');
+    head.className = 'wn-head';
+    btn = document.createElement('button');
+    btn.id = 'whatsnew';
+    btn.type = 'button';
+    btn.className = 'wn-title';
+    badge = document.createElement('span');
+    badge.id = 'whatsnew-badge';
+    badge.hidden = true;
+    const title = document.createElement('span');
+    const chevron = document.createElement('span');
+    btn.append(chevron, title, badge);
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.className = 'wn-all';
+    all.textContent = 'alles ›';
+    all.addEventListener('click', () => { all.blur(); api.open(); });
+    head.append(btn, all);
+    const ul = document.createElement('ul');
+    for (const e of latestEntries(data.days, 5)) {
+      const li = document.createElement('li');
+      const tag = document.createElement('span');
+      tag.className = `tag ${e.type}`;
+      tag.textContent = LABELS[e.type] ?? e.type;
+      const text = document.createElement('span');
+      text.className = 'wn-text';
+      text.textContent = e.text;
+      text.title = e.text;
+      const w = document.createElement('span');
+      w.className = 'wn-when';
+      w.textContent = when(e.date);
+      li.append(tag, text, w);
+      ul.append(li);
+    }
+    widget.append(head, ul);
+    const setCollapsed = (c, save) => {
+      widget.classList.toggle('collapsed', c);
+      chevron.textContent = c ? '▸ ' : '▾ ';
+      title.textContent = '✦ Wat is nieuw';
+      btn.setAttribute('aria-expanded', String(!c));
+      if (save) { try { localStorage.setItem(COLLAPSE_KEY, c ? '1' : '0'); } catch { /* geen opslag */ } }
+    };
+    let stored = null;
+    try { stored = localStorage.getItem(COLLAPSE_KEY); } catch { /* geen opslag */ }
+    setCollapsed(stored === null ? innerWidth < 700 : stored === '1', false);
+    btn.addEventListener('click', () => { btn.blur(); setCollapsed(!widget.classList.contains('collapsed'), true); });
+    document.body.append(widget);
+  }
+
   const api = {
     toggle() { if (open) api.close(); else api.open(); },
     open() {
@@ -76,7 +141,6 @@ export function createChangelog(game = { paused: false }) {
   };
 
   addEventListener('keydown', (e) => { if (e.code === 'Escape') api.close(); });
-  if (btn) btn.addEventListener('click', () => { btn.blur(); api.toggle(); });
 
   fetch('changelog.json')
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -87,10 +151,11 @@ export function createChangelog(game = { paused: false }) {
       const seen = store.get();
       const idx = flat().findIndex((e) => e.hash === seen);
       const fresh = seen ? (idx < 0 ? flat().length : idx) : flat().length;
-      if (badge && fresh > 0) { badge.textContent = fresh > 99 ? '99+' : String(fresh); badge.hidden = false; }
-      if (btn) btn.hidden = false;
+      buildWidget();
+      if (fresh > 0) { badge.textContent = fresh > 99 ? '99+' : String(fresh); badge.hidden = false; }
+      widget.hidden = false;
     })
-    .catch(() => { if (btn) btn.hidden = true; });
+    .catch(() => { if (widget) widget.hidden = true; });
 
   return api;
 }
