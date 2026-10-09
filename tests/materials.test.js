@@ -26,7 +26,6 @@ describe('bouwjaar-palet', () => {
   });
 });
 
-import { liftHex } from '../src/lib/shading.js';
 import { roofBucket, wallBucket, wallTint, roofTint, roofHex, shopFlag, buildingVariation, tintRatio, PLASTER_COLOR } from '../src/materials.js';
 
 describe('textuurinformatie per pand (taak 43)', () => {
@@ -63,9 +62,10 @@ describe('textuurinformatie per pand (taak 43)', () => {
     const black = roofTint({ id: 'x', roofColour: '#1e1e1e' }, 0);
     for (const v of black) expect(v).toBeLessThan(0.6); // elk kanaal donkerder dan de pannenbasis
   });
-  it('dak: roofColor (luchtfoto) > roof:colour > roof:material > palet; plat apart', () => {
-    expect(roofHex({ id: 1, roofColor: '#112233', roofColour: '#445566', roofMaterial: 'slate' }, 0)).toBe(liftHex('#112233')); // luchtfoto, opgetild
-    expect(roofHex({ id: 1, roofColor: '#112233', bouwjaar: 1900 }, 2)).toBe(liftHex('#112233'));
+  it('dak: roof:colour > luchtfoto-klasse > roof:material > palet; plat apart', () => {
+    expect(roofHex({ id: 1, roofColor: '#8a5a48', roofColour: '#445566' }, 0)).toBe('#445566'); // OSM expliciet wint
+    expect(roofHex({ id: 1, roofColor: '#8a5a48', roofMaterial: 'slate' }, 0)).not.toBe('#4a4f57'); // luchtfoto-klasse > material
+    expect(roofHex({ id: 1, roofColor: '#8a5a48' }, 0)).not.toBe('#8a5a48'); // luchtfoto niet letterlijk
     expect(roofHex({ id: 1, roofColour: '#445566', roofMaterial: 'slate' }, 2)).toBe('#445566');
     expect(roofHex({ id: 1, roofMaterial: 'slate' }, 1)).toBe('#4a4f57');
     expect(roofHex({ id: 1, bouwjaar: 1900 }, 0)).not.toBe(roofHex({ id: 1, bouwjaar: 1900 }, 2));

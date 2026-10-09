@@ -241,12 +241,77 @@ export const PITCHED_WEIGHTS = {
 };
 PITCHED_WEIGHTS.unknown = PITCHED_WEIGHTS.p1915;
 
-/** Dakkleur per pand (deterministisch): { pitched, flat } als hex. */
+/* ---- luchtfoto (bld.roofColor) als classificatiesignaal ---- */
+
+/**
+ * Gemiddelde van alle luchtfoto-dakkleuren in city.json (PDOK, 6338 panden, gemeten 2026-10-09): een groene
+ * zweem (g ≈ 8 hoger dan r en b) door bomen/beeldverwerking. Witbalans: elk kanaal × (grijs / gemiddelde).
+ */
+export const AERIAL_MEAN = [113, 122, 112];
+const AERIAL_GREY = (AERIAL_MEAN[0] + AERIAL_MEAN[1] + AERIAL_MEAN[2]) / 3;
+export const AERIAL_WB = AERIAL_MEAN.map((m) => AERIAL_GREY / m);
+/** Mediaan-luminantie na witbalans (schuine daken), referentie voor de helderheidsvariatie. */
+export const AERIAL_L_MEDIAN = 115;
+
+/** Witbalans + kenmerken: L (0–255), W warmte (r−b)/L, G groenheid (g−(r+b)/2)/L, sat (max−min)/max. */
+export function aerialFeatures(hex) {
+  const v = hexRgb(hex).map((x, k) => x * AERIAL_WB[k]);
+  const L = (v[0] + v[1] + v[2]) / 3 || 1;
+  const mx = Math.max(...v), mn = Math.min(...v);
+  return { L, W: (v[0] - v[2]) / L, G: (v[1] - (v[0] + v[2]) / 2) / L, sat: mx > 0 ? (mx - mn) / mx : 0 };
+}
+
+/**
+ * Dakklasse uit een luchtfotokleur: 'red' (rood/oranje pannen), 'brown' (bruin/paars), 'dark' (antraciet/zwart/
+ * leien), 'light' (licht grijs: bitumen/grind/plat), 'green' (alleen bij duidelijk groen en verzadigd: sedum/koper).
+ * Drempels afgestemd op de kwantielen van de data (na witbalans is de mediane verzadiging maar 0,05, dus de
+ * signalen zijn zwak; we gebruiken relatieve warmte en helderheid).
+ */
+export function roofClassFromAerial(hex) {
+  const f = aerialFeatures(hex);
+  if (f.G > 0.12 && f.sat > 0.2) return 'green';
+  if (f.W >= 0.01) return 'red';
+  if (f.W >= -0.025 && f.L < 115) return 'brown';
+  if (f.L > 135) return 'light';
+  if (f.L < 110 || f.W < -0.05) return 'dark';
+  return f.W >= 0 ? 'red' : 'dark'; // neutraal middengrijs: licht warm → pannen, anders donker
+}
+
+/** Paletten per dakklasse: schuin en plat. */
+export const ROOF_CLASS_PALETTES = {
+  red: { pitched: ['red', 'red', 'orange'], flat: ['bitumen', 'flatGrey'] },
+  brown: { pitched: ['brown'], flat: ['bitumen', 'flatGrey'] },
+  dark: { pitched: ['anthracite', 'blackGlazed', 'slate', 'blueGrey'], flat: ['bitumen'] },
+  light: { pitched: ['lightTile'], flat: ['flatGrey', 'gravel'] },
+  green: { pitched: ['green'], flat: ['green'] },
+};
+Object.assign(ROOF_PALETTES, {
+  brown: ['#5e3a2c', '#6a4232', '#553428', '#4e3a33'], // paarsbruin gesmoorde pannen
+  lightTile: ['#7d7e80', '#8a8b8c', '#727476'], // betonpannen/zink, licht
+  gravel: ['#9a968c', '#8f8b82', '#a5a196'],
+  green: ['#55704a', '#5f7a52', '#5f9a85'], // sedum, koper
+});
+
+const pickHex = (pal, id, salt, db) => adjustColor(pal[Math.floor(hash01(id, salt) * pal.length)], db, 0);
+
+/**
+ * Dakkleur per pand (deterministisch): { pitched, flat, kind, cls }. Met luchtfoto (bld.roofColor): klasse uit de
+ * foto, kleur uit het palet van die klasse, helderheid ±12 % naar de luchtfotoluminantie. Zonder: palet per periode.
+ */
 export function roofChoice(bld) {
+  if (bld.roofColor) {
+    const cls = roofClassFromAerial(bld.roofColor);
+    const { L } = aerialFeatures(bld.roofColor);
+    const db = Math.max(-0.12, Math.min(0.12, 0.5 * (L - AERIAL_L_MEDIAN) / AERIAL_L_MEDIAN)) + 0.04 * (2 * hash01(bld.id, 23) - 1);
+    const cp = ROOF_CLASS_PALETTES[cls];
+    let kind = cp.pitched[Math.floor(hash01(bld.id, 21) * cp.pitched.length)];
+    if (cls === 'dark' && L < 95) kind = 'blackGlazed';
+    const flatKind = cp.flat[Math.floor(hash01(bld.id, 24) * cp.flat.length)];
+    return { pitched: pickHex(ROOF_PALETTES[kind], bld.id, 22, db), flat: pickHex(ROOF_PALETTES[flatKind], bld.id, 25, db * 0.7), kind, cls };
+  }
   const kind = pickWeighted(PITCHED_WEIGHTS[periodOf(bld.bouwjaar)], hash01(bld.id, 21));
-  const pal = ROOF_PALETTES[kind];
-  const pitched = adjustColor(pal[Math.floor(hash01(bld.id, 22) * pal.length)], 0.08 * (2 * hash01(bld.id, 23) - 1), 0);
+  const pitched = pickHex(ROOF_PALETTES[kind], bld.id, 22, 0.08 * (2 * hash01(bld.id, 23) - 1));
   const flatPal = hash01(bld.id, 24) < 0.55 ? ROOF_PALETTES.bitumen : ROOF_PALETTES.flatGrey;
   const flat = adjustColor(flatPal[Math.floor(hash01(bld.id, 25) * flatPal.length)], 0.06 * (2 * hash01(bld.id, 26) - 1), 0);
-  return { pitched, flat, kind };
+  return { pitched, flat, kind, cls: null };
 }

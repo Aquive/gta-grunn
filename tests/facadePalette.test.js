@@ -131,3 +131,34 @@ describe('dakpalet', () => {
     expect(Object.keys(ROOF_PALETTES)).toEqual(expect.arrayContaining(['flatGrey', 'bitumen']));
   });
 });
+
+import { roofClassFromAerial, aerialFeatures, AERIAL_WB } from '../src/lib/facadePalette.js';
+describe('dak: luchtfotokleur als classificatiesignaal', () => {
+  it('witbalans haalt de groene zweem weg: het datagemiddelde wordt neutraal grijs', () => {
+    const f = aerialFeatures('#717a70'); // ≈ AERIAL_MEAN
+    expect(Math.abs(f.G)).toBeLessThan(0.01);
+    expect(Math.abs(f.W)).toBeLessThan(0.01);
+    expect(AERIAL_WB[1]).toBeLessThan(1);
+  });
+  it('mintgrijze luchtfotokleuren zijn geen groen dak', () => {
+    for (const hex of ['#6b756e', '#757f77', '#768179', '#7e867c', '#bccec7', '#afbdb3']) expect(roofClassFromAerial(hex), hex).not.toBe('green');
+  });
+  it('rode/oranje luchtfotokleur → pannenklasse; donker → dark; licht → light; echt groen → green', () => {
+    expect(roofClassFromAerial('#8a5a48')).toBe('red');
+    expect(roofClassFromAerial('#9a6a50')).toBe('red');
+    expect(roofClassFromAerial('#4a5050')).toBe('dark');
+    expect(roofClassFromAerial('#b4bcb6')).toBe('light');
+    expect(roofClassFromAerial('#4f7a3a')).toBe('green');
+  });
+  it('roofHex: OSM roof:colour > luchtfoto-klasse > roof:material; deterministisch, kleur uit het palet', () => {
+    const red = { id: 7, bouwjaar: 1700, roofColor: '#8a5a48', roofMaterial: 'slate' };
+    const r = roofChoice(red);
+    expect(r.cls).toBe('red');
+    expect(['red', 'orange']).toContain(r.kind);
+    expect(roofChoice({ ...red })).toEqual(r);
+    const mint = roofChoice({ id: 8, roofColor: '#6b756e' });
+    expect(mint.pitched).not.toBe('#6b756e');
+    const g = parseInt(mint.pitched.slice(3, 5), 16), rr = parseInt(mint.pitched.slice(1, 3), 16);
+    expect(g - rr).toBeLessThan(12); // geen mint: groen niet duidelijk boven rood
+  });
+});
