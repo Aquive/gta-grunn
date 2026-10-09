@@ -1,7 +1,6 @@
 import { mkdir, readFile, writeFile, rename, access, readdir } from 'node:fs/promises';
-import { BBOX, ORIGIN } from '../src/lib/coords.js';
+import { BBOX, ORIGIN, project } from '../src/lib/coords.js';
 import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings, linkOsmNames } from '../src/lib/osm.js';
-import { project } from '../src/lib/coords.js';
 import { localFrame } from '../src/lib/rd.js';
 import { median } from '../src/lib/polygon.js';
 import { findBridges } from '../src/lib/bridges.js';

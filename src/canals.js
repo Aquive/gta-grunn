@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ROAD } from './layers.js';
 import { quayTexture, QUAY_COLOR } from './materials.js';
 import { quayEdges, quayPieces } from './lib/bridges.js';
 import { pointInPolygon, distToSegment, bboxOf } from './lib/polygon.js';
 
 const WALL_W = 0.4, WALL_Y0 = -0.2, WALL_Y1 = 1.1; // muur van −0,2 tot 1,1 m
 const COPING_W = 0.5, COPING_Y0 = 1.1, COPING_H = 0.05;
-const DECK_Y = 0.12; // ROAD uit layers.js
+const DECK_Y = ROAD;
 const RAIL_GREEN = '#2f4a3a', WHITE = '#f2f2ee';
 const BOAT_COLORS = ['#f2f2ee', '#1f3a66', '#2f6b45'];
 

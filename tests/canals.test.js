@@ -1,4 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { boatSpots, buildCanals } from '../src/canals.js';
+import { createGrid, findCollision } from '../src/lib/collision.js';
+import { createCar, stepCar } from '../src/lib/car.js';
 import { segmentCrossesWater, findBridges, quayEdges, quayPieces, onBridge } from '../src/lib/bridges.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 
@@ -83,7 +86,8 @@ describe('benoemde bruggen', () => {
   });
 });
 
-import { boatSpots, buildCanals } from '../src/canals.js';
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('bootjes', () => {
   const lake = { id: 9, polygon: [[0, 0], [200, 0], [200, 100], [0, 100], [0, 0]] };
@@ -98,9 +102,39 @@ describe('bootjes', () => {
     }
   });
   it('buildCanals geeft ≤ 6 meshes en botsingspolygonen', () => {
-    globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) }; // canvas-stub
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) }); // canvas-stub
     const { group, collisionPolygons } = buildCanals({ ...city, bridges: [] });
     expect(group.children.length).toBeLessThanOrEqual(6);
     expect(collisionPolygons.length).toBe(4);
+  });
+});
+
+describe('botsing met kades en brug', () => {
+  const lake = { id: 5, polygon: [[-30, -10], [30, -10], [30, 10], [-30, 10], [-30, -10]] };
+  const road = { id: 1, group: 'road', width: 6, name: 'Brugweg', points: [[0, -40], [0, 40]] };
+  const city = { water: [lake], roads: [road] };
+  const drive = (x, z, heading, steps = 400) => {
+    const car = createCar({ x, z, heading });
+    let hit = null;
+    for (let i = 0; i < steps && !hit; i++) {
+      stepCar(car, { throttle: 1, steer: 0, handbrake: false }, 1 / 60);
+      hit = findCollision(grid, car);
+    }
+    return { hit, car };
+  };
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) });
+  const bridges = findBridges(city);
+  const { collisionPolygons } = buildCanals({ ...city, bridges });
+  vi.unstubAllGlobals();
+  const grid = createGrid(collisionPolygons, 50);
+
+  it('vindt de brug', () => expect(bridges).toHaveLength(1));
+  it('rijden over de brug (heading 0 = noord, -z) is botsingsvrij', () => {
+    const { hit, car } = drive(0, 30, 0, 300);
+    expect(hit).toBeNull();
+    expect(car.z).toBeLessThan(-10); // aan de overkant
+  });
+  it('het water in rijden elders botst op een kade', () => {
+    expect(drive(15, 30, 0, 300).hit).not.toBeNull();
   });
 });
