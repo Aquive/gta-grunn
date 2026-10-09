@@ -21,6 +21,13 @@
       opacity: 0; transition: opacity 200ms ease; white-space: nowrap;
     }
     #streetsign.visible { opacity: 1; }
+    #monument {
+      position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%);
+      padding: 5px 14px; background: #4a3a22; color: #f4ead2; font-size: 15px; font-weight: 600; letter-spacing: 0.03em;
+      font-family: "Helvetica Neue", Arial, sans-serif; border: 2px solid #c9a24a; border-radius: 4px;
+      box-shadow: 0 2px 8px #0008; opacity: 0; transition: opacity 300ms ease; white-space: nowrap;
+    }
+    #monument.visible { opacity: 1; }
     #mission { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 2px 6px #000; display: none; }
     #mission::before { content: 'MISSIE'; display: block; font-size: 13px; font-weight: 700; letter-spacing: 0.2em; color: #f5c400; }
     #mission .m-street { font-size: 32px; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
@@ -94,6 +101,7 @@
     <div id="highscores"><h3>HIGHSCORES</h3><ol></ol></div>
     <button id="whatsnew" type="button" hidden>✦ Wat is nieuw<span id="whatsnew-badge" hidden></span></button>
     <div id="streetsign" aria-live="polite"></div>
+    <div id="monument" aria-live="polite"></div>
     <canvas id="minimap" width="200" height="200"></canvas>
     <div id="speed">0 km/u</div>
     <div id="error"></div>

@@ -1,11 +1,13 @@
 import { XMLParser } from 'fast-xml-parser';
 import { project, ORIGIN, BBOX } from './coords.js';
 import { classifyWay, buildingHeight } from './classify.js';
-import { isClosed, pointInPolygon, centroid } from './polygon.js';
+import { isClosed, pointInPolygon, centroid, signedArea2 } from './polygon.js';
 import { buildingTagsOf, poiKindOf } from './osmBuildingTags.js';
-import { createRoadIndex, nearestRoadSegment } from './nearestRoad.js';
+import { createRoadIndex, nearestRoadSegment, segmentHeading } from './nearestRoad.js';
 import { buildBusRoutes } from './busRoutes.js';
 import { parkingSides, flipSide, extractMarkings } from './roadDetails.js';
+
+export { segmentHeading }; // rotation.y langs een segment, in [0, π)
 
 const asArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
 const round1 = (v) => Math.round(v * 10) / 10 + 0; // + 0 maakt -0 tot 0
@@ -184,9 +186,17 @@ export function parseCapacity(v) {
   return Number.isFinite(n) && n > 0 ? Math.min(n, 60) : 10;
 }
 
+/** Eerste waarde van een traffic_sign-tag ("NL:B6;NL:C1" → "NL:B6"); leeg → null. */
+export function firstSignCode(v) {
+  const c = String(v ?? '').split(';')[0].trim();
+  return c || null;
+}
+
+export const FLOWERBED_MAX_AREA = 400; // m²
+
 /**
  * Straatobjecten uit OSM-punten: bomen, fietsenrekken (nodes en ways), lantaarns, bushaltes met naam.
- * rot = rotation.y waarmee lokale +z langs de dichtstbijzijnde benoemde weg wijst (0..π); alleen voor bikes/busstop.
+ * rot = rotation.y waarmee lokale +z langs de dichtstbijzijnde benoemde weg wijst (0..π); voor bikes/busstop/bench/signal/sign.
  */
 export function extractProps(data, roads, bounds) {
   const index = createRoadIndex(roads);
@@ -195,13 +205,14 @@ export function extractProps(data, roads, bounds) {
     const seg = nearestRoadSegment(index, x, z, 30);
     return seg ? Math.round(seg.rot * 100) / 100 : 0;
   };
-  const out = { tree: [], bikes: [], lamp: [], busstop: [] };
+  const out = { tree: [], bikes: [], lamp: [], busstop: [], bench: [], bin: [], signal: [], sign: [], flowerbed: [] };
+  const ROTATED = new Set(['bikes', 'busstop', 'bench', 'signal', 'sign']);
   const add = (kind, lat, lon, extra) => {
     const p = project(lat, lon);
     const x = round1(p.x), z = round1(p.z);
     if (!inside(x, z)) return;
     const prop = { kind, x, z };
-    if (kind === 'bikes' || kind === 'busstop') prop.rot = rotAt(x, z);
+    if (ROTATED.has(kind)) prop.rot = rotAt(x, z);
     out[kind].push(Object.assign(prop, extra));
   };
   for (const n of data.nodes.values()) {
@@ -211,8 +222,25 @@ export function extractProps(data, roads, bounds) {
     else if (t.amenity === 'bicycle_parking') add('bikes', n.lat, n.lon, { capacity: parseCapacity(t.capacity) });
     else if (t.highway === 'street_lamp') add('lamp', n.lat, n.lon);
     else if (t.highway === 'bus_stop' && t.name) add('busstop', n.lat, n.lon, { name: t.name });
+    else if (t.amenity === 'bench') add('bench', n.lat, n.lon);
+    else if (t.amenity === 'waste_basket') add('bin', n.lat, n.lon);
+    else if (t.highway === 'traffic_signals') add('signal', n.lat, n.lon);
+    else if (t.traffic_sign || t.highway === 'stop' || t.highway === 'give_way') {
+      const code = firstSignCode(t.traffic_sign) ?? (t.highway === 'stop' ? 'NL:B7' : t.highway === 'give_way' ? 'NL:B6' : null);
+      if (code) add('sign', n.lat, n.lon, { code });
+    }
   }
   for (const w of data.ways) {
+    if (w.tags.landuse === 'flowerbed' || w.tags.leisure === 'garden') {
+      const ring = w.nodeIds.map((id) => data.nodes.get(id));
+      if (ring.length < 4 || ring.some((n) => !n) || w.nodeIds[0] !== w.nodeIds[w.nodeIds.length - 1]) continue;
+      const poly = ring.map((n) => { const p = project(n.lat, n.lon); return [round1(p.x), round1(p.z)]; });
+      const area = Math.abs(signedArea2(poly)) / 2;
+      const c = centroid(poly);
+      if (area < 1 || area >= FLOWERBED_MAX_AREA || !inside(c[0], c[1])) continue;
+      out.flowerbed.push({ kind: 'flowerbed', x: round1(c[0]), z: round1(c[1]), polygon: poly });
+      continue;
+    }
     if (w.tags.amenity !== 'bicycle_parking') continue;
     const pts = w.nodeIds.map((id) => data.nodes.get(id)).filter(Boolean).map((n) => [n.lat, n.lon]);
     if (!pts.length) continue;
@@ -223,7 +251,7 @@ export function extractProps(data, roads, bounds) {
     out.tree.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
     out.tree.length = MAX_TREES;
   }
-  return [...out.tree, ...out.bikes, ...out.lamp, ...out.busstop];
+  return [...out.tree, ...out.bikes, ...out.lamp, ...out.busstop, ...out.bench, ...out.bin, ...out.signal, ...out.sign, ...out.flowerbed];
 }
 
 /**
