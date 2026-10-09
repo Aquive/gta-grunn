@@ -6,6 +6,7 @@ import { createInput } from './input.js';
 import { createChaseCamera } from './camera.js';
 import { createHud } from './hud.js';
 import { createCar, stepCar } from './lib/car.js';
+import { interpolatePose } from './lib/pose.js';
 import { createGrid, findCollision, resolveCollision } from './lib/collision.js';
 
 const FIXED_DT = 1 / 60;
@@ -56,10 +57,12 @@ async function main() {
   sun.position.set(-180, 220, 140); // laag in het zuidwesten: zijlicht op gevels
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = sun.shadow.camera.bottom = -400;
-  sun.shadow.camera.right = sun.shadow.camera.top = 400;
+  sun.shadow.camera.left = sun.shadow.camera.bottom = -250;
+  sun.shadow.camera.right = sun.shadow.camera.top = 250;
   sun.shadow.camera.far = 1200;
-  scene.add(sun);
+  scene.add(sun, sun.target);
+  const SUN_OFFSET = sun.position.clone();
+  const SNAP = 2;
 
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
@@ -74,7 +77,7 @@ async function main() {
   const carMesh = makeCarMesh();
   scene.add(carMesh);
 
-  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.5, 2000);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1.0, 1500);
   const chase = createChaseCamera(camera);
   const input = createInput();
   const hud = createHud(city);
@@ -86,13 +89,21 @@ async function main() {
     renderer.setSize(innerWidth, innerHeight);
   });
 
+  chase.snap();
   let last = performance.now(), acc = 0;
+  let prev = { x: car.x, z: car.z, heading: car.heading };
   function frame(now) {
-    acc += Math.min((now - last) / 1000, 0.1);
+    const dt = Math.min((now - last) / 1000, 0.1);
+    acc += dt;
     last = now;
-    if (input.consumeRespawn()) Object.assign(car, createCar(spawn));
+    if (input.consumeRespawn()) {
+      Object.assign(car, createCar(spawn));
+      prev = { x: car.x, z: car.z, heading: car.heading };
+      chase.snap();
+    }
     const inp = input.read();
     while (acc >= FIXED_DT) {
+      prev = { x: car.x, z: car.z, heading: car.heading };
       stepCar(car, inp, FIXED_DT);
       const hit = findCollision(grid, car);
       if (hit) resolveCollision(car, hit);
@@ -100,10 +111,17 @@ async function main() {
       car.z = Math.min(b.maxZ, Math.max(b.minZ, car.z));
       acc -= FIXED_DT;
     }
-    carMesh.position.set(car.x, 0, car.z);
-    carMesh.rotation.y = -car.heading;
-    chase.update(car);
-    hud.update(car);
+    const pose = interpolatePose(prev, car, acc / FIXED_DT);
+    carMesh.position.set(pose.x, 0, pose.z);
+    carMesh.rotation.y = -pose.heading;
+    const view = { ...pose, speed: car.speed };
+    chase.update(view, dt);
+    hud.update(view);
+    // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
+    const sx = Math.round(pose.x / SNAP) * SNAP, sz = Math.round(pose.z / SNAP) * SNAP;
+    sun.target.position.set(sx, 0, sz);
+    sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
+    sun.target.updateMatrixWorld();
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
