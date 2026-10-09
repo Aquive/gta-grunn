@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 
-const URL = 'http://localhost:5179/';
+const PORT = process.env.PORT || '5179';
+const URL = `http://localhost:${PORT}/`;
 const spots = [
   { name: 'spawn', query: '' },
   { name: 'martinitoren', query: '?x=70&z=120&h=0.42' },
@@ -15,6 +16,8 @@ const spots = [
   ...['martinitoren', 'aakerk', 'academiegebouw', 'forum', 'stadhuis', 'korenbeurs', 'nieuwekerk', 'martinikerk']
     .map((id) => ({ name: `cam-${id}`, query: `?cam=${id}` })),
   { name: 'changelog', query: '', click: '#whatsnew' },
+  { name: 'kaart', query: '', key: 'k' },
+  { name: 'menu', query: '', key: 'Escape' },
   { name: 'cam-academiegebouw-s', query: '?cam=academiegebouw&from=s' },
   { name: 'cam-korenbeurs-se', query: '?cam=korenbeurs&from=se' },
   { name: 'cam-korenbeurs-ne', query: '?cam=korenbeurs&from=ne' },
@@ -37,7 +40,7 @@ async function waitForServer(timeoutMs = 15000) {
   throw new Error('dev-server startte niet binnen 15 s');
 }
 
-const server = spawn('npx', ['vite', '--port', '5179', '--strictPort'], { stdio: 'ignore' });
+const server = spawn('npx', ['vite', '--port', PORT, '--strictPort'], { stdio: 'ignore' });
 let browser;
 try {
   await waitForServer();
@@ -50,6 +53,7 @@ try {
     await page.waitForTimeout(1500);
     await page.waitForTimeout(500);
     if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(3500); await page.keyboard.up(spot.press); }
+    if (spot.key) { await page.keyboard.press(spot.key); await page.waitForTimeout(500); }
     if (spot.click) { await page.click(spot.click); await page.waitForTimeout(300); }
     await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
     console.log(`screenshot: docs/screenshots/${spot.name}.png`);

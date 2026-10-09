@@ -7,6 +7,9 @@ import { createAudio } from './audio.js';
 import { createCarMesh } from './car-mesh.js';
 import { createChaseCamera } from './camera.js';
 import { createChangelog } from './changelog.js';
+import { createBigMap } from './bigmap.js';
+import { createFreeCam } from './freecam.js';
+import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
 import { pickTarget, createMission, isArrived, scoreFor, distanceTo } from './lib/missions.js';
 import { createMissionUi } from './missions-ui.js';
@@ -104,7 +107,24 @@ async function main() {
     addEventListener('pointerdown', go);
   }
   const game = { paused: false };
+  const clOpen = () => document.getElementById('changelog')?.hidden === false;
+  let escHadChangelog = false;
+  addEventListener('keydown', (e) => { if (e.code === 'Escape') escHadChangelog = clOpen(); }); // vóór changelog's eigen Esc-handler
   const changelog = createChangelog(game);
+  const setQuality = (qv) => {
+    const low = qv === 'laag';
+    renderer.shadowMap.enabled = !low;
+    renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    sun.castShadow = !low;
+    world.traverse((o) => { if (o.isLineSegments) o.visible = !low; });
+    scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+  };
+
+  let respawnCar = () => {};
+  const bigmap = createBigMap(city, game);
+  const freecam = createFreeCam(camera, renderer.domElement, game);
+  const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
   const b = city.bounds;
 
   // Missies: 'rij naar straat X'. Gepauzeerd in inspectiemodus.
@@ -139,20 +159,26 @@ async function main() {
     const dt = Math.min((now - last) / 1000, 0.1);
     acc += dt;
     last = now;
-    if (input.consumeChangelog()) changelog.toggle();
+    if (input.consumeChangelog() && !bigmap.isOpen && !menu.isOpen && !freecam.active) changelog.toggle();
+    // Esc sluit alleen het bovenste overlay (changelog sluit zichzelf in changelog.js)
+    const esc = input.consumeMenu();
+    if (esc && !escHadChangelog) { if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
+    if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
+    if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
     if (game.paused) acc = 0;
-    if (input.consumeRespawn() && !game.paused) {
+    respawnCar = () => {
       Object.assign(car, createCar(spawn));
       prev = { x: car.x, z: car.z, heading: car.heading };
       chase.snap();
-    }
+    };
+    if (input.consumeRespawn() && !game.paused) respawnCar();
     const inp = input.read();
     if (!inspect) {
       if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; }
       if (input.consumeSkip() && started) startMission(now);
       else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
     }
-    if (input.consumeMute()) audio.toggleMute();
+    if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
       prev = { x: car.x, z: car.z, heading: car.heading };
@@ -186,12 +212,13 @@ async function main() {
       camera.position.set(inspect.x + dx * d, camY, inspect.z + dz * d);
       camera.lookAt(inspect.x, Math.min(20, camY / 2), inspect.z);
     } else {
-      chase.update(view, dt);
+      if (!freecam.active) chase.update(view, dt);
       if (carFront) {
         camera.position.set(pose.x + Math.sin(pose.heading) * 7, 2.5, pose.z - Math.cos(pose.heading) * 7);
         camera.lookAt(pose.x, 0.8, pose.z);
       }
       hud.update(view);
+      bigmap.update(view, mission?.target.point); freecam.update(dt);
       if (mission) {
         if (isArrived(mission, hud.currentStreet, now)) {
           const r = scoreFor(mission, now, pathLen);
@@ -216,6 +243,10 @@ async function main() {
     sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
     sun.target.updateMatrixWorld();
     renderer.render(scene, camera);
+    if (freecam.consumeShot()) {
+      const nm = `gta-groningen-${Math.round(camera.position.x)}-${Math.round(camera.position.z)}.png`;
+      renderer.domElement.toBlob((bl) => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = nm; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+    }
     if (statsEl && now - lastStats > 1000) {
       lastStats = now;
       statsEl.textContent = `calls ${renderer.info.render.calls} · triangles ${renderer.info.render.triangles}`;
