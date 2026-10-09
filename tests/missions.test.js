@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pickTarget, createMission, isArrived, scoreFor, distanceTo } from '../src/lib/missions.js';
+import { pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress, wallDistance } from '../src/lib/missions.js';
 
 const road = (name, pts, group = 'road') => ({ name, group, points: pts });
 const roads = [
@@ -30,33 +30,75 @@ describe('pickTarget', () => {
   });
 });
 
+const S = (street, o = {}) => ({ street, x: 0, z: 0, speed: 0, ...o });
+
 describe('isArrived', () => {
   it('vereist 1 s op de doelstraat', () => {
     const m = createMission({ name: 'X', point: [0, 0] }, 0);
-    expect(isArrived(m, 'X', 1000)).toBe(false);
-    expect(isArrived(m, 'X', 1900)).toBe(false);
-    expect(isArrived(m, 'X', 2000)).toBe(true);
+    expect(isArrived(m, S('X'), 1000)).toBe(false);
+    expect(isArrived(m, S('X'), 1900)).toBe(false);
+    expect(isArrived(m, S('X'), 2000)).toBe(true);
   });
   it('reset als de auto de straat verlaat', () => {
     const m = createMission({ name: 'X', point: [0, 0] }, 0);
-    isArrived(m, 'X', 1000);
-    isArrived(m, 'Y', 1500);
-    expect(isArrived(m, 'X', 2100)).toBe(false);
-    expect(isArrived(m, 'X', 3100)).toBe(true);
+    isArrived(m, S('X'), 1000);
+    isArrived(m, S('Y'), 1500);
+    expect(isArrived(m, S('X'), 2100)).toBe(false);
+    expect(isArrived(m, S('X'), 3100)).toBe(true);
+  });
+});
+
+describe('missietypen', () => {
+  it('wisselt deterministisch af', () => {
+    expect([0, 1, 2, 3].map(kindFor)).toEqual(['street', 'deliver', 'photo', 'street']);
+  });
+  it('teksten', () => {
+    expect(missionText('deliver', 'het Academiegebouw')).toBe('Bezorg bij het Academiegebouw');
+    expect(missionText('photo', 'de Martinitoren')).toBe('Fotografeer de Martinitoren');
+    expect(missionText('street', 'Ver')).toBe('Rij naar Ver');
+  });
+  it('bezorg: binnen 15 m', () => {
+    const m = createMission({ name: 'A', point: [100, 0] }, 0, null, 'deliver');
+    expect(isArrived(m, S(null, { x: 80, speed: 10 }), 0)).toBe(false);
+    expect(isArrived(m, S(null, { x: 90, speed: 10 }), 0)).toBe(true);
+  });
+  it('foto: stilstaan binnen 10 m, 2 s', () => {
+    const m = createMission({ name: 'A', point: [100, 0] }, 0, null, 'photo');
+    expect(isArrived(m, S(null, { x: 95, speed: 3 }), 0)).toBe(false);
+    expect(isArrived(m, S(null, { x: 95 }), 1000)).toBe(false);
+    expect(photoProgress(m, 2000)).toBe(0.5);
+    expect(isArrived(m, S(null, { x: 95 }), 2900)).toBe(false);
+    expect(isArrived(m, S(null, { x: 95 }), 3000)).toBe(true);
+  });
+  it('radius houdt rekening met de gevel (30x30 m footprint)', () => {
+    const ring = [[-15, -15], [15, -15], [15, 15], [-15, 15], [-15, -15]];
+    const wd = wallDistance(ring, [0, 0]);
+    expect(wd).toBe(15);
+    const t = pickLandmarkTarget([{ id: 'a', name: 'A', x: 100, z: 0, wallDist: wd }], { x: 0, z: 0 }, 'photo', () => 0);
+    expect(t.radius).toBeGreaterThanOrEqual(19);
+    const m = createMission(t, 0, null, 'photo');
+    expect(isArrived(m, S(null, { x: 118 }), 0)).toBe(false);
+    expect(isArrived(m, S(null, { x: 118 }), 2000)).toBe(true);
+  });
+  it('pickLandmarkTarget kiest binnen bereik', () => {
+    const ls = [{ id: 'a', name: 'A', x: 10, z: 0 }, { id: 'b', name: 'B', x: 300, z: 0 }];
+    const t = pickLandmarkTarget(ls, { x: 0, z: 0 }, 'photo', () => 0);
+    expect(t).toMatchObject({ name: 'B', point: [300, 0], kind: 'photo' });
+    expect(pickLandmarkTarget([], { x: 0, z: 0 }, 'photo')).toBeNull();
   });
 });
 
 describe('scoreFor', () => {
   const m = () => createMission({ name: 'X', point: [0, 0] }, 0);
-  it('500 m in 47 s (~38 km/u) geeft ~400 punten', () => {
-    expect(scoreFor(m(), 47000, 500).points).toBe(406);
+  it('500 m in 47 s (~38 km/u) geeft missionPoints', () => {
+    expect(scoreFor(m(), 47000, 500).points).toBe(638);
     expect(scoreFor(m(), 47000, 500).avgKmh).toBe(38);
   });
   it('trekt 25 per botsing af, max 100', () => {
     const a = m(); a.collisions = 2;
-    expect(scoreFor(a, 47000, 500).points).toBe(356);
+    expect(scoreFor(a, 47000, 500).points).toBe(588);
     a.collisions = 10;
-    expect(scoreFor(a, 47000, 500).points).toBe(306);
+    expect(scoreFor(a, 47000, 500).points).toBe(538);
   });
   it('nooit onder 50', () => {
     const a = m(); a.collisions = 4;
