@@ -4,6 +4,7 @@ import { mkdir } from 'node:fs/promises';
 
 const URL = 'http://localhost:5179/';
 const spots = [
+  { name: 'titel', query: '', noKey: true },
   { name: 'spawn', query: '' },
   { name: 'martinitoren', query: '?x=70&z=120&h=0.42' },
   { name: 'academiegebouw', query: '?x=-267.9&z=5.6&h=0.49' },
@@ -49,6 +50,8 @@ try {
     await page.waitForSelector('canvas');
     await page.waitForTimeout(1500);
     await page.waitForTimeout(500);
+    // titelscherm weghalen (zonder gas te geven), behalve voor de titel-spot
+    if (!spot.noKey && !spot.press) { await page.keyboard.press('Shift'); await page.waitForTimeout(200); }
     if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(3500); await page.keyboard.up(spot.press); }
     if (spot.click) { await page.click(spot.click); await page.waitForTimeout(300); }
     await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
