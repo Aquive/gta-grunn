@@ -2450,3 +2450,29 @@ Gebruiker: "hou een changelog bij die ik kan openen in het spel door ergens op t
 - **UI** (`src/changelog.js`, `createChangelog() → {toggle(), close()}`): knop `#whatsnew` rechtsboven onder de score: "✦ Wat is nieuw" (klikbaar, `pointer-events: auto`, 14 px, halftransparant donker vlak, gele tekst `#f5c400`); badge met het aantal nieuwe regels sinds het laatste bezoek (`localStorage['gta-grun.changelog.seen']` = laatst geziene commit-hash). Overlay `#changelog`: gecentreerd paneel max 560 px breed, 70 % hoogte, scrollbaar, donker `#101418ee`, titel "Wat is nieuw", per dag een kop (datum als "9 oktober 2026" via `Intl.DateTimeFormat('nl-NL', {dateStyle:'long'})`) met daaronder regels `[label] tekst`. Sluiten via knop ✕, Esc of klik buiten het paneel; toets `C` opent/sluit ook. Zolang de overlay open is, pauzeert de fysica (main.js: `paused` vlag, zelfde haakje als het latere pauzemenu uit T30).
 - **Fetch**: `fetch('changelog.json')` bij laden, fout → knop verbergen (geen crash).
 - [ ] Steps: TDD parseLog/groupByDate → generator + npm-scripts → UI → Playwright: klik `#whatsnew` → `#changelog` zichtbaar met ≥ 1 regel; Esc sluit; screenshot `docs/screenshots/changelog.png` → commit "feat: changelog 'Wat is nieuw' in het spel, gegenereerd uit git".
+
+---
+
+### Task 40: Verkeer: wegengraaf, auto's, Qbuzz-bussen en fietsers
+
+Gebruiker: "heb je al iets voor verkeer?" Backlog 38, 39 (fase 2 naar voren gehaald). Eerste bewegende agenten; voetgangers en politie volgen in T41.
+
+**Files:** Create `src/lib/roadGraph.js`, `src/lib/traffic.js` (pure simulatie), `src/traffic.js` (rendering), `tests/roadGraph.test.js`, `tests/traffic.test.js`; Modify `src/lib/osm.js`/`scripts/build-city.mjs` (busroutes), `src/main.js`, `src/lib/collision.js` (bewegende rechthoeken).
+
+- **Wegengraaf** (`buildRoadGraph(roads) → {nodes: [{x,z}], edges: [{from, to, length, points, kind}]}`): wegen met `group === 'road'` of `cycleway`; knopen waar wegen een punt delen (snap op 0,5 m); kanten gericht per rijrichting (`oneway=yes` uit OSM → pipeline schrijft `oneway` door; anders beide richtingen); rijstrook-offset 1,6 m rechts van de hartlijn (NL rechts rijden) voor auto's, 0,8 m voor fietsers op `cycleway`. Test: twee kruisende wegen → 5 knopen, 8 gerichte kanten; oneway → 4 kanten minder.
+- **Busroutes**: OSM `relation route=bus` (members ways in volgorde) → `city.busRoutes = [{ref, name, points}]`, max 6 routes die door de bbox lopen; test op fixture-relatie.
+- **Simulatie** (`src/lib/traffic.js`, pure, vaste stap): `createTraffic(graph, {cars: 60, bikes: 80, buses: routes, rng})` → `{agents, step(dt, player)}`. Agent `{kind, x, z, heading, speed, edge, t, target}`: volgt de kant met doelsnelheid (auto 8 m/s, bus 7 m/s, fiets 4,5 m/s), remt met 6 m/s² als binnen `2 + speed × 1,2` m vóór zich (langs het pad, zelfde kant of volgende kant) een agent of de speler staat; op een knoop kiest hij deterministisch (rng) een uitgaande kant, nooit terug tenzij doodlopend; bussen volgen hun route en stoppen 4 s bij een halte (`props kind busstop` binnen 12 m). Spawn/despawn: agenten buiten 450 m van de speler worden verplaatst naar een willekeurige kant binnen 150–400 m (nooit in beeld: hoek t.o.v. camera-richting > 70°). Test: agent bereikt knoopeinde en kiest nieuwe kant; remt voor voorganger (snelheid daalt); despawn/respawn houdt aantallen constant.
+- **Botsing met de speler**: `findCollision` krijgt naast de grid een lijst dynamische rechthoeken (auto 4,2 × 1,8, bus 12 × 2,5, fiets 1,8 × 0,6) binnen 30 m; bij raak: speler `resolveCollision` zoals bij muren, agent `speed = 0` gedurende 2 s en kleine zijwaartse verplaatsing 0,3 m; telt als botsing in de missie (T23) en geeft botsgeluid (T19).
+- **Rendering** (`src/traffic.js`): auto's = InstancedMesh-variant van `createCarMesh` (carrosserie, cabine, 4 wielen als 3 InstancedMeshes; kleur per instance NL-verdeling grijs 30 % zwart 25 % wit 20 % blauw 10 % rood 8 % overig 7 %); bussen = gele `BoxGeometry(2.5, 3.2, 12)` met ramenstrook (InstancedMesh); fietsers = frame + wielen + rechtopstaande "fietser" (`CapsuleGeometry(0.2, 0.8)` in 6 jaskleuren) als 3 InstancedMeshes; wielen draaien niet (budget). Matrices per frame uit geïnterpoleerde posities. ≤ 8 draw calls.
+- **Minimap**: bussen als gele streepjes.
+- [ ] Steps: TDD graaf → busroute-extractie → simulatie (TDD) → collision-uitbreiding (TDD) → rendering → main.js → `?stats=1` draw calls en fps (headless telt niet; rapporteer draw calls) → screenshots `verkeer` (spawn na 6 s) en `herestraat` → commit "feat: verkeer — auto's, Qbuzz-bussen en fietsers over de OSM-wegengraaf".
+
+---
+
+### Task 41: Voetgangers en politie
+
+Backlog 40, 70. Vereist T40.
+
+- **Voetgangers**: 120 agenten op `pedestrian`/`footway`-wegen en plein-polygonen (willekeurig punt in polygoon, loopt naar een ander punt), 1,3 m/s, `CapsuleGeometry(0.22, 1.0)` InstancedMesh met 8 kleuren; stoppen voor de speler binnen 3 m (geen botsschade, wel −50 punten en "Kijk uit!" flits); Herestraat en Grote Markt krijgen de hoogste dichtheid (gewicht 3).
+- **Politie**: na 3 botsingen met verkeer of voetgangers binnen 60 s: wanted-ster (1–3) in de HUD; 1–3 politie-auto's (wit-blauw-oranje striping, blauw zwaailicht als emissive wisselend 2 Hz, sirene via T19-audio: twee tonen 600/800 Hz) spawnen 150 m achter de speler en volgen hem over de graaf (kortste pad naar de kant van de speler, herberekend elke 2 s); raakt een politieauto de speler 3× of staat de speler 5 s stil binnen 6 m → "Gepakt" overlay, score −500, respawn; sterren zakken na 40 s zonder incident.
+- [ ] Commit "feat: voetgangers en politie-achtervolging met wanted-sterren".
