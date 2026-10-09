@@ -1,5 +1,6 @@
 import { rectIntersectsPolygon, bboxOf, pointInPolygon, segmentsIntersect } from './polygon.js';
 import { carCorners, TUNING } from './car.js';
+import { canBreak, fallDirection, SPEED_KEEP } from './breakable.js';
 
 const key = (cx, cz) => `${cx},${cz}`;
 const nkey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768); // numeriek: geen string per opvraag
@@ -26,7 +27,7 @@ export function queryGrid(grid, corners) {
   const out = new Set();
   for (let cx = Math.floor(b.minX / grid.cellSize); cx <= Math.floor(b.maxX / grid.cellSize); cx++) {
     for (let cz = Math.floor(b.minZ / grid.cellSize); cz <= Math.floor(b.maxZ / grid.cellSize); cz++) {
-      for (const p of grid.cells.get(key(cx, cz)) ?? []) out.add(p);
+      for (const p of grid.cells.get(key(cx, cz)) ?? []) if (!p.broken) out.add(p);
     }
   }
   return [...out];
@@ -85,7 +86,7 @@ function gatherStatic(grid, corners) {
   for (let cx = Math.floor(minX / s); cx <= Math.floor(maxX / s); cx++) {
     for (let cz = Math.floor(minZ / s); cz <= Math.floor(maxZ / s); cz++) {
       if (!cells) { // grid zonder ncells (handgemaakt): alles uit de cel
-        for (const p of grid.cells.get(key(cx, cz)) ?? []) if (near.indexOf(p) < 0) near.push(p);
+        for (const p of grid.cells.get(key(cx, cz)) ?? []) if (!p.broken && near.indexOf(p) < 0) near.push(p);
         continue;
       }
       const list = cells.get(nkey(cx, cz));
@@ -93,7 +94,7 @@ function gatherStatic(grid, corners) {
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
         if (e.maxX < minX || e.minX > maxX || e.maxZ < minZ || e.minZ > maxZ) continue;
-        if (near.indexOf(e.poly) < 0) near.push(e.poly);
+        if (!e.poly.broken && near.indexOf(e.poly) < 0) near.push(e.poly);
       }
     }
   }
@@ -198,6 +199,13 @@ const MAX_STEP_TURN = 0.15; // rad draaiing door botsingen per vaste stap (geen 
 const STEP = { impact: 0, turn: 0 };
 /** Impact (m/s) van de laatste resolveCollision(s): max snelheid richting het obstakel die is weggenomen. */
 export const lastImpact = () => STEP.impact;
+
+// Palen die in deze stap zijn omgereden: { poly, dx, dz } (valrichting). De aanroeper leegt ze met takeBroken().
+const BROKEN = [];
+export function takeBroken() {
+  if (!BROKEN.length) return BROKEN;
+  return BROKEN.splice(0, BROKEN.length);
+}
 
 /**
  * Duwt de auto uit langs C (positionele depenetratie als star lichaam): het contactpunt gaat precies
@@ -323,6 +331,17 @@ export function resolveCollisions(car, grid, rectsA = null, rectsB = null) {
     for (let i = 0; i < list.length; i++) {
       const poly = list[i];
       if (!rectIntersectsPolygon(cur, poly)) continue;
+      if (poly.breakable && T.length >= 2 && !poly.broken) { // alleen voertuigen breken palen
+        const v = Math.hypot(car.speed, car.lateral);
+        if (canBreak(v)) {
+          poly.broken = true;
+          const d = fallDirection(car.heading, car.speed, car.lateral);
+          BROKEN.push({ poly, dx: d.x, dz: d.z });
+          car.speed *= SPEED_KEEP; car.lateral *= SPEED_KEEP;
+          if (v * 0.6 > STEP.impact) STEP.impact = v * 0.6; // klap
+          continue;
+        }
+      }
       any = true; first ??= poly;
       if (!contact(poly, car, T)) { stuck = true; continue; }
       pushOut(car, T);

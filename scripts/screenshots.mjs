@@ -96,6 +96,17 @@ const spots = [
   // Gevelclassificatie (taak 45): herenhuizen Oude Boteringestraat, pakhuizen Hoge der A
   { name: 'oude-boteringestraat', query: '?cam=-190,-76&from=e&d=15&y=8' },
   { name: 'hoge-der-a', query: '?cam=-474,156&from=w&d=14&y=7' },
+  // dubbele gevelborden (fix signs): plekken waar twee borden op dezelfde gevel overlapten
+  { name: 'borden-werkman', query: '?cam=77.8,134.1&from=n&d=14&y=4' },
+  { name: 'borden-abn', query: '?cam=64.1,25.5&from=s&d=14&y=4' },
+  { name: 'borden-kou', query: '?cam=-14.4,86.1&from=s&d=14&y=4' },
+  // Kruidvat Herestraat: bord stond 5 cm voor de gevel (dieptebuffer) -> nu SIGN_OFFSET 15 cm
+  { name: 'kruidvat-s8', query: '?cam=-78.6,196.3&from=s&d=8&y=4' },
+  { name: 'kruidvat-sw12', query: '?cam=-78.6,196.3&from=sw&d=12&y=4' },
+  // Z-fighting: Stationsweg 300 m ver (laagovergangen voetpad/fietspad/klinkers), Grote Markt, kruising met zebra's
+  { name: 'zfight-straat-ver', query: '?cam=-260,866&from=e&d=300&y=20' },
+  { name: 'zfight-plein', query: '?cam=0,0&from=se&d=120&y=20' },
+  { name: 'zfight-kruising', query: '?cam=-23,869&from=se&d=40&y=12' },
   // Toegangsregels + taxi's: vastgezette taxi (?taxi=x,z) met blauw kenteken; Grote Markt van boven zonder auto's
   // (click op de paneeltitel klapt het changelog-paneel in)
   { name: 'taxi', query: '?taxi=353,-21&cam=353,-21&from=se&d=6&y=1.6', wait: 1500, click: '#whatsnew-panel .wn-title' },
@@ -105,6 +116,17 @@ const spots = [
   { name: 'graffiti-steeg2', query: '?cam=284.4,70&from=n&d=7&y=1.8' },
   { name: 'schutting-forum', query: '?cam=250,10&from=se&d=40&y=12' },
   { name: 'schutting-forum-dicht', query: '?cam=262,-9&from=n&d=10&y=2' },
+  { name: 'vcp-knip-herestraat', query: '?cars=80&cam=160,520&from=s&d=45&y=22', wait: 6000 },
+  { name: 'kruidvat-se15', query: '?cam=-78.6,196.3&from=se&d=15&y=4' },
+  { name: 'borden-abn-sw', query: '?cam=64.1,25.5&from=sw&d=18&y=3' },
+  // Rijgrens en contextring: auto 12 m voor de noordrand (Nieuwe Ebbingestraat), hoog overzicht op de zuidoostring
+  { name: 'rand-dichtbij', query: '?x=-215&z=-501&h=-0.58' },
+  { name: 'rand-overzicht', query: '?cam=700,1000&from=se&d=500&y=250&clouds=0', wait: 9000 },
+  // Brug in de contextring (Oosterhaven-oost): brugdek boven het verdiepte ringwater
+  { name: 'rand-brug', query: '?cam=900,260&from=sw&d=70&y=35', wait: 9000 },
+  // Straatnaambordjes: max. 1 per hoek
+  { name: 'straatnaam-hoek1', query: '?cam=-230.4,135.3&from=w&d=5&y=2.4', wait: 1500 },
+  { name: 'straatnaam-hoek2', query: '?cam=-298.9,123.1&from=sw&d=5&y=2.4', wait: 1500 },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
@@ -137,7 +159,7 @@ try {
     await page.waitForTimeout(500 + (spot.wait ?? 0));
     if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(spot.hold ?? 3500); await page.keyboard.up(spot.press); }
     if (spot.click) { await page.click(spot.click); await page.waitForTimeout(300); }
-    await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
+    await page.screenshot({ path: `docs/screenshots/${spot.name}.png`, timeout: 180000 });
     console.log(`screenshot: docs/screenshots/${spot.name}.png`);
     await page.close();
   }

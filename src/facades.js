@@ -9,6 +9,7 @@ import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { facadeHex } from './materials.js';
 import { MONUMENT_MATERIAL_COLORS } from './lib/facadePalette.js';
 import { selectGroteMarktBuildings } from './facades-grotemarkt.js';
+import { pullTowardCamera } from './depth.js';
 import { decodeFc } from './lib/facadeClass.js';
 
 /**
@@ -284,17 +285,17 @@ function dormer(roof, e, f) {
     if (y - foot >= 1.2) {
       if (y + 0.9 > f.top + 0.5 && f.top - f.eave < 2) return null; // geen dakkapel boven de nok uit
       const body = place(new THREE.BoxGeometry(1.8, 1.2, 1.2), e.u, e.n, [x, y + 0.45, z]);
-      const win = place(new THREE.PlaneGeometry(1.1, 0.7), e.u, e.n, [x + e.n[0] * 0.61, y + 0.45, z + e.n[1] * 0.61]);
+      const win = place(new THREE.PlaneGeometry(1.1, 0.7), e.u, e.n, [x + e.n[0] * 0.64, y + 0.45, z + e.n[1] * 0.64]);
       return [painted(body, DORMER_COLOR), painted(win, DORMER_WINDOW_COLOR)];
     }
   }
   return null;
 }
 
-/** Deur (1,0 × 2,2 m) op 1/3 van de straatzijde, 0,02 m vóór de gevel, plus een stoeptrede. */
+/** Deur (1,0 × 2,2 m) op 1/3 van de straatzijde, 0,04 m vóór de gevel (geen z-fighting op afstand), plus een stoeptrede. */
 function door(e, f, id) {
   const t = e.length / 3;
-  const off = Math.max(0, f.out) + 0.02;
+  const off = Math.max(0, f.out) + 0.04;
   const x = e.a[0] + e.u[0] * t + e.n[0] * off, z = e.a[1] + e.u[1] * t + e.n[1] * off;
   const leaf = place(new THREE.PlaneGeometry(1.0, 2.2), e.u, e.n, [x, 1.1, z]);
   const step = place(new THREE.BoxGeometry(1.4, 0.15, 0.4), e.u, e.n, [x + e.n[0] * 0.2, 0.075, z + e.n[1] * 0.2]);
@@ -359,7 +360,7 @@ export function buildFacadeDetails(city, positions = new Int16Array(0)) {
   if (gables.length) {
     const g = mergeGeometries(gables, false);
     group.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 40),
-      new THREE.LineBasicMaterial({ color: '#2b1d16', transparent: true, opacity: 0.55 })));
+      pullTowardCamera(new THREE.LineBasicMaterial({ color: '#2b1d16', transparent: true, opacity: 0.55 }))));
   }
   group.userData.counts = counts;
   return group;

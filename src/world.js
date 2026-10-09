@@ -1,5 +1,5 @@
-import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, surfaceLayer } from './layers.js';
-import { withDepthPriority } from './renderDepth.js';
+import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, layerMaterial } from './layers.js';
+import { pullTowardCamera } from './depth.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
@@ -190,7 +190,7 @@ function depthCutter(geos) {
 function edgeLines(geometry, color = '#2b1d16', opacity = 0.55) {
   return new THREE.LineSegments(
     new THREE.EdgesGeometry(geometry, 40),
-    new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
+    pullTowardCamera(new THREE.LineBasicMaterial({ color, transparent: true, opacity })),
   );
 }
 
@@ -234,7 +234,7 @@ function groteMarktExtras(styled, positions, plaza, buildings) {
         const n = [((b[1] - a[1]) / len) * sgn, (-(b[0] - a[0]) / len) * sgn];
         const probe = [(a[0] + b[0]) / 2 + n[0], (a[1] + b[1]) / 2 + n[1]];
         if (insideOther(bld, probe)) continue; // gemene muur met een buurpand
-        geos.push(edgeBox(a, b, n, { y0: y - 0.4, y1: y, depth: 0.35, out: 0.1, extend: 0.15, style }));
+        geos.push(edgeBox(a, b, n, { y0: y - 0.4, y1: y + 0.03, depth: 0.35, out: 0.1, extend: 0.15, style })); // 3 cm boven het platte dak: niet coplanair
       }
     } else if (style === 'goudkantoor') {
       const f = frontEdge(fp, plaza.polygons);
@@ -266,9 +266,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(b.maxX - b.minX + 400, b.maxZ - b.minZ + 400),
-    new THREE.MeshLambertMaterial({
-      color: GROUND_COLOR, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
-    }),
+    layerMaterial(new THREE.MeshLambertMaterial({ color: GROUND_COLOR }), 'GROUND'), // iets naar achter: zie depthCutter
   );
   ground.renderOrder = RO_GROUND; // na de uitsparing
   ground.rotation.x = -Math.PI / 2;
@@ -276,7 +274,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   ground.receiveShadow = true;
   group.add(ground);
 
-  addIf(group, merged(city.green.map((g) => uniform(flatPolygon(g.polygon, GREEN))), new THREE.MeshLambertMaterial({ color: GREEN_COLOR })));
+  addIf(group, merged(city.green.map((g) => uniform(flatPolygon(g.polygon, GREEN))), layerMaterial(new THREE.MeshLambertMaterial({ color: GREEN_COLOR }), 'GREEN')));
 
   const waterMat = new THREE.MeshStandardMaterial({ color: WATER_COLOR, roughness: 0.15, metalness: 0.3, normalMap: waterNormalTexture(), normalScale: new THREE.Vector2(0.15, 0.15) });
   const waterGeos = [];
@@ -305,36 +303,39 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   const patch = merged(keep, new THREE.MeshLambertMaterial({ color: GROUND_COLOR }));
   if (patch) { patch.renderOrder = RO_PATCH; group.add(patch); }
 
-  // Klinkers winnen deterministisch van een overlappende effen strook op kruisingen.
-  const cobble = withDepthPriority(new THREE.MeshLambertMaterial({ map: cobbleTexture() }), SURFACE_PRIORITY.textured);
-  (group.userData.roadMaterials ??= []).push(cobble);
-  addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, PLAZA), true)), cobble));
+  // Natte-weg-registratie (weather.registerWetMaterial) + polygonOffset per laag/variant (layers.js).
+  const wetRoad = (mat, layerName, sub = SURFACE_PRIORITY.base) => {
+    layerMaterial(mat, layerName, sub);
+    (group.userData.roadMaterials ??= []).push(mat);
+    return mat;
+  };
+  const cobble = new THREE.MeshLambertMaterial({ map: cobbleTexture() });
+  addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, PLAZA), true)), wetRoad(cobble.clone(), 'PLAZA')));
 
   // Kinderkopjes: wegen/voetpaden met surface sett/cobblestone/paving_stones krijgen de keitjes-textuur (wereld-uv, eigen merge).
   const cobbled = (r) => (r.group === 'road' || r.group === 'pedestrian') && COBBLE_SURFACES.has(r.surface);
-  const layerOf = (r) => (r.group === 'road' ? ROAD : r.group === 'pedestrian' ? PED : CYCLE);
-  const cobbleGeos = city.roads.filter(cobbled).flatMap((r) => stripGeometry(r.points, r.width, surfaceLayer(layerOf(r), SURFACE_PRIORITY.textured)));
-  for (const g of cobbleGeos) { // uv in meters; de textuur herhaalt per 4 m
-    const pos = g.attributes.position, uv = new Float32Array(pos.count * 2);
-    for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i); uv[i * 2 + 1] = pos.getZ(i); }
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  // Klinkers winnen deterministisch (variant 'textured') van een overlappende effen strook in dezelfde laag.
+  // Twee merges (rijbaan en voetpad), zodat de offset-rang altijd de hoogte volgt.
+  for (const [grp, layerName, y] of [['road', 'ROAD', ROAD], ['pedestrian', 'PED', PED]]) {
+    const geos = city.roads.filter((r) => r.group === grp && cobbled(r)).flatMap((r) => stripGeometry(r.points, r.width, y));
+    for (const g of geos) { // uv in meters; de textuur herhaalt per 4 m
+      const pos = g.attributes.position, uv = new Float32Array(pos.count * 2);
+      for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i); uv[i * 2 + 1] = pos.getZ(i); }
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    }
+    if (geos.length) addIf(group, merged(geos, wetRoad(cobble.clone(), layerName, SURFACE_PRIORITY.textured)));
   }
-  addIf(group, merged(cobbleGeos, cobble));
 
-  const wetRoad = (color, priority = SURFACE_PRIORITY.base) => {
-    const m = withDepthPriority(new THREE.MeshLambertMaterial({ color }), priority);
-    (group.userData.roadMaterials ??= []).push(m);
-    return m;
-  }; // weather.registerWetMaterial
   for (const kind of ['road', 'pedestrian', 'cycleway']) {
     const plain = city.roads.filter((r) => r.group === kind && !cobbled(r));
     const layer = kind === 'road' ? ROAD : kind === 'pedestrian' ? PED : CYCLE;
     if (kind === 'cycleway') { // rood alleen voor echte fietspaden, de rest grijs
-      addIf(group, merged(plain.filter((r) => r.red).flatMap((r) => stripGeometry(r.points, r.width, surfaceLayer(layer, SURFACE_PRIORITY.accent))), wetRoad(ROAD_COLORS.cycleway, SURFACE_PRIORITY.accent)));
-      addIf(group, merged(plain.filter((r) => !r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(ROAD_COLORS.cyclewayGrey)));
+      // rood en grijs liggen in hetzelfde vlak: rood (accent) wint waar ze overlappen
+      addIf(group, merged(plain.filter((r) => r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cycleway }), 'CYCLE', SURFACE_PRIORITY.accent)));
+      addIf(group, merged(plain.filter((r) => !r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cyclewayGrey }), 'CYCLE')));
       continue;
     }
-    addIf(group, merged(plain.flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(ROAD_COLORS[kind])));
+    addIf(group, merged(plain.flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] }), kind === 'road' ? 'ROAD' : 'PED')));
   }
 
   const buildingMats = getBuildingMaterials();

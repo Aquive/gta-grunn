@@ -6,6 +6,7 @@ import { pointAlong, cumulative, offsetPolyline, strongCore } from './roadGraph.
 import { isTaxi } from './taxi.js';
 import { laneOffset } from './laneOffset.js';
 import { rectIntersectsPolygon, distToSegment } from './polygon.js';
+import { approachesFromRight, mustStopForSignal, turnIndicator } from './trafficSignals.js';
 
 export const SPEC = {
   car: { speed: 8, accel: 2.5, length: 4.2, width: 1.8 },
@@ -63,7 +64,7 @@ export function agentRing(a, ring = newRing(5)) {
  * @param {{nodes, edges, out}} graph  uit buildRoadGraph
  * @param {{cars?, bikes?, buses?: {points, stops?}[], stops?: ([x,z]|{x,z})[], rng?, center?: {x,z,heading?}|null}} opts
  */
-export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops = [], rng = mulberry32(40), center = { x: 0, z: 0 }, taxiStands = [], pinTaxi = null } = {}) {
+export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops = [], signals = [], rng = mulberry32(40), center = { x: 0, z: 0 }, taxiStands = [], pinTaxi = null } = {}) {
   const { edges, out } = graph;
   const acc = (e) => e.access ?? 'all';
   const allowed = {
@@ -95,6 +96,16 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     });
   }
 
+  // Een signaal geldt voor kanten die binnen 14 m vóór het OSM-verkeerslicht eindigen.
+  const signalAt = new Uint8Array(edges.length);
+  if (signals.length) {
+    edges.forEach((edge, i) => {
+      if (edge.kind !== 'road') return;
+      const end = edge.points.at(-1);
+      signalAt[i] = signals.some((s) => Math.hypot(end[0] - s.x, end[1] - s.z) <= 14) ? 1 : 0;
+    });
+  }
+
   // buslijn: dezelfde rijstrookregel als de dichtstbijzijnde weg (eenmalig bij het opzetten)
   const busLane = (p) => {
     let best = null, bd = Infinity;
@@ -120,7 +131,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   let id = 0;
   const make = (kind) => { const myId = id++; return { id: myId, kind, taxi: kind === 'car' && isTaxi(myId), x: 0, z: 0, heading: 0, speed: 0, edge: -1, t: 0, target: -1, route: -1,
     prevX: 0, prevZ: 0, prevHeading: 0, stun: 0, lat: 0, ox: 0, oz: 0, wait: 0, ghost: 0, dwell: 0, nextStop: 0, retry: 0, pendingShift: 0,
-    excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false }; };
+    excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false, indicator: 0, braking: false }; };
   for (let i = 0; i < cars; i++) agents.push(make('car'));
   for (let i = 0; i < bikes; i++) agents.push(make('bike'));
   routes.forEach((r, i) => { const a = make('bus'); a.route = i; agents.push(a); });
@@ -283,7 +294,22 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   const rings = agents.map(() => newRing(5));
   const nearby = [];
 
+  function mustYieldAtJunction(a, remaining) {
+    if (!signals.length || signalAt[a.edge] || remaining > 12) return false;
+    const nodeIndex = edges[a.edge].to;
+    const node = graph.nodes[nodeIndex];
+    for (const other of agents) {
+      if (other === a || other.kind === 'bus' || other.edge < 0 || edges[other.edge].to !== nodeIndex) continue;
+      const otherRemaining = edges[other.edge].length - other.t;
+      if (otherRemaining < -1 || otherRemaining > 12 || other.speed < 0.1) continue;
+      if (approachesFromRight(a.heading, node.x, node.z, other.x, other.z)) return true;
+    }
+    return false;
+  }
+
+  let simulationTime = 0;
   function step(dt, player = null) {
+    simulationTime += dt;
     if (!player0) {
       player0 = { x: player?.x ?? 0, z: player?.z ?? 0, heading: player?.heading ?? 0 };
       for (const a of agents) relocate(a, player0, true);
@@ -335,6 +361,8 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       if (a.ghost > 0) a.ghost -= dt;
 
       let vmax = s.speed;
+      a.braking = false;
+      a.indicator = 0;
       if (a.taxi) {
         if (a.standCool > 0) a.standCool -= dt;
         if (a.dwell > 0) { a.dwell -= dt; vmax = 0; }
@@ -355,11 +383,25 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
           else vmax = Math.min(vmax, Math.sqrt(2 * 2 * d));
         }
       }
+      if (a.kind !== 'bus' && a.target >= 0) {
+        const remaining = edges[a.edge].length - a.t;
+        const next = pointAlong(edges[a.target].points, edges[a.target].cum, 0, P);
+        a.indicator = turnIndicator(a.heading, headingOf(next.dx, next.dz), remaining);
+        if (signalAt[a.edge] && remaining < 24 && mustStopForSignal(simulationTime, a.heading)) {
+          const signalSpeed = Math.sqrt(Math.max(0, 4 * (remaining - 2)));
+          if (signalSpeed < vmax) { vmax = signalSpeed; a.braking = true; }
+        }
+        if (mustYieldAtJunction(a, remaining)) {
+          const yieldSpeed = Math.sqrt(Math.max(0, 4 * (remaining - 2)));
+          if (yieldSpeed < vmax) { vmax = yieldSpeed; a.braking = true; }
+        }
+      }
       gapAhead(a, player);
       if (gap < 2 + a.speed * 1.2) {
+        a.braking = true;
         a.speed = Math.max(0, a.speed - BRAKE * dt);
         if (gap < 0.3) a.speed = 0;
-      } else if (a.speed > vmax) a.speed = Math.max(vmax, a.speed - BRAKE * dt);
+      } else if (a.speed > vmax) { a.braking = true; a.speed = Math.max(vmax, a.speed - BRAKE * dt); }
       else a.speed = Math.min(vmax, a.speed + s.accel * dt);
       // vastgelopen op een andere agent (kruispunt): even 'spook' worden
       if (a.speed < 0.05 && byAgent && a.dwell <= 0) { a.wait += dt; if (a.wait > 8) { a.wait = 0; a.ghost = 3; } } else a.wait = 0;
@@ -428,7 +470,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   }
 
   if (player0) { for (const a of agents) relocate(a, player0, true); pin(); }
-  return { agents, routes, step, nearbyRects, get placed() { return player0 !== null; } };
+  return { agents, routes, step, nearbyRects, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
 }
 
 function projectOnto(points, cum, [px, pz]) {
