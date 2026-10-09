@@ -4,9 +4,10 @@ import { mkdir } from 'node:fs/promises';
 
 const URL = 'http://localhost:5179/';
 const spots = [
-  { name: 'spawn', keys: [] },
-  { name: 'oost-naar-martini', keys: [['KeyW', 3000]] },
-  { name: 'west-naar-academie', keys: [['KeyA', 900], ['KeyW', 5000]] },
+  { name: 'spawn', query: '' },
+  { name: 'martinitoren', query: '?x=70.3&z=-32.4&h=2.25' },
+  { name: 'academiegebouw', query: '?x=-267.9&z=5.6&h=0.49' },
+  { name: 'aakerk', query: '?x=-246.2&z=373.1&h=-0.55' },
 ];
 
 async function waitForServer(timeoutMs = 15000) {
@@ -26,14 +27,9 @@ try {
   browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   for (const spot of spots) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    await page.goto(URL);
+    await page.goto(URL + spot.query);
     await page.waitForSelector('canvas');
     await page.waitForTimeout(1500);
-    for (const [key, ms] of spot.keys) {
-      await page.keyboard.down(key);
-      await page.waitForTimeout(ms);
-      await page.keyboard.up(key);
-    }
     await page.waitForTimeout(500);
     await page.screenshot({ path: `docs/screenshots/${spot.name}.png` });
     console.log(`screenshot: docs/screenshots/${spot.name}.png`);

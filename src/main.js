@@ -60,7 +60,11 @@ async function main() {
   scene.add(buildLandmarks(city));
   const grid = createGrid(collisionPolygons, 50);
 
-  const car = createCar(city.spawn);
+  const q = new URLSearchParams(location.search);
+  const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
+    ? { x: Number(q.get('x')), z: Number(q.get('z')), heading: Number(q.get('h')) || 0 }
+    : city.spawn;
+  const car = createCar(spawn);
   const carMesh = makeCarMesh();
   scene.add(carMesh);
 

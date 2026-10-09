@@ -16,4 +16,6 @@ Besturing: WASD of pijltjes, spatie handrem, R respawn.
     npm run screenshots  # Playwright-screenshots in docs/screenshots/
     npm run build        # statische build in dist/ (GitHub Pages-klaar, base './')
 
+`?x=&z=&h=` plaatst de auto (meters t.o.v. Grote Markt, h in radialen).
+
 Spec en plan: `docs/superpowers/`. Kaartdata © OpenStreetMap-bijdragers, ODbL.

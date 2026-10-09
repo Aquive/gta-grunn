@@ -125,6 +125,15 @@ describe('findSpawn', () => {
     const s = findSpawn(city);
     expect(s.x).toBeGreaterThan(100);
   });
+  it('eist een vrije corridor van 45 m vooruit (gebouw op 40 m wordt verworpen)', () => {
+    const city = {
+      roads: [road([[-100, 30], [100, 30]]), road([[0, 300], [0, 200]])],
+      buildings: [box(40, 20, 42, 40), box(-42, 20, -40, 40)],
+      water: [],
+    };
+    const s = findSpawn(city);
+    expect(s.z).toBeGreaterThan(100); // de weg op z=30 heeft aan beide kanten een gebouw binnen 45 m
+  });
   it('negeert voetgangerswegen', () => {
     const city = { roads: [road([[0, 30], [0, 10]], 'pedestrian')], buildings: [], water: [] };
     const s = findSpawn(city);
