@@ -10,9 +10,9 @@ const canal = { id: 3, line: [[0, 0], [100, 0]], width: 10 };
 const bend = { id: 4, line: [[0, 0], [50, 0], [50, 50]], width: 10 };
 
 describe('grachtniveau', () => {
-  it('water ligt 1–1,5 m onder straat, wegen erboven', () => {
-    expect(GROUND - WATER).toBeGreaterThanOrEqual(1);
-    expect(GROUND - WATER).toBeLessThanOrEqual(1.5);
+  it('water ligt 1,5–2,5 m onder straat (gebruikerswens: lager), wegen erboven', () => {
+    expect(GROUND - WATER).toBeGreaterThanOrEqual(1.5);
+    expect(GROUND - WATER).toBeLessThanOrEqual(2.5);
     expect(ROAD).toBeGreaterThan(GROUND);
   });
 });

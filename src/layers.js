@@ -1,6 +1,6 @@
 // Centrale laaghoogtes (m) tegen z-fighting; near-plane is 1 m.
 export const GROUND = 0;
-export const WATER = -1.3; // grachtwater 1,3 m onder straatniveau (grond heeft daar een gat, zie world.js)
+export const WATER = -2.0; // grachtwater 2,0 m onder straatniveau (grond heeft daar een gat, zie world.js)
 export const GREEN = 0.06;
 export const PLAZA = 0.08;
 export const CYCLE = 0.10;

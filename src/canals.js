@@ -6,9 +6,9 @@ import { quayEdges, quayPieces } from './lib/bridges.js';
 import { pointInPolygon, distToSegment, bboxOf } from './lib/polygon.js';
 import { wallPieces } from './lib/quays.js';
 
-// Gracht ligt verdiept (water op WATER, ≈ −1,3 m): muur als binnenwand van de bodem tot straatniveau,
+// Gracht ligt verdiept (water op WATER, ≈ −2,0 m): muur als binnenwand van de bodem tot straatniveau,
 // daarop een lage deksteen (0,05–0,2 m, per strook) die 5 cm over het water steekt.
-export const WALL_W = 0.4, WALL_Y0 = -2.0, WALL_Y1 = GROUND;
+export const WALL_W = 0.4, WALL_Y0 = -2.8, WALL_Y1 = GROUND;
 const COPING_W = 0.5, COPING_LIP = 0.05;
 const DECK_Y = ROAD;
 const SLAB_TOP = 0.09, SLAB_Y0 = -0.5; // brugonderkant: net onder fiets-/voet-/rijbaan
