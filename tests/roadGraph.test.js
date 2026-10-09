@@ -25,8 +25,8 @@ describe('buildRoadGraph', () => {
     expect(g.edges.filter((e) => e.kind === 'cycleway')).toHaveLength(2);
   });
 
-  it('rijstrook ligt 1,6 m rechts (auto) en 0,8 m rechts (fiets)', () => {
-    const g = buildRoadGraph([road([[0, 0], [0, -100]]), road([[10, 0], [10, -100]], { group: 'cycleway' })]);
+  it('rijstrook ligt width/4 rechts (auto, 6,4 m breed → 1,6 m) en 0,8 m rechts (fiets)', () => {
+    const g = buildRoadGraph([road([[0, 0], [0, -100]], { width: 6.4 }), road([[10, 0], [10, -100]], { group: 'cycleway', width: 3.2 })]);
     const north = g.edges.find((e) => e.kind === 'road' && e.points[1][1] < e.points[0][1]);
     expect(north.points[0][0]).toBeCloseTo(1.6); // noordwaarts → rechts is oost (+x)
     const bike = g.edges.find((e) => e.kind === 'cycleway' && e.points[1][1] < e.points[0][1]);

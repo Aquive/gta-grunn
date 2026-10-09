@@ -88,7 +88,7 @@ async function main() {
   scene.add(buildStreetStyles(city));
   const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const arrow = createArrow(); scene.add(arrow.mesh);
-  const traffic = createTraffic(buildRoadGraph(city.roads), { buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
+  const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), center: null }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const grid = createGrid(collisionPolygons, 50);
 
   const q = new URLSearchParams(location.search);

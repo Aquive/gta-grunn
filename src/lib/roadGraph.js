@@ -1,13 +1,14 @@
 // Wegengraaf voor verkeer (pure, geen three). Knopen waar wegen een punt delen (snap 0,5 m) en op wegeinden;
 // gerichte kanten per rijrichting, punten al verschoven naar de rijstrook (NL: rechts rijden).
 
-export const LANE_OFFSET = { road: 1.6, cycleway: 0.8 };
+import { laneOffset } from './laneOffset.js';
+
 const SNAP = 0.5;
 const key = ([x, z]) => `${Math.round(x / SNAP)},${Math.round(z / SNAP)}`;
 
-/** Rechts = (-dz, dx) bij heading-conventie 0 = -z (zie car.js). */
+/** Rechts = (-dz, dx) bij heading-conventie 0 = -z (zie car.js). `d`: getal of een offset per punt. */
 export function offsetPolyline(pts, d) {
-  if (!d) return pts.map(([x, z]) => [x, z]);
+  if (!d || (d.length !== undefined && !d.some(Boolean))) return pts.map(([x, z]) => [x, z]);
   const n = pts.length;
   const normals = [];
   for (let i = 0; i + 1 < n; i++) {
@@ -21,7 +22,8 @@ export function offsetPolyline(pts, d) {
     const l = Math.hypot(nx, nz);
     if (l < 1e-6) { nx = b[0]; nz = b[1]; } else { nx /= l; nz /= l; }
     const cos = Math.max(0.5, nx * b[0] + nz * b[1]); // miter, begrensd op 2×
-    return [x + (nx * d) / cos, z + (nz * d) / cos];
+    const di = typeof d === 'number' ? d : d[i];
+    return [x + (nx * di) / cos, z + (nz * di) / cos];
   });
 }
 
@@ -62,11 +64,11 @@ export function buildRoadGraph(roads) {
       const len = cumulative(center).at(-1);
       if (len < 0.5) continue;
       const kind = r.group;
-      const off = r.oneway ? 0 : LANE_OFFSET[kind];
+      const off = laneOffset(r.width, r.oneway, kind);
       const add = (from, to, pts) => {
         const points = offsetPolyline(pts, off);
         const cum = cumulative(points);
-        edges.push({ from, to, length: cum.at(-1), points, cum, kind, hw: r.kind ?? null, seg, oneway: !!r.oneway });
+        edges.push({ from, to, length: cum.at(-1), points, cum, kind, hw: r.kind ?? null, width: r.width ?? null, seg, oneway: !!r.oneway });
       };
       add(a, b, center);
       if (!r.oneway) add(b, a, [...center].reverse());

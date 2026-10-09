@@ -1,7 +1,8 @@
 // Verkeerssimulatie (pure, geen three): auto's en fietsers over de wegengraaf, bussen over hun route.
 // Wordt in de vaste stap van main.js aangeroepen: step(dt, player).
-import { pointAlong, cumulative, offsetPolyline, LANE_OFFSET } from './roadGraph.js';
-import { rectIntersectsPolygon } from './polygon.js';
+import { pointAlong, cumulative, offsetPolyline } from './roadGraph.js';
+import { laneOffset } from './laneOffset.js';
+import { rectIntersectsPolygon, distToSegment } from './polygon.js';
 
 export const SPEC = {
   car: { speed: 8, accel: 2.5, length: 4.2, width: 1.8 },
@@ -67,8 +68,20 @@ export function createTraffic(graph, { cars = 60, bikes = 80, buses = [], stops 
     bike: edges.map((e, i) => i).filter((i) => allowed.bike(edges[i]) && edges[i].length > 4),
   };
 
+  // buslijn: dezelfde rijstrookregel als de dichtstbijzijnde weg (eenmalig bij het opzetten)
+  const busLane = (p) => {
+    let best = null, bd = Infinity;
+    for (const e of edges) {
+      if (e.kind !== 'road') continue;
+      for (let i = 0; i + 1 < e.points.length; i++) {
+        const d = distToSegment(p, e.points[i], e.points[i + 1]);
+        if (d < bd) { bd = d; best = e; }
+      }
+    }
+    return best && bd < 12 ? laneOffset(best.width, best.oneway) : laneOffset(6, false);
+  };
   const routes = buses.filter((r) => r.points.length >= 2).map((r) => {
-    const points = offsetPolyline(r.points, LANE_OFFSET.road);
+    const points = offsetPolyline(r.points, r.points.map((p) => busLane(p)));
     const cum = cumulative(points);
     const stopAt = [...(r.stops ?? []), ...stops].map((p) => projectOnto(points, cum, Array.isArray(p) ? p : [p.x, p.z])).filter((s) => s.d <= STOP_RADIUS).map((s) => s.t).sort((a, b) => a - b);
     return { ref: r.ref ?? null, points, cum, length: cum.at(-1), stops: stopAt };
