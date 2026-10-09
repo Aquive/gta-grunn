@@ -7,8 +7,30 @@ export function createMissionUi() {
   const info = root.querySelector('.m-info');
   const scoreEl = document.getElementById('score');
   const resultEl = document.getElementById('mission-result');
-  let resultTimer = 0;
+  const driftEl = document.getElementById('drift');
+  const frameEl = document.getElementById('photo-frame');
+  const hsEl = document.getElementById('highscores');
+  let resultTimer = 0, driftTimer = 0;
   return {
+    flashDrift(text, ms = 1500) {
+      driftEl.textContent = text; driftEl.style.display = 'block';
+      clearTimeout(driftTimer);
+      driftTimer = setTimeout(() => { driftEl.style.display = 'none'; }, ms);
+    },
+    // Zoomende kaderhoek tijdens het 2 s-fotomoment; p = 0 verbergt.
+    setPhoto(p) {
+      frameEl.style.display = p > 0 ? 'block' : 'none';
+      if (p > 0) { frameEl.style.transform = `translate(-50%, -50%) scale(${(1.5 - 0.5 * p).toFixed(3)})`; frameEl.style.opacity = String(0.4 + 0.6 * p); }
+    },
+    toggleHighscores(list) {
+      const show = hsEl.style.display !== 'block';
+      hsEl.style.display = show ? 'block' : 'none';
+      if (show) {
+        const ol = hsEl.querySelector('ol'); ol.replaceChildren();
+        for (const e of list) { const li = document.createElement('li'); li.textContent = `${fmtScore(e.score)} · ${e.date}`; ol.append(li); }
+        if (!list.length) { const li = document.createElement('li'); li.textContent = 'nog geen scores'; ol.append(li); }
+      }
+    },
     setScore(n) { scoreEl.textContent = `SCORE ${fmtScore(n)}`; },
     show(name) { root.style.display = 'block'; street.textContent = name; },
     hide() { root.style.display = 'none'; },

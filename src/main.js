@@ -8,7 +8,9 @@ import { createCarMesh } from './car-mesh.js';
 import { createChaseCamera } from './camera.js';
 import { createChangelog } from './changelog.js';
 import { createHud } from './hud.js';
-import { pickTarget, createMission, isArrived, scoreFor, distanceTo } from './lib/missions.js';
+import { pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
+import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
+import { createArrow } from './arrow.js';
 import { createMissionUi } from './missions-ui.js';
 import { createCar, stepCar } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
@@ -62,6 +64,7 @@ async function main() {
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
   scene.add(buildLandmarks(city));
+  const arrow = createArrow(); scene.add(arrow.mesh);
   const grid = createGrid(collisionPolygons, 50);
 
   const q = new URLSearchParams(location.search);
@@ -114,14 +117,27 @@ async function main() {
   try { score = Number(localStorage.getItem(SCORE_KEY)) || 0; } catch { /* geen storage */ }
   ui.setScore(score);
   let mission = null, pathLen = 0, prevHit = false, nextMissionAt = null, started = false;
+  const landmarkList = [...new Set(city.buildings.map((bd) => bd.landmark).filter(Boolean))]
+    .map((id) => ({ id, c: landmarkCentre(city, id) })).filter((l) => l.c && LANDMARK_NAMES[l.id])
+    .map((l) => ({ id: l.id, name: LANDMARK_NAMES[l.id], x: l.c.x, z: l.c.z }));
+  let missionIndex = 0, streak = 0, driftAcc = 0;
+  const today = () => new Date().toISOString().slice(0, 10);
+  function addScore(n) {
+    score += n;
+    try { localStorage.setItem(SCORE_KEY, String(score)); } catch { /* geen storage */ }
+    ui.setScore(score);
+  }
   function startMission(now) {
-    let t = pickTarget(city.roads, car);
+    const kind = kindFor(missionIndex++);
+    let t = kind === 'street' ? null : pickLandmarkTarget(landmarkList, car, kind);
+    const mk = t ? kind : 'street';
+    if (!t) t = pickTarget(city.roads, car);
     if (!t) t = pickTarget(city.roads, car, Math.random, { maxDist: 1200 });
     if (!t) { mission = null; ui.hide(); hud.setTarget(null); nextMissionAt = now + 5000; return; }
-    mission = createMission(t, now, { x: car.x, z: car.z });
+    mission = createMission(t, now, { x: car.x, z: car.z }, mk);
     pathLen = 0; prevHit = false; nextMissionAt = null;
     hud.setTarget(t.point);
-    ui.show(t.name);
+    ui.show(missionText(mk, t.name)); ui.setPhoto(0);
   }
 
   addEventListener('resize', () => {
@@ -140,6 +156,7 @@ async function main() {
     acc += dt;
     last = now;
     if (input.consumeChangelog()) changelog.toggle();
+    if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
     if (game.paused) acc = 0;
     if (input.consumeRespawn() && !game.paused) {
       Object.assign(car, createCar(spawn));
@@ -161,9 +178,12 @@ async function main() {
       if (hit) { const before = car.speed; resolveCollision(car, hit); impact = Math.max(impact, Math.abs(before - car.speed)); }
       if (mission) {
         pathLen += Math.hypot(car.x - car.prevX, car.z - car.prevZ);
-        if (hit && !prevHit) mission.collisions++;
+        if (hit && !prevHit) { mission.collisions++; streak = 0; }
       }
       prevHit = !!hit;
+      const dp = driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);
+      if (dp > 0) driftAcc += dp;
+      else if (driftAcc > 0) { const n = Math.round(driftAcc); driftAcc = 0; if (n > 0) { addScore(n); ui.flashDrift(`+${n} drift`); } }
       car.x = Math.min(b.maxX, Math.max(b.minX, car.x));
       car.z = Math.min(b.maxZ, Math.max(b.minZ, car.z));
       acc -= FIXED_DT;
@@ -192,16 +212,19 @@ async function main() {
         camera.lookAt(pose.x, 0.8, pose.z);
       }
       hud.update(view);
+      arrow.update(pose, mission ? mission.target.point : null, now / 1000);
       if (mission) {
-        if (isArrived(mission, hud.currentStreet, now)) {
+        if (isArrived(mission, { street: hud.currentStreet, x: car.x, z: car.z, speed: car.speed }, now)) {
           const r = scoreFor(mission, now, pathLen);
-          score += r.points;
-          try { localStorage.setItem(SCORE_KEY, String(score)); } catch { /* geen storage */ }
-          ui.setScore(score);
-          ui.flash(`+ ${r.points} PUNTEN · gem. ${r.avgKmh} km/u`);
-          mission = null; ui.hide(); hud.setTarget(null);
+          if (mission.collisions === 0) streak++; else streak = 0;
+          const mult = comboMultiplier(streak);
+          const pts = Math.round(r.points * mult);
+          addScore(pts);
+          saveHighscore(localStorage, { score: pts, date: today() });
+          ui.flash(`+ ${pts} PUNTEN · gem. ${r.avgKmh} km/u${mult > 1 ? ` · combo x${mult}` : ''}`);
+          mission = null; ui.hide(); ui.setPhoto(0); hud.setTarget(null);
           nextMissionAt = now + 2500;
-        } else ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000);
+        } else { ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
       }
       audio.update(car, { collision: impact > 0, impact, handbrake: inp.handbrake, throttle: inp.throttle });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
