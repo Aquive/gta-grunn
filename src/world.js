@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { flatPolygon, extrudeRing } from './geometry.js';
+import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
 import { getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture } from './materials.js';
 
 /** mergeGeometries eist gelijke indexering en attributen: alles non-indexed; uv alleen behouden als de hele set uv heeft. */
@@ -93,15 +93,23 @@ export function buildWorld(city) {
   const buildingMats = getBuildingMaterials();
   const byMat = buildingMats.map(() => []);
   const collisionPolygons = [];
+  const pitched = [], caps = [];
   for (const bld of city.buildings) {
     collisionPolygons.push(bld.footprint);
     if (bld.landmark) continue; // landmarks.js plaatst deze
     byMat[buildingMaterialIndex(bld.id)].push(uniform(extrudeRing(bld.footprint, bld.height), true));
+    const roof = roofForRing(bld.footprint, bld.height);
+    if (roof?.geo) pitched.push(uniform(roof.geo, true));
+    else if (roof?.flat) caps.push(uniform(flatPolygon(bld.footprint, bld.height + 0.05), true));
   }
   byMat.forEach((geos, i) => {
     const m = merged(geos, buildingMats[i]);
     if (m) { m.castShadow = true; group.add(m); group.add(edgeLines(m.geometry)); }
   });
+  // Daken apart gemerged: prisma's (ExtrudeGeometry) en platte kappen (ShapeGeometry) hebben beide uv, maar nooit in één merge.
+  const roofMesh = merged(pitched, new THREE.MeshLambertMaterial({ color: '#8c3f2c' }));
+  if (roofMesh) { roofMesh.castShadow = true; group.add(roofMesh); group.add(edgeLines(roofMesh.geometry)); }
+  addIf(group, merged(caps, new THREE.MeshLambertMaterial({ color: '#6e5a4e' })));
   for (const w of city.water) if (w.polygon) collisionPolygons.push(w.polygon);
 
   return { group, collisionPolygons };

@@ -14,6 +14,19 @@ describe('parseFirstNumber', () => {
 });
 
 describe('buildingHeight', () => {
+  it('hoogtevariatie: deterministisch per id, 2-5 lagen, explicit tags gaan voor', () => {
+    expect(buildingHeight({}, 123456789)).toBe(buildingHeight({}, 123456789));
+    const hs = new Set();
+    for (let id = 1000001; id <= 1000020; id++) {
+      const h = buildingHeight({}, id * 7919);
+      expect([6.4, 9.6, 12.8, 16]).toContain(Number(h.toFixed(1)));
+      hs.add(h);
+    }
+    expect(hs.size).toBeGreaterThanOrEqual(3);
+    expect(buildingHeight({ height: '25' }, 42)).toBe(25);
+    expect(buildingHeight({ 'building:levels': '4' }, 42)).toBeCloseTo(12.8);
+    expect(buildingHeight({}, undefined)).toBeCloseTo(9.6);
+  });
   it('height gaat voor levels, levels voor fallback', () => {
     expect(buildingHeight({ height: '25' })).toBe(25);
     expect(buildingHeight({ height: '25 m', 'building:levels': '2' })).toBe(25);

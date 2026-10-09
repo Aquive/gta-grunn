@@ -5,7 +5,7 @@ export const ROAD_WIDTHS = {
 const PEDESTRIAN = new Set(['pedestrian', 'footway']);
 const GREEN = [['leisure', 'park'], ['landuse', 'grass'], ['natural', 'wood']];
 const LEVEL_HEIGHT = 3.2;
-const DEFAULT_HEIGHT = 9.6;
+const FALLBACK_LEVELS = 3;
 const MAX_HEIGHT = 120;
 
 export function parseFirstNumber(str) {
@@ -14,12 +14,17 @@ export function parseFirstNumber(str) {
   return m ? parseFloat(m[0]) : null;
 }
 
-export function buildingHeight(tags) {
+/** Zonder hoogte-tags: 2-5 lagen, deterministisch per numeriek OSM-way-id (geen id: 3 lagen). */
+export function buildingHeight(tags, id) {
   const h = parseFirstNumber(tags.height);
   if (h !== null && h > 0) return Math.min(h, MAX_HEIGHT);
   const levels = parseFirstNumber(tags['building:levels']);
   if (levels !== null && levels > 0) return Math.min(levels * LEVEL_HEIGHT, MAX_HEIGHT);
-  return DEFAULT_HEIGHT;
+  const n = Number(id);
+  const levelCount = Number.isFinite(n) && id !== undefined && id !== null
+    ? 2 + ((Math.imul(n, 2654435761) >>> 0) % 4)
+    : FALLBACK_LEVELS;
+  return levelCount * LEVEL_HEIGHT;
 }
 
 export function classifyWay(tags) {

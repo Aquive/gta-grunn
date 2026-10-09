@@ -79,7 +79,7 @@ export function buildCity(data, landmarkNames = {}) {
     if (missing || !isClosed(pts)) { stats.skippedOpen++; continue; }
     if (cls.kind === 'building') {
       const landmark = name && landmarkNames[name] ? landmarkNames[name] : null;
-      city.buildings.push({ id, name, height: buildingHeight(way.tags), landmark, footprint: pts });
+      city.buildings.push({ id, name, height: buildingHeight(way.tags, Number(way.id)), landmark, footprint: pts });
     } else if (cls.kind === 'water') {
       city.water.push({ id, polygon: pts });
     } else if (cls.kind === 'green') {
