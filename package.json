@@ -12,7 +12,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "build:city": "node scripts/build-city.mjs",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "fetch:bag": "node scripts/fetch-bag.mjs"
   },
   "keywords": [],
   "author": "",
