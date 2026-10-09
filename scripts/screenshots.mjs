@@ -128,6 +128,11 @@ const spots = [
   // Straatnaambordjes: max. 1 per hoek
   { name: 'straatnaam-hoek1', query: '?cam=-230.4,135.3&from=w&d=5&y=2.4', wait: 1500 },
   { name: 'straatnaam-hoek2', query: '?cam=-298.9,123.1&from=sw&d=5&y=2.4', wait: 1500 },
+  // Mensfiguren (VAT-voetgangers en -fietsers): Herestraat, fietser op het Vismarkt-fietspad, Grote Markt, variaties (?lineup)
+  { name: 'mensen-herestraat', query: '?x=14&z=190&cam=14,190&from=n&d=14&y=3', wait: 3000, click: '#whatsnew-panel .wn-title' },
+  { name: 'mensen-fietspad', query: '?x=-173&z=281&cam=-173,285&from=s&d=16&y=4', wait: 10000, click: '#whatsnew-panel .wn-title' },
+  { name: 'mensen-overzicht', query: '?x=20&z=20&cam=20,20&from=se&d=45&y=18', wait: 4000, click: '#whatsnew-panel .wn-title' },
+  { name: 'mensen-variaties', query: '?lineup=20,20&cam=20,18&from=nw&d=7&y=1.8', click: '#whatsnew-panel .wn-title' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

@@ -41,6 +41,7 @@ import { initLang, t } from './strings.js';
 import { addMlyTex } from './mlytex.js';
 import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 import { createPedestrianSystem } from './pedestrians.js';
+import { getPeople } from './people.js';
 import { createPoliceSystem } from './police.js';
 import { buildRoadDetails } from './roadDetails.js';
 import { buildParkedCars } from './parked.js';
@@ -422,6 +423,7 @@ async function main() {
     sun.target.position.set(sx, 0, sz);
     sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
     sun.target.updateMatrixWorld();
+    getPeople().update(camera, acc / FIXED_DT, now); // voetgangers + fietsers (VAT-figuren, LOD op cameraafstand)
     renderer.render(scene, camera);
     if (freecam.consumeShot()) {
       const nm = `gta-grunn-${Math.round(camera.position.x)}-${Math.round(camera.position.z)}.png`;

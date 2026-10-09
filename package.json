@@ -17,6 +17,7 @@
     "build:city": "node scripts/build-city.mjs",
     "build:context": "node scripts/build-context.mjs",
     "fetch:context": "node scripts/fetch-context.mjs",
+    "bake:people": "node scripts/bake-people.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "fetch:aerial": "node scripts/fetch-aerial.mjs",
     "fetch:bag": "node scripts/fetch-bag.mjs",
