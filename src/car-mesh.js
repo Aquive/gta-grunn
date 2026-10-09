@@ -52,6 +52,30 @@ export function createCarMesh() {
     box(0.3, 0.15, 0.05, mat.tail, sx * 0.6, 0.7, 2.02);
   }
 
+  // Koplampen: 2 SpotLights (intensiteit 0 = uit, zodat het aantal lichten gelijk blijft) + lichtkegel
+  const coneGeo = new THREE.ConeGeometry(1.6, 10, 16, 1, true);
+  coneGeo.translate(0, -5, 0); // punt in de oorsprong
+  coneGeo.rotateX(Math.PI / 2); // opening naar -z (z -10..0)
+  const coneMat = new THREE.MeshBasicMaterial({ color: '#fff4c8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  const spots = [];
+  for (const sx of [-1, 1]) {
+    const spot = new THREE.SpotLight('#fff4d0', 0, 70, 0.5, 0.5, 1.2);
+    spot.position.set(sx * 0.6, 0.7, -2.0);
+    spot.target.position.set(sx * 0.6, 0.2, -20);
+    body.add(spot, spot.target);
+    const cone = new THREE.Mesh(coneGeo, coneMat);
+    cone.position.set(sx * 0.6, 0.7, -2.05);
+    cone.visible = false;
+    body.add(cone);
+    spots.push({ spot, cone });
+  }
+  /** level 0..1 (of boolean): 's nachts aan. */
+  function setLights(level) {
+    const l = Math.min(1, Math.max(0, Number(level) || 0));
+    for (const { spot, cone } of spots) { spot.intensity = 400 * l; cone.visible = l > 0.01; }
+    coneMat.opacity = 0.09 * l;
+  }
+
   // Wielen: pivot (sturen) -> roll (rollen) -> band + velg
   const tireGeo = new THREE.CylinderGeometry(WHEEL_R, WHEEL_R, 0.22, 16);
   const rimGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.23, 8);
@@ -92,5 +116,5 @@ export function createCarMesh() {
     }
   }
 
-  return { group, update };
+  return { group, update, setLights };
 }

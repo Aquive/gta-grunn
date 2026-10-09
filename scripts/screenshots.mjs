@@ -7,6 +7,9 @@ const URL = `http://localhost:${PORT}/`;
 const spots = [
   { name: 'titel', query: '', noKey: true },
   { name: 'spawn', query: '' },
+  { name: 'nacht', query: '?time=night' },
+  { name: 'avond', query: '?time=evening' },
+  { name: 'water', query: '?cam=-92,-273&from=s&d=40&y=25' },
   { name: 'martinitoren', query: '?x=70&z=120&h=0.42' },
   { name: 'academiegebouw', query: '?x=-267.9&z=5.6&h=0.49' },
   { name: 'straat', query: '?x=-71&z=31&h=1.19' },

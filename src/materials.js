@@ -16,12 +16,42 @@ export function facadeTexture() {
   return tex;
 }
 
+/** Deterministische hash 0..1 per raam (cel cx,cy) en soort. */
+export function windowHash(kind, cx, cy) {
+  let h = 2166136261;
+  for (const ch of `${kind}:${cx}:${cy}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+export const WINDOW_LIT_FRACTION = 0.3;
+export const windowLit = (kind, cx, cy) => windowHash(kind, cx, cy) < WINDOW_LIT_FRACTION;
+
+const EMISSIVE_CELLS = 4;
+/** Zelfde raamlayout als facadeTexture, maar 4x4 cellen groot; alleen ~30 % van de ramen warmgeel, rest zwart. Zelfde wereldmaat per cel dus zelfde uv. */
+export function facadeEmissiveTexture(kind = 'era') {
+  const n = EMISSIVE_CELLS;
+  const c = document.createElement('canvas');
+  c.width = 128 * n; c.height = 128 * n;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000000'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#ffd890';
+  for (let cy = 0; cy < n; cy++) for (let cx = 0; cx < n; cx++) {
+    if (windowLit(kind, cx, cy)) g.fillRect(cx * 128 + 40, cy * 128 + 28, 48, 64);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1 / (6 * n), 1 / (3.2 * n));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const EMISSIVE = { emissive: '#ffd890', emissiveIntensity: 0 };
+
 let buildingMats = null;
 /** Lazy: de canvas-textuur heeft `document` nodig. */
 export function getBuildingMaterials() {
   if (!buildingMats) {
-    const map = facadeTexture();
-    buildingMats = BRICK_PALETTE.map((c) => new THREE.MeshLambertMaterial({ color: c, map }));
+    const map = facadeTexture(), emissiveMap = facadeEmissiveTexture('bld');
+    buildingMats = BRICK_PALETTE.map((c) => new THREE.MeshLambertMaterial({ color: c, map, emissiveMap, ...EMISSIVE }));
   }
   return buildingMats;
 }
@@ -53,11 +83,13 @@ let eraMats = null, roofMats = null;
 /** Lazy (canvas). Eén facadeTexture gedeeld door alle bouwperiodes. */
 export function getEraMaterials() {
   if (!eraMats) {
-    const map = facadeTexture();
-    eraMats = ERA_COLORS.map((color) => new THREE.MeshLambertMaterial({ color, map }));
+    const map = facadeTexture(), emissiveMap = facadeEmissiveTexture('era');
+    eraMats = ERA_COLORS.map((color) => new THREE.MeshLambertMaterial({ color, map, emissiveMap, ...EMISSIVE }));
   }
   return eraMats;
 }
+/** Materialen met verlichte ramen (voor de daycycle). */
+export function getLitMaterials() { return [...getBuildingMaterials(), ...getEraMaterials()]; }
 export function getRoofMaterials() {
   if (!roofMats) roofMats = ROOF_COLORS.map((color) => new THREE.MeshLambertMaterial({ color }));
   return roofMats;
@@ -65,7 +97,7 @@ export function getRoofMaterials() {
 
 export const ROAD_COLORS = { road: '#3a3a3c', pedestrian: '#b9a78a', cycleway: '#8c3b2e' };
 export const GROUND_COLOR = '#cfc6b4';
-export const WATER_COLOR = '#2f6f7a';
+export const WATER_COLOR = '#3b6e78';
 export const GREEN_COLOR = '#5f8f4a';
 
 export function cobbleTexture() {
@@ -251,3 +283,35 @@ export function quayTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+/** Tileable hoogteruis (som van sinussen met gehele frequenties) -> normal-map, 256x256. */
+let waterNormal = null;
+export function waterNormalTexture() {
+  if (waterNormal) return waterNormal;
+  const N = 256, h = new Float32Array(N * N);
+  const waves = [[3, 1, 0.5], [2, 5, 0.9], [7, 3, 2.1], [5, 11, 4.0], [13, 6, 1.3], [9, 17, 5.2]];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let v = 0;
+    for (const [fx, fy, ph] of waves) v += Math.sin(((fx * x + fy * y) / N) * 2 * Math.PI + ph) / Math.hypot(fx, fy);
+    h[y * N + x] = v;
+  }
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d');
+  const img = g.createImageData(N, N);
+  const at = (x, y) => h[((y + N) % N) * N + ((x + N) % N)];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * 12, dy = (at(x, y + 1) - at(x, y - 1)) * 12;
+    const l = Math.hypot(dx, dy, 1), i = (y * N + x) * 4;
+    img.data[i] = (-dx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; img.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  waterNormal = new THREE.CanvasTexture(c);
+  waterNormal.wrapS = waterNormal.wrapT = THREE.RepeatWrapping;
+  return waterNormal;
+}
+/** uv-scroll 0,02 per seconde. */
+export function scrollWater(dt) {
+  if (!waterNormal) return;
+  waterNormal.offset.x = (waterNormal.offset.x + 0.02 * dt) % 1;
+}
+export const WATER_UV_METERS = 8; // één normal-map tegel per 8 m
