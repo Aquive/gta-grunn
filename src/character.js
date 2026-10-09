@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { surfaceY } from './lib/surface.js';
 
 const ASSET_ROOT = './models/character/';
 const url = (file) => new URL(ASSET_ROOT + file, document.baseURI).href;
@@ -219,7 +220,7 @@ export function createRiggedCharacter(fallback) {
     get ready() { return ready; },
     playOnce,
     update(walker, pose, dt) {
-      group.position.set(pose.x, pose.y ?? 0, pose.z);
+      group.position.set(pose.x, surfaceY(pose.x, pose.z) + (pose.y ?? 0), pose.z);
       const targetHeading = -pose.heading;
       if (displayHeading === null) displayHeading = targetHeading;
       const headingDelta = Math.atan2(Math.sin(targetHeading - displayHeading), Math.cos(targetHeading - displayHeading));

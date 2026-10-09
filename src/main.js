@@ -48,6 +48,7 @@ import { setupDepth } from './depth.js';
 import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
+import { initSurface, footprintY } from './lib/surface.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -99,6 +100,7 @@ async function main() {
   try { positions = await bldP; validateBuildings(city, positions.length); }
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
   await paintLoading(24, 'Stadsgegevens verwerken');
+  initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)
 
   // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).
   const renderer = new THREE.WebGLRenderer({ antialias: true, reversedDepthBuffer: true });
@@ -354,7 +356,7 @@ async function main() {
     const actor = onFoot.actor;
     const pose = interpolatePose(prev, actor, acc / FIXED_DT);
     const carPose = onFoot.active ? car : pose;
-    carMesh.group.position.set(carPose.x, 0, carPose.z);
+    carMesh.group.position.set(carPose.x, footprintY(carPose.x, carPose.z, carPose.heading, tuning.wheelbase / 2, tuning.width / 2 - 0.1), carPose.z);
     carMesh.group.rotation.y = -carPose.heading;
     carMesh.update(car, onFoot.active ? 0 : dt);
     onFoot.update(pose, dt);
