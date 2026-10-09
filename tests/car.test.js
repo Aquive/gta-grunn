@@ -69,4 +69,10 @@ describe('car', () => {
     expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(1.9);
     expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(4.2);
   });
+  it('driftt naar buiten: rechts sturen met handrem geeft negatieve lateral', () => {
+    const car = createCar({ x: 0, z: 0, heading: 0 });
+    car.speed = 15;
+    for (let i = 0; i < 30; i++) { car.speed = 15; stepCar(car, { throttle: 0, steer: 1, handbrake: true }, 1 / 60); }
+    expect(car.lateral).toBeLessThan(0);
+  });
 });

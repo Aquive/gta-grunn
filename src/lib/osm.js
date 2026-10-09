@@ -115,7 +115,7 @@ function blocked(city, x, z) {
 function corridorFree(city, x, z, heading) {
   const fx = Math.sin(heading), fz = -Math.cos(heading);
   const rx = Math.cos(heading), rz = Math.sin(heading);
-  for (let t = -5; t <= 20; t += 2) {
+  for (let t = -5; t <= 45; t += 2) {
     for (const side of [-1.2, 1.2]) {
       if (blocked(city, x + fx * t + rx * side, z + fz * t + rz * side)) return false;
     }
@@ -123,7 +123,7 @@ function corridorFree(city, x, z, heading) {
   return true;
 }
 
-/** Spawn op het midden van een autoweg-segment met vrije corridor, het dichtst bij (0, 30). */
+/** Spawn op het midden van een autoweg-segment met vrije corridor (45 m vooruit), het dichtst bij (0, 30). */
 export function findSpawn(city) {
   const start = { x: 0, z: 30 };
   let best = null, bestD = Infinity;

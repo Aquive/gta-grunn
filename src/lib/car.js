@@ -10,6 +10,8 @@ export const TUNING = {
   wheelbase: 2.6,
   grip: 6,           // afbouw laterale snelheid (per s)
   handbrakeGrip: 1.5,
+  driftGain: 0.15,   // zijwaartse snelheid per stuurhoek (naar buiten)
+  driftIdle: 0.3,    // fractie van driftGain zonder handrem
   length: 4.2,
   width: 1.9,
 };
@@ -45,7 +47,8 @@ export function stepCar(car, input, dt, T = TUNING) {
 
   // drift: deel van de draai wordt zijwaartse snelheid
   const grip = input.handbrake ? T.handbrakeGrip : T.grip;
-  car.lateral += car.speed * Math.tan(car.steer) * 0.15 * dt * 60 * (input.handbrake ? 1 : 0.3);
+  // `dt * 60` normaliseert de gain naar een 60 Hz-stap; min = slip naar buiten de bocht
+  car.lateral -= car.speed * Math.tan(car.steer) * T.driftGain * dt * 60 * (input.handbrake ? 1 : T.driftIdle);
   car.lateral -= car.lateral * clamp(grip * dt, 0, 1);
 
   // positie: heading 0 = -z, rechtsom positief

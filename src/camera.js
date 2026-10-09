@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export function createChaseCamera(camera, { back = 7, up = 3.5, lookUp = 1, lerp = 0.1 } = {}) {
+export function createChaseCamera(camera, { back = 10, up = 5, lookUp = 1.5, lerp = 0.1 } = {}) {
   const target = new THREE.Vector3();
   const desired = new THREE.Vector3();
   let first = true;
