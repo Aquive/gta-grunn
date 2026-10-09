@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { plinthFactor, roofShade, liftRoofRgb } from '../src/lib/shading.js';
 import { findBlindWalls, hash01, AD_TEXTS } from '../src/lib/billboards.js';
 import { gullCenters, gullPosition, gullFrame, GULL_COUNT } from '../src/lib/gulls.js';
-import { rainLook, wrapDrop, parseWeather, mixHex } from '../src/lib/weather.js';
-import { t, resolveLang, STRINGS } from '../src/strings.js';
-import { missionText } from '../src/lib/missions.js';
+import { rainLook, wrapDrop, wetFactor, parseWeather, mixHex } from '../src/lib/weather.js';
+import { t, resolveLang, STRINGS, nextLang, stripLangParam } from '../src/strings.js';
+import { missionText, missionResultText } from '../src/lib/missions.js';
 
 describe('gevelvoet en dak', () => {
   it('plint loopt lineair van 0,78 naar 1 over 1,5 m', () => {
@@ -28,28 +28,28 @@ describe('muurreclame', () => {
     expect(hash01('a')).toBe(hash01('a'));
     for (const s of ['a', 'b', 'pand:3']) { const h = hash01(s); expect(h).toBeGreaterThanOrEqual(0); expect(h).toBeLessThan(1); }
   });
-  it('vindt muren zonder weg, met naar buiten wijzende normaal', () => {
-    const walls = findBlindWalls([sq(0, 0, 10, 'p')], [road([[500, 500], [600, 500]])], { chance: 1 });
-    expect(walls).toHaveLength(4);
-    for (const w of walls) {
-      const out = [w.x + w.nx, w.z + w.nz];
-      expect(out[0] < 0 || out[0] > 10 || out[1] < 0 || out[1] > 10).toBe(true);
-      expect(AD_TEXTS).toContain(w.text);
-    }
+  // weg 15 m ten zuiden van het blok [0,10]²: alleen de zuidmuur (midden z=10... normaal +z) kijkt erop uit
+  const south = [road([[-50, 25], [60, 25]])];
+  it('vindt alleen muren die naar een weg 10-25 m verderop kijken', () => {
+    const walls = findBlindWalls([sq(0, 0, 10, 'p')], south, { chance: 1 });
+    expect(walls).toHaveLength(1);
+    expect(walls[0].nz).toBeCloseTo(1);
+    expect(AD_TEXTS).toContain(walls[0].text);
+    expect(findBlindWalls([sq(0, 0, 10, 'p')], [road([[500, 500], [600, 500]])], { chance: 1 })).toHaveLength(0); // achtererf: niet zichtbaar
   });
   it('slaat straatzijde, lage en smalle panden en muren tegen buurpanden over', () => {
-    const near = [road([[-5, -8], [15, -8]])]; // 8 m van het midden van de noordmuur, ≥ 13 m van de rest
     const n = (b, r) => findBlindWalls(b, r, { chance: 1 }).length;
-    expect(n([sq(0, 0, 10, 'p')], near)).toBe(3); // noordmuur ligt op 8 m van de weg
-    expect(n([sq(0, 0, 10, 'p', 5)], [])).toBe(0);
-    expect(n([sq(0, 0, 5, 'p')], [])).toBe(0);
-    expect(n([sq(0, 0, 10, 'a'), sq(10, 0, 10, 'b')], [])).toBe(6); // gedeelde muur valt weg: 3 + 3
+    expect(n([sq(0, 0, 10, 'p')], [road([[-50, 14], [60, 14]])])).toBe(0); // weg op 4 m: straatzijde
+    expect(n([sq(0, 0, 10, 'p', 5)], south)).toBe(0);
+    expect(n([sq(0, 0, 5, 'p')], south)).toBe(0);
+    expect(n([sq(0, 0, 10, 'a'), sq(0, 10, 10, 'b')], [road([[-50, 35], [60, 35]])])).toBe(1); // b: zuidmuur, gedeelde muur valt weg
   });
   it('25 % kans ruwweg, deterministisch', () => {
     const bs = Array.from({ length: 200 }, (_, i) => sq(i * 40, 0, 10, `b${i}`));
-    const a = findBlindWalls(bs, []).length, b = findBlindWalls(bs, []).length;
+    const roads = [road([[-50, 25], [8100, 25]])];
+    const a = findBlindWalls(bs, roads).length, b = findBlindWalls(bs, roads).length;
     expect(a).toBe(b);
-    expect(a).toBeGreaterThan(800 * 0.15); expect(a).toBeLessThan(800 * 0.35);
+    expect(a).toBeGreaterThan(200 * 0.25 * 0.5); expect(a).toBeLessThan(200 * 0.25 * 1.6);
   });
 });
 
@@ -81,9 +81,11 @@ describe('regen', () => {
   const base = { fog: '#b8c6d4', skyTop: '#7fa7d0', skyHorizon: '#dfe6ec', fogNear: 350, fogFar: 1100, windows: 0, cloud: '#ffffff', cloudOpacity: 0.85 };
   it('w=0 laat alles zoals het was, w=1 geeft regenwaarden', () => {
     const dry = rainLook(0, base);
-    expect(dry.roughness).toBeCloseTo(0.9); expect(dry.metalness).toBe(0); expect(dry.fogNear).toBe(350);
+    expect(dry.fogNear).toBe(350);
     const wet = rainLook(1, base);
-    expect(wet.roughness).toBeCloseTo(0.35); expect(wet.metalness).toBeCloseTo(0.25);
+    expect(wetFactor(0)).toEqual([1, 1, 1]);
+    expect(wetFactor(1)[2]).toBeLessThan(wetFactor(1)[0] + 0.2);
+    expect(wetFactor(1).every((v) => v < 0.85)).toBe(true);
     expect([wet.fogNear, wet.fogFar]).toEqual([200, 700]);
     expect(wet.fog).toBe('#8f9aa6');
   });
@@ -115,4 +117,20 @@ describe('strings / Gronings', () => {
     expect(t('bestaat.niet', {}, 'gn')).toBe('bestaat.niet');
   });
   it('missionText blijft Nederlands standaard', () => expect(missionText('street', 'Ver')).toBe('Rij naar Ver'));
+  it('taalwissel: nextLang wisselt en stripLangParam haalt ?lang uit de URL', () => {
+    expect(nextLang('nl')).toBe('gn'); expect(nextLang('gn')).toBe('nl');
+    expect(stripLangParam('http://x/spel/?lang=gn&time=night#a')).toBe('/spel/?time=night#a');
+    expect(stripLangParam('http://x/?lang=gn')).toBe('/');
+    // na strippen wint de opslag weer
+    expect(resolveLang(new URL('http://x/' + stripLangParam('http://x/?lang=gn')).search, 'nl')).toBe('nl');
+  });
+  it('missionResultText: Goud zo! alleen in het Gronings', () => {
+    expect(missionResultText(120, 40, 1, 'nl')).toBe('+ 120 PUNTEN · gem. 40 km/u');
+    expect(missionResultText(120, 40, 2, 'gn')).toBe('Goud zo! + 120 PUNTEN · gem. 40 km/u · combo x2');
+  });
+  it('alle gn-sleutels bestaan ook in nl (en andersom)', () => {
+    const miss = (a, b) => Object.keys(a).filter((k) => !(k in b)).filter((k) => k !== 'mission.well');
+    expect(miss(STRINGS.gn, STRINGS.nl)).toEqual([]);
+    expect(miss(STRINGS.nl, STRINGS.gn)).toEqual([]);
+  });
 });

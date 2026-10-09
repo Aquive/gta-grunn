@@ -56,7 +56,7 @@ const spots = [
   { name: 'herestraat', query: '?x=160&z=530&h=-0.18', wait: 8000 },
   // Sfeer (taak 37): regen, muurreclame
   { name: 'regen', query: '?weather=rain' },
-  { name: 'muurreclame', query: '?cam=-419,133&from=nw&d=30&y=8' },
+  { name: 'muurreclame', query: '?cam=114,-146&from=sw&d=16&y=5' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

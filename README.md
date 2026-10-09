@@ -7,7 +7,7 @@ Rijd met een auto door de Groningse binnenstad: straten uit OpenStreetMap, gebou
 
     npm install
     npm run fetch:bag    # haalt 3D BAG-panden op naar .cache/bag/ (eenmalig, ~36 MB)
-    npm run fetch:aerial # haalt PDOK-luchtfoto-tegels naar .cache/aerial/ (voor dakkleuren; PNG-conversie via macOS sips)
+    npm run fetch:aerial # haalt PDOK-luchtfoto-tegels naar .cache/aerial/ (JPEG, voor dakkleuren; build:city faalt zonder tegels, of gebruik --no-aerial)
     npm run build:city   # haalt OSM-data op en bakt public/city.json + public/buildings.bin
     npm run dev          # open de getoonde URL
 

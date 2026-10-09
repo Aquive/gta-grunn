@@ -1,11 +1,11 @@
 import { mergeSettings } from './lib/mapView.js';
-import { getLang, setLang, t } from './strings.js';
+import { getLang, setLang, nextLang, stripLangParam, t } from './strings.js';
 
 const KEY = 'gta-grun.settings';
 const CONTROLS = [
-  ['W / S / pijltjes', 'gas / rem'], ['A / D', 'sturen'], ['Spatie', 'handrem'], ['R', 'respawn'],
-  ['N', 'andere missie'], ['M', 'geluid aan/uit'], ['K', 'grote kaart'], ['P', 'fotomodus (Enter = PNG)'],
-  ['J', 'regen aan/uit'], ['C', 'wat is nieuw'], ['Esc', 'menu'],
+  ['ctl.keys.drive', 'ctl.drive'], ['A / D', 'ctl.steer'], ['ctl.keys.space', 'ctl.handbrake'], ['R', 'ctl.respawn'],
+  ['N', 'ctl.mission'], ['M', 'ctl.sound'], ['K', 'ctl.map'], ['P', 'ctl.photo'],
+  ['J', 'ctl.rain'], ['C', 'ctl.changelog'], ['Esc', 'ctl.menu'],
 ];
 
 export function loadSettings() {
@@ -20,11 +20,11 @@ export function createMenu(game, { audio, setQuality, respawn }) {
   el.hidden = true;
   const panel = document.createElement('div');
   panel.className = 'panel';
-  const h = document.createElement('h2'); h.textContent = 'Pauze';
+  const h = document.createElement('h2'); h.textContent = t('menu.title');
   const list = document.createElement('div'); list.className = 'items';
   const help = document.createElement('table'); help.className = 'controls'; help.hidden = true;
   for (const [k, d] of CONTROLS) {
-    const tr = help.insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = d;
+    const tr = help.insertRow(); tr.insertCell().textContent = k.startsWith('ctl.') ? t(k) : k; tr.insertCell().textContent = t(d);
   }
   const btn = (fn) => { const b = document.createElement('button'); b.type = 'button'; b.addEventListener('click', fn); list.append(b); return b; };
   let open = false;
@@ -32,12 +32,12 @@ export function createMenu(game, { audio, setQuality, respawn }) {
   const bHelp = btn(() => { help.hidden = !help.hidden; });
   const bSound = btn(() => api.setMuted(audio.toggleMute()));
   const bQual = btn(() => { settings.quality = settings.quality === 'hoog' ? 'laag' : 'hoog'; setQuality(settings.quality); save(); render(); });
-  const bLang = btn(() => { setLang(getLang() === 'nl' ? 'gn' : 'nl'); location.reload(); }); // taal: pagina herlaadt
+  const bLang = btn(() => { setLang(nextLang(getLang())); history.replaceState(null, '', stripLangParam(location.href)); location.reload(); }); // ?lang weg, anders wint de URL
   const bResp = btn(() => { api.close(); respawn?.(); });
-  bResume.textContent = 'Doorgaan'; bHelp.textContent = 'Bediening'; bResp.textContent = 'Respawn';
   function render() {
-    bSound.textContent = settings.muted ? 'Geluid: uit' : 'Geluid: aan';
-    bQual.textContent = `Kwaliteit: ${settings.quality}`;
+    bResume.textContent = t('menu.resume'); bHelp.textContent = t('menu.controls'); bResp.textContent = t('menu.respawn');
+    bSound.textContent = t('menu.sound', { state: t(settings.muted ? 'off' : 'on') });
+    bQual.textContent = t('menu.quality', { q: settings.quality });
     bLang.textContent = t('menu.lang');
   }
   panel.append(h, list, help);

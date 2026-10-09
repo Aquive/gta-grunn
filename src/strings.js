@@ -9,10 +9,17 @@ export const STRINGS = {
     'mission.distance': 'afstand {m} m',
     'score': 'SCORE {n}',
     'greeting': 'Moi!',
-    'mission.well': '',
     'menu.lang': 'Taal: Nederlands',
-    'menu.weather': 'Regen: {state}',
+    'mission.none': 'nog geen scores',
+    'menu.title': 'Pauze', 'menu.resume': 'Doorgaan', 'menu.controls': 'Bediening', 'menu.respawn': 'Respawn',
+    'menu.sound': 'Geluid: {state}', 'menu.quality': 'Kwaliteit: {q}',
+    'ctl.drive': 'gas / rem', 'ctl.steer': 'sturen', 'ctl.handbrake': 'handrem', 'ctl.respawn': 'respawn',
+    'ctl.mission': 'andere missie', 'ctl.sound': 'geluid aan/uit', 'ctl.map': 'grote kaart', 'ctl.photo': 'fotomodus (Enter = PNG)',
+    'ctl.rain': 'regen aan/uit', 'ctl.changelog': 'wat is nieuw', 'ctl.menu': 'menu',
+    'ctl.keys.drive': 'W / S / pijltjes', 'ctl.keys.space': 'Spatie',
     'on': 'aan', 'off': 'uit',
+    'mission.result': '+ {pts} PUNTEN · gem. {kmh} km/u',
+    'combo': 'combo x{mult}',
   },
   gn: {
     'mission.go': 'Rie noar {name}',
@@ -24,8 +31,16 @@ export const STRINGS = {
     'score': 'SCORE {n}',
     'greeting': 'Moi!',
     'menu.lang': 'Taal: Grunnegs',
-    'menu.weather': 'Rain: {state}',
+    'mission.none': 'nog gien scores',
+    'menu.title': 'Pauze', 'menu.resume': 'Deurgoan', 'menu.controls': 'Bediening', 'menu.respawn': 'Opnij beginnen',
+    'menu.sound': 'Geluud: {state}', 'menu.quality': 'Kwaliteit: {q}',
+    'ctl.drive': 'gas / rem', 'ctl.steer': 'sturen', 'ctl.handbrake': 'haandrem', 'ctl.respawn': 'opnij beginnen',
+    'ctl.mission': 'aandere opdracht', 'ctl.sound': 'geluud aan/oet', 'ctl.map': 'grode kaart', 'ctl.photo': 'fotomodus (Enter = PNG)',
+    'ctl.rain': 'rain aan/oet', 'ctl.changelog': 'wat is nij', 'ctl.menu': 'menu',
+    'ctl.keys.drive': 'W / S / pijltjes', 'ctl.keys.space': 'Spoatie',
     'on': 'aan', 'off': 'oet',
+    'mission.result': '+ {pts} PUNTEN · gem. {kmh} km/u',
+    'combo': 'combo x{mult}',
     'mission.well': 'Goud zo!',
   },
 };
@@ -57,4 +72,12 @@ export function setLang(l) {
 export function t(key, vars = {}, l = lang) {
   const s = STRINGS[l]?.[key] ?? STRINGS.nl[key] ?? key;
   return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+}
+
+export const nextLang = (l) => (l === 'nl' ? 'gn' : 'nl');
+/** href zonder ?lang= (anders wint de URL na het wisselen weer van de opslag). */
+export function stripLangParam(href) {
+  const u = new URL(href);
+  u.searchParams.delete('lang');
+  return u.pathname + u.search + u.hash;
 }

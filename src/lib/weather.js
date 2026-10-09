@@ -1,7 +1,7 @@
 export const RAIN = {
   drops: 4000, column: 60, height: 30, speed: 9, size: 0.15,
   fogNear: 200, fogFar: 700, sky: '#8f9aa6', dropColor: '#9fb0c4',
-  dry: { roughness: 0.9, metalness: 0 }, wet: { roughness: 0.35, metalness: 0.25 },
+  wetMul: [0.68, 0.72, 0.8], // nat wegdek: kleur ×0,75 met lichte blauwgrijze tint (r,g,b-factoren)
 };
 
 const hexToRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -18,7 +18,6 @@ export function rainLook(w, base) {
     fog: mixHex(base.fog, skyDark, w),
     skyTop: mixHex(base.skyTop, skyDark, w), skyHorizon: mixHex(base.skyHorizon, skyDark, w),
     fogNear: mix(base.fogNear, RAIN.fogNear, w), fogFar: mix(base.fogFar, RAIN.fogFar, w),
-    roughness: mix(RAIN.dry.roughness, RAIN.wet.roughness, w), metalness: mix(RAIN.dry.metalness, RAIN.wet.metalness, w),
     dropOpacity: 0.8 * w * (1 - 0.6 * night),
     cloud: mixHex(base.cloud, '#7d8791', w * dim), cloudOpacity: mix(base.cloudOpacity, 1, w * 0.6),
   };
@@ -28,3 +27,6 @@ export const parseWeather = (search) => new URLSearchParams(search).get('weather
 
 /** Druppelpositie terugwikkelen: xz in een kolom rond (cx, cz), y in [0, height]. */
 export function wrapDrop(v, centre, size) { return centre + ((((v - centre + size / 2) % size) + size) % size) - size / 2; }
+
+/** Kleurfactor [r,g,b] van wegdek bij natheid w (1 = droog). */
+export const wetFactor = (w) => RAIN.wetMul.map((m) => mix(1, m, w));

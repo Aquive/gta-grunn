@@ -2,7 +2,7 @@ import { pointInPolygon, bboxOf, signedArea2 } from './polygon.js';
 import { createRoadIndex, nearestRoadSegment } from './nearestRoad.js';
 
 export const AD_TEXTS = ['Groningen, er gaat niets boven', 'Moi!', 'Stad', 'Martini', "Nait soez'n"];
-export const AD_CHANCE = 0.25, MIN_WIDTH = 6, MIN_HEIGHT = 7, STREET_DIST = 10;
+export const AD_CHANCE = 0.25, MIN_WIDTH = 6, MIN_HEIGHT = 7, STREET_DIST = 10, VISIBLE_DIST = 25;
 
 /** Deterministische hash → [0, 1) (geen Math.random). */
 export function hash01(s) {
@@ -13,14 +13,23 @@ export function hash01(s) {
 }
 
 /**
- * Blinde muren: footprint-rand > 6 m breed bij een pand > 7 m hoog, zonder weg binnen 10 m van het midden
- * en niet tegen een ander pand aan (achter-/binnenplaatsmuren). 25 % kans, deterministisch op id + rand.
+ * Blinde muren: footprint-rand > 6 m breed bij een pand > 7 m hoog, zonder weg binnen 10 m van het midden, maar met een weg binnen 25 m in de richting van de normaal
+ * (zichtbaar vanaf een straat), en niet tegen een ander pand aan (achter-/binnenplaatsmuren). 25 % kans, deterministisch op id + rand.
  * -> [{ id, x, z, nx, nz, width, height, text }], (nx, nz) = naar buiten wijzende eenheidsnormaal.
  */
 export function findBlindWalls(buildings, roads, { chance = AD_CHANCE } = {}) {
   const index = createRoadIndex(roads.map((r) => ({ name: 'x', points: r.points })));
   const boxes = buildings.map((b) => bboxOf(b.footprint));
   const out = [];
+  const insideOther = (x, z, skip) => {
+    for (let j = 0; j < buildings.length; j++) {
+      if (j === skip) continue;
+      const k = boxes[j];
+      if (x < k.minX || x > k.maxX || z < k.minZ || z > k.maxZ) continue;
+      if (pointInPolygon([x, z], buildings[j].footprint)) return true;
+    }
+    return false;
+  };
   buildings.forEach((b, bi) => {
     if (b.landmark || !(b.height > MIN_HEIGHT) || b.footprint.length < 4) return;
     const ring = b.footprint;
@@ -34,14 +43,17 @@ export function findBlindWalls(buildings, roads, { chance = AD_CHANCE } = {}) {
       let nx = dz / len, nz = -dx / len;
       if (!ccw) { nx = -nx; nz = -nz; }
       const mx = (ax + bx) / 2, mz = (az + bz) / 2;
-      if (nearestRoadSegment(index, mx, mz, STREET_DIST)) continue;
+      if (nearestRoadSegment(index, mx, mz, STREET_DIST)) continue; // geen straatzijde
+      // wel zichtbaar vanaf een straat: weg binnen 25 m, in de richting van de normaal
+      const seen = nearestRoadSegment(index, mx, mz, VISIBLE_DIST);
+      if (!seen || (seen.point[0] - mx) * nx + (seen.point[1] - mz) * nz < 0.5 * seen.dist) continue;
+      // vrije zichtlijn: 0,6 m uit de muur en elke 2 m richting de weg geen ander pand
       const px = mx + nx * 0.6, pz = mz + nz * 0.6;
+      const [rx, rz] = seen.point, steps = Math.max(1, Math.floor(Math.hypot(rx - px, rz - pz) / 2));
       let blocked = false;
-      for (let j = 0; j < buildings.length && !blocked; j++) {
-        if (j === bi) continue;
-        const k = boxes[j];
-        if (px < k.minX || px > k.maxX || pz < k.minZ || pz > k.maxZ) continue;
-        if (pointInPolygon([px, pz], buildings[j].footprint)) blocked = true;
+      for (let k = 0; k <= steps && !blocked; k++) {
+        const f = k / steps, qx = px + (rx - px) * f, qz = pz + (rz - pz) * f;
+        blocked = insideOther(qx, qz, bi);
       }
       if (blocked) continue;
       const text = AD_TEXTS[Math.floor(hash01(`${b.id}/${i}`) * AD_TEXTS.length)];

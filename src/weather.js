@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RAIN, rainLook, wrapDrop } from './lib/weather.js';
+import { RAIN, rainLook, wrapDrop, wetFactor } from './lib/weather.js';
 import { hash01 } from './lib/billboards.js';
 
 /**
@@ -7,6 +7,10 @@ import { hash01 } from './lib/billboards.js';
  * Werkt over de daycycle heen: leest scene.userData.dayMode als basis, schrijft mist/lucht elke frame zolang het regent.
  */
 export function createWeather(scene, roadMaterials = [], { rain = false } = {}) {
+  const wet = []; // { mat, base: Color } — droog = originele kleur, nat = ×0,75 + blauwgrijze tint
+  const registerWetMaterial = (mat) => { if (!wet.some((e) => e.mat === mat)) wet.push({ mat, base: mat.color.clone() }); };
+  roadMaterials.forEach(registerWetMaterial);
+  const tint = new THREE.Color(), wetMul = new THREE.Color();
   const n = RAIN.drops;
   const pos = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
@@ -32,12 +36,13 @@ export function createWeather(scene, roadMaterials = [], { rain = false } = {}) 
       scene.background?.set?.(base.fog); scene.fog.color.set(base.fog);
       scene.fog.near = base.fogNear; scene.fog.far = base.fogFar;
     }
-    for (const m of roadMaterials) { m.roughness = RAIN.dry.roughness; m.metalness = RAIN.dry.metalness; }
+    for (const e of wet) e.mat.color.copy(e.base);
     mine = null;
   }
 
   return {
     points,
+    registerWetMaterial,
     get raining() { return on; },
     toggle() { on = !on; return on; },
     update(dt, camera) {
@@ -56,7 +61,7 @@ export function createWeather(scene, roadMaterials = [], { rain = false } = {}) 
         scene.fog.color.set(look.fog); scene.background?.set?.(look.fog);
         scene.fog.near = look.fogNear; scene.fog.far = look.fogFar;
       }
-      for (const m of roadMaterials) { m.roughness = look.roughness; m.metalness = look.metalness; }
+      for (const e of wet) { tint.copy(e.base).multiply(wetMul.set(...wetFactor(w))); e.mat.color.copy(tint); }
       mat.opacity = look.dropOpacity;
       points.visible = true;
       const p = geo.attributes.position.array, c = camera.position;

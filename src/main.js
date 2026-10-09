@@ -12,13 +12,14 @@ import { createCarMesh } from './car-mesh.js';
 import { createSky } from './sky.js';
 import { createDayCycle } from './daycycle.js';
 import { getLitMaterials } from './materials.js';
+import { getBagLitMaterials } from './roofs.js';
 import { createChaseCamera } from './camera.js';
 import { createChangelog } from './changelog.js';
 import { createBigMap } from './bigmap.js';
 import { createFreeCam } from './freecam.js';
 import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
-import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
+import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
 import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
 import { createArrow } from './arrow.js';
 import { createMissionUi } from './missions-ui.js';
@@ -106,7 +107,7 @@ async function main() {
   const car = createCar(spawn);
   const carMesh = createCarMesh();
   scene.add(carMesh.group);
-  const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
+  const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, [...getLitMaterials(), ...getBagLitMaterials()]);
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
 
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
@@ -229,7 +230,7 @@ async function main() {
     if (input.consumeRespawn() && !game.paused) respawnCar();
     const inp = input.read();
     if (!inspect) {
-      if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; }
+      if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; ui.flash(t('greeting'), 2000); }
       if (input.consumeSkip() && started) startMission(now);
       else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
     }
@@ -288,7 +289,7 @@ async function main() {
           const pts = Math.round(r.points * mult);
           addScore(pts);
           saveHighscore(localStorage, { score: pts, date: today() });
-          ui.flash(`${t('mission.well') ? `${t('mission.well')} ` : ''}+ ${pts} ${t('mission.points')} · ${t('mission.avg', { kmh: r.avgKmh })}${mult > 1 ? ` · combo x${mult}` : ''}`);
+          ui.flash(missionResultText(pts, r.avgKmh, mult));
           mission = null; ui.hide(); ui.setPhoto(0); hud.setTarget(null);
           nextMissionAt = now + 2500;
         } else { ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }

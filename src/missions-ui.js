@@ -29,7 +29,7 @@ export function createMissionUi() {
       if (show) {
         const ol = hsEl.querySelector('ol'); ol.replaceChildren();
         for (const e of list) { const li = document.createElement('li'); li.textContent = `${fmtScore(e.score)} · ${e.date}`; ol.append(li); }
-        if (!list.length) { const li = document.createElement('li'); li.textContent = 'nog geen scores'; ol.append(li); }
+        if (!list.length) { const li = document.createElement('li'); li.textContent = t('mission.none'); ol.append(li); }
       }
     },
     setScore(n) { scoreEl.textContent = t('score', { n: fmtScore(n) }); },

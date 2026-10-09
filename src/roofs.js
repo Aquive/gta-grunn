@@ -44,13 +44,23 @@ export function roofGeometriesColored(positions, ranges, buckets = 2, scale = BU
   });
 }
 
-/** Materiaal laat vertex colors de kleur bepalen (basiskleur wit). */
-export function enableVertexColors(mat) {
-  mat.vertexColors = true;
-  mat.color.set('#ffffff');
-  mat.needsUpdate = true;
-  return mat;
+const bagClones = new Map();
+function cloneWithVertexColors(mat, whiteBase) {
+  let c = bagClones.get(mat);
+  if (!c) {
+    c = mat.clone(); // de gedeelde singletons in materials.js blijven ongemoeid
+    c.vertexColors = true;
+    if (whiteBase) c.color.set('#ffffff');
+    bagClones.set(mat, c);
+  }
+  return c;
 }
+/** Muurmateriaal (era) met vertex colors voor de gevelvoet; basiskleur blijft. */
+export const bagWallMaterial = (mat) => cloneWithVertexColors(mat, false);
+/** Dakmateriaal waarvan de vertex colors de kleur bepalen (basiskleur wit). */
+export const bagRoofMaterial = (mat) => cloneWithVertexColors(mat, true);
+/** Klonen met emissive ramen: moeten mee met de daycycle (main.js voegt ze toe aan getLitMaterials). */
+export const getBagLitMaterials = () => [...bagClones.entries()].filter(([, c]) => c.emissiveMap).map(([, c]) => c);
 
 /** Gevelvoet: voegt een `color`-attribuut toe (grijs 0,78 → 1 over de onderste 1,5 m, uit y). Geometrie blijft ongewijzigd. */
 export function addPlinthColors(geo) {

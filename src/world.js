@@ -9,7 +9,7 @@ import {
 import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { selectGroteMarktBuildings, styleFor, groteMarktPlaza, frontEdge } from './facades-grotemarkt.js';
 import { STYLES, bandOffset, groteMarktMaterial, edgeBox } from './skins/grotemarkt.js';
-import { roofGeometriesColored, enableVertexColors, addPlinthColors } from './roofs.js';
+import { roofGeometriesColored, bagWallMaterial, bagRoofMaterial, addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 
 /** public/buildings.bin → Int16Array (xyz per vertex in BUILDINGS_FORMAT.scale-eenheden, 9 per driehoek). */
@@ -213,13 +213,13 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   addIf(group, waterMesh);
 
   const cobble = new THREE.MeshLambertMaterial({ map: cobbleTexture() });
+  (group.userData.roadMaterials ??= []).push(cobble);
   addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, PLAZA), true)), cobble));
 
   for (const kind of ['road', 'pedestrian', 'cycleway']) {
     const geos = city.roads.filter((r) => r.group === kind).flatMap((r) => stripGeometry(r.points, r.width, kind === 'road' ? ROAD : kind === 'pedestrian' ? PED : CYCLE));
-    const mat = new THREE.MeshStandardMaterial({ color: ROAD_COLORS[kind], roughness: 0.9, metalness: 0 });
-    mat.userData.wettable = true; // weather.js: nat wegdek (roughness/metalness)
-    (group.userData.roadMaterials ??= []).push(mat);
+    const mat = new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] });
+    (group.userData.roadMaterials ??= []).push(mat); // weather.registerWetMaterial
     addIf(group, merged(geos, mat));
   }
 
@@ -262,10 +262,10 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   addIf(group, merged(caps, new THREE.MeshLambertMaterial({ color: '#6e5a4e' })));
 
   // 3D BAG: één mesh per bouwperiode (muren, met randlijnen) en per dakmateriaal (pannen/plat op helling).
-  getEraMaterials().forEach((mat, i) => {
+  getEraMaterials().forEach((eraMat, i) => {
+    const mat = bagWallMaterial(eraMat); // kloon met vertexColors (gevelvoet)
     const outer = sliceGeometry(positions, eraRanges[i]);
     const inner = sliceGeometry(positions, innerRanges[i]);
-    mat.vertexColors = true; // gevelvoet: donkerder plint (zie addPlinthColors)
     if (outer) addPlinthColors(outer);
     if (inner) addPlinthColors(inner);
     if (inner) inner.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(inner.attributes.position.count * 2).fill(PLAIN_UV), 2));
@@ -297,7 +297,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   const roofMats = getRoofMaterials();
   roofGeometriesColored(positions, roofRanges, roofMats.length).forEach((geo, i) => {
     if (!geo) return;
-    const mat = enableVertexColors(roofMats[i]);
+    const mat = bagRoofMaterial(roofMats[i]);
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = m.receiveShadow = true;
     group.add(m);
