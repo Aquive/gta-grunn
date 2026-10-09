@@ -48,6 +48,7 @@ import { setupDepth } from './depth.js';
 import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
+import { createStudents } from './students.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -149,6 +150,7 @@ async function main() {
   const arrow = createArrow(); scene.add(arrow.mesh);
   const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const peds = createPedestrianSystem(city); scene.add(peds.group);
+  scene.add(createStudents(city, positions, { obstacles: collisionPolygons }).group); // studentenverenigingen: spandoeken + studenten met bier (5 draw calls)
   scene.add(buildRoadDetails(city).group);
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
   scene.add(buildWallAds(city).group);
