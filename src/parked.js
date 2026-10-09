@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { carGeometries, carColor } from './traffic.js';
-import { parkedCars } from './lib/parking.js';
+import { parkedCars, parkedColorId } from './lib/parking.js';
 import { createGrid, queryGrid } from './lib/collision.js';
 import { rectIntersectsPolygon } from './lib/polygon.js';
 
@@ -26,7 +26,7 @@ export function buildParkedCars(city, collisionPolygons, carMeshFactory) {
       m4.makeRotationY(-c.heading);
       m4.setPosition(c.x, 0, c.z);
       mesh.setMatrixAt(i, m4);
-      if (k === 0) mesh.setColorAt(i, color.set(carColor(c.id)));
+      if (k === 0) mesh.setColorAt(i, color.set(carColor(parkedColorId(c.id))));
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;

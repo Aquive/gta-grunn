@@ -54,3 +54,6 @@ export function parkedCars(roads, { blocked = () => false } = {}) {
   }
   return out;
 }
+
+/** Id voor de kleurkeuze, onafhankelijk van de bezettingshash (anders alleen grijs/zwart: bezetting en kleur delen dezelfde frac). */
+export const parkedColorId = (id) => (Math.imul(id ^ 0x9e3779b9, 2246822519) >>> 0) % 1000003;

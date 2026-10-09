@@ -166,7 +166,7 @@ const NOT_RED_SURFACE = new Set(['paving_stones', 'sett', 'cobblestone', 'gravel
  * al bicycle=designated, maar alleen op asfalt/beton (of onbekend) rood: klinker- en grindpaden blijven grijs.
  */
 export function isRedCycleway(tags) {
-  if (Object.keys(tags).some((k) => k === 'cycleway' || k.startsWith('cycleway:')) || tags.bicycle === 'designated' || tags.colour === 'red') return true;
+  if (Object.keys(tags).some((k) => k === 'cycleway' || ['cycleway:left', 'cycleway:right', 'cycleway:both'].includes(k)) || tags.bicycle === 'designated' || tags.colour === 'red') return true;
   return tags.highway === 'cycleway' && !NOT_RED_SURFACE.has(tags.surface);
 }
 

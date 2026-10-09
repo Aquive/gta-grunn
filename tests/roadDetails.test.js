@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parkingSides, flipSide, edgeDashes, kerbPieces, extractMarkings, zebraQuads, teethTriangles, createSegIndex, onOtherRoad } from '../src/lib/roadDetails.js';
-import { parkedCars, parkOffset, parkedRing, PARKED } from '../src/lib/parking.js';
+import { carColor } from '../src/traffic.js';
+import { parkedCars, parkOffset, parkedRing, PARKED, parkedColorId } from '../src/lib/parking.js';
 import { LANE_OFFSET } from '../src/lib/roadGraph.js';
 
 const road = (id, width, points, extra = {}) => ({ id, kind: 'residential', group: 'road', width, points, ...extra });
@@ -108,3 +109,17 @@ describe('parkedCars', () => {
   });
 });
 const c0 = (a) => a[0];
+
+describe('kleurverdeling geparkeerde auto\'s', () => {
+  it('volgt de NL-verdeling (±5 procentpunt) over 2000 id\'s', () => {
+    const target = { '#8a8d91': 0.30, '#1c1d20': 0.25, '#e9e9e6': 0.20, '#2a4d8f': 0.10, '#b3261e': 0.08, '#4f6b3a': 0.07 };
+    const n = 2000, count = {};
+    for (let id = 1; id <= n; id++) { const c = carColor(parkedColorId(id)); count[c] = (count[c] ?? 0) + 1; }
+    for (const [c, p] of Object.entries(target)) expect(Math.abs((count[c] ?? 0) / n - p)).toBeLessThan(0.05);
+  });
+  it('geldt ook voor echt geplaatste auto\'s', () => {
+    const cars = parkedCars([road(9, 6, [[0, 0], [3000, 0]], { parking: 'both' })]);
+    const colors = new Set(cars.map((c) => carColor(parkedColorId(c.id))));
+    expect(colors.size).toBeGreaterThanOrEqual(5);
+  });
+});

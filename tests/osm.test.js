@@ -302,7 +302,8 @@ describe('wegdetails uit OSM (taak 26)', () => {
   it('rode fietspaden: cycleway-tag, bicycle=designated of asfalt; klinker grijs', () => {
     const t = (extra) => city(`<way id="20"><nd ref="1"/><nd ref="2"/><tag k="highway" v="cycleway"/>${extra}</way>`).roads[0];
     expect(t('<tag k="bicycle" v="designated"/>').red).toBe(true);
-    expect(t('<tag k="cycleway:surface" v="asphalt"/>').red).toBe(true);
+    expect(t('<tag k="cycleway:left" v="lane"/><tag k="surface" v="paving_stones"/>').red).toBe(true);
+    expect(t('<tag k="cycleway:surface" v="paving_stones"/><tag k="surface" v="paving_stones"/>').red).toBeUndefined();
     expect(t('<tag k="surface" v="paving_stones"/>').red).toBeUndefined(); // klinkerpad blijft grijs
     expect(t('<tag k="surface" v="asphalt"/>').red).toBe(true);
   });
