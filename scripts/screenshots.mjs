@@ -2,7 +2,8 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 
-const URL = 'http://localhost:5179/';
+const PORT = process.env.PORT || 5179;
+const URL = `http://localhost:${PORT}/`;
 const spots = [
   { name: 'spawn', query: '' },
   { name: 'martinitoren', query: '?x=70&z=120&h=0.42' },
@@ -23,6 +24,8 @@ const spots = [
   { name: 'cam-stadhuis-e', query: '?cam=stadhuis&from=e' },
   { name: 'cam-goudkantoor', query: '?cam=-15,101&from=ne&d=35&y=16' },
   { name: 'cam-grotemarkt-noordwand', query: '?cam=60,20&from=s' },
+  { name: 'vismarkt', query: '?x=-60&z=218&h=1.57' },
+  { name: 'terras', query: '?x=85&z=100&h=3.14' },
   { name: 'cam-grotemarkt-zuidwand', query: '?cam=100,140&from=n' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
@@ -37,7 +40,7 @@ async function waitForServer(timeoutMs = 15000) {
   throw new Error('dev-server startte niet binnen 15 s');
 }
 
-const server = spawn('npx', ['vite', '--port', '5179', '--strictPort'], { stdio: 'ignore' });
+const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
 let browser;
 try {
   await waitForServer();
