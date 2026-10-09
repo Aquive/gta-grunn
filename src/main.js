@@ -6,6 +6,8 @@ import { createInput } from './input.js';
 import { createCarMesh } from './car-mesh.js';
 import { createChaseCamera } from './camera.js';
 import { createHud } from './hud.js';
+import { pickTarget, createMission, isArrived, scoreFor, distanceTo } from './lib/missions.js';
+import { createMissionUi } from './missions-ui.js';
 import { createCar, stepCar } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
 import { createGrid, findCollision, resolveCollision } from './lib/collision.js';
@@ -89,6 +91,23 @@ async function main() {
   const hud = createHud(city);
   const b = city.bounds;
 
+  // Missies: 'rij naar straat X'. Gepauzeerd in inspectiemodus.
+  const ui = createMissionUi();
+  const SCORE_KEY = 'gta-grun-score';
+  let score = 0;
+  try { score = Number(localStorage.getItem(SCORE_KEY)) || 0; } catch { /* geen storage */ }
+  ui.setScore(score);
+  let mission = null, pathLen = 0, prevHit = false, nextMissionAt = null, started = false;
+  function startMission(now) {
+    let t = pickTarget(city.roads, car);
+    if (!t) t = pickTarget(city.roads, car, Math.random, { maxDist: 1200 });
+    if (!t) { mission = null; ui.hide(); hud.setTarget(null); nextMissionAt = now + 5000; return; }
+    mission = createMission(t, now, { x: car.x, z: car.z });
+    pathLen = 0; prevHit = false; nextMissionAt = null;
+    hud.setTarget(t.point);
+    ui.show(t.name);
+  }
+
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
@@ -110,11 +129,21 @@ async function main() {
       chase.snap();
     }
     const inp = input.read();
+    if (!inspect) {
+      if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; }
+      if (input.consumeSkip() && started) startMission(now);
+      else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
+    }
     while (acc >= FIXED_DT) {
       prev = { x: car.x, z: car.z, heading: car.heading };
       stepCar(car, inp, FIXED_DT);
       const hit = findCollision(grid, car);
       if (hit) resolveCollision(car, hit);
+      if (mission) {
+        pathLen += Math.hypot(car.x - car.prevX, car.z - car.prevZ);
+        if (hit && !prevHit) mission.collisions++;
+      }
+      prevHit = !!hit;
       car.x = Math.min(b.maxX, Math.max(b.minX, car.x));
       car.z = Math.min(b.maxZ, Math.max(b.minZ, car.z));
       acc -= FIXED_DT;
@@ -143,6 +172,17 @@ async function main() {
         camera.lookAt(pose.x, 0.8, pose.z);
       }
       hud.update(view);
+      if (mission) {
+        if (isArrived(mission, hud.currentStreet, now)) {
+          const r = scoreFor(mission, now, pathLen);
+          score += r.points;
+          try { localStorage.setItem(SCORE_KEY, String(score)); } catch { /* geen storage */ }
+          ui.setScore(score);
+          ui.flash(`+ ${r.points} PUNTEN · gem. ${r.avgKmh} km/u`);
+          mission = null; ui.hide(); hud.setTarget(null);
+          nextMissionAt = now + 2500;
+        } else ui.update(distanceTo(mission, car), (now - mission.startedAt) / 1000);
+      }
     }
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
