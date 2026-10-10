@@ -1,0 +1,46 @@
+# Kaart van de code (lees dit eerst)
+
+Eén pagina om direct het goede bestand te vinden. Patroon: **`src/lib/x.js` = pure logica (geen three, getest in
+`tests/x.test.js`)**, **`src/x.js` = three.js-mesh/systeem dat die logica gebruikt**. Coördinaten: lokale meters,
+x = oost, z = zuid, y = omhoog. `main.js` laadt alles en draait de framelus (`frameStep`, elk subsysteem in `safe()`).
+
+## Waar zit wat
+
+| Onderwerp | Bestanden |
+|---|---|
+| Stadsdata bouwen | `scripts/build-city.mjs` (→ `public/city.json`, tegels `city-w0..w4.json`, `buildings.bin`, `ground.bin`), `src/lib/osm.js`, `bgt.js`, `bag.js`, `cityTiles.js`, `tiles.js` |
+| Grondhoogte | `src/lib/surface.js` (`surfaceY`, `footprintY`, `baseY`) — altijd gebruiken voor alles dat op de grond staat |
+| Diepte / z-fighting | `src/layers.js` (laagstapel), `src/depth.js` (reversed depth + polygonOffset) |
+| Grond, straten, stoepen | `src/ground.js`, `groundMaterials.js`, `groundPaving.js` (+ worker), `src/lib/groundSurface.js` (materiaal per vlak), `streetProfiles.js` (**override per straat**), `paving.js` (texturen), `roadDetails.js` (markering, banden) |
+| Water, kades, bruggen | `src/canals.js`, `src/lib/quays.js`, `waterLevel.js`, `bridges.js`, `ramps.js`, `rampGround.js` |
+| Gebouwen / gevels | `src/world.js` (`decodeBuildings`), `facadegen.js`, `facades.js`, `materials.js` (ramen, `windowTint`), `roofs.js`, `src/lib/facade*.js`, `photofacades.js` (Mapillary) |
+| Landmarks | `src/landmarks.js` (Martinitoren e.d.), `landmarks-grotemarkt.js`, `landmarks-south.js` (station, Groninger Museum), `skins/grotemarkt.js` |
+| Props / meubilair | `src/props.js` (lantaarns, borden), `furniture.js`, `abri.js` (+ `lib/abri*.js`), `market.js` (+ `lib/terrace.js`), `signs.js`, `billboards.js`, `graffiti.js` |
+| Bomen / groen | `src/treeModels.js`, `lib/trees.js`, `treeTypes.js`, `treeGen.js`, `treePits.js`, `grass.js`, `tufts.js` |
+| Verkeer | `src/lib/traffic.js` (simulatie), `roadGraph.js`, `carriageway.js`, `access.js`, `vcp.js` + `vcpOverrides.js`, `busRoutes.js`, `trafficSignals.js`; meshes `src/traffic.js`, `car-mesh.js`, `bus-mesh.js`, `taxi-mesh.js`, `parked.js` |
+| Politie | `src/lib/police.js`, `src/police.js` |
+| Mensen | sim `src/lib/pedestrians.js`, `crowd.js`, `people.js` (palet, atlas); tekenen `src/people.js` (VAT, `getPeople().addSource`), `crowd.js`, `crowdProps.js`, `boys.js`, `students.js`, `horse.js` |
+| Speler | `src/lib/car.js` (rijden), `onFoot.js`, `src/player.js`, `vehicles.js`, `camera.js`, `lib/collision.js` |
+| Dag/nacht, weer | `src/daycycle.js`, `lib/dayclock.js`, `sky.js`, `weather.js` |
+| UI | `hud.js`, `bigmap.js`, `menu.js` (`addControl`), `missions-ui.js`, `arrow.js`, `changelog.js`, `strings.js`, `credits.js` |
+| Buitengebied | `context.js` (contextring), `countryside.js`, `hoogkerk.js`, `lib/playArea.js` |
+| Dev | `devNotes.js` (F8-meldtoets → `docs/backlog.md` Inbox), `lib/devResume.js` (herladen op dezelfde plek), `fps.js`, `freecam.js` |
+
+## URL-parameters (test)
+`?x=&z=&h=` spawn (h in rad, 0 = noord) · `?time=night|evening|21:30` · `?cam=<landmark>|x,z&from=s&d=&y=&ly=`
+inspectiecamera · `?stats=1` draw calls · `?fps=1` · `?fresh=1` niet verder waar je was · `?weather=rain` ·
+`?cars=N` · `?bgt=0` · `?photos=0` · `?boys=1` · `?crowddemo=x,z` · `?car=<soort>` · `?debug=1` (`window.__game`).
+
+## Valkuilen
+- Hoogte nooit hard op 0 of een constante zetten: `surfaceY(x,z)` (kades, bruggen, Hoendiep liggen hoger/lager).
+- Vlakke lagen via `layers.js`; nieuwe meshes met per-vertex-offsets: `geometry.userData.lifted`/`noLift` zetten.
+- `buildings.bin` alleen via `decodeBuildings`. `BatchedMesh` met bewegende instances: `frustumCulled = false`.
+- Draw calls: nieuwe features +≤4 (instancing/merging). Meet met `?stats=1`.
+- Elke fout in de framelus zet alleen dat subsysteem uit (`safe(naam, fn)`), met rode melding linksboven.
+- Nieuwe databron → `src/credits.js` + README. Geen tokens in client-code.
+
+## Werkwijze
+- Eigen tests: `npx vitest run tests/<x>.test.js`; volledige suite alleen vóór opleveren.
+- Worktree `.superpowers/new-wt.sh <naam>`; landen `.superpowers/land.sh <naam> "<omschrijving>"`.
+- Stadsdata opnieuw na wijziging bouwscripts: `node scripts/build-city.mjs`.
+- Smoke: `node .superpowers/smoke.mjs http://localhost:5173/ "" "?time=night"`.
