@@ -32,6 +32,8 @@ describe('boys: Kerkstraat 86', () => {
     expect(k.skin).toBe('#f3d2b8'); expect(d.skin).toBe('#f3d2b8');
     expect(Object.values(ATLAS.groups).every(([, b]) => b <= BOY_CELLS.black)).toBe(true);
     expect(cellPalette(43).skin).not.toBe(undefined); // bestaande cellen ongewijzigd
+    expect([k.base, d.base]).toEqual(['skaterMaleA', 'skaterMaleA']); // geen snor (criminalMaleA)
+    for (let c = ATLAS.groups.child[0]; c < ATLAS.groups.child[1]; c++) expect(cellPalette(c).base).not.toBe('criminalMaleA'); // kinderen: geen snor
     expect(BOY_SPECS.map((s) => s.cell)).toEqual([BOY_CELLS.darkBlond, BOY_CELLS.black]);
   });
   it('wijken voor een speler en komen terug', () => {

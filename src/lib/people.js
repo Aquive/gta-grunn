@@ -146,20 +146,21 @@ export function cellPalette(c) {
 
 /**
  * Vaste cellen 48/49 (buiten ATLAS.groups, dus nooit door pickLook gekozen) voor de twee jongens in de Kerkstraat
- * (src/lib/boys.js): licht huidtype en haar dat in de textuur zelf is hertint. Goedkoopste robuuste route: de atlas
+ * (src/lib/boys.js): licht huidtype, baardloze basisskin (zie cellPaletteBase) en haar dat in de textuur zelf is hertint. Goedkoopste robuuste route: de atlas
  * wordt toch bij het laden gehertint (recolorPixels), dus twee extra cellen kosten alleen 2 × 256² px en geen shadercode;
  * een per-instance haartint zou de korte haren in de textuur niet bereiken. Andere figuren blijven ongewijzigd.
  */
 export const BOY_CELLS = { black: 48, darkBlond: 49 };
 const CELL_OVERRIDES = {
-  48: { skin: '#f3d2b8', hair: '#0b0908', top: '#2a5ad0', accent: '#ffffff', pants: '#2a3550', shoes: '#f2f2f0' },
+  48: { base: 'skaterMaleA', skin: '#f3d2b8', hair: '#0b0908', top: '#2a5ad0', accent: '#ffffff', pants: '#2a3550', shoes: '#f2f2f0' },
   49: { skin: '#f3d2b8', hair: '#7a5a2c', top: '#e03a3a', accent: '#ffffff', pants: '#3a5a9a', shoes: '#f2f2f0' },
 };
 
 function cellPaletteBase(c, g) {
   const tops = g === 'elder' ? TOPS_ELDER : g === 'child' ? TOPS_CHILD : TOPS;
   return {
-    base: ATLAS.bases[c % ATLAS.bases.length],
+    // criminalMaleA heeft een snor/stoppels in de textuur: kinderen krijgen de gladde skaterMaleA
+    base: g === 'child' && c % ATLAS.bases.length === 0 ? 'skaterMaleA' : ATLAS.bases[c % ATLAS.bases.length],
     skin: SKIN[(c * 5 + (c >> 3)) % SKIN.length],
     hair: g === 'elder' ? pick(HAIR_GREY, c * 7 + 1) : pick(HAIR, c * 7 + 1),
     top: tops[(c * 7 + 3) % tops.length],
