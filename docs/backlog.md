@@ -9,14 +9,15 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] **[G]** Itereren gaat te traag: procesoptimalisatie (land.sh/new-wt.sh, snellere smoke, laadtijd 13,5 s omlaag, kleinere taken).
-- [ ] **[G]** Uniform straatprofiel uit BGT voor alle straten: één textuur per plek, Oosterstraat/Brugstraat e.d. (wt/profiel).
 
 ## Licht
-- [ ] BGT: gebakken klinkers te rood (`src/groundMaterials.js`) — mogelijk opgelost door het straatprofiel.
 - [ ] Screenshot-spot `kaart-hoogkerk` controleren.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Straatprofiel: echte stoephoogte (stoep ~10 cm boven rijbaan; nu ligt ROAD 2 cm boven PED, alleen de band geeft de stap) — raakt layers.js + surfaceY.
+- [ ] Straatprofiel: klinkerrijbaan in echt keperverband i.p.v. dwars gelegde baksteen; goot effen.
+- [ ] Straatprofiel: 6 straten nog gemengd (Hornstraat, Koningsgang, Schuitendiep, Trompkade, Via Vecchia, Vishoek: randjes bij brughoofden); grote BGT-vlakken op hoeken krijgen één straatnaam; OSM-groen ligt nog over BGT-groen.
 - [ ] Mogelijke z-fighting tussen gevels `gevels-S07` en `grotemarkt-gevels` (x −10, z −40) en tussen dakvlakken (probe zf2; in de render niet gezien).
 - [ ] Coplanaire overlap binnen één BGT-mesh (heesters/plantsoen) bij de build clippen als het zichtbaar wordt.
 - [ ] Bussen stoppen op de OSM-positie i.p.v. bij het (tot 12 m verschoven) bushokje; banken/lantaarns/borden niet getoetst tegen de nieuwe hokjesplek.
