@@ -1,4 +1,4 @@
-import { createRoadIndex, nearestRoadSegment } from './nearestRoad.js';
+import { createRoadIndex, nearestRoadSegment, roadNamesNear } from './nearestRoad.js';
 
 /** Afstand (m) rond het busroutepunt waarbinnen de straatnaam van de halte moet voorkomen. */
 const SAME_STREET_REACH = 12;
@@ -14,7 +14,9 @@ export function abriRoadSegments(stops, { roads = [], busRoutes = [] } = {}) {
   return stops.map((s) => {
     const own = nearestRoadSegment(index, s.x, s.z, 30);
     const bus = nearestRoadSegment(busIndex, s.x, s.z, 20);
-    return bus ?? own;
+    if (!bus) return own;
+    if (!own) return bus;
+    return roadNamesNear(index, bus.point[0], bus.point[1], SAME_STREET_REACH).has(own.name) ? bus : own;
   });
 }
 
