@@ -66,12 +66,16 @@ const loadingBar = loadingTitle?.querySelector('.loading');
 const loadingFill = loadingTitle?.querySelector('.loading-fill');
 const loadingStatus = loadingTitle?.querySelector('.loading-status');
 const startPrompt = loadingTitle?.querySelector('.press');
+const loadingLabel = loadingStatus?.querySelector('.loading-label');
+const loadingPct = loadingStatus?.querySelector('.loading-pct');
 
 function loadingProgress(value, label) {
   const percentage = Math.max(0, Math.min(100, Math.round(value)));
   if (loadingFill) loadingFill.style.width = `${percentage}%`;
   loadingBar?.setAttribute('aria-valuenow', String(percentage));
-  if (loadingStatus) loadingStatus.textContent = `${label}… ${percentage}%`;
+  // label + geanimeerde puntjes (CSS) + percentage; de puntjes blijven staan zodat de animatie doorloopt
+  if (loadingLabel) loadingLabel.textContent = label;
+  if (loadingPct) loadingPct.textContent = `${percentage}%`;
 }
 
 function paintLoading(value, label) {

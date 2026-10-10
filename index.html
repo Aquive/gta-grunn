@@ -75,6 +75,12 @@
     #title .loading { width: min(360px, 72vw); height: 12px; overflow: hidden; border: 2px solid #fff; border-radius: 8px; background: #080a0d; box-shadow: 0 3px 0 #000; }
     #title .loading-fill { width: 0; height: 100%; background: #f5c400; transition: width 180ms ease-out; }
     #title .loading-status { min-height: 20px; font-size: 14px; font-weight: 700; letter-spacing: .08em; color: #f5c400; }
+    #title .dots { display: inline-block; margin-right: .4em; }
+    #title .dots i { font-style: normal; opacity: .15; animation: dot 1.2s infinite; }
+    #title .dots i:nth-child(2) { animation-delay: .2s; }
+    #title .dots i:nth-child(3) { animation-delay: .4s; }
+    @keyframes dot { 0%, 60%, 100% { opacity: .15; } 20%, 40% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #title .dots i { animation: none; opacity: 1; } }
     #title .press { font-size: clamp(16px, 4vw, 24px); font-weight: 700; animation: title-pulse 1.4s ease-in-out infinite; }
     #title .press[hidden] { display: none; }
     @keyframes title-pulse { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
@@ -119,7 +125,7 @@
     <div class="sub">Stad in de steigers</div>
     <img class="martini-art" src="/martinitoren-title-yellow.png" alt="Silhouet van de Martinikerk en Martinitoren">
     <div class="loading" role="progressbar" aria-label="Spel laden" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loading-fill"></div></div>
-    <div class="loading-status" aria-live="polite">Kaart laden… 0%</div>
+    <div class="loading-status" aria-live="polite"><span class="loading-label">Kaart laden</span><span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span><span class="loading-pct">0%</span></div>
     <div class="press" hidden>Druk op een toets</div>
   </div>
   <script type="module" src="/src/main.js"></script>
