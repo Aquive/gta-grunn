@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { extrudeRing, orientedBox } from './geometry.js';
-import { skinMaterial } from './materials.js';
+import { skinMaterial, registerLitMaterial, WINDOW_UNIFORMS, WINDOW_GATE_GLSL, WINDOW_TINT_GLSL } from './materials.js';
 import { bboxOf } from './lib/polygon.js';
 import { facingEdges } from './lib/rails.js';
 import { ROAD } from './layers.js';
@@ -10,8 +10,8 @@ import { project } from './lib/coords.js';
 /**
  * Landmarks ten zuiden van de Diepenring (taak 35): Hoofdstation, Groninger Museum, De Oosterpoort.
  * Wordt in landmarks.js in BUILDERS/FALLBACK opgenomen; zelfde signatuur (rings, x, z, city) → Group.
- * Draw calls: de builder van 'station' bouwt alle drie en voegt ze samen tot 3 meshes (skin, effen kleuren via
- * vertex colors, metaal/glas via vertex colors); 'museum' en 'oosterpoort' geven een lege groep.
+ * Draw calls: de builder van 'station' bouwt alle drie en voegt ze samen tot 4 meshes (skin, effen kleuren via
+ * vertex colors, metaal/glas via vertex colors, verlicht via vertex colors); 'museum' en 'oosterpoort' geven een lege groep.
  */
 export const SOUTH_FALLBACK = {
   station: [53.2105, 6.5640], museum: [53.2125, 6.5660], oosterpoort: [53.2140, 6.5762],
@@ -20,9 +20,7 @@ export const SOUTH_FALLBACK = {
 const lambert = (color) => new THREE.MeshLambertMaterial({ color });
 const M = {
   sand: lambert('#d9cfb8'), slate: lambert('#4a4f5a'), door: lambert('#26303b'),
-  plinth: lambert('#b9b4aa'), concrete: lambert('#a9a49a'),
-  gold: new THREE.MeshStandardMaterial({ color: '#d8a21a', metalness: 0.5, roughness: 0.35 }),
-  ochre: lambert('#e2b84b'), sky: lambert('#8fb7d9'), red: lambert('#c23b3b'), blue: lambert('#2f5fa8'),
+  concrete: lambert('#a9a49a'),
   brown: lambert('#4a3a2e'), brownRoof: lambert('#3a2e25'),
   glass: new THREE.MeshStandardMaterial({ color: '#1b2a3a', metalness: 0.6, roughness: 0.2 }),
   mullion: lambert('#9aa0a6'),
@@ -128,37 +126,130 @@ function station(rings) {
 }
 
 /**
- * Groninger Museum (1994): drie paviljoens op 1/3 van de lengte (west → oost): gouden cilinder 12 m, okergele
- * ronde kiosk, en oost het Coop Himmelb(l)au-dek (3 gekantelde lichtblauwe platen op 10 m) boven het gestapelde
- * Mendini-paviljoen (rood en blauw). Staat op het water: lichte plint en landhoofd-stroken bij de museumbrug.
+ * Groninger Museum (Mendini 1994, met Starck, De Lucchi en Coop Himmelb(l)au), in het Verbindingskanaal. Lokaal
+ * frame op de georiënteerde bbox van de footprint: u west → oost (139,5 m), v noord → zuid (46,8 m); bij een
+ * andere footprint (fallback-vierkant) schalen u en v mee. West → oost:
+ * - De Lucchi: bakstenen onderbouw (6,5 m) met daarop de zilveren cilinder van Starck (aluminium ribben);
+ * - groene gang en een turquoise trappentoren naar de luchtbrug over de passage van de fiets-/voetbrug
+ *   (Museumeiland ↔ H.N. Werkmanbrug), die op straatniveau vrij blijft (MUSEUM_PASSAGE);
+ * - Mendini: de goudgele toren (30 m, tegelbanden en voegen; 's nachts aangelicht) tussen twee zalmroze
+ *   paviljoens met groene en blauwe banden, en een turquoise entreehal met trappenzone naar de toren;
+ * - groene gang met de blauwe ronde schakel, dan het oostpaviljoen: lichte Mendini-onderbouw met daarop de
+ *   gekantelde staalplaten, roestplaten en glasscherven van Coop Himmelb(l)au, uitkragend boven het water.
+ * Raambanden en glasscherven (glow 2) gaan per cel aan en uit met de klok (windowGate); de toren (glow 1) gloeit.
  */
+const MUSEUM_REF = { L: 139.5, W: 46.8 };
+/** Vrije passage op straatniveau (lokale u, meter): het fietspad loopt tussen u ≈ -18,3 en -13,8. */
+export const MUSEUM_PASSAGE = { u0: -19.6, u1: -12.4, clearY: 5 };
+const glowMat = (color, glow) => { const m = lambert(color); m.userData.glow = glow; return m; };
+const MM = {
+  brick: lambert('#8c4632'), brickBand: lambert('#6c3324'),
+  silver: new THREE.MeshStandardMaterial({ color: '#cdd1d6', metalness: 0.55, roughness: 0.3 }),
+  silverRib: new THREE.MeshStandardMaterial({ color: '#959ba2', metalness: 0.55, roughness: 0.3 }),
+  salmon: lambert('#e8977f'), salmonLight: lambert('#f2b39c'), green: lambert('#3d9a5c'), blue: lambert('#2b62b0'),
+  turq: lambert('#2fb3ad'), turqDark: lambert('#1f8c8c'), cream: lambert('#d8d4c8'), rust: lambert('#9a5132'),
+  steel: new THREE.MeshStandardMaterial({ color: '#5d6d7a', metalness: 0.55, roughness: 0.3 }),
+  steelGreen: new THREE.MeshStandardMaterial({ color: '#7d8f88', metalness: 0.55, roughness: 0.3 }),
+  gold: glowMat('#f0bd22', 1), goldDeep: glowMat('#e3aa16', 1), goldJoint: glowMat('#b98912', 1),
+  glass: glowMat('#22313c', 2),
+};
+
 function museum(rings, city) {
   const g = new THREE.Group();
-  for (const ring of rings) g.add(extrude(ring, 1.5, M.plinth, M.plinth));
   const { g: l, L, W, cx, cz } = frame(largest(rings), 'east');
-  const third = L / 3, r = Math.min(third, W, 22) / 2;
-  // west: gouden cilinder
-  l.add(cylinder(r * 0.85, 12, M.gold, -third, 0, 0, 32));
-  // midden: okergele ronde kiosk met plat kegeldak
-  l.add(cylinder(r * 0.6, 8, M.ochre, 0, 0, 0, 24));
-  const kroon = new THREE.Mesh(new THREE.ConeGeometry(r * 0.66, 1.6, 24), M.ochre);
-  kroon.position.set(0, 8.8, 0);
-  l.add(kroon);
-  // oost: Mendini-paviljoen gestapeld, daarboven het gekantelde dek
-  const ew = Math.min(third * 0.8, 22), ed = Math.min(W * 0.7, 14);
-  l.add(box(ew, 5, ed, M.red, third, 0, 0));
-  const top = box(ew * 0.8, 4.5, ed * 0.8, M.blue, third + 0.8, 5, -0.6);
-  top.rotation.y = 0.12;
-  l.add(top);
-  for (let i = 0; i < 3; i++) {
-    const p = new THREE.Mesh(new THREE.BoxGeometry(14, 0.6, 9), M.sky);
-    p.position.set(third + (i - 1) * (third / 3.2), 10 + i * 0.8, (i - 1) * 2.5);
-    p.rotation.z = (i % 2 ? -1 : 1) * 0.25;
-    p.rotation.x = (i - 1) * 0.25;
-    p.rotation.y = (i - 1) * 0.2;
-    p.castShadow = true;
-    l.add(p);
+  const su = L / MUSEUM_REF.L, sv = W / MUSEUM_REF.W;
+  const part = (name, m) => { m.userData.part = name; l.add(m); return m; };
+  /** As-uitgelijnd blok in lokale meters (u0..u1, v0..v1, y0..y1). */
+  const blk = (name, u0, u1, v0, v1, y0, y1, mat) =>
+    part(name, box((u1 - u0) * su, y1 - y0, (v1 - v0) * sv, mat, (u0 + u1) / 2 * su, y0, (v0 + v1) / 2 * sv));
+  const cyl = (name, u, v, r, y0, h, mat, seg = 40) => part(name, cylinder(r * Math.min(su, sv), h, mat, u * su, y0, v * sv, seg));
+  /** Gekantelde plaat/blok (Coop Himmelb(l)au): rotatie in radialen om x, y, z. */
+  const tilt = (name, w, h, d, mat, u, y, v, rx, ry, rz) => {
+    const m = part(name, box(w * su, h, d * sv, mat, u * su, y, v * sv));
+    m.rotation.set(rx, ry, rz);
+    return m;
+  };
+  const WATER_Y = -2.1; // wanden lopen door tot in het kanaal (WATER = -2), 0,4 m binnen de kademuur
+
+  // --- West: De Lucchi (baksteen) + Starck (zilveren cilinder) ---
+  blk('baksteen', -69.4, -38.1, -15.6, 15.7, WATER_Y, 6.5, MM.brick);
+  for (const y of [2.2, 5.8]) blk('baksteen', -69.6, -37.9, -15.8, 15.9, y, y + 0.35, MM.brickBand);
+  const su0 = -53.7, r0 = 14.3;
+  cyl('starck', su0, 0, r0 - 0.8, 6.5, 0.9, MM.glass, 40); // verlichte glasband tussen baksteen en cilinder
+  cyl('starck', su0, 0, r0, 7.4, 9.2, MM.silver, 48);
+  cyl('starck', su0, 0, r0 + 0.25, 16.6, 0.5, MM.silverRib, 48);
+  cyl('starck', su0, 0, r0 + 0.25, 7.2, 0.35, MM.silverRib, 48);
+  for (let i = 0; i < 24; i++) { // verticale aluminium ribben
+    const a = (i / 24) * Math.PI * 2, rr = r0 * Math.min(su, sv) + 0.1;
+    const rib = part('starck', box(0.3, 9.2, 0.35, MM.silverRib, su0 * su + Math.cos(a) * rr, 7.4, Math.sin(a) * rr));
+    rib.rotation.y = -a;
   }
+
+  // --- Gang naar de passage, turquoise trappentoren, luchtbrug over het fietspad ---
+  blk('gang', -37.9, -24.5, -1.6, 1.6, WATER_Y, 4.2, MM.green);
+  blk('gang', -38.0, -24.4, -1.7, 1.7, 2.0, 3.1, MM.glass);
+  cyl('trap', -22.8, 0, 2.7, WATER_Y, 12.1, MM.turq, 24);
+  cyl('trap', -22.8, 0, 2.9, 10, 0.5, MM.turqDark, 24);
+  blk('luchtbrug', -22, -12, -4.6, 4.6, 5.6, 9.4, MM.blue);
+  blk('luchtbrug', -22.1, -11.9, -4.7, 4.7, 6.6, 8.0, MM.glass);
+  blk('luchtbrug', -22, -12, -4.8, 4.8, 9.4, 9.8, MM.green);
+
+  // --- Westvleugels naast de passage (zalmroze) ---
+  blk('roze', -27.6, -19.8, -23.0, -10.6, WATER_Y, 7, MM.salmon);
+  blk('roze', -27.6, -19.8, 10.7, 23.0, WATER_Y, 7, MM.salmon);
+  blk('roze', -27.8, -19.6, -23.2, -10.4, 7, 7.6, MM.green);
+  blk('roze', -27.8, -19.6, 10.5, 23.2, 7, 7.6, MM.blue);
+
+  // --- Midden: Mendini, goudgele toren tussen zalmroze paviljoens, turquoise entreehal en trappenzone ---
+  const tu0 = -2, tu1 = 10, tv0 = -4.6, tv1 = 3.9, TH = 30, slab = 1.25;
+  for (let i = 0, y = 0; y < TH; i++, y += slab) blk('toren', tu0, tu1, tv0, tv1, y, Math.min(TH, y + slab), i % 2 ? MM.goldDeep : MM.gold);
+  const joints = (n, f) => { for (let k = 1; k < n; k++) f(k / n); };
+  joints(6, (t) => { // verticale voegen tussen de tegelpanelen
+    const u = tu0 + (tu1 - tu0) * t;
+    blk('toren', u - 0.07, u + 0.07, tv0 - 0.06, tv0, 0, TH, MM.goldJoint);
+    blk('toren', u - 0.07, u + 0.07, tv1, tv1 + 0.06, 0, TH, MM.goldJoint);
+  });
+  joints(4, (t) => {
+    const v = tv0 + (tv1 - tv0) * t;
+    blk('toren', tu0 - 0.06, tu0, v - 0.07, v + 0.07, 0, TH, MM.goldJoint);
+    blk('toren', tu1, tu1 + 0.06, v - 0.07, v + 0.07, 0, TH, MM.goldJoint);
+  });
+  blk('toren', tu0 - 0.25, tu1 + 0.25, tv0 - 0.25, tv1 + 0.25, TH, TH + 0.7, MM.goldJoint);
+  blk('roze', -12.2, 15.0, -23.0, tv0, WATER_Y, 10, MM.salmon); // noordpaviljoen
+  blk('roze', -12.3, 15.1, -23.1, tv0 + 0.1, 9.4, 10.2, MM.green);
+  blk('roze', -12.2, 15.0, tv1, 23.0, WATER_Y, 8, MM.salmon); // zuidpaviljoen, met opbouw
+  blk('roze', -12.3, 15.1, tv1 - 0.1, 23.1, 7.4, 8.2, MM.blue);
+  blk('roze', -6, 9, 8, 19, 8.2, 12.5, MM.salmonLight);
+  blk('roze', tu1, 16.2, tv0, tv1, WATER_Y, 6, MM.salmon);
+  for (const [v0, v1] of [[-23.08, -22.98], [22.98, 23.08]]) { // raambanden op de kanaalgevels
+    blk('roze', -11, 13.8, v0, v1, 2.6, 3.8, MM.glass);
+    blk('roze', -11, 13.8, v0, v1, 5.6, 6.8, MM.glass);
+  }
+  blk('roze', -26.5, -20.9, -23.08, -22.98, 3, 4.6, MM.glass);
+  blk('roze', -26.5, -20.9, 22.98, 23.08, 3, 4.6, MM.glass);
+  blk('entree', -12.2, tu0, tv0, tv1, 0, 7, MM.turq);
+  blk('entree', -12.3, -12.2, -3.4, 2.7, 0, 4.4, MM.glass); // glazen entree aan de passage
+  for (let s = 0; s < 4; s++) blk('entree', -11 + s * 2.2, tu0, tv0 + 0.6, tv1 - 0.6, 7, 8 + s, s % 2 ? MM.turqDark : MM.turq);
+
+  // --- Schakel naar het oosten: groene gang met blauwe ronde trommel ---
+  blk('schakel', 16.2, 37.1, -1.3, 1.6, WATER_Y, 4.5, MM.green);
+  blk('schakel', 16.1, 37.2, -1.4, 1.7, 2.2, 3.3, MM.glass);
+  cyl('schakel', 25.6, 0, 5.3, WATER_Y, 9.1, MM.blue, 36);
+  cyl('schakel', 25.6, 0, 5.55, 7, 0.6, MM.gold, 36);
+
+  // --- Oost: Mendini-onderbouw + Coop Himmelb(l)au ---
+  blk('oost', 37.3, 69.4, -15.7, 15.9, WATER_Y, 7, MM.cream);
+  blk('oost', 37.2, 69.5, -15.8, 16.0, 2.6, 3.8, MM.glass);
+  blk('oost', 37.2, 69.5, -15.8, 16.0, 6.3, 7.0, MM.blue);
+  tilt('coop', 26, 8, 19, MM.steel, 54, 6.4, 1, 0, 0.18, 0.1); // hoofdvolume, scheef op de onderbouw
+  tilt('coop', 22, 0.6, 16, MM.rust, 50, 15.2, -2, -0.3, 0.1, 0.18); // schuin dakvlak
+  tilt('coop', 18, 3.2, 5, MM.steelGreen, 64, 10.5, -7, 0, -0.2, 0.28); // uitkragende balk boven het water
+  tilt('coop', 12, 7, 0.4, MM.glass, 47, 8.2, 11.2, 0.2, 0.35, 0); // glasscherven
+  tilt('coop', 9, 6, 0.4, MM.glass, 60, 8.6, -10.6, 0, -0.4, 0.15);
+  tilt('coop', 14, 0.5, 9, MM.steel, 43, 15, 7, 0.35, -0.3, -0.25); // losse platen
+  tilt('coop', 1, 12, 6, MM.rust, 40, 7, -6, 0, 0.2, -0.35);
+  tilt('coop', 10, 0.5, 7, MM.rust, 63, 14.5, 6, -0.25, 0.4, 0.3);
+  tilt('coop', 6, 9, 0.5, MM.steelGreen, 67, 7, 9, 0.15, 0.6, -0.2);
   g.add(l);
   // landhoofd-stroken: betonnen stroken op de oevers aan beide einden van bruggen bij het museum
   const reach = Math.hypot(L, W) / 2 + 45;
@@ -175,6 +266,8 @@ function museum(rings, city) {
   }
   return g;
 }
+/** Ongemergde museumgroep (meshes met userData.part), voor tests en inspectie. */
+export function buildMuseum(city, rings = ringsOf(city, 'museum')) { return museum(rings, city); }
 
 /**
  * De Oosterpoort (1973): donkerbruin blok van 8 m met één grote glaspui (metalness 0,6) over de volle
@@ -215,18 +308,46 @@ function oosterpoort(rings, city) {
 }
 
 const FLAT = new THREE.MeshLambertMaterial({ vertexColors: true });
+let GLOW = null;
+/**
+ * Verlichte delen (materiaal met userData.glow): Lambert met vertex colors; uv.x draagt het soort licht. 1 = aangelicht
+ * (gloeit in de eigen kleur, de gouden toren), 2 = raam/glas (warm, per cel van 3 × 2 × 3 m aan/uit via windowGate).
+ * De daycycle zet emissiveIntensity (registerLitMaterial): 0 overdag, ~0,8 's nachts.
+ */
+function glowMaterial() {
+  if (GLOW) return GLOW;
+  GLOW = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0 });
+  GLOW.onBeforeCompile = (sh) => {
+    sh.uniforms.uHour = WINDOW_UNIFORMS.uHour;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vGlowK;\nvarying vec3 vGlowW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlowK = uv.x;\nvGlowW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform float uHour;\nvarying float vGlowK;\nvarying vec3 vGlowW;\n${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+if (vGlowK < 1.5) totalEmissiveRadiance *= vColor.rgb * 0.75;
+else {
+  vec3 gCell = floor(vGlowW / vec3(3.0, 2.0, 3.0));
+  totalEmissiveRadiance *= vec3(1.0, 0.85, 0.56) * windowTint(wgHash(gCell + 41.0))
+    * windowGate(uHour, 0.3, wgHash(gCell), wgHash(gCell + 11.0), wgHash(gCell + 23.0));
+}`);
+  };
+  GLOW.customProgramCacheKey = () => 'museum-glow';
+  registerLitMaterial(GLOW);
+  return GLOW;
+}
 const METAL = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.3 });
 
 /**
- * Voegt alle meshes van `group` samen tot hoogstens 3 meshes: textuur (skin, met uv), effen Lambert-kleuren en
- * Standard-metaal; kleuren per vertex. Meshes met een materiaal-array (extrude: deksel + zijkanten) worden per groep gesplitst.
+ * Voegt alle meshes van `group` samen tot hoogstens 4 meshes: textuur (skin, met uv), effen Lambert-kleuren,
+ * Standard-metaal en verlicht (userData.glow, soort licht in uv.x); kleuren per vertex. Meshes met een materiaal-array (extrude: deksel + zijkanten) worden per groep gesplitst.
  */
 export function mergeSouth(group) {
   group.updateMatrixWorld(true);
-  const buckets = { skin: [], flat: [], metal: [] };
+  const buckets = { skin: [], flat: [], metal: [], glow: [] };
   let skin = null;
   const add = (geo, material) => {
-    const kind = material.map ? 'skin' : material.isMeshStandardMaterial ? 'metal' : 'flat';
+    const kind = material.userData.glow ? 'glow' : material.map ? 'skin' : material.isMeshStandardMaterial ? 'metal' : 'flat';
     if (kind === 'skin') skin = material;
     for (const name of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(name)) geo.deleteAttribute(name);
     if (kind === 'skin') { if (!geo.attributes.uv) return; }
@@ -235,6 +356,11 @@ export function mergeSouth(group) {
       const c = material.color, n = geo.attributes.position.count, col = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      if (kind === 'glow') {
+        const uv = new Float32Array(n * 2);
+        for (let i = 0; i < n; i++) uv[i * 2] = material.userData.glow;
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      }
     }
     buckets[kind].push(geo);
   };
@@ -255,7 +381,7 @@ export function mergeSouth(group) {
   const out = new THREE.Group();
   for (const [kind, geos] of Object.entries(buckets)) {
     if (!geos.length) continue;
-    const m = new THREE.Mesh(mergeGeometries(geos, false), kind === 'skin' ? skin : kind === 'metal' ? METAL : FLAT);
+    const m = new THREE.Mesh(mergeGeometries(geos, false), kind === 'skin' ? skin : kind === 'metal' ? METAL : kind === 'glow' ? glowMaterial() : FLAT);
     m.castShadow = true;
     m.receiveShadow = true;
     out.add(m);
@@ -271,7 +397,7 @@ function ringsOf(city, id) {
   return [[[x - s, z - s], [x + s, z - s], [x + s, z + s], [x - s, z + s], [x - s, z - s]]];
 }
 
-/** Alle drie de zuid-landmarks in één groep van hoogstens 3 meshes. */
+/** Alle drie de zuid-landmarks in één groep van hoogstens 4 meshes. */
 export function buildSouthLandmarks(city, stationRings = ringsOf(city, 'station')) {
   const g = new THREE.Group();
   g.add(station(stationRings), museum(ringsOf(city, 'museum'), city), oosterpoort(ringsOf(city, 'oosterpoort'), city));
