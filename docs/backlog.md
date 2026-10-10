@@ -8,12 +8,13 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] **[G]** Bomenbestand gemeente → echte positie/soort/hoogte per boom (agent `bomen`, Sonnet).
+- [ ] Bron-spikes: NDW-verkeersbordendatabase + overige gemeentedata (lantaarns, afvalbakken, banken, fietsenrekken, kunst, speelplekken) (agent `bronspikes`, Sonnet).
 
 ## Licht
 - [ ] Verkeer (VCP): 3 OSM-afslagverboden komen niet op de graaf (Vismarkt, Paterswoldseweg/Eeldersingel, Hereweg-zuid) + 2 overgeslagen (richting onduidelijk): nalopen. Laadtijd na VCP opnieuw meten op rustige machine.
 - [ ] Busrijstrook Gedempte Zuiderdiep na `oneway:psv=no` controleren (bussen mogelijk verschoven).
 - [ ] Wikidata (spike gereed, CC0): officiële namen/omschrijving/bouwjaar per landmark als bron voor infokaartjes (bekijkmodus E) en minimap-labels.
-- [ ] Busmodel heet 'Arriva-stadsbus' (`src/bus-mesh.js`): stadsbussen in Groningen rijden voor Qbuzz — vervoerder en kleurstelling nagaan en herkenbaar maken (generiek, geen logo).
 - [ ] `tests/market.test.js` (kramen ≥ 6 m van gevels) faalt soms in de volle suite met `--maxWorkers=6` (los groen): time-out of volgorde nagaan.
 - [ ] Groninger Museum: botsingsvlak ontbreekt (OSM-binnenpaden door gang/entree → voetgangers door muren?); donkerbruine plint/kade onder het museum boven het water; Coop Himmelb(l)au met echte wiggen.
 - [ ] Bolders/ringen/trappen kunnen bij overlappende waterpolygonen dubbel staan; kademuurtelling ook voor tegels w0–w4.
@@ -27,7 +28,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Middel
 - [ ] Straatmaterialen: echte keienstraten binnen de diepenring (Martinikerkhof, Hoge der A, Turftorenstraat, Broerstraat, A-Kerkhof?) in `streetProfiles.js`; erf binnen de diepenring is overal baksteen (ook tuinen); straten op de diepenringrand houden tegels; contextring en zijkant brugdekken nog effen; rijsporen kloppen niet op eenrichting/brede wegen; baksteen leest egaal op >30 m; Trompkade-overlap.
 - [ ] **[G]** Politieauto's naar Nederlandse modellen: herkenbare carrosserieën (bv. VW Touran/Passat Variant/Golf Variant, BMW 3-serie Touring, Ford Focus Wagon, VW Transporter/Mercedes Vito-bus); Nederlandse striping (blauw/geel retroreflecterend 'Battenburg'-blokpatroon op wit, 'POLITIE' op motorkap/flanken, politielogo), blauwe lichtbalk + koplampflitsers, 's nachts reflectie; variatie per eenheid; generiek, geen merklogo's.
-- [ ] **[G]** Exacte boomsoort per locatie (811 BGT-boomspiegels zonder OSM-boom; gemeentelijk bomenbestand kan die vullen): nu 1159 bomen, waarvan 355 met OSM genus/species (vooral es, iep, linde, esdoorn, eik); de rest gegokt op positie. Bron: bomenbestand gemeente Groningen — **spike gereed** (`spikes/gemeente-groningen`: WFS, NL+Latijnse soort, hoogteklasse, kiemjaar, monumentaal, 100% gevuld, maandelijks, CC BY 4.0) → posities + soort + hoogte/kroon; ook ontbrekende bomen toevoegen. Credits + README.
 - [ ] **[G]** Bekijkmodus + interactie-UI:
   - te voet bij iets bekijkbaars (abri-poster, monumentbordje, straatnaambord, studentenbanner, gevelsteen, kaart in bushokje) verschijnt onderin een contextprompt in GTA-stijl: toetsicoon + werkwoord + naam, bv. "[E] Bekijk poster — Abri Zuiderdiep";
   - E is contextueel: dichtbij een auto = instappen, dichtbij een bekijkbaar object (en geen auto binnen bereik) = bekijken; bij beide de dichtstbijzijnde/in kijkrichting, prompt toont welke;
@@ -48,7 +48,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Verkeer: `agents.some()` (10 m-check) in `relocate` is O(n) per poging; auto's klonteren op korte tertiary-kanten; Hoendiep ~35% rustiger (`CAR_SPACING`/`CAP_FILL`).
 - [ ] Lichtvlek koplampen zweeft/snijdt op hellingen (plat vlak op 4 cm).
 - [ ] Hoogte verkeersauto's per carrosserie (nu één wielmaat).
-- [ ] OpenOV-GTFS (spike gereed, CC0, 259 MB offline filteren): echte lijnnummers + bestemming op de bussen, haltenamen op abri/haltepaal, lijnen en frequentie per lijn (dienstregeling); OSM-busroutes als fallback.
 - [ ] NDW (spike: alleen kalibratie): verkeersintensiteit per meetpunt gebruiken om de autodrukte per hoofdweg (Hoendiep, Diepenring, Emmasingel) te ijken.
 - [ ] Voetgangers: hoekig lang haar, benen door de rok, wielen kinderwagen/rollator draaien niet.
 - [ ] Groepjes voetgangers: volgers (kind, partner, hond) aanrijdbaar en niet in gevels.
