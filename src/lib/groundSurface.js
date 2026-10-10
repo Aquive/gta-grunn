@@ -313,10 +313,10 @@ export const kerbSide = (nb, it) => KERB_SIDES.has(nb.cls) && !(nb.flat && it.fl
 
 /**
  * Wegmarkering op de BGT-rijbaan: een punt mag gemarkeerd worden als daar geen BGT ligt (OSM-strook getekend) of als
- * het BGT-vlak een rijbaan is. `cover` = { at, replaced } uit applyGroundProfiles.
+ * het BGT-vlak een rijbaan is (niet op één niveau met een plein of winkelstraat). `cover` = { at, replaced }.
  */
 export function markable(cover, x, z) {
   if (!cover.replaced(x, z)) return true;
   const it = cover.at(x, z);
-  return !!it && CARRIAGE.has(it.cls);
+  return !!it && CARRIAGE.has(it.cls) && !it.flat;
 }

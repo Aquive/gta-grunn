@@ -16,7 +16,13 @@ import { tintRatio } from './materials.js';
 
 const LAYER_Y = Object.fromEntries(STACK.map((l) => [l.name, l.y]));
 /** Hoogte (m) van een grondvlak: de laag uit applyGroundProfiles (it.layer), anders GREEN. */
-export const groundHeight = (cls, it) => LAYER_Y[it?.layer] ?? GREEN;
+export const groundHeight = (cls, it) => (LAYER_Y[it?.layer] ?? GREEN) + (OVERLAP_BIAS[cls] ?? 0);
+/**
+ * Enkele BGT-klassen uit andere collecties liggen soms over een vlak in dezelfde mesh en laag (kunstwerk/steiger over
+ * water of trottoir, kademuur, spoor over oever; < 0,05 % van het oppervlak). Binnen één mesh helpt geen polygonOffset:
+ * een paar mm hoger maakt de volgorde vast.
+ */
+const OVERLAP_BIAS = { kunstwerk: 0.006, kade: 0.006, spoor: 0.003 };
 
 /** Gemiddelde textuurkleur per bestratingstype (tint = doelkleur / dit); winkel/visgraat/kinderkopjes ongetint. */
 const PAVE_MEAN = { baksteen: BAKSTEEN_MEAN, tegel: TEGEL.palette[0].hex };
