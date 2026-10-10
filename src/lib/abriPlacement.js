@@ -233,3 +233,23 @@ export function orientedRect(cx, cz, halfW, halfL, rot) {
 export function abriRing({ ax, az, face }, fp) {
   return orientedRect(ax + Math.cos(face) * fp.cx, az - Math.sin(face) * fp.cx, fp.halfW, fp.halfL, face);
 }
+
+const stopsCache = new WeakMap();
+/** De busstop-props van de stad als één gedeelde array (zelfde identiteit → placeAbris-cache raakt). */
+export function busStopProps(city) {
+  const props = city.props ?? [];
+  const c = stopsCache.get(city);
+  if (c && c.n === props.length && c.props === props) return c.stops;
+  const stops = props.filter((p) => p.kind === 'busstop');
+  stopsCache.set(city, { n: props.length, props, stops });
+  return stops;
+}
+
+/**
+ * Halteplekken voor de bussen: de plek van het bushokje (placeAbris) i.p.v. het OSM-punt, met `shelter: true`.
+ * De bus stopt op de projectie van dit punt op zijn rijstrook (traffic.js), dus naast het hokje.
+ */
+export function busStopsAtShelters(city) {
+  const stops = busStopProps(city);
+  return placeAbris(stops, city).map((pl, i) => ({ ...stops[i], x: pl.ax, z: pl.az, shelter: true }));
+}

@@ -1,5 +1,5 @@
 import { ABRI_FOOTPRINT } from '../abri.js';
-import { placeAbris, abriRing } from './abriPlacement.js';
+import { placeAbris, abriRing, busStopProps } from './abriPlacement.js';
 import { rectRing, plazaTerraces, terraceInputs, TERRACE_PLAZAS, SET_SIZE, PARASOL_R, BISTRO_W, BISTRO_D } from './terrace.js';
 import { createObstacles, grootMarktSpots } from '../market.js';
 
@@ -7,7 +7,7 @@ import { createObstacles, grootMarktSpots } from '../market.js';
  * Gesloten ringen waar geen boom mag staan (filterTrees houdt er nog KEEPOUT_MARGIN vanaf): bushokjes,
  * Poeleplein-terrassen en de parasols op de Grote Markt. `stops` = de busstop-props (standaard uit city.props).
  */
-export function treeKeepouts(city, stops = (city.props ?? []).filter((p) => p.kind === 'busstop')) {
+export function treeKeepouts(city, stops = busStopProps(city)) {
   const rings = [];
   for (const pl of placeAbris(stops, city)) rings.push(abriRing(pl, ABRI_FOOTPRINT));
 

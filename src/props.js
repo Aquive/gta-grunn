@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBreakables } from './lib/breakable.js';
-import { placeAbris, abriRing } from './lib/abriPlacement.js';
+import { placeAbris, abriRing, busStopProps } from './lib/abriPlacement.js';
+import { withoutAbriProps } from './lib/propKeepouts.js';
 import { treeKeepouts } from './lib/treeKeepouts.js';
 import { filterTrees, nearestSpacing } from './lib/trees.js';
 import { TREE_TYPE_NAMES, treeVariant } from './lib/treeTypes.js';
@@ -78,7 +79,7 @@ export function buildProps(city) {
   const collisionPolygons = [];
   const props = city.props ?? [];
   const by = (kind) => props.filter((p) => p.kind === kind);
-  const trees = by('tree'), bikes = by('bikes'), lamps = by('lamp'), stops = by('busstop');
+  const trees = by('tree'), bikes = by('bikes'), lamps = withoutAbriProps(by('lamp'), city), stops = busStopProps(city);
 
   // Bomen: opgeschoond (geen bomen op rijbaan/in gebouw/water, geen dubbelen), 6 soorten met elk TREE_VARIANTS vertakte
   // modellen (src/treeModels.js): drie BatchedMeshes (schors, blad, verre kroon) voor alle bomen samen.

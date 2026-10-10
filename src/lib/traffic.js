@@ -146,7 +146,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   const routes = buses.filter((r) => r.points.length >= 2).map((r) => {
     const points = offsetPolyline(r.points, r.points.map((p) => busLane(p)));
     const cum = cumulative(points);
-    const stopAt = [...(r.stops ?? []), ...stops].map((p) => projectOnto(points, cum, Array.isArray(p) ? p : [p.x, p.z])).filter((s) => s.d <= STOP_RADIUS).map((s) => s.t).sort((a, b) => a - b);
+    const stopAt = [...(r.stops ?? []), ...stops].filter((p) => !p.shelter || onRightOf(points, p)).map((p) => projectOnto(points, cum, Array.isArray(p) ? p : [p.x, p.z])).filter((s) => s.d <= STOP_RADIUS).map((s) => s.t).sort((a, b) => a - b);
     return { ref: r.ref ?? null, points, cum, length: cum.at(-1), stops: stopAt };
   });
 
@@ -590,6 +590,20 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   }
 
   return { agents, routes, step, nearbyRects, removeAgent, setDensity, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
+}
+
+/** Ligt het bushokje (`shelter`) aan de rechterkant van de rijstrook (deur kant stoep)? Hokjes aan de overkant horen bij de andere richting. */
+function onRightOf(points, p) {
+  let best = Infinity, side = 0;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const [ax, az] = points[i], [bx, bz] = points[i + 1];
+    const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+    if (!l2) continue;
+    const f = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / l2));
+    const d = Math.hypot(ax + dx * f - p.x, az + dz * f - p.z);
+    if (d < best) { best = d; side = (dx * (p.z - az) - dz * (p.x - ax)) / Math.sqrt(l2); }
+  }
+  return side >= -0.5; // positief = rechts (offsetPolyline: rechts = (-dz, dx))
 }
 
 function projectOnto(points, cum, [px, pz]) {
