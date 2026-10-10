@@ -1,3 +1,4 @@
+import { greenKindOf } from './countryside.js';
 import { XMLParser } from 'fast-xml-parser';
 import { project, ORIGIN, BBOX } from './coords.js';
 import { classifyWay, buildingHeight } from './classify.js';
@@ -126,7 +127,8 @@ export function buildCity(data, landmarkNames = {}) {
     } else if (cls.kind === 'water') {
       city.water.push({ id, polygon: pts });
     } else if (cls.kind === 'green') {
-      city.green.push({ id, polygon: pts });
+      const kind = greenKindOf(way.tags); // grassoort voor de grasshader (lawn = standaard, weggelaten)
+      city.green.push(kind === 'lawn' ? { id, polygon: pts } : { id, polygon: pts, kind });
     } else if (cls.kind === 'plaza') {
       city.plazas.push({ id, name, polygon: pts, wayId: way.id });
     }

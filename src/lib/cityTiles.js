@@ -9,7 +9,7 @@
  */
 export const TILE_WIDTH = 800;
 export const CORE_MARGIN = 150;
-export const TILED_KEYS = ['roads', 'buildings', 'water', 'green', 'plazas', 'props', 'pois', 'bridges', 'markings'];
+export const TILED_KEYS = ['roads', 'buildings', 'water', 'green', 'plazas', 'props', 'pois', 'bridges', 'markings', 'rural'];
 
 /** Tegel-id voor een punt: null in de kern, anders 'w<k>'. */
 export function tileOf(x, core) {

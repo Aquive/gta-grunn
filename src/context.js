@@ -6,6 +6,9 @@ import { WATER, DECK, BRIDGE_SLAB, layerMaterial } from './layers.js';
 import { BRIDGE_KINDS } from './lib/contextBin.js';
 import { ringMask } from './lib/playArea.js';
 import { tileOf } from './lib/cityTiles.js';
+import { patchContextGrass } from './grass.js';
+import { ruralFromBuildings } from './lib/groundMask.js';
+import { greenKindIndex } from './lib/countryside.js';
 
 /**
  * Contextring buiten de speelwereld (public/context.bin): echte 3D BAG-panden als eenvoudige blokken met
@@ -88,14 +91,18 @@ export async function buildContext(data, bounds, { batch = 1500, pause = yieldTa
   group.name = 'context';
   const r = data.ring;
   // vlakken: grond + OSM behalve water, één mesh
-  const fp = [], fc = [];
+  const fp = [], fc = [], fk = [];
   const add = (pos, col, tris, rgb) => { for (let i = 0; i < tris.length; i += 3) { pos.push(tris[i], tris[i + 1], tris[i + 2]); col.push(...rgb); } };
-  add(fp, fc, flatTriangles({ width: 0, points: [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]] }, FLAT_Y), lin(FLAT_COLORS.ground));
+  // grassoort per vertex voor de grasshader (grass.js): 9 = grond (gras buiten de bebouwing), 0..5 groen, −1 rest
+  const addK = (tris, rgb, k) => { add(fp, fc, tris, rgb); for (let i = 0; i < tris.length; i += 3) fk.push(k); };
+  addK(flatTriangles({ width: 0, points: [[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]] }, FLAT_Y), lin(FLAT_COLORS.ground), 9);
   const colorOf = Object.fromEntries(Object.entries(FLAT_COLORS).map(([k, v]) => [k, lin(v)]));
   const water = data.flats.filter((f) => f.kind === 'water');
   const bridges = data.flats.filter((f) => BRIDGE_KINDS.includes(f.kind));
-  for (const f of data.flats) if (f.kind !== 'water' && !BRIDGE_KINDS.includes(f.kind)) add(fp, fc, flatTriangles(f, FLAT_Y), colorOf[f.kind]); // al gesorteerd op FLAT_KINDS
-  const flats = meshFrom(fp, fc, clipMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false }), bounds, r, 'vlak', mask));
+  for (const f of data.flats) if (f.kind !== 'water' && !BRIDGE_KINDS.includes(f.kind)) addK(flatTriangles(f, FLAT_Y), colorOf[f.kind], f.kind === 'green' ? greenKindIndex(f.sub) : -1); // al gesorteerd op FLAT_KINDS
+  const rural = ruralFromBuildings(data.buildings.map((b) => b.footprint), r);
+  const flats = meshFrom(fp, fc, patchContextGrass(clipMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false }), bounds, r, 'vlak', mask), rural));
+  flats.geometry.setAttribute('aGrassKind', new THREE.Float32BufferAttribute(fk, 1));
   flats.renderOrder = -0.5; // na de hoofdgrond (−1) en de snedes (−3), vóór de rest; schrijft geen diepte
   flats.name = 'context-vlakken';
   flats.frustumCulled = false;
