@@ -139,21 +139,28 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     for (const [x, z] of e.points) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }
     return { e, minX, maxX, minZ, maxZ };
   });
-  const busLane = (p) => {
-    let best = null, bd = Infinity;
+  // `dir`: rijrichting van de route; alleen kanten in dezelfde richting tellen (de ligging links/rechts verschilt per richting)
+  const busLane = (p, dir) => {
+    let best = null, bi = 0, bd = Infinity;
     for (const { e, minX, maxX, minZ, maxZ } of roadBoxes) {
       if (boxDist(p, minX, maxX, minZ, maxZ) > bd + 1e-6) continue;
       for (let i = 0; i + 1 < e.points.length; i++) {
         const a = e.points[i], b = e.points[i + 1];
         if (boxDist(p, Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])) > bd + 1e-6) continue;
+        if (dir && (b[0] - a[0]) * dir[0] + (b[1] - a[1]) * dir[1] <= 0) continue;
         const d = distToSegment(p, a, b);
-        if (d < bd) { bd = d; best = e; }
+        if (d < bd) { bd = d; best = e; bi = i; }
       }
     }
-    return best && bd < 12 ? laneOffset(best.width, best.oneway) : laneOffset(6, false);
+    if (!best || bd >= 12) return laneOffset(6, false);
+    return best.off ? best.off[bi] : laneOffset(best.width, best.oneway); // off: rijstrook binnen de BGT-rijbaan (roadGraph.js)
   };
   const routes = buses.filter((r) => r.points.length >= 2).map((r) => {
-    const points = offsetPolyline(r.points, r.points.map((p) => busLane(p)));
+    const points = offsetPolyline(r.points, r.points.map((p, i) => {
+      const q = r.points[Math.min(i + 1, r.points.length - 1)], o = r.points[Math.max(i - 1, 0)];
+      const l = Math.hypot(q[0] - o[0], q[1] - o[1]);
+      return busLane(p, l > 0 ? [(q[0] - o[0]) / l, (q[1] - o[1]) / l] : null);
+    }));
     const cum = cumulative(points);
     const stopAt = [...(r.stops ?? []), ...stops].filter((p) => !p.shelter || onRightOf(points, p)).map((p) => projectOnto(points, cum, Array.isArray(p) ? p : [p.x, p.z])).filter((s) => s.d <= STOP_RADIUS).map((s) => s.t).sort((a, b) => a - b);
     return { ref: r.ref ?? null, points, cum, length: cum.at(-1), stops: stopAt };
