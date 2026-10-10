@@ -1,47 +1,43 @@
 # GTA Grunn
 
-Rijd met een auto door de Groningse binnenstad: straten uit OpenStreetMap, gebouwen uit 3D BAG
-(lidar-hoogtes, echte dakvormen, kleur per bouwjaar).
+Browser-GTA in Groningen (three.js): rijd, loop en stap in auto's in de binnenstad, met een corridor via het
+Hoendiep naar Hoogkerk. Straten, panden en monumenten komen uit open data.
 
 ## Draaien
 
     npm install
-    npm run fetch:bag    # haalt 3D BAG-panden op naar .cache/bag/ (eenmalig, ~36 MB)
-    npm run fetch:aerial # haalt PDOK-luchtfoto-tegels naar .cache/aerial/ (JPEG, voor dakkleuren; build:city faalt zonder tegels, of gebruik --no-aerial)
-    npm run fetch:gebruiksdoel  # BAG-verblijfsobjecten (gebruiksdoel) via PDOK naar .cache/bag-vbo/ (optioneel)
-    npm run fetch:textures      # CC0-materialen van Poly Haven naar public/textures/ (al gecommit)
-    npm run build:city   # haalt OSM-data op en bakt public/city.json + public/buildings.bin
-    npm run dev          # open de getoonde URL
+    npm run dev          # http://localhost:5173
 
-Besturing: WASD of pijltjes, spatie handrem, R respawn.
+De gebakken kaart (`public/city*.json`, `public/buildings.bin`) staat in git. Opnieuw bakken: zie de `fetch:*`-scripts
+in `package.json` en daarna `npm run build:city`.
+
+Besturing: WASD/pijltjes, Shift rennen, E in-/uitstappen (ook andere auto's), K grote kaart, R respawn,
+` of F3 fps-teller, muis slepen = camera.
+
+Handige URL-parameters: `?x=&z=&h=` startpositie (m t.o.v. Grote Markt; station: `?x=-196.5&z=870&h=3.14`,
+Hoogkerk: `?x=-4386.5&z=112.4`), `?time=night`, `?weather=rain`, `?horse=1`, `?photos=1`, `?stats=1`.
 
 ## Ontwikkelen
 
-    npm test             # Vitest: projectie, RD, 3D BAG-parser, classificatie, polygonen, auto, botsing
-    npm run screenshots  # Playwright-screenshots in docs/screenshots/
-    npm run build        # statische build in dist/ (GitHub Pages-klaar, base './')
+    npm test             # Vitest
+    npm run screenshots  # Playwright, naar docs/screenshots/
+    npm run build        # statische build in dist/
 
-`?x=&z=&h=` plaatst de auto (meters t.o.v. Grote Markt, h in radialen). `?weather=rain` (of toets J) zet regen aan; `?lang=gn` of het pauzemenu schakelt naar Gronings.
+Spec, plan en voortgang: `docs/superpowers/`.
 
-Spec en plan: `docs/superpowers/`.
+## Bronnen
 
-## Kaartdata
+| Bron | Gebruikt voor | Licentie |
+|---|---|---|
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | wegen, straatnamen, water, groen, pleinen, bomen, winkels/horeca, gevel- en daktags | ODbL |
+| [3D BAG](https://3dbag.nl/) (TU Delft) | pandvormen, hoogtes en dakvormen | CC BY 4.0 |
+| BAG via [PDOK](https://www.pdok.nl/) (Kadaster) | gebruiksdoel per pand (wonen/winkel/kantoor); BAG-panden Hoogkerk | CC0 |
+| BGT via PDOK (Kadaster) | grondvlakken: verharding, groen, water (in ontwikkeling) | CC0 |
+| PDOK Luchtfoto RGB ([Beeldmateriaal Nederland](https://www.beeldmateriaal.nl/)) | gevel- en dakkleuren | CC BY 4.0 |
+| [Rijksdienst voor het Cultureel Erfgoed](https://monumentenregister.cultureelerfgoed.nl/) | rijksmonumenten en hun omschrijving | open data (CC0) |
+| [Wikimedia Commons](https://commons.wikimedia.org/) | referentiefoto's van landmarks | per foto (CC BY / BY-SA) |
+| [Mapillary](https://www.mapillary.com/) | straatbeelden: gevelkleur/-materiaal; optionele fotogevels (lokaal, niet in git) | CC BY-SA 4.0 |
+| [Poly Haven](https://polyhaven.com/) | texturen baksteen, pleister, dakpannen, kinderkopjes | CC0 |
+| [Kenney](https://kenney.nl/assets/animated-characters-protagonists) | speler, voetgangers, fietsers en animaties | CC0 |
 
-- Straten, water, groen, landmarks: © OpenStreetMap-bijdragers, ODbL.
-- Gebouwen: 3D BAG v2023.10.08 (3dbag.nl), CC BY 4.0, door de 3D geoinformation-groep van TU Delft.
-- Dakkleuren: PDOK Luchtfoto RGB (Actueel_ortho25, service.pdok.nl/hwh/luchtfotorgb), CC BY 4.0, © Beeldmateriaal Nederland.
-- Rijksmonumenten: Rijksdienst voor het Cultureel Erfgoed, Monumentenregister (https://monumentenregister.cultureelerfgoed.nl), open data (CC0); punten via PDOK (api.pdok.nl/rce/beschermde-gebieden-cultuurhistorie).
-- Gebouwregistratie: BAG (Basisregistratie Adressen en Gebouwen), © Kadaster.
-- Gebruiksdoel per pand (wonen/winkel/kantoor; horeca uit OSM-poi's): BAG-verblijfsobjecten via de PDOK BAG WFS
-  (service.pdok.nl/lv/bag/wfs/v2_0), © Kadaster, CC0.
-- Gevel- en dakkleur/-materiaal: OSM-tags `building:colour`, `building:material`, `roof:colour`, `roof:material`
-  (ODbL), gekoppeld aan het BAG-pand onder het OSM-zwaartepunt.
-- Materiaalfoto's in `public/textures/`: [Poly Haven](https://polyhaven.com), CC0 (geen naamsvermelding vereist;
-  we doen het toch). Assets: `brick_wall_02` (rode baksteen), `brick_4` (bruine baksteen), `cobblestone_floor_08`
-  (kinderkopjes), `roof_tiles_14` (dakpannen), `plastered_wall_04` (pleister); 1k diffuse, verkleind naar 512².
-- Rigged spelerpersonage en animaties: [Kenney Animated Characters Protagonists](https://kenney.nl/assets/animated-characters-protagonists), CC0.
-- Voetgangers en fietsers: hetzelfde Kenney-pakket (CC0); naast `criminalMaleA` ook de skins `skaterMaleA` en
-  `skaterFemaleA` uit de pakket-zip (https://kenney.nl/assets/animated-characters-protagonists, zonder account te
-  downloaden) in `public/models/people/` (met `License.txt`). `npm run bake:people` bakt het model naar
-  `people.bin`/`people.json` (vertex-animatietextuur: loop-, idle- en trapcyclus); de kleurvarianten worden in de
-  browser uit deze skins afgeleid.
+De bronnenlijst staat ook in het spel (Esc-menu).
