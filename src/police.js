@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
-import { footprintY } from './lib/surface.js';
+import { footprintPose } from './lib/surface.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createPolice, WANTED } from './lib/police.js';
 
@@ -62,16 +62,15 @@ export function createPoliceSystem(city, grid = null, search = location.search) 
   const wantedEl = document.getElementById('wanted');
   const bustedEl = document.getElementById('busted');
   let shownStars = -1, bustedTimer = 0;
-  const mat = new THREE.Matrix4();
+  const mat = new THREE.Matrix4(), tilt = new THREE.Matrix4();
 
   function update(alpha, nowMs) {
     let k = 0;
     for (const c of sim.cops) {
       if (!c.active) continue;
       const h = c.prevHeading + wrapAngle(c.heading - c.prevHeading) * alpha;
-      mat.makeRotationY(-h);
       const cx = c.prevX + (c.x - c.prevX) * alpha, cz = c.prevZ + (c.z - c.prevZ) * alpha;
-      mat.setPosition(cx, footprintY(cx, cz, h, 1.3, 0.8), cz);
+      copMatrix(mat, tilt, cx, cz, h);
       body.setMatrixAt(k, mat); left.setMatrixAt(k, mat); right.setMatrixAt(k, mat);
       k++;
     }
@@ -99,4 +98,14 @@ export function createPoliceSystem(city, grid = null, search = location.search) 
     step: sim.step, incident: sim.incident, nearbyRects: sim.nearbyRects,
     get siren() { return sim.state.siren; }, get stars() { return sim.stars; },
   };
+}
+
+/** Politieauto-matrix op het oppervlak: positie, koers en dezelfde langs-/dwarshelling als verkeer en speler (footprintPose). */
+export function copMatrix(mat, tilt, x, z, heading, sample) {
+  const f = footprintPose(x, z, heading, 1.3, 0.8, sample);
+  mat.makeRotationY(-heading);
+  if (f.pitch) mat.multiply(tilt.makeRotationX(f.pitch));
+  if (f.roll) mat.multiply(tilt.makeRotationZ(f.roll));
+  mat.setPosition(x, f.y, z);
+  return mat;
 }
