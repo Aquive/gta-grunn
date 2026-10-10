@@ -5,12 +5,12 @@ Eigen ideeën en gevonden tekortkomingen (uit agentrapporten en tests). Bovenaan
 
 ## Nu (klein, duidelijk)
 - [ ] Meshes die per-vertex-offsets bewaren (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted` of `userData.noLift` zetten; liftMesh deelt driehoeken op bij opritten.
-- [ ] Halte "Hoofdstation" heeft geen weg binnen 30 m (valt terug op de OSM-rotatie).
 - [ ] Screenshot-spot `kaart-hoogkerk`: fix gemerged, nog visueel controleren.
 
-- [ ] Verkeer: `capped()` en het opnieuw inzetten van wachtende auto's in `src/lib/traffic.js` schalen kwadratisch met het aantal agents.
 - [ ] Een door `safe()` (src/lib/guard.js) uitgeschakeld onderdeel blijft uit tot herladen; nu alleen een console-melding, een HUD-melding ontbreekt.
 - [ ] `fetch-commons.mjs` herschrijft `public/references/commons.json` en `docs/references/commons-overzicht.md` (66 regels verschil): nagaan of de nieuwe versie mee moet.
+
+- [ ] Verkeer: `agents.some()` (10 m-afstandscheck) in `relocate` is nog O(n) per poging.
 
 ## Uiterlijk
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: kleuren warmer en lichter kalibreren, foute kleuren (parasol, schaduw) eruit filteren; raamverhouding en 'geglazuurd' nog gebruiken.
