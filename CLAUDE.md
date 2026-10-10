@@ -13,8 +13,20 @@ Browser-GTA in Groningen (three.js r186, vite, vitest). Herkenbaarheid van Groni
 - Elke agent in een eigen worktree `../gta-grun-wt-<naam>` op branch `wt/<naam>`, met symlinks `node_modules` en `.cache` naar de hoofdrepo, en een eigen vite-poort (`npx vite --port 52xx --strictPort`).
 - Agents spawnen geen subagents, schrijven hun rapport naar `.superpowers/sdd/2026-10-09-gta-groningen-fase1/fix-<naam>-report.md` en geven alleen een korte samenvatting terug.
 - Hulpscripts van agents in een eigen submap van de scratchpad (die wordt gedeeld).
-- Model per taak: Sonnet voor duidelijk omschreven of mechanische taken (props, UI, data-omzetting, fixes); Opus alleen voor ontwerp- en oordeelswerk (nieuwe systemen, rendering-architectuur, lastige bugs, eindreview). Altijd het model expliciet opgeven.
 - Geef bij elke brief door welke andere agents parallel aan welke bestanden werken, en laat ze alleen hun eigen deel wijzigen.
+
+## Modelkeuze
+Geef bij elke agent het model altijd expliciet op (anders erft hij het dure sessiemodel).
+
+| Model | Gebruiken voor | Voorbeelden |
+|---|---|---|
+| **Opus** | ontwerp- en oordeelswerk, nieuwe systemen, rendering-architectuur, lastige bugs, eindreview van de branch | BGT-grondlaag, kades/hoogtes, vertakte bomen, tegels/streaming |
+| **Sonnet** (standaard) | duidelijk omschreven features, props, UI, data-omzetting, fixes, taakreviews | bushokje, terrassen, borden, bronnenlijst, merge-conflicten |
+| **Haiku** | kleine mechanische klussen met volledige specificatie | één constante aanpassen, tekst/vertalingen, bestandslijsten |
+
+- De hoofdsessie (coördinatie, merges, gebruikerscontact) mag Opus zijn.
+- Lopende agents niet van model wisselen (dan gaat hun context verloren); de keuze geldt voor nieuwe taken.
+- Loopt een Sonnet-agent vast (BLOCKED of twee mislukte fixrondes), dan opnieuw met Opus.
 
 ## Testen en screenshots (zuinig met rekenkracht)
 - De unit-tests zijn snel (~1100 tests in ~10 s); traag zijn browser-screenshots, de smoke-test en `build-city`.
