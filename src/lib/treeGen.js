@@ -42,6 +42,12 @@ export const TREE_FORMS = {
   plataan: { profile: 'broad', leader: false, limbs: 5, limbAngle: 0.8, up: [0, 0.18, 0.1, 0.05], droop: 0, curve: 0.3, kink: 0.35, kids: [0, 4, 3], leafCell: 3, leafSize: 0.95, leafDensity: 2, lobes: 0.22, limbSpan: [0.75, 1] },
   kastanje: { profile: 'dome', leader: false, limbs: 6, limbAngle: 0.85, up: [0, 0.2, 0.1, 0], droop: 0.05, curve: 0.2, kink: 0.08, kids: [0, 4, 3], leafCell: 3, leafSize: 1.1, leafDensity: 2, lobes: 0.06, limbSpan: [0.8, 1] },
   esdoorn: { profile: 'round', leader: false, limbs: 5, limbAngle: 0.75, up: [0, 0.25, 0.12, 0.05], droop: 0, curve: 0.2, kink: 0.06, kids: [0, 4, 3], leafCell: 0, leafSize: 0.8, leafDensity: 2, lobes: 0.1, limbSpan: [0.8, 1] },
+  es: { profile: 'ovoid', leader: true, limbs: 6, limbAngle: 0.7, up: [0, 0.3, 0.15, 0.08], droop: 0, curve: 0.2, kink: 0.1, kids: [0, 4, 3], leafCell: 1, leafSize: 0.8, leafDensity: 2, lobes: 0.12, limbSpan: [0.2, 0.9] },
+  eik: { profile: 'dome', leader: false, limbs: 6, limbAngle: 1.0, up: [0, 0.1, 0.05, 0], droop: 0.02, curve: 0.35, kink: 0.4, kids: [0, 4, 3], leafCell: 3, leafSize: 0.85, leafDensity: 2, lobes: 0.2, limbSpan: [0.6, 1] },
+  populier: { profile: 'slim', leader: true, limbs: 9, limbAngle: 0.55, up: [0, 0.3, 0.2, 0.1], droop: 0, curve: 0.1, kink: 0.02, kids: [0, 3, 2], leafCell: 0, leafSize: 0.7, leafDensity: 2, lobes: 0.06, limbSpan: [0.1, 0.9] },
+  wilg: { profile: 'round', leader: false, limbs: 5, limbAngle: 0.9, up: [0, 0.15, 0.05, 0], droop: 0.12, curve: 0.3, kink: 0.2, kids: [0, 4, 3], leafCell: 2, leafSize: 0.75, leafDensity: 3, lobes: 0.15, limbSpan: [0.7, 1], hanging: true },
+  els: { profile: 'ovoid', leader: true, limbs: 7, limbAngle: 0.8, up: [0, 0.25, 0.12, 0.05], droop: 0, curve: 0.18, kink: 0.04, kids: [0, 4, 3], leafCell: 0, leafSize: 0.7, leafDensity: 2, lobes: 0.1, limbSpan: [0.2, 0.9] },
+  fruit: { profile: 'round', leader: false, limbs: 5, limbAngle: 0.8, up: [0, 0.2, 0.1, 0], droop: 0.05, curve: 0.25, kink: 0.15, kids: [0, 4, 3], leafCell: 1, leafSize: 0.6, leafDensity: 2, lobes: 0.1, limbSpan: [0.6, 1] },
   berk: { profile: 'slim', leader: true, limbs: 9, limbAngle: 1.05, up: [0, 0.12, 0, 0], droop: 0.35, curve: 0.22, kink: 0.04, kids: [0, 3, 2], leafCell: 1, leafSize: 0.55, leafDensity: 2, lobes: 0.1, limbSpan: [0.1, 0.85], hanging: true },
 };
 

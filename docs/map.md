@@ -16,7 +16,7 @@ x = oost, z = zuid, y = omhoog. `main.js` laadt alles en draait de framelus (`fr
 | Gebouwen / gevels | `src/world.js` (`decodeBuildings`), `facadegen.js`, `facades.js`, `materials.js` (ramen, `windowTint`), `roofs.js`, `src/lib/facade*.js`, `photofacades.js` (Mapillary) |
 | Landmarks | `src/landmarks.js` (Martinitoren e.d.), `landmarks-grotemarkt.js`, `landmarks-south.js` (station, Groninger Museum), `skins/grotemarkt.js` |
 | Props / meubilair | `src/props.js` (lantaarns, borden), `furniture.js`, `abri.js` (+ `lib/abri*.js`), `market.js` (+ `lib/terrace.js`), `signs.js`, `billboards.js`, `graffiti.js` |
-| Bomen / groen | `src/treeModels.js`, `lib/trees.js`, `treeTypes.js`, `treeGen.js`, `treePits.js`, `grass.js`, `tufts.js` |
+| Bomen / groen | `src/treeModels.js`, `lib/trees.js`, `treeTypes.js`, `treeGen.js`, `treePits.js`, `grass.js`, `tufts.js`; gemeentebomen: `scripts/fetch-bomen.mjs` (`npm run fetch:bomen`) + `lib/gemeenteBomen.js`, samengevoegd in `build-city.mjs` |
 | Verkeer | `src/lib/traffic.js` (simulatie), `roadGraph.js`, `carriageway.js`, `access.js`, `vcp.js` + `vcpOverrides.js`, `busRoutes.js`, `gtfs.js` + `gtfsMatch.js` (OpenOV-GTFS: lijnen/haltenamen, `npm run fetch:gtfs` → `public/gtfs.json`), `trafficSignals.js`; meshes `src/traffic.js`, `car-mesh.js`, `bus-mesh.js`, `taxi-mesh.js`, `parked.js` |
 | Politie | `src/lib/police.js`, `src/police.js` |
 | Mensen | sim `src/lib/pedestrians.js`, `crowd.js`, `people.js` (palet, atlas); tekenen `src/people.js` (VAT, `getPeople().addSource`), `crowd.js`, `crowdProps.js`, `boys.js`, `students.js`, `horse.js` |

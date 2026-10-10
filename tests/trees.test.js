@@ -69,7 +69,7 @@ describe('treeTypeOf', () => {
       expect(treeTypeOf({ ...t })).toBe(ty);
       seen.add(ty);
     }
-    expect(seen.size).toBe(Object.keys(TREE_TYPES).length);
+    expect(seen.size).toBe(Object.values(TREE_TYPES).filter((t) => t.weight > 0).length); // soorten met weight 0 komen alleen uit herkende gegevens
   });
   it('verdeling is niet scheef: geen type boven 40%', () => {
     const counts = {};
