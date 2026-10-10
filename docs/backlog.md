@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 ## Licht
+- [ ] **[G]** Auto's rijden door bussen heen: bussen meenemen in de volg-/remafstand van het verkeer (bus-lengte ~12 m i.p.v. auto-lengte), ook bij halte-stops en kruispunten.
 - [ ] Verkeer: slaapkeuze op afstand i.p.v. lijstvolgorde; spy-test in lifeDensity.test.js aantoonbaar het geblokkeerde pad laten raken.
 - [ ] Screenshot-spot `kaart-hoogkerk` controleren.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
