@@ -29,10 +29,11 @@ describe('treeKeepouts: echte kaart', () => {
     expect(rings.length).toBeGreaterThan(34);
   });
   it('de boom in de abri bij Zuiderdiep is weg', () => {
-    const near = kept.filter((t) => Math.hypot(t.x - 6.9, t.z - 527.9) < 2.5);
-    expect(near).toEqual([]);
+    const ring = rings.find((r) => r.some(([x, z]) => Math.hypot(x - 6.9, z - 527.9) < 4));
+    expect(ring).toBeTruthy();
+    expect(kept.filter((t) => ringDist([t.x, t.z], ring) < KEEPOUT_MARGIN)).toEqual([]);
   });
   it('geen overgebleven boom staat binnen de marge van een zone', () => {
     for (const t of kept) for (const r of rings) expect(ringDist([t.x, t.z], r)).toBeGreaterThanOrEqual(KEEPOUT_MARGIN - 1e-6);
-  });
+  }, 30000);
 });

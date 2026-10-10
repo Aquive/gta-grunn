@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { abriRoadSegments, abriPlacement } from '../src/lib/abriPlacement.js';
+import { abriRoadSegments, abriPlacement, placeAbris, isVehicleRoad } from '../src/lib/abriPlacement.js';
 import { createRoadIndex, nearestRoadName, roadNamesNear } from '../src/lib/nearestRoad.js';
 
 describe('abriRoadSegments: eigen straat gaat voor een busroute in een andere straat', () => {
@@ -45,7 +45,8 @@ describe('abri-oriëntatie voor alle haltes (echte kaart)', () => {
   const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
   const stops = city.props.filter((p) => p.kind === 'busstop');
   const segs = abriRoadSegments(stops, city);
-  const index = createRoadIndex(city.roads);
+  const pls = placeAbris(stops, city);
+  const index = createRoadIndex(city.roads.filter(isVehicleRoad));
   it('elke halte heeft een weg of busroute waar de open kant naartoe wijst (ook het busstation)', () => {
     const missing = stops.filter((s, i) => !segs[i]).map((s) => s.name);
     expect(missing).toEqual([]);
@@ -53,17 +54,17 @@ describe('abri-oriëntatie voor alle haltes (echte kaart)', () => {
   it('Hoofdstation (-26, 1060.8) kijkt naar de naamloze busway, niet naar de OSM-rotatie', () => {
     const i = stops.findIndex((s) => s.z > 1000 && s.name === 'Hoofdstation');
     expect(segs[i]).not.toBeNull();
-    const pl = abriPlacement(stops[i], segs[i]);
-    expect(pl.tx || pl.tz).toBeTruthy();
+    expect(segs[i].name).toBe('(naamloos)');
     expect(segs[i].dist).toBeLessThan(60);
+    expect(pls[i].fallback).toBeUndefined();
   });
-  it('de open kant wijst naar een weg met dezelfde naam als de dichtstbijzijnde straat van de halte', () => {
+  it('de open kant wijst naar een rijweg met dezelfde naam als de dichtstbijzijnde straat van de halte', () => {
     const bad = [];
     stops.forEach((s, i) => {
       const own = nearestRoadName(index, s.x, s.z, 30);
-      const pl = abriPlacement(s, segs[i]);
+      const pl = pls[i], fx = Math.sin(pl.face), fz = Math.cos(pl.face);
       // 6 m voorbij de abri in de open richting moet de eigen straat (binnen 12 m) liggen
-      const names = roadNamesNear(index, s.x + pl.tx * 6, s.z + pl.tz * 6, 12);
+      const names = roadNamesNear(index, pl.ax + fx * 6, pl.az + fz * 6, 12);
       if (own && !names.has(own)) bad.push(`${s.name} (${s.x}, ${s.z}): ${own} vs ${[...names].join('/')}`);
     });
     expect(bad).toEqual([]);
