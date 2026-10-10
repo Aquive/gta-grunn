@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { copingHeight, capChords, wallPieces, overlapsWater, COPING_MIN, COPING_MAX } from '../src/lib/quays.js';
+import { copingHeight, capChords, wallPieces, dedupeWallPieces, overlapsWater, COPING_MIN, COPING_MAX } from '../src/lib/quays.js';
 import { buildCanals } from '../src/canals.js';
 import { WATER, GROUND, ROAD, PED, DECK } from '../src/layers.js';
 import { pointInPolygon, distToSegment } from '../src/lib/polygon.js';
@@ -181,5 +181,38 @@ describe('buildCanals: taluds, details, woonboten', () => {
     const ti = [...lake.banks].indexOf('t'), e = edges[ti];
     const mid = [(e.a[0] + e.b[0]) / 2 + e.nx * (TALUD_W + 0.25), (e.a[1] + e.b[1]) / 2 + e.nz * (TALUD_W + 0.25)];
     expect(res.collisionPolygons.some((p) => pointInPolygon(mid, p))).toBe(true);
+  });
+});
+
+describe('dedupeWallPieces: dubbele muren van overlappende wateren', () => {
+  const mk = (w, x0, x1, z = 0, nz = 1, bank = 'wall') => ({ w, a: [x0, z], b: [x1, z], nx: 0, nz, h: 0.1, bridge: false, bank, edge: 0 });
+  it('laat een los stuk ongemoeid', () => {
+    expect(dedupeWallPieces([mk('A', 0, 2)])).toHaveLength(1);
+  });
+  it('laat het tweede stuk weg als het hetzelfde vlak deelt (ook 1 cm ernaast)', () => {
+    const r = dedupeWallPieces([mk('A', 0, 2), mk('B', 0, 2, 0.01)]);
+    expect(r).toHaveLength(1);
+    expect(r[0].w).toBe('A');
+  });
+  it('kort een gedeeltelijk overlappend stuk in tot het ongedekte deel', () => {
+    const r = dedupeWallPieces([mk('A', 0, 2), mk('B', 1, 3)]);
+    expect(r).toHaveLength(2);
+    expect(r[1].a[0]).toBeCloseTo(2, 5);
+    expect(r[1].b[0]).toBeCloseTo(3, 5);
+  });
+  it('houdt muren van hetzelfde water, tegenovergestelde normaal, andere oever en grote afstand', () => {
+    expect(dedupeWallPieces([mk('A', 0, 2), mk('A', 0, 2)])).toHaveLength(2);
+    expect(dedupeWallPieces([mk('A', 0, 2), mk('B', 0, 2, 0, -1)])).toHaveLength(2);
+    expect(dedupeWallPieces([mk('A', 0, 2), mk('B', 0, 2, 0, 1, 'talud')])).toHaveLength(2);
+    expect(dedupeWallPieces([mk('A', 0, 2), mk('B', 0, 2, 3)])).toHaveLength(2);
+  });
+  it('ontdubbelt twee overlappende waterpolygonen met een gedeelde rand over de hele stad', () => {
+    const A = { id: 1, polygon: [[0, 0], [20, 0], [20, 10], [0, 10], [0, 0]] };
+    const B = { id: 2, polygon: [[0, 0.01], [20, 0.01], [20, 12], [0, 12], [0, 0.01]] };
+    const all = [A, B].flatMap((w) => wallPieces(w, [A, B], [], 2, null, () => false));
+    const after = dedupeWallPieces(all);
+    expect(after.length).toBeLessThan(all.length);
+    // de onderrand (z = 0 / 0,01) is nog maar één keer aanwezig
+    expect(after.filter((p) => p.nz < -0.9 && Math.abs(p.a[1]) < 0.1)).toHaveLength(10);
   });
 });
