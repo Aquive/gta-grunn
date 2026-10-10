@@ -61,8 +61,59 @@ export function wallPieces(w, waters, bridges = [], piece = 2, kinds = null, isW
       const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const probe = [m[0] + edge.nx * 0.3, m[1] + edge.nz * 0.3];
       if (isWet(probe)) continue;
-      out.push({ a, b, nx: edge.nx, nz: edge.nz, h, bridge: bridges.some((br) => onBridge(m, br)), bank, edge: edge.i ?? -1 });
+      out.push({ w, a, b, nx: edge.nx, nz: edge.nz, h, bridge: bridges.some((br) => onBridge(m, br)), bank, edge: edge.i ?? -1 });
     }
+  }
+  return out;
+}
+
+/**
+ * Ontdubbel muurstukken van verschillende wateren die (bijna) op elkaar liggen: twee overlappende waterpolygonen
+ * (BGT-water onder de museumeilanden, naast elkaar liggende vlakken) geven anders twee muren in hetzelfde vlak =
+ * z-fighting. Eerste stuk wint; een later stuk dat parallel, binnen `tol` m dwars en met dezelfde normaal ligt
+ * wordt ingekort tot het deel dat nog niet gedekt is (< `minLen` m over = weg). Stukken van hetzelfde water
+ * en stukken met een andere oeversoort worden nooit samengevoegd.
+ */
+export function dedupeWallPieces(pieces, tol = 0.45, minLen = 0.15) {
+  const CELL = 4, grid = new Map(), out = [];
+  const key = (cx, cz) => cx + ',' + cz;
+  const cells = (p) => {
+    const x0 = Math.floor(Math.min(p.a[0], p.b[0]) / CELL), x1 = Math.floor(Math.max(p.a[0], p.b[0]) / CELL);
+    const z0 = Math.floor(Math.min(p.a[1], p.b[1]) / CELL), z1 = Math.floor(Math.max(p.a[1], p.b[1]) / CELL);
+    const r = [];
+    for (let x = x0 - 1; x <= x1 + 1; x++) for (let z = z0 - 1; z <= z1 + 1; z++) r.push(key(x, z));
+    return r;
+  };
+  for (const p of pieces) {
+    let cur = p;
+    const L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
+    if (L > 1e-6) {
+      const dx = (p.b[0] - p.a[0]) / L, dz = (p.b[1] - p.a[1]) / L;
+      const covered = [], seen = new Set();
+      for (const c of cells(p)) for (const k of grid.get(c) ?? []) {
+        if (seen.has(k)) continue;
+        seen.add(k);
+        if (k.w === p.w || k.bank !== p.bank || k.nx * p.nx + k.nz * p.nz < 0.9) continue;
+        const perp = (q) => -(q[0] - p.a[0]) * dz + (q[1] - p.a[1]) * dx, al = (q) => (q[0] - p.a[0]) * dx + (q[1] - p.a[1]) * dz;
+        const d1 = perp(k.a), d2 = perp(k.b);
+        if (Math.abs(d1) > tol || Math.abs(d2) > tol) continue;
+        const t0 = Math.max(0, Math.min(al(k.a), al(k.b))), t1 = Math.min(L, Math.max(al(k.a), al(k.b)));
+        if (t1 - t0 > 1e-6) covered.push([t0, t1]);
+      }
+      if (covered.length) {
+        covered.sort((u, v) => u[0] - v[0]);
+        let best = null, pos = 0;
+        const gap = (g0, g1) => { if (g1 - g0 >= minLen && (!best || g1 - g0 > best[1] - best[0])) best = [g0, g1]; };
+        for (const [t0, t1] of covered) { if (t0 > pos) gap(pos, t0); pos = Math.max(pos, t1); }
+        if (pos < L) gap(pos, L);
+        if (!best) continue;
+        if (best[0] > 1e-6 || best[1] < L - 1e-6) {
+          cur = { ...p, a: [p.a[0] + dx * best[0], p.a[1] + dz * best[0]], b: [p.a[0] + dx * best[1], p.a[1] + dz * best[1]] };
+        }
+      }
+    }
+    out.push(cur);
+    for (const c of cells(cur)) { if (!grid.has(c)) grid.set(c, []); grid.get(c).push(cur); }
   }
   return out;
 }

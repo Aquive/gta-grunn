@@ -4,7 +4,7 @@ import { ROAD, GROUND, GREEN, WATER, RO_SUNKEN, DECK, BRIDGE_SLAB, PLAZA, CYCLE,
 import { quayTexture, QUAY_COLOR, GREEN_COLOR } from './materials.js';
 import { quayEdges, quayPieces } from './lib/bridges.js';
 import { pointInPolygon, distToSegment, bboxOf } from './lib/polygon.js';
-import { wallPieces, bankKinds, alongEdge, stairSpot, TALUD_W, hash01 } from './lib/quays.js';
+import { wallPieces, dedupeWallPieces, bankKinds, alongEdge, stairSpot, TALUD_W, hash01 } from './lib/quays.js';
 import { createLiftField, deckDistance } from './lib/ramps.js';
 import { createWaterLevel } from './lib/waterLevel.js';
 import { createSurfaceIndex } from './lib/surface.js';
@@ -219,10 +219,13 @@ export function buildCanals(city) {
   const stats = { talud: 0, wall: 0, stairs: 0, bollards: 0, rings: 0, railing: 0, houseboats: 0 };
 
   // --- kademuren, taluds en kadedetails ---
+  // eerst alle stukken van alle wateren, dan ontdubbelen: overlappende waterpolygonen geven anders dubbele muren (z-fighting)
+  const kindsOf = new Map(waters.map((w) => [w, bankKinds(w, quayEdges(w), { inGreen, nearPaved, inBuilding })]));
+  const pieces = dedupeWallPieces(waters.flatMap((w) => wallPieces(w, waters, bridges, 2, kindsOf.get(w), ([x, z]) => wetIndex.inWater(x, z))));
   for (const w of waters) {
     const edges = quayEdges(w);
-    const kinds = bankKinds(w, edges, { inGreen, nearPaved, inBuilding });
-    for (const p of wallPieces(w, waters, bridges, 2, kinds, ([x, z]) => wetIndex.inWater(x, z))) {
+    const kinds = kindsOf.get(w);
+    for (const p of pieces.filter((q) => q.w === w)) {
       const len = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
       const rot = Math.atan2(p.b[1] - p.a[1], p.b[0] - p.a[0]);
       const mx = (p.a[0] + p.b[0]) / 2, mz = (p.a[1] + p.b[1]) / 2;
