@@ -13,6 +13,12 @@ export const PED_RESPAWN = [40, 150]; // m van de speler
 // Dichtheid: hooguit één voetganger per PED_PER_WEIGHT gewicht (≈ m looproute, Herestraat/Grote Markt ×3) in de buurt;
 // anders klonterden alle voetgangers samen op de paar paden in een rustige wijk of de corridor.
 export const PED_PER_WEIGHT = 35;
+/**
+ * Herplaatsen is duur als er rond de speler weinig plek is (Hoendiep/Hoogkerk: elke poging mislukt na 80 × tot 30
+ * punt-in-polygoontests). Hooguit zoveel pogingen per stap, en een gespreide retry, zodat niet alle voetgangers
+ * tegelijk (elke seconde) zoeken: dat gaf ritmische haperingen van 50–280 ms.
+ */
+export const PED_RELOCATE_PER_STEP = 2;
 export const PED_MIN_ACTIVE = 10; // dorpskern/corridor niet uitgestorven
 const HOT_ROAD = /Herestraat/;
 const HOT_PLAZA = /^Grote Markt$/;
@@ -151,15 +157,17 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
     const budget = budgetAt(ref);
     let hits = 0;
     const k = 1 - Math.exp(-dt * 1.5);
+    let relocs = 0;
     for (let i = 0; i < peds.length; i++) {
       const p = peds[i];
       p.prevX = p.x; p.prevZ = p.z; p.prevHeading = p.heading;
       if (i >= budget) { p.hidden = true; p.area = -1; p.speed = 0; continue; } // boven de dichtheid: verborgen
       p.hidden = false;
       if (p.retry > 0) p.retry -= dt;
-      else if (p.area < 0 || Math.abs(p.x - ref.x) > PED_DESPAWN || Math.abs(p.z - ref.z) > PED_DESPAWN) {
+      else if ((p.area < 0 || Math.abs(p.x - ref.x) > PED_DESPAWN || Math.abs(p.z - ref.z) > PED_DESPAWN) && relocs < PED_RELOCATE_PER_STEP) {
+        relocs++;
         if (relocate(p, ref, PED_RESPAWN[0], PED_RESPAWN[1])) continue;
-        p.retry = 1;
+        p.retry = 0.5 + rng(); // gespreid: niet alle mislukte voetgangers in dezelfde stap opnieuw
       }
       // nog geen plek (bv. net weer binnen het dichtheidsbudget terwijl de retry nog loopt): niet tonen, niet simuleren
       if (p.area < 0) { p.hidden = true; continue; }

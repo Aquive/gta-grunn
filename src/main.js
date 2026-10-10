@@ -16,6 +16,7 @@ import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
 import { createVehicleSwap } from './vehicles.js';
 import { createSky } from './sky.js';
 import { createDayCycle } from './daycycle.js';
+import { createGuard, guardedLoop } from './lib/guard.js';
 import { formatClock, pedestrianDensity, trafficDensity } from './lib/dayclock.js';
 import { nightOf } from './lib/crowd.js';
 import { getLitMaterials } from './materials.js';
@@ -220,8 +221,8 @@ async function main() {
   const onFoot = createOnFootSystem({ car, grid, carMesh });
   scene.add(onFoot.group);
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
-  if (q.get('debug') === '1') window.__game = { car, grid, onFoot, traffic, parked, carMesh, vehicles, props };
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
+  if (q.get('debug') === '1') window.__game = { car, grid, onFoot, traffic, parked, carMesh, vehicles, props, renderer, scene, day };
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
   if (props.abriPosterMaterial) day.registerEmissive(props.abriPosterMaterial, 0.85); // abri-vitrines verlicht
   if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
@@ -347,7 +348,9 @@ async function main() {
     peds.sim.density = pedestrianDensity(n / 20);
     traffic.setDensity(trafficDensity(n / 20));
   }
-  function frame(now) {
+  const safe = createGuard(); // fout in één subsysteem: dat subsysteem uit, de framelus loopt door (anders bevriest alles)
+  const frame = guardedLoop(frameStep);
+  function frameStep(now) {
     const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // eerste rAF-tijdstempel kan vóór performance.now() liggen
     acc += dt;
     last = now;
@@ -385,8 +388,8 @@ async function main() {
       if (input.consumeSkip() && started) startMission(now);
       else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
     }
-    extras.update(game.paused ? 0 : dt, now, game.paused);
-    props.lamps?.update(game.paused ? 0 : dt);
+    safe('extras', () => extras.update(game.paused ? 0 : dt, now, game.paused));
+    safe('lantaarns', () => props.lamps?.update(game.paused ? 0 : dt));
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
@@ -399,15 +402,15 @@ async function main() {
         stepCar(car, inp, FIXED_DT, car.tuning);
         hit = resolveCollisions(car, grid, traffic.nearbyRects(car), police.nearbyRects(car));
       }
-      traffic.step(FIXED_DT, actor);
-      const caught = police.step(FIXED_DT, actor);
+      safe('verkeer', () => traffic.step(FIXED_DT, actor));
+      const caught = safe('politie', () => police.step(FIXED_DT, actor), false);
       if (hit) impact = Math.max(impact, lastImpact());
       for (const b of takeBroken()) { props.lamps?.breakLamp(b.poly.lampIndex, b.dx, b.dz); impact = Math.max(impact, lastImpact(), 3); }
       if (mission) {
         pathLen += Math.hypot(actor.x - actor.prevX, actor.z - actor.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }
       }
-      const pedHits = peds.step(FIXED_DT, onFoot.active ? null : car) + boys.step(FIXED_DT, onFoot.active ? null : car);
+      const pedHits = safe('voetgangers', () => peds.step(FIXED_DT, onFoot.active ? null : car), 0) + safe('jongens', () => boys.step(FIXED_DT, onFoot.active ? null : car), 0);
       if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
       if (!caught && !onFoot.active) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
       if (caught) { addScore(-500); police.busted(); respawnCar(); }
@@ -427,8 +430,8 @@ async function main() {
     carMesh.group.rotation.set(carFoot.pitch, -carPose.heading, 0, 'YXZ'); // op een brugoprit kantelt de auto mee
     carMesh.update(car, onFoot.active ? 0 : dt);
     onFoot.update(pose, dt);
-    trafficMeshes.update(acc / FIXED_DT, now / 1000);
-    peds.update(acc / FIXED_DT); police.update(acc / FIXED_DT, now);
+    safe('verkeer-mesh', () => trafficMeshes.update(acc / FIXED_DT, now / 1000));
+    safe('voetgangers-mesh', () => peds.update(acc / FIXED_DT)); safe('politie-mesh', () => police.update(acc / FIXED_DT, now));
     const view = { ...pose, speed: actor.speed, y: onFoot.active ? surfaceY(pose.x, pose.z) : carFoot.y }; // y: camera volgt de oprit
     if (inspect) {
       // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid
@@ -473,17 +476,18 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
-    sky.update(dt); day.update(dt); streetLife(); weather.update(dt, camera); gulls.update(dt); furniture.update?.(traffic.time); horse.update(game.paused ? 0 : dt, onFoot.actor, audio);
-    tileCuller.update(camera.position.x, camera.position.z); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
-    tufts?.update(camera.position.x, camera.position.z);
+    sky.update(dt); day.update(dt); safe('straatleven', streetLife); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt));
+    safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
+    safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
+    safe('pollen', () => tufts?.update(camera.position.x, camera.position.z));
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
     const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;
     sun.target.position.set(sx, 0, sz);
     sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
     sun.target.updateMatrixWorld();
-    props.trees?.update(camera.position, now / 1000); // boom-LOD (vertakt < 120 m) + wind
-    getPeople().update(camera, acc / FIXED_DT, now); // voetgangers + fietsers (VAT-figuren, LOD op cameraafstand)
+    safe('bomen', () => props.trees?.update(camera.position, now / 1000)); // boom-LOD (vertakt < 120 m) + wind
+    safe('mensen', () => getPeople().update(camera, acc / FIXED_DT, now)); // voetgangers + fietsers (VAT-figuren, LOD op cameraafstand)
     renderer.render(scene, camera);
     if (freecam.consumeShot()) {
       const nm = `gta-grunn-${Math.round(camera.position.x)}-${Math.round(camera.position.z)}.png`;
@@ -494,7 +498,6 @@ async function main() {
       statsEl.textContent = `calls ${renderer.info.render.calls} · triangles ${renderer.info.render.triangles}`;
     }
     fpsCounter.update(now);
-    requestAnimationFrame(frame);
   }
   loadingReady();
   requestAnimationFrame(frame);

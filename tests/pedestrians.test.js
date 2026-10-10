@@ -106,7 +106,8 @@ describe('voetgangersdichtheid', () => {
     sim.step(0.016, { x: -5000, z: 30, heading: 0, speed: 0 });
     const active = sim.peds.filter((p) => !p.hidden).length;
     expect(active).toBe(Math.max(PED_MIN_ACTIVE, Math.round(60 / PED_PER_WEIGHT)));
-    sim.step(0.016, { x: 1000, z: 200, heading: 0, speed: 0 }); // terug in het drukke net: weer iedereen
+    // terug in het drukke net: weer iedereen (herplaatsen gespreid over enkele stappen, PED_RELOCATE_PER_STEP)
+    for (let i = 0; i < 180; i++) sim.step(1 / 60, { x: 1000, z: 200, heading: 0, speed: 0 });
     expect(sim.peds.filter((p) => !p.hidden).length).toBe(sim.peds.length);
   });
 
@@ -122,5 +123,24 @@ describe('voetgangersdichtheid', () => {
     p.retry = 0.5; // eerdere mislukte relocate
     expect(() => sim.step(0.016, { x: 1000, z: 200, heading: 0, speed: 0 })).not.toThrow();
     expect(p.hidden).toBe(true);
+  });
+});
+
+describe('pedestrians: herplaatsen gespreid (geen periodieke hapering)', () => {
+  it('hooguit PED_RELOCATE_PER_STEP herplaatspogingen per stap, ook als er rond de speler geen plek is', async () => {
+    const { PED_RELOCATE_PER_STEP } = await import('../src/lib/pedestrians.js');
+    // plein ver van de speler: elke relocate mislukt (geen plek op 40–150 m)
+    const poly = [[0, 0], [40, 0], [40, 40], [0, 40]];
+    let calls = 0;
+    const base = mulberry32(5), rng = () => { calls++; return base(); };
+    const sim = createPedestrians(buildWalkAreas([], [{ name: 'X', polygon: poly }]), { count: 40, rng, center: { x: 20, z: 20 } });
+    const far = { x: 5000, z: 5000, heading: 0, speed: 0 };
+    const perStep = [];
+    for (let i = 0; i < 180; i++) { calls = 0; sim.step(DT, far); perStep.push(calls); }
+    // vierkant plein: een mislukte relocate = 80 pogingen × 3 rng (pickArea + één punt); vóór de fix deden alle 10
+    // actieve voetgangers dat in dezelfde stap (2400 aanroepen), elke seconde opnieuw
+    const oneRelocate = 80 * 3 + 25;
+    expect(Math.max(...perStep)).toBeLessThanOrEqual(PED_RELOCATE_PER_STEP * oneRelocate);
+    expect(sim.peds.every((p) => p.hidden || p.area >= 0)).toBe(true);
   });
 });
