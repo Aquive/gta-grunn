@@ -106,7 +106,7 @@ function fillHoles(rgb, count, W, H) {
 }
 
 // ---------- één gevel ----------
-function processFacade(f, recById, heights, index, trees) {
+export function processFacade(f, recById, heights, index, trees, gateOpts = undefined) {
   const y0 = f.y0, y1 = f.y1;
   const layers = [], low = [];
   for (const p of f.picks) {
@@ -186,7 +186,7 @@ function processFacade(f, recById, heights, index, trees) {
     consistency = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
   }
   const rows = rowCoverage(fused.count, W, H);
-  const gate = qualityGate({ rows, y0, y1, pxPerM, axis, consistency, sources: contributing.length });
+  const gate = qualityGate({ rows, y0, y1, pxPerM, axis, consistency, sources: contributing.length }, gateOpts);
   const meta = { key: f.key, sky, anchorShift, dropped: N - layers.length, W, H, ppm, pxPerM, axis, consistency, n: contributing.length, coverage: gate.coverage, refine: layers.map((l) => ({ id: l.p.id, rot: l.refine.rot, gain: l.refine.gain, shift: [l.shift.dx, l.shift.dy, Math.round(l.shift.r * 100) / 100] })) };
   if (!gate.ok) return { ok: false, reason: gate.reason, meta, fused, W, H };
   // uitsnede tot top (partial), gaten vullen, alfa-overgang bovenaan bij partial
@@ -201,7 +201,7 @@ function processFacade(f, recById, heights, index, trees) {
     for (let x = 0; x < W; x++) { const i = y * W + x; rgba[i * 4] = rgb[i * 3]; rgba[i * 4 + 1] = rgb[i * 3 + 1]; rgba[i * 4 + 2] = rgb[i * 3 + 2]; rgba[i * 4 + 3] = a; }
   }
   const q = Math.max(0, Math.min(1, 0.4 * gate.coverage + 0.3 * Math.min(1, pxPerM / 60) + 0.3 * Math.min(1, (consistency ?? axis * 2))));
-  return { ok: true, mode: gate.mode, top: gate.top, fade: fadeRows / ppm, rgba, W, H: H2, q, sources: contributing.map((L) => L.id), meta };
+  return { ok: true, mode: gate.mode, top: gate.top, fade: fadeRows / ppm, rgba, valid: count, ppm, W, H: H2, q, sources: contributing.map((L) => L.id), meta };
 }
 
 /** Verklein rgb + count (geldig) naar schaal s -> grijs + valid. */

@@ -66,19 +66,20 @@ export function wallPlanes(t) {
 /**
  * Indeling van één muurvlak.
  * @param {{len, eave}} plane
- * @param {{style: string, gType: number, id: string}} o
+ * @param {{style: string, gType: number, id: string, bayW?: number|null, floorH?: number|null}} o  bayW/floorH: gemeten
+ *   aswijdte en verdiepingshoogte (facade-styles.json); zonder: stijlstandaard
  * @returns {{nBays, bayW, gH, fH, floors, cornH, doorBay, shift}}
  */
-export function layoutPlane(plane, { style, gType, id }) {
-  const nBays = plane.len < 1.6 ? 0 : Math.max(1, Math.round(plane.len / bayTarget(style)));
+export function layoutPlane(plane, { style, gType, id, bayW: bayM = null, floorH: floorM = null }) {
+  const nBays = plane.len < 1.6 ? 0 : Math.max(1, Math.round(plane.len / (bayM ?? bayTarget(style))));
   const bayW = nBays ? plane.len / nBays : plane.len;
   const cornH = CORNICE_HEIGHT[style] ?? 0.5;
-  const varF = 1 + 0.08 * (2 * hash01(id, 'laag') - 1); // verdiepingshoogte ±8 %
+  const varF = floorM ? 1 : 1 + 0.08 * (2 * hash01(id, 'laag') - 1); // verdiepingshoogte ±8 %
   const varG = 1 + 0.06 * (2 * hash01(id, 'grond') - 1);
   const shop = gType >= 1 && gType <= 3;
   let gH = (shop ? Math.max(GROUND_HEIGHT[style] ?? 3.6, SHOP_GROUND) : GROUND_HEIGHT[style] ?? 3.6) * varG;
   gH = Math.min(gH, Math.max(1.5, plane.eave - cornH));
-  const fHt = floorHeight(style) * varF;
+  const fHt = (floorM ?? floorHeight(style)) * varF;
   const avail = plane.eave - cornH - gH;
   const floors = avail < 1.8 ? 0 : Math.max(1, Math.round(avail / fHt));
   const fH = floors ? avail / floors : fHt;
