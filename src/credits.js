@@ -11,6 +11,7 @@ const STATIC_CREDITS = [
   { name: 'AHN', text: 'Hoogtes van kades, oevers en brugdekken: Actueel Hoogtebestand Nederland (AHN4) via PDOK, CC0', url: 'https://www.ahn.nl/' },
   { name: 'RCE', text: 'Rijksmonumenten: Rijksdienst voor het Cultureel Erfgoed (monumentenregister), open data', url: 'https://monumentenregister.cultureelerfgoed.nl/' },
   { name: 'Poly Haven', text: 'Texturen en HDRI’s: Poly Haven, CC0', url: 'https://polyhaven.com/' },
+  { name: 'OpenOV / OVapi', text: 'Buslijnen, bestemmingen en haltenamen: GTFS-dienstregeling van OpenOV/OVapi, CC0', url: 'https://openov.nl/' },
   { name: 'Kenney', text: 'Spelerpersonage, voetgangers en animaties: Kenney Animated Characters, CC0', url: 'https://kenney.nl/assets/animated-characters-protagonists' },
 ];
 

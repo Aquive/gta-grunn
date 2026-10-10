@@ -1,22 +1,23 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-// Arriva-stadsbus (low-floor, 12 m) als vijf samengevoegde geometrieën, één per materiaal:
+// Stadsbus (low-floor, 12 m; Groninger stadsbussen rijden voor Qbuzz: generieke rode kleurstelling, geen logo) als vijf samengevoegde geometrieën, één per materiaal:
 //   body    lak (vertexkleur), plint, dak, airco, banden, spiegels   - Standard
 //   glass   zwarte glasband rondom, A-stijl, deuren, stijlen          - Standard
-//   livery  zijkanten (diagonale zwaai, woordmerk) + frontpaneel      - Standard, canvas-textuur
+//   livery  zijkanten (diagonale zwaai, band) + frontpaneel      - Standard, canvas-textuur
 //   display LED-bestemmingsdisplay + zijnummer (amber op zwart)       - Basic, canvas-textuur
 //   lights  achterlichten                                              - Basic (vertexkleur)
 // Voorkant = -z, rechterkant (deuren) = +x. Geen lichtkegels/SpotLights. Herbruikbaar voor een bestuurbare bus.
 
 export const BUS = { length: 12, hw: 1.24, hl: 5.98, roof: 2.94, axles: [-3.1, 3.6], doors: [-4.7, -0.9] };
-export const BUS_COLORS = { paint: '#19b3bf', plinth: '#0e8a94', cream: '#f3efcf', glass: '#05080a' };
+export const BUS_COLORS = { paint: '#c4202b', plinth: '#8a1219', cream: '#f4f1e6', glass: '#05080a' };
 export const BUS_MATERIAL_KEYS = ['body', 'glass', 'livery', 'display', 'lights'];
 
 const LIVERY = { w: 2048, h: 1024, sideR: [0, 0, 2048, 404], sideL: [0, 404, 2048, 404], front: [0, 808, 760, 208] };
-const DISPLAY = { w: 1024, h: 256, front: [0, 0, 832, 128], side: [0, 140, 256, 64] };
+// Eén tegel (1024 x 256) per buslijn; de atlas stapelt de tegels (rij = routenummer), zie createBusMaterials.
+export const DISPLAY = { w: 1024, h: 256, front: [0, 0, 832, 128], side: [0, 140, 512, 64] };
+const FALLBACK_LABEL = { ref: '', dest: '' };
 const SIDE = { z0: -5.9, z1: 5.9, y0: 0.55, y1: 2.9 };
-const DEST = { line: '3', text: 'Hoofdstation' };
 
 function paint(geo, color) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
@@ -109,8 +110,8 @@ export function createBusGeometries() {
   ];
   const display = [
     quad(1.7, 0.26, DISPLAY.front, DISPLAY, Math.PI, 0, 2.68, -hl - 0.022),
-    quad(0.48, 0.12, DISPLAY.side, DISPLAY, Math.PI / 2, sy + 0.018, 2.3, -3.8),
-    quad(0.48, 0.12, DISPLAY.side, DISPLAY, -Math.PI / 2, -(sy + 0.018), 2.3, -3.8),
+    quad(0.96, 0.12, DISPLAY.side, DISPLAY, Math.PI / 2, sy + 0.018, 2.3, -3.2),
+    quad(0.96, 0.12, DISPLAY.side, DISPLAY, -Math.PI / 2, -(sy + 0.018), 2.3, -3.2),
   ];
   return {
     body: mergeGeometries(body), glass: mergeGeometries(glass), livery: mergeGeometries(livery),
@@ -132,45 +133,73 @@ function drawLivery() {
     ctx.beginPath();
     [[-3.7, 2.9], [-2.7, 2.9], [-1.6, 0.55], [-2.2, 0.55]].forEach(([z, y], i) => (i ? ctx.lineTo(X(z), Y(y)) : ctx.moveTo(X(z), Y(y))));
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = 'italic bold 92px Arial, Helvetica, sans-serif';
-    ctx.fillText('arriva', X(1.65), Y(0.85));
+    ctx.fillStyle = BUS_COLORS.cream; // lage witte band onderaan (generiek, geen woordmerk)
+    ctx.fillRect(rx, Y(0.78), rw, Y(0.55) - Y(0.78));
   }
   const [fx, fy, fw, fh] = LIVERY.front;
   for (const x of [70, fw - 70]) { // lampclusters laag in de hoeken
     ctx.fillStyle = '#0b0c0d'; ctx.beginPath(); ctx.arc(fx + x, fy + 100, 54, 0, 7); ctx.fill();
     ctx.fillStyle = '#f4f6f6'; ctx.beginPath(); ctx.arc(fx + x, fy + 100, 34, 0, 7); ctx.fill();
   }
-  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 66px Arial, Helvetica, sans-serif';
-  ctx.fillText('ARRIVA', fx + fw / 2, fy + 66);
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f5c400'; ctx.fillRect(fx + fw / 2 - 104, fy + 142, 208, 50);
   ctx.fillStyle = '#111'; ctx.font = 'bold 36px Arial, Helvetica, sans-serif';
   ctx.fillText('BX-123-A', fx + fw / 2, fy + 168);
   return c;
 }
 
-function drawDisplay() {
-  const c = canvas(DISPLAY.w, DISPLAY.h), ctx = c.getContext('2d');
+/** LED-tegel voor één lijn: voorbord (bestemming + lijnnummer) en zijbord (nummer + bestemming), amber op zwart. */
+function drawDisplayTile(ctx, y0, { ref, dest }) {
   const AMBER = '#ffb21a';
+  const fit = (text, x, y, maxW, px, align) => {
+    ctx.font = `bold ${px}px "Courier New", monospace`; ctx.textAlign = align;
+    ctx.fillText(text, x, y, maxW);
+  };
   const [fx, fy, fw, fh] = DISPLAY.front;
-  ctx.fillStyle = '#000'; ctx.fillRect(fx, fy, fw, fh);
+  ctx.fillStyle = '#000'; ctx.fillRect(fx, y0 + fy, fw, fh);
   ctx.fillStyle = AMBER; ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left'; ctx.font = 'bold 74px "Courier New", monospace'; ctx.fillText(DEST.text, fx + 24, fy + fh / 2 + 4, fw - 230);
-  ctx.textAlign = 'right'; ctx.font = 'bold 118px "Courier New", monospace'; ctx.fillText(DEST.line, fx + fw - 24, fy + fh / 2 + 6);
+  fit(dest, fx + 24, y0 + fy + fh / 2 + 4, fw - 48 - (ref ? 190 : 0), 74, 'left');
+  if (ref) fit(ref, fx + fw - 24, y0 + fy + fh / 2 + 6, 170, 118, 'right');
   const [sx, sy, sw, sh] = DISPLAY.side;
-  ctx.fillStyle = '#000'; ctx.fillRect(sx, sy, sw, sh);
-  ctx.fillStyle = AMBER; ctx.textAlign = 'center'; ctx.font = 'bold 54px "Courier New", monospace';
-  ctx.fillText(DEST.line, sx + sw / 2, sy + sh / 2 + 3);
+  ctx.fillStyle = '#000'; ctx.fillRect(sx, y0 + sy, sw, sh);
+  ctx.fillStyle = AMBER;
+  if (ref) fit(ref, sx + 16, y0 + sy + sh / 2 + 3, 130, 54, 'left');
+  fit(dest, sx + (ref ? 150 : 16), y0 + sy + sh / 2 + 3, sw - (ref ? 166 : 32), 44, 'left');
+  // ledraster: fijne donkere lijntjes over beide borden
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  for (const [x, y, w, h] of [[fx, fy, fw, fh], [sx, sy, sw, sh]]) {
+    for (let i = 0; i < w; i += 5) ctx.fillRect(x + i, y0 + y, 1.4, h);
+    for (let j = 0; j < h; j += 5) ctx.fillRect(x, y0 + y + j, w, 1.4);
+  }
+}
+
+/** Atlas met één tegel per label (rij = index in `labels`); canvas = rijen x 256 hoog. */
+function drawDisplay(labels) {
+  const c = canvas(DISPLAY.w, DISPLAY.h * labels.length), ctx = c.getContext('2d');
+  labels.forEach((l, i) => drawDisplayTile(ctx, i * DISPLAY.h, l));
   return c;
 }
 
-/** Materialen bij createBusGeometries() (alleen in de browser: canvas-teksturen). */
-export function createBusMaterials() {
+/**
+ * Materialen bij createBusGeometries() (alleen in de browser: canvas-teksturen).
+ * `labels` = [{ref, dest}] per buslijn (OSM-route, gekoppeld aan GTFS in lib/gtfsMatch.js): het display-materiaal kiest
+ * per instance de tegel via het instanced attribuut `cell` (traffic.js zet het = routenummer), dus één draw call.
+ */
+export function createBusMaterials(labels = []) {
+  const tiles = labels.length ? labels.map((l) => ({ ...FALLBACK_LABEL, ...l })) : [FALLBACK_LABEL];
+  const displayMat = new THREE.MeshBasicMaterial({ map: texture(drawDisplay(tiles)), polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const prev = displayMat.onBeforeCompile;
+  displayMat.onBeforeCompile = (sh, r) => {
+    prev?.call(displayMat, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cell;')
+      .replace('#include <uv_vertex>', `#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv.y = (vMapUv.y + ${tiles.length - 1}.0 - cell) / ${tiles.length}.0;\n#endif`);
+  };
+  displayMat.customProgramCacheKey = () => `bus-display-atlas-${tiles.length}`;
   return {
     body: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.3 }),
     glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.6 }),
     livery: new THREE.MeshStandardMaterial({ map: texture(drawLivery()), transparent: true, depthWrite: false, roughness: 0.4, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    display: new THREE.MeshBasicMaterial({ map: texture(drawDisplay()), polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+    display: displayMat,
     lights: new THREE.MeshBasicMaterial({ vertexColors: true }),
   };
 }
