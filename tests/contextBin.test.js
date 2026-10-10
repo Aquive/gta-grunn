@@ -56,6 +56,12 @@ describe('context.bin', () => {
     expect(() => encodeContext({ ...data, flats: [{ kind: 'road', width: 2, points: [[4000, 0], [0, 0]] }] })).toThrow(/buiten/);
     expect(() => encodeContext({ ...data, flats: [{ kind: 'lava', width: 0, points: [[0, 0], [1, 1], [0, 1]] }] })).toThrow(/soort/);
   });
+  it('grotere schaal in de header (Hoogkerk, x ≈ −4400 m): 0,2 m per eenheid', () => {
+    const far = { ring: { minX: -5100, minZ: -1000, maxX: 1300, maxZ: 1600 }, buildings: [], flats: [{ kind: 'road', width: 6, points: [[-4400.2, 300.4], [-4390, 310]] }] };
+    const back = decodeContext(encodeContext(far, 0.2));
+    expect(back.ring).toEqual(far.ring);
+    expect(back.flats[0].points).toEqual([[-4400.2, 300.4], [-4390, 310]]);
+  });
   it('weigert ander bestand', () => {
     expect(() => decodeContext(new Uint8Array([1, 2, 3, 4, 0, 0, 0, 0]).buffer)).toThrow(/context/);
   });

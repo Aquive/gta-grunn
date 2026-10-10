@@ -5,7 +5,6 @@ import { signedArea2 } from './lib/polygon.js';
 import { streetEdge, STREET_MAX_DIST } from './lib/streetEdge.js';
 
 export { streetEdge, STREET_MAX_DIST };
-import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { facadeHex } from './materials.js';
 import { MONUMENT_MATERIAL_COLORS } from './lib/facadePalette.js';
 import { selectGroteMarktBuildings } from './facades-grotemarkt.js';
@@ -97,7 +96,7 @@ function place(geo, u, n, [x, y, z]) {
 
 /** Muur- en dakvertices van één pand in meters. */
 function runVerts(positions, start, count) {
-  const s = BUILDINGS_FORMAT.scale, out = [];
+  const s = 1, out = []; // positions in meters (bag.decodeBuildings)
   for (let i = start; i < start + count; i += 3) out.push([positions[i] * s, positions[i + 1] * s, positions[i + 2] * s]);
   return out;
 }
@@ -308,7 +307,7 @@ function areaOf(fp) { return Math.abs(signedArea2(fp)) / 2; }
  * Geveltoppen, schoorstenen, dakkapellen en deuren voor alle BAG-panden behalve landmarks en Grote Markt-panden.
  * @returns {THREE.Group}  ≤ 2 draw calls (detailmesh met vertexkleuren + randlijnen van de geveltoppen).
  */
-export function buildFacadeDetails(city, positions = new Int16Array(0)) {
+export function buildFacadeDetails(city, positions = new Float32Array(0)) {
   const group = new THREE.Group();
   group.name = 'gevel-details';
   const roadIndex = createRoadIndex(city.roads ?? []);

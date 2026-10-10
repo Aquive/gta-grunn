@@ -213,7 +213,8 @@ export const FLOWERBED_MAX_AREA = 400; // m²
  */
 export function extractProps(data, roads, bounds) {
   const index = createRoadIndex(roads);
-  const inside = (x, z) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
+  // bounds.contains(x, z): optioneel eigen filter (speelgebied-polygoon van de Hoogkerk-uitbreiding)
+  const inside = bounds.contains ?? ((x, z) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ);
   const rotAt = (x, z) => {
     const seg = nearestRoadSegment(index, x, z, 30);
     return seg ? Math.round(seg.rot * 100) / 100 : 0;

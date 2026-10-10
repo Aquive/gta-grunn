@@ -9,7 +9,6 @@ import {
 } from './materials.js';
 import { getFacadeMaterials, addFacadeAttributes, styleIndexOf, createFootprintIndex } from './facadegen.js';
 import { STYLES as FACADE_STYLES, decodeFc } from './lib/facadeClass.js';
-import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { createStreetIndex } from './lib/streetWall.js';
 import { selectGroteMarktBuildings, styleFor, groteMarktPlaza, frontEdge } from './facades-grotemarkt.js';
 import { STYLES, bandOffset, groteMarktMaterial, edgeBox } from './skins/grotemarkt.js';
@@ -17,7 +16,7 @@ import { addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
 
-/** public/buildings.bin → Int16Array (xyz per vertex in BUILDINGS_FORMAT.scale-eenheden, 9 per driehoek). */
+/** public/buildings.bin → Int16Array (v5: xyz per vertex in 4 cm-eenheden rond de gebouwoorsprong, 9 per driehoek); main.js decodeert naar meters. */
 export async function loadBuildings(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -26,9 +25,9 @@ export async function loadBuildings(url) {
 
 /**
  * Plak [start, count]-slices uit `positions` aaneen tot één non-indexed BufferGeometry in meters.
- * `scale` = meters per eenheid (Int16-bron); 1 voor een Float32Array die al in meters is.
+ * `positions` = gedecodeerde gebouwposities in meters (bag.decodeBuildings); `scale` alleen voor een andere bron.
  */
-function sliceGeometry(positions, ranges, scale = BUILDINGS_FORMAT.scale) {
+function sliceGeometry(positions, ranges, scale = 1) {
   let total = 0;
   for (const [, count] of ranges) total += count;
   if (!total) return null;
@@ -195,7 +194,7 @@ function edgeLines(geometry, color = '#2b1d16', opacity = 0.55) {
 }
 
 /** Muurvertices [x, y, z] (meters) van één BAG-pand. */
-function wallVertices(positions, bld, scale = BUILDINGS_FORMAT.scale) {
+function wallVertices(positions, bld, scale = 1) {
   const out = [];
   for (let i = bld.wallStart; i < bld.wallStart + bld.wallCount; i += 3) {
     out.push([positions[i] * scale, positions[i + 1] * scale, positions[i + 2] * scale]);
@@ -260,10 +259,35 @@ function addIf(group, mesh) {
   if (mesh) group.add(mesh);
 }
 
-export function buildWorld(city, positions = new Int16Array(0)) {
+const TILED = ['roads', 'buildings', 'water', 'green', 'plazas'];
+/**
+ * Wereld = kern (binnenstad, items zonder `tile`, exact als voorheen) + per uitbreidingstegel (Hoendiep-corridor,
+ * Hoogkerk; cityTiles.js) een eigen groep met dezelfde opbouw. Tegelgroepen staan standaard uit; de tegel-culler
+ * (hoogkerk.js) zet ze aan als de camera in de buurt komt — daarbuiten tekent de contextring LOD-blokken.
+ * userData.tiles: Map(tegel-id → THREE.Group).
+ */
+export function buildWorld(city, positions = new Float32Array(0)) {
+  const pick = (pred) => Object.fromEntries(TILED.map((k) => [k, (city[k] ?? []).filter(pred)]));
+  const core = buildWorldPart({ ...city, ...pick((it) => !it.tile) }, positions, { ground: true });
+  const tiles = new Map();
+  for (const t of city.tiles ?? []) {
+    const part = buildWorldPart({ ...city, ...pick((it) => it.tile === t.id) }, positions, { ground: false });
+    part.group.name = `tegel-${t.id}`;
+    part.group.visible = false;
+    core.group.add(part.group);
+    core.collisionPolygons.push(...part.collisionPolygons);
+    (core.group.userData.roadMaterials ??= []).push(...(part.group.userData.roadMaterials ?? []));
+    tiles.set(t.id, part.group);
+  }
+  core.group.userData.tiles = tiles;
+  return core;
+}
+
+function buildWorldPart(city, positions, { ground: withGround = true } = {}) {
   const group = new THREE.Group();
   const b = city.bounds;
 
+  if (withGround) {
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(b.maxX - b.minX + 400, b.maxZ - b.minZ + 400),
     layerMaterial(new THREE.MeshLambertMaterial({ color: GROUND_COLOR }), 'GROUND'), // iets naar achter: zie depthCutter
@@ -273,6 +297,7 @@ export function buildWorld(city, positions = new Int16Array(0)) {
   ground.position.set((b.minX + b.maxX) / 2, GROUND, (b.minZ + b.maxZ) / 2);
   ground.receiveShadow = true;
   group.add(ground);
+  }
 
   addIf(group, merged(city.green.map((g) => uniform(flatPolygon(g.polygon, GREEN))), layerMaterial(new THREE.MeshLambertMaterial({ color: GREEN_COLOR }), 'GREEN')));
 

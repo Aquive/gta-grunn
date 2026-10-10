@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MARKING, MIN_GAP } from './layers.js';
-import { dashSegments, dashQuads, dropInsideFootprints, dropOverWater, edgeGlow } from './lib/edgeLine.js';
+import { dashSegments, dashSegmentsRing, dashQuads, dropInsideFootprints, dropOverWater, edgeGlow } from './lib/edgeLine.js';
+import { ringGlow } from './lib/playArea.js';
 
 /**
  * Duidelijke zwart-witte blokjeslijn op de rijgrens (city.bounds): 0,6 m breed, blokjes van 0,8 m afwisselend wit en
@@ -32,8 +33,8 @@ function softTexture() {
 }
 
 export function createEdge(city) {
-  const b = city.bounds;
-  const dashes = dropOverWater(dropInsideFootprints(dashSegments(b, DASH, GAP), city.buildings.map((bl) => bl.footprint)), city.water ?? []);
+  const b = city.bounds, ring = city.playArea; // speelgebied-polygoon (binnenstad + Hoendiep + Hoogkerk); anders de rechthoek
+  const dashes = dropOverWater(dropInsideFootprints(ring ? dashSegmentsRing(ring, DASH, GAP) : dashSegments(b, DASH, GAP), city.buildings.map((bl) => bl.footprint)), city.water ?? []);
   const { positions, uvs } = dashQuads(dashes, WIDTH, Y);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -52,7 +53,7 @@ export function createEdge(city) {
     mesh,
     /** Per frame: zacht oplichten (en heel licht ademen) als de auto binnen 25 m van de rand is. */
     update(pose, nowMs) {
-      const target = edgeGlow(pose.x, pose.z, b, 25);
+      const target = (ring ? ringGlow(ring, pose.x, pose.z, 25) : edgeGlow(pose.x, pose.z, b, 25));
       glow += (target - glow) * 0.08;
       mat.opacity = Math.min(1, BASE + GLOW * glow);
     },

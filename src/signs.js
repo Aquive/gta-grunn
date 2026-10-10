@@ -4,7 +4,6 @@ import { resolveStyle, signSize, signPadding, applyCase, unit, TEXT_FRAC } from 
 import { dedupeSigns, signRect } from './lib/signDedupe.js';
 import { wallSegments, bulgeSegments, createSegmentIndex, liftSign } from './lib/signFront.js';
 import { streetSides } from './streetstyles.js';
-import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { cellFor, createShelfPacker } from './lib/signAtlas.js';
 
 const ATLAS_W = 2048, ATLAS_H = 4096;
@@ -211,7 +210,7 @@ export function buildSigns(city, positions = null) {
 
   // fase 1: plaatsing, maat en verticale band per bord; fase 2: dubbele borden op één gevelvlak ontdubbelen
   const cands = [];
-  const obstacles = positions ? wallSegments(positions, city.buildings, BUILDINGS_FORMAT.scale) : [];
+  const obstacles = positions ? wallSegments(positions, city.buildings, 1) : [];
   for (const b of city.buildings) { // Waagstraat-erkers (streetstyles.js): halve cilinders r 1,6 + banden r 1,75
     if (b.landmark) continue;
     for (const side of streetSides(b.footprint, city.roads, 'Waagstraat', { maxDist: 8, minLen: 5 })) {

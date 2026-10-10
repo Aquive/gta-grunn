@@ -4,6 +4,8 @@ import { buildingTriangles, flatTriangles, quayTriangles, mutedColor } from './l
 import { ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, QUAY_COLOR } from './materials.js';
 import { WATER, DECK, BRIDGE_SLAB, layerMaterial } from './layers.js';
 import { BRIDGE_KINDS } from './lib/contextBin.js';
+import { ringMask } from './lib/playArea.js';
+import { tileOf } from './lib/cityTiles.js';
 
 /**
  * Contextring buiten de speelwereld (public/context.bin): echte 3D BAG-panden als eenvoudige blokken met
@@ -21,21 +23,43 @@ const CUT_Y = 0.06; // dieptesnede boven het ringwater: grond/vlakken (0,03) val
 const WATER_Y = WATER - 0.03; // net onder het hoofdwater (−2,0): waar beide liggen wint de hoofdwereld
 const HAZE = 0.15; // gevel/dak 15 % naar mistgrijs: zelfde palet als de binnenstad, iets terug als achtergrond
 
+/**
+ * Masker van het speelgebied (city.playArea) als R8-textuur op 2 m: 0 buiten, 255 in de kern (altijd de echte
+ * wereld), 1 + k in uitbreidingstegel w<k>. Daar valt de context (LOD-blokken en OSM-vlakken) alleen weg zolang
+ * die tegel in detail getekend wordt (uActiveBits, bit k; gezet door de tegel-culler via setActiveTiles).
+ */
+export function playMask(city, res = 2) {
+  if (!city?.playArea || !city.core) return null;
+  const b = city.bounds;
+  const w = Math.ceil((b.maxX - b.minX) / res), h = Math.ceil((b.maxZ - b.minZ) / res);
+  const data = ringMask(city.playArea, b, w, h, (x) => { const t = tileOf(x, city.core); return t ? 1 + Number(t.slice(1)) : 255; });
+  const tex = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.magFilter = tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false; tex.unpackAlignment = 1; tex.needsUpdate = true;
+  return { tex, box: new THREE.Vector4(b.minX, b.minZ, b.maxX, b.maxZ), bits: { value: 0 } };
+}
+
 /** Fragmenten binnen de speelwereld (daar ligt de echte wereld) of buiten de ring weggooien. */
-function clipMaterial(mat, bounds, ring, key) {
+function clipMaterial(mat, bounds, ring, key, mask = null) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uInner = { value: new THREE.Vector4(bounds.minX, bounds.minZ, bounds.maxX, bounds.maxZ) };
+    if (mask) { sh.uniforms.uMask = { value: mask.tex }; sh.uniforms.uMaskBox = { value: mask.box }; sh.uniforms.uActiveBits = mask.bits; }
     sh.uniforms.uOuter = { value: new THREE.Vector4(ring.minX, ring.minZ, ring.maxX, ring.maxZ) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vCtxXZ;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvCtxXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vCtxXZ; uniform vec4 uInner; uniform vec4 uOuter;')
+      .replace('#include <common>', `#include <common>\nvarying vec2 vCtxXZ; uniform vec4 uInner; uniform vec4 uOuter;${mask ? '\nuniform sampler2D uMask; uniform vec4 uMaskBox; uniform float uActiveBits;' : ''}`)
       .replace('void main() {', `void main() {
-  if (all(greaterThan(vCtxXZ, uInner.xy)) && all(lessThan(vCtxXZ, uInner.zw))) discard;
+  ${mask ? `vec2 mUV = (vCtxXZ - uMaskBox.xy) / (uMaskBox.zw - uMaskBox.xy);
+  if (all(greaterThanEqual(mUV, vec2(0.0))) && all(lessThan(mUV, vec2(1.0)))) {
+    float mv = floor(texture2D(uMask, mUV).r * 255.0 + 0.5);
+    if (mv > 254.5) discard;
+    if (mv > 0.5 && mod(floor(uActiveBits / exp2(mv - 1.0)), 2.0) > 0.5) discard;
+  }` : 'if (all(greaterThan(vCtxXZ, uInner.xy)) && all(lessThan(vCtxXZ, uInner.zw))) discard;'}
   if (any(lessThan(vCtxXZ, uOuter.xy)) || any(greaterThan(vCtxXZ, uOuter.zw))) discard;`);
   };
-  mat.customProgramCacheKey = () => `context-clip-${key}`;
+  mat.customProgramCacheKey = () => `context-clip-${key}${mask ? '-mask' : ''}`;
   return mat;
 }
 
@@ -59,7 +83,7 @@ const yieldTask = () => new Promise((ok) => setTimeout(ok, 0));
  * Bouw de groep uit gedecodeerde data. Async in taken van `batch` panden (≈ 20–40 ms per taak) zodat de
  * hoofdthread niet ~150 ms blokkeert; zonder `yieldTask` (tests) gewoon achter elkaar.
  */
-export async function buildContext(data, bounds, { batch = 1500, pause = yieldTask } = {}) {
+export async function buildContext(data, bounds, { batch = 1500, pause = yieldTask, mask = null } = {}) {
   const group = new THREE.Group();
   group.name = 'context';
   const r = data.ring;
@@ -71,7 +95,7 @@ export async function buildContext(data, bounds, { batch = 1500, pause = yieldTa
   const water = data.flats.filter((f) => f.kind === 'water');
   const bridges = data.flats.filter((f) => BRIDGE_KINDS.includes(f.kind));
   for (const f of data.flats) if (f.kind !== 'water' && !BRIDGE_KINDS.includes(f.kind)) add(fp, fc, flatTriangles(f, FLAT_Y), colorOf[f.kind]); // al gesorteerd op FLAT_KINDS
-  const flats = meshFrom(fp, fc, clipMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false }), bounds, r, 'vlak'));
+  const flats = meshFrom(fp, fc, clipMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false }), bounds, r, 'vlak', mask));
   flats.renderOrder = -0.5; // na de hoofdgrond (−1) en de snedes (−3), vóór de rest; schrijft geen diepte
   flats.name = 'context-vlakken';
   flats.frustumCulled = false;
@@ -83,7 +107,7 @@ export async function buildContext(data, bounds, { batch = 1500, pause = yieldTa
   if (cp.length) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(cp, 3));
-    const cut = new THREE.Mesh(g, clipMaterial(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }), bounds, r, 'snede'));
+    const cut = new THREE.Mesh(g, clipMaterial(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }), bounds, r, 'snede', mask));
     cut.renderOrder = -3; cut.name = 'context-water-snede';
     group.add(cut);
   }
@@ -99,7 +123,7 @@ export async function buildContext(data, bounds, { batch = 1500, pause = yieldTa
       add(bp, bc, flatTriangles(f, top), rgb);
       add(bp, bc, quayTriangles(f, top, top - 0.6), slab); // omgekeerde hoogtes: zijkanten naar buiten gewonden
     }
-    const deck = meshFrom(bp, bc, clipMaterial(layerMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), 'PED'), bounds, r, 'brug'));
+    const deck = meshFrom(bp, bc, clipMaterial(layerMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), 'PED'), bounds, r, 'brug', mask));
     deck.renderOrder = -0.4; deck.name = 'context-bruggen';
     group.add(deck);
   }
@@ -133,10 +157,12 @@ export async function buildContext(data, bounds, { batch = 1500, pause = yieldTa
     }
   }
   await pause();
-  const m = meshFrom(pos, col, clipMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), bounds, r, 'pand'));
+  const m = meshFrom(pos, col, clipMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), bounds, r, 'pand', mask));
   m.renderOrder = -5;
   m.name = 'context-gebouwen';
   group.add(m);
+  /** Tegels die de hoofdwereld in detail tekent: daar vallen de LOD-blokken weg. */
+  group.userData.setActiveTiles = (ids) => { if (mask) mask.bits.value = [...ids].reduce((a, id) => a + 2 ** Number(id.slice(1)), 0); };
   group.userData.stats = { buildings: data.buildings.length, flats: data.flats.length, water: water.length, bridges: bridges.length, triangles };
   return group;
 }
@@ -149,7 +175,7 @@ export function loadContext(scene, city, url = './context.bin') {
     .then(async (buf) => {
       await yieldTask();
       t0 = performance.now();
-      return buildContext(decodeContext(buf), city.bounds);
+      return buildContext(decodeContext(buf), city.core ?? city.bounds, { mask: playMask(city) });
     })
     .then((group) => {
       scene.add(group);

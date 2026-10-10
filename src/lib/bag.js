@@ -143,11 +143,17 @@ function simplifyRing(closed, tol = 0.2) {
 /**
  * Formaat van public/buildings.bin; staat ook in city.json.buildingsFormat en wordt bij laden gecontroleerd.
  * v3: per gebouw buitenmuren (on_footprint_edge), dan binnenmuren (`innerWallStart/innerWallCount`, alleen
- * als er zijn), dan daken. v4: v3-indeling met schaal 0,04 (zuidrand); oudere versies worden geweigerd.
+ * als er zijn), dan daken. v4: v3-indeling met schaal 0,04 (zuidrand).
+ * v5 (Hoogkerk, ~4,4 km west): Int16 in eenheden van 4 cm RELATIEF aan een oorsprong per gebouw
+ * `o: [ox, oz]` (hele meters, veelvoud van ORIGIN_STEP; y blijft absoluut). `o` ontbreekt voor gebouwen die
+ * absoluut passen (de hele binnenstad: daar is v5 bit-gelijk aan v4). Bereik per gebouw ±1310 m rond `o`,
+ * wereldbreed onbeperkt. decodeBuildings() maakt er een Float32Array in meters van (absolute xyz).
  */
-export const BUILDINGS_FORMAT = { type: 'int16', scale: 0.04, version: 4 }; // 4 cm: ±1310 m dekt de zuidrand (station, z ≈ 1065 m)
-const ACCEPTED_VERSIONS = [4]; // v4 = v3-indeling met schaal 0,04; v2/v3 (schaal 0,025) zijn niet meer leesbaar
-const MAX_COORD = 32767 * BUILDINGS_FORMAT.scale; // ±1310 m
+export const BUILDINGS_FORMAT = { type: 'int16', scale: 0.04, version: 5 };
+const ACCEPTED_VERSIONS = [5]; // v4 is een deelverzameling (alle o = 0) maar city.json met v4 wordt herbouwd
+const MAX_COORD = 32767 * BUILDINGS_FORMAT.scale; // ±1310 m rond de gebouwoorsprong
+export const ORIGIN_STEP = 500;
+const ABS_LIMIT = 1250; // past een gebouw binnen ±1250 m van (0, 0), dan geen eigen oorsprong
 
 /**
  * Controleer city.json tegen buildings.bin (aantal Int16-elementen). Gooit Error('formaat') of Error('lengte …').
@@ -157,15 +163,48 @@ export function validateBuildings(city, length) {
   if (!f || f.type !== BUILDINGS_FORMAT.type || f.scale !== BUILDINGS_FORMAT.scale || !ACCEPTED_VERSIONS.includes(f.version)) {
     throw new Error('formaat');
   }
-  const bag = city.buildings.filter((b) => b.source === 'bag');
-  const last = bag[bag.length - 1];
-  const end = last ? last.roofStart + last.roofCount : 0;
+  let end = 0;
+  for (const b of city.buildings) if (b.source === 'bag') end = Math.max(end, b.roofStart + b.roofCount);
   if (end !== length) throw new Error(`lengte ${length} ≠ ${end}`);
 }
 
 /**
- * Pak gebouwen in één Int16Array: xyz per vertex in eenheden van 4 cm (BUILDINGS_FORMAT), 9 waarden
- * per driehoek; per gebouw eerst buitenmuren, dan binnenmuren (on_footprint_edge: false), dan daken.
+ * buildings.bin (Int16Array, v5) → Float32Array in meters met absolute xyz: per gebouw (wall/innerWall/roof-runs)
+ * x·scale + o[0], y·scale, z·scale + o[1]. Elementen die bij geen gebouw horen blijven 0.
+ */
+export function decodeBuildings(int16, buildings, scale = BUILDINGS_FORMAT.scale) {
+  const out = new Float32Array(int16.length);
+  const run = (start, count, ox, oz) => {
+    for (let i = start, end = start + count; i < end; i += 3) {
+      out[i] = int16[i] * scale + ox; out[i + 1] = int16[i + 1] * scale; out[i + 2] = int16[i + 2] * scale + oz;
+    }
+  };
+  for (const b of buildings) {
+    if (b.source !== 'bag') continue;
+    const [ox, oz] = b.o ?? [0, 0];
+    run(b.wallStart, b.wallCount, ox, oz);
+    if (b.innerWallCount) run(b.innerWallStart, b.innerWallCount, ox, oz);
+    run(b.roofStart, b.roofCount, ox, oz);
+  }
+  return out;
+}
+
+/** Oorsprong voor een gebouw: [0, 0] als alle punten absoluut passen, anders het afgeronde midden van de bbox. */
+export function buildingOrigin(points) {
+  let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+  for (const p of points) {
+    const x = p[0], z = p.length > 2 ? p[2] : p[1];
+    if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  }
+  if (!points.length || (Math.max(-minX, maxX) <= ABS_LIMIT && Math.max(-minZ, maxZ) <= ABS_LIMIT)) return [0, 0];
+  const r = (v) => Math.round(v / ORIGIN_STEP) * ORIGIN_STEP;
+  return [r((minX + maxX) / 2), r((minZ + maxZ) / 2)];
+}
+
+/**
+ * Pak gebouwen in één Int16Array: xyz per vertex in eenheden van 4 cm (BUILDINGS_FORMAT), relatief aan de
+ * gebouwoorsprong (meta.o, alleen als ≠ [0, 0]), 9 waarden per driehoek; per gebouw eerst buitenmuren, dan
+ * binnenmuren (on_footprint_edge: false), dan daken.
  * start/count in Int16-elementen; innerWallStart/innerWallCount alleen in meta als er binnenmuren zijn.
  * @param {{dropInnerWalls?: boolean}} opts  binnenmuren (on_footprint_edge: false) weglaten.
  * @returns {{bin: ArrayBuffer, meta: object[], stats: {triangles, degenerate, innerWallsDropped}}}
@@ -175,8 +214,9 @@ export function packBuildings(buildings, opts = {}) {
   let length = 0;
   const stats = { triangles: 0, degenerate: 0, innerWallsDropped: 0 };
   const meta = [];
+  let o = [0, 0];
   const q = (v, id) => {
-    if (Math.abs(v) > MAX_COORD) throw new Error(`gebouw ${id}: coördinaat ${v} buiten ±${MAX_COORD.toFixed(0)} m (Int16)`);
+    if (Math.abs(v) > MAX_COORD) throw new Error(`gebouw ${id}: coördinaat ${v} buiten ±${MAX_COORD.toFixed(0)} m rond de oorsprong (Int16)`);
     return Math.round(v / BUILDINGS_FORMAT.scale);
   };
   const emit = (surfaces, id) => {
@@ -187,7 +227,7 @@ export function packBuildings(buildings, opts = {}) {
       const pts = surfacePoints(s);
       const arr = new Int16Array(tris.length * 9);
       let k = 0;
-      for (const t of tris) for (const i of t) for (let c = 0; c < 3; c++) arr[k++] = q(pts[i][c], id);
+      for (const t of tris) for (const i of t) for (let c = 0; c < 3; c++) arr[k++] = q(pts[i][c] - (c === 0 ? o[0] : c === 2 ? o[1] : 0), id);
       chunks.push(arr);
       length += arr.length;
       stats.triangles += tris.length;
@@ -195,6 +235,7 @@ export function packBuildings(buildings, opts = {}) {
     return [start, length - start];
   };
   for (const b of buildings) {
+    o = buildingOrigin(b.surfaces.flatMap((s) => surfacePoints(s)));
     const walls = b.surfaces.filter((s) => s.kind === 'wall');
     const inner = walls.filter((s) => s.onEdge === false);
     if (opts.dropInnerWalls) stats.innerWallsDropped += inner.length;
@@ -206,7 +247,7 @@ export function packBuildings(buildings, opts = {}) {
       id: b.id, bouwjaar: b.bouwjaar, dakType: b.dakType, levels: b.levels, height: b.height,
       footprint: simplifyRing(b.footprint).map(([x, z]) => [r1(x), r1(z)]),
       wallStart, wallCount, ...(innerWallCount ? { innerWallStart, innerWallCount } : {}),
-      roofStart, roofCount, name: null, landmark: null, source: 'bag',
+      roofStart, roofCount, name: null, landmark: null, source: 'bag', ...(o[0] || o[1] ? { o } : {}),
     });
   }
   const all = new Int16Array(length);

@@ -338,7 +338,7 @@ export function buildGraffiti(city, positions = null) {
   const group = new THREE.Group();
   group.name = 'graffiti';
   const collisionPolygons = [];
-  const walls = graffitiSpots(city, { positions });
+  const walls = graffitiSpots(city, { positions, scale: 1 });
   const buildings = city.buildings.filter((b) => !b.landmark);
   const panels = fencePanels(FORUM_SITE.polygon, { buildings, roads: city.roads });
   const onFence = fenceGraffiti(panels);

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { graffitiSpots, isNarrowRoad, hash32, fencePanels, fenceCollision, fenceGraffiti, FORUM_SITE, ccwRing, weedPoints, snapToWall, GRAFFITI_LIFT, GRAFFITI_LIFT_WALL, GRAFFITI_MIN_Y,KINDS,ASPECT,LAYER_STEP, GRAFFITI_MAX_Y } from '../src/lib/graffiti.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 import { project } from '../src/lib/coords.js';
+import { decodeBuildings } from '../src/lib/bag.js';
 
 const sq = (id, x0, z0, x1, z1, extra = {}) => ({ id, footprint: [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]], ...extra });
 const lane = { id: 1, group: 'pedestrian', kind: 'footway', width: 3, points: [[-50, 0], [2600, 0]] };
@@ -117,8 +118,8 @@ describe('echte stad', () => {
   const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
   it('geeft een bescheiden aantal graffiti, geen landmarks', () => {
     const buf = readFileSync(new URL('../public/buildings.bin', import.meta.url));
-    const positions = new Int16Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
-    const spots = graffitiSpots(city, { positions });
+    const positions = decodeBuildings(new Int16Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)), city.buildings);
+    const spots = graffitiSpots(city, { positions, scale: 1 });
     expect(spots.length).toBeGreaterThan(30);
     expect(spots.length).toBeLessThanOrEqual(260);
     for (const s of spots) { expect(s.kind).toBe('tag'); expect(s.y0).toBeGreaterThanOrEqual(0.9 - 1e-9); expect(s.y0 + s.h).toBeLessThanOrEqual(2.0); }

@@ -75,7 +75,7 @@ const spots = [
   // Verdiepte grachten: lage camera langs het Zuiderdiep, kademuur en water 1,3 m onder straat
   { name: 'gracht-kade', query: '?cam=183,-260&from=se&d=25&y=3' },
   // Voetgangers en politie (taak 41)
-  { name: 'voetgangers', query: '?x=14&z=168&h=2.68', wait: 3000 },
+  { name: 'voetgangers', query: '?x=14&z=168&h=2.68', wait: 6000 },
   { name: 'politie', query: '?cam=car&x=160&z=530&h=-0.18&wanted=3&copd=12', wait: 2000 },
   // Gevelborden: merkstijlen, maten en uithangborden in de Herestraat
   { name: 'herestraat', query: '?x=44&z=228&h=2.67' },
@@ -138,6 +138,13 @@ const spots = [
   { name: 'mensen-fietspad', query: '?x=-173&z=281&cam=-173,285&from=s&d=16&y=4', wait: 10000, click: '#whatsnew-panel .wn-title' },
   { name: 'mensen-overzicht', query: '?x=20&z=20&cam=20,20&from=se&d=45&y=18', wait: 4000, click: '#whatsnew-panel .wn-title' },
   { name: 'mensen-variaties', query: '?lineup=20,20&cam=20,18&from=nw&d=7&y=1.8', click: '#whatsnew-panel .wn-title' },
+  // Uitbreiding Hoogkerk: Hoendiep-corridor (weg + kanaal), Kerkstraat en kerk in Hoogkerk, hele kaart (K)
+  { name: 'hoendiep-corridor', query: '?x=-2426&z=533&h=-1.47&cam=-2300,560&from=e&d=160&y=60', wait: 6000 },
+  { name: 'hoendiep-weg', query: '?x=-2950&z=488&h=-1.5&cam=-2990,487&from=e&d=50&y=7', wait: 6000 },
+  { name: 'kerkstraat-hoogkerk', query: '?x=-4392&z=360&h=0&cam=-4392,240&from=s&d=70&y=9', wait: 6000 },
+  { name: 'hoogkerk-overzicht', query: '?cam=-4380,300&from=s&d=260&y=120', wait: 6000 },
+  { name: 'kaart-hoogkerk', query: '?kaart=heel', key: 'k', wait: 1000 },
+  { name: 'rand-corridor', query: '?cam=-2950,395&from=s&d=60&y=25', wait: 6000 },
   // Studentenverenigingen: Vindicat (Grote Markt) en Dizkartes (Peperstraat), overdag en 's nachts
   { name: 'studenten-vindicat-dag', query: '?cam=118,50&from=w&d=8&y=3.2' },
   { name: 'studenten-vindicat-nacht', query: '?time=night&cam=118,50&from=w&d=8&y=3.2' },

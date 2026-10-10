@@ -4,6 +4,7 @@
 import { cumulative, pointAlong } from './roadGraph.js';
 import { bboxOf, pointInPolygon } from './polygon.js';
 import { mulberry32 } from './traffic.js';
+import { createNearPool, boxOfPoints } from './nearPool.js';
 
 export const PED = { count: 120, speed: 1.3, radius: 0.22, stopDist: 3, hotWeight: 3, cooldown: 3, hitSpeed: 1.5 };
 export const PED_DESPAWN = 180;       // m van de speler (per as)
@@ -68,11 +69,17 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
   let ref0 = center ? { x: center.x, z: center.z } : null;
   const P = { x: 0, z: 0, dx: 0, dz: 0 };
 
-  function pickArea() {
-    const r = rng() * total;
-    let lo = 0, hi = cumWeight.length - 1;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (cumWeight[m] < r) lo = m + 1; else hi = m; }
-    return lo;
+  // Gebieden rond de speler (Hoogkerk-uitbreiding): gewogen kiezen binnen PED_RESPAWN[1] + 100 m (nearPool.js)
+  const nearAreas = createNearPool(areas.map((_, i) => i), (i) => areas[i].bbox ?? boxOfPoints(areas[i].points ?? areas[i].polygon),
+    { radius: PED_RESPAWN[1] + 100, weightOf: (i) => areas[i].weight });
+  function pickArea(ref = null) {
+    let near = ref ? nearAreas(ref.x, ref.z) : null;
+    if (near && !(near.idx.length && near.idx.length < areas.length / 2)) near = null; // klein net: alles
+    const cum = near ? near.cum : cumWeight, tot = near ? near.total : total;
+    const r = rng() * tot;
+    let lo = 0, hi = cum.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < r) lo = m + 1; else hi = m; }
+    return near ? near.idx[lo] : lo;
   }
   const pt = [0, 0];
   function pointInArea(a) {
@@ -99,7 +106,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
   /** Plaatst p in een gewogen willekeurig gebied op lo–hi m van ref. */
   function relocate(p, ref, lo, hi) {
     for (let i = 0; i < 80; i++) {
-      const ai = pickArea(), a = areas[ai];
+      const ai = pickArea(Number.isFinite(hi) ? ref : null), a = areas[ai];
       let x, z;
       if (a.type === 'line') {
         const t = rng() * a.length;

@@ -61,9 +61,10 @@ export function createHud(city, { range = 220 } = {}) {
       if (bd) {
         const bx = bd.minX * scale, bz = bd.minZ * scale, bw = (bd.maxX - bd.minX) * scale, bh = (bd.maxZ - bd.minZ) * scale, R = W * 4;
         g.fillStyle = 'rgba(14,16,19,0.55)';
-        g.beginPath(); g.rect(car.x * scale - R, car.z * scale - R, R * 2, R * 2); g.rect(bx, bz, bw, bh); g.fill('evenodd');
+        const ring = city.playArea, ringPath = () => { g.beginPath(); ring.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale))); g.closePath(); };
+        g.beginPath(); g.rect(car.x * scale - R, car.z * scale - R, R * 2, R * 2); if (ring) { ring.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale))); g.closePath(); } else g.rect(bx, bz, bw, bh); g.fill('evenodd');
         g.strokeStyle = 'rgba(255,236,170,0.6)'; g.lineWidth = 3; g.lineCap = 'butt'; g.setLineDash([9, 7]);
-        g.strokeRect(bx, bz, bw, bh);
+        if (ring) { ringPath(); g.stroke(); } else g.strokeRect(bx, bz, bw, bh);
         g.setLineDash([]);
       }
       g.fillStyle = '#f0c040';
