@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bboxOf, pointInPolygon, distToSegment } from './lib/polygon.js';
+import { bboxOf, pointInPolygon, polygonTester, distToSegment } from './lib/polygon.js';
 import { plazaTerraces, terraceInputs, TERRACE_PLAZAS, SET_SIZE, PARASOL_R } from './lib/terrace.js';
 import { surfaceY } from './lib/surface.js';
 
@@ -149,8 +149,8 @@ export function placeStalls(polygon, { axis, obstacles, maxStalls = Infinity, pr
 }
 
 /** Zuidrand (grootste z binnen polygoon) op kolom x, of null. */
-function southEdgeAt(polygon, x, b) {
-  for (let z = b.maxZ; z >= b.minZ; z -= 0.5) if (pointInPolygon([x, z], polygon)) return z;
+function southEdgeAt(polygon, x, b, inside = (px, pz) => pointInPolygon([px, pz], polygon)) {
+  for (let z = b.maxZ; z >= b.minZ; z -= 0.5) if (inside(x, z)) return z;
   return null;
 }
 
@@ -168,12 +168,13 @@ export function terraceSpots(polygon, { pitch = 3, depth = 8, margin = 1.5 } = {
 
 function computeTerraceSpots(polygon, pitch, depth, margin) {
   const b = bboxOf(polygon);
+  const inside = polygonTester(polygon); // zelfde uitkomst als pointInPolygon, sneller bij veel tests
   const out = [];
   for (let x = Math.ceil(b.minX / pitch) * pitch; x <= b.maxX; x += pitch) {
-    const edge = southEdgeAt(polygon, x, b);
+    const edge = southEdgeAt(polygon, x, b, inside);
     if (edge === null) continue;
     for (let z = Math.ceil((edge - depth) / pitch) * pitch; z <= edge - margin; z += pitch) {
-      if (pointInPolygon([x, z], polygon) && pointInPolygon([x, z + margin], polygon)) out.push([x, z]);
+      if (inside(x, z) && inside(x, z + margin)) out.push([x, z]);
     }
   }
   return out;

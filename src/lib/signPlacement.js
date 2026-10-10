@@ -72,10 +72,41 @@ function nearestRoadDist(p, roads) {
  * bord gecentreerd op die zijde, SIGN_OFFSET naar buiten; mx,mz = midden van de zijde zelf. null als er geen pand in de buurt is.
  * @returns {{cx,cz,nx,nz,tx,tz,width,edgeLen,bouwjaar}|null} tx,tz = eenheidsvector langs de gevel; edgeLen = lengte gevelzijde
  */
+// Rooster (50 m) met pandindexen per cel, eenmalig per pandenlijst: placeSign bekijkt alleen panden in de buurt,
+// in de oorspronkelijke volgorde (gelijke afstand: eerste pand wint, zoals voorheen).
+const GRID = 50;
+const gridMemo = new WeakMap();
+function buildingGrid(buildings) {
+  let g = gridMemo.get(buildings);
+  if (g && g.n === buildings.length) return g;
+  const cells = new Map();
+  buildings.forEach((b, i) => {
+    const [minX, minZ, maxX, maxZ] = boxOf(b, b.footprint);
+    if (!(maxX >= minX && maxZ >= minZ)) { (cells.get('all') ?? cells.set('all', []).get('all')).push(i); return; } // leeg/NaN: altijd meenemen
+    for (let cx = Math.floor((minX - MAX_POI_DIST) / GRID); cx <= Math.floor((maxX + MAX_POI_DIST) / GRID); cx++) {
+      for (let cz = Math.floor((minZ - MAX_POI_DIST) / GRID); cz <= Math.floor((maxZ + MAX_POI_DIST) / GRID); cz++) {
+        const k = `${cx},${cz}`;
+        (cells.get(k) ?? cells.set(k, []).get(k)).push(i);
+      }
+    }
+  });
+  g = { n: buildings.length, cells };
+  gridMemo.set(buildings, g);
+  return g;
+}
+function nearbyBuildings(buildings, x, z) {
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return buildings;
+  const { cells } = buildingGrid(buildings);
+  const own = cells.get(`${Math.floor(x / GRID)},${Math.floor(z / GRID)}`) ?? [];
+  const all = cells.get('all');
+  const idx = all ? [...own, ...all].sort((a, b) => a - b) : own;
+  return idx.map((i) => buildings[i]);
+}
+
 export function placeSign(poi, buildings, roads) {
   const p = [poi.x, poi.z];
   let best = null, bestD = MAX_POI_DIST;
-  for (const b of buildings) {
+  for (const b of nearbyBuildings(buildings, p[0], p[1])) {
     const fp = b.footprint;
     const [minX, minZ, maxX, maxZ] = boxOf(b, fp);
     if (p[0] < minX - MAX_POI_DIST || p[0] > maxX + MAX_POI_DIST || p[1] < minZ - MAX_POI_DIST || p[1] > maxZ + MAX_POI_DIST) continue;

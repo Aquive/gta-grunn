@@ -19,12 +19,28 @@ export class FastEdgesGeometry extends THREE.EdgesGeometry {
     const indexAttr = geometry.getIndex();
     const positionAttr = geometry.getAttribute('position');
     const indexCount = indexAttr ? indexAttr.count : positionAttr.count;
-    const ids = new Map(); // afgeronde positie (string, zoals three) → nummer
+    // afgeronde positie → nummer (eerste keer gezien = volgend nummer), via een open-adressering-hashtabel op de
+    // drie afgeronde getallen; posities met NaN (string-gelijkheid "NaN" in three) via een kleine string-Map.
+    let cap = 1024;
+    while (cap < indexCount * 2) cap *= 2;
+    const keys = new Float64Array(cap * 3), slotId = new Int32Array(cap).fill(-1);
+    const nanIds = new Map();
+    let nextId = 0;
     const idOf = (v) => {
-      const key = `${Math.round(v.x * precision)},${Math.round(v.y * precision)},${Math.round(v.z * precision)}`;
-      let id = ids.get(key);
-      if (id === undefined) { id = ids.size; ids.set(key, id); }
-      return id;
+      const x = Math.round(v.x * precision), y = Math.round(v.y * precision), z = Math.round(v.z * precision);
+      if (x !== x || y !== y || z !== z) {
+        const key = `${x},${y},${z}`;
+        let id = nanIds.get(key);
+        if (id === undefined) { id = nextId++; nanIds.set(key, id); }
+        return id;
+      }
+      let h = (Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663) ^ Math.imul(z | 0, 83492791)) & (cap - 1);
+      for (;;) {
+        const id = slotId[h];
+        if (id < 0) { slotId[h] = nextId; keys[h * 3] = x; keys[h * 3 + 1] = y; keys[h * 3 + 2] = z; return nextId++; }
+        if (keys[h * 3] === x && keys[h * 3 + 1] === y && keys[h * 3 + 2] === z) return id;
+        h = (h + 1) & (cap - 1);
+      }
     };
     const edgeData = new Map();
     const vertices = [];

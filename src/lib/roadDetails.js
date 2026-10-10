@@ -44,7 +44,10 @@ export function createSegIndex(roads, cell = 50) {
 /** Ligt (x, z) binnen `margin` m van het wegdek van een andere weg dan `selfId`? */
 export function onOtherRoad(index, x, z, selfId, margin = 0) {
   for (const s of index.cells.get(cellKey(Math.floor(x / index.cell), Math.floor(z / index.cell))) ?? []) {
-    if (s.id !== selfId && distToSegment([x, z], s.a, s.b) < s.half + margin) return true;
+    if (s.id === selfId) continue;
+    const r = s.half + margin + 1e-6; // omhullende + straal: verder weg kan het segment nooit binnen bereik zijn
+    if (x < Math.min(s.a[0], s.b[0]) - r || x > Math.max(s.a[0], s.b[0]) + r || z < Math.min(s.a[1], s.b[1]) - r || z > Math.max(s.a[1], s.b[1]) + r) continue;
+    if (distToSegment([x, z], s.a, s.b) < s.half + margin) return true;
   }
   return false;
 }

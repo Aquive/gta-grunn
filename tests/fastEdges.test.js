@@ -23,6 +23,10 @@ describe('FastEdgesGeometry', () => {
     let s = 5; const r = () => { s = (s * 16807) % 2147483647; return Math.round(((s - 1) / 2147483646) * 6) / 2; };
     const soup = []; for (let i = 0; i < 3000; i++) soup.push(r(), r(), r());
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(soup, 3)); geos.push(sg);
+    // -0, NaN en grote coördinaten (afronding/hash-randgevallen)
+    const odd = [-0.00001, 0, 0, 1, 0, 0, 0, 0, 1, NaN, 0, 0, 1, 0, 0, 0, 0, 1, NaN, 0, 0, NaN, 0, 0, 0, 0, 1,
+      1e7, 0, 0, 1e7 + 1, 0, 0, 1e7, 0, 1, 1e7 + 1, 0, 0, 1e7 + 1, 0, 1, 1e7, 0, 1];
+    const og = new THREE.BufferGeometry(); og.setAttribute('position', new THREE.Float32BufferAttribute(odd, 3)); geos.push(og);
     for (const g of geos) for (const angle of [1, 40, 89]) same(g, angle);
   });
   it('blijft een EdgesGeometry (type/parameters)', () => {

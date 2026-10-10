@@ -14,7 +14,18 @@ export const clampDrop = (d) => Math.min(DROP_MAX, Math.max(DROP_MIN, d));
  * Veld (x, z) → waterpeil (m, negatief) uit metingen [[x, z, drop]]. Inverse-afstandsweging (macht 2) binnen
  * RADIUS m; zonder metingen in de buurt de standaardval `def`.
  */
+// Bij het laden vragen surface.js, world.js en canals.js elk het veld voor dezelfde city.quayDrop: één keer rekenen.
+const memo = new WeakMap();
 export function createWaterLevel(samples = [], def = DEFAULT_DROP) {
+  if (!Array.isArray(samples)) return computeWaterLevel(samples, def);
+  const hit = memo.get(samples);
+  if (hit && hit.def === def && hit.n === samples.length) return hit.level;
+  const level = computeWaterLevel(samples, def);
+  memo.set(samples, { def, n: samples.length, level });
+  return level;
+}
+
+function computeWaterLevel(samples, def) {
   const pts = (samples ?? []).filter((s) => Array.isArray(s) && s.every(Number.isFinite));
   if (!pts.length) return Object.assign(() => -def, { constant: true });
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
