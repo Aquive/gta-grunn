@@ -1,4 +1,5 @@
 import { ROAD_WIDTHS } from './classify.js';
+import { greenKindOf } from './countryside.js';
 
 /**
  * OSM → vlakken voor de contextring (zie FLAT_KINDS in contextBin.js). Alleen echte OSM-geometrie:
@@ -48,6 +49,12 @@ function baseKindOf(tags, closed) {
   return null;
 }
 
+/** Groenvlakken krijgen `sub` = grassoort (countryside.greenKindOf) voor de grasshader. */
+function withSub(f, tags) {
+  if (f.kind === 'green') f.sub = greenKindOf(tags);
+  return f;
+}
+
 /** Ways (lijsten node-ids) aaneenrijgen tot gesloten ringen; open restanten vallen weg. */
 export function joinRings(wayNodeLists) {
   const pending = wayNodeLists.filter((w) => w.length >= 2).map((w) => w.slice());
@@ -89,7 +96,7 @@ export function ringFlats(data, toXZ, keep = () => true) {
     if (!k) continue;
     const p = pts(w.nodeIds);
     if (!p || p.length < 2 || !keep(p)) continue;
-    out.push({ kind: k.kind, width: k.width ?? 0, points: p });
+    out.push(withSub({ kind: k.kind, width: k.width ?? 0, points: p }, w.tags));
   }
   const wayById = new Map(data.ways.map((w) => [w.id, w]));
   for (const r of data.relations ?? []) {
@@ -100,7 +107,7 @@ export function ringFlats(data, toXZ, keep = () => true) {
     if (outer.some((x) => !x)) continue; // onvolledig (lid buiten de tegels)
     for (const ring of joinRings(outer)) {
       const p = pts(ring);
-      if (p && keep(p)) out.push({ kind: k.kind, width: 0, points: p });
+      if (p && keep(p)) out.push(withSub({ kind: k.kind, width: 0, points: p }, r.tags));
     }
   }
   return out;
