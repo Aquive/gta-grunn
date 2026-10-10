@@ -11,6 +11,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] **[G]** Verkeer volgens het echte verkeerscirculatieplan (geen doorgaand verkeer Prinsenstraat → Herestraat → Raamstraat e.d.) (wt/vcp2).
 
 ## Licht
+- [ ] `tests/market.test.js` (kramen ≥ 6 m van gevels) faalt soms in de volle suite met `--maxWorkers=6` (los groen): time-out of volgorde nagaan.
 - [ ] Groninger Museum: botsingsvlak ontbreekt (OSM-binnenpaden door gang/entree → voetgangers door muren?); donkerbruine plint/kade onder het museum boven het water; Coop Himmelb(l)au met echte wiggen.
 - [ ] Bolders/ringen/trappen kunnen bij overlappende waterpolygonen dubbel staan; kademuurtelling ook voor tegels w0–w4.
 - [ ] Marktkramen houden geen rekening met bomen (regio mijdt alleen het boomeiland); `terraceDecorGeometry` default yAt=0 verwijderen (valkuil).
