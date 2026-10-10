@@ -17,6 +17,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] **[G]** Exacte boomsoort per locatie: nu 1159 bomen, waarvan 355 met OSM genus/species (vooral es, iep, linde, esdoorn, eik); de rest gegokt op positie. Bron: bomenbestand gemeente Groningen (open data, per boom soort/hoogte/plantjaar; beschikbaarheid, licentie en endpoint nagaan) → posities + soort + hoogte/kroon; ook ontbrekende bomen toevoegen. Credits + README.
 - [ ] **[G]** Bekijkmodus + interactie-UI:
   - te voet bij iets bekijkbaars (abri-poster, monumentbordje, straatnaambord, studentenbanner, gevelsteen, kaart in bushokje) verschijnt onderin een contextprompt in GTA-stijl: toetsicoon + werkwoord + naam, bv. "[E] Bekijk poster — Abri Zuiderdiep";
   - E is contextueel: dichtbij een auto = instappen, dichtbij een bekijkbaar object (en geen auto binnen bereik) = bekijken; bij beide de dichtstbijzijnde/in kijkrichting, prompt toont welke;
