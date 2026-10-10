@@ -1,7 +1,8 @@
 // Materiaalslots van de BGT-grondlaag (src/ground.js): ÉÉN plek per grondklasse (src/lib/bgt.js GROUND_CLASSES).
 //
-// Standaard delen de klassen twee materialen, zodat de hele grondlaag in twee draw calls past:
-//   'effen'   — kleur per vertex, geen textuur (asfalt, fietspad, groen, water, onverhard, kade);
+// Standaard delen de klassen drie materialen, zodat de hele grondlaag in drie draw calls past:
+//   'gras'    — het procedurele gras van grass.js, soort per vertex (gras, plantsoen, heesters, bos, bouwland, oever);
+//   'effen'   — kleur per vertex, geen textuur (asfalt, fietspad, water, onverhard, kade, erf);
 //   'bestrat' — de klinker/kinderkopjes-textuur (materials.js cobbleTexture) getint per vertex (trottoir, klinkers,
 //               voetgangersgebied, parkeervlak, overige verharding).
 // Een eigen textuur voor één klasse (bv. gele klinkers voetgangersgebied, visgraat, grastextuur): geef die klasse een
@@ -12,6 +13,8 @@
 import * as THREE from 'three';
 import { cobbleTexture, tintRatio, WATER_COLOR } from './materials.js';
 import { layerMaterial } from './layers.js';
+import { createGrassMaterial } from './grass.js';
+import { greenKindIndex } from './lib/countryside.js';
 
 /** Gemiddelde kleur van de klinkerfoto (cobbleTexture); tint = doelkleur / dit gemiddelde. */
 export const COBBLE_MEAN = '#77706a';
@@ -27,13 +30,13 @@ export const GROUND_SLOTS = {
   parkeren: { group: 'bestrat', color: '#808080' },
   verhard: { group: 'bestrat', color: '#9b958c' },
   halfverhard: { group: 'effen', color: '#b4a78c' },
-  gras: { group: 'effen', color: '#6a9a4e' },
-  plantsoen: { group: 'effen', color: '#5c8a45' },
-  heesters: { group: 'effen', color: '#4a7038' },
-  bos: { group: 'effen', color: '#3f5f32' },
-  bouwland: { group: 'effen', color: '#8b7556' },
+  gras: { group: 'gras', grass: 'lawn', color: '#6a9a4e' },
+  plantsoen: { group: 'gras', grass: 'lawn', color: '#5c8a45' },
+  heesters: { group: 'gras', grass: 'scrub', color: '#4a7038' },
+  bos: { group: 'gras', grass: 'forest', color: '#3f5f32' },
+  bouwland: { group: 'gras', grass: 'farmland', color: '#8b7556' },
   water: { group: 'effen', color: WATER_COLOR },
-  oever: { group: 'effen', color: '#6f8656' },
+  oever: { group: 'gras', grass: 'meadow', color: '#6f8656' },
   spoor: { group: 'effen', color: '#7b7068' },
   kade: { group: 'effen', color: '#8e8a84' },
   kunstwerk: { group: 'effen', color: '#9a9690' },
@@ -57,15 +60,21 @@ export const SURFACE_COLORS = {
 };
 const HARD = new Set(['asfalt', 'rijklinker', 'fietsklinker', 'trottoir', 'voetgangers', 'parkeren', 'verhard', 'halfverhard']);
 
+/** Grassoort-index (grass.js GREEN_KINDS) per klasse; −1 = geen gras. */
+export function grassKind(cls) {
+  const k = GROUND_SLOTS[cls]?.grass;
+  return k ? greenKindIndex(k) : -1;
+}
+
 const shared = new Map();
-/** Materiaal voor een gedeelde groep ('effen' | 'bestrat'); één instantie per groep. */
-export function groupMaterial(group) {
+/** Materiaal voor een gedeelde groep ('gras' | 'effen' | 'bestrat'); één instantie per groep. `groundMask`: grass.js. */
+export function groupMaterial(group, { groundMask = null } = {}) {
   if (shared.has(group)) return shared.get(group);
-  const mat = group === 'bestrat'
-    ? new THREE.MeshLambertMaterial({ map: cobbleTexture(), vertexColors: true })
+  const mat = group === 'bestrat' ? new THREE.MeshLambertMaterial({ map: cobbleTexture(), vertexColors: true })
+    : group === 'gras' ? createGrassMaterial({ perVertex: true, mask: groundMask })
     : new THREE.MeshLambertMaterial({ vertexColors: true });
-  // GREEN: alles in de layer-stack daarboven (OSM-wegen en -pleinen, markering, spoorballast) wint; binnen de BGT
-  // overlappen de vlakken niet (vlakdekkende partitie).
+  // GREEN variant 'base': alles daarboven (OSM-wegen en -pleinen, markering, spoorballast) en het OSM-groen op
+  // dezelfde hoogte (variant 'textured') wint; binnen de BGT overlappen de vlakken niet (vlakdekkende partitie).
   layerMaterial(mat, 'GREEN');
   mat.name = `bgt-${group}`;
   shared.set(group, mat);

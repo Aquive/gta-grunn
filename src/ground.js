@@ -5,14 +5,14 @@
 import * as THREE from 'three';
 import { GREEN, SURFACE_PRIORITY, layerMaterial } from './layers.js';
 import { groundBuffers } from './lib/groundMesh.js';
-import { GROUND_SLOTS, groupMaterial, slotColor } from './groundMaterials.js';
+import { GROUND_SLOTS, groupMaterial, slotColor, grassKind } from './groundMaterials.js';
 
 /** Hoogte (m) van de grondlaag: GREEN, onder fietspad/voetpad/plein/rijbaan uit OSM (die houden hun bestrating). */
 export const groundHeight = () => GREEN;
 
 const ownMaterials = new Map();
-function materialFor(key) {
-  if (!key.startsWith('cls:')) return groupMaterial(key);
+function materialFor(key, opts) {
+  if (!key.startsWith('cls:')) return groupMaterial(key, opts);
   const cls = key.slice(4);
   if (!ownMaterials.has(cls)) {
     const mat = GROUND_SLOTS[cls].material();
@@ -27,13 +27,13 @@ function materialFor(key) {
  * Meshes voor de grondvlakken `items` ([{cls, rings}]). Geeft { meshes, materials } (materials: voor de natte-weg-
  * registratie in weather.js).
  */
-export function buildGround(items) {
+export function buildGround(items, { groundMask = null } = {}) {
   const keyOf = (cls) => {
     const s = GROUND_SLOTS[cls];
     if (!s) return null;
     return s.material ? `cls:${cls}` : s.group;
   };
-  const buffers = groundBuffers(items, { keyOf, heightOf: groundHeight, colorOf: slotColor });
+  const buffers = groundBuffers(items, { keyOf, heightOf: groundHeight, colorOf: slotColor, kindOf: grassKind });
   const meshes = [], materials = [];
   for (const [key, b] of buffers) {
     const geo = new THREE.BufferGeometry();
@@ -43,8 +43,9 @@ export function buildGround(items) {
     geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(b.color, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2));
+    if (key === 'gras') geo.setAttribute('aGrassKind', new THREE.BufferAttribute(b.kind, 1));
     geo.computeBoundingSphere();
-    const mat = materialFor(key);
+    const mat = materialFor(key, { groundMask });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     mesh.name = `bgt-${key.replace('cls:', '')}`;

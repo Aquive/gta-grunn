@@ -40,8 +40,8 @@ export function createSurfaceIndex(city) {
     }
   };
   polys(city.plazas, PLAZA);
-  // Met BGT-grond tekent world.js het OSM-groen niet; de BGT-vlakken (src/ground.js) liggen op GREEN, gaten tellen (t: 3)
-  if (!city.ground?.length) polys(city.green, GREEN);
+  polys(city.green, GREEN);
+  // BGT-grondvlakken (src/ground.js) liggen op GREEN; gaten tellen (t: 3)
   for (const g of city.ground ?? []) {
     const y = GREEN;
     if (!g.rings?.[0] || g.rings[0].length < 3) continue;

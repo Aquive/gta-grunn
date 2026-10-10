@@ -61,6 +61,8 @@ import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
 import { decodeGround, assignGroundTiles } from './lib/bgt.js';
 import { loadCityTiles, playEdgeBrake, clampToPlay, createTileCuller } from './hoogkerk.js';
+import { buildCountryside } from './countryside.js';
+import { createTufts } from './tufts.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -162,6 +164,9 @@ async function main() {
 
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
+  buildCountryside(city, world); // sloten, hekken/schrikdraad, heggen, struiken (per tegel; countryside.js)
+  const tufts = createTufts(world.userData.groundMask); // 3D-grasplukjes/bloemen/riet rond de camera (+1 call)
+  if (tufts) scene.add(tufts.mesh);
   scene.add(buildLandmarks(city));
   const props = buildProps(city);
   scene.add(props.group);
@@ -208,6 +213,7 @@ async function main() {
   if (q.get('debug') === '1') window.__game = { car, grid, onFoot, traffic, parked, carMesh, vehicles, props };
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
+  if (props.abriPosterMaterial) day.registerEmissive(props.abriPosterMaterial, 0.85); // abri-vitrines verlicht
   if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
   for (const [m, on] of landmarkEmissives()) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
   await paintLoading(90, 'Speler en omgeving voorbereiden');
@@ -447,6 +453,7 @@ async function main() {
     }
     sky.update(dt); day.update(dt); weather.update(dt, camera); gulls.update(dt); furniture.update?.(traffic.time); horse.update(game.paused ? 0 : dt, onFoot.actor, audio);
     tileCuller.update(camera.position.x, camera.position.z); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
+    tufts?.update(camera.position.x, camera.position.z);
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
     const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;

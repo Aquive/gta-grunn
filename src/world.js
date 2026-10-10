@@ -15,6 +15,7 @@ import { STYLES, bandOffset, groteMarktMaterial, edgeBox } from './skins/grotema
 import { addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
+import { createGroundMask, createGroundMaterial, createGrassMaterial, setGrassKind } from './grass.js';
 import { PAVE_ID, cumulativeLengths, segmentUv, rotatedUv } from './lib/paving.js';
 import { buildGround } from './ground.js';
 
@@ -332,10 +333,12 @@ const TILED = ['roads', 'buildings', 'water', 'green', 'plazas', 'ground'];
  */
 export function buildWorld(city, positions = new Float32Array(0)) {
   const pick = (pred) => Object.fromEntries(TILED.map((k) => [k, (city[k] ?? []).filter(pred)]));
-  const core = buildWorldPart({ ...city, ...pick((it) => !it.tile) }, positions, { ground: true });
+  const groundMask = createGroundMask(city); // gras/verhard/padranden in wereldruimte (grass.js, lib/groundMask.js)
+  const core = buildWorldPart({ ...city, ...pick((it) => !it.tile) }, positions, { ground: true, groundMask });
+  core.group.userData.groundMask = groundMask;
   const tiles = new Map();
   for (const t of city.tiles ?? []) {
-    const part = buildWorldPart({ ...city, ...pick((it) => it.tile === t.id) }, positions, { ground: false });
+    const part = buildWorldPart({ ...city, ...pick((it) => it.tile === t.id) }, positions, { ground: false, groundMask });
     part.group.name = `tegel-${t.id}`;
     part.group.visible = false;
     core.group.add(part.group);
@@ -347,14 +350,14 @@ export function buildWorld(city, positions = new Float32Array(0)) {
   return core;
 }
 
-function buildWorldPart(city, positions, { ground: withGround = true } = {}) {
+function buildWorldPart(city, positions, { ground: withGround = true, groundMask = null } = {}) {
   const group = new THREE.Group();
   const b = city.bounds;
 
   if (withGround) {
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(b.maxX - b.minX + 400, b.maxZ - b.minZ + 400),
-    layerMaterial(new THREE.MeshLambertMaterial({ color: GROUND_COLOR }), 'GROUND'), // iets naar achter: zie depthCutter
+    layerMaterial(createGroundMaterial(GROUND_COLOR, groundMask), 'GROUND'), // iets naar achter: zie depthCutter; buiten de binnenstad gras
   );
   ground.renderOrder = RO_GROUND; // na de uitsparing
   ground.rotation.x = -Math.PI / 2;
@@ -364,17 +367,17 @@ function buildWorldPart(city, positions, { ground: withGround = true } = {}) {
   }
 
   // BGT-grondlaag (src/ground.js): exacte vlakken voor groen, trottoirs, parkeervlakken, onverhard en kades, op de
-  // GREEN-hoogte ónder de OSM-wegstroken en -pleinen. Die blijven bovenop liggen met hun bestrating (paving.js);
-  // de BGT vult de lege/beige gebieden ertussen en geeft de echte vormen. Het BGT-groen vervangt het OSM-groen.
+  // GREEN-hoogte ónder de OSM-wegstroken en -pleinen (die houden hun bestrating, paving.js) en ónder het OSM-groen
+  // (zelfde hoogte, polygonOffset-variant 'textured' wint). De BGT vult de lege/beige gebieden met de echte vormen.
   // Zonder ground.bin (of met ?bgt=0) blijft alles zoals voorheen.
-  const bgt = (city.ground ?? []).length > 0;
-  if (bgt) {
-    const { meshes, materials } = buildGround(city.ground);
+  if (city.ground?.length) {
+    const { meshes, materials } = buildGround(city.ground, { groundMask });
     for (const m of meshes) group.add(m);
     (group.userData.roadMaterials ??= []).push(...materials);
   }
 
-  if (!bgt) addIf(group, merged(city.green.map((g) => uniform(flatPolygon(g.polygon, GREEN))), layerMaterial(new THREE.MeshLambertMaterial({ color: GREEN_COLOR }), 'GREEN')));
+  // groen: procedureel gras per soort (aGrassKind: gazon, weiland, bos, sportveld, akker, struweel; grass.js)
+  addIf(group, merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', SURFACE_PRIORITY.textured)));
 
   const waterMat = new THREE.MeshStandardMaterial({ color: WATER_COLOR, roughness: 0.15, metalness: 0.3, normalMap: waterNormalTexture(), normalScale: new THREE.Vector2(0.15, 0.15) });
   const waterGeos = [];

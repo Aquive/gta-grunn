@@ -8,8 +8,12 @@ Browser-GTA in Groningen (three.js r186, vite, vitest). Herkenbaarheid van Groni
 - Meld na elke oplevering wat er op http://localhost:5173 te testen is (met URL-parameters, bv. `?x=&z=&h=`).
 - Echt overleg alleen bij onomkeerbare acties, publiceren/pushen, licenties en beveiliging.
 
+## Backlog
+- `docs/backlog.md` is de enige backlog: eigen ideeën, zorgpunten uit agentrapporten en open vragen aan de gebruiker.
+- Na elk agentrapport de genoemde zorgen erin zetten; afgeronde punten weghalen. Bij vrije capaciteit de bovenste punten oppakken.
+
 ## Parallel werken met agents
-- Maximaal ~4 implementatie-agents tegelijk (10 cores; SwiftShader-Chrome rekent WebGL op de CPU). Nieuwe taak pas starten als er een klaar is.
+- Maximaal ~4 implementatie-agents tegelijk (10 cores). Nieuwe taak pas starten als er een klaar is.
 - Elke agent in een eigen worktree `../gta-grun-wt-<naam>` op branch `wt/<naam>`, met symlinks `node_modules` en `.cache` naar de hoofdrepo, en een eigen vite-poort (`npx vite --port 52xx --strictPort`).
 - Agents spawnen geen subagents, schrijven hun rapport naar `.superpowers/sdd/2026-10-09-gta-groningen-fase1/fix-<naam>-report.md` en geven alleen een korte samenvatting terug.
 - Hulpscripts van agents in een eigen submap van de scratchpad (die wordt gedeeld).
@@ -29,7 +33,8 @@ Geef bij elke agent het model altijd expliciet op (anders erft hij het dure sess
 - Loopt een Sonnet-agent vast (BLOCKED of twee mislukte fixrondes), dan opnieuw met Opus.
 
 ## Testen en screenshots (zuinig met rekenkracht)
-- De unit-tests zijn snel (~1100 tests in ~10 s); traag zijn browser-screenshots, de smoke-test en `build-city`.
+- De unit-tests zijn snel (~1200 tests in ~10 s).
+- Browsers draaien op de echte GPU (Metal, ~60 fps): `GPU_ARGS` uit `scripts/lib/browserArgs.mjs` in elk Playwright-script; nooit SwiftShader (2 fps, 4× trager) tenzij `GL=swiftshader` nodig is.
 - Tijdens het werk alleen de eigen testbestanden: `npx vitest run tests/<x>.test.js`.
 - Volledige suite één keer vóór opleveren/mergen: `npx vitest run --maxWorkers=4 --testTimeout=120000`.
 - Screenshots alleen aan het eind (hooguit één extra verbeterronde). Titelscherm wegklikken: klik + toets `w`. Helper: `node .superpowers/shot1.mjs "<query>" <out.png>`.

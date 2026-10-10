@@ -19,7 +19,8 @@ import { createRoadIndex, nearestRoadName } from '../src/lib/nearestRoad.js';
 import { signedArea2, bboxOf } from '../src/lib/polygon.js';
 import { applyVcpOverrides } from '../src/lib/vcpOverrides.js';
 import { playShapes, HK_CHURCH } from '../src/lib/hoogkerk.js';
-import { unionOutline, ringBounds } from '../src/lib/playArea.js';
+import { unionOutline, ringBounds, insideRing } from '../src/lib/playArea.js';
+import { pastureFences, roadsideTrees, treeRowTrees } from '../src/lib/countryside.js';
 import { splitCity } from '../src/lib/cityTiles.js';
 import { buildHoogkerk, addHoogkerkRoofColors } from './hoogkerk-city.mjs';
 import { writeGround } from './bgt-ground.mjs';
@@ -166,6 +167,24 @@ async function main() {
   city.plazas.push(...fresh(hk.plazas));
   city.buildings.push(...fresh(hk.osmBuildings)); // alleen voor naam/kleur-koppeling; withBagBuildings houdt BAG over
   city.props.push(...hk.props);
+  // Platteland langs de corridor (lib/countryside.js): OSM-sloten/hekken/heggen/struweel/verhard terrein, schrikdraad
+  // om weilanden en bomen langs bomenrijen en hoofdwegen (heuristiek, alleen buiten de binnenstad en in het speelgebied).
+  {
+    const inCore = (x, z) => x >= core.minX && x <= core.maxX && z >= core.minZ && z <= core.maxZ;
+    const accept = (x, z) => !inCore(x, z) && insideRing(ring, x, z);
+    const extRoads = hk.roads, extBuildings = [...hk.bag.map((b) => ({ footprint: b.footprint })), ...hk.osmBuildings];
+    const rows = hk.rural.filter((r) => r.type === 'treerow');
+    const fences = pastureFences(hk.green, { roads: extRoads, buildings: extBuildings, accept });
+    city.rural = [...hk.rural.filter((r) => r.type !== 'treerow'), ...fences];
+    const existing = city.props.filter((p) => p.kind === 'tree');
+    const rowTrees = treeRowTrees(rows).filter((t) => accept(t.x, t.z));
+    const roadTrees = roadsideTrees({
+      roads: extRoads, buildings: extBuildings, water: hk.water,
+      paved: hk.rural.filter((r) => r.type === 'paved').map((r) => r.polygon), existing: [...existing, ...rowTrees], accept,
+    });
+    city.props.push(...rowTrees, ...roadTrees);
+    console.log(`platteland: ${city.rural.length} items (${fences.length} schrikdraad), bomen: ${rowTrees.length} uit bomenrijen, ${roadTrees.length} langs hoofdwegen`);
+  }
   city.markings.push(...hk.markings);
   bag.push(...hk.bag);
   console.log(`Hoogkerk: speelgebied ${ring.length} hoekpunten; ${JSON.stringify(hk.stats)}`);

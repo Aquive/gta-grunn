@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
+import { GPU_ARGS } from './lib/browserArgs.mjs';
 
 const PORT = process.env.PORT ?? '5179';
 const URL = `http://localhost:${PORT}/`;
@@ -197,7 +198,7 @@ let browser;
 try {
   await waitForServer();
   await mkdir('docs/screenshots', { recursive: true });
-  browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  browser = await chromium.launch({ args: GPU_ARGS });
   for (const spot of spots.filter((s) => !only || only.has(s.name))) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     await page.goto(URL + spot.query);
