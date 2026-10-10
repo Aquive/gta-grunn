@@ -58,11 +58,20 @@ function liftInstances(mesh, lift) {
   return n;
 }
 
-/** Til de vertices van een gewone mesh op (met onderverdeling binnen de zones). */
+/**
+ * Til de vertices van een gewone mesh op (met onderverdeling binnen de zones).
+ *
+ * Ontwerpkeuze: de geometrie wordt IN PLACE aangepast. Het BufferGeometry-object en de BufferAttribute-objecten
+ * (position/uv/color/...) blijven dezelfde instanties; alleen hun array/count worden vervangen en de index vervalt.
+ * Code die een verwijzing naar de geometrie of een attribuut bewaart (atlassen, kleurupdates, setTargets) blijft zo
+ * naar het juiste object wijzen. Wat in-place NIET kan oplossen: code die per-vertexindexen of offsets bewaart
+ * (bv. abri-posters: `start` per quad), want onderverdelen verandert het aantal vertices. Zulke meshes markeren zich
+ * met `geometry.userData.lifted = true` (of `mesh.userData.noLift`) en worden overgeslagen.
+ */
 function liftMesh(mesh, field, maxEdge) {
-  let geo = mesh.geometry;
-  if (geo.userData?.lifted) return 0;
-  if (geo.index) geo = geo.toNonIndexed();
+  const target = mesh.geometry;
+  if (target.userData?.lifted) return 0;
+  const geo = target.index ? target.toNonIndexed() : target;
   const pos = geo.attributes.position;
   if (!pos || pos.itemSize !== 3) return 0;
   const attrs = {};
@@ -72,20 +81,25 @@ function liftMesh(mesh, field, maxEdge) {
   }
   const res = liftTriangles(pos.array, attrs, field.lift, field.touches, maxEdge);
   if (!res.changed) return 0;
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(res.pos, 3));
+  const swap = (name, array) => {
+    const a = target.attributes[name];
+    a.array = array;
+    a.count = array.length / a.itemSize;
+    a.needsUpdate = true;
+  };
+  target.setIndex(null);
+  swap('position', res.pos);
   for (const [name, a] of Object.entries(res.attrs)) {
     const src = attrs[name];
-    const arr = src.ctor === Float32Array ? a.array : src.ctor.from(a.array, (v) => (Number.isInteger(v) ? v : Math.round(v)));
-    out.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize, src.normalized));
+    swap(name, src.ctor === Float32Array ? a.array : src.ctor.from(a.array, (v) => (Number.isInteger(v) ? v : Math.round(v))));
   }
-  if (out.attributes.normal) slopeNormals(out.attributes.position.array, out.attributes.normal.array);
-  out.userData = { ...geo.userData, lifted: true };
-  out.computeBoundingSphere();
-  out.computeBoundingBox();
-  if (mesh.geometry !== geo) geo.dispose();
-  mesh.geometry.dispose();
-  mesh.geometry = out;
+  if (target.attributes.normal) slopeNormals(target.attributes.position.array, target.attributes.normal.array);
+  target.userData.lifted = true;
+  target.drawRange.start = 0; target.drawRange.count = Infinity;
+  target.computeBoundingSphere();
+  target.computeBoundingBox();
+  target.dispose(); // GPU-buffers vrijgeven; bij de volgende render worden ze op de nieuwe grootte opnieuw aangemaakt
+  if (geo !== target) geo.dispose();
   return 1;
 }
 

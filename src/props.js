@@ -220,7 +220,7 @@ export function buildProps(city) {
     const posters = new THREE.Mesh(mergeGeometries(posterGeos), posterAtlas.material);
     posters.name = 'abri-posters';
     posters.frustumCulled = false;
-    // staat al op surfaceY; terrain.js mag de geometrie niet vervangen, anders schrijft de atlas UV's naar een oude kopie
+    // staat al op surfaceY; de atlas bewaart per-vertexoffsets (posterQuads.start), dus terrain.js mag niet onderverdelen
     posters.geometry.userData.lifted = true;
     posterAtlas.setTargets({ ids: stops.map(stopId), geo: posters.geometry, quads: posterQuads });
     group.add(posters);
