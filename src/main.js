@@ -30,6 +30,8 @@ import { createMonumentSign } from './monumentSign.js';
 import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
 import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
 import { createArrow } from './arrow.js';
+import { loadResume, saveResume, resumeState, wantsResume } from './lib/devResume.js';
+import { createDevNotes } from './devNotes.js';
 import { createMissionUi } from './missions-ui.js';
 import { createCar, stepCar, tuningFor } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
@@ -228,9 +230,11 @@ async function main() {
   const q = new URLSearchParams(location.search);
   initLang();
   const weather = createWeather(scene, world.userData.roadMaterials, { rain: q.get('weather') === 'rain' }); scene.add(weather.points);
+  // dev: na herladen verder waar je was (lib/devResume.js); ?fresh=1 of een expliciete ?x=&z= gaat voor
+  const resume = import.meta.env.DEV && wantsResume(q) ? loadResume(sessionStorage) : null;
   const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
     ? { x: Number(q.get('x')), z: Number(q.get('z')), heading: Number(q.get('h')) || 0 }
-    : city.spawn;
+    : resume ? { x: resume.x, z: resume.z, heading: resume.h } : city.spawn;
   const carKind = resolveCarKind(q), tuning = tuningFor(carKind);
   const car = createCar(spawn);
   car.tuning = tuning;
@@ -241,6 +245,7 @@ async function main() {
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
   if (q.get('debug') === '1') window.__game = { car, grid, onFoot, traffic, parked, carMesh, vehicles, props, market, city, renderer, scene, day };
+  if (resume && !q.has('time')) day.hours = resume.hours;
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
   if (props.abriPosterMaterial) day.registerEmissive(props.abriPosterMaterial, 0.85); // abri-vitrines verlicht
   if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
@@ -275,7 +280,7 @@ async function main() {
   const helpEl = document.getElementById('help');
   const helpBase = helpEl.textContent;
   let audioOn = false;
-  if (inspect || carFront) document.getElementById('title')?.remove();
+  if (inspect || carFront || resume) document.getElementById('title')?.remove();
   if (!inspect) {
     const go = () => {
       document.getElementById('title')?.remove();
@@ -300,6 +305,19 @@ async function main() {
   };
 
   let respawnCar = () => {};
+  // dakhoogte van de huidige auto (per model één keer gemeten), voor de missiepijl
+  const roofCache = new Map(), roofBox = new THREE.Box3();
+  const carTop = () => {
+    const k = carMesh.kind ?? 'car';
+    if (!roofCache.has(k)) {
+      const g = carMesh.group, p = g.position.clone(), r = g.rotation.clone();
+      g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
+      const h = roofBox.setFromObject(g).max.y;
+      g.position.copy(p); g.rotation.copy(r); g.updateMatrixWorld(true);
+      roofCache.set(k, Number.isFinite(h) && h > 0.5 ? Math.min(h, 4.5) : 1.6);
+    }
+    return roofCache.get(k);
+  };
   const bigmap = createBigMap(city, game);
   const freecam = createFreeCam(camera, renderer.domElement, game);
   const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
@@ -350,7 +368,12 @@ async function main() {
     renderer.setSize(innerWidth, innerHeight);
   });
 
+  if (resume?.foot) { vehicles.interact(); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); }
   chase.snap();
+  // dev: stand elke seconde bewaren (herladen = verder hier); F8 = melding naar de backlog-inbox
+  const devState = () => resumeState({ x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading, foot: onFoot.active, hours: day.hours });
+  const devNotes = import.meta.env.DEV && !inspect ? createDevNotes({ game, state: devState, canvas: renderer.domElement }) : null;
+  let lastResumeSave = 0;
   const statsEl = q.get('stats') === '1' ? document.getElementById('help') : null; // dev-only
   let lastStats = 0;
   const fpsCounter = createFpsCounter(renderer);
@@ -476,7 +499,8 @@ async function main() {
       hud.update(view);
       monumentSign.update(view);
       bigmap.update(view, mission?.target.point); freecam.update(dt);
-      arrow.update(pose, mission ? mission.target.point : null, now / 1000);
+      if (mission) arrow.update({ ...pose, y: view.y + (onFoot.active ? 2.1 : carTop() + 0.6) }, mission.target.point, now / 1000); // boven dak/hoofd, ook op hoge grond
+      else arrow.update(pose, null);
       edge.update(pose, now);
       if (mission) {
         if (isArrived(mission, { street: hud.currentStreet, x: actor.x, z: actor.z, speed: actor.speed }, now)) {
@@ -514,6 +538,8 @@ async function main() {
       const nm = `gta-grunn-${Math.round(camera.position.x)}-${Math.round(camera.position.z)}.png`;
       renderer.domElement.toBlob((bl) => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = nm; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
     }
+    devNotes?.afterRender();
+    if (import.meta.env.DEV && !inspect && now - lastResumeSave > 1000) { lastResumeSave = now; saveResume(sessionStorage, devState()); }
     if (statsEl && now - lastStats > 1000) {
       lastStats = now;
       statsEl.textContent = `calls ${renderer.info.render.calls} · triangles ${renderer.info.render.triangles}`;
