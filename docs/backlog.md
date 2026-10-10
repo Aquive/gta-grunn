@@ -14,7 +14,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] **[G]** Bushokjes globaal goed geplaatst + haltebord met plaat aan beide kanten van de paal (wt/abri2).
 
 ## Licht
-- [ ] **[G]** Verlichte ramen hebben allemaal dezelfde kleur: variatie per pand/raam (warm wit, geel, oranje, koel wit/tv-blauw, gedimd).
 - [ ] Jongens: donkerblond oogt lichtbruin (één kleur in `CELL_OVERRIDES`); geparkeerde auto deels voor de spawn-view.
 - [ ] BGT: gebakken klinkers te rood (`src/groundMaterials.js`) — mogelijk opgelost door het straatprofiel.
 - [ ] `fetch-commons.mjs` herschrijft `public/references/commons.json` en `docs/references/commons-overzicht.md`: nagaan of de nieuwe versie mee moet.
