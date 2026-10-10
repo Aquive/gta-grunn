@@ -13,13 +13,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Licht
 - [ ] BGT: gebakken klinkers te rood (`src/groundMaterials.js`) — mogelijk opgelost door het straatprofiel.
-- [ ] `fetch-commons.mjs` herschrijft `public/references/commons.json` en `docs/references/commons-overzicht.md`: nagaan of de nieuwe versie mee moet.
-- [ ] `facadegen.js` gebruikt een eigen kopie van de raamdrempel-formule i.p.v. `WINDOW_GATE_GLSL`.
-- [ ] Bussen zonder gloeiende koplampjes; lichtvlek koplampen zonder mist-demping.
 - [ ] Screenshot-spot `kaart-hoogkerk` controleren.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
-- [ ] Stadhuis: botsing voor bordes en trap.
-- [ ] Missies kiezen soms corridorstraten → erg lange ritten; afstand begrenzen.
 
 ## Middel
 - [ ] Mogelijke z-fighting tussen gevels `gevels-S07` en `grotemarkt-gevels` (x −10, z −40) en tussen dakvlakken (probe zf2; in de render niet gezien).
