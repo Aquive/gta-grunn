@@ -115,12 +115,13 @@ describe('abri (bushokje)', () => {
     expect(p.abriPosterMaterial).toBeTruthy();
   });
   it('open voorkant naar de weg, botsingsrechthoek rond het hokje', () => {
-    // halte op z=4 boven de weg z=0: hokje schuift 0,7 m van de weg (z≈4,7); frame-matrix draait lokale +z naar de weg (-z)
+    // halte op z=4 boven de weg z=0 (geen grondlaag: stoeprand op de halve OSM-breedte 3 m): voorrand 0,7 m achter de
+    // stoeprand, oorsprong nog 0,78 m (halve diepte) verder: z ≈ 4,48; frame-matrix draait lokale +z naar de weg (-z)
     const e = named('abri-frame').instanceMatrix.array;
-    expect(e[14]).toBeCloseTo(4.7, 1);
+    expect(e[14]).toBeCloseTo(3 + 0.7 + 0.78, 1);
     expect(e[10]).toBeCloseTo(-1, 5); // lokale z-as wijst naar -z (weg)
     const grid = createGrid(p.collisionPolygons, 50);
-    expect(findCollision(grid, { ...createCar({ x: 40, z: 4.7, heading: 0 }), x: 40, z: 4.7 })).not.toBeNull();
+    expect(findCollision(grid, { ...createCar({ x: 40, z: 4.5, heading: 0 }), x: 40, z: 4.5 })).not.toBeNull();
   });
 });
 
@@ -133,6 +134,6 @@ describe('abri richt zich op de busroute', () => {
     };
     const e = buildProps(c).group.children.find((m) => m.name === 'abri-frame').instanceMatrix.array;
     expect(e[10]).toBeCloseTo(1, 5); // lokale +z (open kant) wijst naar +z: de busroute
-    expect(e[14]).toBeCloseTo(4 - 0.7, 5);
+    expect(e[14]).toBeCloseTo(11 - (3 + 0.7 + 0.78), 5); // aan de haltekant van de busroute, 0,7 m achter de stoeprand
   });
 });

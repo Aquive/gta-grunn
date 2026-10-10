@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBreakables } from './lib/breakable.js';
-import { abriRoadSegments, abriPlacement, abriRing } from './lib/abriPlacement.js';
+import { placeAbris, abriRing } from './lib/abriPlacement.js';
 import { treeKeepouts } from './lib/treeKeepouts.js';
 import { filterTrees, nearestSpacing } from './lib/trees.js';
 import { TREE_TYPE_NAMES, treeVariant } from './lib/treeTypes.js';
@@ -185,15 +185,14 @@ export function buildProps(city) {
     const glass = instanced(abriGlassGeometry(), new THREE.MeshStandardMaterial({ color: '#d6eaee', transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0.1, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }), stops.length, false);
     frame.name = 'abri-frame'; glass.name = 'abri-glas';
     glass.renderOrder = 1;
-    // open kant naar de busroute van de eigen straat, anders naar de dichtstbijzijnde weg (lib/abriPlacement.js)
-    const segs = abriRoadSegments(stops, city);
+    // op de stoep langs de busweg, lange zijde langs de stoeprand, open kant naar de weg (BGT-grond; lib/abriPlacement.js)
+    const placements = placeAbris(stops, city);
     const atlas = signAtlas(stops.map((s) => s.name));
     posterAtlas = createPosterAtlas();
     const signGeos = [], posterGeos = [], posterQuads = [];
     let vtx = 0;
     stops.forEach((s, i) => {
-      const seg = segs[i];
-      const pl = abriPlacement(s, seg);
+      const pl = placements[i];
       const { ax, az, face } = pl;
       const b = base(ax, surfaceY(ax, az), az, face).clone();
       frame.setMatrixAt(i, b);
