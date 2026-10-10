@@ -182,7 +182,8 @@ function shade(hex, k) { const c = new THREE.Color(hex); return '#' + (k < 0 ? c
  */
 export function createPosterAtlas() {
   const hasDom = typeof document !== 'undefined';
-  const material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.32, metalness: 0, emissive: '#ffffff', emissiveIntensity: 0 });
+  // Tot de manifest-check klaar is blijft de vitrine donker (effen), zodat de placeholders niet even oplichten.
+  const material = new THREE.MeshStandardMaterial({ color: '#202326', roughness: 0.32, metalness: 0, emissive: '#000000', emissiveIntensity: 0 });
   let targets = null; // { ids, geo, quads: [{abri, slot, start}] }
   let layout = null, count = 0;
 
@@ -203,6 +204,7 @@ export function createPosterAtlas() {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
     const old = material.map;
+    material.color.set('#ffffff'); material.emissive.set('#ffffff');
     material.map = tex; material.emissiveMap = tex; material.needsUpdate = true;
     old?.dispose();
     applyUVs();
@@ -224,7 +226,6 @@ export function createPosterAtlas() {
   }
 
   if (hasDom) {
-    paint(null);
     fetch('abri/index.json', { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => [])
@@ -234,7 +235,7 @@ export function createPosterAtlas() {
         im.onerror = () => { console.warn(`abri: poster ${f} niet geladen`); ok(null); };
         im.src = `abri/${encodeURIComponent(f)}`;
       }))))
-      .then((ims) => { const good = ims.filter(Boolean); if (good.length) paint(good); });
+      .then((ims) => { const good = ims.filter(Boolean); paint(good.length ? good : null); }); // geen posters: placeholders pas nu
   } else material.color.set('#7a5aa8');
 
   return {

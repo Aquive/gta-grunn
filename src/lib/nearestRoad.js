@@ -71,3 +71,17 @@ export function nearestRoadSegment(index, x, z, maxDist = 12) {
   const rot = segmentHeading(best.a, best.b);
   return { name: best.name, a: best.a, b: best.b, point: [best.a[0] + t * dx, best.a[1] + t * dz], dist: bestD, rot };
 }
+
+/** Alle straatnamen met een segment binnen maxDist van (x, z). */
+export function roadNamesNear(index, x, z, maxDist = 12) {
+  const { cells, cellSize } = index;
+  const reach = Math.ceil(maxDist / cellSize);
+  const cx0 = Math.floor(x / cellSize), cz0 = Math.floor(z / cellSize);
+  const names = new Set();
+  for (let cx = cx0 - reach; cx <= cx0 + reach; cx++) {
+    for (let cz = cz0 - reach; cz <= cz0 + reach; cz++) {
+      for (const seg of cells.get(key(cx, cz)) ?? []) if (distToSegment([x, z], seg.a, seg.b) <= maxDist) names.add(seg.name);
+    }
+  }
+  return names;
+}

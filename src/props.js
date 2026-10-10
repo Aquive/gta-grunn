@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBreakables } from './lib/breakable.js';
-import { createRoadIndex, nearestRoadSegment } from './lib/nearestRoad.js';
+import { abriRoadSegments, abriPlacement, abriRing } from './lib/abriPlacement.js';
+import { treeKeepouts } from './lib/treeKeepouts.js';
 import { filterTrees, nearestSpacing } from './lib/trees.js';
 import { TREE_TYPE_NAMES, treeVariant } from './lib/treeTypes.js';
 import { buildTreeBatches } from './treeModels.js';
@@ -28,15 +29,6 @@ function part(b, lx, ly, lz, ry = 0) {
   Q.setFromAxisAngle(Y, ry);
   LOCAL.compose(V.set(lx, ly, lz), Q, ONE);
   return M.multiplyMatrices(b, LOCAL);
-}
-
-/** Georiënteerd rechthoekig botsingspolygon (gesloten ring). Lokale z = (sin rot, cos rot). */
-function orientedRect(cx, cz, halfW, halfL, rot) {
-  const fx = Math.sin(rot), fz = Math.cos(rot), rx = Math.cos(rot), rz = -Math.sin(rot);
-  const c = (w, l) => [cx + rx * w + fx * l, cz + rz * w + fz * l];
-  const ring = [c(-halfW, -halfL), c(halfW, -halfL), c(halfW, halfL), c(-halfW, halfL)];
-  ring.push(ring[0]);
-  return ring;
 }
 
 function instanced(geometry, material, count, castShadow = true) {
@@ -90,8 +82,8 @@ export function buildProps(city) {
 
   // Bomen: opgeschoond (geen bomen op rijbaan/in gebouw/water, geen dubbelen), 6 soorten met elk TREE_VARIANTS vertakte
   // modellen (src/treeModels.js): drie BatchedMeshes (schors, blad, verre kroon) voor alle bomen samen.
-  const treeStats = { raw: trees.length, removed: { building: 0, water: 0, road: 0, duplicate: 0 }, types: {} };
-  const { kept: keptTrees, removed } = filterTrees(trees, city);
+  const treeStats = { raw: trees.length, removed: { building: 0, water: 0, road: 0, duplicate: 0, keepout: 0 }, types: {} };
+  const { kept: keptTrees, removed } = filterTrees(trees, { ...city, keepouts: treeKeepouts(city, stops) });
   treeStats.removed = removed;
   let treeControl = null;
   if (keptTrees.length) {
@@ -189,31 +181,24 @@ export function buildProps(city) {
   // Bushaltes: abri naar referentiefoto (src/abri.js): frame, glas, posters (atlas) en naamborden.
   // (Geen statische bus meer: echte bussen rijden in het verkeer, bus-mesh.js.)
   if (stops.length) {
-    const index = createRoadIndex(city.roads ?? []);
     const frame = instanced(abriFrameGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.55 }), stops.length);
     const glass = instanced(abriGlassGeometry(), new THREE.MeshStandardMaterial({ color: '#d6eaee', transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0.1, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }), stops.length, false);
     frame.name = 'abri-frame'; glass.name = 'abri-glas';
     glass.renderOrder = 1;
-    // open kant naar de busroute (gescheiden rijbanen: de dichtstbijzijnde wegas is vaak de verkeerde), anders naar de weg
-    const busIndex = createRoadIndex((city.busRoutes ?? []).map((r) => ({ name: 'bus', points: r.points })));
-    const segs = stops.map((s) => nearestRoadSegment(busIndex, s.x, s.z, 20) ?? nearestRoadSegment(index, s.x, s.z, 30));
+    // open kant naar de busroute van de eigen straat, anders naar de dichtstbijzijnde weg (lib/abriPlacement.js)
+    const segs = abriRoadSegments(stops, city);
     const atlas = signAtlas(stops.map((s) => s.name));
     posterAtlas = createPosterAtlas();
     const signGeos = [], posterGeos = [], posterQuads = [];
     let vtx = 0;
     stops.forEach((s, i) => {
-      const rot = s.rot ?? 0;
       const seg = segs[i];
-      // abri een halve meter weg van de weg, open voorkant (+z lokaal) naar de weg
-      let tx = 0, tz = 0;
-      if (seg && seg.dist > 0.01) { tx = (seg.point[0] - s.x) / seg.dist; tz = (seg.point[1] - s.z) / seg.dist; }
-      const ax = s.x - tx * 0.7, az = s.z - tz * 0.7;
-      const face = tx || tz ? Math.atan2(tx, tz) : rot + Math.PI / 2;
+      const pl = abriPlacement(s, seg);
+      const { ax, az, face } = pl;
       const b = base(ax, surfaceY(ax, az), az, face).clone();
       frame.setMatrixAt(i, b);
       glass.setMatrixAt(i, b);
-      const fx = ABRI_FOOTPRINT.cx;
-      collisionPolygons.push(orientedRect(ax + Math.cos(face) * fx, az - Math.sin(face) * fx, ABRI_FOOTPRINT.halfW, ABRI_FOOTPRINT.halfL, face));
+      collisionPolygons.push(abriRing(pl, ABRI_FOOTPRINT));
       for (const q of abriPosterQuads()) {
         q.geo.applyMatrix4(b);
         posterQuads.push({ abri: i, slot: q.slot, start: vtx, uv0: Array.from(q.geo.attributes.uv.array) });
