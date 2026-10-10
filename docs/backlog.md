@@ -27,7 +27,6 @@ Eigen ideeën en gevonden tekortkomingen (uit agentrapporten en tests). Bovenaan
 - [ ] Hoogte verkeersauto's per carrosserie (nu één wielmaat voor alle auto's).
 
 ## Techniek en prestaties
-- [ ] Screenshots/smoke-test via echte GPU i.p.v. SwiftShader (veel sneller) — uitzoeken.
 - [ ] Echt streamen van tegels (nu laadt alle tegel-JSON bij de start); buildings.bin 10 MB verkleinen (T33/T38).
 - [ ] Props/borden/geveldetails per tegel cullen.
 - [ ] `WEBGL_multi_draw` ontbreekt in sommige browsers → bomen worden 1 draw call per boom; testen in Safari/Firefox.
@@ -35,7 +34,11 @@ Eigen ideeën en gevonden tekortkomingen (uit agentrapporten en tests). Bovenaan
 
 ## Lopend
 - [ ] BGT-grondlaag (agent bezig).
-- [ ] Kades met verlaagd water en brugopritten (agent bezig).
+- [ ] Kades met verlaagd water en brugopritten (klaar, fase1 wordt in de branch gemerged). Daarna nog:
+  - beweegbare bruggen begrensd op 1,5 m (AHN meet 2,2–2,5 m), Laan 1940-1945 begrensd op 4 m;
+  - boezempeil NAP −0,93 m is een aanname;
+  - panden aan bruggenhoofden staan tot ~1 m in de oprit; massieve landhoofden bij de Herebrug;
+  - water van de contextring buiten het speelgebied nog op het oude peil.
 
 ## Vragen aan de gebruiker
 - Mapillary-licentie (CC BY-SA): mogen afgeleide gevelkleuren/foto's mee in de publieke versie?
