@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   vatLayout, vatTexel, dedupeVertices, clusterDecimate, advancePhase, figureClip, selectLod,
-  pickVariant, cellPalette, ATLAS, skinRegion, recolorPixels, PEOPLE_LOD, CYCLE,
+  pickVariant, cellPalette, ATLAS, skinRegion, recolorPixels, recolorCell, PEOPLE_LOD, CYCLE,
 } from '../src/lib/people.js';
 
 describe('VAT-indeling', () => {
@@ -140,5 +140,19 @@ describe('skin-hertinten', () => {
     const refs = { skin: [245, 148, 111], hair: [32, 16, 16], top: [0, 0, 0], accent: [0, 0, 0], pants: [0, 0, 0], shoes: [0, 0, 0] };
     recolorPixels(px, 1, 1, refs, { skin: '#000000', hair: '#d8b25a', top: '#000000', accent: '#000000', pants: '#000000', shoes: '#000000' }, () => 'face');
     expect(Array.from(px.slice(0, 3))).toEqual([86, 71, 36]);
+  });
+});
+
+describe('recolorCell (atlas-worker)', () => {
+  it('geeft dezelfde pixels als recolorPixels met de gutter-regio', () => {
+    const cell = 32, gutter = 2, inner = cell - 2 * gutter;
+    const refs = { skin: [200, 160, 130], hair: [60, 40, 20], top: [30, 90, 200] };
+    const pal = { base: 'x', skin: '#8d5524', hair: '#d8b25a', top: '#cc2222' };
+    const mk = () => { const a = new Uint8ClampedArray(cell * cell * 4); for (let i = 0; i < a.length; i++) a[i] = (i * 37 + (i >> 5) * 11) % 256; for (let p = 0; p < a.length; p += 12) { a[p] = 200; a[p + 1] = 160; a[p + 2] = 130; } return a; };
+    const clamp01 = (v) => Math.min(0.999, Math.max(0, v));
+    const want = recolorPixels(mk(), cell, cell, refs, pal, (x, y) => skinRegion(clamp01((x + 0.5 - gutter) / inner), clamp01((y + 0.5 - gutter) / inner)));
+    const got = recolorCell(mk(), refs, pal, { cell, gutter });
+    expect(Array.from(got)).toEqual(Array.from(want));
+    expect(Array.from(got)).not.toEqual(Array.from(mk()));
   });
 });
