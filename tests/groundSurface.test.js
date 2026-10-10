@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  materialFor, layerOf, SURFACE_MATERIALS, applyGroundProfiles, fillStripItems, markable, kerbCarriage, kerbSide, roleOf,
+  materialFor, layerOf, SURFACE_MATERIALS, applyGroundProfiles, isRaised, createRoadCrossing, betweenCarriageways, fillStripItems, markable, kerbCarriage, kerbSide, roleOf,
 } from '../src/lib/groundSurface.js';
 import { STREET_PROFILES, profileFor } from '../src/lib/streetProfiles.js';
 import { createGroundIndex, uncoveredRuns, coveredFraction, groundKerbs } from '../src/lib/groundCover.js';
@@ -174,6 +174,48 @@ describe('applyGroundProfiles (synthetische stad)', () => {
   });
 });
 
+describe('smalle dwarsstroken en oversteken blijven laag (geen drempel)', () => {
+  const city = () => ({
+    roads: [
+      { id: 1, name: 'Hoofdweg', group: 'road', kind: 'residential', width: 6, points: [[0, 0], [80, 0]] },
+      { id: 2, name: 'Hoofdweg', group: 'road', kind: 'residential', width: 6, points: [[0, 12], [80, 12]] },
+      { id: 3, name: 'Hoofdweg', group: 'road', kind: 'residential', width: 6, points: [[60, -20], [60, -8]] },
+    ],
+    ground: [
+      { cls: 'asfalt', surf: 'asfalt', rings: [rect(0, -3, 80, 3)] },
+      { cls: 'asfalt', surf: 'asfalt', rings: [rect(0, 5.5, 80, 15)] },
+      { cls: 'trottoir', surf: 'tegels', rings: [rect(0, -8, 40, -3)] },            // gewone stoep: verhoogd
+      { cls: 'verhard', surf: 'tegels', rings: [rect(20, -1, 22, 13)] },             // dwarsstrook over beide rijbanen
+      { cls: 'verhard', surf: 'tegels', rings: [rect(30, 3, 60, 5.5)] },             // smal (2,5 m) tussen twee rijbanen, raakt geen as
+      { cls: 'verhard', surf: 'tegels', rings: [rect(58, -15, 62, -10)] },           // oprit: de as van een zijweg eindigt/loopt erin
+    ],
+  });
+  it('gewone stoep verhoogd; dwarsstrook, smalle tussenstrook en oprit niet', () => {
+    const c = city();
+    const { stats } = applyGroundProfiles(c, { inRing: () => false });
+    const [, , stoep, dwars, tussen, oprit] = c.ground;
+    expect(stoep.layer).toBe('SIDEWALK');
+    expect(dwars.layer).not.toBe('SIDEWALK');
+    expect(tussen.layer).not.toBe('SIDEWALK');
+    expect(oprit.layer).not.toBe('SIDEWALK');
+    expect(stats.unraisedCrossing).toBe(2); // de dwarsstrook werd al door de bemonstering (driven) laag gehouden; tussenstrook en oprit door de nieuwe controle
+  });
+  it('createRoadCrossing: snijding of eindpunt erbinnen, niet bij een rijweg ernaast', () => {
+    const crosses = createRoadCrossing(city().roads);
+    expect(crosses(rect(20, -1, 22, 13))).toBe(true);
+    expect(crosses(rect(58, -15, 62, -10))).toBe(true);
+    expect(crosses(rect(0, -8, 40, -3))).toBe(false);
+  });
+  it('betweenCarriageways: onafhankelijk van de windrichting; breed of eenzijdig telt niet', () => {
+    const at = (x, z) => (z > -3 && z < 3) || (z > 5.5 && z < 15);
+    const r = rect(30, 3, 60, 5.5), rev = [...r].reverse();
+    expect(betweenCarriageways(r, at)).toBe(true);
+    expect(betweenCarriageways(rev, at)).toBe(true);
+    expect(betweenCarriageways(rect(0, -8, 40, -3), at)).toBe(false); // breed (5 m), één kant
+    expect(betweenCarriageways(rect(30, 3, 60, 7), at)).toBe(false);  // breder dan 3 m
+  });
+});
+
 describe('echte data (public/ground.bin + city.json)', () => {
   const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url)));
   city.ground = decodeGround(readFileSync(new URL('../public/ground.bin', import.meta.url)));
@@ -188,6 +230,10 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(mats('Brugstraat', ['rijklinker'])).toEqual(new Set(['rijklinker']));
     expect(mats('Herestraat', ['trottoir'])).toEqual(new Set(['winkel']));
     expect(mats('Grote Markt', ['trottoir', 'rijklinker'])).toEqual(new Set(['visgraat']));
+  });
+  it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
+    const crosses = createRoadCrossing(city.roads);
+    expect(city.ground.filter((g) => isRaised(g) && crosses(g.rings[0])).length).toBe(0);
   });
   it('vrijwel alle OSM-stroken in de binnenstad worden door de BGT vervangen', () => {
     expect(stats.hiddenRoads).toBeGreaterThan(city.roads.length * 0.8);
