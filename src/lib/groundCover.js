@@ -1,7 +1,7 @@
 // Dekking door de BGT-grondlaag (pure geometrie): ruimtelijke index op de BGT-vlakken, welke stukken van een
 // OSM-strook nog getekend moeten worden (alleen waar geen BGT ligt, bv. op brugopritten of boven water), en de
 // trottoirbanden langs de BGT-rijbaanranden. Zie src/lib/groundSurface.js voor de materialen.
-import { pointInPolygon } from './polygon.js';
+import { pointInPolygon, polygonTester } from './polygon.js';
 
 /**
  * Raster-index op grondvlakken [{rings}] (buitenring + gaten). `at(x, z)` → het vlak op dat punt of null.
@@ -18,7 +18,7 @@ export function createGroundIndex(items, cell = 16) {
     for (const [x, z] of ring) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }
     // eigen record (vaste vorm, platte coördinaten): los van de velden die later op de vlakken komen
     const flat = (r) => { const a = new Float64Array(r.length * 2); r.forEach(([x, z], i) => { a[i * 2] = x; a[i * 2 + 1] = z; }); return a; };
-    const e = { it, minX, minZ, maxX, maxZ, outer: flat(ring), holes: it.rings.slice(1).map(flat) };
+    const e = { it, minX, minZ, maxX, maxZ, outer: flat(ring), holes: it.rings.slice(1).map(flat), tOuter: null, tHoles: null };
     size++;
     for (let cx = Math.floor(minX / cell); cx <= Math.floor(maxX / cell); cx++) {
       for (let cz = Math.floor(minZ / cell); cz <= Math.floor(maxZ / cell); cz++) {
@@ -34,14 +34,25 @@ export function createGroundIndex(items, cell = 16) {
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       if (x < e.minX || x > e.maxX || z < e.minZ || z > e.maxZ) continue;
-      if (!inFlat(e.outer, x, z)) continue;
+      // grote ringen: polygonTester (randen per z-band, exact dezelfde test als inFlat), lui per vlak
+      const outer = e.outer.length >= 64 ? (e.tOuter ??= testerOf(e.outer)) : null;
+      if (outer ? !outer(x, z) : !inFlat(e.outer, x, z)) continue;
       let hole = false;
-      for (let h = 0; h < e.holes.length && !hole; h++) hole = inFlat(e.holes[h], x, z);
+      for (let h = 0; h < e.holes.length && !hole; h++) {
+        hole = e.holes[h].length >= 64 ? ((e.tHoles ??= [])[h] ??= testerOf(e.holes[h]))(x, z) : inFlat(e.holes[h], x, z);
+      }
       if (!hole) return e.it;
     }
     return null;
   }
   return { at, covered: (x, z) => at(x, z) !== null, size };
+}
+
+/** polygonTester op een platte coördinatenlijst (eigen kopie, dus los van latere wijzigingen aan het vlak). */
+function testerOf(a) {
+  const ring = [];
+  for (let i = 0; i < a.length; i += 2) ring.push([a[i], a[i + 1]]);
+  return polygonTester(ring);
 }
 
 /** Punt-in-polygoon (even-oneven) op een platte coördinatenlijst [x0, z0, x1, z1, …]. */

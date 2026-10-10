@@ -11,7 +11,16 @@ function roadDistance(index, [x, z], maxDist) {
   let best = Infinity;
   for (let cx = cx0 - reach; cx <= cx0 + reach; cx++) {
     for (let cz = cz0 - reach; cz <= cz0 + reach; cz++) {
-      for (const seg of cells.get(`${cx},${cz}`) ?? []) best = Math.min(best, distToSegment([x, z], seg.a, seg.b));
+      const list = cells.get(`${cx},${cz}`);
+      if (!list) continue;
+      for (const seg of list) {
+        // snelle ondergrens: afstand tot de omhullende van het segment; alleen als die kan winnen exact rekenen
+        const { a, b } = seg;
+        const ex = Math.max(Math.min(a[0], b[0]) - x, 0, x - Math.max(a[0], b[0]));
+        const ez = Math.max(Math.min(a[1], b[1]) - z, 0, z - Math.max(a[1], b[1]));
+        if (ex * ex + ez * ez > (best + 1e-6) * (best + 1e-6)) continue; // marge tegen afronding
+        best = Math.min(best, distToSegment([x, z], a, b));
+      }
     }
   }
   return best <= maxDist ? best : Infinity;

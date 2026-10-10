@@ -19,7 +19,7 @@ import { createDayCycle } from './daycycle.js';
 import { createGuard, guardedLoop } from './lib/guard.js';
 import { formatClock, pedestrianDensity, trafficDensity, bikeDensity, busDensity } from './lib/dayclock.js';
 import { nightOf } from './lib/crowd.js';
-import { getLitMaterials } from './materials.js';
+import { getLitMaterials, preparePavingTextures } from './materials.js';
 import { createChaseCamera, createDragOrbit } from './camera.js';
 import { createChangelog } from './changelog.js';
 import { createBigMap } from './bigmap.js';
@@ -124,6 +124,7 @@ async function loadFacadeStyles() {
 
 async function main() {
   await paintLoading(4, 'Kaartgegevens laden');
+  const pavingP = preparePavingTextures(); // bestratingstexturen in een worker, parallel aan het laden
   const cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles();
   // BGT-grondlaag (npm run fetch:bgt + build:city); ?bgt=0 = oude OSM-ondergrond. Ontbreekt → leeg.
   const groundP = new URLSearchParams(location.search).get('bgt') === '0' ? Promise.resolve(null) : fetch('./ground.bin').then((r) => (r.ok ? r.arrayBuffer() : null), () => null);
@@ -176,6 +177,7 @@ async function main() {
   const SNAP = 2;
   await paintLoading(35, 'Renderer starten');
 
+  await pavingP; // meestal al klaar; anders schildert pavingTextures() zelf
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
   buildCountryside(city, world); // sloten, hekken/schrikdraad, heggen, struiken (per tegel; countryside.js)

@@ -1,4 +1,4 @@
-import { distToSegment, pointInPolygon, signedArea2 } from './polygon.js';
+import { distToSegment, pointInPolygon, signedArea2, anyPolygonContains } from './polygon.js';
 import { wallPlanes, layoutPlane, createFootprintIndex, insideOther } from './facadeLayout.js';
 import { decodeFc, styleFromYear } from './facadeClass.js';
 
@@ -229,6 +229,7 @@ export function ccwRing(ring) { return signedArea2(ring) > 0 ? ring : [...ring].
 export function fencePanels(polygon, { buildings = [], roads = [], panel = 2.4 } = {}) {
   const ring = ccwRing(polygon);
   const index = createSegmentIndex(roads);
+  const inBuilding = anyPolygonContains(buildings.map((bl) => bl.footprint));
   const out = [];
   for (let i = 0; i + 1 < ring.length; i++) {
     const a = ring[i], e = ring[i + 1];
@@ -240,7 +241,7 @@ export function fencePanels(polygon, { buildings = [], roads = [], panel = 2.4 }
     for (let k = 0; k < n; k++) {
       const s0 = k * step, s1 = (k + 1) * step, sm = (s0 + s1) / 2;
       const mid = [a[0] + tx * sm, a[1] + tz * sm];
-      if (buildings.some((bl) => pointInPolygon(mid, bl.footprint))) continue;
+      if (inBuilding(mid[0], mid[1])) continue;
       const hit = index.nearest(mid, 6);
       if (hit && hit.d < hit.seg.road.width / 2 - 0.2) continue;
       out.push({ ax: a[0] + tx * s0, az: a[1] + tz * s0, bx: a[0] + tx * s1, bz: a[1] + tz * s1, nx, nz, tx, tz, len: step, edge: i, k, s0, s1, edgeLen: L, ex: a[0], ez: a[1] });

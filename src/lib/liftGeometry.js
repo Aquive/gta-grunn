@@ -28,33 +28,31 @@ export function liftTriangles(pos, attrs, lift, touches, maxEdge = 2) {
   const outPos = [];
   const outAttr = Object.fromEntries(names.map((n) => [n, []]));
   const m2 = maxEdge * maxEdge;
-  // vertex = { p: [x,y,z], a: {name: [..]} }
+  // vertex = Float64Array [x, y, z, ...attributen achter elkaar] (offset per naam): geen objecten per hoekpunt
+  const offs = [], sizes = [];
+  let stride = 3;
+  for (const n of names) { offs.push(stride); sizes.push(attrs[n].itemSize); stride += attrs[n].itemSize; }
   const vert = (t, k) => {
     const i = t * 3 + k;
-    const v = { p: [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], a: {} };
-    for (const n of names) { const { array, itemSize } = attrs[n]; v.a[n] = Array.from({ length: itemSize }, (_, j) => array[i * itemSize + j]); }
+    const v = new Float64Array(stride);
+    v[0] = pos[i * 3]; v[1] = pos[i * 3 + 1]; v[2] = pos[i * 3 + 2];
+    for (let q = 0; q < names.length; q++) { const { array } = attrs[names[q]], sz = sizes[q]; for (let j = 0; j < sz; j++) v[offs[q] + j] = array[i * sz + j]; }
     return v;
   };
-  const mid = (u, v) => ({
-    p: [(u.p[0] + v.p[0]) / 2, (u.p[1] + v.p[1]) / 2, (u.p[2] + v.p[2]) / 2],
-    a: Object.fromEntries(names.map((n) => [n, u.a[n].map((x, j) => (x + v.a[n][j]) / 2)])),
-  });
-  const h2 = (u, v) => (u.p[0] - v.p[0]) ** 2 + (u.p[2] - v.p[2]) ** 2;
-  const emit = (v) => {
-    outPos.push(v.p[0], v.p[1] + lift(v.p[0], v.p[2]), v.p[2]);
-    for (const n of names) outAttr[n].push(...v.a[n]);
+  const mid = (u, v) => {
+    const m = new Float64Array(stride);
+    for (let j = 0; j < stride; j++) m[j] = (u[j] + v[j]) / 2;
+    return m;
   };
-  const emitRaw = (t) => {
-    for (let k = 0; k < 9; k++) outPos.push(pos[t * 9 + k]);
-    for (const n of names) {
-      const { array, itemSize } = attrs[n];
-      for (let k = 0; k < 3 * itemSize; k++) outAttr[n].push(array[t * 3 * itemSize + k]);
-    }
+  const h2 = (u, v) => (u[0] - v[0]) ** 2 + (u[2] - v[2]) ** 2;
+  const emit = (v) => {
+    outPos.push(v[0], v[1] + lift(v[0], v[2]), v[2]);
+    for (let q = 0; q < names.length; q++) { const out = outAttr[names[q]]; for (let j = 0; j < sizes[q]; j++) out.push(v[offs[q] + j]); }
   };
   const split = (a, b, c, depth) => {
     if (depth < 12 && (h2(a, b) > m2 || h2(b, c) > m2 || h2(c, a) > m2)) {
-      const minX = Math.min(a.p[0], b.p[0], c.p[0]), maxX = Math.max(a.p[0], b.p[0], c.p[0]);
-      const minZ = Math.min(a.p[2], b.p[2], c.p[2]), maxZ = Math.max(a.p[2], b.p[2], c.p[2]);
+      const minX = Math.min(a[0], b[0], c[0]), maxX = Math.max(a[0], b[0], c[0]);
+      const minZ = Math.min(a[2], b[2], c[2]), maxZ = Math.max(a[2], b[2], c[2]);
       if (touches(minX, maxX, minZ, maxZ)) {
         const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
         split(a, ab, ca, depth + 1); split(ab, b, bc, depth + 1); split(ca, bc, c, depth + 1); split(ab, bc, ca, depth + 1);
@@ -63,13 +61,44 @@ export function liftTriangles(pos, attrs, lift, touches, maxEdge = 2) {
     }
     emit(a); emit(b); emit(c);
   };
-  for (let t = 0; t < nTri; t++) {
-    if (!hit[t]) emitRaw(t);
-    else split(vert(t, 0), vert(t, 1), vert(t, 2), 0);
+  // Ongeraakte driehoeken worden als aaneengesloten blokken uit de invoer gekopieerd (geen push per getal);
+  // onderverdeelde driehoeken komen uit outPos/outAttr. chunks: [bron, van, tot] in driehoeken, of null = gesplitst deel.
+  const chunks = [];
+  for (let t = 0; t < nTri;) {
+    if (!hit[t]) {
+      const t0 = t;
+      while (t < nTri && !hit[t]) t++;
+      chunks.push([t0, t]);
+    } else {
+      const p0 = outPos.length, a0 = names.map((n) => outAttr[n].length);
+      while (t < nTri && hit[t]) { split(vert(t, 0), vert(t, 1), vert(t, 2), 0); t++; }
+      chunks.push({ p0, p1: outPos.length, a0, a1: names.map((n) => outAttr[n].length) });
+    }
   }
+  const assemble = (src, gen, per, from, to) => {
+    let len = 0;
+    for (const c of chunks) len += Array.isArray(c) ? (c[1] - c[0]) * per : to(c) - from(c);
+    const out = new Float32Array(len);
+    let o = 0;
+    for (const c of chunks) {
+      if (Array.isArray(c)) {
+        const a = c[0] * per, b = c[1] * per;
+        if (ArrayBuffer.isView(src)) out.set(src.subarray(a, b), o); else for (let k = a; k < b; k++) out[o + k - a] = src[k];
+        o += b - a;
+      } else {
+        const a = from(c), b = to(c);
+        for (let k = a; k < b; k++) out[o + k - a] = gen[k];
+        o += b - a;
+      }
+    }
+    return out;
+  };
   return {
-    pos: Float32Array.from(outPos),
-    attrs: Object.fromEntries(names.map((n) => [n, { array: Float32Array.from(outAttr[n]), itemSize: attrs[n].itemSize }])),
+    pos: assemble(pos, outPos, 9, (c) => c.p0, (c) => c.p1),
+    attrs: Object.fromEntries(names.map((n, j) => [n, {
+      array: assemble(attrs[n].array, outAttr[n], 3 * attrs[n].itemSize, (c) => c.a0[j], (c) => c.a1[j]),
+      itemSize: attrs[n].itemSize,
+    }])),
     changed: true,
   };
 }

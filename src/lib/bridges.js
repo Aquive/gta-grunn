@@ -1,4 +1,4 @@
-import { pointInPolygon, segmentsIntersect, distToSegment, signedArea2, isClosed } from './polygon.js';
+import { polygonTester, segmentsIntersect, distToSegment, signedArea2, isClosed } from './polygon.js';
 
 const STEP = 0.5;
 
@@ -13,9 +13,27 @@ function crossesRing(a, b, ring) {
   return false;
 }
 
+// Omhullende per water (polygoon, of lijn + halve breedte): snelle afwijzing in inWater. Het laden roept inWater
+// honderdduizenden keren aan (kades, opritten, grondlap); de meeste punten liggen ver van elk water.
+const waterBoxes = new WeakMap();
+function waterBox(w) {
+  const src = w.polygon ?? w.line;
+  let b = waterBoxes.get(w);
+  if (b && b.src === src && b.n === src.length && b.width === w.width) return b;
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const [x, z] of src) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }
+  const pad = w.polygon ? 0 : w.width / 2;
+  b = { src, n: src.length, width: w.width, minX: minX - pad, maxX: maxX + pad, minZ: minZ - pad, maxZ: maxZ + pad,
+    test: w.polygon ? polygonTester(w.polygon) : null };
+  waterBoxes.set(w, b);
+  return b;
+}
+
 /** Zit punt p in dit water (polygoon of lijn met breedte)? */
 export function inWater(p, w) {
-  return w.polygon ? pointInPolygon(p, w.polygon) : distToLine(p, w.line) <= w.width / 2;
+  const b = waterBox(w);
+  if (p[0] < b.minX || p[0] > b.maxX || p[1] < b.minZ || p[1] > b.maxZ) return false; // buiten de omhullende: nooit nat
+  return w.polygon ? b.test(p[0], p[1]) : distToLine(p, w.line) <= w.width / 2;
 }
 
 /**

@@ -132,12 +132,21 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   }
 
   // buslijn: dezelfde rijstrookregel als de dichtstbijzijnde weg (eenmalig bij het opzetten)
+  // omhullende per wegkant: kanten die verder liggen dan de beste tot nu toe worden overgeslagen (zelfde uitkomst)
+  const boxDist = (p, minX, maxX, minZ, maxZ) => Math.hypot(Math.max(minX - p[0], 0, p[0] - maxX), Math.max(minZ - p[1], 0, p[1] - maxZ));
+  const roadBoxes = edges.filter((e) => e.kind === 'road').map((e) => {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const [x, z] of e.points) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }
+    return { e, minX, maxX, minZ, maxZ };
+  });
   const busLane = (p) => {
     let best = null, bd = Infinity;
-    for (const e of edges) {
-      if (e.kind !== 'road') continue;
+    for (const { e, minX, maxX, minZ, maxZ } of roadBoxes) {
+      if (boxDist(p, minX, maxX, minZ, maxZ) > bd + 1e-6) continue;
       for (let i = 0; i + 1 < e.points.length; i++) {
-        const d = distToSegment(p, e.points[i], e.points[i + 1]);
+        const a = e.points[i], b = e.points[i + 1];
+        if (boxDist(p, Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])) > bd + 1e-6) continue;
+        const d = distToSegment(p, a, b);
         if (d < bd) { bd = d; best = e; }
       }
     }
