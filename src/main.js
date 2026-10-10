@@ -32,6 +32,7 @@ import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './s
 import { createArrow } from './arrow.js';
 import { loadResume, saveResume, resumeState, wantsResume } from './lib/devResume.js';
 import { createDevNotes } from './devNotes.js';
+import { applyPlaceFixes } from './lib/placeFixes.js';
 import { createMissionUi } from './missions-ui.js';
 import { createCar, stepCar, tuningFor } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
@@ -143,6 +144,11 @@ async function main() {
   city.ground = groundBuf ? assignGroundTiles(decodeGround(groundBuf), city.core) : [];
   try { positions = await bldP; validateBuildings(city, positions.length); positions = decodeBuildings(positions, city.buildings); }
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
+  { // plaatsfixes per object (lib/placeFixes.js): verkeerd geplaatste bomen/banken/borden weg, verplaatst of toegevoegd
+    const fixed = applyPlaceFixes(city.props ?? []);
+    city.props = fixed.props;
+    for (const f of fixed.unmatched) console.warn('plaatsfix zonder treffer:', f);
+  }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   await paintLoading(24, 'Stadsgegevens verwerken');
   applyPaving(city); // bestrating binnen de diepenring (winkelklinker/visgraat, paveWidth tot de gevels), dus vóór initSurface
@@ -368,7 +374,6 @@ async function main() {
     renderer.setSize(innerWidth, innerHeight);
   });
 
-  if (resume?.foot) { vehicles.interact(); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); }
   chase.snap();
   // dev: stand elke seconde bewaren (herladen = verder hier); F8 = melding naar de backlog-inbox
   const devState = () => resumeState({ x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading, foot: onFoot.active, hours: day.hours });
@@ -379,6 +384,7 @@ async function main() {
   const fpsCounter = createFpsCounter(renderer);
   let last = performance.now(), acc = 0;
   let prev = { x: car.x, z: car.z, heading: car.heading };
+  if (resume?.foot) { vehicles.interact(); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // dev: te voet verder
   // Straatleven volgt de klok: iets minder voetgangers en verkeer 's nachts (stappen van 0,05 tegen onnodig herplaatsen)
   let lifeStep = -1;
   function streetLife() {

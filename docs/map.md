@@ -26,6 +26,19 @@ x = oost, z = zuid, y = omhoog. `main.js` laadt alles en draait de framelus (`fr
 | Buitengebied | `context.js` (contextring), `countryside.js`, `hoogkerk.js`, `lib/playArea.js` |
 | Dev | `devNotes.js` (F8-meldtoets → `docs/backlog.md` Inbox), `lib/devResume.js` (herladen op dezelfde plek), `fps.js`, `freecam.js` |
 
+## Snelle knoppen (override-tabellen: één regel per melding, eerst hier kijken)
+| Wens | Tabel |
+|---|---|
+| Straatmateriaal / stoep / vlak plein per straat | `src/lib/streetProfiles.js` `STREET_PROFILES` |
+| Boom, bank, prullenbak, fietsenrek, bord, lantaarn weg/verplaatsen/toevoegen, boomsoort | `src/lib/placeFixes.js` `PLACE_FIXES` |
+| Verkeerstoegang / knip / eenrichting waar OSM fout is | `src/lib/vcpOverrides.js` |
+| Uiterlijk vaste figuren (huid, haar, kleding) | `src/lib/people.js` `CELL_OVERRIDES`, `src/lib/boys.js` |
+| Winkelbord-huisstijl per keten | `src/lib/brandStyles.js` |
+| Boomsoorten (vorm, hoogte, kleur) | `src/lib/treeTypes.js` `TREE_TYPES` |
+| Raamkleuren 's nachts | `src/materials.js` `WINDOW_TINT_GLSL` |
+| Dichtheid verkeer/mensen per uur | `src/lib/dayclock.js` (`trafficDensity`, `pedestrianDensity`, ...) |
+Komt een soort melding vaker terug en is er geen tabel: maak er een (pure `src/lib/<x>.js` + test), dan is de volgende keer één regel.
+
 ## URL-parameters (test)
 `?x=&z=&h=` spawn (h in rad, 0 = noord) · `?time=night|evening|21:30` · `?cam=<landmark>|x,z&from=s&d=&y=&ly=`
 inspectiecamera · `?stats=1` draw calls · `?fps=1` · `?fresh=1` niet verder waar je was · `?weather=rain` ·
