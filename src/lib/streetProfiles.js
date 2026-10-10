@@ -24,6 +24,10 @@ export const STREET_PROFILES = Object.freeze({
   Zwanestraat: { rijbaan: 'winkel', stoep: 'winkel', vlak: true },
   // Vismarkt: kinderkopjes op het plein (Mapillary 2024), klinkerrijbaan.
   Vismarkt: { rijbaan: 'rijklinker', stoep: 'kinderkopjes', vlak: true },
+  // A-Kerkhof (rond de Der Aa-kerk) en Munnekeholm: rustig geel-bruin baksteen ook op de rijbaan, geen bruinrode
+  // rijklinker (gebruiker 2026-10-10: "ineens rode klinkers"); het A-Kerkhof ligt op één niveau.
+  Akerkhof: { rijbaan: 'baksteen', stoep: 'baksteen', vlak: true },
+  Munnekeholm: { rijbaan: 'baksteen', stoep: 'baksteen' },
   // Grote Markt: visgraat over het hele plein, ook de rijbaan aan de noordzijde.
   'Grote Markt': { rijbaan: 'visgraat', stoep: 'visgraat', fietspad: 'visgraat', vlak: true },
 });
