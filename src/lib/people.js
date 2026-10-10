@@ -153,7 +153,7 @@ export function cellPalette(c) {
 export const BOY_CELLS = { black: 48, darkBlond: 49 };
 const CELL_OVERRIDES = {
   48: { base: 'skaterMaleA', skin: '#f3d2b8', hair: '#0b0908', top: '#2a5ad0', accent: '#ffffff', pants: '#2a3550', shoes: '#f2f2f0' },
-  49: { skin: '#f3d2b8', hair: '#7a5a2c', top: '#e03a3a', accent: '#ffffff', pants: '#3a5a9a', shoes: '#f2f2f0' },
+  49: { skin: '#f3d2b8', hair: '#a07a42', top: '#e03a3a', accent: '#ffffff', pants: '#3a5a9a', shoes: '#f2f2f0' },
 };
 
 function cellPaletteBase(c, g) {

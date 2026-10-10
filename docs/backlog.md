@@ -11,10 +11,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] **[G]** Itereren gaat te traag: procesoptimalisatie (land.sh/new-wt.sh, snellere smoke, laadtijd 13,5 s omlaag, kleinere taken).
 - [ ] **[G]** Z-fighting in het centrum bij de spawn (wt/zf2).
 - [ ] **[G]** Uniform straatprofiel uit BGT voor alle straten: één textuur per plek, Oosterstraat/Brugstraat e.d. (wt/profiel).
-- [ ] **[G]** Bushokjes globaal goed geplaatst + haltebord met plaat aan beide kanten van de paal (wt/abri2).
 
 ## Licht
-- [ ] Jongens: donkerblond oogt lichtbruin (één kleur in `CELL_OVERRIDES`); geparkeerde auto deels voor de spawn-view.
 - [ ] BGT: gebakken klinkers te rood (`src/groundMaterials.js`) — mogelijk opgelost door het straatprofiel.
 - [ ] `fetch-commons.mjs` herschrijft `public/references/commons.json` en `docs/references/commons-overzicht.md`: nagaan of de nieuwe versie mee moet.
 - [ ] HUD-melding als `safe()` (src/lib/guard.js) een onderdeel uitschakelt (nu alleen console).
@@ -26,6 +24,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Missies kiezen soms corridorstraten → erg lange ritten; afstand begrenzen.
 
 ## Middel
+- [ ] Bussen stoppen op de OSM-positie i.p.v. bij het (tot 12 m verschoven) bushokje; banken/lantaarns/borden niet getoetst tegen de nieuwe hokjesplek.
 - [ ] Verkeer: `agents.some()` (10 m-check) in `relocate` is O(n) per poging; auto's klonteren op korte tertiary-kanten; Hoendiep ~35% rustiger (`CAR_SPACING`/`CAP_FILL`).
 - [ ] Fietsers en bussen volgen de nachtdichtheid niet.
 - [ ] Lichtvlek koplampen zweeft/snijdt op hellingen (plat vlak op 4 cm).

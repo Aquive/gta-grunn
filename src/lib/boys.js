@@ -22,7 +22,7 @@ export const BOY = { speed: 0.85, radius: 0.22, stopDist: 2.2, hitSpeed: 1.5, co
 
 /** Vaste verschijning. scale: kinderen in de menigte 0,55–0,70; 8 jaar iets kleiner, 10 jaar iets groter. */
 export const BOY_SPECS = [
-  { name: 'Daan (8)', age: 8, cell: BOY_CELLS.darkBlond, scale: 0.62, hair: '#7a5a2c', cap: null, backpack: true, dx: 0.0, dz: -1.1, span: 2.6, seed: 8 },
+  { name: 'Daan (8)', age: 8, cell: BOY_CELLS.darkBlond, scale: 0.62, hair: '#a07a42', cap: null, backpack: true, dx: 0.0, dz: -1.1, span: 2.6, seed: 8 },
   { name: 'Sem (10)', age: 10, cell: BOY_CELLS.black, scale: 0.72, hair: '#0b0908', cap: null, backpack: false, dx: 0.5, dz: 1.2, span: 3.4, seed: 10 },
 ];
 
