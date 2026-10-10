@@ -27,6 +27,35 @@ describe('terrain: statische objecten op de oprit', () => {
     expect(top).toBeCloseTo(ROAD + H, 2);
     expect(liftStatic(root).meshes).toBe(0); // niet dubbel
   });
+  it('liftStatic past geometrie in place aan: zelfde geometrie- en attribuutobjecten, correcte attributen', () => {
+    const g = new THREE.PlaneGeometry(6, 160, 1, 1).rotateX(-Math.PI / 2).translate(0, ROAD, 0);
+    const n = g.attributes.position.count;
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(0.5), 3));
+    const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial());
+    const uvAttr = g.attributes.uv, posAttr = g.attributes.position, colAttr = g.attributes.color;
+    expect(g.index).not.toBeNull();
+    expect(liftStatic(mesh).meshes).toBe(1);
+    expect(mesh.geometry).toBe(g);
+    expect(g.attributes.uv).toBe(uvAttr);
+    expect(g.attributes.position).toBe(posAttr);
+    expect(g.attributes.color).toBe(colAttr);
+    expect(g.index).toBeNull();
+    expect(posAttr.count).toBeGreaterThan(n);
+    expect(uvAttr.count).toBe(posAttr.count);
+    expect(colAttr.count).toBe(posAttr.count);
+    expect(uvAttr.array.length).toBe(posAttr.count * 2);
+    for (let i = 0; i < posAttr.count; i++) expect(posAttr.getY(i)).toBeCloseTo(ROAD + liftY(posAttr.getX(i), posAttr.getZ(i)), 4);
+    for (let i = 0; i < colAttr.count; i++) expect(colAttr.getX(i)).toBeCloseTo(0.5, 5);
+    expect(g.boundingBox.max.y).toBeCloseTo(ROAD + H, 2);
+    expect(g.userData.lifted).toBe(true);
+  });
+  it('geometry.userData.lifted blijft een opt-out (per-vertexoffsets)', () => {
+    const g = new THREE.PlaneGeometry(6, 160, 1, 1).rotateX(-Math.PI / 2).translate(0, ROAD, 0);
+    g.userData.lifted = true;
+    const before = g.attributes.position.count;
+    expect(liftStatic(new THREE.Mesh(g, new THREE.MeshBasicMaterial())).meshes).toBe(0);
+    expect(g.attributes.position.count).toBe(before);
+  });
   it('instanties schuiven mee, ook bij latere setMatrixAt (omgevallen lantaarn)', () => {
     const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 6, 0.2), new THREE.MeshBasicMaterial(), 2);
     m.setMatrixAt(0, new THREE.Matrix4().makeTranslation(3, 3, 8));
