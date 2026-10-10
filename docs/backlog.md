@@ -40,11 +40,18 @@ Eigen ideeën en gevonden tekortkomingen (uit agentrapporten en tests). Bovenaan
   - panden aan bruggenhoofden staan tot ~1 m in de oprit; massieve landhoofden bij de Herebrug;
   - water van de contextring buiten het speelgebied nog op het oude peil.
 
+## Zorgen: dag-nachtklok
+- Oude `getBuildingMaterials`-gevels (world.js) en de winkelpui-etalage (puiGlass) volgen alleen de globale `lit`-intensiteit, niet de per-pand raamdrempels (alleen de gevelgenerator doet dat); niet alle panden (bv. veel Grote Markt-gevels) hebben ramen met nachtgloed.
+- Bomen en gras blijven 's nachts te helder (eigen shader, geen daycycle-koppeling); geen sterren, maan- of zonneschijf.
+- Schaduwlicht heeft een ondergrens van 11 graden elevatie (lagere zon geeft te grove schaduwtexels); echte zon laag bij op/ondergang geeft dus geen nog langere schaduwen.
+- Verkeersdichtheid 's nachts: auto's gaan slapen/ontwaken via `setDensity` en worden bij ontwaken bij de speler herplaatst; fietsers en bussen blijven gelijk.
+- Zonsopkomst 06:00 en ondergang 21:00 zijn vast (zomerdag); geen seizoenen en geen koppeling met het weer (regen).
+- Koplampen van verkeersauto's zijn nog niet zichtbaar aan (alleen de spelerauto via `setLights`); straatverlichting volgt `lit` (aan vanaf ~19:00).
+
 ## Vragen aan de gebruiker
 - Mapillary-licentie (CC BY-SA): mogen afgeleide gevelkleuren/foto's mee in de publieke versie?
 - Publiceren op GitHub Pages: repo en toestemming om te pushen.
 - Ondertitel "Stad in de steigers" op het titelscherm vervangen?
-- Raamverlichting gekoppeld aan de dag/nachtklok?
 - Busbaanmarkering: rood asfalt / "BUS" op de weg?
 - Pakhuizen (B04) en gasthuizen (B15) worden nu gegenereerd, tegen §5 van het geveldocument in: akkoord?
 - Verkeersplan: rijdt verkeer via Prinsenstraat → Herestraat → Raamstraat terwijl dat in het echt niet kan?

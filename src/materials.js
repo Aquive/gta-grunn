@@ -46,6 +46,8 @@ export function facadeEmissiveTexture(kind = 'era') {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+/** Gedeelde uniform voor de gevelshaders: speltijd in uren (zet de daycycle); per-raam aan/uit rekent hier mee. */
+export const WINDOW_UNIFORMS = { uHour: { value: 14 } };
 const EMISSIVE = { emissive: '#ffd890', emissiveIntensity: 0 };
 
 let buildingMats = null;

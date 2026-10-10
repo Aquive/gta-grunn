@@ -3,7 +3,7 @@ import { STYLES, styleFromYear, decodeFc, hash01 } from './lib/facadeClass.js';
 import { wallPlanes, layoutPlane, G_SIDE, G_BLANK, createFootprintIndex, insideOther, CORNICE_HEIGHT, GROUND_HEIGHT } from './lib/facadeLayout.js';
 import { floorHeight, bayTarget } from './lib/facadeClass.js';
 import { facesStreet } from './lib/streetWall.js';
-import { TEXTURES, loadPhoto, neutralPhoto, tilePhoto, facadeOf, registerLitMaterial } from './materials.js';
+import { TEXTURES, loadPhoto, neutralPhoto, tilePhoto, facadeOf, registerLitMaterial, WINDOW_UNIFORMS } from './materials.js';
 import { photoLayout, groundWithPhoto, frameHex, scaleCode } from './lib/facadeStyleData.js';
 
 /**
@@ -446,6 +446,7 @@ uniform sampler2D uPlaster;
 uniform vec2 uPhotoSize;
 uniform float uCornH;
 uniform float uAtticH;
+uniform float uHour;
 uniform float uVariant;
 uniform float uFloorH;
 varying vec2 vWall;
@@ -532,7 +533,12 @@ if (vFrame.a > 0.5) {
 }
 det.rgb *= 1.0 + (wh - 0.5) * 0.35 * clamp(glowRG.r + glowRG.g, 0.0, 1.0); // ruiten verschillen per raam
 diffuseColor.rgb = mix(wallCol, det.rgb, det.a);
-float fgGlow = glowRG.r * step(fgHash(vec3(bay + 7.0, fl, vMod.w)), 0.3) + glowRG.g * 0.7;
+// raamverlichting per pand/raam in de tijd (spiegelt windowGate in lib/dayclock.js): aan 19:15–20:15, na 0:30 gaan veel ramen uit
+float wT = uHour < 12.0 ? uHour + 24.0 : uHour;
+float wHp = vMod.w / 255.0, wH2 = fgHash(vec3(bay + 13.0, fl, vMod.w + 3.0)), wH3 = fgHash(vec3(bay + 29.0, fl, vMod.w + 5.0));
+float wOn = 19.25 + 0.75 * wHp + 0.15 * wh, wOff = wH3 < 0.2 ? 99.0 : 24.5 + 3.0 * wH2;
+float wGate = clamp((wT - wOn) / 0.1, 0.0, 1.0) * clamp((wOff - wT) / 0.1, 0.0, 1.0);
+float fgGlow = (glowRG.r * step(fgHash(vec3(bay + 7.0, fl, vMod.w)), 0.3) + glowRG.g * 0.7) * wGate;
 `;
 
 let mats = null;
@@ -548,7 +554,7 @@ export function getFacadeMaterials() {
     const uniforms = {
       uAtlas: { value: atlas }, uGlow: { value: glow }, uBrick: { value: b.tex }, uPlaster: { value: plaster.tex },
       uPhotoSize: { value: new THREE.Vector2(b.size, plaster.size) }, uCornH: { value: CORNICE_HEIGHT[style] },
-      uAtticH: { value: ATTIC_H }, uVariant: { value: SPEC[style].variant }, uFloorH: { value: floorHeight(style) },
+      uAtticH: { value: ATTIC_H }, uHour: WINDOW_UNIFORMS.uHour, uVariant: { value: SPEC[style].variant }, uFloorH: { value: floorHeight(style) },
     };
     const m = new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true, emissive: '#ffd890', emissiveIntensity: 0 });
     m.name = `gevel-${style}`;
@@ -562,7 +568,7 @@ export function getFacadeMaterials() {
         .replace('#include <color_fragment>', FRAG_COLOR)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= fgGlow;');
     };
-    m.customProgramCacheKey = () => 'gevelgenerator-v2';
+    m.customProgramCacheKey = () => 'gevelgenerator-v3';
     registerLitMaterial(m);
     return m;
   });

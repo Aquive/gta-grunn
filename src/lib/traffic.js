@@ -326,7 +326,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return false;
   }
 
-  let simulationTime = 0;
+  let simulationTime = 0, lastRef = null;
   function step(dt, player = null) {
     simulationTime += dt;
     if (!player0) {
@@ -335,6 +335,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       pin();
     }
     const ref = player ?? player0;
+    lastRef = ref;
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
       a.prevX = a.x; a.prevZ = a.z; a.prevHeading = a.heading;
@@ -498,12 +499,25 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return true;
   }
 
+  /**
+   * Verkeersdichtheid 0..1 (bv. 's nachts iets lager): auto's boven het aandeel gaan slapen (uit de simulatie, niet
+   * getekend) en worden bij hogere dichtheid weer bij de speler neergezet. Overgenomen auto's blijven weg.
+   */
+  function setDensity(f) {
+    const cars = agents.filter((a) => a.kind === 'car');
+    const keep = Math.ceil(cars.length * Math.min(1, Math.max(0, f)));
+    cars.forEach((a, i) => {
+      if (i >= keep && !a.removed) { removeAgent(a); a.dormant = true; }
+      else if (i < keep && a.dormant && lastRef) { a.removed = false; a.dormant = false; if (!relocate(a, lastRef)) { a.removed = true; a.dormant = true; } }
+    });
+  }
+
   /** Auto-agents (geen bus/fiets) binnen r m van (x, z), niet verwijderd. */
   function carsNear(x, z, r = 6) {
     return agents.filter((a) => a.kind === 'car' && !a.removed && Math.abs(a.x - x) <= r && Math.abs(a.z - z) <= r && Math.hypot(a.x - x, a.z - z) <= r);
   }
 
-  return { agents, routes, step, nearbyRects, removeAgent, carsNear, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
+  return { agents, routes, step, nearbyRects, removeAgent, setDensity, carsNear, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
 }
 
 function projectOnto(points, cum, [px, pz]) {

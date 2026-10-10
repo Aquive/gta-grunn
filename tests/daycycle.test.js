@@ -52,7 +52,7 @@ describe('registerEmissive', () => {
     const lamp = { emissiveIntensity: 9 };
     day.registerEmissive(lamp, 2);
     expect(lamp.emissiveIntensity).toBe(0);
-    day.toggle(); day.toggle();
+    day.nextNamed(); day.nextNamed(); // 13:00 -> 20:30 -> 23:30
     day.update(5);
     expect(lamp.emissiveIntensity).toBeCloseTo(2);
   });

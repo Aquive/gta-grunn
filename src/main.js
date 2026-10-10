@@ -16,6 +16,8 @@ import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
 import { createVehicleSwap } from './vehicles.js';
 import { createSky } from './sky.js';
 import { createDayCycle } from './daycycle.js';
+import { formatClock, pedestrianDensity, trafficDensity } from './lib/dayclock.js';
+import { nightOf } from './lib/crowd.js';
 import { getLitMaterials } from './materials.js';
 import { createChaseCamera, createDragOrbit } from './camera.js';
 import { createChangelog } from './changelog.js';
@@ -327,6 +329,16 @@ async function main() {
   const fpsCounter = createFpsCounter(renderer);
   let last = performance.now(), acc = 0;
   let prev = { x: car.x, z: car.z, heading: car.heading };
+  // Straatleven volgt de klok: iets minder voetgangers en verkeer 's nachts (stappen van 0,05 tegen onnodig herplaatsen)
+  let lifeStep = -1;
+  function streetLife() {
+    hud.setClock(formatClock(day.hours));
+    const n = Math.round(nightOf(scene.userData.dayMode) * 20);
+    if (n === lifeStep) return;
+    lifeStep = n;
+    peds.sim.density = pedestrianDensity(n / 20);
+    traffic.setDensity(trafficDensity(n / 20));
+  }
   function frame(now) {
     const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // eerste rAF-tijdstempel kan vóór performance.now() liggen
     acc += dt;
@@ -453,7 +465,7 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
-    sky.update(dt); day.update(dt); weather.update(dt, camera); gulls.update(dt); furniture.update?.(traffic.time); horse.update(game.paused ? 0 : dt, onFoot.actor, audio);
+    sky.update(dt); day.update(dt); streetLife(); weather.update(dt, camera); gulls.update(dt); furniture.update?.(traffic.time); horse.update(game.paused ? 0 : dt, onFoot.actor, audio);
     tileCuller.update(camera.position.x, camera.position.z); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
     tufts?.update(camera.position.x, camera.position.z);
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
