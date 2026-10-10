@@ -7,7 +7,7 @@ import { treeKeepouts } from './lib/treeKeepouts.js';
 import { filterTrees, nearestSpacing } from './lib/trees.js';
 import { TREE_TYPE_NAMES, treeVariant } from './lib/treeTypes.js';
 import { buildTreeBatches } from './treeModels.js';
-import { surfaceY } from './lib/surface.js';
+import { surfaceY, baseY } from './lib/surface.js';
 import { stopId } from './lib/abriPosters.js';
 import { ABRI_FOOTPRINT, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, abriSignQuads, createPosterAtlas } from './abri.js';
 
@@ -110,7 +110,7 @@ export function buildProps(city) {
     let k = 0;
     racks.forEach(({ b, n }) => {
       const rot = b.rot ?? 0;
-      const rb = base(b.x, 0, b.z, rot); // lokale z = rijrichting, x = dwars
+      const rb = base(b.x, baseY(b.x, b.z), b.z, rot); // lokale z = rijrichting, x = dwars
       for (let j = 0; j < n; j++) {
         const along = (j - (n - 1) / 2) * BIKE_SPACING;
         const bikeBase = new THREE.Matrix4().multiplyMatrices(rb, new THREE.Matrix4().makeTranslation(0, 0, along));
@@ -139,10 +139,11 @@ export function buildProps(city) {
     const breakables = createBreakables(lamps.length);
     const place = (i, angle = 0, dir = null) => {
       const l = lamps[i];
-      if (!angle) { pole.setMatrixAt(i, M.makeTranslation(l.x, 3, l.z)); head.setMatrixAt(i, M.makeTranslation(l.x, 6, l.z)); return; }
+      const gy = baseY(l.x, l.z); // op de (verhoogde) stoep; terrain.js tilt op de oprit nog op
+      if (!angle) { pole.setMatrixAt(i, M.makeTranslation(l.x, gy + 3, l.z)); head.setMatrixAt(i, M.makeTranslation(l.x, gy + 6, l.z)); return; }
       // kantelen om de voet: as = Y × richting
       Q.setFromAxisAngle(V.set(dir.z, 0, -dir.x), angle);
-      const b = BASE.compose(new THREE.Vector3(l.x, 0, l.z), Q, ONE);
+      const b = BASE.compose(new THREE.Vector3(l.x, gy, l.z), Q, ONE);
       pole.setMatrixAt(i, part(b, 0, 3, 0));
       head.setMatrixAt(i, part(b, 0, 6, 0));
     };

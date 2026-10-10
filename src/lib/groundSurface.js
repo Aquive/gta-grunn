@@ -5,6 +5,7 @@
 //    straat geen lappendeken van tegels/klinkers/sierbestrating wordt;
 //  - de overridetabel per straat (streetProfiles.js);
 //  - hoogte per klasse volgens de laagstapel (layers.js): rijbaan ROAD, stoep PED, fietspad CYCLE, de rest GREEN;
+//    een stoep langs de straat (niet op één niveau, niet in een plein) ligt verhoogd op SIDEWALK (ROAD + KERB_RISE);
 //  - welke OSM-stroken en -pleinen nog getekend worden (alleen waar geen BGT ligt; OSM blijft de bron voor naam,
 //    wegklasse, verkeer, markering en het rij-/loopvlak in surface.js).
 import { pointInPolygon, distToSegment, bboxOf } from './polygon.js';
@@ -45,6 +46,11 @@ export function layerOf(cls) {
   if (SIDE_CLASSES.has(cls)) return 'PED';
   return 'GREEN';
 }
+
+/** Verhoogde stoep: stoepklasse, niet op één niveau (winkelstraat/profiel `vlak`) en niet in een OSM-plein. */
+export const raisedSide = (cls, { flat = false, plaza = false } = {}) => SIDE_CLASSES.has(cls) && !flat && !plaza;
+/** Ligt dit grondvlak verhoogd (layer SIDEWALK, zie applyGroundProfiles)? */
+export const isRaised = (it) => it?.layer === 'SIDEWALK';
 
 const COBBLE_OSM = new Set(['sett', 'cobblestone', 'unhewn_cobblestone']);
 /** Materialen van straten en pleinen op één niveau (geen trottoirband ertussen). */
@@ -158,11 +164,13 @@ function frameOf(a, b) {
  */
 export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () => false } = {}) {
   const items = city.ground ?? [];
-  const stats = { items: items.length, named: 0, profiled: 0, hiddenRoads: 0, partialRoads: 0, hiddenPlazas: 0 };
+  const stats = { items: items.length, named: 0, profiled: 0, hiddenRoads: 0, partialRoads: 0, hiddenPlazas: 0, raised: 0 };
   const index = createGroundIndex(items);
   if (!items.length) return { index, replaced: () => false, stats };
   const nearest = createStreetIndex(city.roads);
   const plazas = (city.plazas ?? []).filter((p) => p.name && p.polygon?.length >= 3).map((p) => ({ p, b: bboxOf(p.polygon) }));
+  const anyPlaza = (city.plazas ?? []).filter((p) => p.polygon?.length >= 3).map((p) => ({ p, b: bboxOf(p.polygon) }));
+  const inPlaza = ([x, z]) => anyPlaza.some(({ p, b }) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && pointInPolygon([x, z], p.polygon));
   const plazaAt = ([x, z]) => plazas.find(({ p, b }) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && pointInPolygon([x, z], p.polygon))?.p;
   const visAngle = new Map(plazas.filter(({ p }) => VISGRAAT_NAMES.has(p.name)).map(({ p }) => [p.name, p.pavingAngle ?? polygonAxis(p.polygon)]));
 
@@ -188,6 +196,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
 
   // pas 1: straat en frame per vlak; oppervlak per (straat, rol, fysiek voorkomen)
   const tally = new Map();
+  const inPlazaSet = new Set(); // stoepvlakken in een OSM-plein: blijven op één niveau (geen verhoogde stoep)
   const ctx = new Map(); // vlak → straatcontext voor materialFor (los van de vlakken: tijdelijke velden maken ze traag)
   for (const it of items) {
     const ring = it.rings[0];
@@ -200,6 +209,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     else if (near) it.frame = frameOf(near.a, near.b);
     else it.frame = null;
     const sc = streetCtx(it.street);
+    if (SIDE_CLASSES.has(it.cls) && (plaza || inPlaza(ip))) inPlazaSet.add(it);
     ctx.set(it, sc
       ? { cobble: sc.cobble, shop: sc.shop && sc.centre, centre: sc.centre }
       : { cobble: COBBLE_OSM.has(near?.road.surface), shop: false, centre: inRing(ip[0], ip[1]) });
@@ -229,13 +239,25 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
 
   // OSM-stroken en -pleinen: alleen nog waar geen BGT ligt
   const replaced = (x, z) => index.covered(x, z) && !lifted(x, z); // hier tekent de BGT
+  // stoepvlakken waar een OSM-rijweg overheen loopt (gedeelde ruimte, busbaan, erf als 'verhard'/'trottoir'): berijdbaar,
+  // dus niet verhoogd. Meegenomen in dezelfde bemonstering als drawRuns (geen extra opzoekwerk).
+  const driven = new Set();
+  const replacedDriven = (x, z) => {
+    const it = index.at(x, z);
+    if (it && SIDE_CLASSES.has(it.cls)) driven.add(it);
+    return it !== null && !lifted(x, z);
+  };
   for (const r of city.roads ?? []) {
     if (r.group !== 'road' && r.group !== 'pedestrian' && r.group !== 'cycleway') continue;
-    r.drawRuns = uncoveredRuns(r.points, replaced, { step: 2, pad: 1 });
+    r.drawRuns = uncoveredRuns(r.points, r.group === 'road' ? replacedDriven : replaced, { step: 2, pad: 1 });
     // een overgebleven stuk (brug, doorgang, oprit) krijgt het BGT-materiaal van waar de strook op aansluit
     r.runFill = r.drawRuns.map((line) => neighbourAt(index, line));
     if (!r.drawRuns.length) stats.hiddenRoads++;
     else if (r.drawRuns.length !== 1 || r.drawRuns[0] !== r.points) stats.partialRoads++;
+  }
+  // verhoogde stoep (layers.js SIDEWALK): stoepklasse langs de straat, niet op één niveau, niet in een plein, niet bereden
+  for (const it of items) {
+    if (raisedSide(it.cls, { flat: it.flat, plaza: inPlazaSet.has(it) || driven.has(it) })) { it.layer = 'SIDEWALK'; stats.raised++; }
   }
   for (const p of city.plazas ?? []) {
     if (!p.polygon || p.polygon.length < 3) continue;
@@ -308,8 +330,11 @@ export function fillStripItems(roads, { replaced = () => false, cell = 1 } = {})
 export const KERB_SIDES = new Set(['trottoir', 'voetgangers', 'verhard', 'fietspad', 'fietsklinker', 'gras', 'plantsoen', 'heesters', 'bos']);
 /** Rijbaanvlak voor de trottoirbanden: rijbaan of parkeervlak. */
 export const kerbCarriage = (it) => CARRIAGE.has(it.cls) || it.cls === PARKING;
-/** Band tussen rijbaanvlak `it` en buur `nb`: stoep/berm, en niet beide op één niveau (winkelstraat, plein). */
-export const kerbSide = (nb, it) => KERB_SIDES.has(nb.cls) && !(nb.flat && it.flat);
+/**
+ * Lage band (5 cm) tussen rijbaanvlak `it` en buur `nb`: fietspad/berm/stoep op PED, niet beide op één niveau
+ * (winkelstraat, plein). Een verhoogde stoep (isRaised) krijgt zijn hoge band via groundCover.raisedEdges.
+ */
+export const kerbSide = (nb, it) => KERB_SIDES.has(nb.cls) && !(nb.flat && it.flat) && !isRaised(nb);
 
 /**
  * Wegmarkering op de BGT-rijbaan: een punt mag gemarkeerd worden als daar geen BGT ligt (OSM-strook getekend) of als

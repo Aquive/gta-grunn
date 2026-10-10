@@ -155,3 +155,48 @@ export function groundKerbs(items, index, { isCarriage, isSide, skip = () => fal
   }
   return out;
 }
+
+/**
+ * Randen van de verhoogde stoep (layer SIDEWALK, lib/groundSurface.js): elke rand van een verhoogd vlak (`isRaised`)
+ * in stukken ≤ `piece` m; per stuk wordt aan de buitenkant (`probe` m, buiten = uit de ringoriëntatie: buitenring
+ * tegen, gaten met de klok mee of andersom) gekeken wat er ligt. Een lager BGT-buurvlak geeft een rand: `kind` 'kerb'
+ * naast een rijbaan-/parkeervlak (`isCarriage`: hoge trottoirband met goot), anders 'edge' (opsluitband naar fietspad,
+ * berm, plein, kade …). Geen buur (gebouw, buiten de BGT) of een ander verhoogd vlak: geen rand. Aaneengesloten stukken
+ * van dezelfde soort op dezelfde polygoonzijde worden samengevoegd (minder driehoeken).
+ * Geeft [{a, b, nx, nz, kind}]: lijn op de grens, (nx, nz) = eenheidsnormaal van de buur naar de stoep.
+ * `skip(x, z)` (optioneel) slaat stukken over (bv. brugopritten).
+ */
+export function raisedEdges(items, index, { isRaised, isCarriage, skip = () => false, piece = KERB_PROFILE.piece, probe = KERB_PROFILE.probe } = {}) {
+  const out = [];
+  for (const it of items) {
+    if (!isRaised(it)) continue;
+    it.rings.forEach((ring, r) => {
+      // linkernormaal (−uz, ux) wijst naar binnen als de ring tegen de klok in loopt (positieve oppervlakte in x/z)
+      let A = 0;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) A += ring[j][0] * ring[i][1] - ring[i][0] * ring[j][1];
+      if (!A) return;
+      const inward = (A > 0) === (r === 0) ? 1 : -1; // gaten lopen andersom: het vlak ligt aan de andere kant
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length];
+        const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+        if (len < 0.2) continue;
+        const nx = (-dz / len) * inward, nz = (dx / len) * inward; // naar binnen (de stoep in)
+        const n = Math.max(1, Math.ceil(len / piece));
+        let last = null; // laatste stuk op deze zijde (voor samenvoegen)
+        for (let k = 0; k < n; k++) {
+          const t0 = k / n, t1 = (k + 1) / n, tm = (t0 + t1) / 2;
+          const mx = a[0] + dx * tm, mz = a[1] + dz * tm;
+          if (skip(mx, mz)) { last = null; continue; }
+          const nb = index.at(mx - nx * probe, mz - nz * probe);
+          if (!nb || nb === it || isRaised(nb)) { last = null; continue; }
+          const kind = isCarriage(nb) ? 'kerb' : 'edge';
+          const pb = [a[0] + dx * t1, a[1] + dz * t1];
+          if (last && last.kind === kind) { last.b = pb; continue; }
+          last = { a: [a[0] + dx * t0, a[1] + dz * t0], b: pb, nx, nz, kind };
+          out.push(last);
+        }
+      }
+    });
+  }
+  return out;
+}

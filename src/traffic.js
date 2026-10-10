@@ -263,6 +263,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     const h = a.prevHeading + wrapAngle(a.heading - a.prevHeading) * alpha;
     mat.makeRotationY(-h);
     if (a.gp) mat.multiply(tilt.makeRotationX(a.gp)); // op een brugoprit: neus mee omhoog/omlaag
+    if (a.gr) mat.multiply(tilt.makeRotationZ(a.gr)); // half op de verhoogde stoep: dwars gekanteld
     mat.setPosition(x, a.gy ?? 0, z);
     return mat;
   };
@@ -272,7 +273,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
       for (const a of traffic.agents) {
         const [hl, hw] = WHEELS[a.kind] ?? WHEELS.car;
         const f = footprintPose(a.prevX + (a.x - a.prevX) * alpha, a.prevZ + (a.z - a.prevZ) * alpha, a.heading, hl, hw);
-        a.gy = f.y; a.gp = f.pitch;
+        a.gy = f.y; a.gp = f.pitch; a.gr = f.roll;
       }
     }
     for (const { m, list, local } of sets) {

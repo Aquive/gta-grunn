@@ -61,6 +61,7 @@ import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
 import { createStudents } from './students.js';
 import { initSurface, footprintPose, footprintY, surfaceY } from './lib/surface.js';
+import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, liftStatic } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
 import { applyGroundProfiles } from './lib/groundSurface.js';
@@ -73,6 +74,7 @@ import { buildCountryside } from './countryside.js';
 import { createTufts } from './tufts.js';
 
 const FIXED_DT = 1 / 60;
+const rideSmooth = createRideSmoother();
 
 const loadingTitle = document.getElementById('title');
 const loadingBar = loadingTitle?.querySelector('.loading');
@@ -438,9 +440,10 @@ async function main() {
     const actor = onFoot.actor;
     const pose = interpolatePose(prev, actor, acc / FIXED_DT);
     const carPose = onFoot.active ? car : pose;
-    const carFoot = footprintPose(carPose.x, carPose.z, carPose.heading, car.tuning.wheelbase / 2, car.tuning.width / 2 - 0.1);
+    const foot = footprintPose(carPose.x, carPose.z, carPose.heading, car.tuning.wheelbase / 2, car.tuning.width / 2 - 0.1);
+    const carFoot = rideSmooth(carPose.x, carPose.z, foot.y, foot.pitch, dt, foot.roll); // vering: zacht de stoep op/af (lib/rideSmooth.js)
     carMesh.group.position.set(carPose.x, carFoot.y, carPose.z);
-    carMesh.group.rotation.set(carFoot.pitch, -carPose.heading, 0, 'YXZ'); // op een brugoprit kantelt de auto mee
+    carMesh.group.rotation.set(carFoot.pitch, -carPose.heading, carFoot.roll, 'YXZ'); // oprit: kantelt mee; half op de stoep: rolt
     carMesh.update(car, onFoot.active ? 0 : dt);
     onFoot.update(pose, dt);
     safe('verkeer-mesh', () => trafficMeshes.update(acc / FIXED_DT, now / 1000));
