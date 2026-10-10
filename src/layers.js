@@ -32,6 +32,14 @@ export const MARKING = Y.MARKING;
 export const DECK = ROAD - MIN_GAP / 2;         // bovenkant brugdek: onder de rijbaan, over fiets-/voetpad
 export const BRIDGE_SLAB = CYCLE - MIN_GAP / 2; // bovenkant brugplaat: net onder fiets-/voet-/rijbaan
 
+// Verhoogde stoep: trottoir/voetgangersgebied langs een rijbaan ligt een trottoirband hoger dan de rijbaan (Groningen,
+// Oosterstraat: ~10–12 cm, blauwgrijze band als rand). Geen laag in STACK: het vlak ligt ruim boven de markering, dus
+// zonder z-fighting; de BGT-grondmeshes houden hun GREEN-offset. Pleinen en winkelstraten (één niveau) blijven op PED.
+export const KERB_RISE = 0.11;
+export const SIDEWALK = ROAD + KERB_RISE;
+/** Hoogte per laagnaam (STACK + SIDEWALK), voor grondvlakken met een `layer`-veld (lib/groundSurface.js). */
+export const LAYER_Y = Object.freeze({ ...Y, SIDEWALK });
+
 export const WATER = -2.0; // grachtwater 2,0 m onder straatniveau (grond heeft daar een gat, zie world.js)
 // renderOrder voor alles in het grachtgat (water, kademuren, bootjes): vóór de grond-uitsparing in world.js
 export const RO_SUNKEN = -5;

@@ -4,9 +4,10 @@
 // niet meer getekend (world.js), OSM blijft de bron voor naam, verkeer, markering en het rijvlak (surface.js).
 // Twee meshes per wereldtegel: 'effen' (vertexkleur + procedureel gras: asfalt, rood fietspad, groen, water, kade …) en
 // 'bestrat' (src/groundPaving.js: baksteen, klinkers, tegels, winkelklinker, visgraat, kinderkopjes, per vertex gekozen).
-// Hoogte per klasse volgens de laagstapel (layers.js): rijbaan ROAD, fietspad CYCLE, stoep PED, de rest GREEN.
+// Hoogte per klasse volgens de laagstapel (layers.js): rijbaan ROAD, fietspad CYCLE, stoep PED (langs de straat verhoogd:
+// SIDEWALK, een trottoirband boven de rijbaan), de rest GREEN.
 import * as THREE from 'three';
-import { GREEN, STACK, layerMaterial } from './layers.js';
+import { GREEN, LAYER_Y, layerMaterial } from './layers.js';
 import { groundBuffers } from './lib/groundMesh.js';
 import { GROUND_SLOTS, groupMaterial, groundVariant, slotColor, grassKind } from './groundMaterials.js';
 import { SURFACE_MATERIALS } from './lib/groundSurface.js';
@@ -14,7 +15,6 @@ import { BAKSTEEN_MEAN, TEGEL } from './lib/paving.js';
 import { groundPavingMaterial, PAVE_KIND } from './groundPaving.js';
 import { tintRatio } from './materials.js';
 
-const LAYER_Y = Object.fromEntries(STACK.map((l) => [l.name, l.y]));
 /** Hoogte (m) van een grondvlak: de laag uit applyGroundProfiles (it.layer), anders GREEN. */
 export const groundHeight = (cls, it) => (LAYER_Y[it?.layer] ?? GREEN) + (OVERLAP_BIAS[cls] ?? 0);
 /**

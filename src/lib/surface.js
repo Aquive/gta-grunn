@@ -1,4 +1,4 @@
-import { GROUND, GREEN, PLAZA, CYCLE, PED, ROAD, DECK, STACK } from '../layers.js';
+import { GROUND, GREEN, PLAZA, CYCLE, PED, ROAD, DECK, LAYER_Y } from '../layers.js';
 import { bboxOf, polygonTester } from './polygon.js';
 import { createLiftField } from './ramps.js';
 import { createWaterLevel } from './waterLevel.js';
@@ -13,7 +13,6 @@ import { createWaterLevel } from './waterLevel.js';
 const CELL = 16;
 const nkey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const GROUP_Y = { road: ROAD, pedestrian: PED, cycleway: CYCLE };
-const LAYER_Y = Object.fromEntries(STACK.map((l) => [l.name, l.y]));
 
 export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? []).lift) {
   const cells = new Map();
@@ -46,12 +45,13 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
   };
   polys(city.plazas, PLAZA);
   polys(city.green, GREEN);
-  // BGT-grondvlakken (src/ground.js): hoogte van hun laag (applyGroundProfiles: rijbaan ROAD, stoep PED …, anders GREEN); gaten tellen (t: 3)
+  // BGT-grondvlakken (src/ground.js): hoogte van hun laag (applyGroundProfiles: rijbaan ROAD, stoep PED of verhoogd
+  // SIDEWALK …, anders GREEN); gaten tellen (t: 3). r: verhoogde stoep (zie de oprit-regel in surfaceY)
   for (const g of city.ground ?? []) {
     const y = LAYER_Y[g.layer] ?? GREEN;
     if (!g.rings?.[0] || g.rings[0].length < 3) continue;
-    const b = bboxOf(g.rings[0]);
-    add(b.minX, b.maxX, b.minZ, b.maxZ, g.rings.length > 1 ? { t: 3, y, rings: g.rings, ...b } : { t: 1, y, poly: g.rings[0], ...b });
+    const b = bboxOf(g.rings[0]), r = g.layer === 'SIDEWALK';
+    add(b.minX, b.maxX, b.minZ, b.maxZ, g.rings.length > 1 ? { t: 3, y, r, rings: g.rings, ...b } : { t: 1, y, r, poly: g.rings[0], ...b });
   }
   for (const br of city.bridges ?? []) {
     const c = Math.cos(br.rot), s = Math.sin(br.rot), hl = br.length / 2, hwd = br.width / 2;
@@ -59,33 +59,39 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
     add(br.x - ext, br.x + ext, br.z - exz, br.z + exz, { t: 2, y: DECK, x: br.x, z: br.z, c, s, hl, hwd });
   }
 
-  /** Hoogte (m) van het bovenste oppervlak op (x, z); GROUND buiten alle lagen. */
+  /**
+   * Hoogte (m) van het bovenste oppervlak op (x, z); GROUND buiten alle lagen.
+   * Verhoogde stoep op een brugoprit: de BGT ligt daar plat onder de opgetilde OSM-stroken (terrain.js), dus telt
+   * max(SIDEWALK, PED + lift) — de zichtbare bovenkant: eerst de stoep, verderop de opgetilde voetgangersstrook.
+   */
   return function surfaceY(x, z) {
     const list = cells.get(nkey(Math.floor(x / CELL), Math.floor(z / CELL)));
+    const L = lift(x, z);
     let best = GROUND;
-    if (!list) return best + lift(x, z);
+    if (!list) return best + L;
     for (let i = 0; i < list.length; i++) {
       const it = list[i];
-      if (it.y <= best) continue;
+      const y = it.r && L > 0 ? Math.max(it.y - L, PED) : it.y;
+      if (y <= best) continue;
       if (it.t === 0) {
         let u = it.l2 > 0 ? ((x - it.ax) * it.dx + (z - it.az) * it.dz) / it.l2 : 0;
         u = u < 0 ? 0 : u > 1 ? 1 : u;
         const ex = x - it.ax - it.dx * u, ez = z - it.az - it.dz * u;
-        if (ex * ex + ez * ez <= it.hw2) best = it.y;
+        if (ex * ex + ez * ez <= it.hw2) best = y;
       } else if (it.t === 1) {
         // polygonTester (lui, per vlak): randen per z-band, zelfde uitkomst als pointInPolygon
-        if (x >= it.minX && x <= it.maxX && z >= it.minZ && z <= it.maxZ && (it.test ??= polygonTester(it.poly))(x, z)) best = it.y;
+        if (x >= it.minX && x <= it.maxX && z >= it.minZ && z <= it.maxZ && (it.test ??= polygonTester(it.poly))(x, z)) best = y;
       } else if (it.t === 3) {
         if (x >= it.minX && x <= it.maxX && z >= it.minZ && z <= it.maxZ) {
           const tests = (it.tests ??= it.rings.map(polygonTester));
-          if (tests[0](x, z) && !tests.some((h, k) => k > 0 && h(x, z))) best = it.y;
+          if (tests[0](x, z) && !tests.some((h, k) => k > 0 && h(x, z))) best = y;
         }
       } else {
         const px = x - it.x, pz = z - it.z;
-        if (Math.abs(px * it.c + pz * it.s) <= it.hl && Math.abs(-px * it.s + pz * it.c) <= it.hwd) best = it.y;
+        if (Math.abs(px * it.c + pz * it.s) <= it.hl && Math.abs(-px * it.s + pz * it.c) <= it.hwd) best = y;
       }
     }
-    return best + lift(x, z);
+    return best + L;
   };
 }
 
@@ -103,6 +109,11 @@ export function initSurface(city) {
   return current;
 }
 export const surfaceY = (x, z) => current(x, z);
+/**
+ * Grondhoogte zonder het oprit-veld: voor statische objecten die terrain.js liftStatic daarna nog per instantie
+ * optilt (lantaarns, bankjes, fietsen, borden), zodat ze op de verhoogde stoep staan zonder dubbele lift.
+ */
+export const baseY = (x, z) => current(x, z) - liftField.lift(x, z);
 /** Hoogte van het oprit-veld (m boven de vlakke stad) op (x, z); 0 buiten de opritten. */
 export const liftY = (x, z) => liftField.lift(x, z);
 /** Het oprit-veld zelf ({ lift, touches, zones, ramps }), voor onderverdelen en de grondlap. */
@@ -119,16 +130,27 @@ export function footprintY(x, z, heading, hl, hw, sample = surfaceY) {
 }
 
 /**
- * Als footprintY, plus de langshelling: { y, pitch, max }. y = gemiddelde van voor- en achteras (elk de hoogste
- * van zijn twee wielen), pitch = hoek (rad, neus omhoog positief) over de wielbasis 2·hl, max = hoogste wiel.
- * Op een vlakke straat is y = max en pitch = 0; op een oprit staat de auto schuin op alle vier de wielen.
+ * Als footprintY, plus de langs- en dwarshelling: { y, pitch, roll, max }. Per as de hoogste van zijn twee wielen;
+ * staat één kant op de verhoogde stoep (wielen links/rechts > 3 cm verschil), dan het gemiddelde en een rolhoek
+ * (half op de stoep, zoals in een smalle straat). y = gemiddelde van voor- en achteras, pitch = hoek (rad, neus omhoog
+ * positief) over de wielbasis 2·hl, roll = hoek (rad, om de lengteas: positief = rechterkant omhoog; als z-rotatie na
+ * de koers), max = hoogste wiel. Op een vlakke straat is y = max en pitch = roll = 0; op een oprit staat de auto schuin.
  */
 export function footprintPose(x, z, heading, hl, hw, sample = surfaceY) {
   const fx = Math.sin(heading), fz = -Math.cos(heading), rx = Math.cos(heading), rz = Math.sin(heading);
-  const front = Math.max(sample(x + fx * hl + rx * hw, z + fz * hl + rz * hw), sample(x + fx * hl - rx * hw, z + fz * hl - rz * hw));
-  const rear = Math.max(sample(x - fx * hl + rx * hw, z - fz * hl + rz * hw), sample(x - fx * hl - rx * hw, z - fz * hl - rz * hw));
-  const slope = hl > 0 ? (front - rear) / (2 * hl) : 0;
+  const fr = sample(x + fx * hl + rx * hw, z + fz * hl + rz * hw), fl = sample(x + fx * hl - rx * hw, z + fz * hl - rz * hw);
+  const br = sample(x - fx * hl + rx * hw, z - fz * hl + rz * hw), bl = sample(x - fx * hl - rx * hw, z - fz * hl - rz * hw);
   // kleine verschillen (laagstapel: wiel op stoep vs rijbaan, 2 cm) zijn geen helling: zacht inmengen vanaf 3 cm
-  const max = Math.max(front, rear), k = Math.min(1, Math.max(0, (Math.abs(front - rear) - 0.03) / 0.05));
-  return { y: max + ((front + rear) / 2 - max) * k, pitch: Math.atan(slope) * k, max };
+  const blend = (d) => Math.min(1, Math.max(0, (Math.abs(d) - 0.03) / 0.05));
+  const right = (fr + br) / 2, left = (fl + bl) / 2, kr = blend(right - left);
+  const front = Math.max(fr, fl) + ((fr + fl) / 2 - Math.max(fr, fl)) * kr;
+  const rear = Math.max(br, bl) + ((br + bl) / 2 - Math.max(br, bl)) * kr;
+  const slope = hl > 0 ? (front - rear) / (2 * hl) : 0;
+  const k = blend(front - rear), hi = Math.max(front, rear);
+  return {
+    y: hi + ((front + rear) / 2 - hi) * k,
+    pitch: Math.atan(slope) * k,
+    roll: hw > 0 ? Math.atan((right - left) / (2 * hw)) * kr : 0,
+    max: Math.max(fr, fl, br, bl),
+  };
 }

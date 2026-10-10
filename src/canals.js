@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ROAD, GROUND, GREEN, WATER, RO_SUNKEN, DECK, BRIDGE_SLAB, PLAZA, CYCLE, PED } from './layers.js';
+import { ROAD, GROUND, GREEN, WATER, RO_SUNKEN, DECK, BRIDGE_SLAB, PLAZA, CYCLE, PED, SIDEWALK } from './layers.js';
 import { quayTexture, QUAY_COLOR, GREEN_COLOR } from './materials.js';
 import { quayEdges, quayPieces } from './lib/bridges.js';
 import { pointInPolygon, distToSegment, bboxOf } from './lib/polygon.js';
@@ -247,14 +247,16 @@ export function buildCanals(city) {
       wall.push(worldUv(prep(shapeBox(box(len + 0.05, 1, WALL_W, wx, 0, wz, -rot), top, foot), { uv: true })));
       if (p.bridge) continue; // brugdek ligt erop
       const off = COPING_W / 2 - COPING_LIP, cx = mx + p.nx * off, cz = mz + p.nz * off;
-      coping.push(prep(shapeBox(box(len + 0.05, 1, COPING_W, cx, 0, cz, -rot), (x, z) => top(x, z) + p.h, top)));
-      // hek langs een promenade: voet- of fietspad direct aan de kade (anders, zoals meestal in Groningen, geen hek)
       const l1 = flat(mx + p.nx * 0.8, mz + p.nz * 0.8), l2 = flat(mx + p.nx * 1.6, mz + p.nz * 1.6);
-      if ((l1 === PED || l1 === CYCLE || l1 === PLAZA) && l2 !== ROAD) {
+      // verhoogde stoep (layers.js SIDEWALK) tot aan de kade: deksloof net boven de stoep, anders zakt hij eronder
+      const ch = l1 === SIDEWALK ? Math.max(p.h, SIDEWALK + 0.02) : p.h;
+      coping.push(prep(shapeBox(box(len + 0.05, 1, COPING_W, cx, 0, cz, -rot), (x, z) => top(x, z) + ch, top)));
+      // hek langs een promenade: voet- of fietspad direct aan de kade (anders, zoals meestal in Groningen, geen hek)
+      if ((l1 === PED || l1 === SIDEWALK || l1 === CYCLE || l1 === PLAZA) && l2 !== ROAD) {
         stats.railing++;
-        const rx = mx + p.nx * 0.18, rz = mz + p.nz * 0.18, y0 = top(rx, rz) + p.h;
+        const rx = mx + p.nx * 0.18, rz = mz + p.nz * 0.18, y0 = top(rx, rz) + ch;
         const [px, pz] = [p.a[0] + p.nx * 0.18, p.a[1] + p.nz * 0.18];
-        rails.push(prep(box(0.06, 1.0, 0.06, px, top(px, pz) + p.h + 0.5, pz)));
+        rails.push(prep(box(0.06, 1.0, 0.06, px, top(px, pz) + ch + 0.5, pz)));
         rails.push(prep(box(len, 0.05, 0.05, rx, y0 + 1.0, rz, -rot)), prep(box(len, 0.03, 0.03, rx, y0 + 0.5, rz, -rot)));
       }
     }

@@ -125,7 +125,8 @@ describe('applyGroundProfiles (synthetische stad)', () => {
     expect(asf.mat).toBe('asfalt');
     expect(asf.layer).toBe('ROAD');
     expect(t1.mat).toBe('baksteen'); expect(t2.mat).toBe('baksteen'); expect(vh.mat).toBe('baksteen'); // profiel Oosterstraat
-    expect(t1.layer).toBe('PED');
+    expect(t1.layer).toBe('SIDEWALK'); // verhoogde stoep langs de straat
+    expect(pl.layer).toBe('PED'); // in een plein: op één niveau
     expect(asf.frame[0]).toBeCloseTo(1); expect(asf.frame[1]).toBeCloseTo(0);
     expect(pl.street).toBe('Plein');
   });
@@ -166,7 +167,9 @@ describe('applyGroundProfiles (synthetische stad)', () => {
     expect(markable(cover, 50, 2)).toBe(true); // geen BGT: OSM-strook
     const [asf, t1] = city.ground;
     expect(kerbCarriage(asf)).toBe(true);
-    expect(kerbSide(t1, asf)).toBe(true);
+    expect(kerbSide(t1, asf)).toBe(false); // verhoogd: hoge band via raisedEdges
+    expect(kerbSide({ cls: 'trottoir', layer: 'PED' }, asf)).toBe(true);
+    expect(kerbSide({ cls: 'fietspad', layer: 'CYCLE' }, asf)).toBe(true);
     expect(kerbSide({ cls: 'trottoir', flat: true }, { cls: 'asfalt', flat: true })).toBe(false);
   });
 });

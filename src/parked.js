@@ -8,7 +8,7 @@ import { createGrid, queryGrid } from './lib/collision.js';
 import { rectIntersectsPolygon } from './lib/polygon.js';
 import { tuningFor } from './lib/car.js';
 import { paintedPlateGeometry } from './taxi-mesh.js';
-import { footprintY } from './lib/surface.js';
+import { footprintPose } from './lib/surface.js';
 
 // Geparkeerde auto's langs wegen met parking-tags: 3 BatchedMeshes (lak, details, wielen) met alle carrosserieën, uit
 // dezelfde geometrie als het verkeer. Elke auto is een statische botsingsrechthoek (maten per carrosserie) in de grid.
@@ -39,11 +39,12 @@ export function buildParkedCars(city, collisionPolygons, carMeshFactory) {
     [vc({ metalness: 0.35, roughness: 0.4 }), vc({ metalness: 0.4, roughness: 0.35 }), vc({ roughness: 0.9 })], withPlates);
   for (const { mesh } of batches) { mesh.perObjectFrustumCulled = true; group.add(mesh); }
 
-  const m4 = new THREE.Matrix4(), color = new THREE.Color();
+  const m4 = new THREE.Matrix4(), color = new THREE.Color(), euler = new THREE.Euler();
   const place = (car) => {
-    m4.makeRotationY(-car.heading);
     const T = tuningFor(car.kind); // banden op het maaiveld: halve wielbasis en spoorbreedte per carrosserie
-    m4.setPosition(car.x, footprintY(car.x, car.z, car.heading, T.wheelbase / 2, T.width / 2 - 0.1), car.z);
+    const f = footprintPose(car.x, car.z, car.heading, T.wheelbase / 2, T.width / 2 - 0.1);
+    m4.makeRotationFromEuler(euler.set(f.pitch, -car.heading, f.roll, 'YXZ')); // half op de stoep: schuin, zoals echt
+    m4.setPosition(car.x, f.y, car.z);
     car.instances = batches.map(({ mesh, ids }) => {
       const id = mesh.addInstance(ids[car.kind]);
       mesh.setMatrixAt(id, m4);

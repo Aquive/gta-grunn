@@ -1,18 +1,24 @@
 import * as THREE from 'three';
-import { MARKING, ROAD, PLAZA, layerMaterial } from './layers.js';
+import { MARKING, ROAD, PLAZA, GROUND, SIDEWALK, layerMaterial } from './layers.js';
 import { edgeDashes, kerbPieces, zebraQuads, teethTriangles, KERB, createSegIndex } from './lib/roadDetails.js';
-import { groundKerbs, KERB_PROFILE } from './lib/groundCover.js';
-import { kerbCarriage, kerbSide, markable } from './lib/groundSurface.js';
+import { groundKerbs, raisedEdges, KERB_PROFILE } from './lib/groundCover.js';
+import { kerbCarriage, kerbSide, markable, isRaised } from './lib/groundSurface.js';
+import { liftY } from './lib/surface.js';
 
 // Wegmarkering (kantlijnen, haaientanden, zebra's: één merge) en trottoirbanden met goot (één merge). Puur visueel.
 // Met de BGT-grondlaag (city.groundCover, lib/groundSurface.js) liggen de banden op de BGT-grens tussen rijbaan en
 // stoep/berm (blauwgrijze band aan de stoepzijde, goot van donkere klinkers aan de rijbaanzijde) en blijft de markering
 // alleen op de BGT-rijbaan; de OSM-banden alleen nog langs OSM-stukken zonder BGT.
+// Verhoogde stoep (layers.js SIDEWALK, lib/groundSurface.js): langs de rijbaan een hoge band van de grond tot net boven
+// de stoep (de zichtbare trede van ~11 cm), langs lagere buren (fietspad, berm, plein, kade) een smalle opsluitband.
 
 const KERB_COLOR = '#c8c2b4';     // OSM-banden (zonder BGT): lichte betonband
 const BGT_KERB = '#848c96';       // blauwgrijze band (Street View Oosterstraat, als kleurreferentie)
 const GUTTER = '#5c4b42';         // goot: donkere gebakken klinkers
-const KERB_TOP = ROAD + 0.05;     // band steekt ~5 cm boven de rijbaan uit, ~7 cm boven de stoep (PED)
+const EDGE_COLOR = '#8f8c85';     // opsluitband: grijs beton
+const KERB_TOP = ROAD + 0.05;     // lage band (stoep/fietspad op PED/CYCLE): ~5 cm boven de rijbaan
+const RAISED_TOP = SIDEWALK + 0.01; // band van de verhoogde stoep: 1 cm boven de stoep (zichtbare rand), ~12 cm boven de rijbaan
+const EDGE_W = 0.1;               // breedte opsluitband
 const GUTTER_Y = ROAD + 0.006;    // goot net boven de rijbaan, onder de markering (MARKING)
 
 function flatGeometry(tris, y) {
@@ -77,6 +83,19 @@ function bgtKerbTris(pieces, tris, cols) {
   }
 }
 
+/** Randen van de verhoogde stoep: hoge band + goot naast de rijbaan, opsluitband elders (n wijst van de buur naar de stoep). */
+export function raisedKerbTris(pieces, tris, cols) {
+  const kc = lin(BGT_KERB), ec = lin(EDGE_COLOR), gc = lin(GUTTER), { kerb, gutter } = KERB_PROFILE;
+  for (const { a, b, nx, nz, kind } of pieces) {
+    const w = kind === 'kerb' ? kerb : EDGE_W;
+    boxTris([a, b, [b[0] + nx * w, b[1] + nz * w], [a[0] + nx * w, a[1] + nz * w]], GROUND, RAISED_TOP, tris);
+    while (cols.length < tris.length) cols.push(kind === 'kerb' ? kc : ec);
+    if (kind !== 'kerb') continue;
+    const q = [a, b, [b[0] - nx * gutter, b[1] - nz * gutter], [a[0] - nx * gutter, a[1] - nz * gutter]];
+    for (const t of quadTris(q)) { tris.push(t.map(([x, z]) => [x, GUTTER_Y, z])); cols.push(gc); }
+  }
+}
+
 export function buildRoadDetails(city) {
   const group = new THREE.Group();
   const roads = city.roads;
@@ -100,7 +119,10 @@ export function buildRoadDetails(city) {
   // Banden: op de BGT-grens waar de BGT ligt; OSM-banden alleen langs de stukken die nog als OSM-strook getekend worden
   const kTris = [], kCols = [];
   if (cover) {
-    bgtKerbTris(groundKerbs(city.ground, cover, { isCarriage: kerbCarriage, isSide: kerbSide, skip: (x, z) => !cover.replaced(x, z) }), kTris, kCols);
+    const skip = (x, z) => !cover.replaced(x, z);
+    bgtKerbTris(groundKerbs(city.ground, cover, { isCarriage: kerbCarriage, isSide: kerbSide, skip }), kTris, kCols);
+    // een grenspunt ligt altijd op de BGT: alleen de opritten overslaan (goedkoper dan cover.replaced)
+    raisedKerbTris(raisedEdges(city.ground, cover, { isRaised, isCarriage: kerbCarriage, skip: (x, z) => liftY(x, z) > 0.005 }), kTris, kCols);
     const legacy = roads.flatMap((r) => (r.group === 'road' && r.drawRuns
       ? r.drawRuns.filter((_, k) => !r.runFill?.[k]).map((points) => ({ ...r, points })) : []));
     osmKerbTris(kerbPieces(legacy, index).filter(({ a, b }) => !cover.replaced((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)), kTris, kCols);
