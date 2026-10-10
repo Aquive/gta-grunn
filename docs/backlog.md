@@ -17,6 +17,9 @@ Eigen ideeën en gevonden tekortkomingen (uit agentrapporten en tests). Bovenaan
 - [ ] Corridor Hoendiep: detailniveau springt op 450 m en op tegelgrenzen; blokkige donkere struikvlakken in Hoogkerk; lichte erfvlekken.
 - [ ] Boerderijen en schuren in de corridor een eigen uiterlijk geven.
 
+- [ ] BGT: OSM-wegstroken bijsnijden op de BGT-rijbaan/fietspadvormen (nu verdwijnt BGT grotendeels onder OSM); samen met bestrating.
+- [ ] BGT: gebakken klinkers te rood (`src/groundMaterials.js`); kleine verschillen BGT/OSM langs grachtranden; BGT niet opgetild op brugopritten (ligt daar onder de grondlap).
+
 ## Gameplay en gedrag
 - [ ] Groepjes voetgangers: volgers (kind, partner, hond) aanrijdbaar maken en niet in gevels laten lopen.
 - [ ] Verkeer en voetgangers reageren op het paard, de terrassen en de bierfiets.
@@ -31,7 +34,6 @@ Eigen ideeën en gevonden tekortkomingen (uit agentrapporten en tests). Bovenaan
 - [ ] Eindreview van de hele branch (Opus) en afronden van fase 1.
 
 ## Lopend
-- [ ] BGT-grondlaag (agent bezig).
 - [ ] Kades met verlaagd water en brugopritten (klaar, fase1 wordt in de branch gemerged). Daarna nog:
   - beweegbare bruggen begrensd op 1,5 m (AHN meet 2,2–2,5 m), Laan 1940-1945 begrensd op 4 m;
   - boezempeil NAP −0,93 m is een aanname;
