@@ -26,14 +26,36 @@ describe('abriRoadSegments: eigen straat gaat voor een busroute in een andere st
   });
 });
 
+describe('abriRoadSegments: naamloze rijweg als terugval', () => {
+  const roads = [
+    { name: null, group: 'road', points: [[-50, 20], [50, 20]] },
+    { name: null, group: 'pedestrian', points: [[-50, 5], [50, 5]] },
+  ];
+  it('kiest de naamloze rijweg (niet het voetpad) binnen 60 m als er geen benoemde weg is', () => {
+    const [seg] = abriRoadSegments([{ x: 0, z: 0 }], { roads });
+    expect(seg.point[1]).toBe(20);
+    expect(abriPlacement({ x: 0, z: 0 }, seg).tz).toBeGreaterThan(0);
+  });
+  it('niets binnen 60 m: geen segment', () => {
+    expect(abriRoadSegments([{ x: 0, z: -100 }], { roads })[0]).toBeNull();
+  });
+});
+
 describe('abri-oriëntatie voor alle haltes (echte kaart)', () => {
   const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
   const stops = city.props.filter((p) => p.kind === 'busstop');
   const segs = abriRoadSegments(stops, city);
   const index = createRoadIndex(city.roads);
-  it('elke halte heeft een weg of busroute waar de open kant naartoe wijst (bekende uitzondering: busstation)', () => {
+  it('elke halte heeft een weg of busroute waar de open kant naartoe wijst (ook het busstation)', () => {
     const missing = stops.filter((s, i) => !segs[i]).map((s) => s.name);
-    expect(missing).toEqual(['Hoofdstation']);
+    expect(missing).toEqual([]);
+  });
+  it('Hoofdstation (-26, 1060.8) kijkt naar de naamloze busway, niet naar de OSM-rotatie', () => {
+    const i = stops.findIndex((s) => s.z > 1000 && s.name === 'Hoofdstation');
+    expect(segs[i]).not.toBeNull();
+    const pl = abriPlacement(stops[i], segs[i]);
+    expect(pl.tx || pl.tz).toBeTruthy();
+    expect(segs[i].dist).toBeLessThan(60);
   });
   it('de open kant wijst naar een weg met dezelfde naam als de dichtstbijzijnde straat van de halte', () => {
     const bad = [];
