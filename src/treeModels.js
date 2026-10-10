@@ -73,7 +73,7 @@ function tube(b, col, rnd, colorOf) {
   }
   for (let i = 0; i < rings - 1; i++) for (let j = 0; j < n; j++) {
     const a = i * (n + 1) + j, b2 = a + n + 1;
-    idx.push(a, b2, a + 1, a + 1, b2, b2 + 1);
+    idx.push(a, a + 1, b2, a + 1, b2 + 1, b2); // CCW van buiten gezien (normaal = N, assen T x N)
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
