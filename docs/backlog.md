@@ -4,11 +4,9 @@ Eigen ideeën en gevonden tekortkomingen (uit agentrapporten en tests). Bovenaan
 (de git-geschiedenis bewaart het). Vragen aan de gebruiker staan apart onderaan.
 
 ## Nu (klein, duidelijk)
-- [ ] Bomen niet plaatsen binnen bushokjes en terrassen (boomstam in de abri bij Zuiderdiep).
-- [ ] Bushokjes: oriëntatie controleren voor alle haltes (open kant naar de juiste busroute).
-- [ ] Parasols op de Grote Markt staan op y=0 i.p.v. `surfaceY`.
-- [ ] Screenshot-spot `kaart-hoogkerk` toont het titelscherm (toets K komt niet door).
-- [ ] Placeholder-posters flitsen kort tijdens het laden: pas tonen na het laden van de atlas.
+- [ ] `terrain.js` (`liftMesh`) vervangt geometrieën van meshes; code die een geometrie-referentie bewaart (atlassen, breakables, dynamische UV's) breekt dan stil. Nalopen welke meshes `userData.lifted` nodig hebben, of liftMesh de geometrie in place laten aanpassen.
+- [ ] Halte "Hoofdstation" heeft geen weg binnen 30 m (valt terug op de OSM-rotatie).
+- [ ] Screenshot-spot `kaart-hoogkerk`: fix gemerged, nog visueel controleren.
 
 ## Uiterlijk
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: kleuren warmer en lichter kalibreren, foute kleuren (parasol, schaduw) eruit filteren; raamverhouding en 'geglazuurd' nog gebruiken.
