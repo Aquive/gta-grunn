@@ -4,12 +4,14 @@ import { createBreakables } from './lib/breakable.js';
 import { createRoadIndex, nearestRoadSegment } from './lib/nearestRoad.js';
 import { filterTrees, nearestSpacing } from './lib/trees.js';
 import { TREE_TYPES, TREE_TYPE_NAMES, treeVariant, posHash } from './lib/treeTypes.js';
+import { surfaceY } from './lib/surface.js';
+import { stopId } from './lib/abriPosters.js';
+import { ABRI_FOOTPRINT, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, abriSignQuads, createPosterAtlas } from './abri.js';
 
 const BIKE_COLOURS = ['#1a1a1a', '#2a4f9c', '#b02a2a', '#2f7d3a', '#ececec', '#8a8f94'];
 const MAX_BIKES_PER_RACK = 30;
 const BIKE_SPACING = 0.45;
 const SIGN_W = 256, SIGN_H = 64, SIGN_COLS = 4, SIGN_ROWS = 16;
-const hasBus = (i) => i % 3 === 0; // 1 op 3 haltes, deterministisch op volgorde
 
 const M = new THREE.Matrix4(), BASE = new THREE.Matrix4(), LOCAL = new THREE.Matrix4();
 const Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
@@ -73,19 +75,6 @@ function crownGeometry(shape) {
   return g;
 }
 
-function colouredGeometry(geo, colour) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  const c = new THREE.Color(colour);
-  const arr = new Float32Array(g.attributes.position.count * 3);
-  for (let i = 0; i < arr.length; i += 3) { arr[i] = c.r; arr[i + 1] = c.g; arr[i + 2] = c.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-  return g;
-}
-
-function box(w, h, l, x, y, z, colour) {
-  return colouredGeometry(new THREE.BoxGeometry(w, h, l).translate(x, y, z), colour);
-}
-
 /** Eén atlas-canvas met alle haltenamen; null zonder DOM (tests). */
 function signAtlas(names) {
   if (typeof document === 'undefined') return null;
@@ -119,7 +108,7 @@ function signAtlas(names) {
  * @returns {{group: THREE.Group, collisionPolygons: number[][][], counts: Record<string, number>}}
  */
 export function buildProps(city) {
-  let lampMaterial = null, lampControl = null;
+  let lampMaterial = null, lampControl = null, posterAtlas = null;
   const group = new THREE.Group();
   group.name = 'props';
   const collisionPolygons = [];
@@ -245,58 +234,60 @@ export function buildProps(city) {
     group.add(pole, head);
   }
 
-  // Bushaltes: glazen abri + donker dak + naambord (atlas), bus bij 1 op 3.
+  // Bushaltes: abri naar referentiefoto (src/abri.js): frame, glas, posters (atlas) en naamborden.
+  // (Geen statische bus meer: echte bussen rijden in het verkeer, bus-mesh.js.)
   if (stops.length) {
     const index = createRoadIndex(city.roads ?? []);
-    const glass = instanced(new THREE.BoxGeometry(3.5, 2.5, 1.4), new THREE.MeshStandardMaterial({ color: '#a9c4cf', transparent: true, opacity: 0.4, roughness: 0.1, depthWrite: false }), stops.length, false);
-    const roof = instanced(new THREE.BoxGeometry(3.7, 0.12, 1.6).translate(0, 1.31, 0), new THREE.MeshStandardMaterial({ color: '#3a3d40', roughness: 0.7 }), stops.length);
-    const busGeo = mergeGeometries([
-      box(2.5, 3.2, 12, 0, 1.6, 0, '#f5c400'),
-      box(2.56, 0.95, 10.6, 0, 2.2, 0, '#1d2630'),
-      box(2.3, 1.1, 12.06, 0, 2.2, 0, '#1d2630'),
-    ]);
-    const segs = stops.map((s) => nearestRoadSegment(index, s.x, s.z, 30));
-    // bus alleen bij een brede halte (>= 4 m van de wegas), anders blokkeert hij smalle straten
-    const busAt = (i) => hasBus(i) && segs[i] && segs[i].dist >= 4;
-    const nBus = stops.filter((_, i) => busAt(i)).length;
-    const bus = nBus ? instanced(busGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), nBus) : null;
+    const frame = instanced(abriFrameGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.55 }), stops.length);
+    const glass = instanced(abriGlassGeometry(), new THREE.MeshStandardMaterial({ color: '#d6eaee', transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0.1, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }), stops.length, false);
+    frame.name = 'abri-frame'; glass.name = 'abri-glas';
+    glass.renderOrder = 1;
+    // open kant naar de busroute (gescheiden rijbanen: de dichtstbijzijnde wegas is vaak de verkeerde), anders naar de weg
+    const busIndex = createRoadIndex((city.busRoutes ?? []).map((r) => ({ name: 'bus', points: r.points })));
+    const segs = stops.map((s) => nearestRoadSegment(busIndex, s.x, s.z, 20) ?? nearestRoadSegment(index, s.x, s.z, 30));
     const atlas = signAtlas(stops.map((s) => s.name));
-    const signGeos = [];
-    let bi = 0;
+    posterAtlas = createPosterAtlas();
+    const signGeos = [], posterGeos = [], posterQuads = [];
+    let vtx = 0;
     stops.forEach((s, i) => {
       const rot = s.rot ?? 0;
       const seg = segs[i];
-      // abri een halve meter weg van de weg, bus aan de wegkant
+      // abri een halve meter weg van de weg, open voorkant (+z lokaal) naar de weg
       let tx = 0, tz = 0;
       if (seg && seg.dist > 0.01) { tx = (seg.point[0] - s.x) / seg.dist; tz = (seg.point[1] - s.z) / seg.dist; }
       const ax = s.x - tx * 0.7, az = s.z - tz * 0.7;
-      const b = base(ax, 1.25, az, rot + Math.PI / 2); // lange zijde langs de weg
-      glass.setMatrixAt(i, M.copy(b));
-      roof.setMatrixAt(i, M.copy(b));
-      collisionPolygons.push(orientedRect(ax, az, 1.75, 0.7, rot + Math.PI / 2));
-      // naambord op de wegzijde van de abri, rechtop boven de ruit
+      const face = tx || tz ? Math.atan2(tx, tz) : rot + Math.PI / 2;
+      const b = base(ax, surfaceY(ax, az), az, face).clone();
+      frame.setMatrixAt(i, b);
+      glass.setMatrixAt(i, b);
+      const fx = ABRI_FOOTPRINT.cx;
+      collisionPolygons.push(orientedRect(ax + Math.cos(face) * fx, az - Math.sin(face) * fx, ABRI_FOOTPRINT.halfW, ABRI_FOOTPRINT.halfL, face));
+      for (const q of abriPosterQuads()) {
+        q.geo.applyMatrix4(b);
+        posterQuads.push({ abri: i, slot: q.slot, start: vtx, uv0: Array.from(q.geo.attributes.uv.array) });
+        vtx += q.geo.attributes.position.count;
+        posterGeos.push(q.geo);
+      }
+      // naambord bovenaan de haltepaal (atlas), twee leesbare kanten dwars op de weg
       const col = i % SIGN_COLS, row = Math.floor(i / SIGN_COLS);
       if (row < SIGN_ROWS) {
         const u0 = col / SIGN_COLS, u1 = (col + 1) / SIGN_COLS, v1 = 1 - row / SIGN_ROWS, v0 = 1 - (row + 1) / SIGN_ROWS;
-        const g = new THREE.PlaneGeometry(1.8, 0.45);
-        const uv = g.attributes.uv;
-        for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) ? u1 : u0, uv.getY(q) ? v1 : v0);
-        // dwars op de weg gericht: normaal richting wegkant
-        const faceRot = Math.atan2(tx, tz);
-        const m = new THREE.Matrix4().compose(new THREE.Vector3(ax + tx * 0.75, 2.05, az + tz * 0.75), new THREE.Quaternion().setFromAxisAngle(Y, faceRot), ONE);
-        g.applyMatrix4(m);
-        signGeos.push(g);
-      }
-      if (bus && busAt(i)) {
-        const bx = ax + tx * 2.6, bz = az + tz * 2.6; // naast de abri, op de weg
-        bus.setMatrixAt(bi++, M.compose(V.set(bx, 0, bz), Q.setFromAxisAngle(Y, rot), ONE));
-        collisionPolygons.push(orientedRect(bx, bz, 1.25, 6, rot));
+        for (const g of abriSignQuads()) {
+          const uv = g.attributes.uv;
+          for (let q = 0; q < uv.count; q++) uv.setXY(q, uv.getX(q) ? u1 : u0, uv.getY(q) ? v1 : v0);
+          signGeos.push(g.applyMatrix4(b));
+        }
       }
     });
-    group.add(glass, roof);
-    if (bus) group.add(bus);
+    group.add(frame, glass);
+    const posters = new THREE.Mesh(mergeGeometries(posterGeos), posterAtlas.material);
+    posters.name = 'abri-posters';
+    posters.frustumCulled = false;
+    posterAtlas.setTargets({ ids: stops.map(stopId), geo: posters.geometry, quads: posterQuads });
+    group.add(posters);
     if (signGeos.length) {
-      const signs = new THREE.Mesh(mergeGeometries(signGeos), new THREE.MeshStandardMaterial({ map: atlas ?? null, color: atlas ? '#ffffff' : '#f5c400', roughness: 0.6, side: THREE.DoubleSide }));
+      const signs = new THREE.Mesh(mergeGeometries(signGeos), new THREE.MeshStandardMaterial({ map: atlas ?? null, color: atlas ? '#ffffff' : '#f5c400', roughness: 0.6 }));
+      signs.name = 'abri-borden';
       signs.frustumCulled = false;
       group.add(signs);
     }
@@ -307,6 +298,7 @@ export function buildProps(city) {
     collisionPolygons,
     lamps: lampControl,
     lampMaterial, // voor dag/nacht: emissive aan bij nacht
+    abriPosterMaterial: posterAtlas?.material ?? null, // reclamevitrines lichten 's nachts op
     treeStats,
     counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, busstop: stops.length },
   };
