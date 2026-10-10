@@ -10,13 +10,13 @@ export function segmentHeading(a, b) {
 
 const key = (cx, cz) => `${cx},${cz}`;
 
-/** Segment-index per gridcel; alleen wegen met naam. */
-export function createRoadIndex(roads, cellSize = 50) {
+/** Segment-index per gridcel; standaard alleen wegen met naam (`unnamed`: ook naamloze, onder die naam). */
+export function createRoadIndex(roads, cellSize = 50, unnamed = null) {
   const cells = new Map();
   for (const r of roads) {
-    if (!r.name) continue;
+    if (!r.name && !unnamed) continue;
     for (let i = 0; i < r.points.length - 1; i++) {
-      const seg = { name: r.name, a: r.points[i], b: r.points[i + 1] };
+      const seg = { name: r.name ?? unnamed, a: r.points[i], b: r.points[i + 1] };
       const minX = Math.min(seg.a[0], seg.b[0]), maxX = Math.max(seg.a[0], seg.b[0]);
       const minZ = Math.min(seg.a[1], seg.b[1]), maxZ = Math.max(seg.a[1], seg.b[1]);
       for (let cx = Math.floor(minX / cellSize); cx <= Math.floor(maxX / cellSize); cx++) {

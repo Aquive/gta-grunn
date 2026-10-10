@@ -3,6 +3,9 @@ import { createRoadIndex, nearestRoadSegment, roadNamesNear } from './nearestRoa
 /** Afstand (m) rond het busroutepunt waarbinnen de straatnaam van de halte moet voorkomen. */
 const SAME_STREET_REACH = 12;
 
+/** Zoekstraal (m) voor de naamloze-rijweg-terugval. */
+const UNNAMED_REACH = 60;
+
 /**
  * Wegsegment waar de open kant van een abri naartoe moet kijken per halte. Voorkeur: de busroute (bij gescheiden
  * rijbanen is de dichtstbijzijnde wegas vaak de verkeerde rijbaan), maar alleen als die route langs de eigen straat
@@ -10,9 +13,12 @@ const SAME_STREET_REACH = 12;
  */
 export function abriRoadSegments(stops, { roads = [], busRoutes = [] } = {}) {
   const index = createRoadIndex(roads);
+  // Terugval voor haltes zonder benoemde weg binnen 30 m (busstation): dichtstbijzijnde naamloze rijweg (busway/service) binnen 60 m
+  const vehicleRoads = roads.filter((r) => !r.name && r.group === 'road');
+  const anyIndex = vehicleRoads.length ? createRoadIndex(vehicleRoads, 50, '(naamloos)') : null;
   const busIndex = createRoadIndex(busRoutes.map((r) => ({ name: 'bus', points: r.points })));
   return stops.map((s) => {
-    const own = nearestRoadSegment(index, s.x, s.z, 30);
+    const own = nearestRoadSegment(index, s.x, s.z, 30) ?? (anyIndex ? nearestRoadSegment(anyIndex, s.x, s.z, UNNAMED_REACH) : null);
     const bus = nearestRoadSegment(busIndex, s.x, s.z, 20);
     if (!bus) return own;
     if (!own) return bus;
