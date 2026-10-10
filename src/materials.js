@@ -553,7 +553,24 @@ export function cobbleTexture() {
  * visgraat (Grote Markt), baksteen (stoep, halfsteensverband langs de straat) en tegels (30 × 30). Herhalend, sRGB, met mipmaps en anisotrope filtering tegen moiré op afstand.
  * userData.meters = [u, v]-maat van één tegel in meters. Eén keer gemaakt, gedeeld door alle wereldtegels.
  */
-let pavingTex = null;
+let pavingTex = null, pavingPainted = null;
+/**
+ * Start het schilderen van de bestratingstexturen in een Web Worker (aanroepen bij het begin van het laden);
+ * de promise is klaar als de pixels er zijn. Zonder worker of bij een fout schildert pavingTextures() zelf.
+ */
+export function preparePavingTextures() {
+  if (pavingTex || pavingPainted || typeof Worker === 'undefined') return Promise.resolve();
+  return new Promise((resolve) => {
+    let worker;
+    const done = (data) => { if (data) pavingPainted = data; worker?.terminate(); resolve(); };
+    try {
+      worker = new Worker(new URL('./pavingWorker.js', import.meta.url), { type: 'module' });
+      worker.onmessage = (e) => done(e.data);
+      worker.onerror = () => done(null);
+    } catch { done(null); }
+  });
+}
+
 export function pavingTextures() {
   if (pavingTex) return pavingTex;
   const make = ({ data, width, height, meters }) => {
@@ -568,7 +585,9 @@ export function pavingTextures() {
     t.needsUpdate = true;
     return t;
   };
-  pavingTex = { winkel: make(paintWinkel()), visgraat: make(paintVisgraat()), baksteen: make(paintBaksteen()), tegel: make(paintTegel()) };
+  const p = pavingPainted ?? {};
+  pavingTex = { winkel: make(p.winkel ?? paintWinkel()), visgraat: make(p.visgraat ?? paintVisgraat()), baksteen: make(p.baksteen ?? paintBaksteen()), tegel: make(p.tegel ?? paintTegel()) };
+  pavingPainted = null;
   return pavingTex;
 }
 
