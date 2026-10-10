@@ -438,6 +438,7 @@ async function main() {
     sun.target.position.set(sx, 0, sz);
     sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
     sun.target.updateMatrixWorld();
+    props.trees?.update(camera.position, now / 1000); // boom-LOD (vertakt < 120 m) + wind
     getPeople().update(camera, acc / FIXED_DT, now); // voetgangers + fietsers (VAT-figuren, LOD op cameraafstand)
     renderer.render(scene, camera);
     if (freecam.consumeShot()) {
