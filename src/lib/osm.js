@@ -7,7 +7,8 @@ import { buildingTagsOf, poiKindOf } from './osmBuildingTags.js';
 import { createRoadIndex, nearestRoadSegment, segmentHeading } from './nearestRoad.js';
 import { buildBusRoutes } from './busRoutes.js';
 import { parkingSides, flipSide, extractMarkings } from './roadDetails.js';
-import { roadAccess } from './access.js';
+import { roadAccess, barrierAccess, contraAccess } from './access.js';
+import { extractTurnRestrictions } from './turnRestrictions.js';
 
 export { segmentHeading }; // rotation.y langs een segment, in [0, π)
 
@@ -104,6 +105,18 @@ export function buildCity(data, landmarkNames = {}) {
       if (way.tags.surface) road.surface = way.tags.surface;
       Object.assign(road, roadAccess(way.tags)); // access (+ accessBack als de terugrichting afwijkt)
       if (road.oneway) delete road.accessBack;
+      if (road.oneway && cls.kind === 'road') { const c = contraAccess(way.tags); if (c) road.contra = c; } // busbaan tegen de eenrichting in
+      if (cls.kind === 'road') { // paaltjes, bussluizen, slagbomen op de weg: [x, z, toegang erlangs]
+        const bars = [];
+        for (const nid of way.nodeIds) {
+          const n = nodes.get(nid);
+          const a = n?.tags?.barrier ? barrierAccess(n.tags) : null;
+          if (!a) continue;
+          const { x, z } = project(n.lat, n.lon);
+          bars.push([round1(x), round1(z), a]);
+        }
+        if (bars.length) road.bars = bars;
+      }
       if (cls.kind === 'cycleway' && isRedCycleway(way.tags)) road.red = true;
       if (cls.kind === 'road') {
         const side = parkingSides(way.tags);
@@ -169,6 +182,9 @@ export function buildCity(data, landmarkNames = {}) {
   city.spawn = findSpawn(city);
   city.markings = extractMarkings([...nodes.values()].filter((n) => n.tags).map((n) => ({ ...project(n.lat, n.lon), tags: n.tags })), city.roads);
   city.busRoutes = buildBusRoutes(data, (n) => { const { x, z } = project(n.lat, n.lon); return [x, z]; }, { bounds: city.bounds });
+  const turns = extractTurnRestrictions(data, project);
+  city.turnRestrictions = turns.list;
+  stats.turnRestrictionsSkipped = turns.skipped;
   return city;
 }
 

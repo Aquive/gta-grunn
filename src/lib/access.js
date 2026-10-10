@@ -80,8 +80,8 @@ function defaultFor(tags, cls) {
 }
 
 /** Toegang voor één voertuigklasse in één rijrichting ('forward' | 'backward'): 'yes' | 'dest' | 'no'. */
-export function classAccess(tags, cls, dir = 'forward') {
-  let v = defaultFor(tags, cls);
+export function classAccess(tags, cls, dir = 'forward', init = defaultFor(tags, cls)) {
+  let v = init;
   for (const key of CHAINS[cls]) {
     for (const k of [key, `${key}:${dir}`]) {
       if (tags[k] !== undefined) v = normValue(tags[k]);
@@ -99,11 +99,12 @@ export function classAccess(tags, cls, dir = 'forward') {
 }
 
 /** Compacte toegangswaarde voor een rijrichting. */
-export function accessFor(tags, dir = 'forward') {
-  const car = classAccess(tags, 'car', dir);
+export function accessFor(tags, dir = 'forward', init = null) {
+  const ca = (cls) => (init ? classAccess(tags, cls, dir, init[cls]) : classAccess(tags, cls, dir));
+  const car = ca('car');
   if (car === 'yes') return 'all';
   if (car === 'dest') return 'dest';
-  const bus = classAccess(tags, 'bus', dir) !== 'no', taxi = classAccess(tags, 'taxi', dir) !== 'no';
+  const bus = ca('bus') !== 'no', taxi = ca('taxi') !== 'no';
   if (bus && taxi) return 'psv';
   if (bus) return 'bus';
   if (taxi) return 'taxi';
@@ -126,3 +127,53 @@ export const ALLOWED_ACCESS = {
   taxi: new Set(['all', 'dest', 'psv', 'taxi']),
   bus: new Set(['all', 'psv', 'bus']),
 };
+
+/** Per toegangswaarde wat auto/taxi/bus mogen: 2 = ja, 1 = alleen bestemming, 0 = nee. */
+const LEVELS = {
+  all: { car: 2, taxi: 2, bus: 2 }, dest: { car: 1, taxi: 1, bus: 0 }, psv: { car: 0, taxi: 2, bus: 2 },
+  bus: { car: 0, taxi: 0, bus: 2 }, taxi: { car: 0, taxi: 2, bus: 0 }, none: { car: 0, taxi: 0, bus: 0 },
+};
+
+/** Doorsnede van twee toegangswaarden (bv. weg + paaltje): per klasse de strengste. */
+export function combineAccess(a, b) {
+  if (!b || a === b) return a ?? b;
+  if (!a) return b;
+  const A = LEVELS[a] ?? LEVELS.all, B = LEVELS[b] ?? LEVELS.all;
+  const car = Math.min(A.car, B.car), taxi = Math.min(A.taxi, B.taxi), bus = Math.min(A.bus, B.bus);
+  if (car === 2 && taxi === 2 && bus === 2) return 'all';
+  if (car >= 1) return 'dest';
+  if (bus && taxi) return 'psv';
+  if (bus) return 'bus';
+  if (taxi) return 'taxi';
+  return 'none';
+}
+
+/** Barrières die motorverkeer standaard tegenhouden (fietsers en voetgangers kunnen er langs). */
+const BLOCKING = new Set(['bollard', 'block', 'bus_trap', 'cycle_barrier', 'chain', 'jersey_barrier', 'kissing_gate', 'stile',
+  'turnstile', 'log', 'debris', 'planter', 'barrier_board', 'full-height_turnstile', 'motorcycle_barrier', 'rope', 'spikes', 'fence', 'wall']);
+
+/**
+ * Toegang voorbij een barrier-node (paaltje, bussluis, slagboom) voor motorverkeer, of null als hij niets beperkt.
+ * Paaltjes e.d. sluiten standaard af (bussluis: alleen bussen); hekken/slagbomen zijn standaard open. Toegangstags op
+ * de node (access/motor_vehicle/psv/bus/taxi …) gaan voor.
+ */
+export function barrierAccess(tags) {
+  const b = tags?.barrier;
+  if (!b || b === 'kerb' || b === 'no') return null;
+  const blocks = BLOCKING.has(b);
+  const init = { car: blocks ? 'no' : 'yes', taxi: blocks ? 'no' : 'yes', bus: b === 'bus_trap' || !blocks ? 'yes' : 'no' };
+  const v = accessFor(tags, 'forward', init);
+  return v === 'all' ? null : v;
+}
+
+/**
+ * Tegenrichting van een eenrichtingsweg voor het openbaar vervoer (oneway:psv/bus/taxi=no): 'psv' | 'bus' | 'taxi' | null.
+ * psv:backward=no e.d. sluit hem weer.
+ */
+export function contraAccess(tags) {
+  const no = (k) => tags[k] === 'no';
+  let bus = no('oneway:psv') || no('oneway:bus'), taxi = no('oneway:psv') || no('oneway:taxi');
+  if (tags['psv:backward'] === 'no' || tags['bus:backward'] === 'no') bus = false;
+  if (tags['psv:backward'] === 'no' || tags['taxi:backward'] === 'no') taxi = false;
+  return bus && taxi ? 'psv' : bus ? 'bus' : taxi ? 'taxi' : null;
+}

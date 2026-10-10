@@ -17,7 +17,7 @@ import { classifyBuilding, encodeFc, roofShape } from '../src/lib/facadeClass.js
 import { streetEdge } from '../src/lib/streetEdge.js';
 import { createRoadIndex, nearestRoadName } from '../src/lib/nearestRoad.js';
 import { signedArea2, bboxOf } from '../src/lib/polygon.js';
-import { applyVcpOverrides } from '../src/lib/vcpOverrides.js';
+import { applyVcpOverrides, applyVcpTurnOverrides } from '../src/lib/vcpOverrides.js';
 import { playShapes, HK_CHURCH } from '../src/lib/hoogkerk.js';
 import { unionOutline, ringBounds, insideRing } from '../src/lib/playArea.js';
 import { pastureFences, roadsideTrees, treeRowTrees } from '../src/lib/countryside.js';
@@ -166,6 +166,7 @@ async function main() {
   let nextId = Math.max(0, ...[city.roads, city.buildings, city.water, city.green, city.plazas].flat().map((o) => (typeof o.id === 'number' ? o.id : 0))) + 1;
   const fresh = (items) => items.map((it) => ({ ...it, id: nextId++ }));
   city.roads.push(...fresh(hk.roads));
+  city.turnRestrictions.push(...hk.turnRestrictions);
   city.water.push(...fresh(hk.water));
   city.green.push(...fresh(hk.green));
   city.plazas.push(...fresh(hk.plazas));
@@ -216,6 +217,7 @@ async function main() {
   const monLinked = linkMonuments(meta, monuments);
   console.log(`rijksmonumenten: ${monuments.length} in register, ${monLinked} gekoppeld aan BAG-panden, ${meta.filter((m) => m.monument?.type).length} met geveltype`);
   console.log(`VCP-overrides toegepast op ${applyVcpOverrides(city.roads)} wegen`);
+  console.log(`VCP-afslagverboden: ${applyVcpTurnOverrides(city.roads, city.turnRestrictions)}; OSM-afslagverboden: ${city.turnRestrictions.length} (${city.stats.turnRestrictionsSkipped} overgeslagen)`);
   addFacadeClasses(meta, city.roads, bin);
   // name/landmark: null weglaten (alle lezers testen op truthy); houdt city.json < 2 MB met de v3-binnenmuurvelden.
   for (const m of meta) { if (m.name == null) delete m.name; if (m.landmark == null) delete m.landmark; }
