@@ -109,4 +109,18 @@ describe('voetgangersdichtheid', () => {
     sim.step(0.016, { x: 1000, z: 200, heading: 0, speed: 0 }); // terug in het drukke net: weer iedereen
     expect(sim.peds.filter((p) => !p.hidden).length).toBe(sim.peds.length);
   });
+
+  it('crasht niet als een verborgen voetganger met lopende retry weer binnen het budget valt (Kerkstraat-vastloper)', async () => {
+    const { buildWalkAreas, createPedestrians } = await import('../src/lib/pedestrians.js');
+    const roads = [];
+    for (let i = 0; i < 40; i++) roads.push({ kind: 'footway', width: 2, points: [[i * 50, 0], [i * 50, 400]] });
+    roads.push({ kind: 'footway', width: 2, points: [[-5000, 0], [-5000, 60]] });
+    const sim = createPedestrians(buildWalkAreas(roads, []), { center: null });
+    sim.step(0.016, { x: -5000, z: 30, heading: 0, speed: 0 }); // klein net: de meesten verborgen, area -1
+    const p = sim.peds[sim.peds.length - 1];
+    expect(p.area).toBe(-1);
+    p.retry = 0.5; // eerdere mislukte relocate
+    expect(() => sim.step(0.016, { x: 1000, z: 200, heading: 0, speed: 0 })).not.toThrow();
+    expect(p.hidden).toBe(true);
+  });
 });

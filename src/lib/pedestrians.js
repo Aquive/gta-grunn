@@ -160,8 +160,9 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
       else if (p.area < 0 || Math.abs(p.x - ref.x) > PED_DESPAWN || Math.abs(p.z - ref.z) > PED_DESPAWN) {
         if (relocate(p, ref, PED_RESPAWN[0], PED_RESPAWN[1])) continue;
         p.retry = 1;
-        if (p.area < 0) continue;
       }
+      // nog geen plek (bv. net weer binnen het dichtheidsbudget terwijl de retry nog loopt): niet tonen, niet simuleren
+      if (p.area < 0) { p.hidden = true; continue; }
       if (p.cooldown > 0) p.cooldown -= dt;
       const a = areas[p.area];
 
