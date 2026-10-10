@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   STACK, MIN_GAP, MAX_SUB, GROUND, GREEN, BALLAST, STEEL, PLAZA, CYCLE, PED, ROAD, MARKING, DECK, BRIDGE_SLAB, WATER,
-  layerRank, layerOffset, layerMaterial,
+  layerRank, layerOffset, layerMaterial, GREEN_VARIANT, SURFACE_PRIORITY,
 } from '../src/layers.js';
+import * as THREE from 'three';
+import { GROUND_SLOTS, groupMaterial, groundVariant } from '../src/groundMaterials.js';
+import { buildGround } from '../src/ground.js';
 
 const EPS = 1e-9;
 
@@ -71,5 +74,56 @@ describe('polygonOffset per laag', () => {
     const mat = {};
     expect(layerMaterial(mat, 'CYCLE', 1)).toBe(mat);
     expect(mat).toEqual({ polygonOffset: true, polygonOffsetFactor: layerOffset('CYCLE', 1).factor, polygonOffsetUnits: layerOffset('CYCLE', 1).units });
+  });
+});
+
+describe('GREEN-varianten: BGT-grondlaag en OSM-groen (z-fighting op dezelfde hoogte)', () => {
+  const units = (sub) => layerOffset('GREEN', sub).units;
+
+  it('elke variant is uniek, ligt binnen MAX_SUB en het OSM-groen ligt vóór alle BGT', () => {
+    const subs = Object.values(GREEN_VARIANT);
+    expect(new Set(subs).size).toBe(subs.length);
+    for (const s of subs) expect(s >= 0 && s <= MAX_SUB).toBe(true);
+    for (const k of ['bgt', 'bgtPaved', 'bgtOwn']) expect(units(GREEN_VARIANT.osm)).toBeLessThan(units(GREEN_VARIANT[k]));
+    expect(units(GREEN_VARIANT.bgtPaved)).toBeLessThan(units(GREEN_VARIANT.bgt)); // bestrat vóór effen bij overlap
+  });
+
+  it('alle GREEN-varianten liggen strikt tussen de grond en de laag erboven (ook in de factor)', () => {
+    const ground = layerOffset('GROUND'), above = layerOffset('BALLAST', 0);
+    for (const s of Object.values(GREEN_VARIANT)) {
+      const o = layerOffset('GREEN', s);
+      expect(o.units).toBeLessThan(ground.units);
+      expect(o.units).toBeGreaterThan(above.units);
+      expect(o.factor).toBeGreaterThan(above.factor);
+    }
+  });
+
+  it('BGT-materiaalsleutels krijgen elk een eigen variant; onbekende sleutel gooit', () => {
+    expect(groundVariant('effen')).toBe(GREEN_VARIANT.bgt);
+    expect(groundVariant('bestrat')).toBe(GREEN_VARIANT.bgtPaved);
+    expect(groundVariant('cls:voetgangers')).toBe(GREEN_VARIANT.bgtOwn);
+    expect(() => groundVariant('gras')).toThrow();
+  });
+
+  it('de gebouwde BGT-meshes hebben elk een andere offset dan elkaar en dan het OSM-groen', () => {
+    const effen = groupMaterial('effen');
+    expect(effen.polygonOffsetUnits).toBe(units(GREEN_VARIANT.bgt));
+    const sq = [[0, 0], [10, 0], [10, 10], [0, 10]];
+    const prev = GROUND_SLOTS.voetgangers.material;
+    GROUND_SLOTS.voetgangers.material = () => new THREE.MeshLambertMaterial({ vertexColors: true });
+    try {
+      const { meshes } = buildGround([{ cls: 'gras', rings: [sq] }, { cls: 'voetgangers', rings: [sq] }]);
+      const offs = meshes.map((m) => `${m.material.polygonOffsetFactor}/${m.material.polygonOffsetUnits}`);
+      const osm = layerOffset('GREEN', GREEN_VARIANT.osm);
+      offs.push(`${osm.factor}/${osm.units}`);
+      expect(new Set(offs).size).toBe(offs.length);
+      for (const m of meshes) expect(m.material.polygonOffsetUnits).toBeGreaterThan(osm.units);
+    } finally {
+      GROUND_SLOTS.voetgangers.material = prev;
+    }
+  });
+
+  it('de bestaande wegvarianten (SURFACE_PRIORITY) blijven geldig', () => {
+    for (const s of Object.values(SURFACE_PRIORITY)) expect(() => layerOffset('ROAD', s)).not.toThrow();
   });
 });
