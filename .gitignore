@@ -9,3 +9,6 @@ data/
 
 # Mapillary-fotogevels (taak 47): CC BY-SA 4.0 + Mapillary-voorwaarden, niet verspreiden zonder besluit
 public/photo-facades/
+
+# Abri-posters: alleen de geconverteerde versie (webp/jpg) in git, niet het origineel
+public/abri/ptt-tegenwind.png
