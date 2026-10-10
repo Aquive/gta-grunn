@@ -12,6 +12,7 @@ export function createPedestrianSystem(city) {
   const people = getPeople();
   people.addSource({ list: sim.peds, kind: 'ped', idBase: 0, visible: () => sim.placed });
   const crowd = createCrowd(sim.peds, people, { visible: () => sim.placed });
+  globalThis.__gtaCrowd = crowd; // dev/meting: persona's (state[i].persona), nachtfactor
   const demoAt = typeof location !== 'undefined' && new URLSearchParams(location.search).get('crowddemo');
   const demo = demoAt ? createCrowdDemo(people, ...demoAt.split(',').map(Number)) : null;
   function step(dt, player) {

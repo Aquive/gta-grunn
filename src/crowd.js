@@ -54,8 +54,13 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
     st.snap = true;
   }
 
+  function readNight() {
+    let root = people.group; while (root.parent) root = root.parent;
+    night = nightOf(root.userData?.dayMode);
+  }
   function step(dt) {
     t += dt;
+    readNight(); // vóór de eerste plaatsing al bekend (?time=night)
     for (let i = 0; i < leaders.length; i++) {
       const p = leaders[i], st = state[i];
       // respawn (sprong) of eerste plaatsing: nieuwe persona, volgers en prop er direct naast
@@ -104,8 +109,6 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
 
   function draw(camera, alpha, dt, frustum) {
     elapsed += dt;
-    let root = people.group; while (root.parent) root = root.parent;
-    night = nightOf(root.userData?.dayMode);
     let n = 0;
     const show = visible();
     for (let i = 0; i < leaders.length && show; i++) {
