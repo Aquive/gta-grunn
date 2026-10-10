@@ -12,6 +12,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] **[G]** Z-fighting op kademuren bij het Groninger Museum (wt/kadezf).
 
 ## Licht
+- [ ] Marktkramen houden geen rekening met bomen (regio mijdt alleen het boomeiland); `terraceDecorGeometry` default yAt=0 verwijderen (valkuil).
 - [ ] **[G]** Overzicht van alle besturing: toets (bv. H of ?) en een kopje in het Esc-menu met alle toetsen (rijden, lopen, E in/uit, K kaart, R respawn, T tijd +3 u, F3 fps, camera) plus handige URL-parameters; ook kort op het titelscherm.
 - [ ] **[G]** Auto's rijden door bussen heen: bussen meenemen in de volg-/remafstand van het verkeer (bus-lengte ~12 m i.p.v. auto-lengte), ook bij halte-stops en kruispunten.
 - [ ] Verkeer: slaapkeuze op afstand i.p.v. lijstvolgorde; spy-test in lifeDensity.test.js aantoonbaar het geblokkeerde pad laten raken.
