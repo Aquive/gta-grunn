@@ -20,6 +20,7 @@ import { liftTriangles } from './lib/liftGeometry.js';
 import { createGroundMask, createGroundMaterial, createGrassMaterial, setGrassKind } from './grass.js';
 import { PAVE_ID, cumulativeLengths, segmentUv, rotatedUv } from './lib/paving.js';
 import { buildGround } from './ground.js';
+import { FastEdgesGeometry } from './lib/fastEdges.js';
 
 /** public/buildings.bin → Int16Array (v5: xyz per vertex in 4 cm-eenheden rond de gebouwoorsprong, 9 per driehoek); main.js decodeert naar meters. */
 export async function loadBuildings(url) {
@@ -255,7 +256,7 @@ function depthCutter(geos) {
 
 function edgeLines(geometry, color = '#2b1d16', opacity = 0.55) {
   return new THREE.LineSegments(
-    new THREE.EdgesGeometry(geometry, 40),
+    new FastEdgesGeometry(geometry, 40),
     pullTowardCamera(new THREE.LineBasicMaterial({ color, transparent: true, opacity })),
   );
 }

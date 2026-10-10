@@ -1,5 +1,5 @@
 import { GROUND, GREEN, PLAZA, CYCLE, PED, ROAD, DECK } from '../layers.js';
-import { bboxOf, pointInPolygon } from './polygon.js';
+import { bboxOf, polygonTester } from './polygon.js';
 import { createLiftField } from './ramps.js';
 import { createWaterLevel } from './waterLevel.js';
 
@@ -72,10 +72,13 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
         const ex = x - it.ax - it.dx * u, ez = z - it.az - it.dz * u;
         if (ex * ex + ez * ez <= it.hw2) best = it.y;
       } else if (it.t === 1) {
-        if (x >= it.minX && x <= it.maxX && z >= it.minZ && z <= it.maxZ && pointInPolygon([x, z], it.poly)) best = it.y;
+        // polygonTester (lui, per vlak): randen per z-band, zelfde uitkomst als pointInPolygon
+        if (x >= it.minX && x <= it.maxX && z >= it.minZ && z <= it.maxZ && (it.test ??= polygonTester(it.poly))(x, z)) best = it.y;
       } else if (it.t === 3) {
-        if (x >= it.minX && x <= it.maxX && z >= it.minZ && z <= it.maxZ && pointInPolygon([x, z], it.rings[0])
-          && !it.rings.some((h, k) => k > 0 && pointInPolygon([x, z], h))) best = it.y;
+        if (x >= it.minX && x <= it.maxX && z >= it.minZ && z <= it.maxZ) {
+          const tests = (it.tests ??= it.rings.map(polygonTester));
+          if (tests[0](x, z) && !tests.some((h, k) => k > 0 && h(x, z))) best = it.y;
+        }
       } else {
         const px = x - it.x, pz = z - it.z;
         if (Math.abs(px * it.c + pz * it.s) <= it.hl && Math.abs(-px * it.s + pz * it.c) <= it.hwd) best = it.y;

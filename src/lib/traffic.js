@@ -142,10 +142,10 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   const busLane = (p) => {
     let best = null, bd = Infinity;
     for (const { e, minX, maxX, minZ, maxZ } of roadBoxes) {
-      if (boxDist(p, minX, maxX, minZ, maxZ) > bd) continue;
+      if (boxDist(p, minX, maxX, minZ, maxZ) > bd + 1e-6) continue;
       for (let i = 0; i + 1 < e.points.length; i++) {
         const a = e.points[i], b = e.points[i + 1];
-        if (boxDist(p, Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])) > bd) continue;
+        if (boxDist(p, Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])) > bd + 1e-6) continue;
         const d = distToSegment(p, a, b);
         if (d < bd) { bd = d; best = e; }
       }

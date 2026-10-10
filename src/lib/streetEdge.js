@@ -18,7 +18,7 @@ function roadDistance(index, [x, z], maxDist) {
         const { a, b } = seg;
         const ex = Math.max(Math.min(a[0], b[0]) - x, 0, x - Math.max(a[0], b[0]));
         const ez = Math.max(Math.min(a[1], b[1]) - z, 0, z - Math.max(a[1], b[1]));
-        if (ex > best || ez > best || ex * ex + ez * ez > best * best) continue;
+        if (ex * ex + ez * ez > (best + 1e-6) * (best + 1e-6)) continue; // marge tegen afronding
         best = Math.min(best, distToSegment([x, z], a, b));
       }
     }

@@ -24,8 +24,15 @@ export function facesStreet(index, mid, normal, maxDist = 12) {
   let best = null, bestD = maxDist;
   for (let cx = cx0 - reach; cx <= cx0 + reach; cx++) {
     for (let cz = cz0 - reach; cz <= cz0 + reach; cz++) {
-      for (const seg of cells.get(`${cx},${cz}`) ?? []) {
-        const p = closestOnSegment(mid, seg.a, seg.b);
+      const list = cells.get(`${cx},${cz}`);
+      if (!list) continue;
+      for (const seg of list) {
+        // omhullende van het segment ligt al verder dan de beste: kan niet winnen (marge tegen afronding)
+        const a = seg.a, b = seg.b;
+        const ex = Math.max(Math.min(a[0], b[0]) - mid[0], 0, mid[0] - Math.max(a[0], b[0]));
+        const ez = Math.max(Math.min(a[1], b[1]) - mid[1], 0, mid[1] - Math.max(a[1], b[1]));
+        if (ex * ex + ez * ez > (bestD + 1e-6) * (bestD + 1e-6)) continue;
+        const p = closestOnSegment(mid, a, b);
         const d = Math.hypot(p[0] - mid[0], p[1] - mid[1]);
         if (d < bestD) { bestD = d; best = p; }
       }

@@ -33,6 +33,39 @@ export function pointInPolygon([px, pz], polygon) {
 }
 
 /**
+ * Snelle pointInPolygon voor grote polygonen die vaak getest worden (water, BGT-vlakken): de randen worden per
+ * horizontale band (z) gebucket, zodat per test alleen de randen in de band van het punt tellen. Zelfde
+ * kruisingstest per rand als pointInPolygon (en XOR is volgorde-onafhankelijk), dus exact dezelfde uitkomst.
+ * Het polygoon mag daarna niet meer veranderen.
+ */
+export function polygonTester(polygon) {
+  const n = polygon.length;
+  let minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < n; i++) { const z = polygon[i][1]; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }
+  const bands = Math.max(1, Math.min(1024, n >> 1));
+  const h = (maxZ - minZ) / bands;
+  if (!(h > 0) || n < 16) return (x, z) => pointInPolygon([x, z], polygon);
+  const lists = Array.from({ length: bands }, () => []);
+  const band = (z) => Math.min(bands - 1, Math.max(0, Math.floor((z - minZ) / h)));
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const zi = polygon[i][1], zj = polygon[j][1];
+    if (zi === zj) continue; // horizontale rand kruist nooit
+    for (let b = band(Math.min(zi, zj)), b1 = band(Math.max(zi, zj)); b <= b1; b++) lists[b].push(polygon[i][0], zi, polygon[j][0], zj);
+  }
+  const edges = lists.map((l) => Float64Array.from(l));
+  return (px, pz) => {
+    if (!(pz >= minZ && pz <= maxZ)) return false; // buiten de z-omvang kruist geen rand (en NaN telt niet)
+    const e = edges[band(pz)];
+    let inside = false;
+    for (let k = 0; k < e.length; k += 4) {
+      const xi = e[k], zi = e[k + 1], xj = e[k + 2], zj = e[k + 3];
+      if ((zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+}
+
+/**
  * Test "ligt (x, z) in een van deze polygonen?" met een omhullende per polygoon als snelle afwijzing;
  * zelfde uitkomst als polys.some((p) => pointInPolygon([x, z], p)).
  */

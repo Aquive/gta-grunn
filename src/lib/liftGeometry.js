@@ -28,26 +28,31 @@ export function liftTriangles(pos, attrs, lift, touches, maxEdge = 2) {
   const outPos = [];
   const outAttr = Object.fromEntries(names.map((n) => [n, []]));
   const m2 = maxEdge * maxEdge;
-  // vertex = { p: [x,y,z], a: {name: [..]} }
+  // vertex = Float64Array [x, y, z, ...attributen achter elkaar] (offset per naam): geen objecten per hoekpunt
+  const offs = [], sizes = [];
+  let stride = 3;
+  for (const n of names) { offs.push(stride); sizes.push(attrs[n].itemSize); stride += attrs[n].itemSize; }
   const vert = (t, k) => {
     const i = t * 3 + k;
-    const v = { p: [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], a: {} };
-    for (const n of names) { const { array, itemSize } = attrs[n]; v.a[n] = Array.from({ length: itemSize }, (_, j) => array[i * itemSize + j]); }
+    const v = new Float64Array(stride);
+    v[0] = pos[i * 3]; v[1] = pos[i * 3 + 1]; v[2] = pos[i * 3 + 2];
+    for (let q = 0; q < names.length; q++) { const { array } = attrs[names[q]], sz = sizes[q]; for (let j = 0; j < sz; j++) v[offs[q] + j] = array[i * sz + j]; }
     return v;
   };
-  const mid = (u, v) => ({
-    p: [(u.p[0] + v.p[0]) / 2, (u.p[1] + v.p[1]) / 2, (u.p[2] + v.p[2]) / 2],
-    a: Object.fromEntries(names.map((n) => [n, u.a[n].map((x, j) => (x + v.a[n][j]) / 2)])),
-  });
-  const h2 = (u, v) => (u.p[0] - v.p[0]) ** 2 + (u.p[2] - v.p[2]) ** 2;
+  const mid = (u, v) => {
+    const m = new Float64Array(stride);
+    for (let j = 0; j < stride; j++) m[j] = (u[j] + v[j]) / 2;
+    return m;
+  };
+  const h2 = (u, v) => (u[0] - v[0]) ** 2 + (u[2] - v[2]) ** 2;
   const emit = (v) => {
-    outPos.push(v.p[0], v.p[1] + lift(v.p[0], v.p[2]), v.p[2]);
-    for (const n of names) outAttr[n].push(...v.a[n]);
+    outPos.push(v[0], v[1] + lift(v[0], v[2]), v[2]);
+    for (let q = 0; q < names.length; q++) { const out = outAttr[names[q]]; for (let j = 0; j < sizes[q]; j++) out.push(v[offs[q] + j]); }
   };
   const split = (a, b, c, depth) => {
     if (depth < 12 && (h2(a, b) > m2 || h2(b, c) > m2 || h2(c, a) > m2)) {
-      const minX = Math.min(a.p[0], b.p[0], c.p[0]), maxX = Math.max(a.p[0], b.p[0], c.p[0]);
-      const minZ = Math.min(a.p[2], b.p[2], c.p[2]), maxZ = Math.max(a.p[2], b.p[2], c.p[2]);
+      const minX = Math.min(a[0], b[0], c[0]), maxX = Math.max(a[0], b[0], c[0]);
+      const minZ = Math.min(a[2], b[2], c[2]), maxZ = Math.max(a[2], b[2], c[2]);
       if (touches(minX, maxX, minZ, maxZ)) {
         const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
         split(a, ab, ca, depth + 1); split(ab, b, bc, depth + 1); split(ca, bc, c, depth + 1); split(ab, bc, ca, depth + 1);

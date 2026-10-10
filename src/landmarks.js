@@ -7,6 +7,7 @@ import { skinMaterial } from './materials.js';
 import { buildMartinitoren, buildMartinikerk, buildStadhuis } from './landmarks-grotemarkt.js';
 import { SOUTH_BUILDERS, SOUTH_FALLBACK } from './landmarks-south.js';
 import { pullTowardCamera } from './depth.js';
+import { FastEdgesGeometry } from './lib/fastEdges.js';
 
 const FALLBACK = {
   martinitoren: [53.2194, 6.5683], martinikerk: [53.2196, 6.5690], forum: [53.2176, 6.5688],
@@ -380,7 +381,7 @@ function addEdges(group, color) {
   const geos = [];
   group.traverse((o) => {
     if (!o.isMesh) return;
-    const e = new THREE.EdgesGeometry(o.geometry, 40);
+    const e = new FastEdgesGeometry(o.geometry, 40);
     e.applyMatrix4(o.matrixWorld);
     geos.push(e);
   });

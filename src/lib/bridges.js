@@ -1,4 +1,4 @@
-import { pointInPolygon, segmentsIntersect, distToSegment, signedArea2, isClosed } from './polygon.js';
+import { polygonTester, segmentsIntersect, distToSegment, signedArea2, isClosed } from './polygon.js';
 
 const STEP = 0.5;
 
@@ -23,7 +23,8 @@ function waterBox(w) {
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const [x, z] of src) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }
   const pad = w.polygon ? 0 : w.width / 2;
-  b = { src, n: src.length, width: w.width, minX: minX - pad, maxX: maxX + pad, minZ: minZ - pad, maxZ: maxZ + pad };
+  b = { src, n: src.length, width: w.width, minX: minX - pad, maxX: maxX + pad, minZ: minZ - pad, maxZ: maxZ + pad,
+    test: w.polygon ? polygonTester(w.polygon) : null };
   waterBoxes.set(w, b);
   return b;
 }
@@ -32,7 +33,7 @@ function waterBox(w) {
 export function inWater(p, w) {
   const b = waterBox(w);
   if (p[0] < b.minX || p[0] > b.maxX || p[1] < b.minZ || p[1] > b.maxZ) return false; // buiten de omhullende: nooit nat
-  return w.polygon ? pointInPolygon(p, w.polygon) : distToLine(p, w.line) <= w.width / 2;
+  return w.polygon ? b.test(p[0], p[1]) : distToLine(p, w.line) <= w.width / 2;
 }
 
 /**

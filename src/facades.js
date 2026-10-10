@@ -11,6 +11,7 @@ import { selectGroteMarktBuildings } from './facades-grotemarkt.js';
 import { pullTowardCamera } from './depth.js';
 import { decodeFc } from './lib/facadeClass.js';
 import { accentHex } from './lib/facadeStyleData.js';
+import { FastEdgesGeometry } from './lib/fastEdges.js';
 
 /**
  * Gevelverfijning op basis van BAG-bouwjaar (taak 28): geveltoppen, schoorstenen, dakkapellen en deuren.
@@ -360,7 +361,7 @@ export function buildFacadeDetails(city, positions = new Float32Array(0)) {
   }
   if (gables.length) {
     const g = mergeGeometries(gables, false);
-    group.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 40),
+    group.add(new THREE.LineSegments(new FastEdgesGeometry(g, 40),
       pullTowardCamera(new THREE.LineBasicMaterial({ color: '#2b1d16', transparent: true, opacity: 0.55 }))));
   }
   group.userData.counts = counts;
