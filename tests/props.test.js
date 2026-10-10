@@ -34,8 +34,9 @@ describe('buildProps', () => {
     expect(findCollision(grid, car(-5, 5))).not.toBeNull(); // lantaarn (staand)
   });
   it('is deterministisch', () => {
-    const a = buildProps(city).group.children[1].instanceColor.array;
-    expect([...a]).toEqual([...p.group.children[1].instanceColor.array]);
+    const name = 'boom-blad';
+    const a = buildProps(city).group.getObjectByName(name)._colorsTexture.image.data;
+    expect([...a]).toEqual([...p.group.getObjectByName(name)._colorsTexture.image.data]);
   });
   it('werkt zonder props', () => {
     expect(buildProps({ roads: [], props: [] }).group.children).toHaveLength(0);
@@ -82,11 +83,24 @@ describe('bomen in buildProps', () => {
     expect(p.treeStats.removed).toMatchObject({ road: 1, duplicate: 1 });
     expect(p.collisionPolygons).toHaveLength(60);
   });
-  it('gebruikt één stam-mesh en één kroon-mesh per soort (max 7 draw calls)', () => {
+  it('tekent alle bomen met drie BatchedMeshes (schors, blad, verre kroon)', () => {
     const meshes = p.group.children.filter((m) => m.name.startsWith('boom-'));
-    expect(meshes.length).toBeGreaterThan(2);
-    expect(meshes.length).toBeLessThanOrEqual(7);
-    expect(meshes.find((m) => m.name === 'boom-stam').count).toBe(60);
-    expect(meshes.filter((m) => m.name !== 'boom-stam').reduce((a, m) => a + m.count, 0)).toBe(60);
+    expect(meshes.map((m) => m.name).sort()).toEqual(['boom-blad', 'boom-kroon-ver', 'boom-schors']);
+    for (const m of meshes) { expect(m.isBatchedMesh).toBe(true); expect(m.instanceCount).toBe(60); expect(m.castShadow).toBe(true); }
+  });
+  it('LOD: dichtbij vertakt model + blad, ver de vereenvoudigde kroon', () => {
+    const blad = p.group.getObjectByName('boom-blad'), ver = p.group.getObjectByName('boom-kroon-ver');
+    const visible = (m) => Array.from({ length: m.instanceCount }, (_, i) => m.getVisibleAt(i)).filter(Boolean).length;
+    p.trees.update({ x: 50, y: 2, z: 40 }, 1);
+    expect(p.trees.nearCount()).toBe(60);
+    expect(visible(blad)).toBe(60);
+    expect(visible(ver)).toBe(0);
+    p.trees.update({ x: 5000, y: 2, z: 40 }, 2);
+    expect(p.trees.nearCount()).toBe(0);
+    expect(visible(blad)).toBe(0);
+    expect(visible(ver)).toBe(60);
+  });
+  it('vertexbudget per vertakt model blijft binnen 4000', () => {
+    for (const s of Object.values(p.treeStats.models.perType)) expect(s.bark + s.leaves).toBeLessThan(4000);
   });
 });
