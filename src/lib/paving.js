@@ -265,7 +265,7 @@ export const WINKEL = Object.freeze({
     { hex: '#957656', w: 0.17 },
     { hex: '#b8996f', w: 0.07 },
   ],
-  band: [{ hex: '#798aa9', w: 0.6 }, { hex: '#6f7d97', w: 0.4 }],
+  band: [{ hex: '#7887a3', w: 0.6 }, { hex: '#6e7b92', w: 0.4 }], // ~#798aa9, iets minder verzadigd (hemellicht kleurt al blauw)
   joint: '#5d503d',
   speck: '#3e3428',
 });
@@ -350,10 +350,10 @@ export const VISGRAAT = Object.freeze({
   joint: 0.09,     // voegbreedte als fractie van W (5 mm)
   ss: 3,           // supersampling per as (schuine randen zonder trapjes)
   palette: [
-    { hex: '#7a5a50', w: 0.4 },  // roodbruin
-    { hex: '#5e5a66', w: 0.42 }, // blauwgrijs/aubergine
-    { hex: '#6a585f', w: 0.12 },
-    { hex: '#53505b', w: 0.06 },
+    { hex: '#75594f', w: 0.42 }, // roodbruin (~#7a5a50, iets gedempt: Street View is minder bont dan de eerste render)
+    { hex: '#605c69', w: 0.42 }, // blauwgrijs/aubergine (~#5e5a66)
+    { hex: '#6a585f', w: 0.11 },
+    { hex: '#55515c', w: 0.05 },
   ],
   jointColor: '#55494c',
 });
@@ -401,7 +401,7 @@ export function paintVisgraat(V = VISGRAAT) {
     let ks = Math.round(k * (cx + cy)) % S, kt = Math.round(k * (cy - cx)) % S;
     if (ks < 0) ks += S; if (kt < 0) kt += S;
     const t = (Math.round(ks / q) * G + Math.round(kt / q)) * 3;
-    if (table[t] < 0) { const c = stoneColor(V.palette, hash01(ks, kt, 21), 0.07); table[t] = c[0]; table[t + 1] = c[1]; table[t + 2] = c[2]; }
+    if (table[t] < 0) { const c = stoneColor(V.palette, hash01(ks, kt, 21), 0.06); table[t] = c[0]; table[t + 1] = c[1]; table[t + 2] = c[2]; }
     out[0] = table[t]; out[1] = table[t + 1]; out[2] = table[t + 2];
     return Math.min(across - J, 1 - across, along - J, n - along);
   };
