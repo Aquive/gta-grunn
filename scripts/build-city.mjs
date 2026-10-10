@@ -22,6 +22,11 @@ import { playShapes, HK_CHURCH } from '../src/lib/hoogkerk.js';
 import { unionOutline, ringBounds } from '../src/lib/playArea.js';
 import { splitCity } from '../src/lib/cityTiles.js';
 import { buildHoogkerk, addHoogkerkRoofColors } from './hoogkerk-city.mjs';
+import { extractHouseboats, movableBridgeLines, markMovable } from '../src/lib/osmWaterside.js';
+import { calibrate } from '../src/lib/ahn.js';
+import { inWater } from '../src/lib/bridges.js';
+import { insideRing } from '../src/lib/playArea.js';
+import { cachedSampler } from './ahn-cache.mjs';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
 const CACHE = '.cache/osm';
@@ -227,6 +232,27 @@ async function main() {
   console.log(`spoor: ${city.railways.filter((r) => r.kind === 'rail').length} sporen, ${city.railways.filter((r) => r.kind === 'platform').length} perrons`);
   city.bridges = findBridges(city, [...merged.nodes.values()].filter((n) => n.name === 'Herebrug' || n.name === 'Visserbrug').map((n) => ({ name: n.name, ...project(n.lat, n.lon) })));
   console.log(`bruggen: ${city.bridges.length}`);
+  // Waterkant (canals.js, ramps.js): beweegbare bruggen, woonboten en de AHN-kalibratie van kades en brugdekken.
+  console.log(`beweegbare brugstukken (OSM): ${markMovable(city.bridges, [...movableBridgeLines(merged), ...hk.movable])}`);
+  const nearWater = (b) => [[0, 0], [b.w / 2 + 1, 0], [-b.w / 2 - 1, 0], [0, b.w / 2 + 1], [0, -b.w / 2 - 1]]
+    .some(([dx, dz]) => city.water.some((w) => inWater([b.x + dx, b.z + dz], w)));
+  city.houseboats = [...extractHouseboats(merged, (x, z) => insideRing(ring, x, z)), ...hk.houseboats]
+    .filter((b, i, all) => nearWater(b) && all.findIndex((o) => Math.hypot(o.x - b.x, o.z - b.z) < 1) === i);
+  console.log(`woonboten: ${city.houseboats.length}`);
+  {
+    const dtm = cachedSampler('dtm_05m'), dsm = cachedSampler('dsm_05m');
+    const cal = calibrate(city, { dtm, dsm });
+    if (dtm.stats.tiles) {
+      city.quayDrop = cal.quayDrop;
+      for (const [wi, s] of cal.banks) city.water[wi].banks = s;
+      city.bridges.forEach((br, i) => { if (Number.isFinite(cal.bridgeH[i])) br.h = Math.round(cal.bridgeH[i] * 100) / 100; });
+      const hs = cal.bridgeH.filter(Number.isFinite), ds = cal.quayDrop.map((d) => d[2]).sort((a, b) => a - b);
+      const taluds = [...cal.banks.values()].join('').split('').filter((c) => c === 't').length;
+      console.log(`AHN: ${dtm.stats.tiles} DTM- en ${dsm.stats.tiles} DSM-tegels; ${cal.stats.measured}/${cal.stats.probes} kadepunten, `
+        + `kade boven peil mediaan ${ds.length ? ds[Math.floor(ds.length / 2)].toFixed(2) : '–'} m; ${taluds} taludstroken; `
+        + `${hs.length}/${city.bridges.length} brugdekken gemeten (mediaan ${hs.length ? hs.sort((a, b) => a - b)[Math.floor(hs.length / 2)].toFixed(2) : '–'} m)`);
+    } else console.warn('LET OP: geen AHN-cache in .cache/ahn (node scripts/fetch-ahn.mjs); kades en bruggen op heuristische standaardhoogtes.');
+  }
   // Speelgebied: polygoon i.p.v. rechthoek; bounds = bbox ervan (kaart/grond), core = de oude binnenstad-rechthoek.
   city.playArea = ring;
   const kerk = project(HK_CHURCH.lat, HK_CHURCH.lon);

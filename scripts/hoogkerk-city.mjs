@@ -17,6 +17,7 @@ import { extractPois } from '../src/lib/pois.js';
 import { ringFlats } from '../src/lib/contextOsm.js';
 import { aerialTiles, makeAerialSampler, averageFootprintColor, toHex } from '../src/lib/aerial.js';
 import { hkAerialFile, aerialNeeded } from './fetch-hoogkerk.mjs';
+import { extractHouseboats, movableBridgeLines } from '../src/lib/osmWaterside.js';
 
 const exists = (f) => access(f).then(() => true, () => false);
 async function pagesIn(dir) {
@@ -70,7 +71,9 @@ export async function buildHoogkerk({ ring, core, coreBagIds }) {
   const kerk = project(HK_CHURCH.lat, HK_CHURCH.lon);
   const pois = extractPois(data, ringBounds(ring), { limit: 400, origin: [kerk.x, kerk.z] }).filter((p) => ext([p.x, p.z]));
   const osmPoiList = osmPois(data).filter(([x, z]) => ext([x, z]));
-  Object.assign(stats, { roads: roads.length, water: water.length, green: green.length, plazas: plazas.length, props: props.length, osmBuildings: osmBuildings.length, pois: pois.length });
+  const houseboats = extractHouseboats(data, (x, z) => ext([x, z])); // woonboten langs Hoendiep/Westerhaven (canals.js)
+  const movable = movableBridgeLines(data);
+  Object.assign(stats, { houseboats: houseboats.length, roads: roads.length, water: water.length, green: green.length, plazas: plazas.length, props: props.length, osmBuildings: osmBuildings.length, pois: pois.length });
   const kerkstraat = roads.filter((r) => r.name === 'Kerkstraat');
   stats.kerkstraat = kerkstraat.length;
 
@@ -120,7 +123,7 @@ export async function buildHoogkerk({ ring, core, coreBagIds }) {
   } catch { console.warn('Hoogkerk: geen BAG-gebruiksdoel-cache; draai node scripts/fetch-hoogkerk.mjs vbo'); }
   let monuments = [];
   try { monuments = JSON.parse(await readFile(HK_CACHE.monumenten, 'utf8')); } catch { console.warn('Hoogkerk: geen monumenten-cache'); }
-  return { roads, water, green, plazas, props, markings, osmBuildings, bag, pois, osmPoiList, vboRows, monuments, stats };
+  return { roads, water, green, plazas, props, markings, osmBuildings, bag, pois, osmPoiList, vboRows, monuments, houseboats, movable, stats };
 }
 
 /** Dakkleur uit de Hoogkerk-luchtfoto's voor panden zonder roofColor (ontbrekende tegels: overgeslagen). */

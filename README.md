@@ -32,6 +32,7 @@ Spec, plan en voortgang: `docs/superpowers/`.
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | wegen, straatnamen, water, groen, pleinen, bomen, winkels/horeca, gevel- en daktags | ODbL |
 | [3D BAG](https://3dbag.nl/) (TU Delft) | pandvormen, hoogtes en dakvormen | CC BY 4.0 |
 | BAG via [PDOK](https://www.pdok.nl/) (Kadaster) | gebruiksdoel per pand (wonen/winkel/kantoor); BAG-panden Hoogkerk | CC0 |
+| [AHN4](https://www.ahn.nl/) via PDOK (WCS dtm_05m/dsm_05m) | kadehoogte boven het water, talud of kademuur, brugdekhoogtes (`npm run fetch:ahn`, cache in `.cache/ahn/`) | CC0 |
 | BGT via PDOK (Kadaster) | grondvlakken: verharding, groen, water (in ontwikkeling) | CC0 |
 | PDOK Luchtfoto RGB ([Beeldmateriaal Nederland](https://www.beeldmateriaal.nl/)) | gevel- en dakkleuren | CC BY 4.0 |
 | [Rijksdienst voor het Cultureel Erfgoed](https://monumentenregister.cultureelerfgoed.nl/) | rijksmonumenten en hun omschrijving | open data (CC0) |

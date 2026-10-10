@@ -54,7 +54,8 @@ import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
 import { createStudents } from './students.js';
-import { initSurface, footprintY } from './lib/surface.js';
+import { initSurface, footprintPose, surfaceY } from './lib/surface.js';
+import { buildRampGround, liftStatic } from './terrain.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
 import { loadCityTiles, playEdgeBrake, clampToPlay, createTileCuller } from './hoogkerk.js';
@@ -167,8 +168,13 @@ async function main() {
   const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   scene.add(createStudents(city, positions, { obstacles: collisionPolygons }).group); // studentenverenigingen: spandoeken + studenten met bier (+2 draw calls)
-  scene.add(buildRoadDetails(city).group);
+  const roadDetailsGroup = buildRoadDetails(city).group; scene.add(roadDetailsGroup);
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
+  // Brugopritten (terrain.js): statische grondobjecten op het hoogteveld leggen, grondlap over de opritten (+1 draw call).
+  // Wat al op surfaceY/footprintY staat (verkeer, voetgangers, geparkeerde auto's, terrassen) loopt vanzelf mee.
+  for (const [obj, maxHeight] of [[world, 1.5], [props.group, Infinity], [furniture.group, Infinity], [railways.group, Infinity], [roadDetailsGroup, Infinity], [edge.mesh, Infinity]]) liftStatic(obj, { maxHeight, maxEdge: 4 });
+  const rampGround = buildRampGround(city, world.getObjectByName('grondvlak')?.material ?? new THREE.MeshLambertMaterial({ color: '#8a8478' }));
+  if (rampGround) world.add(rampGround);
   scene.add(buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex).group);
   const gulls = createSeagulls(city); scene.add(gulls.group);
   const grid = createGrid(collisionPolygons, 50);
@@ -380,13 +386,14 @@ async function main() {
     const actor = onFoot.actor;
     const pose = interpolatePose(prev, actor, acc / FIXED_DT);
     const carPose = onFoot.active ? car : pose;
-    carMesh.group.position.set(carPose.x, footprintY(carPose.x, carPose.z, carPose.heading, car.tuning.wheelbase / 2, car.tuning.width / 2 - 0.1), carPose.z);
-    carMesh.group.rotation.y = -carPose.heading;
+    const carFoot = footprintPose(carPose.x, carPose.z, carPose.heading, car.tuning.wheelbase / 2, car.tuning.width / 2 - 0.1);
+    carMesh.group.position.set(carPose.x, carFoot.y, carPose.z);
+    carMesh.group.rotation.set(carFoot.pitch, -carPose.heading, 0, 'YXZ'); // op een brugoprit kantelt de auto mee
     carMesh.update(car, onFoot.active ? 0 : dt);
     onFoot.update(pose, dt);
     trafficMeshes.update(acc / FIXED_DT, now / 1000);
     peds.update(acc / FIXED_DT); police.update(acc / FIXED_DT, now);
-    const view = { ...pose, speed: actor.speed };
+    const view = { ...pose, speed: actor.speed, y: onFoot.active ? surfaceY(pose.x, pose.z) : carFoot.y }; // y: camera volgt de oprit
     if (inspect) {
       // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid
       // optioneel &from=n|ne|e|se|s|sw|w|nw (standaard sw) voor als het zuidwesten door een ander gebouw geblokkeerd is

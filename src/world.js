@@ -15,6 +15,8 @@ import { STYLES, bandOffset, groteMarktMaterial, edgeBox } from './skins/grotema
 import { addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
+import { createWaterLevel } from './lib/waterLevel.js';
+import { liftTriangles } from './lib/liftGeometry.js';
 
 /** public/buildings.bin → Int16Array (v5: xyz per vertex in 4 cm-eenheden rond de gebouwoorsprong, 9 per driehoek); main.js decodeert naar meters. */
 export async function loadBuildings(url) {
@@ -182,7 +184,7 @@ const COBBLE_SURFACES = new Set(['sett', 'cobblestone', 'paving_stones']);
 const RO_PATCH = -4, RO_CUT = -3, RO_GROUND = -1;
 function depthCutter(geos) {
   const m = merged(geos, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }));
-  if (m) { m.receiveShadow = false; m.renderOrder = RO_CUT; m.name = 'grond-uitsparing'; }
+  if (m) { m.receiveShadow = false; m.renderOrder = RO_CUT; m.name = 'grond-uitsparing'; m.userData.noLift = true; }
   return m;
 }
 
@@ -293,6 +295,8 @@ function buildWorldPart(city, positions, { ground: withGround = true } = {}) {
     layerMaterial(new THREE.MeshLambertMaterial({ color: GROUND_COLOR }), 'GROUND'), // iets naar achter: zie depthCutter
   );
   ground.renderOrder = RO_GROUND; // na de uitsparing
+  ground.name = 'grondvlak';
+  ground.userData.noLift = true; // opritten krijgen een eigen grondlap (terrain.js)
   ground.rotation.x = -Math.PI / 2;
   ground.position.set((b.minX + b.maxX) / 2, GROUND, (b.minZ + b.maxZ) / 2);
   ground.receiveShadow = true;
@@ -308,6 +312,12 @@ function buildWorldPart(city, positions, { ground: withGround = true } = {}) {
     else waterGeos.push(...stripGeometry(w.line, w.width, WATER_Y));
   }
   const waterMesh = merged(waterGeos, waterMat);
+  const level = createWaterLevel(city.quayDrop); // waterpeil uit AHN (lib/waterLevel.js), anders overal WATER
+  if (waterMesh && !level.constant) { // fijn verdelen (≤ 20 m) en elke vertex op het peil van zijn plek
+    const res = liftTriangles(waterMesh.geometry.attributes.position.array, {}, (x, z) => level(x, z) - WATER_Y, () => true, 20);
+    waterMesh.geometry = new THREE.BufferGeometry();
+    waterMesh.geometry.setAttribute('position', new THREE.BufferAttribute(res.pos, 3));
+  }
   if (waterMesh) { // wereld-uv voor de normal-map, normalen recht omhoog
     const pos = waterMesh.geometry.attributes.position, n = pos.count;
     const uv = new Float32Array(n * 2), nor = new Float32Array(n * 3);
@@ -326,7 +336,7 @@ function buildWorldPart(city, positions, { ground: withGround = true } = {}) {
   addIf(group, depthCutter(cutGeos));
   const keep = city.buildings.filter((bl) => overlapsWater(bl.footprint, city.water)).map((bl) => uniform(flatPolygon(bl.footprint, GROUND)));
   const patch = merged(keep, new THREE.MeshLambertMaterial({ color: GROUND_COLOR }));
-  if (patch) { patch.renderOrder = RO_PATCH; group.add(patch); }
+  if (patch) { patch.renderOrder = RO_PATCH; patch.userData.noLift = true; group.add(patch); }
 
   // Natte-weg-registratie (weather.registerWetMaterial) + polygonOffset per laag/variant (layers.js).
   const wetRoad = (mat, layerName, sub = SURFACE_PRIORITY.base) => {

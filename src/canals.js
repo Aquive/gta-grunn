@@ -1,19 +1,31 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ROAD, GROUND, WATER, RO_SUNKEN, DECK, BRIDGE_SLAB } from './layers.js';
-import { quayTexture, QUAY_COLOR } from './materials.js';
+import { ROAD, GROUND, GREEN, WATER, RO_SUNKEN, DECK, BRIDGE_SLAB, PLAZA, CYCLE, PED } from './layers.js';
+import { quayTexture, QUAY_COLOR, GREEN_COLOR } from './materials.js';
 import { quayEdges, quayPieces } from './lib/bridges.js';
 import { pointInPolygon, distToSegment, bboxOf } from './lib/polygon.js';
-import { wallPieces } from './lib/quays.js';
+import { wallPieces, bankKinds, alongEdge, stairSpot, TALUD_W, hash01 } from './lib/quays.js';
+import { createLiftField, deckDistance } from './lib/ramps.js';
+import { createWaterLevel } from './lib/waterLevel.js';
+import { createSurfaceIndex } from './lib/surface.js';
+import { createWaterIndex } from './lib/rampGround.js';
 
-// Gracht ligt verdiept (water op WATER, ≈ −2,0 m): muur als binnenwand van de bodem tot straatniveau,
-// daarop een lage deksteen (0,05–0,2 m, per strook) die 5 cm over het water steekt.
-export const WALL_W = 0.4, WALL_Y0 = -2.8, WALL_Y1 = GROUND;
+// Gracht ligt verdiept (waterpeil uit lib/waterLevel.js, standaard WATER ≈ −2,0 m; met AHN 1,5–3 m onder de kade):
+// muur als binnenwand van onder het water tot straatniveau, daarop een natuurstenen deksloof (0,05–0,2 m, per
+// strook) die 5 cm over het water steekt. Bij bruggen loopt de kade mee de oprit op (lib/ramps.js). Waar de data een
+// grasoever aangeeft (AHN of groen aan de landzijde) een talud i.p.v. een muur. Verder: trappen naar het water,
+// gietijzeren bolders en ringen, hier en daar een hek langs een promenade, woonboten op het water.
+export const WALL_W = 0.4, WALL_Y0 = WATER - 0.8, WALL_Y1 = GROUND;
+const WALL_FOOT = 0.8; // muur steekt zoveel onder het waterpeil
 const COPING_W = 0.5, COPING_LIP = 0.05;
 const RAIL_BASE_Y = ROAD; // leuningen staan op rijbaanhoogte; het dek zelf eindigt op DECK (net onder de rijbaan)
 const SLAB_TOP = BRIDGE_SLAB, SLAB_Y0 = -0.5; // brugonderkant: net onder fiets-/voet-/rijbaan
 const RAIL_GREEN = '#2f4a3a', WHITE = '#f2f2ee';
 const BOAT_COLORS = ['#f2f2ee', '#1f3a66', '#2f6b45'];
+const IRON = '#25272a', TALUD_GREEN = '#58804a';
+// woonboten: romp donker, opbouw in Groninger woonbootkleuren (hout, wit, groen, blauw, rood)
+const HOUSEBOAT_HULL = ['#2b2f33', '#3a2f28', '#1f2b3a'];
+const HOUSEBOAT_CABIN = ['#e8e2d2', '#8a6a48', '#3f6a4a', '#2f4f72', '#9a3b2e', '#d8c9a6', '#5d6b70'];
 
 /** Box met lokale assen (x = dwars, z = langs) → wereld: draai rond y en verplaats naar [x, y, z]. */
 function box(w, h, d, x, y, z, rotY = 0) {
@@ -49,6 +61,34 @@ function worldUv(geo) {
   }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   return geo;
+}
+
+/** Zet de bovenste vertices van een (gecentreerde) box op top(x, z) en de onderste op bottom(x, z). */
+function shapeBox(geo, top, bottom) {
+  const p = geo.attributes.position;
+  let mid = 0;
+  for (let i = 0; i < p.count; i++) mid += p.getY(i);
+  mid /= p.count;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    p.setY(i, p.getY(i) > mid ? top(x, z) : bottom(x, z));
+  }
+  return geo;
+}
+
+/** Verschuif alle vertices met dy(x, z). */
+function liftGeo(geo, dy) {
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + dy(p.getX(i), p.getZ(i)));
+  return geo;
+}
+
+/** Vierhoek (2 driehoeken, non-indexed) uit 4 punten [x, y, z], met normalen; volgorde rond. */
+function quad(p0, p1, p2, p3) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...p0, ...p1, ...p2, ...p0, ...p2, ...p3]), 3));
+  g.computeVertexNormals();
+  return g;
 }
 
 function mesh(geos, material) {
@@ -106,7 +146,7 @@ export function boatSpots(city, bridges = [], count = 8) {
   return out;
 }
 
-function boatGeos(spot, i) {
+function boatGeos(spot, i, level = () => WATER) {
   const shape = new THREE.Shape();
   shape.moveTo(-1, -2.5); shape.lineTo(1, -2.5); shape.lineTo(1, 0.8);
   shape.quadraticCurveTo(0.9, 1.9, 0, 2.6); shape.quadraticCurveTo(-0.9, 1.9, -1, 0.8); shape.lineTo(-1, -2.5);
@@ -119,99 +159,222 @@ function boatGeos(spot, i) {
   const cabinColor = hullColor === WHITE ? '#d9d4c4' : WHITE;
   const out = [prep(hull, { color: hullColor }), prep(cabin, { color: cabinColor })];
   const phi = Math.atan2(-Math.cos(spot.heading), -Math.sin(spot.heading)); // −z-as (boeg) → vaarrichting
-  for (const g of out) { g.rotateY(phi); g.translate(spot.x, WATER, spot.z); }
+  const y = level(spot.x, spot.z);
+  for (const g of out) { g.rotateY(phi); g.translate(spot.x, y, spot.z); }
   return out;
+}
+
+/** Woonboot (OSM building=houseboat): rechthoekige romp op het water, opbouw met plat dak. */
+function houseboatGeos(hb, i, level) {
+  const y = level(hb.x, hb.z), h = hash01(hb.x, hb.z, 11);
+  const L = Math.max(6, hb.l), W = Math.max(3, Math.min(hb.w, 8));
+  const hull = prep(box(L, 1.1, W, 0, 0.15, 0), { color: HOUSEBOAT_HULL[i % HOUSEBOAT_HULL.length] });
+  const cabinH = 2.2 + (h > 0.7 ? 0.6 : 0);
+  const cabin = prep(box(L - 1.2, cabinH, W - 0.5, -0.2, 0.7 + cabinH / 2, 0), { color: HOUSEBOAT_CABIN[Math.floor(h * HOUSEBOAT_CABIN.length)] });
+  const roof = prep(box(L - 0.8, 0.12, W - 0.2, -0.2, 0.7 + cabinH + 0.06, 0), { color: '#3b3d40' });
+  const out = [hull, cabin, roof];
+  for (const g of out) { g.rotateY(-hb.rot); g.translate(hb.x, y, hb.z); }
+  return out;
+}
+
+/** Snelle puntindex op polygonen (groen, panden): in(x, z). */
+function polygonIndex(polys, cell = 32) {
+  const cells = new Map(), key = (i, j) => i * 100003 + j;
+  for (const poly of polys) {
+    if (!poly || poly.length < 3) continue;
+    const b = bboxOf(poly), it = { poly, ...b };
+    for (let i = Math.floor(b.minX / cell); i <= Math.floor(b.maxX / cell); i++) {
+      for (let j = Math.floor(b.minZ / cell); j <= Math.floor(b.maxZ / cell); j++) {
+        const k = key(i, j);
+        (cells.get(k) ?? cells.set(k, []).get(k)).push(it);
+      }
+    }
+  }
+  return (x, z) => {
+    for (const it of cells.get(key(Math.floor(x / cell), Math.floor(z / cell))) ?? []) {
+      if (x >= it.minX && x <= it.maxX && z >= it.minZ && z <= it.maxZ && pointInPolygon([x, z], it.poly)) return true;
+    }
+    return false;
+  };
 }
 
 export function buildCanals(city) {
   const group = new THREE.Group();
   const bridges = city.bridges ?? [];
+  const waters = city.water ?? [];
   const collisionPolygons = [];
-  const wall = [], coping = [], rails = [], misc = [];
+  const wall = [], coping = [], rails = [], misc = [], cut = [];
+  // zelfde velden als lib/surface.js (initSurface), hier uit de city zelf: buildCanals is ook los testbaar
+  const field = createLiftField(bridges), lift = field.lift;
+  const level = createWaterLevel(city.quayDrop);
+  const top = (x, z) => GROUND + lift(x, z);
+  const foot = (x, z) => level(x, z) - WALL_FOOT;
+  const flat = createSurfaceIndex(city, () => 0); // laaghoogte zonder oprit: welk oppervlak ligt waar
+  const inGreen = polygonIndex((city.green ?? []).map((g) => g.polygon));
+  const inBuilding = polygonIndex((city.buildings ?? []).map((b) => b.footprint));
+  const paved = (x, z) => flat(x, z) > GREEN + 0.001;
+  const nearPaved = (x, z, r) => paved(x, z) || paved(x + r, z) || paved(x - r, z) || paved(x, z + r) || paved(x, z - r);
+  const nearBridge = (x, z, d = 10) => bridges.some((br) => deckDistance(x, z, br) < d);
+  const wetIndex = createWaterIndex(waters);
+  const stats = { talud: 0, wall: 0, stairs: 0, bollards: 0, rings: 0, railing: 0, houseboats: 0 };
 
-  // --- kademuren ---
-  // Muren: overal langs de waterrand (ook onder bruggen), behalve waar de landzijde zelf water is.
-  for (const w of city.water) {
-    for (const p of wallPieces(w, city.water, bridges)) {
+  // --- kademuren, taluds en kadedetails ---
+  for (const w of waters) {
+    const edges = quayEdges(w);
+    const kinds = bankKinds(w, edges, { inGreen, nearPaved, inBuilding });
+    for (const p of wallPieces(w, waters, bridges, 2, kinds, ([x, z]) => wetIndex.inWater(x, z))) {
       const len = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
       const rot = Math.atan2(p.b[1] - p.a[1], p.b[0] - p.a[0]);
       const mx = (p.a[0] + p.b[0]) / 2, mz = (p.a[1] + p.b[1]) / 2;
+      if (p.bank === 'talud' && !p.bridge) {
+        // grasoever: van net onder het waterpeil (0,4 m het water in) schuin omhoog naar het maaiveld, TALUD_W landinwaarts
+        stats.talud++;
+        const lo = (q) => [q[0] - p.nx * 0.4, level(q[0], q[1]) - 0.3, q[1] - p.nz * 0.4];
+        const hi = (q) => { const x = q[0] + p.nx * TALUD_W, z = q[1] + p.nz * TALUD_W; return [x, top(x, z) + 0.005, z]; };
+        // rond, zo dat de normaal omhoog wijst (n ligt links of rechts van a→b, afhankelijk van de windingrichting)
+        const tx = p.b[0] - p.a[0], tz = p.b[1] - p.a[1], up = p.nz * tx - p.nx * tz > 0;
+        const ring = (f, g) => (up ? quad(f(p.a), g(p.a), g(p.b), f(p.b)) : quad(f(p.a), f(p.b), g(p.b), g(p.a)));
+        misc.push(prep(ring(lo, hi), { color: TALUD_GREEN }));
+        // dieptesnede net boven het maaiveld: grondvlak en groenlaag vallen daar weg, het talud eronder blijft zichtbaar
+        const cx = (q) => [q[0], top(q[0], q[1]) + 0.03, q[1]];
+        const ci = (q) => { const x = q[0] + p.nx * TALUD_W, z = q[1] + p.nz * TALUD_W; return [x, top(x, z) + 0.03, z]; };
+        cut.push(ring(cx, ci));
+        continue;
+      }
+      stats.wall++;
       const wx = mx + p.nx * WALL_W / 2, wz = mz + p.nz * WALL_W / 2;
-      // box: breedte = langs (x), diepte = dwars (z); draai zodat x langs de rand loopt
-      wall.push(worldUv(prep(box(len + 0.05, WALL_Y1 - WALL_Y0, WALL_W, wx, (WALL_Y0 + WALL_Y1) / 2, wz, -rot), { uv: true })));
+      // box: breedte = langs (x), diepte = dwars (z); draai zodat x langs de rand loopt; boven = kade (oprit), onder = voet
+      wall.push(worldUv(prep(shapeBox(box(len + 0.05, 1, WALL_W, wx, 0, wz, -rot), top, foot), { uv: true })));
       if (p.bridge) continue; // brugdek ligt erop
       const off = COPING_W / 2 - COPING_LIP, cx = mx + p.nx * off, cz = mz + p.nz * off;
-      coping.push(prep(box(len + 0.05, p.h, COPING_W, cx, GROUND + p.h / 2, cz, -rot)));
+      coping.push(prep(shapeBox(box(len + 0.05, 1, COPING_W, cx, 0, cz, -rot), (x, z) => top(x, z) + p.h, top)));
+      // hek langs een promenade: voet- of fietspad direct aan de kade (anders, zoals meestal in Groningen, geen hek)
+      const l1 = flat(mx + p.nx * 0.8, mz + p.nz * 0.8), l2 = flat(mx + p.nx * 1.6, mz + p.nz * 1.6);
+      if ((l1 === PED || l1 === CYCLE || l1 === PLAZA) && l2 !== ROAD) {
+        stats.railing++;
+        const rx = mx + p.nx * 0.18, rz = mz + p.nz * 0.18, y0 = top(rx, rz) + p.h;
+        const [px, pz] = [p.a[0] + p.nx * 0.18, p.a[1] + p.nz * 0.18];
+        rails.push(prep(box(0.06, 1.0, 0.06, px, top(px, pz) + p.h + 0.5, pz)));
+        rails.push(prep(box(len, 0.05, 0.05, rx, y0 + 1.0, rz, -rot)), prep(box(len, 0.03, 0.03, rx, y0 + 0.5, rz, -rot)));
+      }
     }
-    // Botsing ongewijzigd: deksteenstrook langs elke rand, open bij bruggen.
-    for (const edge of quayEdges(w)) {
+    // bolders op de deksloof en ringen in de muur, trappen naar het water (alleen muurstroken, niet bij bruggen)
+    edges.forEach((e, i) => {
+      if (kinds[i] !== 'wall') return;
+      const n = [e.nx, e.nz], rot = Math.atan2(e.b[1] - e.a[1], e.b[0] - e.a[0]);
+      const probeWet = (x, z) => wetIndex.inWater(x, z);
+      for (const q of alongEdge(e, 16, 3)) {
+        if (nearBridge(q.x, q.z, 3) || probeWet(q.x + n[0] * 0.3, q.z + n[1] * 0.3)) continue;
+        const bx = q.x + n[0] * 0.22, bz = q.z + n[1] * 0.22, y = top(bx, bz) + 0.12;
+        const post = new THREE.CylinderGeometry(0.11, 0.13, 0.5, 6, 1, true); post.translate(bx, y + 0.25, bz);
+        const cap = new THREE.CylinderGeometry(0.16, 0.12, 0.08, 6); cap.translate(bx, y + 0.54, bz);
+        misc.push(prep(post, { color: IRON }), prep(cap, { color: IRON }));
+        stats.bollards++;
+      }
+      for (const q of alongEdge(e, 16, 11)) {
+        if (nearBridge(q.x, q.z, 3) || probeWet(q.x + n[0] * 0.3, q.z + n[1] * 0.3)) continue;
+        const ring = new THREE.TorusGeometry(0.1, 0.02, 3, 6);
+        ring.rotateY(-rot); // ringvlak staat dwars op de muur
+        ring.translate(q.x - n[0] * 0.03, top(q.x, q.z) - 0.55, q.z - n[1] * 0.03);
+        misc.push(prep(ring, { color: IRON }));
+        stats.rings++;
+      }
+      const st = stairSpot(e, (x, z) => nearBridge(x, z) || probeWet(x + n[0] * 0.3, z + n[1] * 0.3));
+      if (st) {
+        // trap langs de muur aan de waterkant: van de deksloof omlaag tot net onder het peil, treden van 0,3 m
+        stats.stairs++;
+        const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), ux = (e.b[0] - e.a[0]) / len, uz = (e.b[1] - e.a[1]) / len;
+        const y0 = top(st.x, st.z) - 0.05, y1 = level(st.x, st.z) - 0.15, steps = Math.max(4, Math.round((y0 - y1) / 0.19));
+        const run = steps * 0.3;
+        for (let k = 0; k < steps; k++) {
+          const s0 = -run / 2 + (k + 0.5) * 0.3, yTop = y0 - (k + 1) * ((y0 - y1) / steps);
+          const sx = st.x + ux * s0 - n[0] * 0.6, sz = st.z + uz * s0 - n[1] * 0.6;
+          const hgt = yTop - (y1 - 0.6);
+          wall.push(worldUv(prep(box(0.3, hgt, 1.1, sx, y1 - 0.6 + hgt / 2, sz, -rot), { uv: true })));
+        }
+      }
+    });
+    // Botsing: deksloofstrook langs elke rand (bij een talud bovenaan de oever), open bij bruggen.
+    edges.forEach((edge, i) => {
+      const shift = kinds[i] === 'talud' ? TALUD_W : 0;
       for (const p of quayPieces(edge, bridges)) {
         const len = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
         const rot = Math.atan2(p.b[1] - p.a[1], p.b[0] - p.a[0]);
         const mx = (p.a[0] + p.b[0]) / 2, mz = (p.a[1] + p.b[1]) / 2;
-        collisionPolygons.push(rectRing(mx + p.nx * COPING_W / 2, mz + p.nz * COPING_W / 2, rot, len, COPING_W));
+        collisionPolygons.push(rectRing(mx + p.nx * (shift + COPING_W / 2), mz + p.nz * (shift + COPING_W / 2), rot, len, COPING_W));
       }
-    }
+    });
   }
 
-  // --- bruggen ---
+  // --- bruggen: dek, plaat, leuningen en landhoofden op brughoogte H (lib/ramps.js) ---
   const seen = new Set();
-  for (const br of bridges) {
+  bridges.forEach((br, bi) => {
+    const H = field.ramps[bi]?.H ?? 0;
     const along = [Math.cos(br.rot), Math.sin(br.rot)], side = [-Math.sin(br.rot), Math.cos(br.rot)];
     const at = (a, s) => [br.x + along[0] * a + side[0] * s, br.z + along[1] * a + side[1] * s];
     const L = br.length, off = br.width / 2 + 0.1;
     if (br.deck) {
       const [dx, dz] = at(0, 0);
-      misc.push(prep(box(L, 0.2, br.width, dx, DECK - 0.1, dz, -br.rot), { color: '#3a3a3c' })); // bovenkant DECK: niet in het rijbaanvlak
+      misc.push(prep(box(L, 0.2, br.width, dx, DECK - 0.1 + H, dz, -br.rot), { color: '#3a3a3c' })); // bovenkant DECK: niet in het rijbaanvlak
     }
     for (const s of [1, -1]) {
       for (let a = -L / 2; a <= L / 2 + 0.01; a += 1.5) {
         const [x, z] = at(a, s * off);
-        rails.push(prep(box(0.08, 1.0, 0.08, x, RAIL_BASE_Y + 0.5, z)));
+        rails.push(prep(box(0.08, 1.0, 0.08, x, RAIL_BASE_Y + H + 0.5, z)));
       }
       const [rx, rz] = at(0, s * off);
-      rails.push(prep(box(L, 0.06, 0.08, rx, RAIL_BASE_Y + 1.03, rz, -br.rot)));
+      rails.push(prep(box(L, 0.06, 0.08, rx, RAIL_BASE_Y + H + 1.03, rz, -br.rot)));
       collisionPolygons.push(rectRing(rx, rz, br.rot, L, 0.15));
     }
     // onderkant: bakstenen plaat onder het dek (bovenkant onder de rijbaan), zodat het dek niet zweeft
     {
       const [x, z] = at(0, 0);
-      wall.push(worldUv(prep(box(L, SLAB_TOP - SLAB_Y0, br.width + 0.4, x, (SLAB_TOP + SLAB_Y0) / 2, z, -br.rot), { uv: true })));
+      wall.push(worldUv(prep(box(L, SLAB_TOP - SLAB_Y0, br.width + 0.4, x, (SLAB_TOP + SLAB_Y0) / 2 + H, z, -br.rot), { uv: true })));
     }
-    // landhoofden aan de waterranden en (bij lange bruggen) een pijler: van de grachtbodem tot onder het dek
+    // landhoofden aan de waterranden en (bij lange bruggen) een pijler: van onder het water tot onder het dek
     const supports = [L / 2 - 2, -(L / 2 - 2)];
     if (L > 16) supports.push(0);
     for (const a of supports) {
       const [x, z] = at(a, 0);
-      const h = SLAB_Y0 + 0.01 - WALL_Y0;
-      wall.push(worldUv(prep(box(br.width + 2, h, a === 0 ? 0.8 : 1.2, x, WALL_Y0 + h / 2, z, -br.rot - Math.PI / 2), { uv: true })));
+      const g = box(br.width + 0.4, 1, a === 0 ? 0.8 : 1.2, x, 0, z, -br.rot - Math.PI / 2); // net zo breed als de brugplaat: geen blokken naast het opgetilde dek
+      wall.push(worldUv(prep(shapeBox(g, () => SLAB_Y0 + 0.01 + H, foot), { uv: true })));
     }
     // ophaalbruggen: hameipalen en balans (één stel per naam)
     if (/Herebrug|Visserbrug/.test(br.name ?? '') && !seen.has(br.name)) {
       seen.add(br.name);
       for (const s of [1, -1]) {
         const [x, z] = at(-L / 2 + 1, s * (br.width / 2 + 0.9));
-        misc.push(prep(box(0.6, 9, 0.6, x, 4.5, z), { color: WHITE }));
+        misc.push(prep(box(0.6, 9, 0.6, x, 4.5 + H, z), { color: WHITE }));
       }
       const [bx, bz] = at(-L / 2 + 1, 0);
       const bal = new THREE.BoxGeometry(0.4, 0.4, 8);
       bal.rotateX(-0.45); // schuin omhoog langs de brug
       bal.rotateY(-br.rot + Math.PI / 2);
-      bal.translate(bx + along[0] * 3, 6.5, bz + along[1] * 3);
+      bal.translate(bx + along[0] * 3, 6.5 + H, bz + along[1] * 3);
       misc.push(prep(bal, { color: WHITE }));
     }
-  }
+  });
 
-  // --- bootjes ---
-  boatSpots(city, bridges, 8).forEach((s, i) => misc.push(...boatGeos(s, i)));
+  // --- bootjes en woonboten ---
+  boatSpots(city, bridges, 8).forEach((s, i) => misc.push(...boatGeos(s, i, level)));
+  (city.houseboats ?? []).forEach((hb, i) => { misc.push(...houseboatGeos(hb, i, level)); stats.houseboats++; });
 
   const brick = new THREE.MeshStandardMaterial({ color: QUAY_COLOR, map: quayTexture(), roughness: 0.95 });
   const stone = new THREE.MeshStandardMaterial({ color: '#bdb5a6', roughness: 0.9 });
   const green = new THREE.MeshStandardMaterial({ color: RAIL_GREEN, roughness: 0.7 });
   const vertex = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6 });
   // alles hier staat (deels) in het gat in de grond: tekenen vóór de grond-uitsparing (zie world.js)
-  for (const m of [mesh(wall, brick), mesh(coping, stone), mesh(rails, green), mesh(misc, vertex)]) {
-    if (m) { m.renderOrder = RO_SUNKEN; group.add(m); }
+  for (const [geos, mat, name] of [[wall, brick, 'kademuren'], [coping, stone, 'deksloof'], [rails, green, 'leuningen'], [misc, vertex, 'kade-divers']]) {
+    const m = mesh(geos, mat);
+    if (m) { m.renderOrder = RO_SUNKEN; m.name = name; group.add(m); }
   }
-  return { group, collisionPolygons };
+  // taluds: dieptesnede boven de oever (zoals de grond-uitsparing in world.js, renderOrder −3)
+  if (cut.length) {
+    const m = new THREE.Mesh(mergeGeometries(cut.map((g) => { g.deleteAttribute('normal'); return g; }), false), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }));
+    m.renderOrder = -3; m.name = 'talud-uitsparing';
+    group.add(m);
+  }
+  group.userData.stats = stats;
+  return { group, collisionPolygons, stats };
 }
+
