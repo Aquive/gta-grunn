@@ -2,6 +2,7 @@
 // gerichte kanten per rijrichting, punten al verschoven naar de rijstrook (NL: rechts rijden).
 
 import { laneOffset } from './laneOffset.js';
+import { densify, scanKerbs, reverseKerbs, laneProfile } from './carriageway.js';
 
 /** Oude vaste waarden; nog gebruikt door parkeerlogica (T26). Verkeer gebruikt laneOffset(). */
 export const LANE_OFFSET = { road: 1.6, cycleway: 0.8 };
@@ -38,10 +39,11 @@ function cumulative(pts) {
 
 /**
  * @param {Array<{group:string, kind?:string, oneway?:boolean, points:number[][]}>} roads
+ * @param {{roadAt?: (x:number, z:number) => boolean}} [opts]  roadAt: punt ligt op de BGT-rijbaan → rijstroken blijven daarbinnen (lib/carriageway.js)
  * @returns {{nodes: {x:number,z:number}[], edges: object[], out: number[][]}}
  *   edge: {from, to, length, points, cum, kind: 'road'|'cycleway', hw, seg, oneway, access: 'all'|'dest'|'psv'|'bus'|'taxi'|'none'}
  */
-export function buildRoadGraph(roads) {
+export function buildRoadGraph(roads, { roadAt = null } = {}) {
   const usable = roads.filter((r) => (r.group === 'road' || r.group === 'cycleway') && r.points.length >= 2);
   const count = new Map();
   for (const r of usable) for (const p of r.points) count.set(key(p), (count.get(key(p)) ?? 0) + 1);
@@ -67,15 +69,22 @@ export function buildRoadGraph(roads) {
       const len = cumulative(center).at(-1);
       if (len < 0.5) continue;
       const kind = r.group;
-      const off = laneOffset(r.width, r.oneway, kind);
-      const add = (from, to, pts, access) => {
-        const points = offsetPolyline(pts, off);
+      const std = laneOffset(r.width, r.oneway, kind);
+      // rijstrook binnen de BGT-rijbaan (alleen auto's/bussen: wegen met roadAt); anders de standaardligging
+      // erven en afgesloten wegen blijven op de standaardligging (weinig verkeer, bespaart laadtijd)
+      const fit = roadAt && kind === 'road' && r.access !== 'none' && r.kind !== 'service';
+      const dense = fit ? densify(center) : center;
+      const kerbs = fit ? scanKerbs(dense, roadAt) : null;
+      const add = (from, to, pts, access, off) => {
+        const points = offsetPolyline(pts, off ?? std);
         const cum = cumulative(points);
-        edges.push({ from, to, length: cum.at(-1), points, cum, kind, hw: r.kind ?? null, width: r.width ?? null, seg, oneway: !!r.oneway, access });
+        edges.push({ from, to, length: cum.at(-1), points, cum, off: off ?? null, kind, hw: r.kind ?? null, width: r.width ?? null, seg, oneway: !!r.oneway, access });
       };
       const access = r.access ?? 'all';
-      add(a, b, center, access);
-      if (!r.oneway) add(b, a, [...center].reverse(), r.accessBack ?? access);
+      const rev = [...dense].reverse();
+      add(a, b, dense, access, kerbs && laneProfile(kerbs, r, dense, roadAt, { right: r.parking === 'right' || r.parking === 'both', left: r.parking === 'left' || r.parking === 'both' }));
+      // tegenrichting: rechts en links wisselen mee; het profiel is dan de linkerkant van de heenrichting
+      if (!r.oneway) add(b, a, rev, r.accessBack ?? access, kerbs ? laneProfile(reverseKerbs(kerbs), r, rev, roadAt, { right: r.parking === 'left' || r.parking === 'both', left: r.parking === 'right' || r.parking === 'both' }) : undefined);
       seg++;
     }
   }

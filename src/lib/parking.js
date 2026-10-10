@@ -1,5 +1,6 @@
 import { offsetPolyline, LANE_OFFSET } from './roadGraph.js';
 import { createSegIndex, onOtherRoad, sampleAlong } from './roadDetails.js';
+import { extentToKerb, PARK_SLOT, PARK_FREE_MIN } from './carriageway.js';
 
 // Geparkeerde auto's langs wegen met parking-tags (r.parking = 'left' | 'right' | 'both'): om de 6,5 m een auto, 60 % bezetting.
 
@@ -26,15 +27,18 @@ export function parkedRing(x, z, heading, length = PARKED.length, width = PARKED
  * @param {Array} roads  city.roads
  * @param {{blocked?: (ring:number[][]) => boolean, size?: (id:number) => {length:number, width:number}}} opts
  *   blocked: ring overlapt iets (gebouw, kade, ...); size: maten per auto (carrosserie), standaard PARKED
+ *   roadAt: punt ligt op de BGT-rijbaan (lib/carriageway.js) → auto's staan langs de rijbaanrand (parkeerlijn) en
+ *   nooit half op de stoep; zonder roadAt de oude vaste afstand tot de wegas
  * @returns {Array<{id:number, x:number, z:number, heading:number, ring:number[][]}>}
  */
-export function parkedCars(roads, { blocked = () => false, size = null } = {}) {
+export function parkedCars(roads, { blocked = () => false, size = null, roadAt = null } = {}) {
   const index = createSegIndex(roads);
   const out = [];
   for (const r of roads) {
     if (r.group !== 'road' || !r.parking || r.points.length < 2) continue;
     const sides = r.parking === 'both' ? [1, -1] : r.parking === 'right' ? [1] : [-1];
     for (const side of sides) {
+      if (roadAt) { parkAlongKerb(r, side, sides.length, { index, out, blocked, size, roadAt }); continue; }
       const line = offsetPolyline(r.points, side * parkOffset(r.width));
       let total = 0;
       const cum = [0];
@@ -59,3 +63,33 @@ export function parkedCars(roads, { blocked = () => false, size = null } = {}) {
 
 /** Id voor de kleurkeuze, onafhankelijk van de bezettingshash (anders alleen grijs/zwart: bezetting en kleur delen dezelfde frac). */
 export const parkedColorId = (id) => (Math.imul(id ^ 0x9e3779b9, 2246822519) >>> 0) % 1000003;
+
+const KERB_GAP = 0.15; // tussen de buitenkant van de auto en de trottoirband (m)
+
+/** Auto's langs de BGT-rijbaanrand van wegstuk r, aan kant `side` (+1 rechts van de tekenrichting, −1 links). */
+function parkAlongKerb(r, side, nSides, { index, out, blocked, size, roadAt }) {
+  const pts = r.points;
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const total = cum.at(-1);
+  let k = 0;
+  for (let s = PARKED.endMargin + PARKED.length / 2; s <= total - PARKED.endMargin - PARKED.length / 2; s += PARKED.spacing, k++) {
+    const id = Math.abs(Math.imul(r.id, 7919) + k * 31 + (side > 0 ? 1 : 2));
+    if (frac(id) >= PARKED.occupancy) continue;
+    const p = sampleAlong(pts, cum, s);
+    if (onOtherRoad(index, p.x, p.z, r.id, 1.5)) continue;
+    const nx = -p.dz, nz = p.dx; // rechts van de tekenrichting
+    const R = extentToKerb(roadAt, p.x, p.z, nx, nz), L = extentToKerb(roadAt, p.x, p.z, -nx, -nz);
+    const ext = side > 0 ? R : L;
+    // as buiten de rijbaan, kruispuntmond (rand veel verder dan de wegbreedte) of te smal om ook nog te passeren: niet parkeren
+    if (R < 0 || L < 0 || ext > (r.width ?? 6) / 2 + 2.5 || R + L - PARK_SLOT * nSides < PARK_FREE_MIN) continue;
+    const dims = size?.(id);
+    const w = dims?.width ?? PARKED.width;
+    const d = side * (ext - KERB_GAP - w / 2);
+    const x = p.x + nx * d, z = p.z + nz * d;
+    const heading = Math.atan2(side * p.dx, -side * p.dz);
+    const ring = parkedRing(x, z, heading, dims?.length, dims?.width);
+    if (!ring.slice(0, 4).every(([cx, cz]) => roadAt(cx, cz)) || blocked(ring)) continue;
+    out.push({ id, x, z, heading, ring });
+  }
+}

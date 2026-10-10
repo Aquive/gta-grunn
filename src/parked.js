@@ -17,11 +17,12 @@ import { footprintPose } from './lib/surface.js';
 
 const SPARE = 32; // ruimte voor achtergelaten speler-auto's; daarna verdwijnt de oudste
 
-export function buildParkedCars(city, collisionPolygons, carMeshFactory) {
+export function buildParkedCars(city, collisionPolygons, carMeshFactory, roadAt = null) {
   const grid = createGrid(collisionPolygons, 50);
   const raw = parkedCars(city.roads, {
     blocked: (ring) => queryGrid(grid, ring).some((poly) => rectIntersectsPolygon(ring.slice(0, 4), poly)),
     size: (id) => MODEL_DIMS[trafficCarKind(id)],
+    roadAt, // BGT-rijbaan: auto's langs de trottoirband, nooit half op de stoep (lib/carriageway.js)
   });
   const group = new THREE.Group();
   group.name = 'geparkeerd';
