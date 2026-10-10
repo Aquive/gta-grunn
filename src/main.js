@@ -59,6 +59,7 @@ import { initSurface, footprintY } from './lib/surface.js';
 import { applyPaving } from './lib/paving.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
+import { decodeGround, assignGroundTiles } from './lib/bgt.js';
 import { loadCityTiles, playEdgeBrake, clampToPlay, createTileCuller } from './hoogkerk.js';
 
 const FIXED_DT = 1 / 60;
@@ -114,10 +115,14 @@ async function loadFacadeStyles() {
 async function main() {
   await paintLoading(4, 'Kaartgegevens laden');
   const cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles();
+  // BGT-grondlaag (npm run fetch:bgt + build:city); ?bgt=0 = oude OSM-ondergrond. Ontbreekt → leeg.
+  const groundP = new URLSearchParams(location.search).get('bgt') === '0' ? Promise.resolve(null) : fetch('./ground.bin').then((r) => (r.ok ? r.arrayBuffer() : null), () => null);
   bldP.catch(() => {}); // fout wordt hieronder gemeld; voorkomt unhandled rejection als city.json eerst faalt
   let city, positions;
   try { city = await cityP; }
   catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
+  const groundBuf = await groundP;
+  city.ground = groundBuf ? assignGroundTiles(decodeGround(groundBuf), city.core) : [];
   try { positions = await bldP; validateBuildings(city, positions.length); positions = decodeBuildings(positions, city.buildings); }
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing

@@ -7,6 +7,13 @@ const LABELS = {
 };
 const FIT_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('kaart') === 'heel';
 const ROAD_COLOUR = { road: '#e8e2d2', pedestrian: '#b9a98a', cycleway: '#c48a8a' };
+// BGT-grondklassen (src/lib/bgt.js) in de donkere kaartstijl; ontbrekende klassen niet tekenen
+const GROUND_COLOUR = {
+  gras: '#2e5a35', plantsoen: '#2e5a35', heesters: '#28502f', bos: '#244a2b', bouwland: '#4a4433', oever: '#2e5a35',
+  water: '#2f6f7a', halfverhard: '#45423b', spoor: '#3b3a3a', erf: '#33363a',
+  trottoir: '#3d4045', voetgangers: '#43464b', parkeren: '#3a3d42', verhard: '#3a3d42', kade: '#4a4d52', kunstwerk: '#4a4d52',
+  rijklinker: '#55534e', asfalt: '#55534e', fietspad: '#5b3a38', fietsklinker: '#5b3a38',
+};
 
 export function createBigMap(city, game) {
   const canvas = document.createElement('canvas');
@@ -77,10 +84,20 @@ export function createBigMap(city, game) {
   function draw() {
     const W = canvas.width, H = canvas.height, s = view.scale;
     g.fillStyle = '#1d1f22'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#2e5a35';
-    for (const p of city.green) { g.beginPath(); path(p.polygon); g.fill(); }
-    g.fillStyle = '#3a3d42';
-    for (const p of city.plazas) { g.beginPath(); path(p.polygon); g.fill(); }
+    if (city.ground?.length) { // BGT: exacte groen-, stoep- en pleinvlakken (gaten via evenodd)
+      for (const it of city.ground) {
+        const c = GROUND_COLOUR[it.cls];
+        if (!c) continue;
+        g.fillStyle = c; g.beginPath();
+        for (const r of it.rings) { path(r); g.closePath(); }
+        g.fill('evenodd');
+      }
+    } else {
+      g.fillStyle = '#2e5a35';
+      for (const p of city.green) { g.beginPath(); path(p.polygon); g.fill(); }
+      g.fillStyle = '#3a3d42';
+      for (const p of city.plazas) { g.beginPath(); path(p.polygon); g.fill(); }
+    }
     g.fillStyle = '#2f6f7a'; g.strokeStyle = '#2f6f7a'; g.lineCap = 'round'; g.lineJoin = 'round';
     for (const w of city.water) {
       if (w.polygon) { g.beginPath(); path(w.polygon); g.fill(); }

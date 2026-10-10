@@ -22,6 +22,7 @@ import { playShapes, HK_CHURCH } from '../src/lib/hoogkerk.js';
 import { unionOutline, ringBounds } from '../src/lib/playArea.js';
 import { splitCity } from '../src/lib/cityTiles.js';
 import { buildHoogkerk, addHoogkerkRoofColors } from './hoogkerk-city.mjs';
+import { writeGround } from './bgt-ground.mjs';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
 const CACHE = '.cache/osm';
@@ -234,6 +235,8 @@ async function main() {
   city.core = core;
   const rb = ringBounds(ring);
   city.bounds = { minX: Math.floor(rb.minX), maxX: Math.ceil(rb.maxX), minZ: Math.floor(rb.minZ), maxZ: Math.ceil(rb.maxZ) };
+  // BGT-grondlaag (npm run fetch:bgt) → public/ground.bin; zonder cache een leeg bestand
+  await writeGround(city);
   const { core: coreCity, tiles } = splitCity(city);
   const json = JSON.stringify(coreCity);
   await mkdir('public', { recursive: true });

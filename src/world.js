@@ -16,6 +16,7 @@ import { addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
 import { PAVE_ID, cumulativeLengths, segmentUv, rotatedUv } from './lib/paving.js';
+import { buildGround } from './ground.js';
 
 /** public/buildings.bin → Int16Array (v5: xyz per vertex in 4 cm-eenheden rond de gebouwoorsprong, 9 per driehoek); main.js decodeert naar meters. */
 export async function loadBuildings(url) {
@@ -322,7 +323,7 @@ function addIf(group, mesh) {
   if (mesh) group.add(mesh);
 }
 
-const TILED = ['roads', 'buildings', 'water', 'green', 'plazas'];
+const TILED = ['roads', 'buildings', 'water', 'green', 'plazas', 'ground'];
 /**
  * Wereld = kern (binnenstad, items zonder `tile`, exact als voorheen) + per uitbreidingstegel (Hoendiep-corridor,
  * Hoogkerk; cityTiles.js) een eigen groep met dezelfde opbouw. Tegelgroepen staan standaard uit; de tegel-culler
@@ -362,7 +363,18 @@ function buildWorldPart(city, positions, { ground: withGround = true } = {}) {
   group.add(ground);
   }
 
-  addIf(group, merged(city.green.map((g) => uniform(flatPolygon(g.polygon, GREEN))), layerMaterial(new THREE.MeshLambertMaterial({ color: GREEN_COLOR }), 'GREEN')));
+  // BGT-grondlaag (src/ground.js): exacte vlakken voor groen, trottoirs, parkeervlakken, onverhard en kades, op de
+  // GREEN-hoogte ónder de OSM-wegstroken en -pleinen. Die blijven bovenop liggen met hun bestrating (paving.js);
+  // de BGT vult de lege/beige gebieden ertussen en geeft de echte vormen. Het BGT-groen vervangt het OSM-groen.
+  // Zonder ground.bin (of met ?bgt=0) blijft alles zoals voorheen.
+  const bgt = (city.ground ?? []).length > 0;
+  if (bgt) {
+    const { meshes, materials } = buildGround(city.ground);
+    for (const m of meshes) group.add(m);
+    (group.userData.roadMaterials ??= []).push(...materials);
+  }
+
+  if (!bgt) addIf(group, merged(city.green.map((g) => uniform(flatPolygon(g.polygon, GREEN))), layerMaterial(new THREE.MeshLambertMaterial({ color: GREEN_COLOR }), 'GREEN')));
 
   const waterMat = new THREE.MeshStandardMaterial({ color: WATER_COLOR, roughness: 0.15, metalness: 0.3, normalMap: waterNormalTexture(), normalScale: new THREE.Vector2(0.15, 0.15) });
   const waterGeos = [];
