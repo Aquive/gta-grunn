@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createBoysSim, BOYS_HOME, BOYS_SPAWN, BOY_SPECS, KERKSTRAAT_86, parseBoysParam, boyLook } from '../src/lib/boys.js';
+import { ATLAS, BOY_CELLS, cellPalette } from '../src/lib/people.js';
 
 const DT = 1 / 60;
 describe('boys: Kerkstraat 86', () => {
@@ -9,7 +10,7 @@ describe('boys: Kerkstraat 86', () => {
     for (let i = 0; i < 60 * 120; i++) {
       sim.step(DT);
       for (const b of sim.boys) {
-        expect(b.x).toBeLessThan(-4399); expect(b.x).toBeGreaterThan(-4404.5);
+        expect(b.x).toBeLessThan(-4397.9); expect(b.x).toBeGreaterThan(-4399.4); // BGT-trottoir, niet erf/rijbaan
         expect(Math.hypot(b.x - BOYS_HOME.x, b.z - BOYS_HOME.z)).toBeLessThan(6);
       }
     }
@@ -23,6 +24,15 @@ describe('boys: Kerkstraat 86', () => {
     const sim = createBoysSim();
     sim.step(DT);
     expect(sim.boys.every((x) => x.hidden === false && x.look.age === 'child')).toBe(true);
+  });
+  it('eigen atlascellen: licht huidtype, zwart en donkerblond haar, buiten de menigtegroepen', () => {
+    const k = cellPalette(BOY_CELLS.black), d = cellPalette(BOY_CELLS.darkBlond);
+    expect(BOY_CELLS.darkBlond).toBeLessThan(ATLAS.cells);
+    expect(k.hair).toBe('#0b0908'); expect(d.hair).toBe('#7a5a2c');
+    expect(k.skin).toBe('#f3d2b8'); expect(d.skin).toBe('#f3d2b8');
+    expect(Object.values(ATLAS.groups).every(([, b]) => b <= BOY_CELLS.black)).toBe(true);
+    expect(cellPalette(43).skin).not.toBe(undefined); // bestaande cellen ongewijzigd
+    expect(BOY_SPECS.map((s) => s.cell)).toEqual([BOY_CELLS.darkBlond, BOY_CELLS.black]);
   });
   it('wijken voor een speler en komen terug', () => {
     const sim = createBoysSim();

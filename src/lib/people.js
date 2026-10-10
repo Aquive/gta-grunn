@@ -97,7 +97,7 @@ export function lineupFigures(lx, lz) {
  * rouleert op c mod 3; c mod 3 = 2 is skaterFemaleA (vrouwen/meisjes).
  */
 export const ATLAS = {
-  cols: 8, rows: 6, cell: 256, gutter: 8, cells: 48, bases: ['criminalMaleA', 'skaterMaleA', 'skaterFemaleA'],
+  cols: 8, rows: 7, cell: 256, gutter: 8, cells: 50, bases: ['criminalMaleA', 'skaterMaleA', 'skaterFemaleA'],
   groups: { adult: [0, 32], elder: [32, 40], child: [40, 48] },
 };
 export const FEMALE_BASE = 2;
@@ -140,6 +140,23 @@ export function cellGroup(c) {
 /** Kleurset van atlascel c: basisskin rouleert, kleuren deterministisch op c (per leeftijdsgroep een eigen palet). */
 export function cellPalette(c) {
   const g = cellGroup(c);
+  if (CELL_OVERRIDES[c]) return { ...cellPaletteBase(c, g), ...CELL_OVERRIDES[c] };
+  return cellPaletteBase(c, g);
+}
+
+/**
+ * Vaste cellen 48/49 (buiten ATLAS.groups, dus nooit door pickLook gekozen) voor de twee jongens in de Kerkstraat
+ * (src/lib/boys.js): licht huidtype en haar dat in de textuur zelf is hertint. Goedkoopste robuuste route: de atlas
+ * wordt toch bij het laden gehertint (recolorPixels), dus twee extra cellen kosten alleen 2 × 256² px en geen shadercode;
+ * een per-instance haartint zou de korte haren in de textuur niet bereiken. Andere figuren blijven ongewijzigd.
+ */
+export const BOY_CELLS = { black: 48, darkBlond: 49 };
+const CELL_OVERRIDES = {
+  48: { skin: '#f3d2b8', hair: '#0b0908', top: '#2a5ad0', accent: '#ffffff', pants: '#2a3550', shoes: '#f2f2f0' },
+  49: { skin: '#f3d2b8', hair: '#7a5a2c', top: '#e03a3a', accent: '#ffffff', pants: '#3a5a9a', shoes: '#f2f2f0' },
+};
+
+function cellPaletteBase(c, g) {
   const tops = g === 'elder' ? TOPS_ELDER : g === 'child' ? TOPS_CHILD : TOPS;
   return {
     base: ATLAS.bases[c % ATLAS.bases.length],
