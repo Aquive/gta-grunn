@@ -8,6 +8,10 @@ Browser-GTA in Groningen (three.js r186, vite, vitest). Herkenbaarheid van Groni
 - Meld na elke oplevering wat er op http://localhost:5173 te testen is (met URL-parameters, bv. `?x=&z=&h=`).
 - Echt overleg alleen bij onomkeerbare acties, publiceren/pushen, licenties en beveiliging.
 
+## Backlog
+- `docs/backlog.md` is de enige backlog: eigen ideeën, zorgpunten uit agentrapporten en open vragen aan de gebruiker.
+- Na elk agentrapport de genoemde zorgen erin zetten; afgeronde punten weghalen. Bij vrije capaciteit de bovenste punten oppakken.
+
 ## Parallel werken met agents
 - Maximaal ~4 implementatie-agents tegelijk (10 cores; SwiftShader-Chrome rekent WebGL op de CPU). Nieuwe taak pas starten als er een klaar is.
 - Elke agent in een eigen worktree `../gta-grun-wt-<naam>` op branch `wt/<naam>`, met symlinks `node_modules` en `.cache` naar de hoofdrepo, en een eigen vite-poort (`npx vite --port 52xx --strictPort`).
