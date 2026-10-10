@@ -1,16 +1,20 @@
 import { GROUND, GREEN, PLAZA, CYCLE, PED, ROAD, DECK } from '../layers.js';
 import { bboxOf, pointInPolygon } from './polygon.js';
+import { createLiftField } from './ramps.js';
+import { createWaterLevel } from './waterLevel.js';
 
 // Hoogte van het bovenste oppervlak op (x, z): alles wat op de grond staat (auto's, voetgangers, personage) leest
 // dit i.p.v. y = 0, anders zakken banden en voeten in de 2 cm-laagstapel van layers.js (rijbaan ligt op 0,14 m).
 // Spatiale index: vaste cellen met de wegstroken (hartlijnsegment + halve breedte, ronde uiteinden zoals de
 // meshes in world.js), pleinen, groen en brugdekken; de hoogste laag wint.
+// Daarbovenop het hoogteveld van de brugopritten (ramps.js): surfaceY = laaghoogte + lift(x, z). Zo is dit de enige
+// bron van grondhoogte; alles wat surfaceY/footprintY leest loopt vanzelf mee de brug over.
 
 const CELL = 16;
 const nkey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const GROUP_Y = { road: ROAD, pedestrian: PED, cycleway: CYCLE };
 
-export function createSurfaceIndex(city) {
+export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? []).lift) {
   const cells = new Map();
   const add = (minX, maxX, minZ, maxZ, item) => {
     for (let cx = Math.floor(minX / CELL); cx <= Math.floor(maxX / CELL); cx++) {
@@ -58,7 +62,7 @@ export function createSurfaceIndex(city) {
   return function surfaceY(x, z) {
     const list = cells.get(nkey(Math.floor(x / CELL), Math.floor(z / CELL)));
     let best = GROUND;
-    if (!list) return best;
+    if (!list) return best + lift(x, z);
     for (let i = 0; i < list.length; i++) {
       const it = list[i];
       if (it.y <= best) continue;
@@ -77,23 +81,50 @@ export function createSurfaceIndex(city) {
         if (Math.abs(px * it.c + pz * it.s) <= it.hl && Math.abs(-px * it.s + pz * it.c) <= it.hwd) best = it.y;
       }
     }
-    return best;
+    return best + lift(x, z);
   };
 }
 
 let current = () => GROUND;
-/** Zet de wereldindex (eenmalig in main.js). Tot dan geeft `surfaceY` GROUND. */
-export function initSurface(city) { current = createSurfaceIndex(city); return current; }
+let liftField = { lift: () => 0, touches: () => false, zones: [], ramps: [] };
+let waterLevel = createWaterLevel();
+/**
+ * Zet de wereldindex (eenmalig in main.js): oprit-hoogteveld (city.bridges), waterpeil (city.quayDrop) en de
+ * laagindex. Tot dan geeft `surfaceY` GROUND, `liftY` 0 en `waterY` het standaardpeil.
+ */
+export function initSurface(city) {
+  liftField = createLiftField(city.bridges ?? []);
+  waterLevel = createWaterLevel(city.quayDrop);
+  current = createSurfaceIndex(city, liftField.lift);
+  return current;
+}
 export const surfaceY = (x, z) => current(x, z);
+/** Hoogte van het oprit-veld (m boven de vlakke stad) op (x, z); 0 buiten de opritten. */
+export const liftY = (x, z) => liftField.lift(x, z);
+/** Het oprit-veld zelf ({ lift, touches, zones, ramps }), voor onderverdelen en de grondlap. */
+export const getLiftField = () => liftField;
+/** Waterpeil (m, negatief) op (x, z): glad veld uit AHN-kadehoogtes, anders −DEFAULT_DROP. */
+export const waterY = (x, z) => waterLevel(x, z);
 
 /**
  * Hoogte voor een voertuig/voorwerp met een rechthoekige standvlak (halve lengte hl langs heading, halve breedte hw):
  * het maximum over de vier wielposities (heading 0 = -z, rechtsom positief), zodat geen band onder het oppervlak zakt.
  */
 export function footprintY(x, z, heading, hl, hw, sample = surfaceY) {
+  return footprintPose(x, z, heading, hl, hw, sample).max;
+}
+
+/**
+ * Als footprintY, plus de langshelling: { y, pitch, max }. y = gemiddelde van voor- en achteras (elk de hoogste
+ * van zijn twee wielen), pitch = hoek (rad, neus omhoog positief) over de wielbasis 2·hl, max = hoogste wiel.
+ * Op een vlakke straat is y = max en pitch = 0; op een oprit staat de auto schuin op alle vier de wielen.
+ */
+export function footprintPose(x, z, heading, hl, hw, sample = surfaceY) {
   const fx = Math.sin(heading), fz = -Math.cos(heading), rx = Math.cos(heading), rz = Math.sin(heading);
-  let y = sample(x + fx * hl + rx * hw, z + fz * hl + rz * hw);
-  y = Math.max(y, sample(x + fx * hl - rx * hw, z + fz * hl - rz * hw));
-  y = Math.max(y, sample(x - fx * hl + rx * hw, z - fz * hl + rz * hw));
-  return Math.max(y, sample(x - fx * hl - rx * hw, z - fz * hl - rz * hw));
+  const front = Math.max(sample(x + fx * hl + rx * hw, z + fz * hl + rz * hw), sample(x + fx * hl - rx * hw, z + fz * hl - rz * hw));
+  const rear = Math.max(sample(x - fx * hl + rx * hw, z - fz * hl + rz * hw), sample(x - fx * hl - rx * hw, z - fz * hl - rz * hw));
+  const slope = hl > 0 ? (front - rear) / (2 * hl) : 0;
+  // kleine verschillen (laagstapel: wiel op stoep vs rijbaan, 2 cm) zijn geen helling: zacht inmengen vanaf 3 cm
+  const max = Math.max(front, rear), k = Math.min(1, Math.max(0, (Math.abs(front - rear) - 0.03) / 0.05));
+  return { y: max + ((front + rear) / 2 - max) * k, pitch: Math.atan(slope) * k, max };
 }

@@ -8,6 +8,7 @@ const STATIC_CREDITS = [
   { name: 'PDOK Luchtfoto', text: 'Luchtfoto’s (gevel- en dakkleuren): Beeldmateriaal Nederland via PDOK, CC BY 4.0', url: 'https://www.beeldmateriaal.nl/' },
   { name: 'BAG (PDOK)', text: 'Gebruiksdoel van panden: Basisregistratie Adressen en Gebouwen, Kadaster via PDOK, CC0', url: 'https://www.pdok.nl/' },
   { name: 'BGT', text: 'BGT: Basisregistratie Grootschalige Topografie, Kadaster/PDOK, CC0 (grondlaag: wegen, stoepen, groen, kades)', url: 'https://www.pdok.nl/introductie/-/article/basisregistratie-grootschalige-topografie-bgt-' },
+  { name: 'AHN', text: 'Hoogtes van kades, oevers en brugdekken: Actueel Hoogtebestand Nederland (AHN4) via PDOK, CC0', url: 'https://www.ahn.nl/' },
   { name: 'RCE', text: 'Rijksmonumenten: Rijksdienst voor het Cultureel Erfgoed (monumentenregister), open data', url: 'https://monumentenregister.cultureelerfgoed.nl/' },
   { name: 'Poly Haven', text: 'Texturen en HDRI’s: Poly Haven, CC0', url: 'https://polyhaven.com/' },
   { name: 'Kenney', text: 'Spelerpersonage, voetgangers en animaties: Kenney Animated Characters, CC0', url: 'https://kenney.nl/assets/animated-characters-protagonists' },

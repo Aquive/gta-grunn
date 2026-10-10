@@ -12,7 +12,7 @@ const city = {
   green: [{ polygon: [[50, 20], [80, 20], [80, 40], [50, 40]] }],
   bridges: [{ x: 200, z: 0, rot: 0, length: 10, width: 6 }],
 };
-const f = createSurfaceIndex(city);
+const f = createSurfaceIndex(city, () => 0); // zonder oprit-veld: alleen de laagstapel (opritten: tests/ramps.test.js)
 
 describe('surfaceY', () => {
   it('rijbaan, voetpad, fietspad, plein, groen', () => {
