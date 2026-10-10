@@ -122,4 +122,33 @@ describe('slapen en wakker worden van auto\'s en bussen', () => {
     expect(bs.filter((a) => a.dormant).length).toBe(0);
     expect(awake()).toBe(bs.length);
   });
+  it('klasse-budget: geleidelijk (max 2 per stap), nooit in beeld, en geen filterwerk per stap bij blokkade', () => {
+    // klein net: budget (MIN_BUDGET 8) ligt ver onder het aantal auto's
+    const tk = [-100, 0, 100];
+    const small = tk.flatMap((v) => [road(tk.map((u) => [u, v])), road(tk.map((u) => [v, u]))]);
+    const tr = createTraffic(buildRoadGraph(small), { cars: 40, bikes: 0, rng: mulberry32(3), center: null });
+    const p = { x: 0, z: 0, heading: 0 };
+    const cars = tr.agents.filter((a) => a.kind === 'car');
+    const awakeSet = () => new Set(cars.filter((a) => !a.removed));
+    for (let i = 0; i < 5; i++) tr.step(0.1, p);
+    const n0 = awakeSet().size;
+    let maxGone = 0, slept = 0;
+    for (let i = 0; i < 600; i++) {
+      const before = awakeSet();
+      tr.step(0.1, p);
+      const now = awakeSet();
+      const gone = [...before].filter((a) => !now.has(a));
+      maxGone = Math.max(maxGone, gone.length); slept += gone.length;
+      for (const a of gone) if (a.dormant) expect(Math.hypot(a.x - p.x, a.z - p.z)).toBeGreaterThanOrEqual(45);
+    }
+    expect(maxGone).toBeLessThanOrEqual(2);
+    expect(slept).toBeGreaterThan(0);
+    expect(awakeSet().size).toBeLessThan(n0);
+    // blokkade: gefilterde lijsten hooguit eens per 0,5 s (+ budgetcheck 1 s), niet elke stap
+    let calls = 0;
+    const orig = tr.agents.filter.bind(tr.agents);
+    tr.agents.filter = (...args) => { calls++; return orig(...args); };
+    for (let i = 0; i < 100; i++) tr.step(0.02, p); // 2 s
+    expect(calls).toBeLessThanOrEqual(3 * 5 + 4);
+  });
 });
