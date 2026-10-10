@@ -12,6 +12,7 @@ const STATIC_CREDITS = [
   { name: 'Gemeente Groningen', text: 'Bomen (positie, soort, hoogteklasse, monumentaal): Bomen gemeente Groningen, open data, CC BY 4.0', url: 'https://data.overheid.nl/dataset/2aa46314-58cd-432f-844f-891bd9d38bb2' },
   { name: 'RCE', text: 'Rijksmonumenten: Rijksdienst voor het Cultureel Erfgoed (monumentenregister), open data', url: 'https://monumentenregister.cultureelerfgoed.nl/' },
   { name: 'Poly Haven', text: 'Texturen en HDRI’s: Poly Haven, CC0', url: 'https://polyhaven.com/' },
+  { name: 'OpenOV / OVapi', text: 'Buslijnen, bestemmingen en haltenamen: GTFS-dienstregeling van OpenOV/OVapi, CC0', url: 'https://openov.nl/' },
   { name: 'Kenney', text: 'Spelerpersonage, voetgangers en animaties: Kenney Animated Characters, CC0', url: 'https://kenney.nl/assets/animated-characters-protagonists' },
 ];
 

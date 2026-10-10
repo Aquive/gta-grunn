@@ -29,6 +29,7 @@
     "fetch:monumenten": "node scripts/fetch-monumenten.mjs",
     "fetch:bomen": "node scripts/fetch-bomen.mjs",
     "fetch:commons": "node scripts/fetch-commons.mjs",
+    "fetch:gtfs": "node scripts/fetch-gtfs.mjs",
     "fetch:ahn": "node scripts/fetch-ahn.mjs",
     "test:mapillary": "node scripts/mapillary-test.mjs",
     "mapillary:fetch": "node scripts/mapillary-fetch.mjs",

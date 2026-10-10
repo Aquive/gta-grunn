@@ -56,6 +56,7 @@ zet ze in `.gitignore`.
 | [Wikimedia Commons](https://commons.wikimedia.org/) | referentiefoto's van landmarks | per foto (CC BY / BY-SA) |
 | [Mapillary](https://www.mapillary.com/) | straatbeelden: gevelkleur/-materiaal; optionele fotogevels (lokaal, niet in git) | CC BY-SA 4.0 |
 | [Poly Haven](https://polyhaven.com/) | texturen baksteen, pleister, dakpannen, kinderkopjes | CC0 |
+| [OpenOV / OVapi](https://openov.nl/) GTFS | lijnnummer + bestemming op de bussen en haltenamen op de abri's (`npm run fetch:gtfs`, cache in `.cache/gtfs/`, resultaat `public/gtfs.json`) | CC0 |
 | [Kenney](https://kenney.nl/assets/animated-characters-protagonists) | speler, voetgangers, fietsers en animaties | CC0 |
 
 De bronnenlijst staat ook in het spel (Esc-menu).
