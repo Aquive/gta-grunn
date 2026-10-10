@@ -12,6 +12,7 @@ import { STYLES as FACADE_STYLES, decodeFc } from './lib/facadeClass.js';
 import { createStreetIndex } from './lib/streetWall.js';
 import { selectGroteMarktBuildings, styleFor, groteMarktPlaza, frontEdge } from './facades-grotemarkt.js';
 import { STYLES, bandOffset, groteMarktMaterial, edgeBox, buildingSeed } from './skins/grotemarkt.js';
+import { stadhuisBordesPolygon } from './landmarks-grotemarkt.js';
 import { addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
@@ -473,6 +474,8 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   const styleRanges = Object.fromEntries(STYLES.map((s) => [s, []]));
   const styleSeeds = Object.fromEntries(STYLES.map((s) => [s, []])); // per range de pand-seed (nachtramen)
   const styled = [];
+  const stadhuisRings = city.buildings.filter((bl) => bl.landmark === 'stadhuis').map((bl) => bl.footprint);
+  if (stadhuisRings.length) collisionPolygons.push(stadhuisBordesPolygon(stadhuisRings)); // bordes + trap steken buiten de footprint uit
   for (const bld of city.buildings) {
     collisionPolygons.push(bld.footprint);
     if (bld.landmark) continue; // landmarks.js plaatst deze
