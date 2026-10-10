@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { patchVegLight } from './materials.js';
+import { surfaceY } from './lib/surface.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TREE_TYPES, TREE_TYPE_NAMES, posHash } from './lib/treeTypes.js';
 import { generateTree, treeSeed, treeModelVariant, treeLod, TREE_VARIANTS, mulberry32 } from './lib/treeGen.js';
@@ -358,7 +359,7 @@ export function buildTreeBatches(items) {
   const state = items.map((t) => {
     const key = `${t.type}#${treeModelVariant(t)}`, m = models.get(key), id = ids.get(key), ty = TREE_TYPES[t.type];
     const sy = t.height / m.height, sxz = Math.max(0.6, t.crownScale) * (0.9 + 0.2 * posHash(t.x, t.z, 6));
-    M.compose(P.set(t.x, 0, t.z), Q.setFromAxisAngle(Y, t.rot), S.set(sxz, sy, sxz));
+    M.compose(P.set(t.x, surfaceY(t.x, t.z), t.z), Q.setFromAxisAngle(Y, t.rot), S.set(sxz, sy, sxz));
     const b = bark.addInstance(id.farTrunk), l = leaves.addInstance(id.leaves), c = crowns.addInstance(id.crown);
     bark.setMatrixAt(b, M); leaves.setMatrixAt(l, M); crowns.setMatrixAt(c, M);
     bark.setColorAt(b, col.set(BARK_TINT[t.type] ?? ty.bark).multiplyScalar(t.type in BARK_TINT ? 0.92 + 0.08 * posHash(t.x, t.z, 7) : 1.75 + 0.3 * posHash(t.x, t.z, 7)));

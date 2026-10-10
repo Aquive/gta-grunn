@@ -10,7 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 ## Licht
-- [ ] Bomen staan op y=0 (stam 25 cm in de verhoogde stoep); politieauto's kantelen niet mee op de band.
+- [ ] Politieauto's kantelen niet mee op de band.
 - [ ] Verkeer: slaapkeuze op afstand i.p.v. lijstvolgorde; spy-test in lifeDensity.test.js aantoonbaar het geblokkeerde pad laten raken.
 - [ ] Screenshot-spot `kaart-hoogkerk` controleren.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
