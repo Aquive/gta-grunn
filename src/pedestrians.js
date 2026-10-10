@@ -21,5 +21,5 @@ export function createPedestrianSystem(city) {
     demo?.step(dt);
     return hits;
   }
-  return { group: people.group, step, peds: sim.peds, crowd, update() {} };
+  return { group: people.group, step, peds: sim.peds, crowd, sim, update() {} };
 }

@@ -1,4 +1,6 @@
-// Dag / avond / nacht: standen (pure data), interpolatie en de koppeling met lichten, mist en ramen.
+// Dag-nachtcyclus: sleutelstanden (pure data), klok (src/lib/dayclock.js), interpolatie en de koppeling met lichten, mist en ramen.
+import { parseClock, modeAtHour, lightOffset, wrapHours, NAMED_TIMES } from './lib/dayclock.js';
+import { WINDOW_UNIFORMS } from './materials.js';
 
 export const MODE_NAMES = ['day', 'evening', 'night'];
 
@@ -7,19 +9,37 @@ export const MODES = {
     skyTop: '#7fa7d0', skyHorizon: '#dfe6ec', fog: '#b8c6d4', fogNear: 350, fogFar: 1100,
     hemiSky: '#dfe8f2', hemiGround: '#8a7f72', hemiIntensity: 2.6, ambientIntensity: 0.5,
     sunColor: '#fff1dc', sunIntensity: 2.4, sunOffset: [-180, 220, 140],
-    windows: 0, env: 0.6, head: 0, cloud: '#ffffff', cloudOpacity: 0.85,
+    lit: 0, windows: 0, env: 0.6, head: 0, cloud: '#ffffff', cloudOpacity: 0.85,
   },
   evening: {
     skyTop: '#4a5f8f', skyHorizon: '#f3a46b', fog: '#c98f72', fogNear: 300, fogFar: 1000,
     hemiSky: '#f0c7a0', hemiGround: '#5a4a48', hemiIntensity: 1.4, ambientIntensity: 0.35,
     sunColor: '#ff9a55', sunIntensity: 2.0, sunOffset: [-300, 80, 200],
-    windows: 0.35, env: 0.35, head: 0, cloud: '#ffb98a', cloudOpacity: 0.8,
+    lit: 0.7, windows: 0.35, env: 0.35, head: 0.6, cloud: '#ffb98a', cloudOpacity: 0.8,
   },
   night: {
     skyTop: '#05080f', skyHorizon: '#1c2a44', fog: '#0d1626', fogNear: 200, fogFar: 750,
     hemiSky: '#5f7bb0', hemiGround: '#1a1e28', hemiIntensity: 0.4, ambientIntensity: 0.18,
     sunColor: '#9db4ff', sunIntensity: 0.35, sunOffset: [150, 200, -120],
-    windows: 0.8, env: 0.12, head: 1, cloud: '#2a3448', cloudOpacity: 0.5,
+    lit: 0.8, windows: 0.8, env: 0.12, head: 1, cloud: '#2a3448', cloudOpacity: 0.5,
+  },
+  dawn: {
+    skyTop: '#5d6f9c', skyHorizon: '#f4a98e', fog: '#d9a590', fogNear: 280, fogFar: 950,
+    hemiSky: '#f2c4b0', hemiGround: '#5a4e50', hemiIntensity: 1.2, ambientIntensity: 0.3,
+    sunColor: '#ffb27a', sunIntensity: 1.8, sunOffset: [300, 70, 100],
+    lit: 0.1, windows: 0.12, env: 0.3, head: 0.5, cloud: '#f7b3a0', cloudOpacity: 0.8,
+  },
+  golden: {
+    skyTop: '#6f95c4', skyHorizon: '#f5d2a0', fog: '#d2b896', fogNear: 330, fogFar: 1050,
+    hemiSky: '#f4dcb8', hemiGround: '#7a6c60', hemiIntensity: 2.0, ambientIntensity: 0.42,
+    sunColor: '#ffc58a', sunIntensity: 2.3, sunOffset: [-250, 120, 170],
+    lit: 0.3, windows: 0.12, env: 0.45, head: 0, cloud: '#ffd9b0', cloudOpacity: 0.82,
+  },
+  dusk: {
+    skyTop: '#1f2a4f', skyHorizon: '#7a5a6e', fog: '#3a3350', fogNear: 250, fogFar: 850,
+    hemiSky: '#8a8ab0', hemiGround: '#2a2630', hemiIntensity: 0.8, ambientIntensity: 0.25,
+    sunColor: '#c9a4c0', sunIntensity: 0.9, sunOffset: [-200, 40, 100],
+    lit: 0.8, windows: 0.65, env: 0.2, head: 1, cloud: '#4a4260', cloudOpacity: 0.55,
   },
 };
 
@@ -57,20 +77,25 @@ export function parseTimeParam(search) {
   return MODE_NAMES.includes(v) ? v : 'day';
 }
 
-const TRANSITION = 2; // seconden
-const ease = (k) => k * k * (3 - 2 * k);
+const SKIP_SPEED = 4; // speluren per echte seconde tijdens een T-sprong (3 uur = 0,75 s)
+const APPLY_STEP = 0.004; // speluren; pas stand opnieuw toe bij zoveel tijdsverloop (kleiner is onzichtbaar)
 
 export function createDayCycle(scene, lights, materials = [], search = typeof location === 'undefined' ? '' : location.search) {
   const { hemi, ambient, sun, carMesh } = lights;
-  let idx = MODE_NAMES.indexOf(parseTimeParam(search));
-  let from = MODES[MODE_NAMES[idx]], to = from, k = 1;
-  let current = from;
+  const clock = parseClock(search);
+  let hours = clock.start, pending = 0, appliedAt = NaN;
+  let current = modeAtHour(hours, MODES, lerpMode);
   const emissives = [];
-  const ramp = (m, on) => on * (m.windows / MODES.night.windows);
+  const ramp = (m, on) => on * (m.lit / MODES.night.lit);
 
   function apply(m) {
+    const off = lightOffset(hours);
+    m = { ...m, sunOffset: off };
     current = m;
+    appliedAt = hours;
     scene.userData.dayMode = m;
+    scene.userData.dayHours = hours;
+    WINDOW_UNIFORMS.uHour.value = hours;
     if (!scene.fog) return;
     scene.background?.set?.(m.fog);
     scene.fog.color.set(m.fog);
@@ -78,29 +103,49 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
     hemi.color.set(m.hemiSky); hemi.groundColor.set(m.hemiGround); hemi.intensity = m.hemiIntensity;
     ambient.intensity = m.ambientIntensity;
     sun.color.set(m.sunColor); sun.intensity = m.sunIntensity;
-    sun.userData.offset?.set(m.sunOffset[0], m.sunOffset[1], m.sunOffset[2]);
+    sun.userData.offset?.set(off[0], off[1], off[2]);
     scene.environmentIntensity = m.env;
-    for (const mat of materials) mat.emissiveIntensity = m.windows;
+    for (const mat of materials) mat.emissiveIntensity = m.lit;
     for (const e of emissives) e.material.emissiveIntensity = ramp(m, e.on);
     carMesh?.setLights(m.head);
   }
-  apply(from);
+  apply(current);
+
+  /** Spoelt `h` speluren vooruit met een snelle overgang (opeenvolgende sprongen tellen op). */
+  function skip(h) { pending += h; }
 
   return {
-    get mode() { return MODE_NAMES[idx]; },
+    get mode() { // dichtstbijzijnde vaste stand (compat)
+      return current.windows > 0.6 ? 'night' : current.windows > 0.2 ? 'evening' : 'day';
+    },
+    get hours() { return wrapHours(hours); },
+    get frozen() { return clock.frozen; },
+    set hours(h) { hours = wrapHours(h); pending = 0; apply(modeAtHour(hours, MODES, lerpMode)); },
     /** Extra emissive materiaal (bv. lantaarnkoppen): emissiveIntensity gaat 0 (dag) -> onIntensity (nacht). */
     registerEmissive(material, onIntensity) {
       emissives.push({ material, on: onIntensity });
       material.emissiveIntensity = ramp(current, onIntensity);
     },
-    toggle() {
-      idx = (idx + 1) % MODE_NAMES.length;
-      from = current; to = MODES[MODE_NAMES[idx]]; k = 0;
+    skip,
+    /** Toets T: 3 uur vooruit. */
+    toggle() { skip(3); },
+    /** Spring naar de volgende vaste kloktijd (13:00, 20:30, 23:30). */
+    nextNamed() {
+      const list = Object.values(NAMED_TIMES);
+      const at = wrapHours(hours + pending);
+      const next = list.find((t) => t > at + 1e-6) ?? list[0];
+      skip(wrapHours(next - at));
     },
     update(dt) {
-      if (k >= 1) return;
-      k = Math.min(1, k + dt / TRANSITION);
-      apply(lerpMode(from, to, ease(k)));
+      let adv = clock.hoursPerSecond * dt;
+      if (pending > 1e-9) {
+        const step = Math.min(pending, SKIP_SPEED * dt);
+        pending -= step; adv += step;
+      }
+      if (!adv) return;
+      hours = wrapHours(hours + adv);
+      const d = Math.abs(hours - appliedAt);
+      if (d >= APPLY_STEP || 24 - d < APPLY_STEP || adv >= APPLY_STEP) apply(modeAtHour(hours, MODES, lerpMode));
     },
   };
 }

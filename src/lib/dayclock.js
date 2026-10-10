@@ -1,0 +1,147 @@
+// Dag/nacht-klok (pure logica, geen three): speltijd in uren, tijd -> stand, zonsstand, raamdrempels, ?time/?clock/?dayminutes.
+
+export const DEFAULT_START = 14;
+export const DEFAULT_DAY_MINUTES = 24;
+/** ?time=day|evening|night blijven werken als vaste kloktijden. */
+export const NAMED_TIMES = { day: 13, evening: 20.5, night: 23.5 };
+
+export const wrapHours = (h) => ((h % 24) + 24) % 24;
+
+/** `?time=`: "HH", "HH:MM", "H.5" of day|evening|night; geeft uren (0..24) of null. */
+export function parseTimeHours(value) {
+  if (value == null || value === '') return null;
+  if (Object.hasOwn(NAMED_TIMES, value)) return NAMED_TIMES[value];
+  const m = /^(\d{1,2})(?::(\d{2}))?$/.exec(value.trim());
+  if (m) {
+    const h = Number(m[1]), min = Number(m[2] ?? 0);
+    return h < 24 && min < 60 ? h + min / 60 : null;
+  }
+  if (/^\d{1,2}\.\d+$/.test(value)) { const h = Number(value); return h < 24 ? h : null; }
+  return null;
+}
+
+/** Klokinstelling uit de querystring: starttijd, speeduren per echte seconde en of de tijd stilstaat. */
+export function parseClock(search) {
+  const q = new URLSearchParams(search);
+  const start = parseTimeHours(q.get('time')) ?? DEFAULT_START;
+  const dm = Number(q.get('dayminutes'));
+  const dayMinutes = Number.isFinite(dm) && dm > 0 ? dm : DEFAULT_DAY_MINUTES;
+  const frozen = q.get('clock') === '0';
+  return { start, dayMinutes, frozen, hoursPerSecond: frozen ? 0 : 24 / (dayMinutes * 60) };
+}
+
+/** "HH:MM" voor het klokje. */
+export function formatClock(hours) {
+  const total = Math.floor(wrapHours(hours) * 60 + 1e-6);
+  return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** Sleutelstanden over de dag: [uur, standnaam]; daartussen wordt lineair geïnterpoleerd (cyclisch). */
+export const KEYFRAMES = [
+  [5.5, 'night'], [7, 'dawn'], [9, 'day'], [17.5, 'day'], [19, 'golden'], [20.5, 'evening'], [21.5, 'dusk'], [22.5, 'night'],
+];
+
+/** Twee omringende sleutelstanden en de fractie ertussen: {a, b, t}. */
+export function keyBracket(hours, keys = KEYFRAMES) {
+  const h = wrapHours(hours);
+  const n = keys.length;
+  for (let i = 0; i < n; i++) {
+    const [h0, a] = keys[i], [h1raw, b] = keys[(i + 1) % n];
+    const h1 = i + 1 < n ? h1raw : h1raw + 24;
+    const hh = h < keys[0][0] ? h + 24 : h;
+    if (hh >= h0 && hh < h1) return { a, b, t: (hh - h0) / (h1 - h0) };
+  }
+  return { a: keys[0][1], b: keys[0][1], t: 0 };
+}
+
+const ease = (k) => k * k * (3 - 2 * k);
+/** Stand op `hours` als lerp(modes[a], modes[b], t) met een zachte overgang. */
+export function modeAtHour(hours, modes, lerp) {
+  const { a, b, t } = keyBracket(hours);
+  return a === b ? modes[a] : lerp(modes[a], modes[b], ease(t));
+}
+
+// --- zon en maan -----------------------------------------------------------------------------------------------
+export const SUN_RISE = 6, SUN_SET = 21, SUN_MAX_ELEV = 52 * Math.PI / 180;
+export const MOON_MAX_ELEV = 38 * Math.PI / 180;
+export const MIN_LIGHT_ELEV = 11 * Math.PI / 180; // lagere zon geeft te grove schaduwtexels
+export const SUN_DISTANCE = 320;
+/** Kwantum waarop de lichtrichting wordt bijgewerkt (speluren): 2 speelminuten, zodat schaduwranden niet kruipen. */
+export const SUN_STEP_HOURS = 2 / 60;
+
+/** Zonsstand: azimut 0 = oost, π/2 = zuid, π = west (x = oost, z = zuid); elev in radialen (negatief = onder de horizon). */
+export function sunPosition(hours) {
+  const h = wrapHours(hours);
+  const f = (h - SUN_RISE) / (SUN_SET - SUN_RISE);
+  if (f >= 0 && f <= 1) return { az: Math.PI * f, elev: SUN_MAX_ELEV * Math.sin(Math.PI * f) };
+  const n = h >= SUN_SET ? h - SUN_SET : h + 24 - SUN_SET;
+  const g = n / (24 - SUN_SET + SUN_RISE);
+  return { az: Math.PI * g, elev: -MOON_MAX_ELEV * Math.sin(Math.PI * g) };
+}
+
+/** Maanstand: dezelfde oost-west-boog, over de nacht (SUN_SET..SUN_RISE), met positieve elevatie. */
+export function moonPosition(hours) {
+  const h = wrapHours(hours);
+  const n = h >= SUN_SET ? h - SUN_SET : h + 24 - SUN_SET;
+  const g = Math.min(1, Math.max(0, n / (24 - SUN_SET + SUN_RISE)));
+  return { az: Math.PI * g, elev: MOON_MAX_ELEV * Math.sin(Math.PI * g) };
+}
+
+const dirOf = ({ az, elev }) => [Math.cos(elev) * Math.cos(az), Math.sin(elev), Math.cos(elev) * Math.sin(az)];
+
+/**
+ * Offset (x, y, z) van de lichtbron t.o.v. het schaduwdoel: zon overdag, maan 's nachts; rond zonsondergang en
+ * -opkomst glijdt de richting zachtjes over. Tijd wordt op SUN_STEP_HOURS afgerond en de elevatie ondergrens
+ * MIN_LIGHT_ELEV, zodat schaduwen stabiel blijven.
+ */
+export function lightOffset(hours, distance = SUN_DISTANCE) {
+  const hq = Math.floor(wrapHours(hours) / SUN_STEP_HOURS) * SUN_STEP_HOURS;
+  const sun = sunPosition(hq);
+  const sunDir = dirOf({ az: sun.az, elev: Math.max(MIN_LIGHT_ELEV, sun.elev) });
+  const moon = moonPosition(hq);
+  const moonDir = dirOf({ az: moon.az + Math.PI * 0.15, elev: Math.max(MIN_LIGHT_ELEV, moon.elev) });
+  // aandeel maan: 0 overdag, 1 diep in de nacht (21:00-22:30 en 5:30-7:00 overgang)
+  const h = wrapHours(hq);
+  let w;
+  if (h >= 22.5 || h < 5.5) w = 1;
+  else if (h >= 21) w = (h - 21) / 1.5;
+  else if (h >= 5.5) w = h < 7 ? 1 - (h - 5.5) / 1.5 : 0;
+  else w = 0;
+  w = ease(Math.min(1, Math.max(0, w)));
+  const v = sunDir.map((c, i) => c + (moonDir[i] - c) * w);
+  const len = Math.hypot(...v);
+  return v.map((c) => (c / len) * distance);
+}
+
+// --- ramen -----------------------------------------------------------------------------------------------------
+/** Hash 0..1 (zelfde als fgHash in de gevelshader is niet nodig; dit is de CPU-kant voor tests en gedrag). */
+export function hash01(a, b = 0, c = 0) {
+  let h = 2166136261 ^ Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647);
+  h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+export const WINDOW_ON_START = 19.25, WINDOW_ON_SPREAD = 0.75, WINDOW_ON_JITTER = 0.15; // pand 45 min, raam +9 min
+export const WINDOW_OFF_START = 24.5, WINDOW_OFF_SPREAD = 3.0, WINDOW_STAY_FRACTION = 0.2;
+export const WINDOW_FADE = 0.1; // uur
+
+/** Uur op de "avondas" 12..36, zodat na middernacht de nachtvensters aansluiten. */
+export const nightAxis = (hours) => { const h = wrapHours(hours); return h < 12 ? h + 24 : h; };
+
+/** Aan-tijd van een raam: afhankelijk van de pandhash `hp` en een raamhash `hw` (beide 0..1). */
+export const windowOnTime = (hp, hw) => WINDOW_ON_START + WINDOW_ON_SPREAD * hp + WINDOW_ON_JITTER * hw;
+/** Uit-tijd: na 0:30 gaan veel ramen uit; ~20 % blijft de hele nacht branden. */
+export const windowOffTime = (h2, h3) => (h3 < WINDOW_STAY_FRACTION ? 99 : WINDOW_OFF_START + WINDOW_OFF_SPREAD * h2);
+
+/** 0..1: hoe aan het raam is op `hours` (zachte in- en uitfade; spiegelt de GLSL in facadegen.js). */
+export function windowGate(hours, hp, hw, h2, h3) {
+  const t = nightAxis(hours);
+  const on = Math.min(1, Math.max(0, (t - windowOnTime(hp, hw)) / WINDOW_FADE));
+  const off = Math.min(1, Math.max(0, (windowOffTime(h2, h3) - t) / WINDOW_FADE));
+  return on * off;
+}
+
+// --- straatleven ------------------------------------------------------------------------------------------------
+/** Dichtheidsfactor van voetgangers/verkeer uit de nachtfactor (0 dag .. 1 nacht): 's nachts iets lager. */
+export const pedestrianDensity = (night) => 1 - 0.45 * Math.min(1, Math.max(0, night));
+export const trafficDensity = (night) => 1 - 0.35 * Math.min(1, Math.max(0, night));

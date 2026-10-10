@@ -87,10 +87,11 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
     return near ? near.idx[lo] : lo;
   }
   /** Aantal voetgangers dat rond ref actief mag zijn (gewicht van de looproutes in de buurt). */
+  let density = 1; // 0..1; 's nachts lager (daycycle)
   function budgetAt(ref) {
     const near = nearAreas(ref.x, ref.z);
     const w = near.idx.length && near.idx.length < areas.length / 2 ? near.total : total;
-    return Math.min(peds.length, Math.max(PED_MIN_ACTIVE, Math.round(w / PED_PER_WEIGHT)));
+    return Math.min(peds.length, Math.max(PED_MIN_ACTIVE, Math.round(w / PED_PER_WEIGHT * density)));
   }
   const pt = [0, 0];
   function pointInArea(a) {
@@ -204,5 +205,5 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
   }
 
   if (ref0) for (const p of peds) if (!relocate(p, ref0, 6, PED_RESPAWN[1])) relocate(p, ref0, 6, Infinity);
-  return { peds, step, get placed() { return ref0 !== null; } };
+  return { peds, step, set density(f) { density = Math.min(1, Math.max(0, f)); }, get density() { return density; }, get placed() { return ref0 !== null; } };
 }
