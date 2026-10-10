@@ -156,7 +156,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   let id = 0;
   const make = (kind) => { const myId = id++; return { id: myId, kind, taxi: kind === 'car' && isTaxi(myId), x: 0, z: 0, heading: 0, speed: 0, edge: -1, t: 0, target: -1, route: -1,
     prevX: 0, prevZ: 0, prevHeading: 0, stun: 0, lat: 0, ox: 0, oz: 0, wait: 0, ghost: 0, dwell: 0, nextStop: 0, retry: 0, pendingShift: 0,
-    excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false, indicator: 0, braking: false, removed: false, ...look(kind, myId) }; };
+    cntEdge: -1, excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false, indicator: 0, braking: false, removed: false, ...look(kind, myId) }; };
   /** Carrosserie (maten) en rijstijl per agent, deterministisch op id (lib/carModels.js). */
   function look(kind, myId) {
     if (kind !== 'car') return { style: FIXED_STYLE };
@@ -232,13 +232,27 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   /** Zit wegkant e al vol met auto's (capaciteit per wegklasse)? */
   function capped(a, e) {
     if (!classDensity) return false;
-    let n = 0;
-    for (const b of agents) if (b !== a && b.kind !== 'bike' && b.kind !== 'bus' && !b.removed && b.edge === e) n++;
-    return n >= edgeCapacity(edges[e]);
+    return edgeCount[e] - (a.cntEdge === e ? 1 : 0) >= edgeCapacity(edges[e]);
+  }
+
+  // Aantal auto's per wegkant (geen fiets/bus, niet verwijderd), incrementeel bijgehouden: capped() is O(1) i.p.v. O(agents).
+  const edgeCount = new Int32Array(edges.length);
+  /** Brengt de telling van agent a in lijn met zijn huidige edge/removed-status. */
+  function syncCount(a) {
+    const want = a.kind !== 'bike' && a.kind !== 'bus' && !a.removed && a.edge >= 0 ? a.edge : -1;
+    if (a.cntEdge === want) return;
+    if (a.cntEdge >= 0) edgeCount[a.cntEdge]--;
+    if (want >= 0) edgeCount[want]++;
+    a.cntEdge = want;
   }
 
   /** Zet een agent op een willekeurige plek op 150–400 m (initieel: 15–400 m, mag in beeld). */
   function relocate(a, player, initial = false) {
+    const r = relocateRaw(a, player, initial);
+    syncCount(a);
+    return r;
+  }
+  function relocateRaw(a, player, initial) {
     const [lo, hi] = initial ? [15, RESPAWN[1]] : RESPAWN;
     const ok = (x, z) => {
       const d = Math.hypot(x - player.x, z - player.z);
@@ -414,16 +428,17 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
         for (let n = 0; n < far.length && active > budget; n++, active--) { removeAgent(far[n]); far[n].noRoom = true; far[n].noRoomT = 2; }
       }
     }
+    let waitActive = -1;
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
       if (a.removed && a.noRoom) { // wachtend op een vrije plek / budget rond de speler (rustig net)
         a.noRoomT -= dt;
         if (a.noRoomT <= 0) {
           a.noRoomT = 2;
-          let active = 0;
-          for (const o of agents) if (o.kind === 'car' && !o.removed && !o.pinned) active++;
-          if (active >= budget) continue;
-          a.removed = false; if (relocate(a, ref)) a.noRoom = false; else a.removed = true;
+          if (waitActive < 0) { waitActive = 0; for (const o of agents) if (o.kind === 'car' && !o.removed && !o.pinned) waitActive++; } // één keer per stap, niet per wachtende auto
+          if (waitActive >= budget) continue;
+          a.removed = false;
+          if (relocate(a, ref)) { a.noRoom = false; if (!a.pinned) waitActive++; } else { a.removed = true; syncCount(a); }
         }
         continue;
       }
@@ -507,7 +522,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
           const pe = old.points.at(-1), ps = next.points[0];
           a.ox += pe[0] - ps[0]; a.oz += pe[1] - ps[1];
           a.t -= old.length;
-          a.edge = a.target;
+          a.edge = a.target; syncCount(a);
           a.target = chooseNext(a, a.edge);
           if (a.taxi) enterStand(a);
         }
@@ -541,7 +556,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       if (!best || pr.d < best.d) best = { e: i, t: Math.min(Math.max(pr.t, 3), edges[i].length - 3), d: pr.d };
     }
     if (!best) return;
-    a.edge = best.e; a.t = best.t; a.pinned = true; a.speed = 0; a.lat = a.ox = a.oz = 0;
+    a.edge = best.e; syncCount(a); a.t = best.t; a.pinned = true; a.speed = 0; a.lat = a.ox = a.oz = 0;
     const p = place(a);
     a.heading = headingOf(p.dx, p.dz);
     a.prevX = a.x; a.prevZ = a.z; a.prevHeading = a.heading;
@@ -552,7 +567,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   function removeAgent(a) {
     if (!a || a.removed) return false;
     a.removed = true; a.speed = 0; a.braking = false; a.indicator = 0; a.pinned = false;
-    a.edge = -1; a.target = -1;
+    a.edge = -1; a.target = -1; syncCount(a);
     return true;
   }
 
@@ -565,7 +580,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     const keep = Math.ceil(cars.length * Math.min(1, Math.max(0, f)));
     cars.forEach((a, i) => {
       if (i >= keep && !a.removed) { removeAgent(a); a.dormant = true; }
-      else if (i < keep && a.dormant && lastRef) { a.removed = false; a.dormant = false; if (!relocate(a, lastRef)) { a.removed = true; a.dormant = true; } }
+      else if (i < keep && a.dormant && lastRef) { a.removed = false; a.dormant = false; if (!relocate(a, lastRef)) { a.removed = true; a.dormant = true; syncCount(a); } }
     });
   }
 
@@ -574,7 +589,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return agents.filter((a) => a.kind === 'car' && !a.removed && Math.abs(a.x - x) <= r && Math.abs(a.z - z) <= r && Math.hypot(a.x - x, a.z - z) <= r);
   }
 
-  return { agents, routes, step, nearbyRects, removeAgent, setDensity, carsNear, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
+  return { agents, routes, step, nearbyRects, removeAgent, setDensity, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
 }
 
 function projectOnto(points, cum, [px, pz]) {

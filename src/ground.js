@@ -6,9 +6,9 @@
 // 'bestrat' (src/groundPaving.js: baksteen, klinkers, tegels, winkelklinker, visgraat, kinderkopjes, per vertex gekozen).
 // Hoogte per klasse volgens de laagstapel (layers.js): rijbaan ROAD, fietspad CYCLE, stoep PED, de rest GREEN.
 import * as THREE from 'three';
-import { GREEN, STACK, SURFACE_PRIORITY, layerMaterial } from './layers.js';
+import { GREEN, STACK, layerMaterial } from './layers.js';
 import { groundBuffers } from './lib/groundMesh.js';
-import { GROUND_SLOTS, groupMaterial, slotColor, grassKind } from './groundMaterials.js';
+import { GROUND_SLOTS, groupMaterial, groundVariant, slotColor, grassKind } from './groundMaterials.js';
 import { SURFACE_MATERIALS } from './lib/groundSurface.js';
 import { BAKSTEEN_MEAN, TEGEL } from './lib/paving.js';
 import { groundPavingMaterial, PAVE_KIND } from './groundPaving.js';
@@ -25,14 +25,14 @@ const ownMaterials = new Map();
 function materialFor(key) {
   if (key === 'bestrat') {
     const mat = groundPavingMaterial();
-    if (!mat.polygonOffset) layerMaterial(mat, 'GREEN');
+    if (!mat.polygonOffset) layerMaterial(mat, 'GREEN', groundVariant('bestrat')); // eigen variant (layers.js GREEN_VARIANT)
     return mat;
   }
   if (!key.startsWith('cls:')) return groupMaterial(key);
   const cls = key.slice(4);
   if (!ownMaterials.has(cls)) {
     const mat = GROUND_SLOTS[cls].material();
-    layerMaterial(mat, 'GREEN', SURFACE_PRIORITY.textured);
+    layerMaterial(mat, 'GREEN', groundVariant(key)); // eigen variant, achter het OSM-groen (layers.js GREEN_VARIANT)
     mat.name ||= `bgt-${cls}`;
     ownMaterials.set(cls, mat);
   }

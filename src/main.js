@@ -356,7 +356,8 @@ async function main() {
     peds.sim.density = pedestrianDensity(n / 20);
     traffic.setDensity(trafficDensity(n / 20));
   }
-  const safe = createGuard(); // fout in één subsysteem: dat subsysteem uit, de framelus loopt door (anders bevriest alles)
+  // fout in één subsysteem: dat subsysteem uit, de framelus loopt door (anders bevriest alles); melding in beeld
+  const safe = createGuard((name, err) => { console.error(`[${name}] uitgeschakeld na fout:`, err); showFault(name); });
   const frame = guardedLoop(frameStep);
   function frameStep(now) {
     const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // eerste rAF-tijdstempel kan vóór performance.now() liggen
@@ -512,3 +513,18 @@ async function main() {
 }
 
 main();
+
+/** Kleine melding linksboven als een subsysteem door createGuard is uitgeschakeld (blijft tot herladen). */
+function showFault(name) {
+  let box = document.getElementById('faults');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'faults';
+    box.style.cssText = 'position:fixed;left:12px;top:44px;z-index:50;font:13px/1.35 system-ui,sans-serif;color:#fff;pointer-events:none';
+    document.body.appendChild(box);
+  }
+  const row = document.createElement('div');
+  row.style.cssText = 'background:rgba(160,30,30,.88);padding:4px 9px;border-radius:6px;margin-bottom:4px';
+  row.textContent = `⚠ ${name} uitgezet na een fout — herlaad om te herstellen (details in de console)`;
+  box.appendChild(row);
+}

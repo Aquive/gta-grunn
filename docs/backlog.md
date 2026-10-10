@@ -1,59 +1,51 @@
 # Backlog GTA Grunn
 
-Eigen ideeën en gevonden tekortkomingen (uit agentrapporten en tests). Bovenaan = eerst. Afgerond → weghalen
-(de git-geschiedenis bewaart het). Vragen aan de gebruiker staan apart onderaan.
+Alles wat de gebruiker zegt komt hier eerst op (gemarkeerd met **[G]**), plus eigen ideeën en zorgpunten uit
+agentrapporten. Oppakken van **licht naar zwaar**: eerst alles uit *Licht*, dan *Middel*, dan *Zwaar*; binnen een
+groep gaan [G]-punten voor. Afgerond → weghalen (git bewaart de geschiedenis).
 
-## Nu (klein, duidelijk)
-- [ ] Meshes die per-vertex-offsets bewaren (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted` of `userData.noLift` zetten; liftMesh deelt driehoeken op bij opritten.
-- [ ] Halte "Hoofdstation" heeft geen weg binnen 30 m (valt terug op de OSM-rotatie).
-- [ ] Screenshot-spot `kaart-hoogkerk`: fix gemerged, nog visueel controleren.
-
-- [ ] Verkeer: `capped()` en het opnieuw inzetten van wachtende auto's in `src/lib/traffic.js` schalen kwadratisch met het aantal agents.
-- [ ] Een door `safe()` (src/lib/guard.js) uitgeschakeld onderdeel blijft uit tot herladen; nu alleen een console-melding, een HUD-melding ontbreekt.
-- [ ] `fetch-commons.mjs` herschrijft `public/references/commons.json` en `docs/references/commons-overzicht.md` (66 regels verschil): nagaan of de nieuwe versie mee moet.
-
-## Uiterlijk
-- [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: kleuren warmer en lichter kalibreren, foute kleuren (parasol, schaduw) eruit filteren; raamverhouding en 'geglazuurd' nog gebruiken.
-- [ ] Bomen: zichtbare overgang naar de simpele kroon op 120 m → echte impostor; bladkaartjes van heel dichtbij plat.
-- [ ] Bestrating: kleine sprong in het verband op hoekpunten; Folkingestraat/Oosterstraat nog met stoepstroken en kantstrepen; blauwgrijze banden per straat variëren.
-- [ ] Voetgangers: hoekig lang haar, benen door de rok, wielen van kinderwagen/rollator draaien niet.
-- [ ] Studentenverenigingen: drink-animatie, dubbele deur bij Dizkartes, bierfiets met botsing.
-- [ ] Corridor Hoendiep: detailniveau springt op 450 m en op tegelgrenzen; blokkige donkere struikvlakken in Hoogkerk; lichte erfvlekken.
-- [ ] Boerderijen en schuren in de corridor een eigen uiterlijk geven.
-
-- [ ] BGT: OSM-wegstroken bijsnijden op de BGT-rijbaan/fietspadvormen (nu verdwijnt BGT grotendeels onder OSM); samen met bestrating.
-- [ ] BGT: gebakken klinkers te rood (`src/groundMaterials.js`); kleine verschillen BGT/OSM langs grachtranden; BGT niet opgetild op brugopritten (ligt daar onder de grondlap).
-
-## Gameplay en gedrag
-- [ ] Groepjes voetgangers: volgers (kind, partner, hond) aanrijdbaar maken en niet in gevels laten lopen.
-- [ ] Verkeer en voetgangers reageren op het paard, de terrassen en de bierfiets.
-- [ ] Stadhuis: botsing voor bordes en trap.
-- [ ] Missies kiezen soms corridorstraten → erg lange ritten; afstand begrenzen.
-- [ ] Hoogte verkeersauto's per carrosserie (nu één wielmaat voor alle auto's).
-
-## Techniek en prestaties
-- [ ] Echt streamen van tegels (nu laadt alle tegel-JSON bij de start); buildings.bin 10 MB verkleinen (T33/T38).
-- [ ] Props/borden/geveldetails per tegel cullen.
-- [ ] `WEBGL_multi_draw` ontbreekt in sommige browsers → bomen worden 1 draw call per boom; testen in Safari/Firefox.
-- [ ] Eindreview van de hele branch (Opus) en afronden van fase 1.
+Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15 min) · **Middel** = feature of fix
+over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] Kades met verlaagd water en brugopritten (klaar, fase1 wordt in de branch gemerged). Daarna nog:
-  - beweegbare bruggen begrensd op 1,5 m (AHN meet 2,2–2,5 m), Laan 1940-1945 begrensd op 4 m;
-  - boezempeil NAP −0,93 m is een aanname;
-  - panden aan bruggenhoofden staan tot ~1 m in de oprit; massieve landhoofden bij de Herebrug;
-  - water van de contextring buiten het speelgebied nog op het oude peil.
+- [ ] **[G]** Itereren gaat te traag: procesoptimalisatie (land.sh/new-wt.sh, snellere smoke, laadtijd 13,5 s omlaag, kleinere taken).
+- [ ] **[G]** Uniform straatprofiel uit BGT voor alle straten: één textuur per plek, Oosterstraat/Brugstraat e.d. (wt/profiel).
 
-## Zorgen: dag-nacht
-- Schaduwlicht heeft een ondergrens van 11 graden elevatie; geen extra lange schaduwen bij lage zon.
-- Fietsers en bussen volgen de nachtdichtheid niet; zonsop/-ondergang vast 06:00/21:00, geen seizoenen of weerkoppeling.
-- Lichtvlek koplampen: plat vlak op 4 cm, kan zweven/snijden op hellingen; geen mist-demping. Bussen zonder gloeiende koplampjes.
-- `facadegen.js` heeft een eigen kopie van de raamdrempel-formule (niet de gedeelde `WINDOW_GATE_GLSL`).
-- Herestraat 50–58 fps overdag gemeten na nachtlook (geen voormeting).
+## Licht
+- [ ] BGT: gebakken klinkers te rood (`src/groundMaterials.js`) — mogelijk opgelost door het straatprofiel.
+- [ ] `fetch-commons.mjs` herschrijft `public/references/commons.json` en `docs/references/commons-overzicht.md`: nagaan of de nieuwe versie mee moet.
+- [ ] `facadegen.js` gebruikt een eigen kopie van de raamdrempel-formule i.p.v. `WINDOW_GATE_GLSL`.
+- [ ] Bussen zonder gloeiende koplampjes; lichtvlek koplampen zonder mist-demping.
+- [ ] Screenshot-spot `kaart-hoogkerk` controleren.
+- [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
+- [ ] Stadhuis: botsing voor bordes en trap.
+- [ ] Missies kiezen soms corridorstraten → erg lange ritten; afstand begrenzen.
 
-## Zorgen: verkeer en jongens
-- Verkeer: Hoendiep ~35% rustiger door capaciteit per wegklasse (`CAR_SPACING`/`CAP_FILL`); auto's klonteren soms op korte tertiary-kanten.
-- Jongens: donkerblond oogt lichtbruin; geparkeerde auto deels voor de spawn-view.
+## Middel
+- [ ] Mogelijke z-fighting tussen gevels `gevels-S07` en `grotemarkt-gevels` (x −10, z −40) en tussen dakvlakken (probe zf2; in de render niet gezien).
+- [ ] Coplanaire overlap binnen één BGT-mesh (heesters/plantsoen) bij de build clippen als het zichtbaar wordt.
+- [ ] Bussen stoppen op de OSM-positie i.p.v. bij het (tot 12 m verschoven) bushokje; banken/lantaarns/borden niet getoetst tegen de nieuwe hokjesplek.
+- [ ] Verkeer: `agents.some()` (10 m-check) in `relocate` is O(n) per poging; auto's klonteren op korte tertiary-kanten; Hoendiep ~35% rustiger (`CAR_SPACING`/`CAP_FILL`).
+- [ ] Fietsers en bussen volgen de nachtdichtheid niet.
+- [ ] Lichtvlek koplampen zweeft/snijdt op hellingen (plat vlak op 4 cm).
+- [ ] Hoogte verkeersauto's per carrosserie (nu één wielmaat).
+- [ ] Voetgangers: hoekig lang haar, benen door de rok, wielen kinderwagen/rollator draaien niet.
+- [ ] Groepjes voetgangers: volgers (kind, partner, hond) aanrijdbaar en niet in gevels.
+- [ ] Studentenverenigingen: drink-animatie, dubbele deur Dizkartes, bierfiets met botsing.
+- [ ] Verkeer en voetgangers reageren op paard, terrassen en bierfiets.
+- [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
+- [ ] Corridor Hoendiep: LOD-sprong op 450 m en tegelgrenzen; blokkige struikvlakken Hoogkerk; lichte erfvlekken.
+- [ ] Boerderijen en schuren in de corridor een eigen uiterlijk.
+- [ ] Kades: beweegbare bruggen begrensd op 1,5 m (AHN 2,2–2,5 m), Laan 1940-1945 op 4 m; panden aan bruggenhoofden ~1 m in de oprit; landhoofden Herebrug; contextring-water op oud peil; boezempeil NAP −0,93 m is een aanname.
+- [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren.
+- [ ] `WEBGL_multi_draw` ontbreekt in sommige browsers (bomen 1 draw call per boom): testen in Safari/Firefox.
+
+## Zwaar
+- [ ] Bomen: echte impostor i.p.v. zichtbare overgang op 120 m; bladkaartjes van dichtbij plat.
+- [ ] Schaduwen bij lage zon (nu ondergrens 11°); seizoenen/weer koppelen aan zonsop- en ondergang.
+- [ ] Props/borden/geveldetails per tegel cullen.
+- [ ] Echt streamen van tegels; buildings.bin 10 MB verkleinen.
+- [ ] Eindreview van de hele branch (Opus) en afronden van fase 1.
 
 ## Vragen aan de gebruiker
 - Mapillary-licentie (CC BY-SA): mogen afgeleide gevelkleuren/foto's mee in de publieke versie?

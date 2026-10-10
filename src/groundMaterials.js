@@ -7,12 +7,12 @@
 //               voetgangersgebied, parkeervlak, overige verharding).
 // Een eigen textuur voor één klasse (bv. gele klinkers voetgangersgebied, visgraat, grastextuur): geef die klasse een
 // `material`-fabriek. Die klasse krijgt dan een eigen mesh (één extra draw call) met uv in meters (u = x, v = z),
-// op dezelfde GREEN-hoogte, met polygonOffset-variant 'textured' (layers.js). Bijvoorbeeld:
+// op dezelfde GREEN-hoogte, met de eigen polygonOffset-variant GREEN_VARIANT.bgtOwn (layers.js). Bijvoorbeeld:
 //   GROUND_SLOTS.voetgangers.material = () => new THREE.MeshLambertMaterial({ map: geleKlinkerTextuur() });
 // `color` blijft dan de vertexkleur (zet die op '#ffffff' voor een ongetinte textuur, en vertexColors: true).
 import * as THREE from 'three';
 import { cobbleTexture, tintRatio, WATER_COLOR } from './materials.js';
-import { layerMaterial } from './layers.js';
+import { GREEN_VARIANT, layerMaterial } from './layers.js';
 import { patchContextGrass } from './grass.js';
 import { greenKindIndex } from './lib/countryside.js';
 
@@ -70,14 +70,26 @@ const shared = new Map();
 // grass.js 'context'-modus: soort per vertex, −1 = vertexkleur houden; de 'rural'-weging (alleen voor soort 9) staat op 1
 const ALL_RURAL = { data: new Uint8Array([255]), w: 1, h: 1, box: { minX: 0, minZ: 0, maxX: 1, maxZ: 1 } };
 
+/**
+ * polygonOffset-variant (layers.js GREEN_VARIANT) voor een materiaalsleutel van de grondlaag: 'effen', 'bestrat' of
+ * 'cls:<klasse>' (eigen materiaal). Elke sleutelsoort een eigen variant: nooit twee BGT-meshes met dezelfde diepte.
+ */
+export function groundVariant(key) {
+  if (key === 'effen') return GREEN_VARIANT.bgt;
+  if (key === 'bestrat') return GREEN_VARIANT.bgtPaved;
+  if (String(key).startsWith('cls:')) return GREEN_VARIANT.bgtOwn;
+  throw new Error(`onbekende grondmateriaalsleutel: ${key}`);
+}
+
 /** Materiaal voor een gedeelde groep ('effen' | 'bestrat'); één instantie per groep. */
 export function groupMaterial(group) {
   if (shared.has(group)) return shared.get(group);
   const mat = group === 'bestrat' ? new THREE.MeshLambertMaterial({ map: cobbleTexture(), vertexColors: true })
     : patchContextGrass(new THREE.MeshLambertMaterial({ vertexColors: true }), ALL_RURAL);
-  // GREEN variant 'base': alles daarboven (OSM-wegen en -pleinen, markering, spoorballast) en het OSM-groen op
-  // dezelfde hoogte (variant 'textured') wint; binnen de BGT overlappen de vlakken niet (vlakdekkende partitie).
-  layerMaterial(mat, 'GREEN');
+  // Eigen GREEN-variant per groep (groundVariant): alles daarboven (OSM-wegen en -pleinen, markering, spoorballast) en
+  // het OSM-groen op dezelfde hoogte (GREEN_VARIANT.osm) wint. De BGT is in principe vlakdekkend, maar klassen uit
+  // verschillende collecties overlappen soms (kunstwerk over trottoir): 'bestrat' ligt dan vast vóór 'effen'.
+  layerMaterial(mat, 'GREEN', groundVariant(group));
   mat.name = `bgt-${group}`;
   shared.set(group, mat);
   return mat;

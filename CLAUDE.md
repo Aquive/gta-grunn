@@ -9,13 +9,14 @@ Browser-GTA in Groningen (three.js r186, vite, vitest). Herkenbaarheid van Groni
 - Echt overleg alleen bij onomkeerbare acties, publiceren/pushen, licenties en beveiliging.
 
 ## Backlog
-- `docs/backlog.md` is de enige backlog: eigen ideeën, zorgpunten uit agentrapporten en open vragen aan de gebruiker.
-- Na elk agentrapport de genoemde zorgen erin zetten; afgeronde punten weghalen. Bij vrije capaciteit de bovenste punten oppakken.
+- `docs/backlog.md` is de enige backlog. Alles wat de gebruiker vraagt of meldt gaat er eerst op (gemarkeerd **[G]**), plus eigen ideeën en zorgpunten uit agentrapporten.
+- Indeling op zwaarte: Licht / Middel / Zwaar. Oppakken van licht naar zwaar; binnen een groep [G] eerst. Lopend werk staat onder *Lopend*.
+- Na elk agentrapport de zorgen erin zetten; afgeronde punten weghalen.
 
 ## Parallel werken met agents
 - Maximaal ~4 implementatie-agents tegelijk (10 cores). Nieuwe taak pas starten als er een klaar is.
 - Elke agent in een eigen worktree `../gta-grun-wt-<naam>` op branch `wt/<naam>`, met symlinks `node_modules` en `.cache` naar de hoofdrepo, en een eigen vite-poort (`npx vite --port 52xx --strictPort`).
-- Agents spawnen geen subagents, schrijven hun rapport naar `.superpowers/sdd/2026-10-09-gta-groningen-fase1/fix-<naam>-report.md` en geven alleen een korte samenvatting terug.
+- Agents spawnen geen subagents, committen nooit `node_modules`/`.cache`, schrijven hun rapport naar `.superpowers/sdd/2026-10-09-gta-groningen-fase1/fix-<naam>-report.md` en geven alleen een korte samenvatting terug.
 - Hulpscripts van agents in een eigen submap van de scratchpad (die wordt gedeeld).
 - Geef bij elke brief door welke andere agents parallel aan welke bestanden werken, en laat ze alleen hun eigen deel wijzigen.
 
@@ -41,12 +42,18 @@ Geef bij elke agent het model altijd expliciet op (anders erft hij het dure sess
 - Dev-servers en browsers meteen stoppen als ze niet meer nodig zijn.
 - Meet draw calls met `?stats=1`; nieuwe features streven naar +≤4 draw calls (instancing/merging).
 
+## Snel itereren
+- **Licht werk doet de hoofdsessie zelf** in de hoofdtree (één bestand, kleine fix, constante): geen agent, geen worktree. Alleen eigen bestanden stagen (`git add <bestand>`; nooit `-a`/`-A`).
+- Agents krijgen kleine, afgebakende taken (doel ≤ ~15 min); grote klussen opknippen in plakken die elk los te landen zijn.
+- Geen screenshots voor de gebruiker; die test zelf via spawn-URL's. Agents hooguit 1–2 eigen controleshots, alleen als het visueel moet.
+- Nieuwe worktree: `.superpowers/new-wt.sh <naam>`. Landen: `.superpowers/land.sh <naam> "<omschrijving>"` (guard tegen symlinks → merge → build-city alleen als bouwscripts/data wijzigden → vitest → smoke alleen bij src-wijzigingen → opruimen).
+- Elke zelf aangebrachte fix: direct melden met spawn-URL; vite herlaadt de hoofdtree vanzelf.
+
 ## Mergen naar `fase1`
-1. Hoofdtree schoon (andere sessies kunnen er ook committen; wacht op hun ongecommitte bestanden).
-2. `git merge --no-ff wt/<naam>`; conflicten in `scripts/screenshots.mjs` zijn meestal twee spot-blokken: beide houden.
-3. `node scripts/build-city.mjs`, volledige vitest, `node .superpowers/smoke.mjs http://localhost:5173/ "" "?time=night"`.
-4. `git checkout -- public/changelog.json` (vite genereert het opnieuw) — nooit committen.
-- Laat de agent zelf `fase1` in zijn branch mergen bij grote conflicten.
+Gebruik `.superpowers/land.sh`. Handmatig (bij conflicten):
+1. Hoofdtree: ongecommit werk van andere sessies blijft staan (merge-wt.sh doet een 3-way per bestand).
+2. Conflicten in `scripts/screenshots.mjs` zijn meestal twee spot-blokken: beide houden. Grote conflicten: laat de agent `fase1` in zijn branch mergen.
+3. `public/changelog.json` nooit committen (`git checkout -- public/changelog.json`).
 
 ## Technische regels
 - Grondhoogte altijd via `surfaceY(x,z)` / `footprintY(...)` uit `src/lib/surface.js` (auto's, mensen, props).

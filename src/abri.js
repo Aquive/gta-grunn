@@ -15,8 +15,9 @@ export const ABRI = {
   side: { x: 1.45 },
   vitrine: { x: -1.62, z: -0.42, w: POSTER_W_M + 0.14, h: POSTER_H_M + 0.15, d: 0.09, y0: 0.14 },
   info: { x: 1.0, z: -0.62, w: 0.74, h: 1.08, y0: 1.0 },
-  pole: { x: 1.62, z: 0.7, top: 3.25 },
-  sign: { w: 1.0, h: 0.26, y: 3.0 },
+  pole: { x: 1.62, z: 0.7, top: 3.25, r: 0.045 },
+  // naambord: aan beide kanten van de paal een eigen bord, `gap` vrij van het paaloppervlak, `t` dik
+  sign: { w: 1.0, h: 0.26, y: 3.0, gap: 0.015, t: 0.014 },
 };
 /** Botsingsrechthoek in lokale coördinaten: middelpunt-x en halve maten. */
 export const ABRI_FOOTPRINT = { cx: (ABRI.roof.x0 + ABRI.roof.x1) / 2, halfW: (ABRI.roof.x1 - ABRI.roof.x0) / 2, halfL: 0.8 };
@@ -76,8 +77,15 @@ export function abriFrameGeometry() {
   const ix0 = I.x - I.w / 2, ix1 = I.x + I.w / 2, iy1 = I.y0 + I.h;
   p.push(bx(ix0, ix1, I.y0, iy1, B.z + 0.01, I.z + 0.035, STEEL));
   // haltepaal met naambord-drager (bord zelf zit in de bordenmesh)
-  p.push(coloured(new THREE.CylinderGeometry(0.04, 0.045, P.top, 8).translate(P.x, P.top / 2, P.z), STEEL));
-  p.push(bx(P.x - 0.008, P.x + 0.008, N.y - N.h / 2 - 0.02, N.y + N.h / 2 + 0.02, P.z - N.w / 2 - 0.02, P.z + N.w / 2 + 0.02, SIGN_BOARD));
+  p.push(coloured(new THREE.CylinderGeometry(P.r - 0.005, P.r, P.top, 8).translate(P.x, P.top / 2, P.z), STEEL));
+  // twee borden (voor/achter de paal, dwars op de weg) met elk twee klembeugels naar de paal
+  const b0 = P.r + N.gap, b1 = b0 + N.t;
+  for (const s of [1, -1]) {
+    const [x0, x1] = s > 0 ? [P.x + b0, P.x + b1] : [P.x - b1, P.x - b0];
+    p.push(bx(x0, x1, N.y - N.h / 2 - 0.02, N.y + N.h / 2 + 0.02, P.z - N.w / 2 - 0.02, P.z + N.w / 2 + 0.02, SIGN_BOARD));
+    const [c0, c1] = s > 0 ? [P.x, P.x + b0] : [P.x - b0, P.x];
+    for (const y of [N.y - N.h / 2 + 0.04, N.y + N.h / 2 - 0.04]) p.push(bx(c0, c1, y - 0.015, y + 0.015, P.z - 0.02, P.z + 0.02, STEEL));
+  }
   return mergeGeometries(p);
 }
 
@@ -105,11 +113,15 @@ export function abriPosterQuads() {
   return [{ slot: 'front', geo: front }, { slot: 'back', geo: back }, { slot: 'info', geo: info }];
 }
 
-/** Naambord-quads (twee kanten, beide leesbaar) dwars op de weg bovenaan de haltepaal, lokaal. */
+/**
+ * Naambord-quads dwars op de weg bovenaan de haltepaal, lokaal: één op de buitenkant van elk bord (+x en -x van de paal),
+ * dus vrij van de paal. Beide zijn van hun eigen kant gezien niet gespiegeld (u loopt naar rechts voor de kijker).
+ */
 export function abriSignQuads() {
   const { pole: P, sign: N } = ABRI;
-  const a = new THREE.PlaneGeometry(N.w, N.h).rotateY(Math.PI / 2).translate(P.x + 0.01, N.y, P.z);
-  const b = new THREE.PlaneGeometry(N.w, N.h).rotateY(-Math.PI / 2).translate(P.x - 0.01, N.y, P.z);
+  const off = P.r + N.gap + N.t + 0.002;
+  const a = new THREE.PlaneGeometry(N.w, N.h).rotateY(Math.PI / 2).translate(P.x + off, N.y, P.z);
+  const b = new THREE.PlaneGeometry(N.w, N.h).rotateY(-Math.PI / 2).translate(P.x - off, N.y, P.z);
   return [a, b];
 }
 

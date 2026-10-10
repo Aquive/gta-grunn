@@ -1,4 +1,4 @@
-import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, layerMaterial } from './layers.js';
+import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, GREEN_VARIANT, layerMaterial } from './layers.js';
 import { pullTowardCamera } from './depth.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -385,7 +385,8 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   // stoep, fietspad, berm en plein (lib/groundSurface.js, applyGroundProfiles in main.js); de OSM-stroken en -pleinen
   // worden daar niet getekend (r.drawRuns, p.hidden). Overgebleven strookstukken (bruggen, doorgangen, opritten) krijgen
   // het materiaal van de aansluitende BGT (fillStripItems) en mogen mee de oprit op. Zonder ground.bin (?bgt=0) blijft
-  // alles zoals voorheen (alle OSM-stroken met hun bestrating, paving.js).
+  // alles zoals voorheen (alle OSM-stroken met hun bestrating, paving.js). Polygonoffset per BGT-mesh: eigen
+  // GREEN_VARIANT (layers.js), het OSM-groen op dezelfde hoogte wint.
   if (city.ground?.length) {
     const { meshes, materials } = buildGround(city.ground);
     for (const m of meshes) group.add(m);
@@ -401,7 +402,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   const legacyRuns = (r) => (r.drawRuns ? r.drawRuns.filter((_, k) => !r.runFill?.[k]) : [r.points]);
 
   // groen: procedureel gras per soort (aGrassKind: gazon, weiland, bos, sportveld, akker, struweel; grass.js)
-  addIf(group, merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', SURFACE_PRIORITY.textured)));
+  addIf(group, merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', GREEN_VARIANT.osm)));
 
   const waterMat = new THREE.MeshStandardMaterial({ color: WATER_COLOR, roughness: 0.15, metalness: 0.3, normalMap: waterNormalTexture(), normalScale: new THREE.Vector2(0.15, 0.15) });
   const waterGeos = [];
