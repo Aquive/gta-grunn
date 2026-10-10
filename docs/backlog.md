@@ -17,6 +17,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] **[G]** Politieauto's naar Nederlandse modellen: herkenbare carrosserieën (bv. VW Touran/Passat Variant/Golf Variant, BMW 3-serie Touring, Ford Focus Wagon, VW Transporter/Mercedes Vito-bus); Nederlandse striping (blauw/geel retroreflecterend 'Battenburg'-blokpatroon op wit, 'POLITIE' op motorkap/flanken, politielogo), blauwe lichtbalk + koplampflitsers, 's nachts reflectie; variatie per eenheid; generiek, geen merklogo's.
 - [ ] **[G]** Exacte boomsoort per locatie: nu 1159 bomen, waarvan 355 met OSM genus/species (vooral es, iep, linde, esdoorn, eik); de rest gegokt op positie. Bron: bomenbestand gemeente Groningen (open data, per boom soort/hoogte/plantjaar; beschikbaarheid, licentie en endpoint nagaan) → posities + soort + hoogte/kroon; ook ontbrekende bomen toevoegen. Credits + README.
 - [ ] **[G]** Bekijkmodus + interactie-UI:
   - te voet bij iets bekijkbaars (abri-poster, monumentbordje, straatnaambord, studentenbanner, gevelsteen, kaart in bushokje) verschijnt onderin een contextprompt in GTA-stijl: toetsicoon + werkwoord + naam, bv. "[E] Bekijk poster — Abri Zuiderdiep";
