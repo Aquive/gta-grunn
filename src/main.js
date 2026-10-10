@@ -17,7 +17,7 @@ import { createVehicleSwap } from './vehicles.js';
 import { createSky } from './sky.js';
 import { createDayCycle } from './daycycle.js';
 import { createGuard, guardedLoop } from './lib/guard.js';
-import { formatClock, pedestrianDensity, trafficDensity } from './lib/dayclock.js';
+import { formatClock, pedestrianDensity, trafficDensity, bikeDensity, busDensity } from './lib/dayclock.js';
 import { nightOf } from './lib/crowd.js';
 import { getLitMaterials } from './materials.js';
 import { createChaseCamera, createDragOrbit } from './camera.js';
@@ -351,6 +351,7 @@ async function main() {
   let lifeStep = -1;
   function streetLife() {
     hud.setClock(formatClock(day.hours));
+    traffic.setLifeDensity({ bike: bikeDensity(day.hours), bus: busDensity(day.hours) });
     const n = Math.round(nightOf(scene.userData.dayMode) * 20);
     if (n === lifeStep) return;
     lifeStep = n;

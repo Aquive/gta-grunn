@@ -381,6 +381,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     }
     const ref = player ?? player0;
     lastRef = ref;
+    if (lifeDirty) applyLife(dt, ref);
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
       a.prevX = a.x; a.prevZ = a.z; a.prevHeading = a.heading;
@@ -584,12 +585,51 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     });
   }
 
+  // Fietsers en bussen volgen de klok: per stap hooguit LIFE_PER_STEP wissels, slapen alleen buiten beeld (geen pop-in/-out).
+  const LIFE_PER_STEP = 2, LIFE_SLEEP_MIN = 45, LIFE_SLEEP_FAR = 200, LIFE_RETRY = 1;
+  let lifeDirty = false;
+  const lifeTarget = { bike: 1, bus: 1 };
+  /** Dichtheid 0..1 per soort ({bike, bus}); wordt geleidelijk toegepast in step(). */
+  function setLifeDensity(d) {
+    for (const k of ['bike', 'bus']) {
+      if (d[k] == null) continue;
+      const v = Math.min(1, Math.max(0, d[k]));
+      if (Math.abs(v - lifeTarget[k]) > 1e-3) { lifeTarget[k] = v; lifeDirty = true; }
+    }
+  }
+  function applyLife(dt, ref) {
+    let changes = 0, pending = false;
+    for (const kind of ['bike', 'bus']) {
+      const list = agents.filter((a) => a.kind === kind);
+      const keep = Math.round(list.length * lifeTarget[kind]);
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i];
+        if (i >= keep) {
+          if (a.removed) continue;
+          pending = true;
+          if (changes >= LIFE_PER_STEP) continue;
+          const d = Math.hypot(a.x - ref.x, a.z - ref.z);
+          if (d < LIFE_SLEEP_MIN || (d < LIFE_SLEEP_FAR && !outOfView(a.x, a.z, ref))) continue;
+          a.removed = true; a.dormant = true; a.speed = 0; changes++;
+        } else if (a.dormant) {
+          pending = true;
+          if (a.wakeT > 0) { a.wakeT -= dt; continue; }
+          if (changes >= LIFE_PER_STEP) continue;
+          changes++;
+          a.removed = false;
+          if (relocate(a, ref)) { a.dormant = false; a.wakeT = 0; } else { a.removed = true; a.wakeT = LIFE_RETRY; }
+        }
+      }
+    }
+    lifeDirty = pending;
+  }
+
   /** Auto-agents (geen bus/fiets) binnen r m van (x, z), niet verwijderd. */
   function carsNear(x, z, r = 6) {
     return agents.filter((a) => a.kind === 'car' && !a.removed && Math.abs(a.x - x) <= r && Math.abs(a.z - z) <= r && Math.hypot(a.x - x, a.z - z) <= r);
   }
 
-  return { agents, routes, step, nearbyRects, removeAgent, setDensity, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
+  return { agents, routes, step, nearbyRects, removeAgent, setDensity, setLifeDensity, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
 }
 
 /** Ligt het bushokje (`shelter`) aan de rechterkant van de rijstrook (deur kant stoep)? Hokjes aan de overkant horen bij de andere richting. */
