@@ -50,6 +50,7 @@ import { createPedestrianSystem } from './pedestrians.js';
 import { getPeople } from './people.js';
 import { createPoliceSystem } from './police.js';
 import { createHorse } from './horse.js';
+import { createBoys } from './boys.js';
 import { buildRoadDetails } from './roadDetails.js';
 import { buildParkedCars } from './parked.js';
 import { setupDepth } from './depth.js';
@@ -189,6 +190,7 @@ async function main() {
   const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city)); // rijgrens + contextring (async) + tegel-culling
   const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const peds = createPedestrianSystem(city); scene.add(peds.group);
+  const boys = createBoys(city); // twee jongens (8 en 10) in de Kerkstraat bij nr. 86
   scene.add(createStudents(city, positions, { obstacles: collisionPolygons }).group); // studentenverenigingen: spandoeken + studenten met bier (+2 draw calls)
   const roadDetailsGroup = buildRoadDetails(city).group; scene.add(roadDetailsGroup);
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
@@ -404,7 +406,7 @@ async function main() {
         pathLen += Math.hypot(actor.x - actor.prevX, actor.z - actor.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }
       }
-      const pedHits = peds.step(FIXED_DT, onFoot.active ? null : car);
+      const pedHits = peds.step(FIXED_DT, onFoot.active ? null : car) + boys.step(FIXED_DT, onFoot.active ? null : car);
       if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
       if (!caught && !onFoot.active) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
       if (caught) { addScore(-500); police.busted(); respawnCar(); }
