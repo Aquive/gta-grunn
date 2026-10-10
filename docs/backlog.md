@@ -15,6 +15,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] **[G]** Woonboten verbeteren: meer detail (ramen, deuren, dakranden, reling, plantenbakken, fietsen, loopplank, schoorsteen/kachelpijp) en meer variatie (vorm: ark/omgebouwd vrachtschip/tjalk, kleuren, hoogte, dakvorm); 's nachts verlichte ramen.
 - [ ] **[G]** Verkeersborden op echte locaties: OSM heeft er weinig (vooral `traffic_sign`-tags op wegen, bv. G11/G12a fietspad, C01, C12; losse borden in osm.js worden al geplaatst). Betere bron: NDW-verkeersbordendatabase (landelijk, per bord positie, RVV-code en richting; licentie en API eerst controleren). Samen met eenrichtingsborden (C02/C03) oppakken.
 - [ ] **[G]** Eenrichtingsverkeer zichtbaar maken: 584 van 1858 wegen zijn eenrichting (OSM `oneway`, verkeer rijdt al alleen de goede kant op). Nog: borden (C02/C03 en 'uitgezonderd fietsers'), pijlen op de weg, pijlen op minimap/kaart, fietsers tegen de richting in waar `oneway:bicycle=no`, eventueel boete/ster als de speler tegen de richting in rijdt.
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen.
