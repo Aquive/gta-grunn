@@ -15,7 +15,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Licht
 - [ ] BGT: gebakken klinkers te rood (`src/groundMaterials.js`) — mogelijk opgelost door het straatprofiel.
 - [ ] `fetch-commons.mjs` herschrijft `public/references/commons.json` en `docs/references/commons-overzicht.md`: nagaan of de nieuwe versie mee moet.
-- [ ] HUD-melding als `safe()` (src/lib/guard.js) een onderdeel uitschakelt (nu alleen console).
 - [ ] `facadegen.js` gebruikt een eigen kopie van de raamdrempel-formule i.p.v. `WINDOW_GATE_GLSL`.
 - [ ] Bussen zonder gloeiende koplampjes; lichtvlek koplampen zonder mist-demping.
 - [ ] Screenshot-spot `kaart-hoogkerk` controleren.
