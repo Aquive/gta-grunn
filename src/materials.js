@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { assignFacades, facadeChoice, roofChoice, WALL_MATERIAL_COLORS } from './lib/facadePalette.js';
-import { paintWinkel, paintVisgraat } from './lib/paving.js';
+import { paintWinkel, paintVisgraat, paintBaksteen, paintTegel } from './lib/paving.js';
 import {
   WINDOW_ON_START, WINDOW_ON_SPREAD, WINDOW_ON_JITTER, WINDOW_OFF_START, WINDOW_OFF_SPREAD, WINDOW_STAY_FRACTION, WINDOW_FADE,
 } from './lib/dayclock.js';
@@ -534,8 +534,8 @@ export function cobbleTexture() {
 }
 
 /**
- * Procedurele bestrating (src/lib/paving.js) als DataTexture: winkelklinker (halfsteensverband + blauwgrijze banden)
- * en visgraat (Grote Markt). Herhalend, sRGB, met mipmaps en anisotrope filtering tegen moiré op afstand.
+ * Procedurele bestrating (src/lib/paving.js) als DataTexture: winkelklinker (halfsteensverband + blauwgrijze banden),
+ * visgraat (Grote Markt), baksteen (stoep, halfsteensverband langs de straat) en tegels (30 × 30). Herhalend, sRGB, met mipmaps en anisotrope filtering tegen moiré op afstand.
  * userData.meters = [u, v]-maat van één tegel in meters. Eén keer gemaakt, gedeeld door alle wereldtegels.
  */
 let pavingTex = null;
@@ -553,7 +553,7 @@ export function pavingTextures() {
     t.needsUpdate = true;
     return t;
   };
-  pavingTex = { winkel: make(paintWinkel()), visgraat: make(paintVisgraat()) };
+  pavingTex = { winkel: make(paintWinkel()), visgraat: make(paintVisgraat()), baksteen: make(paintBaksteen()), tegel: make(paintTegel()) };
   return pavingTex;
 }
 

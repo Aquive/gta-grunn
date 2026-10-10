@@ -62,6 +62,8 @@ import { createStudents } from './students.js';
 import { initSurface, footprintPose, footprintY, surfaceY } from './lib/surface.js';
 import { buildRampGround, liftStatic } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
+import { applyGroundProfiles } from './lib/groundSurface.js';
+import { createLiftField } from './lib/ramps.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
 import { decodeGround, assignGroundTiles } from './lib/bgt.js';
@@ -135,6 +137,12 @@ async function main() {
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   await paintLoading(24, 'Stadsgegevens verwerken');
   applyPaving(city); // bestrating binnen de diepenring (winkelklinker/visgraat, paveWidth tot de gevels), dus vóór initSurface
+  // Eén bron per oppervlak: BGT-materiaal per vlak (straatprofielen), OSM-stroken alleen nog waar geen BGT ligt (lib/groundSurface.js)
+  if (city.ground.length) {
+    const lf = createLiftField(city.bridges ?? []);
+    const { index, replaced } = applyGroundProfiles(city, { lifted: (x, z) => lf.lift(x, z) > 0.005 });
+    city.groundCover = { at: index.at, replaced }; // voor trottoirbanden en markering (roadDetails.js)
+  }
   initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)
 
   // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).
