@@ -24,6 +24,15 @@ describe('pickTarget', () => {
     expect(t.name).toBe('Midden');
     expect(t.point).toEqual([360, 0]);
   });
+  it('kiest bij een lange corridorweg het punt binnen het afstandsvenster, niet het verre midden', () => {
+    const corridor = [road('Hoendiep', [[0, 0], [4000, 0]]), road('Dichtbij', [[0, 0], [50, 0]])];
+    const t = pickTarget(corridor, { x: 1000, z: 0 }, () => 0, { minDist: 150, maxDist: 700 });
+    expect(t.name).toBe('Hoendiep');
+    const d = Math.hypot(t.point[0] - 1000, t.point[1]);
+    expect(d).toBeGreaterThanOrEqual(150);
+    expect(d).toBeLessThanOrEqual(700);
+    expect(pickTarget([road('Hoendiep', [[0, 0], [4000, 0]])], { x: 9000, z: 0 }, () => 0)).toBeNull();
+  });
   it('geeft null zonder kandidaten; maxDist is instelbaar', () => {
     expect(pickTarget(roads, { x: 0, z: 0 }, () => 0, { minDist: 5000 })).toBeNull();
     expect(pickTarget(roads, { x: 0, z: 0 }, () => 0, { minDist: 1000, maxDist: 3000 }).name).toBe('Ver');

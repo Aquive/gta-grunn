@@ -4,13 +4,25 @@ import { missionPoints } from '../score.js';
 // Pure missielogica: doelstraat kiezen, aankomst detecteren, punten berekenen.
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-function longestSegmentMid(roads) {
-  let best = null, bestLen = -1;
+/**
+ * Punt van de straat (midden van segmentstukken van ≤ 100 m) dat het dichtst bij afstand `want` van `from` ligt, binnen
+ * [minDist, maxDist]; null als de straat nergens in dat venster komt. Voorkomt dat lange corridorwegen
+ * (Hoendiep, Hoogkerk) een verre middenpunt als doel krijgen.
+ */
+function pointNearDistance(roads, from, want, minDist, maxDist) {
+  let best = null, bestGap = Infinity;
   for (const r of roads) {
     for (let i = 1; i < r.points.length; i++) {
       const a = r.points[i - 1], b = r.points[i];
-      const len = dist(a, b);
-      if (len > bestLen) { bestLen = len; best = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+      const n = Math.max(1, Math.ceil(dist(a, b) / 100));
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n;
+        const p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        const d = dist(p, from);
+        if (d < minDist || d > maxDist) continue;
+        const gap = Math.abs(d - want);
+        if (gap < bestGap) { bestGap = gap; best = p; }
+      }
     }
   }
   return best;
@@ -25,10 +37,8 @@ export function pickTarget(roads, car, rng = Math.random, { minDist = 150, maxDi
   }
   const candidates = [];
   for (const [name, rs] of byName) {
-    const point = longestSegmentMid(rs);
-    if (!point) continue;
-    const d = dist(point, [car.x, car.z]);
-    if (d >= minDist && d <= maxDist) candidates.push({ name, point });
+    const point = pointNearDistance(rs, [car.x, car.z], (minDist + maxDist) / 2, minDist, maxDist);
+    if (point) candidates.push({ name, point });
   }
   if (!candidates.length) return null;
   candidates.sort((a, b) => (a.name < b.name ? -1 : 1)); // deterministisch bij vaste rng
