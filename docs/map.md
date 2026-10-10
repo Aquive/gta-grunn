@@ -44,6 +44,9 @@ Komt een soort melding vaker terug en is er geen tabel: maak er een (pure `src/l
 inspectiecamera · `?stats=1` draw calls · `?fps=1` · `?fresh=1` niet verder waar je was · `?weather=rain` ·
 `?cars=N` · `?bgt=0` · `?photos=0` · `?boys=1` · `?crowddemo=x,z` · `?car=<soort>` · `?debug=1` (`window.__game`).
 
+## Databronnen
+Welke bron waarvoor, wat nog nuttig is en wat leeg bleek: `docs/databronnen-status.md`.
+
 ## Valkuilen
 - Hoogte nooit hard op 0 of een constante zetten: `surfaceY(x,z)` (kades, bruggen, Hoendiep liggen hoger/lager).
 - Vlakke lagen via `layers.js`; nieuwe meshes met per-vertex-offsets: `geometry.userData.lifted`/`noLift` zetten.
