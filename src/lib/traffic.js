@@ -380,7 +380,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return false;
   }
 
-  let simulationTime = 0, lastRef = null, budgetT = 0, budget = Infinity;
+  let simulationTime = 0, lastRef = null, budgetT = 0, budget = Infinity, lifeAcc = 0, lifeWait = 0;
   function step(dt, player = null) {
     simulationTime += dt;
     if (!player0) {
@@ -390,7 +390,10 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     }
     const ref = player ?? player0;
     lastRef = ref;
-    if (lifeDirty) applyLife(dt, ref);
+    if (lifeDirty) {
+      lifeAcc += dt; lifeWait -= dt;
+      if (lifeWait <= 0) { applyLife(lifeAcc, ref); lifeAcc = 0; }
+    }
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
       a.prevX = a.x; a.prevZ = a.z; a.prevHeading = a.heading;
@@ -431,12 +434,9 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       for (const i of nearPool.car(ref.x, ref.z).idx) cap += edgeCapacity(edges[i]);
       let active = 0;
       for (const a of agents) if (a.kind === 'car' && !a.removed && !a.pinned) active++;
-      budget = carBudget(cap, agents.filter((a) => a.kind === 'car').length);
-      if (active > budget) {
-        const far = agents.filter((a) => a.kind === 'car' && !a.removed && !a.pinned && Math.hypot(a.x - ref.x, a.z - ref.z) > 120)
-          .sort((p, q) => Math.hypot(q.x - ref.x, q.z - ref.z) - Math.hypot(p.x - ref.x, p.z - ref.z));
-        for (let n = 0; n < far.length && active > budget; n++, active--) { removeAgent(far[n]); far[n].noRoom = true; far[n].noRoomT = 2; }
-      }
+      const nb = carBudget(cap, agents.filter((a) => a.kind === 'car').length);
+      // overtollige auto's gaan geleidelijk slapen via applyLife (max 2 per stap, buiten beeld)
+      if (nb !== budget || active > nb) { budget = nb; lifeDirty = true; lifeWait = 0; }
     }
     let waitActive = -1;
     for (let i = 0; i < agents.length; i++) {
@@ -446,7 +446,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
         if (a.noRoomT <= 0) {
           a.noRoomT = 2;
           if (waitActive < 0) { waitActive = 0; for (const o of agents) if (o.kind === 'car' && !o.removed && !o.pinned) waitActive++; } // één keer per stap, niet per wachtende auto
-          if (waitActive >= budget) continue;
+          if (waitActive >= Math.min(budget, Math.ceil(agents.reduce((n, o) => n + (o.kind === 'car' ? 1 : 0), 0) * lifeTarget.car))) continue;
           a.removed = false;
           if (relocate(a, ref)) { a.noRoom = false; if (!a.pinned) waitActive++; } else { a.removed = true; syncCount(a); }
         }
@@ -581,36 +581,31 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return true;
   }
 
-  /**
-   * Verkeersdichtheid 0..1 (bv. 's nachts iets lager): auto's boven het aandeel gaan slapen (uit de simulatie, niet
-   * getekend) en worden bij hogere dichtheid weer bij de speler neergezet. Overgenomen auto's blijven weg.
-   */
-  function setDensity(f) {
-    const cars = agents.filter((a) => a.kind === 'car');
-    const keep = Math.ceil(cars.length * Math.min(1, Math.max(0, f)));
-    cars.forEach((a, i) => {
-      if (i >= keep && !a.removed) { removeAgent(a); a.dormant = true; }
-      else if (i < keep && a.dormant && lastRef) { a.removed = false; a.dormant = false; if (!relocate(a, lastRef)) { a.removed = true; a.dormant = true; syncCount(a); } }
-    });
-  }
-
-  // Fietsers en bussen volgen de klok: per stap hooguit LIFE_PER_STEP wissels, slapen alleen buiten beeld (geen pop-in/-out).
-  const LIFE_PER_STEP = 2, LIFE_SLEEP_MIN = 45, LIFE_SLEEP_FAR = 200, LIFE_RETRY = 1;
+  // Auto's, fietsers en bussen volgen de klok: per stap hooguit LIFE_PER_STEP wissels, slapen alleen buiten beeld
+  // (geen pop-in/-out), wakker worden via relocate buiten beeld. Auto's blijven daarbij binnen het klasse-budget.
+  const LIFE_PER_STEP = 2, LIFE_SLEEP_MIN = 45, LIFE_SLEEP_FAR = 200, LIFE_RETRY = 1, LIFE_RECHECK = 0.5;
+  const LIFE_KINDS = ['car', 'bike', 'bus'];
   let lifeDirty = false;
-  const lifeTarget = { bike: 1, bus: 1 };
-  /** Dichtheid 0..1 per soort ({bike, bus}); wordt geleidelijk toegepast in step(). */
+  const lifeTarget = { car: 1, bike: 1, bus: 1 };
+  /** Dichtheid 0..1 per soort ({car, bike, bus}); wordt geleidelijk toegepast in step(). */
   function setLifeDensity(d) {
-    for (const k of ['bike', 'bus']) {
+    for (const k of LIFE_KINDS) {
       if (d[k] == null) continue;
       const v = Math.min(1, Math.max(0, d[k]));
-      if (Math.abs(v - lifeTarget[k]) > 1e-3) { lifeTarget[k] = v; lifeDirty = true; }
+      if (Math.abs(v - lifeTarget[k]) > 1e-3) { lifeTarget[k] = v; lifeDirty = true; lifeWait = 0; }
     }
   }
+  /** Verkeersdichtheid 0..1 (bv. 's nachts lager) voor auto's; geleidelijk, zie setLifeDensity. Overgenomen auto's blijven weg. */
+  function setDensity(f) { setLifeDensity({ car: f }); }
   function applyLife(dt, ref) {
     let changes = 0, pending = false;
-    for (const kind of ['bike', 'bus']) {
-      const list = agents.filter((a) => a.kind === kind);
-      const keep = Math.round(list.length * lifeTarget[kind]);
+    let active = 0;
+    for (const a of agents) if (a.kind === 'car' && !a.removed && !a.pinned) active++;
+    for (const kind of LIFE_KINDS) {
+      // auto's die op een vrije plek/budget wachten (noRoom) beheert step() zelf; vastgepinde taxi's slapen niet
+      const list = agents.filter((a) => a.kind === kind && !a.noRoom && !a.pinned);
+      let keep = Math.round(list.length * lifeTarget[kind]);
+      if (kind === 'car' && classDensity) keep = Math.min(keep, budget);
       for (let i = 0; i < list.length; i++) {
         const a = list[i];
         if (i >= keep) {
@@ -619,18 +614,22 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
           if (changes >= LIFE_PER_STEP) continue;
           const d = Math.hypot(a.x - ref.x, a.z - ref.z);
           if (d < LIFE_SLEEP_MIN || (d < LIFE_SLEEP_FAR && !outOfView(a.x, a.z, ref))) continue;
-          a.removed = true; a.dormant = true; a.speed = 0; changes++;
+          if (kind === 'car') { removeAgent(a); active--; } else { a.removed = true; a.speed = 0; }
+          a.dormant = true; changes++;
         } else if (a.dormant) {
           pending = true;
           if (a.wakeT > 0) { a.wakeT -= dt; continue; }
           if (changes >= LIFE_PER_STEP) continue;
+          if (kind === 'car' && classDensity && active >= budget) continue; // eerst ruimte in het klasse-budget
           changes++;
           a.removed = false;
-          if (relocate(a, ref)) { a.dormant = false; a.wakeT = 0; } else { a.removed = true; a.wakeT = LIFE_RETRY; }
+          if (relocate(a, ref)) { a.dormant = false; a.wakeT = 0; if (kind === 'car') active++; } else { a.removed = true; a.wakeT = LIFE_RETRY; syncCount(a); }
         }
       }
     }
     lifeDirty = pending;
+    // geblokkeerd (niets gewijzigd): pas na LIFE_RECHECK opnieuw de lijsten filteren; budget/dichtheid-wijziging reset dit
+    lifeWait = changes > 0 ? 0 : LIFE_RECHECK;
   }
 
   /** Auto-agents (geen bus/fiets) binnen r m van (x, z), niet verwijderd. */
