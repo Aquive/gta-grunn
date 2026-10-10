@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { surfaceY } from './lib/surface.js';
 import {
-  ATLAS, BASE_SAMPLES, CYCLE, IDLE_SECONDS, PEOPLE_LOD, SKIN_SAMPLES, advancePhase, cellPalette, figureClip, pickVariant, recolorPixels,
+  ATLAS, BASE_SAMPLES, CYCLE, IDLE_SECONDS, PEOPLE_LOD, SKIN_SAMPLES, advancePhase, cellPalette, figureClip, pickVariant, recolorCell,
   selectLod, skinRegion, lineupFigures,
 } from './lib/people.js';
 
@@ -23,13 +23,29 @@ function loadImage(src) {
   return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = src; });
 }
 
-/** Atlas: per cel de basisskin op 256 px (rand = uitgerekte kopie tegen mipmap-bloeden), daarna hertint. */
-function buildAtlas(images) {
+/** Hertint de cellen in een Web Worker (zelfde recolorCell, dus dezelfde pixels); null bij een fout. */
+function recolorInWorker(jobs) {
+  if (typeof Worker === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let worker;
+    const done = (v) => { worker?.terminate(); resolve(v); };
+    try {
+      worker = new Worker(new URL('./peopleAtlasWorker.js', import.meta.url), { type: 'module' });
+      worker.onmessage = (e) => done(e.data);
+      worker.onerror = () => done(null);
+      const copies = jobs.map((j) => ({ ...j, px: j.px.slice() })); // origineel blijft heel voor de terugval
+      worker.postMessage(copies, copies.map((j) => j.px.buffer));
+    } catch { done(null); }
+  });
+}
+
+/** Atlas: per cel de basisskin op 256 px (rand = uitgerekte kopie tegen mipmap-bloeden), daarna hertint (worker, anders hier). */
+async function buildAtlas(images) {
   const { cols, rows, cell, gutter } = ATLAS, inner = cell - 2 * gutter;
   const canvas = document.createElement('canvas');
   canvas.width = cols * cell; canvas.height = rows * cell;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const refsOf = new Map();
+  const refsOf = new Map(), jobs = [], pos = [];
   for (let c = 0; c < ATLAS.cells; c++) {
     const pal = cellPalette(c), img = images[pal.base];
     const x0 = (c % cols) * cell, y0 = Math.floor(c / cols) * cell;
@@ -44,11 +60,14 @@ function buildAtlas(images) {
       }
       refsOf.set(pal.base, refs);
     }
-    const clamp01 = (v) => Math.min(0.999, Math.max(0, v));
-    recolorPixels(data.data, cell, cell, refsOf.get(pal.base), pal,
-      (x, y) => skinRegion(clamp01((x + 0.5 - gutter) / inner), clamp01((y + 0.5 - gutter) / inner)));
-    ctx.putImageData(data, x0, y0);
+    jobs.push({ px: data.data, refs: refsOf.get(pal.base), pal });
+    pos.push([x0, y0]);
   }
+  const done = await recolorInWorker(jobs);
+  jobs.forEach((j, c) => {
+    const px = done?.[c] ?? recolorCell(j.px, j.refs, j.pal);
+    ctx.putImageData(new ImageData(px, cell, cell), pos[c][0], pos[c][1]);
+  });
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -126,7 +145,7 @@ function createPeople() {
     const vatTex = new THREE.DataTexture(view('vat', Uint16Array), meta.layout.width, meta.layout.height, THREE.RGBAFormat, THREE.HalfFloatType);
     vatTex.needsUpdate = true;
     const images = Object.fromEntries(Object.keys(SKIN_FILES).map((k, i) => [k, imgs[i]]));
-    const material = createMaterial(buildAtlas(images), vatTex, meta.layout.rowsPerFrame, meta.pivots);
+    const material = createMaterial(await buildAtlas(images), vatTex, meta.layout.rowsPerFrame, meta.pivots);
     meshes = [0, 1].map((lod) => {
       const geo = new THREE.InstancedBufferGeometry();
       // posities komen uit de VAT; het position-attribuut levert alleen het aantal vertices en de bounding box

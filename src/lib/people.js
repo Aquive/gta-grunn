@@ -297,3 +297,10 @@ export function recolorPixels(px, w, h, refs, target, regionAt = (x, y) => skinR
   }
   return px;
 }
+
+/** Hertint één atlascel (cell×cell px, rand `gutter`) in place; gedeeld door de hoofdthread en peopleAtlasWorker. */
+export function recolorCell(px, refs, pal, { cell, gutter } = ATLAS) {
+  const inner = cell - 2 * gutter, clamp01 = (v) => Math.min(0.999, Math.max(0, v));
+  return recolorPixels(px, cell, cell, refs, pal,
+    (x, y) => skinRegion(clamp01((x + 0.5 - gutter) / inner), clamp01((y + 0.5 - gutter) / inner)));
+}

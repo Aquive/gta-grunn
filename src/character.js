@@ -139,6 +139,22 @@ export function createRiggedCharacter(fallback) {
   let baseModelY = 0, groundLift = 0;
   const actions = new Map();
   const groundProfiles = new Map();
+  let groundClips = null;
+
+  function groundProfileOf(name) {
+    let profile = groundProfiles.get(name);
+    const clip = groundClips?.get(name);
+    if (!profile && clip && modelRoot) {
+      profile = createGroundProfile(modelRoot, clip, baseModelY);
+      groundProfiles.set(name, profile);
+    }
+    return profile;
+  }
+  function scheduleGroundProfiles() {
+    const todo = [...(groundClips?.keys() ?? [])].filter((n) => !groundProfiles.has(n));
+    if (!todo.length) return;
+    setTimeout(() => { groundProfileOf(todo[0]); scheduleGroundProfiles(); }, 300);
+  }
 
   function transition(name, fade = 0.22) {
     const next = actions.get(name);
@@ -178,7 +194,11 @@ export function createRiggedCharacter(fallback) {
     if (runClip && idleClip) clips.set('walk', createWalkClip(runClip, idleClip));
     if (runClip) clips.set('run', runClip);
     if (jumpClip) clips.set('jump', jumpClip);
-    for (const [name, clip] of clips) groundProfiles.set(name, createGroundProfile(model, clip, baseModelY));
+    // Zoolprofielen zijn duur (48 skinning-scans per clip): idle meteen, de rest één per tijdstap erna; wie eerder een
+    // profiel nodig heeft, rekent het zelf uit (groundProfileOf). Het resultaat is identiek aan vooraf rekenen.
+    groundClips = clips;
+    groundProfileOf('idle');
+    scheduleGroundProfiles();
     // De profielberekening gebruikt tijdelijke mixers; maak de echte mixer pas erna.
     mixer = new THREE.AnimationMixer(model);
     for (const [name, clip] of clips) actions.set(name, mixer.clipAction(clip));
@@ -246,7 +266,7 @@ export function createRiggedCharacter(fallback) {
       mixer.update(dt);
       // FBX-clips bevatten scale-tracks; zet de gekozen hoofdverhouding na de mixer terug.
       if (headBone) headBone.scale.setScalar(HEAD_SCALE);
-      const desiredLift = sampleGroundProfile(groundProfiles.get(currentName), current?.time ?? 0);
+      const desiredLift = sampleGroundProfile(groundProfileOf(currentName), current?.time ?? 0);
       const easedLift = groundLift + (desiredLift - groundLift) * (1 - Math.exp(-dt * 24));
       groundLift = desiredLift > groundLift ? desiredLift : easedLift;
       modelRoot.position.y = baseModelY + groundLift;
