@@ -207,7 +207,8 @@ try {
     // titelscherm weghalen (zonder gas te geven), behalve voor de titel-spot
     if (!spot.noKey && !spot.press) { await page.keyboard.press('Shift'); await page.waitForTimeout(200); }
     if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(3500); await page.keyboard.up(spot.press); }
-    if (spot.key) { await page.keyboard.press(spot.key); await page.waitForTimeout(500); }
+    // het titelscherm vangt toetsen af tot er geklikt is: eerst wegklikken (klik + korte w), dan pas de spottoets
+    if (spot.key) { await page.mouse.click(640, 360); await page.keyboard.down('w'); await page.waitForTimeout(300); await page.keyboard.up('w'); await page.waitForTimeout(500); await page.keyboard.press(spot.key); await page.waitForTimeout(500); }
     await page.waitForTimeout(500 + (spot.wait ?? 0));
     if (spot.press) { await page.keyboard.down(spot.press); await page.waitForTimeout(spot.hold ?? 3500); await page.keyboard.up(spot.press); }
     if (spot.click) { await page.click(spot.click); await page.waitForTimeout(300); }
