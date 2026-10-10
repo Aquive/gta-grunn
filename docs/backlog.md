@@ -68,7 +68,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Eindreview van de hele branch (Opus) en afronden van fase 1.
 
 ## Vragen aan de gebruiker
-- A-Kerkhof: kinderkopjes zoals de Vismarkt, of baksteen/klinker?
 - Mapillary-licentie (CC BY-SA): mogen afgeleide gevelkleuren/foto's mee in de publieke versie?
 - Publiceren op GitHub Pages: repo en toestemming om te pushen.
 - Ondertitel "Stad in de steigers" op het titelscherm vervangen?
