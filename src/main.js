@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildSigns } from './signs.js';
 import { buildGraffiti } from './graffiti.js';
 import { buildWorld, loadBuildings } from './world.js';
+import { decodeStyles, applyFacadeStyles } from './lib/facadeStyleData.js';
 import { validateBuildings, decodeBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { landmarkEmissives } from './landmarks-grotemarkt.js';
@@ -103,15 +104,22 @@ async function loadCity() {
   return loadCityTiles(await res.json()); // + city-<tegel>.json van de Hoogkerk-uitbreiding
 }
 
+/** Gemeten gevelstijlen (scripts/facade-styles.mjs); ontbreekt het bestand of ?styles=0: generatorstandaard. */
+async function loadFacadeStyles() {
+  if (new URLSearchParams(location.search).get('styles') === '0') return new Map();
+  try { const res = await fetch('./facade-styles.json'); return res.ok ? decodeStyles(await res.json()) : new Map(); } catch { return new Map(); }
+}
+
 async function main() {
   await paintLoading(4, 'Kaartgegevens laden');
-  const cityP = loadCity(), bldP = loadBuildings('./buildings.bin');
+  const cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles();
   bldP.catch(() => {}); // fout wordt hieronder gemeld; voorkomt unhandled rejection als city.json eerst faalt
   let city, positions;
   try { city = await cityP; }
   catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
   try { positions = await bldP; validateBuildings(city, positions.length); positions = decodeBuildings(positions, city.buildings); }
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
+  applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   await paintLoading(24, 'Stadsgegevens verwerken');
   initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)
 
