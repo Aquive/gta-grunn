@@ -217,11 +217,19 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   // Overdag staan de koplampen verborgen (de lamp zelf zit in de detail-geometrie); 's avonds gloeien ze (Basic, onverlicht).
   const signalMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
   const PER_CAR = 6;
-  const signals = make(new THREE.BoxGeometry(1, 1, 1), signalMat, cars, PER_CAR);
+  const sigAgents = [...cars, ...buses]; // bussen: alleen de twee koplampen (achterlichten zitten in de bus-geometrie)
+  const signals = make(new THREE.BoxGeometry(1, 1, 1), signalMat, sigAgents, PER_CAR);
   // Lichtvlek op de weg voor auto's en bussen: één additieve InstancedMesh, geen echte lichten.
   const beamMat = layerMaterial(new THREE.MeshBasicMaterial({
-    vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, color: '#000000',
+    vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true, color: '#000000',
   }), 'MARKING');
+  // additief: mist moet de vlek doven (niet naar mistkleur mengen), zodat verre lichtvlekken verdwijnen
+  const beamCompile = beamMat.onBeforeCompile;
+  beamMat.onBeforeCompile = (sh, r) => {
+    beamCompile?.call(beamMat, sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n gl_FragColor.rgb *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);\n#endif');
+  };
+  beamMat.customProgramCacheKey = () => 'verkeer-lichtvlek-mist-v1';
   const beamAgents = [...cars, ...buses];
   const beams = make(headlightBeamGeometry(), beamMat, beamAgents);
   beams.m.renderOrder = 2; // na de wegen en markeringen
@@ -248,6 +256,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     return [k, [at(-(an.width / 2 - 0.3), 0.2, 0.1), at(an.width / 2 - 0.3, 0.2, 0.1), at(-(an.width / 2 - 0.13), 0.1, 0.1), at(an.width / 2 - 0.13, 0.1, 0.1), lamp(-an.lampX), lamp(an.lampX)]];
   }));
 
+  const busLamp = [-1, 1].map((sx) => new THREE.Matrix4().makeTranslation(sx * (BUS.hw - 0.3), 0.75, -BUS.hl - 0.01).multiply(new THREE.Matrix4().makeScale(0.34, 0.14, 0.03)));
   const mat = new THREE.Matrix4(), tmp = new THREE.Matrix4(), tilt = new THREE.Matrix4(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   const pose = (a, alpha) => {
     const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
@@ -289,8 +298,8 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     }
     const blink = Math.floor(nowSeconds * 2.2) % 2 === 0;
     const sm = signals.m, lamp = headlampColor(head, headCol);
-    sm.count = show ? cars.length * PER_CAR : 0;
-    sm.visible = show && cars.length > 0;
+    sm.count = show ? sigAgents.length * PER_CAR : 0;
+    sm.visible = show && sigAgents.length > 0;
     for (let i = 0; i < cars.length; i++) {
       const a = cars[i], loc = signalLocal[kindOf[i]], o = i * PER_CAR;
       if (a.removed) { for (let k = 0; k < PER_CAR; k++) sm.setMatrixAt(o + k, hidden); continue; }
@@ -305,6 +314,13 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
         sm.setMatrixAt(o + k, lamp ? tmp.multiplyMatrices(mat, loc[k]) : hidden);
         if (lamp) sm.setColorAt(o + k, lamp);
       }
+    }
+    for (let j = 0; j < buses.length; j++) {
+      const a = buses[j], o = (cars.length + j) * PER_CAR;
+      for (let k = 0; k < 4; k++) sm.setMatrixAt(o + k, hidden);
+      if (a.removed || !lamp) { sm.setMatrixAt(o + 4, hidden); sm.setMatrixAt(o + 5, hidden); continue; }
+      pose(a, alpha);
+      for (let k = 0; k < 2; k++) { sm.setMatrixAt(o + 4 + k, tmp.multiplyMatrices(mat, busLamp[k])); sm.setColorAt(o + 4 + k, lamp); }
     }
     sm.instanceMatrix.needsUpdate = true;
     if (sm.instanceColor) sm.instanceColor.needsUpdate = true;

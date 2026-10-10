@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { assignFacades, facadeChoice, roofChoice, WALL_MATERIAL_COLORS } from './lib/facadePalette.js';
-import { paintWinkel, paintVisgraat } from './lib/paving.js';
+import { paintWinkel, paintVisgraat, paintBaksteen, paintTegel } from './lib/paving.js';
 import {
   WINDOW_ON_START, WINDOW_ON_SPREAD, WINDOW_ON_JITTER, WINDOW_OFF_START, WINDOW_OFF_SPREAD, WINDOW_STAY_FRACTION, WINDOW_FADE,
 } from './lib/dayclock.js';
@@ -67,6 +67,20 @@ float windowGate(float hour, float hp, float hw, float h2, float h3) {
   return clamp((t - on) / ${f(WINDOW_FADE)}, 0.0, 1.0) * clamp((off - t) / ${f(WINDOW_FADE)}, 0.0, 1.0);
 }
 `;
+/**
+ * GLSL: `windowTint(h)` — kleur van een verlicht raam als vermenigvuldiger op de warme basisgloed (#ffd890), h = 0..1
+ * per raam: ~40 % warm, 20 % oranje, 15 % koel wit (led), 10 % gedimd, 8 % tv-blauw, 7 % fel.
+ */
+export const WINDOW_TINT_GLSL = /* glsl */`
+vec3 windowTint(float h) {
+  if (h < 0.40) return vec3(1.0);
+  if (h < 0.60) return vec3(0.95, 0.78, 0.58);
+  if (h < 0.75) return vec3(0.9, 1.03, 1.45);
+  if (h < 0.85) return vec3(0.55);
+  if (h < 0.93) return vec3(0.32, 0.48, 1.1);
+  return vec3(1.25);
+}
+`;
 /** GLSL: groen gedimd en iets blauwer bij weinig licht (uVegLight 1 = overdag ongewijzigd). */
 export const VEG_LIGHT_GLSL = 'vec3 vegLight(vec3 c) { return c * uVegLight * mix(vec3(0.78, 0.9, 1.25), vec3(1.0), uVegLight); }';
 /** Voegt de groendimming toe aan een shader (in onBeforeCompile): `diffuseColor.rgb` na color_fragment. */
@@ -85,7 +99,7 @@ export function patchVegLight(sh) {
 function gateEmissiveWindows(sh, seed = '0.0') {
   sh.uniforms.uHour = WINDOW_UNIFORMS.uHour;
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', `#include <common>\nuniform float uHour;\n${WINDOW_GATE_GLSL}`)
+    .replace('#include <common>', `#include <common>\nuniform float uHour;\n${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #ifdef USE_EMISSIVEMAP
 {
@@ -93,6 +107,7 @@ function gateEmissiveWindows(sh, seed = '0.0') {
   float wSeed = ${seed};
   float wHp = wgHash(vec3(wSeed * 91.0, wSeed * 17.0, 3.0));
   totalEmissiveRadiance *= windowGate(uHour, wHp, wgHash(vec3(wCell, wSeed * 37.0)), wgHash(vec3(wCell + 11.0, wSeed * 7.0)), wgHash(vec3(wCell + 23.0, wSeed * 13.0)));
+  totalEmissiveRadiance *= windowTint(wgHash(vec3(wCell + 41.0, wSeed * 19.0)));
 }
 #endif`);
 }
@@ -534,8 +549,8 @@ export function cobbleTexture() {
 }
 
 /**
- * Procedurele bestrating (src/lib/paving.js) als DataTexture: winkelklinker (halfsteensverband + blauwgrijze banden)
- * en visgraat (Grote Markt). Herhalend, sRGB, met mipmaps en anisotrope filtering tegen moiré op afstand.
+ * Procedurele bestrating (src/lib/paving.js) als DataTexture: winkelklinker (halfsteensverband + blauwgrijze banden),
+ * visgraat (Grote Markt), baksteen (stoep, halfsteensverband langs de straat) en tegels (30 × 30). Herhalend, sRGB, met mipmaps en anisotrope filtering tegen moiré op afstand.
  * userData.meters = [u, v]-maat van één tegel in meters. Eén keer gemaakt, gedeeld door alle wereldtegels.
  */
 let pavingTex = null;
@@ -553,7 +568,7 @@ export function pavingTextures() {
     t.needsUpdate = true;
     return t;
   };
-  pavingTex = { winkel: make(paintWinkel()), visgraat: make(paintVisgraat()) };
+  pavingTex = { winkel: make(paintWinkel()), visgraat: make(paintVisgraat()), baksteen: make(paintBaksteen()), tegel: make(paintTegel()) };
   return pavingTex;
 }
 

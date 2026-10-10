@@ -28,7 +28,7 @@ describe('boys: Kerkstraat 86', () => {
   it('eigen atlascellen: licht huidtype, zwart en donkerblond haar, buiten de menigtegroepen', () => {
     const k = cellPalette(BOY_CELLS.black), d = cellPalette(BOY_CELLS.darkBlond);
     expect(BOY_CELLS.darkBlond).toBeLessThan(ATLAS.cells);
-    expect(k.hair).toBe('#0b0908'); expect(d.hair).toBe('#7a5a2c');
+    expect(k.hair).toBe('#0b0908'); expect(d.hair).toBe('#a07a42');
     expect(k.skin).toBe('#f3d2b8'); expect(d.skin).toBe('#f3d2b8');
     expect(Object.values(ATLAS.groups).every(([, b]) => b <= BOY_CELLS.black)).toBe(true);
     expect(cellPalette(43).skin).not.toBe(undefined); // bestaande cellen ongewijzigd

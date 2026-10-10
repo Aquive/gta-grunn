@@ -62,6 +62,8 @@ import { createStudents } from './students.js';
 import { initSurface, footprintPose, footprintY, surfaceY } from './lib/surface.js';
 import { buildRampGround, liftStatic } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
+import { applyGroundProfiles } from './lib/groundSurface.js';
+import { createLiftField } from './lib/ramps.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
 import { decodeGround, assignGroundTiles } from './lib/bgt.js';
@@ -135,6 +137,12 @@ async function main() {
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   await paintLoading(24, 'Stadsgegevens verwerken');
   applyPaving(city); // bestrating binnen de diepenring (winkelklinker/visgraat, paveWidth tot de gevels), dus vóór initSurface
+  // Eén bron per oppervlak: BGT-materiaal per vlak (straatprofielen), OSM-stroken alleen nog waar geen BGT ligt (lib/groundSurface.js)
+  if (city.ground.length) {
+    const lf = createLiftField(city.bridges ?? []);
+    const { index, replaced } = applyGroundProfiles(city, { lifted: (x, z) => lf.lift(x, z) > 0.005 });
+    city.groundCover = { at: index.at, replaced }; // voor trottoirbanden en markering (roadDetails.js)
+  }
   initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)
 
   // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).
@@ -348,7 +356,8 @@ async function main() {
     peds.sim.density = pedestrianDensity(n / 20);
     traffic.setDensity(trafficDensity(n / 20));
   }
-  const safe = createGuard(); // fout in één subsysteem: dat subsysteem uit, de framelus loopt door (anders bevriest alles)
+  // fout in één subsysteem: dat subsysteem uit, de framelus loopt door (anders bevriest alles); melding in beeld
+  const safe = createGuard((name, err) => { console.error(`[${name}] uitgeschakeld na fout:`, err); showFault(name); });
   const frame = guardedLoop(frameStep);
   function frameStep(now) {
     const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // eerste rAF-tijdstempel kan vóór performance.now() liggen
@@ -504,3 +513,18 @@ async function main() {
 }
 
 main();
+
+/** Kleine melding linksboven als een subsysteem door createGuard is uitgeschakeld (blijft tot herladen). */
+function showFault(name) {
+  let box = document.getElementById('faults');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'faults';
+    box.style.cssText = 'position:fixed;left:12px;top:44px;z-index:50;font:13px/1.35 system-ui,sans-serif;color:#fff;pointer-events:none';
+    document.body.appendChild(box);
+  }
+  const row = document.createElement('div');
+  row.style.cssText = 'background:rgba(160,30,30,.88);padding:4px 9px;border-radius:6px;margin-bottom:4px';
+  row.textContent = `⚠ ${name} uitgezet na een fout — herlaad om te herstellen (details in de console)`;
+  box.appendChild(row);
+}

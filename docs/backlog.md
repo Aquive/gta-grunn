@@ -9,24 +9,18 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] **[G]** Itereren gaat te traag: procesoptimalisatie (land.sh/new-wt.sh, snellere smoke, laadtijd 13,5 s omlaag, kleinere taken).
-- [ ] **[G]** Z-fighting in het centrum bij de spawn (wt/zf2).
-- [ ] **[G]** Uniform straatprofiel uit BGT voor alle straten: één textuur per plek, Oosterstraat/Brugstraat e.d. (wt/profiel).
-- [ ] **[G]** Bushokjes globaal goed geplaatst + haltebord met plaat aan beide kanten van de paal (wt/abri2).
 
 ## Licht
-- [ ] **[G]** Verlichte ramen hebben allemaal dezelfde kleur: variatie per pand/raam (warm wit, geel, oranje, koel wit/tv-blauw, gedimd).
-- [ ] Jongens: donkerblond oogt lichtbruin (één kleur in `CELL_OVERRIDES`); geparkeerde auto deels voor de spawn-view.
-- [ ] BGT: gebakken klinkers te rood (`src/groundMaterials.js`) — mogelijk opgelost door het straatprofiel.
-- [ ] `fetch-commons.mjs` herschrijft `public/references/commons.json` en `docs/references/commons-overzicht.md`: nagaan of de nieuwe versie mee moet.
-- [ ] HUD-melding als `safe()` (src/lib/guard.js) een onderdeel uitschakelt (nu alleen console).
-- [ ] `facadegen.js` gebruikt een eigen kopie van de raamdrempel-formule i.p.v. `WINDOW_GATE_GLSL`.
-- [ ] Bussen zonder gloeiende koplampjes; lichtvlek koplampen zonder mist-demping.
 - [ ] Screenshot-spot `kaart-hoogkerk` controleren.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
-- [ ] Stadhuis: botsing voor bordes en trap.
-- [ ] Missies kiezen soms corridorstraten → erg lange ritten; afstand begrenzen.
 
 ## Middel
+- [ ] Straatprofiel: echte stoephoogte (stoep ~10 cm boven rijbaan; nu ligt ROAD 2 cm boven PED, alleen de band geeft de stap) — raakt layers.js + surfaceY.
+- [ ] Straatprofiel: klinkerrijbaan in echt keperverband i.p.v. dwars gelegde baksteen; goot effen.
+- [ ] Straatprofiel: 6 straten nog gemengd (Hornstraat, Koningsgang, Schuitendiep, Trompkade, Via Vecchia, Vishoek: randjes bij brughoofden); grote BGT-vlakken op hoeken krijgen één straatnaam; OSM-groen ligt nog over BGT-groen.
+- [ ] Mogelijke z-fighting tussen gevels `gevels-S07` en `grotemarkt-gevels` (x −10, z −40) en tussen dakvlakken (probe zf2; in de render niet gezien).
+- [ ] Coplanaire overlap binnen één BGT-mesh (heesters/plantsoen) bij de build clippen als het zichtbaar wordt.
+- [ ] Bussen stoppen op de OSM-positie i.p.v. bij het (tot 12 m verschoven) bushokje; banken/lantaarns/borden niet getoetst tegen de nieuwe hokjesplek.
 - [ ] Verkeer: `agents.some()` (10 m-check) in `relocate` is O(n) per poging; auto's klonteren op korte tertiary-kanten; Hoendiep ~35% rustiger (`CAR_SPACING`/`CAP_FILL`).
 - [ ] Fietsers en bussen volgen de nachtdichtheid niet.
 - [ ] Lichtvlek koplampen zweeft/snijdt op hellingen (plat vlak op 4 cm).

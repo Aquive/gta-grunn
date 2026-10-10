@@ -1,5 +1,5 @@
 import { ABRI_FOOTPRINT } from '../abri.js';
-import { abriRoadSegments, abriPlacement, abriRing } from './abriPlacement.js';
+import { placeAbris, abriRing } from './abriPlacement.js';
 import { rectRing, plazaTerraces, terraceInputs, TERRACE_PLAZAS, SET_SIZE, PARASOL_R, BISTRO_W, BISTRO_D } from './terrace.js';
 import { createObstacles, grootMarktSpots } from '../market.js';
 
@@ -9,8 +9,7 @@ import { createObstacles, grootMarktSpots } from '../market.js';
  */
 export function treeKeepouts(city, stops = (city.props ?? []).filter((p) => p.kind === 'busstop')) {
   const rings = [];
-  const segs = abriRoadSegments(stops, city);
-  stops.forEach((s, i) => rings.push(abriRing(abriPlacement(s, segs[i]), ABRI_FOOTPRINT)));
+  for (const pl of placeAbris(stops, city)) rings.push(abriRing(pl, ABRI_FOOTPRINT));
 
   const plazas = city.plazas ?? [];
   const find = (name) => plazas.find((p) => p.name === name);

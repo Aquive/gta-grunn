@@ -1,10 +1,19 @@
 import * as THREE from 'three';
 import { MARKING, ROAD, PLAZA, layerMaterial } from './layers.js';
 import { edgeDashes, kerbPieces, zebraQuads, teethTriangles, KERB, createSegIndex } from './lib/roadDetails.js';
+import { groundKerbs, KERB_PROFILE } from './lib/groundCover.js';
+import { kerbCarriage, kerbSide, markable } from './lib/groundSurface.js';
 
-// Wegmarkering (kantlijnen, haaientanden, zebra's: één merge) en trottoirbanden (één merge). Puur visueel, geen botsing.
+// Wegmarkering (kantlijnen, haaientanden, zebra's: één merge) en trottoirbanden met goot (één merge). Puur visueel.
+// Met de BGT-grondlaag (city.groundCover, lib/groundSurface.js) liggen de banden op de BGT-grens tussen rijbaan en
+// stoep/berm (blauwgrijze band aan de stoepzijde, goot van donkere klinkers aan de rijbaanzijde) en blijft de markering
+// alleen op de BGT-rijbaan; de OSM-banden alleen nog langs OSM-stukken zonder BGT.
 
-const KERB_COLOR = '#c8c2b4';
+const KERB_COLOR = '#c8c2b4';     // OSM-banden (zonder BGT): lichte betonband
+const BGT_KERB = '#848c96';       // blauwgrijze band (Street View Oosterstraat, als kleurreferentie)
+const GUTTER = '#5c4b42';         // goot: donkere gebakken klinkers
+const KERB_TOP = ROAD + 0.05;     // band steekt ~5 cm boven de rijbaan uit, ~7 cm boven de stoep (PED)
+const GUTTER_Y = ROAD + 0.006;    // goot net boven de rijbaan, onder de markering (MARKING)
 
 function flatGeometry(tris, y) {
   const v = new Float32Array(tris.length * 9);
@@ -25,39 +34,61 @@ const quadTris = (q) => {
 };
 const triUp = (t) => ((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) > 0 ? [t[0], t[2], t[1]] : t);
 
-/** Kerb als dak + twee zijvlakken per stuk (onderkant ligt op/onder het wegdek en is nooit zichtbaar). */
-function kerbGeometry(pieces) {
-  const tris = [];
-  const y0 = PLAZA, y1 = ROAD + KERB.height; // zijvlakken reiken tot onder fiets-/voetpad en rijbaan
-  const v = [];
+/** Band als dak + twee zijvlakken: rechthoek P (4 hoeken in x/z, rondom), van y0 tot y1; de onderkant is nooit zichtbaar. */
+function boxTris(P, y0, y1, out) {
+  const top = (i) => [P[i][0], y1, P[i][1]], bot = (i) => [P[i][0], y0, P[i][1]];
+  // dak en twee lange zijvlakken; DoubleSide op het materiaal maakt de winding onbelangrijk
+  out.push([top(0), top(2), top(1)], [top(0), top(3), top(2)]);
+  out.push([bot(0), top(0), top(1)], [bot(0), top(1), bot(1)]);
+  out.push([bot(3), top(2), top(3)], [bot(3), bot(2), top(2)]);
+}
+
+function toGeometry(tris, colors) {
+  const v = new Float32Array(tris.length * 9), c = new Float32Array(tris.length * 9);
+  tris.forEach((t, i) => t.forEach((p, k) => { v.set(p, i * 9 + k * 3); c.set(colors[i], i * 9 + k * 3); }));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(v, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  g.computeVertexNormals();
+  return g;
+}
+const lin = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+
+/** OSM-banden (zonder BGT): middenlijn {a, b}, gecentreerd, van PLAZA tot ROAD + KERB.height. */
+function osmKerbTris(pieces, tris, cols) {
+  const col = lin(KERB_COLOR);
   for (const { a, b } of pieces) {
     const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
     if (l < 0.05) continue;
     const nx = (-dz / l) * KERB.width / 2, nz = (dx / l) * KERB.width / 2;
-    const P = [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]];
-    const top = (i) => [P[i][0], y1, P[i][1]], bot = (i) => [P[i][0], y0, P[i][1]];
-    // dak en twee zijvlakken; DoubleSide op het materiaal maakt de winding onbelangrijk
-    tris.push([top(0), top(2), top(1)], [top(0), top(3), top(2)]);
-    tris.push([bot(0), top(0), top(1)], [bot(0), top(1), bot(1)]);
-    tris.push([bot(3), top(2), top(3)], [bot(3), bot(2), top(2)]);
+    boxTris([[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]], PLAZA, ROAD + KERB.height, tris);
+    while (cols.length < tris.length) cols.push(col);
   }
-  for (const t of tris) for (const p of t) v.push(...p);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3));
-  g.computeVertexNormals();
-  return g;
+}
+
+/** BGT-banden: band aan de stoepzijde (n wijst van rijbaan naar stoep), goot aan de rijbaanzijde. */
+function bgtKerbTris(pieces, tris, cols) {
+  const kc = lin(BGT_KERB), gc = lin(GUTTER), { kerb, gutter } = KERB_PROFILE;
+  for (const { a, b, nx, nz } of pieces) {
+    boxTris([a, b, [b[0] + nx * kerb, b[1] + nz * kerb], [a[0] + nx * kerb, a[1] + nz * kerb]], PLAZA, KERB_TOP, tris);
+    while (cols.length < tris.length) cols.push(kc);
+    const q = [a, b, [b[0] - nx * gutter, b[1] - nz * gutter], [a[0] - nx * gutter, a[1] - nz * gutter]];
+    for (const t of quadTris(q)) { tris.push(t.map(([x, z]) => [x, GUTTER_Y, z])); cols.push(gc); }
+  }
 }
 
 export function buildRoadDetails(city) {
   const group = new THREE.Group();
   const roads = city.roads;
   const index = createSegIndex(roads);
+  const cover = city.ground?.length ? city.groundCover ?? null : null;
+  const ok = cover ? (pts) => pts.every(([x, z]) => markable(cover, x, z)) : () => true;
 
   const tris = [];
-  for (const q of edgeDashes(roads, index)) tris.push(...quadTris(q));
+  for (const q of edgeDashes(roads, index)) if (ok(q)) tris.push(...quadTris(q));
   for (const m of city.markings ?? []) {
-    if (m.k === 'z') for (const q of zebraQuads(m)) tris.push(...quadTris(q));
-    else if (m.k === 'g') for (const t of teethTriangles(m)) tris.push(triUp(t));
+    if (m.k === 'z') { for (const q of zebraQuads(m)) if (ok(q)) tris.push(...quadTris(q)); }
+    else if (m.k === 'g') { for (const t of teethTriangles(m)) if (ok(t)) tris.push(triUp(t)); }
   }
   if (tris.length) {
     const mesh = new THREE.Mesh(flatGeometry(tris, MARKING), layerMaterial(new THREE.MeshLambertMaterial({ color: '#f2f2ee', side: THREE.DoubleSide }), 'MARKING'));
@@ -66,9 +97,18 @@ export function buildRoadDetails(city) {
     group.add(mesh);
   }
 
-  const pieces = kerbPieces(roads, index);
-  if (pieces.length) {
-    const mesh = new THREE.Mesh(kerbGeometry(pieces), layerMaterial(new THREE.MeshLambertMaterial({ color: KERB_COLOR, side: THREE.DoubleSide }), 'ROAD', 2));
+  // Banden: op de BGT-grens waar de BGT ligt; OSM-banden alleen langs de stukken die nog als OSM-strook getekend worden
+  const kTris = [], kCols = [];
+  if (cover) {
+    bgtKerbTris(groundKerbs(city.ground, cover, { isCarriage: kerbCarriage, isSide: kerbSide, skip: (x, z) => !cover.replaced(x, z) }), kTris, kCols);
+    const legacy = roads.flatMap((r) => (r.group === 'road' && r.drawRuns
+      ? r.drawRuns.filter((_, k) => !r.runFill?.[k]).map((points) => ({ ...r, points })) : []));
+    osmKerbTris(kerbPieces(legacy, index).filter(({ a, b }) => !cover.replaced((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)), kTris, kCols);
+  } else {
+    osmKerbTris(kerbPieces(roads, index), kTris, kCols);
+  }
+  if (kTris.length) {
+    const mesh = new THREE.Mesh(toGeometry(kTris, kCols), layerMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'ROAD', 2));
     mesh.name = 'trottoirbanden';
     mesh.receiveShadow = true;
     group.add(mesh);

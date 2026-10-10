@@ -1,4 +1,4 @@
-import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, layerMaterial } from './layers.js';
+import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, GREEN_VARIANT, layerMaterial } from './layers.js';
 import { pullTowardCamera } from './depth.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -12,6 +12,7 @@ import { STYLES as FACADE_STYLES, decodeFc } from './lib/facadeClass.js';
 import { createStreetIndex } from './lib/streetWall.js';
 import { selectGroteMarktBuildings, styleFor, groteMarktPlaza, frontEdge } from './facades-grotemarkt.js';
 import { STYLES, bandOffset, groteMarktMaterial, edgeBox, buildingSeed } from './skins/grotemarkt.js';
+import { stadhuisBordesPolygon } from './landmarks-grotemarkt.js';
 import { addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
@@ -21,6 +22,7 @@ import { createGroundMask, createGroundMaterial, createGrassMaterial, setGrassKi
 import { PAVE_ID, cumulativeLengths, segmentUv, rotatedUv } from './lib/paving.js';
 import { buildGround } from './ground.js';
 import { FastEdgesGeometry } from './lib/fastEdges.js';
+import { fillStripItems } from './lib/groundSurface.js';
 
 /** public/buildings.bin → Int16Array (v5: xyz per vertex in 4 cm-eenheden rond de gebouwoorsprong, 9 per driehoek); main.js decodeert naar meters. */
 export async function loadBuildings(url) {
@@ -381,18 +383,28 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   group.add(ground);
   }
 
-  // BGT-grondlaag (src/ground.js): exacte vlakken voor groen, trottoirs, parkeervlakken, onverhard en kades, op de
-  // GREEN-hoogte ónder de OSM-wegstroken en -pleinen (die houden hun bestrating, paving.js) en ónder het OSM-groen
-  // (zelfde hoogte, polygonOffset-variant 'textured' wint). De BGT vult de lege/beige gebieden met de echte vormen.
-  // Zonder ground.bin (of met ?bgt=0) blijft alles zoals voorheen.
+  // BGT-grondlaag (src/ground.js): één bron per oppervlak. Waar de BGT ligt bepaalt zij vorm en materiaal van rijbaan,
+  // stoep, fietspad, berm en plein (lib/groundSurface.js, applyGroundProfiles in main.js); de OSM-stroken en -pleinen
+  // worden daar niet getekend (r.drawRuns, p.hidden). Overgebleven strookstukken (bruggen, doorgangen, opritten) krijgen
+  // het materiaal van de aansluitende BGT (fillStripItems) en mogen mee de oprit op. Zonder ground.bin (?bgt=0) blijft
+  // alles zoals voorheen (alle OSM-stroken met hun bestrating, paving.js). Polygonoffset per BGT-mesh: eigen
+  // GREEN_VARIANT (layers.js), het OSM-groen op dezelfde hoogte wint.
   if (city.ground?.length) {
     const { meshes, materials } = buildGround(city.ground);
     for (const m of meshes) group.add(m);
     (group.userData.roadMaterials ??= []).push(...materials);
   }
+  const fills = fillStripItems(city.roads, { replaced: city.groundCover?.replaced });
+  if (fills.length) {
+    const { meshes, materials } = buildGround(fills, { lift: true, name: 'osm-vul' });
+    for (const m of meshes) group.add(m);
+    for (const mat of materials) if (!(group.userData.roadMaterials ??= []).includes(mat)) group.userData.roadMaterials.push(mat);
+  }
+  // OSM-strook (of de stukken ervan) die nog getekend wordt: zonder BGT de hele weg, anders alleen de stukken zonder BGT-buur
+  const legacyRuns = (r) => (r.drawRuns ? r.drawRuns.filter((_, k) => !r.runFill?.[k]) : [r.points]);
 
   // groen: procedureel gras per soort (aGrassKind: gazon, weiland, bos, sportveld, akker, struweel; grass.js)
-  addIf(group, merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', SURFACE_PRIORITY.textured)));
+  addIf(group, merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', GREEN_VARIANT.osm)));
 
   const waterMat = new THREE.MeshStandardMaterial({ color: WATER_COLOR, roughness: 0.15, metalness: 0.3, normalMap: waterNormalTexture(), normalScale: new THREE.Vector2(0.15, 0.15) });
   const waterGeos = [];
@@ -436,7 +448,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   // Bestrating (src/lib/paving.js, applyPaving in main.js): kinderkopjes, winkelklinker en visgraat delen per laag
   // één merge en één materiaal (pavingMaterial kiest per vertex), dus geen extra draw calls.
   const cobbleTex = cobbleTexture();
-  addIf(group, merged(city.plazas.map((p) => pavedGeometry(uniform(flatPolygon(p.polygon, PLAZA), true), p.paving ?? 'cobble', { angle: p.pavingAngle })),
+  addIf(group, merged(city.plazas.filter((p) => !p.hidden).map((p) => pavedGeometry(uniform(flatPolygon(p.polygon, PLAZA), true), p.paving ?? 'cobble', { angle: p.pavingAngle })),
     wetRoad(pavingMaterial(cobbleTex), 'PLAZA')));
 
   // Kinderkopjes: wegen/voetpaden met surface sett/cobblestone/paving_stones; winkelklinker/visgraat volgens r.paving.
@@ -445,7 +457,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   // Twee merges (rijbaan en voetpad), zodat de offset-rang altijd de hoogte volgt.
   for (const [grp, layerName, y] of [['road', 'ROAD', ROAD], ['pedestrian', 'PED', PED]]) {
     const geos = city.roads.filter((r) => r.group === grp && textured(r))
-      .flatMap((r) => stripGeometry(r.points, r.paveWidth ?? r.width, y).map((g) => pavedGeometry(g, r.paving ?? 'cobble', { points: r.points, angle: r.pavingAngle })));
+      .flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.paveWidth ?? r.width, y).map((g) => pavedGeometry(g, r.paving ?? 'cobble', { points: line, angle: r.pavingAngle }))));
     if (geos.length) addIf(group, merged(geos, wetRoad(pavingMaterial(cobbleTex), layerName, SURFACE_PRIORITY.textured)));
   }
 
@@ -454,11 +466,11 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
     const layer = kind === 'road' ? ROAD : kind === 'pedestrian' ? PED : CYCLE;
     if (kind === 'cycleway') { // rood alleen voor echte fietspaden, de rest grijs
       // rood en grijs liggen in hetzelfde vlak: rood (accent) wint waar ze overlappen
-      addIf(group, merged(plain.filter((r) => r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cycleway }), 'CYCLE', SURFACE_PRIORITY.accent)));
-      addIf(group, merged(plain.filter((r) => !r.red).flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cyclewayGrey }), 'CYCLE')));
+      addIf(group, merged(plain.filter((r) => r.red).flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cycleway }), 'CYCLE', SURFACE_PRIORITY.accent)));
+      addIf(group, merged(plain.filter((r) => !r.red).flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cyclewayGrey }), 'CYCLE')));
       continue;
     }
-    addIf(group, merged(plain.flatMap((r) => stripGeometry(r.points, r.width, layer)), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] }), kind === 'road' ? 'ROAD' : 'PED')));
+    addIf(group, merged(plain.flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] }), kind === 'road' ? 'ROAD' : 'PED')));
   }
 
   const buildingMats = getBuildingMaterials();
@@ -473,6 +485,8 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   const styleRanges = Object.fromEntries(STYLES.map((s) => [s, []]));
   const styleSeeds = Object.fromEntries(STYLES.map((s) => [s, []])); // per range de pand-seed (nachtramen)
   const styled = [];
+  const stadhuisRings = city.buildings.filter((bl) => bl.landmark === 'stadhuis').map((bl) => bl.footprint);
+  if (stadhuisRings.length) collisionPolygons.push(stadhuisBordesPolygon(stadhuisRings)); // bordes + trap steken buiten de footprint uit
   for (const bld of city.buildings) {
     collisionPolygons.push(bld.footprint);
     if (bld.landmark) continue; // landmarks.js plaatst deze

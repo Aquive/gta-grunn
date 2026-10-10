@@ -1,0 +1,322 @@
+// Eén bron per oppervlak: de BGT-grondlaag bepaalt vorm én materiaal van rijbaan, stoep, fietspad, berm en plein.
+// Pure logica (geen three):
+//  - de vaste materiaalset (SURFACE_MATERIALS) en de afbeelding BGT-klasse + fysiek voorkomen → materiaal (materialFor);
+//  - per straat één materiaal per klasse (het overheersende fysieke voorkomen, gewogen naar oppervlak), zodat een
+//    straat geen lappendeken van tegels/klinkers/sierbestrating wordt;
+//  - de overridetabel per straat (streetProfiles.js);
+//  - hoogte per klasse volgens de laagstapel (layers.js): rijbaan ROAD, stoep PED, fietspad CYCLE, de rest GREEN;
+//  - welke OSM-stroken en -pleinen nog getekend worden (alleen waar geen BGT ligt; OSM blijft de bron voor naam,
+//    wegklasse, verkeer, markering en het rij-/loopvlak in surface.js).
+import { pointInPolygon, distToSegment, bboxOf } from './polygon.js';
+import { interiorPoint, area2 } from './bgt.js';
+import { inDiepenring } from './diepenring.js';
+import { polygonAxis, VISGRAAT_NAMES } from './paving.js';
+import { profileFor } from './streetProfiles.js';
+import { createGroundIndex, uncoveredRuns, coveredFraction } from './groundCover.js';
+
+/**
+ * Vaste materiaalset voor de verharde BGT-klassen. `pave` = textuur in het bestratingsmateriaal (null = effen
+ * vertexkleur), `color` = doelkleur (bij een textuur: de tint t.o.v. de gemiddelde textuurkleur), `across` = stenen
+ * dwars op de straat (rijbaanklinkers). Kleuren gekalibreerd op Street View Oosterstraat (alleen als referentie).
+ */
+export const SURFACE_MATERIALS = Object.freeze({
+  asfalt: { pave: null, color: '#3b3d42' },               // donker asfalt
+  fietspad: { pave: null, color: '#8c3b2e' },             // rood asfalt (vrijliggend fietspad)
+  baksteen: { pave: 'baksteen', color: '#a68e6e' },       // stoep: geel-bruine gebakken klinker, halfsteensverband
+  rijklinker: { pave: 'baksteen', color: '#7a5d53', across: true }, // rijbaan: roodbruine klinkers, dwars
+  fietsklinker: { pave: 'baksteen', color: '#8a4a40' },   // rode klinkers op een vrijliggend fietspad
+  betonsteen: { pave: 'baksteen', color: '#8e8b86' },     // grijze betonstraatstenen
+  tegel: { pave: 'tegel', color: '#aaa79f' },             // grijze stoeptegels 30 × 30 (buiten de binnenstad)
+  kinderkopjes: { pave: 'cobble', color: '#ffffff' },     // alleen waar het echt kinderkopjes zijn
+  winkel: { pave: 'winkel', color: '#ffffff' },           // gele winkelklinker met blauwgrijze banden
+  visgraat: { pave: 'visgraat', color: '#ffffff' },       // Grote Markt
+});
+
+/** Verharde klassen per rol. */
+export const CARRIAGE = new Set(['asfalt', 'rijklinker']);
+export const CYCLE_CLASSES = new Set(['fietspad', 'fietsklinker']);
+export const SIDE_CLASSES = new Set(['trottoir', 'voetgangers', 'verhard']);
+export const PARKING = 'parkeren';
+
+/** Laag (layers.js) per grondklasse: rijbaan en parkeervlak ROAD, fietspad CYCLE, stoep PED, de rest GREEN. */
+export function layerOf(cls) {
+  if (CARRIAGE.has(cls) || cls === PARKING) return 'ROAD';
+  if (CYCLE_CLASSES.has(cls)) return 'CYCLE';
+  if (SIDE_CLASSES.has(cls)) return 'PED';
+  return 'GREEN';
+}
+
+const COBBLE_OSM = new Set(['sett', 'cobblestone', 'unhewn_cobblestone']);
+/** Materialen van straten en pleinen op één niveau (geen trottoirband ertussen). */
+const FLAT_MATS = new Set(['winkel', 'visgraat', 'kinderkopjes']);
+
+/** Rijbaan/parkeervlak met open verharding → materiaal uit het fysiek voorkomen. */
+function carriageFromSurf(surf) {
+  if (surf === 'asfalt' || surf === 'gesloten verharding') return 'asfalt';
+  if (surf === 'betonstraatstenen' || surf === 'beton element' || surf === 'cementbeton' || surf === 'tegels') return 'betonsteen';
+  return 'rijklinker'; // gebakken klinkers, sierbestrating, open verharding, onbekend
+}
+
+/** Stoep/voetgangersgebied/overige verharding → materiaal uit het fysiek voorkomen (binnenstad: altijd baksteen). */
+function sideFromSurf(surf, centre) {
+  if (surf === 'asfalt') return 'asfalt';
+  if (surf === 'kunststof') return null; // sportveld e.d.: effen slotkleur
+  if (centre) return 'baksteen';
+  if (surf === 'betonstraatstenen') return 'betonsteen';
+  if (surf === 'tegels' || surf === 'beton element' || surf === 'cementbeton' || surf === 'gesloten verharding') return 'tegel';
+  return 'baksteen'; // gebakken klinkers, sierbestrating, open verharding
+}
+
+/**
+ * Materiaalsleutel (SURFACE_MATERIALS) voor een grondvlak, of null (niet-verharde klasse: slotkleur van
+ * groundMaterials.js). `surf` = (overheersend) fysiek voorkomen, `profile` = straatprofiel of null; per straat
+ * (OSM): `cobble` = kinderkopjes (surface=sett/cobblestone), `shop` = winkelstraat (voetgangersgebied in de
+ * binnenstad), `centre` = binnen de diepenring.
+ */
+export function materialFor(cls, { surf = '', profile = null, cobble = false, shop = false, centre = false } = {}) {
+  const shopping = shop;
+  if (CARRIAGE.has(cls)) {
+    if (profile?.rijbaan) return profile.rijbaan;
+    if (cls === 'asfalt') return 'asfalt';
+    if (cobble) return 'kinderkopjes';
+    if (shopping) return 'winkel';
+    return carriageFromSurf(surf);
+  }
+  if (CYCLE_CLASSES.has(cls)) {
+    if (profile?.fietspad) return profile.fietspad;
+    if (cls === 'fietspad') return surf === 'cementbeton' || surf === 'beton element' ? 'betonsteen' : 'fietspad';
+    return 'fietsklinker';
+  }
+  if (cls === PARKING) {
+    if (profile?.stoep && profile.vlak) return profile.stoep;
+    return carriageFromSurf(surf);
+  }
+  if (SIDE_CLASSES.has(cls)) {
+    if (profile?.stoep) return profile.stoep;
+    if (shopping) return 'winkel';
+    return sideFromSurf(surf, centre);
+  }
+  return null;
+}
+
+const ringArea = (r) => Math.abs(area2(r)) / 2;
+/** Rol voor het overheersende fysiek voorkomen per straat: trottoir, voetgangersgebied en overige verharding delen er één. */
+export const roleOf = (cls) => (SIDE_CLASSES.has(cls) ? 'stoep' : cls);
+
+/**
+ * Index van benoemde OSM-straten (segmenten) voor "welke straat ligt hier": nearest(x, z, maxD) →
+ * { road, a, b, d } of null. Alleen rijwegen en voetgangersstraten met een naam.
+ */
+export function createStreetIndex(roads, cell = 32) {
+  const cells = new Map();
+  const key = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
+  for (const r of roads ?? []) {
+    if (!r.name || (r.group !== 'road' && r.group !== 'pedestrian')) continue;
+    for (let i = 0; i + 1 < r.points.length; i++) {
+      const a = r.points[i], b = r.points[i + 1], seg = { road: r, a, b };
+      for (let cx = Math.floor(Math.min(a[0], b[0]) / cell); cx <= Math.floor(Math.max(a[0], b[0]) / cell); cx++) {
+        for (let cz = Math.floor(Math.min(a[1], b[1]) / cell); cz <= Math.floor(Math.max(a[1], b[1]) / cell); cz++) {
+          const k = key(cx, cz), l = cells.get(k);
+          if (l) l.push(seg); else cells.set(k, [seg]);
+        }
+      }
+    }
+  }
+  return function nearest(x, z, maxD = 12) {
+    let best = null, bd = maxD;
+    const r = Math.ceil(maxD / cell);
+    const cx0 = Math.floor(x / cell), cz0 = Math.floor(z / cell);
+    for (let cx = cx0 - r; cx <= cx0 + r; cx++) {
+      for (let cz = cz0 - r; cz <= cz0 + r; cz++) {
+        for (const s of cells.get(key(cx, cz)) ?? []) {
+          const d = distToSegment([x, z], s.a, s.b);
+          // voorkeur voor rijwegen boven voetgangersstroken op (bijna) gelijke afstand
+          const dd = d + (s.road.group === 'pedestrian' ? 0.5 : 0);
+          if (dd < bd) { bd = dd; best = { ...s, d }; }
+        }
+      }
+    }
+    return best;
+  };
+}
+
+/** Straatframe [dx, dz, ox, oz]: eenheidsrichting langs de as en een punt op de as (uv: u = p·d, v = (p − o)·n). */
+function frameOf(a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+  return [dx / l, dz / l, a[0], a[1]];
+}
+
+/**
+ * Annoteert city in place (vóór initSurface en buildWorld; na applyPaving):
+ *  - per grondvlak: `street` (naam), `mat` (SURFACE_MATERIALS-sleutel of null), `layer` (layers.js-naam),
+ *    `frame` ([dx, dz, ox, oz] voor de bestrating-uv) en `flat` (geen trottoirband: straat op één niveau);
+ *  - per OSM-weg: `drawRuns` (polylijnen die nog getekend worden: alleen waar geen BGT ligt of op een oprit;
+ *    [] = helemaal door de BGT vervangen);
+ *  - per OSM-plein: `hidden` als de BGT het (grotendeels) dekt.
+ * `lifted(x, z)` = ligt het punt op een brugoprit (daar ligt de BGT onder de grondlap van terrain.js).
+ * Geeft { index, replaced(x, z) (= hier tekent de BGT), stats }.
+ */
+export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () => false } = {}) {
+  const items = city.ground ?? [];
+  const stats = { items: items.length, named: 0, profiled: 0, hiddenRoads: 0, partialRoads: 0, hiddenPlazas: 0 };
+  const index = createGroundIndex(items);
+  if (!items.length) return { index, replaced: () => false, stats };
+  const nearest = createStreetIndex(city.roads);
+  const plazas = (city.plazas ?? []).filter((p) => p.name && p.polygon?.length >= 3).map((p) => ({ p, b: bboxOf(p.polygon) }));
+  const plazaAt = ([x, z]) => plazas.find(({ p, b }) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && pointInPolygon([x, z], p.polygon))?.p;
+  const visAngle = new Map(plazas.filter(({ p }) => VISGRAAT_NAMES.has(p.name)).map(({ p }) => [p.name, p.pavingAngle ?? polygonAxis(p.polygon)]));
+
+  // per straatnaam (OSM-lengte): kinderkopjes (surface=sett/cobblestone), binnenstad, winkelstraat (voetgangersgebied)
+  const streets = new Map();
+  for (const r of city.roads ?? []) {
+    if (!r.name || (r.group !== 'road' && r.group !== 'pedestrian') || r.points.length < 2) continue;
+    let st = streets.get(r.name);
+    if (!st) streets.set(r.name, (st = { len: 0, cobble: 0, centre: 0, shop: 0, road: r }));
+    for (let i = 0; i + 1 < r.points.length; i++) {
+      const a = r.points[i], b = r.points[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      st.len += l;
+      if (COBBLE_OSM.has(r.surface)) st.cobble += l;
+      if (inRing((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) st.centre += l;
+      if (r.group === 'pedestrian' && (r.kind === 'pedestrian' || r.kind === 'living_street')) st.shop += l;
+    }
+  }
+  const streetCtx = (name) => {
+    const st = streets.get(name);
+    if (!st || !st.len) return null;
+    return { cobble: st.cobble > st.len / 2, centre: st.centre > st.len / 2, shop: st.shop > st.len / 2 };
+  };
+
+  // pas 1: straat en frame per vlak; oppervlak per (straat, rol, fysiek voorkomen)
+  const tally = new Map();
+  const ctx = new Map(); // vlak → straatcontext voor materialFor (los van de vlakken: tijdelijke velden maken ze traag)
+  for (const it of items) {
+    const ring = it.rings[0];
+    const ip = interiorPoint(ring);
+    const plaza = plazaAt(ip);
+    const near = nearest(ip[0], ip[1], 12) ?? nearest(ip[0], ip[1], 30); // brede straten/pleinen: verder zoeken
+    it.street = plaza?.name ?? near?.road.name ?? null;
+    it.layer = layerOf(it.cls);
+    if (plaza && visAngle.has(plaza.name)) { const t = visAngle.get(plaza.name); it.frame = [Math.cos(t), Math.sin(t), 0, 0]; }
+    else if (near) it.frame = frameOf(near.a, near.b);
+    else it.frame = null;
+    const sc = streetCtx(it.street);
+    ctx.set(it, sc
+      ? { cobble: sc.cobble, shop: sc.shop && sc.centre, centre: sc.centre }
+      : { cobble: COBBLE_OSM.has(near?.road.surface), shop: false, centre: inRing(ip[0], ip[1]) });
+    if (it.street) {
+      stats.named++;
+      const k = `${it.street}|${roleOf(it.cls)}`;
+      let m = tally.get(k);
+      if (!m) tally.set(k, (m = new Map()));
+      m.set(it.surf ?? '', (m.get(it.surf ?? '') ?? 0) + ringArea(ring));
+    }
+  }
+  const dominant = new Map();
+  for (const [k, m] of tally) {
+    let best = '', ba = -1;
+    for (const [s, a] of m) if (a > ba) { ba = a; best = s; }
+    dominant.set(k, best);
+  }
+  // pas 2: materiaal
+  for (const it of items) {
+    const profile = profileFor(it.street);
+    if (profile) stats.profiled++;
+    const surf = it.street ? dominant.get(`${it.street}|${roleOf(it.cls)}`) ?? it.surf : it.surf;
+    it.mat = materialFor(it.cls, { surf: surf ?? '', profile, ...ctx.get(it) });
+    it.flat = FLAT_MATS.has(it.mat) || (!!profile?.vlak && it.mat !== 'asfalt');
+    if (it.mat && SURFACE_MATERIALS[it.mat]?.across && it.frame) it.frame = [-it.frame[1], it.frame[0], it.frame[2], it.frame[3]];
+  }
+
+  // OSM-stroken en -pleinen: alleen nog waar geen BGT ligt
+  const replaced = (x, z) => index.covered(x, z) && !lifted(x, z); // hier tekent de BGT
+  for (const r of city.roads ?? []) {
+    if (r.group !== 'road' && r.group !== 'pedestrian' && r.group !== 'cycleway') continue;
+    r.drawRuns = uncoveredRuns(r.points, replaced, { step: 2, pad: 1 });
+    // een overgebleven stuk (brug, doorgang, oprit) krijgt het BGT-materiaal van waar de strook op aansluit
+    r.runFill = r.drawRuns.map((line) => neighbourAt(index, line));
+    if (!r.drawRuns.length) stats.hiddenRoads++;
+    else if (r.drawRuns.length !== 1 || r.drawRuns[0] !== r.points) stats.partialRoads++;
+  }
+  for (const p of city.plazas ?? []) {
+    if (!p.polygon || p.polygon.length < 3) continue;
+    p.hidden = coveredFraction(p.polygon, replaced, 2, 150) >= 0.6;
+    if (p.hidden) stats.hiddenPlazas++;
+  }
+  return { index, replaced, stats };
+}
+
+/**
+ * BGT-vlak (met materiaal) waar een overgebleven strookstuk op aansluit: op de as net voorbij een van de uiteinden
+ * (1,5 / 3 / 5 m), eerst het begin, dan het eind. Null als er geen is.
+ */
+export function neighbourAt(index, line) {
+  const ends = [[line[0], line[1]], [line[line.length - 1], line[line.length - 2]]];
+  for (const d of [1.5, 3, 5]) {
+    for (const [p, q] of ends) {
+      const dx = p[0] - q[0], dz = p[1] - q[1], l = Math.hypot(dx, dz) || 1;
+      const it = index.at(p[0] + (dx / l) * d, p[1] + (dz / l) * d);
+      if (it?.mat) return it;
+    }
+  }
+  return null;
+}
+
+const GROUP_LAYER = { road: 'ROAD', pedestrian: 'PED', cycleway: 'CYCLE' };
+
+/**
+ * Vulvlakken voor de overgebleven OSM-strookstukken met een BGT-buur (r.drawRuns/r.runFill), met materiaal, klasse en
+ * uv-frame van de buur, op de hoogte van de OSM-laag. Zo loopt het BGT-materiaal door over bruggen, doorgangen en
+ * opritten. Per segment cellen van ≤ `cell` m lang en een kwart strookbreedte breed; met `replaced(x, z)` vallen de
+ * cellen weg waarvan het midden al door de BGT getekend wordt (zijkanten van een strook op een brughoofd), zodat er
+ * nooit twee materialen op dezelfde plek liggen. Per knik een achthoek (als die niet op BGT valt).
+ */
+export function fillStripItems(roads, { replaced = () => false, cell = 1 } = {}) {
+  const out = [];
+  for (const r of roads ?? []) {
+    if (!r.drawRuns?.length || !r.runFill) continue;
+    const hw = r.width / 2, layer = GROUP_LAYER[r.group] ?? 'ROAD';
+    r.drawRuns.forEach((line, k) => {
+      const nb = r.runFill[k];
+      if (!nb) return;
+      const base = { cls: nb.cls, surf: nb.surf, fn: nb.fn, mat: nb.mat, frame: nb.frame, layer, street: nb.street, fill: true };
+      for (let i = 0; i + 1 < line.length; i++) {
+        const [ax, az] = line[i], [bx, bz] = line[i + 1], l = Math.hypot(bx - ax, bz - az);
+        if (l < 0.01) continue;
+        const ux = (bx - ax) / l, uz = (bz - az) / l, nx = -uz, nz = ux;
+        const na = Math.max(1, Math.ceil(l / cell)), nc = 4;
+        for (let a = 0; a < na; a++) {
+          const s0 = (a / na) * l, s1 = ((a + 1) / na) * l;
+          for (let c = 0; c < nc; c++) {
+            const o0 = -hw + (c / nc) * 2 * hw, o1 = -hw + ((c + 1) / nc) * 2 * hw;
+            const sm = (s0 + s1) / 2, om = (o0 + o1) / 2;
+            if (replaced(ax + ux * sm + nx * om, az + uz * sm + nz * om)) continue;
+            const P = (s, o) => [ax + ux * s + nx * o, az + uz * s + nz * o];
+            out.push({ ...base, rings: [[P(s0, o0), P(s1, o0), P(s1, o1), P(s0, o1)]] });
+          }
+        }
+      }
+      for (const [x, z] of line) {
+        if (replaced(x, z)) continue;
+        out.push({ ...base, rings: [Array.from({ length: 8 }, (_, j) => [x + hw * Math.cos((j * Math.PI) / 4), z + hw * Math.sin((j * Math.PI) / 4)])] });
+      }
+    });
+  }
+  return out;
+}
+
+/** Klassen naast een rijbaanvlak die een trottoirband krijgen (stoep, fietspad, berm). */
+export const KERB_SIDES = new Set(['trottoir', 'voetgangers', 'verhard', 'fietspad', 'fietsklinker', 'gras', 'plantsoen', 'heesters', 'bos']);
+/** Rijbaanvlak voor de trottoirbanden: rijbaan of parkeervlak. */
+export const kerbCarriage = (it) => CARRIAGE.has(it.cls) || it.cls === PARKING;
+/** Band tussen rijbaanvlak `it` en buur `nb`: stoep/berm, en niet beide op één niveau (winkelstraat, plein). */
+export const kerbSide = (nb, it) => KERB_SIDES.has(nb.cls) && !(nb.flat && it.flat);
+
+/**
+ * Wegmarkering op de BGT-rijbaan: een punt mag gemarkeerd worden als daar geen BGT ligt (OSM-strook getekend) of als
+ * het BGT-vlak een rijbaan is (niet op één niveau met een plein of winkelstraat). `cover` = { at, replaced }.
+ */
+export function markable(cover, x, z) {
+  if (!cover.replaced(x, z)) return true;
+  const it = cover.at(x, z);
+  return !!it && CARRIAGE.has(it.cls) && !it.flat;
+}
