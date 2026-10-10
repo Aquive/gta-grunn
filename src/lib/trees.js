@@ -6,6 +6,8 @@ export const MIN_TREE_SPACING = 2;
 export const ROAD_EDGE_MARGIN = 1;
 /** Een boom binnen deze afstand (m) van een gevel telt als in het gebouw (OSM-puntnauwkeurigheid). */
 export const BUILDING_MARGIN = 0.4;
+/** Vrije marge (m) rond uitsluitzones (bushokjes, terrassen). */
+export const KEEPOUT_MARGIN = 1;
 const CELL = 40;
 const NON_DRIVING = new Set(['footway', 'path', 'pedestrian', 'steps', 'cycleway', 'corridor']);
 
@@ -30,12 +32,14 @@ const nearRing = (x, z, ring, m) => {
 };
 
 /**
+ * `keepouts`: gesloten ringen (abri's, terrassen) waar een boom minstens KEEPOUT_MARGIN vandaan moet blijven.
  * Bomen opschonen: weg met bomen in/tegen gebouwen, in water, midden op de rijbaan en dubbele bomen (< MIN_TREE_SPACING).
  * Bij dubbelen blijft de boom met soortgegevens, anders de eerste. Volgorde van `kept` is de invoervolgorde.
  * @returns {{kept: object[], removed: {building: number, water: number, road: number, duplicate: number}}}
  */
-export function filterTrees(trees, { roads = [], buildings = [], water = [] } = {}) {
-  const removed = { building: 0, water: 0, road: 0, duplicate: 0 };
+export function filterTrees(trees, { roads = [], buildings = [], water = [], keepouts = [] } = {}) {
+  const removed = { building: 0, water: 0, road: 0, duplicate: 0, keepout: 0 };
+  const kGrid = makeGrid(keepouts.filter((r) => r?.length > 3), (r) => pad(bboxOf(r), KEEPOUT_MARGIN));
   const bGrid = makeGrid(buildings.filter((b) => b.footprint?.length > 3), (b) => pad(bboxOf(b.footprint), BUILDING_MARGIN));
   const driving = roads.filter((r) => (r.group ? r.group === 'road' : true) && !NON_DRIVING.has(r.kind) && r.points?.length > 1);
   const rGrid = makeGrid(driving, (r) => pad(bboxOf(r.points), (r.width ?? 6) / 2));
@@ -43,6 +47,7 @@ export function filterTrees(trees, { roads = [], buildings = [], water = [] } = 
 
   const ok = [];
   for (const t of trees) {
+    if (kGrid(t.x, t.z).some((r) => pointInPolygon([t.x, t.z], r) || nearRing(t.x, t.z, r, KEEPOUT_MARGIN))) { removed.keepout++; continue; }
     if (bGrid(t.x, t.z).some((b) => pointInPolygon([t.x, t.z], b.footprint) || nearRing(t.x, t.z, b.footprint, BUILDING_MARGIN))) { removed.building++; continue; }
     if (wGrid(t.x, t.z).some((w) => (w.polygon
       ? pointInPolygon([t.x, t.z], w.polygon)
