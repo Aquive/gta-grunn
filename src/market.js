@@ -297,7 +297,7 @@ export function buildMarket(city) {
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
   const at = (x, y, z, ry = 0) => m4.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(0, ry, 0)), one).clone();
-  const stallM = stalls.map((s) => at(s.x, 0, s.z, s.rot));
+  const stallM = stalls.map((s) => at(s.x, surfaceY(s.x, s.z), s.z, s.rot));
   const canopyColors = stalls.map((s, i) => new THREE.Color(CANOPY_COLORS[stallStyle(i)]));
   const goodsTint = stalls.map((s, i) => new THREE.Color().setHSL(hash01(i * 13 + 1), 0.25, 0.85));
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
@@ -306,7 +306,7 @@ export function buildMarket(city) {
   group.add(instanced(goodsGeometry(), std({ vertexColors: true }), stallM, goodsTint));
 
   const spots = gm ? grootMarktSpots(gm, obstacles) : [];
-  group.add(instanced(terraceGeometry(), std({ vertexColors: true }), spots.map(([x, z]) => at(x, 0, z))));
+  group.add(instanced(terraceGeometry(), std({ vertexColors: true }), spots.map(([x, z]) => at(x, surfaceY(x, z), z))));
 
   // Horecapleinen (Poeleplein): terrasblok in het midden + terrassen langs de gevels (lib/terrace.js). +2 draw calls:
   // één InstancedMesh met terrassets, één samengevoegde mesh met bistrotafels, windschermen, plantenbakken en heaters.
