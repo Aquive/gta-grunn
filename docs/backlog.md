@@ -15,6 +15,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] **[G]** Eenrichtingsverkeer zichtbaar maken: 584 van 1858 wegen zijn eenrichting (OSM `oneway`, verkeer rijdt al alleen de goede kant op). Nog: borden (C02/C03 en 'uitgezonderd fietsers'), pijlen op de weg, pijlen op minimap/kaart, fietsers tegen de richting in waar `oneway:bicycle=no`, eventueel boete/ster als de speler tegen de richting in rijdt.
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen.
 - [ ] Verkeer: 0,28 % wielen nog op de stoep (kruispunten/wegeinden, geen apart bochtpad); bussen (2,55 m) volgen de auto-ligging; BGT-parkeervakken nog niet gebruikt; service/access=none op standaardligging.
 - [ ] Afgeschuinde inritten/hellingbanen bij oversteekplaatsen en overgangen stoep ↔ vlak plein/winkelstraat (nu trede 11–13 cm).
