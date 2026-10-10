@@ -2,7 +2,10 @@
 // Wordt in de vaste stap van main.js aangeroepen: step(dt, player).
 // Toegang (zie access.js): auto's alleen op 'all' en heel soms als bestemmingsverkeer een 'dest'-straat in en terug;
 // taxi's ook op psv-busbanen (niet op bus-only) en taxi-wegen. Beide blijven binnen een sterk samenhangende component (≥ 300 m) van hun deelgraaf.
-import { pointAlong, cumulative, offsetPolyline, strongCore } from './roadGraph.js';
+// Afslagverboden (graph.turns: OSM-restricties + VCP-knippen, zie turnRestrictions.js) gelden voor auto's en taxi's;
+// de kern is daarom per klasse op de lijngraaf berekend (strongCoreTurns), zodat een verbod nooit tot vastlopen leidt.
+import { pointAlong, cumulative, offsetPolyline, strongCoreTurns } from './roadGraph.js';
+import { turnAllowed } from './turnRestrictions.js';
 import { isTaxi } from './taxi.js';
 import { MODEL_DIMS, carModelFor, drivingStyle } from './carModels.js';
 import { laneOffset } from './laneOffset.js';
@@ -95,7 +98,23 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     bike: (e) => e.kind === 'cycleway' || (e.kind === 'road' && e.hw !== 'service' && e.hw !== 'busway'),
   };
   // Kern per soort: sterk samenhangende componenten (≥ 300 m), zodat niemand een fuik of afgesloten stukje in rijdt.
-  const core = { car: strongCore(graph, allowed.car), taxi: strongCore(graph, allowed.taxi) };
+  // Afslag a → b mag als hij niet verboden is én b geen fuik is: na een via-weg-verbod (a → b → c) moet er vanaf b nog
+  // een toegestaan vervolg zijn. Twee rondes: eerst vervolgen op de hele deelgraaf, daarna alleen binnen de kern.
+  const turnPair = (cls, pool) => (a, b) => {
+    if (!turnAllowed(graph, cls, a, b)) return false;
+    if (!graph.turns?.triple.has(b)) return true;
+    return out[edges[b].to].some((c) => pool(c) && turnAllowed(graph, cls, b, c, a));
+  };
+  const coreFor = (cls) => {
+    const first = strongCoreTurns(graph, allowed[cls], turnPair(cls, (c) => allowed[cls](edges[c])));
+    if (!graph.turns?.triple.size) return { core: first, turn: turnPair(cls, (c) => first[c]) };
+    const second = strongCoreTurns(graph, allowed[cls], turnPair(cls, (c) => first[c]));
+    return { core: second, turn: turnPair(cls, (c) => second[c]) };
+  };
+  const carCore = coreFor('car'), taxiCore = coreFor('taxi');
+  const core = { car: carCore.core, taxi: taxiCore.core };
+  /** Afslag a → b toegestaan voor klasse cls (verboden + via-weg-fuiken; fietsers volgen geen afslagverboden). */
+  const turnFn = { car: carCore.turn, taxi: taxiCore.turn, bike: () => true };
   const spawnable = {
     car: edges.map((e, i) => i).filter((i) => core.car[i] && edges[i].hw !== 'service' && edges[i].length > 8),
     taxi: edges.map((e, i) => i).filter((i) => core.taxi[i] && edges[i].hw !== 'service' && edges[i].length > 8),
@@ -188,25 +207,37 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
 
   const nextCache = { car: new Map(), taxi: new Map(), bike: new Map() };
   const destCache = new Map();
-  function chooseNext(a, e) {
+  /** Volgende kant na e; `prev` = de kant vóór e (voor afslagverboden via een tussenstuk), -1 als onbekend. */
+  function chooseNext(a, e, prev = -1) {
     const cls = clsOf(a);
     if (a.excursion) { a.excursion = 0; return rev[e]; } // bestemming bereikt: keren en terug naar de kern
     let cands = nextCache[cls].get(e);
     if (!cands) { cands = candidates(cls, e); nextCache[cls].set(e, cands); }
     if (cls !== 'bike') {
-      // bestemmingsverkeer: lage kans, en alleen een tweerichtingsstraat in die vanaf hier terug kan
-      let dest = destCache.get(e);
-      if (!dest) { dest = out[edges[e].to].filter((n) => edges[n].kind === 'road' && acc(edges[n]) === 'dest' && rev[n] >= 0 && edges[n].seg !== edges[e].seg); destCache.set(e, dest); }
+      // bestemmingsverkeer: lage kans, en alleen een tweerichtingsstraat in die vanaf hier terug kan (met toegestane
+      // afslag erin, keren aan het eind en een vervolg in de kern bij terugkomst): nooit erdoorheen
+      const key = cls === 'taxi' ? -1 - e : e;
+      let dest = destCache.get(key);
+      if (!dest) {
+        dest = out[edges[e].to].filter((n) => edges[n].kind === 'road' && acc(edges[n]) === 'dest' && rev[n] >= 0 && edges[n].seg !== edges[e].seg
+          && turnFn[cls](e, n) && turnAllowed(graph, cls, n, rev[n], e) && out[edges[n].from].some((m) => core[cls][m] && turnAllowed(graph, cls, rev[n], m, n)));
+        destCache.set(key, dest);
+      }
       if (dest.length && rng() < DEST_CHANCE) { a.excursion = 1; return dest[Math.floor(rng() * dest.length)]; }
     }
     if (!cands.length) return -1;
+    if (prev >= 0 && cls !== 'bike' && graph.turns?.triple.has(e)) { // verbod over een tussenstuk (via-weg)
+      const okc = cands.filter((n) => turnAllowed(graph, cls, e, n, prev));
+      if (okc.length) cands = okc;
+    }
     return cands[Math.floor(rng() * cands.length)];
   }
 
   function candidates(cls, e) {
     const cur = edges[e];
-    let opts = cls === 'bike' ? [] : out[cur.to].filter((n) => core[cls][n]);
-    if (!opts.length) opts = out[cur.to].filter((n) => allowed[cls](edges[n])); // buiten de kern (bv. fietsers): gewone regels
+    const turn = (n) => turnFn[cls](e, n);
+    let opts = cls === 'bike' ? [] : out[cur.to].filter((n) => core[cls][n] && turn(n));
+    if (!opts.length) opts = out[cur.to].filter((n) => allowed[cls](edges[n]) && turn(n)); // buiten de kern (bv. fietsers): gewone regels
     let cands = opts.filter((n) => edges[n].seg !== cur.seg);
     if (cls !== 'bike' && cands.some((n) => edges[n].hw !== 'service')) cands = cands.filter((n) => edges[n].hw !== 'service');
     if (!cands.length) cands = opts; // doodlopend: keren
@@ -539,8 +570,9 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
           const pe = old.points.at(-1), ps = next.points[0];
           a.ox += pe[0] - ps[0]; a.oz += pe[1] - ps[1];
           a.t -= old.length;
+          const prevEdge = a.edge;
           a.edge = a.target; syncCount(a);
-          a.target = chooseNext(a, a.edge);
+          a.target = chooseNext(a, a.edge, prevEdge);
           if (a.taxi) enterStand(a);
         }
       }

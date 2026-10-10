@@ -131,7 +131,8 @@ export async function buildHoogkerk({ ring, core, coreBagIds }) {
   } catch { console.warn('Hoogkerk: geen BAG-gebruiksdoel-cache; draai node scripts/fetch-hoogkerk.mjs vbo'); }
   let monuments = [];
   try { monuments = JSON.parse(await readFile(HK_CACHE.monumenten, 'utf8')); } catch { console.warn('Hoogkerk: geen monumenten-cache'); }
-  return { roads, water, green, rural, plazas, props, markings, osmBuildings, bag, pois, osmPoiList, vboRows, monuments, houseboats, movable, stats };
+  const turnRestrictions = (c.turnRestrictions ?? []).filter((t) => ext(t.at)); // afslagverboden buiten de kern
+  return { roads, water, green, rural, plazas, props, markings, osmBuildings, bag, pois, osmPoiList, vboRows, monuments, houseboats, movable, turnRestrictions, stats };
 }
 
 /** Dakkleur uit de Hoogkerk-luchtfoto's voor panden zonder roofColor (ontbrekende tegels: overgeslagen). */

@@ -5,12 +5,13 @@ import { applyVcpOverrides, VCP_OVERRIDES } from '../src/lib/vcpOverrides.js';
 import { inDiepenring } from '../src/lib/diepenring.js';
 import { buildRoadGraph } from '../src/lib/roadGraph.js';
 import { ALLOWED_ACCESS } from '../src/lib/access.js';
+import { turnAllowed } from '../src/lib/turnRestrictions.js';
 
 const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
 
-// Bekende, bewust niet aangepaste kandidaat-lekken (bij twijfel rapporteren, niet aanpassen). Een NIEUW lek laat de test falen.
-// Prinsenstraat (ZO, eenrichting) loopt in op de Herestraat-kruising (~166,562) waar Raamstraat (ZW, eenrichting uit) begint:
-// rijdt een auto daar door, dan wisselt hij van sector zonder de ring; of dat in werkelijkheid zo is, is uit OSM niet te zeggen.
+// findLeaks kijkt ongericht naar wegen (zonder afslagverboden). Prinsenstraat (ZO, eenrichting) en Raamstraat (ZW,
+// eenrichting uit) raken elkaar op de Herestraat-kruising (~166,562); dat lek is gedicht met het VCP-afslagverbod
+// Prinsenstraat -> Raamstraat (VCP_TURN_OVERRIDES), zie de gerichte test hieronder. Een NIEUW lek laat de test falen.
 const OPEN_LEAKS = [['Prinsenstraat', 'Raamstraat']];
 
 describe('sectorOf', () => {
@@ -54,24 +55,39 @@ describe('VCP op de echte data (public/city.json)', () => {
     const ring = city.roads.filter((r) => RING_NAMES.has(r.name) && r.access === 'all');
     expect(ring.length).toBeGreaterThan(30);
   });
-  it('directe graaf: vanuit elke sector bereikt een auto zonder ring geen andere sector (auto = access all)', () => {
+  it('gerichte graaf met afslagverboden: vanuit elke sector bereikt een auto zonder ring geen andere sector (auto = access all)', () => {
     const roads = city.roads.filter((r) => !RING_NAMES.has(r.name) && inDiepenring(...r.points[r.points.length >> 1]));
-    const g = buildRoadGraph(roads);
+    const g = buildRoadGraph(roads, { turns: city.turnRestrictions });
     const open = (e) => e.kind === 'road' && e.access === 'all';
     const sec = g.nodes.map((n) => sectorOf(n.x, n.z));
-    const seen = new Set(); const crossed = [];
-    for (let s = 0; s < g.nodes.length; s++) {
-      if (!sec[s] || seen.has(s)) continue;
-      const stack = [s]; const reach = new Set([s]); const found = new Set([sec[s]]);
+    const crossed = [];
+    // per startkant: alle kanten die een auto vandaar kan bereiken (lijngraaf, dus met afslagverboden)
+    for (let s = 0; s < g.edges.length; s++) {
+      if (!open(g.edges[s]) || !sec[g.edges[s].from]) continue;
+      const seen = new Set([s]); const stack = [s]; const found = new Set([sec[g.edges[s].from]]);
       while (stack.length) {
-        const v = stack.pop();
-        for (const ei of g.out[v]) { const e = g.edges[ei]; if (!open(e) || reach.has(e.to)) continue; reach.add(e.to); stack.push(e.to); if (sec[e.to]) found.add(sec[e.to]); }
+        const a = stack.pop();
+        for (const b of g.out[g.edges[a].to]) {
+          if (seen.has(b) || !open(g.edges[b]) || !turnAllowed(g, 'car', a, b)) continue;
+          seen.add(b); stack.push(b);
+          const sc = sec[g.edges[b].to]; if (sc) found.add(sc);
+        }
       }
-      for (const v of reach) seen.add(v);
-      if (found.size > 1) crossed.push([...found].sort().join('-'));
+      if (found.size > 1) crossed.push(`${[...found].sort().join('-')} vanaf ${roads[g.edges[s].ri].name}`);
     }
-    // alleen de open kandidaat (ZO-ZW) mag voorkomen
-    expect([...new Set(crossed)].filter((c) => c !== 'ZO-ZW')).toEqual([]);
+    expect([...new Set(crossed)]).toEqual([]);
+  });
+  it('het VCP-afslagverbod Prinsenstraat -> Raamstraat staat in city.json en ligt op de graaf', () => {
+    const t = city.turnRestrictions.find((r) => r.vcp === 'Prinsenstraat -> Raamstraat');
+    expect(t).toBeTruthy();
+    const g = buildRoadGraph(city.roads, { turns: [t] });
+    expect(g.turns.resolved).toBe(1);
+    const from = g.edges.findIndex((e) => city.roads[e.ri].name === 'Prinsenstraat' && Math.hypot(g.nodes[e.to].x - 166, g.nodes[e.to].z - 561.6) < 1);
+    const to = g.edges.findIndex((e) => city.roads[e.ri].name === 'Raamstraat' && Math.hypot(g.nodes[e.from].x - 166, g.nodes[e.from].z - 561.6) < 1);
+    const south = g.edges.findIndex((e) => city.roads[e.ri].name === 'Herestraat' && e.access === 'all' && Math.hypot(g.nodes[e.from].x - 166, g.nodes[e.from].z - 561.6) < 1);
+    expect(turnAllowed(g, 'car', from, to)).toBe(false);
+    expect(turnAllowed(g, 'taxi', from, to)).toBe(false);
+    expect(turnAllowed(g, 'car', from, south)).toBe(true); // linksaf de Herestraat in, naar de Herebinnensingel
   });
   it('busroutes blijven geldig: elk routepunt ligt binnen 12 m van een voor bussen toegestane weg', () => {
     const g = buildRoadGraph(city.roads);
