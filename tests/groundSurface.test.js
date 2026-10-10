@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  materialFor, layerOf, SURFACE_MATERIALS, applyGroundProfiles, isRaised, createRoadCrossing, betweenCarriageways, fillStripItems, markable, kerbCarriage, kerbSide, roleOf,
+  materialFor, allowedPair, plainFill, layerOf, SURFACE_MATERIALS, applyGroundProfiles, isRaised, createRoadCrossing, betweenCarriageways, fillStripItems, markable, kerbCarriage, kerbSide, roleOf,
 } from '../src/lib/groundSurface.js';
 import { STREET_PROFILES, profileFor } from '../src/lib/streetProfiles.js';
 import { createGroundIndex, uncoveredRuns, coveredFraction, groundKerbs } from '../src/lib/groundCover.js';
@@ -36,11 +36,56 @@ describe('klasse → materiaal (vaste set)', () => {
     expect(materialFor('trottoir', { surf: 'gebakken klinkers' })).toBe('baksteen');
     expect(materialFor('trottoir', { surf: 'asfalt' })).toBe('asfalt');
   });
-  it('fietspad rood als vrijliggend fietspad, winkelstraat geel, overige klassen geen materiaal', () => {
+  it('fietspad rood als vrijliggend fietspad, winkelstraat geel, groen/water/kade geen materiaal', () => {
     expect(materialFor('fietspad', { surf: 'asfalt' })).toBe('fietspad');
     expect(materialFor('fietsklinker', { surf: 'gebakken klinkers' })).toBe('fietsklinker');
     expect(materialFor('trottoir', { surf: 'gebakken klinkers', shop: true, centre: true })).toBe('winkel');
-    for (const cls of ['gras', 'water', 'erf', 'kade', 'halfverhard']) expect(materialFor(cls, { surf: '' })).toBeNull();
+    for (const cls of ['gras', 'water', 'kade']) for (const centre of [true, false]) expect(materialFor(cls, { surf: '', centre })).toBeNull();
+  });
+  it('binnenstad: één stoepmateriaal (baksteen) voor stoep, voetgangers, verhard, erf en halfverharding', () => {
+    const surfs = ['tegels', 'betonstraatstenen', 'gebakken klinkers', 'sierbestrating', 'asfalt', 'open verharding', 'cementbeton', ''];
+    for (const cls of ['trottoir', 'voetgangers', 'verhard', 'erf', 'halfverhard']) for (const surf of surfs) {
+      expect(materialFor(cls, { surf, centre: true }), `${cls}/${surf}`).toBe('baksteen');
+    }
+  });
+  it('binnenstad: rijbaan alleen asfalt of klinker, fietspad rood; geen betonstenen, tegels of losse kinderkopjes', () => {
+    const surfs = ['asfalt', 'gebakken klinkers', 'betonstraatstenen', 'tegels', 'beton element', 'cementbeton', 'open verharding', ''];
+    for (const cls of ['asfalt', 'rijklinker', 'parkeren']) for (const surf of surfs) for (const cobble of [false, true]) {
+      expect(['asfalt', 'rijklinker'], `${cls}/${surf}`).toContain(materialFor(cls, { surf, centre: true, cobble }));
+    }
+    for (const surf of surfs) expect(['fietspad', 'fietsklinker']).toContain(materialFor('fietspad', { surf, centre: true }));
+    expect(materialFor('fietsklinker', { surf: 'gebakken klinkers', centre: true })).toBe('fietsklinker');
+  });
+  it('binnenstad: uitzonderingen alleen via het straatprofiel (Grote Markt visgraat, Vismarkt kinderkopjes, winkelstraten)', () => {
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: profileFor('Grote Markt') })).toBe('visgraat');
+    expect(materialFor('voetgangers', { surf: 'sierbestrating', centre: true, profile: profileFor('Vismarkt') })).toBe('kinderkopjes');
+    expect(materialFor('voetgangers', { surf: 'sierbestrating', centre: true, profile: profileFor('Folkingestraat') })).toBe('winkel');
+    expect(materialFor('voetgangers', { surf: 'sierbestrating', centre: true, shop: true })).toBe('winkel');
+    // visgraat komt nergens anders vandaan dan het profiel
+    for (const cls of ['asfalt', 'rijklinker', 'trottoir', 'voetgangers', 'verhard', 'parkeren', 'erf', 'halfverhard']) {
+      for (const centre of [true, false]) for (const shop of [true, false]) expect(materialFor(cls, { surf: 'sierbestrating', centre, shop })).not.toBe('visgraat');
+    }
+  });
+  it('buiten de diepenring: erf als betontegels, halfverharding als grind (altijd een textuur)', () => {
+    expect(materialFor('erf', { surf: '' })).toBe('tegel');
+    expect(materialFor('halfverhard', { surf: 'zand' })).toBe('grind');
+    expect(materialFor('rijklinker', { surf: 'betonstraatstenen' })).toBe('betonsteen');
+  });
+  it('elk materiaal heeft een textuur (geen effen vlakken), tegels/betonstenen inbegrepen', async () => {
+    const { PAVE_KIND } = await import('../src/groundPaving.js');
+    for (const [k, m] of Object.entries(SURFACE_MATERIALS)) {
+      expect(m.pave, k).toBeTruthy();
+      if (PAVE_KIND) expect(PAVE_KIND[m.pave], k).toBeTypeOf('number');
+    }
+  });
+  it('hooguit twee bestratingsmaterialen per straat (allowedPair)', () => {
+    const p = allowedPair([
+      { group: 'stoep', mat: 'tegel', area: 100 }, { group: 'rijbaan', mat: 'asfalt', area: 200 }, { group: 'rijbaan', mat: 'betonsteen', area: 50 },
+    ]);
+    expect([...p.set].sort()).toEqual(['asfalt', 'tegel']);
+    expect(p.rijbaan).toBe('asfalt');
+    const q = allowedPair([{ group: 'stoep', mat: 'asfalt', area: 10 }, { group: 'rijbaan', mat: 'asfalt', area: 200 }, { group: 'rijbaan', mat: 'rijklinker', area: 30 }, { group: 'stoep', mat: 'tegel', area: 5 }]);
+    expect([...q.set].sort()).toEqual(['asfalt', 'rijklinker']);
   });
   it('lagen volgen de stapel: rijbaan ROAD, fietspad CYCLE, stoep PED, rest GREEN', () => {
     expect(layerOf('asfalt')).toBe('ROAD'); expect(layerOf('parkeren')).toBe('ROAD');
@@ -255,5 +300,57 @@ describe('textuur baksteen/tegels', () => {
     const t = paintTegel();
     expect(t.meters[0]).toBeCloseTo(1.2);
     expect(t.data.length).toBe(t.width * t.height * 4);
+  });
+});
+
+describe('uniform straatbeeld: binnen/buiten de diepenring, twee materialen per straat, effen OSM-paden', () => {
+  const city = (centre) => ({
+    roads: [
+      { id: 1, name: 'Proefstraat', group: 'road', kind: 'residential', width: 6, points: [[1, 2], [79, 2]] },
+      { id: 2, name: 'Pad', group: 'pedestrian', kind: 'footway', width: 2, points: [[200, 50], [220, 50]] },
+      { id: 3, name: 'Fietspad', group: 'cycleway', kind: 'cycleway', width: 2, red: true, points: [[200, 80], [220, 80]] },
+    ],
+    plazas: [],
+    ground: [
+      { cls: 'asfalt', surf: 'asfalt', rings: [rect(0, 0, 80, 4)] },
+      { cls: 'parkeren', surf: 'betonstraatstenen', rings: [rect(0, 4, 80, 6)] }, // derde materiaal → rijbaanmateriaal
+      { cls: 'trottoir', surf: 'tegels', rings: [rect(0, 6, 80, 9)] },
+      { cls: 'erf', surf: '', rings: [rect(0, 9, 80, 20)] },
+      { cls: 'halfverhard', surf: 'zand', rings: [rect(0, -10, 80, 0)] },
+    ],
+    centre,
+  });
+  it('binnen: stoep en erf baksteen, parkeervlak geen betonsteen; buiten: tegels, grind en parkeervlak als de rijbaan', () => {
+    const c = city(true);
+    applyGroundProfiles(c, { inRing: () => true });
+    const [asf, park, stoep, erf, half] = c.ground;
+    expect([asf.mat, stoep.mat, erf.mat, half.mat]).toEqual(['asfalt', 'baksteen', 'baksteen', 'baksteen']);
+    expect(park.mat).toBe('asfalt'); // betonstenen → klinkers (binnenstad) → derde materiaal → rijbaanmateriaal
+    expect(materialFor('parkeren', { surf: 'betonstraatstenen', centre: true })).toBe('rijklinker');
+    const o = city(false);
+    const { stats } = applyGroundProfiles(o, { inRing: () => false });
+    const [oa, op, os, oe, oh] = o.ground;
+    expect([oa.mat, os.mat, oe.mat, oh.mat]).toEqual(['asfalt', 'tegel', 'tegel', 'grind']);
+    expect(op.mat).toBe('asfalt'); // betonsteen zou het derde materiaal in de straat zijn
+    expect(stats.unified).toBeGreaterThan(0);
+  });
+  it('effen OSM-voetpad/-fietspad zonder BGT-buur krijgt een getextureerd vulmateriaal', () => {
+    const c = city(true);
+    applyGroundProfiles(c, { inRing: (x) => x > 100 });
+    const pad = c.roads[1], fiets = c.roads[2];
+    expect(pad.runFill[0]?.mat).toBe('baksteen');
+    expect(fiets.runFill[0]?.mat).toBe('fietspad');
+    expect(c.roads[0].runFill.every((f) => f === null || f.mat)).toBe(true);
+    const fills = fillStripItems(c.roads);
+    expect(fills.some((f) => f.mat === 'baksteen' && f.layer === 'PED')).toBe(true);
+  });
+  it('plainFill: geen vulling voor rijwegen, getextureerde OSM-paden of buiten het speelgebied', () => {
+    const line = [[0, 0], [10, 0]];
+    expect(plainFill({ group: 'road' }, line)).toBeNull();
+    expect(plainFill({ group: 'pedestrian', surface: 'sett' }, line)).toBeNull();
+    expect(plainFill({ group: 'pedestrian', paving: 'winkel' }, line)).toBeNull();
+    expect(plainFill({ group: 'pedestrian' }, line, () => false, () => false)).toBeNull();
+    expect(plainFill({ group: 'pedestrian' }, line, () => false).mat).toBe('tegel');
+    expect(plainFill({ group: 'cycleway', red: false }, line).mat).toBe('asfalt');
   });
 });

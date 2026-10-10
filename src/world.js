@@ -21,8 +21,9 @@ import { liftTriangles } from './lib/liftGeometry.js';
 import { createGroundMask, createGroundMaterial, createGrassMaterial, setGrassKind } from './grass.js';
 import { PAVE_ID, cumulativeLengths, segmentUv, rotatedUv } from './lib/paving.js';
 import { buildGround } from './ground.js';
+import { asphaltStripMaterial } from './groundPaving.js';
 import { FastEdgesGeometry } from './lib/fastEdges.js';
-import { fillStripItems } from './lib/groundSurface.js';
+import { fillStripItems, SURFACE_MATERIALS } from './lib/groundSurface.js';
 
 /** public/buildings.bin → Int16Array (v5: xyz per vertex in 4 cm-eenheden rond de gebouwoorsprong, 9 per driehoek); main.js decodeert naar meters. */
 export async function loadBuildings(url) {
@@ -470,7 +471,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
       addIf(group, merged(plain.filter((r) => !r.red).flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cyclewayGrey }), 'CYCLE')));
       continue;
     }
-    addIf(group, merged(plain.flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] }), kind === 'road' ? 'ROAD' : 'PED')));
+    addIf(group, merged(plain.flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(kind === 'road' ? asphaltStripMaterial(SURFACE_MATERIALS.asfalt.color) : new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] }), kind === 'road' ? 'ROAD' : 'PED')));
   }
 
   const buildingMats = getBuildingMaterials();

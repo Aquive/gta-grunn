@@ -13,7 +13,7 @@ import { liftY } from './lib/surface.js';
 // de stoep (de zichtbare trede van ~11 cm), langs lagere buren (fietspad, berm, plein, kade) een smalle opsluitband.
 
 const KERB_COLOR = '#c8c2b4';     // OSM-banden (zonder BGT): lichte betonband
-const BGT_KERB = '#848c96';       // blauwgrijze band (Street View Oosterstraat, als kleurreferentie)
+const BGT_KERB = '#7d8187';       // blauwgrijze band (Street View Oosterstraat, als kleurreferentie); gedempt: niet te licht of blauw
 const GUTTER = '#5c4b42';         // goot: donkere gebakken klinkers
 const EDGE_COLOR = '#8f8c85';     // opsluitband: grijs beton
 const KERB_TOP = ROAD + 0.05;     // lage band (stoep/fietspad op PED/CYCLE): ~5 cm boven de rijbaan

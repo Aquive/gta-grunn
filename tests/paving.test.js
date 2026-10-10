@@ -176,15 +176,20 @@ describe('textuur en kleur', () => {
       expect(winkelCell(WINKEL.width, y)).toEqual(winkelCell(0, y));
     }
   });
-  it('visgraat: bont (roodbruine én blauwgrijze stenen), ~5 m per tegel', () => {
+  it('visgraat: bruinrood en grijsrood, nergens paars of blauw (geen mauve plein), ~5 m per tegel', () => {
     const V = { ...VISGRAAT, size: 128, ss: 1 }; // klein en snel
     const t = paintVisgraat(V);
     expect(VISGRAAT_METERS[0]).toBeCloseTo(4.98, 1);
-    let red = 0, blue = 0;
-    for (let i = 0; i < t.data.length; i += 4) { const [r, , b] = [t.data[i], t.data[i + 1], t.data[i + 2]]; if (r > b + 15) red++; if (b > r + 2) blue++; }
+    let red = 0, grey = 0, blue = 0;
+    for (let i = 0; i < t.data.length; i += 4) {
+      const r = t.data[i], g = t.data[i + 1], b = t.data[i + 2];
+      if (r > b + 25) red++; else if (r >= b) grey++;
+      if (b > r || b > g + 4) blue++; // blauw of paars/mauve (b boven g)
+    }
     const n = t.data.length / 4;
-    expect(red / n).toBeGreaterThan(0.25);
-    expect(blue / n).toBeGreaterThan(0.15);
-    near(mean(t), '#6a5658', 18);
+    expect(red / n).toBeGreaterThan(0.3);
+    expect(grey / n).toBeGreaterThan(0.1);
+    expect(blue / n).toBeLessThan(0.01);
+    near(mean(t), '#6e5549', 18);
   });
 });
