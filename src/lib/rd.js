@@ -38,3 +38,39 @@ export function localFrame(origin) {
     },
   };
 }
+
+/**
+ * RD → lokale meters (zoals project() rond `origin`) voor gebieden ver van de oorsprong (Hoogkerk, 4,4 km west):
+ * localFrame(ORIGIN) is lineair en wijkt daar ~2 m af. Hier per cel van `cell`° een eigen linearisatie rond het
+ * celmidden (fout < 1 cm); de cel volgt uit een eerste schatting met het grove frame, dus hetzelfde RD-punt geeft
+ * altijd hetzelfde resultaat (gedeelde muren van buurpanden blijven aansluiten).
+ */
+export function rdGridFrame(origin, cell = 0.004) {
+  const coarse = localFrame(origin);
+  const R = 6371000, DEG = Math.PI / 180;
+  const kx = DEG * R * Math.cos(origin.lat * DEG), kz = DEG * R;
+  const frames = new Map();
+  const frameAt = (ilat, ilon) => {
+    const k = `${ilat},${ilon}`;
+    let f = frames.get(k);
+    if (f) return f;
+    const lat0 = (ilat + 0.5) * cell, lon0 = (ilon + 0.5) * cell;
+    const o = toRD(lat0, lon0), h = 0.001;
+    const n1 = toRD(lat0 + h, lon0), n0 = toRD(lat0 - h, lon0), e1 = toRD(lat0, lon0 + h), e0 = toRD(lat0, lon0 - h);
+    const a = (n1.x - n0.x) / (2 * h), b = (e1.x - e0.x) / (2 * h), c = (n1.y - n0.y) / (2 * h), d = (e1.y - e0.y) / (2 * h);
+    f = { o, lat0, lon0, a, b, c, d, det: a * d - b * c };
+    frames.set(k, f);
+    return f;
+  };
+  return {
+    x: coarse.x, y: coarse.y,
+    toLocal(rx, ry) {
+      const [cx, cz] = coarse.toLocal(rx, ry);
+      const lat = origin.lat - cz / kz, lon = origin.lon + cx / kx;
+      const f = frameAt(Math.floor(lat / cell), Math.floor(lon / cell));
+      const dx = rx - f.o.x, dy = ry - f.o.y;
+      const dlat = (f.d * dx - f.b * dy) / f.det, dlon = (-f.c * dx + f.a * dy) / f.det;
+      return [(f.lon0 + dlon - origin.lon) * kx, -(f.lat0 + dlat - origin.lat) * kz];
+    },
+  };
+}

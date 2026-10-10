@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BUILDINGS_FORMAT } from './lib/bag.js';
 import { pointInPolygon } from './lib/polygon.js';
 import { hash01 } from './lib/facadeClass.js';
 import { surfaceY } from './lib/surface.js';
@@ -95,7 +94,7 @@ function facadeMatrix(e) {
 }
 
 function wallVerts(positions, b) {
-  const s = BUILDINGS_FORMAT.scale, out = [];
+  const s = 1, out = []; // positions in meters (bag.decodeBuildings, buildings.bin v5)
   for (let i = b.wallStart; i < b.wallStart + b.wallCount; i += 3) out.push([positions[i] * s, positions[i + 1] * s, positions[i + 2] * s]);
   return out;
 }
@@ -173,7 +172,7 @@ function createVatFigures(people) {
   };
 }
 
-export function createStudents(city, positions = new Int16Array(0), { societies = SOCIETIES, obstacles = [] } = {}) {
+export function createStudents(city, positions = new Float32Array(0), { societies = SOCIETIES, obstacles = [] } = {}) {
   const group = new THREE.Group();
   group.name = 'studentenverenigingen';
   const A = makeAtlas();

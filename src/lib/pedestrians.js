@@ -4,11 +4,16 @@
 import { cumulative, pointAlong } from './roadGraph.js';
 import { bboxOf, pointInPolygon } from './polygon.js';
 import { mulberry32 } from './traffic.js';
+import { createNearPool, boxOfPoints } from './nearPool.js';
 
 // p.pace: snelheidsfactor per voetganger (standaard 1; src/crowd.js zet die per persona, ouderen ~0,75)
 export const PED = { count: 120, speed: 1.3, radius: 0.22, stopDist: 3, hotWeight: 3, cooldown: 3, hitSpeed: 1.5 };
 export const PED_DESPAWN = 180;       // m van de speler (per as)
 export const PED_RESPAWN = [40, 150]; // m van de speler
+// Dichtheid: hooguit één voetganger per PED_PER_WEIGHT gewicht (≈ m looproute, Herestraat/Grote Markt ×3) in de buurt;
+// anders klonterden alle voetgangers samen op de paar paden in een rustige wijk of de corridor.
+export const PED_PER_WEIGHT = 35;
+export const PED_MIN_ACTIVE = 10; // dorpskern/corridor niet uitgestorven
 const HOT_ROAD = /Herestraat/;
 const HOT_PLAZA = /^Grote Markt$/;
 const PLAYER = { length: 4.2, width: 1.9 };
@@ -69,11 +74,23 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
   let ref0 = center ? { x: center.x, z: center.z } : null;
   const P = { x: 0, z: 0, dx: 0, dz: 0 };
 
-  function pickArea() {
-    const r = rng() * total;
-    let lo = 0, hi = cumWeight.length - 1;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (cumWeight[m] < r) lo = m + 1; else hi = m; }
-    return lo;
+  // Gebieden rond de speler (Hoogkerk-uitbreiding): gewogen kiezen binnen PED_RESPAWN[1] + 100 m (nearPool.js)
+  const nearAreas = createNearPool(areas.map((_, i) => i), (i) => areas[i].bbox ?? boxOfPoints(areas[i].points ?? areas[i].polygon),
+    { radius: PED_RESPAWN[1] + 100, weightOf: (i) => areas[i].weight });
+  function pickArea(ref = null) {
+    let near = ref ? nearAreas(ref.x, ref.z) : null;
+    if (near && !(near.idx.length && near.idx.length < areas.length / 2)) near = null; // klein net: alles
+    const cum = near ? near.cum : cumWeight, tot = near ? near.total : total;
+    const r = rng() * tot;
+    let lo = 0, hi = cum.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < r) lo = m + 1; else hi = m; }
+    return near ? near.idx[lo] : lo;
+  }
+  /** Aantal voetgangers dat rond ref actief mag zijn (gewicht van de looproutes in de buurt). */
+  function budgetAt(ref) {
+    const near = nearAreas(ref.x, ref.z);
+    const w = near.idx.length && near.idx.length < areas.length / 2 ? near.total : total;
+    return Math.min(peds.length, Math.max(PED_MIN_ACTIVE, Math.round(w / PED_PER_WEIGHT)));
   }
   const pt = [0, 0];
   function pointInArea(a) {
@@ -100,7 +117,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
   /** Plaatst p in een gewogen willekeurig gebied op lo–hi m van ref. */
   function relocate(p, ref, lo, hi) {
     for (let i = 0; i < 80; i++) {
-      const ai = pickArea(), a = areas[ai];
+      const ai = pickArea(Number.isFinite(hi) ? ref : null), a = areas[ai];
       let x, z;
       if (a.type === 'line') {
         const t = rng() * a.length;
@@ -130,11 +147,14 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
       for (const p of peds) if (!relocate(p, ref0, 6, PED_RESPAWN[1])) relocate(p, ref0, 6, Infinity);
     }
     const ref = player ?? ref0;
+    const budget = budgetAt(ref);
     let hits = 0;
     const k = 1 - Math.exp(-dt * 1.5);
     for (let i = 0; i < peds.length; i++) {
       const p = peds[i];
       p.prevX = p.x; p.prevZ = p.z; p.prevHeading = p.heading;
+      if (i >= budget) { p.hidden = true; p.area = -1; p.speed = 0; continue; } // boven de dichtheid: verborgen
+      p.hidden = false;
       if (p.retry > 0) p.retry -= dt;
       else if (p.area < 0 || Math.abs(p.x - ref.x) > PED_DESPAWN || Math.abs(p.z - ref.z) > PED_DESPAWN) {
         if (relocate(p, ref, PED_RESPAWN[0], PED_RESPAWN[1])) continue;

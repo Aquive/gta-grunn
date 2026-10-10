@@ -75,7 +75,7 @@ const spots = [
   // Verdiepte grachten: lage camera langs het Zuiderdiep, kademuur en water 1,3 m onder straat
   { name: 'gracht-kade', query: '?cam=183,-260&from=se&d=25&y=3' },
   // Voetgangers en politie (taak 41)
-  { name: 'voetgangers', query: '?x=14&z=168&h=2.68', wait: 3000 },
+  { name: 'voetgangers', query: '?x=14&z=168&h=2.68', wait: 6000 },
   { name: 'politie', query: '?cam=car&x=160&z=530&h=-0.18&wanted=3&copd=12', wait: 2000 },
   // Gevelborden: merkstijlen, maten en uithangborden in de Herestraat
   { name: 'herestraat', query: '?x=44&z=228&h=2.67' },
@@ -138,6 +138,14 @@ const spots = [
   { name: 'mensen-fietspad', query: '?x=-173&z=281&cam=-173,285&from=s&d=16&y=4', wait: 10000, click: '#whatsnew-panel .wn-title' },
   { name: 'mensen-overzicht', query: '?x=20&z=20&cam=20,20&from=se&d=45&y=18', wait: 4000, click: '#whatsnew-panel .wn-title' },
   { name: 'mensen-variaties', query: '?lineup=20,20&cam=20,18&from=nw&d=7&y=1.8', click: '#whatsnew-panel .wn-title' },
+  // Uitbreiding Hoogkerk: Hoendiep-corridor (weg + kanaal), Kerkstraat en kerk in Hoogkerk, hele kaart (K)
+  { name: 'hoendiep-corridor', query: '?x=-2426&z=533&h=-1.47&cam=-2300,560&from=e&d=160&y=60', wait: 6000 },
+  { name: 'hoendiep-weg', query: '?x=-2950&z=488&h=-1.5&cam=-2990,487&from=e&d=50&y=7', wait: 6000 },
+  { name: 'kerkstraat-hoogkerk', query: '?x=-4392&z=360&h=0&cam=-4392,240&from=s&d=70&y=9', wait: 6000 },
+  { name: 'hoogkerk-overzicht', query: '?cam=-4380,300&from=s&d=260&y=120', wait: 6000 },
+  { name: 'kaart-hoogkerk', query: '?kaart=heel', key: 'k', wait: 1000 },
+  { name: 'rand-corridor', query: '?cam=-2950,395&from=s&d=60&y=25', wait: 6000 },
+  { name: 'aweg-aansluiting', query: '?cam=-800,430&from=e&d=110&y=45', wait: 6000 },
   // Studentenverenigingen: Vindicat (Grote Markt) en Dizkartes (Peperstraat), overdag en 's nachts
   { name: 'studenten-vindicat-dag', query: '?cam=118,50&from=w&d=8&y=3.2' },
   { name: 'studenten-vindicat-nacht', query: '?time=night&cam=118,50&from=w&d=8&y=3.2' },
@@ -160,6 +168,10 @@ const spots = [
   // Echte gevelfoto's uit Mapillary (taak 47): telkens met (na) en zonder (voor, ?photos=0); data lokaal, niet in git
   ...[['grotemarkt', '?cam=166,136&from=e&d=13&y=4'], ['vismarkt', '?cam=-30,212&from=nw&d=26&y=7'], ['oude-ebbinge', '?cam=-5,-227&from=sw&d=7&y=2.5'], ['herestraat', '?cam=160,492&from=w&d=11&y=3']]
     .flatMap(([n, q]) => [{ name: `foto-${n}`, query: q, wait: 2500 }, { name: `foto-${n}-voor`, query: `${q}&photos=0`, wait: 1000 }]),
+  // Poeleplein: terrasblok in het midden, terrassen langs de gevels (lib/terrace.js); avond met gloeiende heaters
+  { name: 'poeleplein-terras', query: '?cam=292,116&from=e&d=28&y=7&ly=1', click: '#whatsnew-panel .wn-title' },
+  { name: 'poeleplein-terras-avond', query: '?cam=290,117&from=w&d=30&y=4&ly=1&time=evening', click: '#whatsnew-panel .wn-title' },
+  { name: 'poeleplein-terras-nacht', query: '?cam=288,116&from=nw&d=9&y=2.2&ly=1&time=night', click: '#whatsnew-panel .wn-title' },
   // Bevolking: kinderen, vrouwen, ouderen (stok, rollator, pet), kinderwagen en hond aan de lijn; ?crowddemo=x,z[,lengte]
   // zet van elk groepstype één neer op de Grote Markt, de Herestraat-spots tonen de gewone mix (overdag/'s nachts)
   { name: 'mensen-demo', query: '?crowddemo=60,50,3&cam=61.5,48&from=n&d=4.5&y=1.4&ly=0.7', wait: 9000 },

@@ -14,17 +14,21 @@ export function boundsCorners(b) {
  * @returns {number[][][]}
  */
 export function dashSegments(b, dash = 3, gap = 3) {
-  const corners = boundsCorners(b);
-  const edges = corners.map((p, i) => [p, corners[(i + 1) % 4]]);
+  return dashSegmentsRing(boundsCorners(b), dash, gap);
+}
+
+/** Als dashSegments, maar langs een willekeurige gesloten ring (zonder sluitpunt), bv. city.playArea. */
+export function dashSegmentsRing(corners, dash = 3, gap = 3) {
+  const N = corners.length;
+  const edges = corners.map((p, i) => [p, corners[(i + 1) % N]]);
   const lens = edges.map(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]));
   const total = lens.reduce((a, c) => a + c, 0);
   const at = (s) => { // punt op afstand s langs de omtrek, plus randindex
     let e = 0;
-    while (e < 3 && s > lens[e]) { s -= lens[e]; e++; }
+    while (e < N - 1 && s > lens[e]) { s -= lens[e]; e++; }
     const [p, q] = edges[e], t = lens[e] ? Math.min(1, s / lens[e]) : 0;
     return { pt: [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], e };
   };
-  const startOf = [0]; for (let i = 0; i < 4; i++) startOf.push(startOf[i] + lens[i]);
   const out = [];
   const period = dash + gap;
   const n = Math.floor(total / period);
@@ -98,9 +102,17 @@ export function dropInsideFootprints(dashes, footprints) {
     for (const [x, z] of f) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     return [x0, z0, x1, z1];
   });
+  // raster van 50 m op de bbox'en: de polygoonrand van 13 km × 7700 panden blijft zo ~10 ms i.p.v. ~400 ms
+  const C = 50, grid = new Map();
+  boxes.forEach((b, i) => {
+    for (let gx = Math.floor(b[0] / C); gx <= Math.floor(b[2] / C); gx++) for (let gz = Math.floor(b[1] / C); gz <= Math.floor(b[3] / C); gz++) {
+      const k = `${gx},${gz}`; const l = grid.get(k); if (l) l.push(i); else grid.set(k, [i]);
+    }
+  });
   return dashes.filter((d) => {
     const mid = midpoint(d);
-    return !footprints.some((f, i) => inBox(mid, boxes[i]) && pip(mid, f));
+    const cand = grid.get(`${Math.floor(mid[0] / C)},${Math.floor(mid[1] / C)}`) ?? [];
+    return !cand.some((i) => inBox(mid, boxes[i]) && pip(mid, footprints[i]));
   });
 }
 

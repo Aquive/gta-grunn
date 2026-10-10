@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { parseBagFeature, triangulateSurface, packBuildings, BUILDINGS_FORMAT, validateBuildings } from '../src/lib/bag.js';
+import { parseBagFeature, triangulateSurface, packBuildings, BUILDINGS_FORMAT, validateBuildings, decodeBuildings, buildingOrigin } from '../src/lib/bag.js';
 import { localFrame } from '../src/lib/rd.js';
 import { ORIGIN } from '../src/lib/coords.js';
 
@@ -134,7 +134,7 @@ describe('packBuildings', () => {
     expect(meta[0].surfaces).toBeUndefined();
   });
   it('Int16 in eenheden van 4 cm: 1,000 m → 25', () => {
-    expect(BUILDINGS_FORMAT).toEqual({ type: 'int16', scale: 0.04, version: 4 });
+    expect(BUILDINGS_FORMAT).toEqual({ type: 'int16', scale: 0.04, version: 5 });
     const wall = { kind: 'wall', onEdge: true, ring: [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], holes: [] };
     const q = new Int16Array(packBuildings([{ id: 'q', footprint: [[0, 0], [1, 0], [1, 1], [0, 0]], surfaces: [wall] }]).bin);
     expect(q.length).toBe(18);
@@ -143,11 +143,12 @@ describe('packBuildings', () => {
     const maxY = Math.max(...roof.ring.map((p) => p[1]));
     expect(Math.max(...pos.subarray(meta[0].roofStart).filter((_, i) => i % 3 === 1))).toBe(Math.round(maxY / 0.04));
   });
-  it('coördinaat buiten ±1310 m → fout met gebouw-id; zuidrand (station, z ≈ 1065 m) past', () => {
+  it('v5: zuidrand (station, z ≈ 1065 m) absoluut zonder oorsprong; een gebouw groter dan ±1310 m → fout met id', () => {
     const south = { kind: 'wall', ring: [[0, 0, 1065], [1, 0, 1065], [1, 1, 1065]], holes: [] };
-    expect(() => packBuildings([{ id: 'station', footprint: [[0, 1065], [1, 1065], [1, 1066], [0, 1065]], surfaces: [south] }])).not.toThrow();
-    const far = { kind: 'wall', ring: [[1311, 0, 0], [1312, 0, 0], [1312, 1, 0]], holes: [] };
-    expect(() => packBuildings([{ id: 'ver-weg', footprint: [], surfaces: [far] }])).toThrow(/ver-weg/);
+    const { meta } = packBuildings([{ id: 'station', footprint: [[0, 1065], [1, 1065], [1, 1066], [0, 1065]], surfaces: [south] }]);
+    expect(meta[0].o).toBeUndefined();
+    const huge = { kind: 'wall', ring: [[-1400, 0, 0], [1400, 0, 0], [1400, 1, 0]], holes: [] };
+    expect(() => packBuildings([{ id: 'reus', footprint: [], surfaces: [huge] }])).toThrow(/reus/);
   });
   it('binnenmuren (on_footprint_edge: false) optioneel weglaten', () => {
     const c = structuredClone(b);
@@ -206,5 +207,41 @@ describe('packBuildings footprint', () => {
     const fp = [[0, 0], [5, 0.05], [10, 0], [10, 10], [5, 10.5], [0, 10], [0, 0]];
     const { meta } = packBuildings([{ id: 'x', footprint: fp, surfaces: [] }]);
     expect(meta[0].footprint).toEqual([[0, 0], [10, 0], [10, 10], [5, 10.5], [0, 10], [0, 0]]);
+  });
+});
+
+describe('buildings.bin v5: oorsprong per gebouw', () => {
+  const box = (id, x0, z0, h = 6) => ({
+    id, footprint: [[x0, z0], [x0 + 10, z0], [x0 + 10, z0 + 8], [x0, z0]],
+    surfaces: [
+      { kind: 'wall', onEdge: true, ring: [[x0, 0, z0], [x0 + 10, 0, z0], [x0 + 10, h, z0], [x0, h, z0]], holes: [] },
+      { kind: 'roof', ring: [[x0, h, z0], [x0 + 10, h, z0], [x0 + 10, h, z0 + 8], [x0, h, z0 + 8]], holes: [] },
+    ],
+  });
+  it('roundtrip: Grote Markt en Hoogkerk (x ≈ −4360 m) komen binnen het 4 cm-raster terug', () => {
+    const blds = [box('gm', 3.3, -7.1), box('hk', -4361.2, 322.4, 9), box('vinkhuizen', -2430.7, 521.9)];
+    const { bin, meta } = packBuildings(blds);
+    expect(meta[0].o).toBeUndefined();
+    expect(meta[1].o).toEqual([-4500, 500]);
+    expect(meta[2].o).toEqual([-2500, 500]);
+    const city = { buildingsFormat: BUILDINGS_FORMAT, buildings: meta };
+    const raw = new Int16Array(bin);
+    expect(() => validateBuildings(city, raw.length)).not.toThrow();
+    const pos = decodeBuildings(raw, meta);
+    blds.forEach((b, k) => {
+      const m = meta[k];
+      const want = b.surfaces[0].ring;
+      const got = [];
+      for (let i = m.wallStart; i < m.wallStart + m.wallCount; i += 3) got.push([pos[i], pos[i + 1], pos[i + 2]]);
+      for (const g of got) expect(Math.min(...want.map((w) => Math.hypot(w[0] - g[0], w[1] - g[1], w[2] - g[2])))).toBeLessThan(0.035); // ≤ 2 cm per as (4 cm-raster)
+      for (let i = m.roofStart; i < m.roofStart + m.roofCount; i += 3) expect(pos[i + 1]).toBeCloseTo(b.surfaces[1].ring[0][1], 1);
+    });
+  });
+  it('oorsprong: [0, 0] binnen ±1250 m, anders afgerond op 500 m', () => {
+    expect(buildingOrigin([[1000, 0, 1065]])).toEqual([0, 0]);
+    expect(buildingOrigin([[-4380, 0, 300], [-4340, 5, 340]])).toEqual([-4500, 500]);
+  });
+  it('oude versie (v4) wordt geweigerd', () => {
+    expect(() => validateBuildings({ buildingsFormat: { type: 'int16', scale: 0.04, version: 4 }, buildings: [] }, 0)).toThrow('formaat');
   });
 });
