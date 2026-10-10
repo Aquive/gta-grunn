@@ -41,7 +41,7 @@ import { createWeather } from './weather.js';
 import { createSeagulls } from './seagulls.js';
 import { buildWallAds } from './billboards.js';
 import { initLang, t } from './strings.js';
-import { addMlyTex } from './mlytex.js';
+import { addPhotoFacades } from './photofacades.js';
 import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 import { createPedestrianSystem } from './pedestrians.js';
 import { getPeople } from './people.js';
@@ -155,7 +155,6 @@ async function main() {
   scene.add(buildFacadeDetails(city, positions));
   scene.add(buildBuildingDetails(city));
   scene.add(buildStreetStyles(city));
-  addMlyTex(scene); // dev: ?mlytex=1
   const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
   await paintLoading(58, 'Straten en gebouwen bouwen');
@@ -248,6 +247,7 @@ async function main() {
   const bigmap = createBigMap(city, game);
   const freecam = createFreeCam(camera, renderer.domElement, game);
   const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
+  addPhotoFacades(scene, menu); // echte gevelfoto's (taak 47), ?photos=0 schakelt uit
   menu.addControl('E', 'uit-/instappen');
   menu.addControl('Shift', 'rennen (te voet)');
   menu.addControl('Klik + sleep', 'camera tijdelijk draaien');
