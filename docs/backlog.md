@@ -8,7 +8,6 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] **[G]** Itereren gaat te traag: procesoptimalisatie (land.sh/new-wt.sh, snellere smoke, laadtijd 13,5 s omlaag, kleinere taken).
 
 ## Licht
 - [ ] Auto-`setDensity` past alles in één keer toe: geleidelijk maken zoals `setLifeDensity` (≤2 wissels per stap, buiten beeld); losse slaaptest voor bussen.
@@ -16,6 +15,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Laadtijd verder (nu ~4,1 s): mensen-atlas inkleuren ~250 ms na Klaar (opknippen/worker); `createGroundProfile` speler ~170 ms; staart van 100–400 ms-onderdelen (addFacadeAttributes, canals, liftStatic, roadDetails, facadeDetails); `applyGroundProfiles` + BGT-stoepranden naar build-time (~0,2 s).
 - [ ] Bussen: geen deur-offset per busmodel (midden van de bus bij het hokje); rijrichtingen zonder eigen hokje stoppen niet.
 - [ ] Straatprofiel: echte stoephoogte (stoep ~10 cm boven rijbaan; nu ligt ROAD 2 cm boven PED, alleen de band geeft de stap) — raakt layers.js + surfaceY.
 - [ ] Straatprofiel: klinkerrijbaan in echt keperverband i.p.v. dwars gelegde baksteen; goot effen.
@@ -37,6 +37,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] `WEBGL_multi_draw` ontbreekt in sommige browsers (bomen 1 draw call per boom): testen in Safari/Firefox.
 
 ## Zwaar
+- [ ] Nieuwe load-caches gaan uit van onveranderlijke stadsdata na het laden (checken alleen lijst+lengte): bij live-editing/streaming herzien.
 - [ ] Bomen: echte impostor i.p.v. zichtbare overgang op 120 m; bladkaartjes van dichtbij plat.
 - [ ] Schaduwen bij lage zon (nu ondergrens 11°); seizoenen/weer koppelen aan zonsop- en ondergang.
 - [ ] Props/borden/geveldetails per tegel cullen.
