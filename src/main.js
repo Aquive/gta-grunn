@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildSigns } from './signs.js';
 import { buildGraffiti } from './graffiti.js';
 import { buildWorld, loadBuildings } from './world.js';
+import { decodeStyles, applyFacadeStyles } from './lib/facadeStyleData.js';
 import { validateBuildings, decodeBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { landmarkEmissives } from './landmarks-grotemarkt.js';
@@ -55,6 +56,7 @@ import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
 import { createStudents } from './students.js';
 import { initSurface, footprintY } from './lib/surface.js';
+import { applyPaving } from './lib/paving.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
 import { loadCityTiles, playEdgeBrake, clampToPlay, createTileCuller } from './hoogkerk.js';
@@ -105,16 +107,24 @@ async function loadCity() {
   return loadCityTiles(await res.json()); // + city-<tegel>.json van de Hoogkerk-uitbreiding
 }
 
+/** Gemeten gevelstijlen (scripts/facade-styles.mjs); ontbreekt het bestand of ?styles=0: generatorstandaard. */
+async function loadFacadeStyles() {
+  if (new URLSearchParams(location.search).get('styles') === '0') return new Map();
+  try { const res = await fetch('./facade-styles.json'); return res.ok ? decodeStyles(await res.json()) : new Map(); } catch { return new Map(); }
+}
+
 async function main() {
   await paintLoading(4, 'Kaartgegevens laden');
-  const cityP = loadCity(), bldP = loadBuildings('./buildings.bin');
+  const cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles();
   bldP.catch(() => {}); // fout wordt hieronder gemeld; voorkomt unhandled rejection als city.json eerst faalt
   let city, positions;
   try { city = await cityP; }
   catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
   try { positions = await bldP; validateBuildings(city, positions.length); positions = decodeBuildings(positions, city.buildings); }
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
+  applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   await paintLoading(24, 'Stadsgegevens verwerken');
+  applyPaving(city); // bestrating binnen de diepenring (winkelklinker/visgraat, paveWidth tot de gevels), dus vóór initSurface
   initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)
 
   // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).
@@ -444,6 +454,7 @@ async function main() {
     sun.target.position.set(sx, 0, sz);
     sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
     sun.target.updateMatrixWorld();
+    props.trees?.update(camera.position, now / 1000); // boom-LOD (vertakt < 120 m) + wind
     getPeople().update(camera, acc / FIXED_DT, now); // voetgangers + fietsers (VAT-figuren, LOD op cameraafstand)
     renderer.render(scene, camera);
     if (freecam.consumeShot()) {

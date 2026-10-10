@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBreakables } from './lib/breakable.js';
 import { createRoadIndex, nearestRoadSegment } from './lib/nearestRoad.js';
 import { filterTrees, nearestSpacing } from './lib/trees.js';
-import { TREE_TYPES, TREE_TYPE_NAMES, treeVariant, posHash } from './lib/treeTypes.js';
+import { TREE_TYPE_NAMES, treeVariant } from './lib/treeTypes.js';
+import { buildTreeBatches } from './treeModels.js';
 
 const BIKE_COLOURS = ['#1a1a1a', '#2a4f9c', '#b02a2a', '#2f7d3a', '#ececec', '#8a8f94'];
 const MAX_BIKES_PER_RACK = 30;
@@ -13,7 +14,7 @@ const hasBus = (i) => i % 3 === 0; // 1 op 3 haltes, deterministisch op volgorde
 
 const M = new THREE.Matrix4(), BASE = new THREE.Matrix4(), LOCAL = new THREE.Matrix4();
 const Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
-const Y = new THREE.Vector3(0, 1, 0), SC = new THREE.Vector3(1, 1, 1);
+const Y = new THREE.Vector3(0, 1, 0);
 
 /** BASE = T(x,y,z) * Ry(rot) * S(s) */
 function base(x, y, z, rot = 0, s = 1) {
@@ -42,35 +43,6 @@ function instanced(geometry, material, count, castShadow = true) {
   m.castShadow = castShadow;
   m.frustumCulled = false; // instances liggen over de hele stad
   return m;
-}
-
-/** Lage-poly kroon per vorm (x/z-straal 1, y -1..1), vlak geschaduwd, licht gejitterd en donkerder onderin. */
-function crownGeometry(shape) {
-  let g;
-  if (shape === 'lobes') {
-    const lobe = (r, x, y, z) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z);
-    g = mergeGeometries([lobe(0.7, 0, 0.2, 0), lobe(0.55, 0.5, -0.25, 0.15), lobe(0.6, -0.45, -0.2, -0.2), lobe(0.5, 0.05, -0.15, -0.5), lobe(0.5, 0.1, -0.1, 0.5)]);
-  } else g = new THREE.IcosahedronGeometry(1, 1);
-  const pos = g.attributes.position;
-  const shaped = {
-    ovoid: (x, y, z) => { const k = 0.82 + 0.18 * (y + 1) / 2; return [x * k, y, z * k]; },
-    vase: (x, y, z) => { const k = 0.5 + 0.5 * Math.pow((y + 1) / 2, 0.6); return [x * k, y, z * k]; },
-    dome: (x, y, z) => [x, Math.max(y, -0.45), z],
-    slim: (x, y, z) => { const k = 1 - 0.5 * Math.pow((y + 1) / 2, 1.5); return [x * k, y, z * k]; },
-  }[shape];
-  const amp = shape === 'lobes' ? 0.06 : 0.09;
-  const colors = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    if (shaped) [x, y, z] = shaped(x, y, z);
-    const j = 1 + amp * (posHash(x * 7, z * 7, 11 + Math.round(y * 5)) - 0.5) * 2; // zelfde punt → zelfde jitter
-    pos.setXYZ(i, x * j, y * j, z * j);
-    const shade = 0.78 + 0.27 * Math.min(1, Math.max(0, (y + 1) / 2));
-    colors.set([shade, shade, shade], i * 3);
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  g.computeVertexNormals();
-  return g;
 }
 
 function colouredGeometry(geo, colour) {
@@ -115,7 +87,7 @@ function signAtlas(names) {
 }
 
 /**
- * Straatobjecten uit city.props, alles als InstancedMesh (10 draw calls + 1 per boomsoort + 1 stammen).
+ * Straatobjecten uit city.props: InstancedMeshes (≤ 10 draw calls) + 3 BatchedMeshes voor de bomen.
  * @returns {{group: THREE.Group, collisionPolygons: number[][][], counts: Record<string, number>}}
  */
 export function buildProps(city) {
@@ -127,43 +99,23 @@ export function buildProps(city) {
   const by = (kind) => props.filter((p) => p.kind === kind);
   const trees = by('tree'), bikes = by('bikes'), lamps = by('lamp'), stops = by('busstop');
 
-  // Bomen: opgeschoond (geen bomen op rijbaan/in gebouw/water, geen dubbelen), 6 soorten. Eén stam-mesh voor alle bomen
-  // (kleur per instance) + één kroon-mesh per soort die voorkomt: hoogstens 7 draw calls.
+  // Bomen: opgeschoond (geen bomen op rijbaan/in gebouw/water, geen dubbelen), 6 soorten met elk TREE_VARIANTS vertakte
+  // modellen (src/treeModels.js): drie BatchedMeshes (schors, blad, verre kroon) voor alle bomen samen.
   const treeStats = { raw: trees.length, removed: { building: 0, water: 0, road: 0, duplicate: 0 }, types: {} };
   const { kept: keptTrees, removed } = filterTrees(trees, city);
   treeStats.removed = removed;
+  let treeControl = null;
   if (keptTrees.length) {
     const gap = nearestSpacing(keptTrees);
-    const variants = keptTrees.map((t, i) => treeVariant(t, gap[i]));
-    const trunk = instanced(new THREE.CylinderGeometry(0.7, 1, 1, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }), keptTrees.length);
-    const crownMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true, vertexColors: true });
-    const byType = new Map(TREE_TYPE_NAMES.map((n) => [n, []]));
-    const col = new THREE.Color();
-    keptTrees.forEach((t, i) => {
-      const v = variants[i], ty = TREE_TYPES[v.type];
-      const trunkTop = v.height * ty.trunkFrac, span = v.height - trunkTop;
-      const trunkH = trunkTop + span * 0.3, tr = ty.trunkR * (0.85 + 0.3 * posHash(t.x, t.z, 6));
-      Q.setFromAxisAngle(Y, v.rot);
-      trunk.setMatrixAt(i, M.compose(V.set(t.x, 0, t.z), Q, SC.set(tr, trunkH, tr)));
-      trunk.setColorAt(i, col.set(ty.bark).multiplyScalar(0.85 + 0.3 * posHash(t.x, t.z, 7)));
-      byType.get(v.type).push({ t, v, ty, span, trunkTop, i });
+    const items = keptTrees.map((t, i) => {
+      const v = treeVariant(t, gap[i]);
       collisionPolygons.push([[t.x - 0.4, t.z - 0.4], [t.x + 0.4, t.z - 0.4], [t.x + 0.4, t.z + 0.4], [t.x - 0.4, t.z + 0.4], [t.x - 0.4, t.z - 0.4]]);
+      return { x: t.x, z: t.z, ...v };
     });
-    group.add(trunk);
-    for (const [name, list] of byType) {
-      treeStats.types[name] = list.length;
-      if (!list.length) continue;
-      const crown = instanced(crownGeometry(TREE_TYPES[name].shape), crownMat, list.length);
-      list.forEach(({ t, v, ty, span, trunkTop }, k) => {
-        const r = ty.crownR * v.crownScale;
-        Q.setFromAxisAngle(Y, v.rot);
-        crown.setMatrixAt(k, M.compose(V.set(t.x, trunkTop + span / 2, t.z), Q, SC.set(r, span / 2, r)));
-        crown.setColorAt(k, col.set(ty.leaf[v.tone]).multiplyScalar(0.92 + 0.16 * posHash(t.x, t.z, 8)));
-      });
-      crown.name = `boom-${name}`;
-      group.add(crown);
-    }
-    trunk.name = 'boom-stam';
+    for (const name of TREE_TYPE_NAMES) treeStats.types[name] = items.filter((t) => t.type === name).length;
+    treeControl = buildTreeBatches(items);
+    treeStats.models = treeControl.stats;
+    group.add(...treeControl.meshes);
   }
 
   // Fietsenrekken: n = ceil(capacity/2) fietsen in een rij langs rot; fietsen staan dwars erop.
@@ -306,6 +258,7 @@ export function buildProps(city) {
     group,
     collisionPolygons,
     lamps: lampControl,
+    trees: treeControl, // update(camPos, tijd): LOD-wissel + wind
     lampMaterial, // voor dag/nacht: emissive aan bij nacht
     treeStats,
     counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, busstop: stops.length },

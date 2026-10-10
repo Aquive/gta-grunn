@@ -1,12 +1,25 @@
 import { buildWalkAreas, createPedestrians } from './lib/pedestrians.js';
 import { getPeople } from './people.js';
+import { createCrowd, createCrowdDemo } from './crowd.js';
 
 // Voetgangers: simulatie uit lib/pedestrians.js, getekend als Kenney-figuren via de gedeelde VAT-renderer
-// (src/people.js, samen met de fietsers 2 draw calls). update() blijft bestaan voor main.js; het tekenen gebeurt in
-// getPeople().update(camera, …), dat ook de fietsers meeneemt.
+// (src/people.js, samen met de fietsers 2 draw calls). Elke voetganger krijgt via src/crowd.js een persona met
+// eventueel volgers (partner, kinderen) en een rekwisiet (kinderwagen, rollator, hond: +1 draw call).
+// update() blijft bestaan voor main.js; het tekenen gebeurt in getPeople().update(camera, …).
+// Dev: ?crowddemo=x,z zet van elk groepstype één naast elkaar neer (heen en weer lopend).
 export function createPedestrianSystem(city) {
   const sim = createPedestrians(buildWalkAreas(city.roads, city.plazas ?? []), { center: null });
   const people = getPeople();
   people.addSource({ list: sim.peds, kind: 'ped', idBase: 0, visible: () => sim.placed });
-  return { group: people.group, step: sim.step, peds: sim.peds, update() {} };
+  const crowd = createCrowd(sim.peds, people, { visible: () => sim.placed });
+  globalThis.__gtaCrowd = crowd; // dev/meting: persona's (state[i].persona), nachtfactor
+  const demoAt = typeof location !== 'undefined' && new URLSearchParams(location.search).get('crowddemo');
+  const demo = demoAt ? createCrowdDemo(people, ...demoAt.split(',').map(Number)) : null;
+  function step(dt, player) {
+    const hits = sim.step(dt, player);
+    crowd.step(dt);
+    demo?.step(dt);
+    return hits;
+  }
+  return { group: people.group, step, peds: sim.peds, crowd, update() {} };
 }

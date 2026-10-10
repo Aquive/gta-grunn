@@ -1,10 +1,14 @@
 // Bakt het Kenney-personage (public/models/character/) naar een vertex-animatietextuur voor de mensfiguren:
-// loopcyclus, idle en een procedurele fietshouding met trapcyclus (2-bot-IK naar stuur en pedalen), plus rugzak en
-// schoudertas als extra vertices. Uitvoer: public/models/people/people.json + people.bin. Draai: npm run bake:people
+// loopcyclus, idle, een procedurele fietshouding met trapcyclus (2-bot-IK naar stuur en pedalen), 'push' (lopen met
+// beide handen aan een duwbeugel: kinderwagen/rollator) en 'hold' (lopen met de rechterhand vóór: hondenlijn/stok),
+// plus losse onderdelen als extra vertices: rugzak, schoudertas, rok, lang haar, knot, wandelstok, pet. Twee
+// spilvertices (hoofd, heup) staan niet in de indexbuffer: de shader schaalt er het hoofd (kinderen) en buigt er de
+// romp (ouderen) omheen. Uitvoer: public/models/people/people.json + people.bin. Draai: npm run bake:people
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import * as THREE from 'three';
 import { createWalkClip, selectAnimationClip } from '../src/character.js';
-import { vatLayout, vatTexel, dedupeVertices, clusterDecimate } from '../src/lib/people.js';
+import { vatLayout, vatTexel, dedupeVertices, clusterDecimate, PARTS } from '../src/lib/people.js';
+import { HOLD_HAND, PUSH_HAND } from '../src/lib/crowd.js';
 
 // FBXLoader verwacht een DOM voor eventuele ingesloten texturen; die gebruiken we niet.
 globalThis.self ??= globalThis;
@@ -14,7 +18,7 @@ const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
 
 const SRC = new URL('../public/models/character/', import.meta.url);
 const OUT = new URL('../public/models/people/', import.meta.url);
-const FRAMES = { walk: 16, idle: 8, ride: 12 };
+const FRAMES = { walk: 16, idle: 8, ride: 12, push: 16, hold: 16 };
 const HEIGHT = 1.76, HEAD_SCALE = 0.72;
 // Fietsmaat gelijk aan src/traffic.js (bikeGeometries, op de korte Kenney-benen afgestemd): zadel boven op y 0.6 bij
 // z 0.2, stuurhandvatten y 0.82 bij z −0.3, trapas rond z 0. De heup-bone ligt ~5 cm boven het zadel.
@@ -46,6 +50,13 @@ const g = skinned.geometry, P = g.attributes.position, U = g.attributes.uv;
 const keys = []; for (let i = 0; i < P.count; i++) keys.push([P.getX(i), P.getY(i), P.getZ(i), U.getX(i), U.getY(i)].map((v) => v.toFixed(5)).join());
 const { unique, index: bodyIndex } = dedupeVertices(keys);
 const bodyCount = unique.length;
+// hoofdvertices: zwaarste bot = Head (kinderen krijgen in de shader een groter hoofd)
+const SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, boneNames = skinned.skeleton.bones.map((b) => b.name);
+const isHead = unique.map((src) => {
+  let best = 0, bw = -1;
+  for (let k = 0; k < 4; k++) { const w = SW.getComponent(src, k); if (w > bw) { bw = w; best = SI.getComponent(src, k); } }
+  return boneNames[best] === 'Head';
+});
 
 function setPose(clip, t) {
   mixer.stopAllAction();
@@ -74,20 +85,46 @@ const wpos = (n) => bone(n).getWorldPosition(new THREE.Vector3());
 const chest = wpos('UpperChest'), hips = wpos('Hips');
 const backZ = extentNear(chest.y - 0.05, 0.08, 2, 1); // rug = +z
 const sideX = extentNear(hips.y, 0.08, 0, 1);
+// hoofdkader in neutrale pose (met HEAD_SCALE) voor haar en pet
+const hb = new THREE.Box3();
+for (let v = 0; v < bodyCount; v++) if (isHead[v]) hb.expandByPoint(tmp.fromArray(neutral, v * 3));
+const hc = hb.getCenter(new THREE.Vector3()), hs = hb.getSize(new THREE.Vector3());
+const hipHalf = Math.abs(wpos('LeftUpLeg').x - hips.x) + 0.085; // benen, niet de hangende armen
+const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+const skirtTop = hips.y + 0.05, skirtBot = Math.max(0.2, hips.y - 0.24);
+console.log(`heup y ${hips.y.toFixed(2)}, heupbreedte/2 ${hipHalf.toFixed(2)}, hoofd ${hs.toArray().map((v) => v.toFixed(2))}`);
 const accessories = [
   // rugzak tegen de rug, star aan UpperChest
-  { part: 1, bone: 'UpperChest', geo: new THREE.BoxGeometry(0.3, 0.36, 0.13).translate(0, chest.y - 0.07, backZ + 0.055) },
+  { part: PARTS.backpack, bone: 'UpperChest', geo: box(0.3, 0.36, 0.13, 0, chest.y - 0.07, backZ + 0.055) },
   // schoudertas op de heup, star aan Hips
-  { part: 2, bone: 'Hips', geo: new THREE.BoxGeometry(0.07, 0.2, 0.25).translate(sideX + 0.045, hips.y + 0.04, 0.02) },
+  { part: PARTS.shoulderbag, bone: 'Hips', geo: box(0.07, 0.2, 0.25, sideX + 0.045, hips.y + 0.04, 0.02) },
+  // rok: open kegelmantel van de taille tot boven de knie, star aan Hips (wijd genoeg voor de loopbeweging)
+  { part: PARTS.skirt, bone: 'Hips', geo: new THREE.CylinderGeometry(hipHalf + 0.02, hipHalf + 0.075, skirtTop - skirtBot, 10, 1, true).scale(1, 1, 0.85).translate(0, (skirtTop + skirtBot) / 2, 0.01) },
+  // lang haar: schaal om achterhoofd en zijkanten, tot op de schouders
+  { part: PARTS.longhair, bone: 'Head', head: true, geo: box(hs.x + 0.04, hs.y * 0.8 + 0.16, hs.z * 0.62, hc.x, hb.max.y - (hs.y * 0.8 + 0.16) / 2 + 0.02, hb.max.z - hs.z * 0.31 + 0.025) },
+  // knot achter op het hoofd
+  { part: PARTS.bun, bone: 'Head', head: true, geo: new THREE.SphereGeometry(0.075, 8, 6).scale(1, 0.9, 1).translate(hc.x, hb.max.y - 0.04, hb.max.z + 0.03) },
+  // wandelstok: per frame van de rechterhand naar de grond (zie caneFrame), hier alleen de topologie
+  { part: PARTS.cane, bone: null, geo: new THREE.CylinderGeometry(0.016, 0.016, 1, 5).translate(0, 0.5, 0) },
+  // pet: platte bol met klep naar voren
+  { part: PARTS.cap, bone: 'Head', head: true, geo: mergeBoxes([box(hs.x + 0.03, 0.07, hs.z + 0.03, hc.x, hb.max.y + 0.01, hc.z + 0.01), box(hs.x * 0.8, 0.025, 0.1, hc.x, hb.max.y - 0.015, hb.min.z - 0.04)]) },
 ];
-const accVerts = []; // {part, bone, p0}
+function mergeBoxes(geos) {
+  const pos = [], idx = []; let base = 0;
+  for (const gg of geos) { pos.push(...gg.attributes.position.array); for (const i of gg.index.array) idx.push(base + i); base += gg.attributes.position.count; }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setIndex(idx); return out;
+}
+const accVerts = []; // {part, bone, p0, head}
 const accIndex = [];
 for (const acc of accessories) {
   const geo = acc.geo; const base = bodyCount + accVerts.length;
-  for (let i = 0; i < geo.attributes.position.count; i++) accVerts.push({ part: acc.part, bone: acc.bone, p0: new THREE.Vector3().fromBufferAttribute(geo.attributes.position, i) });
+  for (let i = 0; i < geo.attributes.position.count; i++) accVerts.push({ part: acc.part, bone: acc.bone, head: !!acc.head, p0: new THREE.Vector3().fromBufferAttribute(geo.attributes.position, i) });
   for (const i of geo.index.array) accIndex.push(base + i);
 }
-const accBind = new Map(accessories.map((a) => [a.bone, bone(a.bone).matrixWorld.clone().invert()]));
+// spilpunten (niet getekend): hoofd en heup
+const pivots = { head: bodyCount + accVerts.length, hips: bodyCount + accVerts.length + 1 };
+accVerts.push({ part: 0, bone: 'Head', head: false, p0: wpos('Head') }, { part: 0, bone: 'Hips', head: false, p0: hips.clone() });
+const accBind = new Map(['UpperChest', 'Hips', 'Head'].map((n) => [n, bone(n).matrixWorld.clone().invert()]));
 const vertexCount = bodyCount + accVerts.length;
 
 // ---------- fietshouding: torso voorover, 2-bot-IK voor armen (stuur) en benen (pedalen)
@@ -134,10 +171,34 @@ function ridePose(phase) {
   model.updateMatrixWorld(true);
 }
 
+// ---------- lopen met handen vóór: beide aan de duwbeugel (push) of de rechter aan lijn/stok (hold)
+let handMiss = 0;
+function walkWithHands(t, hands) {
+  setPose(walkClip, t);
+  for (const [side, target] of hands) {
+    const hx = Math.sign(wpos(`${side}Hand`).x) || 1;
+    twoBone(`${side}Arm`, `${side}ForeArm`, `${side}Hand`, target(hx), new THREE.Vector3(hx * 0.6, -0.5, 0.5));
+    handMiss = Math.max(handMiss, wpos(`${side}Hand`).distanceTo(target(hx)));
+  }
+  model.updateMatrixWorld(true);
+}
+const pushTarget = (hx) => new THREE.Vector3(hx * PUSH_HAND.x, PUSH_HAND.y, PUSH_HAND.z);
+const holdTarget = () => new THREE.Vector3(HOLD_HAND.x, HOLD_HAND.y, HOLD_HAND.z);
+/** Stok van de rechterhand naar de grond (iets vóór de hand), in de ruimte vóór de grond-lift. */
+function caneFrame(groundY) {
+  const top = wpos('RightHand');
+  const bot = new THREE.Vector3(top.x + 0.02, groundY, top.z - 0.12);
+  const d = top.clone().sub(bot), len = d.length();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return (p0) => p0.clone().multiply(new THREE.Vector3(1, len, 1)).applyQuaternion(q).add(bot);
+}
+
 // ---------- frames bakken
 const clipList = [['walk', (f, n) => setPose(walkClip, (walkClip.duration * f) / n), true],
   ['idle', (f, n) => setPose(idleClip, (idleClip.duration * f) / n), true],
-  ['ride', (f, n) => ridePose(f / n), false]];
+  ['ride', (f, n) => ridePose(f / n), false],
+  ['push', (f, n) => walkWithHands((walkClip.duration * f) / n, [['Left', pushTarget], ['Right', pushTarget]]), true],
+  ['hold', (f, n) => walkWithHands((walkClip.duration * f) / n, [['Right', holdTarget]]), true]];
 const totalFrames = clipList.reduce((s, [n]) => s + FRAMES[n], 0);
 const layout = vatLayout(vertexCount, totalFrames, 2048);
 const vat = new Uint16Array(layout.width * layout.height * 4);
@@ -155,13 +216,20 @@ for (const [name, pose, ground] of clipList) {
     };
     for (let v = 0; v < bodyCount; v++) write(v, body[v * 3], body[v * 3 + 1], body[v * 3 + 2]);
     const rel = new Map([...accBind].map(([n, inv]) => [n, bone(n).matrixWorld.clone().multiply(inv)]));
-    accVerts.forEach((a, i) => { tmp.copy(a.p0).applyMatrix4(rel.get(a.bone)); write(bodyCount + i, tmp.x, tmp.y, tmp.z); });
+    const cane = caneFrame(-lift);
+    accVerts.forEach((a, i) => {
+      if (a.part === PARTS.cane) tmp.copy(cane(a.p0)); // p0 = vertex van de eenheidscilinder
+      else tmp.copy(a.p0).applyMatrix4(rel.get(a.bone));
+      write(bodyCount + i, tmp.x, tmp.y, tmp.z);
+    });
   }
   start += FRAMES[name];
 }
 
 // ---------- geometrie: uv + deel per vertex, indexbuffers voor LOD 0 en LOD 1
-const uv = new Float32Array(vertexCount * 2), part = new Uint8Array(vertexCount);
+const uv = new Float32Array(vertexCount * 2), part = new Uint8Array(vertexCount), head = new Uint8Array(vertexCount);
+isHead.forEach((h, v) => { head[v] = h ? 1 : 0; });
+accVerts.forEach((a, i) => { head[bodyCount + i] = a.head ? 1 : 0; });
 unique.forEach((src, v) => { uv[v * 2] = U.getX(src); uv[v * 2 + 1] = U.getY(src); });
 accVerts.forEach((a, i) => { part[bodyCount + i] = a.part; uv[(bodyCount + i) * 2] = 0.5; uv[(bodyCount + i) * 2 + 1] = 0.5; });
 const index0 = Uint16Array.from([...bodyIndex, ...accIndex]);
@@ -170,7 +238,7 @@ accVerts.forEach((a, i) => a.p0.toArray(neutralAll, (bodyCount + i) * 3));
 const index1 = clusterDecimate(neutralAll, index0, 0.075, part);
 
 // ---------- wegschrijven (alles 4-byte uitgelijnd)
-const chunks = [], meta = { vertexCount, bodyCount, layout, clips, height: HEIGHT, legLength: +legLen.toFixed(3), buffers: {} };
+const chunks = [], meta = { vertexCount, bodyCount, pivots, layout, clips, height: HEIGHT, legLength: +legLen.toFixed(3), buffers: {} };
 let offset = 0;
 const add = (name, arr, type) => {
   const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
@@ -178,9 +246,9 @@ const add = (name, arr, type) => {
   meta.buffers[name] = { offset, length: arr.length, type };
   chunks.push(bytes, new Uint8Array(pad)); offset += bytes.length + pad;
 };
-add('vat', vat, 'Uint16'); add('uv', uv, 'Float32'); add('part', part, 'Uint8'); add('index0', index0, 'Uint16'); add('index1', index1, 'Uint16');
+add('vat', vat, 'Uint16'); add('uv', uv, 'Float32'); add('part', part, 'Uint8'); add('head', head, 'Uint8'); add('index0', index0, 'Uint16'); add('index1', index1, 'Uint16');
 mkdirSync(OUT, { recursive: true });
 writeFileSync(new URL('people.bin', OUT), Buffer.concat(chunks));
 writeFileSync(new URL('people.json', OUT), JSON.stringify(meta, null, 1) + '\n');
 console.log(`people: ${vertexCount} vertices (${bodyCount} lichaam), ${totalFrames} frames, VAT ${layout.width}×${layout.height},`
-  + ` trapas y ${crankY.toFixed(2)}, LOD0 ${index0.length / 3} / LOD1 ${index1.length / 3} driehoeken, ${(offset / 1024).toFixed(0)} kB`);
+  + ` trapas y ${crankY.toFixed(2)}, hand mist duwbeugel/lijn max ${(handMiss * 100).toFixed(1)} cm, LOD0 ${index0.length / 3} / LOD1 ${index1.length / 3} driehoeken, ${(offset / 1024).toFixed(0)} kB`);

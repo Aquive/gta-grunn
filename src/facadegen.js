@@ -4,6 +4,7 @@ import { wallPlanes, layoutPlane, G_SIDE, G_BLANK, createFootprintIndex, insideO
 import { floorHeight, bayTarget } from './lib/facadeClass.js';
 import { facesStreet } from './lib/streetWall.js';
 import { TEXTURES, loadPhoto, neutralPhoto, tilePhoto, facadeOf, registerLitMaterial } from './materials.js';
+import { photoLayout, groundWithPhoto, frameHex, scaleCode } from './lib/facadeStyleData.js';
 
 /**
  * Modulaire gevelgenerator (taak 45, docs/references/gevelreferenties.md §7.4). Per stijl S01–S08 één materiaal met
@@ -430,6 +431,8 @@ attribute vec2 aWall;
 attribute vec4 aLay;
 attribute vec4 aMod;
 attribute vec2 aBays;
+attribute vec4 aFrame;
+varying vec4 vFrame;
 varying vec2 vWall;
 varying vec4 vLay;
 varying vec4 vMod;
@@ -449,6 +452,7 @@ varying vec2 vWall;
 varying vec4 vLay;
 varying vec4 vMod;
 varying vec2 vBays;
+varying vec4 vFrame;
 // integer-hash: invoer exact (afgerond), anders geeft de sin-hash ruis per pixel
 float fgHash(vec3 p) { p = floor(p + 0.5); p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }`;
 
@@ -459,9 +463,12 @@ float fgHash(vec3 p) { p = floor(p + 0.5); p = fract(p * vec3(0.1031, 0.1030, 0.
  */
 const FRAG_COLOR = `
 vec2 wm = vWall;
-vec3 brick = texture2D(uBrick, wm / uPhotoSize.x).rgb;
-vec3 plaster = texture2D(uPlaster, wm / uPhotoSize.y).rgb;
 float flags = floor(vMod.z + 0.5);
+// steenschaal uit de fotometing (bits 2–3): 0 normaal, 1 fijn, 2 grof
+float scCode = mod(floor(flags / 4.0), 4.0);
+float brickScale = scCode > 1.5 ? 1.3 : scCode > 0.5 ? 0.8 : 1.0;
+vec3 brick = texture2D(uBrick, wm / (uPhotoSize.x * brickScale)).rgb;
+vec3 plaster = texture2D(uPlaster, wm / uPhotoSize.y).rgb;
 float isPlaster = mod(flags, 2.0);
 float isLoad = mod(floor(flags / 2.0), 2.0);
 vec3 wallCol = mix(brick, plaster, isPlaster);
@@ -517,6 +524,12 @@ if (cell >= 0.0) {
   glowRG = textureGrad(uGlow, auv, gx, gy).rg;
 }
 float wh = fgHash(vec3(bay, fl, vMod.w));
+// gemeten kozijnkleur: lichte, kleurloze atlaspixels (kozijnen, roedes, lijsten) krijgen de kozijnkleur met hun eigen helderheid
+if (vFrame.a > 0.5) {
+  float mnD = min(det.r, min(det.g, det.b)), mxD = max(det.r, max(det.g, det.b));
+  float isFrame = step(0.55, mnD) * step(mxD - mnD, 0.3) * step(0.9, det.a);
+  det.rgb = mix(det.rgb, vFrame.rgb * (mxD / 0.85), isFrame);
+}
 det.rgb *= 1.0 + (wh - 0.5) * 0.35 * clamp(glowRG.r + glowRG.g, 0.0, 1.0); // ruiten verschillen per raam
 diffuseColor.rgb = mix(wallCol, det.rgb, det.a);
 float fgGlow = glowRG.r * step(fgHash(vec3(bay + 7.0, fl, vMod.w)), 0.3) + glowRG.g * 0.7;
@@ -543,13 +556,13 @@ export function getFacadeMaterials() {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>${VERT_DECL}`)
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall; vLay = aLay; vMod = aMod; vBays = aBays;');
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall; vLay = aLay; vMod = aMod; vBays = aBays; vFrame = vec4(pow(aFrame.rgb, vec3(2.2)), aFrame.a);');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>${FRAG_DECL}`)
         .replace('#include <color_fragment>', FRAG_COLOR)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= fgGlow;');
     };
-    m.customProgramCacheKey = () => 'gevelgenerator-v1';
+    m.customProgramCacheKey = () => 'gevelgenerator-v2';
     registerLitMaterial(m);
     return m;
   });
@@ -574,7 +587,7 @@ export const styleIndexOf = (bld) => STYLES.indexOf(facadeClassOf(bld).style);
 export function addFacadeAttributes(geo, entries, { streets = null, footprints = null, inner = false } = {}) {
   const pos = geo.attributes.position.array;
   const nv = pos.length / 3;
-  const aWall = new Float32Array(nv * 2), aLay = new Float32Array(nv * 4), aMod = new Uint8Array(nv * 4), aBays = new Float32Array(nv * 2);
+  const aWall = new Float32Array(nv * 2), aLay = new Float32Array(nv * 4), aMod = new Uint8Array(nv * 4), aBays = new Float32Array(nv * 2), aFrame = new Uint8Array(nv * 4);
   let off = 0; // in floats
   for (const { range: [, count], bld } of entries) {
     const cls = facadeClassOf(bld);
@@ -582,13 +595,19 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
     const { tri, planes } = wallPlanes(t);
     const plaster = facadeOf(bld).material === 'plaster' ? 1 : 0;
     const seed = Math.floor(hash01(bld.id, 'zaad') * 255);
+    // gemeten stijl (facade-styles.json): aswijdte, verdiepingshoogte, winkelpui, kozijnkleur, steenschaal
+    const ph = photoLayout(bld.ps);
+    const g = cls.g >= 0 ? groundWithPhoto(cls.g, cls.style, ph.shop) : cls.g;
+    const fHex = frameHex(bld.ps);
+    const frame = fHex ? [parseInt(fHex.slice(1, 3), 16), parseInt(fHex.slice(3, 5), 16), parseInt(fHex.slice(5, 7), 16), 255] : [0, 0, 0, 0];
+    const flags = plaster | (cls.load ? 2 : 0) | (scaleCode(bld.ps) << 2);
     const lays = planes.map((pl) => {
       let gType; // landmark zonder fc (cls.g = −1): geen beganegrondmodule, alleen ramen
       if (inner) gType = G_BLANK;
       else if (footprints && insideOther(footprints, bld, [pl.mid[0] + pl.nx * 0.6, pl.mid[1] + pl.nz * 0.6])) gType = G_BLANK;
-      else if (cls.g >= 0 && streets && facesStreet(streets, pl.mid, [pl.nx, pl.nz])) gType = cls.g;
+      else if (g >= 0 && streets && facesStreet(streets, pl.mid, [pl.nx, pl.nz])) gType = g;
       else gType = G_SIDE;
-      return { gType, ...layoutPlane(pl, { style: cls.style, gType: gType < 6 ? gType : 0, id: bld.id }) };
+      return { gType, ...layoutPlane(pl, { style: cls.style, gType: gType < 6 ? gType : 0, id: bld.id, bayW: ph.bayW, floorH: ph.floorH }) };
     });
     const ntri = count / 9;
     for (let i = 0; i < ntri; i++) {
@@ -599,7 +618,8 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
         aWall[v * 2] = t[o] * pl.dx + t[o + 2] * pl.dz - pl.u0;
         aWall[v * 2 + 1] = t[o + 1];
         aLay[v * 4] = L.gH; aLay[v * 4 + 1] = L.fH; aLay[v * 4 + 2] = pl.eave; aLay[v * 4 + 3] = L.bayW;
-        aMod[v * 4] = L.gType; aMod[v * 4 + 1] = L.doorBay; aMod[v * 4 + 2] = plaster | (cls.load ? 2 : 0); aMod[v * 4 + 3] = seed;
+        aMod[v * 4] = L.gType; aMod[v * 4 + 1] = L.doorBay; aMod[v * 4 + 2] = flags; aMod[v * 4 + 3] = seed;
+        aFrame.set(frame, v * 4);
         aBays[v * 2] = L.nBays; aBays[v * 2 + 1] = L.shift;
       }
     }
@@ -609,6 +629,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
   geo.setAttribute('aLay', new THREE.BufferAttribute(aLay, 4));
   geo.setAttribute('aMod', new THREE.BufferAttribute(aMod, 4));
   geo.setAttribute('aBays', new THREE.BufferAttribute(aBays, 2));
+  geo.setAttribute('aFrame', new THREE.BufferAttribute(aFrame, 4, true));
   return geo;
 }
 
