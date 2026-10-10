@@ -9,6 +9,25 @@ import { bboxOf, pointInPolygon, distToSegment, segmentsIntersect } from './poly
 export const HORECA = new Set(['bar', 'cafe', 'restaurant', 'pub', 'biergarten']);
 /** Plaatsen die een terrasopstelling krijgen (naam van het plein in city.plazas). */
 export const TERRACE_PLAZAS = ['Poeleplein'];
+/** Grote open pleinen: alleen terrassen langs de gevels bij horecazaken (geen middenblok). */
+export const FACADE_TERRACE_PLAZAS = ['Grote Markt'];
+
+/** Alle terrasopstellingen van de stad: { sets, bistros, screens, planters, heaters } (gedeeld door market.js en treeKeepouts.js). */
+export function cityTerraces(city) {
+  const all = { sets: [], bistros: [], screens: [], planters: [], heaters: [] };
+  const inputs = terraceInputs(city);
+  const run = (names, opts) => {
+    for (const name of names) {
+      const pl = (city.plazas ?? []).find((p) => p.name === name);
+      if (!pl) continue;
+      const t = plazaTerraces(pl.polygon, { ...inputs, ...opts });
+      for (const k of Object.keys(all)) all[k].push(...t[k]);
+    }
+  };
+  run(TERRACE_PLAZAS, {});
+  run(FACADE_TERRACE_PLAZAS, { centre: false });
+  return all;
+}
 
 export const SET_SIZE = 2.0;      // tafel + 4 stoelen, vierkant (m)
 export const PARASOL_R = 1.25;    // straal parasoldoek
@@ -140,11 +159,11 @@ function boundarySamples(polygon, step) {
 /**
  * Terrasopstelling voor één plein.
  * opts: paths/roads ([{points, width}]), buildings ([ring]), anchors ([{x, z, name}] horeca), pitch (rasterstap midden),
- * centreMin (min. afstand middenset tot pleinrand), anchorRadius (zijterras alleen binnen deze afstand van een horecazaak).
+ * centreMin (min. afstand middenset tot pleinrand), centre (false = geen middenblok: alleen gevelterrassen, voor grote open pleinen), anchorRadius (zijterras alleen binnen deze afstand van een horecazaak).
  * Retourneert { sets: [{x,z,rot,tint,zone}], bistros: [{x,z,rot}], screens: [{x,z,rot,len}], planters: [{x,z,rot}], heaters: [{x,z}] }.
  * tint = parasolkleurindex (midden per blok kolommen, zijkant per horecazaak).
  */
-export function plazaTerraces(polygon, { paths = [], roads = [], buildings = [], anchors = [], pitch = 3.0, centreMin = 5, anchorRadius = 9, colours = 5 } = {}) {
+export function plazaTerraces(polygon, { paths = [], roads = [], buildings = [], anchors = [], pitch = 3.0, centreMin = 5, anchorRadius = 9, colours = 5, centre: withCentre = true } = {}) {
   const { fits, facadeAt } = createFitTest(polygon, { paths, roads, buildings });
   const [ux, uz] = mainAxis(polygon);
   const nx = -uz, nz = ux;
@@ -157,7 +176,7 @@ export function plazaTerraces(polygon, { paths = [], roads = [], buildings = [],
   // ruimte voor een windscherm aan beide lange zijden (SCREEN_ROOM) zit in de vrij-test
   const centreOk = (x, z) => distToRing([x, z], polygon) >= centreMin && fits(rectRing(x, z, rot, SET_SIZE, SET_SIZE + 2 * SCREEN_ROOM), [x, z]);
   let best = null;
-  for (let ou = 0; ou < pitch; ou += 0.75) {
+  for (let ou = 0; withCentre && ou < pitch; ou += 0.75) {
     for (let on = 0; on < pitch; on += 0.75) {
       const cells = new Map();
       for (let i = 0; pb.minX + ou + i * pitch <= pb.maxX; i++) {
@@ -169,7 +188,8 @@ export function plazaTerraces(polygon, { paths = [], roads = [], buildings = [],
       if (!best || cells.size > best.size) best = cells;
     }
   }
-  const centre = [...(best ?? new Map()).values()];
+  if (!best) best = new Map();
+  const centre = [...best.values()];
   const has = (i, j) => best.has(`${i},${j}`);
   const sets = centre.map((c) => ({ x: c.x, z: c.z, rot, tint: Math.floor(hash(Math.floor(c.i / 3) * 31 + 5) * colours), zone: 'midden' }));
 

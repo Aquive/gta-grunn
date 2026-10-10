@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
-  hash01, terraceSpots, stallRect, pcaAxis, placeStalls, createObstacles, isClear, polylineDistance,
-  stallStyle, STALL_W, STALL_D, GROTE_MARKT_MAX, CLEARANCE,
+  hash01, stallRect, pcaAxis, placeStalls, createObstacles, isClear, polylineDistance,
+  stallStyle, STALL_W, STALL_D, GROTE_MARKT_MAX, CLEARANCE, GROTE_MARKT_REGION, GROTE_MARKT_CLEARANCE,
 } from '../src/market.js';
+import { readFileSync } from 'node:fs';
+import { cityTerraces } from '../src/lib/terrace.js';
 import { pointInPolygon, bboxOf, distToSegment } from '../src/lib/polygon.js';
 
 const sq = [[0, 0], [100, 0], [100, 60], [0, 60], [0, 0]];
@@ -99,15 +101,45 @@ describe('market placement', () => {
   it('luifelstijl is deterministisch en in 0..3', () => {
     for (let i = 0; i < 40; i++) { expect(stallStyle(i)).toBe(stallStyle(i)); expect([0, 1, 2, 3]).toContain(stallStyle(i)); }
   });
-  it('terras ligt in een strook van 8 m langs de zuidrand (+z)', () => {
-    const t = terraceSpots(sq);
-    expect(t.length).toBeGreaterThan(20);
-    for (const [x, z] of t) {
-      expect(pointInPolygon([x, z], sq)).toBe(true);
-      expect(z).toBeGreaterThanOrEqual(60 - 8);
-      expect(z).toBeLessThanOrEqual(60 - 1.5);
-      expect(x % 3).toBe(0); expect(z % 3).toBe(0);
+  it('dubbele rij staat rug aan rug: voorkanten wijzen van elkaar af', () => {
+    const s = placeStalls(sq, { axis: [0, 1] });
+    expect(s.length).toBeGreaterThan(10);
+    const [ux, uz] = [0, 1], nx = -uz, nz = ux;
+    for (const k of s) {
+      const front = [Math.sin(k.rot), Math.cos(k.rot)]; // lokale +z in wereld
+      const partner = s.find((o) => o.k === k.k && o.s === k.s && o.row !== k.row);
+      if (!partner) continue;
+      const dn = (partner.x - k.x) * nx + (partner.z - k.z) * nz; // richting naar het rugvlak/partner
+      expect(front[0] * nx * Math.sign(dn) + front[1] * nz * Math.sign(dn)).toBeLessThan(-0.99);
     }
-    expect(bboxOf(t).maxZ).toBeGreaterThan(54);
+  });
+});
+
+describe('Grote Markt: echte kaart', () => {
+  const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
+  const gm = city.plazas.find((p) => p.name === 'Grote Markt');
+  const obstacles = createObstacles(city);
+  const stalls = placeStalls(gm.polygon, { obstacles, axis: [0, 1], blocks: 2, region: GROTE_MARKT_REGION, clearance: GROTE_MARKT_CLEARANCE, maxStalls: GROTE_MARKT_MAX });
+  it('kramen staan midden op het plein, minstens 6 m van gevels', () => {
+    expect(stalls.length).toBeGreaterThan(10);
+    for (const s of stalls) {
+      const r = stallRect(s.x, s.z, s.rot);
+      for (const b of city.buildings) expect(polylineDistance(r, b.footprint, true)).toBeGreaterThanOrEqual(GROTE_MARKT_CLEARANCE - 1e-6);
+    }
+  });
+  it('terras van het News Café ligt op het plein, tegen de gevel, buiten gebouwen en overlapt niet', () => {
+    const t = cityTerraces(city);
+    const cafe = city.pois.find((p) => p.name === 'News Cafe');
+    const near = t.sets.filter((s) => Math.hypot(s.x - cafe.x, s.z - cafe.z) < 20).concat(t.bistros.filter((s) => Math.hypot(s.x - cafe.x, s.z - cafe.z) < 20));
+    expect(near.length).toBeGreaterThan(0);
+    for (const s of t.sets) {
+      for (const b of city.buildings) {
+        if (!b.footprint.some((q) => Math.hypot(q[0] - s.x, q[1] - s.z) < 40)) continue;
+        expect(pointInPolygon([s.x, s.z], b.footprint)).toBe(false);
+      }
+    }
+    for (let i = 0; i < t.sets.length; i++) for (let j = i + 1; j < t.sets.length; j++) {
+      expect(Math.hypot(t.sets[i].x - t.sets[j].x, t.sets[i].z - t.sets[j].z)).toBeGreaterThan(1.9);
+    }
   });
 });

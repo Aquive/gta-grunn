@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bboxOf, pointInPolygon, polygonTester, distToSegment } from './lib/polygon.js';
-import { plazaTerraces, terraceInputs, TERRACE_PLAZAS, SET_SIZE, PARASOL_R } from './lib/terrace.js';
+import { bboxOf, pointInPolygon, distToSegment } from './lib/polygon.js';
+import { cityTerraces, SET_SIZE, PARASOL_R } from './lib/terrace.js';
 import { surfaceY } from './lib/surface.js';
 
 export const STALL_W = 4;
@@ -10,8 +10,10 @@ export const AISLE = 3.5;      // pad tussen twee dubbele rijen
 export const GAP = 1.5;        // speling tussen kramen in een rij
 export const CLEARANCE = 1.5;  // minimale vrije afstand tot weg, gebouw en landmark
 export const GROTE_MARKT_MAX = 30;
-/** Oostkant van het open plein tussen Martinitoren (119, 9) en de noordwand (z ~ 28); bij benadering. */
-export const GROTE_MARKT_REGION = { minX: 85, maxX: 135, minZ: 28, maxZ: 118 };
+/** Open midden van de Grote Markt, ten oosten van het Stadhuis en ten westen van het boomeiland (x ~ 94-110); kraammiddens. */
+export const GROTE_MARKT_REGION = { minX: 58, maxX: 86, minZ: 45, maxZ: 100 };
+/** Vrije afstand van de Grote Markt-kramen tot gevels en rijbanen (m): midden op het plein, niet tegen de wand. */
+export const GROTE_MARKT_CLEARANCE = 6;
 
 /** Deterministische pseudo-random in [0,1) op basis van index. */
 export function hash01(i) {
@@ -124,7 +126,7 @@ export function placeStalls(polygon, { axis, obstacles, maxStalls = Infinity, pr
       for (const side of [1, -1]) {
         const pn = backN + side * STALL_D / 2;
         const x = pu * ux + pn * nx, z = pu * uz + pn * nz;
-        const fx = -side * nx, fz = -side * nz; // voorkant wijst naar het pad
+        const fx = side * nx, fz = side * nz; // rug aan rug: voorkant wijst van het rugvlak af, naar het pad
         const rot = Math.atan2(fx, fz);
         const rect = stallRect(x, z, rot);
         const grown = stallRect(x, z, rot, STALL_W + 2 * margin, STALL_D + 2 * margin);
@@ -146,38 +148,6 @@ export function placeStalls(polygon, { axis, obstacles, maxStalls = Infinity, pr
   let i = 0;
   for (const f of chosen) for (const st of f.stalls) if (hash01(i++) < occupancy) out.push(st);
   return out.slice(0, maxStalls);
-}
-
-/** Zuidrand (grootste z binnen polygoon) op kolom x, of null. */
-function southEdgeAt(polygon, x, b, inside = (px, pz) => pointInPolygon([px, pz], polygon)) {
-  for (let z = b.maxZ; z >= b.minZ; z -= 0.5) if (inside(x, z)) return z;
-  return null;
-}
-
-/** Terraspunten: raster (pitch m) in een strook van `depth` m langs de zuidrand (+z); 1,5 m rand vrij. */
-// terraceSpots wordt bij het laden twee keer voor de Grote Markt gevraagd (boomvrije zones en parasols): onthouden
-const terraceMemo = new WeakMap();
-export function terraceSpots(polygon, { pitch = 3, depth = 8, margin = 1.5 } = {}) {
-  const key = `${pitch}|${depth}|${margin}|${polygon.length}|${polygon[0]}|${polygon.at(-1)}`;
-  const memo = terraceMemo.get(polygon);
-  if (memo?.key === key) return memo.out.map((p) => [...p]);
-  const out = computeTerraceSpots(polygon, pitch, depth, margin);
-  terraceMemo.set(polygon, { key, out: out.map((p) => [...p]) });
-  return out;
-}
-
-function computeTerraceSpots(polygon, pitch, depth, margin) {
-  const b = bboxOf(polygon);
-  const inside = polygonTester(polygon); // zelfde uitkomst als pointInPolygon, sneller bij veel tests
-  const out = [];
-  for (let x = Math.ceil(b.minX / pitch) * pitch; x <= b.maxX; x += pitch) {
-    const edge = southEdgeAt(polygon, x, b, inside);
-    if (edge === null) continue;
-    for (let z = Math.ceil((edge - depth) / pitch) * pitch; z <= edge - margin; z += pitch) {
-      if (inside(x, z) && inside(x, z + margin)) out.push([x, z]);
-    }
-  }
-  return out;
 }
 
 /** Streeppatroon: wit = accentstreep (krijgt de kleur van de kraam), zwart = blijft wit. Alleen het R-kanaal telt (zie canopyMaterial). */
@@ -271,30 +241,9 @@ export function goodsGeometry() {
   return mergeGeometries(parts.map((g) => g.toNonIndexed()));
 }
 
-/** Terrasparasol met tafel, samengevoegd (vertexkleuren): paal, kegeldak, tafel. */
-export function terraceGeometry() {
-  const pole = new THREE.CylinderGeometry(0.04, 0.04, 2.4, 6); pole.translate(0, 1.2, 0);
-  const cone = new THREE.ConeGeometry(1.6, 0.5, 8); cone.translate(0, 2.65, 0);
-  const tab = new THREE.CylinderGeometry(0.4, 0.4, 0.75, 8); tab.translate(1.1, 0.375, 0.2);
-  const tint = (g, hex) => {
-    const col = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; }
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    return g.index ? g.toNonIndexed() : g;
-  };
-  const gs = [tint(pole, '#6b6b6b'), tint(cone, '#f1e6c8'), tint(tab, '#3a3a3e')];
-  for (const g of gs) g.deleteAttribute('uv');
-  return mergeGeometries(gs);
-}
-
 const CANOPY_COLORS = ['#d23a2f', '#2f9a4a', '#2f5fb8', '#ffffff'];
 /** Luifelkleur voor kraam i: rood-wit, groen-wit, blauw-wit of effen wit (deterministisch). */
 export function stallStyle(i) { return Math.floor(hash01(i * 7 + 3) * CANOPY_COLORS.length); }
-
-/** Parasolpunten op de Grote Markt: terrasraster, minus punten op/naast de rijbaan. */
-export function grootMarktSpots(gm, obstacles) {
-  return terraceSpots(gm.polygon).filter(([x, z]) => isClear([[x, z], [x, z]], { roads: obstacles.roads, buildings: [] }));
-}
 
 export function buildMarket(city) {
   const group = new THREE.Group();
@@ -304,7 +253,7 @@ export function buildMarket(city) {
 
   const stalls = [];
   if (vis) stalls.push(...placeStalls(vis.polygon, { obstacles }));
-  if (gm) stalls.push(...placeStalls(gm.polygon, { obstacles, axis: [0, 1], prefer: [1, 0], blocks: 1, region: GROTE_MARKT_REGION, maxStalls: GROTE_MARKT_MAX }));
+  if (gm) stalls.push(...placeStalls(gm.polygon, { obstacles, axis: [0, 1], blocks: 2, region: GROTE_MARKT_REGION, clearance: GROTE_MARKT_CLEARANCE, maxStalls: GROTE_MARKT_MAX }));
   const collisionPolygons = stalls.map((s) => stallRect(s.x, s.z, s.rot));
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
@@ -317,20 +266,9 @@ export function buildMarket(city) {
   group.add(instanced(canopyGeometry(), canopyMaterial(), stallM, canopyColors));
   group.add(instanced(goodsGeometry(), std({ vertexColors: true }), stallM, goodsTint));
 
-  const spots = gm ? grootMarktSpots(gm, obstacles) : [];
-  group.add(instanced(terraceGeometry(), std({ vertexColors: true }), spots.map(([x, z]) => at(x, surfaceY(x, z), z))));
-
-  // Horecapleinen (Poeleplein): terrasblok in het midden + terrassen langs de gevels (lib/terrace.js). +2 draw calls:
-  // één InstancedMesh met terrassets, één samengevoegde mesh met bistrotafels, windschermen, plantenbakken en heaters.
-  // Geen botsing, net als de terrasparasols hierboven.
-  const inputs = terraceInputs(city);
-  const all = { sets: [], bistros: [], screens: [], planters: [], heaters: [] };
-  for (const name of TERRACE_PLAZAS) {
-    const pl = find(name);
-    if (!pl) continue;
-    const t = plazaTerraces(pl.polygon, inputs);
-    for (const k of Object.keys(all)) all[k].push(...t[k]);
-  }
+  // Terrassen (lib/terrace.js): Poeleplein met middenblok, Grote Markt alleen langs de gevels bij horecazaken (o.a. News Café).
+  // +2 draw calls: één InstancedMesh met terrassets, één samengevoegde mesh met bistrotafels, windschermen, plantenbakken en heaters.
+  const all = cityTerraces(city);
   let glowMaterial = null;
   if (all.sets.length) {
     const setMat = tintedMaterial();
@@ -345,7 +283,7 @@ export function buildMarket(city) {
     dm.castShadow = dm.receiveShadow = true;
     group.add(dm);
   }
-  return { group, collisionPolygons, stalls, spots, terraces: all, glowMaterial };
+  return { group, collisionPolygons, stalls, terraces: all, glowMaterial };
 }
 
 /** Parasoldoeken op de horecapleinen: crème, bordeaux, antraciet, flessengroen, marine. */
