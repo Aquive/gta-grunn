@@ -10,7 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 ## Licht
-- [ ] Auto-`setDensity` past alles in één keer toe: geleidelijk maken zoals `setLifeDensity` (≤2 wissels per stap, buiten beeld); losse slaaptest voor bussen.
+- [ ] Verkeer: budget-pad (`carBudget`) zet auto's op >120 m nog ineens op slaap; `lifeDirty` blijft aan zolang het budget vol zit (lijsten filteren per stap).
 - [ ] Screenshot-spot `kaart-hoogkerk` controleren.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
