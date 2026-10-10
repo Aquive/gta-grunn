@@ -44,11 +44,13 @@ export function capChords(w) {
 /**
  * Muurstukken (≤ `piece` m) langs alle randen van water w, met de normaal naar het land.
  * Stukken waarvan de landzijde in (ander) water ligt vallen weg: geen muren midden in een kruising.
- * `h` = deksteenhoogte van de strook, `bridge` = stuk ligt onder een brug (muur wel, deksteen niet).
+ * `h` = deksteenhoogte van de strook, `bridge` = stuk ligt onder een brug (muur wel, deksteen niet),
+ * `bank` = 'wall' | 'talud' (uit `kinds`, per quayEdges-index; kappen van lijnwater zijn altijd muur), `edge` = die index.
  */
-export function wallPieces(w, waters, bridges = [], piece = 2) {
+export function wallPieces(w, waters, bridges = [], piece = 2, kinds = null, isWet = (p) => waters.some((o) => inWater(p, o))) {
   const out = [];
-  for (const edge of [...quayEdges(w), ...capChords(w)]) {
+  for (const edge of [...quayEdges(w).map((e, i) => ({ ...e, i })), ...capChords(w)]) {
+    const bank = edge.i !== undefined && kinds ? kinds[edge.i] ?? 'wall' : 'wall';
     const h = copingHeight(edge);
     const len = Math.hypot(edge.b[0] - edge.a[0], edge.b[1] - edge.a[1]);
     const n = Math.max(1, Math.ceil(len / piece));
@@ -58,8 +60,8 @@ export function wallPieces(w, waters, bridges = [], piece = 2) {
       const b = [edge.a[0] + (edge.b[0] - edge.a[0]) * t1, edge.a[1] + (edge.b[1] - edge.a[1]) * t1];
       const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const probe = [m[0] + edge.nx * 0.3, m[1] + edge.nz * 0.3];
-      if (waters.some((o) => inWater(probe, o))) continue;
-      out.push({ a, b, nx: edge.nx, nz: edge.nz, h, bridge: bridges.some((br) => onBridge(m, br)) });
+      if (isWet(probe)) continue;
+      out.push({ a, b, nx: edge.nx, nz: edge.nz, h, bridge: bridges.some((br) => onBridge(m, br)), bank, edge: edge.i ?? -1 });
     }
   }
   return out;
@@ -68,4 +70,92 @@ export function wallPieces(w, waters, bridges = [], piece = 2) {
 /** Ligt een hoekpunt van ring in water? (gebouwen die de gracht raken: grond eronder niet uitsparen) */
 export function overlapsWater(ring, waters) {
   return ring.some((p) => waters.some((w) => inWater(p, w)));
+}
+
+// --- oevertype, trappen, bolders, hekken (deterministisch, pure helpers) ---
+
+/** Breedte (m) van een talud (grasoever, ~1:1,5 bij 2 m peilverschil). */
+export const TALUD_W = 3;
+
+/** Deterministische hash (0..1) van een punt; zelfde punt → zelfde waarde. */
+export function hash01(x, z, salt = 0) {
+  let h = (Math.imul(Math.round(x * 10), 73856093) ^ Math.imul(Math.round(z * 10), 19349663) ^ Math.imul(salt + 1, 83492791)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0x5bd1e995) >>> 0;
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+
+/**
+ * Oevertype per kadestrook van water w (zelfde volgorde als quayEdges(w)): 'talud' of 'wall'.
+ * Bron: `w.banks` (AHN, build-city: 't' talud, 'w' muur, '?' onbekend); anders de heuristiek: talud als de
+ * landzijde (3 m landinwaarts) groen is. Nooit een talud waar binnen TALUD_W + 1 m een weg/pad of pand ligt
+ * (een oever mag niets ondergraven).
+ * ctx: { inGreen(x, z), nearPaved(x, z, r), inBuilding(x, z) }
+ */
+export function bankKinds(w, edges, ctx = {}) {
+  const kinds = rawBankKinds(w, edges, ctx);
+  // losse snippers talud (< TALUD_MIN m achter elkaar) worden muur: geen groene vlekjes in een kademuur
+  const seqs = w.polygon ? [edges.map((_, i) => i)] : [0, 1].map((par) => edges.map((_, i) => i).filter((i) => i % 2 === par));
+  const len = (i) => Math.hypot(edges[i].b[0] - edges[i].a[0], edges[i].b[1] - edges[i].a[1]);
+  for (const seq of seqs) {
+    for (let k = 0; k < seq.length;) {
+      if (kinds[seq[k]] !== 'talud') { k++; continue; }
+      let j = k, total = 0;
+      while (j < seq.length && kinds[seq[j]] === 'talud') total += len(seq[j++]);
+      if (total < TALUD_MIN && !(k === 0 && j === seq.length)) for (let m = k; m < j; m++) kinds[seq[m]] = 'wall';
+      k = j;
+    }
+  }
+  return kinds;
+}
+/** Kortste aaneengesloten talud (m). */
+export const TALUD_MIN = 8;
+
+function rawBankKinds(w, edges, ctx) {
+  return edges.map((e, i) => {
+    const code = w.banks?.[i];
+    const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+    const probes = [0.2, 0.5, 0.8].map((t) => [e.a[0] + (e.b[0] - e.a[0]) * t, e.a[1] + (e.b[1] - e.a[1]) * t]);
+    const blocked = probes.some(([x, z]) => {
+      for (const d of [0.5, TALUD_W / 2, TALUD_W + 0.5]) {
+        const px = x + e.nx * d, pz = z + e.nz * d;
+        if (ctx.nearPaved?.(px, pz, 1) || ctx.inBuilding?.(px, pz)) return true;
+      }
+      return false;
+    });
+    if (blocked || len < 1) return 'wall';
+    if (code === 't') return 'talud';
+    if (code === 'w') return 'wall';
+    const green = probes.filter(([x, z]) => ctx.inGreen?.(x + e.nx * 3, z + e.nz * 3)).length;
+    return green >= 2 ? 'talud' : 'wall';
+  });
+}
+
+/**
+ * Punten om de `spacing` m langs strook e (vanaf `offset` m), met t (0..1) en de positie: voor bolders en ringen.
+ * Deterministisch: de fase volgt uit de wereldpositie, zodat aangrenzende stroken niet allemaal op 0 beginnen.
+ */
+export function alongEdge(e, spacing, offset = 0) {
+  const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+  if (len < 0.5) return [];
+  const phase = (offset + hash01(e.a[0], e.a[1], 7) * spacing) % spacing;
+  const out = [];
+  for (let s = phase; s < len - 0.3; s += spacing) {
+    const t = s / len;
+    out.push({ t, x: e.a[0] + (e.b[0] - e.a[0]) * t, z: e.a[1] + (e.b[1] - e.a[1]) * t });
+  }
+  return out;
+}
+
+/**
+ * Trap naar het water op strook e? Lange rechte muurstroken (≥ 10 m), ongeveer één op de 90 m kade, niet bij een
+ * brug (kant: `nearBridge(x, z)`). Geeft { x, z, t } (midden van de trap) of null.
+ */
+export function stairSpot(e, nearBridge = () => false) {
+  const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+  if (len < 10) return null;
+  if (hash01(e.a[0], e.a[1], 3) > len / 90) return null;
+  const t = 0.3 + 0.4 * hash01(e.b[0], e.b[1], 5);
+  const x = e.a[0] + (e.b[0] - e.a[0]) * t, z = e.a[1] + (e.b[1] - e.a[1]) * t;
+  if (nearBridge(x, z)) return null;
+  return { x, z, t };
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { surfaceY } from './lib/surface.js';
 
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 // Ver omhoog slepen: voorbij de laagste camerastand kantelt de blik zelf omhoog (tot ~65°), zodat hoge torens passen.
@@ -73,7 +74,7 @@ export function createChaseCamera(camera, { back = 10, up = 4.1, lookUp = 1.75, 
     update(pose, dt, orbit = null) {
       const fx = Math.sin(pose.heading), fz = -Math.cos(pose.heading);
       const ahead = Math.min(maxAhead, Math.max(0, (pose.speed || 0) * lookAhead));
-      target.set(pose.x + fx * ahead, lookUp, pose.z + fz * ahead);
+      target.set(pose.x + fx * ahead, lookUp + (pose.y ?? 0), pose.z + fz * ahead); // pose.y: hoogte op de brugoprit
       const yaw = orbit?.yaw || 0, pitch = orbit?.pitch || 0;
       const radius = Math.hypot(back, up - lookUp);
       // Een licht negatieve elevatie zet de camera onder het kijkpunt en maakt omhoog kijken mogelijk.
@@ -87,7 +88,7 @@ export function createChaseCamera(camera, { back = 10, up = 4.1, lookUp = 1.75, 
         target.y + Math.sin(elevation) * radius,
         target.z + Math.cos(angle) * horizontal,
       );
-      desired.y = Math.max(desired.y, 0.4); // nooit onder de straat
+      desired.y = Math.max(desired.y, surfaceY(desired.x, desired.z) + 0.4); // nooit onder de straat (ook niet op een oprit)
       if (first) { camera.position.copy(desired); first = false; }
       else camera.position.lerp(desired, 1 - Math.exp(-dt * rate));
       look.copy(target); look.y += Math.tan(tilt) * horizontal;

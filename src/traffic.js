@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
-import { footprintY } from './lib/surface.js';
+import { footprintPose } from './lib/surface.js';
 import { createBusGeometries, createBusMaterials } from './bus-mesh.js';
 import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js';
 import { taxiColor } from './lib/taxi.js';
@@ -197,11 +197,12 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     return [k, [at(-(an.width / 2 - 0.3), 0.2, 0.1), at(an.width / 2 - 0.3, 0.2, 0.1), at(-(an.width / 2 - 0.13), 0.1, 0.1), at(an.width / 2 - 0.13, 0.1, 0.1)]];
   }));
 
-  const mat = new THREE.Matrix4(), tmp = new THREE.Matrix4(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+  const mat = new THREE.Matrix4(), tmp = new THREE.Matrix4(), tilt = new THREE.Matrix4(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   const pose = (a, alpha) => {
     const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
     const h = a.prevHeading + wrapAngle(a.heading - a.prevHeading) * alpha;
     mat.makeRotationY(-h);
+    if (a.gp) mat.multiply(tilt.makeRotationX(a.gp)); // op een brugoprit: neus mee omhoog/omlaag
     mat.setPosition(x, a.gy ?? 0, z);
     return mat;
   };
@@ -210,7 +211,8 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     if (show) { // één hoogtebepaling per agent per frame (alle meshes van die agent delen hem)
       for (const a of traffic.agents) {
         const [hl, hw] = WHEELS[a.kind] ?? WHEELS.car;
-        a.gy = footprintY(a.prevX + (a.x - a.prevX) * alpha, a.prevZ + (a.z - a.prevZ) * alpha, a.heading, hl, hw);
+        const f = footprintPose(a.prevX + (a.x - a.prevX) * alpha, a.prevZ + (a.z - a.prevZ) * alpha, a.heading, hl, hw);
+        a.gy = f.y; a.gp = f.pitch;
       }
     }
     for (const { m, list, local } of sets) {

@@ -4,6 +4,9 @@ import { buildCanals } from '../src/canals.js';
 import { WATER, GROUND, ROAD, PED, DECK } from '../src/layers.js';
 import { pointInPolygon, distToSegment } from '../src/lib/polygon.js';
 import * as THREE from 'three';
+import { createLiftField } from '../src/lib/ramps.js';
+import { bankKinds, alongEdge, stairSpot, hash01, TALUD_W } from '../src/lib/quays.js';
+import { quayEdges } from '../src/lib/bridges.js';
 
 const pond = { id: 1, polygon: [[0, 0], [20, 0], [20, 10], [0, 10], [0, 0]] };
 const canal = { id: 3, line: [[0, 0], [100, 0]], width: 10 };
@@ -107,7 +110,8 @@ describe('buildCanals in de verdiepte gracht', () => {
   it('muren reiken tot onder het water, deksteen ≤ 0,2 m boven straat', () => {
     const [wall, coping] = group.children;
     expect(box(wall).min.y).toBeLessThan(WATER - 0.5);
-    expect(box(coping).max.y).toBeLessThanOrEqual(GROUND + COPING_MAX + 1e-6);
+    const H = createLiftField([br]).ramps[0].H; // bij de brug loopt de kade mee de oprit op
+    expect(box(coping).max.y).toBeLessThanOrEqual(GROUND + H + COPING_MAX + 1e-6);
     expect(box(coping).min.y).toBeCloseTo(GROUND, 6);
   });
   it('bootjes drijven op de waterspiegel', () => {
@@ -115,5 +119,67 @@ describe('buildCanals in de verdiepte gracht', () => {
     const b = box(misc);
     expect(b.min.y).toBeLessThan(WATER + 0.2);
     expect(b.min.y).toBeGreaterThan(WATER - 0.5);
+  });
+});
+
+describe('oevertype en kadedetails', () => {
+  const edges = quayEdges(canal);
+  it('AHN-code wint, anders groen aan de landzijde → talud; nooit onder een weg of pand', () => {
+    expect(bankKinds({ ...canal, banks: 'tw' }, edges)).toEqual(['talud', 'wall']);
+    expect(bankKinds(canal, edges, { inGreen: () => true })).toEqual(['talud', 'talud']);
+    expect(bankKinds(canal, edges, { inGreen: () => false })).toEqual(['wall', 'wall']);
+    expect(bankKinds({ ...canal, banks: 'tt' }, edges, { nearPaved: (x, z) => z > 0 })).toEqual(['wall', 'talud'].map((k, i) => (edges[i].nz > 0 ? 'wall' : 'talud')));
+    expect(bankKinds({ ...canal, banks: 'tt' }, edges, { inBuilding: () => true })).toEqual(['wall', 'wall']);
+  });
+  it('korte taludsnippers worden muur', () => {
+    const poly = { polygon: [[0, 0], [100, 0], [100, 3], [100, 60], [0, 60], [0, 0]], banks: 'wtwww' };
+    const k = bankKinds(poly, quayEdges(poly));
+    expect(k[1]).toBe('wall'); // 3 m talud tussen muren
+    expect(bankKinds({ ...poly, banks: 'wwtww' }, quayEdges(poly))[2]).toBe('talud'); // 57 m
+  });
+  it('alongEdge: vaste tussenafstand, deterministisch', () => {
+    const e = { a: [0, 0], b: [100, 0] };
+    const pts = alongEdge(e, 16, 3);
+    expect(pts.length).toBeGreaterThanOrEqual(6);
+    for (let i = 1; i < pts.length; i++) expect(pts[i].x - pts[i - 1].x).toBeCloseTo(16, 6);
+    expect(alongEdge(e, 16, 3)).toEqual(pts);
+    expect(hash01(1, 2, 3)).toBe(hash01(1, 2, 3));
+  });
+  it('trappen: alleen op lange stroken, niet bij bruggen, ongeveer één per 90 m', () => {
+    expect(stairSpot({ a: [0, 0], b: [5, 0] })).toBeNull();
+    let n = 0, total = 0;
+    for (let i = 0; i < 400; i++) { const e = { a: [i * 37.1, i * 3.3], b: [i * 37.1 + 30, i * 3.3] }; total += 30; if (stairSpot(e)) n++; }
+    expect(n).toBeGreaterThan(total / 90 * 0.5);
+    expect(n).toBeLessThan(total / 90 * 1.6);
+    expect(stairSpot({ a: [0, 0], b: [500, 0] }, () => true)).toBeNull();
+  });
+});
+
+describe('buildCanals: taluds, details, woonboten', () => {
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) });
+  const lake = { id: 9, polygon: [[0, 0], [200, 0], [200, 60], [0, 60], [0, 0]], banks: 'wtww' };
+  const res = buildCanals({ water: [lake], roads: [], bridges: [], houseboats: [{ x: 100, z: 30, rot: 0, l: 15, w: 5 }], quayDrop: [[100, 0, 2.6], [100, 60, 2.6]] });
+  vi.unstubAllGlobals();
+  it('talud op de AHN-strook, muren elders, plus bolders/ringen', () => {
+    expect(res.stats.talud).toBeGreaterThanOrEqual(25);
+    expect(res.stats.wall).toBeGreaterThan(100);
+    expect(res.stats.bollards).toBeGreaterThan(10);
+    expect(res.stats.rings).toBeGreaterThan(10);
+    expect(res.group.getObjectByName('talud-uitsparing')).toBeTruthy();
+    expect(res.group.children.length).toBeLessThanOrEqual(6);
+  });
+  it('woonboot drijft op het (AHN-)peil', () => {
+    expect(res.stats.houseboats).toBe(1);
+    const pos = res.group.getObjectByName('kade-divers').geometry.attributes.position;
+    let lo = Infinity; // laagste vertex bij de woonboot (x 92–108, z 27–33)
+    for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - 100) < 8 && Math.abs(pos.getZ(i) - 30) < 3) lo = Math.min(lo, pos.getY(i));
+    expect(lo).toBeLessThan(-2.6);
+    expect(lo).toBeGreaterThan(-2.6 - 1);
+  });
+  it('botsing van een talud ligt bovenaan de oever', () => {
+    const edges = quayEdges(lake);
+    const ti = [...lake.banks].indexOf('t'), e = edges[ti];
+    const mid = [(e.a[0] + e.b[0]) / 2 + e.nx * (TALUD_W + 0.25), (e.a[1] + e.b[1]) / 2 + e.nz * (TALUD_W + 0.25)];
+    expect(res.collisionPolygons.some((p) => pointInPolygon(mid, p))).toBe(true);
   });
 });

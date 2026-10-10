@@ -26,6 +26,7 @@
     "fetch:textures": "node scripts/fetch-textures.mjs",
     "fetch:monumenten": "node scripts/fetch-monumenten.mjs",
     "fetch:commons": "node scripts/fetch-commons.mjs",
+    "fetch:ahn": "node scripts/fetch-ahn.mjs",
     "test:mapillary": "node scripts/mapillary-test.mjs",
     "mapillary:fetch": "node scripts/mapillary-fetch.mjs",
     "mapillary:experiment": "node scripts/mapillary-experiment.mjs --corners tools/mapillary-corners/0014100010938867.json",
