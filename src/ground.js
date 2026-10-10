@@ -1,5 +1,5 @@
 // BGT-grondlaag: exacte vlakken van rijbanen, fietspaden, trottoirs, pleinen, groen, onverhard, kades (src/lib/bgt.js),
-// samengevoegd per materiaal (src/groundMaterials.js: standaard 2 draw calls per wereldtegel), op de GREEN-hoogte van de
+// samengevoegd per materiaal (src/groundMaterials.js: standaard 2 meshes per wereldtegel), op de GREEN-hoogte van de
 // layer-stack (src/layers.js). De OSM-wegstroken en -pleinen (met hun bestrating) liggen erboven en blijven de bron
 // voor verkeer, navigatie en markering; de BGT vult de gebieden ertussen met de echte vormen.
 import * as THREE from 'three';
@@ -11,8 +11,8 @@ import { GROUND_SLOTS, groupMaterial, slotColor, grassKind } from './groundMater
 export const groundHeight = () => GREEN;
 
 const ownMaterials = new Map();
-function materialFor(key, opts) {
-  if (!key.startsWith('cls:')) return groupMaterial(key, opts);
+function materialFor(key) {
+  if (!key.startsWith('cls:')) return groupMaterial(key);
   const cls = key.slice(4);
   if (!ownMaterials.has(cls)) {
     const mat = GROUND_SLOTS[cls].material();
@@ -27,7 +27,7 @@ function materialFor(key, opts) {
  * Meshes voor de grondvlakken `items` ([{cls, rings}]). Geeft { meshes, materials } (materials: voor de natte-weg-
  * registratie in weather.js).
  */
-export function buildGround(items, { groundMask = null } = {}) {
+export function buildGround(items) {
   const keyOf = (cls) => {
     const s = GROUND_SLOTS[cls];
     if (!s) return null;
@@ -43,11 +43,14 @@ export function buildGround(items, { groundMask = null } = {}) {
     geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(b.color, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(b.uv, 2));
-    if (key === 'gras') geo.setAttribute('aGrassKind', new THREE.BufferAttribute(b.kind, 1));
+    if (key === 'effen') geo.setAttribute('aGrassKind', new THREE.BufferAttribute(b.kind, 1));
     geo.computeBoundingSphere();
-    const mat = materialFor(key, { groundMask });
+    const mat = materialFor(key);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
+    // Niet optillen op brugopritten (terrain.js liftStatic): de grote BGT-driehoeken zouden tot 4 m-stukjes worden
+    // opgedeeld (miljoenen driehoeken). Op de opritten ligt de eigen grondlap van terrain.js eroverheen.
+    mesh.userData.noLift = true;
     mesh.name = `bgt-${key.replace('cls:', '')}`;
     meshes.push(mesh);
     if (!materials.includes(mat)) materials.push(mat);

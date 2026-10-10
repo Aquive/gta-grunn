@@ -1,8 +1,8 @@
 // Materiaalslots van de BGT-grondlaag (src/ground.js): ÉÉN plek per grondklasse (src/lib/bgt.js GROUND_CLASSES).
 //
-// Standaard delen de klassen drie materialen, zodat de hele grondlaag in drie draw calls past:
-//   'gras'    — het procedurele gras van grass.js, soort per vertex (gras, plantsoen, heesters, bos, bouwland, oever);
-//   'effen'   — kleur per vertex, geen textuur (asfalt, fietspad, water, onverhard, kade, erf);
+// Standaard delen de klassen twee materialen, zodat de hele grondlaag in twee meshes past:
+//   'effen'   — kleur per vertex; groenklassen (gras, plantsoen, heesters, bos, bouwland, oever) krijgen per vertex
+//               het procedurele gras van grass.js (attribuut aGrassKind, −1 = geen gras: asfalt, water, kade …);
 //   'bestrat' — de klinker/kinderkopjes-textuur (materials.js cobbleTexture) getint per vertex (trottoir, klinkers,
 //               voetgangersgebied, parkeervlak, overige verharding).
 // Een eigen textuur voor één klasse (bv. gele klinkers voetgangersgebied, visgraat, grastextuur): geef die klasse een
@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { cobbleTexture, tintRatio, WATER_COLOR } from './materials.js';
 import { layerMaterial } from './layers.js';
-import { createGrassMaterial } from './grass.js';
+import { patchContextGrass } from './grass.js';
 import { greenKindIndex } from './lib/countryside.js';
 
 /** Gemiddelde kleur van de klinkerfoto (cobbleTexture); tint = doelkleur / dit gemiddelde. */
@@ -30,13 +30,13 @@ export const GROUND_SLOTS = {
   parkeren: { group: 'bestrat', color: '#808080' },
   verhard: { group: 'bestrat', color: '#9b958c' },
   halfverhard: { group: 'effen', color: '#b4a78c' },
-  gras: { group: 'gras', grass: 'lawn', color: '#6a9a4e' },
-  plantsoen: { group: 'gras', grass: 'lawn', color: '#5c8a45' },
-  heesters: { group: 'gras', grass: 'scrub', color: '#4a7038' },
-  bos: { group: 'gras', grass: 'forest', color: '#3f5f32' },
-  bouwland: { group: 'gras', grass: 'farmland', color: '#8b7556' },
+  gras: { group: 'effen', grass: 'lawn', color: '#6a9a4e' },
+  plantsoen: { group: 'effen', grass: 'lawn', color: '#5c8a45' },
+  heesters: { group: 'effen', grass: 'scrub', color: '#4a7038' },
+  bos: { group: 'effen', grass: 'forest', color: '#3f5f32' },
+  bouwland: { group: 'effen', grass: 'farmland', color: '#8b7556' },
   water: { group: 'effen', color: WATER_COLOR },
-  oever: { group: 'gras', grass: 'meadow', color: '#6f8656' },
+  oever: { group: 'effen', grass: 'meadow', color: '#6f8656' },
   spoor: { group: 'effen', color: '#7b7068' },
   kade: { group: 'effen', color: '#8e8a84' },
   kunstwerk: { group: 'effen', color: '#9a9690' },
@@ -67,12 +67,14 @@ export function grassKind(cls) {
 }
 
 const shared = new Map();
-/** Materiaal voor een gedeelde groep ('gras' | 'effen' | 'bestrat'); één instantie per groep. `groundMask`: grass.js. */
-export function groupMaterial(group, { groundMask = null } = {}) {
+// grass.js 'context'-modus: soort per vertex, −1 = vertexkleur houden; de 'rural'-weging (alleen voor soort 9) staat op 1
+const ALL_RURAL = { data: new Uint8Array([255]), w: 1, h: 1, box: { minX: 0, minZ: 0, maxX: 1, maxZ: 1 } };
+
+/** Materiaal voor een gedeelde groep ('effen' | 'bestrat'); één instantie per groep. */
+export function groupMaterial(group) {
   if (shared.has(group)) return shared.get(group);
   const mat = group === 'bestrat' ? new THREE.MeshLambertMaterial({ map: cobbleTexture(), vertexColors: true })
-    : group === 'gras' ? createGrassMaterial({ perVertex: true, mask: groundMask })
-    : new THREE.MeshLambertMaterial({ vertexColors: true });
+    : patchContextGrass(new THREE.MeshLambertMaterial({ vertexColors: true }), ALL_RURAL);
   // GREEN variant 'base': alles daarboven (OSM-wegen en -pleinen, markering, spoorballast) en het OSM-groen op
   // dezelfde hoogte (variant 'textured') wint; binnen de BGT overlappen de vlakken niet (vlakdekkende partitie).
   layerMaterial(mat, 'GREEN');

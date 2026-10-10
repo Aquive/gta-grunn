@@ -375,7 +375,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   // (zelfde hoogte, polygonOffset-variant 'textured' wint). De BGT vult de lege/beige gebieden met de echte vormen.
   // Zonder ground.bin (of met ?bgt=0) blijft alles zoals voorheen.
   if (city.ground?.length) {
-    const { meshes, materials } = buildGround(city.ground, { groundMask });
+    const { meshes, materials } = buildGround(city.ground);
     for (const m of meshes) group.add(m);
     (group.userData.roadMaterials ??= []).push(...materials);
   }
