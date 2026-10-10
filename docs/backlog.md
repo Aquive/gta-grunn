@@ -10,14 +10,16 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 ## Licht
+- [ ] Bomen staan op y=0 (stam 25 cm in de verhoogde stoep); politieauto's kantelen niet mee op de band.
 - [ ] Verkeer: slaapkeuze op afstand i.p.v. lijstvolgorde; spy-test in lifeDensity.test.js aantoonbaar het geblokkeerde pad laten raken.
 - [ ] Screenshot-spot `kaart-hoogkerk` controleren.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Verkeer rijdt ~7 % met wielen op de verhoogde stoep (laneOffset op 6 m standaardbreedte): rijstrook begrenzen op BGT-rijbaanbreedte; geparkeerde auto's (72/163 half op de stoep) langs de BGT-rand.
+- [ ] Afgeschuinde inritten/hellingbanen bij oversteekplaatsen en overgangen stoep ↔ vlak plein/winkelstraat (nu trede 11–13 cm).
 - [ ] Laadtijd verder (nu ~4,0 s): eerste frame na Klaar 370–430 ms + 133 ms (vermoedelijk shadercompile/texture-upload, uitzoeken); zoolprofiel andere clips kan ~45 ms kosten als je <1 s na laden loopt; staart van 100–400 ms-onderdelen (addFacadeAttributes, canals, liftStatic, roadDetails, facadeDetails); `applyGroundProfiles` + BGT-stoepranden naar build-time (~0,2 s).
 - [ ] Bussen: geen deur-offset per busmodel (midden van de bus bij het hokje); rijrichtingen zonder eigen hokje stoppen niet.
-- [ ] Straatprofiel: echte stoephoogte (stoep ~10 cm boven rijbaan; nu ligt ROAD 2 cm boven PED, alleen de band geeft de stap) — raakt layers.js + surfaceY.
 - [ ] Straatprofiel: klinkerrijbaan in echt keperverband i.p.v. dwars gelegde baksteen; goot effen.
 - [ ] Straatprofiel: 6 straten nog gemengd (Hornstraat, Koningsgang, Schuitendiep, Trompkade, Via Vecchia, Vishoek: randjes bij brughoofden); grote BGT-vlakken op hoeken krijgen één straatnaam; OSM-groen ligt nog over BGT-groen.
 - [ ] Mogelijke z-fighting tussen gevels `gevels-S07` en `grotemarkt-gevels` (x −10, z −40) en tussen dakvlakken (probe zf2; in de render niet gezien).
