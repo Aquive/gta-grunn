@@ -156,3 +156,25 @@ export function windowGate(hours, hp, hw, h2, h3) {
 /** Dichtheidsfactor van voetgangers/verkeer uit de nachtfactor (0 dag .. 1 nacht): 's nachts iets lager. */
 export const pedestrianDensity = (night) => 1 - 0.45 * Math.min(1, Math.max(0, night));
 export const trafficDensity = (night) => 1 - 0.35 * Math.min(1, Math.max(0, night));
+
+/** Lineair tussen [uur, waarde]-sleutels over een etmaal (cyclisch). */
+function dayCurve(keys, hours) {
+  const h = wrapHours(hours), n = keys.length;
+  for (let i = 0; i < n; i++) {
+    const [h0, v0] = keys[i], [h1raw, v1] = keys[(i + 1) % n];
+    const h1 = i + 1 < n ? h1raw : h1raw + 24, hh = h < keys[0][0] ? h + 24 : h;
+    if (hh >= h0 && hh < h1) return v0 + (v1 - v0) * (hh - h0) / (h1 - h0);
+  }
+  return keys[0][1];
+}
+/** Fietsers per uur: spits (8, 17:30) druk, 's nachts ~15 %, na middernacht nog een paar studenten. */
+export const BIKE_DENSITY_KEYS = [
+  [0, 0.28], [1, 0.25], [2, 0.18], [3, 0.14], [5, 0.14], [6, 0.3], [7, 0.75], [8, 1], [9, 0.75], [12, 0.85], [14, 0.8],
+  [16.5, 0.95], [17.5, 1], [19, 0.7], [21, 0.5], [22, 0.45], [23, 0.35],
+];
+export const bikeDensity = (hours) => dayCurve(BIKE_DENSITY_KEYS, hours);
+/** Bussen per uur: vanaf 0:30 minder, niets van 1:30 tot 5:30, daarna weer opbouwen. */
+export const BUS_DENSITY_KEYS = [
+  [0, 0.6], [0.5, 0.4], [1.5, 0], [5.5, 0], [6.5, 0.5], [7.5, 1], [22, 1], [23.5, 0.75],
+];
+export const busDensity = (hours) => dayCurve(BUS_DENSITY_KEYS, hours);
