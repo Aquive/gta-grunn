@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { surfaceY } from './lib/surface.js';
 import {
-  ATLAS, CYCLE, IDLE_SECONDS, PEOPLE_LOD, SKIN_SAMPLES, advancePhase, cellPalette, figureClip, pickVariant, recolorPixels,
+  ATLAS, BASE_SAMPLES, CYCLE, IDLE_SECONDS, PEOPLE_LOD, SKIN_SAMPLES, advancePhase, cellPalette, figureClip, pickVariant, recolorPixels,
   selectLod, skinRegion, lineupFigures,
 } from './lib/people.js';
 
@@ -9,12 +9,15 @@ import {
 // personage (loop-, idle- en trapcyclus) naar een half-float textuur; hier tekent één InstancedMesh per LOD alle
 // figuren. De vertexshader leest per instance clip + fase uit `aAnim` en interpoleert tussen twee frames.
 // Draw calls: 2 (LOD 0 < 60 m volledig, LOD 1 < 230 m geclusterd), schaduwloos zoals de vorige capsules.
-// Variaties: textuuratlas van 32 cellen (3 Kenney-skins × kleurensets), lengte ±8 %, rugzak/schoudertas — alles op id.
+// Variaties: textuuratlas van 48 cellen (3 Kenney-skins × kleurensets; volwassenen, ouderen, kinderen), lengte,
+// losse onderdelen per bitmasker (rugzak, schoudertas, rok, lang haar, knot, stok, pet), groter hoofd voor kinderen,
+// gebogen romp voor ouderen — alles op id (lib/people.js pickLook) of per figuur via `a.look` (lib/crowd.js-groepjes).
+// Figuren met `a.hidden` worden overgeslagen. addUpdater(fn) hangt extra tekenwerk (src/crowdProps.js) aan update().
 
 const ROOT = './models/people/';
 const url = (f) => new URL(ROOT + f, document.baseURI).href;
 const SKIN_FILES = { criminalMaleA: '../character/criminalMaleA.png', skaterMaleA: 'skaterMaleA.png', skaterFemaleA: 'skaterFemaleA.png' };
-const MAX = { 0: 320, 1: 400 };
+const MAX = { 0: 400, 1: 480 };
 
 function loadImage(src) {
   return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = src; });
@@ -35,7 +38,7 @@ function buildAtlas(images) {
     const data = ctx.getImageData(x0, y0, cell, cell);
     if (!refsOf.has(pal.base)) {
       const refs = {};
-      for (const [k, [sx, sy]] of Object.entries(SKIN_SAMPLES)) {
+      for (const [k, [sx, sy]] of Object.entries({ ...SKIN_SAMPLES, ...BASE_SAMPLES[pal.base] })) {
         const px = Math.round(gutter + sx * inner), py = Math.round(gutter + sy * inner), i = (py * cell + px) * 4;
         refs[k] = [data.data[i], data.data[i + 1], data.data[i + 2]];
       }
@@ -52,7 +55,7 @@ function buildAtlas(images) {
   return tex;
 }
 
-function createMaterial(atlas, vatTex, rowsPerFrame) {
+function createMaterial(atlas, vatTex, rowsPerFrame, pivots) {
   const mat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.86, metalness: 0, flatShading: true });
   const { cols, rows, cell, gutter } = ATLAS;
   mat.onBeforeCompile = (shader) => {
@@ -61,8 +64,11 @@ function createMaterial(atlas, vatTex, rowsPerFrame) {
       .replace('#include <common>', `#include <common>
 uniform highp sampler2D uVat;
 attribute vec4 aAnim;   // clipstart, frames, fase 0..1, atlascel
-attribute vec4 aAcc;    // tas-kleur (lineair), accessoire 0/1/2
-attribute float aPart;  // 0 lichaam, 1 rugzak, 2 schoudertas
+attribute vec4 aAcc;    // tas-kleur (lineair), masker zichtbare onderdelen (bit part-1)
+attribute vec4 aLook;   // kledingkleur rok/pet (lineair), voorover buigen (rad)
+attribute vec4 aHair;   // haarkleur (lineair), hoofdschaal
+attribute float aPart;  // 0 lichaam, 1 rugzak, 2 schoudertas, 3 rok, 4 lang haar, 5 knot, 6 stok, 7 pet
+attribute float aHead;  // 1 = hoort bij het hoofd (schaalt mee)
 varying float vPart;
 varying vec3 vAccColor;
 vec3 vatPos(int v, int f) {
@@ -71,13 +77,24 @@ vec3 vatPos(int v, int f) {
 }`)
       .replace('#include <begin_vertex>', `
 float fr = aAnim.z * aAnim.y;
-float f0 = floor(fr);
+float f0 = floor(fr), ft = fr - f0;
 int i0 = int(aAnim.x + mod(f0, aAnim.y));
 int i1 = int(aAnim.x + mod(f0 + 1.0, aAnim.y));
-vec3 transformed = mix(vatPos(gl_VertexID, i0), vatPos(gl_VertexID, i1), fr - f0);
-if (aPart > 0.5 && abs(aPart - aAcc.w) > 0.5) transformed = vec3(0.0); // accessoire niet gekozen: ontaard
+vec3 transformed = mix(vatPos(gl_VertexID, i0), vatPos(gl_VertexID, i1), ft);
+if (aHead > 0.5 && aHair.w != 1.0) { // kinderhoofd: schalen rond de hoofdspil
+  vec3 hp = mix(vatPos(${pivots.head}, i0), vatPos(${pivots.head}, i1), ft);
+  transformed = hp + (transformed - hp) * aHair.w;
+}
+if (aLook.w > 0.0) { // ouderen: romp voorover rond de heup, overgang over ~25 cm
+  vec3 hip = mix(vatPos(${pivots.hips}, i0), vatPos(${pivots.hips}, i1), ft);
+  float a = aLook.w * smoothstep(hip.y - 0.05, hip.y + 0.2, transformed.y);
+  float dy = transformed.y - hip.y, dz = transformed.z - hip.z, ca = cos(a), sa = sin(a);
+  transformed.y = hip.y + dy * ca + dz * sa;
+  transformed.z = hip.z - dy * sa + dz * ca;
+}
+if (aPart > 0.5 && mod(floor(aAcc.w / exp2(aPart - 1.0)), 2.0) < 0.5) transformed = vec3(0.0); // onderdeel niet gekozen: ontaard
 vPart = aPart;
-vAccColor = aAcc.rgb;`)
+vAccColor = aPart < 2.5 ? aAcc.rgb : (aPart < 3.5 || aPart > 6.5) ? aLook.rgb : aPart < 5.5 ? aHair.rgb : vec3(0.09, 0.05, 0.025);`)
       .replace('#include <uv_vertex>', `#include <uv_vertex>
 {
   vec2 cxy = vec2(mod(aAnim.w, ${cols}.0), floor(aAnim.w / ${cols}.0));
@@ -88,7 +105,7 @@ vAccColor = aAcc.rgb;`)
       .replace('#include <common>', '#include <common>\nvarying float vPart;\nvarying vec3 vAccColor;')
       .replace('#include <map_fragment>', '#include <map_fragment>\nif (vPart > 0.5) diffuseColor.rgb = vAccColor;');
   };
-  mat.customProgramCacheKey = () => `people-vat-${rowsPerFrame}`;
+  mat.customProgramCacheKey = () => `people-vat-${rowsPerFrame}-${pivots.head}-${pivots.hips}`;
   return mat;
 }
 
@@ -109,25 +126,30 @@ function createPeople() {
     const vatTex = new THREE.DataTexture(view('vat', Uint16Array), meta.layout.width, meta.layout.height, THREE.RGBAFormat, THREE.HalfFloatType);
     vatTex.needsUpdate = true;
     const images = Object.fromEntries(Object.keys(SKIN_FILES).map((k, i) => [k, imgs[i]]));
-    const material = createMaterial(buildAtlas(images), vatTex, meta.layout.rowsPerFrame);
+    const material = createMaterial(buildAtlas(images), vatTex, meta.layout.rowsPerFrame, meta.pivots);
     meshes = [0, 1].map((lod) => {
       const geo = new THREE.InstancedBufferGeometry();
       // posities komen uit de VAT; het position-attribuut levert alleen het aantal vertices en de bounding box
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(meta.vertexCount * 3), 3));
       geo.setAttribute('uv', new THREE.BufferAttribute(view('uv', Float32Array), 2));
       geo.setAttribute('aPart', new THREE.BufferAttribute(Float32Array.from(view('part', Uint8Array)), 1));
+      geo.setAttribute('aHead', new THREE.BufferAttribute(Float32Array.from(view('head', Uint8Array)), 1));
       geo.setIndex(new THREE.BufferAttribute(view(`index${lod}`, Uint16Array), 1));
       const anim = new THREE.InstancedBufferAttribute(new Float32Array(MAX[lod] * 4), 4).setUsage(THREE.DynamicDrawUsage);
       const acc = new THREE.InstancedBufferAttribute(new Float32Array(MAX[lod] * 4), 4).setUsage(THREE.DynamicDrawUsage);
+      const look = new THREE.InstancedBufferAttribute(new Float32Array(MAX[lod] * 4), 4).setUsage(THREE.DynamicDrawUsage);
+      const hair = new THREE.InstancedBufferAttribute(new Float32Array(MAX[lod] * 4), 4).setUsage(THREE.DynamicDrawUsage);
       geo.setAttribute('aAnim', anim);
       geo.setAttribute('aAcc', acc);
+      geo.setAttribute('aLook', look);
+      geo.setAttribute('aHair', hair);
       const mesh = new THREE.InstancedMesh(geo, material, MAX[lod]);
       mesh.name = `people-lod${lod}`;
       mesh.frustumCulled = false; // CPU-selectie hieronder
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0;
       group.add(mesh);
-      return { mesh, anim, acc };
+      return { mesh, anim, acc, look, hair };
     });
   }
   const ready = load().catch((e) => console.warn('people: VAT kon niet laden; geen voetgangers/fietsers zichtbaar', e));
@@ -136,12 +158,14 @@ function createPeople() {
    * Bron van figuren. list: objecten met x/z/heading/prev*, speed; kind 'ped' of 'rider'; idBase scheidt de variaties.
    */
   function addSource({ list, kind, idBase = 0, visible = () => true, treadmill = false }) {
-    const variants = list.map((a) => pickVariant(idBase + (a.id ?? 0)));
-    const accColors = variants.map((v) => new THREE.Color(v.accessoryColor));
+    const variants = list.map((a) => pickVariant(idBase + (a.id ?? 0), { rider: kind === 'rider' }));
     const phase = new Float32Array(list.length), lastX = new Float32Array(list.length), lastZ = new Float32Array(list.length);
     list.forEach((a, i) => { phase[i] = (variants[i].scale * 7.31) % 1; lastX[i] = NaN; });
-    sources.push({ list, kind, visible, variants, accColors, phase, lastX, lastZ, treadmill });
+    sources.push({ list, kind, visible, variants, phase, lastX, lastZ, treadmill });
   }
+  const updaters = [];
+  /** Extra tekenwerk per frame na de figuren: fn(camera, alpha, dt, frustum). */
+  function addUpdater(fn) { updaters.push(fn); }
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sphere = new THREE.Sphere(new THREE.Vector3(), 1.2);
@@ -161,40 +185,44 @@ function createPeople() {
       const show = s.visible();
       for (let i = 0; i < s.list.length; i++) {
         const a = s.list[i];
-        const clip = figureClip(s.kind, a.speed ?? 0);
+        if (a.hidden) { s.lastX[i] = NaN; continue; }
+        const v = a.look ?? s.variants[i];
+        const clip = figureClip(s.kind, a.speed ?? 0, v.clip === 'ride' ? 'walk' : v.clip);
+        const sc = s.kind === 'rider' ? 1 + (v.scale - 1) * 0.35 : v.scale; // fietsers passen op het zadel
         const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
         // fase volgt de werkelijk afgelegde weg (pauze, stilstand en respawn laten voeten/pedalen niet glijden)
         let moved = Math.hypot(x - s.lastX[i], z - s.lastZ[i]);
         if (!(moved < 3)) moved = 0;
         if (s.treadmill) moved = Math.abs(a.speed ?? 0) * dt;
         s.lastX[i] = x; s.lastZ[i] = z;
-        s.phase[i] = clip === 'idle' ? advancePhase(s.phase[i], dt, IDLE_SECONDS) : advancePhase(s.phase[i], moved, CYCLE[clip]);
-        if (!show || a.hidden) continue;
+        // kleinere figuren (kinderen) zetten kortere passen
+        s.phase[i] = clip === 'idle' ? advancePhase(s.phase[i], dt, IDLE_SECONDS) : advancePhase(s.phase[i], moved, CYCLE[clip] * (clip === 'ride' ? 1 : sc));
+        if (!show) continue;
         const lod = selectLod(Math.hypot(x - cx, 0.9 - cy, z - cz));
         if (lod < 0 || n[lod] >= MAX[lod]) continue;
         sphere.center.set(x, 0.9, z);
         if (!frustum.intersectsSphere(sphere)) { stats.culled++; continue; }
-        const v = s.variants[i], c = meta.clips[clip], k = n[lod]++;
+        const c = meta.clips[clip] ?? meta.clips.walk, k = n[lod]++;
         const d = a.heading - a.prevHeading, h = a.prevHeading + Math.atan2(Math.sin(d), Math.cos(d)) * alpha;
-        const sc = s.kind === 'rider' ? 1 + (v.scale - 1) * 0.35 : v.scale; // fietsers passen op het zadel
         q.setFromAxisAngle(up, -h);
         m4.compose(pos.set(x, a.gy ?? surfaceY(x, z), z), q, scl.set(sc, sc, sc)); // op het wegdek (fietsers: hoogte van hun fiets)
-        const { mesh, anim, acc } = meshes[lod];
+        const { mesh, anim, acc, look, hair } = meshes[lod];
         mesh.setMatrixAt(k, m4);
         anim.setXYZW(k, c.start, c.frames, s.phase[i], v.cell);
-        const col = s.accColors[i];
-        acc.setXYZW(k, col.r, col.g, col.b, v.accessory);
+        acc.setXYZW(k, v.bagRGB[0], v.bagRGB[1], v.bagRGB[2], v.mask);
+        look.setXYZW(k, v.garmentRGB[0], v.garmentRGB[1], v.garmentRGB[2], s.kind === 'rider' ? 0 : v.stoop);
+        hair.setXYZW(k, v.hairRGB[0], v.hairRGB[1], v.hairRGB[2], v.headScale);
       }
     }
     for (let lod = 0; lod < 2; lod++) {
-      const { mesh, anim, acc } = meshes[lod];
+      const { mesh, anim, acc, look, hair } = meshes[lod];
       mesh.count = n[lod];
       mesh.visible = n[lod] > 0;
       mesh.instanceMatrix.needsUpdate = true;
-      anim.needsUpdate = true;
-      acc.needsUpdate = true;
+      anim.needsUpdate = acc.needsUpdate = look.needsUpdate = hair.needsUpdate = true;
     }
     stats.lod0 = n[0]; stats.lod1 = n[1];
+    for (const fn of updaters) fn(camera, alpha, dt, frustum);
   }
 
   // dev: ?lineup=x,z zet een rij stilstaande/lopende/fietsende figuren neer (variaties en houdingen bekijken)
@@ -205,7 +233,7 @@ function createPeople() {
     addSource({ kind: 'rider', treadmill: true, idBase: 500, list: riders });
   }
 
-  return { group, addSource, update, ready, stats, lod: PEOPLE_LOD };
+  return { group, addSource, addUpdater, update, ready, stats, lod: PEOPLE_LOD };
 }
 
 let shared = null;

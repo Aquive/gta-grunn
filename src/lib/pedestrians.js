@@ -6,6 +6,7 @@ import { bboxOf, pointInPolygon } from './polygon.js';
 import { mulberry32 } from './traffic.js';
 import { createNearPool, boxOfPoints } from './nearPool.js';
 
+// p.pace: snelheidsfactor per voetganger (standaard 1; src/crowd.js zet die per persona, ouderen ~0,75)
 export const PED = { count: 120, speed: 1.3, radius: 0.22, stopDist: 3, hotWeight: 3, cooldown: 3, hitSpeed: 1.5 };
 export const PED_DESPAWN = 180;       // m van de speler (per as)
 export const PED_RESPAWN = [40, 150]; // m van de speler
@@ -68,7 +69,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
   const peds = [];
   for (let i = 0; i < (areas.length ? count : 0); i++) {
     peds.push({ id: i, area: -1, x: 0, z: 0, heading: 0, prevX: 0, prevZ: 0, prevHeading: 0, speed: 0,
-      t: 0, tt: 0, lat: 0, tx: 0, tz: 0, ox: 0, oz: 0, cooldown: 0, retry: 0, stopped: false });
+      t: 0, tt: 0, lat: 0, tx: 0, tz: 0, ox: 0, oz: 0, cooldown: 0, retry: 0, stopped: false, pace: 1 });
   }
   let ref0 = center ? { x: center.x, z: center.z } : null;
   const P = { x: 0, z: 0, dx: 0, dz: 0 };
@@ -131,7 +132,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
         if (d < lo || d > hi) continue;
         p.area = ai; p.x = x; p.z = z;
       }
-      p.ox = p.oz = 0; p.cooldown = 0; p.speed = PED.speed;
+      p.ox = p.oz = 0; p.cooldown = 0; p.speed = PED.speed * p.pace;
       newTarget(p);
       place(p);
       p.prevX = p.x; p.prevZ = p.z; p.prevHeading = p.heading;
@@ -185,7 +186,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
         if (!p.stopped) { p.ox -= p.ox * k; p.oz -= p.oz * k; } // duw-offset veert pas terug als de speler weg is
         if (!p.stopped) {
           const rem = p.tt - p.t;
-          const s = PED.speed * dt;
+          const s = PED.speed * p.pace * dt;
           if (Math.abs(rem) <= s) { p.t = p.tt; newTarget(p); } else p.t += rem > 0 ? s : -s;
         }
         const dir = p.tt >= p.t ? 1 : -1;
@@ -193,11 +194,11 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
         if (!p.stopped) p.heading = Math.atan2(P.dx * dir, -P.dz * dir);
       } else if (!p.stopped) {
         const dx = p.tx - p.x, dz = p.tz - p.z;
-        const d = Math.sqrt(dx * dx + dz * dz), s = PED.speed * dt;
+        const d = Math.sqrt(dx * dx + dz * dz), s = PED.speed * p.pace * dt;
         if (d <= s) { p.x = p.tx; p.z = p.tz; newTarget(p); }
         else { p.x += (dx / d) * s; p.z += (dz / d) * s; p.heading = Math.atan2(dx, -dz); }
       }
-      p.speed = p.stopped ? 0 : PED.speed;
+      p.speed = p.stopped ? 0 : PED.speed * p.pace;
     }
     return hits;
   }

@@ -2,7 +2,7 @@
 // Geen three: src/people.js tekent, scripts/bake-people.mjs bakt.
 
 /** Vaste cycluslengtes in meters per animatielus (loop = twee passen, fiets = één trapomwenteling). */
-export const CYCLE = { walk: 1.45, ride: 3.9, idle: 0 };
+export const CYCLE = { walk: 1.45, push: 1.45, hold: 1.45, ride: 3.9, idle: 0 };
 /** Seconden per idle-lus (ademhaling); tijd- in plaats van afstandsgedreven. */
 export const IDLE_SECONDS = 2.2;
 /** LOD-grenzen in meters tot de camera: < near volledig model, < far vereenvoudigd, daarbuiten niet tekenen. */
@@ -64,10 +64,10 @@ export function advancePhase(phase, distance, cycleLength) {
   return ((p % 1) + 1) % 1;
 }
 
-/** Welke gebakken lus een figuur speelt. */
-export function figureClip(kind, speed) {
+/** Welke gebakken lus een figuur speelt; walk = de looplus van het figuur ('walk', 'push' achter wagen/rollator, 'hold' met lijn/stok). */
+export function figureClip(kind, speed, walk = 'walk') {
   if (kind === 'rider') return 'ride';
-  return Math.abs(speed) > 0.1 ? 'walk' : 'idle';
+  return Math.abs(speed) > 0.1 ? walk : 'idle';
 }
 
 /** 0 = volledig model, 1 = vereenvoudigd, -1 = niet tekenen. */
@@ -91,52 +91,132 @@ export function lineupFigures(lx, lz) {
 
 // ---------------------------------------------------------------- variaties
 
-/** Textuuratlas: 8 × 4 cellen van 256 px; elke cel = een Kenney-basisskin met eigen kleurset. */
-export const ATLAS = { cols: 8, rows: 4, cell: 256, gutter: 8, cells: 32, bases: ['criminalMaleA', 'skaterMaleA', 'skaterFemaleA'] };
+/**
+ * Textuuratlas: 8 × 6 cellen van 256 px; elke cel = een Kenney-basisskin met eigen kleurset. Cellen 0..31 zijn
+ * volwassenen, 32..39 ouderen (grijs/wit haar, gedekte kleding), 40..47 kinderen (felle kleuren). De basisskin
+ * rouleert op c mod 3; c mod 3 = 2 is skaterFemaleA (vrouwen/meisjes).
+ */
+export const ATLAS = {
+  cols: 8, rows: 6, cell: 256, gutter: 8, cells: 48, bases: ['criminalMaleA', 'skaterMaleA', 'skaterFemaleA'],
+  groups: { adult: [0, 32], elder: [32, 40], child: [40, 48] },
+};
+export const FEMALE_BASE = 2;
 
-const SKIN = ['#f6c7a7', '#eab48e', '#d49a6a', '#b07850', '#8a5636', '#6b4430', '#4a2e20', '#f0b896'];
+const SKIN = ['#f6c7a7', '#eab48e', '#d49a6a', '#b07850', '#8a5636', '#6b4430', '#4a2e20', '#f0b896', '#c68a5e', '#f3d2b8', '#7a4a2e'];
 const HAIR = ['#1b1512', '#2e1d14', '#4a2c1a', '#6b4425', '#a87a45', '#d8b25a', '#e8d49a', '#8c3a1e', '#9a9a9a', '#5a5550'];
+const HAIR_GREY = ['#c8c8c4', '#e4e2dc', '#9c9a96', '#b4b0a8', '#f0eee8', '#7e7c78'];
 const TOPS = ['#1f2a44', '#2d2d30', '#55585e', '#8a8f96', '#c9b48a', '#6b7a4a', '#7a2a2e', '#b3412f', '#d8a83a',
   '#2f5d8a', '#e6e2d8', '#3e6b5a', '#8a5a9a', '#c86a3a', '#40403a', '#a3c2d9'];
+const TOPS_ELDER = ['#2a3550', '#6a5a48', '#8a8a84', '#5a2a30', '#4a5a3a', '#c8bca0', '#3a3a40', '#7a6a8a', '#9a5a3a', '#b8c0c8'];
+const TOPS_CHILD = ['#e03a3a', '#f2c230', '#f07ab0', '#4aa8e8', '#4ac06a', '#f08a2a', '#8a5ad8', '#20c0b0', '#ffffff', '#2a5ad0'];
 const PANTS = ['#2a3550', '#3a4a6a', '#1c1c1f', '#4a4a4f', '#7a6a50', '#c2b090', '#2e3a2a', '#5b3a2a'];
+const PANTS_ELDER = ['#4a4a50', '#8a806a', '#2a3048', '#5a4a3a', '#a8a090', '#3a3a3a'];
+const PANTS_CHILD = ['#3a5a9a', '#2a3550', '#d04a6a', '#5a8a3a', '#4a4a4f', '#c08a3a'];
 const SHOES = ['#f2f2f0', '#1a1a1a', '#5a3a22', '#2a2a3a', '#b02a2a', '#8a8a8a'];
+const SHOES_ELDER = ['#3a2a1a', '#1a1a1a', '#5a4a3a', '#7a6a5a'];
+const SHOES_CHILD = ['#f2f2f0', '#e03a3a', '#f07ab0', '#2a6ad8', '#f2c230'];
 const BAGS = ['#1c1c1f', '#2f4a7a', '#7a2a2e', '#3e5a3a', '#b8862f', '#5a4a3a', '#d0d0cc', '#c03030'];
+const SKIRTS = ['#1c1c24', '#2a3a6a', '#7a2a3a', '#4a6a8a', '#c8a050', '#5a3a6a', '#2e4a3a', '#b84a5a', '#8a8a90', '#d8c8a8'];
+const CAPS = ['#3a3a3e', '#5a4a38', '#2a3048', '#6a6a60', '#4a3a2a'];
+const CHILD_SKIRTS = ['#f07ab0', '#e03a3a', '#8a5ad8', '#4aa8e8', '#f2c230'];
 
 /** Integer-hash (lowbias32): deterministisch, goed gespreid, zonder Math.random. */
-function hash(n) {
+export function hash(n) {
   let x = (n | 0) ^ 0x9e3779b9;
   x ^= x >>> 16; x = Math.imul(x, 0x7feb352d);
   x ^= x >>> 15; x = Math.imul(x, 0x846ca68b);
   x ^= x >>> 16;
   return x >>> 0;
 }
-const unit = (n) => hash(n) / 4294967296;
+export const unit = (n) => hash(n) / 4294967296;
 const pick = (list, n) => list[hash(n) % list.length];
 
-/** Kleurset van atlascel c: basisskin rouleert, kleuren deterministisch op c. */
+/** Leeftijdsgroep van atlascel c. */
+export function cellGroup(c) {
+  for (const [k, [a, b]] of Object.entries(ATLAS.groups)) if (c >= a && c < b) return k;
+  return 'adult';
+}
+
+/** Kleurset van atlascel c: basisskin rouleert, kleuren deterministisch op c (per leeftijdsgroep een eigen palet). */
 export function cellPalette(c) {
+  const g = cellGroup(c);
+  const tops = g === 'elder' ? TOPS_ELDER : g === 'child' ? TOPS_CHILD : TOPS;
   return {
     base: ATLAS.bases[c % ATLAS.bases.length],
     skin: SKIN[(c * 5 + (c >> 3)) % SKIN.length],
-    hair: pick(HAIR, c * 7 + 1),
-    top: TOPS[(c * 7 + 3) % TOPS.length],
-    accent: pick(TOPS, c * 7 + 2),
-    pants: pick(PANTS, c * 7 + 4),
-    shoes: pick(SHOES, c * 7 + 5),
+    hair: g === 'elder' ? pick(HAIR_GREY, c * 7 + 1) : pick(HAIR, c * 7 + 1),
+    top: tops[(c * 7 + 3) % tops.length],
+    accent: pick(tops, c * 7 + 2),
+    pants: pick(g === 'elder' ? PANTS_ELDER : g === 'child' ? PANTS_CHILD : PANTS, c * 7 + 4),
+    shoes: pick(g === 'elder' ? SHOES_ELDER : g === 'child' ? SHOES_CHILD : SHOES, c * 7 + 5),
   };
 }
 
 /**
- * Variatie per figuur-id: atlascel, lengte (±8 %), accessoire (0 geen, 1 rugzak, 2 schoudertas) en tas-kleur.
+ * Losse onderdelen in de VAT (aPart) en hun bit in het zichtbaarheidsmasker (bit = 1 << (part − 1)).
+ * Kleur: tas = tas-kleur, rok/pet = kledingkleur, haar = haarkleur van de cel, stok = vast bruin (shader).
  */
-export function pickVariant(id) {
+export const PARTS = { backpack: 1, shoulderbag: 2, skirt: 3, longhair: 4, bun: 5, cane: 6, cap: 7 };
+export const partBit = (name) => 1 << (PARTS[name] - 1);
+
+/** sRGB-hex → lineaire RGB (0..1), zoals THREE.Color.set doet bij een sRGB-werkkleur. */
+export function hexToLinear(hex) {
+  return [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c < 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4);
+  });
+}
+
+/**
+ * Uiterlijk per figuur-id, deterministisch. opts: age 'adult' | 'elder' | 'child', female (anders op id), rider
+ * (fietser: geen rok/stok/kromming), prop 'stroller' | 'rollator' | 'dog' (bepaalt de armhouding).
+ * Velden: cell, scale, accessory (0/1/2, compat), accessoryColor, mask (PARTS-bits), clip ('walk' | 'push' | 'hold'),
+ * stoop (rad, voorover vanaf de heup), headScale, pace (loopsnelheid ×), bagRGB/garmentRGB/hairRGB (lineair).
+ */
+export function pickLook(id, { age = 'adult', female, rider = false, prop = null } = {}) {
+  const fem = female ?? unit(id * 4 + 5) < 0.5;
+  const [c0, c1] = ATLAS.groups[age] ?? ATLAS.groups.adult;
+  // cellen van het juiste geslacht binnen de groep (vrouw: basisskin skaterFemaleA, man: de andere twee)
+  const cands = [];
+  for (let c = c0; c < c1; c++) if ((c % ATLAS.bases.length === FEMALE_BASE) === fem) cands.push(c);
+  const cell = cands[hash(id * 4) % cands.length];
+  const u = (k) => unit(id * 13 + k);
+  let scale;
+  if (age === 'child') scale = 0.55 + 0.15 * u(1);
+  else if (age === 'elder') scale = 0.9 + 0.1 * u(1);
+  else scale = (fem ? 0.92 : 0.95) + (fem ? 0.12 : 0.13) * unit(id * 4 + 1);
   const r = unit(id * 4 + 3);
+  let accessory = r < 0.28 ? 1 : r < 0.43 ? 2 : 0;
+  if (age === 'elder') accessory = r < 0.08 ? 1 : r < 0.33 ? 2 : 0;
+  if (age === 'child') accessory = r < 0.45 ? 1 : 0;
+  if (prop === 'stroller' || prop === 'rollator') accessory = accessory === 1 ? 1 : 0; // geen schoudertas op de duwbeugel
+  let mask = accessory ? 1 << (accessory - 1) : 0;
+  let clip = 'walk', stoop = 0, pace = 1, headScale = 1;
+  const hairStyle = u(2);
+  if (fem) {
+    if (hairStyle < (age === 'elder' ? 0.15 : 0.5)) mask |= partBit('longhair');
+    else if (hairStyle < (age === 'elder' ? 0.65 : 0.75)) mask |= partBit('bun');
+    if (!rider && u(3) < (age === 'elder' ? 0.55 : age === 'child' ? 0.4 : 0.38)) mask |= partBit('skirt');
+  } else if (age === 'elder' && u(3) < 0.4) mask |= partBit('cap');
+  if (age === 'elder' && !rider) {
+    stoop = 0.12 + 0.18 * u(4);
+    pace = 0.7 + 0.12 * u(5);
+    if (!prop && u(6) < 0.35) { mask |= partBit('cane'); clip = 'hold'; }
+  }
+  if (age === 'child') headScale = 1.28;
+  if (prop === 'stroller' || prop === 'rollator') clip = 'push';
+  if (prop === 'dog') clip = 'hold';
+  const accessoryColor = pick(BAGS, id * 4 + 2);
+  const garment = mask & partBit('cap') ? pick(CAPS, id * 3 + 7) : pick(age === 'child' ? CHILD_SKIRTS : SKIRTS, id * 3 + 7);
   return {
-    cell: hash(id * 4) % ATLAS.cells,
-    scale: 0.92 + 0.16 * unit(id * 4 + 1),
-    accessory: r < 0.28 ? 1 : r < 0.43 ? 2 : 0,
-    accessoryColor: pick(BAGS, id * 4 + 2),
+    cell, scale, accessory, accessoryColor, mask, clip, stoop, headScale, pace, age, female: fem,
+    bagRGB: hexToLinear(accessoryColor), garmentRGB: hexToLinear(garment), hairRGB: hexToLinear(cellPalette(cell).hair),
   };
+}
+
+/** Variatie per figuur-id (volwassene, geslacht op id): zie pickLook. */
+export function pickVariant(id, opts) {
+  return pickLook(id, opts);
 }
 
 /**
@@ -158,9 +238,11 @@ export function skinRegion(x, y) {
 export const SKIN_SAMPLES = {
   skin: [0.3, 0.42], hair: [0.05, 0.05], top: [0.32, 0.6], accent: [0.02, 0.7], pants: [0.8, 0.88], shoes: [0.8, 0.06],
 };
+/** Extra referentiepunten per basisskin (alleen waar dat onderdeel bestaat). */
+export const BASE_SAMPLES = { skaterFemaleA: { lock: [0.328, 0.197] } };
 /** Kleurafstand (0..1 per kanaal, euclidisch) waarbinnen een pixel als 'dezelfde stof' geldt. */
-const TOL = { skin: 0.1, hair: 0.14, brow: 0.14, top: 0.18, accent: 0.12, pants: 0.2, shoes: 0.12 };
-const REGION_KEYS = { head: ['skin', 'hair'], face: ['skin', 'brow'], torso: ['skin', 'top', 'accent'], pants: ['skin', 'pants'], shoes: ['skin', 'shoes'], other: ['skin'] };
+const TOL = { skin: 0.1, hair: 0.14, brow: 0.14, lock: 0.16, top: 0.18, accent: 0.12, pants: 0.2, shoes: 0.12 };
+const REGION_KEYS = { head: ['skin', 'hair'], face: ['skin', 'brow', 'lock'], torso: ['skin', 'top', 'accent'], pants: ['skin', 'pants'], shoes: ['skin', 'shoes'], other: ['skin'] };
 
 const hexRgb = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 const lum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b + 1;
@@ -175,6 +257,8 @@ export function recolorPixels(px, w, h, refs, target, regionAt = (x, y) => skinR
   // wenkbrauwen/lok in het gezicht: haarkleur, maar donker (ogen blijven ogen, ook bij blond haar)
   refs = { ...refs, brow: refs.brow ?? refs.hair };
   if (tgt.hair && !tgt.brow) tgt.brow = tgt.hair.map((c) => c * 0.4);
+  // gekleurde pony-lok (alleen skaterFemaleA, refs.lock): haarkleur, anders leest hij als een groene oogklep
+  if (tgt.hair && !tgt.lock) tgt.lock = tgt.hair;
   const refLum = Object.fromEntries(Object.entries(refs).map(([k, c]) => [k, lum(...c)]));
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -183,6 +267,7 @@ export function recolorPixels(px, w, h, refs, target, regionAt = (x, y) => skinR
       let best = null, bestD = Infinity;
       for (const k of REGION_KEYS[regionAt(x, y)]) {
         const c = refs[k];
+        if (!c) continue;
         const d = Math.hypot(r - c[0], g - c[1], b - c[2]) / 255;
         if (d < TOL[k] && d < bestD) { best = k; bestD = d; }
       }

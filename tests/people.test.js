@@ -91,7 +91,7 @@ describe('variaties', () => {
       expect(v.cell).toBeLessThan(ATLAS.cells);
       expect(v.accessoryColor).toMatch(/^#[0-9a-f]{6}$/);
     }
-    expect(cells.size).toBe(ATLAS.cells);
+    expect(cells.size).toBe(ATLAS.groups.adult[1] - ATLAS.groups.adult[0]); // standaard: volwassenen
     expect(lo).toBeGreaterThanOrEqual(0.92);
     expect(hi).toBeLessThanOrEqual(1.08);
     expect(hi - lo).toBeGreaterThan(0.12);

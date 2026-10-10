@@ -172,6 +172,13 @@ const spots = [
   { name: 'poeleplein-terras', query: '?cam=292,116&from=e&d=28&y=7&ly=1', click: '#whatsnew-panel .wn-title' },
   { name: 'poeleplein-terras-avond', query: '?cam=290,117&from=w&d=30&y=4&ly=1&time=evening', click: '#whatsnew-panel .wn-title' },
   { name: 'poeleplein-terras-nacht', query: '?cam=288,116&from=nw&d=9&y=2.2&ly=1&time=night', click: '#whatsnew-panel .wn-title' },
+  // Bevolking: kinderen, vrouwen, ouderen (stok, rollator, pet), kinderwagen en hond aan de lijn; ?crowddemo=x,z[,lengte]
+  // zet van elk groepstype één neer op de Grote Markt, de Herestraat-spots tonen de gewone mix (overdag/'s nachts)
+  { name: 'mensen-demo', query: '?crowddemo=60,50,3&cam=61.5,48&from=n&d=4.5&y=1.4&ly=0.7', wait: 9000 },
+  { name: 'mensen-demo-overzicht', query: '?crowddemo=60,50,4&cam=55,47&from=nw&d=6&y=1.5&ly=0.7', wait: 9000 },
+  { name: 'mensen-kinderwagen', query: '?crowddemo=60,50,3&cam=52.5,48.5&from=sw&d=4&y=1.3&ly=0.6', wait: 9000 },
+  { name: 'mensen-herestraat', query: '?x=108&z=375&h=0.38&cam=86,318&from=s&d=16&y=1.7&ly=1.1', wait: 20000 },
+  { name: 'mensen-herestraat-nacht', query: '?time=night&x=108&z=375&h=0.38&cam=86,318&from=s&d=16&y=1.7&ly=1.1', wait: 20000 },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
