@@ -697,6 +697,19 @@ export function buildMartinikerk(rings) {
 // Stadhuis (Jacob Otten Husly, 1793–1810): neoclassicistisch, lichte pleister/zandsteen, middenrisaliet met
 // zuilenportiek op een bordes met trap, balkon, driehoekig fronton op de kroonlijst, schilddak.
 
+/**
+ * Botsvlak van bordes + trap voor het Stadhuis (buiten de BAG-footprint): wereldpolygoon (gesloten ring) of null.
+ * Zelfde maten en frame als buildStadhuis; de trap loopt 7 x 0,36 m vanaf het bordes naar de Grote Markt.
+ */
+export function stadhuisBordesPolygon(rings) {
+  const f = principalFrame(largest(rings));
+  const { phi, along, depth } = frontAngle(f, [1, 0]);
+  const zF = depth / 2, RIS = Math.min(14.4, along * 0.4), zMain = zF - 1.8, bw = RIS + 1.2;
+  const z0 = zMain, z1 = zF + 0.3 + 7 * 0.36, c = Math.cos(phi), s = Math.sin(phi);
+  const w = (x, z) => [f.cx + x * c + z * s, f.cz - x * s + z * c];
+  return [w(-bw / 2, z0), w(bw / 2, z0), w(bw / 2, z1), w(-bw / 2, z1), w(-bw / 2, z0)];
+}
+
 export function buildStadhuis(rings) {
   const ring = largest(rings);
   const f = principalFrame(ring);

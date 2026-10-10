@@ -3,7 +3,7 @@ import { STYLES, styleFromYear, decodeFc, hash01 } from './lib/facadeClass.js';
 import { wallPlanes, layoutPlane, G_SIDE, G_BLANK, createFootprintIndex, insideOther, CORNICE_HEIGHT, GROUND_HEIGHT } from './lib/facadeLayout.js';
 import { floorHeight, bayTarget } from './lib/facadeClass.js';
 import { facesStreet } from './lib/streetWall.js';
-import { TEXTURES, loadPhoto, neutralPhoto, tilePhoto, facadeOf, registerLitMaterial, WINDOW_UNIFORMS, WINDOW_TINT_GLSL } from './materials.js';
+import { TEXTURES, loadPhoto, neutralPhoto, tilePhoto, facadeOf, registerLitMaterial, WINDOW_UNIFORMS, WINDOW_TINT_GLSL, WINDOW_GATE_GLSL } from './materials.js';
 import { photoLayout, groundWithPhoto, frameHex, scaleCode } from './lib/facadeStyleData.js';
 
 /**
@@ -533,11 +533,8 @@ if (vFrame.a > 0.5) {
 }
 det.rgb *= 1.0 + (wh - 0.5) * 0.35 * clamp(glowRG.r + glowRG.g, 0.0, 1.0); // ruiten verschillen per raam
 diffuseColor.rgb = mix(wallCol, det.rgb, det.a);
-// raamverlichting per pand/raam in de tijd (spiegelt windowGate in lib/dayclock.js): aan 19:15–20:15, na 0:30 gaan veel ramen uit
-float wT = uHour < 12.0 ? uHour + 24.0 : uHour;
-float wHp = vMod.w / 255.0, wH2 = fgHash(vec3(bay + 13.0, fl, vMod.w + 3.0)), wH3 = fgHash(vec3(bay + 29.0, fl, vMod.w + 5.0));
-float wOn = 19.25 + 0.75 * wHp + 0.15 * wh, wOff = wH3 < 0.2 ? 99.0 : 24.5 + 3.0 * wH2;
-float wGate = clamp((wT - wOn) / 0.1, 0.0, 1.0) * clamp((wOff - wT) / 0.1, 0.0, 1.0);
+// raamverlichting per pand/raam in de tijd (gedeelde windowGate uit materials.js): aan 19:15–20:15, na 0:30 gaan veel ramen uit
+float wGate = windowGate(uHour, vMod.w / 255.0, wh, fgHash(vec3(bay + 13.0, fl, vMod.w + 3.0)), fgHash(vec3(bay + 29.0, fl, vMod.w + 5.0)));
 // woonramen elk een eigen lichtkleur (windowTint), winkelpuien blijven warm
 vec3 fgGlow = (glowRG.r * step(fgHash(vec3(bay + 7.0, fl, vMod.w)), 0.3) * windowTint(fgHash(vec3(bay + 41.0, fl, vMod.w + 9.0))) + glowRG.g * 0.7) * wGate;
 `;
@@ -565,11 +562,11 @@ export function getFacadeMaterials() {
         .replace('#include <common>', `#include <common>${VERT_DECL}`)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall; vLay = aLay; vMod = aMod; vBays = aBays; vFrame = vec4(pow(aFrame.rgb, vec3(2.2)), aFrame.a);');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>${WINDOW_TINT_GLSL}${FRAG_DECL}`)
+        .replace('#include <common>', `#include <common>${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}${FRAG_DECL}`)
         .replace('#include <color_fragment>', FRAG_COLOR)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= fgGlow;');
     };
-    m.customProgramCacheKey = () => 'gevelgenerator-v4';
+    m.customProgramCacheKey = () => 'gevelgenerator-v5';
     registerLitMaterial(m);
     return m;
   });
