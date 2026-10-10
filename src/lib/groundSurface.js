@@ -8,7 +8,7 @@
 //    een stoep langs de straat (niet op één niveau, niet in een plein) ligt verhoogd op SIDEWALK (ROAD + KERB_RISE);
 //  - welke OSM-stroken en -pleinen nog getekend worden (alleen waar geen BGT ligt; OSM blijft de bron voor naam,
 //    wegklasse, verkeer, markering en het rij-/loopvlak in surface.js).
-import { pointInPolygon, distToSegment, bboxOf } from './polygon.js';
+import { pointInPolygon, distToSegment, bboxOf, segmentsIntersect } from './polygon.js';
 import { interiorPoint, area2 } from './bgt.js';
 import { inDiepenring } from './diepenring.js';
 import { polygonAxis, VISGRAAT_NAMES } from './paving.js';
@@ -152,6 +152,70 @@ function frameOf(a, b) {
   return [dx / l, dz / l, a[0], a[1]];
 }
 
+
+/**
+ * Raster van de segmenten van OSM-rijwegen (group 'road'): crosses(ring, bbox) = loopt er een rijweg over of in
+ * dit vlak (segment snijdt een rand, of een eindpunt ligt erin). Exact, dus ook smalle zebra's/opritten die de
+ * bemonstering van de as om de 2 m mist.
+ */
+export function createRoadCrossing(roads, cell = 32) {
+  const cells = new Map();
+  const key = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
+  for (const r of roads ?? []) {
+    if (r.group !== 'road') continue;
+    for (let i = 0; i + 1 < r.points.length; i++) {
+      const a = r.points[i], b = r.points[i + 1], seg = [a, b];
+      for (let cx = Math.floor(Math.min(a[0], b[0]) / cell); cx <= Math.floor(Math.max(a[0], b[0]) / cell); cx++) {
+        for (let cz = Math.floor(Math.min(a[1], b[1]) / cell); cz <= Math.floor(Math.max(a[1], b[1]) / cell); cz++) {
+          const k = key(cx, cz), l = cells.get(k);
+          if (l) l.push(seg); else cells.set(k, [seg]);
+        }
+      }
+    }
+  }
+  return function crosses(ring, b = bboxOf(ring)) {
+    const seen = new Set();
+    for (let cx = Math.floor(b.minX / cell); cx <= Math.floor(b.maxX / cell); cx++) {
+      for (let cz = Math.floor(b.minZ / cell); cz <= Math.floor(b.maxZ / cell); cz++) {
+        for (const seg of cells.get(key(cx, cz)) ?? []) {
+          if (seen.has(seg)) continue;
+          seen.add(seg);
+          const [p, q] = seg;
+          if (Math.max(p[0], q[0]) < b.minX || Math.min(p[0], q[0]) > b.maxX || Math.max(p[1], q[1]) < b.minZ || Math.min(p[1], q[1]) > b.maxZ) continue;
+          if (pointInPolygon(p, ring) || pointInPolygon(q, ring)) return true;
+          for (let i = 0; i < ring.length; i++) if (segmentsIntersect(p, q, ring[i], ring[(i + 1) % ring.length])) return true;
+        }
+      }
+    }
+    return false;
+  };
+}
+
+/** Smalle strook (gemiddelde breedte < 3 m) met rijbaan aan twee tegenover elkaar liggende zijden (zebra, dwarsstrook). */
+export function betweenCarriageways(ring, carriageAt, { maxWidth = 3, probe = 0.6 } = {}) {
+  let per = 0;
+  const n = ring.length;
+  let a2 = 0;
+  for (let i = 0; i < n; i++) {
+    const a = ring[i], b = ring[(i + 1) % n];
+    per += Math.hypot(b[0] - a[0], b[1] - a[1]);
+    a2 += a[0] * b[1] - b[0] * a[1];
+  }
+  const w = per ? (2 * Math.abs(a2 / 2)) / per : 0;
+  if (!per || w >= maxWidth) return false;
+  const sgn = a2 > 0 ? 1 : -1;
+  const hits = [];
+  for (let i = 0; i < n; i++) {
+    const a = ring[i], b = ring[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+    if (l < Math.max(1, 1.5 * w)) continue; // alleen de lange zijden (niet de kopse kanten tussen twee opritten)
+    const nx = (sgn * dz) / l, nz = (-sgn * dx) / l; // uitwaarts (voor beide windrichtingen: getest in groundSurface.test)
+    const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+    if (carriageAt(mx + nx * probe, mz + nz * probe)) hits.push([nx, nz]);
+  }
+  for (let i = 0; i < hits.length; i++) for (let j = i + 1; j < hits.length; j++) if (hits[i][0] * hits[j][0] + hits[i][1] * hits[j][1] < -0.3) return true;
+  return false;
+}
+
 /**
  * Annoteert city in place (vóór initSurface en buildWorld; na applyPaving):
  *  - per grondvlak: `street` (naam), `mat` (SURFACE_MATERIALS-sleutel of null), `layer` (layers.js-naam),
@@ -164,7 +228,7 @@ function frameOf(a, b) {
  */
 export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () => false } = {}) {
   const items = city.ground ?? [];
-  const stats = { items: items.length, named: 0, profiled: 0, hiddenRoads: 0, partialRoads: 0, hiddenPlazas: 0, raised: 0 };
+  const stats = { items: items.length, named: 0, profiled: 0, hiddenRoads: 0, partialRoads: 0, hiddenPlazas: 0, raised: 0, unraisedCrossing: 0 };
   const index = createGroundIndex(items);
   if (!items.length) return { index, replaced: () => false, stats };
   const nearest = createStreetIndex(city.roads);
@@ -256,8 +320,15 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     else if (r.drawRuns.length !== 1 || r.drawRuns[0] !== r.points) stats.partialRoads++;
   }
   // verhoogde stoep (layers.js SIDEWALK): stoepklasse langs de straat, niet op één niveau, niet in een plein, niet bereden
+  // Een vlak waar een OSM-rijweg doorheen loopt (exacte snijding, niet alleen bemonsterd) of dat smal tussen twee
+  // rijbaandelen ligt (zebra, oprit, dwarsstrook) blijft op rijbaan-/stoephoogte: anders een drempel van 11 cm.
+  const crosses = createRoadCrossing(city.roads);
+  const carriageAt = (x, z) => { const o = index.at(x, z); return !!o && CARRIAGE.has(o.cls); };
   for (const it of items) {
-    if (raisedSide(it.cls, { flat: it.flat, plaza: inPlazaSet.has(it) || driven.has(it) })) { it.layer = 'SIDEWALK'; stats.raised++; }
+    if (!raisedSide(it.cls, { flat: it.flat, plaza: inPlazaSet.has(it) || driven.has(it) })) continue;
+    const ring = it.rings[0];
+    if (crosses(ring) || betweenCarriageways(ring, carriageAt)) { stats.unraisedCrossing++; continue; }
+    it.layer = 'SIDEWALK'; stats.raised++;
   }
   for (const p of city.plazas ?? []) {
     if (!p.polygon || p.polygon.length < 3) continue;
