@@ -32,6 +32,21 @@ export function pointInPolygon([px, pz], polygon) {
   return inside;
 }
 
+/**
+ * Test "ligt (x, z) in een van deze polygonen?" met een omhullende per polygoon als snelle afwijzing;
+ * zelfde uitkomst als polys.some((p) => pointInPolygon([x, z], p)).
+ */
+export function anyPolygonContains(polys) {
+  const items = polys.map((p) => ({ p, ...bboxOf(p) }));
+  return (x, z) => {
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (x >= it.minX && x <= it.maxX && z >= it.minZ && z <= it.maxZ && pointInPolygon([x, z], it.p)) return true;
+    }
+    return false;
+  };
+}
+
 function cross(o, a, b) {
   return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 }

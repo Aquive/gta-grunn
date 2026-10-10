@@ -128,6 +128,7 @@ export function liftStatic(root, { maxHeight = 1.5, minY = -0.5, maxEdge = 2 } =
     if (!geo.boundingBox) geo.computeBoundingBox();
     const bb = geo.boundingBox;
     if (bb.max.y > maxHeight || bb.min.y < minY) return;
+    if (!field.touches(bb.min.x, bb.max.x, bb.min.z, bb.max.z)) return; // geen driehoek kan een oprit-zone raken
     stats.meshes += liftMesh(o, field, maxEdge);
   });
   return stats;

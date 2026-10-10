@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { pointInPolygon } from './lib/polygon.js';
+import { pointInPolygon, anyPolygonContains } from './lib/polygon.js';
 import { hash01 } from './lib/facadeClass.js';
 import { surfaceY } from './lib/surface.js';
 import { pickVariant } from './lib/people.js';
@@ -219,7 +219,7 @@ export function createStudents(city, positions = new Float32Array(0), { societie
     const deco = bannerLayout(soc.id, e, w, signSpansOnEdge(e, signs));
     const near = city.buildings.filter((o) => o.footprint && Math.abs(o.footprint[0][0] - e.mid[0]) < 70 && Math.abs(o.footprint[0][1] - e.mid[1]) < 70);
     const nearObs = obstacles.filter((o) => o.length && Math.abs(o[0][0] - e.mid[0]) < 60 && Math.abs(o[0][1] - e.mid[1]) < 60);
-    const blocked = (x, z) => near.some((o) => pointInPolygon([x, z], o.footprint)) || nearObs.some((o) => pointInPolygon([x, z], o));
+    const blocked = anyPolygonContains([...near.map((o) => o.footprint), ...nearObs]);
     const crowd = groupLayout(soc.id, e, { size: soc.size, blocked });
     layouts.push({ society: soc, edge: e, wall: w, ...deco, ...crowd });
     stats.societies++;

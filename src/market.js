@@ -155,7 +155,18 @@ function southEdgeAt(polygon, x, b) {
 }
 
 /** Terraspunten: raster (pitch m) in een strook van `depth` m langs de zuidrand (+z); 1,5 m rand vrij. */
+// terraceSpots wordt bij het laden twee keer voor de Grote Markt gevraagd (boomvrije zones en parasols): onthouden
+const terraceMemo = new WeakMap();
 export function terraceSpots(polygon, { pitch = 3, depth = 8, margin = 1.5 } = {}) {
+  const key = `${pitch}|${depth}|${margin}|${polygon.length}|${polygon[0]}|${polygon.at(-1)}`;
+  const memo = terraceMemo.get(polygon);
+  if (memo?.key === key) return memo.out.map((p) => [...p]);
+  const out = computeTerraceSpots(polygon, pitch, depth, margin);
+  terraceMemo.set(polygon, { key, out: out.map((p) => [...p]) });
+  return out;
+}
+
+function computeTerraceSpots(polygon, pitch, depth, margin) {
   const b = bboxOf(polygon);
   const out = [];
   for (let x = Math.ceil(b.minX / pitch) * pitch; x <= b.maxX; x += pitch) {
