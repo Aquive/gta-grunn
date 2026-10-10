@@ -224,6 +224,7 @@ async function main() {
   if (props.abriPosterMaterial) day.registerEmissive(props.abriPosterMaterial, 0.85); // abri-vitrines verlicht
   if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
   for (const [m, on] of landmarkEmissives()) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
+  day.registerHeadlights(trafficMeshes); // koplampen + lichtvlek van het verkeer 's avonds
   await paintLoading(90, 'Speler en omgeving voorbereiden');
 
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.

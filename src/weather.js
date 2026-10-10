@@ -55,7 +55,7 @@ export function createWeather(scene, roadMaterials = [], { rain = false } = {}) 
       if (base === mine) base = lastBase; else lastBase = base; // daycycle schreef een nieuwe basis
       if (!base) return;
       const look = rainLook(w, base);
-      mine = { ...base, skyTop: look.skyTop, skyHorizon: look.skyHorizon, fog: look.fog, cloud: look.cloud, cloudOpacity: look.cloudOpacity };
+      mine = { ...base, skyTop: look.skyTop, skyHorizon: look.skyHorizon, fog: look.fog, cloud: look.cloud, cloudOpacity: look.cloudOpacity, clear: 1 - w }; // clear: sterren/zon/maan weg achter de regenwolken
       scene.userData.dayMode = mine;
       if (scene.fog) {
         scene.fog.color.set(look.fog); scene.background?.set?.(look.fog);

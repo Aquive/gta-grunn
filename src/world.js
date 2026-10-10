@@ -11,7 +11,7 @@ import { getFacadeMaterials, addFacadeAttributes, styleIndexOf, createFootprintI
 import { STYLES as FACADE_STYLES, decodeFc } from './lib/facadeClass.js';
 import { createStreetIndex } from './lib/streetWall.js';
 import { selectGroteMarktBuildings, styleFor, groteMarktPlaza, frontEdge } from './facades-grotemarkt.js';
-import { STYLES, bandOffset, groteMarktMaterial, edgeBox } from './skins/grotemarkt.js';
+import { STYLES, bandOffset, groteMarktMaterial, edgeBox, buildingSeed } from './skins/grotemarkt.js';
 import { addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
@@ -322,6 +322,16 @@ function groteMarktExtras(styled, positions, plaza, buildings) {
   return geos;
 }
 
+/** Per vertex de seed van zijn pand: `ranges` [start, count] in floats (3 per vertex), `seeds` per range. */
+export function seedArray(ranges, seeds) {
+  let n = 0;
+  for (const [, count] of ranges) n += count / 3;
+  const out = new Float32Array(n);
+  let o = 0;
+  ranges.forEach(([, count], i) => { out.fill(seeds[i], o, o + count / 3); o += count / 3; });
+  return out;
+}
+
 function addIf(group, mesh) {
   if (mesh) group.add(mesh);
 }
@@ -460,6 +470,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   const gmSel = selectGroteMarktBuildings(city);
   prepareFacades(city.buildings); // gevelkleur per pand, met buurcontrole (src/lib/facadePalette.js)
   const styleRanges = Object.fromEntries(STYLES.map((s) => [s, []]));
+  const styleSeeds = Object.fromEntries(STYLES.map((s) => [s, []])); // per range de pand-seed (nachtramen)
   const styled = [];
   for (const bld of city.buildings) {
     collisionPolygons.push(bld.footprint);
@@ -468,6 +479,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
       const style = styleFor(gmSel.get(bld.id), bld);
       if (style && styleRanges[style]) {
         styleRanges[style].push([bld.wallStart, bld.wallCount]);
+        styleSeeds[style].push(buildingSeed(bld.id));
         styled.push({ bld, style });
       }
       const si = styleIndexOf(bld);
@@ -517,10 +529,16 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
     addWallUv(geo);
     const uv = geo.attributes.uv.array, off = bandOffset(style);
     for (let i = 1; i < uv.length; i += 2) uv[i] += off;
+    geo.setAttribute('aSeed', new THREE.BufferAttribute(seedArray(styleRanges[style], styleSeeds[style]), 1));
     gmGeos.push(geo);
   }
   const plaza = groteMarktPlaza(city);
-  if (plaza && gmGeos.length) gmGeos.push(...groteMarktExtras(styled, positions, plaza, city.buildings));
+  if (plaza && gmGeos.length) {
+    for (const g of groteMarktExtras(styled, positions, plaza, city.buildings)) {
+      g.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1)); // daklijsten: geen ramen
+      gmGeos.push(g);
+    }
+  }
   if (gmGeos.length) {
     const m = new THREE.Mesh(mergeGeometries(gmGeos, false), groteMarktMaterial());
     m.castShadow = m.receiveShadow = true;

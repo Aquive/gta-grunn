@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { VEG_UNIFORMS, VEG_LIGHT_GLSL } from './materials.js';
 import { grassDetailData } from './lib/grassNoise.js';
 import { buildGroundMask, DIST_MIN, DIST_SCALE } from './lib/groundMask.js';
 import { GREEN_KINDS, greenKindIndex } from './lib/countryside.js';
@@ -82,6 +83,8 @@ uniform vec3 uGrassBase[${GREEN_KINDS.length}];
 uniform vec3 uGrassDry[${GREEN_KINDS.length}];
 uniform float uGrassDryAmt[${GREEN_KINDS.length}];
 uniform vec3 uGrassWorn;
+uniform float uVegLight;
+${VEG_LIGHT_GLSL}
 varying vec2 vGrassXZ;
 varying float vGrassKind;
 
@@ -109,7 +112,7 @@ vec3 grassColor(vec2 p, int kind, float dist, float roadD, out float blades) {
   // padranden: platgetreden, kale rand, iets rafelig door de plukjes
   float worn = (1.0 - smoothstep(0.0, 0.45 + 0.7 * clumps, roadD)) * step(-1.0, roadD);
   c = mix(c, uGrassWorn * (0.8 + 0.4 * mix(0.5, blades, fade)), worn * 0.75);
-  return c;
+  return vegLight(c); // 's nachts gedimd (daycycle)
 }
 `;
 
@@ -129,6 +132,7 @@ function patchShader(mat, { mode, mask, kind = 0, rural = null }) {
       uGrassDry: { value: pal.map((p) => lin(p.dry)) },
       uGrassDryAmt: { value: pal.map((p) => p.dryAmt) },
       uGrassWorn: { value: lin(WORN) },
+      uVegLight: VEG_UNIFORMS.uVegLight,
       uPaved: { value: lin(PAVED) },
       uYard: { value: lin(YARD) },
     });

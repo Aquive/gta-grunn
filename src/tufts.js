@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { patchVegLight } from './materials.js';
 import { placeTufts, TUFT } from './lib/tufts.js';
 import { surfaceY } from './lib/surface.js';
 
@@ -52,6 +53,7 @@ function tuftMaterial() {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nif (aHead > 0.5 && abs(aTuftKind - 1.0) > 0.5) transformed = vec3(0.0);')
       // bloem: stengels groen, hoofdje in de instancekleur
       .replace('#include <color_vertex>', '#include <color_vertex>\nif (abs(aTuftKind - 1.0) < 0.5 && aHead < 0.5) vColor.rgb = color.rgb * vec3(0.11, 0.2, 0.05);');
+    patchVegLight(sh); // 's nachts gedimd zoals het gras eronder
   };
   mat.customProgramCacheKey = () => 'tufts';
   return mat;

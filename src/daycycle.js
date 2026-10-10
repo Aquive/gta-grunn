@@ -1,6 +1,6 @@
 // Dag-nachtcyclus: sleutelstanden (pure data), klok (src/lib/dayclock.js), interpolatie en de koppeling met lichten, mist en ramen.
 import { parseClock, modeAtHour, lightOffset, wrapHours, NAMED_TIMES } from './lib/dayclock.js';
-import { WINDOW_UNIFORMS } from './materials.js';
+import { WINDOW_UNIFORMS, VEG_UNIFORMS } from './materials.js';
 
 export const MODE_NAMES = ['day', 'evening', 'night'];
 
@@ -10,36 +10,42 @@ export const MODES = {
     hemiSky: '#dfe8f2', hemiGround: '#8a7f72', hemiIntensity: 2.6, ambientIntensity: 0.5,
     sunColor: '#fff1dc', sunIntensity: 2.4, sunOffset: [-180, 220, 140],
     lit: 0, windows: 0, env: 0.6, head: 0, cloud: '#ffffff', cloudOpacity: 0.85,
+    stars: 0, veg: 1,
   },
   evening: {
     skyTop: '#4a5f8f', skyHorizon: '#f3a46b', fog: '#c98f72', fogNear: 300, fogFar: 1000,
     hemiSky: '#f0c7a0', hemiGround: '#5a4a48', hemiIntensity: 1.4, ambientIntensity: 0.35,
     sunColor: '#ff9a55', sunIntensity: 2.0, sunOffset: [-300, 80, 200],
     lit: 0.7, windows: 0.35, env: 0.35, head: 0.6, cloud: '#ffb98a', cloudOpacity: 0.8,
+    stars: 0.15, veg: 0.72,
   },
   night: {
     skyTop: '#05080f', skyHorizon: '#1c2a44', fog: '#0d1626', fogNear: 200, fogFar: 750,
     hemiSky: '#5f7bb0', hemiGround: '#1a1e28', hemiIntensity: 0.4, ambientIntensity: 0.18,
     sunColor: '#9db4ff', sunIntensity: 0.35, sunOffset: [150, 200, -120],
     lit: 0.8, windows: 0.8, env: 0.12, head: 1, cloud: '#2a3448', cloudOpacity: 0.5,
+    stars: 1, veg: 0.5,
   },
   dawn: {
     skyTop: '#5d6f9c', skyHorizon: '#f4a98e', fog: '#d9a590', fogNear: 280, fogFar: 950,
     hemiSky: '#f2c4b0', hemiGround: '#5a4e50', hemiIntensity: 1.2, ambientIntensity: 0.3,
     sunColor: '#ffb27a', sunIntensity: 1.8, sunOffset: [300, 70, 100],
     lit: 0.1, windows: 0.12, env: 0.3, head: 0.5, cloud: '#f7b3a0', cloudOpacity: 0.8,
+    stars: 0.1, veg: 0.75,
   },
   golden: {
     skyTop: '#6f95c4', skyHorizon: '#f5d2a0', fog: '#d2b896', fogNear: 330, fogFar: 1050,
     hemiSky: '#f4dcb8', hemiGround: '#7a6c60', hemiIntensity: 2.0, ambientIntensity: 0.42,
     sunColor: '#ffc58a', sunIntensity: 2.3, sunOffset: [-250, 120, 170],
     lit: 0.3, windows: 0.12, env: 0.45, head: 0, cloud: '#ffd9b0', cloudOpacity: 0.82,
+    stars: 0, veg: 0.95,
   },
   dusk: {
     skyTop: '#1f2a4f', skyHorizon: '#7a5a6e', fog: '#3a3350', fogNear: 250, fogFar: 850,
     hemiSky: '#8a8ab0', hemiGround: '#2a2630', hemiIntensity: 0.8, ambientIntensity: 0.25,
     sunColor: '#c9a4c0', sunIntensity: 0.9, sunOffset: [-200, 40, 100],
     lit: 0.8, windows: 0.65, env: 0.2, head: 1, cloud: '#4a4260', cloudOpacity: 0.55,
+    stars: 0.55, veg: 0.6,
   },
 };
 
@@ -86,6 +92,7 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
   let hours = clock.start, pending = 0, appliedAt = NaN;
   let current = modeAtHour(hours, MODES, lerpMode);
   const emissives = [];
+  const headlights = []; // verkeer e.d. met setLights(level)
   const ramp = (m, on) => on * (m.lit / MODES.night.lit);
 
   function apply(m) {
@@ -96,6 +103,7 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
     scene.userData.dayMode = m;
     scene.userData.dayHours = hours;
     WINDOW_UNIFORMS.uHour.value = hours;
+    VEG_UNIFORMS.uVegLight.value = m.veg ?? 1;
     if (!scene.fog) return;
     scene.background?.set?.(m.fog);
     scene.fog.color.set(m.fog);
@@ -108,6 +116,7 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
     for (const mat of materials) mat.emissiveIntensity = m.lit;
     for (const e of emissives) e.material.emissiveIntensity = ramp(m, e.on);
     carMesh?.setLights(m.head);
+    for (const h of headlights) h.setLights(m.head);
   }
   apply(current);
 
@@ -125,6 +134,11 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
     registerEmissive(material, onIntensity) {
       emissives.push({ material, on: onIntensity });
       material.emissiveIntensity = ramp(current, onIntensity);
+    },
+    /** Object met setLights(0..1) (bv. de verkeersmeshes): krijgt dezelfde koplampstand als de spelerauto. */
+    registerHeadlights(obj) {
+      headlights.push(obj);
+      obj.setLights(current.head);
     },
     skip,
     /** Toets T: 3 uur vooruit. */

@@ -88,6 +88,17 @@ export function moonPosition(hours) {
 }
 
 const dirOf = ({ az, elev }) => [Math.cos(elev) * Math.cos(az), Math.sin(elev), Math.cos(elev) * Math.sin(az)];
+/** Maan staat iets zuidelijker dan de zonneboog (zelfde draai als het maanlicht in lightOffset). */
+export const MOON_AZ_SHIFT = Math.PI * 0.15;
+
+/**
+ * Eenheidsrichtingen (x, y, z) naar zon en maan aan de hemel op `hours` (niet afgerond, geen ondergrens): voor de
+ * zonneschijf en de maan op de hemelkoepel. y < 0 = onder de horizon.
+ */
+export function skyDirs(hours) {
+  const moon = moonPosition(hours);
+  return { sun: dirOf(sunPosition(hours)), moon: dirOf({ az: moon.az + MOON_AZ_SHIFT, elev: moon.elev }) };
+}
 
 /**
  * Offset (x, y, z) van de lichtbron t.o.v. het schaduwdoel: zon overdag, maan 's nachts; rond zonsondergang en
@@ -99,7 +110,7 @@ export function lightOffset(hours, distance = SUN_DISTANCE) {
   const sun = sunPosition(hq);
   const sunDir = dirOf({ az: sun.az, elev: Math.max(MIN_LIGHT_ELEV, sun.elev) });
   const moon = moonPosition(hq);
-  const moonDir = dirOf({ az: moon.az + Math.PI * 0.15, elev: Math.max(MIN_LIGHT_ELEV, moon.elev) });
+  const moonDir = dirOf({ az: moon.az + MOON_AZ_SHIFT, elev: Math.max(MIN_LIGHT_ELEV, moon.elev) });
   // aandeel maan: 0 overdag, 1 diep in de nacht (21:00-22:30 en 5:30-7:00 overgang)
   const h = wrapHours(hq);
   let w;

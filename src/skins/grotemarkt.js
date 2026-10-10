@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, registerLitMaterial } from '../materials.js';
 
 /**
  * Procedurele gevels rond de Grote Markt (taak 17).
@@ -25,6 +26,7 @@ export const STYLE_COLORS = {
 const SANDSTONE = '#e2d4b0';
 const CONCRETE = '#d8d2c6';
 const GLASS = '#2a3140';
+const ARCADE = '#2b2420'; // donkere boogopeningen (noordwand)
 
 /** v-offset die muurhoogte y=0 op de grond van de band van `style` legt. */
 export function bandOffset(style) {
@@ -76,7 +78,7 @@ function paintNoordwand(p) {
   p.rect(brick, 0, -PAD, TW, BAND);
   for (let y = 0.6; y < FACADE_TOP; y += 0.6) p.rect('#7d4332', 0, y, TW, 0.03);
   // arcade: donkere boogopeningen 3 m breed om de 4,5 m, tot 4 m hoog; betonnen lijst erboven
-  p.each(4.5, 0, (x) => p.arch('#2b2420', x + 2.25, -PAD, 3, 4 + PAD));
+  p.each(4.5, 0, (x) => p.arch(ARCADE, x + 2.25, -PAD, 3, 4 + PAD));
   p.rect(CONCRETE, 0, 4.3, TW, 0.3);
   // daarboven lagen ramen 1,2 x 1,8 m in een regelmatig raster (1,5 m), verdiepingen van 3,2 m
   p.each(1.5, 0, (x) => {
@@ -136,9 +138,80 @@ export function groteMarktAtlas() {
   return tex;
 }
 
+/**
+ * Raamindeling per stijl voor de nachtverlichting (meters): [raamas, verdiepingshoogte, hoogte waar de eerste
+ * verdieping begint]. Elke cel (as × verdieping) bevat precies één raam, zie de paint-functies hierboven.
+ */
+export const WINDOW_GRID = { goudkantoor: [3, 3.5, 0.5], noordwand: [1.5, 3.2, 5.0], oostwand: [3, 3.2, 0], zuidwand: [1.8, 3, 0.3] };
+/** Aandeel ramen dat 's avonds aangaat (de rest blijft donker). */
+export const GM_LIT_FRACTION = 0.45;
+
+/** Hash 0..1 van een pand-id (voor het attribuut aSeed: per pand andere raamtijden). */
+export function buildingSeed(id) {
+  let h = Math.imul((Number(id) | 0) ^ 0x9e3779b9, 2654435761);
+  h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
+}
+
+/** Nachtversie van de atlas: rood = raamglas, groen = winkels achter de arcade; de rest zwart. */
+function glowAtlas() {
+  const src = groteMarktAtlas().image;
+  const c = document.createElement('canvas');
+  c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, 0, 0);
+  const img = g.getImageData(0, 0, c.width, c.height), d = img.data;
+  const rgb = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+  const gc = rgb(GLASS), ac = rgb(ARCADE);
+  const near = (i, col) => Math.abs(d[i] - col[0]) + Math.abs(d[i + 1] - col[1]) + Math.abs(d[i + 2] - col[2]) < 12;
+  for (let i = 0; i < d.length; i += 4) {
+    const w = near(i, gc), a = !w && near(i, ac);
+    d[i] = w ? 255 : 0; d[i + 1] = a ? 255 : 0; d[i + 2] = 0; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.copy(groteMarktAtlas().repeat);
+  tex.colorSpace = THREE.NoColorSpace;
+  return tex;
+}
+
+const cfgGlsl = (k) => `vec3(${WINDOW_GRID[k].map((v) => v.toFixed(2)).join(', ')})`;
 let atlasMat = null;
+/**
+ * Pleinwanden: atlas + 's nachts verlichte ramen. Per raam (cel uit WINDOW_GRID) en per pand (attribuut aSeed)
+ * een eigen aan-/uit-tijd (windowGate, zelfde als de gevelgenerator); de daycycle zet de emissiveIntensity.
+ */
 export function groteMarktMaterial() {
-  if (!atlasMat) atlasMat = new THREE.MeshLambertMaterial({ map: groteMarktAtlas() });
+  if (atlasMat) return atlasMat;
+  atlasMat = new THREE.MeshLambertMaterial({ map: groteMarktAtlas(), emissiveMap: glowAtlas(), emissive: '#ffd890', emissiveIntensity: 0 });
+  atlasMat.name = 'grotemarkt-gevels';
+  atlasMat.onBeforeCompile = (sh) => {
+    sh.uniforms.uHour = WINDOW_UNIFORMS.uHour;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aSeed;\nvarying float vSeed;\nvarying vec2 vGmUv;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeed = aSeed;\nvGmUv = uv;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform float uHour;\nvarying float vSeed;\nvarying vec2 vGmUv;\n${WINDOW_GATE_GLSL}`)
+      .replace('#include <emissivemap_fragment>', `
+{
+  vec2 gmG = texture2D(emissiveMap, vEmissiveMapUv).rg;
+  float band = floor(vGmUv.y / ${BAND.toFixed(1)});
+  float y = vGmUv.y - band * ${BAND.toFixed(1)} - ${PAD.toFixed(1)};
+  vec3 cfg = band < 0.5 ? ${cfgGlsl('goudkantoor')} : band < 1.5 ? ${cfgGlsl('noordwand')} : band < 2.5 ? ${cfgGlsl('oostwand')} : ${cfgGlsl('zuidwand')};
+  vec2 cell = vec2(floor(vGmUv.x / cfg.x), floor((y - cfg.z) / cfg.y));
+  float s = vSeed * 251.0;
+  float gate = windowGate(uHour, vSeed, wgHash(vec3(cell, s)), wgHash(vec3(cell + 11.0, s)), wgHash(vec3(cell + 23.0, s)));
+  float lit = step(wgHash(vec3(cell + 5.0, s + 3.0)), ${GM_LIT_FRACTION.toFixed(2)});
+  // winkels onder de arcade: per boog (4,5 m) aan, de meeste tot sluitingstijd
+  float bay = floor(vGmUv.x / 4.5);
+  float shop = windowGate(uHour, vSeed, wgHash(vec3(bay, 1.0, s)), wgHash(vec3(bay, 2.0, s)), wgHash(vec3(bay, 3.0, s)));
+  totalEmissiveRadiance *= gmG.r * lit * gate + gmG.g * 0.55 * shop;
+}`);
+  };
+  atlasMat.customProgramCacheKey = () => 'grotemarkt-ramen';
+  registerLitMaterial(atlasMat);
   return atlasMat;
 }
 
