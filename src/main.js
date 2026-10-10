@@ -56,6 +56,7 @@ import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
 import { createStudents } from './students.js';
 import { initSurface, footprintY } from './lib/surface.js';
+import { applyPaving } from './lib/paving.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
 import { loadCityTiles, playEdgeBrake, clampToPlay, createTileCuller } from './hoogkerk.js';
@@ -121,6 +122,7 @@ async function main() {
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   await paintLoading(24, 'Stadsgegevens verwerken');
+  applyPaving(city); // bestrating binnen de diepenring (winkelklinker/visgraat, paveWidth tot de gevels), dus vóór initSurface
   initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)
 
   // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).

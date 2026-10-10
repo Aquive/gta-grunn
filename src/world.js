@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
 import {
-  getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture, waterNormalTexture, WATER_UV_METERS,
+  getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture, pavingTextures, waterNormalTexture, WATER_UV_METERS,
   getRoofMaterials, getRoofTileMaterial, roofBucket, ROOF_BUCKET_COLORS, wallTint, roofTint, prepareFacades, tintRatio,
 } from './materials.js';
 import { getFacadeMaterials, addFacadeAttributes, styleIndexOf, createFootprintIndex } from './facadegen.js';
@@ -15,6 +15,7 @@ import { STYLES, bandOffset, groteMarktMaterial, edgeBox } from './skins/grotema
 import { addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
+import { PAVE_ID, cumulativeLengths, segmentUv, rotatedUv } from './lib/paving.js';
 
 /** public/buildings.bin → Int16Array (v5: xyz per vertex in 4 cm-eenheden rond de gebouwoorsprong, 9 per driehoek); main.js decodeert naar meters. */
 export async function loadBuildings(url) {
@@ -151,11 +152,73 @@ function stripGeometry(points, width, y) {
     ]);
     geo.setAttribute('position', new THREE.BufferAttribute(v, 3));
     geo.computeVertexNormals();
-    geos.push(uniform(geo));
-    geos.push(cap(bx, bz)); // rond knooppunt dicht
+    geo.userData.seg = i; // segment-index: straat-uv per segmentframe (pavedGeometry)
+    const c = cap(bx, bz); // rond knooppunt dicht
+    c.userData.seg = i;
+    geos.push(uniform(geo), c);
   }
-  if (points.length > 1) geos.push(cap(points[0][0], points[0][1]));
+  if (points.length > 1) {
+    const c = cap(points[0][0], points[0][1]);
+    c.userData.seg = 0;
+    geos.push(c);
+  }
   return geos;
+}
+
+/**
+ * uv + aPave voor een bestratingsmerge (layers blijven per merge gescheiden; één materiaal kiest per vertex de textuur):
+ *  - kinderkopjes (aPave 0): wereld-uv in meters (cobbleTexture herhaalt per 4 m);
+ *  - winkelklinker (1): u langs de straatas (doorlopend over de polyline), v dwars vanaf de as;
+ *  - visgraat (2): wereld-uv gedraaid naar de pleinas (pavingAngle), zodat plein en Grote Markt-stroken aansluiten.
+ */
+function pavedGeometry(geo, kind, { points = null, angle = 0 } = {}) {
+  const pos = geo.attributes.position, n = pos.count, uv = new Float32Array(n * 2);
+  const s0 = points && cumulativeLengths(points);
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    let u = x, v = z;
+    if (kind === 'winkel' && points) {
+      const k = Math.min(geo.userData.seg ?? 0, points.length - 2);
+      [u, v] = segmentUv(x, z, points[k], points[k + 1], s0[k]);
+    } else if (kind === 'visgraat') [u, v] = rotatedUv(x, z, angle);
+    uv[i * 2] = u; uv[i * 2 + 1] = v;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setAttribute('aPave', new THREE.BufferAttribute(new Float32Array(n).fill(PAVE_ID[kind] ?? 0), 1));
+  return geo;
+}
+
+/**
+ * Bestratingsmateriaal: Lambert met de kinderkopjes als `map`, plus de winkel- en visgraattextuur als extra samplers.
+ * Per vertex kiest aPave welke; alle drie worden altijd gesampled (uniforme besturing: mipmaps/derivaten blijven
+ * kloppen), zodat klinkers, visgraat en keitjes in dezelfde merge (dezelfde draw call) kunnen.
+ */
+function pavingMaterial(cobbleTex) {
+  const { winkel, visgraat } = pavingTextures();
+  const mat = new THREE.MeshLambertMaterial({ map: cobbleTex });
+  const uniforms = {
+    uPaveWinkel: { value: winkel }, uPaveVisgraat: { value: visgraat },
+    uPaveWinkelSize: { value: new THREE.Vector2(...winkel.userData.meters) },
+    uPaveVisSize: { value: new THREE.Vector2(...visgraat.userData.meters) },
+  };
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aPave;\nvarying float vPave;\nvarying vec2 vPaveUv;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPave = aPave; vPaveUv = uv;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform sampler2D uPaveWinkel; uniform sampler2D uPaveVisgraat; uniform vec2 uPaveWinkelSize; uniform vec2 uPaveVisSize;
+varying float vPave; varying vec2 vPaveUv;`)
+      .replace('#include <map_fragment>', `
+  vec4 paveCobble = texture2D( map, vMapUv );
+  // winkel: v = 0 (straatas) op het midden van de textuur, waar de banden symmetrisch omheen liggen
+  vec4 paveWinkel = texture2D( uPaveWinkel, vec2( vPaveUv.x / uPaveWinkelSize.x, 0.5 + vPaveUv.y / uPaveWinkelSize.y ) );
+  vec4 paveVis = texture2D( uPaveVisgraat, vPaveUv / uPaveVisSize );
+  diffuseColor *= vPave < 0.5 ? paveCobble : ( vPave < 1.5 ? paveWinkel : paveVis );`);
+  };
+  mat.customProgramCacheKey = () => 'bestrating-v1';
+  return mat;
 }
 
 function merged(geos, material) {
@@ -334,25 +397,24 @@ function buildWorldPart(city, positions, { ground: withGround = true } = {}) {
     (group.userData.roadMaterials ??= []).push(mat);
     return mat;
   };
-  const cobble = new THREE.MeshLambertMaterial({ map: cobbleTexture() });
-  addIf(group, merged(city.plazas.map((p) => uniform(flatPolygon(p.polygon, PLAZA), true)), wetRoad(cobble.clone(), 'PLAZA')));
+  // Bestrating (src/lib/paving.js, applyPaving in main.js): kinderkopjes, winkelklinker en visgraat delen per laag
+  // één merge en één materiaal (pavingMaterial kiest per vertex), dus geen extra draw calls.
+  const cobbleTex = cobbleTexture();
+  addIf(group, merged(city.plazas.map((p) => pavedGeometry(uniform(flatPolygon(p.polygon, PLAZA), true), p.paving ?? 'cobble', { angle: p.pavingAngle })),
+    wetRoad(pavingMaterial(cobbleTex), 'PLAZA')));
 
-  // Kinderkopjes: wegen/voetpaden met surface sett/cobblestone/paving_stones krijgen de keitjes-textuur (wereld-uv, eigen merge).
-  const cobbled = (r) => (r.group === 'road' || r.group === 'pedestrian') && COBBLE_SURFACES.has(r.surface);
+  // Kinderkopjes: wegen/voetpaden met surface sett/cobblestone/paving_stones; winkelklinker/visgraat volgens r.paving.
+  const textured = (r) => (r.group === 'road' || r.group === 'pedestrian') && (r.paving || COBBLE_SURFACES.has(r.surface));
   // Klinkers winnen deterministisch (variant 'textured') van een overlappende effen strook in dezelfde laag.
   // Twee merges (rijbaan en voetpad), zodat de offset-rang altijd de hoogte volgt.
   for (const [grp, layerName, y] of [['road', 'ROAD', ROAD], ['pedestrian', 'PED', PED]]) {
-    const geos = city.roads.filter((r) => r.group === grp && cobbled(r)).flatMap((r) => stripGeometry(r.points, r.width, y));
-    for (const g of geos) { // uv in meters; de textuur herhaalt per 4 m
-      const pos = g.attributes.position, uv = new Float32Array(pos.count * 2);
-      for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i); uv[i * 2 + 1] = pos.getZ(i); }
-      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    }
-    if (geos.length) addIf(group, merged(geos, wetRoad(cobble.clone(), layerName, SURFACE_PRIORITY.textured)));
+    const geos = city.roads.filter((r) => r.group === grp && textured(r))
+      .flatMap((r) => stripGeometry(r.points, r.paveWidth ?? r.width, y).map((g) => pavedGeometry(g, r.paving ?? 'cobble', { points: r.points, angle: r.pavingAngle })));
+    if (geos.length) addIf(group, merged(geos, wetRoad(pavingMaterial(cobbleTex), layerName, SURFACE_PRIORITY.textured)));
   }
 
   for (const kind of ['road', 'pedestrian', 'cycleway']) {
-    const plain = city.roads.filter((r) => r.group === kind && !cobbled(r));
+    const plain = city.roads.filter((r) => r.group === kind && !textured(r));
     const layer = kind === 'road' ? ROAD : kind === 'pedestrian' ? PED : CYCLE;
     if (kind === 'cycleway') { // rood alleen voor echte fietspaden, de rest grijs
       // rood en grijs liggen in hetzelfde vlak: rood (accent) wint waar ze overlappen
