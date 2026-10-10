@@ -136,7 +136,6 @@ async function main() {
   try { positions = await bldP; validateBuildings(city, positions.length); positions = decodeBuildings(positions, city.buildings); }
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
-  await pavingP;
   await paintLoading(24, 'Stadsgegevens verwerken');
   applyPaving(city); // bestrating binnen de diepenring (winkelklinker/visgraat, paveWidth tot de gevels), dus vóór initSurface
   // Eén bron per oppervlak: BGT-materiaal per vlak (straatprofielen), OSM-stroken alleen nog waar geen BGT ligt (lib/groundSurface.js)
@@ -177,6 +176,7 @@ async function main() {
   const SNAP = 2;
   await paintLoading(35, 'Renderer starten');
 
+  await pavingP; // meestal al klaar; anders schildert pavingTextures() zelf
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
   buildCountryside(city, world); // sloten, hekken/schrikdraad, heggen, struiken (per tegel; countryside.js)
