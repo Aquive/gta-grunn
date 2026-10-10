@@ -1,0 +1,183 @@
+import * as THREE from 'three';
+import { surfaceY } from './lib/surface.js';
+import {
+  DOG_BREEDS, groupLayout, followStep, leashEnds, memberLook, nightOf, offsetToWorld, pickPersona, propColor,
+  pushedPose, wander, findPersonaId,
+} from './lib/crowd.js';
+import { partBit } from './lib/people.js';
+import { createCrowdPropsMesh, PROP_KIND } from './crowdProps.js';
+
+// Groepjes bij de voetgangers: elke voetganger uit de simulatie is een 'leider' met een persona (lib/crowd.js):
+// alleen, stel, ouder met kind(eren), ouder met kinderwagen, baasje met hond of oudere met rollator. Volgers (partner,
+// kinderen) zijn extra VAT-figuren in de gedeelde renderer (src/people.js); kinderwagen, rollator, hond en lijn staan
+// in één InstancedMesh (src/crowdProps.js, +1 draw call). De persona wordt opnieuw gekozen bij elke respawn van de
+// leider (buiten beeld), met de nachtfactor van dat moment: 's nachts minder kinderen en kinderwagens.
+// Volgers zijn niet aanrijdbaar (de leider wel); bij stilstand van de leider (speler dichtbij) blijven ze staan.
+
+const MAX_FOLLOWERS = 2, PROP_DIST = 95;
+
+/**
+ * @param leaders  voetgangers met x/z/heading/prev*, speed, pace (lib/pedestrians.js) of een eigen lijst (demo)
+ * @param people   getPeople()
+ */
+export function createCrowd(leaders, people, { idBase = 0, visible = () => true, night: forcedNight = null, persona: forced = null } = {}) {
+  const followers = [];
+  const state = leaders.map((p, i) => {
+    const fs = Array.from({ length: MAX_FOLLOWERS }, (_, k) => {
+      const f = { id: i * MAX_FOLLOWERS + k, x: p.x, z: p.z, prevX: p.x, prevZ: p.z, heading: 0, prevHeading: 0, speed: 0, hidden: true, look: null };
+      followers.push(f);
+      return f;
+    });
+    const prop = { x: 0, z: 0, prevX: 0, prevZ: 0, heading: 0, prevHeading: 0, scale: 1, phase: 0 };
+    return { persona: null, layout: null, lastX: NaN, lastZ: NaN, fs, prop, color: new THREE.Color(), leash: new THREE.Color() };
+  });
+  people.addSource({ list: followers, kind: 'ped', idBase: 200000, visible });
+
+  let night = 0, t = 0;
+  function assign(i) {
+    const p = leaders[i], st = state[i], id = idBase + (p.id ?? i);
+    const persona = forced?.[i] ?? pickPersona(id, forcedNight ?? night);
+    st.persona = persona;
+    st.layout = groupLayout(persona);
+    p.look = memberLook(id, persona, 0);
+    // tempo van de groep: de langzaamste bepaalt (kinderen 0,9, kinderwagen 0,95)
+    p.pace = p.look.pace * (persona.group === 'family' ? 0.9 : persona.group === 'stroller' ? 0.95 : 1);
+    st.fs.forEach((f, k) => {
+      f.hidden = k >= persona.followers.length;
+      if (!f.hidden) f.look = memberLook(id, persona, k + 1);
+    });
+    if (persona.prop) {
+      const kind = persona.prop === 'dog' ? 'leash' : persona.prop;
+      st.color.set(persona.prop === 'dog' ? DOG_BREEDS[persona.breed].coats[persona.coat] : propColor(persona.prop, id));
+      st.leash.set(propColor(kind === 'leash' ? 'leash' : persona.prop, id));
+    }
+    st.snap = true;
+  }
+
+  function step(dt) {
+    t += dt;
+    for (let i = 0; i < leaders.length; i++) {
+      const p = leaders[i], st = state[i];
+      // respawn (sprong) of eerste plaatsing: nieuwe persona, volgers en prop er direct naast
+      if (!(Math.hypot(p.x - st.lastX, p.z - st.lastZ) < 3)) assign(i);
+      st.lastX = p.x; st.lastZ = p.z;
+      const id = idBase + (p.id ?? i), L = st.layout, snap = st.snap;
+      st.snap = false;
+      // verborgen leider (begrenzing actieve voetgangers): volgers en prop verdwijnen mee
+      st.fs.forEach((f, k) => {
+        f.prevX = f.x; f.prevZ = f.z; f.prevHeading = f.heading;
+        f.hidden = !!p.hidden || k >= st.persona.followers.length;
+        if (f.hidden) return;
+        const m = L.members[k];
+        const [wr, wf] = f.look.age === 'child' ? wander(id * 3 + k, t, 0.12) : [0, 0];
+        const [tx, tz] = offsetToWorld(p.x, p.z, p.heading, m.right + wr, m.fwd + wf);
+        if (snap) { f.x = f.prevX = tx; f.z = f.prevZ = tz; f.heading = f.prevHeading = p.heading; }
+        else followStep(f, tx, tz, p.heading, dt);
+        f.speed = p.speed;
+      });
+      const pr = st.prop;
+      pr.prevX = pr.x; pr.prevZ = pr.z; pr.prevHeading = pr.heading;
+      if (!st.persona.prop) continue;
+      const sc = p.look.scale;
+      if (st.persona.prop === 'dog') {
+        const [wr, wf] = wander(id, t, 0.35);
+        const [tx, tz] = offsetToWorld(p.x, p.z, p.heading, L.prop.right * sc + wr, L.prop.fwd * sc + wf);
+        if (snap) { pr.x = pr.prevX = tx; pr.z = pr.prevZ = tz; pr.heading = pr.prevHeading = p.heading; }
+        else followStep(pr, tx, tz, p.heading, dt, { rate: 3, useMotion: true });
+      } else {
+        const q = pushedPose(p.x, p.z, p.heading, L.prop.fwd, sc);
+        pr.x = q.x; pr.z = q.z; pr.heading = q.heading;
+        if (snap) { pr.prevX = pr.x; pr.prevZ = pr.z; pr.prevHeading = pr.heading; }
+      }
+      pr.scale = sc;
+    }
+  }
+
+  // ---------- tekenen (updater van de VAT-renderer: zelfde camera, interpolatie en frustum)
+  const props = createCrowdPropsMesh(96);
+  people.group.add(props.mesh);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const sphere = new THREE.Sphere(new THREE.Vector3(), 1.2);
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), dir = new THREE.Vector3(), side = new THREE.Vector3(), fwd = new THREE.Vector3();
+  const lerpH = (a, b, k) => { const d = b - a; return a + Math.atan2(Math.sin(d), Math.cos(d)) * k; };
+  let elapsed = 0;
+
+  function draw(camera, alpha, dt, frustum) {
+    elapsed += dt;
+    let root = people.group; while (root.parent) root = root.parent;
+    night = nightOf(root.userData?.dayMode);
+    let n = 0;
+    const show = visible();
+    for (let i = 0; i < leaders.length && show; i++) {
+      const st = state[i], pr = st.prop, persona = st.persona;
+      const p = leaders[i];
+      if (!persona?.prop || p.hidden) continue;
+      const x = pr.prevX + (pr.x - pr.prevX) * alpha, z = pr.prevZ + (pr.z - pr.prevZ) * alpha;
+      const moved = Math.hypot(x - (pr.lastDrawX ?? x), z - (pr.lastDrawZ ?? z));
+      pr.lastDrawX = x; pr.lastDrawZ = z;
+      if (Math.hypot(x - camera.position.x, z - camera.position.z) > PROP_DIST || n + 2 > props.max) continue;
+      sphere.center.set(x, 0.5, z);
+      if (!frustum.intersectsSphere(sphere)) continue;
+      const h = lerpH(pr.prevHeading, pr.heading, alpha), gy = surfaceY(x, z);
+      q.setFromAxisAngle(up, -h);
+      if (persona.prop === 'dog') {
+        const br = DOG_BREEDS[persona.breed];
+        if (moved < 1) pr.phase = (pr.phase + moved / (0.75 * br.len)) % 1;
+        const amp = Math.min(1, (moved / Math.max(dt, 1e-3)) / 0.8);
+        m4.compose(pos.set(x, gy, z), q, scl.set(br.width, br.height, br.len));
+        props.set(n++, PROP_KIND.dog, m4, st.color, pr.phase, amp, br.ears);
+        // lijn: hand van het baasje → halsband
+        const lx = p.prevX + (p.x - p.prevX) * alpha, lz = p.prevZ + (p.z - p.prevZ) * alpha;
+        const e = leashEnds({ x: lx, z: lz, heading: lerpH(p.prevHeading, p.heading, alpha), scale: p.look.scale }, { x, z, heading: h }, br);
+        A.set(e[0], surfaceY(e[0], e[2]) + e[1], e[2]); B.set(e[3], gy + e[4], e[5]);
+        dir.subVectors(B, A);
+        side.crossVectors(dir, up).normalize().multiplyScalar(0.012);
+        fwd.crossVectors(side, dir).normalize().multiplyScalar(0.012);
+        m4.makeBasis(side, dir, fwd).setPosition(A);
+        props.set(n++, PROP_KIND.leash, m4, st.leash);
+      } else {
+        m4.compose(pos.set(x, gy, z), q, scl.setScalar(pr.scale));
+        props.set(n++, PROP_KIND[persona.prop], m4, st.color);
+      }
+    }
+    props.commit(n, elapsed);
+  }
+  people.addUpdater(draw);
+
+  return { step, followers, state, props, get night() { return night; } };
+}
+
+/**
+ * Dev-opstelling (?crowddemo=x,z[,lengte]): van elk groepstype één, naast elkaar heen en weer lopend (standaard 10 m), plus een
+ * oudere met stok, een vrouw met rok en lang haar en een oudere man met pet, zodat alle variaties in één beeld staan.
+ */
+export function createCrowdDemo(people, x0, z0, len = 10) {
+  const wanted = [
+    ['stroller'], ['dog'], ['family'], ['rollator'], ['couple'],
+    ['single', (l) => l.mask & partBit('cane')], ['single', (l) => l.female && l.mask & partBit('skirt') && l.mask & partBit('longhair')],
+    ['dog'], ['single', (l) => l.age === 'elder' && l.mask & partBit('cap')], ['family', (l) => l.female && l.mask & partBit('bun')],
+  ];
+  const personas = [], leaders = [];
+  wanted.forEach(([group, pred], i) => {
+    const id = findPersonaId(group, (persona, look) => !pred || pred(look), 7000 + i * 1000);
+    personas.push(pickPersona(id));
+    const x = x0 + (i - (wanted.length - 1) / 2) * 1.9;
+    leaders.push({ id, x, z: z0, prevX: x, prevZ: z0, heading: 0, prevHeading: 0, speed: 1.3, pace: 1, dir: 1, z0 });
+  });
+  people.addSource({ list: leaders, kind: 'ped', idBase: 0 });
+  const crowd = createCrowd(leaders, people, { persona: personas });
+  return {
+    step(dt) {
+      for (const p of leaders) {
+        p.prevX = p.x; p.prevZ = p.z; p.prevHeading = p.heading;
+        const v = 1.3 * (p.pace ?? 1);
+        p.z -= p.dir * v * dt;
+        if (p.z < p.z0 - len) p.dir = -1; else if (p.z > p.z0) p.dir = 1;
+        p.heading = p.dir > 0 ? 0 : Math.PI;
+        p.speed = v;
+      }
+      crowd.step(dt);
+    },
+    crowd,
+  };
+}
