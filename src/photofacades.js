@@ -1,6 +1,6 @@
 // Echte gevelfoto's (taak 47): als public/photo-facades/index.json bestaat (gegenereerd door scripts/photo-facades.mjs,
 // niet in git), krijgen die straatgevels een fototextuur uit Mapillary (CC BY-SA 4.0). Eén mesh per atlas.
-// Uit: ?photos=0 of de menuknop "Echte gevelfoto's". Dak en geveltop blijven van de generator.
+// Standaard uit (letterlijke foto's ogen slecht); aan via de menuknop "Echte gevelfoto's" of ?photos=1. Dak en geveltop blijven van de generator.
 import * as THREE from 'three';
 import { decodeIndex } from './lib/photoIndex.js';
 import { appendMapillaryCredits } from './credits.js';
@@ -54,8 +54,8 @@ export async function addPhotoFacades(scene, menu) {
     group.add(mesh);
   });
   scene.add(group);
-  let on = true;
-  try { on = localStorage.getItem(KEY) !== '0'; } catch { /* geen opslag */ }
+  let on = new URLSearchParams(location.search).get('photos') === '1';
+  try { on ||= localStorage.getItem(KEY) === '1'; } catch { /* geen opslag */ }
   group.visible = on;
   if (menu) {
     const b = menu.addButton('Echte gevelfoto’s', () => {
