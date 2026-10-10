@@ -17,6 +17,12 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] **[G]** Bekijkmodus + interactie-UI:
+  - te voet bij iets bekijkbaars (abri-poster, monumentbordje, straatnaambord, studentenbanner, gevelsteen, kaart in bushokje) verschijnt onderin een contextprompt in GTA-stijl: toetsicoon + werkwoord + naam, bv. "[E] Bekijk poster — Abri Zuiderdiep";
+  - E is contextueel: dichtbij een auto = instappen, dichtbij een bekijkbaar object (en geen auto binnen bereik) = bekijken; bij beide de dichtstbijzijnde/in kijkrichting, prompt toont welke;
+  - bekijken = camera vloeit naar 1e persoon recht voor het object (framing op de poster), lichte vignet, HUD verbergt, muis/scroll zoomt, info-kaartje met titel/bron/licentie (bv. RCE-monumenttekst), E/Esc terug;
+  - gedeelde `interactables`-registry (positie, normaal, framing, label, actie) zodat props/landmarks zich zelf aanmelden; één zoekgrid, max 1 prompt tegelijk;
+  - consistent met het besturingsoverzicht (toets H/?).
 - [ ] **[G]** Woonboten verbeteren: meer detail (ramen, deuren, dakranden, reling, plantenbakken, fietsen, loopplank, schoorsteen/kachelpijp) en meer variatie (vorm: ark/omgebouwd vrachtschip/tjalk, kleuren, hoogte, dakvorm); 's nachts verlichte ramen.
 - [ ] **[G]** Eenrichtingsverkeer zichtbaar maken: 584 van 1858 wegen zijn eenrichting (OSM `oneway`, verkeer rijdt al alleen de goede kant op). Nog: borden (C02/C03 en 'uitgezonderd fietsers'), pijlen op de weg, pijlen op minimap/kaart, fietsers tegen de richting in waar `oneway:bicycle=no`, eventueel boete/ster als de speler tegen de richting in rijdt.
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen.
