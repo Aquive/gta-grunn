@@ -1,3 +1,4 @@
+import { abriKeepoutRings, inRings } from './lib/propKeepouts.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing } from './geometry.js';
@@ -132,6 +133,9 @@ function signAtlas(codes) {
 
 const transformed = (geo, x, y, z, rotY) => geo.applyMatrix4(M.compose(V.set(x, y, z), Q.setFromAxisAngle(Y, rotY), ONE));
 
+/** Soorten die niet in de zone van een bushokje mogen staan (lib/propKeepouts.js). */
+const ABRI_CLEAR = new Set(['bench', 'bin', 'sign']);
+
 /**
  * Straatmeubilair uit city.props (bench, bin, signal, sign, flowerbed) en 3D-straatnaambordjes uit city.roads.
  * Alles als InstancedMesh of samengevoegd per materiaal (9 draw calls).
@@ -158,7 +162,8 @@ export function buildFurniture(city) {
     if (placer.onRoadway(x, z)) return null;
     return { ...p, x, z, nx: t.nx, nz: t.nz, fx: t.road?.dx, fz: t.road?.dz, oneway: !!t.road?.oneway };
   }).filter(Boolean);
-  const by = (k) => prepared.filter((p) => p.kind === k);
+  const abriRings = abriKeepoutRings(city);
+  const by = (k) => prepared.filter((p) => p.kind === k && (!ABRI_CLEAR.has(k) || !inRings(abriRings, p.x, p.z)));
   const benches = by('bench'), bins = by('bin'), signals = by('signal'), signs = by('sign'), beds = by('flowerbed');
   const vcMat = (extra = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...extra });
 
