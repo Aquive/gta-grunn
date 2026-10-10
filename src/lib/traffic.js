@@ -24,6 +24,20 @@ const BIKE_ROAD_SHIFT = 0.9;       // fietser op de rijbaan: extra naar rechts
 const STOP_RADIUS = 12, DWELL = 4;
 export const TAXI_DWELL = 5;       // s stilstand bij een standplaats
 const TAXI_STAND_RADIUS = 25, TAXI_COOLDOWN = 90, KERB = 0.6;
+/**
+ * Wegklasse -> minimale gemiddelde afstand (m) per auto op één rijrichting bij het neerzetten. Rustige straten krijgen
+ * zo een lage capaciteit; in een klein dorpsnet (Hoogkerk) blijven er dan weinig auto's over in plaats van alle 110.
+ */
+export const CAR_SPACING = { motorway: 20, trunk: 20, primary: 25, secondary: 50, tertiary: 110, unclassified: 130, residential: 150, living_street: 300, service: 220 };
+export const CAR_SPACING_DEFAULT = 30; // onbekende klasse (o.a. testnetten)
+/** Hoeveel auto's er op een wegkant mogen worden neergezet (minstens 1). */
+export function edgeCapacity(edge) {
+  return Math.max(1, Math.floor(edge.length / (CAR_SPACING[edge.hw] ?? CAR_SPACING_DEFAULT)));
+}
+export const CAP_FILL = 0.4;   // aandeel van de wegcapaciteit rond de speler dat met auto's gevuld mag zijn
+export const MIN_BUDGET = 8;   // altijd minstens zoveel auto's actief (kleine dorpjes zijn niet uitgestorven)
+/** Aantal actieve auto's dat een net met totale capaciteit `cap` (auto's) aankan. */
+export const carBudget = (cap, max = Infinity) => Math.min(max, Math.max(MIN_BUDGET, Math.round(cap * CAP_FILL)));
 export const DEST_CHANCE = 0.05;   // kans dat een auto een bestemmingsverkeer-straat in (en weer uit) rijdt
 const PLAYER = { length: 4.2, width: 1.9 };
 
@@ -69,9 +83,10 @@ export function agentRing(a, ring = newRing(5)) {
 
 /**
  * @param {{nodes, edges, out}} graph  uit buildRoadGraph
+ * classDensity: auto's per wegklasse/netlengte begrenzen (capaciteit + autobudget); false = oude, vlakke verdeling.
  * @param {{cars?, bikes?, buses?: {points, stops?}[], stops?: ([x,z]|{x,z})[], rng?, center?: {x,z,heading?}|null}} opts
  */
-export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops = [], signals = [], rng = mulberry32(40), center = { x: 0, z: 0 }, taxiStands = [], pinTaxi = null } = {}) {
+export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops = [], signals = [], rng = mulberry32(40), center = { x: 0, z: 0 }, taxiStands = [], pinTaxi = null, classDensity = true } = {}) {
   const { edges, out } = graph;
   const acc = (e) => e.access ?? 'all';
   const allowed = {
@@ -214,6 +229,14 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return ang > HIDDEN_ANGLE;
   };
 
+  /** Zit wegkant e al vol met auto's (capaciteit per wegklasse)? */
+  function capped(a, e) {
+    if (!classDensity) return false;
+    let n = 0;
+    for (const b of agents) if (b !== a && b.kind !== 'bike' && b.kind !== 'bus' && !b.removed && b.edge === e) n++;
+    return n >= edgeCapacity(edges[e]);
+  }
+
   /** Zet een agent op een willekeurige plek op 150–400 m (initieel: 15–400 m, mag in beeld). */
   function relocate(a, player, initial = false) {
     const [lo, hi] = initial ? [15, RESPAWN[1]] : RESPAWN;
@@ -243,9 +266,17 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
         const p = pointAlong(edges[e].points, edges[e].cum, t, P);
         if (!ok(p.x, p.z)) continue;
         if (agents.some((b) => b !== a && b.edge === e && Math.abs(b.t - t) < 10)) continue;
+        if (cls !== 'bike' && capped(a, e)) continue;
         a.edge = e; a.t = t; found = true;
       }
-      if (!found && initial) { a.edge = pool[Math.floor(rng() * pool.length)]; a.t = edges[a.edge].length / 2; found = true; }
+      if (!found && initial) {
+        for (let i = 0; i < 40 && !found; i++) { // noodgreep: toch liefst een kant met ruimte
+          const e = pool[Math.floor(rng() * pool.length)];
+          if (cls === 'bike' || !capped(a, e)) { a.edge = e; a.t = edges[e].length / 2; found = true; }
+        }
+        if (!found && cls === 'bike') return false;
+        if (!found) { a.removed = true; a.noRoom = true; a.noRoomT = 1 + rng() * 2; a.edge = -1; a.target = -1; return false; } // geen ruimte: wacht (uit de simulatie) tot er een plek is
+      }
       if (found) { a.excursion = 0; a.target = chooseNext(a, a.edge); }
     }
     if (!found) return false;
@@ -326,7 +357,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return false;
   }
 
-  let simulationTime = 0, lastRef = null;
+  let simulationTime = 0, lastRef = null, budgetT = 0, budget = Infinity;
   function step(dt, player = null) {
     simulationTime += dt;
     if (!player0) {
@@ -368,8 +399,34 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     }
     const k = 1 - Math.exp(-dt * 3);
 
+    // Autobudget naar de wegcapaciteit rond de speler: in een klein/rustig net gaan overtollige auto's (de verste) slapen.
+    budgetT -= dt;
+    if (classDensity && budgetT <= 0) {
+      budgetT = 1;
+      let cap = 0;
+      for (const i of nearPool.car(ref.x, ref.z).idx) cap += edgeCapacity(edges[i]);
+      let active = 0;
+      for (const a of agents) if (a.kind === 'car' && !a.removed && !a.pinned) active++;
+      budget = carBudget(cap, agents.filter((a) => a.kind === 'car').length);
+      if (active > budget) {
+        const far = agents.filter((a) => a.kind === 'car' && !a.removed && !a.pinned && Math.hypot(a.x - ref.x, a.z - ref.z) > 120)
+          .sort((p, q) => Math.hypot(q.x - ref.x, q.z - ref.z) - Math.hypot(p.x - ref.x, p.z - ref.z));
+        for (let n = 0; n < far.length && active > budget; n++, active--) { removeAgent(far[n]); far[n].noRoom = true; far[n].noRoomT = 2; }
+      }
+    }
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
+      if (a.removed && a.noRoom) { // wachtend op een vrije plek / budget rond de speler (rustig net)
+        a.noRoomT -= dt;
+        if (a.noRoomT <= 0) {
+          a.noRoomT = 2;
+          let active = 0;
+          for (const o of agents) if (o.kind === 'car' && !o.removed && !o.pinned) active++;
+          if (active >= budget) continue;
+          a.removed = false; if (relocate(a, ref)) a.noRoom = false; else a.removed = true;
+        }
+        continue;
+      }
       if (a.removed) continue; // overgenomen door de speler: uit de simulatie
       // te ver weg: verplaatsen buiten beeld
       if (a.pinned) { a.speed = 0; place(a); continue; }

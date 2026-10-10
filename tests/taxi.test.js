@@ -48,7 +48,7 @@ describe('graafselectie per voertuigsoort', () => {
   });
 
   it('auto’s alleen op all (en dest als heen-en-terug), taxi’s ook op bus/taxi, niemand op none of in de fuik', () => {
-    const tr = createTraffic(g, { cars: 60, bikes: 0, rng: mulberry32(7), center: { x: 100, z: 100 } });
+    const tr = createTraffic(g, { cars: 60, bikes: 0, classDensity: false, rng: mulberry32(7), center: { x: 100, z: 100 } });
     const cars = tr.agents.filter((a) => a.kind === 'car');
     expect(cars.some((a) => a.taxi)).toBe(true);
     const seen = { car: new Set(), taxi: new Set() };
@@ -57,6 +57,7 @@ describe('graafselectie per voertuigsoort', () => {
       tr.step(DT, { x: 100, z: 100, heading: 0 });
       if (i % 10) continue;
       for (const a of cars) {
+        if (a.removed) continue; // slaapt (autobudget klein net)
         const e = g.edges[a.edge];
         seen[a.taxi ? 'taxi' : 'car'].add(e.access);
         expect(isFuik(g, e)).toBe(false);
@@ -76,8 +77,9 @@ describe('graafselectie per voertuigsoort', () => {
 
   it('auto’s spawnen niet in de fuik of op gesloten wegen', () => {
     for (let s = 1; s < 20; s++) {
-      const tr = createTraffic(g, { cars: 20, bikes: 0, rng: mulberry32(s), center: { x: 100, z: 100 } });
+      const tr = createTraffic(g, { cars: 20, bikes: 0, classDensity: false, rng: mulberry32(s), center: { x: 100, z: 100 } });
       for (const a of tr.agents) {
+        if (a.removed) continue; // geen ruimte: wacht
         const e = g.edges[a.edge];
         expect(isFuik(g, e)).toBe(false);
         expect(a.taxi ? ['all', 'psv', 'taxi'] : ['all']).toContain(e.access);

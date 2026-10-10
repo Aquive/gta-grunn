@@ -204,7 +204,7 @@ describe('traffic: regressie (zelfde seed → zelfde posities)', () => {
     const ticks = [];
     for (let v = -600; v <= 600; v += 100) ticks.push(v);
     for (const v of ticks) { roads.push(road(ticks.map((u) => [u, v]), { width: 6.4 })); roads.push(road(ticks.map((u) => [v, u]), { width: 6.4 })); }
-    const tr = createTraffic(buildRoadGraph(roads), { cars: 30, bikes: 30, buses: [{ points: [[-600, 0], [600, 0]], stops: [[0, 3]] }], rng: mulberry32(42), center: { x: 0, z: 0 } });
+    const tr = createTraffic(buildRoadGraph(roads), { cars: 30, bikes: 30, classDensity: false, buses: [{ points: [[-600, 0], [600, 0]], stops: [[0, 3]] }], rng: mulberry32(42), center: { x: 0, z: 0 } });
     const player = { x: 0, z: 0, heading: 0 };
     for (let i = 0; i < 600; i++) { player.x = i * 0.5; tr.step(DT, player); }
     // bijgewerkt na rijstijl per agent (lib/carModels.js): andere doelsnelheden en volgafstanden
