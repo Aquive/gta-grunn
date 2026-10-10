@@ -4,7 +4,7 @@ Eigen ideeën en gevonden tekortkomingen (uit agentrapporten en tests). Bovenaan
 (de git-geschiedenis bewaart het). Vragen aan de gebruiker staan apart onderaan.
 
 ## Nu (klein, duidelijk)
-- [ ] `terrain.js` (`liftMesh`) vervangt geometrieën van meshes; code die een geometrie-referentie bewaart (atlassen, breakables, dynamische UV's) breekt dan stil. Nalopen welke meshes `userData.lifted` nodig hebben, of liftMesh de geometrie in place laten aanpassen.
+- [ ] Meshes die per-vertex-offsets bewaren (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted` of `userData.noLift` zetten; liftMesh deelt driehoeken op bij opritten.
 - [ ] Halte "Hoofdstation" heeft geen weg binnen 30 m (valt terug op de OSM-rotatie).
 - [ ] Screenshot-spot `kaart-hoogkerk`: fix gemerged, nog visueel controleren.
 
