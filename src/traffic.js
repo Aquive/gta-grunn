@@ -188,7 +188,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     return { m, list };
   };
   const bg = bikeGeometries();
-  const busG = createBusGeometries(), busM = createBusMaterials();
+  const busG = createBusGeometries(), busM = createBusMaterials(traffic.routes.map((r) => r.label ?? { ref: r.ref ?? '', dest: '' }));
 
   // Auto's: alle carrosserieën in één BatchedMesh per onderdeel.
   const kindOf = cars.map((a) => trafficCarKind(a.id, a.taxi));
@@ -201,6 +201,11 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const anchors = Object.fromEntries(PASSENGER_CAR_KINDS.map((k) => [k, anchorsOf(k)]));
 
   const busSets = ['body', 'glass', 'livery', 'display', 'lights'].map((k) => make(busG[k], busM[k], buses));
+  { // displaytegel per bus: routenummer = rij in de display-atlas (bus-mesh.js)
+    const cell = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, buses.length)), 1);
+    buses.forEach((a, i) => cell.setX(i, a.route));
+    busG.display.setAttribute('cell', cell);
+  }
   const bikeSets = [make(bg.frame, vc(), bikes), make(bg.wheels, vc({ roughness: 0.9 }), bikes)];
   // fietsers: Kenney-figuur in trapcyclus via de gedeelde VAT-renderer (variaties op id, los van de voetgangers)
   getPeople().addSource({ list: bikes, kind: 'rider', idBase: 100000, visible: () => traffic.placed !== false });

@@ -38,6 +38,7 @@ import { createCar, stepCar, tuningFor } from './lib/car.js';
 import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
 import { busStopsAtShelters } from './lib/abriPlacement.js';
+import { busLabels, applyGtfsStopNames } from './lib/gtfsMatch.js';
 import { buildMarket } from './market.js';
 import { buildFurniture } from './furniture.js';
 import { createGrid, resolveCollisions, lastImpact, takeBroken } from './lib/collision.js';
@@ -130,10 +131,15 @@ async function loadFacadeStyles() {
   try { const res = await fetch('./facade-styles.json'); return res.ok ? decodeStyles(await res.json()) : new Map(); } catch { return new Map(); }
 }
 
+/** OpenOV-GTFS (npm run fetch:gtfs): haltenamen en buslijnen; ontbreekt het bestand → OSM-gegevens. */
+async function loadGtfs() {
+  try { const res = await fetch('./gtfs.json'); return res.ok ? await res.json() : null; } catch { return null; }
+}
+
 async function main() {
   await paintLoading(4, 'Kaartgegevens laden');
   const pavingP = preparePavingTextures(); // bestratingstexturen in een worker, parallel aan het laden
-  const cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles();
+  const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles();
   // BGT-grondlaag (npm run fetch:bgt + build:city); ?bgt=0 = oude OSM-ondergrond. Ontbreekt → leeg.
   const groundP = new URLSearchParams(location.search).get('bgt') === '0' ? Promise.resolve(null) : fetch('./ground.bin').then((r) => (r.ok ? r.arrayBuffer() : null), () => null);
   bldP.catch(() => {}); // fout wordt hieronder gemeld; voorkomt unhandled rejection als city.json eerst faalt
@@ -148,6 +154,12 @@ async function main() {
     const fixed = applyPlaceFixes(city.props ?? []);
     city.props = fixed.props;
     for (const f of fixed.unmatched) console.warn('plaatsfix zonder treffer:', f);
+  }
+  { // GTFS: officiële haltenamen op de abri's en echt lijnnummer + bestemming op de bussen (OSM blijft terugval)
+    const gtfs = await gtfsP;
+    if (gtfs) applyGtfsStopNames(city.props ?? [], gtfs);
+    const labels = busLabels(city.busRoutes ?? [], gtfs);
+    city.busRoutes = (city.busRoutes ?? []).map((r, i) => ({ ...r, label: { ref: labels[i].ref, dest: labels[i].dest } }));
   }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   await paintLoading(24, 'Stadsgegevens verwerken');

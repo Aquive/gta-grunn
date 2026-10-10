@@ -182,7 +182,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     }));
     const cum = cumulative(points);
     const stopAt = [...(r.stops ?? []), ...stops].filter((p) => !p.shelter || onRightOf(points, p)).map((p) => projectOnto(points, cum, Array.isArray(p) ? p : [p.x, p.z])).filter((s) => s.d <= STOP_RADIUS).map((s) => s.t).sort((a, b) => a - b);
-    return { ref: r.ref ?? null, points, cum, length: cum.at(-1), stops: stopAt };
+    return { ref: r.ref ?? null, label: r.label ?? null, points, cum, length: cum.at(-1), stops: stopAt };
   });
 
   const agents = [];
