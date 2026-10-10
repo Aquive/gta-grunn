@@ -1,4 +1,4 @@
-import { GROUND, GREEN, PLAZA, CYCLE, PED, ROAD, DECK } from '../layers.js';
+import { GROUND, GREEN, PLAZA, CYCLE, PED, ROAD, DECK, STACK } from '../layers.js';
 import { bboxOf, pointInPolygon } from './polygon.js';
 import { createLiftField } from './ramps.js';
 import { createWaterLevel } from './waterLevel.js';
@@ -13,6 +13,7 @@ import { createWaterLevel } from './waterLevel.js';
 const CELL = 16;
 const nkey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const GROUP_Y = { road: ROAD, pedestrian: PED, cycleway: CYCLE };
+const LAYER_Y = Object.fromEntries(STACK.map((l) => [l.name, l.y]));
 
 export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? []).lift) {
   const cells = new Map();
@@ -45,9 +46,9 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
   };
   polys(city.plazas, PLAZA);
   polys(city.green, GREEN);
-  // BGT-grondvlakken (src/ground.js) liggen op GREEN; gaten tellen (t: 3)
+  // BGT-grondvlakken (src/ground.js): hoogte van hun laag (applyGroundProfiles: rijbaan ROAD, stoep PED …, anders GREEN); gaten tellen (t: 3)
   for (const g of city.ground ?? []) {
-    const y = GREEN;
+    const y = LAYER_Y[g.layer] ?? GREEN;
     if (!g.rings?.[0] || g.rings[0].length < 3) continue;
     const b = bboxOf(g.rings[0]);
     add(b.minX, b.maxX, b.minZ, b.maxZ, g.rings.length > 1 ? { t: 3, y, rings: g.rings, ...b } : { t: 1, y, poly: g.rings[0], ...b });

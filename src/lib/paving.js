@@ -423,3 +423,99 @@ export function paintVisgraat(V = VISGRAAT) {
   }
   return { data, width: S, height: S, meters: VISGRAAT_METERS };
 }
+
+// --- baksteen (stoep) en tegels (BGT-grondlaag, src/lib/groundSurface.js) -----------------------------------------
+
+/**
+ * Gebakken klinker in halfsteensverband met de lange kant langs de straat (u): stoepen in de binnenstad
+ * (Street View Oosterstraat: geel-bruin, ~21 × 7 cm). Ook de rijbaanklinkers, betonstenen en fietsklinkers gebruiken
+ * deze textuur, getint per vertex (tint = doelkleur / BAKSTEEN_MEAN). 1 px = 8 mm.
+ */
+export const BAKSTEEN = Object.freeze({
+  px: 0.008,
+  brick: 26,     // steen langs de straat: 25 px (20 cm) + 1 px voeg
+  row: 9,        // rij dwars: 8 px (6,4 cm) + 1 px voeg
+  width: 520,    // 20 stenen = 4,16 m
+  height: 504,   // 56 rijen = 4,03 m (even: het verband sluit naadloos)
+  palette: [
+    { hex: '#a68e6e', w: 0.58 },
+    { hex: '#9a8466', w: 0.18 },
+    { hex: '#b09a78', w: 0.14 },
+    { hex: '#8a755f', w: 0.10 },
+  ],
+  joint: '#6e6354',
+});
+export const BAKSTEEN_METERS = Object.freeze([BAKSTEEN.width * BAKSTEEN.px, BAKSTEEN.height * BAKSTEEN.px]);
+/** Hoofdkleur van het baksteenpalet: de tint van een materiaal is doelkleur / deze kleur. */
+export const BAKSTEEN_MEAN = BAKSTEEN.palette[0].hex;
+
+/** Cel van pixel (x, y) in het baksteenverband: { kind: 'brick'|'joint', key } (periodiek, naadloos). */
+export function baksteenCell(x, y, B = BAKSTEEN) {
+  const yy = ((y % B.height) + B.height) % B.height;
+  const row = Math.floor(yy / B.row);
+  if (yy % B.row === B.row - 1) return { kind: 'joint' };
+  const off = row % 2 ? B.brick / 2 : 0;
+  const xx = (((x - off) % B.width) + B.width) % B.width;
+  if (xx % B.brick === B.brick - 1) return { kind: 'joint' };
+  return { kind: 'brick', key: [row, Math.floor(xx / B.brick)] };
+}
+
+/** RGBA-pixels (sRGB) van de baksteentextuur. */
+export function paintBaksteen(B = BAKSTEEN) {
+  const { width, height } = B;
+  const data = new Uint8Array(width * height * 4);
+  const joint = hexToRgb(B.joint);
+  const cache = new Map();
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const c = baksteenCell(x, y, B);
+      let r, g, b;
+      if (c.kind === 'joint') {
+        const n = 1 + 0.08 * (hash3(x, y, 17) - 0.5);
+        r = joint[0] * n; g = joint[1] * n; b = joint[2] * n;
+      } else {
+        const id = c.key[0] * 1000 + c.key[1];
+        let col = cache.get(id);
+        if (!col) { col = stoneColor(B.palette, hash01(c.key[0], c.key[1], 31), 0.06); cache.set(id, col); }
+        const n = 1 + 0.07 * (hash3(x, y, 19) - 0.5);
+        r = col[0] * n; g = col[1] * n; b = col[2] * n;
+      }
+      const i = (y * width + x) * 4;
+      data[i] = clamp255(r); data[i + 1] = clamp255(g); data[i + 2] = clamp255(b); data[i + 3] = 255;
+    }
+  }
+  return { data, width, height, meters: BAKSTEEN_METERS };
+}
+
+/** Grijze betontegels 30 × 30 cm met smalle voeg (stoepen buiten de binnenstad). 1 px = 5 mm. */
+export const TEGEL = Object.freeze({
+  px: 0.005,
+  tile: 60,      // 59 px tegel + 1 px voeg = 30 cm
+  size: 240,     // 4 × 4 tegels = 1,2 m
+  palette: [{ hex: '#aaa79f', w: 0.6 }, { hex: '#a19e97', w: 0.25 }, { hex: '#b2afa7', w: 0.15 }],
+  joint: '#7d7a74',
+});
+export const TEGEL_METERS = Object.freeze([TEGEL.size * TEGEL.px, TEGEL.size * TEGEL.px]);
+
+/** RGBA-pixels (sRGB) van de tegeltextuur. */
+export function paintTegel(T = TEGEL) {
+  const S = T.size, data = new Uint8Array(S * S * 4), joint = hexToRgb(T.joint);
+  const cache = new Map();
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      let r, g, b;
+      if (x % T.tile === T.tile - 1 || y % T.tile === T.tile - 1) {
+        r = joint[0]; g = joint[1]; b = joint[2];
+      } else {
+        const id = Math.floor(x / T.tile) * 100 + Math.floor(y / T.tile);
+        let col = cache.get(id);
+        if (!col) { col = stoneColor(T.palette, hash01(Math.floor(x / T.tile), Math.floor(y / T.tile), 41), 0.03); cache.set(id, col); }
+        const n = 1 + 0.08 * (hash3(x, y, 23) - 0.5);
+        r = col[0] * n; g = col[1] * n; b = col[2] * n;
+      }
+      const i = (y * S + x) * 4;
+      data[i] = clamp255(r); data[i + 1] = clamp255(g); data[i + 2] = clamp255(b); data[i + 3] = 255;
+    }
+  }
+  return { data, width: S, height: S, meters: TEGEL_METERS };
+}
