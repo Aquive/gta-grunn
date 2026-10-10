@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+// Ver omhoog slepen: voorbij de laagste camerastand kantelt de blik zelf omhoog (tot ~65°), zodat hoge torens passen.
+const MIN_PITCH = -1.75, MIN_ELEVATION = -0.18, MAX_TILT = 1.1;
 
 /**
  * Tijdelijke orbit-input voor de achtervolgingscamera. De invoer staat los van
@@ -22,7 +24,7 @@ export function createDragOrbit(dom, { sensitivity = 0.004, returnRate = 3.5 } =
     if (e.pointerId !== pointerId) return;
     yaw = clamp(yaw - (e.clientX - lastX) * sensitivity, -Math.PI, Math.PI);
     // Naar beneden slepen trekt de blik omhoog; naar boven slepen heft de camera.
-    pitch = clamp(pitch - (e.clientY - lastY) * sensitivity, -0.45, 0.72);
+    pitch = clamp(pitch - (e.clientY - lastY) * sensitivity, MIN_PITCH, 0.72);
     lastX = e.clientX; lastY = e.clientY;
     e.preventDefault();
   };
@@ -64,6 +66,7 @@ export function createDragOrbit(dom, { sensitivity = 0.004, returnRate = 3.5 } =
 export function createChaseCamera(camera, { back = 10, up = 4.1, lookUp = 1.75, rate = 8, lookAhead = 0.15, maxAhead = 4 } = {}) {
   const target = new THREE.Vector3();
   const desired = new THREE.Vector3();
+  const look = new THREE.Vector3();
   let first = true;
   return {
     snap() { first = true; },
@@ -74,7 +77,9 @@ export function createChaseCamera(camera, { back = 10, up = 4.1, lookUp = 1.75, 
       const yaw = orbit?.yaw || 0, pitch = orbit?.pitch || 0;
       const radius = Math.hypot(back, up - lookUp);
       // Een licht negatieve elevatie zet de camera onder het kijkpunt en maakt omhoog kijken mogelijk.
-      const elevation = clamp(Math.atan2(up - lookUp, back) + pitch, -0.18, 1.25);
+      const raw = Math.atan2(up - lookUp, back) + pitch;
+      const elevation = clamp(raw, MIN_ELEVATION, 1.25);
+      const tilt = Math.min(MAX_TILT, Math.max(0, MIN_ELEVATION - raw)); // overschot wordt omhoog kijken
       const horizontal = Math.cos(elevation) * radius;
       const angle = pose.heading + yaw;
       desired.set(
@@ -82,9 +87,11 @@ export function createChaseCamera(camera, { back = 10, up = 4.1, lookUp = 1.75, 
         target.y + Math.sin(elevation) * radius,
         target.z + Math.cos(angle) * horizontal,
       );
+      desired.y = Math.max(desired.y, 0.4); // nooit onder de straat
       if (first) { camera.position.copy(desired); first = false; }
       else camera.position.lerp(desired, 1 - Math.exp(-dt * rate));
-      camera.lookAt(target);
+      look.copy(target); look.y += Math.tan(tilt) * horizontal;
+      camera.lookAt(look);
     },
   };
 }
