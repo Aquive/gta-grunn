@@ -5,8 +5,11 @@ import { formatCreditLine } from './lib/credits.js';
 const STATIC_CREDITS = [
   { name: 'OpenStreetMap', text: 'Kaartdata © OpenStreetMap-bijdragers, ODbL', url: 'https://www.openstreetmap.org/copyright' },
   { name: '3D BAG', text: 'Gebouwgegevens: 3D BAG / BAG, TU Delft en Kadaster, CC BY 4.0', url: 'https://3dbag.nl/' },
+  { name: 'PDOK Luchtfoto', text: 'Luchtfoto’s (gevel- en dakkleuren): Beeldmateriaal Nederland via PDOK, CC BY 4.0', url: 'https://www.beeldmateriaal.nl/' },
+  { name: 'BAG (PDOK)', text: 'Gebruiksdoel van panden: Basisregistratie Adressen en Gebouwen, Kadaster via PDOK, CC0', url: 'https://www.pdok.nl/' },
+  { name: 'RCE', text: 'Rijksmonumenten: Rijksdienst voor het Cultureel Erfgoed (monumentenregister), open data', url: 'https://monumentenregister.cultureelerfgoed.nl/' },
   { name: 'Poly Haven', text: 'Texturen en HDRI’s: Poly Haven, CC0', url: 'https://polyhaven.com/' },
-  { name: 'Kenney', text: 'Rigged spelerpersonage en animaties: Animated Characters Protagonists, CC0', url: 'https://kenney.nl/assets/animated-characters-protagonists' },
+  { name: 'Kenney', text: 'Spelerpersonage, voetgangers en animaties: Kenney Animated Characters, CC0', url: 'https://kenney.nl/assets/animated-characters-protagonists' },
 ];
 
 /** usedPhotos: array van commons.json-records die in het spel gebruikt worden. */
