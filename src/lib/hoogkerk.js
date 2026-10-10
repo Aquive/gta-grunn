@@ -21,6 +21,15 @@ export const HK_ROAD = [
   [6.51282, 53.21637], [6.50987, 53.21687], [6.50804, 53.21671], [6.50427, 53.21641], [6.50242, 53.21628],
   [6.50075, 53.21607],
 ];
+/**
+ * Aweg + Hoendiepskade vanaf de westrand van de binnenstad (Westerhaven-zuid, OSM-wegen 'Aweg' tertiary en
+ * 'Hoendiepskade') tot ze bij de Eendrachtskade (6.5511, 53.2147) op de corridor-as aansluiten. HK_ROAD volgt daar
+ * de Eendrachtskade ~150–200 m noordelijker, waardoor dit stuk buiten de corridorbuffer viel (rijgrens op de Aweg).
+ */
+export const HK_AWEG = [
+  [6.55614, 53.21602], [6.5557, 53.21591], [6.55545, 53.21579], [6.55472, 53.2156], [6.55358, 53.21531],
+  [6.55265, 53.21507], [6.55187, 53.21487], [6.55113, 53.2147],
+];
 /** Het kanaal Hoendiep (ways 166124247 + 119921020, elke derde knoop). */
 export const HK_CANAL = [
   [6.5520, 53.2144], [6.5490, 53.2146], [6.5428, 53.2131], [6.5413, 53.2127], [6.5341, 53.2111], [6.5328, 53.2115],
@@ -36,7 +45,7 @@ export const HK_KERN = { minLon: 6.4975, minLat: 53.2150, maxLon: 6.5045, maxLat
 export const HK_CHURCH = { lon: 6.50104, lat: 53.21641, name: 'Hoogkerk' };
 
 /** Halve breedtes (m) van de buffers. */
-export const HK_WIDTH = { road: 105, canal: 45, kerkstraat: 70 };
+export const HK_WIDTH = { road: 105, canal: 45, kerkstraat: 70, aweg: 60 };
 
 /**
  * Speelgebied als vormen in lokale meters (voor playArea.unionOutline): binnenstad-rechthoek, corridorbuffers,
@@ -52,6 +61,7 @@ export function playShapes(project, BBOX) {
     { ...rect(BBOX), id: 'binnenstad' },
     { type: 'line', points: HK_ROAD.map(P), r: HK_WIDTH.road, id: 'hoendiep' },
     { type: 'line', points: HK_CANAL.map(P), r: HK_WIDTH.canal, id: 'hoendiep-water' },
+    { type: 'line', points: HK_AWEG.map(P), r: HK_WIDTH.aweg, id: 'aweg' },
     { type: 'line', points: HK_KERKSTRAAT.map(P), r: HK_WIDTH.kerkstraat, id: 'kerkstraat' },
     { ...rect(HK_KERN), id: 'hoogkerk' },
   ];
