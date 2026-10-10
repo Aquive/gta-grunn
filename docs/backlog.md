@@ -9,9 +9,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] **[G]** Verkeer volgens het echte verkeerscirculatieplan (geen doorgaand verkeer Prinsenstraat → Herestraat → Raamstraat e.d.) (wt/vcp2).
-- [ ] **[G]** Groninger Museum mooier/herkenbaarder (wt/museum).
 
 ## Licht
+- [ ] Groninger Museum: botsingsvlak ontbreekt (OSM-binnenpaden door gang/entree → voetgangers door muren?); donkerbruine plint/kade onder het museum boven het water; Coop Himmelb(l)au met echte wiggen.
 - [ ] Bolders/ringen/trappen kunnen bij overlappende waterpolygonen dubbel staan; kademuurtelling ook voor tegels w0–w4.
 - [ ] Marktkramen houden geen rekening met bomen (regio mijdt alleen het boomeiland); `terraceDecorGeometry` default yAt=0 verwijderen (valkuil).
 - [ ] **[G]** Overzicht van alle besturing: toets (bv. H of ?) en een kopje in het Esc-menu met alle toetsen (rijden, lopen, E in/uit, K kaart, R respawn, T tijd +3 u, F3 fps, camera) plus handige URL-parameters; ook kort op het titelscherm.
