@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
 import { footprintPose } from './lib/surface.js';
-import { createBusGeometries, createBusMaterials } from './bus-mesh.js';
+import { createBusGeometries, createBusMaterials, BUS } from './bus-mesh.js';
+import { layerMaterial } from './layers.js';
 import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js';
 import { taxiColor } from './lib/taxi.js';
 import { PASSENGER_CAR_KINDS, carProfile } from './car-mesh.js';
@@ -12,8 +13,8 @@ import { lineupFigures } from './lib/people.js';
 
 // Verkeer: auto's als BatchedMeshes (alle carrosserieën in één geometrie-set per materiaal: lak, details, wielen = 3 draw
 // calls), bus (5 materialen, zie bus-mesh.js), fiets (frame, wielen = 2; de fietser is een VAT-figuur in src/people.js), gele kentekens voor alle niet-taxi's
-// (1; z per soort via de instance-schaal), taxi-opbouw (blauw kenteken + TAXI-daklicht, 1) en rem-/knipperlichten (1)
-// = 13 draw calls. Taxi = agent.taxi uit de simulatie (OSM-toegang, ~12 %): altijd de 'taxi'-carrosserie, donker gespoten.
+// (1; z per soort via de instance-schaal), taxi-opbouw (blauw kenteken + TAXI-daklicht, 1), rem-/knipperlichten en
+// 's avonds de koplampen (1) en de lichtvlek van de koplampen op de weg (1, ook bussen) = 14 draw calls. Taxi = agent.taxi uit de simulatie (OSM-toegang, ~12 %): altijd de 'taxi'-carrosserie, donker gespoten.
 // Wielen draaien niet; geen schaduw (budget). Carrosserie, kleur en rijstijl: lib/carModels.js (NL-wagenpark).
 
 const BIKE_FRAMES = ['#1c1c1f', '#2b2b2e', '#3a4a5a', '#7a2a2a', '#2f5a3a', '#c8c8c2', '#6a5a3a', '#2a4a8a'];
@@ -123,10 +124,48 @@ export function createCarBatches(carMeshFactory, kinds, capacity, materials, ext
   });
 }
 
-/** Lokale positie van kenteken en achterlichten per carrosserie (zie car-mesh.js). */
+/** Lokale positie van kenteken, achterlichten en koplampen per carrosserie (zie car-mesh.js). */
 export function anchorsOf(kind) {
   const p = carProfile(kind);
-  return { rear: p.L / 2, width: p.W, tailY: p.belt - 0.17, plateDy: Math.max(0, p.clear + 0.18 - 0.35) };
+  return {
+    rear: p.L / 2, front: p.L / 2, width: p.W, tailY: p.belt - 0.17, plateDy: Math.max(0, p.clear + 0.18 - 0.35),
+    // koplampen: box op x = ±(W/2 − 0,27), y = neus − 0,12; de neus loopt in (warp: × (1 − noseTaper) aan de voorkant)
+    lampX: (p.W / 2 - 0.27) * (1 - p.noseTaper), lampY: p.nose - 0.12,
+  };
+}
+
+/**
+ * Lichtvlek van de koplampen op de weg (lokaal: −z = vooruit, start bij de bumper): trapezium van 1,8 → 7 m breed
+ * over BEAM_LENGTH m, als raster met vertexkleur (helderheid) voor additief mengen; vlakke y = 0.
+ */
+export const BEAM_LENGTH = 16;
+export function headlightBeamGeometry(cols = 6, rows = 8) {
+  const pos = [], col = [], idx = [];
+  for (let r = 0; r <= rows; r++) {
+    const t = r / rows, z = -BEAM_LENGTH * t, hw = 0.9 + 2.6 * t;
+    // helder vlak voor de auto, uitdovend naar voren; de eerste meter dooft in vanaf de bumper
+    const along = Math.min(1, t * 8) * (1 - t) ** 1.6;
+    for (let c = 0; c <= cols; c++) {
+      const u = c / cols * 2 - 1, across = 1 - u * u;
+      pos.push(u * hw, 0, z);
+      const v = along * across;
+      col.push(v, v, v);
+    }
+  }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const a = r * (cols + 1) + c, b = a + cols + 1;
+    idx.push(a, a + 1, b, a + 1, b + 1, b);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  return g;
+}
+/** Koplampkleur (lineair) bij koplampstand `level` (0..1): uit = null. */
+export function headlampColor(level, out = new THREE.Color()) {
+  if (!(level > 0.05)) return null;
+  return out.setRGB(1.0, 0.94, 0.78).multiplyScalar(0.4 + 0.6 * Math.min(1, level));
 }
 // halve wielbasis en halve spoorbreedte per soort (m): de banden bepalen de hoogte op het oppervlak
 const WHEELS = { car: [1.3, 0.8], bus: [3.5, 1.1], bike: [0.8, 0.05] };
@@ -174,9 +213,20 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
       group.add(m);
     }
   }
-  // Rem- en knipperlichten: één instanced overlay (4 per auto: rem L/R, knipper L/R) op de achterlichten.
+  // Rem- en knipperlichten en koplampen: één instanced overlay (6 per auto: rem L/R, knipper L/R, koplamp L/R).
+  // Overdag staan de koplampen verborgen (de lamp zelf zit in de detail-geometrie); 's avonds gloeien ze (Basic, onverlicht).
   const signalMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-  const signals = make(new THREE.BoxGeometry(1, 1, 1), signalMat, cars, 4);
+  const PER_CAR = 6;
+  const signals = make(new THREE.BoxGeometry(1, 1, 1), signalMat, cars, PER_CAR);
+  // Lichtvlek op de weg voor auto's en bussen: één additieve InstancedMesh, geen echte lichten.
+  const beamMat = layerMaterial(new THREE.MeshBasicMaterial({
+    vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, color: '#000000',
+  }), 'MARKING');
+  const beamAgents = [...cars, ...buses];
+  const beams = make(headlightBeamGeometry(), beamMat, beamAgents);
+  beams.m.renderOrder = 2; // na de wegen en markeringen
+  const beamLocal = beamAgents.map((a) => new THREE.Matrix4().makeTranslation(0, 0.04, -(a.kind === 'bus' ? BUS.hl + 0.05 : anchorsOf(trafficCarKind(a.id, a.taxi)).front + 0.05)));
+  let head = 0;
   // Kentekens en taxi-opbouw: één atlas-textuur, licht zelflichtend zodat letters en daklicht leesbaar blijven.
   // Gele platen: één mesh voor alle carrosserieën; de plaat ligt op z = ±1 en de instance-matrix schaalt z naar de bumper.
   const plateTex = createPlateTexture();
@@ -194,7 +244,8 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const signalLocal = Object.fromEntries(PASSENGER_CAR_KINDS.map((k) => {
     const an = anchors[k];
     const at = (x, w, h) => new THREE.Matrix4().makeTranslation(x, an.tailY, an.rear + 0.02).multiply(new THREE.Matrix4().makeScale(w, h, 0.03));
-    return [k, [at(-(an.width / 2 - 0.3), 0.2, 0.1), at(an.width / 2 - 0.3, 0.2, 0.1), at(-(an.width / 2 - 0.13), 0.1, 0.1), at(an.width / 2 - 0.13, 0.1, 0.1)]];
+    const lamp = (x) => new THREE.Matrix4().makeTranslation(x, an.lampY, -an.front - 0.01).multiply(new THREE.Matrix4().makeScale(0.3, 0.085, 0.03));
+    return [k, [at(-(an.width / 2 - 0.3), 0.2, 0.1), at(an.width / 2 - 0.3, 0.2, 0.1), at(-(an.width / 2 - 0.13), 0.1, 0.1), at(an.width / 2 - 0.13, 0.1, 0.1), lamp(-an.lampX), lamp(an.lampX)]];
   }));
 
   const mat = new THREE.Matrix4(), tmp = new THREE.Matrix4(), tilt = new THREE.Matrix4(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -237,22 +288,48 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
       }
     }
     const blink = Math.floor(nowSeconds * 2.2) % 2 === 0;
-    const sm = signals.m;
-    sm.count = show ? cars.length * 4 : 0;
+    const sm = signals.m, lamp = headlampColor(head, headCol);
+    sm.count = show ? cars.length * PER_CAR : 0;
     sm.visible = show && cars.length > 0;
     for (let i = 0; i < cars.length; i++) {
-      const a = cars[i], loc = signalLocal[kindOf[i]];
-      if (a.removed) { for (let k = 0; k < 4; k++) sm.setMatrixAt(i * 4 + k, hidden); continue; }
+      const a = cars[i], loc = signalLocal[kindOf[i]], o = i * PER_CAR;
+      if (a.removed) { for (let k = 0; k < PER_CAR; k++) sm.setMatrixAt(o + k, hidden); continue; }
       pose(a, alpha);
       for (let k = 0; k < 4; k++) {
-        sm.setMatrixAt(i * 4 + k, tmp.multiplyMatrices(mat, loc[k]));
+        sm.setMatrixAt(o + k, tmp.multiplyMatrices(mat, loc[k]));
         const lit = k < 2 ? a.braking : blink && a.indicator === (k === 2 ? -1 : 1);
-        sm.setColorAt(i * 4 + k, color.set(k < 2 ? (lit ? '#ff2418' : '#4a0806') : (lit ? '#ff9f1a' : '#241b0b')));
+        // 's avonds branden de achterlichten zachtjes mee (dimrood), remmen blijft feller
+        sm.setColorAt(o + k, color.set(k < 2 ? (lit ? '#ff2418' : lamp ? '#a0140c' : '#4a0806') : (lit ? '#ff9f1a' : '#241b0b')));
+      }
+      for (let k = 4; k < PER_CAR; k++) {
+        sm.setMatrixAt(o + k, lamp ? tmp.multiplyMatrices(mat, loc[k]) : hidden);
+        if (lamp) sm.setColorAt(o + k, lamp);
       }
     }
     sm.instanceMatrix.needsUpdate = true;
     if (sm.instanceColor) sm.instanceColor.needsUpdate = true;
+    // lichtvlekken: alleen 's avonds/'s nachts
+    const bm = beams.m, on = show && !!lamp && beamAgents.length > 0;
+    bm.visible = on;
+    bm.count = on ? beamAgents.length : 0;
+    if (on) {
+      for (let i = 0; i < beamAgents.length; i++) {
+        const a = beamAgents[i];
+        if (a.removed) { bm.setMatrixAt(i, hidden); continue; }
+        bm.setMatrixAt(i, pose(a, alpha).multiply(beamLocal[i]));
+      }
+      bm.instanceMatrix.needsUpdate = true;
+    }
   }
+  const headCol = new THREE.Color();
   update(1);
-  return { group, update };
+  return {
+    group,
+    update,
+    /** Koplampstand 0..1 (daycycle registerHeadlights): koplampen en lichtvlekken aan vanaf ~0,05. */
+    setLights(level) {
+      head = Math.min(1, Math.max(0, Number(level) || 0));
+      beamMat.color.setRGB(1.0, 0.86, 0.62).multiplyScalar(0.24 * head);
+    },
+  };
 }

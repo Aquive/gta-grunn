@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { patchVegLight } from './materials.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TREE_TYPES, TREE_TYPE_NAMES, posHash } from './lib/treeTypes.js';
 import { generateTree, treeSeed, treeModelVariant, treeLod, TREE_VARIANTS, mulberry32 } from './lib/treeGen.js';
@@ -307,6 +308,7 @@ function addWind(material, uniforms, leaf) {
     sh.uniforms.uTreeWind = uniforms.wind;
     sh.vertexShader = (leaf ? '#define TREE_LEAF\n' : '') + 'uniform float uTreeTime;\nuniform float uTreeWind;\n'
       + sh.vertexShader.replace('#include <begin_vertex>', WIND_GLSL);
+    if (!material.isMeshDepthMaterial) patchVegLight(sh); // 's nachts gedimd (daycycle)
     if (leaf && sh.fragmentShader.includes('#include <normal_fragment_begin>')) {
       // dubbelzijdig blad: geen normaal-omklap aan de achterkant (de schaduwnormaal wijst al naar buiten)
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n  normal *= faceDirection;\n#endif');
@@ -330,6 +332,8 @@ export function buildTreeBatches(items) {
   const leafDepth = addWind(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafTex, alphaTest: 0.42, side: THREE.DoubleSide }), uniforms, true);
   const barkDepth = addWind(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), uniforms, false);
   const crownMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true, vertexColors: true });
+  crownMat.onBeforeCompile = (sh) => patchVegLight(sh);
+  crownMat.customProgramCacheKey = () => 'tree-crown';
 
   // Alleen soorten die voorkomen; per soort alle varianten.
   const used = TREE_TYPE_NAMES.filter((n) => items.some((t) => t.type === n));

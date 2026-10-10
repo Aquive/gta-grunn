@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { assignFacades, facadeChoice, roofChoice, WALL_MATERIAL_COLORS } from './lib/facadePalette.js';
 import { paintWinkel, paintVisgraat } from './lib/paving.js';
+import {
+  WINDOW_ON_START, WINDOW_ON_SPREAD, WINDOW_ON_JITTER, WINDOW_OFF_START, WINDOW_OFF_SPREAD, WINDOW_STAY_FRACTION, WINDOW_FADE,
+} from './lib/dayclock.js';
 
 const BRICK_PALETTE = ['#b5593f', '#c4704f', '#a94e38', '#d08a66', '#e6dccb', '#f1ebe0', '#9c5a44', '#c9825f'];
 
@@ -48,6 +51,51 @@ export function facadeEmissiveTexture(kind = 'era') {
 }
 /** Gedeelde uniform voor de gevelshaders: speltijd in uren (zet de daycycle); per-raam aan/uit rekent hier mee. */
 export const WINDOW_UNIFORMS = { uHour: { value: 14 } };
+/** Gedeelde uniform voor bomen, gras en plukjes: lichtniveau van het groen (1 overdag, ~0,5 's nachts; daycycle MODES.veg). */
+export const VEG_UNIFORMS = { uVegLight: { value: 1 } };
+const f = (v) => v.toFixed(4);
+/**
+ * GLSL: `wgHash(vec3)` (0..1) en `windowGate(uur, hp, hw, h2, h3)`, de GPU-kant van windowGate in lib/dayclock.js
+ * (zelfde constanten): aan rond 19:15–20:15 per pand (hp) en raam (hw), na 0:30 gaan veel ramen uit (h2, h3).
+ */
+export const WINDOW_GATE_GLSL = /* glsl */`
+float wgHash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float windowGate(float hour, float hp, float hw, float h2, float h3) {
+  float t = hour < 12.0 ? hour + 24.0 : hour;
+  float on = ${f(WINDOW_ON_START)} + ${f(WINDOW_ON_SPREAD)} * hp + ${f(WINDOW_ON_JITTER)} * hw;
+  float off = h3 < ${f(WINDOW_STAY_FRACTION)} ? 99.0 : ${f(WINDOW_OFF_START)} + ${f(WINDOW_OFF_SPREAD)} * h2;
+  return clamp((t - on) / ${f(WINDOW_FADE)}, 0.0, 1.0) * clamp((off - t) / ${f(WINDOW_FADE)}, 0.0, 1.0);
+}
+`;
+/** GLSL: groen gedimd en iets blauwer bij weinig licht (uVegLight 1 = overdag ongewijzigd). */
+export const VEG_LIGHT_GLSL = 'vec3 vegLight(vec3 c) { return c * uVegLight * mix(vec3(0.78, 0.9, 1.25), vec3(1.0), uVegLight); }';
+/** Voegt de groendimming toe aan een shader (in onBeforeCompile): `diffuseColor.rgb` na color_fragment. */
+export function patchVegLight(sh) {
+  sh.uniforms.uVegLight = VEG_UNIFORMS.uVegLight;
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', `#include <common>\nuniform float uVegLight;\n${VEG_LIGHT_GLSL}`)
+    .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vegLight(diffuseColor.rgb);');
+  return sh;
+}
+
+/**
+ * Raamverlichting in de tijd voor de eenvoudige gevelmaterialen (emissiveMap met ~30 % gele ramen in 4 × 4 cellen):
+ * elk raam (cel in de emissive-uv) krijgt een eigen aan-/uit-tijd; `seed` (GLSL-expressie) maakt het per pand anders.
+ */
+function gateEmissiveWindows(sh, seed = '0.0') {
+  sh.uniforms.uHour = WINDOW_UNIFORMS.uHour;
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', `#include <common>\nuniform float uHour;\n${WINDOW_GATE_GLSL}`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+#ifdef USE_EMISSIVEMAP
+{
+  vec2 wCell = floor(vEmissiveMapUv * ${EMISSIVE_CELLS.toFixed(1)});
+  float wSeed = ${seed};
+  float wHp = wgHash(vec3(wSeed * 91.0, wSeed * 17.0, 3.0));
+  totalEmissiveRadiance *= windowGate(uHour, wHp, wgHash(vec3(wCell, wSeed * 37.0)), wgHash(vec3(wCell + 11.0, wSeed * 7.0)), wgHash(vec3(wCell + 23.0, wSeed * 13.0)));
+}
+#endif`);
+}
 const EMISSIVE = { emissive: '#ffd890', emissiveIntensity: 0 };
 
 let buildingMats = null;
@@ -55,7 +103,12 @@ let buildingMats = null;
 export function getBuildingMaterials() {
   if (!buildingMats) {
     const map = facadeTexture(), emissiveMap = facadeEmissiveTexture('bld');
-    buildingMats = BRICK_PALETTE.map((c) => new THREE.MeshLambertMaterial({ color: c, map, emissiveMap, ...EMISSIVE }));
+    buildingMats = BRICK_PALETTE.map((c, i) => {
+      const m = new THREE.MeshLambertMaterial({ color: c, map, emissiveMap, ...EMISSIVE });
+      m.onBeforeCompile = (sh) => gateEmissiveWindows(sh, `${(i + 1) * 0.37}`); // per kleur een ander ramenpatroon
+      m.customProgramCacheKey = () => `bld-ramen-${i}`;
+      return m;
+    });
   }
   return buildingMats;
 }
@@ -253,7 +306,10 @@ function withPui(mat) {
       .replace('#include <common>', '#include <common>\nvarying float vShop;\nvarying vec2 vWallM;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 // pui: geen raamverlichting van de bovenverdiepingen; 's nachts gloeit het etalageglas (emissive = daycycle-intensiteit)
-if (puiGlass >= 0.0) totalEmissiveRadiance = emissive * puiGlass * 0.6;`)
+if (puiGlass >= 0.0) {
+  float pSeed = dot(vColor.rgb, vec3(0.731, 0.419, 0.277));
+  totalEmissiveRadiance = emissive * puiGlass * 0.6 * windowGate(uHour, wgHash(vec3(pSeed * 91.0, 5.0, 1.0)), 0.5, wgHash(vec3(pSeed * 29.0, 2.0, 7.0)), wgHash(vec3(pSeed * 43.0, 9.0, 3.0)));
+}`)
       .replace('#include <color_fragment>', `// muur (textuur-alfa 1) × pandkleur, ramen/lijsten (alfa DETAIL_ALPHA) ongetint
 #if defined( USE_COLOR )
 diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, step(0.75, diffuseColor.a));
@@ -272,6 +328,8 @@ if (vShop > 0.5 && vWallM.y < ${PUI_HEIGHT.toFixed(2)}) {
   diffuseColor.rgb = c;
   puiGlass = c == glass ? 1.0 : 0.0;
 }`);
+    // ramen per pand in de tijd aan/uit (na de pui-regel ingevoegd, dus vóór de etalage uitgerekend); pandkleur = seed
+    gateEmissiveWindows(shader, 'dot(vColor.rgb, vec3(0.731, 0.419, 0.277))');
   };
   return mat;
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { modeAt, MODES } from './daycycle.js';
 import { scrollWater } from './materials.js';
+import { skyDirs } from './lib/dayclock.js';
 
 const SKY_R = 1400, CLOUD_COUNT = 40, CLOUD_Y = 300, CLOUD_SPAN = 1600;
 
@@ -44,15 +45,66 @@ function cloudTexture() {
   return tex;
 }
 
+/**
+ * Hemelkoepel: verloop zenit -> horizon, plus (zonder extra draw calls) sterren en maan 's nachts (uStars) en de
+ * zonneschijf met een warme gloed als hij laag staat. Sterren: één op de ~40 cellen van een 3D-rooster rond de
+ * kijkrichting, licht fonkelend, uitdovend naar de horizon (nevel). uClear = 0 bij regen.
+ */
+export const SKY_FRAGMENT = /* glsl */`
+uniform vec3 top; uniform vec3 horizon; uniform float uStars; uniform float uTime; uniform float uClear;
+uniform vec3 uSunDir; uniform vec3 uMoonDir;
+varying vec3 vDir;
+float skyHash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+void main() {
+  vec3 d = normalize(vDir);
+  float h = clamp(d.y, 0.0, 1.0);
+  vec3 col = mix(horizon, top, pow(h, 0.6));
+  float night = uStars * uClear;
+  if (night > 0.001 && d.y > 0.0) {
+    vec3 p = d * 140.0, c = floor(p), f = fract(p) - 0.5;
+    float r = skyHash(c);
+    if (r > 0.975) {
+      vec3 o = (vec3(skyHash(c + 1.3), skyHash(c + 2.7), skyHash(c + 5.1)) - 0.5) * 0.4;
+      float s = smoothstep(0.32, 0.02, length(f - o));
+      float tw = 0.7 + 0.3 * sin(uTime * (1.3 + 4.0 * fract(r * 71.0)) + r * 400.0);
+      float mag = 0.35 + 0.65 * pow((r - 0.975) / 0.025, 2.0);
+      col += vec3(0.85, 0.9, 1.0) * s * mag * tw * night * smoothstep(0.04, 0.3, d.y);
+    }
+  }
+  // maan: schijf (1,1°) met lichte vlekken en een zachte halo
+  float md = dot(d, uMoonDir), mv = night * smoothstep(-0.03, 0.02, uMoonDir.y);
+  if (mv > 0.001) {
+    float disc = smoothstep(0.99979, 0.99983, md);
+    float spots = 0.85 + 0.15 * skyHash(floor(d * 2600.0));
+    col = mix(col, vec3(0.86, 0.89, 0.95) * spots, disc * mv);
+    col += vec3(0.25, 0.3, 0.4) * pow(max(md, 0.0), 900.0) * 0.5 * mv;
+  }
+  // zon: schijf (1,4°) en een warme gloed rond de lage zon
+  float sd = dot(d, uSunDir), sv = uClear * smoothstep(-0.04, 0.0, uSunDir.y);
+  if (sv > 0.001) {
+    vec3 sunCol = mix(vec3(1.0, 0.5, 0.2), vec3(1.0, 0.97, 0.9), smoothstep(0.0, 0.35, uSunDir.y));
+    float low = 1.0 - smoothstep(0.05, 0.4, uSunDir.y);
+    col += sunCol * pow(max(sd, 0.0), 80.0) * 0.45 * low * sv;
+    col = mix(col, sunCol * 1.3, smoothstep(0.99966, 0.99971, sd) * sv);
+  }
+  gl_FragColor = vec4(col, 1.0);
+  #include <colorspace_fragment>
+}
+`;
+
 export function createSky(scene, renderer) {
   const group = new THREE.Group();
   scene.environment = skyEnvironment(renderer);
 
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(MODES.day.skyTop) }, horizon: { value: new THREE.Color(MODES.day.skyHorizon) } },
+    uniforms: {
+      top: { value: new THREE.Color(MODES.day.skyTop) }, horizon: { value: new THREE.Color(MODES.day.skyHorizon) },
+      uStars: { value: 0 }, uTime: { value: 0 }, uClear: { value: 1 },
+      uSunDir: { value: new THREE.Vector3(0, -1, 0) }, uMoonDir: { value: new THREE.Vector3(0, -1, 0) },
+    },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 horizon; varying vec3 vDir; void main(){ float h = clamp(vDir.y, 0.0, 1.0); gl_FragColor = vec4(mix(horizon, top, pow(h, 0.6)), 1.0);\n#include <colorspace_fragment>\n}',
+    fragmentShader: SKY_FRAGMENT,
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(SKY_R, 24, 12), skyMat);
   dome.renderOrder = -1000;
@@ -88,9 +140,19 @@ export function createSky(scene, renderer) {
     }
   };
 
-  function applyMode(m) {
-    skyMat.uniforms.top.value.set(m.skyTop);
-    skyMat.uniforms.horizon.value.set(m.skyHorizon);
+  let dirsAt = NaN;
+  function applyMode(m, hours) {
+    const u = skyMat.uniforms;
+    u.top.value.set(m.skyTop);
+    u.horizon.value.set(m.skyHorizon);
+    u.uStars.value = m.stars ?? 0;
+    u.uClear.value = m.clear ?? 1;
+    if (Number.isFinite(hours) && hours !== dirsAt) {
+      dirsAt = hours;
+      const { sun, moon } = skyDirs(hours);
+      u.uSunDir.value.set(...sun);
+      u.uMoonDir.value.set(...moon);
+    }
     cloudMat.color.set(m.cloud);
     cloudMat.opacity = m.cloudOpacity;
   }
@@ -102,7 +164,8 @@ export function createSky(scene, renderer) {
     setTime(t01) { applyMode(modeAt(t01)); },
     update(dt) {
       drift += dt * 3;
-      if (scene.userData.dayMode) applyMode(scene.userData.dayMode);
+      skyMat.uniforms.uTime.value += dt;
+      if (scene.userData.dayMode) applyMode(scene.userData.dayMode, scene.userData.dayHours);
       scrollWater(dt);
     },
   };
