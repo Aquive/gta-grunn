@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, registerLitMaterial } from '../materials.js';
+import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, WINDOW_TINT_GLSL, registerLitMaterial } from '../materials.js';
 
 /**
  * Procedurele gevels rond de Grote Markt (taak 17).
@@ -193,7 +193,7 @@ export function groteMarktMaterial() {
       .replace('#include <common>', '#include <common>\nattribute float aSeed;\nvarying float vSeed;\nvarying vec2 vGmUv;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeed = aSeed;\nvGmUv = uv;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uHour;\nvarying float vSeed;\nvarying vec2 vGmUv;\n${WINDOW_GATE_GLSL}`)
+      .replace('#include <common>', `#include <common>\nuniform float uHour;\nvarying float vSeed;\nvarying vec2 vGmUv;\n${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}`)
       .replace('#include <emissivemap_fragment>', `
 {
   vec2 gmG = texture2D(emissiveMap, vEmissiveMapUv).rg;
@@ -207,7 +207,7 @@ export function groteMarktMaterial() {
   // winkels onder de arcade: per boog (4,5 m) aan, de meeste tot sluitingstijd
   float bay = floor(vGmUv.x / 4.5);
   float shop = windowGate(uHour, vSeed, wgHash(vec3(bay, 1.0, s)), wgHash(vec3(bay, 2.0, s)), wgHash(vec3(bay, 3.0, s)));
-  totalEmissiveRadiance *= gmG.r * lit * gate + gmG.g * 0.55 * shop;
+  totalEmissiveRadiance *= gmG.r * lit * gate * windowTint(wgHash(vec3(cell + 41.0, s))) + gmG.g * 0.55 * shop;
 }`);
   };
   atlasMat.customProgramCacheKey = () => 'grotemarkt-ramen';
