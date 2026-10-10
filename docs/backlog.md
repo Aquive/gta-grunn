@@ -8,6 +8,10 @@ Eigen ideeën en gevonden tekortkomingen (uit agentrapporten en tests). Bovenaan
 - [ ] Halte "Hoofdstation" heeft geen weg binnen 30 m (valt terug op de OSM-rotatie).
 - [ ] Screenshot-spot `kaart-hoogkerk`: fix gemerged, nog visueel controleren.
 
+- [ ] Verkeer: `capped()` en het opnieuw inzetten van wachtende auto's in `src/lib/traffic.js` schalen kwadratisch met het aantal agents.
+- [ ] Een door `safe()` (src/lib/guard.js) uitgeschakeld onderdeel blijft uit tot herladen; nu alleen een console-melding, een HUD-melding ontbreekt.
+- [ ] `fetch-commons.mjs` herschrijft `public/references/commons.json` en `docs/references/commons-overzicht.md` (66 regels verschil): nagaan of de nieuwe versie mee moet.
+
 ## Uiterlijk
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: kleuren warmer en lichter kalibreren, foute kleuren (parasol, schaduw) eruit filteren; raamverhouding en 'geglazuurd' nog gebruiken.
 - [ ] Bomen: zichtbare overgang naar de simpele kroon op 120 m → echte impostor; bladkaartjes van heel dichtbij plat.
