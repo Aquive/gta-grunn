@@ -6,3 +6,6 @@ docs/references/*.png
 .env.local
 docs/references/mapillary-test.html
 data/
+
+# Mapillary-fotogevels (taak 47): CC BY-SA 4.0 + Mapillary-voorwaarden, niet verspreiden zonder besluit
+public/photo-facades/

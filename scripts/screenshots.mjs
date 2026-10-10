@@ -157,6 +157,9 @@ const spots = [
   { name: 'paard-zij', query: '?horse=-71,31&horsestill=0.1&horseh=0&cam=-71,31&from=e&d=4.5&y=2.2', wait: 12000, click: '#whatsnew-panel .wn-title' },
   { name: 'paard-achter', query: '?horse=-71,31&horsestill=0.3&horseh=0&cam=-71,31&from=s&d=4.5&y=2.4', wait: 12000, click: '#whatsnew-panel .wn-title' },
   { name: 'paard-straat', query: '?horse=34,-306&cam=34,-306&from=n&d=16&y=6', wait: 12000, click: '#whatsnew-panel .wn-title' },
+  // Echte gevelfoto's uit Mapillary (taak 47): telkens met (na) en zonder (voor, ?photos=0); data lokaal, niet in git
+  ...[['grotemarkt', '?cam=166,136&from=e&d=13&y=4'], ['vismarkt', '?cam=-30,212&from=nw&d=26&y=7'], ['oude-ebbinge', '?cam=-5,-227&from=sw&d=7&y=2.5'], ['herestraat', '?cam=160,492&from=w&d=11&y=3']]
+    .flatMap(([n, q]) => [{ name: `foto-${n}`, query: q, wait: 2500 }, { name: `foto-${n}-voor`, query: `${q}&photos=0`, wait: 1000 }]),
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
