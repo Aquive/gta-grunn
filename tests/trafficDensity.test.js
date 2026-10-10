@@ -32,4 +32,24 @@ describe('verkeersdichtheid per wegklasse', () => {
   it('een woonstraat-net krijgt veel minder auto’s dan hetzelfde net als hoofdweg', () => {
     expect(activeCars('residential')).toBeLessThan(activeCars('secondary') * 0.7);
   });
+
+  it('de bijgehouden telling per wegkant klopt met een hertelling (ook na slapen, wachten en verplaatsen)', () => {
+    const g = buildRoadGraph(grid('residential'));
+    const tr = createTraffic(g, { cars: 60, bikes: 10, rng: mulberry32(9), center: null });
+    const recount = () => {
+      const c = new Int32Array(tr.edgeCount.length);
+      for (const a of tr.agents) if (a.kind === 'car' && !a.removed && a.edge >= 0) c[a.edge]++;
+      return c;
+    };
+    const p = { x: 0, z: 0, heading: 0 };
+    for (let i = 0; i < 400; i++) {
+      p.x = Math.sin(i / 20) * 300; p.z = Math.cos(i / 30) * 300;
+      tr.step(0.1, p);
+      if (i === 100) tr.setDensity(0.3);
+      if (i === 200) tr.setDensity(1);
+      if (i === 250) tr.removeAgent(tr.agents.find((a) => a.kind === 'car' && !a.removed));
+      if (i % 25 === 0) expect(Array.from(tr.edgeCount)).toEqual(Array.from(recount()));
+    }
+    expect(Array.from(tr.edgeCount)).toEqual(Array.from(recount()));
+  });
 });
