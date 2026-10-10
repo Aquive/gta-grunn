@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bboxOf, pointInPolygon, distToSegment } from './lib/polygon.js';
+import { plazaTerraces, terraceInputs, TERRACE_PLAZAS, SET_SIZE, PARASOL_R } from './lib/terrace.js';
+import { surfaceY } from './lib/surface.js';
 
 export const STALL_W = 4;
 export const STALL_D = 2;
@@ -300,5 +302,141 @@ export function buildMarket(city) {
 
   const spots = gm ? terraceSpots(gm.polygon).filter(([x, z]) => isClear([[x, z], [x, z]], { roads: obstacles.roads, buildings: [] })) : [];
   group.add(instanced(terraceGeometry(), std({ vertexColors: true }), spots.map(([x, z]) => at(x, 0, z))));
-  return { group, collisionPolygons, stalls, spots };
+
+  // Horecapleinen (Poeleplein): terrasblok in het midden + terrassen langs de gevels (lib/terrace.js). +2 draw calls:
+  // één InstancedMesh met terrassets, één samengevoegde mesh met bistrotafels, windschermen, plantenbakken en heaters.
+  // Geen botsing, net als de terrasparasols hierboven.
+  const inputs = terraceInputs(city);
+  const all = { sets: [], bistros: [], screens: [], planters: [], heaters: [] };
+  for (const name of TERRACE_PLAZAS) {
+    const pl = find(name);
+    if (!pl) continue;
+    const t = plazaTerraces(pl.polygon, inputs);
+    for (const k of Object.keys(all)) all[k].push(...t[k]);
+  }
+  let glowMaterial = null;
+  if (all.sets.length) {
+    const setMat = tintedMaterial();
+    const m = instanced(terraceSetGeometry(), setMat, all.sets.map((s) => at(s.x, surfaceY(s.x, s.z), s.z, s.rot)),
+      all.sets.map((s) => new THREE.Color(PARASOL_COLORS[s.tint % PARASOL_COLORS.length])));
+    group.add(m);
+  }
+  const decor = terraceDecorGeometry(all, surfaceY);
+  if (decor) {
+    glowMaterial = glowingMaterial();
+    const dm = new THREE.Mesh(decor, glowMaterial);
+    dm.castShadow = dm.receiveShadow = true;
+    group.add(dm);
+  }
+  return { group, collisionPolygons, stalls, spots, terraces: all, glowMaterial };
+}
+
+/** Parasoldoeken op de horecapleinen: crème, bordeaux, antraciet, flessengroen, marine. */
+export const PARASOL_COLORS = ['#efe4c6', '#8e2626', '#3a3a3c', '#2c6440', '#283c66'];
+
+/** Geometrie-onderdeel met vertexkleur en extra attribuut `tint` (1 = krijgt de instantiekleur) of `glow` (1 = gloeit 's avonds). */
+function piece(geo, color, extra = {}) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const col = new THREE.Color(color), n = g.attributes.position.count;
+  const arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  for (const name of ['tint', 'glow']) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(n).fill(extra[name] ?? 0), 1));
+  g.deleteAttribute('uv');
+  return g;
+}
+const pbox = (w, h, d, x, y, z, color, extra) => piece(new THREE.BoxGeometry(w, h, d).translate(x, y, z), color, extra);
+const pcyl = (rt, rb, h, x, y, z, color, seg = 8, extra) => piece(new THREE.CylinderGeometry(rt, rb, h, seg).translate(x, y, z), color, extra);
+
+/** Stoel met de rug naar buiten op afstand `r` van het midden, kijkend naar richting `a` (rad, 0 = +z). */
+function chairParts(r, a, color = '#2d2a26', seat = '#9c7444') {
+  const parts = [
+    pbox(0.42, 0.05, 0.42, 0, 0.45, 0, seat),
+    pbox(0.42, 0.42, 0.04, 0, 0.68, -0.2, seat),
+    pbox(0.04, 0.45, 0.04, -0.18, 0.225, 0.18, color), pbox(0.04, 0.45, 0.04, 0.18, 0.225, 0.18, color),
+    pbox(0.04, 0.9, 0.04, -0.18, 0.45, -0.2, color), pbox(0.04, 0.9, 0.04, 0.18, 0.45, -0.2, color),
+  ];
+  for (const g of parts) { g.translate(0, 0, -r); g.rotateY(a); }
+  return parts;
+}
+
+/** Terrasset (lokaal, voetpunt 0): parasol (doek getint per instantie), vierkante tafel, vier stoelen. */
+export function terraceSetGeometry() {
+  const parts = [
+    pcyl(0.035, 0.035, 2.45, 0, 1.225, 0, '#d8d8d4', 6),
+    piece(new THREE.ConeGeometry(PARASOL_R, 0.45, 8, 1, true).translate(0, 2.55, 0), '#ffffff', { tint: 1 }),
+    pcyl(0.05, 0.05, 0.12, 0, 2.82, 0, '#d8d8d4', 6),
+    pcyl(0.25, 0.3, 0.06, 0, 0.03, 0, '#3a3a3a', 8),
+    pbox(0.75, 0.04, 0.75, 0, 0.74, 0, '#e8e4dc'),
+    pcyl(0.05, 0.05, 0.72, 0.0, 0.36, 0.0, '#3a3a3a', 6),
+  ];
+  for (let k = 0; k < 4; k++) parts.push(...chairParts(SET_SIZE / 2 - 0.32, k * Math.PI / 2));
+  return mergeGeometries(parts);
+}
+
+function placeParts(parts, x, y, z, rot, out) {
+  for (const g of parts) { g.rotateY(rot); g.translate(x, y, z); out.push(g); }
+}
+
+/** Alle losse terrasdelen in wereldcoördinaten samengevoegd: bistrotafels, windschermen, plantenbakken, heaters. */
+export function terraceDecorGeometry({ bistros = [], screens = [], planters = [], heaters = [] }, yAt = () => 0) {
+  const out = [];
+  for (const b of bistros) {
+    placeParts([
+      pcyl(0.3, 0.3, 0.03, 0, 0.74, 0, '#2a2a2a', 10), pcyl(0.035, 0.035, 0.72, 0, 0.36, 0, '#2a2a2a', 6),
+      pcyl(0.2, 0.24, 0.04, 0, 0.02, 0, '#2a2a2a', 8),
+      ...chairParts(0.55, -Math.PI / 2, '#1f1f1f', '#6f5a3a'), ...chairParts(0.55, Math.PI / 2, '#1f1f1f', '#6f5a3a'),
+    ], b.x, yAt(b.x, b.z), b.z, b.rot, out);
+  }
+  for (const s of screens) {
+    placeParts([
+      pbox(s.len, 0.45, 0.32, 0, 0.225, 0, '#5b5650'),           // bak
+      pbox(s.len - 0.1, 0.22, 0.26, 0, 0.55, 0, '#3f7a35'),      // groen
+      pbox(s.len, 0.7, 0.03, 0, 0.95, -0.12, '#86a3ae'),        // windscherm (glas, mat)
+      pbox(s.len, 0.04, 0.05, 0, 1.31, -0.12, '#2e2e2e'),       // bovenregel
+    ], s.x, yAt(s.x, s.z), s.z, s.rot, out);
+  }
+  for (const p of planters) {
+    placeParts([
+      pbox(1.6, 0.5, 0.5, 0, 0.25, 0, '#5b5650'),
+      pbox(1.5, 0.35, 0.42, 0, 0.66, 0, '#3f7a35'),
+      pcyl(0.12, 0.18, 0.7, -0.5, 0.95, 0, '#4f8f3c', 6), pcyl(0.12, 0.18, 0.7, 0.5, 0.95, 0, '#4f8f3c', 6),
+    ], p.x, yAt(p.x, p.z), p.z, p.rot, out);
+  }
+  for (const h of heaters) {
+    placeParts([
+      pcyl(0.22, 0.25, 0.08, 0, 0.04, 0, '#3a3a3a', 8),
+      pcyl(0.04, 0.04, 2.0, 0, 1.0, 0, '#9a9a9a', 6),
+      pcyl(0.1, 0.12, 0.35, 0, 2.0, 0, '#ff9a4a', 8, { glow: 1 }),   // brandkop
+      pcyl(0.42, 0.08, 0.12, 0, 2.25, 0, '#9a9a9a', 10),             // reflectorkap
+    ], h.x, yAt(h.x, h.z), h.z, 0, out);
+  }
+  return out.length ? mergeGeometries(out) : null;
+}
+
+/** Instantiekleur alleen op onderdelen met tint = 1 (parasoldoek); de rest houdt zijn vertexkleur. */
+function tintedMaterial() {
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float tint;')
+      .replace('#include <color_vertex>', 'vColor = vec4( 1.0 );\n#ifdef USE_COLOR\n vColor.rgb *= color;\n#endif\n#ifdef USE_INSTANCING_COLOR\n vColor.rgb *= mix( vec3( 1.0 ), instanceColor.rgb, tint );\n#endif');
+  };
+  mat.customProgramCacheKey = () => 'terrace-tint';
+  return mat;
+}
+
+/** Vertexkleuren + emissive alleen waar glow = 1 (brandkop van de heaters); intensiteit volgt de dagcyclus. */
+function glowingMaterial() {
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, emissive: new THREE.Color('#ff7a2a'), emissiveIntensity: 0 });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vGlow;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vGlow;');
+  };
+  mat.customProgramCacheKey = () => 'terrace-glow';
+  return mat;
 }

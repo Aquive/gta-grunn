@@ -168,6 +168,10 @@ const spots = [
   // Echte gevelfoto's uit Mapillary (taak 47): telkens met (na) en zonder (voor, ?photos=0); data lokaal, niet in git
   ...[['grotemarkt', '?cam=166,136&from=e&d=13&y=4'], ['vismarkt', '?cam=-30,212&from=nw&d=26&y=7'], ['oude-ebbinge', '?cam=-5,-227&from=sw&d=7&y=2.5'], ['herestraat', '?cam=160,492&from=w&d=11&y=3']]
     .flatMap(([n, q]) => [{ name: `foto-${n}`, query: q, wait: 2500 }, { name: `foto-${n}-voor`, query: `${q}&photos=0`, wait: 1000 }]),
+  // Poeleplein: terrasblok in het midden, terrassen langs de gevels (lib/terrace.js); avond met gloeiende heaters
+  { name: 'poeleplein-terras', query: '?cam=292,116&from=e&d=28&y=7&ly=1', click: '#whatsnew-panel .wn-title' },
+  { name: 'poeleplein-terras-avond', query: '?cam=290,117&from=w&d=30&y=4&ly=1&time=evening', click: '#whatsnew-panel .wn-title' },
+  { name: 'poeleplein-terras-nacht', query: '?cam=288,116&from=nw&d=9&y=2.2&ly=1&time=night', click: '#whatsnew-panel .wn-title' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
