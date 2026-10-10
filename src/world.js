@@ -1,4 +1,4 @@
-import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, layerMaterial } from './layers.js';
+import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, GREEN_VARIANT, layerMaterial } from './layers.js';
 import { pullTowardCamera } from './depth.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -382,7 +382,8 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
 
   // BGT-grondlaag (src/ground.js): exacte vlakken voor groen, trottoirs, parkeervlakken, onverhard en kades, op de
   // GREEN-hoogte ónder de OSM-wegstroken en -pleinen (die houden hun bestrating, paving.js) en ónder het OSM-groen
-  // (zelfde hoogte, polygonOffset-variant 'textured' wint). De BGT vult de lege/beige gebieden met de echte vormen.
+  // (zelfde hoogte, polygonOffset-variant GREEN_VARIANT.osm wint; elke BGT-mesh een eigen variant, layers.js).
+  // De BGT vult de lege/beige gebieden met de echte vormen.
   // Zonder ground.bin (of met ?bgt=0) blijft alles zoals voorheen.
   if (city.ground?.length) {
     const { meshes, materials } = buildGround(city.ground);
@@ -391,7 +392,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   }
 
   // groen: procedureel gras per soort (aGrassKind: gazon, weiland, bos, sportveld, akker, struweel; grass.js)
-  addIf(group, merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', SURFACE_PRIORITY.textured)));
+  addIf(group, merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', GREEN_VARIANT.osm)));
 
   const waterMat = new THREE.MeshStandardMaterial({ color: WATER_COLOR, roughness: 0.15, metalness: 0.3, normalMap: waterNormalTexture(), normalScale: new THREE.Vector2(0.15, 0.15) });
   const waterGeos = [];

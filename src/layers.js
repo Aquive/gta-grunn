@@ -50,15 +50,27 @@ export function layerRank(name) {
  * Hogere laag = strikt meer naar voren dan elke variant van een lagere laag (sub ≤ MAX_SUB).
  * factor (hellingafhankelijk) blijft klein (≤ 0,9): tussen lagen doen de 2 cm hoogte en units het werk, de factor
  * is vooral voor coplanaire varianten; zo zakken banden, stoepranden en paaltjes in de verte niet weg.
+ * Per rang 4 units (sub 0..3) en per sub 0,25 van de rangfactor: sub 3 blijft strikt achter sub 0 van de rang erboven.
  */
-export const MAX_SUB = 2;
+export const MAX_SUB = 3;
 /** Namen voor `sub` (variant binnen één laag): effen < getextureerd (klinkers) < accent (rood fietspad). */
 export const SURFACE_PRIORITY = Object.freeze({ base: 0, textured: 1, accent: 2 });
+/**
+ * Varianten op de GREEN-hoogte, van achter naar voren. De BGT-grondlaag (src/ground.js, src/groundMaterials.js) en het
+ * OSM-groen (world.js) liggen allemaal op GREEN en overlappen op grote schaal (OSM-parken over BGT-gras/paden), en BGT-
+ * klassen van verschillende meshes overlappen soms een paar m² (kunstwerk over trottoir, triangulatie): elk materiaal
+ * op deze hoogte krijgt daarom een eigen offset, nooit twee dezelfde (zie tests/layers.test.js).
+ *   bgt      — BGT 'effen' (vertexkleur, gras per vertex)
+ *   bgtPaved — BGT 'bestrat' (klinkertextuur)
+ *   bgtOwn   — BGT-klasse met een eigen materiaal (GROUND_SLOTS[cls].material)
+ *   osm      — OSM-groen: wint altijd van de BGT eronder
+ */
+export const GREEN_VARIANT = Object.freeze({ bgt: 0, bgtPaved: 1, bgtOwn: 2, osm: 3 });
 export function layerOffset(name, sub = 0) {
   const rank = layerRank(name);
   if (!(Number.isInteger(sub) && sub >= 0 && sub <= MAX_SUB)) throw new Error(`variant buiten 0..${MAX_SUB}: ${sub}`);
   if (rank === 0) return { factor: 1, units: 1 };
-  return { factor: -0.1 * (rank + 0.4 * sub), units: -(4 * rank + sub) };
+  return { factor: -0.1 * (rank + 0.25 * sub), units: -(4 * rank + sub) };
 }
 
 /** Zet polygonOffset voor laag `name` (en variant `sub`) op een materiaal; geeft het materiaal terug. */
