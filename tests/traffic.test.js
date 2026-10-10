@@ -176,8 +176,10 @@ describe('traffic: botsing met de speler', () => {
     expect(tr.nearbyRects({ x: a.x + 31, z: a.z })).toHaveLength(0);
     const [r] = tr.nearbyRects({ x: a.x + 10, z: a.z });
     expect(r).toHaveLength(5);
-    expect(Math.hypot(r[0][0] - r[1][0], r[0][1] - r[1][1])).toBeCloseTo(SPEC.car.width);
-    expect(Math.hypot(r[1][0] - r[2][0], r[1][1] - r[2][1])).toBeCloseTo(SPEC.car.length);
+    // maten per carrosserie (lib/carModels.js)
+    expect(Math.hypot(r[0][0] - r[1][0], r[0][1] - r[1][1])).toBeCloseTo(a.wid);
+    expect(Math.hypot(r[1][0] - r[2][0], r[1][1] - r[2][1])).toBeCloseTo(a.len);
+    expect(a.len).toBeGreaterThan(3.4); expect(a.len).toBeLessThan(4.8);
   });
 });
 
@@ -205,13 +207,14 @@ describe('traffic: regressie (zelfde seed → zelfde posities)', () => {
     const tr = createTraffic(buildRoadGraph(roads), { cars: 30, bikes: 30, buses: [{ points: [[-600, 0], [600, 0]], stops: [[0, 3]] }], rng: mulberry32(42), center: { x: 0, z: 0 } });
     const player = { x: 0, z: 0, heading: 0 };
     for (let i = 0; i < 600; i++) { player.x = i * 0.5; tr.step(DT, player); }
-    const expected = [[101.6, 76.158, 0], [404.739, 201.6, 1.571], [556.782, 198.4, -1.571], [84.329, 2.5, 1.571], [-120.522, -102.5, -1.571], [-87.034, 1.6, 1.571]];
+    // bijgewerkt na rijstijl per agent (lib/carModels.js): andere doelsnelheden en volgafstanden
+    const expected = [[101.6, 74.657, 0], [403.107, 201.6, 1.571], [381.02, 201.6, 1.571], [84.329, 2.5, 1.571], [97.5, 298.308, -3.142], [448.424, 1.6, 1.571]];
     [0, 7, 29, 30, 45, 60].forEach((i, k) => {
       expect(tr.agents[i].x).toBeCloseTo(expected[k][0], 2);
       expect(tr.agents[i].z).toBeCloseTo(expected[k][1], 2);
       expect(tr.agents[i].heading).toBeCloseTo(expected[k][2], 2);
     });
-    expect(tr.agents.reduce((s, a) => s + a.x + a.z, 0)).toBeCloseTo(13927.265, 1);
+    expect(tr.agents.reduce((s, a) => s + a.x + a.z, 0)).toBeCloseTo(13937.481, 1);
   });
 });
 

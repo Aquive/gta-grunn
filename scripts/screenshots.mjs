@@ -145,6 +145,25 @@ const spots = [
   { name: 'hoogkerk-overzicht', query: '?cam=-4380,300&from=s&d=260&y=120', wait: 6000 },
   { name: 'kaart-hoogkerk', query: '?kaart=heel', key: 'k', wait: 1000 },
   { name: 'rand-corridor', query: '?cam=-2950,395&from=s&d=60&y=25', wait: 6000 },
+  // Studentenverenigingen: Vindicat (Grote Markt) en Dizkartes (Peperstraat), overdag en 's nachts
+  { name: 'studenten-vindicat-dag', query: '?cam=118,50&from=w&d=8&y=3.2' },
+  { name: 'studenten-vindicat-nacht', query: '?time=night&cam=118,50&from=w&d=8&y=3.2' },
+  { name: 'studenten-dizkartes-dag', query: '?cam=297,197&from=e&d=10&y=3.5' },
+  { name: 'studenten-dizkartes-nacht', query: '?time=night&cam=297,197&from=e&d=10&y=3.5' },
+  // Wagenpark NL: verkeer en parkeerrij met de nieuwe carrosserieën
+  { name: 'verkeer-straat', query: '?cars=400&x=-430&z=-100&cam=-420,-105&from=e&d=22&y=4', wait: 8000 },
+  { name: 'parkeerrij', query: '?cam=-420,-105&from=se&d=14&y=2.6' },
+  // Martinitoren + Martinikerk + Stadhuis (handgemaakt, landmarks-grotemarkt.js); &ly = kijkhoogte
+  { name: 'martinitoren-dichtbij', query: '?cam=martinitoren&from=sw&d=75&y=4&ly=40', click: '#whatsnew-panel .wn-title' },
+  { name: 'martinitoren-ver', query: '?cam=122,23&from=sw&d=300&y=3&ly=40', click: '#whatsnew-panel .wn-title' }, // vanaf de Vismarkt
+  { name: 'martinitoren-nacht', query: '?cam=martinitoren&from=sw&d=75&y=4&ly=40&time=night', click: '#whatsnew-panel .wn-title' },
+  { name: 'martinikerk-noord', query: '?cam=martinikerk&from=n&d=85&y=6&ly=15', click: '#whatsnew-panel .wn-title' },
+  { name: 'stadhuis-front', query: '?cam=45,93&from=ne&d=45&y=3&ly=9', click: '#whatsnew-panel .wn-title' },
+  { name: 'stadhuis-front-nacht', query: '?cam=45,93&from=ne&d=45&y=3&ly=9&time=night', click: '#whatsnew-panel .wn-title' },
+  // Haflinger met amazone (debug ?horse=; in het spel alleen in de Kerkstraat van Hoogkerk)
+  { name: 'paard-zij', query: '?horse=-71,31&horsestill=0.1&horseh=0&cam=-71,31&from=e&d=4.5&y=2.2', wait: 12000, click: '#whatsnew-panel .wn-title' },
+  { name: 'paard-achter', query: '?horse=-71,31&horsestill=0.3&horseh=0&cam=-71,31&from=s&d=4.5&y=2.4', wait: 12000, click: '#whatsnew-panel .wn-title' },
+  { name: 'paard-straat', query: '?horse=34,-306&cam=34,-306&from=n&d=16&y=6', wait: 12000, click: '#whatsnew-panel .wn-title' },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

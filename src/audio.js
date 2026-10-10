@@ -199,11 +199,25 @@ export function createAudio(opts = {}) {
     }
   }
 
+  // Hoefslag (paard, src/horse.js): kort bandpass-ruisklikje + houtige tik; gain al afstandsgedempt (lib/horse.js).
+  function hoof(gain) {
+    if (!ctx || ctx.state !== 'running' || !(gain > 0.002)) return;
+    const t0 = ctx.currentTime;
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = rnd(1500, 2300); bp.Q.value = 2.5;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.07);
+    s.connect(bp); bp.connect(g); g.connect(master);
+    s.start(t0, Math.random() * 1.5, 0.08);
+    ping(rnd(380, 470), t0, 0.06, gain * 0.5, master);
+  }
+
   function toggleMute() {
     muted = !muted;
     if (ctx) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.02);
     return muted;
   }
 
-  return { start, update, siren, toggleMute, getState: () => (ctx ? ctx.state : 'off') };
+  return { start, update, siren, hoof, toggleMute, getState: () => (ctx ? ctx.state : 'off') };
 }

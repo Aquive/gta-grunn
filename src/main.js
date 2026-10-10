@@ -4,13 +4,15 @@ import { buildGraffiti } from './graffiti.js';
 import { buildWorld, loadBuildings } from './world.js';
 import { validateBuildings, decodeBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
+import { landmarkEmissives } from './landmarks-grotemarkt.js';
 import { buildFacadeDetails } from './facades.js';
 import { buildStreetStyles } from './streetstyles.js';
 import { buildCanals } from './canals.js';
 import { buildRailways } from './rails.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { createCarMesh } from './car-mesh.js';
+import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
+import { createVehicleSwap } from './vehicles.js';
 import { createSky } from './sky.js';
 import { createDayCycle } from './daycycle.js';
 import { getLitMaterials } from './materials.js';
@@ -44,12 +46,14 @@ import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 import { createPedestrianSystem } from './pedestrians.js';
 import { getPeople } from './people.js';
 import { createPoliceSystem } from './police.js';
+import { createHorse } from './horse.js';
 import { buildRoadDetails } from './roadDetails.js';
 import { buildParkedCars } from './parked.js';
 import { setupDepth } from './depth.js';
 import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
+import { createStudents } from './students.js';
 import { initSurface, footprintY } from './lib/surface.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
@@ -159,12 +163,14 @@ async function main() {
   const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city)); // rijgrens + contextring (async) + tegel-culling
   const traffic = createTraffic(buildRoadGraph(city.roads), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: (city.props ?? []).filter((p) => p.kind === 'busstop'), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   const peds = createPedestrianSystem(city); scene.add(peds.group);
+  scene.add(createStudents(city, positions, { obstacles: collisionPolygons }).group); // studentenverenigingen: spandoeken + studenten met bier (+2 draw calls)
   scene.add(buildRoadDetails(city).group);
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
   scene.add(buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex).group);
   const gulls = createSeagulls(city); scene.add(gulls.group);
   const grid = createGrid(collisionPolygons, 50);
   const police = createPoliceSystem(city, grid); scene.add(police.group);
+  const horse = createHorse(city, { police }); scene.add(horse.group); // Haflinger in de Kerkstraat (Hoogkerk); botst via police.nearbyRects
   await paintLoading(78, 'Verkeer plaatsen');
 
   const q = new URLSearchParams(location.search);
@@ -176,13 +182,15 @@ async function main() {
   const carKind = resolveCarKind(q), tuning = tuningFor(carKind);
   const car = createCar(spawn);
   car.tuning = tuning;
-  const carMesh = createCarMesh(carKind);
+  const carMesh = createSwappableCarMesh(carKind);
   scene.add(carMesh.group);
   const onFoot = createOnFootSystem({ car, grid, carMesh });
   scene.add(onFoot.group);
-  if (q.get('debug') === '1') window.__game = { car, grid, onFoot, props };
+  const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
+  if (q.get('debug') === '1') window.__game = { car, grid, onFoot, traffic, parked, carMesh, vehicles, props };
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
+  for (const [m, on] of landmarkEmissives()) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
   await paintLoading(90, 'Speler en omgeving voorbereiden');
 
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
@@ -316,7 +324,7 @@ async function main() {
     if (input.consumeRespawn() && !game.paused) respawnCar();
     const inp = input.read();
     if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
-      const result = onFoot.toggle();
+      const result = vehicles.interact();
       ui.flash(result.message, 1200);
       if (result.changed) {
         const actor = onFoot.actor;
@@ -341,7 +349,7 @@ async function main() {
       if (onFoot.active) {
         hit = onFoot.step(inp, FIXED_DT, traffic.nearbyRects(actor), police.nearbyRects(actor));
       } else {
-        stepCar(car, inp, FIXED_DT, tuning);
+        stepCar(car, inp, FIXED_DT, car.tuning);
         hit = resolveCollisions(car, grid, traffic.nearbyRects(car), police.nearbyRects(car));
       }
       traffic.step(FIXED_DT, actor);
@@ -367,7 +375,7 @@ async function main() {
     const actor = onFoot.actor;
     const pose = interpolatePose(prev, actor, acc / FIXED_DT);
     const carPose = onFoot.active ? car : pose;
-    carMesh.group.position.set(carPose.x, footprintY(carPose.x, carPose.z, carPose.heading, tuning.wheelbase / 2, tuning.width / 2 - 0.1), carPose.z);
+    carMesh.group.position.set(carPose.x, footprintY(carPose.x, carPose.z, carPose.heading, car.tuning.wheelbase / 2, car.tuning.width / 2 - 0.1), carPose.z);
     carMesh.group.rotation.y = -carPose.heading;
     carMesh.update(car, onFoot.active ? 0 : dt);
     onFoot.update(pose, dt);
@@ -385,7 +393,7 @@ async function main() {
       const camY = Number(q.get('y')) > 0 ? Number(q.get('y')) : 60;
       const d = dist / Math.hypot(dx, dz);
       camera.position.set(inspect.x + dx * d, camY, inspect.z + dz * d);
-      camera.lookAt(inspect.x, Math.min(20, camY / 2), inspect.z);
+      camera.lookAt(inspect.x, Number(q.get('ly')) || Math.min(20, camY / 2), inspect.z); // &ly=<kijkhoogte m>
     } else {
       dragOrbit.update(dt);
       if (!freecam.active) (onFoot.active ? walkChase : chase).update(view, dt, dragOrbit);
@@ -417,7 +425,7 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
-    sky.update(dt); day.update(dt); weather.update(dt, camera); gulls.update(dt); furniture.update?.(traffic.time);
+    sky.update(dt); day.update(dt); weather.update(dt, camera); gulls.update(dt); furniture.update?.(traffic.time); horse.update(game.paused ? 0 : dt, onFoot.actor, audio);
     tileCuller.update(camera.position.x, camera.position.z); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;

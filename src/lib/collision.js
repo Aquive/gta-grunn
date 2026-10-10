@@ -6,20 +6,42 @@ const key = (cx, cz) => `${cx},${cz}`;
 const nkey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768); // numeriek: geen string per opvraag
 
 export function createGrid(polygons, cellSize = 50) {
-  const cells = new Map(), ncells = new Map();
-  for (const poly of polygons) {
-    const b = bboxOf(poly);
-    const entry = { poly, minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ };
-    for (let cx = Math.floor(b.minX / cellSize); cx <= Math.floor(b.maxX / cellSize); cx++) {
-      for (let cz = Math.floor(b.minZ / cellSize); cz <= Math.floor(b.maxZ / cellSize); cz++) {
-        const k = key(cx, cz);
-        if (!cells.has(k)) { cells.set(k, []); ncells.set(nkey(cx, cz), []); }
-        cells.get(k).push(poly);
-        ncells.get(nkey(cx, cz)).push(entry); // met bbox: snelle voorselectie in resolveCollisions
-      }
+  const grid = { cells: new Map(), ncells: new Map(), cellSize };
+  for (const poly of polygons) addToGrid(grid, poly);
+  return grid;
+}
+
+/** Voegt een statische polygoon toe aan een bestaand grid (bv. een zojuist geparkeerde auto). */
+export function addToGrid(grid, poly) {
+  const { cells, ncells, cellSize } = grid;
+  const b = bboxOf(poly);
+  const entry = { poly, minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ };
+  for (let cx = Math.floor(b.minX / cellSize); cx <= Math.floor(b.maxX / cellSize); cx++) {
+    for (let cz = Math.floor(b.minZ / cellSize); cz <= Math.floor(b.maxZ / cellSize); cz++) {
+      const k = key(cx, cz);
+      if (!cells.has(k)) { cells.set(k, []); ncells.set(nkey(cx, cz), []); }
+      cells.get(k).push(poly);
+      ncells.get(nkey(cx, cz)).push(entry); // met bbox: snelle voorselectie in resolveCollisions
     }
   }
-  return { cells, ncells, cellSize };
+}
+
+/** Haalt een polygoon (zelfde object) weer uit het grid; true als hij erin zat. */
+export function removeFromGrid(grid, poly) {
+  const { cells, ncells, cellSize } = grid;
+  const b = bboxOf(poly);
+  let found = false;
+  for (let cx = Math.floor(b.minX / cellSize); cx <= Math.floor(b.maxX / cellSize); cx++) {
+    for (let cz = Math.floor(b.minZ / cellSize); cz <= Math.floor(b.maxZ / cellSize); cz++) {
+      const list = cells.get(key(cx, cz));
+      const i = list ? list.indexOf(poly) : -1;
+      if (i >= 0) { list.splice(i, 1); found = true; }
+      const nlist = ncells?.get(nkey(cx, cz));
+      const j = nlist ? nlist.findIndex((e) => e.poly === poly) : -1;
+      if (j >= 0) nlist.splice(j, 1);
+    }
+  }
+  return found;
 }
 
 export function queryGrid(grid, corners) {
