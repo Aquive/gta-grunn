@@ -11,7 +11,7 @@ import { loadToken } from './mapillary-fetch.mjs';
 import { tileBbox, request, TokenError } from '../src/lib/mapillaryFetch.js';
 import { unproject } from '../src/lib/mapillaryMatch.js';
 import { DIEPENRING, inDiepenring } from '../src/lib/diepenring.js';
-import { BUILDINGS_FORMAT } from '../src/lib/bag.js';
+import { decodeBuildings } from '../src/lib/bag.js';
 import { selectGroteMarktBuildings, styleFor } from '../src/facades-grotemarkt.js';
 import { centroid } from '../src/lib/polygon.js';
 import { META_FIELDS, metaRecord, cameraHeights, cameraFor } from '../src/lib/photoMeta.js';
@@ -118,12 +118,14 @@ async function stageMeta(area) {
 export function loadCity() {
   const city = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/city.json'), 'utf8'));
   const buf = fs.readFileSync(path.join(ROOT, 'public/buildings.bin'));
-  const positions = new Int16Array(buf.buffer, buf.byteOffset, buf.byteLength / 2);
+  const raw = new Int16Array(buf.buffer, buf.byteOffset, buf.byteLength / 2);
+  // buildings.bin v5: Int16 relatief t.o.v. b.o; decoderen naar meters
+  const positions = decodeBuildings(raw, city.buildings);
   return { city, positions };
 }
 
 export function wallVerts(positions, b) {
-  const s = BUILDINGS_FORMAT.scale, out = [];
+  const s = 1, out = [];
   for (let i = b.wallStart; i < b.wallStart + b.wallCount; i += 3) out.push([positions[i] * s, positions[i + 1] * s, positions[i + 2] * s]);
   return out;
 }
