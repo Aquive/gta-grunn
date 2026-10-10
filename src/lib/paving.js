@@ -350,12 +350,13 @@ export const VISGRAAT = Object.freeze({
   joint: 0.09,     // voegbreedte als fractie van W (5 mm)
   ss: 3,           // supersampling per as (schuine randen zonder trapjes)
   palette: [
-    { hex: '#75594f', w: 0.42 }, // roodbruin (~#7a5a50, iets gedempt: Street View is minder bont dan de eerste render)
-    { hex: '#605c69', w: 0.42 }, // blauwgrijs/aubergine (~#5e5a66)
-    { hex: '#6a585f', w: 0.11 },
-    { hex: '#55515c', w: 0.05 },
+    // bruinrood en grijsrood gebakken klinkers (geen paars/mauve: dat las vanuit de lucht als lila plein)
+    { hex: '#7a5646', w: 0.44 }, // bruinrood
+    { hex: '#6c5851', w: 0.36 }, // grijsrood
+    { hex: '#845d49', w: 0.12 },
+    { hex: '#5e4b44', w: 0.08 },
   ],
-  jointColor: '#55494c',
+  jointColor: '#4f4540',
 });
 export const VISGRAAT_METERS = Object.freeze([
   VISGRAAT.size * (Math.SQRT2 * VISGRAAT.W) / VISGRAAT.pxPerDiag,
@@ -438,12 +439,13 @@ export const BAKSTEEN = Object.freeze({
   width: 520,    // 20 stenen = 4,16 m
   height: 504,   // 56 rijen = 4,03 m (even: het verband sluit naadloos)
   palette: [
-    { hex: '#a68e6e', w: 0.58 },
-    { hex: '#9a8466', w: 0.18 },
-    { hex: '#b09a78', w: 0.14 },
-    { hex: '#8a755f', w: 0.10 },
+    { hex: '#a68e6e', w: 0.54 },
+    { hex: '#98805f', w: 0.18 },
+    { hex: '#b39c78', w: 0.14 },
+    { hex: '#86705a', w: 0.14 },
   ],
-  joint: '#6e6354',
+  jitter: 0.075, // lichtheidsvariatie per steen: het verband blijft op afstand zichtbaar (geen effen vlak)
+  joint: '#62584a',
 });
 export const BAKSTEEN_METERS = Object.freeze([BAKSTEEN.width * BAKSTEEN.px, BAKSTEEN.height * BAKSTEEN.px]);
 /** Hoofdkleur van het baksteenpalet: de tint van een materiaal is doelkleur / deze kleur. */
@@ -476,7 +478,7 @@ export function paintBaksteen(B = BAKSTEEN) {
       } else {
         const id = c.key[0] * 1000 + c.key[1];
         let col = cache.get(id);
-        if (!col) { col = stoneColor(B.palette, hash01(c.key[0], c.key[1], 31), 0.06); cache.set(id, col); }
+        if (!col) { col = stoneColor(B.palette, hash01(c.key[0], c.key[1], 31), B.jitter); cache.set(id, col); }
         const n = 1 + 0.07 * (hash3(x, y, 19) - 0.5);
         r = col[0] * n; g = col[1] * n; b = col[2] * n;
       }
@@ -492,8 +494,10 @@ export const TEGEL = Object.freeze({
   px: 0.005,
   tile: 60,      // 59 px tegel + 1 px voeg = 30 cm
   size: 240,     // 4 × 4 tegels = 1,2 m
-  palette: [{ hex: '#aaa79f', w: 0.6 }, { hex: '#a19e97', w: 0.25 }, { hex: '#b2afa7', w: 0.15 }],
-  joint: '#7d7a74',
+  // warmgrijs beton, even licht als de baksteen (geen lichtsprong op de overgang); voeg donker genoeg om te blijven lezen
+  palette: [{ hex: '#a39f96', w: 0.6 }, { hex: '#999589', w: 0.25 }, { hex: '#aca89f', w: 0.15 }],
+  jitter: 0.05,
+  joint: '#6c6961',
 });
 export const TEGEL_METERS = Object.freeze([TEGEL.size * TEGEL.px, TEGEL.size * TEGEL.px]);
 
@@ -509,7 +513,7 @@ export function paintTegel(T = TEGEL) {
       } else {
         const id = Math.floor(x / T.tile) * 100 + Math.floor(y / T.tile);
         let col = cache.get(id);
-        if (!col) { col = stoneColor(T.palette, hash01(Math.floor(x / T.tile), Math.floor(y / T.tile), 41), 0.03); cache.set(id, col); }
+        if (!col) { col = stoneColor(T.palette, hash01(Math.floor(x / T.tile), Math.floor(y / T.tile), 41), T.jitter); cache.set(id, col); }
         const n = 1 + 0.08 * (hash3(x, y, 23) - 0.5);
         r = col[0] * n; g = col[1] * n; b = col[2] * n;
       }
@@ -518,4 +522,49 @@ export function paintTegel(T = TEGEL) {
     }
   }
   return { data, width: S, height: S, meters: TEGEL_METERS };
+}
+
+// --- korrel: asfalt, rood fietspadasfalt en grind (halfverharding) ---------------------------------------------------
+
+/**
+ * Neutrale grijze korreltextuur (gemiddeld KORREL_MEAN), getint per vertex: fijne steenslag, lichte en donkere
+ * korrels en zachte vlekken (periodieke waardenruis), zodat asfalt en grind nooit een effen vlak zijn. 1 px = 8 mm.
+ * Alfa = scheurmasker (255 = geen scheur): een paar haarscheuren (random walk, naadloos), die groundPaving.js alleen
+ * op asfalt en alleen op een deel van de vlekken toont (geen herhaling zichtbaar).
+ */
+export const KORREL = Object.freeze({ px: 0.008, size: 512, mean: '#808080', cell: 32, cracks: 7, crackAlpha: 70 });
+export const KORREL_METERS = Object.freeze([KORREL.size * KORREL.px, KORREL.size * KORREL.px]);
+
+/** RGBA-pixels (sRGB) van de korreltextuur (naadloos herhaalbaar); alfa = scheurmasker. */
+export function paintKorrel(K = KORREL) {
+  const S = K.size, data = new Uint8Array(S * S * 4), [m] = hexToRgb(K.mean);
+  const n = S / K.cell; // roostercellen per periode
+  const lattice = (i, j) => hash3(((i % n) + n) % n, ((j % n) + n) % n, 53);
+  const smooth = (t) => t * t * (3 - 2 * t);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const fx = x / K.cell, fy = y / K.cell, ix = Math.floor(fx), iy = Math.floor(fy), tx = smooth(fx - ix), ty = smooth(fy - iy);
+      const a = lattice(ix, iy), b = lattice(ix + 1, iy), c = lattice(ix, iy + 1), d = lattice(ix + 1, iy + 1);
+      const top = a + (b - a) * tx, blob = top + ((c + (d - c) * tx) - top) * ty; // [0, 1)
+      const h = hash3(x, y, 59);
+      let v = 1 + 0.12 * (blob - 0.5) + 0.22 * (hash3(x, y, 61) - 0.5);
+      if (h < 0.05) v *= 1.3; else if (h > 0.95) v *= 0.7; // losse lichte en donkere korrels
+      const w = 0.03 * (hash3(x >> 1, y >> 1, 67) - 0.5); // klein warm/koel-verschil per korrel
+      const i = (y * S + x) * 4;
+      data[i] = clamp255(m * v * (1 + w)); data[i + 1] = clamp255(m * v); data[i + 2] = clamp255(m * v * (1 - w)); data[i + 3] = 255;
+    }
+  }
+  // haarscheuren: random walks met een langzaam draaiende richting, 1 px breed, naadloos (modulo S)
+  for (let c = 0; c < K.cracks; c++) {
+    let x = hash01(c, 1, 71) * S, y = hash01(c, 2, 71) * S, ang = hash01(c, 3, 71) * Math.PI * 2;
+    const len = 90 + hash01(c, 4, 71) * 220;
+    for (let t = 0; t < len; t++) {
+      ang += (hash01(c, t, 73) - 0.5) * 0.5;
+      x += Math.cos(ang); y += Math.sin(ang);
+      const px = ((Math.round(x) % S) + S) % S, py = ((Math.round(y) % S) + S) % S;
+      data[(py * S + px) * 4 + 3] = K.crackAlpha;
+      if (hash01(c, t, 79) < 0.3) data[(py * S + ((px + 1) % S)) * 4 + 3] = Math.min(data[(py * S + ((px + 1) % S)) * 4 + 3], 150);
+    }
+  }
+  return { data, width: S, height: S, meters: KORREL_METERS };
 }

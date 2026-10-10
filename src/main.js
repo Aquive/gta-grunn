@@ -66,6 +66,8 @@ import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, liftStatic } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
 import { applyGroundProfiles } from './lib/groundSurface.js';
+import { rampPaving, groundPavingMaterialFor } from './ground.js';
+import { inDiepenring } from './lib/diepenring.js';
 import { createLiftField } from './lib/ramps.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
@@ -212,7 +214,9 @@ async function main() {
   // Brugopritten (terrain.js): statische grondobjecten op het hoogteveld leggen, grondlap over de opritten (+1 draw call).
   // Wat al op surfaceY/footprintY staat (verkeer, voetgangers, geparkeerde auto's, terrassen) loopt vanzelf mee.
   for (const [obj, maxHeight] of [[world, 1.5], [props.group, Infinity], [furniture.group, Infinity], [railways.group, Infinity], [roadDetailsGroup, Infinity], [edge.mesh, Infinity]]) liftStatic(obj, { maxHeight, maxEdge: 4 });
-  const rampGround = buildRampGround(city, world.getObjectByName('grondvlak')?.material ?? new THREE.MeshLambertMaterial({ color: '#8a8478' }));
+  const rampGround = city.ground?.length
+    ? buildRampGround(city, groundPavingMaterialFor(), { paving: rampPaving(inDiepenring) }) // bestrating, geen effen lap
+    : buildRampGround(city, world.getObjectByName('grondvlak')?.material ?? new THREE.MeshLambertMaterial({ color: '#8a8478' }));
   if (rampGround) world.add(rampGround);
   scene.add(buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex).group);
   const gulls = createSeagulls(city); scene.add(gulls.group);

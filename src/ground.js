@@ -3,7 +3,8 @@
 // per straat één materiaal per klasse, overridetabel streetProfiles.js); de OSM-wegstroken en -pleinen worden daar
 // niet meer getekend (world.js), OSM blijft de bron voor naam, verkeer, markering en het rijvlak (surface.js).
 // Twee meshes per wereldtegel: 'effen' (vertexkleur + procedureel gras: asfalt, rood fietspad, groen, water, kade …) en
-// 'bestrat' (src/groundPaving.js: baksteen, klinkers, tegels, winkelklinker, visgraat, kinderkopjes, per vertex gekozen).
+// 'bestrat' (src/groundPaving.js: baksteen, klinkers, tegels, korrel (asfalt/grind), winkelklinker, visgraat, kinderkopjes,
+// per vertex gekozen).
 // Hoogte per klasse volgens de laagstapel (layers.js): rijbaan ROAD, fietspad CYCLE, stoep PED (langs de straat verhoogd:
 // SIDEWALK, een trottoirband boven de rijbaan), de rest GREEN.
 import * as THREE from 'three';
@@ -11,7 +12,7 @@ import { GREEN, LAYER_Y, layerMaterial } from './layers.js';
 import { groundBuffers } from './lib/groundMesh.js';
 import { GROUND_SLOTS, groupMaterial, groundVariant, slotColor, grassKind } from './groundMaterials.js';
 import { SURFACE_MATERIALS } from './lib/groundSurface.js';
-import { BAKSTEEN_MEAN, TEGEL } from './lib/paving.js';
+import { BAKSTEEN_MEAN, TEGEL, KORREL } from './lib/paving.js';
 import { groundPavingMaterial, PAVE_KIND } from './groundPaving.js';
 import { tintRatio } from './materials.js';
 
@@ -25,7 +26,7 @@ export const groundHeight = (cls, it) => (LAYER_Y[it?.layer] ?? GREEN) + (OVERLA
 const OVERLAP_BIAS = { kunstwerk: 0.006, kade: 0.006, spoor: 0.003 };
 
 /** Gemiddelde textuurkleur per bestratingstype (tint = doelkleur / dit); winkel/visgraat/kinderkopjes ongetint. */
-const PAVE_MEAN = { baksteen: BAKSTEEN_MEAN, tegel: TEGEL.palette[0].hex };
+const PAVE_MEAN = { baksteen: BAKSTEEN_MEAN, tegel: TEGEL.palette[0].hex, korrel: KORREL.mean, asfalt: KORREL.mean };
 
 const ownMaterials = new Map();
 function materialFor(key) {
@@ -101,3 +102,17 @@ export function buildGround(items, { lift = false, name = 'bgt' } = {}) {
   }
   return { meshes, materials };
 }
+
+/**
+ * Bestrating voor de grondlap over de brugopritten (terrain.js buildRampGround): de stoepbestrating van de plek,
+ * baksteen binnen de diepenring en tegels daarbuiten (de rijbaan ligt er als vulstrook bovenop). Geeft (x, z) →
+ * { kind (aPave), color (lineaire tint) }.
+ */
+export function rampPaving(inRing) {
+  const of = (mat) => ({ kind: PAVE_KIND[SURFACE_MATERIALS[mat].pave], color: groundColor('trottoir', '', { mat }) });
+  const inside = of('baksteen'), outside = of('tegel');
+  return (x, z) => (inRing(x, z) ? inside : outside);
+}
+
+/** Het bestratingsmateriaal van de grondlaag (met de polygonOffset van de 'bestrat'-mesh). */
+export const groundPavingMaterialFor = () => materialFor('bestrat');

@@ -8,21 +8,35 @@ import { GROUND } from './layers.js';
  * Brugopritten in de scène (lib/ramps.js levert het hoogteveld, lib/surface.js maakt het de enige grondhoogte).
  *
  * - buildRampGround: grondlap (1 draw call) over de opritten, alleen boven land (roosterpunten in het water schuiven
- *   naar de kade), met hetzelfde materiaal als het grondvlak.
+ *   naar de kade), met het bestratingsmateriaal van de BGT-grondlaag (baksteen/tegels), zonder BGT als het grondvlak.
  * - liftStatic: legt bestaande statische geometrie op het veld. Platte, laag-bij-de-grondse meshes (wegen, stoepen,
  *   markeringen, pleinen, groen, BGT-vlakken, de rijgrens …) worden waar nodig fijner verdeeld en per vertex
  *   opgetild; InstancedMesh-objecten (lantaarns, bomen, banken, paaltjes …) schuiven per instantie mee, ook als ze
  *   later opnieuw gezet worden (omvallende lantaarn). Gebouwen en wat al op surfaceY staat blijven ongemoeid.
  */
 
-/** Grondlap boven de opritten; null zonder opritten. */
-export function buildRampGround(city, material) {
+/**
+ * Grondlap boven de opritten; null zonder opritten. Met `paving(x, z)` → { kind, color } (BGT-bestrating, ground.js
+ * rampPaving) krijgt de lap per vertex bestratingstype (aPave), tint en wereld-uv voor het bestratingsmateriaal: geen
+ * effen crèmekleurige lap naast de brug.
+ */
+export function buildRampGround(city, material, { paving = null } = {}) {
   const field = getLiftField();
   if (!field.zones.length) return null;
   const pos = rampGroundTriangles(field.zones, field.lift, createWaterIndex(city.water ?? []), { cell: 2, y0: GROUND });
   if (!pos.length) return null;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  if (paving) {
+    const n = pos.length / 3, col = new Float32Array(n * 3), uv = new Float32Array(n * 2), kind = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = pos[i * 3], z = pos[i * 3 + 2], p = paving(x, z);
+      col.set(p.color, i * 3); uv[i * 2] = x; uv[i * 2 + 1] = z; kind[i] = p.kind;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setAttribute('aPave', new THREE.BufferAttribute(kind, 1));
+  }
   geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, material);
   m.name = 'oprit-grond';

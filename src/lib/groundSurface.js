@@ -16,21 +16,28 @@ import { profileFor } from './streetProfiles.js';
 import { createGroundIndex, uncoveredRuns, coveredFraction } from './groundCover.js';
 
 /**
- * Vaste materiaalset voor de verharde BGT-klassen. `pave` = textuur in het bestratingsmateriaal (null = effen
- * vertexkleur), `color` = doelkleur (bij een textuur: de tint t.o.v. de gemiddelde textuurkleur), `across` = stenen
- * dwars op de straat (rijbaanklinkers). Kleuren gekalibreerd op Street View Oosterstraat (alleen als referentie).
+ * Vaste materiaalset voor de verharde BGT-klassen. `pave` = textuur in het bestratingsmateriaal (altijd gezet: geen
+ * enkel verhard vlak is effen), `color` = doelkleur (de tint t.o.v. de gemiddelde textuurkleur; '#ffffff' = ongetint),
+ * `across` = stenen dwars op de straat (rijbaanklinkers). Eén witbalans: alle stenen warm (geen blauw/paars), stoep
+ * en tegels even licht, rijbaan donkerder. Kleuren gekalibreerd op Street View Oosterstraat (alleen als referentie).
+ *
+ * Palet binnen de diepenring (materialFor, `centre`): baksteen voor elke stoep, elk voetgangersgebied, erf, overige
+ * en halfverharding; winkelklinker in de winkelstraten; asfalt of rijklinker op de rijbaan; rood fietspad; visgraat
+ * alleen op de Grote Markt en kinderkopjes alleen waar het straatprofiel dat zegt (Vismarkt). Daarbuiten ook tegels,
+ * betonstenen, grind en (OSM surface=sett) kinderkopjes.
  */
 export const SURFACE_MATERIALS = Object.freeze({
-  asfalt: { pave: null, color: '#3b3d42' },               // donker asfalt
-  fietspad: { pave: null, color: '#8c3b2e' },             // rood asfalt (vrijliggend fietspad)
+  asfalt: { pave: 'asfalt', color: '#444446' },           // asfalt: korrel, rijsporen, reparaties, haarscheuren (neutraal grijs)
+  fietspad: { pave: 'korrel', color: '#8a3d30' },         // rood asfalt (vrijliggend fietspad)
   baksteen: { pave: 'baksteen', color: '#a68e6e' },       // stoep: geel-bruine gebakken klinker, halfsteensverband
-  rijklinker: { pave: 'baksteen', color: '#7a5d53', across: true }, // rijbaan: roodbruine klinkers, dwars
-  fietsklinker: { pave: 'baksteen', color: '#8a4a40' },   // rode klinkers op een vrijliggend fietspad
-  betonsteen: { pave: 'baksteen', color: '#8e8b86' },     // grijze betonstraatstenen
-  tegel: { pave: 'tegel', color: '#aaa79f' },             // grijze stoeptegels 30 × 30 (buiten de binnenstad)
+  rijklinker: { pave: 'baksteen', color: '#76594a', across: true }, // rijbaan: bruinrode klinkers, dwars
+  fietsklinker: { pave: 'baksteen', color: '#88493d' },   // rode klinkers op een vrijliggend fietspad
+  betonsteen: { pave: 'baksteen', color: '#8f8a82' },     // warmgrijze betonstraatstenen (buiten de binnenstad)
+  tegel: { pave: 'tegel', color: '#978f85' },             // warmgrijze stoeptegels 30 × 30 (buiten de binnenstad)
+  grind: { pave: 'korrel', color: '#968a73' },            // halfverharding: grind/zand (buiten de binnenstad)
   kinderkopjes: { pave: 'cobble', color: '#ffffff' },     // alleen waar het echt kinderkopjes zijn
   winkel: { pave: 'winkel', color: '#ffffff' },           // gele winkelklinker met blauwgrijze banden
-  visgraat: { pave: 'visgraat', color: '#ffffff' },       // Grote Markt
+  visgraat: { pave: 'visgraat', color: '#ffffff' },       // Grote Markt: bruinrode/grijsrode klinkers
 });
 
 /** Verharde klassen per rol. */
@@ -56,53 +63,76 @@ const COBBLE_OSM = new Set(['sett', 'cobblestone', 'unhewn_cobblestone']);
 /** Materialen van straten en pleinen op één niveau (geen trottoirband ertussen). */
 const FLAT_MATS = new Set(['winkel', 'visgraat', 'kinderkopjes']);
 
-/** Rijbaan/parkeervlak met open verharding → materiaal uit het fysiek voorkomen. */
-function carriageFromSurf(surf) {
+/** Rijbaan/parkeervlak met open verharding → materiaal uit het fysiek voorkomen (binnenstad: geen betonstenen). */
+function carriageFromSurf(surf, centre = false) {
   if (surf === 'asfalt' || surf === 'gesloten verharding') return 'asfalt';
-  if (surf === 'betonstraatstenen' || surf === 'beton element' || surf === 'cementbeton' || surf === 'tegels') return 'betonsteen';
+  if (!centre && (surf === 'betonstraatstenen' || surf === 'beton element' || surf === 'cementbeton' || surf === 'tegels')) return 'betonsteen';
   return 'rijklinker'; // gebakken klinkers, sierbestrating, open verharding, onbekend
 }
 
 /** Stoep/voetgangersgebied/overige verharding → materiaal uit het fysiek voorkomen (binnenstad: altijd baksteen). */
 function sideFromSurf(surf, centre) {
-  if (surf === 'asfalt') return 'asfalt';
   if (surf === 'kunststof') return null; // sportveld e.d.: effen slotkleur
   if (centre) return 'baksteen';
+  if (surf === 'asfalt') return 'asfalt';
   if (surf === 'betonstraatstenen') return 'betonsteen';
   if (surf === 'tegels' || surf === 'beton element' || surf === 'cementbeton' || surf === 'gesloten verharding') return 'tegel';
   return 'baksteen'; // gebakken klinkers, sierbestrating, open verharding
 }
 
+/** Klassen zonder eigen straatrol die toch bestraat worden: erf (binnenterrein) en halfverharding. */
+export const YARD_CLASSES = new Set(['erf', 'halfverhard']);
+
 /**
  * Materiaalsleutel (SURFACE_MATERIALS) voor een grondvlak, of null (niet-verharde klasse: slotkleur van
  * groundMaterials.js). `surf` = (overheersend) fysiek voorkomen, `profile` = straatprofiel of null; per straat
- * (OSM): `cobble` = kinderkopjes (surface=sett/cobblestone), `shop` = winkelstraat (voetgangersgebied in de
- * binnenstad), `centre` = binnen de diepenring.
+ * (OSM): `cobble` = kinderkopjes (surface=sett/cobblestone; alleen buiten de binnenstad, daarbinnen beslist het
+ * profiel), `shop` = winkelstraat (voetgangersgebied in de binnenstad), `centre` = binnen de diepenring.
  */
 export function materialFor(cls, { surf = '', profile = null, cobble = false, shop = false, centre = false } = {}) {
-  const shopping = shop;
   if (CARRIAGE.has(cls)) {
     if (profile?.rijbaan) return profile.rijbaan;
     if (cls === 'asfalt') return 'asfalt';
-    if (cobble) return 'kinderkopjes';
-    if (shopping) return 'winkel';
-    return carriageFromSurf(surf);
+    if (cobble && !centre) return 'kinderkopjes';
+    if (shop) return 'winkel';
+    return carriageFromSurf(surf, centre);
   }
   if (CYCLE_CLASSES.has(cls)) {
     if (profile?.fietspad) return profile.fietspad;
-    if (cls === 'fietspad') return surf === 'cementbeton' || surf === 'beton element' ? 'betonsteen' : 'fietspad';
+    if (cls === 'fietspad') return !centre && (surf === 'cementbeton' || surf === 'beton element') ? 'betonsteen' : 'fietspad';
     return 'fietsklinker';
   }
   if (cls === PARKING) {
     if (profile?.stoep && profile.vlak) return profile.stoep;
-    return carriageFromSurf(surf);
+    return carriageFromSurf(surf, centre);
   }
   if (SIDE_CLASSES.has(cls)) {
     if (profile?.stoep) return profile.stoep;
-    if (shopping) return 'winkel';
+    if (shop) return 'winkel';
     return sideFromSurf(surf, centre);
   }
+  if (YARD_CLASSES.has(cls)) {
+    if (centre) return 'baksteen';
+    return cls === 'erf' ? 'tegel' : 'grind';
+  }
   return null;
+}
+
+/**
+ * Hooguit twee bestratingsmaterialen per straat (stoep + rijbaan): `cands` = [{ group: 'stoep'|'rijbaan', mat, area }]
+ * van de vlakken van één straat. Geeft de toegestane set: het overheersende materiaal (naar oppervlak) van de stoep en
+ * dat van de rijbaan (inclusief parkeervlakken); zijn die gelijk, dan ook het volgende materiaal van de straat.
+ */
+export function allowedPair(cands) {
+  const dom = (g) => {
+    const m = new Map();
+    for (const c of cands) if (c.mat && (!g || c.group === g)) m.set(c.mat, (m.get(c.mat) ?? 0) + c.area);
+    return [...m].sort((p, q) => q[1] - p[1]).map(([k]) => k);
+  };
+  const S = dom('stoep')[0], R = dom('rijbaan')[0];
+  const set = new Set([S, R].filter(Boolean));
+  if (set.size < 2) for (const k of dom(null)) { if (set.size >= 2) break; set.add(k); }
+  return { stoep: S ?? R, rijbaan: R ?? S, set };
 }
 
 const ringArea = (r) => Math.abs(area2(r)) / 2;
@@ -228,7 +258,7 @@ export function betweenCarriageways(ring, carriageAt, { maxWidth = 3, probe = 0.
  */
 export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () => false } = {}) {
   const items = city.ground ?? [];
-  const stats = { items: items.length, named: 0, profiled: 0, hiddenRoads: 0, partialRoads: 0, hiddenPlazas: 0, raised: 0, unraisedCrossing: 0 };
+  const stats = { items: items.length, named: 0, profiled: 0, unified: 0, hiddenRoads: 0, partialRoads: 0, hiddenPlazas: 0, raised: 0, unraisedCrossing: 0 };
   const index = createGroundIndex(items);
   if (!items.length) return { index, replaced: () => false, stats };
   const nearest = createStreetIndex(city.roads);
@@ -292,17 +322,34 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     dominant.set(k, best);
   }
   // pas 2: materiaal
+  const perStreet = new Map(); // straat → [{ group, mat, area, it }] (stoep en rijbaan/parkeervlak)
   for (const it of items) {
     const profile = profileFor(it.street);
     if (profile) stats.profiled++;
     const surf = it.street ? dominant.get(`${it.street}|${roleOf(it.cls)}`) ?? it.surf : it.surf;
     it.mat = materialFor(it.cls, { surf: surf ?? '', profile, ...ctx.get(it) });
+    const group = SIDE_CLASSES.has(it.cls) ? 'stoep' : CARRIAGE.has(it.cls) || it.cls === PARKING ? 'rijbaan' : null;
+    if (group && it.street && it.mat) {
+      let l = perStreet.get(it.street);
+      if (!l) perStreet.set(it.street, (l = []));
+      l.push({ group, mat: it.mat, area: ringArea(it.rings[0]), it });
+    }
+  }
+  // hooguit twee bestratingsmaterialen per straat: een derde (parkeervlak in betonsteen naast asfalt, losse klinkerstrook)
+  // krijgt het overheersende materiaal van zijn groep (stoep of rijbaan)
+  for (const cands of perStreet.values()) {
+    const pair = allowedPair(cands);
+    for (const c of cands) if (!pair.set.has(c.mat)) { c.it.mat = pair[c.group]; stats.unified = (stats.unified ?? 0) + 1; }
+  }
+  for (const it of items) {
+    const profile = profileFor(it.street);
     it.flat = FLAT_MATS.has(it.mat) || (!!profile?.vlak && it.mat !== 'asfalt');
     if (it.mat && SURFACE_MATERIALS[it.mat]?.across && it.frame) it.frame = [-it.frame[1], it.frame[0], it.frame[2], it.frame[3]];
   }
 
   // OSM-stroken en -pleinen: alleen nog waar geen BGT ligt
   const replaced = (x, z) => index.covered(x, z) && !lifted(x, z); // hier tekent de BGT
+  const inPlay = ([x, z]) => !city.playArea || pointInPolygon([x, z], city.playArea);
   // stoepvlakken waar een OSM-rijweg overheen loopt (gedeelde ruimte, busbaan, erf als 'verhard'/'trottoir'): berijdbaar,
   // dus niet verhoogd. Meegenomen in dezelfde bemonstering als drawRuns (geen extra opzoekwerk).
   const driven = new Set();
@@ -315,7 +362,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     if (r.group !== 'road' && r.group !== 'pedestrian' && r.group !== 'cycleway') continue;
     r.drawRuns = uncoveredRuns(r.points, r.group === 'road' ? replacedDriven : replaced, { step: 2, pad: 1 });
     // een overgebleven stuk (brug, doorgang, oprit) krijgt het BGT-materiaal van waar de strook op aansluit
-    r.runFill = r.drawRuns.map((line) => neighbourAt(index, line));
+    r.runFill = r.drawRuns.map((line) => neighbourAt(index, line) ?? plainFill(r, line, inRing, inPlay));
     if (!r.drawRuns.length) stats.hiddenRoads++;
     else if (r.drawRuns.length !== 1 || r.drawRuns[0] !== r.points) stats.partialRoads++;
   }
@@ -352,6 +399,25 @@ export function neighbourAt(index, line) {
     }
   }
   return null;
+}
+
+/** OSM-voetpaden die world.js als kinderkopjes/winkel/visgraat tekent (zelfde regel als world.js `textured`). */
+const TEXTURED_OSM = new Set(['sett', 'cobblestone', 'paving_stones']);
+
+/**
+ * Vulmateriaal voor een effen OSM-voetpad- of fietspadstuk zonder BGT-buur in het speelgebied (anders een effen beige of
+ * rode strook): baksteen in de binnenstad, tegels daarbuiten, (rood) asfalt op een fietspad. Rijwegen niet (die
+ * houden hun OSM-banden, roadDetails.js), en ook niet de getextureerde OSM-stroken. Null = OSM-strook blijft.
+ */
+export function plainFill(r, line, inRing = inDiepenring, inPlay = () => true) {
+  if (r.group !== 'pedestrian' && r.group !== 'cycleway') return null;
+  if (r.group === 'pedestrian' && (r.paving || TEXTURED_OSM.has(r.surface))) return null;
+  if (line.length < 2) return null;
+  const i = Math.floor((line.length - 2) / 2), mid = [(line[i][0] + line[i + 1][0]) / 2, (line[i][1] + line[i + 1][1]) / 2];
+  if (!inPlay(mid)) return null;
+  const mat = r.group === 'cycleway' ? (r.red ? 'fietspad' : 'asfalt') : inRing(mid[0], mid[1]) ? 'baksteen' : 'tegel';
+  const cls = r.group === 'cycleway' ? 'fietspad' : 'trottoir';
+  return { cls, surf: '', fn: '', mat, frame: frameOf(line[0], line[1]), street: r.name ?? null, layer: GROUP_LAYER[r.group], synthetic: true };
 }
 
 const GROUP_LAYER = { road: 'ROAD', pedestrian: 'PED', cycleway: 'CYCLE' };
