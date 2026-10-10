@@ -169,7 +169,7 @@ function createPeople() {
         if (s.treadmill) moved = Math.abs(a.speed ?? 0) * dt;
         s.lastX[i] = x; s.lastZ[i] = z;
         s.phase[i] = clip === 'idle' ? advancePhase(s.phase[i], dt, IDLE_SECONDS) : advancePhase(s.phase[i], moved, CYCLE[clip]);
-        if (!show) continue;
+        if (!show || a.hidden) continue;
         const lod = selectLod(Math.hypot(x - cx, 0.9 - cy, z - cz));
         if (lod < 0 || n[lod] >= MAX[lod]) continue;
         sphere.center.set(x, 0.9, z);
