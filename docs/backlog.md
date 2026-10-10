@@ -8,6 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] **[G]** Verkeer volgens het echte verkeerscirculatieplan (geen doorgaand verkeer Prinsenstraat → Herestraat → Raamstraat e.d.) (wt/vcp2).
 - [ ] **[G]** Groninger Museum mooier/herkenbaarder (wt/museum).
 
 ## Licht
@@ -73,4 +74,3 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - Ondertitel "Stad in de steigers" op het titelscherm vervangen?
 - Busbaanmarkering: rood asfalt / "BUS" op de weg?
 - Pakhuizen (B04) en gasthuizen (B15) worden nu gegenereerd, tegen §5 van het geveldocument in: akkoord?
-- Verkeersplan: rijdt verkeer via Prinsenstraat → Herestraat → Raamstraat terwijl dat in het echt niet kan?
