@@ -2557,3 +2557,26 @@ Bron: `docs/references/gevelreferenties.md` §8 en de regels §7.3 en §7.9. Ona
 - Credits: in het spelmenu (Esc) knop "Bronnen" die `commons.json`-gegevens van **in het spel gebruikte** foto's toont (in deze taak nog leeg: alleen de lijst-UI + OSM/3D BAG/Poly Haven-regels).
 - Tests: licentieparser (minstens 8 gevallen inclusief `CC BY-SA 4.0`, `Public domain`, `GFDL` → nee), auteur-HTML strippen, parser van de links uit het referentiedocument.
 - [ ] Commit "feat: Wikimedia Commons-referentiefoto's met licentiecheck en bronnenlijst".
+### Task 47: Automatische fotogevels uit Mapillary (projectie, fusie, kwaliteitspoort)
+
+**Doel (gebruiker):** "ik wil textuur mapping volledig automatisch waar dat kan". Elke straatgevel waarvoor voldoende goede Mapillary-beelden zijn krijgt automatisch een echte fototextuur; de rest valt terug op de bestaande generator (facadePalette + T45-gevels). Geen handwerk per pand.
+
+**Les uit de spike (mapillary-report.md):** automatische hoekdetectie faalde. Daarom: géén detectie van gevelhoeken, maar **geometrische projectie** — gevel-3D (BAG-footprint + hoogte) is bekend, camerapose en intrinsics komen uit Mapillary.
+
+**Pipeline (offline Node, `scripts/photo-facades.mjs`, token alleen uit `.env.local`, nooit in de browser):**
+1. **Gevels**: alle muursegmenten van panden die aan een straat/plein grenzen (afstand tot road/plaza-polygoon ≤ 12 m, normaal naar de straat), lengte ≥ 3 m; landmarks/Grote Markt-skins overslaan.
+2. **Beelden**: hergebruik `src/lib/mapillaryFetch.js`/`mapillaryMatch.js`; haal per kandidaat-beeld de velden `computed_geometry, computed_compass_angle, computed_rotation, computed_altitude, camera_parameters, camera_type, width, height, captured_at, thumb_2048_url, sequence`. Panorama's (spherical) mogen mee als equirectangulaire projectie als dat goedkoop te ondersteunen is, anders overslaan. Cache alles in `.cache/mapillary/` (idempotent, hervatbaar, rate-limit + backoff zoals mapillaryFetch).
+3. **Selectie per gevel**: zichtlijn (straal camera→gevelpunten niet geblokkeerd door andere BAG-footprints), kijkhoek t.o.v. gevelnormaal ≤ 55°, afstand 4–35 m, gevel binnen beeld; score = resolutie op gevel (px/m) × cos(hoek) × recentheid; neem top-K (K=6).
+4. **Projectie + rectificatie**: cameramodel uit `camera_parameters` (focal genormaliseerd, k1/k2 radiale distorsie, Mapillary-conventie) + `computed_rotation`; cameraphoogte boven straat schatten (standaard 2,0 m auto/1,6 m lopend; corrigeer met computed_altitude-verschil binnen de sequentie). Projecteer het gevelrechthoek-raster naar het beeld en sample (bilineair, met distorsie) naar een gevelbeeld op 40 px/m (max 2048 breed).
+5. **Uitlijnverfijning**: kleine zoektocht (±3° yaw/pitch, ±1 m positie) die de rand/verticale-lijnen-energie op gevelgrenzen en verdiepingsvoegen maximaliseert; verwerp als de verbetering onzeker is.
+6. **Occlusiemaskers**: Mapillary detections/segmentatie per beeld (`/{image_id}/detections?fields=value,geometry`) voor person, vehicles, vegetation, poles, signage-van-derden waar beschikbaar → masker in gevelruimte; plus maskers voor pixels die volgens de zichtlijn achter een ander pand vallen.
+7. **Fusie**: per gevelpixel gewogen mediaan over de K beelden (gewichten: px/m, kijkhoek, recentheid, masker=0). Zo verdwijnen mensen, auto's en de meeste vlaggen. Kleurharmonisatie tussen beelden (gain/offset op overlap) en witbalans.
+8. **Kwaliteitspoort** (deterministisch, getest): dekking ≥ 85 % van de gevel, gemiddelde px/m ≥ 20, uitlijnscore ≥ drempel, onderste 3 m mag lager scoren (pui). Niet gehaald → geen foto, generator blijft. Gedeeltelijke dekking boven de pui (bovenste verdiepingen ontbreken) mag aangevuld worden met de generator-gevel, met zachte overgang.
+9. **Uitvoer**: atlassen `public/photo-facades/atlas-<n>.webp` (2048², kwaliteit ~80) + `public/photo-facades/index.json` (per gebouw-id + muursegment: atlas, UV-rechthoek, kwaliteit, bron-image-ids, creators voor naamsvermelding). **Map `public/photo-facades/` staat in .gitignore** (licentie CC BY-SA + Mapillary-voorwaarden §5; verspreiding pas na besluit gebruiker).
+10. **Runtime** (`src/photofacades.js`, minimale hook in main.js/world.js): als `photo-facades/index.json` bestaat, krijgen die muren de fototextuur (eigen materiaal per atlas, dus +1 draw call per atlas, max +12), anders niets; dak/geveltop blijven zoals ze zijn. Menuschakelaar "Echte gevelfoto's" (default aan als data aanwezig). Bronnen-paneel (src/credits.js) toont Mapillary-logo/link + creators. `?photos=0` schakelt uit.
+
+**Volgorde:** eerst pilot op Grote Markt + Oude Ebbingestraat + Vismarkt (kleine bbox), kwaliteit beoordelen met screenshots, dan heel de diepenring draaien.
+
+**Tests (Vitest, pure functies in `src/lib/`):** projectie (bekende synthetische camera → bekende pixel), distorsie round-trip, zichtlijn, beeldselectie/score, gewogen mediaan met maskers, kwaliteitspoort, atlas-packing, index-encoding. Geen netwerk in tests (fixtures).
+
+**Rapport:** dekking (aantal straatgevels, % met foto), kwaliteitsverdeling, verworpen redenen, runtime-draw calls, totale atlasgrootte, screenshots `foto-grotemarkt`, `foto-vismarkt`, `foto-oude-ebbinge`, `foto-herestraat` vóór/na — eerlijk oordeel.

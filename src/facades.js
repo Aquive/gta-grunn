@@ -10,6 +10,7 @@ import { MONUMENT_MATERIAL_COLORS } from './lib/facadePalette.js';
 import { selectGroteMarktBuildings } from './facades-grotemarkt.js';
 import { pullTowardCamera } from './depth.js';
 import { decodeFc } from './lib/facadeClass.js';
+import { accentHex } from './lib/facadeStyleData.js';
 
 /**
  * Gevelverfijning op basis van BAG-bouwjaar (taak 28): geveltoppen, schoorstenen, dakkapellen en deuren.
@@ -339,7 +340,8 @@ export function buildFacadeDetails(city, positions = new Float32Array(0)) {
       const g = kind === 'trap' ? stepGable(e, f, stepCount(b.id), at) : kind === 'klok' ? bellGable(e, f, at)
         : kind === 'hals' ? neckGable(e, f, at) : kind === 'lijst' ? cornice(e, f, at) : kind === 'orn' ? ornamentGable(e, f, at) : pointGable(e, f, at);
       // monumentmateriaal, anders de gevelkleur; een lijst uit de classificatie in de lijstkleur van de stijl (natuursteen/roomwit)
-      const hex = MATERIAL_COLORS[b.monument?.materiaal] ?? ((kind === 'lijst' && LIJST_COLORS[fc?.facade_style]) || facadeHex(b));
+      // lijst: gemeten lichte accentkleur (facade-styles.json) gaat voor de stijlkleur
+      const hex = MATERIAL_COLORS[b.monument?.materiaal] ?? ((kind === 'lijst' && (accentHex(b.ps) ?? LIJST_COLORS[fc?.facade_style])) || facadeHex(b));
       gables.push(...g.map((geo) => painted(geo, hex)));
       counts[kind]++;
     }

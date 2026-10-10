@@ -28,7 +28,7 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
   for (const r of city.roads ?? []) {
     const y = GROUP_Y[r.group];
     if (y === undefined) continue;
-    const hw = r.width / 2;
+    const hw = (r.paveWidth ?? r.width) / 2; // paveWidth: bestrating tot de gevels (lib/paving.js)
     for (let i = 0; i < r.points.length - 1; i++) {
       const [ax, az] = r.points[i], [bx, bz] = r.points[i + 1];
       const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;

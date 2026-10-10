@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildSigns } from './signs.js';
 import { buildGraffiti } from './graffiti.js';
 import { buildWorld, loadBuildings } from './world.js';
+import { decodeStyles, applyFacadeStyles } from './lib/facadeStyleData.js';
 import { validateBuildings, decodeBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { landmarkEmissives } from './landmarks-grotemarkt.js';
@@ -54,11 +55,14 @@ import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
 import { createStudents } from './students.js';
-import { initSurface, footprintPose, surfaceY } from './lib/surface.js';
+import { initSurface, footprintPose, footprintY, surfaceY } from './lib/surface.js';
 import { buildRampGround, liftStatic } from './terrain.js';
+import { applyPaving } from './lib/paving.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
 import { loadCityTiles, playEdgeBrake, clampToPlay, createTileCuller } from './hoogkerk.js';
+import { buildCountryside } from './countryside.js';
+import { createTufts } from './tufts.js';
 
 const FIXED_DT = 1 / 60;
 
@@ -104,16 +108,24 @@ async function loadCity() {
   return loadCityTiles(await res.json()); // + city-<tegel>.json van de Hoogkerk-uitbreiding
 }
 
+/** Gemeten gevelstijlen (scripts/facade-styles.mjs); ontbreekt het bestand of ?styles=0: generatorstandaard. */
+async function loadFacadeStyles() {
+  if (new URLSearchParams(location.search).get('styles') === '0') return new Map();
+  try { const res = await fetch('./facade-styles.json'); return res.ok ? decodeStyles(await res.json()) : new Map(); } catch { return new Map(); }
+}
+
 async function main() {
   await paintLoading(4, 'Kaartgegevens laden');
-  const cityP = loadCity(), bldP = loadBuildings('./buildings.bin');
+  const cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles();
   bldP.catch(() => {}); // fout wordt hieronder gemeld; voorkomt unhandled rejection als city.json eerst faalt
   let city, positions;
   try { city = await cityP; }
   catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
   try { positions = await bldP; validateBuildings(city, positions.length); positions = decodeBuildings(positions, city.buildings); }
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
+  applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   await paintLoading(24, 'Stadsgegevens verwerken');
+  applyPaving(city); // bestrating binnen de diepenring (winkelklinker/visgraat, paveWidth tot de gevels), dus vóór initSurface
   initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)
 
   // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).
@@ -148,6 +160,9 @@ async function main() {
 
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
+  buildCountryside(city, world); // sloten, hekken/schrikdraad, heggen, struiken (per tegel; countryside.js)
+  const tufts = createTufts(world.userData.groundMask); // 3D-grasplukjes/bloemen/riet rond de camera (+1 call)
+  if (tufts) scene.add(tufts.mesh);
   scene.add(buildLandmarks(city));
   const props = buildProps(city);
   scene.add(props.group);
@@ -199,6 +214,7 @@ async function main() {
   if (q.get('debug') === '1') window.__game = { car, grid, onFoot, traffic, parked, carMesh, vehicles, props };
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
+  if (props.abriPosterMaterial) day.registerEmissive(props.abriPosterMaterial, 0.85); // abri-vitrines verlicht
   if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
   for (const [m, on] of landmarkEmissives()) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
   await paintLoading(90, 'Speler en omgeving voorbereiden');
@@ -439,12 +455,14 @@ async function main() {
     }
     sky.update(dt); day.update(dt); weather.update(dt, camera); gulls.update(dt); furniture.update?.(traffic.time); horse.update(game.paused ? 0 : dt, onFoot.actor, audio);
     tileCuller.update(camera.position.x, camera.position.z); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
+    tufts?.update(camera.position.x, camera.position.z);
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
     const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;
     sun.target.position.set(sx, 0, sz);
     sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
     sun.target.updateMatrixWorld();
+    props.trees?.update(camera.position, now / 1000); // boom-LOD (vertakt < 120 m) + wind
     getPeople().update(camera, acc / FIXED_DT, now); // voetgangers + fietsers (VAT-figuren, LOD op cameraafstand)
     renderer.render(scene, camera);
     if (freecam.consumeShot()) {

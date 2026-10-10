@@ -25,6 +25,22 @@ Hoogkerk: `?x=-4386.5&z=112.4`), `?time=night`, `?weather=rain`, `?horse=1`, `?p
 
 Spec, plan en voortgang: `docs/superpowers/`.
 
+## Abri-posters
+
+De reclamevitrines in de bushokjes tonen posters uit `public/abri/`.
+
+1. Zet de posters in `public/abri/` als `.webp`, `.jpg` of `.png`, staand in Abri-formaat 118,5 × 175 cm.
+   Aanbevolen resolutie: 1024×1512 (of 512×756), het liefst webp of jpg van maximaal ~300 KB, bijvoorbeeld
+   `cwebp -q 88 -resize 1024 1512 origineel.png -o naam.webp`. Een afwijkende verhouding wordt gecentreerd bijgesneden.
+2. Werk het manifest bij met `npm run abri:index`. Dat schrijft `public/abri/index.json` (`{"posters": [...]}`).
+   Staat dezelfde naam er in meerdere formaten, dan kiest het script webp, dan jpg, dan png. Je kunt `index.json` ook
+   met de hand aanpassen.
+
+Elk bushokje kiest vast (op naam en positie van de halte) een poster voor de voor- en de achterkant. Zijn er twee of
+meer posters, dan verschillen die twee kanten. Alle posters komen samen in één textuuratlas, dus één draw call.
+Is de map leeg, dan tonen de vitrines procedurele placeholder-reclames. Laat grote originelen niet in git staan:
+zet ze in `.gitignore`.
+
 ## Bronnen
 
 | Bron | Gebruikt voor | Licentie |

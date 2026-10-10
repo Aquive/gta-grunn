@@ -12,6 +12,7 @@
  *  - na 1975: divers (rood, bruin, donkere steen, zink, licht).
  * Winkels en horeca hebben vaker een gepleisterde of geschilderde bovengevel (winkelstraten).
  */
+import { photoFacadeChoice } from './facadeStyleData.js';
 
 /** Gevelpaletten (sRGB-hex zoals de gevel er overdag uit moet zien), 6–12 kleuren per categorie. */
 export const FACADE_PALETTES = {
@@ -132,10 +133,13 @@ export function monumentCategory(text) {
 
 /**
  * Basiskeuze voor één pand, zonder buren: { material: 'brick'|'plaster', category, index, hex, source }.
- * Voorrang: OSM building:colour → OSM building:material → monument-materiaalhint → periode + gebruik.
+ * Voorrang: gemeten fotokleur (bld.ps, public/facade-styles.json) → OSM building:colour → OSM building:material →
+ * monument-materiaalhint → periode + gebruik.
  */
 export function facadeChoice(bld) {
   const id = bld.id;
+  const photo = photoFacadeChoice(bld.ps);
+  if (photo) return photo;
   if (bld.colour) {
     const material = PLASTER_MATERIALS.has(bld.material) || (bld.material !== 'brick' && luminance(bld.colour) > 0.6) ? 'plaster' : 'brick';
     return { material, category: 'osm', index: 0, hex: bld.colour, source: 'osm' };
@@ -178,7 +182,7 @@ function bbox(fp) {
 /**
  * Keuze voor alle panden, met buren: in lijstvolgorde; als een eerder pand met een (1 m vergrote) overlappende
  * bbox bijna dezelfde kleur kreeg, schuift de kleurindex binnen de categorie door (en daarna eventueel naar een
- * tweede categorie). OSM-kleuren schuiven nooit. Geeft Map id → keuze.
+ * tweede categorie). OSM- en fotokleuren schuiven nooit. Geeft Map id → keuze.
  */
 export function assignFacades(buildings, { cell = 30, pad = 1 } = {}) {
   const out = new Map();
@@ -196,7 +200,7 @@ export function assignFacades(buildings, { cell = 30, pad = 1 } = {}) {
         if (o.bx[0] <= bx[2] && o.bx[2] >= bx[0] && o.bx[1] <= bx[3] && o.bx[3] >= bx[1]) neigh.add(o);
       }
     }
-    if (choice.source !== 'osm' && neigh.size) {
+    if (choice.source !== 'osm' && choice.source !== 'photo' && neigh.size) { // gemeten kleuren schuiven nooit
       const tooClose = (c) => [...neigh].some((o) => o.choice.material === c.material && colorDistance(o.choice.hex, c.hex) < NEIGHBOUR_MIN_DISTANCE);
       const pal = FACADE_PALETTES[choice.category];
       for (let s = 1; pal && s < pal.colors.length && tooClose(choice); s++) choice = pickInCategory(choice.category, bld.id, choice.source, s);

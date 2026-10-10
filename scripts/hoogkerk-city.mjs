@@ -15,6 +15,7 @@ import { insideRing, nearestOnRing, clipPolylineToRing, ringBounds } from '../sr
 import { centroid } from '../src/lib/polygon.js';
 import { extractPois } from '../src/lib/pois.js';
 import { ringFlats } from '../src/lib/contextOsm.js';
+import { extractRural } from '../src/lib/countryside.js';
 import { aerialTiles, makeAerialSampler, averageFootprintColor, toHex } from '../src/lib/aerial.js';
 import { hkAerialFile, aerialNeeded } from './fetch-hoogkerk.mjs';
 import { extractHouseboats, movableBridgeLines } from '../src/lib/osmWaterside.js';
@@ -62,9 +63,16 @@ export async function buildHoogkerk({ ring, core, coreBagIds }) {
   const toXZ = (n) => { const { x, z } = project(n.lat, n.lon); return [Math.round(x * 10) / 10, Math.round(z * 10) / 10]; };
   const green = [...polys(c.green), ...ringFlats(data, toXZ, (p) => !p.some(inCore) && (p.some(inPlay) || inPlay(centroid(p))))
     .filter((f) => f.kind === 'green' && !f.width && f.points.length >= 4)
-    .map((f) => ({ polygon: f.points }))]
+    .map((f) => (f.sub && f.sub !== 'lawn' ? { polygon: f.points, kind: f.sub } : { polygon: f.points }))]
     .filter((g, i, all) => all.findIndex((h) => JSON.stringify(h.polygon) === JSON.stringify(g.polygon)) === i);
   const plazas = polys(c.plazas);
+  // platteland (lib/countryside.js): sloten, hekken, heggen, bomenrijen (lijnen, geknipt op het speelgebied),
+  // struweel en verhard terrein (vlakken met een hoekpunt of het zwaartepunt erin)
+  const rural = [];
+  for (const it of extractRural(data, toXZ, (p) => !p.some(inCore) && (p.some(inPlay) || inPlay(centroid(p))))) {
+    if (it.polygon) { rural.push(it); continue; }
+    for (const part of clipPolylineToRing(it.points, ring, 2)) if (part.length >= 2) rural.push({ ...it, points: part });
+  }
   const markings = (c.markings ?? []).filter((m) => ext([m.x, m.z]));
   const osmBuildings = c.buildings.filter((b) => !b.landmark && ext(centroid(b.footprint)));
   const props = extractProps(data, roads, { ...ringBounds(ring), contains: (x, z) => ext([x, z]) });
@@ -73,7 +81,7 @@ export async function buildHoogkerk({ ring, core, coreBagIds }) {
   const osmPoiList = osmPois(data).filter(([x, z]) => ext([x, z]));
   const houseboats = extractHouseboats(data, (x, z) => ext([x, z])); // woonboten langs Hoendiep/Westerhaven (canals.js)
   const movable = movableBridgeLines(data);
-  Object.assign(stats, { houseboats: houseboats.length, roads: roads.length, water: water.length, green: green.length, plazas: plazas.length, props: props.length, osmBuildings: osmBuildings.length, pois: pois.length });
+  Object.assign(stats, { houseboats: houseboats.length, rural: rural.length, roads: roads.length, water: water.length, green: green.length, plazas: plazas.length, props: props.length, osmBuildings: osmBuildings.length, pois: pois.length });
   const kerkstraat = roads.filter((r) => r.name === 'Kerkstraat');
   stats.kerkstraat = kerkstraat.length;
 
@@ -123,7 +131,7 @@ export async function buildHoogkerk({ ring, core, coreBagIds }) {
   } catch { console.warn('Hoogkerk: geen BAG-gebruiksdoel-cache; draai node scripts/fetch-hoogkerk.mjs vbo'); }
   let monuments = [];
   try { monuments = JSON.parse(await readFile(HK_CACHE.monumenten, 'utf8')); } catch { console.warn('Hoogkerk: geen monumenten-cache'); }
-  return { roads, water, green, plazas, props, markings, osmBuildings, bag, pois, osmPoiList, vboRows, monuments, houseboats, movable, stats };
+  return { roads, water, green, rural, plazas, props, markings, osmBuildings, bag, pois, osmPoiList, vboRows, monuments, houseboats, movable, stats };
 }
 
 /** Dakkleur uit de Hoogkerk-luchtfoto's voor panden zonder roofColor (ontbrekende tegels: overgeslagen). */

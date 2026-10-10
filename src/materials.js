@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { assignFacades, facadeChoice, roofChoice, WALL_MATERIAL_COLORS } from './lib/facadePalette.js';
+import { paintWinkel, paintVisgraat } from './lib/paving.js';
 
 const BRICK_PALETTE = ['#b5593f', '#c4704f', '#a94e38', '#d08a66', '#e6dccb', '#f1ebe0', '#9c5a44', '#c9825f'];
 
@@ -470,6 +471,30 @@ export function cobbleTexture() {
     tex.needsUpdate = true;
   });
   return tex;
+}
+
+/**
+ * Procedurele bestrating (src/lib/paving.js) als DataTexture: winkelklinker (halfsteensverband + blauwgrijze banden)
+ * en visgraat (Grote Markt). Herhalend, sRGB, met mipmaps en anisotrope filtering tegen moiré op afstand.
+ * userData.meters = [u, v]-maat van één tegel in meters. Eén keer gemaakt, gedeeld door alle wereldtegels.
+ */
+let pavingTex = null;
+export function pavingTextures() {
+  if (pavingTex) return pavingTex;
+  const make = ({ data, width, height, meters }) => {
+    const t = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.UnsignedByteType);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = 8;
+    t.userData.meters = meters;
+    t.needsUpdate = true;
+    return t;
+  };
+  pavingTex = { winkel: make(paintWinkel()), visgraat: make(paintVisgraat()) };
+  return pavingTex;
 }
 
 /** Spitsboogvenster: onderkant y0, hoogte h, breedte w, in tekenmeters. */

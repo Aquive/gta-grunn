@@ -25,8 +25,8 @@ describe('buildProps', () => {
     expect(p.group.children.length).toBeLessThanOrEqual(16);
   });
   it('bomen, bushaltes en lantaarns botsen, fietsenrekken niet', () => {
-    // 2 bomen + 1 lantaarn + 2 abri's + 1 bus (alleen eerste halte, 1 op 3)
-    expect(p.collisionPolygons).toHaveLength(2 + 1 + 2 + 1);
+    // 2 bomen + 1 lantaarn + 2 abri's (geen statische bus meer)
+    expect(p.collisionPolygons).toHaveLength(2 + 1 + 2);
     const grid = createGrid(p.collisionPolygons, 50);
     const car = (x, z) => ({ ...createCar({ x, z, heading: 0 }), x, z });
     expect(findCollision(grid, car(10, 10))).not.toBeNull(); // boom
@@ -34,17 +34,17 @@ describe('buildProps', () => {
     expect(findCollision(grid, car(-5, 5))).not.toBeNull(); // lantaarn (staand)
   });
   it('is deterministisch', () => {
-    const a = buildProps(city).group.children[1].instanceColor.array;
-    expect([...a]).toEqual([...p.group.children[1].instanceColor.array]);
+    const name = 'boom-blad';
+    const a = buildProps(city).group.getObjectByName(name)._colorsTexture.image.data;
+    expect([...a]).toEqual([...p.group.getObjectByName(name)._colorsTexture.image.data]);
   });
   it('werkt zonder props', () => {
     expect(buildProps({ roads: [], props: [] }).group.children).toHaveLength(0);
   });
-  it('zet geen bus bij een halte binnen 4 m van de wegas', () => {
-    const narrow = { roads: city.roads, props: [{ kind: 'busstop', x: 30, z: 2, rot: 1.57, name: 'Smal' }] };
-    const r = buildProps(narrow);
-    expect(r.collisionPolygons).toHaveLength(1); // alleen de abri
-    expect(r.group.children.length).toBeLessThan(buildProps({ roads: city.roads, props: [{ ...narrow.props[0], z: 5 }] }).group.children.length);
+  it('zet geen statische bus bij haltes (alleen het hokje botst)', () => {
+    const r = buildProps({ roads: city.roads, props: [{ kind: 'busstop', x: 30, z: 5, rot: 1.57, name: 'Breed' }] });
+    expect(r.collisionPolygons).toHaveLength(1);
+    expect(r.group.children.map((m) => m.name).sort()).toEqual(['abri-borden', 'abri-frame', 'abri-glas', 'abri-posters']);
   });
 });
 
@@ -82,11 +82,57 @@ describe('bomen in buildProps', () => {
     expect(p.treeStats.removed).toMatchObject({ road: 1, duplicate: 1 });
     expect(p.collisionPolygons).toHaveLength(60);
   });
-  it('gebruikt één stam-mesh en één kroon-mesh per soort (max 7 draw calls)', () => {
+  it('tekent alle bomen met drie BatchedMeshes (schors, blad, verre kroon)', () => {
     const meshes = p.group.children.filter((m) => m.name.startsWith('boom-'));
-    expect(meshes.length).toBeGreaterThan(2);
-    expect(meshes.length).toBeLessThanOrEqual(7);
-    expect(meshes.find((m) => m.name === 'boom-stam').count).toBe(60);
-    expect(meshes.filter((m) => m.name !== 'boom-stam').reduce((a, m) => a + m.count, 0)).toBe(60);
+    expect(meshes.map((m) => m.name).sort()).toEqual(['boom-blad', 'boom-kroon-ver', 'boom-schors']);
+    for (const m of meshes) { expect(m.isBatchedMesh).toBe(true); expect(m.instanceCount).toBe(60); expect(m.castShadow).toBe(true); }
+  });
+  it('LOD: dichtbij vertakt model + blad, ver de vereenvoudigde kroon', () => {
+    const blad = p.group.getObjectByName('boom-blad'), ver = p.group.getObjectByName('boom-kroon-ver');
+    const visible = (m) => Array.from({ length: m.instanceCount }, (_, i) => m.getVisibleAt(i)).filter(Boolean).length;
+    p.trees.update({ x: 50, y: 2, z: 40 }, 1);
+    expect(p.trees.nearCount()).toBe(60);
+    expect(visible(blad)).toBe(60);
+    expect(visible(ver)).toBe(0);
+    p.trees.update({ x: 5000, y: 2, z: 40 }, 2);
+    expect(p.trees.nearCount()).toBe(0);
+    expect(visible(blad)).toBe(0);
+    expect(visible(ver)).toBe(60);
+  });
+  it('vertexbudget per vertakt model blijft binnen 4000', () => {
+    for (const s of Object.values(p.treeStats.models.perType)) expect(s.bark + s.leaves).toBeLessThan(4000);
+  });
+});
+
+describe('abri (bushokje)', () => {
+  const p = buildProps(city);
+  const named = (n) => p.group.children.find((m) => m.name === n);
+  it('frame en glas instanced per halte, posters en borden elk één mesh', () => {
+    expect(named('abri-frame').count).toBe(2);
+    expect(named('abri-glas').count).toBe(2);
+    expect(named('abri-posters').geometry.attributes.position.count).toBe(2 * 3 * 4); // voor, achter, info
+    expect(named('abri-borden').geometry.attributes.position.count).toBe(2 * 2 * 4); // twee kanten
+    expect(p.abriPosterMaterial).toBeTruthy();
+  });
+  it('open voorkant naar de weg, botsingsrechthoek rond het hokje', () => {
+    // halte op z=4 boven de weg z=0: hokje schuift 0,7 m van de weg (z≈4,7); frame-matrix draait lokale +z naar de weg (-z)
+    const e = named('abri-frame').instanceMatrix.array;
+    expect(e[14]).toBeCloseTo(4.7, 1);
+    expect(e[10]).toBeCloseTo(-1, 5); // lokale z-as wijst naar -z (weg)
+    const grid = createGrid(p.collisionPolygons, 50);
+    expect(findCollision(grid, { ...createCar({ x: 40, z: 4.7, heading: 0 }), x: 40, z: 4.7 })).not.toBeNull();
+  });
+});
+
+describe('abri richt zich op de busroute', () => {
+  it('kiest de busroute boven een dichterbij liggende wegas', () => {
+    const c = {
+      roads: [{ name: 'Noordbaan', points: [[-50, 0], [50, 0]] }, { name: 'Zuidbaan', points: [[-50, 10], [50, 10]] }],
+      busRoutes: [{ ref: '8', points: [[-50, 11], [50, 11]], stops: [] }],
+      props: [{ kind: 'busstop', x: 0, z: 4, rot: 1.57, name: 'Midden' }],
+    };
+    const e = buildProps(c).group.children.find((m) => m.name === 'abri-frame').instanceMatrix.array;
+    expect(e[10]).toBeCloseTo(1, 5); // lokale +z (open kant) wijst naar +z: de busroute
+    expect(e[14]).toBeCloseTo(4 - 0.7, 5);
   });
 });
