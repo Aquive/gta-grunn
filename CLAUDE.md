@@ -9,8 +9,9 @@ Browser-GTA in Groningen (three.js r186, vite, vitest). Herkenbaarheid van Groni
 - Echt overleg alleen bij onomkeerbare acties, publiceren/pushen, licenties en beveiliging.
 
 ## Backlog
-- `docs/backlog.md` is de enige backlog: eigen ideeën, zorgpunten uit agentrapporten en open vragen aan de gebruiker.
-- Na elk agentrapport de genoemde zorgen erin zetten; afgeronde punten weghalen. Bij vrije capaciteit de bovenste punten oppakken.
+- `docs/backlog.md` is de enige backlog. Alles wat de gebruiker vraagt of meldt gaat er eerst op (gemarkeerd **[G]**), plus eigen ideeën en zorgpunten uit agentrapporten.
+- Indeling op zwaarte: Licht / Middel / Zwaar. Oppakken van licht naar zwaar; binnen een groep [G] eerst. Lopend werk staat onder *Lopend*.
+- Na elk agentrapport de zorgen erin zetten; afgeronde punten weghalen.
 
 ## Parallel werken met agents
 - Maximaal ~4 implementatie-agents tegelijk (10 cores). Nieuwe taak pas starten als er een klaar is.
