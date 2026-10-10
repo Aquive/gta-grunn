@@ -201,6 +201,7 @@ async function main() {
   if (q.get('debug') === '1') window.__game = { car, grid, onFoot, traffic, parked, carMesh, vehicles, props };
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
+  if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
   for (const [m, on] of landmarkEmissives()) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
   await paintLoading(90, 'Speler en omgeving voorbereiden');
 

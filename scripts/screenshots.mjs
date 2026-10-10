@@ -145,6 +145,7 @@ const spots = [
   { name: 'hoogkerk-overzicht', query: '?cam=-4380,300&from=s&d=260&y=120', wait: 6000 },
   { name: 'kaart-hoogkerk', query: '?kaart=heel', key: 'k', wait: 1000 },
   { name: 'rand-corridor', query: '?cam=-2950,395&from=s&d=60&y=25', wait: 6000 },
+  { name: 'aweg-aansluiting', query: '?cam=-800,430&from=e&d=110&y=45', wait: 6000 },
   // Studentenverenigingen: Vindicat (Grote Markt) en Dizkartes (Peperstraat), overdag en 's nachts
   { name: 'studenten-vindicat-dag', query: '?cam=118,50&from=w&d=8&y=3.2' },
   { name: 'studenten-vindicat-nacht', query: '?time=night&cam=118,50&from=w&d=8&y=3.2' },
@@ -167,6 +168,17 @@ const spots = [
   // Echte gevelfoto's uit Mapillary (taak 47): telkens met (na) en zonder (voor, ?photos=0); data lokaal, niet in git
   ...[['grotemarkt', '?cam=166,136&from=e&d=13&y=4'], ['vismarkt', '?cam=-30,212&from=nw&d=26&y=7'], ['oude-ebbinge', '?cam=-5,-227&from=sw&d=7&y=2.5'], ['herestraat', '?cam=160,492&from=w&d=11&y=3']]
     .flatMap(([n, q]) => [{ name: `foto-${n}`, query: q, wait: 2500 }, { name: `foto-${n}-voor`, query: `${q}&photos=0`, wait: 1000 }]),
+  // Poeleplein: terrasblok in het midden, terrassen langs de gevels (lib/terrace.js); avond met gloeiende heaters
+  { name: 'poeleplein-terras', query: '?cam=292,116&from=e&d=28&y=7&ly=1', click: '#whatsnew-panel .wn-title' },
+  { name: 'poeleplein-terras-avond', query: '?cam=290,117&from=w&d=30&y=4&ly=1&time=evening', click: '#whatsnew-panel .wn-title' },
+  { name: 'poeleplein-terras-nacht', query: '?cam=288,116&from=nw&d=9&y=2.2&ly=1&time=night', click: '#whatsnew-panel .wn-title' },
+  // Bevolking: kinderen, vrouwen, ouderen (stok, rollator, pet), kinderwagen en hond aan de lijn; ?crowddemo=x,z[,lengte]
+  // zet van elk groepstype één neer op de Grote Markt, de Herestraat-spots tonen de gewone mix (overdag/'s nachts)
+  { name: 'mensen-demo', query: '?crowddemo=60,50,3&cam=61.5,48&from=n&d=4.5&y=1.4&ly=0.7', wait: 9000 },
+  { name: 'mensen-demo-overzicht', query: '?crowddemo=60,50,4&cam=55,47&from=nw&d=6&y=1.5&ly=0.7', wait: 9000 },
+  { name: 'mensen-kinderwagen', query: '?crowddemo=60,50,3&cam=52.5,48.5&from=sw&d=4&y=1.3&ly=0.6', wait: 9000 },
+  { name: 'mensen-herestraat', query: '?x=108&z=375&h=0.38&cam=86,318&from=s&d=16&y=1.7&ly=1.1', wait: 20000 },
+  { name: 'mensen-herestraat-nacht', query: '?time=night&x=108&z=375&h=0.38&cam=86,318&from=s&d=16&y=1.7&ly=1.1', wait: 20000 },
 ];
 // ONLY=naam1,naam2 beperkt de run tot die spots
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;

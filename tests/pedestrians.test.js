@@ -94,3 +94,19 @@ describe('pedestrians: lopen en stoppen', () => {
     for (const p of sim.peds) expect(Math.abs(p.x - 2100)).toBeLessThan(300);
   });
 });
+
+describe('voetgangersdichtheid', () => {
+  it('klontert niet: in een gebied met weinig looproute blijft het aantal actieve voetgangers beperkt', async () => {
+    const { buildWalkAreas, createPedestrians, PED_PER_WEIGHT, PED_MIN_ACTIVE } = await import('../src/lib/pedestrians.js');
+    // groot net in het oosten (meer dan de helft van de gebieden), één kort pad ver in het westen
+    const roads = [];
+    for (let i = 0; i < 40; i++) roads.push({ kind: 'footway', width: 2, points: [[i * 50, 0], [i * 50, 400]] });
+    roads.push({ kind: 'footway', width: 2, points: [[-5000, 0], [-5000, 60]] });
+    const sim = createPedestrians(buildWalkAreas(roads, []), { center: null });
+    sim.step(0.016, { x: -5000, z: 30, heading: 0, speed: 0 });
+    const active = sim.peds.filter((p) => !p.hidden).length;
+    expect(active).toBe(Math.max(PED_MIN_ACTIVE, Math.round(60 / PED_PER_WEIGHT)));
+    sim.step(0.016, { x: 1000, z: 200, heading: 0, speed: 0 }); // terug in het drukke net: weer iedereen
+    expect(sim.peds.filter((p) => !p.hidden).length).toBe(sim.peds.length);
+  });
+});

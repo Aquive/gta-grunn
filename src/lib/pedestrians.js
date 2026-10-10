@@ -6,9 +6,14 @@ import { bboxOf, pointInPolygon } from './polygon.js';
 import { mulberry32 } from './traffic.js';
 import { createNearPool, boxOfPoints } from './nearPool.js';
 
+// p.pace: snelheidsfactor per voetganger (standaard 1; src/crowd.js zet die per persona, ouderen ~0,75)
 export const PED = { count: 120, speed: 1.3, radius: 0.22, stopDist: 3, hotWeight: 3, cooldown: 3, hitSpeed: 1.5 };
 export const PED_DESPAWN = 180;       // m van de speler (per as)
 export const PED_RESPAWN = [40, 150]; // m van de speler
+// Dichtheid: hooguit één voetganger per PED_PER_WEIGHT gewicht (≈ m looproute, Herestraat/Grote Markt ×3) in de buurt;
+// anders klonterden alle voetgangers samen op de paar paden in een rustige wijk of de corridor.
+export const PED_PER_WEIGHT = 35;
+export const PED_MIN_ACTIVE = 10; // dorpskern/corridor niet uitgestorven
 const HOT_ROAD = /Herestraat/;
 const HOT_PLAZA = /^Grote Markt$/;
 const PLAYER = { length: 4.2, width: 1.9 };
@@ -64,7 +69,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
   const peds = [];
   for (let i = 0; i < (areas.length ? count : 0); i++) {
     peds.push({ id: i, area: -1, x: 0, z: 0, heading: 0, prevX: 0, prevZ: 0, prevHeading: 0, speed: 0,
-      t: 0, tt: 0, lat: 0, tx: 0, tz: 0, ox: 0, oz: 0, cooldown: 0, retry: 0, stopped: false });
+      t: 0, tt: 0, lat: 0, tx: 0, tz: 0, ox: 0, oz: 0, cooldown: 0, retry: 0, stopped: false, pace: 1 });
   }
   let ref0 = center ? { x: center.x, z: center.z } : null;
   const P = { x: 0, z: 0, dx: 0, dz: 0 };
@@ -80,6 +85,12 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
     let lo = 0, hi = cum.length - 1;
     while (lo < hi) { const m = (lo + hi) >> 1; if (cum[m] < r) lo = m + 1; else hi = m; }
     return near ? near.idx[lo] : lo;
+  }
+  /** Aantal voetgangers dat rond ref actief mag zijn (gewicht van de looproutes in de buurt). */
+  function budgetAt(ref) {
+    const near = nearAreas(ref.x, ref.z);
+    const w = near.idx.length && near.idx.length < areas.length / 2 ? near.total : total;
+    return Math.min(peds.length, Math.max(PED_MIN_ACTIVE, Math.round(w / PED_PER_WEIGHT)));
   }
   const pt = [0, 0];
   function pointInArea(a) {
@@ -121,7 +132,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
         if (d < lo || d > hi) continue;
         p.area = ai; p.x = x; p.z = z;
       }
-      p.ox = p.oz = 0; p.cooldown = 0; p.speed = PED.speed;
+      p.ox = p.oz = 0; p.cooldown = 0; p.speed = PED.speed * p.pace;
       newTarget(p);
       place(p);
       p.prevX = p.x; p.prevZ = p.z; p.prevHeading = p.heading;
@@ -136,11 +147,14 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
       for (const p of peds) if (!relocate(p, ref0, 6, PED_RESPAWN[1])) relocate(p, ref0, 6, Infinity);
     }
     const ref = player ?? ref0;
+    const budget = budgetAt(ref);
     let hits = 0;
     const k = 1 - Math.exp(-dt * 1.5);
     for (let i = 0; i < peds.length; i++) {
       const p = peds[i];
       p.prevX = p.x; p.prevZ = p.z; p.prevHeading = p.heading;
+      if (i >= budget) { p.hidden = true; p.area = -1; p.speed = 0; continue; } // boven de dichtheid: verborgen
+      p.hidden = false;
       if (p.retry > 0) p.retry -= dt;
       else if (p.area < 0 || Math.abs(p.x - ref.x) > PED_DESPAWN || Math.abs(p.z - ref.z) > PED_DESPAWN) {
         if (relocate(p, ref, PED_RESPAWN[0], PED_RESPAWN[1])) continue;
@@ -172,7 +186,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
         if (!p.stopped) { p.ox -= p.ox * k; p.oz -= p.oz * k; } // duw-offset veert pas terug als de speler weg is
         if (!p.stopped) {
           const rem = p.tt - p.t;
-          const s = PED.speed * dt;
+          const s = PED.speed * p.pace * dt;
           if (Math.abs(rem) <= s) { p.t = p.tt; newTarget(p); } else p.t += rem > 0 ? s : -s;
         }
         const dir = p.tt >= p.t ? 1 : -1;
@@ -180,11 +194,11 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
         if (!p.stopped) p.heading = Math.atan2(P.dx * dir, -P.dz * dir);
       } else if (!p.stopped) {
         const dx = p.tx - p.x, dz = p.tz - p.z;
-        const d = Math.sqrt(dx * dx + dz * dz), s = PED.speed * dt;
+        const d = Math.sqrt(dx * dx + dz * dz), s = PED.speed * p.pace * dt;
         if (d <= s) { p.x = p.tx; p.z = p.tz; newTarget(p); }
         else { p.x += (dx / d) * s; p.z += (dz / d) * s; p.heading = Math.atan2(dx, -dz); }
       }
-      p.speed = p.stopped ? 0 : PED.speed;
+      p.speed = p.stopped ? 0 : PED.speed * p.pace;
     }
     return hits;
   }
