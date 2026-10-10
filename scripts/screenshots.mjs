@@ -145,6 +145,7 @@ const spots = [
   { name: 'hoogkerk-overzicht', query: '?cam=-4380,300&from=s&d=260&y=120', wait: 6000 },
   { name: 'kaart-hoogkerk', query: '?kaart=heel', key: 'k', wait: 1000 },
   { name: 'rand-corridor', query: '?cam=-2950,395&from=s&d=60&y=25', wait: 6000 },
+  { name: 'aweg-aansluiting', query: '?cam=-800,430&from=e&d=110&y=45', wait: 6000 },
   // Studentenverenigingen: Vindicat (Grote Markt) en Dizkartes (Peperstraat), overdag en 's nachts
   { name: 'studenten-vindicat-dag', query: '?cam=118,50&from=w&d=8&y=3.2' },
   { name: 'studenten-vindicat-nacht', query: '?time=night&cam=118,50&from=w&d=8&y=3.2' },
