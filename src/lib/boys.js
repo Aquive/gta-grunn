@@ -3,7 +3,7 @@
 // Rendering via de gedeelde VAT-renderer (src/boys.js); geen deel van de menigte/dichtheidsbudget (pedestrians.js).
 import { project } from './coords.js';
 import { hash01 } from './horse.js';
-import { hexToLinear, partBit, pickLook } from './people.js';
+import { BOY_CELLS, hexToLinear, partBit, pickLook } from './people.js';
 import { distToPlayer } from './pedestrians.js';
 
 /** Kerkstraat 86, 9745 CL Hoogkerk: PDOK Locatieserver (adres, WGS84), geprojecteerd zoals de rest van de kaart. */
@@ -11,9 +11,10 @@ export const KERKSTRAAT_86 = project(53.21926447, 6.50031652);
 
 /**
  * Het huis staat aan de westzijde van de straat (voorgevel op x ≈ −4405); de wegrand ligt op x ≈ −4398,3.
- * De jongens staan op het trottoir/voortuinpad ertussen. z loopt langs de straat (zuid = +z).
+ * BGT-grondlaag (ground.bin): trottoir (tegels/voetpad) ligt op x ≈ −4399,6…−4397,7 (rijbaan daarna); x < −4399,6 is erf
+ * (voortuin). De jongens staan daarom op x ≈ −4399,0 / −4398,5, midden op het trottoir. z loopt langs de straat (zuid = +z).
  */
-export const BOYS_HOME = { x: -4401.6, z: 14.6 };
+export const BOYS_HOME = { x: -4399.0, z: 14.6 };
 /** Waar de speler hen kan vinden: op de rijbaan, 7 m ten oosten van het huis, kijkend naar het westen. */
 export const BOYS_SPAWN = { x: -4394.6, z: 14.6, heading: -Math.PI / 2 };
 
@@ -21,8 +22,8 @@ export const BOY = { speed: 0.85, radius: 0.22, stopDist: 2.2, hitSpeed: 1.5, co
 
 /** Vaste verschijning. scale: kinderen in de menigte 0,55–0,70; 8 jaar iets kleiner, 10 jaar iets groter. */
 export const BOY_SPECS = [
-  { name: 'Daan (8)', age: 8, cell: 43, scale: 0.62, hair: '#a88a4a', cap: null, backpack: true, dx: 0.0, dz: -1.1, span: 2.6, seed: 8 },
-  { name: 'Sem (10)', age: 10, cell: 46, scale: 0.72, hair: '#100d0b', cap: null, backpack: false, dx: 0.5, dz: 1.2, span: 3.4, seed: 10 },
+  { name: 'Daan (8)', age: 8, cell: BOY_CELLS.darkBlond, scale: 0.62, hair: '#7a5a2c', cap: null, backpack: true, dx: 0.0, dz: -1.1, span: 2.6, seed: 8 },
+  { name: 'Sem (10)', age: 10, cell: BOY_CELLS.black, scale: 0.72, hair: '#0b0908', cap: null, backpack: false, dx: 0.5, dz: 1.2, span: 3.4, seed: 10 },
 ];
 
 /** Look voor de VAT-renderer: pickLook als basis (zelfde velden als de menigte), dan vaste cel, maat en kleuren. */
