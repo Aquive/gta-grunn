@@ -59,3 +59,67 @@ describe('slapen en wakker worden van fietsers', () => {
     expect(awake()).toBe(40);
   });
 });
+
+describe('slapen en wakker worden van auto\'s en bussen', () => {
+  const recount = (tr) => {
+    const c = new Int32Array(tr.edgeCount.length);
+    for (const a of tr.agents) if (a.kind === 'car' && !a.removed && a.edge >= 0) c[a.edge]++;
+    return Array.from(c);
+  };
+  it('auto\'s: hooguit 2 wissels per stap, niet in beeld of dichtbij, edgeCount klopt', () => {
+    const tr = createTraffic(buildRoadGraph(grid()), { cars: 60, bikes: 0, rng: mulberry32(11), center: null });
+    const p = { x: 0, z: 0, heading: 0 };
+    for (let i = 0; i < 30; i++) tr.step(0.1, p);
+    const cars = tr.agents.filter((a) => a.kind === 'car');
+    const awakeSet = () => new Set(cars.filter((a) => !a.removed));
+    const n0 = awakeSet().size;
+    expect(n0).toBeGreaterThan(10);
+    tr.setDensity(0.3);
+    let slept = 0;
+    for (let i = 0; i < 600; i++) {
+      const before = awakeSet();
+      tr.step(0.1, p);
+      const now = awakeSet();
+      const gone = [...before].filter((a) => !now.has(a));
+      expect(gone.length).toBeLessThanOrEqual(2);
+      for (const a of gone) if (a.dormant) expect(Math.hypot(a.x - p.x, a.z - p.z)).toBeGreaterThanOrEqual(45);
+      slept += gone.length;
+      if (i % 20 === 0) expect(Array.from(tr.edgeCount)).toEqual(recount(tr));
+    }
+    expect(slept).toBeGreaterThan(0);
+    expect(awakeSet().size).toBeLessThan(n0);
+    tr.setDensity(1);
+    for (let i = 0; i < 600; i++) {
+      const before = awakeSet();
+      tr.step(0.1, p);
+      const added = [...awakeSet()].filter((a) => !before.has(a));
+      expect(added.length).toBeLessThanOrEqual(2);
+      for (const a of added) expect(Math.hypot(a.x - p.x, a.z - p.z)).toBeGreaterThanOrEqual(150);
+      if (i % 20 === 0) expect(Array.from(tr.edgeCount)).toEqual(recount(tr));
+    }
+    expect(Array.from(tr.edgeCount)).toEqual(recount(tr));
+    expect(awakeSet().size).toBeGreaterThanOrEqual(n0 - 2);
+  });
+  it('bussen slapen alleen buiten beeld en komen terug', () => {
+    const buses = [0, 1, 2, 3].map((i) => ({ points: [[-500, i * 70 + 160], [500, i * 70 + 160]] }));
+    const tr = createTraffic(buildRoadGraph(grid()), { cars: 0, bikes: 0, buses, rng: mulberry32(8), center: null });
+    const p = { x: 0, z: 0, heading: 0 };
+    for (let i = 0; i < 20; i++) tr.step(0.1, p);
+    const bs = tr.agents.filter((a) => a.kind === 'bus');
+    expect(bs.length).toBeGreaterThan(1);
+    const awake = () => bs.filter((a) => !a.removed).length;
+    tr.setLifeDensity({ bus: 0 });
+    let prev = awake();
+    for (let i = 0; i < 600; i++) {
+      const before = bs.filter((a) => !a.removed);
+      tr.step(0.1, p);
+      for (const a of before.filter((b) => b.removed)) expect(Math.hypot(a.x - p.x, a.z - p.z)).toBeGreaterThanOrEqual(45);
+      expect(prev - awake()).toBeLessThanOrEqual(2); prev = awake();
+    }
+    expect(awake()).toBeLessThan(bs.length);
+    tr.setLifeDensity({ bus: 1 });
+    for (let i = 0; i < 1500; i++) tr.step(0.1, p);
+    expect(bs.filter((a) => a.dormant).length).toBe(0);
+    expect(awake()).toBe(bs.length);
+  });
+});
