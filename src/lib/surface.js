@@ -45,6 +45,13 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
   };
   polys(city.plazas, PLAZA);
   polys(city.green, GREEN);
+  // BGT-grondvlakken (src/ground.js) liggen op GREEN; gaten tellen (t: 3)
+  for (const g of city.ground ?? []) {
+    const y = GREEN;
+    if (!g.rings?.[0] || g.rings[0].length < 3) continue;
+    const b = bboxOf(g.rings[0]);
+    add(b.minX, b.maxX, b.minZ, b.maxZ, g.rings.length > 1 ? { t: 3, y, rings: g.rings, ...b } : { t: 1, y, poly: g.rings[0], ...b });
+  }
   for (const br of city.bridges ?? []) {
     const c = Math.cos(br.rot), s = Math.sin(br.rot), hl = br.length / 2, hwd = br.width / 2;
     const ext = Math.abs(c) * hl + Math.abs(s) * hwd, exz = Math.abs(s) * hl + Math.abs(c) * hwd;
@@ -66,6 +73,9 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
         if (ex * ex + ez * ez <= it.hw2) best = it.y;
       } else if (it.t === 1) {
         if (x >= it.minX && x <= it.maxX && z >= it.minZ && z <= it.maxZ && pointInPolygon([x, z], it.poly)) best = it.y;
+      } else if (it.t === 3) {
+        if (x >= it.minX && x <= it.maxX && z >= it.minZ && z <= it.maxZ && pointInPolygon([x, z], it.rings[0])
+          && !it.rings.some((h, k) => k > 0 && pointInPolygon([x, z], h))) best = it.y;
       } else {
         const px = x - it.x, pz = z - it.z;
         if (Math.abs(px * it.c + pz * it.s) <= it.hl && Math.abs(-px * it.s + pz * it.c) <= it.hwd) best = it.y;

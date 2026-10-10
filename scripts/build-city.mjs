@@ -23,6 +23,7 @@ import { unionOutline, ringBounds, insideRing } from '../src/lib/playArea.js';
 import { pastureFences, roadsideTrees, treeRowTrees } from '../src/lib/countryside.js';
 import { splitCity } from '../src/lib/cityTiles.js';
 import { buildHoogkerk, addHoogkerkRoofColors } from './hoogkerk-city.mjs';
+import { writeGround } from './bgt-ground.mjs';
 import { extractHouseboats, movableBridgeLines, markMovable } from '../src/lib/osmWaterside.js';
 import { calibrate } from '../src/lib/ahn.js';
 import { inWater } from '../src/lib/bridges.js';
@@ -278,6 +279,8 @@ async function main() {
   city.core = core;
   const rb = ringBounds(ring);
   city.bounds = { minX: Math.floor(rb.minX), maxX: Math.ceil(rb.maxX), minZ: Math.floor(rb.minZ), maxZ: Math.ceil(rb.maxZ) };
+  // BGT-grondlaag (npm run fetch:bgt) → public/ground.bin; zonder cache een leeg bestand
+  await writeGround(city);
   const { core: coreCity, tiles } = splitCity(city);
   const json = JSON.stringify(coreCity);
   await mkdir('public', { recursive: true });

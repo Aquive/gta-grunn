@@ -19,6 +19,7 @@ import { createWaterLevel } from './lib/waterLevel.js';
 import { liftTriangles } from './lib/liftGeometry.js';
 import { createGroundMask, createGroundMaterial, createGrassMaterial, setGrassKind } from './grass.js';
 import { PAVE_ID, cumulativeLengths, segmentUv, rotatedUv } from './lib/paving.js';
+import { buildGround } from './ground.js';
 
 /** public/buildings.bin → Int16Array (v5: xyz per vertex in 4 cm-eenheden rond de gebouwoorsprong, 9 per driehoek); main.js decodeert naar meters. */
 export async function loadBuildings(url) {
@@ -325,7 +326,7 @@ function addIf(group, mesh) {
   if (mesh) group.add(mesh);
 }
 
-const TILED = ['roads', 'buildings', 'water', 'green', 'plazas'];
+const TILED = ['roads', 'buildings', 'water', 'green', 'plazas', 'ground'];
 /**
  * Wereld = kern (binnenstad, items zonder `tile`, exact als voorheen) + per uitbreidingstegel (Hoendiep-corridor,
  * Hoogkerk; cityTiles.js) een eigen groep met dezelfde opbouw. Tegelgroepen staan standaard uit; de tegel-culler
@@ -369,8 +370,18 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   group.add(ground);
   }
 
+  // BGT-grondlaag (src/ground.js): exacte vlakken voor groen, trottoirs, parkeervlakken, onverhard en kades, op de
+  // GREEN-hoogte ónder de OSM-wegstroken en -pleinen (die houden hun bestrating, paving.js) en ónder het OSM-groen
+  // (zelfde hoogte, polygonOffset-variant 'textured' wint). De BGT vult de lege/beige gebieden met de echte vormen.
+  // Zonder ground.bin (of met ?bgt=0) blijft alles zoals voorheen.
+  if (city.ground?.length) {
+    const { meshes, materials } = buildGround(city.ground);
+    for (const m of meshes) group.add(m);
+    (group.userData.roadMaterials ??= []).push(...materials);
+  }
+
   // groen: procedureel gras per soort (aGrassKind: gazon, weiland, bos, sportveld, akker, struweel; grass.js)
-  addIf(group, merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN')));
+  addIf(group, merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', SURFACE_PRIORITY.textured)));
 
   const waterMat = new THREE.MeshStandardMaterial({ color: WATER_COLOR, roughness: 0.15, metalness: 0.3, normalMap: waterNormalTexture(), normalScale: new THREE.Vector2(0.15, 0.15) });
   const waterGeos = [];
