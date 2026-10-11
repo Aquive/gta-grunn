@@ -11,6 +11,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
 - [ ] `WEBGL_multi_draw` in Firefox/Safari meten, terugval voor BatchedMesh. (agent `multidraw`, Sonnet)
 - [ ] **[G]** Voorsorteerpijlen uit `turn:lanes`, richtingspijlen op wegwijzers, bord Paterswoldseweg. (agent `voorsorteer`, Sonnet)
+- [ ] Gevelverlichting: kabeldoorhang, weggelaten lampen, brug- en tunnelverlichting, doorstroming 89 verkeerslichten. (agent `licht4`, Sonnet)
 
 ## Licht
 - [ ] Onderdoorgang: haltepaal, market, redLight, horse, countryside en posters geven geen yHint (staan nu niet bij onderdoorgangen); tweede Suikerzijdepad-stuk (x −1568…−1581) uitgesneden zonder dek.
