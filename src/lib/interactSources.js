@@ -1,6 +1,7 @@
 // Bronnen voor de interactables-registry (puur): abri-posters en gevels/monumenten. Zie interactables.js voor het itemformaat.
 import { ABRI } from '../abri.js';
 import { POSTER_W_M, POSTER_H_M } from './abriPosters.js';
+import { boardText } from './stopBoard.js';
 import { createFootprintIndex, facadeAnchors } from './facadeAnchors.js';
 
 /** Lokale abri-offset (lx, lz) en richting (0,±1) → wereld, voor een abri op (ax, az) met draaiing `face` (rad, om y). */
@@ -43,7 +44,7 @@ export function abriItems(stops, placements, groundY) {
       label: `dienstregeling ${name}`, verb: 'Bekijk', kind: 'dienstregeling', range: 3,
       framing: { dist: 1.6, height: 1.45, lookY: I.y0 + I.h / 2, fov: 50 },
       info: () => ({
-        titel: `Dienstregeling halte ${name}`, omschrijving: `Vertrektijden en netkaart bij de bushalte ${name}. Haltenaam en lijnen volgen de openbare vervoerdata.`,
+        titel: `Dienstregeling halte ${name}`, omschrijving: s.board?.length ? `${boardText(s.board)}\n\nHaltenaam, lijnen, bestemmingen en frequenties volgen de openbare vervoerdata (OpenOV GTFS).` : `Vertrektijden en netkaart bij de bushalte ${name}. Haltenaam en lijnen volgen de openbare vervoerdata.`,
         bouwjaar: null, architect: null, rijksmonument: null, bron: 'OpenOV GTFS / OpenStreetMap', licentie: 'CC0 / ODbL',
       }),
     });
