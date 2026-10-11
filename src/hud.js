@@ -1,4 +1,6 @@
 import { landmarkLabel } from './lib/landmarkLabels.js';
+import { getLandmarkInfo } from './lib/landmarkInfo.js';
+import { pickLabels } from './lib/wikidata.js';
 import { stepMinimapRange } from './lib/mapZoom.js';
 import { createRoadIndex, nearestRoadName } from './lib/nearestRoad.js';
 
@@ -15,6 +17,7 @@ export function createHud(city, { range = 220 } = {}) {
     if (dir) { range = stepMinimapRange(range, dir); scale = W / (range * 2); }
   });
   const roadIndex = createRoadIndex(city.roads);
+  let wdLabels = null; // Wikidata-namen als aanvulling op de landmarklabels (lazy: wikidata.json is dan geladen)
   const signEl = document.getElementById('streetsign');
   const clockEl = document.getElementById('clock');
   let clockText = '';
@@ -93,6 +96,24 @@ export function createHud(city, { range = 220 } = {}) {
         g.strokeText(label, 6, 3); g.fillText(label, 6, 3);
         g.restore();
         g.fillStyle = '#f0c040';
+      }
+      if (!wdLabels) {
+        const manual = [];
+        for (const b of city.buildings) if (b.landmark && landmarkLabel(b.landmark) && b.footprint?.length) manual.push({ label: landmarkLabel(b.landmark), x: b.footprint[0][0], z: b.footprint[0][1] });
+        wdLabels = getLandmarkInfo()?.labelCandidates({ manual, manualLandmarkIds: [...new Set(city.buildings.filter((b) => b.landmark && landmarkLabel(b.landmark)).map((b) => b.landmark))] }) ?? [];
+      }
+      if (wdLabels.length) {
+        const R = range * 1.1, c = Math.cos(car.heading), sn = Math.sin(car.heading);
+        g.font = '10px system-ui'; g.lineWidth = 2; g.lineJoin = 'round'; g.strokeStyle = '#0b0e12'; g.fillStyle = '#e8dcae';
+        for (const m of pickLabels(wdLabels, scale, { minGapPx: 48, view: { minX: car.x - R, maxX: car.x + R, minZ: car.z - R, maxZ: car.z + R } }).slice(0, 6)) {
+          const dx = (m.x - car.x) * scale, dz = (m.z - car.z) * scale;
+          const sx = dx * c + dz * sn, sy = -dx * sn + dz * c;
+          if (Math.hypot(sx, sy) > W / 2 - 4 - m.label.length * 2) continue;
+          g.save(); g.translate(m.x * scale, m.z * scale); g.rotate(car.heading);
+          g.beginPath(); g.arc(0, 0, 2, 0, Math.PI * 2); g.fill();
+          g.strokeText(m.label, 5, 3); g.fillText(m.label, 5, 3);
+          g.restore();
+        }
       }
       g.strokeStyle = '#ffd400'; g.lineWidth = 3; g.lineCap = 'butt'; // bussen als gele streepjes
       for (const bus of buses) {

@@ -26,6 +26,7 @@ import { createBigMap } from './bigmap.js';
 import { createFreeCam } from './freecam.js';
 import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
+import { loadLandmarkInfo } from './lib/landmarkInfo.js';
 import { createMonumentSign } from './monumentSign.js';
 import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
 import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
@@ -146,6 +147,7 @@ async function main() {
   let city, positions;
   try { city = await cityP; }
   catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
+  await loadLandmarkInfo(city); // Wikidata-namen en infokaartjes (optioneel; ontbreekt het bestand dan leeg)
   const groundBuf = await groundP;
   city.ground = groundBuf ? assignGroundTiles(decodeGround(groundBuf), city.core) : [];
   try { positions = await bldP; validateBuildings(city, positions.length); positions = decodeBuildings(positions, city.buildings); }

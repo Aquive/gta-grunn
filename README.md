@@ -50,6 +50,7 @@ zet ze in `.gitignore`.
 | BAG via [PDOK](https://www.pdok.nl/) (Kadaster) | gebruiksdoel per pand (wonen/winkel/kantoor); BAG-panden Hoogkerk | CC0 |
 | [AHN4](https://www.ahn.nl/) via PDOK (WCS dtm_05m/dsm_05m) | kadehoogte boven het water, talud of kademuur, brugdekhoogtes (`npm run fetch:ahn`, cache in `.cache/ahn/`) | CC0 |
 | [Bomen gemeente Groningen](https://data.overheid.nl/dataset/2aa46314-58cd-432f-844f-891bd9d38bb2) (WFS maps.groningen.nl) | boompositie, soort, hoogteklasse en monumentale status (`npm run fetch:bomen`, cache in `.cache/bomen/`) | CC BY 4.0 |
+| [Wikidata](https://www.wikidata.org/) (SPARQL query.wikidata.org) | herkenbare namen, omschrijving, bouwjaar, architect, Commons-bestandsnaam en Wikipedia-titel van bezienswaardigheden; kaartlabels en infokaartjes (`npm run fetch:wikidata` → `public/wikidata.json`, cache in `.cache/wikidata/`) | CC0 |
 | BGT via PDOK (Kadaster) | grondvlakken: verharding, groen, water (in ontwikkeling) | CC0 |
 | PDOK Luchtfoto RGB ([Beeldmateriaal Nederland](https://www.beeldmateriaal.nl/)) | gevel- en dakkleuren | CC BY 4.0 |
 | [Rijksdienst voor het Cultureel Erfgoed](https://monumentenregister.cultureelerfgoed.nl/) | rijksmonumenten en hun omschrijving | open data (CC0) |
