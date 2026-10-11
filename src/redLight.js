@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { surfaceY } from './lib/surface.js';
+import { groundY as surfaceY } from './lib/surface.js';
 import { layerMaterial } from './layers.js';
 import { streetEdge } from './lib/streetEdge.js';
 import { decodeFc } from './lib/facadeClass.js';

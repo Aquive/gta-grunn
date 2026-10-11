@@ -146,20 +146,23 @@ const tmp = new THREE.Matrix4();
 const lowLift = (field) => (x, z) => (field.twoLevel(x, z) ? field.liftLow(x, z) : field.lift(x, z));
 
 /** Laat de instanties van `mesh` het veld volgen: nu en bij elke latere setMatrixAt. */
-function liftInstances(mesh, lift) {
+function liftInstances(mesh, lift, hide) {
   if (mesh.userData.lifted) return 0;
   mesh.userData.lifted = true;
   const set = mesh.setMatrixAt.bind(mesh);
   mesh.setMatrixAt = (i, m) => {
     tmp.copy(m);
     const e = tmp.elements;
+    if (hide && hide(e[12], e[14])) e.fill(0, 0, 11);
     e[13] += lift(e[12], e[14]);
     set(i, tmp);
   };
   let n = 0;
   for (let i = 0; i < mesh.count; i++) {
     mesh.getMatrixAt(i, tmp);
-    const e = tmp.elements, dy = lift(e[12], e[14]);
+    const e = tmp.elements;
+    if (hide && hide(e[12], e[14])) { e.fill(0, 0, 11); set(i, tmp); n++; continue; } // in de sleuf: weg
+    const dy = lift(e[12], e[14]);
     if (!dy) continue;
     e[13] += dy;
     set(i, tmp);
@@ -227,7 +230,7 @@ export function liftStatic(root, { maxHeight = 1.5, minY = -0.5, maxEdge = 2 } =
   root.traverse((o) => {
     if (o.userData?.noLift) return;
     if (o.isInstancedMesh) {
-      const n = liftInstances(o, lowLift(field));
+      const n = liftInstances(o, lowLift(field), field.inSleuf);
       if (n) { stats.instanced++; stats.instances += n; }
       return;
     }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { surfaceY } from './lib/surface.js';
+import { groundY as surfaceY } from './lib/surface.js';
 import {
   HOOGKERK_TARGET, createHorseSim, footfalls, hoofGain, horsePose, nearestRoadPath, parseHorseParam, pickKerkstraat,
 } from './lib/horse.js';

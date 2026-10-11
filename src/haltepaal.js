@@ -2,7 +2,7 @@
 // Eén InstancedMesh met vertexkleuren: +1 draw call.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { surfaceY } from './lib/surface.js';
+import { groundY as surfaceY } from './lib/surface.js';
 import { signAtlas, SIGN_COLS } from './props.js';
 
 const box = (w, h, d, x, y, z, colour) => {

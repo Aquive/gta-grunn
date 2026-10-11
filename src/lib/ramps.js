@@ -356,6 +356,12 @@ export function createLiftField(bridges = [], { roads = null } = {}) {
     const b = rawLift(x, z);
     return b > 0 && cut(x, z) < b - 0.05 && onDeck(x, z);
   }
+  /** In de sleuf: de uitsnede ligt meer dan 0,5 m onder het opritveld (ook onder het dek). */
+  function inSleuf(x, z) {
+    if (!hasUnder) return false;
+    const b = rawLift(x, z);
+    return b > 0.5 && cut(x, z) < b - 0.5;
+  }
   /** Langs (≤ 45°) een onderdoorgang, binnen zijn verharding + schouder? */
   function underAlong(x, z, heading) {
     if (!hasUnder) return false;
@@ -395,7 +401,7 @@ export function createLiftField(bridges = [], { roads = null } = {}) {
     }
     return false;
   }
-  return { lift, liftLow, twoLevel, underAlong, deckEdge, rawLift, zones, ramps, touches, underpasses: under };
+  return { lift, liftLow, twoLevel, inSleuf, underAlong, deckEdge, rawLift, zones, ramps, touches, underpasses: under };
 }
 
 /** Grootste helling (dy/ds) langs een rechte lijn a→b, bemonsterd per `step` m. */
