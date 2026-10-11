@@ -8,13 +8,13 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] Haltepalen: sommige op GTFS-coördinaat buiten speelgebied of op een plein (UMCG Noord) — snappen naar stoeprand; bord zonder lijnnummers/haltenaam; 4,7 m eerder stoppen kan bij kruispunt de kruispuntrand raken; geen open deuren/in- en uitstappers. (agent `halte2`, Sonnet)
-- [ ] Abri-borden: gemiddelde frequenties i.p.v. vertrektijden; rijrichting niet gebruikt (beide kanten van de weg kunnen dezelfde lijnenlijst tonen). (agent `halte2`, Sonnet)
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
 - [ ] Groninger Museum: botsing, binnenpaden, plint boven water; Rosse buurt: vitrines met botsing, ramen niet over deuren. (agent `museum`, Sonnet)
 - [ ] Belijning: pijl per rijstrook, pijlen alleen op BGT-asfalt, fietssymbool op fietsstroken, zebra's binnen de rijbaan, haaientanden in woonbuurten. (agent `belijning`, Sonnet)
+- [ ] Abri-vertrektijden zijn benaderd (vaste tussentijd per uur): echte tijden uit GTFS `stop_times`. (agent `gtfstijden`, Sonnet)
 
 ## Licht
+- [ ] Bushaltes: geen open deuren/in- en uitstappers (na `fps`, bus-meshes); van de 100 GTFS-haltes blijft maar 1 losse paal over (rest <25 m van een abri) — nagaan of dat klopt; kruispuntvrij schuiven (`lib/busStopClear.js`, tot 22 m) niet in beeld gecontroleerd.
 - [ ] Z-fighting rest: daklijsten van `groteMarktExtras` niet gemeten; ~135 m² BGT-overlap blijft door zelfsnijdende ringen. Bewaker: `node scripts/coplanar-check.mjs`.
 - [ ] Kades rest: Suikerzijdepad dwarshelling ~26%; credit-URL's waterschappen zijn homepages i.p.v. peilbesluiten; grens Eemsboezem/Electra zelf uit AHN afgeleid.
 - [ ] Verkeer: verhard vlakje midden op de rijbaan in Hoogkerk (kant 2902) geeft de meeste 'wielen op stoep' — BGT-artefact opruimen; fietsers zonder bochtpad; bochtpaden niet in beeld gecontroleerd.
