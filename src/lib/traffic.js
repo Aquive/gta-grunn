@@ -390,6 +390,8 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return true;
   }
 
+  // Extra obstakels (cirkels {x, z, r}) die auto's en fietsers in hun volgafstand meenemen; setObstacles(fn) ververst ze per stap.
+  let obstacles = [], obstacleFn = null;
   // Scratch voor gapAhead: geen objecten of closures per stap.
   let gap = Infinity, byAgent = false, byBus = false;
   function lookAt(a, fx, fz, ox, oz, len, wid, isAgent) {
@@ -447,6 +449,16 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
         if (o === a || o.removed || Math.abs(o.x - a.x) >= 46 || Math.abs(o.z - a.z) >= 46) continue;
         if (o.kind === 'bus') lookAtBus(a, fx, fz, o); else lookAt(a, fx, fz, o.x, o.z, lenOf(o), widOf(o), true);
       }
+      // overige obstakels (paard, bierfiets): cirkels uit setObstacles, in de volgafstand zoals een bus (lang wachten)
+      if (a.kind !== 'bus') {
+        for (let i = 0; i < obstacles.length; i++) {
+          const o = obstacles[i];
+          if (Math.abs(o.x - a.x) >= 46 || Math.abs(o.z - a.z) >= 46) continue;
+          const before = gap;
+          lookAt(a, fx, fz, o.x, o.z, 2 * o.r, 2 * o.r, true);
+          if (gap < before) byBus = true;
+        }
+      }
     }
   }
 
@@ -473,6 +485,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
 
   let simulationTime = 0, lastRef = null, budgetT = 0, budget = Infinity, lifeAcc = 0, lifeWait = 0;
   function step(dt, player = null) {
+    obstacles = obstacleFn ? obstacleFn() : obstacles;
     simulationTime += dt;
     if (!player0) {
       player0 = { x: player?.x ?? 0, z: player?.z ?? 0, heading: player?.heading ?? 0 };
@@ -731,7 +744,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return agents.filter((a) => a.kind === 'car' && !a.removed && Math.abs(a.x - x) <= r && Math.abs(a.z - z) <= r && Math.hypot(a.x - x, a.z - z) <= r);
   }
 
-  return { agents, routes, step, nearbyRects, removeAgent, setDensity, setLifeDensity, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
+  return { agents, routes, step, nearbyRects, setObstacles(fn) { obstacleFn = fn; }, removeAgent, setDensity, setLifeDensity, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
 }
 
 /** Ligt het bushokje (`shelter`) aan de rechterkant van de rijstrook (deur kant stoep)? Hokjes aan de overkant horen bij de andere richting. */

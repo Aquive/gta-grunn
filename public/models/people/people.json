@@ -8,7 +8,7 @@
  "layout": {
   "width": 1518,
   "rowsPerFrame": 1,
-  "height": 68
+  "height": 92
  },
  "clips": {
   "walk": {
@@ -30,6 +30,10 @@
   "hold": {
    "start": 52,
    "frames": 16
+  },
+  "drink": {
+   "start": 68,
+   "frames": 24
   }
  },
  "height": 1.76,
@@ -37,31 +41,31 @@
  "buffers": {
   "vat": {
    "offset": 0,
-   "length": 412896,
+   "length": 558624,
    "type": "Uint16"
   },
   "uv": {
-   "offset": 825792,
+   "offset": 1117248,
    "length": 3036,
    "type": "Float32"
   },
   "part": {
-   "offset": 837936,
+   "offset": 1129392,
    "length": 1518,
    "type": "Uint8"
   },
   "head": {
-   "offset": 839456,
+   "offset": 1130912,
    "length": 1518,
    "type": "Uint8"
   },
   "index0": {
-   "offset": 840976,
+   "offset": 1132432,
    "length": 6600,
    "type": "Uint16"
   },
   "index1": {
-   "offset": 854176,
+   "offset": 1145632,
    "length": 2922,
    "type": "Uint16"
   }
