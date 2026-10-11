@@ -13,7 +13,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Licht
 - [ ] Verkeerscull (`?trafficcull=0`): cull draait vóór de camera-update (1 frame achter, ruime marge) — bij snel draaien kan aan de schermrand iets opduiken; netter is cullen ná de camera-update. LOD-wissel rijdende auto's op 75 m mogelijk zichtbaar bij lage camera.
-- [ ] Onbekende zware post (~200k driehoeken, MeshStandardMaterial) in `?stats=1`: niet de verkeers-InstancedMeshes (die zijn ~140k) — uitzoeken wat het is.
+- [ ] (agent `zwarepost`, Sonnet) Onbekende zware post (~200k driehoeken, MeshStandardMaterial) in `?stats=1`: niet de verkeers-InstancedMeshes (die zijn ~140k) — uitzoeken wat het is.
 - [ ] Eindreview laag: wandelaars met volgers op dek boven onderdoorgang staan op laag niveau; ~1600 kleurstrings/frame bij autolichten; speldatum/dagtype schuift niet door na middernacht; herkomst/licentie abri-poster `ptt-tegenwind.webp` vastleggen (L7); map.md: waarschuwing dat cellCull eigen `setMatrixAt` overschrijft (rapport `eindreview-report.md`)
 - [ ] Geparkeerd-LOD (75/65 m, `?parkedlod=0`): verre vorm grof (niet onder 75 m zetten); CPU-render +0,3–0,5 ms door `updateLod` elke 4e frame — nagaan of het goedkoper kan.
 - [ ] Dienstregeling: representatieve week (wk 1-12, za 5-12, zo 6-12-2026) — bij nieuwe feed `npm run fetch:gtfs`; feestdagen buiten die week; ritten na middernacht gebruiken dagtype van dezelfde dag; nachtritten 00–05 benaderd.
