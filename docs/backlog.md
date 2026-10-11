@@ -9,14 +9,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Straatmaterialen: echte keienstraten binnen de diepenring (Martinikerkhof, Hoge der A, Turftorenstraat, Broerstraat, A-Kerkhof?) in `streetProfiles.js`; erf binnen de diepenring is overal baksteen (ook tuinen); straten op de diepenringrand houden tegels; contextring en zijkant brugdekken nog effen; rijsporen kloppen niet op eenrichting/brede wegen; baksteen leest egaal op >30 m; Trompkade-overlap. (agent `keien`, Sonnet)
-- [ ] Verkeersbundel (agent `verkeer3`, Sonnet):
-  - [ ] Buslijnen: lijn 8 terugrichting heet "Hoogkerk dorp" (0 ritten/u); lijnen 1/3/4/10 delen dezelfde as door de binnenstad (veel bussen op één straat?); display-atlas 28 tegels (~30 MB GPU) verkleinen.
-  - [ ] Verkeer (VCP): 3 OSM-afslagverboden komen niet op de graaf (Vismarkt, Paterswoldseweg/Eeldersingel, Hereweg-zuid) + 2 overgeslagen (richting onduidelijk): nalopen. Laadtijd na VCP opnieuw meten op rustige machine.
-  - [ ] Busrijstrook Gedempte Zuiderdiep na `oneway:psv=no` controleren (bussen mogelijk verschoven).
-- [ ] Gemeente-WFS deel 2: verkeerslichten (83 centrum) vergelijken/aanvullen in `trafficSignals.js`; wandverlichting (364) en overspanningsverlichting (424) toevoegen (agent `licht2`, Sonnet).
-- [ ] **[G]** Weginrichting deel 2: zebrapaden, haaientanden, rand-/middenstrepen, fietsstroken en busbaan uit OSM op de BGT-rijbaan (agent `belijning`, Sonnet).
 
 ## Licht
+- [ ] Belijning: 'BUS'-tekst niet in close-up bekeken, fietssymbool op de strook ontbreekt; tanden op voorrangskruispunten kunnen in woonbuurten te veel zijn; uitritten zonder tanden; zebra's kunnen half getekend zijn waar OSM-breedte buiten de BGT valt.
+- [ ] Gevelverlichting: kabels zonder doorhang; 61 wandlampen en 90 overspanningen zonder bruikbare gevel weggelaten; tunnel-/brugverlichting ontbreekt. Verkeerslichten nu 89 (gemeente + OSM): auto's stoppen op meer kruispunten — doorstroming nalopen.
+- [ ] Busstrook Gedempte Zuiderdiep en buskeertijd niet visueel gecontroleerd.
 - [ ] Bus: livery-zwaai loopt over de ruiten; wielen sturen niet mee; geen derde deur; ~3.300 driehoeken per bus (LOD); gelede bus (18 m) vraagt ander agent-formaat in `traffic.js`.
 - [ ] Abri-borden: gemiddelde frequenties i.p.v. vertrektijden; rijrichting niet gebruikt (beide kanten van de weg kunnen dezelfde lijnenlijst tonen).
 - [ ] Woonboten: ~155k driehoeken (~880/boot) en nooit geculd (één mesh per materiaal) — LOD of per-tegel; ark-daken ~1 m boven de kade; loopplank snijdt soms de kademuur.
