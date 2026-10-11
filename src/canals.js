@@ -193,6 +193,9 @@ function polygonIndex(polys, cell = 32) {
   };
 }
 
+/** Hoogste oprit-lift (m) aan de landkant van een grastalud; hoger (tegen een oprit) wordt kademuur. */
+const TALUD_MAX_LIFT = 1.2;
+
 export function buildCanals(city) {
   const group = new THREE.Group();
   const bridges = city.bridges ?? [];
@@ -244,7 +247,10 @@ export function buildCanals(city) {
       const rot = Math.atan2(p.b[1] - p.a[1], p.b[0] - p.a[0]);
       const mx = (p.a[0] + p.b[0]) / 2, mz = (p.a[1] + p.b[1]) / 2;
       if (museumNear(mx, mz, p.nx, p.nz)) continue;
-      if (p.bank === 'talud' && !p.bridge) {
+      // een talud dat tegen een oprit/dek op komt (lift groot over TALUD_W) zou een bijna verticaal groen paneel worden
+      // ('vinnen'): daar een kademuur, zoals de rest van de kade langs de oprit
+      const steep = p.bank === 'talud' && !p.bridge && [p.a, [mx, mz], p.b].some((q) => lift(q[0] + p.nx * TALUD_W, q[1] + p.nz * TALUD_W) > TALUD_MAX_LIFT);
+      if (p.bank === 'talud' && !p.bridge && !steep) {
         // grasoever: van net onder het waterpeil (0,4 m het water in) schuin omhoog naar het maaiveld, TALUD_W landinwaarts
         stats.talud++;
         const lo = (q) => [q[0] - p.nx * 0.4, level(q[0], q[1]) - 0.3, q[1] - p.nz * 0.4];

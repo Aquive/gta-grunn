@@ -9,9 +9,12 @@
  * @param {(x: number, z: number) => number} lift
  * @param {(minX: number, maxX: number, minZ: number, maxZ: number) => boolean} touches  raakt dit bbox een zone?
  * @param {number} maxEdge
+ * @param {{ test: Function, edge: number }|null} fine  extra fijne onderverdeling (rand ≤ edge m) voor driehoeken waarvoor
+ *   test(minX, maxX, minZ, maxZ) waar is: langs een sprong in het veld (dekrand van een onderdoorgang) blijven zo de
+ *   schuine driehoeken smal in plaats van 2 m brede 'vinnen'
  * @returns {{ pos, attrs, changed: boolean }}  changed = false: niets geraakt, de invoer komt ongewijzigd terug
  */
-export function liftTriangles(pos, attrs, liftFn, touches, maxEdge = 2) {
+export function liftTriangles(pos, attrs, liftFn, touches, maxEdge = 2, fine = null) {
   const names = Object.keys(attrs);
   const lift = memoXZ(liftFn); // onderverdeelde driehoeken delen hun hoekpunten: elk punt één keer door het veld
   const nTri = pos.length / 9;
@@ -31,7 +34,7 @@ export function liftTriangles(pos, attrs, liftFn, touches, maxEdge = 2) {
   const outPos = grow();
   const outAttr = Object.fromEntries(names.map((n) => [n, grow()]));
   const outList = names.map((n) => outAttr[n]);
-  const m2 = maxEdge * maxEdge;
+  const m2 = maxEdge * maxEdge, f2 = fine ? fine.edge * fine.edge : Infinity;
   // vertex = array [x, y, z, ...attributen achter elkaar] (offset per naam): geen objecten per hoekpunt
   const offs = [], sizes = [];
   let stride = 3;
@@ -67,10 +70,11 @@ export function liftTriangles(pos, attrs, liftFn, touches, maxEdge = 2) {
     }
   };
   const split = (a, b, c, depth) => {
-    if (depth < 12 && (h2(a, b) > m2 || h2(b, c) > m2 || h2(c, a) > m2)) {
+    const e2 = Math.max(h2(a, b), h2(b, c), h2(c, a));
+    if (depth < 12 && (e2 > m2 || e2 > f2)) {
       const minX = Math.min(a[0], b[0], c[0]), maxX = Math.max(a[0], b[0], c[0]);
       const minZ = Math.min(a[2], b[2], c[2]), maxZ = Math.max(a[2], b[2], c[2]);
-      if (touches(minX, maxX, minZ, maxZ)) {
+      if ((e2 > m2 || fine.test(minX, maxX, minZ, maxZ)) && touches(minX, maxX, minZ, maxZ)) {
         const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
         split(a, ab, ca, depth + 1); split(ab, b, bc, depth + 1); split(ca, bc, c, depth + 1); split(ab, bc, ca, depth + 1);
         return;

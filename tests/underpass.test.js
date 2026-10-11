@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createLiftField, findUnderpasses, UNDER_MIN_H } from '../src/lib/ramps.js';
 import { createSurfaceIndex, initSurface, surfaceY, surfaceAlong, footprintPose, groundLowY, underDeck } from '../src/lib/surface.js';
+import { liftTriangles } from '../src/lib/liftGeometry.js';
 import { roadLayer, isBridgeTag } from '../src/lib/osm.js';
 
 // Hoge vaste brug (7,5 m) over een kanaal langs x; de weg loopt noord-zuid (langs z). Een fietspad langs de
@@ -111,5 +112,27 @@ describe('onderdoorgangen', () => {
     const r2 = roads.filter((r) => r.id !== 3 && r.id !== 1 && r.id !== 2);
     const up = findUnderpasses(r2, createLiftField([bridge]).rawLift);
     expect(up.corridors.length).toBe(0);
+  });
+});
+
+describe('dekrand: geen brede vinnen', () => {
+  const field = createLiftField([bridge], { roads });
+  // grote grondvlakte over de onderdoorgang, onderverdeeld op het veld
+  const ground = new Float32Array([-60, 0, -60, 60, 0, -60, -60, 0, 60, 60, 0, -60, 60, 0, 60, -60, 0, 60]);
+  const widest = (fine) => {
+    const res = liftTriangles(ground, {}, field.lift, field.touches, 2, fine);
+    const p = res.pos;
+    let worst = 0;
+    for (let t = 0; t < p.length; t += 9) {
+      const ys = [p[t + 1], p[t + 4], p[t + 7]];
+      if (Math.max(...ys) - Math.min(...ys) < 2) continue; // alleen steile driehoeken
+      const xs = [p[t], p[t + 3], p[t + 6]], zs = [p[t + 2], p[t + 5], p[t + 8]];
+      worst = Math.max(worst, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)));
+    }
+    return worst;
+  };
+  it('zonder fijne rand zijn steile driehoeken brede, met fijne rand smal', () => {
+    expect(widest(null)).toBeGreaterThan(1);
+    expect(widest({ test: field.deckEdge, edge: 0.3 })).toBeLessThan(0.6);
   });
 });

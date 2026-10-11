@@ -368,6 +368,19 @@ export function createLiftField(bridges = [], { roads = null } = {}) {
     }
     return false;
   }
+  /**
+   * Ligt de dekrand (waar lift van het dek naar de uitsnede springt) binnen deze rechthoek? Voor extra fijne
+   * onderverdeling (liftGeometry `fine`): anders hangen er 2 m brede verticale driehoeken ('vinnen') aan het portaal.
+   */
+  function deckEdge(minX, maxX, minZ, maxZ) {
+    if (!hasUnder || !under.decks.length) return false;
+    const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, r = Math.hypot(maxX - minX, maxZ - minZ) / 2 + 0.05;
+    for (const d of under.decks) {
+      if (Math.abs(itemDist(d, cx, cz) - d.hw) > r) continue;
+      if (r > 3 || cut(cx, cz) - r < rawLift(cx, cz)) return true;
+    }
+    return false;
+  }
   /** Overlapt de rechthoek [minX, maxX] × [minZ, maxZ] een zone? */
   function touches(minX, maxX, minZ, maxZ) {
     for (let cx = Math.floor(minX / CELL); cx <= Math.floor(maxX / CELL); cx++) {
@@ -382,7 +395,7 @@ export function createLiftField(bridges = [], { roads = null } = {}) {
     }
     return false;
   }
-  return { lift, liftLow, twoLevel, underAlong, rawLift, zones, ramps, touches, underpasses: under };
+  return { lift, liftLow, twoLevel, underAlong, deckEdge, rawLift, zones, ramps, touches, underpasses: under };
 }
 
 /** Grootste helling (dy/ds) langs een rechte lijn a→b, bemonsterd per `step` m. */
