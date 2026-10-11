@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { carColor, trafficCarKind, createCarBatches, anchorsOf } from './traffic.js';
 import { CAR_KINDS, PASSENGER_CAR_KINDS } from './car-mesh.js';
-import { MODEL_DIMS } from './lib/carModels.js';
+import { MODEL_DIMS, wheelFootprint } from './lib/carModels.js';
 import { parkedCars, parkedColorId, parkedRing } from './lib/parking.js';
 import { createGrid, queryGrid } from './lib/collision.js';
 import { rectIntersectsPolygon } from './lib/polygon.js';
@@ -52,8 +52,8 @@ export function buildParkedCars(city, collisionPolygons, carMeshFactory, roadAt 
 
   const m4 = new THREE.Matrix4(), color = new THREE.Color(), euler = new THREE.Euler();
   const place = (car) => {
-    const T = tuningFor(car.kind); // banden op het maaiveld: halve wielbasis en spoorbreedte per carrosserie
-    const f = footprintPose(car.x, car.z, car.heading, T.wheelbase / 2, T.width / 2 - 0.1);
+    const W = wheelFootprint(car.kind); // banden op het maaiveld: halve wielbasis en spoorbreedte per carrosserie (WHEEL_SPEC)
+    const f = footprintPose(car.x, car.z, car.heading, W.hl, W.hw);
     m4.makeRotationFromEuler(euler.set(f.pitch, -car.heading, f.roll, 'YXZ')); // half op de stoep: schuin, zoals echt
     m4.setPosition(car.x, f.y, car.z);
     car.instances = batches.map(({ mesh, ids }) => {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { wrapAngle } from './lib/pose.js';
 import { footprintPose } from './lib/surface.js';
+import { wheelFootprint } from './lib/carModels.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createPedZoneIndex, inPedZone } from './lib/pedZone.js';
 import { createPolice, WANTED } from './lib/police.js';
@@ -60,7 +61,7 @@ export function createPoliceSystem(city, grid = null, search = location.search) 
       if (!c.active) continue;
       const h = c.prevHeading + wrapAngle(c.heading - c.prevHeading) * alpha;
       const cx = c.prevX + (c.x - c.prevX) * alpha, cz = c.prevZ + (c.z - c.prevZ) * alpha;
-      copMatrix(mat, tilt, cx, cz, h);
+      copMatrix(mat, tilt, cx, cz, h, undefined, variants[c.id].kind);
       const bi = combos.indexOf(`${variants[c.id].kind}/${variants[c.id].bar}`);
       bodies[bi].mesh.setMatrixAt(kb[bi]++, mat);
       for (const l of lampLocal[c.id]) {
@@ -97,8 +98,9 @@ export function createPoliceSystem(city, grid = null, search = location.search) 
 }
 
 /** Politieauto-matrix op het oppervlak: positie, koers en dezelfde langs-/dwarshelling als verkeer en speler (footprintPose). */
-export function copMatrix(mat, tilt, x, z, heading, sample) {
-  const f = footprintPose(x, z, heading, 1.3, 0.8, sample);
+export function copMatrix(mat, tilt, x, z, heading, sample, kind = 'wagon') {
+  const w = wheelFootprint(kind);
+  const f = footprintPose(x, z, heading, w.hl, w.hw, sample);
   mat.makeRotationY(-heading);
   if (f.pitch) mat.multiply(tilt.makeRotationX(f.pitch));
   if (f.roll) mat.multiply(tilt.makeRotationZ(f.roll));
