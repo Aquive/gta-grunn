@@ -17,6 +17,11 @@ import { bayGrid, parkedFromBays, mergeParked, roadFlow } from './lib/parkeervak
 // Dynamisch: remove(car) verbergt een auto (de speler stapt erin), add(...) parkeert een auto (de vorige auto van de
 // speler). De grid-administratie doet de aanroeper (addToGrid/removeFromGrid met car.ring).
 
+export const LOD_FAR = 75; // m: naar de verre carrosserie voorbij FAR, terug onder FAR − 10 (hysterese)
+/** `?parkedlod=0` zet de verre carrosserie uit (A/B). */
+function parkedLodEnabled() {
+  try { return typeof location === 'undefined' || new URLSearchParams(location.search).get('parkedlod') !== '0'; } catch { return true; }
+}
 const SPARE = 32; // ruimte voor achtergelaten speler-auto's; daarna verdwijnt de oudste
 
 export function buildParkedCars(city, collisionPolygons, carMeshFactory, roadAt = null) {
@@ -56,8 +61,9 @@ export function buildParkedCars(city, collisionPolygons, carMeshFactory, roadAt 
     if (PASSENGER_CAR_KINDS.includes(kind)) plate.translate(0, anchorsOf(kind).plateDy, 0);
     return mergeGeometries([cg.detail, plate]);
   };
+  const lodOn = parkedLodEnabled();
   const batches = createCarBatches(carMeshFactory, CAR_KINDS, raw.length + SPARE,
-    [vc({ metalness: 0.35, roughness: 0.4 }), vc({ metalness: 0.4, roughness: 0.35 }), vc({ roughness: 0.9 })], withPlates);
+    [vc({ metalness: 0.35, roughness: 0.4 }), vc({ metalness: 0.4, roughness: 0.35 }), vc({ roughness: 0.9 })], withPlates, lodOn);
   for (const { mesh } of batches) { mesh.perObjectFrustumCulled = true; group.add(mesh); }
 
   const m4 = new THREE.Matrix4(), color = new THREE.Color(), euler = new THREE.Euler();
@@ -73,6 +79,28 @@ export function buildParkedCars(city, collisionPolygons, carMeshFactory, roadAt 
     });
     batches[0].mesh.setColorAt(car.instances[0], color.set(car.color));
   };
+
+  // LOD: voorbij LOD_FAR m (terug onder FAR − 10 m) per instance de eenvoudige carrosserie (lib/carLod.js), zelfde batch
+  const setLod = (car, on) => {
+    car.lod = on;
+    batches.forEach(({ mesh, ids, lodIds }, i) => mesh.setGeometryIdAt(car.instances[i], (on ? lodIds : ids)[car.kind]));
+  };
+  let lodNear = 0;
+  const farM = (() => { try { const v = Number(new URLSearchParams(location.search).get('parkedlodfar')); return v > 0 ? v : LOD_FAR; } catch { return LOD_FAR; } })(); // dev: ?parkedlodfar=<m>
+  /** Zet auto's op afstand van (x, z) op de verre of volle carrosserie; goedkoop genoeg om elke paar frames aan te roepen. */
+  function updateLod(x, z) {
+    if (!lodOn) return 0;
+    let changed = 0, near = 0;
+    const far2 = farM * farM, near2 = (farM - 10) ** 2 * (farM > 10 ? 1 : 0);
+    for (const car of cars) {
+      if (!car.instances) continue;
+      const dx = car.x - x, dz = car.z - z, d2 = dx * dx + dz * dz;
+      if (car.lod ? d2 < near2 : d2 > far2) { setLod(car, !car.lod); changed++; }
+      if (!car.lod) near++;
+    }
+    lodNear = near;
+    return changed;
+  }
 
   const cars = raw.map((c) => {
     const kind = trafficCarKind(c.id);
@@ -109,5 +137,5 @@ export function buildParkedCars(city, collisionPolygons, carMeshFactory, roadAt 
     return cars.filter((c) => Math.abs(c.x - x) <= r && Math.abs(c.z - z) <= r && Math.hypot(c.x - x, c.z - z) <= r);
   }
 
-  return { group, collisionPolygons: cars.map((c) => c.ring), get count() { return cars.length; }, cars, remove, add, near };
+  return { group, updateLod, get lodNear() { return lodNear; }, collisionPolygons: cars.map((c) => c.ring), get count() { return cars.length; }, cars, remove, add, near };
 }
