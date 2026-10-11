@@ -9,7 +9,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
-- [ ] Boerderijen: erven uit OSM, loodsen, Groninger boerderijtype met schuurdeuren/riet. (agent `boerderij2`, Sonnet)
 - [ ] NDW-borden: C17–C21, D2/D3, F3/F4, J-borden, B3–B5, hoge stapels, kijkrichting tweerichting. (agent `borden3`, Sonnet)
 - [ ] Klein: LADEN/LOSSEN-richting, Wikidata-buurpandsnap, credit-URL's waterschappen, haltepalen-verdeling. (agent `klein5`, Sonnet)
 
@@ -28,7 +27,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] NDW-drukte: alleen zondag ~12:00 gemeten (actuele minuutwaarde) — fetch herhalen op een werkdag in de spits (`npm run fetch:ndw-intensiteit -- --herhaal=N`); tijdvakken niet gekoppeld aan `dayclock`; Hoendiep '35% te rustig' niet bevestigd.
 - [ ] Autohoogte: bus-wielbasis speler 6 m vs. mesh 6,7 m (vastgepind in `car.test`); politie zonder eigen speler-tuning. A-brug-spawn: `?fresh=1&x=-466&z=310.4&h=-1.47`.
 - [ ] Inritten: hellingen effen gekleurd (geen bestratingstextuur); korte trede aan uiteinden randhelling mogelijk; BGT-uitrit zonder OSM-weg alleen bij stoep-/flat-buur; `inrittenFor` (~75 ms) kan naar build-time.
-- [ ] Boerderijen: maar ~3 erven herkenbaar (BAG-panden ontbreken in het buitengebied); loodsen rond (-2250,670) misschien bedrijfsunits; schuurdeuren, lichtstraat en rieten dak ontbreken.
+- [ ] Boerderijen: deur vaak in de lange zijgevel (BAG knipt kopgevels); uilenbord ontbreekt; riet alleen kleur; kop-hals-romp als één pand zonder deur; lichtstraat +1 draw call per tegel (≤5); rolpoort loods en lichtstraat niet in beeld (`?x=-3447&z=437&h=1.57&fresh=1`).
 - [ ] Volgers: hondenblaf (`audio.bark`) niet beluisterd; niet in het spel bekeken (`?crowddemo=x,z`).
 - [ ] Straatmaterialen rest: A-Kerkhof nagaan (OSM paving_stones vs. foto); 90°-keperverband; OSM-banden zonder goot; contextring en zijkant brugdekken effen; Trompkade-overlap.
 - [ ] Politie: terugsnappen naar de weg bij rammen (>15 m, `COP.offRoadFree`) niet in beeld gecontroleerd (`?wanted=3`).
