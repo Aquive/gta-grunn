@@ -4,6 +4,7 @@
 // alleen waar een horecazaak (OSM amenity=bar/cafe/restaurant/pub) in de buurt zit; een volledige set waar de
 // strook diep genoeg is, anders een smal bistrotafeltje met twee stoelen tegen de gevel.
 // Looppaden (OSM-voetpaden over het plein, met hun breedte) en rijbanen blijven vrij; niets in gebouwen.
+import { cityEpoch } from './cityVersion.js';
 import { bboxOf, pointInPolygon, distToSegment, segmentsIntersect, polygonTester } from './polygon.js';
 
 export const HORECA = new Set(['bar', 'cafe', 'restaurant', 'pub', 'biergarten']);
@@ -16,8 +17,11 @@ export const FACADE_TERRACE_PLAZAS = ['Grote Markt'];
 const terraceMemo = new WeakMap();
 export function cityTerraces(city) {
   // market.js en treeKeepouts.js vragen allebei; de uitkomst is alleen-lezen en hangt alleen van de stadsdata af
-  let all = terraceMemo.get(city);
-  if (!all) { all = computeTerraces(city); terraceMemo.set(city, all); }
+  // (pleinen, wegen, panden, horeca-POI's): opnieuw na een tegelwissel (cityEpoch)
+  const m = terraceMemo.get(city);
+  if (m && m.epoch === cityEpoch()) return m.all;
+  const all = computeTerraces(city);
+  terraceMemo.set(city, { epoch: cityEpoch(), all });
   return all;
 }
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { signedArea2 } from './lib/polygon.js';
+import { cityEpoch } from './lib/cityVersion.js';
 
 /** Afstand van punt tot de dichtstbijzijnde wegsegment-polylijn; geeft ook de segmentrichting. */
 function nearestSegment(px, pz, roads) {
@@ -23,11 +24,12 @@ function nearestSegment(px, pz, roads) {
  * Zijden van een footprint die binnen `maxDist` van een weg met naam `name` liggen (midden van de zijde) en
  * er ongeveer evenwijdig aan lopen. Elke zijde: {ax, az, bx, bz, len, nx, nz} met (nx, nz) = buitennormaal.
  */
-// wegen per naam, eenmalig per wegenlijst (streetSides wordt per pand aangeroepen, ~ duizenden keren)
+// wegen per naam, eenmalig per wegenlijst (streetSides wordt per pand aangeroepen, ~ duizenden keren);
+// opnieuw als de lijst groeit of na een tegelwissel (cityEpoch: ook bij in-place vervangen met gelijke lengte)
 const namedMemo = new WeakMap();
 function roadsNamed(roads, name) {
   let m = namedMemo.get(roads);
-  if (!m || m.n !== roads.length) namedMemo.set(roads, (m = { n: roads.length, byName: new Map() }));
+  if (!m || m.n !== roads.length || m.epoch !== cityEpoch()) namedMemo.set(roads, (m = { n: roads.length, epoch: cityEpoch(), byName: new Map() }));
   let named = m.byName.get(name);
   if (!named) m.byName.set(name, (named = roads.filter((r) => r.name === name)));
   return named;
