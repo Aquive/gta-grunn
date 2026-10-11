@@ -150,3 +150,25 @@ export function findPersonaId(group, pred = () => true, start = 0, limit = 10000
   }
   return -1;
 }
+
+/**
+ * Eerste vrije plek voor een volger: kandidaten [right, fwd] t.o.v. de leider (gewenst, halve zijafstand, recht achter
+ * de leider); isBlocked(x, z) test op gevels. Alles geblokkeerd → de plek van de leider zelf.
+ * @returns {[number, number]} wereldpositie
+ */
+export function pickFreeSlot(x, z, h, cands, isBlocked) {
+  for (const [r, f] of cands) {
+    const w = offsetToWorld(x, z, h, r, f);
+    if (!isBlocked(w[0], w[1])) return w;
+  }
+  return [x, z];
+}
+
+/** Kandidaat-plekken voor volger k met gewenste plek (right, fwd): ernaast, dichter bij de leider, daarachter. */
+export const slotCandidates = (right, fwd, k) => [[right, fwd], [right * 0.5, fwd], [0, -0.9 - 0.7 * k]];
+
+/** Doel op `dist` m van (px, pz) weg van (ax, az) (wegspringen na een aanrijding). */
+export function fleeTarget(px, pz, ax, az, dist) {
+  const dx = px - ax, dz = pz - az, d = Math.hypot(dx, dz) || 1;
+  return [px + (dx / d) * dist, pz + (dz / d) * dist];
+}

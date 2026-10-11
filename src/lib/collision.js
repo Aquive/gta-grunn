@@ -55,6 +55,24 @@ export function queryGrid(grid, corners) {
   return [...out];
 }
 
+/**
+ * Staat (x, z) binnen `margin` m van een statische polygoon (gebouw, prop)? Voor voetgangers/volgers: alleen de
+ * cel van het punt, bbox-voorselectie, daarna het punt en vier punten op `margin` afstand. Geen allocaties.
+ */
+const PB = [0, 0];
+export function pointBlocked(grid, x, z, margin = 0.25) {
+  const list = grid.ncells.get(nkey(Math.floor(x / grid.cellSize), Math.floor(z / grid.cellSize)));
+  if (!list) return false;
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    if (e.poly.broken || x < e.minX - margin || x > e.maxX + margin || z < e.minZ - margin || z > e.maxZ + margin) continue;
+    const poly = e.poly;
+    if (inside(x, z, poly) || inside(x + margin, z, poly) || inside(x - margin, z, poly) || inside(x, z + margin, poly) || inside(x, z - margin, poly)) return true;
+  }
+  return false;
+}
+function inside(x, z, poly) { PB[0] = x; PB[1] = z; return pointInPolygon(PB, poly); }
+
 export function findCollision(grid, car) {
   const corners = carCorners(car);
   for (const poly of queryGrid(grid, corners)) {
