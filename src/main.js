@@ -406,6 +406,7 @@ async function main() {
   lt('car+onFoot');
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
   const sky = createSky(scene, renderer, skyEnv); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials(), searchWithDate);
+  day.onDayChange((date) => { gameDayType = dayTypeOf(date); lifeStep = -1; }); // na middernacht: volgend dagtype (drukte; de busvloot blijft staan)
   lt('vehicles+sky+day');
   if (q.get('debug') === '1') window.__game = { bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, get camera() { return camera; } };
   if (resume && !q.has('time')) day.hours = resume.hours;

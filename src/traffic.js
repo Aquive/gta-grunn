@@ -16,6 +16,7 @@ import { createBusPassengers } from './busPassengers.js';
 import { doorOpen } from './lib/busBoarding.js';
 import { steerAngle } from './lib/busSteer.js';
 import { lineupFigures } from './lib/people.js';
+import { signalColor } from './lib/signalColors.js';
 import { trafficCullEnabled, measureAgents, compactOrder, inView, wantLod, CULL_FAR, CULL_RADIUS } from './lib/trafficCull.js';
 
 // Verkeer: auto's als BatchedMeshes (alle carrosserieën in één geometrie-set per materiaal: lak, details, wielen = 3 draw
@@ -442,7 +443,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
         sm.setMatrixAt(o + k, tmp.multiplyMatrices(mat, loc[k]));
         const lit = k < 2 ? a.braking : blink && a.indicator === (k === 2 ? -1 : 1);
         // 's avonds branden de achterlichten zachtjes mee (dimrood), remmen blijft feller
-        sm.setColorAt(o + k, color.set(k < 2 ? (lit ? '#ff2418' : lamp ? '#a0140c' : '#4a0806') : (lit ? '#ff9f1a' : '#241b0b')));
+        sm.setColorAt(o + k, signalColor(k, lit, !!lamp));
       }
       for (let k = 4; k < PER_CAR; k++) {
         sm.setMatrixAt(o + k, lamp ? tmp.multiplyMatrices(mat, loc[k]) : hidden);

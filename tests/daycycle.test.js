@@ -57,3 +57,31 @@ describe('registerEmissive', () => {
     expect(lamp.emissiveIntensity).toBeCloseTo(2);
   });
 });
+
+describe('speldatum na middernacht', () => {
+  const col = () => ({ set() {} });
+  const mk = (search) => {
+    const scene = { fog: { color: col(), near: 0, far: 0 }, background: col(), userData: {} };
+    const lights = { hemi: { color: col(), groundColor: col() }, ambient: {}, sun: { color: col(), userData: {} } };
+    return createDayCycle(scene, lights, [], search);
+  };
+  it('schuift de datum, zon en seizoen door bij 24:00 en meldt het', async () => {
+    const { dayTypeOf } = await import('../src/lib/dayType.js');
+    const day = mk('?time=23:58&date=2026-12-26'); // zaterdag
+    const seen = [];
+    day.onDayChange((d) => seen.push(d));
+    const sun0 = day.sunDay;
+    expect(dayTypeOf(day.date)).toBe('su'); // 2e kerstdag
+    day.update(0.01); // klok loopt 1 uur per seconde? ruim genoeg: doe stappen tot na middernacht
+    for (let i = 0; i < 400 && !seen.length; i++) day.update(1);
+    expect(seen).toHaveLength(1);
+    expect(day.date).toEqual({ y: 2026, m: 12, d: 27 });
+    expect(day.sunDay).not.toBe(sun0);
+    expect(dayTypeOf(day.date)).toBe('su');
+  });
+  it('addDays loopt door maand- en jaargrens', async () => {
+    const { addDays } = await import('../src/lib/sun.js');
+    expect(addDays({ y: 2026, m: 12, d: 31 })).toEqual({ y: 2027, m: 1, d: 1 });
+    expect(addDays({ y: 2028, m: 2, d: 28 })).toEqual({ y: 2028, m: 2, d: 29 });
+  });
+});

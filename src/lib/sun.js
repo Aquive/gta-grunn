@@ -16,6 +16,12 @@ export function parseDateParam(search, now = new Date()) {
   return { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
 }
 
+/** Datum `n` dagen verder (n mag negatief zijn), als {y, m, d}. */
+export function addDays({ y, m, d }, n = 1) {
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
+}
+
 export const formatDate = ({ y, m, d }) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
 /** Dag van het jaar, 1 = 1 januari. */
