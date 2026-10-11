@@ -1,3 +1,4 @@
+import { onewayMapArrows, drawMapArrow } from './lib/onewayArrows.js';
 import { worldToCanvas, canvasToWorld, longestSegment, polylineLength } from './lib/mapView.js';
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
 import { pickLabels } from './lib/wikidata.js';
@@ -52,6 +53,7 @@ export function createBigMap(city, game) {
   for (const l of city.mapLabels ?? []) marks.push({ label: l.label, x: l.x, z: l.z }); // o.a. Hoogkerk (kerk)
   // Wikidata-namen (public/wikidata.json) als aanvulling: handmatige labels gaan voor, dichtheid volgt de zoom (pickLabels)
   const wdLabels = getLandmarkInfo()?.labelCandidates({ manual: marks, manualLandmarkIds: Object.keys(LABELS) }) ?? [];
+  const arrows = onewayMapArrows(city.roads);
   const streets = [];
   for (const r of city.roads) {
     if (!r.name || polylineLength(r.points) <= 60) continue;
@@ -113,6 +115,14 @@ export function createBigMap(city, game) {
         if (r.group !== grp) continue;
         g.lineWidth = Math.max(1, r.width * s);
         g.beginPath(); path(r.points); g.stroke();
+      }
+    }
+    if (s >= 0.7) { // eenrichtingspijltjes vanaf een zoomniveau
+      g.fillStyle = 'rgba(60,56,48,0.85)';
+      for (const a of arrows) {
+        const [px, py] = worldToCanvas(a.x, a.z, view, W, H);
+        if (px < -10 || py < -10 || px > W + 10 || py > H + 10) continue;
+        g.save(); g.translate(px, py); g.rotate(Math.atan2(a.dz, a.dx)); drawMapArrow(g, 5); g.restore();
       }
     }
     g.fillStyle = '#6b6f76';

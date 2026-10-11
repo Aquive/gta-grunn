@@ -2,6 +2,7 @@ import { landmarkLabel } from './lib/landmarkLabels.js';
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
 import { pickLabels } from './lib/wikidata.js';
 import { stepMinimapRange } from './lib/mapZoom.js';
+import { onewayMapArrows, drawMapArrow } from './lib/onewayArrows.js';
 import { createRoadIndex, nearestRoadName } from './lib/nearestRoad.js';
 
 export function createHud(city, { range = 220 } = {}) {
@@ -17,6 +18,7 @@ export function createHud(city, { range = 220 } = {}) {
     if (dir) { range = stepMinimapRange(range, dir); scale = W / (range * 2); }
   });
   const roadIndex = createRoadIndex(city.roads);
+  const arrows = onewayMapArrows(city.roads);
   let wdLabels = null; // Wikidata-namen als aanvulling op de landmarklabels (lazy: wikidata.json is dan geladen)
   const signEl = document.getElementById('streetsign');
   const clockEl = document.getElementById('clock');
@@ -62,6 +64,15 @@ export function createHud(city, { range = 220 } = {}) {
         g.beginPath();
         r.points.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale)));
         g.stroke();
+      }
+      if (range <= 320) { // eenrichtingspijltjes op de straten (vanaf dichtbij; verder uitgezoomd wordt het te druk)
+        g.fillStyle = 'rgba(70,66,58,0.85)';
+        const R2 = (range * 1.2) ** 2;
+        for (const a of arrows) {
+          const dx = a.x - car.x, dz = a.z - car.z;
+          if (dx * dx + dz * dz > R2) continue;
+          g.save(); g.translate(a.x * scale, a.z * scale); g.rotate(Math.atan2(a.dz, a.dx)); drawMapArrow(g, 4.5); g.restore();
+        }
       }
       // buiten de rijgrens dempen + stippellijn
       const bd = city.bounds;
