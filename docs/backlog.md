@@ -12,6 +12,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] (agent `robuust`, Sonnet) M2 fout buiten `safe()` bevriest beeld zonder melding (`guardedLoop` → `showFault`, log per unieke fout); laden hangt als graffiti-worker nooit antwoordt (time-out); mislukte impostor-bake laat verre bomen stil verdwijnen; tests `installCellCull` + worker-terugvallen
 
 ## Licht
+- [ ] Verkeerscull (`?trafficcull=0`): cull draait vóór de camera-update (1 frame achter, ruime marge) — bij snel draaien kan aan de schermrand iets opduiken; netter is cullen ná de camera-update. LOD-wissel rijdende auto's op 75 m mogelijk zichtbaar bij lage camera.
+- [ ] Onbekende zware post (~200k driehoeken, MeshStandardMaterial) in `?stats=1`: niet de verkeers-InstancedMeshes (die zijn ~140k) — uitzoeken wat het is.
 - [ ] Eindreview laag: wandelaars met volgers op dek boven onderdoorgang staan op laag niveau; ~1600 kleurstrings/frame bij autolichten; speldatum/dagtype schuift niet door na middernacht; herkomst/licentie abri-poster `ptt-tegenwind.webp` vastleggen (L7); map.md: waarschuwing dat cellCull eigen `setMatrixAt` overschrijft (rapport `eindreview-report.md`)
 - [ ] Geparkeerd-LOD (75/65 m, `?parkedlod=0`): verre vorm grof (niet onder 75 m zetten); CPU-render +0,3–0,5 ms door `updateLod` elke 4e frame — nagaan of het goedkoper kan.
 - [ ] Dienstregeling: representatieve week (wk 1-12, za 5-12, zo 6-12-2026) — bij nieuwe feed `npm run fetch:gtfs`; feestdagen buiten die week; ritten na middernacht gebruiken dagtype van dezelfde dag; nachtritten 00–05 benaderd.
@@ -53,7 +55,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
-- [ ] (agent `verkeercull`, Opus) Rijdend verkeer: ~38 InstancedMeshes in `createTrafficMeshes` (bus-onderdelen, fietsen, signalen, kentekens; ~342k driehoeken) staan op `frustumCulled=false` en tekenen altijd alles — per-instance cull vraagt compactie van instance-attributen (`aDoor`, wielen, signalen) of BatchedMesh + `fastBatchedCull`; winst tot ~8–10%.
 - [ ] Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`); fietsarm-afstanden geschat; `turn:lanes` bij `oneway=-1` met `:forward/:backward` niet behandeld; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
 - [ ] Laadtijd: Klaar nu ~4,9 s (load ~5); rest `signs` ~110 ms is plaatsing/dedupe/tekstmeten; gevelatlassen in worker teruggedraaid (randpixels); worker-raster niet gegarandeerd bit-deterministisch op andere GPU's; webfonts in `brandStyles` zouden in de worker ontbreken; `STREET_PROFILES` blijft live. `__loadTimes`, `__bordAtlas` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
