@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Schaduwen bij lage zon, seizoenen/weer aan de datum. (agent `schaduw`, Opus)
 - [ ] Groene 'vinnen' op het talud bij onderdoorgangen. (agent `vinnen`, Sonnet)
+- [ ] Cel-culling voor context-gebouwen en gebouwmeshes per tegel; Hoendiep-schaduw mee-ditheren. (agent `cellen2`, Sonnet)
 
 ## Licht
 - [ ] Cel-culling (`src/cellCull.js`, 160 m): frametijd-winst nog rustig A/B meten (`?propcull=0&perf=1`); instanced meshes tekenen ook alles in het schaduwfrustum mee; omgezette meshes zijn nieuwe objecten (oude Mesh-referenties/geometrie wijzigen werkt niet meer); Firefox: alleen instanced culling; `context-gebouwen` (273k) en gebouwmeshes per tegel nog niet gecelld.
