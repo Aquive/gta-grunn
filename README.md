@@ -60,6 +60,7 @@ zet ze in `.gitignore`.
 | [Poly Haven](https://polyhaven.com/) | texturen baksteen, pleister, dakpannen, kinderkopjes | CC0 |
 | [OpenOV / OVapi](https://openov.nl/) GTFS | lijnnummer + bestemming op de bussen en haltenamen op de abri's (`npm run fetch:gtfs`, cache in `.cache/gtfs/`, resultaat `public/gtfs.json`) | CC0 |
 | [NDW verkeersbordendatabase](https://opendata.ndw.nu/) | plaats, soort (RVV-code), kijkrichting en onderborden van verkeersborden (`npm run fetch:verkeersborden`, cache in `.cache/verkeersborden/`); de bordafbeeldingen zijn zelf getekend, de foto's uit de bron worden niet gebruikt | geen expliciete licentie; gebruik met bronvermelding (NDW) akkoord |
+| [NDW verkeersintensiteit](https://opendata.ndw.nu/) | intensiteit (voertuigen/uur) en snelheid per meetlus (`measurement.xml.gz` + `trafficspeed.xml.gz`), alleen om de autodrukte per hoofdweg te ijken (`npm run fetch:ndw-intensiteit`, cache `.cache/ndw-intensiteit/`, afgeleid bestand `public/ndw-intensiteit.json`); geen individuele auto's | geen expliciete licentie; gebruik met bronvermelding (NDW) |
 | [Kenney](https://kenney.nl/assets/animated-characters-protagonists) | speler, voetgangers, fietsers en animaties | CC0 |
 
 De bronnenlijst staat ook in het spel (Esc-menu).
