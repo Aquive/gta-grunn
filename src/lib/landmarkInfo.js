@@ -47,6 +47,27 @@ function monumentInfo(b) {
   };
 }
 
+const SNAP_RADIUS = 60, SNAP_BIG_RADIUS = 40, SNAP_BIG_AREA = 200;
+const SNAP_BIG = new Set(['kerk', 'museum', 'school', 'klooster', 'station', 'toren']);
+const STOP = new Set(['groningen', 'gebouw', 'huis', 'complex', 'oude', 'nieuwe', 'sint', 'museum', 'kerk']);
+const words = (s) => (s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOP.has(w));
+const distToBox = (x, z, box) => Math.hypot(Math.max(box.minX - x, 0, x - box.maxX), Math.max(box.minZ - z, 0, z - box.maxZ));
+
+/** Pand voor een item waarvan het punt buiten alle footprints ligt: naamovereenkomst ≤ 60 m, anders nabij groot pand. */
+export function snapBuilding(it, cand) {
+  const iw = new Set(words(it.n));
+  let byName = null, byNameD = Infinity, big = null, bigD = Infinity;
+  for (const { b, box } of cand) {
+    const d = distToBox(it.x, it.z, box);
+    if (d > SNAP_RADIUS) continue;
+    const bw = [...words(b.name), ...words(b.monument?.naam)];
+    if (bw.some((w) => iw.has(w)) && d < byNameD) { byName = b; byNameD = d; }
+    const area = (box.maxX - box.minX) * (box.maxZ - box.minZ);
+    if (SNAP_BIG.has(it.c) && d <= SNAP_BIG_RADIUS && area >= SNAP_BIG_AREA && d < bigD) { big = b; bigD = d; }
+  }
+  return byName ?? big;
+}
+
 /**
  * Koppelt items aan panden. Prioriteit per pand: landmark-QID, rijksmonumentnummer, item-punt in footprint
  * (kleinste footprint wint). Geeft Map<buildingId, item> en de overgebleven (niet aan een pand gekoppelde) items.
@@ -80,6 +101,12 @@ export function linkItems(buildings, items) {
       if (area < hitArea && pointInPolygon([it.x, it.z], b.footprint)) { hit = b; hitArea = area; }
     }
     if (hit) take(hit, it, 'positie');
+  }
+  // 4. coördinaat naast het pand: snap binnen SNAP_RADIUS naar een pand met overeenkomende naam, of (grote categorieën) het dichtstbijzijnde grote pand
+  for (const it of items) {
+    if (used.has(it.q) || !BUILDING_CATEGORIES.has(it.c)) continue;
+    const b = snapBuilding(it, cand.filter(({ b }) => !linked.has(b.id)));
+    if (b) take(b, it, 'snap');
   }
   return { linked, loose: items.filter((i) => !used.has(i.q)) };
 }

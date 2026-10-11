@@ -93,3 +93,28 @@ describe('koppeling aan panden', () => {
     expect(i.wikipedia).toBe('https://nl.wikipedia.org/wiki/Sint_Jozef');
   });
 });
+
+describe('snap en labels', () => {
+  const sqb = (id, x, z, r, extra = {}) => ({ id, footprint: sq(x, z, r), ...extra });
+  it('snapt een item met naast-het-pand-coördinaat op een pand met overeenkomende naam binnen 60 m', () => {
+    const items = [{ q: 'Q1', n: 'Harmonie Groningen', c: 'gebouw', s: 3, x: 0, z: 0 }];
+    const b = [sqb('far', 200, 0, 10, { name: 'Harmonie' }), sqb('near', 40, 0, 6, { name: 'De Harmonie' })];
+    expect(linkItems(b, items).linked.get('near').how).toBe('snap');
+    expect(linkItems([sqb('far', 200, 0, 10, { name: 'Harmonie' })], items).linked.size).toBe(0);
+  });
+  it('snapt een kerk zonder naam op het dichtstbijzijnde grote pand, niet op een schuurtje', () => {
+    const items = [{ q: 'Q2', n: 'Broerkerk', c: 'kerk', s: 3, x: 0, z: 0 }];
+    const b = [sqb('shed', 12, 0, 3), sqb('big', 30, 0, 12)];
+    expect(linkItems(b, items).linked.get('big').how).toBe('snap');
+  });
+  it('forceert handmatige items door het filter', () => {
+    const it = { q: 'Q3', nl: 'Academiegebouw', sl: 2, lat: 53.2191, lon: 6.5628, types: ['Q19844914'], force: true };
+    expect(deriveItems([it])[0]).toMatchObject({ q: 'Q3', c: 'gebouw' });
+    expect(deriveItems([{ ...it, force: false }])).toHaveLength(0);
+  });
+  it('pickLabels laat lange labels elkaar niet overlappen', () => {
+    const c = [{ x: 0, z: 0, score: 40, label: 'Noordelijk Scheepvaartmuseum' }, { x: 60, z: 3, score: 30, label: 'Der Aa-kerk' }, { x: 60, z: 60, score: 20, label: 'Ver weg' }];
+    expect(pickLabels(c, 1, { charPx: 6.2 }).map((m) => m.label)).toEqual(['Noordelijk Scheepvaartmuseum', 'Ver weg']);
+    expect(pickLabels([c[0], { ...c[1], x: 200 }], 1, { charPx: 6.2 })).toHaveLength(2);
+  });
+});
