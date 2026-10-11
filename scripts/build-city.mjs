@@ -12,7 +12,7 @@ import { extractPois } from '../src/lib/pois.js';
 import { median, centroid } from '../src/lib/polygon.js';
 import { findBridges } from '../src/lib/bridges.js';
 import { linkMonuments } from '../src/lib/monumenten.js';
-import { parseBagFeature, packBuildings, BUILDINGS_FORMAT, decodeBuildings } from '../src/lib/bag.js';
+import { parseBagFeature, packBuildings, BUILDINGS_FORMAT, decodeBuildings, encodeBuildingsV6 } from '../src/lib/bag.js';
 import { classifyBuilding, encodeFc, roofShape } from '../src/lib/facadeClass.js';
 import { streetEdge } from '../src/lib/streetEdge.js';
 import { createRoadIndex, nearestRoadName } from '../src/lib/nearestRoad.js';
@@ -346,9 +346,10 @@ async function main() {
   if (json.length > MAX_JSON) throw new Error(`city.json ${(json.length / 1e6).toFixed(2)} MB > budget`);
   await writeFile(`${OUT}.tmp`, json);
   await rename(`${OUT}.tmp`, OUT);
-  await writeFile(`${BIN}.tmp`, new Uint8Array(bin));
+  const v6 = encodeBuildingsV6(new Int16Array(bin), meta); // v6: verliesvrij gecomprimeerd (zie bag.js)
+  await writeFile(`${BIN}.tmp`, v6);
   await rename(`${BIN}.tmp`, BIN);
-  console.log(`buildings.bin ${(bin.byteLength / 1e6).toFixed(2)} MB`);
+  console.log(`buildings.bin v6 ${(v6.byteLength / 1e6).toFixed(2)} MB (v5-Int16 zou ${(bin.byteLength / 1e6).toFixed(2)} MB zijn)`);
   console.log(`wegen ${city.roads.length}, gebouwen ${city.buildings.length}, water ${city.water.length}, groen ${city.green.length}, pleinen ${city.plazas.length}`);
   console.log(`overgeslagen: open ${city.stats.skippedOpen}, ontbrekende nodes ${city.stats.skippedMissingNodes}, te kort ${city.stats.skippedShort}`);
   console.log(`spawn: ${JSON.stringify(city.spawn)}; grootte ${(json.length / 1e6).toFixed(2)} MB`);
