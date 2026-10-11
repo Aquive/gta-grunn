@@ -8,6 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Abri's: lijnenlijst (lijnnummers + bestemming) uit `public/gtfs.json` op het bord/de haltepaal; 16 van de 34 abri's hebben nog geen GTFS-haltenaam. GTFS-feed loopt tot 2026-12-12 (`npm run fetch:gtfs -- --refresh`). (agent `halte`, Sonnet)
 - [ ] **[G]** Weginrichting deel 2: zebrapaden, haaientanden, rand-/middenstrepen, fietsstroken en busbaan uit OSM op de BGT-rijbaan (agent `belijning`, Sonnet).
 - [ ] **[G]** Woonboten verbeteren: meer detail (ramen, deuren, dakranden, reling, plantenbakken, fietsen, loopplank, schoorsteen/kachelpijp) en meer variatie (vorm: ark/omgebouwd vrachtschip/tjalk, kleuren, hoogte, dakvorm); 's nachts verlichte ramen. (agent `woonboten`, Sonnet)
 - [ ] **[G]** Nieuwstad als rosse buurt (Nieuwstad/Hoekstraat/Muurstraat, echte raamprostitutie in Groningen): rood verlichte ramen met vrouwen achter het raam (gekleed in lingerie/bodywear, niet expliciet, alleen 's avonds/nacht druk), rode neon/tl, enkele generieke seksshop/peepshow-gevels zonder echte namen, slenterende mannen/kijkers, af en toe een verdacht type in een portiek; geen naakt of seksuele handelingen in beeld. (agent `nieuwstad`, Sonnet)
@@ -37,7 +38,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
-- [ ] Abri's: lijnenlijst (lijnnummers + bestemming) uit `public/gtfs.json` op het bord/de haltepaal; 16 van de 34 abri's hebben nog geen GTFS-haltenaam. GTFS-feed loopt tot 2026-12-12 (`npm run fetch:gtfs -- --refresh`).
 - [ ] Straatmaterialen: echte keienstraten binnen de diepenring (Martinikerkhof, Hoge der A, Turftorenstraat, Broerstraat, A-Kerkhof?) in `streetProfiles.js`; erf binnen de diepenring is overal baksteen (ook tuinen); straten op de diepenringrand houden tegels; contextring en zijkant brugdekken nog effen; rijsporen kloppen niet op eenrichting/brede wegen; baksteen leest egaal op >30 m; Trompkade-overlap.
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen.
 - [ ] Politie volgt de VCP-regels niet (rijdt overal); politie alerter op voetgangersstraten. Eigen afslagverbod Prinsenstraat→Raamstraat (`VCP_TURN_OVERRIDES`) eventueel in OSM zelf melden. Sectorgrenzen zijn een benadering.
