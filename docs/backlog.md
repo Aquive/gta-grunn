@@ -8,7 +8,6 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] (agent `liftfix`, Sonnet) H1 lantaarns/NDW-palen zakken in brugoprit na respawn/arrestatie/omvallen (cellCull overschrijft lift-`setMatrixAt`) + M1 abri-hokjes Emmaplein/Hereplein ~30 cm te hoog (dubbele lift) (rapport `eindreview-report.md`)
 - [ ] (agent `robuust`, Sonnet) M2 fout buiten `safe()` bevriest beeld zonder melding (`guardedLoop` → `showFault`, log per unieke fout); laden hangt als graffiti-worker nooit antwoordt (time-out); mislukte impostor-bake laat verre bomen stil verdwijnen; tests `installCellCull` + worker-terugvallen
 
 ## Licht
