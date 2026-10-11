@@ -9,10 +9,10 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Bussen: geen deur-offset per busmodel (midden van de bus bij het hokje); rijrichtingen zonder eigen hokje stoppen niet. (agent `busdeur`, Sonnet)
-- [ ] Groepjes voetgangers: volgers (kind, partner, hond) aanrijdbaar en niet in gevels. (agent `volgers`, Sonnet)
 - [ ] Laadtijd verder (nu ~4,0 s): eerste frame na Klaar 370–430 ms + 133 ms (vermoedelijk shadercompile/texture-upload, uitzoeken); zoolprofiel andere clips kan ~45 ms kosten als je <1 s na laden loopt; staart van 100–400 ms-onderdelen (addFacadeAttributes, canals, liftStatic, roadDetails, facadeDetails); `applyGroundProfiles` + BGT-stoepranden naar build-time (~0,2 s). (agent `laadtijd`, Opus)
 
 ## Licht
+- [ ] Volgers: niet in het spel bekeken; hond blaft niet (geen geluidshaak); gevelcheck alleen binnen 120 m van de speler.
 - [ ] Straatmaterialen rest: A-Kerkhof nagaan (OSM paving_stones vs. foto); 90°-keperverband; OSM-banden zonder goot; contextring en zijkant brugdekken effen; Trompkade-overlap.
 - [ ] Politie: 'zonder sirene' = 1 ster (`COP.urgentStars` = 2); via-weg-afslagverboden tellen niet; directe modus (rammen) stuurt nog vrij over trottoirs/fietspaden; niet in beeld gecontroleerd.
 - [ ] Voetgangers: haar zit star aan het hoofd (geen nawaaien); rok niet per beenstand/LOD1 gecontroleerd; wielen alleen vooruit.
