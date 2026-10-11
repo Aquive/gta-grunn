@@ -4,6 +4,8 @@ import { pointInPolygon, distToSegment, bboxOf } from './polygon.js';
 export const MIN_TREE_SPACING = 2;
 /** Een boom telt als "op de rijbaan" als hij meer dan dit (m) binnen de nominale wegrand ligt (OSM-wegbreedte is een schatting). */
 export const ROAD_EDGE_MARGIN = 1;
+/** Gemeentebomen (src 'gem') hebben een exacte plek; de OSM-wegbreedte niet: pas ruim binnen de rijbaan telt als "op de weg" (analyse: van 216 weggefilterde gemeentebomen stond 203 < 2,5 m binnen de rand, op stoep/gras/parkeerstrook/spiegel). */
+export const GEM_ROAD_EDGE_MARGIN = 2.5;
 /** Een boom binnen deze afstand (m) van een gevel telt als in het gebouw (OSM-puntnauwkeurigheid). */
 export const BUILDING_MARGIN = 0.4;
 /** Vrije marge (m) rond uitsluitzones (bushokjes, terrassen). */
@@ -54,7 +56,7 @@ export function filterTrees(trees, { roads = [], buildings = [], water = [], kee
     if (wGrid(t.x, t.z).some((w) => (w.polygon
       ? pointInPolygon([t.x, t.z], w.polygon)
       : w.line.some((p, i) => i && distToSegment([t.x, t.z], w.line[i - 1], p) < (w.width ?? 0) / 2)))) { removed.water++; continue; }
-    if (rGrid(t.x, t.z).some((r) => r.points.some((p, i) => i && distToSegment([t.x, t.z], r.points[i - 1], p) < (r.width ?? 6) / 2 - roadMargin))) { removed.road++; continue; }
+    if (rGrid(t.x, t.z).some((r) => r.points.some((p, i) => i && distToSegment([t.x, t.z], r.points[i - 1], p) < (r.width ?? 6) / 2 - (t.src === 'gem' ? Math.max(roadMargin, GEM_ROAD_EDGE_MARGIN) : roadMargin)))) { removed.road++; continue; }
     ok.push(t);
   }
 

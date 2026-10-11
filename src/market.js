@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bboxOf, pointInPolygon, distToSegment } from './lib/polygon.js';
-import { cityTerraces, SET_SIZE, PARASOL_R } from './lib/terrace.js';
+import { cityTerraces, SET_SIZE, PARASOL_R, BISTRO_W, BISTRO_D } from './lib/terrace.js';
 import { surfaceY } from './lib/surface.js';
 
 export const STALL_W = 4;
@@ -277,6 +277,11 @@ export function buildMarket(city) {
   // Terrassen (lib/terrace.js): Poeleplein met middenblok, Grote Markt alleen langs de gevels bij horecazaken (o.a. News Café).
   // +2 draw calls: één InstancedMesh met terrassets, één samengevoegde mesh met bistrotafels, windschermen, plantenbakken en heaters.
   const all = cityTerraces(city);
+  // Botsing per tafelgroep (niet per stoel): set = 1,5 m vierkant, bistrotafel met stoelen, windscherm en plantenbak
+  for (const sct of all.sets) collisionPolygons.push(stallRect(sct.x, sct.z, sct.rot, 1.5, 1.5));
+  for (const b of all.bistros ?? []) collisionPolygons.push(stallRect(b.x, b.z, b.rot, BISTRO_W, BISTRO_D));
+  for (const sc of all.screens ?? []) collisionPolygons.push(stallRect(sc.x, sc.z, sc.rot, sc.len, 0.4));
+  for (const pl of all.planters ?? []) collisionPolygons.push(stallRect(pl.x, pl.z, pl.rot, 1.6, 0.5));
   let glowMaterial = null;
   if (all.sets.length) {
     const setMat = tintedMaterial();

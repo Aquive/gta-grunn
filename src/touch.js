@@ -19,6 +19,7 @@ export function createTouch(input) {
   base.append(stick);
   const gas = mk('right:24px;bottom:104px;width:64px;height:64px;', 'GAS');
   const brake = mk('right:104px;bottom:40px;width:64px;height:64px;', 'REM');
+  const eBtn = mk('right:16px;top:72px;width:44px;height:44px;', 'E');
   const menuBtn = mk('right:16px;top:16px;width:44px;height:44px;', '☰');
 
   let joyId = null;
@@ -41,6 +42,8 @@ export function createTouch(input) {
   };
   hold(gas, 'gas'); hold(brake, 'brake');
   menuBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); });
+
+  eBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); }); // in-/uitstappen of bekijken
 
   document.body.append(root);
   // HUD 1,25x op smalle schermen

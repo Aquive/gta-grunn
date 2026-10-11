@@ -2,6 +2,7 @@
 // camera-overgang: lib/viewMode.js, bronnen: lib/interactSources.js.
 import * as THREE from 'three';
 import { createInteractables, chooseContext } from './lib/interactables.js';
+import { t } from './strings.js';
 import { createViewState, framingPose, BASE_FOV } from './lib/viewMode.js';
 
 const CSS = `
@@ -26,16 +27,16 @@ const el = (tag, id) => { const e = document.createElement(tag); if (id) e.id = 
 
 /** Tekst voor het infokaartje: [titel, meta (bouwjaar · architect · monumentnr), omschrijving, bron-regel]. */
 export function cardText(info, item) {
-  const meta = [info?.bouwjaar ? `Bouwjaar ${info.bouwjaar}` : null, info?.architect ? `Architect ${info.architect}` : null,
-    info?.rijksmonument ? `Rijksmonument nr. ${info.rijksmonument}` : null].filter(Boolean).join(' · ');
-  const bron = info?.bron ? `Bron: ${info.bron}${info.licentie ? ` · Licentie: ${info.licentie}` : ''}` : '';
+  const meta = [info?.bouwjaar ? t('view.buildYear', { y: info.bouwjaar }) : null, info?.architect ? t('view.architect', { a: info.architect }) : null,
+    info?.rijksmonument ? t('view.monumentNr', { n: info.rijksmonument }) : null].filter(Boolean).join(' · ');
+  const bron = info?.bron ? `${t('view.source', { s: info.bron })}${info.licentie ? ` · ${t('view.license', { l: info.licentie })}` : ''}` : '';
   return { titel: info?.titel ?? item.label, meta, omschrijving: info?.omschrijving ?? '', bron };
 }
 
 /**
- * @param deps {camera, onFoot, vehicles (met carInRange()), groundY, hideIds?}
+ * @param deps {camera, onFoot, vehicles (met carInRange()), clearance?(x, z, dx, dz, max) → vrije afstand voor de camera}
  */
-export function createInteractions({ camera, onFoot, vehicles }) {
+export function createInteractions({ camera, onFoot, vehicles, clearance = null }) {
   const registry = createInteractables();
   const view = createViewState();
   const style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
@@ -59,7 +60,7 @@ export function createInteractions({ camera, onFoot, vehicles }) {
     if (c.meta) { const m = el('div'); m.className = 'vc-meta'; m.textContent = c.meta; card.append(m); }
     if (c.omschrijving) { const d = el('p'); d.textContent = c.omschrijving; card.append(d); }
     if (c.bron) { const s = el('div'); s.className = 'vc-src'; s.textContent = c.bron; card.append(s); }
-    const hint = el('div'); hint.className = 'vc-hint'; hint.textContent = 'E of Esc: terug · scrollen: in-/uitzoomen'; card.append(hint);
+    const hint = el('div'); hint.className = 'vc-hint'; hint.textContent = t('view.hint'); card.append(hint);
   }
   function setPrompt(text) {
     if (text === promptShown) return;
@@ -117,7 +118,7 @@ export function createInteractions({ camera, onFoot, vehicles }) {
       const wantPlayerHidden = engaged && wgt > 0.85;
       if (wantPlayerHidden !== playerHidden) { playerHidden = wantPlayerHidden; onFoot.group.visible = wantPlayerHidden ? false : onFoot.active; }
       if (!engaged) { if (camera.fov !== BASE_FOV) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); } return; }
-      const pose = framingPose(view.item, view.zoom, view.from);
+      const pose = framingPose(view.item, view.zoom, view.from, clearance);
       p0.copy(camera.position); q0.copy(camera.quaternion);
       p1.set(...pose.pos);
       tmpCam.position.copy(p1); tmpCam.lookAt(...pose.look); q.copy(tmpCam.quaternion);

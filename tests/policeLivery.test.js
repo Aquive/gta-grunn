@@ -77,3 +77,17 @@ describe('politie: geometrie en lampen', () => {
     expect(atlasUV(2, RECTS.plain, 0.5, 0.5)[1]).toBeGreaterThan(0);
   });
 });
+
+import { POLICE_DIMS, glowLayout } from '../src/lib/policeLivery.js';
+import { createPolice } from '../src/lib/police.js';
+describe('politie: botsmaat en lichten', () => {
+  it('bestelbus is langer dan de stationwagon', () => { expect(POLICE_DIMS.transporter.length).toBeGreaterThan(POLICE_DIMS.wagon.length); });
+  it('glowLayout: 2 koplampen en 2 achterlichten', () => {
+    const g = glowLayout({ W: 1.8, L: 4.7, nose: 0.7, belt: 0.96, rearBase: 0.08 });
+    expect(g.filter((l) => l.tail).length).toBe(2); expect(g.filter((l) => !l.tail).length).toBe(2);
+  });
+  it('elke eenheid heeft botsmaat uit haar carrosserie', () => {
+    const sim = createPolice({ nodes: [], edges: [], out: [] }, {});
+    for (const c of sim.cops) { expect(c.len).toBeGreaterThan(4); expect(c.wid).toBeGreaterThan(1.8); }
+  });
+});

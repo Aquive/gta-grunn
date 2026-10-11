@@ -152,3 +152,28 @@ describe('slapen en wakker worden van auto\'s en bussen', () => {
     expect(calls).toBeLessThanOrEqual(3 * 5 + 4);
   });
 });
+
+describe('slaapkeuze op afstand tot de speler', () => {
+  it('de verste fietsers slapen eerst; nabije blijven (geblokkeerd pad: blijven staan boven de doelwaarde)', () => {
+    const tr = createTraffic(buildRoadGraph(grid()), { cars: 0, bikes: 60, rng: mulberry32(9), center: null });
+    const p = { x: 0, z: 0, heading: 0 };
+    for (let i = 0; i < 20; i++) tr.step(0.1, p);
+    const bikes = tr.agents.filter((a) => a.kind === 'bike');
+    const near = bikes.filter((a) => Math.hypot(a.x - p.x, a.z - p.z) < 45);
+    expect(near.length).toBeGreaterThan(0); // voorwaarde: er zijn nabije agents die het geblokkeerde pad raken
+    const dist = (a) => Math.hypot(a.x - p.x, a.z - p.z);
+    tr.setLifeDensity({ bike: 0.5 });
+    let blocked = false;
+    for (let i = 0; i < 300; i++) {
+      tr.step(0.1, { ...p });
+      // pin de speler: nabije agents die buiten keep vallen blijven wakker zolang ze < 45 m zijn
+      for (const a of near) if (Math.hypot(a.x - p.x, a.z - p.z) < 45) expect(a.removed).toBe(false);
+      if (bikes.filter((a) => !a.removed).length > 30) blocked = true;
+    }
+    expect(blocked).toBe(true);
+    const asleep = bikes.filter((a) => a.removed), awake = bikes.filter((a) => !a.removed);
+    expect(asleep.length).toBeGreaterThan(0);
+    const mean = (l) => l.reduce((s, a) => s + dist(a), 0) / l.length;
+    expect(mean(asleep)).toBeGreaterThan(mean(awake));
+  });
+});

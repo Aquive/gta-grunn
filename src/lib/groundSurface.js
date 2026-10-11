@@ -15,6 +15,7 @@ import { polygonAxis, VISGRAAT_NAMES } from './paving.js';
 import { profileFor } from './streetProfiles.js';
 import { createGroundIndex, uncoveredRuns, coveredFraction } from './groundCover.js';
 import { isTrafficIsland, cutIslandsAtCrossings } from './eilanden.js';
+import { absorbRoadSpecks } from './roadSpecks.js';
 
 /**
  * Vaste materiaalset voor de verharde BGT-klassen. `pave` = textuur in het bestratingsmateriaal (altijd gezet: geen
@@ -292,7 +293,8 @@ export function betweenCarriageways(ring, carriageAt, { maxWidth = 3, probe = 0.
  */
 export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () => false } = {}) {
   const items = city.ground ?? [];
-  const stats = { islands: 0, islandsCut: 0, items: items.length, named: 0, profiled: 0, unified: 0, hiddenRoads: 0, partialRoads: 0, hiddenPlazas: 0, raised: 0, unraisedCrossing: 0 };
+  const specks = absorbRoadSpecks(items); // losse stoepvlakjes midden op de rijbaan (BGT-artefact) → asfalt
+  const stats = { specks, islands: 0, islandsCut: 0, items: items.length, named: 0, profiled: 0, unified: 0, hiddenRoads: 0, partialRoads: 0, hiddenPlazas: 0, raised: 0, unraisedCrossing: 0 };
   let index = createGroundIndex(items); // na het snijden van eilanden bij oversteken opnieuw opgebouwd
   if (!items.length) return { index, replaced: () => false, stats };
   const nearest = createStreetIndex(city.roads);
