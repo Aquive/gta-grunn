@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Cel-culling voor context-gebouwen en gebouwmeshes per tegel; Hoendiep-schaduw mee-ditheren. (agent `cellen2`, Sonnet)
 - [ ] buildings.bin (10 MB) verkleinen (v6) en tegels streamen. (agent `streamen`, Opus)
+- [ ] Plafondlampen onderdoorgang, glans woonbootglas, heater-botsing, uitritten, minimaplabels. (agent `rest6`, Sonnet)
 
 ## Licht
 - [ ] Schaduw/seizoen: werpers >45 m (Martinitoren) of >600 m zonwaarts vallen bij heel lage zon buiten het frustum; 3–6° breder testen; lage-zon-lichtbijsturing (`LOW_SUN_SKY`/`LOW_SUN_SUN` in `dayclock.js`) is een smaakkeuze.
