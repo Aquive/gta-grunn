@@ -216,3 +216,19 @@ describe('groepsopstelling', () => {
     expect(propColor('leash', 3)).toBe(propColor('leash', 3));
   });
 });
+
+describe('wielen kinderwagen/rollator', () => {
+  it('wielfase groeit met de afgelegde weg, deelt door de schaal en negeert sprongen', async () => {
+    const { advanceWheelPhase, wheelAngle, createCrowdPropsMesh } = await import('../src/crowdProps.js');
+    expect(advanceWheelPhase(0, 0.5, 1)).toBeCloseTo(0.5);
+    expect(advanceWheelPhase(1, 0.5, 2)).toBeCloseTo(1.25);
+    expect(advanceWheelPhase(3, 5, 1)).toBe(3);
+    expect(advanceWheelPhase(999.9, 0.2, 1)).toBeLessThan(1);
+    expect(wheelAngle(2 * Math.PI * 0.13, 0.13)).toBeCloseTo(2 * Math.PI);
+    const { mesh } = createCrowdPropsMesh(2);
+    const leg = mesh.geometry.attributes.aLeg, piv = mesh.geometry.attributes.aPivot;
+    let wheels = 0;
+    for (let i = 0; i < leg.count; i++) if (leg.getX(i) === 8) { wheels++; expect([0.09, 0.13]).toContain(+piv.getX(i).toFixed(2)); }
+    expect(wheels).toBeGreaterThan(0);
+  });
+});
