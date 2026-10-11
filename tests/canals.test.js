@@ -138,3 +138,19 @@ describe('botsing met kades en brug', () => {
     expect(drive(15, 30, 0, 300).hit).not.toBeNull();
   });
 });
+
+describe('dubbele kadedetails bij overlappende wateren', () => {
+  const mk = (id, dz) => ({ id, polygon: [[-60, -10 + dz], [60, -10 + dz], [60, 10 + dz], [-60, 10 + dz], [-60, -10 + dz]] });
+  const run = (water) => {
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) });
+    const { stats } = buildCanals({ water, roads: [], bridges: [], green: [], buildings: [], plazas: [] });
+    vi.unstubAllGlobals();
+    return stats;
+  };
+  it('twee identieke wateren geven even veel bolders, ringen en trappen als één', () => {
+    const one = run([mk(1, 0)]), two = run([mk(1, 0), { ...mk(2, 0), polygon: mk(2, 0).polygon.slice(1, -1).concat([mk(2, 0).polygon[1]]) }]);
+    expect(two.bollards).toBe(one.bollards);
+    expect(two.rings).toBe(one.rings);
+    expect(two.stairs).toBe(one.stairs);
+  });
+});
