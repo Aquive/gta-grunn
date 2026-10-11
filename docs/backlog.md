@@ -8,10 +8,10 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] Onderdoorgangen: Suikerzijdepad onder Laan 1940-1945 i.p.v. over de oprit. (agent `onderdoor`, Opus)
 - [ ] Bushaltes: open deuren en in-/uitstappers. (agent `busdeur`, Sonnet)
 - [ ] Woonboten LOD/culling per tegel, ark-daken, loopplank. (agent `woonboot`, Sonnet)
 - [ ] Corridor Hoendiep: LOD-sprong op 450 m en tegelgrenzen. (agent `hoendiep`, Sonnet)
+- [ ] Onderdoorgang rest: bomen/lantaarns onder het dek schuiven naar dekhoogte (`surfaceY` zonder hint = dek); `crowd.js` en grasplukjes geven geen yHint; geen leuningen langs de dekrand; U.T. Delfiaweg onder Johan van Zwedenlaan (`?x=-3583&z=490`) niet in beeld; tweede tunnelstuk Suikerzijdepad (x −1568…−1581) zonder weg erboven. (agent `onderdoor2`, Sonnet)
 
 ## Licht
 - [ ] Perf: `src/batchedCull.js` leunt op interne velden van three r186 (test bewaakt, terugval op three-culling) — bij three-upgrade nalopen; meten met `?perf=1` → `__perf.report()`, vergelijken met `?fpsopt=0`.
