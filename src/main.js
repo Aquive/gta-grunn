@@ -177,7 +177,7 @@ async function main() {
     if (gtfs) applyGtfsStopNames(city.props ?? [], gtfs);
     const labels = busLabels(city.busRoutes ?? [], gtfs);
     const counts = planFleet(labels.map((l) => l.perHour));
-    city.busRoutes = (city.busRoutes ?? []).map((r, i) => ({ ...r, label: { ref: labels[i].ref, dest: labels[i].dest }, count: counts[i],
+    city.busRoutes = (city.busRoutes ?? []).map((r, i) => ({ ...r, label: { ref: labels[i].ref, dest: labels[i].dest }, count: counts[i], perHour: labels[i].perHour,
       gtfsStops: gtfs && labels[i].stopIdx ? gtfsStopsOnRoute(r.points, labels[i].stopIdx, gtfs.stops) : [] }));
   }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
