@@ -10,7 +10,7 @@ import { TREE_TYPE_NAMES, treeVariant } from './lib/treeTypes.js';
 import { buildTreeBatches } from './treeModels.js';
 import { surfaceY, baseY } from './lib/surface.js';
 import { lampStyleOf, LAMP_STYLES, CONTAINER_COLOURS } from './lib/lampStyles.js';
-import { LAMP_GEOMETRIES } from './lib/furnitureModels.js';
+import { LAMP_GEOMETRIES, wallLampGeometry, spanLampGeometry, spanCableGeometry } from './lib/furnitureModels.js';
 import { stopId } from './lib/abriPosters.js';
 import { ABRI_FOOTPRINT, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, abriSignQuads, createPosterAtlas } from './abri.js';
 
@@ -83,6 +83,15 @@ export function buildProps(city) {
   const props = city.props ?? [];
   const by = (kind) => props.filter((p) => p.kind === kind);
   const trees = snapTreesToPits(by('tree'), city.ground), bikes = by('bikes'), lamps = withoutAbriProps(by('lamp'), city), stops = busStopProps(city);
+  /** Eén materiaal voor lantaarns, wand- en overspanningslampen: het gloeiende deel (vertexkleur r=1) brandt 's nachts. */
+  const getLampMaterial = () => {
+    if (lampMaterial) return lampMaterial;
+    lampMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.45, emissive: '#ffe7b0', emissiveIntensity: 0.6 });
+    lampMaterial.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= step(0.99, vColor.r);');
+    };
+    return lampMaterial;
+  };
   const containers = by('container'), chargers = by('charger'), fountains = by('fountain');
 
   // Bomen: opgeschoond (geen bomen op rijbaan/in gebouw/water, geen dubbelen), 6 soorten met elk TREE_VARIANTS vertakte
@@ -140,11 +149,7 @@ export function buildProps(city) {
     const slot = []; // lantaarn → index binnen de mesh van zijn stijl
     const counts = styleNames.map(() => 0);
     styleOf.forEach((s, i) => { slot[i] = counts[s]++; });
-    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.45, emissive: '#ffe7b0', emissiveIntensity: 0.6 });
-    lampMaterial = material;
-    material.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= step(0.99, vColor.r);');
-    };
+    const material = getLampMaterial();
     const meshes = styleNames.map((n, s) => {
       const m = instanced(LAMP_GEOMETRIES[n](), material, counts[s]);
       m.name = `lantaarns-${n}`;
@@ -193,6 +198,27 @@ export function buildProps(city) {
       isBroken: (i) => breakables.isBroken(i),
     };
     group.add(...meshes.filter((m, s) => counts[s] > 0));
+  }
+
+  // Wandverlichting (aan de gevel) en overspanningsverlichting (kabel tussen twee gevels): statisch, in wereldcoördinaten samengevoegd
+  // tot één mesh (geen botsing/breken); zelfde materiaal als de lantaarns, dus ze branden 's nachts mee.
+  const wallLamps = by('walllamp'), spanLamps = by('spanlamp');
+  if (wallLamps.length || spanLamps.length) {
+    const geos = [], wallGeo = wallLampGeometry(), spanGeo = spanLampGeometry();
+    const put = (geo, x, y, z, rot) => geos.push(geo.clone().applyMatrix4(BASE.compose(V.set(x, y, z), Q.setFromAxisAngle(Y, rot), ONE).clone()));
+    for (const w of wallLamps) put(wallGeo, w.x, baseY(w.x, w.z) + (w.hy ?? 4.5), w.z, Math.atan2(-w.nz, w.nx));
+    for (const s of spanLamps) {
+      const gy = baseY(s.x, s.z), pts = [s.a, s.b].filter(Boolean).map(([x, z, hy]) => [x, baseY(x, z) + hy, z]);
+      const jy = Math.min(gy + 6.6, ...pts.map((p) => p[1] - 0.4)); // kabel hangt iets door: lamp lager dan de ophangpunten
+      const j = [s.x, jy, s.z];
+      put(spanGeo, s.x, jy, s.z, 0);
+      geos.push(spanCableGeometry(pts[0], j, pts[1] ?? null));
+    }
+    const mesh = new THREE.Mesh(mergeGeometries(geos), getLampMaterial());
+    mesh.name = 'gevelverlichting';
+    mesh.frustumCulled = false;
+    mesh.geometry.userData.lifted = true; // staat al op baseY; terrain.js mag niet onderverdelen
+    group.add(mesh);
   }
 
   // Gemeente-straatmeubilair (build-city): ondergrondse containers (kleur per fractie), laadpalen en fonteinen, elk één InstancedMesh.
@@ -306,6 +332,6 @@ export function buildProps(city) {
     abriViews, // {stops, placements} voor interactables
     abriPosterMaterial: posterAtlas?.material ?? null, // reclamevitrines lichten 's nachts op
     treeStats,
-    counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, container: containers.length, charger: chargers.length, fountain: fountains.length, busstop: stops.length },
+    counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, walllamp: wallLamps.length, spanlamp: spanLamps.length, container: containers.length, charger: chargers.length, fountain: fountains.length, busstop: stops.length },
   };
 }
