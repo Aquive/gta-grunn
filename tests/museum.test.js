@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { buildMuseum, mergeSouth, museumSolids } from '../src/landmarks-south.js';
 import { bboxOf, pointInPolygon } from '../src/lib/polygon.js';
+import { createSurfaceIndex } from '../src/lib/surface.js';
 
 const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
 const ring = city.buildings.find((b) => b.landmark === 'museum').footprint;
@@ -131,5 +132,19 @@ describe('Groninger Museum: botsing', () => {
     // lokale passage u -19,6 … -12,4 (tussen westvleugel en entree) op v = 0: midden vrij
     const lu = centre(union(parts.get('luchtbrug')));
     expect(inSolid(lu.x, lu.z)).toBe(false);
+  });
+});
+
+describe('Groninger Museum: vloer', () => {
+  it('geen punt in de footprint dat vrij én in het water ligt zonder dek eronder (surfaceY > 0)', () => {
+    const solids = museumSolids(city);
+    const bb = bboxOf(ring), sy = createSurfaceIndex(city);
+    const wet = (x, z) => city.water.some((w) => w.polygon && pointInPolygon([x, z], w.polygon));
+    const bad = [];
+    for (let x = bb.minX; x <= bb.maxX; x += 1) for (let z = bb.minZ; z <= bb.maxZ; z += 1) {
+      if (!pointInPolygon([x, z], ring) || solids.some((r) => pointInPolygon([x, z], r))) continue;
+      if (wet(x, z) && sy(x, z) <= 0.001) bad.push([x, z]);
+    }
+    expect(bad).toEqual([]);
   });
 });
