@@ -1,3 +1,4 @@
+import { skylightQuads } from './lib/farms.js';
 import { patchTileGroup } from './lib/lodFade.js';
 import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, GREEN_VARIANT, layerMaterial } from './layers.js';
 import { pullTowardCamera } from './depth.js';
@@ -78,7 +79,7 @@ function roofGeometries(positions, entries) {
     const mansard = !farm && decodeFc(bld.fc)?.roof_type === 'mansardedak'; // dakmodule: steile mansardevlakken in leien
     for (const end = t + count; t < end; t += 9) {
       const steep = mansard && nrm[t + 1] < MANSARD_COS;
-      const i = steep ? 1 : roofBucket(nrm[t + 1], farm?.roofMaterial ?? bld.roofMaterial);
+      const i = steep ? 1 : farm?.thatch ? (roofBucket(nrm[t + 1]) === 2 ? 2 : 1) : roofBucket(nrm[t + 1], farm?.roofMaterial ?? bld.roofMaterial); // riet: effen, geen pannenfoto
       const b = buckets[i];
       b.arr.set(pos.subarray(t, t + 9), b.n);
       for (let k = 0; k < 9; k += 3) b.col.set(steep ? slate : tints[i], b.n + k);
@@ -597,6 +598,22 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
     m.castShadow = m.receiveShadow = true;
     group.add(m);
   });
+  // Lichtstraten van boerderijschuren/loodsen (lib/farms.js skylightQuads): één merge per tegel, +1 draw call
+  const skyGeos = [];
+  for (const { range: [start, count], bld } of roofRanges) {
+    if (!farmLookOf(bld)?.skylight) continue;
+    for (const q of skylightQuads(bld.id, positions.subarray(start, start + count), bld.footprint)) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]]), 3));
+      g.computeVertexNormals();
+      skyGeos.push(g);
+    }
+  }
+  if (skyGeos.length) {
+    const m = merged(skyGeos, new THREE.MeshLambertMaterial({ color: '#9db4b6', emissive: '#1d2a2b', side: THREE.DoubleSide }));
+    m.name = 'lichtstraten'; m.receiveShadow = false;
+    group.add(m);
+  }
   // water botst via de kademuren van canals.js (bruggen blijven zo berijdbaar)
 
   return { group, collisionPolygons };

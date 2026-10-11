@@ -35,7 +35,7 @@ x = oost, z = zuid, y = omhoog. `main.js` laadt alles en draait de framelus (`fr
 | Speler | `src/lib/car.js` (rijden), `onFoot.js`, `src/player.js`, `vehicles.js`, `camera.js`, `lib/collision.js` |
 | Dag/nacht, weer | `src/daycycle.js`, `lib/dayclock.js`, `sky.js`, `weather.js` |
 | UI | `hud.js`, `bigmap.js`, `menu.js` (`addControl`), `helpOverlay.js` + `lib/controls.js` (toets H/?: alle besturing; highscores = B), `missions-ui.js`, `arrow.js`, `changelog.js`, `strings.js`, `credits.js` |
-| Buitengebied | `context.js` (contextring), `countryside.js`, `hoogkerk.js`, `lib/playArea.js`; boerderijen/schuren in de tegels: `lib/farms.js` (`classifyFarms` herkenning uit BAG-gebruik/footprint/dichtheid/OSM-`kind`, `farmLook` kleuren; haakt in `materials.js` `prepareFarms`/`facadeOf`/`roofHex` en `facadegen.js` blinde wanden + wit kozijn) |
+| Buitengebied | `context.js` (contextring), `countryside.js`, `hoogkerk.js`, `lib/playArea.js`; boerderijen/schuren in de tegels: `lib/farms.js` (`classifyFarms` herkenning uit BAG-gebruik/footprint/dichtheid/OSM-`kind`, `farmLook` kleuren, riet/lichtstraat/deurkleur; `barnDoors` schuurdeuren (shader tekent ze op blinde farm-wanden via aMod.y/aLay.w/aBays in `facadegen.js`), `skylightQuads` lichtstraat-platen (1 mesh per tegel in `world.js`); haakt in `materials.js` `prepareFarms`/`facadeOf`/`roofHex` en `facadegen.js` blinde wanden + wit kozijn) |
 | Dev | `devNotes.js` (F8-meldtoets → `docs/backlog.md` Inbox), `lib/devResume.js` (herladen op dezelfde plek), `fps.js`, `freecam.js` |
 
 ## Snelle knoppen (override-tabellen: één regel per melding, eerst hier kijken)
