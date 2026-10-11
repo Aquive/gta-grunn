@@ -9,6 +9,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] LOD geparkeerde auto's (~840k driehoeken) en onbekende MeshStandardMaterial-mesh (342k, 38 draws). (agent `parkeerlod`, Sonnet)
+- [ ] Eindreview van de hele branch (alleen lezen, rapport). (agent `eindreview`, Opus)
 
 ## Licht
 - [ ] Dienstregeling: representatieve week (wk 1-12, za 5-12, zo 6-12-2026) — bij nieuwe feed `npm run fetch:gtfs`; feestdagen buiten die week; ritten na middernacht gebruiken dagtype van dezelfde dag; nachtritten 00–05 benaderd.
