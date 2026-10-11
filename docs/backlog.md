@@ -9,10 +9,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] LOD geparkeerde auto's (~840k driehoeken) en onbekende MeshStandardMaterial-mesh (342k, 38 draws). (agent `parkeerlod`, Sonnet)
-- [ ] Weekdag uit de speldatum: dienstregeling za/zo/feestdag, busfrequentie, drukte; doorstroming verkeerslichten meten. (agent `weekdag`, Sonnet)
 
 ## Licht
-- [ ] Dienstregeling: nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
+- [ ] Dienstregeling: `gtfs.json` heeft bijna geen zondagdata (6 richtingen vs. ~66 zaterdag) — `scripts/fetch-gtfs.mjs`/gekozen zondag nakijken; ritten na middernacht gebruiken dagtype van dezelfde dag; nachtritten 00–05 benaderd; feed 9630.
 - [ ] Schaduw/seizoen: werpers >45 m (Martinitoren) of >600 m zonwaarts vallen bij heel lage zon buiten het frustum; 3–6° breder testen; lage-zon-lichtbijsturing (`LOW_SUN_SKY`/`LOW_SUN_SUN` in `dayclock.js`) is een smaakkeuze.
 - [ ] Cel-culling: frametijd-winst nog rustig A/B meten (`?propcull=0`, `?cellen2=0`, `&perf=1`); instanced meshes tekenen ook alles in het schaduwfrustum mee; Firefox (geen multi_draw) geen winst voor BatchedMesh-cellen; `edgeLines` per tegel niet gecelld. Zware posten over: geparkeerde auto's (~840k driehoeken) en een onbekende Mesh met MeshStandardMaterial (342k, 38 draw calls).
 - [ ] Boomimpostors: atlas zonder normaal-/dieptekaart (verre boom in pandschaduw blijft licht); billboard alleen om verticale as (platter vanuit hoge camera); seizoenen moeten ook de impostorkleur zetten; eerste ~2–3 s laden geen verre bomen. A/B: `__trees.impostor.uniforms.uImpFade.value.set(-2,-1)`.
@@ -36,7 +35,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Politie: terugsnappen naar de weg bij rammen (>15 m, `COP.offRoadFree`) niet in beeld gecontroleerd (`?wanted=3`).
 - [ ] Voetgangers: haarzwaai hangt aan looptempo-fase i.p.v. werkelijke snelheid; rok LOD1 snijdt 3,4 cm (pas vanaf 60 m); niet in beeld bekeken (`?lineup=x,z`).
 - [ ] Belijning: 'BUS'-tekst en fietssymbolen (om de 32 m) niet in beeld bekeken (`?x=-688&z=98` Westersingel); eenrichtingspijl per strook alleen bij `lanes`-tag; minimap-pijltjes niet gezien.
-- [ ] Gevelverlichting: Delfiaweg- en Laan 1940-1945-tunnelverlichting niet in beeld (`?x=-1640&z=722&h=1.1&time=night&fresh=1`); 23 wandlampen + 20 overspanningen zonder gevel. Verkeerslichten (99): groen 10 s van 24 — doorstroming opnieuw meten; wachtrijen tot 32 auto's.
+- [ ] Gevelverlichting: Delfiaweg- en Laan 1940-1945-tunnelverlichting niet in beeld (`?x=-1640&z=722&h=1.1&time=night&fresh=1`); 23 wandlampen + 20 overspanningen zonder gevel. Verkeer: doorstroming laag door drukte (46–58% stil), niet door groentijd (9–12 s gemeten).
 - [ ] Busstrook Gedempte Zuiderdiep en buskeertijd niet visueel gecontroleerd.
 - [ ] Bus: stuurrichting (teken) en binnenkant open deur niet in beeld gecontroleerd (`?x=6.9&z=527.9&h=3.2&time=12:00`, ook 23:00); geen derde deur; geen LOD (InstancedMesh, ~2450 driehoeken/bus, verwaarloosbaar); gelede bus (18 m) vraagt ander agent-formaat in `traffic.js`.
 - [ ] Woonboten: donker (onverlicht) glas nog ruwheid 0,7 (alleen `glow`=1 glanst); LOD wisselt op celmidden (320 m-cellen); daken bij lage kade (<2,2 m) steken nog uit.
