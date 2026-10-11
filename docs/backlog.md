@@ -11,6 +11,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
 - [ ] NDW-borden: C17–C21, D2/D3, F3/F4, J-borden, B3–B5, hoge stapels, kijkrichting tweerichting. (agent `borden3`, Sonnet)
 - [ ] Klein: LADEN/LOSSEN-richting, Wikidata-buurpandsnap, credit-URL's waterschappen, haltepalen-verdeling. (agent `klein5`, Sonnet)
+- [ ] Straatmaterialen: A-Kerkhof, haaks keperverband, goten bij OSM-banden, contextring/brugzijkant, Trompkade-overlap. (agent `straat3`, Sonnet)
 
 ## Licht
 - [ ] Firefox: terugval `InstancedBatch` tekent ~35% meer driehoeken (geen per-instance culling); fps-winst niet hard gemeten (machine belast); Firefox mist `EXT_clip_control` (geen reversed depth) — z-fighting niet gecontroleerd; Playwright verwacht firefox-1555/webkit-2370 (`npx playwright install`). Testen: `?multidraw=0`.
