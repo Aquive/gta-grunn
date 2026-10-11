@@ -9,14 +9,13 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Schaduwen bij lage zon, seizoenen/weer aan de datum. (agent `schaduw`, Opus)
-- [ ] Groene 'vinnen' op het talud bij onderdoorgangen. (agent `vinnen`, Sonnet)
 - [ ] Cel-culling voor context-gebouwen en gebouwmeshes per tegel; Hoendiep-schaduw mee-ditheren. (agent `cellen2`, Sonnet)
 
 ## Licht
 - [ ] Cel-culling (`src/cellCull.js`, 160 m): frametijd-winst nog rustig A/B meten (`?propcull=0&perf=1`); instanced meshes tekenen ook alles in het schaduwfrustum mee; omgezette meshes zijn nieuwe objecten (oude Mesh-referenties/geometrie wijzigen werkt niet meer); Firefox: alleen instanced culling; `context-gebouwen` (273k) en gebouwmeshes per tegel nog niet gecelld.
 - [ ] Boomimpostors: atlas zonder normaal-/dieptekaart (verre boom in pandschaduw blijft licht); billboard alleen om verticale as (platter vanuit hoge camera); seizoenen moeten ook de impostorkleur zetten; eerste ~2–3 s laden geen verre bomen. A/B: `__trees.impostor.uniforms.uImpFade.value.set(-2,-1)`.
 - [ ] `surfaceY`-index: elk item moet hoogte ≤ zijn `y` hebben (vroeg stoppen); `createRoadIndex` geeft `ncells` naast `cells` — wie `cells` wijzigt moet `ncells` meenemen.
-- [ ] Beeldcheck open: groene verticale 'vinnen' op het talud aan de zuidkant van de onderdoorgang Laan 1940-1945 (grondmesh bij het portaal; pad zelf is open, `?x=-1560&z=726&h=5.1&time=night`); bus-binnenkant/deuren/reizigers/stuurrichting nog niet gezien.
+- [ ] Onderdoorgang Laan 1940-1945: boom in de sleuf bij het zuidwestportaal (bomenfilter mist hem, `?cam=-1610,742&from=sw&d=35&y=12&time=night&fresh=1`); kademuur langs de oprit tot ~8 m hoog. Bus-binnenkant/deuren/reizigers/stuurrichting nog niet gezien.
 - [ ] Firefox: terugval `InstancedBatch` tekent ~35% meer driehoeken (geen per-instance culling); fps-winst niet hard gemeten (machine belast); Firefox mist `EXT_clip_control` (geen reversed depth) — z-fighting niet gecontroleerd; Playwright verwacht firefox-1555/webkit-2370 (`npx playwright install`). Testen: `?multidraw=0`.
 - [ ] Onderdoorgang: haltepaal, market, redLight, horse, countryside en posters geven geen yHint (staan nu niet bij onderdoorgangen); tweede Suikerzijdepad-stuk (x −1568…−1581) uitgesneden zonder dek.
 - [ ] Hoendiep-LOD: schaduwen faden niet mee; BatchedMesh/ShaderMaterial in tegels niet gepatcht. (Beeld OK.)
