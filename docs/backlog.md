@@ -8,13 +8,15 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Mogelijke z-fighting tussen gevels `gevels-S07` en `grotemarkt-gevels` (x −10, z −40) en tussen dakvlakken (probe zf2; in de render niet gezien). (agent `zfight`, Sonnet)
+- [ ] Coplanaire overlap binnen één BGT-mesh (heesters/plantsoen) bij de build clippen als het zichtbaar wordt. (agent `zfight`, Sonnet)
 - [ ] Verkeer: 0,28 % wielen nog op de stoep (kruispunten/wegeinden, geen apart bochtpad); bussen (2,55 m) volgen de auto-ligging; BGT-parkeervakken nog niet gebruikt; service/access=none op standaardligging. (agent `verkeer4`, Sonnet)
 - [ ] Verkeer: `agents.some()` (10 m-check) in `relocate` is O(n) per poging; auto's klonteren op korte tertiary-kanten; Hoendiep ~35% rustiger (`CAR_SPACING`/`CAP_FILL`). (agent `verkeer4`, Sonnet)
 - [ ] Kades: beweegbare bruggen begrensd op 1,5 m (AHN 2,2–2,5 m), Laan 1940-1945 op 4 m; panden aan bruggenhoofden ~1 m in de oprit; landhoofden Herebrug; contextring-water op oud peil; boezempeil NAP −0,93 m is een aanname. (agent `kades`, Opus)
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
-- [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen. (agent `eilanden`, Sonnet)
 
 ## Licht
+- [ ] Eilanden: doorsteek snijdt het hele eiland over de breedte, ook brede eilanden; smalle vluchtheuvels (fn voetpad) blijven plat; geen harde bandbotsing (2D-fysica); doorsteek niet in beeld gecontroleerd (kandidaat x=-17.4, z=-361).
 - [ ] Studenten: drinkarm komt maar halverwege (`MOUTH_HAND` in `lib/students.js` bijstellen); terrassen zonder botsing voor de speler.
 - [ ] NDW-drukte: alleen zondag ~12:00 gemeten (actuele minuutwaarde) — fetch herhalen op een werkdag in de spits (`npm run fetch:ndw-intensiteit -- --herhaal=N`); tijdvakken niet gekoppeld aan `dayclock`; Hoendiep '35% te rustig' niet bevestigd.
 - [ ] Autohoogte/koplampvlek: lichtvlek op brugopritten niet in beeld gecontroleerd (spawn Abrug viel in het water); speler-fysica `wheelbase` in `TUNING` nog vast.
@@ -49,8 +51,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Middel
 - [ ] Laadtijd verder (nu ~4,4 s tot Klaar op gedeelde machine): ~200 ms canvastexturen (graffiti, borden, Grote Markt, busdisplay 1024×7168) naar een worker; staart gevelattributen ~200 ms, randlijnen ~150 ms, `liftStatic` ~350 ms; `applyGroundProfiles`+`inrittenFor`+stoepranden (~0,3 s) naar build met versiecheck op `STREET_PROFILES`. `__loadTimes` in de console.
-- [ ] Mogelijke z-fighting tussen gevels `gevels-S07` en `grotemarkt-gevels` (x −10, z −40) en tussen dakvlakken (probe zf2; in de render niet gezien).
-- [ ] Coplanaire overlap binnen één BGT-mesh (heesters/plantsoen) bij de build clippen als het zichtbaar wordt.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 - [ ] Corridor Hoendiep: LOD-sprong op 450 m en tegelgrenzen; blokkige struikvlakken Hoogkerk; lichte erfvlekken.
 - [ ] `WEBGL_multi_draw` ontbreekt in sommige browsers (bomen 1 draw call per boom): testen in Safari/Firefox.
