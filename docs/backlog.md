@@ -9,7 +9,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] **[G]** Bussen verfijnder (`src/bus-mesh.js`, turquoise kleuren houden): afgeronde hoeken/dakrand, echte low-floor-vorm (lage instap, verhoogde achterkant), dubbele schuifdeuren met glas, ramen met stijlen en donkere rubbers, spiegelarmen, voorruit doorlopend tot laag, dakunits, wielkasten met wielen die draaien, koplamp-/achterlichtunits (emissive 's nachts), binnenverlichting 's nachts, eventueel gelede bus voor drukke lijnen; instanced, +≤2 draw calls. (agent `bus`, Sonnet)
-- [ ] Volle suite onder zware belasting: market, traffic, treeKeepouts, vehicleSwap, brandStyles, ramps, taxi, terrain falen soms (los groen) — time-outs/volgorde nagaan; smoke-test 30 s laadgrens te krap bij belasting. (agent `flaky`, Sonnet)
 - [ ] Gemeente-WFS deel 2: verkeerslichten (83 centrum) vergelijken/aanvullen in `trafficSignals.js`; wandverlichting (364) en overspanningsverlichting (424) toevoegen (agent `licht2`, Sonnet).
 - [ ] **[G]** Weginrichting deel 2: zebrapaden, haaientanden, rand-/middenstrepen, fietsstroken en busbaan uit OSM op de BGT-rijbaan (agent `belijning`, Sonnet).
 
