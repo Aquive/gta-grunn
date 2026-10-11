@@ -7,7 +7,7 @@ import { buildingTagsOf, poiKindOf } from './osmBuildingTags.js';
 import { createRoadIndex, nearestRoadSegment, segmentHeading } from './nearestRoad.js';
 import { buildBusRoutes } from './busRoutes.js';
 import { parkingSides, flipSide, extractMarkings } from './roadDetails.js';
-import { roadAccess, barrierAccess, contraAccess } from './access.js';
+import { roadAccess, barrierAccess, contraAccess, bikeContra } from './access.js';
 import { extractTurnRestrictions } from './turnRestrictions.js';
 
 export { segmentHeading }; // rotation.y langs een segment, in [0, π)
@@ -117,6 +117,7 @@ export function buildCity(data, landmarkNames = {}) {
         }
         if (bars.length) road.bars = bars;
       }
+      if (road.oneway && cls.kind === 'road' && bikeContra(way.tags)) road.bikeContra = true; // fietsers mogen tegen de eenrichting in
       if (cls.kind === 'cycleway' && isRedCycleway(way.tags)) road.red = true;
       if (cls.kind === 'road') {
         const side = parkingSides(way.tags);

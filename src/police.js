@@ -96,7 +96,7 @@ export function createPoliceSystem(city, grid = null, search = location.search) 
   return {
     group, update, busted,
     step: sim.step, incident: sim.incident, nearbyRects: sim.nearbyRects,
-    get siren() { return sim.state.siren; }, get stars() { return sim.stars; },
+    get siren() { return sim.state.siren; }, get nearest() { return sim.state.nearest; }, get stars() { return sim.stars; },
   };
 }
 

@@ -104,3 +104,15 @@ describe('pipeline: access op city.roads, busbanen als weg, taxistandplaatsen', 
     expect(city.props.filter((p) => p.kind === 'taxi')).toEqual([expect.objectContaining({ kind: 'taxi', name: 'Hoofdstation' })]);
   });
 });
+
+import { bikeContra } from '../src/lib/access.js';
+describe('bikeContra', () => {
+  it('herkent fietsen tegen de eenrichting in', () => {
+    expect(bikeContra({ highway: 'residential', oneway: 'yes', 'oneway:bicycle': 'no' })).toBe(true);
+    expect(bikeContra({ highway: 'residential', oneway: 'yes', cycleway: 'opposite_lane' })).toBe(true);
+    expect(bikeContra({ highway: 'residential', oneway: 'yes', 'cycleway:left': 'opposite_track' })).toBe(true);
+    expect(bikeContra({ highway: 'residential', oneway: 'yes', 'cycleway:right:oneway': 'no' })).toBe(true);
+    expect(bikeContra({ highway: 'residential', oneway: 'yes' })).toBe(false);
+    expect(bikeContra({ highway: 'residential', oneway: 'yes', cycleway: 'lane' })).toBe(false);
+  });
+});
