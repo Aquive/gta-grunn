@@ -10,6 +10,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
 - [ ] Visuele controleronde langs alles wat 'niet in beeld gecontroleerd' is (bus, politie, belijning, wegwijzers, onderdoorgang, woonboten, parkeervakken, LOD, boerderij). (agent `beeldcheck`, Sonnet)
+- [ ] Bomen: echte impostor i.p.v. overgang op 120 m; ronde belichting bladkaartjes. (agent `impostor`, Opus)
+- [ ] Props/borden/geveldetails per tegel cullen. (agent `propcull`, Opus)
 
 ## Licht
 - [ ] Firefox: terugval `InstancedBatch` tekent ~35% meer driehoeken (geen per-instance culling); fps-winst niet hard gemeten (machine belast); Firefox mist `EXT_clip_control` (geen reversed depth) — z-fighting niet gecontroleerd; Playwright verwacht firefox-1555/webkit-2370 (`npx playwright install`). Testen: `?multidraw=0`.
@@ -54,9 +56,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Zwaar
 - [ ] Nieuwe load-caches gaan uit van onveranderlijke stadsdata na het laden (checken alleen lijst+lengte): bij live-editing/streaming herzien.
-- [ ] Bomen: echte impostor i.p.v. zichtbare overgang op 120 m; bladkaartjes van dichtbij plat.
 - [ ] Schaduwen bij lage zon (nu ondergrens 11°); seizoenen/weer koppelen aan zonsop- en ondergang.
-- [ ] Props/borden/geveldetails per tegel cullen.
 - [ ] Echt streamen van tegels; buildings.bin 10 MB verkleinen.
 - [ ] Eindreview van de hele branch (Opus) en afronden van fase 1.
 
