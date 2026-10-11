@@ -249,7 +249,7 @@ export function barrierParts(items) {
  * Struiken in struweelvlakken (jitter-rooster van `cell` m, ~`fill` bezet) en losse struiken langs sloten.
  * @returns {{x, z, s}[]}  s = straal (m)
  */
-export function shrubScatter(polygons, { cell = 3.2, fill = 0.55, max = 4000 } = {}) {
+export function shrubScatter(polygons, { cell = 3.2, fill = 0.55, max = 6000 } = {}) {
   const out = [];
   for (const poly of polygons) {
     const b = bboxOf(poly);
@@ -259,6 +259,18 @@ export function shrubScatter(polygons, { cell = 3.2, fill = 0.55, max = 4000 } =
         const x = (gx + hash2(gx, gz, 22)) * cell, z = (gz + hash2(gx, gz, 23)) * cell;
         if (!pointInPolygon([x, z], poly)) continue;
         out.push({ x, z, s: 0.7 + 0.9 * hash2(gx, gz, 24) });
+        if (out.length >= max) return out;
+      }
+    }
+    // rand: struiken die half over de rechte vlakrand hangen, zodat het vlak geen scherpe blokrand heeft
+    for (let i = 0; i < poly.length; i++) {
+      const [ax, az] = poly[i], [bx, bz] = poly[(i + 1) % poly.length], len = Math.hypot(bx - ax, bz - az);
+      if (len < 1e-3) continue;
+      const nx = -(bz - az) / len, nz = (bx - ax) / len;
+      for (let d = 1.2 + 1.5 * hash2(i, Math.round(ax), 25); d < len; d += 2.4 + 1.8 * hash2(i, Math.round(d * 5), 26)) {
+        const off = (hash2(Math.round(ax + d), Math.round(az), 27) - 0.5) * 1.8; // ±0,9 m rond de rand
+        const x = ax + ((bx - ax) / len) * d + nx * off, z = az + ((bz - az) / len) * d + nz * off;
+        out.push({ x, z, s: 0.6 + 0.8 * hash2(Math.round(x * 3), Math.round(z * 3), 28) });
         if (out.length >= max) return out;
       }
     }

@@ -27,7 +27,7 @@ export const GRASS_PALETTE = {
   farmland: { base: '#7a6446', dry: '#8f7f55', dryAmt: 0.6 },
   scrub: { base: '#57703b', dry: '#80794b', dryAmt: 0.5 },
 };
-const WORN = '#86795a', PAVED = '#a29c91', YARD = '#b2ab9e';
+const WORN = '#86795a', PAVED = '#8c877d', YARD = '#948d7e';
 
 let detailTex = null;
 /** Gedeelde ruistegel (RGBA, RepeatWrapping, mipmaps, anisotropie 8). */

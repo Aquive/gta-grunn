@@ -10,6 +10,7 @@ import { tileOf } from './lib/cityTiles.js';
 import { patchContextGrass } from './grass.js';
 import { ruralFromBuildings } from './lib/groundMask.js';
 import { greenKindIndex } from './lib/countryside.js';
+import { LOD_GLSL } from './lib/lodFade.js';
 
 /**
  * Contextring buiten de speelwereld (public/context.bin): echte 3D BAG-panden als eenvoudige blokken met
@@ -54,13 +55,13 @@ function clipMaterial(mat, bounds, ring, key, mask = null) {
       .replace('#include <common>', '#include <common>\nvarying vec2 vCtxXZ;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvCtxXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec2 vCtxXZ; uniform vec4 uInner; uniform vec4 uOuter;${mask ? '\nuniform sampler2D uMask; uniform vec4 uMaskBox; uniform float uActiveBits;' : ''}`)
+      .replace('#include <common>', `#include <common>\nvarying vec2 vCtxXZ; uniform vec4 uInner;${mask ? LOD_GLSL : ''} uniform vec4 uOuter;${mask ? '\nuniform sampler2D uMask; uniform vec4 uMaskBox; uniform float uActiveBits;' : ''}`)
       .replace('void main() {', `void main() {
   ${mask ? `vec2 mUV = (vCtxXZ - uMaskBox.xy) / (uMaskBox.zw - uMaskBox.xy);
   if (all(greaterThanEqual(mUV, vec2(0.0))) && all(lessThan(mUV, vec2(1.0)))) {
     float mv = floor(texture2D(uMask, mUV).r * 255.0 + 0.5);
     if (mv > 254.5) discard;
-    if (mv > 0.5 && mod(floor(uActiveBits / exp2(mv - 1.0)), 2.0) > 0.5) discard;
+    if (mv > 0.5 && mod(floor(uActiveBits / exp2(mv - 1.0)), 2.0) > 0.5 && length(vCtxXZ - cameraPosition.xz) < lodThreshold()) discard;
   }` : 'if (all(greaterThan(vCtxXZ, uInner.xy)) && all(lessThan(vCtxXZ, uInner.zw))) discard;'}
   if (any(lessThan(vCtxXZ, uOuter.xy)) || any(greaterThan(vCtxXZ, uOuter.zw))) discard;`);
   };

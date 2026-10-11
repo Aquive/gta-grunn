@@ -36,7 +36,7 @@ export function clampToPlay(actor, city) {
  * getekend worden. Actief: de tegelgroep van world.js aan, en de LOD-blokken van de contextring daar weg
  * (contextGroup.userData.setActiveTiles). `context` = promise van loadContext (mag null opleveren).
  */
-export function createTileCuller(city, world, context = null, { near = 450 } = {}) {
+export function createTileCuller(city, world, context = null, { near = 490 } = {}) {
   const tiles = city.tiles ?? [];
   const groups = world?.userData?.tiles ?? new Map();
   let active = new Set(), lastX = Infinity, lastZ = Infinity, ctx = null;
