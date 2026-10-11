@@ -10,12 +10,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Haltepalen: sommige op GTFS-coördinaat buiten speelgebied of op een plein (UMCG Noord) — snappen naar stoeprand; bord zonder lijnnummers/haltenaam; 4,7 m eerder stoppen kan bij kruispunt de kruispuntrand raken; geen open deuren/in- en uitstappers. (agent `halte2`, Sonnet)
 - [ ] Abri-borden: gemiddelde frequenties i.p.v. vertrektijden; rijrichting niet gebruikt (beide kanten van de weg kunnen dezelfde lijnenlijst tonen). (agent `halte2`, Sonnet)
-- [ ] Mogelijke z-fighting tussen gevels `gevels-S07` en `grotemarkt-gevels` (x −10, z −40) en tussen dakvlakken (probe zf2; in de render niet gezien). (agent `zfight`, Sonnet)
-- [ ] Coplanaire overlap binnen één BGT-mesh (heesters/plantsoen) bij de build clippen als het zichtbaar wordt. (agent `zfight`, Sonnet)
-- [ ] Kades: beweegbare bruggen begrensd op 1,5 m (AHN 2,2–2,5 m), Laan 1940-1945 op 4 m; panden aan bruggenhoofden ~1 m in de oprit; landhoofden Herebrug; contextring-water op oud peil; boezempeil NAP −0,93 m is een aanname. (agent `kades`, Opus)
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
 
 ## Licht
+- [ ] Z-fighting rest: daklijsten van `groteMarktExtras` niet gemeten; ~135 m² BGT-overlap blijft door zelfsnijdende ringen. Bewaker: `node scripts/coplanar-check.mjs`.
+- [ ] Kades rest: Suikerzijdepad dwarshelling ~26%; peilbronnen (Waterschap Noorderzijlvest/Hunze en Aa's) alleen in codecommentaar, niet in `credits.js`/README; grens Eemsboezem/Electra zelf uit AHN afgeleid.
 - [ ] Verkeer: verhard vlakje midden op de rijbaan in Hoogkerk (kant 2902) geeft de meeste 'wielen op stoep' — BGT-artefact opruimen; fietsers zonder bochtpad; bochtpaden niet in beeld gecontroleerd.
 - [ ] Eilanden: doorsteek snijdt het hele eiland over de breedte, ook brede eilanden; smalle vluchtheuvels (fn voetpad) blijven plat; geen harde bandbotsing (2D-fysica); doorsteek niet in beeld gecontroleerd (kandidaat x=-17.4, z=-361).
 - [ ] Studenten: drinkarm komt maar halverwege (`MOUTH_HAND` in `lib/students.js` bijstellen); terrassen zonder botsing voor de speler.
