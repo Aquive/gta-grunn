@@ -193,3 +193,21 @@ describe('textuur en kleur', () => {
     near(mean(t), '#6e5549', 18);
   });
 });
+
+describe('keperverband (rijbaanklinkers)', () => {
+  it('512 px, ~4,5 m, naadloos en niet effen; stenen 20 × 10 cm', async () => {
+    const { paintKeper, KEPER, KEPER_METERS } = await import('../src/lib/paving.js');
+    const t = paintKeper();
+    expect(t.width).toBe(512);
+    expect(t.meters).toEqual(KEPER_METERS);
+    expect(KEPER_METERS[0]).toBeCloseTo(4.526, 2);
+    expect(KEPER.n * KEPER.W).toBeCloseTo(0.2);
+    const kleuren = new Set();
+    for (let i = 0; i < t.data.length; i += 4 * 97) kleuren.add(t.data[i] * 65536 + t.data[i + 1] * 256 + t.data[i + 2]);
+    expect(kleuren.size).toBeGreaterThan(30);
+    // naadloos: de rij pixels over de rand (x = 511 → 0) verschilt niet abrupt van binnen de steen
+    let sprong = 0;
+    for (let y = 0; y < 512; y++) { const a = (y * 512 + 511) * 4, b = (y * 512) * 4; sprong += Math.abs(t.data[a] - t.data[b]); }
+    expect(sprong / 512).toBeLessThan(40);
+  });
+});

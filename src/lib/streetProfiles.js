@@ -28,6 +28,20 @@ export const STREET_PROFILES = Object.freeze({
   // rijklinker (gebruiker 2026-10-10: "ineens rode klinkers"); het A-Kerkhof ligt op één niveau.
   Akerkhof: { rijbaan: 'baksteen', stoep: 'baksteen', vlak: true },
   Munnekeholm: { rijbaan: 'baksteen', stoep: 'baksteen' },
+  // Keienstraten in de binnenstad: rijbaan van kinderkopjes/keien (stoep blijft gebakken klinker, met banden en goot).
+  // Bron per straat: OSM surface=sett/cobblestone op de rijbaan én BGT-rijbaan met fysiek voorkomen 'sierbestrating'
+  // (Martinikerkhof 1471 m², Hoge der A 1287 m², Turftorenstraat 694 m², Broerstraat 644 m²). A-Kerkhof: OSM
+  // paving_stones en BGT gebakken klinkers → geen keien, houdt baksteen (zie hieronder).
+  Martinikerkhof: { rijbaan: 'kinderkopjes' },
+  'Hoge der A': { rijbaan: 'kinderkopjes' },
+  Turftorenstraat: { rijbaan: 'kinderkopjes' },
+  Broerstraat: { rijbaan: 'kinderkopjes' },
+  // Straten langs de diepenring houden hun tegels (binnen de ring is anders alles baksteen). BGT-trottoir:
+  // Turfsingel 3056 m² tegels + 723 betonstraatstenen + 1033 open verharding tegenover 112 gebakken klinkers;
+  // Noorderhaven 2326 m² tegels + 1206 sierbestrating. Westerhaven (gebakken klinkers) en Gedempte Zuiderdiep
+  // (gebakken klinkers, 9313 m²) blijven baksteen.
+  Turfsingel: { stoep: 'tegel' },
+  Noorderhaven: { stoep: 'tegel' },
   // Grote Markt: visgraat over het hele plein, ook de rijbaan aan de noordzijde.
   'Grote Markt': { rijbaan: 'visgraat', stoep: 'visgraat', fietspad: 'visgraat', vlak: true },
 });

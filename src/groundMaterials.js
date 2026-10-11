@@ -40,7 +40,7 @@ export const GROUND_SLOTS = {
   spoor: { group: 'effen', color: '#7b7068' },
   kade: { group: 'effen', color: '#8e8a84' },
   kunstwerk: { group: 'effen', color: '#9a9690' },
-  erf: { group: 'effen', color: '#9c9a86' },
+  erf: { group: 'effen', color: '#7f9a5f' },
 };
 
 /**

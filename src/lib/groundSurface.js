@@ -18,7 +18,7 @@ import { createGroundIndex, uncoveredRuns, coveredFraction } from './groundCover
 /**
  * Vaste materiaalset voor de verharde BGT-klassen. `pave` = textuur in het bestratingsmateriaal (altijd gezet: geen
  * enkel verhard vlak is effen), `color` = doelkleur (de tint t.o.v. de gemiddelde textuurkleur; '#ffffff' = ongetint),
- * `across` = stenen dwars op de straat (rijbaanklinkers). Eén witbalans: alle stenen warm (geen blauw/paars), stoep
+ * `across` = stenen dwars op de straat (nu ongebruikt: rijbaanklinkers liggen in keperverband). Eén witbalans: alle stenen warm (geen blauw/paars), stoep
  * en tegels even licht, rijbaan donkerder. Kleuren gekalibreerd op Street View Oosterstraat (alleen als referentie).
  *
  * Palet binnen de diepenring (materialFor, `centre`): baksteen voor elke stoep, elk voetgangersgebied, erf, overige
@@ -30,7 +30,7 @@ export const SURFACE_MATERIALS = Object.freeze({
   asfalt: { pave: 'asfalt', color: '#444446' },           // asfalt: korrel, rijsporen, reparaties, haarscheuren (neutraal grijs)
   fietspad: { pave: 'korrel', color: '#8a3d30' },         // rood asfalt (vrijliggend fietspad)
   baksteen: { pave: 'baksteen', color: '#a68e6e' },       // stoep: geel-bruine gebakken klinker, halfsteensverband
-  rijklinker: { pave: 'baksteen', color: '#76594a', across: true }, // rijbaan: bruinrode klinkers, dwars
+  rijklinker: { pave: 'keper', color: '#ffffff' },        // rijbaan: bruinrode klinkers 20 × 10 in keperverband (45°), tint in het palet
   fietsklinker: { pave: 'baksteen', color: '#88493d' },   // rode klinkers op een vrijliggend fietspad
   betonsteen: { pave: 'baksteen', color: '#8f8a82' },     // warmgrijze betonstraatstenen (buiten de binnenstad)
   tegel: { pave: 'tegel', color: '#978f85' },             // warmgrijze stoeptegels 30 × 30 (buiten de binnenstad)
@@ -80,6 +80,14 @@ function sideFromSurf(surf, centre) {
   return 'baksteen'; // gebakken klinkers, sierbestrating, open verharding
 }
 
+/**
+ * Erf in de binnenstad (binnenterreinen, tuinen, achterpaden): niet overal baksteen. Per vlak een vaste keuze uit
+ * `seed` (0..1): ongeveer een derde tuin (null = groen/erfkleur), een derde terrastegels, de rest baksteen.
+ */
+export function yardCentre(seed) {
+  return seed < 0.34 ? null : seed < 0.68 ? 'tegel' : 'baksteen';
+}
+
 /** Klassen zonder eigen straatrol die toch bestraat worden: erf (binnenterrein) en halfverharding. */
 export const YARD_CLASSES = new Set(['erf', 'halfverhard']);
 
@@ -89,7 +97,7 @@ export const YARD_CLASSES = new Set(['erf', 'halfverhard']);
  * (OSM): `cobble` = kinderkopjes (surface=sett/cobblestone; alleen buiten de binnenstad, daarbinnen beslist het
  * profiel), `shop` = winkelstraat (voetgangersgebied in de binnenstad), `centre` = binnen de diepenring.
  */
-export function materialFor(cls, { surf = '', profile = null, cobble = false, shop = false, centre = false } = {}) {
+export function materialFor(cls, { surf = '', profile = null, cobble = false, shop = false, centre = false, seed = null } = {}) {
   if (CARRIAGE.has(cls)) {
     if (profile?.rijbaan) return profile.rijbaan;
     if (cls === 'asfalt') return 'asfalt';
@@ -112,7 +120,7 @@ export function materialFor(cls, { surf = '', profile = null, cobble = false, sh
     return sideFromSurf(surf, centre);
   }
   if (YARD_CLASSES.has(cls)) {
-    if (centre) return 'baksteen';
+    if (centre) return cls === 'erf' && seed !== null ? yardCentre(seed) : 'baksteen';
     return cls === 'erf' ? 'tegel' : 'grind';
   }
   return null;
@@ -174,6 +182,31 @@ export function createStreetIndex(roads, cell = 32) {
     }
     return best;
   };
+}
+
+/** Vaste pseudo-toevalswaarde 0..1 uit een punt (afgerond op 0,5 m): keuze per erfvlak. */
+function yardSeed([x, z]) {
+  const h = Math.sin(Math.round(x * 2) * 12.9898 + Math.round(z * 2) * 78.233) * 43758.5453;
+  return h - Math.floor(h);
+}
+
+/**
+ * Rijsporen en rijstroken van asfalt (groundPaving.js asphaltShade) tellen vanaf v = 0 in het straatframe, dus vanaf
+ * de OSM-as. Op eenrichtingswegen en brede wegen ligt die as niet midden op het wegdek (parkeerstrook, fietsstrook,
+ * twee rijbanen als twee wegen): het frame schuift daarom naar het midden van het rijbaanvlak (dwars gemeten). Dat midden
+ * is altijd een stroken-midden of een stroken-rand, en het patroon past op allebei. Alleen voor langwerpige vlakken
+ * (kruispuntvlekken hebben geen vaste rijrichting).
+ */
+function centreFrame(it) {
+  const f = it.frame, ring = it.rings[0];
+  let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+  for (const [x, z] of ring) {
+    const u = x * f[0] + z * f[1], v = (z - f[3]) * f[0] - (x - f[2]) * f[1];
+    if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v;
+  }
+  if (u1 - u0 < 2.5 * (v1 - v0)) return;
+  const mid = (v0 + v1) / 2; // v = (p − o)·n met n = (−dz, dx): o' = o + mid·n geeft v' = v − mid
+  it.frame = [f[0], f[1], f[2] - mid * f[1], f[3] + mid * f[0]];
 }
 
 /** Straatframe [dx, dz, ox, oz]: eenheidsrichting langs de as en een punt op de as (uv: u = p·d, v = (p − o)·n). */
@@ -307,6 +340,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     ctx.set(it, sc
       ? { cobble: sc.cobble, shop: sc.shop && sc.centre, centre: sc.centre }
       : { cobble: COBBLE_OSM.has(near?.road.surface), shop: false, centre: inRing(ip[0], ip[1]) });
+    ctx.get(it).seed = yardSeed(ip);
     if (it.street) {
       stats.named++;
       const k = `${it.street}|${roleOf(it.cls)}`;
@@ -345,6 +379,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     const profile = profileFor(it.street);
     it.flat = FLAT_MATS.has(it.mat) || (!!profile?.vlak && it.mat !== 'asfalt');
     if (it.mat && SURFACE_MATERIALS[it.mat]?.across && it.frame) it.frame = [-it.frame[1], it.frame[0], it.frame[2], it.frame[3]];
+    if (it.mat === 'asfalt' && CARRIAGE.has(it.cls) && it.frame) centreFrame(it);
   }
 
   // OSM-stroken en -pleinen: alleen nog waar geen BGT ligt

@@ -9,7 +9,7 @@ import { cobbleTexture, pavingTextures } from './materials.js';
 import { KORREL } from './lib/paving.js';
 
 /** Textuur-id per bestratingstype (aPave). 'asfalt' = korreltextuur + rijsporen, reparatievlakken en haarscheuren. */
-export const PAVE_KIND = Object.freeze({ cobble: 0, winkel: 1, visgraat: 2, baksteen: 3, tegel: 4, korrel: 5, asfalt: 6 });
+export const PAVE_KIND = Object.freeze({ cobble: 0, winkel: 1, visgraat: 2, baksteen: 3, tegel: 4, korrel: 5, asfalt: 6, keper: 7 });
 
 /**
  * GLSL (fragment) voor asfalt en de grote vlekken. Verwacht uPaveKorrel, uPaveKorrelSize, uKorrelMean (lineair) en
@@ -20,6 +20,13 @@ export const ASPHALT_GLSL = `
 float paveMacro( vec2 w ) {
   float a = texture2D( uPaveKorrel, w / 29.0, 3.0 ).g;
   float b = texture2D( uPaveKorrel, mat2( 0.8, 0.6, -0.6, 0.8 ) * w / 71.0, 3.0 ).g;
+  return ( a + b ) / ( 2.0 * uKorrelMean ) - 1.0;
+}
+// middenschaal (10 en 17 m) voor bakstenen bestrating: op > 30 m middelt de textuur uit tot één egale kleur; deze vlekken
+// (verschillende partijen klinkers, vocht, slijtage) houden de straat levend. ≈ 0 ± 0,1.
+float paveTone( vec2 w ) {
+  float a = texture2D( uPaveKorrel, mat2( 0.6, -0.8, 0.8, 0.6 ) * w / 9.7, 3.0 ).g;
+  float b = texture2D( uPaveKorrel, mat2( 0.8, 0.6, -0.6, 0.8 ) * w / 17.3 + 5.0, 3.0 ).g;
   return ( a + b ) / ( 2.0 * uKorrelMean ) - 1.0;
 }
 float paveHash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
@@ -53,12 +60,12 @@ let shared = null;
 /** Het (gedeelde) bestratingsmateriaal; polygonOffset zet de aanroeper (layers.js). */
 export function groundPavingMaterial() {
   if (shared) return shared;
-  const { winkel, visgraat, baksteen, tegel, korrel } = pavingTextures();
+  const { winkel, visgraat, keper, baksteen, tegel, korrel } = pavingTextures();
   const mat = new THREE.MeshLambertMaterial({ map: cobbleTexture(), vertexColors: true });
   const v2 = (t) => new THREE.Vector2(...t.userData.meters);
   const uniforms = {
-    uPaveWinkel: { value: winkel }, uPaveVisgraat: { value: visgraat }, uPaveBaksteen: { value: baksteen }, uPaveTegel: { value: tegel }, uPaveKorrel: { value: korrel },
-    uPaveWinkelSize: { value: v2(winkel) }, uPaveVisSize: { value: v2(visgraat) }, uPaveBakSize: { value: v2(baksteen) }, uPaveTegelSize: { value: v2(tegel) }, uPaveKorrelSize: { value: v2(korrel) },
+    uPaveWinkel: { value: winkel }, uPaveVisgraat: { value: visgraat }, uPaveBaksteen: { value: baksteen }, uPaveTegel: { value: tegel }, uPaveKorrel: { value: korrel }, uPaveKeper: { value: keper },
+    uPaveWinkelSize: { value: v2(winkel) }, uPaveVisSize: { value: v2(visgraat) }, uPaveBakSize: { value: v2(baksteen) }, uPaveTegelSize: { value: v2(tegel) }, uPaveKorrelSize: { value: v2(korrel) }, uPaveKeperSize: { value: v2(keper) },
     uKorrelMean: { value: korrelMeanLinear() },
   };
   mat.onBeforeCompile = (shader) => {
@@ -68,8 +75,8 @@ export function groundPavingMaterial() {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPave = aPave; vPaveUv = uv; vPaveW = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform sampler2D uPaveWinkel; uniform sampler2D uPaveVisgraat; uniform sampler2D uPaveBaksteen; uniform sampler2D uPaveTegel; uniform sampler2D uPaveKorrel;
-uniform vec2 uPaveWinkelSize; uniform vec2 uPaveVisSize; uniform vec2 uPaveBakSize; uniform vec2 uPaveTegelSize; uniform vec2 uPaveKorrelSize;
+uniform sampler2D uPaveWinkel; uniform sampler2D uPaveVisgraat; uniform sampler2D uPaveBaksteen; uniform sampler2D uPaveTegel; uniform sampler2D uPaveKorrel; uniform sampler2D uPaveKeper;
+uniform vec2 uPaveWinkelSize; uniform vec2 uPaveVisSize; uniform vec2 uPaveBakSize; uniform vec2 uPaveTegelSize; uniform vec2 uPaveKorrelSize; uniform vec2 uPaveKeperSize;
 uniform float uKorrelMean;
 varying float vPave; varying vec2 vPaveUv; varying vec2 vPaveW;
 ${ASPHALT_GLSL}`)
@@ -80,13 +87,17 @@ ${ASPHALT_GLSL}`)
   vec4 pv3 = texture2D( uPaveBaksteen, vPaveUv / uPaveBakSize );
   vec4 pv4 = texture2D( uPaveTegel, vPaveUv / uPaveTegelSize );
   vec4 pv5 = texture2D( uPaveKorrel, vPaveUv / uPaveKorrelSize );
+  vec4 pv7 = texture2D( uPaveKeper, vPaveUv / uPaveKeperSize );
   float pMacro = paveMacro( vPaveW );
-  vec3 pv = vPave < 0.5 ? pv0.rgb : vPave < 1.5 ? pv1.rgb : vPave < 2.5 ? pv2.rgb : vPave < 3.5 ? pv3.rgb : vPave < 4.5 ? pv4.rgb : pv5.rgb;
+  vec3 pv = vPave > 6.5 ? pv7.rgb : vPave < 0.5 ? pv0.rgb : vPave < 1.5 ? pv1.rgb : vPave < 2.5 ? pv2.rgb : vPave < 3.5 ? pv3.rgb : vPave < 4.5 ? pv4.rgb : pv5.rgb;
   // grote vlekken (slijtage, vocht) op alle bestrating; asfalt daarbij rijsporen, reparaties en scheuren
-  pv *= vPave > 5.5 ? asphaltShade( vPaveUv, vPaveW, pv5.a, pMacro ) : 1.0 + 0.6 * pMacro;
+  float pBrick = ( vPave > 2.5 && vPave < 3.5 ) || vPave > 6.5 || ( vPave > 3.5 && vPave < 4.5 ) ? 1.0 : 0.0;
+  float pTone = pBrick > 0.5 ? paveTone( vPaveW ) : 0.0;
+  pv *= vPave > 5.5 && vPave < 6.5 ? asphaltShade( vPaveUv, vPaveW, pv5.a, pMacro ) : 1.0 + 0.6 * pMacro + 1.6 * pTone;
+  pv *= 1.0 + pBrick * vec3( 0.9, 0.2, -0.7 ) * clamp( pTone, -0.2, 0.2 );
   diffuseColor.rgb *= pv;`);
   };
-  mat.customProgramCacheKey = () => 'grond-bestrating-v3';
+  mat.customProgramCacheKey = () => 'grond-bestrating-v4';
   mat.name = 'bgt-bestrating';
   shared = mat;
   return mat;
