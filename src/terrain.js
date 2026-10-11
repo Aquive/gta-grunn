@@ -150,13 +150,15 @@ function liftInstances(mesh, lift, hide) {
   if (mesh.userData.lifted) return 0;
   mesh.userData.lifted = true;
   const set = mesh.setMatrixAt.bind(mesh);
-  mesh.setMatrixAt = (i, m) => {
-    tmp.copy(m);
-    const e = tmp.elements;
+  // De bewerking staat ook als filter in userData: cellCull vervangt setMatrixAt en past dezelfde filters toe.
+  const filter = (mat) => {
+    const e = mat.elements;
     if (hide && hide(e[12], e[14])) e.fill(0, 0, 11);
     e[13] += lift(e[12], e[14]);
-    set(i, tmp);
+    return mat;
   };
+  (mesh.userData.matrixFilters ||= []).push(filter);
+  mesh.setMatrixAt = (i, m) => { set(i, filter(tmp.copy(m))); };
   let n = 0;
   for (let i = 0; i < mesh.count; i++) {
     mesh.getMatrixAt(i, tmp);

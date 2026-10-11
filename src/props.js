@@ -320,6 +320,7 @@ export function buildProps(city) {
     const frame = instanced(abriFrameGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.55 }), stops.length);
     const glass = instanced(abriGlassGeometry(), new THREE.MeshStandardMaterial({ color: '#d6eaee', transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0.1, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }), stops.length, false);
     frame.name = 'abri-frame'; glass.name = 'abri-glas';
+    frame.userData.lifted = glass.userData.lifted = true; // staan al op groundY (incl. lift); liftStatic mag ze niet nogmaals optillen
     glass.renderOrder = 1;
     // op de stoep langs de busweg, lange zijde langs de stoeprand, open kant naar de weg (BGT-grond; lib/abriPlacement.js)
     const placements = placeAbris(stops, city);

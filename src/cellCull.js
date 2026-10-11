@@ -14,7 +14,7 @@ import { fastBatchedCull } from './batchedCull.js';
 //   setMatrixAt/setColorAt/getMatrixAt/getColorAt blijven werken met de oorspronkelijke instancenummers.
 // Alles na liftStatic/liftBuildings (main.js), die de geometrie nog wijzigen. `?propcull=0` = uit (A/B).
 
-const _sphere = new THREE.Sphere(), _box = new THREE.Box3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
+const _sphere = new THREE.Sphere(), _box = new THREE.Box3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _fm = new THREE.Matrix4();
 const _frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
 
 /** Vaste materiaaleigenschappen die een kopie (bij gedeeld materiaal) elke frame van het origineel overneemt. */
@@ -146,7 +146,12 @@ export function cullInstancesByCell(mesh, { cell = 160 } = {}) {
 
   const proto = THREE.InstancedMesh.prototype;
   let dirtyM = true, dirtyC = true;
-  mesh.setMatrixAt = function (i, m) { m.toArray(M, pos[i] * 16); dirtyM = true; return this; };
+  // lift-filters (terrain.js liftStatic) gelden ook voor de nieuwe setMatrixAt, ongeacht de volgorde van de wrappers
+  const filters = mesh.userData.matrixFilters?.slice();
+  mesh.setMatrixAt = function (i, m) {
+    if (filters?.length) { _fm.copy(m); for (const f of filters) f(_fm); m = _fm; }
+    m.toArray(M, pos[i] * 16); dirtyM = true; return this;
+  };
   mesh.getMatrixAt = function (i, m) { return m.fromArray(M, pos[i] * 16); };
   mesh.setColorAt = function (i, c) {
     if (!C) { proto.setColorAt.call(this, i, c); takeColors(); }
