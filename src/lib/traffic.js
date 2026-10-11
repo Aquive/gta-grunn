@@ -230,7 +230,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       .sort((a, b) => a - b).filter((t, i, all) => i === 0 || t - all[i - 1] >= 15)
       .map((t) => clearStop(points, cum, Math.max(0, t - BUS_FRONT_DOOR), junctions)).sort((a, b) => a - b); // niet op een kruispuntvlak (lib/busStopClear.js); bus-t = midden van de bus: de voordeur (BUS_FRONT_DOOR m voor het midden) komt bij het hokje/de paal te staan
     const count = Math.max(1, r.count ?? 1), length = cum.at(-1);
-    return { ref: r.ref ?? null, label: r.label ?? null, points, cum, length, stops: stopAt, count, layover: busLayover(r.perHour, count, length) };
+    return { ref: r.ref ?? null, label: r.label ?? null, points, cum, length, stops: stopAt, count, perHour: r.perHour, layover: busLayover(r.perHour, count, length) };
   });
 
   const agents = [];
@@ -787,6 +787,13 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       if (Math.abs(v - lifeTarget[k]) > 1e-3) { lifeTarget[k] = v; lifeDirty = true; lifeWait = 0; }
     }
   }
+  /**
+   * Nieuwe dienstregeling (ritten/uur per route, zelfde volgorde als `buses`), bv. na middernacht op een ander dagtype.
+   * Het aantal bussen blijft; elke bus maakt zijn rit af en neemt bij het routeeinde de nieuwe keertijd (`busLayover`).
+   */
+  function setBusFrequencies(perHours) {
+    routes.forEach((r, i) => { if (perHours[i] === undefined) return; r.perHour = perHours[i]; r.layover = busLayover(perHours[i], r.count, r.length); });
+  }
   /** Verkeersdichtheid 0..1 (bv. 's nachts lager) voor auto's; geleidelijk, zie setLifeDensity. Overgenomen auto's blijven weg. */
   function setDensity(f) { setLifeDensity({ car: f }); }
   function applyLife(dt, ref) {
@@ -831,7 +838,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return agents.filter((a) => a.kind === 'car' && !a.removed && Math.abs(a.x - x) <= r && Math.abs(a.z - z) <= r && Math.hypot(a.x - x, a.z - z) <= r);
   }
 
-  return { agents, routes, step, nearbyRects, setObstacles(fn) { obstacleFn = fn; }, removeAgent, setDensity, setLifeDensity, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
+  return { agents, routes, step, nearbyRects, setObstacles(fn) { obstacleFn = fn; }, removeAgent, setDensity, setLifeDensity, setBusFrequencies, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
 }
 
 /** Ligt het bushokje (`shelter`) aan de rechterkant van de rijstrook (deur kant stoep)? Hokjes aan de overkant horen bij de andere richting. */
