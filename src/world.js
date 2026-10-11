@@ -1,3 +1,4 @@
+import { patchTileGroup } from './lib/lodFade.js';
 import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, GREEN_VARIANT, layerMaterial } from './layers.js';
 import { pullTowardCamera } from './depth.js';
 import * as THREE from 'three';
@@ -367,6 +368,7 @@ export function buildWorld(city, positions = new Float32Array(0)) {
     core.group.add(part.group);
     core.collisionPolygons.push(...part.collisionPolygons);
     (core.group.userData.roadMaterials ??= []).push(...(part.group.userData.roadMaterials ?? []));
+    patchTileGroup(part.group); // zachte LOD-overgang naar de contextring (lib/lodFade.js)
     tiles.set(t.id, part.group);
   }
   core.group.userData.tiles = tiles;

@@ -108,7 +108,8 @@ describe('pastureFences / barrierParts / shrubScatter', () => {
   it('struiken binnen het vlak, deterministisch', () => {
     const s = shrubScatter([sq(0, 0, 30)]);
     expect(s.length).toBeGreaterThan(20);
-    for (const q of s) { expect(q.x).toBeGreaterThanOrEqual(0); expect(q.x).toBeLessThanOrEqual(30); }
+    for (const q of s) { expect(q.x).toBeGreaterThanOrEqual(-1); expect(q.x).toBeLessThanOrEqual(31); } // rand-struiken hangen ≤ 0,9 m over de rand
+    expect(s.some((q) => q.x < 0.5 || q.x > 29.5 || q.z < 0.5 || q.z > 29.5)).toBe(true);
     expect(shrubScatter([sq(0, 0, 30)])).toEqual(s);
   });
 });
