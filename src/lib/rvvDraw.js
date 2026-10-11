@@ -1,0 +1,386 @@
+/**
+ * Zelf getekende verkeersbordafbeeldingen in de stijl van de RVV-borden (geen overgenomen afbeeldingen): canvas-2D-tekenfuncties per
+ * tegelsleutel (zie lib/verkeersborden.js) en de indeling van het atlas. Geen three; `g` is een CanvasRenderingContext2D.
+ * Tegels: 'sq' 128×128 px (0,6 m rond/vierkant, driehoeken en zonetegels in dezelfde cel), 'wide' 256×128 (plaatsnaam/fietspad),
+ * onderborden 's:<tekst>|<iconen>' in 'sub1' 256×96 (0,6×0,2 m) of 'sub2' 256×160 (0,6×0,33 m).
+ */
+import { parseKey } from './verkeersborden.js';
+import { createShelfPacker } from './signAtlas.js';
+
+export const RED = '#c8161d', BLUE = '#0b5aa6', WHITE = '#f4f4ef', BLACK = '#181a1d', YELLOW = '#f2c200', GREY = '#a3a6a8';
+const FONT = 'Arial, Helvetica, sans-serif';
+const PI = Math.PI;
+
+/** Celmaten (px) en echte afmetingen (m) per tegelklasse. */
+export const CLASSES = {
+  sq: { cw: 128, ch: 128 },
+  wide: { cw: 256, ch: 128 },
+  sub1: { cw: 256, ch: 96, w: 0.6, h: 0.2 },
+  sub2: { cw: 256, ch: 160, w: 0.6, h: 0.33 },
+};
+
+const ROUND = new Set(['A01', 'C01', 'C02', 'C06', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12', 'C13', 'C14', 'C15', 'C16', 'D01', 'D04', 'D05', 'D06', 'E01', 'E02', 'E03', 'F01', 'F02', 'F05', 'F07', 'F08', 'G07', 'G11', 'G12', 'G12E']);
+
+/** Plaat-afmeting (m) en logische tekenmaat (px) voor een tegelsleutel. */
+export function tileSpec(key) {
+  if (key.startsWith('s:')) {
+    const cls = subClass(key.slice(2));
+    const c = CLASSES[cls];
+    return { cls, w: c.w, h: c.h, W: cls === 'sub1' ? 300 : 300, H: cls === 'sub1' ? 100 : 165 };
+  }
+  const { code, zone } = parseKey(key);
+  if (code === 'A02' || code === 'E10' || code === 'E11' || zone) return { cls: 'sq', w: 0.6, h: 0.84, W: 91, H: 128 };
+  if (code === 'H01' || code === 'H02') return { cls: 'wide', w: 1.2, h: 0.5, W: 307, H: 128 };
+  if (code === 'G13' || code === 'G14') return { cls: 'wide', w: 0.8, h: 0.4, W: 256, H: 128 };
+  if (code === 'B01' || code === 'B02') return { cls: 'sq', w: 0.7, h: 0.7, W: 128, H: 128 };
+  if (['B03', 'B04', 'B05', 'B06', 'J24'].includes(code)) return { cls: 'sq', w: 0.72, h: 0.64, W: 128, H: 114 };
+  return { cls: 'sq', w: 0.6, h: 0.6, W: 128, H: 128 };
+}
+
+/** Eénregelig onderbord of tweeregelig (met pictogrammen of lange tekst). */
+export function subClass(sub) {
+  const [text, icons = ''] = sub.split('|');
+  return icons || text.length > 22 ? 'sub2' : 'sub1';
+}
+
+// ---- vormen -------------------------------------------------------------------------------------------------------------------
+
+const disc = (g, cx, cy, r, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(cx, cy, r, 0, PI * 2); g.fill(); };
+const rrect = (g, x, y, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+const poly = (g, pts, fill) => { g.fillStyle = fill; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
+const line = (g, x1, y1, x2, y2, w, col, cap = 'round') => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = cap; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+const ring = (g, cx, cy, r, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(cx, cy, r, 0, PI * 2); g.stroke(); };
+
+function text(g, s, cx, cy, maxW, px, col = BLACK, weight = 'bold') {
+  g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `${weight} ${px}px ${FONT}`;
+  const w = g.measureText(s).width;
+  if (w > maxW) g.font = `${weight} ${Math.max(6, px * maxW / w)}px ${FONT}`;
+  g.fillText(s, cx, cy);
+}
+
+/** Rood-witte rand rond: rode ring (verbod), pictogram in de witte kern (straal r0). */
+function prohibit(g, W, H, pic) {
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 1;
+  disc(g, cx, cy, R, WHITE); disc(g, cx, cy, R * 0.965, RED); disc(g, cx, cy, R * 0.71, WHITE);
+  g.save(); g.beginPath(); g.arc(cx, cy, R * 0.71, 0, PI * 2); g.clip();
+  pic(g, cx, cy, R * 0.71, BLACK); g.restore();
+}
+function blueDisc(g, W, H, pic) {
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 1;
+  disc(g, cx, cy, R, WHITE); disc(g, cx, cy, R * 0.93, BLUE);
+  pic(g, cx, cy, R * 0.93, WHITE);
+}
+function blueSquare(g, W, H, pic, wide = false) {
+  rrect(g, 1, 1, W - 2, H - 2, W * 0.07, WHITE); rrect(g, 1 + W * 0.035, 1 + H * 0.035, W - 2 - W * 0.07, H - 2 - H * 0.07, W * 0.04, BLUE);
+  pic(g, W / 2, H / 2, Math.min(W, H) * 0.46, WHITE);
+}
+function triangle(g, W, H, pic, down = false) {
+  const m = 3, pts = down ? [[m, m], [W - m, m], [W / 2, H - m]] : [[W / 2, m], [W - m, H - m], [m, H - m]];
+  const inset = (k) => { const cx = W / 2, cy = down ? H * 0.38 : H * 0.62; return pts.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]); };
+  g.lineJoin = 'round';
+  poly(g, pts, RED); g.strokeStyle = RED; g.lineWidth = 8; g.stroke();
+  const ip = inset(0.7); poly(g, ip, WHITE);
+  g.save(); g.beginPath(); ip.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.clip();
+  pic(g, W / 2, down ? H * 0.4 : H * 0.62, H * 0.3, BLACK); g.restore();
+}
+
+// ---- pictogrammen (middelpunt cx,cy, "straal" u) ------------------------------------------------------------------------------
+
+function car(g, cx, cy, u, col) {
+  poly(g, [[cx - 0.55 * u, cy - 0.05 * u], [cx - 0.3 * u, cy - 0.45 * u], [cx + 0.35 * u, cy - 0.45 * u], [cx + 0.6 * u, cy - 0.05 * u]], col);
+  rrect(g, cx - 0.85 * u, cy - 0.1 * u, 1.7 * u, 0.5 * u, 0.12 * u, col);
+  disc(g, cx - 0.5 * u, cy + 0.4 * u, 0.2 * u, col); disc(g, cx + 0.5 * u, cy + 0.4 * u, 0.2 * u, col);
+  g.fillStyle = WHITE; g.globalAlpha = 0.9; g.beginPath(); g.arc(cx - 0.5 * u, cy + 0.4 * u, 0.08 * u, 0, PI * 2); g.arc(cx + 0.5 * u, cy + 0.4 * u, 0.08 * u, 0, PI * 2); g.fill(); g.globalAlpha = 1;
+}
+function truck(g, cx, cy, u, col) {
+  rrect(g, cx - 0.9 * u, cy - 0.5 * u, 1.15 * u, 0.85 * u, 0.04 * u, col);
+  poly(g, [[cx + 0.3 * u, cy - 0.3 * u], [cx + 0.65 * u, cy - 0.3 * u], [cx + 0.9 * u, cy + 0.05 * u], [cx + 0.9 * u, cy + 0.35 * u], [cx + 0.3 * u, cy + 0.35 * u]], col);
+  for (const x of [-0.55, 0.05, 0.65]) { disc(g, cx + x * u, cy + 0.42 * u, 0.17 * u, col); disc(g, cx + x * u, cy + 0.42 * u, 0.07 * u, WHITE); }
+}
+function tractor(g, cx, cy, u, col) {
+  disc(g, cx - 0.35 * u, cy + 0.15 * u, 0.5 * u, col); disc(g, cx - 0.35 * u, cy + 0.15 * u, 0.2 * u, WHITE);
+  disc(g, cx + 0.62 * u, cy + 0.4 * u, 0.25 * u, col);
+  rrect(g, cx - 0.2 * u, cy - 0.1 * u, 1.05 * u, 0.3 * u, 0.05 * u, col);
+  rrect(g, cx - 0.35 * u, cy - 0.65 * u, 0.55 * u, 0.6 * u, 0.06 * u, col);
+  line(g, cx + 0.7 * u, cy - 0.1 * u, cx + 0.7 * u, cy - 0.5 * u, 0.1 * u, col);
+}
+function trailer(g, cx, cy, u, col) {
+  rrect(g, cx - 0.7 * u, cy - 0.45 * u, 1.4 * u, 0.7 * u, 0.04 * u, col);
+  disc(g, cx, cy + 0.3 * u, 0.25 * u, col); disc(g, cx, cy + 0.3 * u, 0.1 * u, WHITE);
+  line(g, cx - 0.7 * u, cy + 0.15 * u, cx - 1.0 * u, cy + 0.15 * u, 0.1 * u, col);
+}
+function bicycle(g, cx, cy, u, col, lw = 0.1) {
+  const wr = 0.38 * u, w = lw * u;
+  ring(g, cx - 0.62 * u, cy + 0.3 * u, wr, w, col); ring(g, cx + 0.62 * u, cy + 0.3 * u, wr, w, col);
+  const bb = [cx - 0.05 * u, cy + 0.3 * u], seat = [cx - 0.22 * u, cy - 0.25 * u], head = [cx + 0.42 * u, cy - 0.28 * u];
+  line(g, cx - 0.62 * u, cy + 0.3 * u, bb[0], bb[1], w, col); line(g, bb[0], bb[1], head[0], head[1], w, col);
+  line(g, bb[0], bb[1], seat[0], seat[1], w, col); line(g, seat[0], seat[1], head[0], head[1], w, col);
+  line(g, head[0], head[1], cx + 0.62 * u, cy + 0.3 * u, w, col);
+  line(g, seat[0] - 0.12 * u, seat[1] - 0.05 * u, seat[0] + 0.12 * u, seat[1] - 0.05 * u, w * 1.2, col);
+  line(g, head[0], head[1], head[0] - 0.08 * u, head[1] - 0.2 * u, w, col); line(g, head[0] - 0.08 * u, head[1] - 0.2 * u, head[0] + 0.12 * u, head[1] - 0.2 * u, w, col);
+}
+function moped(g, cx, cy, u, col) {
+  ring(g, cx - 0.6 * u, cy + 0.32 * u, 0.3 * u, 0.1 * u, col); ring(g, cx + 0.62 * u, cy + 0.32 * u, 0.3 * u, 0.1 * u, col);
+  rrect(g, cx - 0.55 * u, cy - 0.02 * u, 1.0 * u, 0.3 * u, 0.1 * u, col);
+  rrect(g, cx - 0.5 * u, cy - 0.18 * u, 0.55 * u, 0.14 * u, 0.06 * u, col);
+  line(g, cx + 0.5 * u, cy + 0.3 * u, cx + 0.38 * u, cy - 0.2 * u, 0.1 * u, col); line(g, cx + 0.28 * u, cy - 0.22 * u, cx + 0.5 * u, cy - 0.22 * u, 0.1 * u, col);
+}
+function motorcycle(g, cx, cy, u, col) {
+  ring(g, cx - 0.6 * u, cy + 0.38 * u, 0.32 * u, 0.1 * u, col); ring(g, cx + 0.62 * u, cy + 0.38 * u, 0.32 * u, 0.1 * u, col);
+  rrect(g, cx - 0.35 * u, cy + 0.0 * u, 0.85 * u, 0.3 * u, 0.1 * u, col);
+  line(g, cx + 0.55 * u, cy + 0.38 * u, cx + 0.4 * u, cy - 0.15 * u, 0.1 * u, col); line(g, cx + 0.3 * u, cy - 0.18 * u, cx + 0.5 * u, cy - 0.2 * u, 0.1 * u, col);
+  disc(g, cx - 0.05 * u, cy - 0.62 * u, 0.15 * u, col); // berijder
+  line(g, cx - 0.05 * u, cy - 0.45 * u, cx - 0.12 * u, cy - 0.02 * u, 0.2 * u, col); line(g, cx - 0.05 * u, cy - 0.35 * u, cx + 0.4 * u, cy - 0.18 * u, 0.1 * u, col);
+}
+function pedestrian(g, cx, cy, u, col, s = 1) {
+  const k = u * s;
+  disc(g, cx, cy - 0.7 * k, 0.16 * k, col);
+  line(g, cx, cy - 0.5 * k, cx, cy + 0.05 * k, 0.28 * k, col);
+  line(g, cx - 0.05 * k, cy - 0.45 * k, cx - 0.3 * k, cy + 0.05 * k, 0.1 * k, col); line(g, cx + 0.05 * k, cy - 0.45 * k, cx + 0.3 * k, cy + 0.05 * k, 0.1 * k, col);
+  line(g, cx - 0.05 * k, cy + 0.05 * k, cx - 0.22 * k, cy + 0.72 * k, 0.12 * k, col); line(g, cx + 0.05 * k, cy + 0.05 * k, cx + 0.22 * k, cy + 0.72 * k, 0.12 * k, col);
+}
+/** Blokpijl naar boven met kop op (cx, cy-h/2). */
+function arrowUp(g, cx, cy, h, w, col) {
+  const hw = w / 2, head = h * 0.45;
+  poly(g, [[cx, cy - h / 2], [cx + hw * 1.9, cy - h / 2 + head], [cx + hw * 0.55, cy - h / 2 + head], [cx + hw * 0.55, cy + h / 2], [cx - hw * 0.55, cy + h / 2], [cx - hw * 0.55, cy - h / 2 + head], [cx - hw * 1.9, cy - h / 2 + head]], col);
+}
+const rotated = (g, cx, cy, ang, fn) => { g.save(); g.translate(cx, cy); g.rotate(ang); fn(); g.restore(); };
+/** Pijl met een bocht (rechts = +1, links = -1): schacht omhoog, dan opzij met pijlpunt. */
+function turnArrow(g, cx, cy, u, col, dir) {
+  const w = 0.3 * u;
+  g.save(); g.translate(cx, cy); g.scale(dir, 1);
+  line(g, -0.15 * u, 0.85 * u, -0.15 * u, -0.1 * u, w, col, 'butt');
+  line(g, -0.15 * u, -0.1 * u, 0.3 * u, -0.1 * u, w, col, 'butt');
+  poly(g, [[0.25 * u, -0.5 * u], [0.85 * u, -0.1 * u], [0.25 * u, 0.3 * u]], col);
+  g.restore();
+}
+function plateP(g, cx, cy, u, col, dy = 0, s = 1) {
+  g.fillStyle = col; g.font = `bold ${1.5 * u * s}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', cx, cy + dy * u);
+}
+function wheelchair(g, cx, cy, u, col) {
+  disc(g, cx - 0.1 * u, cy - 0.7 * u, 0.13 * u, col);
+  line(g, cx - 0.1 * u, cy - 0.5 * u, cx - 0.1 * u, cy + 0.05 * u, 0.18 * u, col); line(g, cx - 0.1 * u, cy + 0.05 * u, cx + 0.4 * u, cy + 0.05 * u, 0.14 * u, col);
+  line(g, cx + 0.4 * u, cy + 0.05 * u, cx + 0.5 * u, cy + 0.6 * u, 0.14 * u, col); line(g, cx - 0.1 * u, cy - 0.3 * u, cx + 0.3 * u, cy - 0.2 * u, 0.1 * u, col);
+  g.strokeStyle = col; g.lineWidth = 0.12 * u; g.beginPath(); g.arc(cx - 0.05 * u, cy + 0.3 * u, 0.42 * u, -PI * 0.15, PI * 1.05); g.stroke();
+}
+function slash(g, W, H, col, w = 0.13) {
+  const m = Math.min(W, H); const cx = W / 2, cy = H / 2, r = m * 0.46;
+  line(g, cx + r * 0.7, cy - r * 0.7, cx - r * 0.7, cy + r * 0.7, m * w, col, 'butt');
+}
+
+/** Pictogrammen: ('naam') → fn(g, cx, cy, u, col) voor de verbodsrondjes (zwart op wit). */
+const PICS = { car, truck, tractor, trailer, moped, motorcycle, bicycle, pedestrian };
+
+// ---- tegels per code ----------------------------------------------------------------------------------------------------------------
+
+const tw = (g, W, H, s, px, col) => text(g, s, W / 2, H / 2, W * 0.78, px, col);
+
+/** Basistekeningen op een vierkant/rond vlak van W×H (de zonewrapper en kale tegels gebruiken ze). */
+const BASE = {
+  A01: (g, W, H, p) => prohibit(g, W, H, (g2, cx, cy, u) => text(g2, p, cx, cy + u * 0.02, u * 1.7, u * (p.length > 2 ? 1.05 : 1.35))),
+  C01: (g, W, H) => prohibit(g, W, H, () => {}),
+  C02: (g, W, H) => { const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 1; disc(g, cx, cy, R, WHITE); disc(g, cx, cy, R * 0.965, RED); rrect(g, cx - R * 0.72, cy - R * 0.14, R * 1.44, R * 0.28, 2, WHITE); },
+  C06: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u, c) => car(g2, cx, cy, u * 0.95, c)),
+  C07: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u, c) => truck(g2, cx, cy, u * 0.95, c)),
+  C08: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u, c) => tractor(g2, cx, cy, u * 0.95, c)),
+  C09: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u, c) => { tractor(g2, cx, cy - 0.45 * u, u * 0.5, c); moped(g2, cx, cy + 0.0 * u, u * 0.5, c); bicycle(g2, cx, cy + 0.5 * u, u * 0.5, c); }),
+  C10: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u, c) => trailer(g2, cx, cy, u * 0.95, c)),
+  C11: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u, c) => motorcycle(g2, cx, cy, u * 0.95, c)),
+  C12: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u, c) => { car(g2, cx, cy - 0.38 * u, u * 0.62, c); bicycle(g2, cx, cy + 0.4 * u, u * 0.6, c); }),
+  C13: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u, c) => moped(g2, cx, cy, u * 0.95, c)),
+  C14: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u, c) => bicycle(g2, cx, cy, u * 0.95, c)),
+  C15: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u, c) => { moped(g2, cx, cy - 0.38 * u, u * 0.6, c); bicycle(g2, cx, cy + 0.4 * u, u * 0.6, c); }),
+  C16: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u, c) => pedestrian(g2, cx, cy, u * 0.95, c)),
+  E01: (g, W, H) => noPark(g, W, H, false),
+  E02: (g, W, H) => noPark(g, W, H, true),
+  E03: (g, W, H) => noPark(g, W, H, false, (g2, cx, cy, u, c) => bicycle(g2, cx, cy + 0.2 * u, u * 0.5, c)),
+  F01: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u) => { car(g2, cx - 0.5 * u, cy, u * 0.55, RED); car(g2, cx + 0.5 * u, cy, u * 0.55, BLACK); }),
+  F02: (g, W, H) => endRound(g, W, H, (g2, cx, cy, u) => { car(g2, cx - 0.5 * u, cy, u * 0.55, '#6d7073'); car(g2, cx + 0.5 * u, cy, u * 0.55, '#6d7073'); }),
+  F05: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u) => { arrowUp(g2, cx - 0.4 * u, cy, 1.5 * u, 0.4 * u, RED); rotated(g2, cx + 0.4 * u, cy, PI, () => arrowUp(g2, 0, 0, 1.5 * u, 0.4 * u, BLACK)); }),
+  F07: (g, W, H) => prohibit(g, W, H, (g2, cx, cy, u, c) => {
+    g2.strokeStyle = c; g2.lineWidth = 0.28 * u; g2.lineCap = 'butt'; g2.beginPath(); g2.moveTo(cx + 0.35 * u, cy + 0.75 * u); g2.lineTo(cx + 0.35 * u, cy - 0.2 * u); g2.arc(cx, cy - 0.2 * u, 0.35 * u, 0, -PI, true); g2.lineTo(cx - 0.35 * u, cy + 0.25 * u); g2.stroke();
+    poly(g2, [[cx - 0.75 * u, cy + 0.2 * u], [cx + 0.05 * u, cy + 0.2 * u], [cx - 0.35 * u, cy + 0.75 * u]], c);
+  }),
+  F08: (g, W, H) => endRound(g, W, H, () => {}),
+  D01: (g, W, H) => blueDisc(g, W, H, (g2, cx, cy, u, c) => {
+    for (let k = 0; k < 3; k++) {
+      const a0 = k * 2 * PI / 3 + 0.25, a1 = a0 + 1.45;
+      g2.strokeStyle = c; g2.lineWidth = 0.17 * u; g2.lineCap = 'butt'; g2.beginPath(); g2.arc(cx, cy, 0.55 * u, a0, a1); g2.stroke();
+      const ax = cx + Math.cos(a1) * 0.55 * u, ay = cy + Math.sin(a1) * 0.55 * u;
+      rotated(g2, ax, ay, a1 + PI / 2, () => poly(g2, [[-0.22 * u, 0], [0.22 * u, 0], [0, 0.32 * u]], c));
+    }
+  }),
+  D04: (g, W, H) => blueDisc(g, W, H, (g2, cx, cy, u, c) => arrowUp(g2, cx, cy, 1.55 * u, 0.42 * u, c)),
+  G07: (g, W, H) => blueDisc(g, W, H, (g2, cx, cy, u, c) => { pedestrian(g2, cx - 0.28 * u, cy - 0.05 * u, u * 0.72, c); pedestrian(g2, cx + 0.34 * u, cy + 0.2 * u, u * 0.45, c); }),
+  G11: (g, W, H) => blueDisc(g, W, H, (g2, cx, cy, u, c) => bicycle(g2, cx, cy, u * 0.95, c)),
+  G12: (g, W, H) => blueDisc(g, W, H, (g2, cx, cy, u, c) => { moped(g2, cx, cy - 0.38 * u, u * 0.6, c); bicycle(g2, cx, cy + 0.4 * u, u * 0.6, c); }),
+  E04: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => plateP(g2, cx, cy, u, c)),
+  E05: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => { plateP(g2, cx, cy, u, c, -0.25, 0.85); text(g2, 'taxi', cx, cy + 0.65 * u, u * 1.5, u * 0.5, c); }),
+  E06: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => { plateP(g2, cx - 0.3 * u, cy, u, c, -0.2, 0.9); wheelchair(g2, cx + 0.45 * u, cy + 0.45 * u, u * 0.5, c); }),
+  E07: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => { plateP(g2, cx, cy, u, c, -0.3, 0.9); truck(g2, cx, cy + 0.6 * u, u * 0.45, c); }),
+  E08: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => { plateP(g2, cx, cy, u, c, -0.3, 0.9); car(g2, cx - 0.1 * u, cy + 0.62 * u, u * 0.4, c); poly(g2, [[cx + 0.5 * u, cy + 0.35 * u], [cx + 0.3 * u, cy + 0.65 * u], [cx + 0.45 * u, cy + 0.65 * u], [cx + 0.35 * u, cy + 0.95 * u], [cx + 0.65 * u, cy + 0.55 * u], [cx + 0.5 * u, cy + 0.55 * u]], c); }),
+  E09: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => { plateP(g2, cx, cy, u, c, -0.25, 0.9); text(g2, 'vergunning-', cx, cy + 0.55 * u, u * 1.6, u * 0.3, c); text(g2, 'houders', cx, cy + 0.85 * u, u * 1.6, u * 0.3, c); }),
+  E12: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u) => { rrect(g2, cx - 0.9 * u, cy - 0.5 * u, 1.8 * u, 1.0 * u, 0.12 * u, WHITE); text(g2, 'P+R', cx, cy, u * 1.6, u * 0.95, BLACK); }),
+  E13: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => { plateP(g2, cx, cy, u, c, -0.25, 0.9); text(g2, 'carpool', cx, cy + 0.7 * u, u * 1.7, u * 0.4, c); }),
+  C03: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => arrowUp(g2, cx, cy, 1.5 * u, 0.4 * u, c)),
+  C05: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => { arrowUp(g2, cx + 0.45 * u, cy, 1.5 * u, 0.36 * u, c); rotated(g2, cx - 0.45 * u, cy, PI, () => arrowUp(g2, 0, 0, 1.5 * u, 0.36 * u, c)); }),
+  F06: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => { arrowUp(g2, cx + 0.45 * u, cy, 1.5 * u, 0.36 * u, c); rotated(g2, cx - 0.45 * u, cy, PI, () => arrowUp(g2, 0, 0, 1.5 * u, 0.36 * u, RED)); }),
+  G01: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => { poly(g2, [[cx - 0.25 * u, cy - 0.8 * u], [cx + 0.25 * u, cy - 0.8 * u], [cx + 0.8 * u, cy + 0.85 * u], [cx - 0.8 * u, cy + 0.85 * u]], c); line(g2, cx, cy - 0.7 * u, cx, cy + 0.8 * u, 0.08 * u, BLUE); rrect(g2, cx - 0.85 * u, cy - 0.25 * u, 1.7 * u, 0.12 * u, 0, BLUE); }),
+  G02: (g, W, H) => { BASE.G01(g, W, H); slash(g, W, H, RED, 0.1); },
+  G03: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => car(g2, cx, cy, u * 0.95, c)),
+  G04: (g, W, H) => { BASE.G03(g, W, H); slash(g, W, H, RED, 0.1); },
+  G05: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => {
+    pedestrian(g2, cx - 0.65 * u, cy + 0.1 * u, u * 0.55, c); pedestrian(g2, cx - 0.2 * u, cy + 0.3 * u, u * 0.35, c); car(g2, cx + 0.15 * u, cy - 0.55 * u, u * 0.4, c);
+    poly(g2, [[cx + 0.45 * u, cy - 0.1 * u], [cx + 0.8 * u, cy - 0.5 * u], [cx + 1.15 * u, cy - 0.1 * u]], c); rrect(g2, cx + 0.55 * u, cy - 0.1 * u, 0.5 * u, 0.55 * u, 0, c);
+  }),
+  G06: (g, W, H) => { BASE.G05(g, W, H); slash(g, W, H, RED, 0.1); },
+  L02: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => {
+    poly(g2, [[cx, cy - 0.85 * u], [cx + 0.95 * u, cy + 0.85 * u], [cx - 0.95 * u, cy + 0.85 * u]], WHITE);
+    poly(g2, [[cx, cy - 0.6 * u], [cx + 0.72 * u, cy + 0.72 * u], [cx - 0.72 * u, cy + 0.72 * u]], BLUE);
+    pedestrian(g2, cx, cy - 0.05 * u, u * 0.5, c);
+    for (const x of [-0.5, -0.17, 0.17, 0.5]) poly(g2, [[cx + x * u - 0.08 * u, cy + 0.58 * u], [cx + x * u + 0.08 * u, cy + 0.58 * u], [cx + x * u * 1.12 + 0.1 * u, cy + 0.78 * u], [cx + x * u * 1.12 - 0.1 * u, cy + 0.78 * u]], c);
+  }),
+  L08: (g, W, H) => blueSquare(g, W, H, (g2, cx, cy, u, c) => { rrect(g2, cx - 0.14 * u, cy - 0.7 * u, 0.28 * u, 1.6 * u, 0, c); rrect(g2, cx - 0.7 * u, cy - 0.85 * u, 1.4 * u, 0.3 * u, 0, RED); }),
+};
+
+function noPark(g, W, H, cross, extra) {
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 1;
+  disc(g, cx, cy, R, WHITE); disc(g, cx, cy, R * 0.965, RED); disc(g, cx, cy, R * 0.8, BLUE);
+  if (cross) { line(g, cx - R * 0.58, cy - R * 0.58, cx + R * 0.58, cy + R * 0.58, R * 0.2, RED, 'butt'); line(g, cx + R * 0.58, cy - R * 0.58, cx - R * 0.58, cy + R * 0.58, R * 0.2, RED, 'butt'); }
+  else { if (extra) extra(g, cx, cy, R * 0.8, WHITE); line(g, cx + R * 0.58, cy - R * 0.58, cx - R * 0.58, cy + R * 0.58, R * 0.2, RED, 'butt'); }
+}
+function endRound(g, W, H, pic) {
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 1;
+  disc(g, cx, cy, R, WHITE); disc(g, cx, cy, R * 0.965, '#d8d9d6');
+  g.save(); g.beginPath(); g.arc(cx, cy, R * 0.9, 0, PI * 2); g.clip(); pic(g, cx, cy, R * 0.8, '#6d7073');
+  for (const o of [-0.22, 0, 0.22]) line(g, cx - R * 0.8 + o * R, cy + R * 0.8 + o * R * 0, cx + R * 0.8 + o * R, cy - R * 0.8, R * 0.07, '#222', 'butt');
+  g.restore();
+}
+
+/** Zonebord: staand wit bord met 'ZONE' en de basistegel (/B begin of herhaling) of doorgestreept in grijs (/E einde). */
+function zoneSign(g, W, H, base, end) {
+  rrect(g, 1, 1, W - 2, H - 2, W * 0.06, BLACK); rrect(g, 3, 3, W - 6, H - 6, W * 0.05, WHITE);
+  text(g, 'ZONE', W / 2, H * 0.13, W * 0.7, H * 0.1, BLACK);
+  const S = W * 0.84, y0 = H * 0.2;
+  g.save(); g.translate((W - S) / 2, y0); g.scale(S / 128, S / 128);
+  base(g, 128, 128);
+  if (end) { g.fillStyle = 'rgba(244,244,239,0.62)'; g.fillRect(0, 0, 128, 128); }
+  g.restore();
+  if (end) for (const o of [-6, 0, 6]) line(g, W * 0.12 + o, H * 0.86, W * 0.88 + o, H * 0.16, W * 0.045, BLACK, 'butt');
+}
+
+/**
+ * Tekent de tegel voor `key` in een logische ruimte W×H (zie tileSpec) op ctx `g` (oorsprong linksboven).
+ * @returns {boolean} false bij een onbekende sleutel
+ */
+export function drawTile(g, key) {
+  const spec = tileSpec(key);
+  const { W, H } = spec;
+  if (key.startsWith('s:')) return drawSub(g, key.slice(2), W, H);
+  const { code, param, zone } = parseKey(key);
+  if (code === 'A02') { zoneSign(g, W, H, (g2, w, h) => BASE.A01(g2, w, h, param), true); return true; }
+  if (zone) {
+    const base = BASE[code];
+    if (!base) return false;
+    zoneSign(g, W, H, (g2, w, h) => base(g2, w, h, param), zone === 'E'); return true;
+  }
+  if (code === 'E10' || code === 'E11') { zoneSign(g, W, H, BASE.E04, code === 'E11'); return true; }
+  if (code === 'G12E') { BASE.G12(g, W, H); slash(g, W, H, RED); return true; }
+  switch (code) {
+    case 'A04': blueSquare(g, W, H, (g2, cx, cy, u, c) => { text(g2, param, cx, cy - 0.15 * u, u * 1.7, u * 1.25, c); text(g2, 'km/h', cx, cy + 0.7 * u, u * 1.5, u * 0.5, c); }); return true;
+    case 'C04': blueSquare(g, W, H, (g2, cx, cy, u, c) => rotated(g2, cx, cy, param === 'R' ? PI / 2 : -PI / 2, () => arrowUp(g2, 0, 0, 1.5 * u, 0.4 * u, c))); return true;
+    case 'D05': blueDisc(g, W, H, (g2, cx, cy, u, c) => turnArrow(g2, cx, cy, u * 0.95, c, param === 'R' ? 1 : -1)); return true;
+    case 'D06': blueDisc(g, W, H, (g2, cx, cy, u, c) => { arrowUp(g2, cx, cy, 1.55 * u, 0.36 * u, c); poly(g2, [[cx + (param === 'R' ? 1 : -1) * 0.95 * u, cy - 0.2 * u], [cx + (param === 'R' ? 1 : -1) * 0.5 * u, cy - 0.5 * u], [cx + (param === 'R' ? 1 : -1) * 0.5 * u, cy + 0.1 * u]], c); line(g2, cx, cy + 0.1 * u, cx + (param === 'R' ? 1 : -1) * 0.5 * u, cy - 0.2 * u, 0.2 * u, c, 'butt'); }); return true;
+    case 'B01': case 'B02': {
+      const c = W / 2, r = W / 2 - 2; g.lineJoin = 'round';
+      poly(g, [[c, 2], [W - 2, c], [c, H - 2], [2, c]], WHITE);
+      poly(g, [[c, r * 0.16], [W - r * 0.16, c], [c, H - r * 0.16], [r * 0.16, c]], BLACK);
+      poly(g, [[c, r * 0.26], [W - r * 0.26, c], [c, H - r * 0.26], [r * 0.26, c]], WHITE);
+      poly(g, [[c, r * 0.4], [W - r * 0.4, c], [c, H - r * 0.4], [r * 0.4, c]], code === 'B01' ? YELLOW : YELLOW);
+      if (code === 'B02') { g.save(); g.beginPath(); g.moveTo(c, r * 0.4); g.lineTo(W - r * 0.4, c); g.lineTo(c, H - r * 0.4); g.lineTo(r * 0.4, c); g.closePath(); g.clip(); for (const o of [-8, 0, 8]) line(g, c - r * 0.9, c + r * 0.7 + o, c + r * 0.9, c - r * 0.7 + o, 4, BLACK, 'butt'); g.restore(); }
+      return true;
+    }
+    case 'B03': triangle(g, W, H, (g2, cx, cy, u) => { rrect(g2, cx - 0.12 * u, cy - 0.85 * u, 0.24 * u, 1.7 * u, 0, BLACK); rrect(g2, cx - 0.85 * u, cy - 0.12 * u, 1.7 * u, 0.24 * u, 0, BLACK); }); return true;
+    case 'B04': case 'B05': triangle(g, W, H, (g2, cx, cy, u) => { const d = code === 'B04' ? 1 : -1; rrect(g2, cx - 0.15 * u, cy - 0.85 * u, 0.3 * u, 1.7 * u, 0, BLACK); rrect(g2, d > 0 ? cx : cx - 0.85 * u, cy - 0.12 * u, 0.85 * u, 0.24 * u, 0, BLACK); }); return true;
+    case 'B06': triangle(g, W, H, () => {}, true); return true;
+    case 'B07': {
+      const c = W / 2, r = W / 2 - 2, pts = Array.from({ length: 8 }, (_, i) => [c + Math.cos(PI / 8 + i * PI / 4) * r, c + Math.sin(PI / 8 + i * PI / 4) * r]);
+      poly(g, pts, WHITE); poly(g, pts.map(([x, y]) => [c + (x - c) * 0.92, c + (y - c) * 0.92]), RED);
+      text(g, 'STOP', c, c, W * 0.74, W * 0.3, WHITE); return true;
+    }
+    case 'J24': triangle(g, W, H, (g2, cx, cy, u, c) => bicycle(g2, cx, cy + 0.15 * u, u * 0.95, c, 0.12)); return true;
+    case 'H01': case 'H02': {
+      rrect(g, 1, 1, W - 2, H - 2, 8, WHITE); rrect(g, 7, 7, W - 14, H - 14, 5, BLUE);
+      const words = param.split(' '), main = words[0];
+      if (words.length > 1 && param.includes(' gem. ')) { text(g, main, W / 2, H * 0.36, W * 0.84, H * 0.3, WHITE, 'normal'); text(g, param.slice(main.length + 1), W / 2, H * 0.7, W * 0.84, H * 0.2, WHITE, 'normal'); }
+      else text(g, param, W / 2, H / 2, W * 0.84, H * 0.38, WHITE, 'normal');
+      if (code === 'H02') line(g, W - 14, 12, 14, H - 12, H * 0.1, RED, 'butt');
+      return true;
+    }
+    case 'G13': case 'G14':
+      rrect(g, 1, 1, W - 2, H - 2, 8, WHITE); rrect(g, 7, 7, W - 14, H - 14, 5, BLUE); text(g, 'fietspad', W / 2, H / 2, W * 0.8, H * 0.46, WHITE, 'normal');
+      if (code === 'G14') line(g, W - 14, 12, 14, H - 12, H * 0.1, RED, 'butt');
+      return true;
+    default: break;
+  }
+  if (BASE[code]) { BASE[code](g, W, H, param); return true; }
+  return false;
+}
+
+/** Onderbord: wit met zwarte rand en tekst; 'sub2' met pictogrammen onder de tekst of in twee regels. */
+function drawSub(g, sub, W, H) {
+  const [txt, icons = ''] = sub.split('|');
+  rrect(g, 1, 1, W - 2, H - 2, 6, BLACK); rrect(g, 4, 4, W - 8, H - 8, 4, WHITE);
+  if (H <= 100) { text(g, txt, W / 2, H / 2 + 1, W * 0.9, H * 0.5, BLACK, 'normal'); return true; }
+  if (icons) {
+    text(g, txt, W / 2, H * 0.24, W * 0.9, H * 0.28, BLACK, 'normal');
+    const n = icons.length, step = 74, x0 = W / 2 - ((n - 1) * step) / 2;
+    [...icons].forEach((ic, i) => (ic === 'b' ? moped : bicycle)(g, x0 + i * step, H * 0.66, 34, BLACK, 0.11));
+    return true;
+  }
+  // twee regels (op een spatie rond het midden)
+  const words = txt.split(' ');
+  let best = [txt, ''], bd = Infinity;
+  for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '), d = Math.abs(a.length - b.length); if (d < bd) { bd = d; best = [a, b]; } }
+  text(g, best[0], W / 2, H * 0.3, W * 0.9, H * 0.25, BLACK, 'normal'); text(g, best[1], W / 2, H * 0.7, W * 0.9, H * 0.25, BLACK, 'normal');
+  return true;
+}
+
+// ---- atlas --------------------------------------------------------------------------------------------------------------------------
+
+export const ATLAS_W = 2048;
+const pow2 = (n) => 2 ** Math.ceil(Math.log2(Math.max(64, n)));
+
+/**
+ * Indeling van het atlas voor de gebruikte sleutels (hoofdtegels en 's:'-onderborden); vaste volgorde (gesorteerd) → stabiel.
+ * @returns {{width:number, height:number, cells: Record<string, {x:number,y:number,w:number,h:number}>, missing: string[]}}
+ */
+export function layoutAtlas(keys, maxHeight = 4096) {
+  const packer = createShelfPacker(ATLAS_W, maxHeight);
+  const cells = {}, missing = [];
+  for (const key of [...new Set(keys)].sort()) {
+    const { cls } = tileSpec(key);
+    const c = CLASSES[cls];
+    const at = packer.alloc(c.cw, c.ch);
+    if (!at) { missing.push(key); continue; }
+    cells[key] = { x: at.x, y: at.y, w: c.cw, h: c.ch };
+  }
+  return { width: ATLAS_W, height: pow2(packer.used), cells, missing };
+}
+
+/** Tekent alle cellen van `layout` op `g` (canvas van layout.width × layout.height); geeft de niet-getekende sleutels terug. */
+export function drawAtlas(g, layout) {
+  const failed = [];
+  for (const [key, cell] of Object.entries(layout.cells)) {
+    const { W, H } = tileSpec(key);
+    g.save();
+    g.beginPath(); g.rect(cell.x, cell.y, cell.w, cell.h); g.clip();
+    g.translate(cell.x, cell.y); g.scale(cell.w / W, cell.h / H);
+    let ok = false;
+    try { ok = drawTile(g, key); } catch { ok = false; }
+    g.restore();
+    if (!ok) failed.push(key);
+  }
+  return failed;
+}

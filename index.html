@@ -93,12 +93,13 @@
     #bigmap-controls button { width: 44px; height: 44px; font: 600 22px system-ui, sans-serif; color: #fff; background: #1d1f22cc; border: 1px solid #fff6; border-radius: 8px; cursor: pointer; }
     #bigmap-controls button:hover { background: #3a3d42; }
     #menu { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.5); color: #fff; }
-    #menu .panel { width: min(360px, 92vw); background: #101418ee; border-radius: 10px; padding: 18px 22px 22px; }
+    #menu .panel { width: min(420px, 92vw); max-height: 92vh; overflow-y: auto; background: #101418ee; border-radius: 10px; padding: 18px 22px 22px; }
     #menu h2 { margin: 0 0 12px; font-size: 22px; }
     #menu .items { display: grid; gap: 8px; }
     #menu button { font: inherit; font-size: 16px; color: #fff; background: #26313b; border: 0; border-radius: 6px; padding: 10px; cursor: pointer; }
     #menu button:hover { background: #34444f; }
     #menu .controls { margin-top: 14px; font-size: 14px; border-spacing: 0 4px; }
+    #menu .controls td.grp { color: #fff; padding-top: 8px; font-weight: 800; text-transform: uppercase; font-size: 12px; opacity: .7; }
     #menu .controls td:first-child { color: #f5c400; padding-right: 16px; white-space: nowrap; }
   </style>
 </head>
@@ -129,6 +130,7 @@
     <div class="loading" role="progressbar" aria-label="Spel laden" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loading-fill"></div></div>
     <div class="loading-status" aria-live="polite"><span class="loading-label">Kaart laden</span><span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span><span class="loading-pct">0%</span></div>
     <div class="press" hidden>Druk op een toets</div>
+    <div class="sub" style="font-size:14px;opacity:.6">H — besturing</div>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>

@@ -8,12 +8,14 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] **[G]** Overzicht van alle besturing: toets (bv. H of ?) en een kopje in het Esc-menu met alle toetsen (rijden, lopen, E in/uit, K kaart, R respawn, T tijd +3 u, F3 fps, camera) plus handige URL-parameters; ook kort op het titelscherm. (agent `besturing`, Sonnet)
+- [ ] **[G]** Woonboten verbeteren: meer detail (ramen, deuren, dakranden, reling, plantenbakken, fietsen, loopplank, schoorsteen/kachelpijp) en meer variatie (vorm: ark/omgebouwd vrachtschip/tjalk, kleuren, hoogte, dakvorm); 's nachts verlichte ramen. (agent `woonboten`, Sonnet)
 - [ ] **[G]** Bekijkmodus + interactie-UI met infokaartjes uit `landmarkInfo.js` (Wikidata/RCE) (agent `bekijken`, Sonnet; zie Middel voor de volledige omschrijving).
 - [ ] **[G]** Nieuwstad als rosse buurt (Nieuwstad/Hoekstraat/Muurstraat, echte raamprostitutie in Groningen): rood verlichte ramen met vrouwen achter het raam (gekleed in lingerie/bodywear, niet expliciet, alleen 's avonds/nacht druk), rode neon/tl, enkele generieke seksshop/peepshow-gevels zonder echte namen, slenterende mannen/kijkers, af en toe een verdacht type in een portiek; geen naakt of seksuele handelingen in beeld. (agent `nieuwstad`, Sonnet)
-- [ ] Verkeersborden uit de NDW-verkeersbordendatabase op echte plek met RVV-code en kijkrichting (agent `borden`, Sonnet).
 
 ## Licht
+- [ ] Politieauto's: niet in het echte spel bekeken (alleen testpagina); 'POLITIE' op de flank klein; botsrechthoek 4,4 m ook voor de 5 m-bus; koplampen/achterlichten niet emissief; geen glow 's nachts.
+- [ ] NDW-borden: nog niet getekend C17–C21, D2/D3, F3/F4, J-borden (behalve J24); B3/B4/B5 benaderd; stapels > 1,6 m afgekapt (zonepalen missen 1–2 platen); kijkrichting alleen op eenrichtingswegen geijkt; data ~2022, `npm run fetch:verkeersborden`.
+- [ ] Besturing: beste scores verhuisd van H naar **B** (H = besturingsoverzicht) — controleren of dat overal klopt (missies-UI, teksten); overlay met URL-lijst wordt lang op lage schermen; 'E — bekijken' zonder toetscode in `controls.js` (aanvullen zodra bekijkmodus geland is).
 - [ ] Meubilair: bank-oriëntatie bij water/gevel alleen unit-getest; moderne/highway-lantaarn en afvalbak niet in beeld gecontroleerd; gaatjes in de bank zijn vlakjes (eventueel goedkopere texture).
 - [ ] Eenrichtingspijlen: brede eenrichtingswegen met 2 rijstroken krijgen maar één pijl (op de middenlijn); straten die OSM als asfalt heeft maar BGT als klinkers krijgen toch een pijl; minimap-pijltjes in controleshot niet gezien — nalopen.
 - [ ] Parkeervakken: symbolen (rolstoel/bliksem) klein en simpel; laden/lossen zonder tekst; visgraathoek vaste schatting; haaks neus-in/-uit willekeurig; `parkeervakken.json` hangt af van `playArea` uit city.json.
@@ -36,14 +38,12 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Middel
 - [ ] Abri's: lijnenlijst (lijnnummers + bestemming) uit `public/gtfs.json` op het bord/de haltepaal; 16 van de 34 abri's hebben nog geen GTFS-haltenaam. GTFS-feed loopt tot 2026-12-12 (`npm run fetch:gtfs -- --refresh`).
 - [ ] Straatmaterialen: echte keienstraten binnen de diepenring (Martinikerkhof, Hoge der A, Turftorenstraat, Broerstraat, A-Kerkhof?) in `streetProfiles.js`; erf binnen de diepenring is overal baksteen (ook tuinen); straten op de diepenringrand houden tegels; contextring en zijkant brugdekken nog effen; rijsporen kloppen niet op eenrichting/brede wegen; baksteen leest egaal op >30 m; Trompkade-overlap.
-- [ ] **[G]** Politieauto's naar Nederlandse modellen: herkenbare carrosserieën (bv. VW Touran/Passat Variant/Golf Variant, BMW 3-serie Touring, Ford Focus Wagon, VW Transporter/Mercedes Vito-bus); Nederlandse striping (blauw/geel retroreflecterend 'Battenburg'-blokpatroon op wit, 'POLITIE' op motorkap/flanken, politielogo), blauwe lichtbalk + koplampflitsers, 's nachts reflectie; variatie per eenheid; generiek, geen merklogo's.
 - [ ] **[G]** Bekijkmodus + interactie-UI:
   - te voet bij iets bekijkbaars (abri-poster, monumentbordje, straatnaambord, studentenbanner, gevelsteen, kaart in bushokje) verschijnt onderin een contextprompt in GTA-stijl: toetsicoon + werkwoord + naam, bv. "[E] Bekijk poster — Abri Zuiderdiep";
   - E is contextueel: dichtbij een auto = instappen, dichtbij een bekijkbaar object (en geen auto binnen bereik) = bekijken; bij beide de dichtstbijzijnde/in kijkrichting, prompt toont welke;
   - bekijken = camera vloeit naar 1e persoon recht voor het object (framing op de poster), lichte vignet, HUD verbergt, muis/scroll zoomt, info-kaartje met titel/bron/licentie (bv. RCE-monumenttekst), E/Esc terug;
   - gedeelde `interactables`-registry (positie, normaal, framing, label, actie) zodat props/landmarks zich zelf aanmelden; één zoekgrid, max 1 prompt tegelijk;
   - consistent met het besturingsoverzicht (toets H/?).
-- [ ] **[G]** Woonboten verbeteren: meer detail (ramen, deuren, dakranden, reling, plantenbakken, fietsen, loopplank, schoorsteen/kachelpijp) en meer variatie (vorm: ark/omgebouwd vrachtschip/tjalk, kleuren, hoogte, dakvorm); 's nachts verlichte ramen.
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen.
 - [ ] Politie volgt de VCP-regels niet (rijdt overal); politie alerter op voetgangersstraten. Eigen afslagverbod Prinsenstraat→Raamstraat (`VCP_TURN_OVERRIDES`) eventueel in OSM zelf melden. Sectorgrenzen zijn een benadering.
 - [ ] Verkeer: 0,28 % wielen nog op de stoep (kruispunten/wegeinden, geen apart bochtpad); bussen (2,55 m) volgen de auto-ligging; BGT-parkeervakken nog niet gebruikt; service/access=none op standaardligging.

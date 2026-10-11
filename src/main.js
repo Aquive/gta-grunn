@@ -27,6 +27,7 @@ import { createChaseCamera, createDragOrbit } from './camera.js';
 import { createChangelog } from './changelog.js';
 import { createBigMap } from './bigmap.js';
 import { createFreeCam } from './freecam.js';
+import { createHelpOverlay } from './helpOverlay.js';
 import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
 import { loadLandmarkInfo } from './lib/landmarkInfo.js';
@@ -46,6 +47,7 @@ import { busLabels, applyGtfsStopNames } from './lib/gtfsMatch.js';
 import { planFleet, gtfsStopsOnRoute } from './lib/busFleet.js';
 import { buildMarket } from './market.js';
 import { buildFurniture } from './furniture.js';
+import { buildVerkeersborden } from './verkeersborden.js';
 import { createGrid, resolveCollisions, lastImpact, takeBroken } from './lib/collision.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic } from './lib/traffic.js';
@@ -232,6 +234,7 @@ async function main() {
   const signsGroup = buildSigns(city, positions);
   scene.add(signsGroup);
   const furniture = buildFurniture(city); scene.add(furniture.group); collisionPolygons.push(...furniture.collisionPolygons);
+  const bordenNdw = buildVerkeersborden(city); scene.add(bordenNdw.group); collisionPolygons.push(...bordenNdw.collisionPolygons);
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   scene.add(buildFacadeDetails(city, positions));
   scene.add(buildBuildingDetails(city));
@@ -249,7 +252,7 @@ async function main() {
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh, carriagewayTest(baseY)); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
   // Brugopritten (terrain.js): statische grondobjecten op het hoogteveld leggen, grondlap over de opritten (+1 draw call).
   // Wat al op surfaceY/footprintY staat (verkeer, voetgangers, geparkeerde auto's, terrassen) loopt vanzelf mee.
-  for (const [obj, maxHeight] of [[world, 1.5], [props.group, Infinity], [furniture.group, Infinity], [railways.group, Infinity], [roadDetailsGroup, Infinity], [edge.mesh, Infinity]]) liftStatic(obj, { maxHeight, maxEdge: 4 });
+  for (const [obj, maxHeight] of [[world, 1.5], [props.group, Infinity], [furniture.group, Infinity], [bordenNdw.group, Infinity], [railways.group, Infinity], [roadDetailsGroup, Infinity], [edge.mesh, Infinity]]) liftStatic(obj, { maxHeight, maxEdge: 4 });
   const rampGround = city.ground?.length
     ? buildRampGround(city, groundPavingMaterialFor(), { paving: rampPaving(inDiepenring) }) // bestrating, geen effen lap
     : buildRampGround(city, world.getObjectByName('grondvlak')?.material ?? new THREE.MeshLambertMaterial({ color: '#8a8478' }));
@@ -279,7 +282,7 @@ async function main() {
   scene.add(onFoot.group);
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
-  if (q.get('debug') === '1') window.__game = { car, grid, onFoot, traffic, parked, carMesh, vehicles, props, market, city, renderer, scene, day };
+  if (q.get('debug') === '1') window.__game = { bordenNdw, car, grid, onFoot, traffic, parked, carMesh, vehicles, props, market, city, renderer, scene, day };
   if (resume && !q.has('time')) day.hours = resume.hours;
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
   if (props.abriPosterMaterial) day.registerEmissive(props.abriPosterMaterial, 0.85); // abri-vitrines verlicht
@@ -365,9 +368,7 @@ async function main() {
     const li = getLandmarkInfo();
     if (li) interact.registry.addMany(facadeItems(city.buildings, li, groundY));
   }
-  menu.addControl('E', 'uit-/instappen');
-  menu.addControl('Shift', 'rennen (te voet)');
-  menu.addControl('Klik + sleep', 'camera tijdelijk draaien');
+  const helpOverlay = createHelpOverlay({ dev: import.meta.env.DEV });
   const extras = createExtras({ scene, city, car, input, menu, carKind, inspect });
   const b = city.bounds;
 
@@ -444,14 +445,16 @@ async function main() {
     if (input.consumeWeather()) weather.toggle();
     if (input.consumeChangelog() && !bigmap.isOpen && !menu.isOpen && !freecam.active) changelog.toggle();
     // Esc sluit alleen het bovenste overlay (changelog sluit zichzelf in changelog.js)
+    if (input.consumeHelp() && !clOpen()) helpOverlay.toggle();
     const esc = input.consumeMenu();
-    if (esc && !escHadChangelog) { if (interact.escape()) { /* bekijkmodus verlaten, geen menu */ } else if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
+    if (esc && helpOverlay.isOpen) helpOverlay.close();
+    else if (esc && !escHadChangelog) { if (interact.escape()) { /* bekijkmodus verlaten, geen menu */ } else if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
     if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
     if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
     if (game.paused) acc = 0;
     respawnCar = () => {
-      props.lamps?.reset();
+      props.lamps?.reset(); bordenNdw.reset();
       onFoot.respawn();
       Object.assign(car, createCar(spawn));
       prev = { x: car.x, z: car.z, heading: car.heading };
@@ -478,6 +481,7 @@ async function main() {
     }
     safe('extras', () => extras.update(game.paused ? 0 : dt, now, game.paused));
     safe('lantaarns', () => props.lamps?.update(game.paused ? 0 : dt));
+    safe('verkeersborden', () => bordenNdw.update(game.paused ? 0 : dt));
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
@@ -493,7 +497,7 @@ async function main() {
       safe('verkeer', () => traffic.step(FIXED_DT, actor));
       const caught = safe('politie', () => police.step(FIXED_DT, actor), false);
       if (hit) impact = Math.max(impact, lastImpact());
-      for (const b of takeBroken()) { props.lamps?.breakLamp(b.poly.lampIndex, b.dx, b.dz); impact = Math.max(impact, lastImpact(), 3); }
+      for (const b of takeBroken()) { if (b.poly.signIndex !== undefined) bordenNdw.breakPole(b.poly.signIndex, b.dx, b.dz); else props.lamps?.breakLamp(b.poly.lampIndex, b.dx, b.dz); impact = Math.max(impact, lastImpact(), 3); }
       if (mission) {
         pathLen += Math.hypot(actor.x - actor.prevX, actor.z - actor.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }

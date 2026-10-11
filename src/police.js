@@ -1,42 +1,15 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
 import { footprintPose } from './lib/surface.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createPolice, WANTED } from './lib/police.js';
+import { createPoliceBodyGeometry, createPoliceMaterial, policeLampMatrices } from './police-mesh.js';
+import { policeVariant, flashState } from './lib/policeLivery.js';
 
-// Politie: auto's als InstancedMeshes (carrosserie met striping, zwaailicht links/rechts) = 3 draw calls,
+// Politie: Nederlandse politieauto's (stationwagon/MPV/bestelbus, blauw-gele striping, lichtbalk + flitsers) als InstancedMeshes:
+// max 3 carrosserieën + 2 zwaailichtmeshes (links/rechts wisselend, dubbele flits) = 5 draw calls,
 // wanted-sterren in #wanted, 'Gepakt'-overlay in #busted. ?wanted=1..3 zet de sterren bij de start;
 // ?copd=<m> (dev, screenshots; begrensd op 8–150 m) laat ze dichterbij dan 150 m spawnen.
-
-function painted(geo, color) {
-  const g = geo.index ? geo.toNonIndexed() : geo.clone();
-  const c = new THREE.Color(color), n = g.attributes.position.count, arr = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
-  return g;
-}
-const box = (w, h, d, x, y, z, color) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return painted(g, color); };
-
-function copBody() {
-  const parts = [
-    box(1.8, 0.62, 4.4, 0, 0.6, 0, '#f4f4f2'),            // carrosserie
-    box(1.62, 0.55, 2.2, 0, 1.18, 0.25, '#f4f4f2'),       // cabine
-    box(1.64, 0.42, 2.1, 0, 1.2, 0.25, '#1b2633'),        // ramen
-    box(1.84, 0.2, 4.0, 0, 0.66, 0.1, '#1f4fa8'),         // blauwe band
-    box(1.85, 0.08, 4.0, 0, 0.5, 0.1, '#f08a00'),         // oranje band
-    box(1.6, 0.06, 1.2, 0, 0.92, -1.5, '#1f4fa8'),        // blauw op de motorkap
-    box(1.4, 0.2, 0.06, 0, 0.62, -2.21, '#d8d8d0'),       // koplampen
-    box(1.82, 0.22, 0.1, 0, 0.42, 2.2, '#2a2a2a'),        // bumper achter
-    box(0.9, 0.08, 0.32, 0, 1.49, 0.1, '#333333'),        // lichtbalk-voet
-  ];
-  for (const [x, z] of [[-0.86, -1.35], [0.86, -1.35], [-0.86, 1.35], [0.86, 1.35]]) {
-    const w = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 12); w.rotateZ(Math.PI / 2); w.translate(x, 0.34, z);
-    parts.push(painted(w, '#111111'));
-  }
-  return mergeGeometries(parts);
-}
 
 function starsText(n) { return '★'.repeat(n) + '☆'.repeat(WANTED.max - n); }
 
@@ -52,33 +25,53 @@ export function createPoliceSystem(city, grid = null, search = location.search) 
     m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(m); return m;
   };
-  const body = make(copBody(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.2 }));
+  const variants = sim.cops.map((c) => policeVariant(c.id));
+  const bodyMat = createPoliceMaterial();
+  // één mesh per voorkomende combinatie carrosserie + lichtbalk (hoogstens één per eenheid)
+  const combos = [...new Set(variants.map((v) => `${v.kind}/${v.bar}`))];
+  const bodies = combos.map((key) => {
+    const [kind, bar] = key.split('/');
+    return { key, mesh: make(createPoliceBodyGeometry(kind, bar), bodyMat) };
+  });
   const lightMat = () => new THREE.MeshStandardMaterial({ color: '#1838c8', emissive: '#2a5cff', emissiveIntensity: 0, roughness: 0.3 });
   const lampL = lightMat(), lampR = lightMat();
-  const lg = (x) => { const g = new THREE.BoxGeometry(0.4, 0.16, 0.28); g.translate(x, 1.61, 0.1); return g; };
-  const left = make(lg(-0.22), lampL), right = make(lg(0.22), lampR);
-  const meshes = [body, left, right];
+  const lampCount = 3 * n;
+  const makeLamp = (mat) => {
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, lampCount);
+    m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    group.add(m); return m;
+  };
+  const left = makeLamp(lampL), right = makeLamp(lampR);
+  const lampLocal = sim.cops.map((c) => policeLampMatrices(variants[c.id].kind, variants[c.id].bar));
+  const meshes = [...bodies.map((b) => b.mesh), left, right];
 
   const wantedEl = document.getElementById('wanted');
   const bustedEl = document.getElementById('busted');
   let shownStars = -1, bustedTimer = 0;
-  const mat = new THREE.Matrix4(), tilt = new THREE.Matrix4();
+  const mat = new THREE.Matrix4(), tilt = new THREE.Matrix4(), lampMat = new THREE.Matrix4();
 
   function update(alpha, nowMs) {
-    let k = 0;
+    const kb = bodies.map(() => 0);
+    let kl = 0, kr = 0;
     for (const c of sim.cops) {
       if (!c.active) continue;
       const h = c.prevHeading + wrapAngle(c.heading - c.prevHeading) * alpha;
       const cx = c.prevX + (c.x - c.prevX) * alpha, cz = c.prevZ + (c.z - c.prevZ) * alpha;
       copMatrix(mat, tilt, cx, cz, h);
-      body.setMatrixAt(k, mat); left.setMatrixAt(k, mat); right.setMatrixAt(k, mat);
-      k++;
+      const bi = combos.indexOf(`${variants[c.id].kind}/${variants[c.id].bar}`);
+      bodies[bi].mesh.setMatrixAt(kb[bi]++, mat);
+      for (const l of lampLocal[c.id]) {
+        lampMat.multiplyMatrices(mat, l.matrix);
+        if (l.side === 'L') left.setMatrixAt(kl++, lampMat); else right.setMatrixAt(kr++, lampMat);
+      }
     }
-    for (const m of meshes) { m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = true; }
-    // zwaailicht: links/rechts wisselend, 2 Hz
-    const phase = Math.floor(nowMs / 250) % 2;
-    lampL.emissiveIntensity = phase ? 4 : 0.2;
-    lampR.emissiveIntensity = phase ? 0.2 : 4;
+    bodies.forEach((b, i) => { b.mesh.count = kb[i]; b.mesh.visible = kb[i] > 0; b.mesh.instanceMatrix.needsUpdate = true; });
+    left.count = kl; right.count = kr; left.visible = kl > 0; right.visible = kr > 0;
+    left.instanceMatrix.needsUpdate = right.instanceMatrix.needsUpdate = true;
+    // zwaailicht: dubbele flits, links en rechts om en om
+    const [onL, onR] = flashState(nowMs);
+    lampL.emissiveIntensity = onL ? 6 : 0.25;
+    lampR.emissiveIntensity = onR ? 6 : 0.25;
     if (wantedEl && sim.stars !== shownStars) {
       shownStars = sim.stars;
       wantedEl.textContent = starsText(shownStars);

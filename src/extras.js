@@ -27,7 +27,7 @@ export function createExtras({ scene, city, car, input, menu, carKind, inspect }
     location.replace(u);
   });
   menu.addButton('Diepenring-race', () => { menu.close(); race.start(car, performance.now()); });
-  menu.addControl('G', 'Diepenring-race'); menu.addControl('L', 'link kopiëren');
+ 
 
   const linkUrl = () => {
     const u = new URL(location.href);
