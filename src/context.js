@@ -11,6 +11,8 @@ import { patchContextGrass } from './grass.js';
 import { ruralFromBuildings } from './lib/groundMask.js';
 import { greenKindIndex } from './lib/countryside.js';
 import { LOD_GLSL } from './lib/lodFade.js';
+import { batchByCell, cellen2Enabled } from './cellCull.js';
+import { hasMultiDraw } from './instancedBatch.js';
 
 /**
  * Contextring buiten de speelwereld (public/context.bin): echte 3D BAG-panden als eenvoudige blokken met
@@ -125,6 +127,8 @@ function meshFrom(pos, col, mat) {
   return m;
 }
 
+const CONTEXT_CELLED = ['context-gebouwen', 'context-vlakken']; // meshes die loadContext per cel opdeelt
+
 const yieldTask = () => new Promise((ok) => setTimeout(ok, 0));
 
 /**
@@ -237,6 +241,8 @@ export function loadContext(scene, city, url = './context.bin') {
     })
     .then((group) => {
       scene.add(group);
+      // stadsbrede mesh(es) per cel (cellCull.js): buiten beeld valt weg, zelfde draw call (multi_draw)
+      if (cellen2Enabled() && hasMultiDraw()) group.userData.stats.cells = CONTEXT_CELLED.map((n) => (batchByCell(group.getObjectByName(n) ?? {}))?.userData.cells ?? 0);
       group.userData.stats.ms = Math.round(performance.now() - t0);
       console.info('contextring', group.userData.stats);
       return group;

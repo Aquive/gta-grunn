@@ -24,7 +24,7 @@ import { createGuard, guardedLoop } from './lib/guard.js';
 import { createFramePerf, createGpuTimer } from './lib/framePerf.js';
 import { fastBatchedCull } from './batchedCull.js';
 import { skipInShadowPass, SHADOW_PASS_SKIP } from './shadowPass.js';
-import { installCellCull, propCullEnabled, CELL_MERGED } from './cellCull.js';
+import { installCellCull, propCullEnabled } from './cellCull.js';
 import { fpsOpt } from './lib/fpsOpt.js';
 import { formatClock, pedestrianDensity, trafficDensity, bikeDensity, busDensity } from './lib/dayclock.js';
 import { nightOf } from './lib/crowd.js';
@@ -100,6 +100,7 @@ import { inDiepenring } from './lib/diepenring.js';
 import { createLiftField } from './lib/ramps.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
+import { lodCamera } from './lib/lodFade.js';
 import { decodeGround, assignGroundTiles } from './lib/bgt.js';
 import { loadCityTiles, playEdgeBrake, clampToPlay, createTileCuller } from './hoogkerk.js';
 import { buildCountryside } from './countryside.js';
@@ -350,7 +351,7 @@ async function main() {
   const underDecks = buildUnderpassDecks(new THREE.MeshLambertMaterial({ color: '#9a968e' })); // dekplaat boven onderdoorgangen (+1 draw call)
   if (underDecks) world.add(underDecks);
   lt('rampGround');
-  if (propCullEnabled()) globalThis.__propcull = installCellCull(scene, { roots: [props.group, furniture.group, bordenNdw.group], merged: CELL_MERGED, shared: new Set([props.lampMaterial]) }); // culling per cel (cellCull.js)
+  if (propCullEnabled()) globalThis.__propcull = installCellCull(scene, { roots: [props.group, furniture.group, bordenNdw.group], shared: new Set([props.lampMaterial]) }); // culling per cel (cellCull.js)
   lt('propcull');
   scene.add(buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex).group);
   lt('wallAds');
@@ -722,6 +723,7 @@ async function main() {
     }
     sky.update(dt); day.update(dt); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
+    lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
     safe('pollen', () => tufts?.update(camera.position.x, camera.position.z));
     // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
