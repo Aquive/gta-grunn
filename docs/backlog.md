@@ -10,15 +10,13 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Schaduwen bij lage zon, seizoenen/weer aan de datum. (agent `schaduw`, Opus)
 - [ ] Cel-culling voor context-gebouwen en gebouwmeshes per tegel; Hoendiep-schaduw mee-ditheren. (agent `cellen2`, Sonnet)
-- [ ] Boom in de sleuf, kademuur langs oprit (hek/keermuur), `groundY`-helper voor props zonder yHint. (agent `sleuf`, Sonnet)
 
 ## Licht
 - [ ] Cel-culling (`src/cellCull.js`, 160 m): frametijd-winst nog rustig A/B meten (`?propcull=0&perf=1`); instanced meshes tekenen ook alles in het schaduwfrustum mee; omgezette meshes zijn nieuwe objecten (oude Mesh-referenties/geometrie wijzigen werkt niet meer); Firefox: alleen instanced culling; `context-gebouwen` (273k) en gebouwmeshes per tegel nog niet gecelld.
 - [ ] Boomimpostors: atlas zonder normaal-/dieptekaart (verre boom in pandschaduw blijft licht); billboard alleen om verticale as (platter vanuit hoge camera); seizoenen moeten ook de impostorkleur zetten; eerste ~2–3 s laden geen verre bomen. A/B: `__trees.impostor.uniforms.uImpFade.value.set(-2,-1)`.
 - [ ] `surfaceY`-index: elk item moet hoogte ≤ zijn `y` hebben (vroeg stoppen); `createRoadIndex` geeft `ncells` naast `cells` — wie `cells` wijzigt moet `ncells` meenemen.
-- [ ] Onderdoorgang Laan 1940-1945: boom in de sleuf bij het zuidwestportaal (bomenfilter mist hem, `?cam=-1610,742&from=sw&d=35&y=12&time=night&fresh=1`); kademuur langs de oprit tot ~8 m hoog. Bus-binnenkant/deuren/reizigers/stuurrichting nog niet gezien.
+- [ ] Onderdoorgang: boom weg uit de sleuf en hek op hoge kademuren niet in beeld gecontroleerd (`?cam=-1610,742&from=sw&d=35&y=12&time=night&fresh=1`, `?cam=-1592,722&from=e&d=22&y=10&time=night&fresh=1`); `inSleuf`-grens 0,5 m kan een stuk talud bij het dek raken. Bus-binnenkant/deuren/reizigers/stuurrichting nog niet gezien.
 - [ ] Firefox: terugval `InstancedBatch` tekent ~35% meer driehoeken (geen per-instance culling); fps-winst niet hard gemeten (machine belast); Firefox mist `EXT_clip_control` (geen reversed depth) — z-fighting niet gecontroleerd; Playwright verwacht firefox-1555/webkit-2370 (`npx playwright install`). Testen: `?multidraw=0`.
-- [ ] Onderdoorgang: haltepaal, market, redLight, horse, countryside en posters geven geen yHint (staan nu niet bij onderdoorgangen); tweede Suikerzijdepad-stuk (x −1568…−1581) uitgesneden zonder dek.
 - [ ] Hoendiep-LOD: schaduwen faden niet mee; BatchedMesh/ShaderMaterial in tegels niet gepatcht. (Beeld OK.)
 - [ ] Perf: `src/batchedCull.js` leunt op interne velden van three r186 (test bewaakt, terugval op three-culling) — bij three-upgrade nalopen; meten met `?perf=1` → `__perf.report()`, vergelijken met `?fpsopt=0`.
 - [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
