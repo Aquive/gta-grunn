@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  materialFor, allowedPair, plainFill, layerOf, SURFACE_MATERIALS, applyGroundProfiles, isRaised, createRoadCrossing, betweenCarriageways, fillStripItems, markable, kerbCarriage, kerbSide, roleOf,
+  materialFor, yardCentre, allowedPair, plainFill, layerOf, SURFACE_MATERIALS, applyGroundProfiles, isRaised, createRoadCrossing, betweenCarriageways, fillStripItems, markable, kerbCarriage, kerbSide, roleOf,
 } from '../src/lib/groundSurface.js';
 import { STREET_PROFILES, profileFor } from '../src/lib/streetProfiles.js';
 import { createGroundIndex, uncoveredRuns, coveredFraction, groundKerbs } from '../src/lib/groundCover.js';
@@ -324,7 +324,8 @@ describe('uniform straatbeeld: binnen/buiten de diepenring, twee materialen per 
     const c = city(true);
     applyGroundProfiles(c, { inRing: () => true });
     const [asf, park, stoep, erf, half] = c.ground;
-    expect([asf.mat, stoep.mat, erf.mat, half.mat]).toEqual(['asfalt', 'baksteen', 'baksteen', 'baksteen']);
+    expect([asf.mat, stoep.mat, half.mat]).toEqual(['asfalt', 'baksteen', 'baksteen']);
+    expect([null, 'tegel', 'baksteen']).toContain(erf.mat); // erf in de binnenstad: tuin, terrastegels of baksteen (yardCentre)
     expect(park.mat).toBe('asfalt'); // betonstenen → klinkers (binnenstad) → derde materiaal → rijbaanmateriaal
     expect(materialFor('parkeren', { surf: 'betonstraatstenen', centre: true })).toBe('rijklinker');
     const o = city(false);
@@ -352,5 +353,60 @@ describe('uniform straatbeeld: binnen/buiten de diepenring, twee materialen per 
     expect(plainFill({ group: 'pedestrian' }, line, () => false, () => false)).toBeNull();
     expect(plainFill({ group: 'pedestrian' }, line, () => false).mat).toBe('tegel');
     expect(plainFill({ group: 'cycleway', red: false }, line).mat).toBe('asfalt');
+  });
+});
+
+describe('keienstraten, keperverband, erf en randstraten', () => {
+  const flatRect = (x0, z0, x1, z1) => [[[x0, z0], [x1, z0], [x1, z1], [x0, z1]]];
+  it('keienstraten in de binnenstad: rijbaan kinderkopjes, stoep baksteen, banden blijven (niet vlak)', () => {
+    for (const naam of ['Martinikerkhof', 'Hoge der A', 'Turftorenstraat', 'Broerstraat']) {
+      const p = profileFor(naam);
+      expect(p?.rijbaan, naam).toBe('kinderkopjes');
+      expect(materialFor('rijklinker', { surf: 'sierbestrating', centre: true, profile: p }), naam).toBe('kinderkopjes');
+      expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: true, profile: p }), naam).toBe('baksteen');
+      expect(p.vlak, naam).toBeFalsy();
+    }
+  });
+  it('A-Kerkhof blijft baksteen (OSM paving_stones, BGT gebakken klinkers: geen keien) en straten zonder profiel volgen de BGT', () => {
+    expect(profileFor('Akerkhof').rijbaan).toBe('baksteen');
+    expect(profileFor('Oosterstraat').rijbaan).toBe('asfalt');
+    expect(profileFor('Kerkstraat')).toBeNull();
+  });
+  it('keperverband: rijklinker is een eigen bestratingstype (keper) in de gedeelde bestratingsmesh, niet gedraaid', async () => {
+    const { PAVE_KIND } = await import('../src/groundPaving.js');
+    expect(SURFACE_MATERIALS.rijklinker.pave).toBe('keper');
+    expect(PAVE_KIND.keper).toBe(7);
+    expect(SURFACE_MATERIALS.rijklinker.across).toBeFalsy();
+  });
+  it('erf in de binnenstad: verdeeld over tuin (null), tegel en baksteen, deterministisch; zonder seed baksteen', () => {
+    const seen = new Set();
+    for (let i = 0; i < 100; i++) seen.add(materialFor('erf', { centre: true, seed: i / 100 }));
+    expect(seen).toEqual(new Set([null, 'tegel', 'baksteen']));
+    expect(yardCentre(0.1)).toBeNull();
+    expect(materialFor('erf', { centre: true })).toBe('baksteen');
+    expect(materialFor('erf', { centre: false, seed: 0.1 })).toBe('tegel');
+  });
+  it('straten langs de diepenring (BGT: tegels) houden tegels, ook binnen de ring; Westerhaven blijft baksteen', () => {
+    for (const naam of ['Turfsingel', 'Noorderhaven']) {
+      expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: profileFor(naam) }), naam).toBe('tegel');
+    }
+    expect(profileFor('Westerhaven')).toBeNull();
+    expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: true, profile: profileFor('Westerhaven') })).toBe('baksteen');
+  });
+  it('rijsporen: het straatframe van asfalt schuift naar het midden van een langwerpig rijbaanvlak (eenrichting, asymmetrisch)', () => {
+    const c = {
+      roads: [{ id: 1, name: 'Eenrichting', group: 'road', kind: 'residential', width: 6, oneway: true, points: [[0, 0], [100, 0]] }],
+      plazas: [],
+      ground: [
+        { cls: 'asfalt', surf: 'asfalt', rings: flatRect(0, 1, 100, 5) }, // as ligt aan de rand van het wegdek
+        { cls: 'asfalt', surf: 'asfalt', rings: flatRect(0, 60, 4, 62) }, // kort vlak (kruispunt): ongemoeid
+      ],
+    };
+    applyGroundProfiles(c, { inRing: () => true });
+    const [lang] = c.ground;
+    const [dx, dz, ox, oz] = lang.frame;
+    // v = (p − o)·n met n = (−dz, dx): het midden van het vlak (z = 3) moet v = 0 geven
+    const v = (3 - oz) * dx - (50 - ox) * dz;
+    expect(Math.abs(v)).toBeLessThan(1e-6);
   });
 });

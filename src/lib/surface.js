@@ -2,6 +2,7 @@ import { GROUND, GREEN, PLAZA, CYCLE, PED, ROAD, DECK, LAYER_Y } from '../layers
 import { bboxOf, polygonTester } from './polygon.js';
 import { createLiftField } from './ramps.js';
 import { createWaterLevel } from './waterLevel.js';
+import { rampHeight, rampBounds } from './inritten.js';
 
 // Hoogte van het bovenste oppervlak op (x, z): alles wat op de grond staat (auto's, voetgangers, personage) leest
 // dit i.p.v. y = 0, anders zakken banden en voeten in de 2 cm-laagstapel van layers.js (rijbaan ligt op 0,14 m).
@@ -53,6 +54,11 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
     const b = bboxOf(g.rings[0]), r = g.layer === 'SIDEWALK';
     add(b.minX, b.maxX, b.minZ, b.maxZ, g.rings.length > 1 ? { t: 3, y, r, rings: g.rings, ...b } : { t: 1, y, r, poly: g.rings[0], ...b });
   }
+  // afgeschuinde inritten/oversteken (lib/inritten.js, city.inrit.ramps): helling van de stoephoogte naar het lagere vlak
+  for (const r of city.inrit?.ramps ?? []) {
+    const b = rampBounds(r);
+    add(b.minX, b.maxX, b.minZ, b.maxZ, { t: 4, y: r.yHi, ramp: r });
+  }
   for (const br of city.bridges ?? []) {
     const c = Math.cos(br.rot), s = Math.sin(br.rot), hl = br.length / 2, hwd = br.width / 2;
     const ext = Math.abs(c) * hl + Math.abs(s) * hwd, exz = Math.abs(s) * hl + Math.abs(c) * hwd;
@@ -71,6 +77,10 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
     if (!list) return best + L;
     for (let i = 0; i < list.length; i++) {
       const it = list[i];
+      if (it.t === 4) {
+        if (it.y > best) { const h = rampHeight(it.ramp, x, z); if (h !== null && h > best) best = h; }
+        continue;
+      }
       const y = it.r && L > 0 ? Math.max(it.y - L, PED) : it.y;
       if (y <= best) continue;
       if (it.t === 0) {

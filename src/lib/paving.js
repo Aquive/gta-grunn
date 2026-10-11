@@ -422,8 +422,32 @@ export function paintVisgraat(V = VISGRAAT) {
       data[o] = clamp255(r * grain); data[o + 1] = clamp255(g * grain); data[o + 2] = clamp255(b * grain); data[o + 3] = 255;
     }
   }
-  return { data, width: S, height: S, meters: VISGRAAT_METERS };
+  const m = V.size * (Math.SQRT2 * V.W) / V.pxPerDiag;
+  return { data, width: S, height: S, meters: V === VISGRAAT ? VISGRAAT_METERS : [m, m] };
 }
+
+/**
+ * Keperverband (rijbaanklinkers): dikformaat 20 × 10 cm (n = 2) in visgraat op 45° t.o.v. de straatas, bruinrood met
+ * wat grijsrood en donkerder gebrande stenen. Zelfde schilder als de visgraat van de Grote Markt (paintVisgraat(KEPER));
+ * 512 px ≈ 4,5 m. De tint zit in het palet (geen vertextint).
+ */
+export const KEPER = Object.freeze({
+  W: 0.1,
+  n: 2,
+  pxPerDiag: 16,
+  size: 512,
+  joint: 0.09,
+  ss: 3,
+  palette: [
+    { hex: '#7a5a49', w: 0.46 },
+    { hex: '#6f5547', w: 0.26 },
+    { hex: '#86624e', w: 0.16 },
+    { hex: '#5f4a40', w: 0.12 },
+  ],
+  jointColor: '#4d433c',
+});
+export const KEPER_METERS = Object.freeze([KEPER.size * (Math.SQRT2 * KEPER.W) / KEPER.pxPerDiag, KEPER.size * (Math.SQRT2 * KEPER.W) / KEPER.pxPerDiag]);
+export const paintKeper = () => paintVisgraat(KEPER);
 
 // --- baksteen (stoep) en tegels (BGT-grondlaag, src/lib/groundSurface.js) -----------------------------------------
 

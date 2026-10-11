@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
 import {
   getBuildingMaterials, buildingMaterialIndex, ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, cobbleTexture, pavingTextures, waterNormalTexture, WATER_UV_METERS,
-  getRoofMaterials, getRoofTileMaterial, roofBucket, ROOF_BUCKET_COLORS, wallTint, roofTint, prepareFacades, tintRatio,
+  getRoofMaterials, getRoofTileMaterial, roofBucket, ROOF_BUCKET_COLORS, wallTint, roofTint, prepareFacades, prepareFarms, farmLookOf, tintRatio,
 } from './materials.js';
 import { getFacadeMaterials, addFacadeAttributes, styleIndexOf, createFootprintIndex } from './facadegen.js';
 import { STYLES as FACADE_STYLES, decodeFc } from './lib/facadeClass.js';
@@ -69,10 +69,11 @@ function roofGeometries(positions, entries) {
   const slate = tintRatio(MANSARD_SLATE, ROOF_BUCKET_COLORS[1]);
   for (const { range: [, count], bld } of entries) {
     const tints = ROOF_BUCKET_COLORS.map((_, i) => roofTint(bld, i));
-    const mansard = decodeFc(bld.fc)?.roof_type === 'mansardedak'; // dakmodule: steile mansardevlakken in leien
+    const farm = farmLookOf(bld);
+    const mansard = !farm && decodeFc(bld.fc)?.roof_type === 'mansardedak'; // dakmodule: steile mansardevlakken in leien
     for (const end = t + count; t < end; t += 9) {
       const steep = mansard && nrm[t + 1] < MANSARD_COS;
-      const i = steep ? 1 : roofBucket(nrm[t + 1], bld.roofMaterial);
+      const i = steep ? 1 : roofBucket(nrm[t + 1], farm?.roofMaterial ?? bld.roofMaterial);
       const b = buckets[i];
       b.arr.set(pos.subarray(t, t + 9), b.n);
       for (let k = 0; k < 9; k += 3) b.col.set(steep ? slate : tints[i], b.n + k);
@@ -349,6 +350,7 @@ const TILED = ['roads', 'buildings', 'water', 'green', 'plazas', 'ground'];
  */
 export function buildWorld(city, positions = new Float32Array(0)) {
   const pick = (pred) => Object.fromEntries(TILED.map((k) => [k, (city[k] ?? []).filter(pred)]));
+  prepareFarms(city.buildings); // boerderijen/schuren in de tegels (lib/farms.js); vóór alle delen, buren tellen over de rand mee
   const groundMask = createGroundMask(city); // gras/verhard/padranden in wereldruimte (grass.js, lib/groundMask.js)
   const core = buildWorldPart({ ...city, ...pick((it) => !it.tile) }, positions, { ground: true, groundMask });
   core.group.userData.groundMask = groundMask;

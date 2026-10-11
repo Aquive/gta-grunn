@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { assignFacades, facadeChoice, roofChoice, WALL_MATERIAL_COLORS } from './lib/facadePalette.js';
-import { paintWinkel, paintVisgraat, paintBaksteen, paintTegel, paintKorrel } from './lib/paving.js';
+import { assignFacades, facadeChoice, roofChoice, WALL_MATERIAL_COLORS, FACADE_PALETTES, ROOF_PALETTES } from './lib/facadePalette.js';
+import { classifyFarms, farmLook } from './lib/farms.js';
+import { paintWinkel, paintVisgraat, paintKeper, paintBaksteen, paintTegel, paintKorrel } from './lib/paving.js';
 import {
   WINDOW_ON_START, WINDOW_ON_SPREAD, WINDOW_ON_JITTER, WINDOW_OFF_START, WINDOW_OFF_SPREAD, WINDOW_STAY_FRACTION, WINDOW_FADE,
 } from './lib/dayclock.js';
@@ -460,7 +461,25 @@ export const ROOF_MATERIAL_COLORS = {
  */
 let facadeMap = null;
 export function prepareFacades(buildings) { facadeMap = assignFacades(buildings.filter((b) => !b.landmark)); return facadeMap; }
-export function facadeOf(bld) { return facadeMap?.get(bld.id) ?? facadeChoice(bld); }
+export function facadeOf(bld) { return farmLookOf(bld)?.facade ?? facadeMap?.get(bld.id) ?? facadeChoice(bld); }
+
+/**
+ * Boerderijen en schuren buiten de kom (src/lib/farms.js): herkend over de hele stad (buren tellen mee), uiterlijk alleen
+ * voor panden in een uitbreidingstegel (`tile`, de corridor Hoendiep-Hoogkerk). Loopt via facadeOf/roofHex/farmLookOf, dus
+ * door dezelfde gevel- en dakpipeline als elk ander pand.
+ */
+let farmLooks = new Map();
+export function prepareFarms(buildings) {
+  const roles = classifyFarms(buildings);
+  farmLooks = new Map();
+  for (const b of buildings) {
+    const r = roles.get(b.id);
+    if (r && b.tile) farmLooks.set(b.id, { role: r.role, ...farmLook(b.id, r.role, { FACADE_PALETTES, ROOF_PALETTES }) });
+  }
+  return farmLooks;
+}
+/** { role, facade, roof, blank, frame, roofMaterial } van een boerderijpand, anders undefined. */
+export function farmLookOf(bld) { return farmLooks.get(bld.id); }
 
 /** Muurmateriaal-bucket van een BAG-pand: 'plaster' (pleister/beton/gesausd) of eraIndex (baksteen, raamstijl per periode). */
 export function wallBucket(bld) {
@@ -503,6 +522,8 @@ export function wallTint(bld) {
  */
 export function roofHex(bld, bucket = 0) {
   if (bld.roofColour) return bld.roofColour;
+  const farm = farmLooks.get(bld.id);
+  if (farm) return bucket === 2 ? farm.roof.flat : farm.roof.pitched;
   if (!bld.roofColor && ROOF_MATERIAL_COLORS[bld.roofMaterial]) return ROOF_MATERIAL_COLORS[bld.roofMaterial];
   const r = roofChoice(bld); // met luchtfoto: klasse uit de foto, kleur uit het realistische palet
   return bucket === 2 ? r.flat : r.pitched;
@@ -586,7 +607,7 @@ export function pavingTextures() {
     return t;
   };
   const p = pavingPainted ?? {};
-  pavingTex = { winkel: make(p.winkel ?? paintWinkel()), visgraat: make(p.visgraat ?? paintVisgraat()), baksteen: make(p.baksteen ?? paintBaksteen()), tegel: make(p.tegel ?? paintTegel()), korrel: make(p.korrel ?? paintKorrel()) };
+  pavingTex = { winkel: make(p.winkel ?? paintWinkel()), visgraat: make(p.visgraat ?? paintVisgraat()), keper: make(p.keper ?? paintKeper()), baksteen: make(p.baksteen ?? paintBaksteen()), tegel: make(p.tegel ?? paintTegel()), korrel: make(p.korrel ?? paintKorrel()) };
   pavingPainted = null;
   return pavingTex;
 }

@@ -8,13 +8,21 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] Politie volgt de VCP-regels niet (rijdt overal); politie alerter op voetgangersstraten. Eigen afslagverbod Prinsenstraat→Raamstraat (`VCP_TURN_OVERRIDES`) eventueel in OSM zelf melden. Sectorgrenzen zijn een benadering. (agent `politievcp`, Sonnet)
+- [ ] Studentenverenigingen: drink-animatie, dubbele deur Dizkartes, bierfiets met botsing. (agent `studenten`, Sonnet)
+- [ ] Verkeer en voetgangers reageren op paard, terrassen en bierfiets. (agent `studenten`, Sonnet)
+- [ ] Lichtvlek koplampen zweeft/snijdt op hellingen (plat vlak op 4 cm). (agent `carhoogte`, Sonnet)
+- [ ] Hoogte verkeersauto's per carrosserie (nu één wielmaat). (agent `carhoogte`, Sonnet)
+- [ ] NDW (spike: alleen kalibratie): verkeersintensiteit per meetpunt gebruiken om de autodrukte per hoofdweg (Hoendiep, Diepenring, Emmasingel) te ijken. (agent `ndwdruk`, Sonnet)
 - [ ] Laadtijd verder (nu ~4,0 s): eerste frame na Klaar 370–430 ms + 133 ms (vermoedelijk shadercompile/texture-upload, uitzoeken); zoolprofiel andere clips kan ~45 ms kosten als je <1 s na laden loopt; staart van 100–400 ms-onderdelen (addFacadeAttributes, canals, liftStatic, roadDetails, facadeDetails); `applyGroundProfiles` + BGT-stoepranden naar build-time (~0,2 s). (agent `laadtijd`, Opus)
-- [ ] Straatprofiel: klinkerrijbaan in echt keperverband i.p.v. dwars gelegde baksteen; goot effen. (meegenomen door agent `keien`)
-- [ ] Voetgangers: hoekig lang haar, benen door de rok, wielen kinderwagen/rollator draaien niet. (agent `voetgangers`, Sonnet)
-- [ ] Straatmaterialen: echte keienstraten binnen de diepenring (Martinikerkhof, Hoge der A, Turftorenstraat, Broerstraat, A-Kerkhof?) in `streetProfiles.js`; erf binnen de diepenring is overal baksteen (ook tuinen); straten op de diepenringrand houden tegels; contextring en zijkant brugdekken nog effen; rijsporen kloppen niet op eenrichting/brede wegen; baksteen leest egaal op >30 m; Trompkade-overlap. (agent `keien`, Sonnet)
 
 ## Licht
+- [ ] Inritten: hellingen effen gekleurd (geen bestratingstextuur); korte trede aan uiteinden randhelling mogelijk; BGT-uitrit zonder OSM-weg alleen bij stoep-/flat-buur; `inrittenFor` (~75 ms) kan naar build-time.
+- [ ] Boerderijen: maar ~3 erven herkenbaar (BAG-panden ontbreken in het buitengebied); loodsen rond (-2250,670) misschien bedrijfsunits; schuurdeuren, lichtstraat en rieten dak ontbreken.
+- [ ] Haltepalen: sommige op GTFS-coördinaat buiten speelgebied of op een plein (UMCG Noord) — snappen naar stoeprand; bord zonder lijnnummers/haltenaam; 4,7 m eerder stoppen kan bij kruispunt de kruispuntrand raken; geen open deuren/in- en uitstappers.
+- [ ] Volgers: niet in het spel bekeken; hond blaft niet (geen geluidshaak); gevelcheck alleen binnen 120 m van de speler.
+- [ ] Straatmaterialen rest: A-Kerkhof nagaan (OSM paving_stones vs. foto); 90°-keperverband; OSM-banden zonder goot; contextring en zijkant brugdekken effen; Trompkade-overlap.
+- [ ] Politie: 'zonder sirene' = 1 ster (`COP.urgentStars` = 2); via-weg-afslagverboden tellen niet; directe modus (rammen) stuurt nog vrij over trottoirs/fietspaden; niet in beeld gecontroleerd.
+- [ ] Voetgangers: haar zit star aan het hoofd (geen nawaaien); rok niet per beenstand/LOD1 gecontroleerd; wielen alleen vooruit.
 - [ ] Belijning: 'BUS'-tekst niet in close-up bekeken, fietssymbool op de strook ontbreekt; tanden op voorrangskruispunten kunnen in woonbuurten te veel zijn; uitritten zonder tanden; zebra's kunnen half getekend zijn waar OSM-breedte buiten de BGT valt.
 - [ ] Gevelverlichting: kabels zonder doorhang; 61 wandlampen en 90 overspanningen zonder bruikbare gevel weggelaten; tunnel-/brugverlichting ontbreekt. Verkeerslichten nu 89 (gemeente + OSM): auto's stoppen op meer kruispunten — doorstroming nalopen.
 - [ ] Busstrook Gedempte Zuiderdiep en buskeertijd niet visueel gecontroleerd.
@@ -40,20 +48,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Middel
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen.
 - [ ] Verkeer: 0,28 % wielen nog op de stoep (kruispunten/wegeinden, geen apart bochtpad); bussen (2,55 m) volgen de auto-ligging; BGT-parkeervakken nog niet gebruikt; service/access=none op standaardligging.
-- [ ] Afgeschuinde inritten/hellingbanen bij oversteekplaatsen en overgangen stoep ↔ vlak plein/winkelstraat (nu trede 11–13 cm).
-- [ ] Bussen: geen deur-offset per busmodel (midden van de bus bij het hokje); rijrichtingen zonder eigen hokje stoppen niet.
 - [ ] Mogelijke z-fighting tussen gevels `gevels-S07` en `grotemarkt-gevels` (x −10, z −40) en tussen dakvlakken (probe zf2; in de render niet gezien).
 - [ ] Coplanaire overlap binnen één BGT-mesh (heesters/plantsoen) bij de build clippen als het zichtbaar wordt.
 - [ ] Verkeer: `agents.some()` (10 m-check) in `relocate` is O(n) per poging; auto's klonteren op korte tertiary-kanten; Hoendiep ~35% rustiger (`CAR_SPACING`/`CAP_FILL`).
-- [ ] Lichtvlek koplampen zweeft/snijdt op hellingen (plat vlak op 4 cm).
-- [ ] Hoogte verkeersauto's per carrosserie (nu één wielmaat).
-- [ ] NDW (spike: alleen kalibratie): verkeersintensiteit per meetpunt gebruiken om de autodrukte per hoofdweg (Hoendiep, Diepenring, Emmasingel) te ijken.
-- [ ] Groepjes voetgangers: volgers (kind, partner, hond) aanrijdbaar en niet in gevels.
-- [ ] Studentenverenigingen: drink-animatie, dubbele deur Dizkartes, bierfiets met botsing.
-- [ ] Verkeer en voetgangers reageren op paard, terrassen en bierfiets.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 - [ ] Corridor Hoendiep: LOD-sprong op 450 m en tegelgrenzen; blokkige struikvlakken Hoogkerk; lichte erfvlekken.
-- [ ] Boerderijen en schuren in de corridor een eigen uiterlijk.
 - [ ] Kades: beweegbare bruggen begrensd op 1,5 m (AHN 2,2–2,5 m), Laan 1940-1945 op 4 m; panden aan bruggenhoofden ~1 m in de oprit; landhoofden Herebrug; contextring-water op oud peil; boezempeil NAP −0,93 m is een aanname.
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren.
 - [ ] `WEBGL_multi_draw` ontbreekt in sommige browsers (bomen 1 draw call per boom): testen in Safari/Firefox.

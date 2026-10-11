@@ -8,6 +8,7 @@ import { createCrowd, createCrowdDemo } from './crowd.js';
 // update() blijft bestaan voor main.js; het tekenen gebeurt in getPeople().update(camera, …).
 // Dev: ?crowddemo=x,z zet van elk groepstype één naast elkaar neer (heen en weer lopend).
 export function createPedestrianSystem(city) {
+  let grid = null; // botsingsraster (gevels) voor de volgers; main.js zet het met setGrid
   const sim = createPedestrians(buildWalkAreas(city.roads, city.plazas ?? []), { center: null });
   const people = getPeople();
   people.addSource({ list: sim.peds, kind: 'ped', idBase: 0, visible: () => sim.placed });
@@ -16,10 +17,10 @@ export function createPedestrianSystem(city) {
   const demoAt = typeof location !== 'undefined' && new URLSearchParams(location.search).get('crowddemo');
   const demo = demoAt ? createCrowdDemo(people, ...demoAt.split(',').map(Number)) : null;
   function step(dt, player) {
-    const hits = sim.step(dt, player);
-    crowd.step(dt);
+    let hits = sim.step(dt, player);
+    hits += crowd.step(dt, player, grid); // aangereden volgers/honden tellen ook
     demo?.step(dt);
     return hits;
   }
-  return { group: people.group, step, peds: sim.peds, crowd, sim, update() {} };
+  return { group: people.group, step, setGrid(g) { grid = g; }, peds: sim.peds, crowd, sim, update() {} };
 }

@@ -99,9 +99,10 @@ const accessories = [
   // schoudertas op de heup, star aan Hips
   { part: PARTS.shoulderbag, bone: 'Hips', geo: box(0.07, 0.2, 0.25, sideX + 0.045, hips.y + 0.04, 0.02) },
   // rok: open kegelmantel van de taille tot boven de knie, star aan Hips (wijd genoeg voor de loopbeweging)
-  { part: PARTS.skirt, bone: 'Hips', geo: new THREE.CylinderGeometry(hipHalf + 0.02, hipHalf + 0.075, skirtTop - skirtBot, 10, 1, true).scale(1, 1, 0.85).translate(0, (skirtTop + skirtBot) / 2, 0.01) },
-  // lang haar: schaal om achterhoofd en zijkanten, tot op de schouders
-  { part: PARTS.longhair, bone: 'Head', head: true, geo: box(hs.x + 0.04, hs.y * 0.8 + 0.16, hs.z * 0.62, hc.x, hb.max.y - (hs.y * 0.8 + 0.16) / 2 + 0.02, hb.max.z - hs.z * 0.31 + 0.025) },
+  { part: PARTS.skirt, bone: 'Hips', geo: new THREE.CylinderGeometry(hipHalf + 0.02, hipHalf + 0.085, skirtTop - skirtBot, 16, 3, true).scale(1, 1, 0.9).translate(0, (skirtTop + skirtBot) / 2, 0.01) },
+  // lang haar: afgeronde achterschaal (halve ellipsoïde, 16×10) om achterhoofd en zijkanten + een taps toelopende lok
+  // (halve kegelmantel, 12 segmenten) tot op de schouders
+  { part: PARTS.longhair, bone: 'Head', head: true, geo: longHairGeo() },
   // knot achter op het hoofd
   { part: PARTS.bun, bone: 'Head', head: true, geo: new THREE.SphereGeometry(0.075, 8, 6).scale(1, 0.9, 1).translate(hc.x, hb.max.y - 0.04, hb.max.z + 0.03) },
   // wandelstok: per frame van de rechterhand naar de grond (zie caneFrame), hier alleen de topologie
@@ -109,6 +110,15 @@ const accessories = [
   // pet: platte bol met klep naar voren
   { part: PARTS.cap, bone: 'Head', head: true, geo: mergeBoxes([box(hs.x + 0.03, 0.07, hs.z + 0.03, hc.x, hb.max.y + 0.01, hc.z + 0.01), box(hs.x * 0.8, 0.025, 0.1, hc.x, hb.max.y - 0.015, hb.min.z - 0.04)]) },
 ];
+function longHairGeo() {
+  const rx = hs.x / 2 + 0.03, ry = hs.y * 0.55, rz = hs.z / 2 + 0.03;
+  const cy = hb.max.y - hs.y * 0.45;
+  const cap = new THREE.SphereGeometry(1, 16, 10, 0, Math.PI, 0, Math.PI * 0.72).scale(rx, ry, rz).translate(hc.x, cy, hc.z);
+  const tailTop = cy - ry * 0.55, tailH = 0.2;
+  const tail = new THREE.CylinderGeometry(rx * 0.92, rx * 0.62, tailH, 12, 2, true, -Math.PI / 2, Math.PI).scale(1, 1, 0.55).translate(0, 0, 0);
+  tail.translate(hc.x, tailTop - tailH / 2, hc.z + rz * 0.55);
+  return mergeBoxes([cap, tail]);
+}
 function mergeBoxes(geos) {
   const pos = [], idx = []; let base = 0;
   for (const gg of geos) { pos.push(...gg.attributes.position.array); for (const i of gg.index.array) idx.push(base + i); base += gg.attributes.position.count; }
@@ -126,6 +136,21 @@ const pivots = { head: bodyCount + accVerts.length, hips: bodyCount + accVerts.l
 accVerts.push({ part: 0, bone: 'Head', head: false, p0: wpos('Head') }, { part: 0, bone: 'Hips', head: false, p0: hips.clone() });
 const accBind = new Map(['UpperChest', 'Hips', 'Head'].map((n) => [n, bone(n).matrixWorld.clone().invert()]));
 const vertexCount = bodyCount + accVerts.length;
+
+/** Rok: schuif een vertex horizontaal weg van beide benen (as door heup-knie-voet, straal ~dij) zodat de benen er niet doorheen steken. */
+const THIGH_R = 0.125;
+function pushOutOfLegs(p, legs, center) {
+  for (let pass = 0; pass < 2; pass++) for (const [a, b, c] of legs) {
+    const seg = p.y > b.y ? [a, b] : [b, c];
+    const span = seg[0].y - seg[1].y, t = span > 1e-4 ? Math.min(1, Math.max(0, (seg[0].y - p.y) / span)) : 0;
+    const lx = seg[0].x + (seg[1].x - seg[0].x) * t, lz = seg[0].z + (seg[1].z - seg[0].z) * t;
+    let dx = p.x - lx, dz = p.z - lz, d = Math.hypot(dx, dz);
+    const r = THIGH_R * (1 - 0.3 * t) + 0.02;
+    if (d >= r) continue;
+    if (d < 1e-4) { dx = p.x - center.x; dz = p.z - center.z; d = Math.hypot(dx, dz) || 1; }
+    p.x = lx + (dx / d) * r; p.z = lz + (dz / d) * r;
+  }
+}
 
 // ---------- fietshouding: torso voorover, 2-bot-IK voor armen (stuur) en benen (pedalen)
 const qWorld = (o) => o.getWorldQuaternion(new THREE.Quaternion());
@@ -217,9 +242,11 @@ for (const [name, pose, ground] of clipList) {
     for (let v = 0; v < bodyCount; v++) write(v, body[v * 3], body[v * 3 + 1], body[v * 3 + 2]);
     const rel = new Map([...accBind].map(([n, inv]) => [n, bone(n).matrixWorld.clone().multiply(inv)]));
     const cane = caneFrame(-lift);
+    const legs = ['Left', 'Right'].map((sd) => [wpos(`${sd}UpLeg`), wpos(`${sd}Leg`), wpos(`${sd}Foot`)]);
     accVerts.forEach((a, i) => {
       if (a.part === PARTS.cane) tmp.copy(cane(a.p0)); // p0 = vertex van de eenheidscilinder
       else tmp.copy(a.p0).applyMatrix4(rel.get(a.bone));
+      if (a.part === PARTS.skirt) pushOutOfLegs(tmp, legs, hips);
       write(bodyCount + i, tmp.x, tmp.y, tmp.z);
     });
   }

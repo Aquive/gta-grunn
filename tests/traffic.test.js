@@ -131,7 +131,7 @@ describe('traffic: bussen', () => {
       tr.step(DT, null);
       if (bus.speed === 0 && bus.t > 90 && bus.t < 101) { stoppedAt ??= bus.t; waited += DT; }
     }
-    expect(stoppedAt).toBeGreaterThan(98);
+    expect(stoppedAt).toBeGreaterThan(93);
     expect(waited).toBeGreaterThan(3.9);
     expect(waited).toBeLessThan(4.5);
     expect(bus.t).toBeGreaterThan(150);
@@ -194,7 +194,7 @@ describe('traffic: uitgestelde plaatsing', () => {
     const graph = buildRoadGraph([road([[0, 0], [400, 0]])]);
     const tr = createTraffic(graph, { cars: 0, bikes: 0, buses: [{ points: [[0, 0], [400, 0]] }], stops: [{ kind: 'busstop', x: 200, z: 4 }] });
     expect(tr.routes[0].stops).toHaveLength(1);
-    expect(tr.routes[0].stops[0]).toBeCloseTo(200, 0);
+    expect(tr.routes[0].stops[0]).toBeCloseTo(200 - 4.7, 0);
   });
 });
 

@@ -1,11 +1,14 @@
 // Politie (pure, geen three): wanted-sterren, kortste pad over de wegengraaf (A* met herbruikbare heap)
-// en 1–3 politieauto's die de speler achtervolgen (over wegen én fietspaden: politie mag overal door).
+// en 1–3 politieauto's die de speler achtervolgen. Zonder sirene (1 ster) volgen ze de gewone regels (eenrichting,
+// afslagverboden, paaltjes/bussluizen, geen fietspaden); vanaf COP.urgentStars mogen ze door bussluizen en tegen de eenrichting in.
 import { pointAlong } from './roadGraph.js';
 import { rectIntersectsPolygon, segmentsIntersect } from './polygon.js';
+import { turnAllowed } from './turnRestrictions.js';
 
 export const WANTED = { incidents: 3, window: 60, decay: 40, max: 3 };
 export const COP = {
   speed: 15, accel: 6, length: 4.4, width: 1.9, spawnBehind: 150, replan: 2, direct: 20, turn: 2.6, losEvery: 0.25, directBlock: 1.5,
+  urgentStars: 2, zoneSpeed: 5, // vanaf 2 sterren sirene: bussluizen en tegen de eenrichting in; in een voetgangersgebied (speler daar) stapvoets
   hitsToBust: 3, hitCooldown: 1.5, stillTime: 5, stillRadius: 6, stillSpeed: 0.5, stun: 1,
 };
 export const BUSTED = 1;
@@ -41,13 +44,23 @@ export function wantedStep(w, dt) {
   return w.stars;
 }
 
+// ---------- rijregels ----------
+
+/** Gewone regels (patrouille, 1 ster): autowegen met toegang all/dest, met de eenrichting mee, zonder paaltjes. */
+export const normalRules = (e) => e.kind === 'road' && (e.access === 'all' || e.access === 'dest' || !e.access) && !e.contra && !e.barred;
+/** Met sirene en zwaailicht: ook busbanen, bussluizen/paaltjes en de tegenrichting van eenrichtingswegen; nooit fietspaden of afgesloten wegen. */
+export const urgentRules = (e) => e.kind === 'road' && (e.access !== 'none' || !!e.barred);
+
+/** Afslagverbod-test voor politie (als auto); zonder verboden altijd ja. Met sirene gelden verboden niet. */
+export const copTurnOk = (graph) => (a, b) => turnAllowed(graph, 'car', a, b);
+
 // ---------- kortste pad ----------
 
 /**
  * A* over knopen, kanten gefilterd met `allow`. Alles hergebruikt (typed arrays + generatiestempel).
  * findPath(start, goal, out) vult out (Int32Array of array) met kantindices en geeft de lengte, of -1.
  */
-export function createPathFinder(graph, allow = (e) => (e.kind === 'road' && !(e.bikeContra && e.access === 'none')) || e.kind === 'cycleway') {
+export function createPathFinder(graph, allow = (e) => (e.kind === 'road' && !(e.bikeContra && e.access === 'none')) || e.kind === 'cycleway', { turnOk = null } = {}) {
   const { nodes, edges, out } = graph;
   const N = nodes.length;
   const ok = new Uint8Array(edges.length);
@@ -114,6 +127,73 @@ export function createPathFinder(graph, allow = (e) => (e.kind === 'road' && !(e
     return len;
   }
 
+  // Afslag-bewuste variant: A* over kanten (toestand = kant), zodat turnOk(a, b) meetelt. Alleen gebruikt als turnOk is gezet.
+  const E = edges.length;
+  let sCap = 1;
+  if (turnOk) for (let i = 0; i < E; i++) sCap += out[edges[i].to].length;
+  const eg = new Float64Array(turnOk ? E : 0), eVia = new Int32Array(turnOk ? E : 0), eSeen = new Uint32Array(turnOk ? E : 0), eDone = new Uint32Array(turnOk ? E : 0);
+  const sNode = new Int32Array(turnOk ? sCap + 1 : 0), sKey = new Float64Array(turnOk ? sCap + 1 : 0);
+  const eRev = new Int32Array(turnOk ? E : 0);
+  let eSize = 0, eGen = 0;
+  function ePush(n, key) {
+    let i = eSize++;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (sKey[p] <= key) break;
+      sNode[i] = sNode[p]; sKey[i] = sKey[p]; i = p;
+    }
+    sNode[i] = n; sKey[i] = key;
+  }
+  function ePop() {
+    const top = sNode[0];
+    const n = sNode[--eSize], key = sKey[eSize];
+    let i = 0;
+    for (;;) {
+      let c = 2 * i + 1;
+      if (c >= eSize) break;
+      if (c + 1 < eSize && sKey[c + 1] < sKey[c]) c++;
+      if (sKey[c] >= key) break;
+      sNode[i] = sNode[c]; sKey[i] = sKey[c]; i = c;
+    }
+    sNode[i] = n; sKey[i] = key;
+    return top;
+  }
+
+  /**
+   * Route vanaf kant `startEdge` (na zijn einde) tot knoop `goal`, met afslagverboden. Geeft het aantal kanten in outPath
+   * (zonder startEdge), 0 als startEdge al op goal eindigt, of -1.
+   */
+  function findRoute(startEdge, goal, outPath) {
+    if (!turnOk) return findPath(edges[startEdge].to, goal, outPath);
+    if (startEdge < 0 || goal < 0) return -1;
+    if (edges[startEdge].to === goal) return 0;
+    eGen++; eSize = 0;
+    const gx = nodes[goal].x, gz = nodes[goal].z;
+    const h = (ei) => Math.hypot(nodes[edges[ei].to].x - gx, nodes[edges[ei].to].z - gz);
+    eg[startEdge] = 0; eVia[startEdge] = -1; eSeen[startEdge] = eGen;
+    ePush(startEdge, h(startEdge));
+    let found = -1;
+    while (eSize > 0) {
+      const a = ePop();
+      if (eDone[a] === eGen) continue;
+      eDone[a] = eGen;
+      if (edges[a].to === goal) { found = a; break; }
+      const list = out[edges[a].to];
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
+        if (!ok[b] || eDone[b] === eGen || !turnOk(a, b)) continue;
+        const ng = eg[a] + edges[b].length;
+        if (eSeen[b] !== eGen || ng < eg[b]) { eSeen[b] = eGen; eg[b] = ng; eVia[b] = a; ePush(b, ng + h(b)); }
+      }
+    }
+    if (found < 0) return -1;
+    let len = 0;
+    for (let a = found; a !== startEdge; a = eVia[a]) eRev[len++] = a;
+    if (len > outPath.length && !Array.isArray(outPath)) len = outPath.length;
+    for (let i = 0; i < len; i++) outPath[i] = eRev[len - 1 - i];
+    return len;
+  }
+
   /** Dichtstbijzijnde toegestane kant bij (x, z); schrijft {edge, t, d} in res. */
   function nearestEdge(x, z, res = { edge: -1, t: 0, d: Infinity }) {
     res.edge = -1; res.d = Infinity; res.t = 0;
@@ -134,7 +214,7 @@ export function createPathFinder(graph, allow = (e) => (e.kind === 'road' && !(e
     return res;
   }
 
-  return { findPath, nearestEdge, allowed: (ei) => ok[ei] === 1 };
+  return { findPath, findRoute, nearestEdge, allowed: (ei) => ok[ei] === 1, turnOk };
 }
 
 // ---------- politieauto's ----------
@@ -156,14 +236,21 @@ const newRing = (n) => Array.from({ length: n }, () => [0, 0]);
 
 /**
  * @param {{nodes, edges, out}} graph  uit buildRoadGraph
- * @param {{stars?: number, spawnBehind?: number, grid?: {cells: Map, cellSize: number}|null}} opts
+ * @param {{stars?: number, spawnBehind?: number, grid?: {cells: Map, cellSize: number}|null, zone?: ((x:number,z:number)=>boolean)|null}} opts
  *   stars: begin-wanted (bijv. ?wanted=3); spawnBehind: afstand achter de speler;
  *   grid: botsingsgrid (createGrid) voor zichtlijn en gebouwbotsing in de directe modus (null = vrij veld)
+ *   zone: (x, z) → ligt het punt in een voetgangersgebied/woonerf? Politie rijdt er niet in, tenzij de speler er is (dan stapvoets)
+ * De graaf moet met buildRoadGraph(roads, { turns, reverseOneway: true }) gebouwd zijn voor de tegenrichting met sirene.
  */
-export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, grid = null } = {}) {
+export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, grid = null, zone = null } = {}) {
   const { edges, nodes } = graph;
-  const pf = createPathFinder(graph);
+  const turnOk = graph.turns ? copTurnOk(graph) : null;
+  const pfNormal = createPathFinder(graph, normalRules, { turnOk });
+  const pfUrgent = createPathFinder(graph, urgentRules); // sirene: afslagverboden gelden niet
+  let pf = pfNormal;
+  const useSiren = () => { pf = wanted.stars >= COP.urgentStars ? pfUrgent : pfNormal; return pf; };
   const wanted = createWanted();
+  const zoneState = { player: false };
   wanted.stars = Math.max(0, Math.min(WANTED.max, stars | 0));
   const cops = [];
   for (let i = 0; i < WANTED.max; i++) {
@@ -246,7 +333,7 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, 
     if (res.edge < 0 || c.edge < 0) return;
     if (res.edge === c.edge && res.t >= c.t) return; // al op de kant van de speler
     const goalNode = edges[res.edge].from;
-    const n = pf.findPath(edges[c.edge].to, goalNode, c.path);
+    const n = pf.findRoute(c.edge, goalNode, c.path);
     if (n < 0 || n >= c.path.length) return;
     c.path[n] = res.edge;
     c.pathLen = n + 1;
@@ -282,12 +369,14 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, 
       const dh = wrap(want - c.heading), max = COP.turn * dt;
       c.heading = wrap(c.heading + (dh > max ? max : dh < -max ? -max : dh));
       if (c.stun <= 0) {
-        const vmax = Math.abs(dh) > 1.2 ? COP.speed * 0.4 : COP.speed;
-        c.speed = Math.min(vmax, c.speed + COP.accel * dt);
+        const vmax = (Math.abs(dh) > 1.2 ? COP.speed * 0.4 : COP.speed);
+        c.speed = Math.min(zone && zoneState.player && (zone(c.x, c.z) || zone(c.x + Math.sin(c.heading) * 4, c.z - Math.cos(c.heading) * 4)) ? COP.zoneSpeed : vmax, c.speed + COP.accel * dt);
       }
       c.x += Math.sin(c.heading) * c.speed * dt;
       c.z += -Math.cos(c.heading) * c.speed * dt;
-      if (hitsBuilding(c)) {
+      // voetgangersgebied: alleen binnen als de speler er zelf is (en dan stapvoets)
+      const inZone = !!zone && !zoneState.player && zone(c.x, c.z);
+      if (inZone || hitsBuilding(c)) {
         // tegen een gevel/object: stoppen en via de graaf verder
         c.x = c.prevX; c.z = c.prevZ; c.heading = c.prevHeading; c.speed = 0;
         c.block = COP.directBlock;
@@ -309,7 +398,9 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, 
       if (next < 0) {
         // geen pad: willekeurig-maar-deterministisch verder (eerste uitgaande wegkant, niet terug)
         const outs = graph.out[edges[c.edge].to];
-        for (let i = 0; i < outs.length && next < 0; i++) if (pf.allowed(outs[i]) && edges[outs[i]].seg !== edges[c.edge].seg) next = outs[i];
+        const tOk = (o) => !pf.turnOk || pf.turnOk(c.edge, o);
+        for (let i = 0; i < outs.length && next < 0; i++) if (pf.allowed(outs[i]) && tOk(outs[i]) && edges[outs[i]].seg !== edges[c.edge].seg) next = outs[i];
+        if (next < 0) for (let i = 0; i < outs.length && next < 0; i++) if (pf.allowed(outs[i]) && tOk(outs[i])) next = outs[i];
         if (next < 0) for (let i = 0; i < outs.length && next < 0; i++) if (pf.allowed(outs[i])) next = outs[i];
       }
       if (next < 0) { c.t = edges[c.edge].length; c.speed = 0; break; }
@@ -329,6 +420,7 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, 
   /** Eén vaste stap. Geeft BUSTED (1) als de speler gepakt is, anders 0. */
   function step(dt, player) {
     wantedStep(wanted, dt);
+    useSiren();
     // aantal auto's = aantal sterren (mislukte spawn: 1 s wachten)
     for (let i = 0; i < cops.length; i++) {
       const c = cops[i];
@@ -337,6 +429,7 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, 
     }
     if (wanted.stars === 0) { state.hits = 0; state.still = 0; state.siren = 0; state.nearest = Infinity; return 0; }
     if (!player) return 0;
+    zoneState.player = !!zone && zone(player.x, player.z);
 
     if (state.hitCd > 0) state.hitCd -= dt;
     const pc = cornersInto(playerRing, player.x, player.z, player.heading, PLAYER.length, PLAYER.width);
@@ -392,6 +485,7 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, 
     cops, wanted, state, step, nearbyRects, reset,
     incident(n) { if (n > 0) wantedIncident(wanted, n); },
     get stars() { return wanted.stars; },
-    pathFinder: pf, nodes,
+    get pathFinder() { return pf; }, pathFinders: { normal: pfNormal, urgent: pfUrgent }, nodes,
+    get urgent() { return wanted.stars >= COP.urgentStars; },
   };
 }

@@ -45,6 +45,8 @@ import { buildProps } from './props.js';
 import { busStopsAtShelters } from './lib/abriPlacement.js';
 import { busLabels, applyGtfsStopNames } from './lib/gtfsMatch.js';
 import { planFleet, gtfsStopsOnRoute } from './lib/busFleet.js';
+import { haltePalen } from './lib/haltepaal.js';
+import { createHaltePalen } from './haltepaal.js';
 import { buildMarket } from './market.js';
 import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
@@ -63,6 +65,7 @@ import { createPedestrianSystem } from './pedestrians.js';
 import { getPeople } from './people.js';
 import { createPoliceSystem } from './police.js';
 import { createWrongWayWatch, WRONG_WAY } from './lib/wrongWay.js';
+import { createPedZoneWatch } from './lib/pedZone.js';
 import { createHorse } from './horse.js';
 import { createBoys } from './boys.js';
 import { buildRoadDetails } from './roadDetails.js';
@@ -78,7 +81,8 @@ import { carriagewayTest } from './lib/carriageway.js';
 import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, liftStatic } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
-import { applyGroundProfiles } from './lib/groundSurface.js';
+import { applyGroundProfiles, isRaised, kerbCarriage } from './lib/groundSurface.js';
+import { inrittenFor } from './lib/inritten.js';
 import { rampPaving, groundPavingMaterialFor } from './ground.js';
 import { inDiepenring } from './lib/diepenring.js';
 import { createLiftField } from './lib/ramps.js';
@@ -193,6 +197,8 @@ async function main() {
     const lf = createLiftField(city.bridges ?? []);
     const { index, replaced } = applyGroundProfiles(city, { lifted: (x, z) => lf.lift(x, z) > 0.005 });
     city.groundCover = { at: index.at, replaced }; // voor trottoirbanden en markering (roadDetails.js)
+    // afgeschuinde inritten/oversteken: verlaagde band + hellingen (lib/inritten.js, puur; surface.js en roadDetails.js lezen city.inrit)
+    city.inrit = inrittenFor(city.ground, index, { markings: city.markings, isRaised, isCarriage: kerbCarriage, skip: (x, z) => lf.lift(x, z) > 0.005 });
   }
   lt('applyGroundProfiles');
   initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)
@@ -281,6 +287,7 @@ async function main() {
   lt('edge+context');
   const traffic = createTraffic(buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions }), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   lt('traffic');
+  { const paal = createHaltePalen(haltePalen(city.busRoutes, busStopsAtShelters(city))); if (paal) scene.add(paal); } // GTFS-haltes zonder bushokje: haltepaal (+1 draw call)
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   lt('pedestrians');
   const boys = createBoys(city); // twee jongens (8 en 10) in de Kerkstraat bij nr. 86
@@ -308,9 +315,11 @@ async function main() {
   lt('gulls');
   const grid = createGrid(collisionPolygons, 50);
   lt('grid');
+  peds.setGrid(grid);
   const police = createPoliceSystem(city, grid); scene.add(police.group);
   lt('police');
   const wrongWay = createWrongWayWatch(city.roads);
+  const pedZone = createPedZoneWatch(city.roads);
   const horse = createHorse(city, { police }); scene.add(horse.group); // Haflinger in de Kerkstraat (Hoogkerk); botst via police.nearbyRects
   lt('wrongWay+horse');
   precompile();
@@ -573,6 +582,10 @@ async function main() {
       if (safe('spookrijden', () => wrongWay.step(FIXED_DT, onFoot.active ? null : car), false)) {
         ui.flash('Je rijdt tegen het verkeer in!', 2000);
         if (police.state.nearest < WRONG_WAY.copRadius) police.incident(1); // politie in de buurt ziet het
+      }
+      if (safe('voetgangersstraat', () => pedZone.step(FIXED_DT, onFoot.active ? null : car), false)) {
+        ui.flash('Je rijdt door een voetgangersgebied!', 2000);
+        police.incident(1); // politie is alert op voetgangersstraten
       }
       if (caught) { addScore(-500); police.busted(); respawnCar(); }
       prevHit = !!hit;

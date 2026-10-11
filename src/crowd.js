@@ -5,16 +5,20 @@ import {
   pushedPose, wander, findPersonaId,
 } from './lib/crowd.js';
 import { partBit } from './lib/people.js';
-import { createCrowdPropsMesh, PROP_KIND } from './crowdProps.js';
+import { pointBlocked } from './lib/collision.js';
+import { distToPlayer, PED } from './lib/pedestrians.js';
+import { pickFreeSlot, slotCandidates, fleeTarget } from './lib/crowd.js';
+import { createCrowdPropsMesh, PROP_KIND, advanceWheelPhase } from './crowdProps.js';
 
 // Groepjes bij de voetgangers: elke voetganger uit de simulatie is een 'leider' met een persona (lib/crowd.js):
 // alleen, stel, ouder met kind(eren), ouder met kinderwagen, baasje met hond of oudere met rollator. Volgers (partner,
 // kinderen) zijn extra VAT-figuren in de gedeelde renderer (src/people.js); kinderwagen, rollator, hond en lijn staan
 // in één InstancedMesh (src/crowdProps.js, +1 draw call). De persona wordt opnieuw gekozen bij elke respawn van de
 // leider (buiten beeld), met de nachtfactor van dat moment: 's nachts minder kinderen en kinderwagens.
-// Volgers zijn niet aanrijdbaar (de leider wel); bij stilstand van de leider (speler dichtbij) blijven ze staan.
+// Volgers en hond zijn aanrijdbaar (−50, zij springen weg, de leider schrikt en blijft 1,5 s staan) en lopen niet door gevels
+// (pointBlocked op het botsingsraster; bij een gevel schuiven ze naar de leider toe of achter hem). Bij stilstand van de leider blijven ze staan.
 
-const MAX_FOLLOWERS = 2, PROP_DIST = 95;
+const MAX_FOLLOWERS = 2, PROP_DIST = 95, WALL_DIST = 120, FLEE_TIME = 1.2, SCARE_TIME = 1.5, WALL_MARGIN = 0.25;
 
 /**
  * @param leaders  voetgangers met x/z/heading/prev*, speed, pace (lib/pedestrians.js) of een eigen lijst (demo)
@@ -34,6 +38,20 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
   people.addSource({ list: followers, kind: 'ped', idBase: 200000, visible });
 
   let night = 0, t = 0;
+  let curGrid = null;
+  const wallTest = (x, z) => pointBlocked(curGrid, x, z, WALL_MARGIN), noWall = () => false;
+
+  /** Speler rijdt tegen f (volger of hond) aan? Dan: wegspringen + leider schrikt; geeft 1 bij een nieuwe aanrijding. */
+  function hitBy(f, p, player, dt) {
+    if (f.cooldown > 0) f.cooldown -= dt;
+    if (f.flee > 0) f.flee -= dt;
+    if (!player || Math.abs(f.x - player.x) > 8 || Math.abs(f.z - player.z) > 8) return 0;
+    if (distToPlayer(f.x, f.z, player) >= PED.radius) return 0;
+    f.flee = FLEE_TIME; f.fx = player.x; f.fz = player.z;
+    p.hold = Math.max(p.hold ?? 0, SCARE_TIME);
+    if (!(f.cooldown > 0) && Math.abs(player.speed ?? 0) > PED.hitSpeed) { f.cooldown = PED.cooldown; return 1; }
+    return 0;
+  }
   function assign(i) {
     const p = leaders[i], st = state[i], id = idBase + (p.id ?? i);
     const persona = forced?.[i] ?? pickPersona(id, forcedNight ?? night);
@@ -58,8 +76,10 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
     let root = people.group; while (root.parent) root = root.parent;
     night = nightOf(root.userData?.dayMode);
   }
-  function step(dt) {
+  function step(dt, player = null, grid = null) {
     t += dt;
+    let hits = 0;
+    curGrid = grid;
     readNight(); // vóór de eerste plaatsing al bekend (?time=night)
     for (let i = 0; i < leaders.length; i++) {
       const p = leaders[i], st = state[i];
@@ -75,9 +95,18 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
         if (f.hidden) return;
         const m = L.members[k];
         const [wr, wf] = f.look.age === 'child' ? wander(id * 3 + k, t, 0.12) : [0, 0];
-        const [tx, tz] = offsetToWorld(p.x, p.z, p.heading, m.right + wr, m.fwd + wf);
+        const near = grid && (!player || (Math.abs(p.x - player.x) < WALL_DIST && Math.abs(p.z - player.z) < WALL_DIST));
+        const blocked = near ? wallTest : noWall;
+        hits += hitBy(f, p, player, dt);
+        let [tx, tz] = pickFreeSlot(p.x, p.z, p.heading, slotCandidates(m.right + wr, m.fwd + wf, k), blocked);
         if (snap) { f.x = f.prevX = tx; f.z = f.prevZ = tz; f.heading = f.prevHeading = p.heading; }
-        else followStep(f, tx, tz, p.heading, dt);
+        else if (f.flee > 0) {
+          [tx, tz] = fleeTarget(f.x, f.z, f.fx, f.fz, 1.5);
+          if (!blocked(tx, tz)) followStep(f, tx, tz, p.heading, dt, { rate: 8 });
+        } else {
+          followStep(f, tx, tz, p.heading, dt);
+          if (near && blocked(f.x, f.z) && !blocked(f.prevX, f.prevZ)) { f.x = f.prevX; f.z = f.prevZ; }
+        }
         f.speed = p.speed;
       });
       const pr = st.prop;
@@ -86,9 +115,18 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
       const sc = p.look.scale;
       if (st.persona.prop === 'dog') {
         const [wr, wf] = wander(id, t, 0.35);
-        const [tx, tz] = offsetToWorld(p.x, p.z, p.heading, L.prop.right * sc + wr, L.prop.fwd * sc + wf);
+        const near = grid && (!player || (Math.abs(p.x - player.x) < WALL_DIST && Math.abs(p.z - player.z) < WALL_DIST));
+        const blocked = near ? wallTest : noWall;
+        hits += hitBy(pr, p, player, dt);
+        const [tx, tz] = pickFreeSlot(p.x, p.z, p.heading, slotCandidates(L.prop.right * sc + wr, L.prop.fwd * sc + wf, 0), blocked);
         if (snap) { pr.x = pr.prevX = tx; pr.z = pr.prevZ = tz; pr.heading = pr.prevHeading = p.heading; }
-        else followStep(pr, tx, tz, p.heading, dt, { rate: 3, useMotion: true });
+        else if (pr.flee > 0) {
+          const [fx, fz] = fleeTarget(pr.x, pr.z, pr.fx, pr.fz, 2.5);
+          if (!blocked(fx, fz)) followStep(pr, fx, fz, p.heading, dt, { rate: 8, useMotion: true });
+        } else {
+          followStep(pr, tx, tz, p.heading, dt, { rate: 3, useMotion: true });
+          if (near && blocked(pr.x, pr.z) && !blocked(pr.prevX, pr.prevZ)) { pr.x = pr.prevX; pr.z = pr.prevZ; }
+        }
       } else {
         const q = pushedPose(p.x, p.z, p.heading, L.prop.fwd, sc);
         pr.x = q.x; pr.z = q.z; pr.heading = q.heading;
@@ -96,6 +134,7 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
       }
       pr.scale = sc;
     }
+    return hits;
   }
 
   // ---------- tekenen (updater van de VAT-renderer: zelfde camera, interpolatie en frustum)
@@ -140,7 +179,8 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
         props.set(n++, PROP_KIND.leash, m4, st.leash);
       } else {
         m4.compose(pos.set(x, gy, z), q, scl.setScalar(pr.scale));
-        props.set(n++, PROP_KIND[persona.prop], m4, st.color);
+        pr.phase = advanceWheelPhase(pr.phase, moved, pr.scale);
+        props.set(n++, PROP_KIND[persona.prop], m4, st.color, pr.phase);
       }
     }
     props.commit(n, elapsed);

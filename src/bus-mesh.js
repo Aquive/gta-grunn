@@ -9,7 +9,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 //   lights  achterlichten                                              - Basic (vertexkleur)
 // Voorkant = -z, rechterkant (deuren) = +x. Geen lichtkegels/SpotLights. Herbruikbaar voor een bestuurbare bus.
 
-export const BUS = { length: 12, hw: 1.24, hl: 5.98, roof: 2.94, axles: [-3.1, 3.6], doors: [-4.7, -0.9], wheelR: 0.5, wheelX: 1.13, wheelY: 0.5 };
+export { BUS_DOORS, BUS_FRONT_DOOR } from './lib/busDims.js';
+import { BUS_DOORS } from './lib/busDims.js';
+
+export const BUS = { length: 12, hw: 1.24, hl: 5.98, roof: 2.94, axles: [-3.1, 3.6], doors: BUS_DOORS, wheelR: 0.5, wheelX: 1.13, wheelY: 0.5 };
 export const BUS_COLORS = { paint: '#19b3bf', plinth: '#0e8a94', cream: '#f3efcf', glass: '#05080a' };
 export const BUS_MATERIAL_KEYS = ['body', 'glass', 'livery', 'display', 'lights'];
 
