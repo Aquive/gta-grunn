@@ -9,6 +9,7 @@ import { createLiftField, deckDistance } from './lib/ramps.js';
 import { createWaterLevel } from './lib/waterLevel.js';
 import { createSurfaceIndex } from './lib/surface.js';
 import { createWaterIndex } from './lib/rampGround.js';
+import { buildHouseboats } from './houseboats.js';
 
 // Gracht ligt verdiept (waterpeil uit lib/waterLevel.js, standaard WATER ≈ −2,0 m; met AHN 1,5–3 m onder de kade):
 // muur als binnenwand van onder het water tot straatniveau, daarop een natuurstenen deksloof (0,05–0,2 m, per
@@ -23,9 +24,6 @@ const SLAB_TOP = BRIDGE_SLAB, SLAB_Y0 = -0.5; // brugonderkant: net onder fiets-
 const RAIL_GREEN = '#2f4a3a', WHITE = '#f2f2ee';
 const BOAT_COLORS = ['#f2f2ee', '#1f3a66', '#2f6b45'];
 const IRON = '#25272a', TALUD_GREEN = '#58804a';
-// woonboten: romp donker, opbouw in Groninger woonbootkleuren (hout, wit, groen, blauw, rood)
-const HOUSEBOAT_HULL = ['#2b2f33', '#3a2f28', '#1f2b3a'];
-const HOUSEBOAT_CABIN = ['#e8e2d2', '#8a6a48', '#3f6a4a', '#2f4f72', '#9a3b2e', '#d8c9a6', '#5d6b70'];
 
 /** Box met lokale assen (x = dwars, z = langs) → wereld: draai rond y en verplaats naar [x, y, z]. */
 function box(w, h, d, x, y, z, rotY = 0) {
@@ -161,19 +159,6 @@ function boatGeos(spot, i, level = () => WATER) {
   const phi = Math.atan2(-Math.cos(spot.heading), -Math.sin(spot.heading)); // −z-as (boeg) → vaarrichting
   const y = level(spot.x, spot.z);
   for (const g of out) { g.rotateY(phi); g.translate(spot.x, y, spot.z); }
-  return out;
-}
-
-/** Woonboot (OSM building=houseboat): rechthoekige romp op het water, opbouw met plat dak. */
-function houseboatGeos(hb, i, level) {
-  const y = level(hb.x, hb.z), h = hash01(hb.x, hb.z, 11);
-  const L = Math.max(6, hb.l), W = Math.max(3, Math.min(hb.w, 8));
-  const hull = prep(box(L, 1.1, W, 0, 0.15, 0), { color: HOUSEBOAT_HULL[i % HOUSEBOAT_HULL.length] });
-  const cabinH = 2.2 + (h > 0.7 ? 0.6 : 0);
-  const cabin = prep(box(L - 1.2, cabinH, W - 0.5, -0.2, 0.7 + cabinH / 2, 0), { color: HOUSEBOAT_CABIN[Math.floor(h * HOUSEBOAT_CABIN.length)] });
-  const roof = prep(box(L - 0.8, 0.12, W - 0.2, -0.2, 0.7 + cabinH + 0.06, 0), { color: '#3b3d40' });
-  const out = [hull, cabin, roof];
-  for (const g of out) { g.rotateY(-hb.rot); g.translate(hb.x, y, hb.z); }
   return out;
 }
 
@@ -362,7 +347,10 @@ export function buildCanals(city) {
 
   // --- bootjes en woonboten ---
   boatSpots(city, bridges, 8).forEach((s, i) => misc.push(...boatGeos(s, i, level)));
-  (city.houseboats ?? []).forEach((hb, i) => { misc.push(...houseboatGeos(hb, i, level)); stats.houseboats++; });
+  // woonboten (src/houseboats.js): 3 meshes voor alle boten, verlicht glas voor de dagcyclus
+  const hbs = buildHouseboats(city.houseboats ?? [], { level, inWater: wetIndex.inWater, nearBridge: (x, z) => nearBridge(x, z, 1.5) });
+  stats.houseboats = hbs.count; stats.houseboatsSkipped = hbs.skipped; stats.houseboatTypes = hbs.types;
+  for (const m of hbs.meshes) { m.renderOrder = RO_SUNKEN; group.add(m); }
 
   const brick = new THREE.MeshStandardMaterial({ color: QUAY_COLOR, map: quayTexture(), roughness: 0.95 });
   const stone = new THREE.MeshStandardMaterial({ color: '#bdb5a6', roughness: 0.9 });
@@ -380,6 +368,6 @@ export function buildCanals(city) {
     group.add(m);
   }
   group.userData.stats = stats;
-  return { group, collisionPolygons, stats };
+  return { group, collisionPolygons, stats, houseboatGlow: hbs.glow };
 }
 
