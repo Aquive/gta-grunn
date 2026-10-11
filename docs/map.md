@@ -56,7 +56,7 @@ x = oost, z = zuid, y = omhoog. `main.js` laadt alles en draait de framelus (`fr
 Komt een soort melding vaker terug en is er geen tabel: maak er een (pure `src/lib/<x>.js` + test), dan is de volgende keer één regel.
 
 ## URL-parameters (test)
-`?x=&z=&h=` spawn (h in rad, 0 = noord) · `?time=night|evening|21:30` · `?date=YYYY-MM-DD` speldatum (zon, seizoen; standaard vandaag; dev-herladen bewaart de datum in sessionStorage, ?date= gaat voor; smoke/screenshots zetten 2026-06-21 vast) · `?clock=0` tijd stil · `?cam=<landmark>|x,z&from=s&d=&y=&ly=`
+`?x=&z=&h=` spawn (h in rad, 0 = noord) · `?time=night|evening|21:30` · `?date=YYYY-MM-DD` speldatum (zon, seizoen; standaard vandaag; dev-herladen bewaart de datum in sessionStorage, ?date= gaat voor; smoke/screenshots zetten 2026-06-23 vast) · `?clock=0` tijd stil · `?cam=<landmark>|x,z&from=s&d=&y=&ly=`
 inspectiecamera · `?stats=1` draw calls · `?fps=1` · `?fresh=1` niet verder waar je was · `?weather=rain|auto` (auto: regenkans per maand op de speldatum) ·
 `?cars=N` · `?propcull=0` (geen culling per cel) · `?bgt=0` · `?photos=0` · `?boys=1` · `?crowddemo=x,z` · `?car=<soort>` · `?debug=1` (`window.__game`).
 

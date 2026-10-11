@@ -6,7 +6,7 @@ import { GPU_ARGS } from './lib/browserArgs.mjs';
 const PORT = process.env.PORT ?? '5179';
 const URL = `http://localhost:${PORT}/`;
 // Vaste speldatum (zomer, middag 21 juni), zodat zon, seizoen en bladkleur niet per dag van het jaar wisselen.
-const DATE = '2026-06-21';
+const DATE = '2026-06-23';
 const withDate = (q) => (/[?&]date=/.test(q) ? q : `${q}${q.includes('?') ? '&' : '?'}date=${DATE}`);
 const spots = [
   { name: 'titel', query: '', noKey: true },
