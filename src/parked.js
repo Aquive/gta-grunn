@@ -9,6 +9,8 @@ import { rectIntersectsPolygon } from './lib/polygon.js';
 import { tuningFor } from './lib/car.js';
 import { paintedPlateGeometry } from './taxi-mesh.js';
 import { footprintPose } from './lib/surface.js';
+import { createSegIndex } from './lib/roadDetails.js';
+import { bayGrid, parkedFromBays, mergeParked, roadFlow } from './lib/parkeervakken.js';
 
 // Geparkeerde auto's langs wegen met parking-tags: 3 BatchedMeshes (lak, details, wielen) met alle carrosserieën, uit
 // dezelfde geometrie als het verkeer. Elke auto is een statische botsingsrechthoek (maten per carrosserie) in de grid.
@@ -19,11 +21,19 @@ const SPARE = 32; // ruimte voor achtergelaten speler-auto's; daarna verdwijnt d
 
 export function buildParkedCars(city, collisionPolygons, carMeshFactory, roadAt = null) {
   const grid = createGrid(collisionPolygons, 50);
-  const raw = parkedCars(city.roads, {
-    blocked: (ring) => queryGrid(grid, ring).some((poly) => rectIntersectsPolygon(ring.slice(0, 4), poly)),
-    size: (id) => MODEL_DIMS[trafficCarKind(id)],
+  const blocked = (ring) => queryGrid(grid, ring).some((poly) => rectIntersectsPolygon(ring.slice(0, 4), poly));
+  const size = (id) => MODEL_DIMS[trafficCarKind(id)];
+  const roadCars = parkedCars(city.roads, {
+    blocked,
+    size,
     roadAt, // BGT-rijbaan: auto's langs de trottoirband, nooit half op de stoep (lib/carriageway.js)
   });
+  // Echte parkeervakken (gemeente-WFS, city.parkingBays): daar staan auto's in de vakken (soms leeg), de oude
+  // straatrandplaatsing vervalt binnen de vakken; buiten de dekking blijft die staan.
+  const bays = city.parkingBays ?? [];
+  const raw = bays.length
+    ? mergeParked(roadCars, parkedFromBays(bays, { blocked, size, ringOf: parkedRing, flowDir: roadFlow(createSegIndex(city.roads)) }), bayGrid(bays))
+    : roadCars;
   const group = new THREE.Group();
   group.name = 'geparkeerd';
 
