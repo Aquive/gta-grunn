@@ -11,9 +11,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Gemeente-WFS deel 2: verkeerslichten (83 centrum) vergelijken/aanvullen in `trafficSignals.js`; wandverlichting (364) en overspanningsverlichting (424) toevoegen (agent `licht2`, Sonnet).
 - [ ] Abri's: lijnenlijst (lijnnummers + bestemming) uit `public/gtfs.json` op het bord/de haltepaal; 16 van de 34 abri's hebben nog geen GTFS-haltenaam. GTFS-feed loopt tot 2026-12-12 (`npm run fetch:gtfs -- --refresh`). (agent `halte`, Sonnet)
 - [ ] **[G]** Weginrichting deel 2: zebrapaden, haaientanden, rand-/middenstrepen, fietsstroken en busbaan uit OSM op de BGT-rijbaan (agent `belijning`, Sonnet).
-- [ ] **[G]** Woonboten verbeteren: meer detail (ramen, deuren, dakranden, reling, plantenbakken, fietsen, loopplank, schoorsteen/kachelpijp) en meer variatie (vorm: ark/omgebouwd vrachtschip/tjalk, kleuren, hoogte, dakvorm); 's nachts verlichte ramen. (agent `woonboten`, Sonnet)
 
 ## Licht
+- [ ] Woonboten: ~155k driehoeken (~880/boot) en nooit geculd (één mesh per materiaal) — LOD of per-tegel; ark-daken ~1 m boven de kade; loopplank snijdt soms de kademuur.
 - [ ] Rosse buurt: vitrines zonder botsing; raam kan een bestaande voordeur overlappen; portiekfiguren roken niet; Hoekstraat/Muurstraat (apart gebied, 400–600 m van de Nieuwstad) op lage dichtheid — nagaan of dat klopt met de werkelijkheid.
 - [ ] Bekijkmodus: camera zonder botsingscheck in smalle straten; hoge torens tonen alleen de voet; UI-tekst niet via `strings.js`; geen gamepad/touch-knop; straatnaamborden, studentenbanners, gevelstenen en bushokjeskaart nog niet bekijkbaar (geen prop); abri- en Goudkantoor-spawns niet geverifieerd.
 - [ ] Politieauto's: niet in het echte spel bekeken (alleen testpagina); 'POLITIE' op de flank klein; botsrechthoek 4,4 m ook voor de 5 m-bus; koplampen/achterlichten niet emissief; geen glow 's nachts.
