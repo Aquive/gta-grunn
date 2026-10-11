@@ -11,6 +11,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Haltepalen: sommige op GTFS-coördinaat buiten speelgebied of op een plein (UMCG Noord) — snappen naar stoeprand; bord zonder lijnnummers/haltenaam; 4,7 m eerder stoppen kan bij kruispunt de kruispuntrand raken; geen open deuren/in- en uitstappers. (agent `halte2`, Sonnet)
 - [ ] Abri-borden: gemiddelde frequenties i.p.v. vertrektijden; rijrichting niet gebruikt (beide kanten van de weg kunnen dezelfde lijnenlijst tonen). (agent `halte2`, Sonnet)
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
+- [ ] Studenten-drinkarm, politie (sirene-sterren, rammen over stoep), peilbronnen in credits/README, toetscode 'bekijken'. (agent `licht3`, Sonnet)
+- [ ] Groninger Museum: botsing, binnenpaden, plint boven water; Rosse buurt: vitrines met botsing, ramen niet over deuren. (agent `museum`, Sonnet)
 
 ## Licht
 - [ ] Z-fighting rest: daklijsten van `groteMarktExtras` niet gemeten; ~135 m² BGT-overlap blijft door zelfsnijdende ringen. Bewaker: `node scripts/coplanar-check.mjs`.
