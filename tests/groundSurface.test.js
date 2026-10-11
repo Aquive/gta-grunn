@@ -367,8 +367,11 @@ describe('keienstraten, keperverband, erf en randstraten', () => {
       expect(p.vlak, naam).toBeFalsy();
     }
   });
-  it('A-Kerkhof blijft baksteen (OSM paving_stones, BGT gebakken klinkers: geen keien) en straten zonder profiel volgen de BGT', () => {
-    expect(profileFor('Akerkhof').rijbaan).toBe('baksteen');
+  it('A-Kerkhof: geel-bruine keper (handmatig; OSM paving_stones, geen keien) en straten zonder profiel volgen de BGT', () => {
+    expect(profileFor('Akerkhof').rijbaan).toBe('keperGeel');
+    expect(SURFACE_MATERIALS.keperGeel.pave).toBe('keper');
+    expect(SURFACE_MATERIALS.rijklinker90.across).toBe(true);
+    expect(materialFor('rijklinker', { surf: 'gebakken klinkers', centre: true, profile: { rijbaan: 'rijklinker90' } })).toBe('rijklinker90');
     expect(profileFor('Oosterstraat').rijbaan).toBe('asfalt');
     expect(profileFor('Kerkstraat')).toBeNull();
   });

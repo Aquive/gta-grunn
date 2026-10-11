@@ -20,7 +20,7 @@ import { absorbRoadSpecks } from './roadSpecks.js';
 /**
  * Vaste materiaalset voor de verharde BGT-klassen. `pave` = textuur in het bestratingsmateriaal (altijd gezet: geen
  * enkel verhard vlak is effen), `color` = doelkleur (de tint t.o.v. de gemiddelde textuurkleur; '#ffffff' = ongetint),
- * `across` = stenen dwars op de straat (nu ongebruikt: rijbaanklinkers liggen in keperverband). Eén witbalans: alle stenen warm (geen blauw/paars), stoep
+ * `across` = keperverband 90° gedraaid, de rug van de visgraat dwars op de straat (rijklinker90/keperGeel90, per straatprofiel). Eén witbalans: alle stenen warm (geen blauw/paars), stoep
  * en tegels even licht, rijbaan donkerder. Kleuren gekalibreerd op Street View Oosterstraat (alleen als referentie).
  *
  * Palet binnen de diepenring (materialFor, `centre`): baksteen voor elke stoep, elk voetgangersgebied, erf, overige
@@ -32,7 +32,10 @@ export const SURFACE_MATERIALS = Object.freeze({
   asfalt: { pave: 'asfalt', color: '#444446' },           // asfalt: korrel, rijsporen, reparaties, haarscheuren (neutraal grijs)
   fietspad: { pave: 'korrel', color: '#8a3d30' },         // rood asfalt (vrijliggend fietspad)
   baksteen: { pave: 'baksteen', color: '#a68e6e' },       // stoep: geel-bruine gebakken klinker, halfsteensverband
-  rijklinker: { pave: 'keper', color: '#ffffff' },        // rijbaan: bruinrode klinkers 20 × 10 in keperverband (45°), tint in het palet
+  rijklinker: { pave: 'keper', color: '#7a5a49' },        // rijbaan: bruinrode klinkers 20 × 10 in keperverband (45°); kleur = KEPER-paletmidden (ground.js PAVE_MEAN): ongetint
+  rijklinker90: { pave: 'keper', color: '#7a5a49', across: true }, // idem, visgraat 90° gedraaid: de rug dwars op de rijrichting (Groningse woonstraten)
+  keperGeel: { pave: 'keper', color: '#a68e6e' },         // geel-bruine gebakken klinkers in keperverband (A-Kerkhof)
+  keperGeel90: { pave: 'keper', color: '#a68e6e', across: true },
   fietsklinker: { pave: 'baksteen', color: '#88493d' },   // rode klinkers op een vrijliggend fietspad
   betonsteen: { pave: 'baksteen', color: '#8f8a82' },     // warmgrijze betonstraatstenen (buiten de binnenstad)
   tegel: { pave: 'tegel', color: '#978f85' },             // warmgrijze stoeptegels 30 × 30 (buiten de binnenstad)

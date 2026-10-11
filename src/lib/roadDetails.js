@@ -110,6 +110,10 @@ export function kerbPieces(roads, index = createSegIndex(roads)) {
     if (r.group !== 'road' || r.points.length < 2) continue;
     for (const side of [1, -1]) {
       const line = offsetPolyline(r.points, side * (r.width / 2 - KERB.width / 2));
+      // buitennormaal (van de as af, naar de stoep) volgens de kant van de offsetlijn; de goot ligt aan de rijbaanzijde
+      const ax = r.points[1][0] - r.points[0][0], az = r.points[1][1] - r.points[0][1], al = Math.hypot(ax, az) || 1;
+      let nx = -az / al, nz = ax / al;
+      if ((line[0][0] - r.points[0][0]) * nx + (line[0][1] - r.points[0][1]) * nz < 0) { nx = -nx; nz = -nz; }
       const cum = cumulativeLengths(line);
       const total = cum.at(-1);
       const n = Math.max(1, Math.ceil(total / KERB.piece));
@@ -117,7 +121,7 @@ export function kerbPieces(roads, index = createSegIndex(roads)) {
         const s0 = (k / n) * total, s1 = ((k + 1) / n) * total;
         const a = sampleAlong(line, cum, s0), b = sampleAlong(line, cum, s1), m = sampleAlong(line, cum, (s0 + s1) / 2);
         if ([a, m, b].some((p) => onOtherRoad(index, p.x, p.z, r.id, 0.3))) continue;
-        out.push({ a: [a.x, a.z], b: [b.x, b.z] });
+        out.push({ a: [a.x, a.z], b: [b.x, b.z], nx, nz });
       }
     }
   }

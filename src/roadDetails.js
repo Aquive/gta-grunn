@@ -93,14 +93,19 @@ function toGeometry(tris, colors, gut = []) {
 const lin = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 
 /** OSM-banden (zonder BGT): middenlijn {a, b}, gecentreerd, van PLAZA tot ROAD + KERB.height. */
-function osmKerbTris(pieces, tris, cols) {
-  const col = lin(KERB_COLOR);
-  for (const { a, b } of pieces) {
+function osmKerbTris(pieces, tris, cols, gut = []) {
+  const col = lin(KERB_COLOR), gc = lin(GUTTER);
+  for (const { a, b, nx: ox, nz: oz } of pieces) {
     const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
     if (l < 0.05) continue;
     const nx = (-dz / l) * KERB.width / 2, nz = (dx / l) * KERB.width / 2;
     boxTris([[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]], PLAZA, ROAD + KERB.height, tris);
     while (cols.length < tris.length) cols.push(col);
+    // goot (3 rijen klinkers) langs de rijbaanzijde van de band: OSM-banden hadden er geen
+    if (ox !== undefined) {
+      const h = KERB.width / 2;
+      pushGutter([a[0] - ox * h, a[1] - oz * h], [b[0] - ox * h, b[1] - oz * h], ox, oz, tris, cols, gut, gc);
+    }
   }
 }
 
@@ -116,7 +121,7 @@ function bgtKerbTris(pieces, tris, cols, gut = []) {
 
 const RAMP_KERB = '#a39e92';   // helling bij een oversteek: stoeptegels
 // ongetinte materialen (kleur '#ffffff': textuur levert de kleur): gemiddelde kleur van de steen
-const RAMP_UNTINTED = { winkel: '#b59a6b', visgraat: '#8a5a4c', kinderkopjes: '#7f766c', rijklinker: '#7a4a3c' };
+const RAMP_UNTINTED = { winkel: '#b59a6b', visgraat: '#8a5a4c', kinderkopjes: '#7f766c', rijklinker: '#7a4a3c', rijklinker90: '#7a4a3c' };
 const RAMP_BAR = '#f2f2ee';    // zebrabalk op de helling
 
 /** Hellingen (lib/inritten.js) in dezelfde mesh als de banden: vlakke kleur van het stoepmateriaal (zebra: witte balken). */
@@ -248,9 +253,9 @@ export function buildRoadDetails(city) {
     rampMeshTris(city.inrit?.ramps ?? [], kTris, kCols);
     const legacy = roads.flatMap((r) => (r.group === 'road' && r.drawRuns
       ? r.drawRuns.filter((_, k) => !r.runFill?.[k]).map((points) => ({ ...r, points })) : []));
-    osmKerbTris(kerbPieces(legacy, index).filter(({ a, b }) => !cover.replaced((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)), kTris, kCols);
+    osmKerbTris(kerbPieces(legacy, index).filter(({ a, b }) => !cover.replaced((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)), kTris, kCols, kGut);
   } else {
-    osmKerbTris(kerbPieces(roads, index), kTris, kCols);
+    osmKerbTris(kerbPieces(roads, index), kTris, kCols, kGut);
   }
   if (kTris.length) {
     const mesh = new THREE.Mesh(toGeometry(kTris, kCols, kGut), layerMaterial(gutterMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), 'ROAD', 2));
