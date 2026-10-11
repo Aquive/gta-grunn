@@ -14,7 +14,7 @@ export const WALL_MIN_SPACING = 0.8;   // m: dubbele registraties van één arma
 export const SPAN_REACH = 20;          // m: maximale afstand van lamp tot gevel
 export const SPAN_MAX = 34;            // m: maximale overspanning (twee gevels samen)
 export const SPAN_ANCHOR_HEIGHT = 7.0; // m ophanghoogte aan de gevel
-export const SPAN_MIN_BUILDING = 5.5;  // m: lagere gevels dragen geen kabel
+export const SPAN_MIN_BUILDING = 4.5;  // m: lagere gevels dragen geen kabel
 export const SPAN_DIRECTIONS = 16;     // richtingen die op de dwarsrichting van de straat worden geprobeerd (8 tegenoverliggende paren)
 const CELL = 30;
 
@@ -129,11 +129,11 @@ export function signalFromRow(row, project, accept = () => true) {
 
 /** Wandlampen op de gevel zetten; verder dan WALL_SNAP_MAX van een gevel (of dubbel) vervalt. */
 export function placeWallLamps(points, index) {
-  const out = [], taken = new Map();
+  const out = [], taken = new Map(), rejected = [];
   const stats = { raw: points.length, noFacade: 0, duplicate: 0 };
   for (const p of points) {
     const s = snapToFacade(p.x, p.z, index);
-    if (!s) { stats.noFacade++; continue; }
+    if (!s) { stats.noFacade++; rejected.push(p); continue; }
     const k = Math.floor(s.x / 2) + ',' + Math.floor(s.z / 2);
     let dup = false;
     for (let dx = -1; dx <= 1 && !dup; dx++) for (let dz = -1; dz <= 1 && !dup; dz++) {
@@ -146,12 +146,12 @@ export function placeWallLamps(points, index) {
     out.push(lamp);
   }
   stats.kept = out.length;
-  return { lamps: out, stats };
+  return { lamps: out, stats, rejected };
 }
 
 /** Overspanningslampen met ophangpunten; zonder gevel binnen bereik vervalt de lamp. */
 export function placeSpanLamps(points, index, isBlocked = () => false) {
-  const out = [];
+  const out = [], rejected = [];
   const stats = { raw: points.length, both: 0, one: 0, none: 0, duplicate: 0 };
   const seen = new Set();
   for (const p of points) {
@@ -159,15 +159,29 @@ export function placeSpanLamps(points, index, isBlocked = () => false) {
     if (seen.has(key)) { stats.duplicate++; continue; }
     seen.add(key);
     const s = spanAnchors(p.x, p.z, index);
-    if (!s) { stats.none++; continue; }
-    if (isBlocked(p.x, p.z)) { stats.none++; continue; }
+    if (!s || isBlocked(p.x, p.z)) { stats.none++; rejected.push(p); continue; }
     stats[s.b ? 'both' : 'one']++;
     const r1 = (v) => Math.round(v * 100) / 100;
     const pt = (a) => a && [r1(a.x), r1(a.z), r1(a.hy)];
     out.push({ kind: 'spanlamp', x: p.x, z: p.z, a: pt(s.a), b: pt(s.b), src: 'gem' });
   }
   stats.kept = out.length;
-  return { lamps: out, stats };
+  return { lamps: out, stats, rejected };
+}
+
+/**
+ * Wand-/overspanningslampen zonder bruikbare gevel (brede straten, ringwegen) staan in het echt aan een eigen mast: maak er
+ * een gewone lantaarn van, tenzij er al een mast binnen `minDist` m staat.
+ * @param {{x,z}[]} rejected afgewezen punten; @param {{x,z}[]} masts bestaande lantaarns
+ */
+export function mastFallbacks(rejected, masts, minDist = 6) {
+  const out = [];
+  const near = (list, p) => list.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < minDist);
+  for (const p of rejected) {
+    if (near(masts, p) || near(out, p)) continue;
+    out.push({ kind: 'lamp', x: p.x, z: p.z, src: 'gem' });
+  }
+  return out;
 }
 
 /**

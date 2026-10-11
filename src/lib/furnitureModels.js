@@ -119,13 +119,34 @@ export function spanLampGeometry() {
   ]);
 }
 
-/** Kabel van gevelpunt a naar het ophangpunt j en (optioneel) verder naar b; punten [x, y, z] in wereldmeters. */
-export function spanCableGeometry(a, j, b = null) {
-  const parts = [tube(a, j, 0.011, CABLE, 3)];
-  if (b) parts.push(tube(j, b, 0.011, CABLE, 3));
-  parts.push(box(0.1, 0.1, 0.1, a[0], a[1], a[2], FIXTURE));
-  if (b) parts.push(box(0.1, 0.1, 0.1, b[0], b[1], b[2], FIXTURE));
+/**
+ * Kabel door de gegeven punten [x, y, z] (wereldmeters; zie lib/brugVerlichting.js sagCurve voor de doorhang), met een klein
+ * ophangblokje op het eerste en (bij `ends`) laatste punt.
+ */
+export function spanCableGeometry(points) {
+  const parts = [];
+  for (let i = 0; i < points.length - 1; i++) parts.push(tube(points[i], points[i + 1], 0.011, CABLE, 3));
+  for (const p of [points[0], points[points.length - 1]]) parts.push(box(0.1, 0.1, 0.1, p[0], p[1], p[2], FIXTURE));
   return merge(parts);
+}
+
+/** Leuninglamp op een brug of dekrand (lokaal: voet op y = 0, +x = armrichting naar het wegmidden): paal van 3,6 m met korte arm en gloeiende kap. */
+export function deckLampGeometry() {
+  return merge([
+    cyl(0.05, 0.065, 3.5, 0, 1.75, 0, FIXTURE, 8), // paal
+    cyl(0.1, 0.1, 0.06, 0, 0.03, 0, FIXTURE, 8), // voetplaat
+    tube([0, 3.4, 0], [0.7, 3.6, 0], 0.025, FIXTURE, 6), // arm
+    cyl(0.17, 0.09, 0.07, 0.7, 3.64, 0, FIXTURE, 10), // kap
+    paint(new THREE.CylinderGeometry(0.15, 0.1, 0.12, 10).translate(0.7, 3.54, 0), GLOW), // lichtkamer
+  ]);
+}
+
+/** Plafondarmatuur onder het dek van een onderdoorgang (lokaal: y = 0 op het plafond): platte, brede kap met gloeiend vlak. */
+export function ceilingLampGeometry() {
+  return merge([
+    box(0.5, 0.06, 0.2, 0, -0.03, 0, FIXTURE),
+    box(0.46, 0.05, 0.16, 0, -0.085, 0, GLOW),
+  ]);
 }
 
 // ---- Banken (lokaal: zitting kijkt naar +z, rug op -z) ---------------------------------------------------------
