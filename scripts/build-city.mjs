@@ -25,6 +25,7 @@ import { buildBusRoutes } from '../src/lib/busRoutes.js';
 import { gtfsBusLines } from '../src/lib/busFleet.js';
 import { splitCity } from '../src/lib/cityTiles.js';
 import { treeFromRow, mergeTrees } from '../src/lib/gemeenteBomen.js';
+import { buildGemeenteObjecten } from '../src/lib/gemeenteObjectenBuild.js';
 import { filterTrees } from '../src/lib/trees.js';
 import { buildHoogkerk, addHoogkerkRoofColors } from './hoogkerk-city.mjs';
 import { writeGround } from './bgt-ground.mjs';
@@ -228,6 +229,16 @@ async function main() {
     city.props = [...city.props.filter((p) => p.kind !== 'tree'), ...keptTrees];
     const gemKept = keptTrees.filter((t) => t.src === 'gem').length;
     console.log(`bomen: gemeente ${gemTrees.length} (${gemKept} na opschonen), OSM/heuristisch ${osmTrees.length} (${dropped} dubbel met gemeente, ${osmTrees.length - dropped - (keptTrees.length - gemKept)} weg in gebouw/water/weg); totaal ${keptTrees.length}; weg: ${JSON.stringify(removed)}`);
+  }
+  // Straatobjecten gemeente (npm run fetch:gemeente-objecten, CC BY 4.0): lantaarnpalen op hun echte plek (OSM-lantaarns binnen 6 m
+  // vervallen, buiten de dekking blijven ze), ondergrondse containers, laadpalen, fonteinen. Zonder cache blijft alles OSM.
+  {
+    const objFile = '.cache/gemeente-objecten/objecten.json';
+    if (await access(objFile).then(() => true, () => false)) {
+      const { props, stats } = buildGemeenteObjecten(JSON.parse(await readFile(objFile, 'utf8')).layers, city, project, (x, z) => insideRing(ring, x, z));
+      city.props = props;
+      console.log(`gemeente-objecten: ${JSON.stringify(stats)}`);
+    } else console.warn('LET OP: geen gemeente-objecten (.cache/gemeente-objecten/objecten.json); draai npm run fetch:gemeente-objecten. Alleen OSM-lantaarns.');
   }
   await addRoofColors(city.buildings);
   console.log(`dakkleuren Hoogkerk-luchtfoto's: ${await addHoogkerkRoofColors(city.buildings)} panden`);
