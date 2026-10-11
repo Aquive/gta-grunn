@@ -10,7 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 ## Licht
-- [ ] Lantaarn-LOD (`?lampenlod=0`, `userData.lodFar` in cellCull): `lantaarns-modern` (81k) kan hetzelfde paar krijgen (alleen far-geometrie toevoegen); LOD-grens 70 m zonder hysterese; verre lampen werpen nog schaduw; gloed verre lampen 's nachts niet apart gecontroleerd.
+- [ ] (agent `lantaarn2`, Sonnet) Lantaarn-LOD (`?lampenlod=0`, `userData.lodFar` in cellCull): `lantaarns-modern` (81k) kan hetzelfde paar krijgen (alleen far-geometrie toevoegen); LOD-grens 70 m zonder hysterese; verre lampen werpen nog schaduw; gloed verre lampen 's nachts niet apart gecontroleerd.
 - [ ] Na middernacht: busvloot houdt het aantal bussen van bij het laden (alleen frequentie/keertijd schuift mee via `setBusFrequencies`) — zondag→maandag geeft geen extra bussen. Volgers-op-dek-fix (`surfaceAlong` in crowd.js) alleen met mock getest. Herkomst/licentie abri-poster `ptt-tegenwind.webp` vastleggen (L7).
 - [ ] (agent `kleinpost`, Sonnet) Impostor-terugval (bake mislukt): alle bomen vertakt getekend zonder grens — kan fps kosten; eventueel begrenzen op grotere straal. Framefout-melding toont max 5 unieke fouten.
 - [ ] Verkeerscull: marge nu klein (r + 0,5 m + 1%) — gecullde auto's net buiten beeld werpen ook geen schaduw meer in beeld (lage zon); nagaan of de schaduw van verkeer aan de schermrand wegvalt. LOD-wissel rijdende auto's op 75 m mogelijk zichtbaar bij lage camera.
