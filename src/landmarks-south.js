@@ -266,6 +266,36 @@ function museum(rings, city) {
   }
   return g;
 }
+const solidsCache = new WeakMap();
+/**
+ * Botsingsringen (wereldcoördinaten, gesloten) van de gronddelen van het museum: elk blok dat op de grond/het water
+ * staat (onderkant ≤ 0 m) volgt het model zelf, niet de OSM-footprint (die heeft uitsparingen en omvat de vrije
+ * passage). Luchtbrug, Starck-cilinder en Coop-volumes boven de grond blijven vrij; dunne voegen tellen niet mee.
+ */
+export function museumSolids(city) {
+  if (city && solidsCache.has(city)) return solidsCache.get(city);
+  const group = museum(ringsOf(city, 'museum'), city);
+  group.updateMatrixWorld(true);
+  const rings = [], v = new THREE.Vector3(), bb = new THREE.Box3();
+  group.traverse((o) => {
+    if (!o.isMesh || !o.userData.part || o.userData.part === 'coop') return;
+    bb.setFromObject(o);
+    if (bb.min.y > 0.01 || bb.max.y < 1) return;
+    const p = o.geometry.parameters ?? {};
+    const local = [];
+    if (o.geometry.type === 'CylinderGeometry') {
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; local.push([Math.cos(a) * p.radiusTop, Math.sin(a) * p.radiusTop]); }
+    } else if (o.geometry.type === 'BoxGeometry') {
+      if (Math.min(p.width, p.depth) < 0.5) return; // voegen en dunne banden
+      local.push([-p.width / 2, -p.depth / 2], [p.width / 2, -p.depth / 2], [p.width / 2, p.depth / 2], [-p.width / 2, p.depth / 2]);
+    } else return;
+    const ring = local.map(([x, z]) => { v.set(x, 0, z).applyMatrix4(o.matrixWorld); return [v.x, v.z]; });
+    ring.push(ring[0]);
+    rings.push(ring);
+  });
+  if (city) solidsCache.set(city, rings);
+  return rings;
+}
 /** Ongemergde museumgroep (meshes met userData.part), voor tests en inspectie. */
 export function buildMuseum(city, rings = ringsOf(city, 'museum')) { return museum(rings, city); }
 

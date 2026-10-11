@@ -26,6 +26,25 @@ const HOT_PLAZA = /^Grote Markt$/;
 const PLAYER = { length: 4.2, width: 1.9 };
 
 /**
+ * Laat voetpaden/voetgangersstraten weg waarvan een punt (elke ≤ 2 m langs de lijn) in een gesloten blok ligt
+ * (bv. de OSM-binnenpaden door gang en entree van het Groninger Museum): voetgangers liepen er door de muren.
+ */
+export function dropBlockedPaths(roads, rings) {
+  if (!rings?.length) return roads;
+  const boxes = rings.map(bboxOf);
+  const hit = (x, z) => rings.some((r, i) => { const b = boxes[i]; return x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ && pointInPolygon([x, z], r); });
+  return roads.filter((r) => {
+    if ((r.kind !== 'pedestrian' && r.kind !== 'footway') || !r.points) return true;
+    for (let i = 0; i < r.points.length; i++) {
+      const a = r.points[i], b = r.points[Math.min(i + 1, r.points.length - 1)];
+      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+      for (let k = 0; k < n; k++) if (hit(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)) return false;
+    }
+    return true;
+  });
+}
+
+/**
  * Loopgebieden met gewicht ∝ lengte (lijnen) of ∝ 2·√oppervlak (pleinen); Herestraat en Grote Markt ×3.
  * @returns {{areas: object[], cumWeight: Float64Array}}
  */

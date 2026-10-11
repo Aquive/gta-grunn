@@ -8,7 +8,7 @@ import { getPeople } from './people.js';
 import { pickLook, partBit, WINDOW_CELLS, cellPalette, hexToLinear } from './lib/people.js';
 import {
   WIN, redLightIndex, densityOf, planWindows, isOpen, hasWoman, glowLevel, pavementGlow, ROOM_COLORS, CURTAIN_COLORS,
-  SHOP_NAMES, SHOP_COLORS, pickShops, walkPaths, makeWalker, stepWalker, walkerCount, loiterCount, h01,
+  SHOP_NAMES, SHOP_COLORS, pickShops, doorPositionOnEdge, walkPaths, makeWalker, stepWalker, walkerCount, loiterCount, h01,
 } from './lib/redLight.js';
 
 /**
@@ -114,13 +114,13 @@ function bike(m, color) {
   return g;
 }
 
-export function createRedLight(city) {
+export function createRedLight(city, positions = null) {
   const group = new THREE.Group();
   group.name = 'rosse-buurt';
   const { index, list } = redLightIndex(city.roads ?? []);
-  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('redlight') === '0') return { group, stats: {}, windows: [], update() {}, step() {} }; // dev: meting zonder
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('redlight') === '0') return { group, stats: {}, windows: [], collisionPolygons: [], update() {}, step() {} }; // dev: meting zonder
   const stats = { windows: 0, women: 0, shops: 0, scooters: 0, bikes: 0, walkers: 0, loiterers: 0, buildings: 0 };
-  if (!list.length) return { group, stats, windows: [], update() {}, step() {} };
+  if (!list.length) return { group, stats, windows: [], collisionPolygons: [], update() {}, step() {} };
 
   // --- gevels kiezen en ramen plannen ---
   const edges = []; // {b, e, street, wins, shop}
@@ -144,7 +144,8 @@ export function createRedLight(city) {
   const shopIds = new Map(shops.map((s, i) => [s.id, i]));
   for (const x of edges) {
     x.shop = shopIds.has(x.b.id) ? shopIds.get(x.b.id) : -1;
-    const doorAt = decodeFc(x.b.fc) ? null : x.e.length / 3;
+    // echte voordeur van de gevelgenerator (zelfde muurvlak/indeling); zonder bouwdata de oude schatting
+    const doorAt = doorPositionOnEdge(x.b, x.e, positions) ?? (decodeFc(x.b.fc) ? null : x.e.length / 3);
     x.wins = x.shop >= 0 ? [] : planWindows(x.e.length, x.b.id, { density: x.density, doorAt });
   }
   stats.buildings = edges.filter((x) => x.wins.length).length;
@@ -205,6 +206,15 @@ export function createRedLight(city) {
     const cx = e.a[0] + e.u[0] * mid, cz = e.a[1] + e.u[1] * mid;
     addLit(lit(box(len, 0.045, 0.045, 0, WIN.top + 0.28, 0.1), SWATCH.neonRed, frameMatrix(e.u, e.n, cx + e.n[0] * 0.05, surfaceY(cx, cz), cz + e.n[1] * 0.05)));
   }
+
+  // Botsing: elke vitrine (kader + uitbouw, 0,5 m diep) is een rechthoek op de stoep; gesloten ring in wereldcoördinaten
+  const collisionPolygons = windows.map((r) => {
+    const hw = r.win.w / 2 + 0.15, x0 = r.x + r.n[0] * 0.05, z0 = r.z + r.n[1] * 0.05, d = WIN.depth;
+    const c = (s, o) => [x0 + r.u[0] * s * hw + r.n[0] * o, z0 + r.u[1] * s * hw + r.n[1] * o];
+    const ring = [c(-1, 0), c(1, 0), c(1, d), c(-1, d)];
+    ring.push(ring[0]);
+    return ring;
+  });
 
   // --- scooters en fietsen tegen de gevel (bij hoeken waar geen raam komt) ---
   const parkSpots = [];
@@ -327,7 +337,7 @@ export function createRedLight(city) {
   update(0); lastBucket = -1;
 
   return {
-    group, stats, update,
+    group, stats, update, collisionPolygons,
     step(dt) { for (const w of walkers) stepWalker(w, paths, dt); },
     get night() { return nightNow; },
     windows, women, walkers, loiterers, shopList,

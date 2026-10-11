@@ -13,6 +13,7 @@ import { createStreetIndex } from './lib/streetWall.js';
 import { selectGroteMarktBuildings, styleFor, groteMarktPlaza, frontEdge } from './facades-grotemarkt.js';
 import { STYLES, bandOffset, groteMarktMaterial, edgeBox, buildingSeed } from './skins/grotemarkt.js';
 import { stadhuisBordesPolygon } from './landmarks-grotemarkt.js';
+import { museumSolids } from './landmarks-south.js';
 import { addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
@@ -419,6 +420,8 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
     if (w.polygon) waterGeos.push(uniform(flatPolygon(w.polygon, WATER_Y)));
     else waterGeos.push(...stripGeometry(w.line, w.width, WATER_Y));
   }
+  // Groninger Museum: BGT-water laat een gat onder de footprint; het model staat in het water, dus daar ook water (onder land onzichtbaar)
+  for (const bl of city.buildings) if (bl.landmark === 'museum') waterGeos.push(uniform(flatPolygon(bl.footprint, WATER_Y)));
   const waterMesh = merged(waterGeos, waterMat);
   const level = createWaterLevel(city.quayDrop); // waterpeil uit AHN (lib/waterLevel.js), anders overal WATER
   if (waterMesh && !level.constant) { // fijn verdelen (≤ 20 m) en elke vertex op het peil van zijn plek
@@ -442,7 +445,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
     else cutGeos.push(...stripGeometry(w.line, w.width, GROUND));
   }
   addIf(group, depthCutter(cutGeos));
-  const keep = city.buildings.filter((bl) => overlapsWater(bl.footprint, city.water)).map((bl) => uniform(flatPolygon(bl.footprint, GROUND)));
+  const keep = city.buildings.filter((bl) => bl.landmark !== 'museum' && overlapsWater(bl.footprint, city.water)).map((bl) => uniform(flatPolygon(bl.footprint, GROUND)));
   const patch = merged(keep, new THREE.MeshLambertMaterial({ color: GROUND_COLOR }));
   if (patch) { patch.renderOrder = RO_PATCH; patch.userData.noLift = true; group.add(patch); }
 
@@ -494,8 +497,10 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   const styled = [];
   const stadhuisRings = city.buildings.filter((bl) => bl.landmark === 'stadhuis').map((bl) => bl.footprint);
   if (stadhuisRings.length) collisionPolygons.push(stadhuisBordesPolygon(stadhuisRings)); // bordes + trap steken buiten de footprint uit
+  let museumDone = false;
   for (const bld of city.buildings) {
-    collisionPolygons.push(bld.footprint);
+    if (bld.landmark === 'museum') { if (!museumDone) { museumDone = true; collisionPolygons.push(...museumSolids(city)); } } // blokken van het model: passage vrij, niets mist
+    else collisionPolygons.push(bld.footprint);
     if (bld.landmark) continue; // landmarks.js plaatst deze
     if (dupBuildings.has(bld.id)) continue; // exact dubbel pand
     if (bld.source === 'bag') {

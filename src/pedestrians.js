@@ -1,4 +1,5 @@
-import { buildWalkAreas, createPedestrians } from './lib/pedestrians.js';
+import { buildWalkAreas, createPedestrians, dropBlockedPaths } from './lib/pedestrians.js';
+import { museumSolids } from './landmarks-south.js';
 import { getPeople } from './people.js';
 import { createCrowd, createCrowdDemo } from './crowd.js';
 
@@ -9,7 +10,7 @@ import { createCrowd, createCrowdDemo } from './crowd.js';
 // Dev: ?crowddemo=x,z zet van elk groepstype één naast elkaar neer (heen en weer lopend).
 export function createPedestrianSystem(city) {
   let grid = null; // botsingsraster (gevels) voor de volgers; main.js zet het met setGrid
-  const sim = createPedestrians(buildWalkAreas(city.roads, city.plazas ?? []), { center: null });
+  const sim = createPedestrians(buildWalkAreas(dropBlockedPaths(city.roads, city.buildings?.some((b) => b.landmark === 'museum') ? museumSolids(city) : []), city.plazas ?? []), { center: null });
   const people = getPeople();
   people.addSource({ list: sim.peds, kind: 'ped', idBase: 0, visible: () => sim.placed });
   const crowd = createCrowd(sim.peds, people, { visible: () => sim.placed });
