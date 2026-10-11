@@ -39,6 +39,7 @@ import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
 import { busStopsAtShelters } from './lib/abriPlacement.js';
 import { busLabels, applyGtfsStopNames } from './lib/gtfsMatch.js';
+import { planFleet, gtfsStopsOnRoute } from './lib/busFleet.js';
 import { buildMarket } from './market.js';
 import { buildFurniture } from './furniture.js';
 import { createGrid, resolveCollisions, lastImpact, takeBroken } from './lib/collision.js';
@@ -159,7 +160,9 @@ async function main() {
     const gtfs = await gtfsP;
     if (gtfs) applyGtfsStopNames(city.props ?? [], gtfs);
     const labels = busLabels(city.busRoutes ?? [], gtfs);
-    city.busRoutes = (city.busRoutes ?? []).map((r, i) => ({ ...r, label: { ref: labels[i].ref, dest: labels[i].dest } }));
+    const counts = planFleet(labels.map((l) => l.perHour));
+    city.busRoutes = (city.busRoutes ?? []).map((r, i) => ({ ...r, label: { ref: labels[i].ref, dest: labels[i].dest }, count: counts[i],
+      gtfsStops: gtfs && labels[i].stopIdx ? gtfsStopsOnRoute(r.points, labels[i].stopIdx, gtfs.stops) : [] }));
   }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   await paintLoading(24, 'Stadsgegevens verwerken');

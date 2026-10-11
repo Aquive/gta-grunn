@@ -157,14 +157,12 @@ export function placeAbris(stops, city = {}, site = null) {
   const refs = abriRoadSegments(stops, city);
   const offs = stops.map((s, i) => (refs[i] ? nearestOnPolyline(refs[i].points ?? [refs[i].a, refs[i].b], s.x, s.z) : null));
   const placed = [];
-  const out = stops.map((stop, i) => {
-    const ref = refs[i];
+  const placeAt = (stop, i, ref, near) => {
     if (!ref) {
       const pl = abriPlacement(stop, null);
       return { ...pl, ref: null, fallback: 'geen weg binnen 60 m: OSM-punt en -richting' };
     }
     const pts = ref.points ?? [ref.a, ref.b];
-    const near = offs[i];
     let side = Math.sign(near.offset), sideNote = null;
     if (Math.abs(near.offset) < PLACE.sideTol) {
       const j = stops.findIndex((o, k) => k !== i && o.name === stop.name && refs[k]?.name === ref.name && offs[k] && Math.abs(offs[k].offset) >= PLACE.sideTol && Math.hypot(o.x - stop.x, o.z - stop.z) < 200);
@@ -213,6 +211,15 @@ export function placeAbris(stops, city = {}, site = null) {
     const pl = { ax: pick.ax, az: pick.az, face: pick.face, ref, slide: pick.slide ?? 0, kerb: pick.kerb ?? null, clear: pick.clear ?? null, bgt: pick.bgt ?? false };
     if (fallback) pl.fallback = fallback;
     else if (sideNote) pl.note = sideNote;
+    return pl;
+  };
+  const out = stops.map((stop, i) => {
+    let pl = placeAt(stop, i, refs[i], offs[i]);
+    if (pl.fallback && refs[i]?.street) { // geen plek langs de busroute (andere rijstrook/busbaan): terug naar de eigen weg van de halte
+      const alt = abriRoadSegments([stop], { roads: city.roads ?? [] })[0];
+      const retry = alt ? placeAt(stop, i, alt, nearestOnPolyline(alt.points ?? [alt.a, alt.b], stop.x, stop.z)) : null;
+      if (retry && !retry.fallback) pl = retry;
+    }
     placed.push(pl);
     return pl;
   });

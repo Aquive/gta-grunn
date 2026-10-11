@@ -70,7 +70,7 @@ export function matchBusRoute(route, gtfs) {
       + (order == null ? 0 : 3 * order) + 0.1 * Math.log1p(d.perHour);
     if (!best || score > best.score) best = { d, score, order };
   }
-  return { ref: line.ref, dest: best.d.headsign, color: line.color, perHour: best.d.perHour, source: 'gtfs', order: best.order };
+  return { ref: line.ref, dest: best.d.headsign, color: line.color, perHour: best.d.perHour, source: 'gtfs', order: best.order, stopIdx: best.d.stops };
 }
 
 /** Label (lijn + bestemming) per OSM-route, op volgorde van `routes`. */

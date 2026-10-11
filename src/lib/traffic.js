@@ -24,7 +24,8 @@ export const RESPAWN = [150, 400]; // m van de speler
 export const HIDDEN_ANGLE = (70 * Math.PI) / 180;
 export const STUN = 2;             // s stilstand na een aanrijding
 const BIKE_ROAD_SHIFT = 0.9;       // fietser op de rijbaan: extra naar rechts
-const STOP_RADIUS = 12, DWELL = 4;
+const BUS_SPACING = 40; // m: minimale onderlinge afstand van twee bussen op dezelfde lijn bij het plaatsen
+const STOP_RADIUS = 12, GTFS_STOP_RADIUS = 20, DWELL = 4;
 export const TAXI_DWELL = 5;       // s stilstand bij een standplaats
 const TAXI_STAND_RADIUS = 25, TAXI_COOLDOWN = 90, KERB = 0.6;
 /**
@@ -181,8 +182,11 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       return busLane(p, l > 0 ? [(q[0] - o[0]) / l, (q[1] - o[1]) / l] : null);
     }));
     const cum = cumulative(points);
-    const stopAt = [...(r.stops ?? []), ...stops].filter((p) => !p.shelter || onRightOf(points, p)).map((p) => projectOnto(points, cum, Array.isArray(p) ? p : [p.x, p.z])).filter((s) => s.d <= STOP_RADIUS).map((s) => s.t).sort((a, b) => a - b);
-    return { ref: r.ref ?? null, label: r.label ?? null, points, cum, length: cum.at(-1), stops: stopAt };
+    const proj = (list, radius) => list.map((p) => projectOnto(points, cum, Array.isArray(p) ? p : [p.x, p.z])).filter((s) => s.d <= radius).map((s) => s.t);
+    // OSM-/abri-haltes langs de route en de GTFS-haltes van de lijn (eigen richting, dus de goede straatkant); haltes < 15 m na elkaar tellen als één
+    const stopAt = [...proj([...(r.stops ?? []), ...stops].filter((p) => !p.shelter || onRightOf(points, p)), STOP_RADIUS), ...proj(r.gtfsStops ?? [], GTFS_STOP_RADIUS)]
+      .sort((a, b) => a - b).filter((t, i, all) => i === 0 || t - all[i - 1] >= 15);
+    return { ref: r.ref ?? null, label: r.label ?? null, points, cum, length: cum.at(-1), stops: stopAt, count: Math.max(1, r.count ?? 1) };
   });
 
   const agents = [];
@@ -200,7 +204,8 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   }
   for (let i = 0; i < cars; i++) agents.push(make('car'));
   for (let i = 0; i < bikes; i++) agents.push(make('bike'));
-  routes.forEach((r, i) => { const a = make('bus'); a.route = i; agents.push(a); });
+  // bussen per route (count uit de GTFS-frequentie), om en om per ronde: bij lage dichtheid (nacht) houdt elke lijn zijn eerste bus
+  for (let k = 0, any = true; any; k++) { any = false; routes.forEach((r, i) => { if (k < r.count) { const a = make('bus'); a.route = i; agents.push(a); any = true; } }); }
 
   /** Voertuigklasse voor toegang: 'car' | 'taxi' | 'bike' (bussen rijden hun route). */
   const clsOf = (a) => (a.taxi ? 'taxi' : a.kind);
@@ -311,7 +316,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       for (let i = 0; i < 40 && !found; i++) {
         const t = rng() * r.length;
         const p = pointAlong(r.points, r.cum, t, P);
-        if (ok(p.x, p.z)) { a.t = t; found = true; }
+        if (ok(p.x, p.z) && !busList.some((b) => b !== a && b.route === a.route && !b.removed && Math.abs(b.t - t) < BUS_SPACING)) { a.t = t; found = true; }
       }
       if (!found && initial) { a.t = rng() * r.length; found = true; }
       if (found) a.nextStop = r.stops.findIndex((s) => s >= a.t);
@@ -351,7 +356,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   }
 
   // Scratch voor gapAhead: geen objecten of closures per stap.
-  let gap = Infinity, byAgent = false;
+  let gap = Infinity, byAgent = false, byBus = false;
   function lookAt(a, fx, fz, ox, oz, len, wid, isAgent) {
     const dx = ox - a.x, dz = oz - a.z;
     const f = dx * fx + dz * fz;
@@ -359,13 +364,25 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     const l = Math.abs(dx * -fz + dz * fx);
     if (l > (widOf(a) + wid) / 2 + 0.4) return;
     const g = f - (lenOf(a) + len) / 2;
-    if (g < gap) { gap = g; byAgent = isAgent; }
+    if (g < gap) { gap = g; byAgent = isAgent; byBus = false; }
+  }
+  /**
+   * Een bus (12 m) als vier ronde stukken van 3 m langs zijn as: één middelpunt mist een bus die schuin voor de auto staat
+   * (afslaand, kruispunt) en laat de auto door zijn achterkant rijden.
+   */
+  const BUS_SLICES = [-4.5, -1.5, 1.5, 4.5];
+  function lookAtBus(a, fx, fz, o) {
+    const hx = Math.sin(o.heading), hz = -Math.cos(o.heading), w = widOf(o);
+    const before = gap;
+    for (let k = 0; k < BUS_SLICES.length; k++) lookAt(a, fx, fz, o.x + hx * BUS_SLICES[k], o.z + hz * BUS_SLICES[k], 3, w, true);
+    // een bus die op zijn route rijdt of bij een halte staat laat auto's wachten (geen spookdoorgang); aan het routeeinde niet
+    if (gap < before) byBus = a.kind !== 'bus' && o.t < routes[o.route].length - 1;
   }
 
   /** Vrije afstand vóór a (bumper tot bumper) tot een agent of de speler; resultaat in `gap` / `byAgent`. */
   function gapAhead(a, player) {
     const la = lenOf(a);
-    gap = Infinity; byAgent = false;
+    gap = Infinity; byAgent = false; byBus = false;
     const ghost = a.ghost > 0;
     if (a.kind !== 'bus' && !ghost) {
       const here = buckets[a.edge];
@@ -392,7 +409,8 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       const others = a.kind === 'bus' ? agents : busList;
       for (let i = 0; i < others.length; i++) {
         const o = others[i];
-        if (o !== a && !o.removed && Math.abs(o.x - a.x) < 40 && Math.abs(o.z - a.z) < 40) lookAt(a, fx, fz, o.x, o.z, lenOf(o), widOf(o), true);
+        if (o === a || o.removed || Math.abs(o.x - a.x) >= 46 || Math.abs(o.z - a.z) >= 46) continue;
+        if (o.kind === 'bus') lookAtBus(a, fx, fz, o); else lookAt(a, fx, fz, o.x, o.z, lenOf(o), widOf(o), true);
       }
     }
   }
@@ -545,7 +563,8 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       } else if (a.speed > vmax) { a.braking = true; a.speed = Math.max(vmax, a.speed - BRAKE * dt); }
       else a.speed = Math.min(vmax, a.speed + s.accel * a.style.accel * dt);
       // vastgelopen op een andere agent (kruispunt): even 'spook' worden
-      if (a.speed < 0.05 && byAgent && a.dwell <= 0) { a.wait += dt; if (a.wait > 8) { a.wait = 0; a.ghost = 3; } } else a.wait = 0;
+      if (a.speed < 0.05 && byAgent && a.dwell <= 0) { a.wait += dt; if (a.wait > (byBus ? 40 : 8)) { // achter een bus langer wachten (halte, kruispunt) dan achter een auto
+         a.wait = 0; a.ghost = 3; } } else a.wait = 0;
 
       a.t += a.speed * dt;
       if (a.kind === 'bus') {
