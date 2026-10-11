@@ -49,6 +49,9 @@ export function buildRampGround(city, material, { paving = null } = {}) {
   return m;
 }
 
+/** Maximale randlengte (m) van grondmeshdriehoeken langs de dekrand van een onderdoorgang. */
+const DECK_EDGE_CELL = 0.3;
+
 /** Dikte (m) van de dekplaat boven een onderdoorgang. */
 const DECK_SLAB = 0.8;
 
@@ -79,6 +82,30 @@ export function buildUnderpassDecks(material) {
     g.rotateY(-Math.atan2(uz, ux));
     g.translate(mx, top - DECK_SLAB / 2, mz);
     geos.push(g.index ? g.toNonIndexed() : g);
+    // vleugelmuren onder de dekranden: langs het talud, van de grond tot in de dekplaat. Ze dekken de smalle schuine
+    // grondstrook af waar het veld van dekhoogte naar de uitsnede springt (anders groene 'vinnen'); de doorgang zelf
+    // (verharding + schouder) blijft vrij.
+    {
+      const STEP = 0.5, THICK = 0.8, wallTop = top - 0.3;
+      for (const side of [-1, 1]) {
+        const off = side * d.hw;
+        const at = (t, o = off) => [d.a[0] + ux * t - uz * o, d.a[1] + uz * t + ux * o];
+        const low = (t) => { const [x, z] = at(t); return field.liftLow(x, z); };
+        const ts = [];
+        for (let t = t0; t <= t1 + 1e-6; t += STEP) ts.push(t);
+        const talud = ts.map((t) => low(t) > 0.02);
+        for (let i = 0; i < ts.length; i++) {
+          if (!(talud[i] || talud[i - 1] || talud[i + 1])) continue; // één stap marge richting de doorgang
+          const t = ts[i];
+          const bottom = GROUND + Math.min(low(t - STEP / 2), low(t), low(t + STEP / 2)) - 0.2, h = wallTop - bottom;
+          if (h < 0.05) continue;
+          const [x, z] = at(t);
+          const w = new THREE.BoxGeometry(STEP + 0.02, h, THICK);
+          w.rotateY(-Math.atan2(uz, ux)); w.translate(x, bottom + h / 2, z);
+          geos.push(w.toNonIndexed());
+        }
+      }
+    }
     // leuning langs beide dekranden boven de sleuf: bovenligger, onderligger en palen (zelfde mesh, geen extra draw call)
     const yaw = -Math.atan2(uz, ux), railTop = top + 0.02;
     for (const side of [-1, 1]) {
@@ -164,7 +191,7 @@ function liftMesh(mesh, field, maxEdge) {
     attrs[name] = { array: a.array, itemSize: a.itemSize, normalized: a.normalized, ctor: a.array.constructor };
   }
   // onderdoorgangen (world.js zet userData.liftLow): onder het dek blijft de strook op maaiveld
-  const res = liftTriangles(pos.array, attrs, mesh.userData.liftLow && field.liftLow ? field.liftLow : field.lift, field.touches, maxEdge);
+  const res = liftTriangles(pos.array, attrs, mesh.userData.liftLow && field.liftLow ? field.liftLow : field.lift, field.touches, maxEdge, field.deckEdge ? { test: field.deckEdge, edge: DECK_EDGE_CELL } : null);
   if (!res.changed) return 0;
   const swap = (name, array) => {
     const a = target.attributes[name];
