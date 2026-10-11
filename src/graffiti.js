@@ -22,17 +22,23 @@ function graffitiAtlas(bitmap = null) {
   return tex;
 }
 
+/** Wachttijd op de graffiti-worker (ms) voordat de hoofdthread het atlas zelf tekent. */
+export const GRAFFITI_WORKER_TIMEOUT_MS = 3000;
+
 /**
  * Start het tekenen van de graffiti-atlas in een worker (OffscreenCanvas), direct bij het begin van het laden.
  * Geeft een Promise<ImageBitmap|null>; null (geen OffscreenCanvas/worker of een fout) = buildGraffiti tekent zelf.
  */
-export function startGraffitiAtlas() {
+export function startGraffitiAtlas(timeoutMs = GRAFFITI_WORKER_TIMEOUT_MS) {
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') return Promise.resolve(null);
   return new Promise((resolve) => {
     let worker;
     try { worker = new Worker(new URL('./graffitiWorker.js', import.meta.url), { type: 'module' }); }
     catch { resolve(null); return; }
-    const done = (v) => { resolve(v); worker.terminate(); };
+    // het laden wacht hierop (main.js): antwoordt de worker nooit, dan na de time-out zelf tekenen
+    let timer = null;
+    const done = (v) => { clearTimeout(timer); resolve(v); worker.terminate(); };
+    timer = setTimeout(() => { console.warn('graffiti-worker antwoordt niet; atlas op de hoofdthread'); done(null); }, timeoutMs);
     worker.onmessage = (e) => done(e.data?.bitmap ?? null);
     worker.onerror = () => done(null);
     worker.postMessage({});

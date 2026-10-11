@@ -208,14 +208,14 @@ export function createTreeImpostors(models, trees, crowns, shared) {
   mesh.customDepthMaterial = depth;
   mesh.userData.noLift = true;
 
-  let target = null, baking = null;
+  let target = null, baking = null, failed = false;
   /**
    * Bakt de atlas (eenmalig; daarna tekent de impostor). De twee bakshaders worden eerst parallel gecompileerd
    * (compileAsync), zodat het laden er niet op wacht; het renderen zelf duurt een paar ms. Herstelt de renderer-toestand.
    * @returns {Promise<THREE.WebGLRenderTarget>}
    */
   function bake(renderer, opts) {
-    baking ??= bakeNow(renderer, opts).catch((e) => { console.warn('boom-impostors bakken mislukt', e); return null; });
+    baking ??= bakeNow(renderer, opts).catch((e) => { failed = true; console.warn('boom-impostors bakken mislukt; de echte bomen blijven op afstand zichtbaar', e); return null; });
     return baking;
   }
   async function bakeNow(renderer, opts) {
@@ -280,5 +280,5 @@ export function createTreeImpostors(models, trees, crowns, shared) {
   }
 
   const stats = { trees: n, models: keys.length, atlas: `${layout.width}×${layout.height}`, atlasMB: +(layout.bytes / 1048576).toFixed(2), bakeMs: null };
-  return { mesh, bake, stats, layout, uniforms: U, ready: () => U.uImpReady.value > 0.5 };
+  return { mesh, bake, stats, layout, uniforms: U, ready: () => U.uImpReady.value > 0.5, failed: () => failed };
 }

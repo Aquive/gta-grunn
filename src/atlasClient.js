@@ -1,6 +1,8 @@
 // Hoofdthread-kant van atlasWorker.js: tekenopdracht naar de worker, en een textuur die pas wordt geüpload als het atlas er is.
 import * as THREE from 'three';
 
+/** Wachttijd op de worker voordat de aanroeper zelf tekent (ms). */
+export const WORKER_TIMEOUT_MS = 5000;
 let worker = null, nextId = 1;
 const pending = new Map();
 
@@ -16,13 +18,15 @@ function getWorker() {
 }
 
 /** Promise<ImageBitmap|null>; null (geen worker of fout) = de aanroeper tekent zelf op de hoofdthread. */
-export function drawInWorker(kind, job) {
+export function drawInWorker(kind, job, timeoutMs = WORKER_TIMEOUT_MS) {
   const w = getWorker();
   if (!w) return Promise.resolve(null);
   return new Promise((resolve) => {
     const id = nextId++;
-    pending.set(id, resolve);
-    try { w.postMessage({ id, kind, job }); } catch { pending.delete(id); resolve(null); }
+    // antwoordt de worker nooit (crash zonder error-event, gepauzeerde tab): na de time-out zelf tekenen, anders blijft het atlas leeg
+    const timer = setTimeout(() => { if (pending.delete(id)) { console.warn(`atlas-worker (${kind}) antwoordt niet; tekenen op de hoofdthread`); resolve(null); } }, timeoutMs);
+    pending.set(id, (v) => { clearTimeout(timer); resolve(v); });
+    try { w.postMessage({ id, kind, job }); } catch { pending.delete(id); clearTimeout(timer); resolve(null); }
   });
 }
 
