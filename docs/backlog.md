@@ -8,6 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] **[G]** Woonboten verbeteren: meer detail (ramen, deuren, dakranden, reling, plantenbakken, fietsen, loopplank, schoorsteen/kachelpijp) en meer variatie (vorm: ark/omgebouwd vrachtschip/tjalk, kleuren, hoogte, dakvorm); 's nachts verlichte ramen. (agent `woonboten`, Sonnet)
 - [ ] **[G]** Politieauto's naar Nederlandse modellen: herkenbare carrosserieën (bv. VW Touran/Passat Variant/Golf Variant, BMW 3-serie Touring, Ford Focus Wagon, VW Transporter/Mercedes Vito-bus); Nederlandse striping (blauw/geel retroreflecterend 'Battenburg'-blokpatroon op wit, 'POLITIE' op motorkap/flanken, politielogo), blauwe lichtbalk + koplampflitsers, 's nachts reflectie; variatie per eenheid; generiek, geen merklogo's. (agent `politie`, Sonnet)
 - [ ] **[G]** Bekijkmodus + interactie-UI met infokaartjes uit `landmarkInfo.js` (Wikidata/RCE) (agent `bekijken`, Sonnet; zie Middel voor de volledige omschrijving).
 - [ ] **[G]** Nieuwstad als rosse buurt (Nieuwstad/Hoekstraat/Muurstraat, echte raamprostitutie in Groningen): rood verlichte ramen met vrouwen achter het raam (gekleed in lingerie/bodywear, niet expliciet, alleen 's avonds/nacht druk), rode neon/tl, enkele generieke seksshop/peepshow-gevels zonder echte namen, slenterende mannen/kijkers, af en toe een verdacht type in een portiek; geen naakt of seksuele handelingen in beeld. (agent `nieuwstad`, Sonnet)
@@ -43,7 +44,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
   - bekijken = camera vloeit naar 1e persoon recht voor het object (framing op de poster), lichte vignet, HUD verbergt, muis/scroll zoomt, info-kaartje met titel/bron/licentie (bv. RCE-monumenttekst), E/Esc terug;
   - gedeelde `interactables`-registry (positie, normaal, framing, label, actie) zodat props/landmarks zich zelf aanmelden; één zoekgrid, max 1 prompt tegelijk;
   - consistent met het besturingsoverzicht (toets H/?).
-- [ ] **[G]** Woonboten verbeteren: meer detail (ramen, deuren, dakranden, reling, plantenbakken, fietsen, loopplank, schoorsteen/kachelpijp) en meer variatie (vorm: ark/omgebouwd vrachtschip/tjalk, kleuren, hoogte, dakvorm); 's nachts verlichte ramen.
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen.
 - [ ] Politie volgt de VCP-regels niet (rijdt overal); politie alerter op voetgangersstraten. Eigen afslagverbod Prinsenstraat→Raamstraat (`VCP_TURN_OVERRIDES`) eventueel in OSM zelf melden. Sectorgrenzen zijn een benadering.
 - [ ] Verkeer: 0,28 % wielen nog op de stoep (kruispunten/wegeinden, geen apart bochtpad); bussen (2,55 m) volgen de auto-ligging; BGT-parkeervakken nog niet gebruikt; service/access=none op standaardligging.
