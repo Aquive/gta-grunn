@@ -38,14 +38,33 @@ export function benchFacing(bench, near = {}) {
 export function createFacingFinder(buildings = [], water = []) {
   const rings = buildings.map((b) => b.footprint).filter((r) => r?.length > 2);
   const waters = water.map((w) => ({ pts: w.polygon ?? w.line, half: w.polygon ? 0 : (w.width ?? 0) / 2 })).filter((w) => w.pts?.length > 1);
+  // omhullende per ring/waterlijn: ligt de bank verder dan het bereik, dan slaat nearestOnLine toch elk segment over
+  const boxes = (list) => {
+    const out = new Float64Array(list.length * 4);
+    list.forEach((pts, i) => {
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const p of pts) { if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0]; if (p[1] < minZ) minZ = p[1]; if (p[1] > maxZ) maxZ = p[1]; }
+      out[i * 4] = minX; out[i * 4 + 1] = maxX; out[i * 4 + 2] = minZ; out[i * 4 + 3] = maxZ;
+    });
+    return out;
+  };
+  const ringBox = boxes(rings), waterBox = boxes(waters.map((w) => w.pts));
+  const outside = (bb, i, x, z, reach) => bb[i * 4] - reach > x || bb[i * 4 + 1] + reach < x || bb[i * 4 + 2] - reach > z || bb[i * 4 + 3] + reach < z;
   const probe = (bench) => {
     let wall = null, wat = null;
-    for (const r of rings) { const h = nearestOnLine(r, bench.x, bench.z, WALL_REACH); if (h && (!wall || h.dist < wall.dist)) wall = h; }
-    for (const w of waters) { const h = nearestOnLine(w.pts, bench.x, bench.z, WATER_REACH + w.half); if (h && (!wat || h.dist < wat.dist)) wat = { ...h, dist: Math.max(0, h.dist - w.half) }; }
+    for (let i = 0; i < rings.length; i++) {
+      if (outside(ringBox, i, bench.x, bench.z, WALL_REACH)) continue;
+      const h = nearestOnLine(rings[i], bench.x, bench.z, WALL_REACH); if (h && (!wall || h.dist < wall.dist)) wall = h;
+    }
+    for (let i = 0; i < waters.length; i++) {
+      const w = waters[i];
+      if (outside(waterBox, i, bench.x, bench.z, WATER_REACH + w.half)) continue;
+      const h = nearestOnLine(w.pts, bench.x, bench.z, WATER_REACH + w.half); if (h && (!wat || h.dist < wat.dist)) wat = { ...h, dist: Math.max(0, h.dist - w.half) };
+    }
     return { wall, water: wat };
   };
   const finder = (bench) => benchFacing(bench, probe(bench));
   /** Ligt de bank binnen WATER_REACH van een waterrand? */
-  finder.nearWater = (bench) => !!probe(bench).water && probe(bench).water.dist <= WATER_REACH;
+  finder.nearWater = (bench) => { const w = probe(bench).water; return !!w && w.dist <= WATER_REACH; };
   return finder;
 }

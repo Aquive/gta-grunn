@@ -31,6 +31,15 @@ export function plateSites(roads, buildings, { maxWall = PLATE_MAX_WALL } = {}) 
     byName.get(r.name).push(r);
   }
   const boxes = buildings.map((b) => ({ b, box: bboxOf(b.footprint) }));
+  // rooster op de omhullenden (cellen van GRID m): alleen panden in de cellen rond P, in de oorspronkelijke volgorde
+  const GRID = 50, grid = new Map(), gkey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
+  boxes.forEach(({ box }, i) => {
+    if (!(box.minX <= box.maxX && box.minZ <= box.maxZ)) return; // leeg/ongeldig footprint: valt nooit binnen bereik
+    for (let cx = Math.floor((box.minX - maxWall) / GRID); cx <= Math.floor((box.maxX + maxWall) / GRID); cx++)
+      for (let cz = Math.floor((box.minZ - maxWall) / GRID); cz <= Math.floor((box.maxZ + maxWall) / GRID); cz++) {
+        const k = gkey(cx, cz); const l = grid.get(k); if (l) l.push(i); else grid.set(k, [i]);
+      }
+  });
   const items = [];
   const seen = new Set();
   for (const r of named) {
@@ -44,7 +53,8 @@ export function plateSites(roads, buildings, { maxWall = PLATE_MAX_WALL } = {}) 
       if (seen.has(key)) continue;
       seen.add(key);
       const cands = [];
-      for (const { b, box } of boxes) {
+      for (const i of grid.get(gkey(Math.floor(P[0] / GRID), Math.floor(P[1] / GRID))) ?? []) {
+        const { b, box } = boxes[i];
         if (P[0] < box.minX - maxWall || P[0] > box.maxX + maxWall || P[1] < box.minZ - maxWall || P[1] > box.maxZ + maxWall) continue;
         const f = b.footprint;
         let best = null;

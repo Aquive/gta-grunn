@@ -163,27 +163,34 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   }
 
   // buslijn: dezelfde rijstrookregel als de dichtstbijzijnde weg (eenmalig bij het opzetten)
-  // omhullende per wegkant: kanten die verder liggen dan de beste tot nu toe worden overgeslagen (zelfde uitkomst)
-  const boxDist = (p, minX, maxX, minZ, maxZ) => Math.hypot(Math.max(minX - p[0], 0, p[0] - maxX), Math.max(minZ - p[1], 0, p[1] - maxZ));
-  const roadBoxes = edges.filter((e) => e.kind === 'road').map((e) => {
-    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-    for (const [x, z] of e.points) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }
-    return { e, minX, maxX, minZ, maxZ };
-  });
+  const roadBoxes = edges.filter((e) => e.kind === 'road').map((e) => ({ e }));
   // `dir`: rijrichting van de route; alleen kanten in dezelfde richting tellen (de ligging links/rechts verschilt per richting)
+  // Alleen de uitkomst binnen BUS_LANE_REACH telt; daarom volstaan de segmenten uit een rooster rond p, in de
+  // oorspronkelijke volgorde bekeken (gelijke afstanden op knopen: de eerste wint, net als zonder rooster).
+  const BUS_LANE_REACH = 12, CELL = 32;
+  const segList = [], segGrid = new Map();
+  for (const { e } of roadBoxes) {
+    for (let i = 0; i + 1 < e.points.length; i++) {
+      const a = e.points[i], b = e.points[i + 1], idx = segList.length;
+      segList.push({ e, i, a, b });
+      for (let cx = Math.floor(Math.min(a[0], b[0]) / CELL); cx <= Math.floor(Math.max(a[0], b[0]) / CELL); cx++)
+        for (let cz = Math.floor(Math.min(a[1], b[1]) / CELL); cz <= Math.floor(Math.max(a[1], b[1]) / CELL); cz++) {
+          const k = `${cx},${cz}`; let l = segGrid.get(k); if (!l) segGrid.set(k, (l = [])); l.push(idx);
+        }
+    }
+  }
   const busLane = (p, dir) => {
     let best = null, bi = 0, bd = Infinity;
-    for (const { e, minX, maxX, minZ, maxZ } of roadBoxes) {
-      if (boxDist(p, minX, maxX, minZ, maxZ) > bd + 1e-6) continue;
-      for (let i = 0; i + 1 < e.points.length; i++) {
-        const a = e.points[i], b = e.points[i + 1];
-        if (boxDist(p, Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])) > bd + 1e-6) continue;
-        if (dir && (b[0] - a[0]) * dir[0] + (b[1] - a[1]) * dir[1] <= 0) continue;
-        const d = distToSegment(p, a, b);
-        if (d < bd) { bd = d; best = e; bi = i; }
-      }
+    const r = BUS_LANE_REACH + 1, cand = new Set();
+    for (let cx = Math.floor((p[0] - r) / CELL); cx <= Math.floor((p[0] + r) / CELL); cx++)
+      for (let cz = Math.floor((p[1] - r) / CELL); cz <= Math.floor((p[1] + r) / CELL); cz++) for (const idx of segGrid.get(`${cx},${cz}`) ?? []) cand.add(idx);
+    for (const idx of [...cand].sort((x, y) => x - y)) {
+      const { e, i, a, b } = segList[idx];
+      if (dir && (b[0] - a[0]) * dir[0] + (b[1] - a[1]) * dir[1] <= 0) continue;
+      const d = distToSegment(p, a, b);
+      if (d < bd) { bd = d; best = e; bi = i; }
     }
-    if (!best || bd >= 12) return laneOffset(6, false);
+    if (!best || bd >= BUS_LANE_REACH) return laneOffset(6, false);
     return best.off ? best.off[bi] : laneOffset(best.width, best.oneway); // off: rijstrook binnen de BGT-rijbaan (roadGraph.js)
   };
   const routes = buses.filter((r) => r.points.length >= 2).map((r) => {

@@ -11,9 +11,12 @@ export function centroid(points) {
   return [x / ring.length, z / ring.length];
 }
 
+// Hete functies hieronder lezen p[0]/p[1] in plaats van te destructuren ([x, z] = p): zelfde uitkomst, maar V8
+// destructureert arrays via de iterator en dat is hier 3–12× trager (laadtijd).
 export function bboxOf(points) {
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (const [x, z] of points) {
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i], x = p[0], z = p[1];
     if (x < minX) minX = x; if (x > maxX) maxX = x;
     if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
   }
@@ -21,11 +24,12 @@ export function bboxOf(points) {
 }
 
 /** Even-odd ray casting; polygon mag open of gesloten zijn. */
-export function pointInPolygon([px, pz], polygon) {
+export function pointInPolygon(p, polygon) {
+  const px = p[0], pz = p[1];
   let inside = false;
   const n = polygon.length;
   for (let i = 0, j = n - 1; i < n; j = i++) {
-    const [xi, zi] = polygon[i], [xj, zj] = polygon[j];
+    const a = polygon[i], b = polygon[j], xi = a[0], zi = a[1], xj = b[0], zj = b[1];
     const crosses = (zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi;
     if (crosses) inside = !inside;
   }
@@ -104,7 +108,8 @@ export function rectIntersectsPolygon(rect, polygon) {
 }
 
 /** Kortste afstand van punt [px, pz] tot segment a-b. */
-export function distToSegment([px, pz], [ax, az], [bx, bz]) {
+export function distToSegment(p, a, b) {
+  const px = p[0], pz = p[1], ax = a[0], az = a[1], bx = b[0], bz = b[1];
   const dx = bx - ax, dz = bz - az;
   const len2 = dx * dx + dz * dz;
   const t = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / len2)) : 0;
