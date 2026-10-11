@@ -3,7 +3,7 @@ import { STYLES, styleFromYear, decodeFc, hash01 } from './lib/facadeClass.js';
 import { wallPlanes, layoutPlane, G_SIDE, G_BLANK, createFootprintIndex, insideOther, CORNICE_HEIGHT, GROUND_HEIGHT } from './lib/facadeLayout.js';
 import { floorHeight, bayTarget } from './lib/facadeClass.js';
 import { facesStreet } from './lib/streetWall.js';
-import { TEXTURES, loadPhoto, neutralPhoto, tilePhoto, facadeOf, registerLitMaterial, WINDOW_UNIFORMS, WINDOW_TINT_GLSL, WINDOW_GATE_GLSL } from './materials.js';
+import { TEXTURES, loadPhoto, neutralPhoto, tilePhoto, facadeOf, farmLookOf, registerLitMaterial, WINDOW_UNIFORMS, WINDOW_TINT_GLSL, WINDOW_GATE_GLSL } from './materials.js';
 import { photoLayout, groundWithPhoto, frameHex, scaleCode } from './lib/facadeStyleData.js';
 
 /**
@@ -602,12 +602,13 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
     // gemeten stijl (facade-styles.json): aswijdte, verdiepingshoogte, winkelpui, kozijnkleur, steenschaal
     const ph = photoLayout(bld.ps);
     const g = cls.g >= 0 ? groundWithPhoto(cls.g, cls.style, ph.shop) : cls.g;
-    const fHex = frameHex(bld.ps);
+    const farm = farmLookOf(bld);
+    const fHex = frameHex(bld.ps) ?? farm?.frame ?? null;
     const frame = fHex ? [parseInt(fHex.slice(1, 3), 16), parseInt(fHex.slice(3, 5), 16), parseInt(fHex.slice(5, 7), 16), 255] : [0, 0, 0, 0];
     const flags = plaster | (cls.load ? 2 : 0) | (scaleCode(bld.ps) << 2);
     const lays = planes.map((pl) => {
       let gType; // landmark zonder fc (cls.g = −1): geen beganegrondmodule, alleen ramen
-      if (inner) gType = G_BLANK;
+      if (inner || farm?.blank) gType = G_BLANK; // schuren en stallen: dichte wand, geen ramen
       else if (footprints && insideOther(footprints, bld, [pl.mid[0] + pl.nx * 0.6, pl.mid[1] + pl.nz * 0.6])) gType = G_BLANK;
       else if (g >= 0 && streets && facesStreet(streets, pl.mid, [pl.nx, pl.nz])) gType = g;
       else gType = G_SIDE;
