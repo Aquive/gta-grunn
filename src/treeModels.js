@@ -307,7 +307,7 @@ const FADE_VERT_GLSL = /* glsl */`
   vec3 tfPos = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 #endif
   float tfDist = length(vec3(tfPos.x - uTreeCam.x, tfPos.z - uTreeCam.z, uTreeCam.y * 0.5));
-  vTreeFade = clamp((tfDist - ${FADE_START.toFixed(1)}) / ${(FADE_END - FADE_START).toFixed(1)}, 0.0, 1.0);
+  vTreeFade = uTreeFadeOn * clamp((tfDist - ${FADE_START.toFixed(1)}) / ${(FADE_END - FADE_START).toFixed(1)}, 0.0, 1.0);
 }
 `;
 
@@ -332,7 +332,8 @@ function addWind(material, uniforms, leaf) {
     sh.uniforms.uTreeTime = uniforms.time;
     sh.uniforms.uTreeWind = uniforms.wind;
     sh.uniforms.uTreeCam = uniforms.cam;
-    sh.vertexShader = (leaf ? '#define TREE_LEAF\n' : '') + 'uniform float uTreeTime;\nuniform float uTreeWind;\nuniform vec3 uTreeCam;\n'
+    sh.uniforms.uTreeFadeOn = uniforms.fadeOn;
+    sh.vertexShader = (leaf ? '#define TREE_LEAF\n' : '') + 'uniform float uTreeTime;\nuniform float uTreeWind;\nuniform vec3 uTreeCam;\nuniform float uTreeFadeOn;\n'
       + (depth ? '' : 'varying float vTreeFade;\n')
       + (leaf ? `attribute float leafSeed;\nvarying float vLeafSeed;\nvarying float vTreeH;\n${SEASON_HASH_GLSL}` : '')
       + sh.vertexShader.replace('#include <begin_vertex>', WIND_GLSL + (depth ? '' : FADE_VERT_GLSL) + (leaf ? SEASON_VERT_GLSL : ''));
@@ -377,7 +378,7 @@ function bakeTints(type) {
 export function buildTreeBatches(items) {
   items = items.filter((t) => !underDeck(t.x, t.z) && !inSleuf(t.x, t.z)); // geen boomstammen door het dek van een onderdoorgang
   const leafTex = leafAtlas(), barkTex = barkAtlas();
-  const uniforms = { time: { value: 0 }, wind: { value: 1 }, cam: { value: new THREE.Vector3(0, 1e5, 0) } };
+  const uniforms = { time: { value: 0 }, wind: { value: 1 }, cam: { value: new THREE.Vector3(0, 1e5, 0) }, fadeOn: { value: 1 } };
   const barkMat = addWind(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, vertexColors: true, map: barkTex }), uniforms, false);
   const leafMat = addWind(new THREE.MeshStandardMaterial({
     color: '#ffffff', roughness: 0.82, vertexColors: true, map: leafTex, alphaTest: 0.42, side: THREE.DoubleSide, alphaToCoverage: !!leafTex,
@@ -451,6 +452,11 @@ export function buildTreeBatches(items) {
       uniforms.time.value = time;
       uniforms.cam.value.set(camPos.x, camPos.y, camPos.z);
       if (renderer && !impostor.ready()) bake(renderer); // eenmalig (bake onthoudt de lopende belofte)
+      if (impostor.failed() && uniforms.fadeOn.value) { // bak mislukt: geen impostor om naar te faden, de echte bomen blijven staan
+        uniforms.fadeOn.value = 0;
+        for (const s of state) if (s.lod) { s.lod = 0; bark.setVisibleAt(s.b, true); leaves.setVisibleAt(s.l, true); }
+      }
+      if (uniforms.fadeOn.value === 0) return;
       if (Math.hypot(camPos.x - lastX, camPos.z - lastZ, camPos.y - lastY) < 2) return;
       lastX = camPos.x; lastZ = camPos.z; lastY = camPos.y;
       for (const s of state) {

@@ -290,7 +290,7 @@ async function main() {
   const props = buildProps(city);
   scene.add(props.group);
   lt('props');
-  props.trees?.bake(renderer); // boom-impostors: 8 aanzichten per model in één atlas (treeImpostor.js)
+  props.trees?.bake(renderer)?.then((t) => { if (!t) showFault('boom-impostors (verre bomen blijven echt)'); }); // boom-impostors: 8 aanzichten per model in één atlas (treeImpostor.js)
   lt('treeImpostors');
   collisionPolygons.push(...props.collisionPolygons);
   const graffiti = buildGraffiti(city, positions, await graffitiP); scene.add(graffiti.group); collisionPolygons.push(...graffiti.collisionPolygons);
@@ -585,7 +585,7 @@ async function main() {
   if (perf) window.__perf = { report: () => ({ ...perf.report(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, gpuTimer: !!gpuTimer }), reset: () => perf.reset() };
   const safe = perf ? perf.wrapGuard(guard) : guard;
   let footY = null; // voethoogte te voet (yHint voor surfaceY: onder een dek blijven)
-  const frame = guardedLoop(frameStep);
+  const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => renderer.render(scene, camera)); // na een mislukte frame toch tekenen: geen bevroren beeld
   let lodTick = 0;
   function frameStep(now) {
     perf?.begin();
