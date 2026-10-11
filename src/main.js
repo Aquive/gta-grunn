@@ -586,6 +586,7 @@ async function main() {
   const safe = perf ? perf.wrapGuard(guard) : guard;
   let footY = null; // voethoogte te voet (yHint voor surfaceY: onder een dek blijven)
   const frame = guardedLoop(frameStep);
+  let lodTick = 0;
   function frameStep(now) {
     perf?.begin();
     const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // eerste rAF-tijdstempel kan vóór performance.now() liggen
@@ -684,6 +685,7 @@ async function main() {
     carMesh.update(car, onFoot.active ? 0 : dt);
     onFoot.update(pose, dt);
     safe('verkeer-mesh', () => trafficMeshes.update(acc / FIXED_DT, now / 1000, fpsOpt() ? camera.position : null));
+    safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)
     safe('voetgangers-mesh', () => peds.update(acc / FIXED_DT)); safe('politie-mesh', () => police.update(acc / FIXED_DT, now));
     if (onFoot.active) footY = surfaceY(pose.x, pose.z, footY ?? undefined); else footY = carFoot.y; // yHint: onder een dek blijven
     const view = { ...pose, speed: actor.speed, y: footY }; // y: camera volgt de oprit

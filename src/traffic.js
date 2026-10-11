@@ -7,6 +7,7 @@ import { layerMaterial } from './layers.js';
 import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js';
 import { taxiColor } from './lib/taxi.js';
 import { PASSENGER_CAR_KINDS, carProfile } from './car-mesh.js';
+import { lodCarGeometries } from './lib/carLod.js';
 import { carModelFor, carPaint, wheelFootprint } from './lib/carModels.js';
 import { beamDrape } from './lib/beamDrape.js';
 import { footprintPose, surfaceY } from './lib/surface.js';
@@ -111,21 +112,24 @@ function bikeGeometries() {
 }
 
 /** Vertex-kleur-geometrieën van alle personenauto-carrosserieën in één BatchedMesh per onderdeel (lak/details/wielen). */
-export function createCarBatches(carMeshFactory, kinds, capacity, materials, extraDetail = null) {
+export function createCarBatches(carMeshFactory, kinds, capacity, materials, extraDetail = null, withLod = false) {
   const geos = Object.fromEntries(kinds.map((k) => {
     const cg = carGeometries(carMeshFactory, k);
     if (extraDetail) cg.detail = extraDetail(k, cg) ?? cg.detail;
     return [k, cg];
   }));
+  // verre carrosserie (alleen personenauto's; bus/bestelbus blijven zoals ze zijn): zelfde batch, andere geometrie-id
+  const lods = withLod ? Object.fromEntries(kinds.filter((k) => PASSENGER_CAR_KINDS.includes(k)).map((k) => [k, lodCarGeometries(geos[k], carProfile(k))])) : {};
   return ['body', 'detail', 'wheels'].map((part, i) => {
-    const verts = kinds.reduce((n, k) => n + geos[k][part].attributes.position.count, 0);
+    const verts = kinds.reduce((n, k) => n + geos[k][part].attributes.position.count + (lods[k] ? lods[k][part].attributes.position.count : 0), 0);
     const bm = createBatchedMesh(Math.max(1, capacity), verts, verts, materials[i]);
     bm.sortObjects = false;
     // three berekent de omhullende bol van een BatchedMesh één keer en ververst hem niet bij setMatrixAt: rijdende
     // auto's buiten die bol verdwenen (alleen lichten/kenteken zichtbaar). Selectie per auto (perObjectFrustumCulled) blijft.
     bm.frustumCulled = false;
     const ids = Object.fromEntries(kinds.map((k) => [k, bm.addGeometry(geos[k][part])]));
-    return { mesh: bm, ids, geos };
+    const lodIds = withLod ? Object.fromEntries(kinds.map((k) => [k, lods[k] ? bm.addGeometry(lods[k][part]) : ids[k]])) : null;
+    return { mesh: bm, ids, lodIds, geos };
   });
 }
 
