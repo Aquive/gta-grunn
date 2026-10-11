@@ -10,6 +10,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
 - [ ] Straatmaterialen: A-Kerkhof, haaks keperverband, goten bij OSM-banden, contextring/brugzijkant, Trompkade-overlap. (agent `straat3`, Sonnet)
+- [ ] Visuele controleronde langs alles wat 'niet in beeld gecontroleerd' is (bus, politie, belijning, wegwijzers, onderdoorgang, woonboten, parkeervakken, LOD, boerderij). (agent `beeldcheck`, Sonnet)
+- [ ] Groninger Museum-wiggen, rokende portiekfiguren, dichtheid Hoekstraat/Muurstraat, besturing B-toets. (agent `museum2`, Sonnet)
 
 ## Licht
 - [ ] Firefox: terugval `InstancedBatch` tekent ~35% meer driehoeken (geen per-instance culling); fps-winst niet hard gemeten (machine belast); Firefox mist `EXT_clip_control` (geen reversed depth) — z-fighting niet gecontroleerd; Playwright verwacht firefox-1555/webkit-2370 (`npx playwright install`). Testen: `?multidraw=0`.
