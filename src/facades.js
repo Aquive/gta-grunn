@@ -361,8 +361,10 @@ export function buildFacadeDetails(city, positions = new Float32Array(0)) {
   }
   if (gables.length) {
     const g = mergeGeometries(gables, false);
-    group.add(new THREE.LineSegments(new FastEdgesGeometry(g, 40),
-      pullTowardCamera(new THREE.LineBasicMaterial({ color: '#2b1d16', transparent: true, opacity: 0.55 }))));
+    const edges = new THREE.LineSegments(new FastEdgesGeometry(g, 40),
+      pullTowardCamera(new THREE.LineBasicMaterial({ color: '#2b1d16', transparent: true, opacity: 0.55 })));
+    edges.name = 'gevel-topgevel-randen';
+    group.add(edges);
   }
   group.userData.counts = counts;
   return group;
