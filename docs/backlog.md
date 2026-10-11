@@ -10,7 +10,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
 - [ ] Onderdoorgangen: Suikerzijdepad onder Laan 1940-1945 i.p.v. over de oprit. (agent `onderdoor`, Opus)
-- [ ] Botsing: studententerrassen, scooters/fietsen/seksshops Rosse buurt, seksshopdeur, spawnpunt Nieuwstad. (agent `botsing`, Sonnet)
 
 ## Licht
 - [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
@@ -19,7 +18,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Kades rest: credit-URL's waterschappen zijn homepages i.p.v. peilbesluiten; grens Eemsboezem/Electra zelf uit AHN afgeleid.
 - [ ] Verkeer: kant 2902 (Hoogkerk) geeft nog de meeste 'wielen op stoep' — smalle eilandstrook (~1,5 m) naast de rijstrook, rijstrook-offset daar bijstellen (`?x=-1519&z=656&h=1.0`); `roadSpecks` (vlakjes <8 m² → asfalt) effect niet geteld; bochtpaden fietsers niet in beeld gecontroleerd (`?x=202&z=662&h=3.2`).
 - [ ] Eilanden: doorsteek snijdt het hele eiland over de breedte, ook brede eilanden; smalle vluchtheuvels (fn voetpad) blijven plat; geen harde bandbotsing (2D-fysica); doorsteek niet in beeld gecontroleerd (kandidaat x=-17.4, z=-361).
-- [ ] Studenten: terrassen zonder botsing voor de speler; drinkhand in beeld nakijken (MOUTH_HAND y 1,5, opnieuw gebakken).
+- [ ] Studenten: drinkhand in beeld nakijken (MOUTH_HAND y 1,5, opnieuw gebakken); terrasbotsing per set niet in beeld gecontroleerd; heaters zonder botsing.
 - [ ] NDW-drukte: alleen zondag ~12:00 gemeten (actuele minuutwaarde) — fetch herhalen op een werkdag in de spits (`npm run fetch:ndw-intensiteit -- --herhaal=N`); tijdvakken niet gekoppeld aan `dayclock`; Hoendiep '35% te rustig' niet bevestigd.
 - [ ] Autohoogte/koplampvlek: lichtvlek op brugopritten niet in beeld gecontroleerd (spawn Abrug viel in het water); speler-fysica `wheelbase` in `TUNING` nog vast.
 - [ ] Inritten: hellingen effen gekleurd (geen bestratingstextuur); korte trede aan uiteinden randhelling mogelijk; BGT-uitrit zonder OSM-weg alleen bij stoep-/flat-buur; `inrittenFor` (~75 ms) kan naar build-time.
@@ -33,7 +32,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Busstrook Gedempte Zuiderdiep en buskeertijd niet visueel gecontroleerd.
 - [ ] Bus: livery-zwaai loopt over de ruiten; wielen sturen niet mee; geen derde deur; ~3.300 driehoeken per bus (LOD); gelede bus (18 m) vraagt ander agent-formaat in `traffic.js`.
 - [ ] Woonboten: ~155k driehoeken (~880/boot) en nooit geculd (één mesh per materiaal) — LOD of per-tegel; ark-daken ~1 m boven de kade; loopplank snijdt soms de kademuur.
-- [ ] Rosse buurt: scooters, fietsen en seksshopgevels zonder botsing; seksshopdeur nog geschat (`len*0.3`); portiekfiguren roken niet; Hoekstraat/Muurstraat op lage dichtheid — nagaan; spawn `?x=-135&z=520` zit in een muur.
+- [ ] Rosse buurt: portiekfiguren roken niet; Hoekstraat/Muurstraat op lage dichtheid — nagaan; botsing niet in beeld gecontroleerd (spawn `?x=-140.5&z=507.4`).
 - [ ] Bekijkmodus: torenframing (Martinitoren/Der Aa) en camerainkorting niet in beeld bekeken; camera tot 0,6 m van de gevel in steegjes; gevelstenen bestaan nog niet als data; geen gamepad-knop.
 - [ ] Politieauto's: striping, POLITIE-plaatsing en lichtkleuren niet in beeld gezien (`?wanted=3&time=night&copd=12`); geen halo (geen bloom-pass); afslagverbod-check alleen op het beste pad, startkant zonder voorganger.
 - [ ] NDW-borden: nog niet getekend C17–C21, D2/D3, F3/F4, J-borden (behalve J24); B3/B4/B5 benaderd; stapels > 1,6 m afgekapt (zonepalen missen 1–2 platen); kijkrichting alleen op eenrichtingswegen geijkt; data ~2022, `npm run fetch:verkeersborden`.
