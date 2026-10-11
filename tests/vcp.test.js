@@ -5,6 +5,7 @@ import { applyVcpOverrides, VCP_OVERRIDES } from '../src/lib/vcpOverrides.js';
 import { inDiepenring } from '../src/lib/diepenring.js';
 import { buildRoadGraph } from '../src/lib/roadGraph.js';
 import { ALLOWED_ACCESS } from '../src/lib/access.js';
+import { mergeCityTiles } from '../src/lib/cityTiles.js';
 import { turnAllowed } from '../src/lib/turnRestrictions.js';
 
 const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
@@ -90,7 +91,10 @@ describe('VCP op de echte data (public/city.json)', () => {
     expect(turnAllowed(g, 'car', from, south)).toBe(true); // linksaf de Herestraat in, naar de Herebinnensingel
   });
   it('busroutes blijven geldig: elk routepunt ligt binnen 12 m van een voor bussen toegestane weg', () => {
-    const g = buildRoadGraph(city.roads);
+    // routes lopen ook door de Hoogkerk-tegels (speelgebied-polygoon): dus kern + tegels
+    const full = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
+    mergeCityTiles(full, full.tiles.map((t) => JSON.parse(readFileSync(new URL(`../public/${t.file}`, import.meta.url), 'utf8'))));
+    const g = buildRoadGraph(full.roads);
     const ok = g.edges.filter((e) => e.kind === 'road' && ALLOWED_ACCESS.bus.has(e.access));
     const d = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz); };
     expect(city.busRoutes.length).toBeGreaterThan(0);

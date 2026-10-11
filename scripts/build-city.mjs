@@ -21,6 +21,8 @@ import { applyVcpOverrides, applyVcpTurnOverrides } from '../src/lib/vcpOverride
 import { playShapes, HK_CHURCH } from '../src/lib/hoogkerk.js';
 import { unionOutline, ringBounds, insideRing } from '../src/lib/playArea.js';
 import { pastureFences, roadsideTrees, treeRowTrees } from '../src/lib/countryside.js';
+import { buildBusRoutes } from '../src/lib/busRoutes.js';
+import { gtfsBusLines } from '../src/lib/busFleet.js';
 import { splitCity } from '../src/lib/cityTiles.js';
 import { treeFromRow, mergeTrees } from '../src/lib/gemeenteBomen.js';
 import { filterTrees } from '../src/lib/trees.js';
@@ -293,6 +295,14 @@ async function main() {
   }
   // Speelgebied: polygoon i.p.v. rechthoek; bounds = bbox ervan (kaart/grond), core = de oude binnenstad-rechthoek.
   city.playArea = ring;
+  { // Buslijnen: alle rijdende GTFS-lijnen (beide richtingen) uit de OSM-routerelaties, geknipt op het speelgebied
+    let gtfs = null;
+    try { gtfs = JSON.parse(await readFile('public/gtfs.json', 'utf8')); } catch { /* geen GTFS: oude keuze */ }
+    const toXZ = (n) => { const { x, z } = project(n.lat, n.lon); return [x, z]; };
+    const data = mergeTiles([merged, hk.osmData]);
+    city.busRoutes = buildBusRoutes(data, toXZ, { bounds: city.bounds, ring, ...(gtfs ? { lines: (([top, rest]) => [...top, '075', '315', '163', ...rest])([gtfsBusLines(gtfs).slice(0, 10), gtfsBusLines(gtfs).slice(10)]), max: 28 } : {}) });
+    console.log(`buslijnen: ${city.busRoutes.length} routes (${[...new Set(city.busRoutes.map((r) => r.ref))].join(', ')})`);
+  }
   const kerk = project(HK_CHURCH.lat, HK_CHURCH.lon);
   city.mapLabels = [{ label: HK_CHURCH.name, x: Math.round(kerk.x), z: Math.round(kerk.z), kind: 'kerk' }];
   city.core = core;
