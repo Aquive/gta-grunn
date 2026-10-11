@@ -5,7 +5,7 @@ import { groundLowY as surfaceY, underDeck, inSleuf } from './lib/surface.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TREE_TYPES, TREE_TYPE_NAMES, posHash } from './lib/treeTypes.js';
 import { generateTree, treeSeed, treeModelVariant, TREE_VARIANTS, mulberry32 } from './lib/treeGen.js';
-import { nearLod, treeDist, FADE_START, FADE_END } from './lib/treeImpostor.js';
+import { nearLod, failLod, treeDist, FADE_START, FADE_END } from './lib/treeImpostor.js';
 import { createTreeImpostors, TREE_DITHER_GLSL } from './treeImpostor.js';
 
 /**
@@ -454,13 +454,14 @@ export function buildTreeBatches(items) {
       if (renderer && !impostor.ready()) bake(renderer); // eenmalig (bake onthoudt de lopende belofte)
       if (impostor.failed() && uniforms.fadeOn.value) { // bak mislukt: geen impostor om naar te faden, de echte bomen blijven staan
         uniforms.fadeOn.value = 0;
-        for (const s of state) if (s.lod) { s.lod = 0; bark.setVisibleAt(s.b, true); leaves.setVisibleAt(s.l, true); }
+        lastX = lastZ = lastY = Infinity; // forceer meteen een LOD-ronde met de noodstraal
       }
-      if (uniforms.fadeOn.value === 0) return;
+      const failed = uniforms.fadeOn.value === 0;
       if (Math.hypot(camPos.x - lastX, camPos.z - lastZ, camPos.y - lastY) < 2) return;
       lastX = camPos.x; lastZ = camPos.z; lastY = camPos.y;
       for (const s of state) {
-        const lod = nearLod(treeDist(s.x, s.z, camPos.x, camPos.y, camPos.z), s.lod);
+        const d = treeDist(s.x, s.z, camPos.x, camPos.y, camPos.z);
+        const lod = failed ? failLod(d, s.lod) : nearLod(d, s.lod); // noodval: vertakt tot ~250 m, daarbuiten verborgen
         if (lod === s.lod) continue;
         s.lod = lod;
         bark.setVisibleAt(s.b, !lod);
