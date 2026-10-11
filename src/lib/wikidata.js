@@ -68,6 +68,7 @@ export function mergeDetails(items, bindings) {
 
 /** Is dit item relevant genoeg voor het afgeleide bestand? */
 export function isRelevant(it, cat = categoryOf(it.types)) {
+  if (it.force) return !!it.nl; // handmatige override (EXTRA_QIDS in fetch-wikidata.mjs)
   if (!cat || !it.nl) return false;
   if (/^Q\d+$/.test(it.nl)) return false;
   if (it.sl >= 3 || (cat !== 'huis' && cat !== 'gebouw')) return true;
@@ -78,7 +79,7 @@ export function isRelevant(it, cat = categoryOf(it.types)) {
 export function deriveItems(raw, ring = null) {
   const out = [];
   for (const it of raw) {
-    const c = categoryOf(it.types);
+    const c = categoryOf(it.types) ?? (it.force ? 'gebouw' : null);
     if (!isRelevant(it, c)) continue;
     const { x, z } = project(it.lat, it.lon);
     if (ring && !pointInPolygon([x, z], ring)) continue;
@@ -134,13 +135,18 @@ export function mapLabelCandidates(items, manual = [], { near = 45 } = {}) {
  * Dichtheidsregel: bij `scale` px/m maximaal de beste labels met minstens `minGapPx` schermafstand ertussen
  * en score >= minScore(scale). Greedy op score. Gebruikt door de grote kaart.
  */
-export function pickLabels(cands, scale, { minGapPx = 90, view = null } = {}) {
+export function pickLabels(cands, scale, { minGapPx = 90, view = null, charPx = 0, lineH = 16, avoid = [], avoidCharPx = charPx } = {}) {
   const minScore = scale < 0.35 ? 30 : scale < 0.7 ? 15 : scale < 1.4 ? 8 : 0;
+  // Tekstrechthoek in schermpixels (label rechts van het punt, 7 px offset); zonder charPx of label alleen het punt.
+  const rect = (c, cw) => { const w = c.label && cw ? c.label.length * cw : 0; return { x0: c.x * scale - 4, x1: c.x * scale + 7 + w, y0: c.y0 ?? c.z * scale - lineH / 2, y1: c.z * scale + lineH / 2 }; };
+  const hit = (a, b) => a.x0 < b.x1 + 2 && b.x0 < a.x1 + 2 && a.y0 < b.y1 && b.y0 < a.y1;
+  const placed = avoid.map((m) => rect(m, avoidCharPx));
   const chosen = [];
   for (const c of cands) {
     if (c.score < minScore) break;
     if (view && (c.x < view.minX || c.x > view.maxX || c.z < view.minZ || c.z > view.maxZ)) continue;
-    if (chosen.some((o) => Math.hypot(o.x - c.x, o.z - c.z) * scale < minGapPx)) continue;
+    if (chosen.some((o) => Math.hypot(o.x - c.x, o.z - c.z) * scale < (charPx ? minGapPx / 3 : minGapPx))) continue;
+    if (charPx) { const r = rect(c, charPx); if (placed.some((p) => hit(r, p))) continue; placed.push(r); }
     chosen.push(c);
   }
   return chosen;
