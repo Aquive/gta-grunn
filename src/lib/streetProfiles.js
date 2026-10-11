@@ -6,6 +6,7 @@
 //   rijbaan  — materiaal voor rijbaanvlakken (BGT asfalt/rijklinker); weglaten = volgens de BGT;
 //   stoep    — materiaal voor trottoir, voetgangersgebied, overige verharding en parkeervlakken;
 //   fietspad — materiaal voor vrijliggende fietspaden;
+//   (rijbaan 'rijklinker90' / 'keperGeel90' = keperverband 90° gedraaid: rug van de visgraat dwars op de rijrichting)
 //   vlak     — true: geen trottoirbanden/goot (straat of plein ligt op één niveau, bv. voetgangersgebied).
 // Materiaalsleutels: zie groundSurface.SURFACE_MATERIALS.
 // Bronnen: BGT (PDOK, profiel per straat gecontroleerd met scripts/ground-mix.mjs --street), Street View/Mapillary
@@ -26,7 +27,10 @@ export const STREET_PROFILES = Object.freeze({
   Vismarkt: { rijbaan: 'rijklinker', stoep: 'kinderkopjes', vlak: true },
   // A-Kerkhof (rond de Der Aa-kerk) en Munnekeholm: rustig geel-bruin baksteen ook op de rijbaan, geen bruinrode
   // rijklinker (gebruiker 2026-10-10: "ineens rode klinkers"); het A-Kerkhof ligt op één niveau.
-  Akerkhof: { rijbaan: 'baksteen', stoep: 'baksteen', vlak: true },
+  // Straatbeeld/ter plaatse: het A-Kerkhof ligt vol gebakken klinkers in keperverband (OSM zegt ten onrechte paving_stones);
+  // de rijbaan wordt daarom geel-bruine keper (HANDMATIGE OVERRIDE, niet uit data). Rond de Der Aa-kerk zelf ligt natuursteen
+  // (hardsteen): dat is een klein vlak zonder eigen BGT-klasse en blijft baksteen.
+  Akerkhof: { rijbaan: 'keperGeel', stoep: 'baksteen', vlak: true },
   Munnekeholm: { rijbaan: 'baksteen', stoep: 'baksteen' },
   // Keienstraten in de binnenstad: rijbaan van kinderkopjes/keien (stoep blijft gebakken klinker, met banden en goot).
   // Bron per straat: OSM surface=sett/cobblestone op de rijbaan én BGT-rijbaan met fysiek voorkomen 'sierbestrating'

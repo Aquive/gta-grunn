@@ -43,6 +43,13 @@ describe('kerbPieces', () => {
     for (const p of k) expect(Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1])).toBeLessThanOrEqual(3.001);
     for (const p of k) expect(Math.abs(p.a[1])).toBeCloseTo(2.875, 2);
   });
+  it('elk stuk heeft een buitennormaal (van de as af) voor de goot aan de rijbaanzijde', () => {
+    for (const p of kerbPieces([road(1, 6, [[0, 0], [30, 0]])])) {
+      expect(Math.hypot(p.nx, p.nz)).toBeCloseTo(1, 6);
+      expect(Math.sign(p.nz)).toBe(Math.sign(p.a[1]));
+    }
+    for (const p of kerbPieces([road(1, 6, [[0, 0], [0, 30]])])) expect(Math.sign(p.nx)).toBe(Math.sign(p.a[0]));
+  });
   it('geen band over een zijstraat', () => {
     const k = kerbPieces([road(1, 6, [[0, 0], [30, 0]]), road(2, 6, [[15, 0], [15, 40]])]);
     const gap = k.filter((p) => p.a[0] > 13 && p.b[0] < 17 && p.a[1] > 0);

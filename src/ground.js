@@ -26,7 +26,7 @@ export const groundHeight = (cls, it) => (LAYER_Y[it?.layer] ?? GREEN) + (OVERLA
 const OVERLAP_BIAS = { kunstwerk: 0.006, kade: 0.006, spoor: 0.003 };
 
 /** Gemiddelde textuurkleur per bestratingstype (tint = doelkleur / dit); winkel/visgraat/kinderkopjes ongetint. */
-const PAVE_MEAN = { baksteen: BAKSTEEN_MEAN, tegel: TEGEL.palette[0].hex, korrel: KORREL.mean, asfalt: KORREL.mean };
+const PAVE_MEAN = { baksteen: BAKSTEEN_MEAN, tegel: TEGEL.palette[0].hex, korrel: KORREL.mean, asfalt: KORREL.mean, keper: '#7a5a49' /* = rijklinker */ };
 
 const ownMaterials = new Map();
 function materialFor(key) {
