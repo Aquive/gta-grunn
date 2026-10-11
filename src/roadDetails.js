@@ -6,6 +6,7 @@ import { kerbCarriage, kerbSide, markable, isRaised } from './lib/groundSurface.
 import { liftY } from './lib/surface.js';
 import { buildParkingBays } from './parkingBays.js';
 import { onewayArrows, arrowTris } from './lib/onewayArrows.js';
+import { laneLines, bikeLanes, busLanes, blockQuads, bikeCrossingQuads, stopLineQuads } from './lib/laneMarkings.js';
 
 // Wegmarkering (kantlijnen, haaientanden, zebra's: één merge) en trottoirbanden met goot (één merge). Puur visueel.
 // Met de BGT-grondlaag (city.groundCover, lib/groundSurface.js) liggen de banden op de BGT-grens tussen rijbaan en
@@ -21,6 +22,8 @@ const EDGE_COLOR = '#8f8c85';     // opsluitband: grijs beton
 const KERB_TOP = ROAD + 0.05;     // lage band (stoep/fietspad op PED/CYCLE): ~5 cm boven de rijbaan
 const RAISED_TOP = SIDEWALK + 0.01; // band van de verhoogde stoep: 1 cm boven de stoep (zichtbare rand), ~12 cm boven de rijbaan
 const EDGE_W = 0.1;               // breedte opsluitband
+const BIKE_RED = '#9b4130';       // rood asfalt van de fietsstrook (iets lichter dan het BGT-fietspad: dunne coating op de rijbaan)
+const BIKE_Y = MARKING - 0.008;   // fietsstrook: onder de witte markering, boven de rijbaan
 const GUTTER_Y = ROAD + 0.006;    // goot net boven de rijbaan, onder de markering (MARKING)
 
 function flatGeometry(tris, y) {
@@ -120,6 +123,24 @@ export function buildRoadDetails(city) {
     else if (m.k === 'g') { for (const t of teethTriangles(m)) if (ok(t)) tris.push(triUp(t)); }
   }
   addOnewayArrows(roads, ok, tris);
+  // Datagedreven belijning uit OSM (lib/laneMarkings.js): midden-/rijstrookstrepen, fietsstrook-lijnen, busstrook + BUS-tekst,
+  // blokmarkering bij verkeerslichten, fietsoversteken, stopstrepen. Alles alleen op de BGT-rijbaan (ok).
+  const lanes = bikeLanes(roads, index), bus = busLanes(roads, index);
+  const white = [...laneLines(roads, index), ...lanes.lines, ...bus.lines, ...bus.text];
+  for (const m of city.markings ?? []) {
+    if (m.k === 'b') white.push(...blockQuads(m));
+    else if (m.k === 'f') white.push(...bikeCrossingQuads(m));
+    else if (m.k === 's') white.push(...stopLineQuads(m));
+  }
+  for (const q of white) if (ok(q)) tris.push(...quadTris(q));
+  const redTris = [];
+  for (const q of lanes.red) if (ok(q)) redTris.push(...quadTris(q));
+  if (redTris.length) {
+    const mesh = new THREE.Mesh(flatGeometry(redTris, BIKE_Y), layerMaterial(new THREE.MeshLambertMaterial({ color: BIKE_RED, side: THREE.DoubleSide }), 'MARKING'));
+    mesh.name = 'fietsstroken';
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
   if (tris.length) {
     const mesh = new THREE.Mesh(flatGeometry(tris, MARKING), layerMaterial(new THREE.MeshLambertMaterial({ color: '#f2f2ee', side: THREE.DoubleSide }), 'MARKING'));
     mesh.name = 'wegmarkering';

@@ -11,6 +11,7 @@ const WFS = 'https://maps.groningen.nl/geoserver/geo-data/ows';
 
 export const LAYERS = Object.freeze({
   lichtmasten: 'geo-data:Lichtmasten gemeente Groningen',
+  verkeerslichten: 'geo-data:Verkeerslichten gemeente Groningen',
   containersHuisvuil: 'geo-data:Containers_Huisvuil',
   containersGlas: 'geo-data:Containers_Glas',
   containersPapier: 'geo-data:Containers_Papier',

@@ -4,6 +4,7 @@
  */
 import { filterTrees } from './trees.js';
 import { mergeTrees } from './gemeenteBomen.js';
+import { wallPointFromRow, spanPointFromRow, signalFromRow, edgeIndex, placeWallLamps, placeSpanLamps, mergeSignals } from './gevelLampen.js';
 import { lampFromRow, containerFromRow, chargerFromRow, fountainFromRow, styleLamps, orientChargers } from './gemeenteObjecten.js';
 
 /** Een gemeentepunt telt pas als "op de rijbaan" als het meer dan dit (m) binnen de nominale wegrand ligt. */
@@ -40,9 +41,23 @@ export function buildGemeenteObjecten(layers, city, project, accept = () => true
   const fountains = clean(conv(layers.fonteinen, fountainFromRow), 0);
   stats.fountains = { kept: fountains.kept.length, removed: fountains.removed };
 
+  // Wand- en overspanningsverlichting: op de gevel gezet resp. met kabel naar de gevels aan weerszijden (lib/gevelLampen.js).
+  const facades = edgeIndex(city.buildings);
+  const wall = placeWallLamps(conv(layers.lichtmasten, wallPointFromRow), facades);
+  const span = placeSpanLamps(conv(layers.lichtmasten, spanPointFromRow), facades);
+  stats.wall = wall.stats;
+  stats.span = span.stats;
+
+  // Verkeerslichten: gemeente leidend (met rot langs de weg); OSM-signalen binnen 15 m vervallen, de rest blijft.
+  const sigs = clean(conv(layers.verkeerslichten, signalFromRow), 0);
+  const osmSigs = city.props.filter((p) => p.kind === 'signal');
+  const sig = mergeSignals(sigs.kept, osmSigs, city.roads);
+  stats.signals = { ...sig.stats, removed: sigs.removed };
+
   const props = [
-    ...city.props.filter((p) => p.kind !== 'lamp'),
+    ...city.props.filter((p) => p.kind !== 'lamp' && p.kind !== 'signal'),
     ...styled, ...containers.kept, ...orientChargers(chargers.kept, city.roads), ...fountains.kept,
+    ...wall.lamps, ...span.lamps, ...sig.signals,
   ];
   return { props, stats };
 }

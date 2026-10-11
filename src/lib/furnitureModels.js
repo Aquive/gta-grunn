@@ -95,6 +95,39 @@ export function highwayLampGeometry() {
 
 export const LAMP_GEOMETRIES = Object.freeze({ classic: classicLampGeometry, modern: modernLampGeometry, highway: highwayLampGeometry });
 
+// ---- Gevel- en kabelverlichting (gemeente: wandverlichting, overspanningsverlichting) --------------------------------
+
+const FIXTURE = '#2a2e31', CABLE = '#1b1d1f';
+
+/** Wandarmatuur (lokaal: gevel op x = 0, +x = van de gevel af, y = 0 op montagehoogte): bevestigingsplaat, korte arm en lantaarn met gloeiend glas. */
+export function wallLampGeometry() {
+  return merge([
+    box(0.04, 0.26, 0.12, 0.02, 0, 0, FIXTURE), // plaat
+    tube([0.03, 0.05, 0], [0.3, 0.12, 0], 0.018, FIXTURE, 6), // arm
+    cyl(0.1, 0.07, 0.04, 0.3, 0.14, 0, FIXTURE, 10), // kap
+    paint(new THREE.CylinderGeometry(0.085, 0.07, 0.28, 10, 1, true).translate(0.3, -0.04, 0), GLOW), // glas
+    cyl(0.07, 0.07, 0.03, 0.3, -0.19, 0, FIXTURE, 10), // onderkant
+  ]);
+}
+
+/** Hangarmatuur aan een kabel (lokaal: y = 0 op het ophangpunt van de kabel, armatuur hangt eronder). */
+export function spanLampGeometry() {
+  return merge([
+    tube([0, 0, 0], [0, -0.38, 0], 0.012, CABLE, 4), // ophanging
+    lathe([[0.0, -0.36], [0.07, -0.36], [0.3, -0.5], [0.3, -0.53], [0.0, -0.53]], FIXTURE, 12), // kap/armatuurhuis
+    paint(new THREE.CircleGeometry(0.26, 12).rotateX(Math.PI / 2).translate(0, -0.535, 0), GLOW), // lichtvlak onderaan
+  ]);
+}
+
+/** Kabel van gevelpunt a naar het ophangpunt j en (optioneel) verder naar b; punten [x, y, z] in wereldmeters. */
+export function spanCableGeometry(a, j, b = null) {
+  const parts = [tube(a, j, 0.011, CABLE, 3)];
+  if (b) parts.push(tube(j, b, 0.011, CABLE, 3));
+  parts.push(box(0.1, 0.1, 0.1, a[0], a[1], a[2], FIXTURE));
+  if (b) parts.push(box(0.1, 0.1, 0.1, b[0], b[1], b[2], FIXTURE));
+  return merge(parts);
+}
+
 // ---- Banken (lokaal: zitting kijkt naar +z, rug op -z) ---------------------------------------------------------
 
 const WOOD = '#8f6b43', WOOD_DARK = '#6e5033', IRON = '#26302a', STEEL = '#50565b', CONCRETE = '#a09d95';

@@ -60,7 +60,7 @@ describe('extractMarkings', () => {
       { x: 15, z: 0, tags: { crossing: 'traffic_signals' } },
       { x: 10, z: 40, tags: { highway: 'give_way' } }, // geen weg in de buurt
     ], roads);
-    expect(m.map((x) => x.k)).toEqual(['g', 'z']);
+    expect(m.map((x) => x.k)).toEqual(['g', 'z', 'b']); // verkeerslichten: blokmarkering
     expect(m[0].rot).toBeCloseTo(Math.PI / 2, 1);
     expect(m[0].w).toBe(6);
   });

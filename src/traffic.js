@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
 import { footprintPose } from './lib/surface.js';
-import { createBusGeometries, createBusMaterials, BUS } from './bus-mesh.js';
+import { createBusGeometries, createBusMaterials, createBusWheelGeometry, BUS } from './bus-mesh.js';
 import { layerMaterial } from './layers.js';
 import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js';
 import { taxiColor } from './lib/taxi.js';
@@ -206,6 +206,11 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     buses.forEach((a, i) => cell.setX(i, a.route));
     busG.display.setAttribute('cell', cell);
   }
+  // wielen: eigen InstancedMesh (4 per bus), draaien met de gereden afstand
+  const busWheels = make(createBusWheelGeometry(), busM.body, buses, 4);
+  const wheelPos = BUS.axles.flatMap((az) => [-1, 1].map((sx) => ({ sx, az })));
+  const wheelM = new THREE.Matrix4(), wheelSpin = new THREE.Matrix4();
+  let lastT = null;
   const bikeSets = [make(bg.frame, vc(), bikes), make(bg.wheels, vc({ roughness: 0.9 }), bikes)];
   // fietsers: Kenney-figuur in trapcyclus via de gedeelde VAT-renderer (variaties op id, los van de voetgangers)
   getPeople().addSource({ list: bikes, kind: 'rider', idBase: 100000, visible: () => traffic.placed !== false });
@@ -292,6 +297,28 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
         m.setMatrixAt(i, mat);
       }
       m.instanceMatrix.needsUpdate = true;
+    }
+    { // buswielen: rolhoek uit de snelheid (alleen bij beweging), linkerwielen gespiegeld
+      const dt = lastT === null ? 0 : Math.min(0.1, Math.max(0, nowSeconds - lastT)); lastT = nowSeconds;
+      const wm = busWheels.m;
+      wm.count = show ? buses.length * 4 : 0;
+      wm.visible = show && buses.length > 0;
+      busM.lights.userData.night.value = head;
+      for (let j = 0; j < buses.length; j++) {
+        const a = buses[j];
+        a.spin = ((a.spin ?? 0) + (a.speed ?? 0) * dt / BUS.wheelR) % (Math.PI * 2);
+        for (let k = 0; k < 4; k++) {
+          const i = j * 4 + k;
+          if (a.removed) { wm.setMatrixAt(i, hidden); continue; }
+          const { sx, az } = wheelPos[k];
+          pose(a, alpha);
+          wheelM.makeTranslation(sx * BUS.wheelX, BUS.wheelY, az);
+          if (sx < 0) wheelM.multiply(wheelSpin.makeRotationY(Math.PI)).multiply(wheelSpin.makeRotationX(a.spin));
+          else wheelM.multiply(wheelSpin.makeRotationX(-a.spin));
+          wm.setMatrixAt(i, tmp.multiplyMatrices(mat, wheelM));
+        }
+      }
+      wm.instanceMatrix.needsUpdate = true;
     }
     for (let b = 0; b < batches.length; b++) {
       const { mesh } = batches[b];
