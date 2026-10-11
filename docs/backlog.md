@@ -9,7 +9,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] buildings.bin (10 MB) verkleinen (v6) en tegels streamen. (agent `streamen`, Opus)
-- [ ] Inritten: bestrating op hellingen, tredes aan uiteinden, gemiste uitritten. (agent `inritten2`, Sonnet)
 - [ ] LOD geparkeerde auto's (~840k driehoeken) en onbekende MeshStandardMaterial-mesh (342k, 38 draws). (agent `parkeerlod`, Sonnet)
 
 ## Licht
@@ -30,7 +29,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Studenten: drinkhand en terrasbotsing niet in beeld gecontroleerd.
 - [ ] NDW-drukte: alleen zondag ~12:00 gemeten (actuele minuutwaarde) — fetch herhalen op een werkdag in de spits (`npm run fetch:ndw-intensiteit -- --herhaal=N`); tijdvakken niet gekoppeld aan `dayclock`; Hoendiep '35% te rustig' niet bevestigd.
 - [ ] Autohoogte: bus-wielbasis speler 6 m vs. mesh 6,7 m (vastgepind in `car.test`); politie zonder eigen speler-tuning. A-brug-spawn: `?fresh=1&x=-466&z=310.4&h=-1.47`.
-- [ ] Inritten: hellingen effen gekleurd (geen bestratingstextuur); korte trede aan uiteinden randhelling mogelijk; BGT-uitrit zonder OSM-weg alleen bij stoep-/flat-buur; `inrittenFor` (~75 ms) kan naar build-time.
+- [ ] Inritten: aansluitende hellingen in een bocht kunnen een klein wiggat/overlap hebben; flanken alleen gemeten, niet in beeld (`?fresh=1&cam=-185.4,125.3&from=s&d=4&y=1.8&time=12:00&clock=0`); `inrittenFor` (~75 ms) blijft runtime (`STREET_PROFILES` live).
 - [ ] Boerderijen: deur vaak in de lange zijgevel (BAG knipt kopgevels); uilenbord ontbreekt; riet alleen kleur; kop-hals-romp als één pand zonder deur; lichtstraat +1 draw call per tegel (≤5); rolpoort loods en lichtstraat niet in beeld (`?x=-3447&z=437&h=1.57&fresh=1`).
 - [ ] Volgers: hondenblaf (`audio.bark`) niet beluisterd; niet in het spel bekeken (`?crowddemo=x,z`).
 - [ ] Straatmaterialen rest: Trompkade-fix (straatnaam-buur, `lifted` 0,03) niet in beeld bevestigd (`?x=655&z=520&h=3.14`); `rijklinker90`/`keperGeel90` bestaan maar geen straat ingesteld (bron nodig); natuursteen rond Der Aa-kerk; goot/contextring/brugzijkant niet in beeld gecontroleerd.
