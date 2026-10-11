@@ -11,6 +11,7 @@ import { MODEL_DIMS, carModelFor, drivingStyle } from './carModels.js';
 import { laneOffset } from './laneOffset.js';
 import { createNearPool, boxOfPoints } from './nearPool.js';
 import { rectIntersectsPolygon, distToSegment } from './polygon.js';
+import { BUS_FRONT_DOOR } from './busDims.js';
 import { approachesFromRight, mustStopForSignal, turnIndicator } from './trafficSignals.js';
 
 export const SPEC = {
@@ -196,7 +197,8 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     const proj = (list, radius) => list.map((p) => projectOnto(points, cum, Array.isArray(p) ? p : [p.x, p.z])).filter((s) => s.d <= radius).map((s) => s.t);
     // OSM-/abri-haltes langs de route en de GTFS-haltes van de lijn (eigen richting, dus de goede straatkant); haltes < 15 m na elkaar tellen als één
     const stopAt = [...proj([...(r.stops ?? []), ...stops].filter((p) => !p.shelter || onRightOf(points, p)), STOP_RADIUS), ...proj(r.gtfsStops ?? [], GTFS_STOP_RADIUS)]
-      .sort((a, b) => a - b).filter((t, i, all) => i === 0 || t - all[i - 1] >= 15);
+      .sort((a, b) => a - b).filter((t, i, all) => i === 0 || t - all[i - 1] >= 15)
+      .map((t) => Math.max(0, t - BUS_FRONT_DOOR)); // bus-t = midden van de bus: de voordeur (BUS_FRONT_DOOR m voor het midden) komt bij het hokje/de paal te staan
     const count = Math.max(1, r.count ?? 1), length = cum.at(-1);
     return { ref: r.ref ?? null, label: r.label ?? null, points, cum, length, stops: stopAt, count, layover: busLayover(r.perHour, count, length) };
   });

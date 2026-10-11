@@ -27,7 +27,7 @@ describe('bussen stoppen bij het bushokje', () => {
   it('bushalte = hokje geprojecteerd op de rijstrook', () => {
     const tr = run([{ x: 150, z: 5, shelter: true }]);
     expect(tr.routes[0].stops).toHaveLength(1);
-    expect(tr.routes[0].stops[0]).toBeCloseTo(150, 0);
+    expect(tr.routes[0].stops[0]).toBeCloseTo(150 - 4.7, 0);
   });
   it('hokje aan de overkant (linkerkant) telt niet voor deze richting', () => {
     expect(run([{ x: 150, z: -5, shelter: true }]).routes[0].stops).toHaveLength(0);

@@ -45,6 +45,8 @@ import { buildProps } from './props.js';
 import { busStopsAtShelters } from './lib/abriPlacement.js';
 import { busLabels, applyGtfsStopNames } from './lib/gtfsMatch.js';
 import { planFleet, gtfsStopsOnRoute } from './lib/busFleet.js';
+import { haltePalen } from './lib/haltepaal.js';
+import { createHaltePalen } from './haltepaal.js';
 import { buildMarket } from './market.js';
 import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
@@ -247,6 +249,7 @@ async function main() {
   const arrow = createArrow(); scene.add(arrow.mesh);
   const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city)); // rijgrens + contextring (async) + tegel-culling
   const traffic = createTraffic(buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions }), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
+  { const paal = createHaltePalen(haltePalen(city.busRoutes, busStopsAtShelters(city))); if (paal) scene.add(paal); } // GTFS-haltes zonder bushokje: haltepaal (+1 draw call)
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   const boys = createBoys(city); // twee jongens (8 en 10) in de Kerkstraat bij nr. 86
   scene.add(createStudents(city, positions, { obstacles: collisionPolygons }).group); // studentenverenigingen: spandoeken + studenten met bier (+2 draw calls)
