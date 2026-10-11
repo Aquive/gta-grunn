@@ -4,7 +4,7 @@ export function createInput(target = window) {
   const down = new Set();
   let race = false, share = false, interact = false, gpRespawn = false, gpPause = false;
   const sources = []; // extra invoerbronnen (touch): () => {steer, throttle, handbrake}
-  let respawn = false, skip = false, mute = false, changelog = false, dayCycle = false, map = false, photo = false, menu = false, highscores = false;
+  let respawn = false, skip = false, mute = false, changelog = false, dayCycle = false, map = false, photo = false, menu = false, highscores = false, help = false;
   let weather = false;
   target.addEventListener('keydown', (e) => {
     down.add(e.code);
@@ -17,7 +17,8 @@ export function createInput(target = window) {
     if (e.code === 'KeyK' && !e.repeat) map = true;
     if (e.code === 'KeyP' && !e.repeat) photo = true;
     if (e.code === 'Escape' && !e.repeat) menu = true;
-    if (e.code === 'KeyH' && !e.repeat) highscores = true;
+    if (e.code === 'KeyB' && !e.repeat) highscores = true;
+    if ((e.code === 'KeyH' || e.key === '?') && !e.repeat) help = true;
     if (e.code === 'KeyG' && !e.repeat) race = true;
     if (e.code === 'KeyL' && !e.repeat) share = true;
     if (e.code === 'KeyE' && !e.repeat) interact = true;
@@ -58,6 +59,7 @@ export function createInput(target = window) {
     consumeMap() { const r = map; map = false; return r; },
     consumePhoto() { const r = photo; photo = false; return r; },
     consumeMenu() { const r = menu; menu = false; return r; },
+    consumeHelp() { const r = help; help = false; return r; },
     consumeHighscores() { const r = highscores; highscores = false; return r; },
     consumeRespawn() { const r = respawn; respawn = false; return r; },
   };
