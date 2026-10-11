@@ -4,7 +4,7 @@
 // alleen waar een horecazaak (OSM amenity=bar/cafe/restaurant/pub) in de buurt zit; een volledige set waar de
 // strook diep genoeg is, anders een smal bistrotafeltje met twee stoelen tegen de gevel.
 // Looppaden (OSM-voetpaden over het plein, met hun breedte) en rijbanen blijven vrij; niets in gebouwen.
-import { bboxOf, pointInPolygon, distToSegment, segmentsIntersect } from './polygon.js';
+import { bboxOf, pointInPolygon, distToSegment, segmentsIntersect, polygonTester } from './polygon.js';
 
 export const HORECA = new Set(['bar', 'cafe', 'restaurant', 'pub', 'biergarten']);
 /** Plaatsen die een terrasopstelling krijgen (naam van het plein in city.plazas). */
@@ -13,7 +13,15 @@ export const TERRACE_PLAZAS = ['Poeleplein'];
 export const FACADE_TERRACE_PLAZAS = ['Grote Markt'];
 
 /** Alle terrasopstellingen van de stad: { sets, bistros, screens, planters, heaters } (gedeeld door market.js en treeKeepouts.js). */
+const terraceMemo = new WeakMap();
 export function cityTerraces(city) {
+  // market.js en treeKeepouts.js vragen allebei; de uitkomst is alleen-lezen en hangt alleen van de stadsdata af
+  let all = terraceMemo.get(city);
+  if (!all) { all = computeTerraces(city); terraceMemo.set(city, all); }
+  return all;
+}
+
+function computeTerraces(city) {
   const all = { sets: [], bistros: [], screens: [], planters: [], heaters: [] };
   const inputs = terraceInputs(city);
   const run = (names, opts) => {
@@ -68,6 +76,20 @@ export function distToRing(p, ring) {
   return m;
 }
 
+/**
+ * Zelfde uitkomst als distToRing(p, ring) < d, maar segmenten waarvan de omhullende verder dan d van p ligt worden
+ * overgeslagen (hun afstand is dan zeker ≥ d) en de eerste treffer is genoeg.
+ */
+export function ringCloserThan(p, ring, d) {
+  const px = p[0], pz = p[1], lim = d + 1e-9;
+  const hit = (a, b) => !(Math.min(a[0], b[0]) - px > lim || px - Math.max(a[0], b[0]) > lim || Math.min(a[1], b[1]) - pz > lim || pz - Math.max(a[1], b[1]) > lim)
+    && distToSegment(p, a, b) < d;
+  for (let i = 0; i < ring.length - 1; i++) if (hit(ring[i], ring[i + 1])) return true;
+  const n = ring.length;
+  if (n > 1 && (ring[0][0] !== ring[n - 1][0] || ring[0][1] !== ring[n - 1][1])) return hit(ring[n - 1], ring[0]);
+  return false;
+}
+
 const near = (box, b, pad) => box.minX - pad <= b.maxX && box.maxX + pad >= b.minX && box.minZ - pad <= b.maxZ && box.maxZ + pad >= b.minZ;
 
 /**
@@ -94,8 +116,9 @@ export function createFitTest(polygon, { paths = [], roads = [], buildings = [] 
     .filter((ring) => ring[0][0] > pb.minX - 150 && ring[0][0] < pb.maxX + 150 && ring[0][1] > pb.minZ - 150 && ring[0][1] < pb.maxZ + 150)
     .map((ring) => ({ ring, box: bboxOf(ring) })).filter((b) => near(pb, b.box, 4));
   const lines = [...pathSegs, ...roadSegs];
+  const inPlaza = polygonTester(polygon); // exact gelijk aan pointInPolygon, sneller bij veel tests
   const fits = (ring, canopyCentre) => {
-    for (const p of ring) if (!pointInPolygon(p, polygon) || distToRing(p, polygon) < WALL_GAP) return false;
+    for (const p of ring) if (!inPlaza(p[0], p[1]) || ringCloserThan(p, polygon, WALL_GAP)) return false;
     const box = bboxOf(ring);
     for (const s of lines) {
       if (!near(box, s.box, s.half)) continue;
@@ -105,12 +128,12 @@ export function createFitTest(polygon, { paths = [], roads = [], buildings = [] 
       if (!near(box, b.box, PARASOL_R + 0.1)) continue;
       for (const p of ring) if (pointInPolygon(p, b.ring)) return false;
       for (let i = 0; i < b.ring.length - 1; i++) if (ringSegmentDistance(ring, b.ring[i], b.ring[i + 1]) < WALL_GAP) return false;
-      if (canopyCentre && distToRing(canopyCentre, b.ring) < PARASOL_R + 0.1) return false;
+      if (canopyCentre && ringCloserThan(canopyCentre, b.ring, PARASOL_R + 0.1)) return false;
     }
     return true;
   };
   /** Ligt het randpunt tegen een gevel (gebouw binnen 1,5 m)? Open pleinranden (straatmond) krijgen geen zijterras. */
-  const facadeAt = (p) => blds.some((b) => distToRing(p, b.ring) < 1.5);
+  const facadeAt = (p) => blds.some((b) => ringCloserThan(p, b.ring, 1.5));
   return { fits, facadeAt };
 }
 
@@ -174,7 +197,7 @@ export function plazaTerraces(polygon, { paths = [], roads = [], buildings = [],
 
   // --- midden: raster, beste verschuiving (meeste sets) ---
   // ruimte voor een windscherm aan beide lange zijden (SCREEN_ROOM) zit in de vrij-test
-  const centreOk = (x, z) => distToRing([x, z], polygon) >= centreMin && fits(rectRing(x, z, rot, SET_SIZE, SET_SIZE + 2 * SCREEN_ROOM), [x, z]);
+  const centreOk = (x, z) => !ringCloserThan([x, z], polygon, centreMin) && fits(rectRing(x, z, rot, SET_SIZE, SET_SIZE + 2 * SCREEN_ROOM), [x, z]);
   let best = null;
   for (let ou = 0; withCentre && ou < pitch; ou += 0.75) {
     for (let on = 0; on < pitch; on += 0.75) {

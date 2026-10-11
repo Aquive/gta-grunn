@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MODEL_DIMS } from './lib/carModels.js';
+import { MODEL_DIMS, WHEEL_SPEC } from './lib/carModels.js';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -79,15 +79,15 @@ function createBigVehicle(kind) {
     pivot.add(panel); body.add(pivot);
     doorPivots.set(side < 0 ? 'left' : 'right', pivot);
   }
-  const wr = bus ? 0.5 : 0.36;
+  const spec = WHEEL_SPEC[kind], wr = spec.radius;
   const tireGeo = new THREE.CylinderGeometry(wr, wr, 0.3, 16), rimGeo = new THREE.CylinderGeometry(wr * 0.6, wr * 0.6, 0.31, 8);
   const wheels = [];
-  const axles = bus ? [-L / 2 + 2.1, L / 2 - 2.4] : [-L / 2 + 1.0, L / 2 - 1.0];
+  const axles = bus ? [-3.1, 3.6] : [-spec.wheelbase / 2, spec.wheelbase / 2];
   for (const sx of [-1, 1]) for (const az of axles) {
-    const pivot = new THREE.Group(); pivot.position.set(sx * (W / 2 - 0.1), wr, az);
+    const pivot = new THREE.Group(); pivot.position.set(sx * (bus ? W / 2 - 0.12 : spec.track), wr, az);
     const roll = new THREE.Group();
     const tire = new THREE.Mesh(tireGeo, rubber), r = new THREE.Mesh(rimGeo, rim);
-    tire.rotation.z = r.rotation.z = Math.PI / 2; tire.castShadow = true;
+    tire.rotation.z = r.rotation.z = Math.PI / 2; tire.castShadow = true; tire.userData.carPart = r.userData.carPart = 'wheel';
     roll.add(tire, r); pivot.add(roll); body.add(pivot);
     wheels.push({ pivot, roll, front: az === axles[0], wr });
   }
@@ -113,7 +113,9 @@ function createBigVehicle(kind) {
 export function carProfile(kind) {
   const p = PROFILES[kind] ?? PROFILES.hatchback;
   const d = MODEL_DIMS[kind] ?? EXTRA_DIMS[kind] ?? MODEL_DIMS.hatchback;
-  return { shoulder: 0.09, tumble: 0.1, noseTaper: 0.1, ...p, L: d.length, W: d.width };
+  const w = WHEEL_SPEC[kind] ?? WHEEL_SPEC.hatchback;
+  // wielmaten uit WHEEL_SPEC (lib/carModels.js); de achteras volgt uit de wielbasis
+  return { shoulder: 0.09, tumble: 0.1, noseTaper: 0.1, ...p, L: d.length, W: d.width, R: w.radius, clear: w.clear, axleR: d.length - p.axleF - w.wheelbase, track: w.track };
 }
 
 /** Punten [x, y, r] (r = afrondingsstraal van die hoek) naar een Shape met kwadratische afrondingen. */
@@ -389,7 +391,7 @@ function createPassengerCar(kind, opts = {}) {
   for (const sx of [-1, 1]) {
     for (const az of [zf + p.axleF, zr - p.axleR]) {
       const pivot = new THREE.Group();
-      pivot.position.set(sx * (W / 2 - 0.14), R, az);
+      pivot.position.set(sx * p.track, R, az);
       const roll = new THREE.Group();
       const tire = new THREE.Mesh(tireGeo, mat.rubber);
       const rim = new THREE.Mesh(rimGeo, mat.rim);

@@ -23,6 +23,33 @@ export const MODEL_DIMS = {
   taxi: { length: 4.7, width: 1.83 },
 };
 
+/**
+ * Wielmaten per carrosserie (m), de enige bron voor mesh (car-mesh.js), verkeer, geparkeerde auto's, politie en speler:
+ * radius = bandstraal (wielas op y = radius, dus de band raakt y = 0), wheelbase = afstand voor-/achteras,
+ * track = x van het wiel-midden t.o.v. de hartlijn, clear = bodemvrijheid van de carrosserie (altijd < radius, de wielkast).
+ * Het voetafdruk-vlak (footprintPose) gebruikt halve wielbasis en track, zodat de vier banden op het wegdek staan.
+ */
+export const WHEEL_SPEC = {
+  city: { radius: 0.29, wheelbase: 2.4, track: 0.69, clear: 0.26 },
+  hatchback: { radius: 0.31, wheelbase: 2.62, track: 0.74, clear: 0.26 },
+  ev: { radius: 0.34, wheelbase: 2.77, track: 0.77, clear: 0.28 },
+  suv: { radius: 0.37, wheelbase: 2.72, track: 0.78, clear: 0.34 },
+  wagon: { radius: 0.33, wheelbase: 2.8, track: 0.78, clear: 0.27 },
+  sedan: { radius: 0.32, wheelbase: 2.82, track: 0.78, clear: 0.26 },
+  mpv: { radius: 0.33, wheelbase: 2.77, track: 0.78, clear: 0.3 },
+  sport: { radius: 0.34, wheelbase: 2.55, track: 0.82, clear: 0.2 },
+  taxi: { radius: 0.33, wheelbase: 2.8, track: 0.78, clear: 0.26 },
+  transporter: { radius: 0.37, wheelbase: 3.1, track: 0.84, clear: 0.3 },
+  bestelbus: { radius: 0.38, wheelbase: 2.8, track: 0.85, clear: 0.45 },
+  bus: { radius: 0.5, wheelbase: 6.7, track: 1.13, clear: 0.45 },
+};
+
+/** Halve wielbasis en track voor footprintPose; onbekende soort = hatchback. */
+export function wheelFootprint(kind) {
+  const w = WHEEL_SPEC[kind] ?? WHEEL_SPEC.hatchback;
+  return { hl: w.wheelbase / 2, hw: w.track };
+}
+
 /** Aandeel per carrosserie in het verkeer en op parkeerplaatsen (taxi's apart, zie lib/taxi.js). Som = 1. */
 export const MODEL_SHARE = [
   ['hatchback', 0.28],

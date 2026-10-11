@@ -17,7 +17,7 @@ import { createVehicleSwap } from './vehicles.js';
 import { createInteractions } from './interactions.js';
 import { abriItems, facadeItems } from './lib/interactSources.js';
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
-import { createSky } from './sky.js';
+import { createSky, skyEnvironment } from './sky.js';
 import { createDayCycle } from './daycycle.js';
 import { createGuard, guardedLoop } from './lib/guard.js';
 import { formatClock, pedestrianDensity, trafficDensity, bikeDensity, busDensity } from './lib/dayclock.js';
@@ -40,6 +40,7 @@ import { createDevNotes } from './devNotes.js';
 import { applyPlaceFixes } from './lib/placeFixes.js';
 import { createMissionUi } from './missions-ui.js';
 import { createCar, stepCar, tuningFor } from './lib/car.js';
+import { wheelFootprint } from './lib/carModels.js';
 import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
 import { busStopsAtShelters } from './lib/abriPlacement.js';
@@ -82,7 +83,8 @@ import { carriagewayTest } from './lib/carriageway.js';
 import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, liftStatic } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
-import { applyGroundProfiles } from './lib/groundSurface.js';
+import { applyGroundProfiles, isRaised, kerbCarriage } from './lib/groundSurface.js';
+import { inrittenFor } from './lib/inritten.js';
 import { rampPaving, groundPavingMaterialFor } from './ground.js';
 import { inDiepenring } from './lib/diepenring.js';
 import { createLiftField } from './lib/ramps.js';
@@ -92,6 +94,7 @@ import { decodeGround, assignGroundTiles } from './lib/bgt.js';
 import { loadCityTiles, playEdgeBrake, clampToPlay, createTileCuller } from './hoogkerk.js';
 import { buildCountryside } from './countryside.js';
 import { createTufts } from './tufts.js';
+import { createLoadTimer } from './lib/loadTiming.js';
 
 const FIXED_DT = 1 / 60;
 const rideSmooth = createRideSmoother();
@@ -162,6 +165,7 @@ async function loadNdwIntensity() {
 }
 
 async function main() {
+  const { step: lt, times: loadTimes } = createLoadTimer(); globalThis.__loadTimes = loadTimes; // laadtijd per onderdeel
   await paintLoading(4, 'Kaartgegevens laden');
   const pavingP = preparePavingTextures(); // bestratingstexturen in een worker, parallel aan het laden
   const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles();
@@ -191,15 +195,22 @@ async function main() {
       gtfsStops: gtfs && labels[i].stopIdx ? gtfsStopsOnRoute(r.points, labels[i].stopIdx, gtfs.stops) : [] }));
   }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
+  lt('data');
   await paintLoading(24, 'Stadsgegevens verwerken');
+  lt('paint24');
   applyPaving(city); // bestrating binnen de diepenring (winkelklinker/visgraat, paveWidth tot de gevels), dus vóór initSurface
+  lt('applyPaving');
   // Eén bron per oppervlak: BGT-materiaal per vlak (straatprofielen), OSM-stroken alleen nog waar geen BGT ligt (lib/groundSurface.js)
   if (city.ground.length) {
     const lf = createLiftField(city.bridges ?? []);
     const { index, replaced } = applyGroundProfiles(city, { lifted: (x, z) => lf.lift(x, z) > 0.005 });
     city.groundCover = { at: index.at, replaced }; // voor trottoirbanden en markering (roadDetails.js)
+    // afgeschuinde inritten/oversteken: verlaagde band + hellingen (lib/inritten.js, puur; surface.js en roadDetails.js lezen city.inrit)
+    city.inrit = inrittenFor(city.ground, index, { markings: city.markings, isRaised, isCarriage: kerbCarriage, skip: (x, z) => lf.lift(x, z) > 0.005 });
   }
+  lt('applyGroundProfiles');
   initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)
+  lt('initSurface');
 
   // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).
   const renderer = new THREE.WebGLRenderer({ antialias: true, reversedDepthBuffer: true });
@@ -229,63 +240,107 @@ async function main() {
   setupDepth(renderer, sun);
   const SUN_OFFSET = sun.userData.offset = sun.position.clone(); // daycycle past dit aan
   const SNAP = 2;
+  // Shaders voorcompileren terwijl de stad nog gebouwd wordt: renderer.compile maakt de programma's aan zonder op de
+  // GPU te wachten (de driver compileert parallel), zodat het eerste frame niet op de compilatie blokkeert. De
+  // omgevingsmap staat er al vóór, anders tellen de MeshStandardMaterials straks een andere shadervariant.
+  const skyEnv = skyEnvironment(renderer);
+  scene.environment = skyEnv;
+  const warmCam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1.0, 1500);
+  const precompile = () => { try { renderer.compile(scene, warmCam); } catch (e) { console.warn('voorcompileren mislukt', e); } };
   await paintLoading(35, 'Renderer starten');
+  lt('renderer');
 
   await pavingP; // meestal al klaar; anders schildert pavingTextures() zelf
+  lt('pavingWait');
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
+  lt('buildWorld');
   buildCountryside(city, world); // sloten, hekken/schrikdraad, heggen, struiken (per tegel; countryside.js)
+  lt('countryside');
   const tufts = createTufts(world.userData.groundMask); // 3D-grasplukjes/bloemen/riet rond de camera (+1 call)
   if (tufts) scene.add(tufts.mesh);
+  lt('tufts');
   scene.add(buildLandmarks(city));
+  lt('landmarks');
   const props = buildProps(city);
   scene.add(props.group);
+  lt('props');
   collisionPolygons.push(...props.collisionPolygons);
   const graffiti = buildGraffiti(city, positions); scene.add(graffiti.group); collisionPolygons.push(...graffiti.collisionPolygons);
+  lt('graffiti');
   const signsGroup = buildSigns(city, positions);
   scene.add(signsGroup);
+  lt('signs');
   const furniture = buildFurniture(city); scene.add(furniture.group); collisionPolygons.push(...furniture.collisionPolygons);
+  lt('furniture');
   const bordenNdw = buildVerkeersborden(city); scene.add(bordenNdw.group); collisionPolygons.push(...bordenNdw.collisionPolygons);
+  lt('verkeersborden');
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
+  lt('market');
   scene.add(buildFacadeDetails(city, positions));
+  lt('facadeDetails');
   scene.add(buildBuildingDetails(city));
+  lt('buildingDetails');
   scene.add(buildStreetStyles(city));
+  lt('streetStyles');
   const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
+  lt('canals');
   const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
+  lt('railways');
+  precompile();
   await paintLoading(58, 'Straten en gebouwen bouwen');
+  lt('paint58');
   const arrow = createArrow(); scene.add(arrow.mesh);
   const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city)); // rijgrens + contextring (async) + tegel-culling
+  lt('edge+context');
   const roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions });
   const flow = flowWeightsFor(roadGraph, city.roads, await loadNdwIntensity(), CAR_SPACING); // NDW-ijking van de drukte per weg
   if (new URLSearchParams(location.search).get('debug') === '1') console.info('[ndw] gekoppeld', flow?.matched.length ?? 0, 'meetpunten,', flow?.inherited ?? 0, 'kanten geërfd');
   const traffic = createTraffic(roadGraph, { flowWeights: flow?.weights ?? null, cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
+  lt('traffic');
   { const paal = createHaltePalen(haltePalen(city.busRoutes, busStopsAtShelters(city))); if (paal) scene.add(paal); } // GTFS-haltes zonder bushokje: haltepaal (+1 draw call)
   const peds = createPedestrianSystem(city); scene.add(peds.group);
+  lt('pedestrians');
   const boys = createBoys(city); // twee jongens (8 en 10) in de Kerkstraat bij nr. 86
+  lt('boys');
   scene.add(createStudents(city, positions, { obstacles: collisionPolygons }).group); // studentenverenigingen: spandoeken + studenten met bier (+2 draw calls)
+  lt('students');
   const redLight = createRedLight(city); globalThis.__gtaRedLight = redLight; scene.add(redLight.group); // rosse buurt Nieuwstad: raamvitrines, neon, scooters, kijkers (+4 draw calls)
+  lt('redLight');
   const roadDetailsGroup = buildRoadDetails(city).group; scene.add(roadDetailsGroup);
+  lt('roadDetails');
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh, carriagewayTest(baseY)); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
+  lt('parked');
   // Brugopritten (terrain.js): statische grondobjecten op het hoogteveld leggen, grondlap over de opritten (+1 draw call).
   // Wat al op surfaceY/footprintY staat (verkeer, voetgangers, geparkeerde auto's, terrassen) loopt vanzelf mee.
   for (const [obj, maxHeight] of [[world, 1.5], [props.group, Infinity], [furniture.group, Infinity], [bordenNdw.group, Infinity], [railways.group, Infinity], [roadDetailsGroup, Infinity], [edge.mesh, Infinity]]) liftStatic(obj, { maxHeight, maxEdge: 4 });
+  lt('liftStatic');
   const rampGround = city.ground?.length
     ? buildRampGround(city, groundPavingMaterialFor(), { paving: rampPaving(inDiepenring) }) // bestrating, geen effen lap
     : buildRampGround(city, world.getObjectByName('grondvlak')?.material ?? new THREE.MeshLambertMaterial({ color: '#8a8478' }));
   if (rampGround) world.add(rampGround);
+  lt('rampGround');
   scene.add(buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex).group);
+  lt('wallAds');
   const gulls = createSeagulls(city); scene.add(gulls.group);
+  lt('gulls');
   const grid = createGrid(collisionPolygons, 50);
+  lt('grid');
   peds.setGrid(grid);
   const police = createPoliceSystem(city, grid); scene.add(police.group);
+  lt('police');
   const wrongWay = createWrongWayWatch(city.roads);
   const pedZone = createPedZoneWatch(city.roads);
   const horse = createHorse(city, { police }); scene.add(horse.group); // Haflinger in de Kerkstraat (Hoogkerk); botst via police.nearbyRects
+  lt('wrongWay+horse');
+  precompile();
   await paintLoading(78, 'Verkeer plaatsen');
+  lt('paint78');
 
   const q = new URLSearchParams(location.search);
   initLang();
   const weather = createWeather(scene, world.userData.roadMaterials, { rain: q.get('weather') === 'rain' }); scene.add(weather.points);
+  lt('weather');
   // dev: na herladen verder waar je was (lib/devResume.js); ?fresh=1 of een expliciete ?x=&z= gaat voor
   const resume = import.meta.env.DEV && wantsResume(q) ? loadResume(sessionStorage) : null;
   const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
@@ -298,8 +353,10 @@ async function main() {
   scene.add(carMesh.group);
   const onFoot = createOnFootSystem({ car, grid, carMesh });
   scene.add(onFoot.group);
+  lt('car+onFoot');
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
-  const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
+  const sky = createSky(scene, renderer, skyEnv); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
+  lt('vehicles+sky+day');
   if (q.get('debug') === '1') window.__game = { bordenNdw, car, grid, onFoot, traffic, parked, carMesh, vehicles, props, market, city, renderer, scene, day };
   if (resume && !q.has('time')) day.hours = resume.hours;
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
@@ -308,7 +365,10 @@ async function main() {
   if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
   for (const [m, on] of landmarkEmissives()) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
   day.registerHeadlights(trafficMeshes); // koplampen + lichtvlek van het verkeer 's avonds
+  lt('emissives');
+  precompile();
   await paintLoading(90, 'Speler en omgeving voorbereiden');
+  lt('paint90');
 
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
   let inspect = null;
@@ -332,6 +392,7 @@ async function main() {
   const input = createInput();
   const hud = createHud(city);
   const monumentSign = createMonumentSign(city, () => game.paused);
+  lt('hud+input');
   hud.setTraffic(traffic.agents.filter((a) => a.kind === 'bus'));
   const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren') });
   const helpEl = document.getElementById('help');
@@ -376,9 +437,11 @@ async function main() {
     return roofCache.get(k);
   };
   const bigmap = createBigMap(city, game);
+  lt('bigmap');
   const freecam = createFreeCam(camera, renderer.domElement, game);
   const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
   addPhotoFacades(scene, menu); // echte gevelfoto's (taak 47), ?photos=0 schakelt uit
+  lt('menu+photos');
   const interact = createInteractions({ camera, onFoot, vehicles });
   if (q.get('debug') === '1') window.__interact = interact;
   if (!inspect && !carFront) { // bekijkbare dingen aanmelden: abri-posters + gevels met info (Wikidata/RCE)
@@ -387,8 +450,10 @@ async function main() {
     const li = getLandmarkInfo();
     if (li) interact.registry.addMany(facadeItems(city.buildings, li, groundY));
   }
+  lt('interact');
   const helpOverlay = createHelpOverlay({ dev: import.meta.env.DEV });
   const extras = createExtras({ scene, city, car, input, menu, carKind, inspect });
+  lt('help+extras');
   const b = city.bounds;
 
   // Missies: 'rij naar straat X'. Gepauzeerd in inspectiemodus.
@@ -545,7 +610,8 @@ async function main() {
     const actor = onFoot.actor;
     const pose = interpolatePose(prev, actor, acc / FIXED_DT);
     const carPose = onFoot.active ? car : pose;
-    const foot = footprintPose(carPose.x, carPose.z, carPose.heading, car.tuning.wheelbase / 2, car.tuning.width / 2 - 0.1);
+    const wfp = wheelFootprint(carMesh.kind ?? carKind); // banden per carrosserie (WHEEL_SPEC)
+    const foot = footprintPose(carPose.x, carPose.z, carPose.heading, wfp.hl, wfp.hw);
     const carFoot = rideSmooth(carPose.x, carPose.z, foot.y, foot.pitch, dt, foot.roll); // vering: zacht de stoep op/af (lib/rideSmooth.js)
     carMesh.group.position.set(carPose.x, carFoot.y, carPose.z);
     carMesh.group.rotation.set(carFoot.pitch, -carPose.heading, carFoot.roll, 'YXZ'); // oprit: kantelt mee; half op de stoep: rolt
@@ -625,7 +691,9 @@ async function main() {
     }
     fpsCounter.update(now);
   }
+  lt('rest');
   loadingReady();
+  { let n = 0; const tf = () => requestAnimationFrame(() => { lt(`raf${++n}`); if (n < 4) tf(); }); tf(); } // eerste frames (shadercompile/upload)
   requestAnimationFrame(frame);
 }
 

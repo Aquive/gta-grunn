@@ -4,6 +4,8 @@ import { edgeDashes, kerbPieces, zebraQuads, teethTriangles, KERB, createSegInde
 import { groundKerbs, raisedEdges, KERB_PROFILE } from './lib/groundCover.js';
 import { kerbCarriage, kerbSide, markable, isRaised } from './lib/groundSurface.js';
 import { liftY } from './lib/surface.js';
+import { rampTris } from './lib/inritten.js';
+import { SURFACE_MATERIALS } from './lib/groundSurface.js';
 import { buildParkingBays } from './parkingBays.js';
 import { onewayArrows, arrowTris } from './lib/onewayArrows.js';
 import { laneLines, bikeLanes, busLanes, blockQuads, bikeCrossingQuads, stopLineQuads } from './lib/laneMarkings.js';
@@ -71,10 +73,15 @@ function pushGutter(a, b, nx, nz, tris, cols, gut, gc) {
 
 function toGeometry(tris, colors, gut = []) {
   const v = new Float32Array(tris.length * 9), c = new Float32Array(tris.length * 9), gu = new Float32Array(tris.length * 9).fill(-1);
-  tris.forEach((t, i) => t.forEach((p, k) => {
-    v.set(p, i * 9 + k * 3); c.set(colors[i], i * 9 + k * 3);
-    if (gut[i]) gu.set([gut[i][2 + k], gut[i][0], gut[i][1]], i * 9 + k * 3);
-  }));
+  for (let i = 0; i < tris.length; i++) { // = v.set(p, …) per hoekpunt, zonder de kleine set-aanroepen
+    const t = tris[i], col = colors[i], g = gut[i];
+    for (let k = 0; k < t.length; k++) {
+      const p = t[k], o = i * 9 + k * 3;
+      v[o] = p[0]; v[o + 1] = p[1]; v[o + 2] = p[2];
+      c[o] = col[0]; c[o + 1] = col[1]; c[o + 2] = col[2];
+      if (g) { gu[o] = g[2 + k]; gu[o + 1] = g[0]; gu[o + 2] = g[1]; }
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(v, 3));
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
@@ -103,6 +110,28 @@ function bgtKerbTris(pieces, tris, cols, gut = []) {
     boxTris([a, b, [b[0] + nx * kerb, b[1] + nz * kerb], [a[0] + nx * kerb, a[1] + nz * kerb]], PLAZA, KERB_TOP, tris);
     while (cols.length < tris.length) cols.push(kc);
     pushGutter(a, b, nx, nz, tris, cols, gut, gc);
+  }
+}
+
+const RAMP_KERB = '#a39e92';   // helling bij een oversteek: stoeptegels
+// ongetinte materialen (kleur '#ffffff': textuur levert de kleur): gemiddelde kleur van de steen
+const RAMP_UNTINTED = { winkel: '#b59a6b', visgraat: '#8a5a4c', kinderkopjes: '#7f766c', rijklinker: '#7a4a3c' };
+const RAMP_BAR = '#f2f2ee';    // zebrabalk op de helling
+
+/** Hellingen (lib/inritten.js) in dezelfde mesh als de banden: vlakke kleur van het stoepmateriaal (zebra: witte balken). */
+export function rampMeshTris(ramps, tris, cols) {
+  const bar = lin(RAMP_BAR), kerb = lin(RAMP_KERB), cache = new Map();
+  const colorOf = (r) => {
+    if (r.kind !== 'edge') return kerb;
+    if (!cache.has(r.mat)) {
+      const c = SURFACE_MATERIALS[r.mat]?.color;
+      cache.set(r.mat, c ? lin(c === '#ffffff' ? RAMP_UNTINTED[r.mat] ?? RAMP_KERB : c) : kerb);
+    }
+    return cache.get(r.mat);
+  };
+  for (const r of ramps) {
+    const c = colorOf(r);
+    for (const t of rampTris(r)) { tris.push(t.p.map(([x, y, z]) => [x, y, z])); cols.push(t.bar ? bar : c); }
   }
 }
 
@@ -161,7 +190,7 @@ export function buildRoadDetails(city) {
   const roads = city.roads;
   const index = createSegIndex(roads);
   const cover = city.ground?.length ? city.groundCover ?? null : null;
-  const ok = cover ? (pts) => pts.every(([x, z]) => markable(cover, x, z)) : () => true;
+  const ok = cover ? (pts) => { for (let i = 0; i < pts.length; i++) if (!markable(cover, pts[i][0], pts[i][1])) return false; return true; } : () => true;
 
   const tris = [];
   for (const q of edgeDashes(roads, index)) if (ok(q)) tris.push(...quadTris(q));
@@ -204,7 +233,10 @@ export function buildRoadDetails(city) {
     const skip = (x, z) => !cover.replaced(x, z);
     bgtKerbTris(groundKerbs(city.ground, cover, { isCarriage: kerbCarriage, isSide: kerbSide, skip }), kTris, kCols, kGut);
     // een grenspunt ligt altijd op de BGT: alleen de opritten overslaan (goedkoper dan cover.replaced)
-    raisedKerbTris(raisedEdges(city.ground, cover, { isRaised, isCarriage: kerbCarriage, skip: (x, z) => liftY(x, z) > 0.005 }), kTris, kCols, kGut);
+    // met de afgeschuinde inritten (city.inrit, main.js): geen band over de verlaagde stukken, helling in plaats daarvan
+    const edges = city.inrit?.edges ?? raisedEdges(city.ground, cover, { isRaised, isCarriage: kerbCarriage, skip: (x, z) => liftY(x, z) > 0.005 });
+    raisedKerbTris(edges, kTris, kCols, kGut);
+    rampMeshTris(city.inrit?.ramps ?? [], kTris, kCols);
     const legacy = roads.flatMap((r) => (r.group === 'road' && r.drawRuns
       ? r.drawRuns.filter((_, k) => !r.runFill?.[k]).map((points) => ({ ...r, points })) : []));
     osmKerbTris(kerbPieces(legacy, index).filter(({ a, b }) => !cover.replaced((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)), kTris, kCols);

@@ -21,8 +21,8 @@ export function groundBuffers(items, { keyOf, heightOf, colorOf, kindOf = () => 
     const ck = `${it.cls}|${it.surf ?? ''}|${it.mat ?? ''}`;
     let col = colors.get(ck);
     if (!col) { col = colorOf(it.cls, it.surf ?? '', it); colors.set(ck, col); }
-    const contour = it.rings[0].map(([x, z]) => new Vector2(x, z));
-    const holes = it.rings.slice(1).map((r) => r.map(([x, z]) => new Vector2(x, z)));
+    const contour = it.rings[0].map((c) => new Vector2(c[0], c[1]));
+    const holes = it.rings.slice(1).map((r) => r.map((c) => new Vector2(c[0], c[1])));
     let faces;
     try { faces = ShapeUtils.triangulateShape(contour, holes); } catch { continue; }
     if (!faces.length) continue;
@@ -31,16 +31,17 @@ export function groundBuffers(items, { keyOf, heightOf, colorOf, kindOf = () => 
     if (!a) { a = { pos: [], col: [], kind: [], uv: [] }; acc.set(key, a); }
     const kind = kindOf(it.cls, it);
     const f = frameOf(it);
-    for (const [i, j, k] of faces) {
-      const p = pts[i], q = pts[j], r = pts[k];
+    const emit = (v) => {
+      a.pos.push(v.x, y, v.y); a.col.push(col[0], col[1], col[2]); a.kind.push(kind);
+      if (f) a.uv.push(v.x * f[0] + v.y * f[1], (v.y - f[3]) * f[0] - (v.x - f[2]) * f[1]);
+      else a.uv.push(v.x, v.y);
+    };
+    for (let t = 0; t < faces.length; t++) {
+      const face = faces[t], p = pts[face[0]], q = pts[face[1]], r = pts[face[2]];
       // omhoog gericht: (q − p) × (r − p) heeft positieve y als (dz1·dx2 − dx1·dz2) > 0
       const up = (q.y - p.y) * (r.x - p.x) - (q.x - p.x) * (r.y - p.y) > 0;
-      const tri = up ? [p, q, r] : [p, r, q];
-      for (const v of tri) {
-        a.pos.push(v.x, y, v.y); a.col.push(col[0], col[1], col[2]); a.kind.push(kind);
-        if (f) a.uv.push(v.x * f[0] + v.y * f[1], (v.y - f[3]) * f[0] - (v.x - f[2]) * f[1]);
-        else a.uv.push(v.x, v.y);
-      }
+      emit(p);
+      if (up) { emit(q); emit(r); } else { emit(r); emit(q); }
     }
   }
   const out = new Map();

@@ -34,10 +34,14 @@ function materialOf(value) {
 }
 
 const CHURCH_BUILDINGS = new Set(['church', 'chapel', 'cathedral']);
-/** Soort pand voor de gevelclassificatie (taak 45): 'church' | 'warehouse' | undefined. */
+const FARM_BUILDINGS = new Set(['farm', 'farmhouse']);
+const BARN_BUILDINGS = new Set(['barn', 'farm_auxiliary', 'cowshed', 'stable', 'sty', 'agricultural', 'livestock']);
+/** Soort pand voor de gevelclassificatie (taak 45) en boerderijherkenning (lib/farms.js): 'church' | 'warehouse' | 'farm' | 'barn' | undefined. */
 function buildingKindOf(t) {
   if (CHURCH_BUILDINGS.has(t.building) || t.amenity === 'place_of_worship') return 'church';
   if (t.building === 'warehouse') return 'warehouse';
+  if (FARM_BUILDINGS.has(t.building)) return 'farm';
+  if (BARN_BUILDINGS.has(t.building)) return 'barn';
   return undefined;
 }
 

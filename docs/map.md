@@ -32,12 +32,13 @@ x = oost, z = zuid, y = omhoog. `main.js` laadt alles en draait de framelus (`fr
 | Speler | `src/lib/car.js` (rijden), `onFoot.js`, `src/player.js`, `vehicles.js`, `camera.js`, `lib/collision.js` |
 | Dag/nacht, weer | `src/daycycle.js`, `lib/dayclock.js`, `sky.js`, `weather.js` |
 | UI | `hud.js`, `bigmap.js`, `menu.js` (`addControl`), `helpOverlay.js` + `lib/controls.js` (toets H/?: alle besturing; highscores = B), `missions-ui.js`, `arrow.js`, `changelog.js`, `strings.js`, `credits.js` |
-| Buitengebied | `context.js` (contextring), `countryside.js`, `hoogkerk.js`, `lib/playArea.js` |
+| Buitengebied | `context.js` (contextring), `countryside.js`, `hoogkerk.js`, `lib/playArea.js`; boerderijen/schuren in de tegels: `lib/farms.js` (`classifyFarms` herkenning uit BAG-gebruik/footprint/dichtheid/OSM-`kind`, `farmLook` kleuren; haakt in `materials.js` `prepareFarms`/`facadeOf`/`roofHex` en `facadegen.js` blinde wanden + wit kozijn) |
 | Dev | `devNotes.js` (F8-meldtoets → `docs/backlog.md` Inbox), `lib/devResume.js` (herladen op dezelfde plek), `fps.js`, `freecam.js` |
 
 ## Snelle knoppen (override-tabellen: één regel per melding, eerst hier kijken)
 | Wens | Tabel |
 |---|---|
+| Afgeschuinde inritten/oversteken | `src/lib/inritten.js` (pure: `inrittenFor` → `city.inrit` {edges, ramps}, main.js na `applyGroundProfiles`; verlaagde band + helling bij zebra's en stoep→vlak stoepvlak), gelezen door `surface.js` (t:4) en `roadDetails.js` (`rampMeshTris`, in de bandenmesh) |
 | Straatmateriaal / stoep / vlak plein per straat | `src/lib/streetProfiles.js` `STREET_PROFILES` |
 | Boom, bank, prullenbak, fietsenrek, bord, lantaarn weg/verplaatsen/toevoegen, boomsoort | `src/lib/placeFixes.js` `PLACE_FIXES` |
 | Verkeerstoegang / knip / eenrichting waar OSM fout is | `src/lib/vcpOverrides.js` |
@@ -60,6 +61,7 @@ Welke bron waarvoor, wat nog nuttig is en wat leeg bleek: `docs/databronnen-stat
 - Hoogte nooit hard op 0 of een constante zetten: `surfaceY(x,z)` (kades, bruggen, Hoendiep liggen hoger/lager).
 - Vlakke lagen via `layers.js`; nieuwe meshes met per-vertex-offsets: `geometry.userData.lifted`/`noLift` zetten.
 - `buildings.bin` alleen via `decodeBuildings`. `BatchedMesh` met bewegende instances: `frustumCulled = false`.
+- Laadtijd: `window.__loadTimes` (en `performance.measure` 'load:*') geeft ms per onderdeel; nieuw systeem in `main.js` → eigen `lt('naam')`. In hete lussen geen array-destructuring (`const [x, z] = p` is in V8 3–12× trager dan `p[0]`/`p[1]`). Shaders worden tijdens het laden voorgecompileerd (`precompile()`); `scene.environment` staat daarom al vroeg.
 - Draw calls: nieuwe features +≤4 (instancing/merging). Meet met `?stats=1`.
 - Elke fout in de framelus zet alleen dat subsysteem uit (`safe(naam, fn)`), met rode melding linksboven.
 - Nieuwe databron → `src/credits.js` + README. Geen tokens in client-code.
@@ -69,3 +71,4 @@ Welke bron waarvoor, wat nog nuttig is en wat leeg bleek: `docs/databronnen-stat
 - Worktree `.superpowers/new-wt.sh <naam>`; landen `.superpowers/land.sh <naam> "<omschrijving>"`.
 - Stadsdata opnieuw na wijziging bouwscripts: `node scripts/build-city.mjs`.
 - Smoke: `node .superpowers/smoke.mjs http://localhost:5173/ "" "?time=night"`.
+- Wielmaten per carrosserie (radius, wielbasis, track, bodemvrijheid): `WHEEL_SPEC`/`wheelFootprint` in `src/lib/carModels.js` voedt mesh, verkeer, geparkeerd, politie en speler; koplamp-lichtvlek volgt het wegdek via `src/lib/beamDrape.js` (instance-attribuut `drape`, vertex-shader in `traffic.js`).
