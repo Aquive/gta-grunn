@@ -9,6 +9,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Cel-culling voor context-gebouwen en gebouwmeshes per tegel; Hoendiep-schaduw mee-ditheren. (agent `cellen2`, Sonnet)
+- [ ] buildings.bin (10 MB) verkleinen (v6) en tegels streamen. (agent `streamen`, Opus)
+- [ ] Datum in sessie, lantaarns op echte schemer, vaste `&date=` in smoke/screenshots. (agent `datum`, Sonnet)
 
 ## Licht
 - [ ] Schaduw/seizoen: werpers >45 m (Martinitoren) of >600 m zonwaarts vallen bij heel lage zon buiten het frustum; 3–6° breder testen; lage-zon-lichtbijsturing (`LOW_SUN_SKY`/`LOW_SUN_SUN` in `dayclock.js`) is een smaakkeuze; smoke/screenshots zonder `&date=` wisselen per dag van seizoen — `&date=` vastzetten in regressies; gevelramen in de winter al ~15:45 aan terwijl verkeer de klok volgt; datum niet in sessionStorage.
