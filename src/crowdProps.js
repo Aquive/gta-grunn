@@ -9,11 +9,13 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export const PROP_KIND = { stroller: 1, rollator: 2, dog: 3, leash: 4 };
 const LEG = { FL: 1, FR: 2, HL: 3, HR: 4, tail: 5, earDrop: 6, earUp: 7, wheel: 8 };
 
-/** Afgelegde weg (m, wereld) → nieuwe wielfase (m in modelruimte, gewikkeld); wielhoek = fase / straal. Sprongen (≥1 m) tellen niet. */
+/** Afgelegde weg (m, wereld, met teken: negatief = achteruit) → nieuwe wielfase (m in modelruimte, gewikkeld); wielhoek = fase / straal. Sprongen (≥1 m) tellen niet. */
 export function advanceWheelPhase(phase, moved, scale = 1) {
-  if (!(moved < 1) || !(scale > 0)) return phase;
-  return (phase + moved / scale) % 1000;
+  if (!(Math.abs(moved) < 1) || !(scale > 0)) return phase;
+  return (((phase + moved / scale) % 1000) + 1000) % 1000;
 }
+/** Verplaatsing (dx, dz) langs de kijkrichting van het model (heading h: vooruit = (sin h, −cos h)); negatief bij achteruit. */
+export const signedAlong = (dx, dz, h) => dx * Math.sin(h) - dz * Math.cos(h);
 export const wheelAngle = (phase, radius) => phase / radius;
 
 const c3 = (hex) => new THREE.Color(hex);

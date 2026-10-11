@@ -74,14 +74,17 @@ async function buildAtlas(images) {
   return tex;
 }
 
+const timeUniform = { value: 0 }; // seconden; voor het haarbriesje
 function createMaterial(atlas, vatTex, rowsPerFrame, pivots) {
   const mat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.86, metalness: 0, flatShading: true });
   const { cols, rows, cell, gutter } = ATLAS;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uVat = { value: vatTex };
+    shader.uniforms.uTime = timeUniform;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 uniform highp sampler2D uVat;
+uniform float uTime;
 attribute vec4 aAnim;   // clipstart, frames, fase 0..1, atlascel
 attribute vec4 aAcc;    // tas-kleur (lineair), masker zichtbare onderdelen (bit part-1)
 attribute vec4 aLook;   // kledingkleur rok/pet (lineair), voorover buigen (rad)
@@ -110,6 +113,16 @@ if (aLook.w > 0.0) { // ouderen: romp voorover rond de heup, overgang over ~25 c
   float dy = transformed.y - hip.y, dz = transformed.z - hip.z, ca = cos(a), sa = sin(a);
   transformed.y = hip.y + dy * ca + dz * sa;
   transformed.z = hip.z - dy * sa + dz * ca;
+}
+if (aPart > 3.5 && aPart < 4.5) { // lang haar: de lok onder het hoofd zwiept na met de pas (2 stappen per cyclus) en een zacht briesje
+  vec3 hp2 = mix(vatPos(${pivots.head}, i0), vatPos(${pivots.head}, i1), ft);
+  float w = clamp((hp2.y + 0.1 - transformed.y) / 0.2, 0.0, 1.0);
+  float amp = abs(aAnim.y - 16.0) < 0.5 ? 1.0 : abs(aAnim.y - 12.0) < 0.5 ? 1.4 : 0.2; // lopen/duwen/lijn : fietsen (tegenwind) : staan
+  float gait = 6.2832 * aAnim.z;
+  transformed.z += w * amp * (0.022 * sin(2.0 * gait + 0.8) + 0.012);
+  transformed.x += w * amp * 0.012 * sin(gait + 1.7);
+  transformed.y -= w * amp * 0.008 * (1.0 - cos(2.0 * gait));
+  transformed.x += w * 0.006 * sin(uTime * 1.7 + aAnim.w * 2.3);
 }
 if (aPart > 0.5 && mod(floor(aAcc.w / exp2(aPart - 1.0)), 2.0) < 0.5) transformed = vec3(0.0); // onderdeel niet gekozen: ontaard
 vPart = aPart;
@@ -193,6 +206,7 @@ function createPeople() {
   function update(camera, alpha = 1, now = performance.now()) {
     const dt = last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
+    timeUniform.value = (now / 1000) % 1000;
     if (!meshes) return;
     camera.updateMatrixWorld();
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
