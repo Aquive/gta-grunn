@@ -2,7 +2,7 @@
  * Brug- en tunnelverlichting (pure plaatsingslogica): leuninglampen op de grote bruggen en op de dekken van onderdoorgangen,
  * plafondlampen onder die dekken, plus de doorhang van overspanningskabels.
  *   rail  { x, z, rot }       lamp op de leuning; rot = Y-rotatie waarmee de arm (+x) naar het wegmidden wijst
- *   under { x, z }             hanglamp onder het dek
+ *   under { x, z, rot }        plafondlamp onder het dek; rot = Y-rotatie die de lange as langs de doorgang legt
  */
 
 export const BRIDGE_MIN_LENGTH = 25;  // m: kleinere bruggen hebben genoeg aan de straatlantaarns
@@ -33,7 +33,7 @@ export function bridgeLamps(br, spacing = BRIDGE_LAMP_SPACING) {
 /**
  * Lampen bij de dekken van onderdoorgangen (ramps.js findUnderpasses().decks). Alleen het stuk waar de grond eronder lager ligt
  * dan het dek (de uitsnede, zoals terrain.js buildUnderpassDecks). `lift`/`liftLow` = het oprit-veld.
- * @returns {{ceiling: {x,z}[], rail: {x,z,rot}[]}}
+ * @returns {{ceiling: {x,z,rot}[], rail: {x,z,rot}[]}}
  */
 export function underpassLamps(decks, lift, liftLow, { under = UNDER_LAMP_SPACING, rail = DECK_LAMP_SPACING } = {}) {
   const ceiling = [], railLamps = [];
@@ -53,7 +53,7 @@ export function underpassLamps(decks, lift, liftLow, { under = UNDER_LAMP_SPACIN
     const rows = d.hw > 5 ? [-d.hw * 0.5, d.hw * 0.5] : [0];
     for (let k = 0; k < n; k++) {
       const t = t0 + span * (k + 0.5) / n;
-      for (const off of rows) ceiling.push({ x: d.a[0] + ux * t - uz * off, z: d.a[1] + uz * t + ux * off });
+      for (const off of rows) ceiling.push({ x: d.a[0] + ux * t - uz * off, z: d.a[1] + uz * t + ux * off, rot: Math.atan2(-uz, ux) }); // lange as van de armatuur (+x) langs de doorgang
     }
     // leuninglampen aan beide dekranden, van elkaar verschoven
     const m = Math.max(1, Math.round(span / rail));
@@ -88,3 +88,7 @@ export function sagCurve(a, j, b = null, segments = 8) {
 export function sagLampY(aY, bY, span, minY) {
   return Math.max(minY, Math.min(aY, bY ?? aY) - SAG_FRACTION * span);
 }
+
+export const DECK_PLATE = 0.8; // dikte van de dekplaat
+/** Hoogte van een plafondlamp: plat tegen de onderkant van het dek (dat is ook de hoogst mogelijke, dus zo ruim mogelijk boven het pad). */
+export const ceilingLampY = (deckY) => deckY - DECK_PLATE;

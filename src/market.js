@@ -282,6 +282,7 @@ export function buildMarket(city) {
   for (const b of all.bistros ?? []) collisionPolygons.push(stallRect(b.x, b.z, b.rot, BISTRO_W, BISTRO_D));
   for (const sc of all.screens ?? []) collisionPolygons.push(stallRect(sc.x, sc.z, sc.rot, sc.len, 0.4));
   for (const pl of all.planters ?? []) collisionPolygons.push(stallRect(pl.x, pl.z, pl.rot, 1.6, 0.5));
+  for (const h of all.heaters ?? []) collisionPolygons.push(stallRect(h.x, h.z, 0, 0.5, 0.5));
   let glowMaterial = null;
   if (all.sets.length) {
     const setMat = tintedMaterial();

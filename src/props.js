@@ -9,7 +9,7 @@ import { snapTreesToPits } from './lib/treePits.js';
 import { TREE_TYPE_NAMES, treeVariant } from './lib/treeTypes.js';
 import { buildTreeBatches } from './treeModels.js';
 import { surfaceY, baseY, underDeck, inSleuf, groundLowY, groundY, getLiftField } from './lib/surface.js';
-import { isLargeBridge, bridgeLamps, underpassLamps, sagCurve, sagLampY } from './lib/brugVerlichting.js';
+import { isLargeBridge, bridgeLamps, underpassLamps, ceilingLampY, sagCurve, sagLampY } from './lib/brugVerlichting.js';
 import { lampStyleOf, LAMP_STYLES, CONTAINER_COLOURS } from './lib/lampStyles.js';
 import { LAMP_GEOMETRIES, wallLampGeometry, spanLampGeometry, spanCableGeometry, deckLampGeometry, ceilingLampGeometry } from './lib/furnitureModels.js';
 import { stopId } from './lib/abriPosters.js';
@@ -258,7 +258,7 @@ export function buildProps(city) {
       geos.push(spanCableGeometry(sagCurve(pts[0], j, pts[1] ?? null)));
     }
     for (const r of railLamps) put(deckGeo, r.x, surfaceY(r.x, r.z), r.z, r.rot);
-    for (const c of ceilLamps) put(ceilGeo, c.x, surfaceY(c.x, c.z) - 0.85, c.z, 0); // onder de dekplaat (0,8 m dik)
+    for (const c of ceilLamps) put(ceilGeo, c.x, ceilingLampY(surfaceY(c.x, c.z)), c.z, c.rot ?? 0); // plat tegen de onderkant van de dekplaat, langs de doorgang
     const mesh = new THREE.Mesh(mergeGeometries(geos), getLampMaterial());
     mesh.name = 'gevelverlichting';
     mesh.frustumCulled = false;
