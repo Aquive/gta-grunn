@@ -96,3 +96,47 @@ describe('traffic: auto remt voor een bus (ook schuin / achterkant)', () => {
     expect(car.t).toBeGreaterThan(280); // en reed er wel naartoe
   });
 });
+
+describe('bushalte: voordeur bij het hokje', () => {
+  const graph = buildRoadGraph([{ id: 1, kind: 'residential', group: 'road', width: 6, name: null, points: [[-300, 0], [900, 0]] }]);
+  it('BUS_FRONT_DOOR komt uit de voordeurpositie van het busmodel', async () => {
+    const { BUS_DOORS, BUS_FRONT_DOOR, BUS } = await import('../src/bus-mesh.js');
+    expect(BUS.doors).toBe(BUS_DOORS);
+    expect(BUS_FRONT_DOOR).toBeCloseTo(4.7);
+  });
+  it('de halte-t ligt de voordeurafstand voor het hokje: bus staat met de voordeur bij het hokje', async () => {
+    const { BUS_FRONT_DOOR } = await import('../src/lib/busDims.js');
+    const tr = createTraffic(graph, { cars: 0, bikes: 0, buses: [{ ref: '3', points: [[0, 0], [800, 0]], count: 1 }], stops: [{ x: 400, z: 4 }], rng: mulberry32(3), center: { x: 400, z: 0, heading: 0 } });
+    expect(tr.routes[0].stops[0]).toBeCloseTo(400 - BUS_FRONT_DOOR, 0);
+  });
+  it('bus rijdt echt door tot het midden BUS_FRONT_DOOR voor het hokje en blijft dan staan', async () => {
+    const { BUS_FRONT_DOOR } = await import('../src/lib/busDims.js');
+    const tr = createTraffic(graph, { cars: 0, bikes: 0, buses: [{ ref: '3', points: [[0, 0], [800, 0]], count: 1 }], stops: [{ x: 400, z: 4 }], rng: mulberry32(3), center: { x: 400, z: 0, heading: 0 } });
+    const bus = tr.agents.find((a) => a.kind === 'bus');
+    bus.t = 300; bus.nextStop = 0; bus.speed = 0; bus.layover = 0;
+    for (let i = 0; i < 60 * 40 && bus.dwell <= 0; i++) tr.step(1 / 60, { x: 350, z: 20, heading: 0 });
+    expect(bus.dwell).toBeGreaterThan(0);
+    expect(bus.t + BUS_FRONT_DOOR).toBeGreaterThan(399); // voordeur bij x=400 (±1 m)
+    expect(bus.t + BUS_FRONT_DOOR).toBeLessThan(401);
+  });
+});
+
+describe('haltepalen: GTFS-haltes zonder bushokje', () => {
+  it('geeft palen voor haltes zonder hokje binnen 25 m, ontdubbeld, met rijrichting', async () => {
+    const { haltePalen } = await import('../src/lib/haltepaal.js');
+    const routes = [
+      { points: [[0, 0], [100, 0]], gtfsStops: [{ x: 20, z: 3, name: 'A' }, { x: 80, z: 3, name: 'B' }] },
+      { points: [[100, 0], [0, 0]], gtfsStops: [{ x: 80.5, z: 3, name: 'B' }] },
+    ];
+    const palen = haltePalen(routes, [{ x: 10, z: 3 }]);
+    expect(palen.map((p) => p.name)).toEqual(['B']);
+    expect(palen[0].yaw).toBeCloseTo(Math.PI / 2);
+  });
+  it('bus stopt ook bij een GTFS-halte zonder hokje (stop = halte-t min voordeur)', async () => {
+    const { BUS_FRONT_DOOR } = await import('../src/lib/busDims.js');
+    const graph = buildRoadGraph([{ id: 1, kind: 'residential', group: 'road', width: 6, name: null, points: [[-300, 0], [900, 0]] }]);
+    const tr = createTraffic(graph, { cars: 0, bikes: 0, buses: [{ ref: '3', points: [[0, 0], [800, 0]], count: 1, gtfsStops: [{ x: 250, z: 3 }] }], rng: mulberry32(3), center: { x: 250, z: 0, heading: 0 } });
+    expect(tr.routes[0].stops).toHaveLength(1);
+    expect(tr.routes[0].stops[0]).toBeCloseTo(250 - BUS_FRONT_DOOR, 0);
+  });
+});
