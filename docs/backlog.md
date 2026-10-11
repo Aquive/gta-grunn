@@ -8,11 +8,14 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] Wikidata (CC0): officiële namen/omschrijving/bouwjaar per landmark → labels op minimap/grote kaart + data klaar voor infokaartjes bekijkmodus (agent `wikidata`, Sonnet).
-- [ ] Ontbrekende stadslijnen (1, 2, 5, 6, 7, 9, 15, 19) laten rijden op GTFS-shapes/haltes, aantal bussen per lijn naar `perHour` (agent `buslijnen`, Sonnet).
-- [ ] Bron-spikes: NDW-verkeersbordendatabase + overige gemeentedata (lantaarns, afvalbakken, banken, fietsenrekken, kunst, speelplekken) (agent `bronspikes`, Sonnet).
+- [ ] Lantaarnpalen + kleine objecten (containers, fonteinen, laadpalen) uit de gemeente-WFS (CC BY 4.0) op echte plek (agent `lantaarns`, Sonnet).
+- [ ] Parkeervakken uit de gemeente-WFS als markering (laag `MARKING`) + geparkeerde auto's in de vakken (agent `parkeren`, Sonnet).
 
 ## Licht
+- [ ] Verkeerslichten uit de gemeente-WFS (83 in het centrum) vergelijken met `trafficSignals.js` en ontbrekende toevoegen.
+- [ ] Buslijnen: lijn 8 terugrichting heet "Hoogkerk dorp" (0 ritten/u); lijnen 1/3/4/10 delen dezelfde as door de binnenstad (veel bussen op één straat?); display-atlas 28 tegels (~30 MB GPU) verkleinen.
+- [ ] Wikidata: coördinaten soms 30–50 m naast het pand; labels botsen licht op de grote kaart (Noordelijk Scheepvaartmuseum ↔ Der Aa-kerk); Academiegebouw, Harmonie en Prinsenhof zonder bruikbaar item.
+- [ ] Volle suite onder zware belasting: market, traffic, treeKeepouts, vehicleSwap, brandStyles, ramps, taxi, terrain falen soms (los groen) — time-outs/volgorde nagaan; smoke-test 30 s laadgrens te krap bij belasting.
 - [ ] Gemeentebomen: rijbaanfilter haalt 219 bomen weg (misschien te streng in smalle straten, `ROAD_EDGE_MARGIN`); boomspiegels zonder gemeenteboom binnen 3 m blijven leeg; maandelijks verversen met `npm run fetch:bomen`.
 - [ ] Verkeer (VCP): 3 OSM-afslagverboden komen niet op de graaf (Vismarkt, Paterswoldseweg/Eeldersingel, Hereweg-zuid) + 2 overgeslagen (richting onduidelijk): nalopen. Laadtijd na VCP opnieuw meten op rustige machine.
 - [ ] Busrijstrook Gedempte Zuiderdiep na `oneway:psv=no` controleren (bussen mogelijk verschoven).
@@ -21,12 +24,12 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Bolders/ringen/trappen kunnen bij overlappende waterpolygonen dubbel staan; kademuurtelling ook voor tegels w0–w4.
 - [ ] Marktkramen houden geen rekening met bomen (regio mijdt alleen het boomeiland); `terraceDecorGeometry` default yAt=0 verwijderen (valkuil).
 - [ ] **[G]** Overzicht van alle besturing: toets (bv. H of ?) en een kopje in het Esc-menu met alle toetsen (rijden, lopen, E in/uit, K kaart, R respawn, T tijd +3 u, F3 fps, camera) plus handige URL-parameters; ook kort op het titelscherm.
-- [ ] **[G]** Auto's rijden door bussen heen: bussen meenemen in de volg-/remafstand van het verkeer (bus-lengte ~12 m i.p.v. auto-lengte), ook bij halte-stops en kruispunten.
 - [ ] Verkeer: slaapkeuze op afstand i.p.v. lijstvolgorde; spy-test in lifeDensity.test.js aantoonbaar het geblokkeerde pad laten raken.
 - [ ] Screenshot-spot `kaart-hoogkerk` controleren.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Verkeersborden uit de NDW-verkeersbordendatabase (spike `spikes/ndw-verkeersborden`: 372 in het centrum, OSM 0; stand ~2022, pictogram-onderborden ontbreken): fetch + instanced borden, eenrichting/zone 30 ijken. **Wacht op licentie** (zie vragen).
 - [ ] Abri's: lijnenlijst (lijnnummers + bestemming) uit `public/gtfs.json` op het bord/de haltepaal; 16 van de 34 abri's hebben nog geen GTFS-haltenaam. GTFS-feed loopt tot 2026-12-12 (`npm run fetch:gtfs -- --refresh`).
 - [ ] Straatmaterialen: echte keienstraten binnen de diepenring (Martinikerkhof, Hoge der A, Turftorenstraat, Broerstraat, A-Kerkhof?) in `streetProfiles.js`; erf binnen de diepenring is overal baksteen (ook tuinen); straten op de diepenringrand houden tegels; contextring en zijkant brugdekken nog effen; rijsporen kloppen niet op eenrichting/brede wegen; baksteen leest egaal op >30 m; Trompkade-overlap.
 - [ ] **[G]** Politieauto's naar Nederlandse modellen: herkenbare carrosserieën (bv. VW Touran/Passat Variant/Golf Variant, BMW 3-serie Touring, Ford Focus Wagon, VW Transporter/Mercedes Vito-bus); Nederlandse striping (blauw/geel retroreflecterend 'Battenburg'-blokpatroon op wit, 'POLITIE' op motorkap/flanken, politielogo), blauwe lichtbalk + koplampflitsers, 's nachts reflectie; variatie per eenheid; generiek, geen merklogo's.
@@ -77,6 +80,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Eindreview van de hele branch (Opus) en afronden van fase 1.
 
 ## Vragen aan de gebruiker
+- NDW-verkeersbordendatabase heeft geen expliciete licentie (RWS-kopieën CC0): mogen we hem gebruiken met bronvermelding, of eerst navragen bij info@ndw.nu? Zelfde vraag voor de ArcGIS-lagen van de gemeente (abri's, reclamemeubilair, lichtmastmateriaal).
 - Kleur van de stadsbus: nu rood (aanname), GTFS geeft Qbuzz-groen #50af46. Welke kleurstelling rijdt er echt? (`BUS_COLORS` in `src/bus-mesh.js`)
 - Mapillary-licentie (CC BY-SA): mogen afgeleide gevelkleuren/foto's mee in de publieke versie?
 - Publiceren op GitHub Pages: repo en toestemming om te pushen.
