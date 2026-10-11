@@ -14,6 +14,9 @@ import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
 import { createVehicleSwap } from './vehicles.js';
+import { createInteractions } from './interactions.js';
+import { abriItems, facadeItems } from './lib/interactSources.js';
+import { getLandmarkInfo } from './lib/landmarkInfo.js';
 import { createSky } from './sky.js';
 import { createDayCycle } from './daycycle.js';
 import { createGuard, guardedLoop } from './lib/guard.js';
@@ -357,6 +360,14 @@ async function main() {
   const freecam = createFreeCam(camera, renderer.domElement, game);
   const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
   addPhotoFacades(scene, menu); // echte gevelfoto's (taak 47), ?photos=0 schakelt uit
+  const interact = createInteractions({ camera, onFoot, vehicles });
+  if (q.get('debug') === '1') window.__interact = interact;
+  if (!inspect && !carFront) { // bekijkbare dingen aanmelden: abri-posters + gevels met info (Wikidata/RCE)
+    const groundY = (x, z) => surfaceY(x, z);
+    if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY));
+    const li = getLandmarkInfo();
+    if (li) interact.registry.addMany(facadeItems(city.buildings, li, groundY));
+  }
   const helpOverlay = createHelpOverlay({ dev: import.meta.env.DEV });
   const extras = createExtras({ scene, city, car, input, menu, carKind, inspect });
   const b = city.bounds;
@@ -437,7 +448,7 @@ async function main() {
     if (input.consumeHelp() && !clOpen()) helpOverlay.toggle();
     const esc = input.consumeMenu();
     if (esc && helpOverlay.isOpen) helpOverlay.close();
-    else if (esc && !escHadChangelog) { if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
+    else if (esc && !escHadChangelog) { if (interact.escape()) { /* bekijkmodus verlaten, geen menu */ } else if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
     if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
     if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
@@ -450,11 +461,13 @@ async function main() {
       chase.snap(); walkChase.snap();
     };
     if (input.consumeRespawn() && !game.paused) respawnCar();
-    const inp = input.read();
+    const inp0 = input.read(), inp = interact.viewing ? { throttle: 0, steer: 0, handbrake: false, run: false } : inp0; // bekijken: speler staat stil
     if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
-      const result = vehicles.interact();
-      ui.flash(result.message, 1200);
-      if (result.changed) {
+      // E is contextueel: bekijkmodus (aan/uit) of, bij een auto binnen bereik / niets te bekijken, het bestaande in-/uitstappen
+      const viewed = interact.handleE();
+      const result = viewed ? null : vehicles.interact();
+      if (result) ui.flash(result.message, 1200);
+      if (result?.changed) {
         const actor = onFoot.actor;
         prev = { x: actor.x, z: actor.z, heading: actor.heading };
         acc = 0;
@@ -532,6 +545,8 @@ async function main() {
     } else {
       dragOrbit.update(dt);
       if (!freecam.active) (onFoot.active ? walkChase : chase).update(view, dt, dragOrbit);
+      interact.applyCamera(dt); // bekijkmodus: camera vloeit naar de framing (en terug)
+      interact.update(!game.paused && !menu.isOpen && !bigmap.isOpen && !freecam.active && !clOpen());
       if (carFront) {
         camera.position.set(pose.x + Math.sin(pose.heading) * 7, 2.5, pose.z - Math.cos(pose.heading) * 7);
         camera.lookAt(pose.x, 0.8, pose.z);
