@@ -192,7 +192,7 @@ export function buildProps(city) {
       m.name = `lantaarns-${n}`;
       // verre variant (cellCull.js wisselt per instance op afstand); `?lampenlod=0` = uit
       if (LAMP_FAR_GEOMETRIES[n] && lampLodEnabled() && counts[s] > 1) {
-        const far = instanced(LAMP_FAR_GEOMETRIES[n](), material, counts[s]);
+        const far = instanced(LAMP_FAR_GEOMETRIES[n](), material, counts[s], false); // geen schaduw: dunne mast voorbij 70 m
         far.name = `lantaarns-${n}-ver`; far.count = 0;
         far.userData.noLift = far.userData.lifted = true; // volgt de matrices van de nabije mesh (cellCull)
         m.userData.lodFar = { mesh: far, dist: LAMP_LOD_DIST };

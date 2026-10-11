@@ -169,7 +169,10 @@ export function cullInstancesByCell(mesh, { cell = 160 } = {}) {
     lod.mesh.userData.cellCull = true;
   }
   let lodCam = null, lodCamPrev = null, lodMixed = false;
+  // hysterese: een nabije lamp wordt pas ver voorbij `dist`, een verre pas weer nabij binnen `distNear` (standaard 0,9 × dist)
   const D2 = lod ? lod.dist * lod.dist : 0;
+  const dNear = lod ? (lod.distNear ?? lod.dist * 0.9) : 0, N2 = dNear * dNear;
+  const isFar = lod ? new Uint8Array(n) : null; // per master-instance: 1 = laatst verre variant (eenmalig, geen allocaties per frame)
   const lodUpdate = (frusta, camPos) => {
     lodCam = camPos;
     let changed = false;
@@ -182,7 +185,7 @@ export function cullInstancesByCell(mesh, { cell = 160 } = {}) {
       for (let f = 0; f < frusta.length && !v; f++) if (frusta[f].intersectsSphere(s)) v = 1;
       if (v) {
         const d = Math.hypot(s.center.x - camPos.x, s.center.z - camPos.z);
-        v = d + s.radius < lod.dist ? 1 : d - s.radius >= lod.dist ? 2 : 3;
+        v = d + s.radius < dNear ? 1 : d - s.radius >= lod.dist ? 2 : 3;
         if (v === 3) lodMixed = true;
       }
       vis[c] = v;
@@ -194,6 +197,7 @@ export function cullInstancesByCell(mesh, { cell = 160 } = {}) {
     const dstNC = mesh.instanceColor?.array, dstFC = far.instanceColor?.array;
     let kn = 0, kf = 0;
     const put = (a, b, kN, kF) => { // instances a..b van master naar de nabije (kN) of verre (kF) kant
+      isFar.fill(kF ? 1 : 0, a, b);
       if (kN) { dstN.set(M.subarray(a * 16, b * 16), kn * 16); if (C && dstNC) dstNC.set(C.subarray(a * 3, b * 3), kn * 3); kn += b - a; }
       if (kF) { dstF.set(M.subarray(a * 16, b * 16), kf * 16); if (C && dstFC) dstFC.set(C.subarray(a * 3, b * 3), kf * 3); kf += b - a; }
     };
@@ -206,7 +210,8 @@ export function cullInstancesByCell(mesh, { cell = 160 } = {}) {
       else {
         for (let k = start; k < end; k++) {
           const dx = M[k * 16 + 12] - camPos.x, dz = M[k * 16 + 14] - camPos.z;
-          put(k, k + 1, dx * dx + dz * dz < D2, dx * dx + dz * dz >= D2);
+          const d2 = dx * dx + dz * dz, far = isFar[k] ? d2 >= N2 : d2 >= D2;
+          put(k, k + 1, !far, far);
         }
       }
     }
