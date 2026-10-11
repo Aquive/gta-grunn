@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MARKING, ROAD, PLAZA, GROUND, SIDEWALK, layerMaterial } from './layers.js';
-import { edgeDashes, kerbPieces, zebraQuads, teethTriangles, KERB, createSegIndex } from './lib/roadDetails.js';
+import { edgeDashes, kerbPieces, zebraQuads, zebraSpan, teethTriangles, KERB, createSegIndex } from './lib/roadDetails.js';
 import { groundKerbs, raisedEdges, KERB_PROFILE } from './lib/groundCover.js';
 import { kerbCarriage, kerbSide, markable, isRaised } from './lib/groundSurface.js';
 import { liftY } from './lib/surface.js';
@@ -148,9 +148,11 @@ export function raisedKerbTris(pieces, tris, cols, gut = []) {
 }
 
 /** Eenrichtingspijlen (lib/onewayArrows.js) in de markeringsmesh: alleen op vlakke BGT-rijbaan, niet op bruggen/opritten. */
-function addOnewayArrows(roads, ok, tris) {
+function addOnewayArrows(roads, ok, tris, cover) {
   for (const a of onewayArrows(roads)) {
     if (liftY(a.x, a.z) > 0.005) continue;
+    // alleen op asfalt: ligt hier een BGT-vlak, dan moet het asfalt zijn (OSM zegt asfalt, BGT klinkers → geen pijl)
+    if (cover?.replaced(a.x, a.z) && cover.at(a.x, a.z)?.mat !== 'asfalt') continue;
     for (const t of arrowTris(a)) if (ok(t)) tris.push(triUp(t));
   }
 }
@@ -195,14 +197,14 @@ export function buildRoadDetails(city) {
   const tris = [];
   for (const q of edgeDashes(roads, index)) if (ok(q)) tris.push(...quadTris(q));
   for (const m of city.markings ?? []) {
-    if (m.k === 'z') { for (const q of zebraQuads(m)) if (ok(q)) tris.push(...quadTris(q)); }
+    if (m.k === 'z') { for (const q of zebraQuads(m, cover ? zebraSpan(m, (x, z) => markable(cover, x, z)) : null)) if (ok(q)) tris.push(...quadTris(q)); }
     else if (m.k === 'g') { for (const t of teethTriangles(m)) if (ok(t)) tris.push(triUp(t)); }
   }
-  addOnewayArrows(roads, ok, tris);
+  addOnewayArrows(roads, ok, tris, cover);
   // Datagedreven belijning uit OSM (lib/laneMarkings.js): midden-/rijstrookstrepen, fietsstrook-lijnen, busstrook + BUS-tekst,
   // blokmarkering bij verkeerslichten, fietsoversteken, stopstrepen. Alles alleen op de BGT-rijbaan (ok).
   const lanes = bikeLanes(roads, index), bus = busLanes(roads, index);
-  const white = [...laneLines(roads, index), ...lanes.lines, ...bus.lines, ...bus.text];
+  const white = [...laneLines(roads, index), ...lanes.lines, ...lanes.symbols, ...bus.lines, ...bus.text];
   for (const m of city.markings ?? []) {
     if (m.k === 'b') white.push(...blockQuads(m));
     else if (m.k === 'f') white.push(...bikeCrossingQuads(m));

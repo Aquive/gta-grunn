@@ -1,5 +1,5 @@
 // Eenrichtingspijlen op de rijbaan (pure). De puntvolgorde van een oneway-weg is de rijrichting (osm.js draait oneway=-1 om).
-// Pijlen staan op de middenlijn: eerst kort na elk kruispunt/wegbegin, daarna om de ~55 m, niet vlak voor het einde.
+// Pijlen staan op de middenlijn (bij `lanes` ≥ 2 één pijl per rijstrook, midden van elke strook): eerst kort na elk kruispunt/wegbegin, daarna om de ~55 m, niet vlak voor het einde.
 // Niet op klinkerstraten (BGT/OSM-bestrating), woonerven en busbanen: daar zijn geen pijlen en oogt het onecht.
 
 export const ARROW = { length: 3.4, headW: 1.0, stemW: 0.3, headL: 1.2, afterJunction: 9, spacing: 55, minRun: 16, endGap: 8 };
@@ -22,6 +22,12 @@ function at(points, cum, s) {
   return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, dx: (b[0] - a[0]) / (l || 1), dz: (b[1] - a[1]) / (l || 1) };
 }
 
+/** Aantal rijstroken met een eigen pijl: de lanes-tag (max 4), alleen als elke strook ≥ 2,5 m breed is. */
+export function arrowLanes(r) {
+  const n = Math.min(4, r.lanes ?? 1);
+  return n >= 2 && (r.width ?? 0) / n >= 2.5 ? n : 1;
+}
+
 /** Pijlposities {x, z, dx, dz} voor alle eenrichtingswegen. `roads` = alle wegen (voor de kruispunttelling). */
 export function onewayArrows(roads, opts = {}) {
   const A = { ...ARROW, ...opts };
@@ -30,6 +36,11 @@ export function onewayArrows(roads, opts = {}) {
   const out = [];
   for (const r of roads) {
     if (!arrowRoad(r)) continue;
+    const n = arrowLanes(r), w = r.width ?? 0;
+    const push = (a) => {
+      if (n === 1) { out.push(a); return; }
+      for (let k = 0; k < n; k++) { const d = -w / 2 + ((k + 0.5) * w) / n; out.push({ ...a, x: a.x - a.dz * d, z: a.z + a.dx * d }); } // rechts = (-dz, dx)
+    };
     const pts = r.points, last = pts.length - 1;
     let start = 0;
     for (let i = 1; i <= last; i++) {
@@ -40,8 +51,8 @@ export function onewayArrows(roads, opts = {}) {
       for (let k = 1; k < run.length; k++) cum.push(cum[k - 1] + Math.hypot(run[k][0] - run[k - 1][0], run[k][1] - run[k - 1][1]));
       const L = cum.at(-1);
       if (L < A.minRun) continue;
-      if (L < A.afterJunction + A.endGap + A.length) { out.push(at(run, cum, L / 2)); continue; }
-      for (let s = A.afterJunction; s <= L - A.endGap; s += A.spacing) out.push(at(run, cum, s));
+      if (L < A.afterJunction + A.endGap + A.length) { push(at(run, cum, L / 2)); continue; }
+      for (let s = A.afterJunction; s <= L - A.endGap; s += A.spacing) push(at(run, cum, s));
     }
   }
   return out;
