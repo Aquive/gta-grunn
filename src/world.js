@@ -402,7 +402,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   // alles zoals voorheen (alle OSM-stroken met hun bestrating, paving.js). Polygonoffset per BGT-mesh: eigen
   // GREEN_VARIANT (layers.js), het OSM-groen op dezelfde hoogte wint.
   if (city.ground?.length) {
-    const { meshes, materials } = buildGround(city.ground);
+    const { meshes, materials } = buildGround(city.ground, { ramps: city.inrit?.ramps });
     for (const m of meshes) group.add(m);
     (group.userData.roadMaterials ??= []).push(...materials);
   }

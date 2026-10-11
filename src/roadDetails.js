@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { MARKING, ROAD, PLAZA, GROUND, SIDEWALK, layerMaterial } from './layers.js';
 import { edgeDashes, kerbPieces, zebraQuads, zebraSpan, teethTriangles, KERB, createSegIndex } from './lib/roadDetails.js';
 import { groundKerbs, raisedEdges, KERB_PROFILE } from './lib/groundCover.js';
-import { kerbCarriage, kerbSide, markable, isRaised } from './lib/groundSurface.js';
+import { kerbCarriage, kerbSide, markable, isRaised, isPavedRamp } from './lib/groundSurface.js';
 import { liftY } from './lib/surface.js';
 import { rampTris } from './lib/inritten.js';
 import { SURFACE_MATERIALS } from './lib/groundSurface.js';
@@ -136,6 +136,7 @@ export function rampMeshTris(ramps, tris, cols) {
     return cache.get(r.mat);
   };
   for (const r of ramps) {
+    if (isPavedRamp(r)) continue; // bestrate hellingen zitten in de bestratingsmesh (ground.js)
     const c = colorOf(r);
     for (const t of rampTris(r)) { tris.push(t.p.map(([x, y, z]) => [x, y, z])); cols.push(t.bar ? bar : c); }
   }

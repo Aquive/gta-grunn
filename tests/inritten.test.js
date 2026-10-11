@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { ROAD, PED, SIDEWALK } from '../src/layers.js';
 import { applyGroundProfiles, isRaised, kerbCarriage } from '../src/lib/groundSurface.js';
 import { createGroundIndex } from '../src/lib/groundCover.js';
-import { inrittenFor, rampHeight, rampTris, crossingZones } from '../src/lib/inritten.js';
+import { inrittenFor, rampHeight, rampTris, crossingZones, planInritten, rampBounds } from '../src/lib/inritten.js';
 import { createSurfaceIndex, footprintPose } from '../src/lib/surface.js';
 import { raisedKerbTris, rampMeshTris } from '../src/roadDetails.js';
 
@@ -103,5 +103,38 @@ describe('inritten', () => {
     expect(rampHeight(r, -0.5, 0)).toBeCloseTo(0.195);
     expect(rampHeight(r, -1.2, 0)).toBeNull();
     expect(crossingZones([{ k: 'g', x: 0, z: 0, rot: 0, w: 6 }])(0, 0)).toBeNull();
+  });
+});
+
+describe('randhelling: uiteinden en bestrating', () => {
+  const stoep = { cls: 'trottoir', layer: 'SIDEWALK' };
+  const low = { cls: 'trottoir', layer: 'PED', mat: 'baksteen', frame: [1, 0, 0, 0] };
+  const edge = { a: [0, 0], b: [10, 0], nx: 0, nz: -1, kind: 'edge' };
+  const plan = (cover) => planInritten([edge], { cover, isCarriage: () => false }).ramps[0];
+
+  it('krijgt aan beide uiteinden een flank als daar ruimte van het lagere vlak is (geen trede van 11 cm)', () => {
+    const r = plan((x, z) => (z > 0 ? low : stoep));
+    expect(r.kind).toBe('edge');
+    expect(r.fa).toBe(r.len);
+    expect(r.fb).toBe(r.len);
+    expect(r.frame).toEqual([1, 0, 0, 0]);
+    // langs de lijn 0,3 m van de rand: geen sprong meer bij het uiteinde
+    const h = (x) => rampHeight(r, x, 0.3) ?? r.yLo;
+    for (const x of [-0.001, 10.001]) expect(Math.abs(h(x) - h(x < 0 ? 0.001 : 9.999))).toBeLessThan(0.01);
+    const b = rampBounds(r);
+    expect(b.minX).toBeLessThan(-1); expect(b.maxX).toBeGreaterThan(11);
+  });
+
+  it('geen flank waar het lagere vlak ophoudt of de stoep aan de andere kant ook laag is', () => {
+    const narrow = plan((x, z) => (z > 0 && x >= 0 && x <= 10 ? low : stoep));
+    expect(narrow.flank).toBe(0);
+    const both = plan((x, z) => (z > 0 || x < 0 ? low : stoep)); // links loopt het lage vlak om de hoek door: geen trede
+    expect(both.fa ?? 0).toBe(0);
+  });
+
+  it('BGT-functie inrit zonder stoepklasse krijgt ook een helling', () => {
+    const grind = { cls: 'halfverhard', fn: 'inrit', layer: 'GREEN', mat: 'grind' };
+    expect(plan((x, z) => (z > 0 ? grind : stoep))?.kind).toBe('edge');
+    expect(planInritten([edge], { cover: (x, z) => (z > 0 ? { ...grind, fn: 'erf' } : stoep), isCarriage: () => false }).ramps).toHaveLength(0);
   });
 });

@@ -14,6 +14,9 @@ import { raisedEdges } from './groundCover.js';
 
 export const INRIT = Object.freeze({ len: 1.2, minLen: 0.5, crossHalf: 1.6, step: 0.25, sideReach: 3, minDrop: 0.02 });
 const SIDE = new Set(['trottoir', 'voetgangers', 'verhard']);
+// BGT-functie van een inrit: ook als het vlak als halfverhard (grind) of anders is geclassificeerd hoort er een helling
+const INRIT_FN = new Set(['inrit', 'calamiteitendoorsteek']);
+const EDGE_BIAS = 0.005; // helling ligt een paar mm boven het lagere vlak (zelfde mesh als de bestrating: z-volgorde)
 const CROSS_KINDS = new Set(['z', 'b', 'f']);
 const CELL = 16;
 const ck = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
@@ -49,7 +52,7 @@ export function crossingZones(markings, { half = INRIT.crossHalf, reach = INRIT.
  */
 export function planInritten(edges, { markings = [], cover, isCarriage, probe = 0.35 } = {}) {
   const zoneAt = crossingZones(markings);
-  const kept = [], ramps = [];
+  const kept = [], ramps = [], nbOf = new Map();
   for (const e of edges) {
     const dx = e.b[0] - e.a[0], dz = e.b[1] - e.a[1], len = Math.hypot(dx, dz);
     if (len < 0.05) { kept.push(e); continue; }
@@ -78,7 +81,7 @@ export function planInritten(edges, { markings = [], cover, isCarriage, probe = 
     // 'edge': ligt een vlak stoepvlak aan de lage kant? Dan helling over de hele rand.
     const mx = (e.a[0] + e.b[0]) / 2, mz = (e.a[1] + e.b[1]) / 2;
     const nb = cover?.(mx + ox * probe, mz + oz * probe);
-    if (!nb || isCarriage?.(nb) || !(SIDE.has(nb.cls) || nb.flat)) { kept.push(e); continue; }
+    if (!nb || isCarriage?.(nb) || !(SIDE.has(nb.cls) || nb.flat || INRIT_FN.has(nb.fn))) { kept.push(e); continue; }
     const yLo = LAYER_Y[nb.layer] ?? PED;
     if (SIDEWALK - yLo < INRIT.minDrop) { kept.push(e); continue; }
     // lengte: het lagere vlak moet er minstens zo breed zijn (anders korter)
@@ -87,9 +90,51 @@ export function planInritten(edges, { markings = [], cover, isCarriage, probe = 
       if ([0.25, 0.5, 0.75].every((f) => { const [px, pz] = at(f); return cover(px + ox * cand, pz + oz * cand) === nb; })) { L = cand; break; }
     }
     if (!L) { kept.push(e); continue; }
-    ramps.push(rampOf(e, ox, oz, yLo + 0.002, L, 0, 'edge', null, nb.mat));
+    const r = rampOf(e, ox, oz, yLo + EDGE_BIAS, L, 0, 'edge', null, nb.mat);
+    if (nb.frame) r.frame = nb.frame;
+    ramps.push(r);
+    nbOf.set(r, nb);
   }
+  addEdgeFlanks(ramps, nbOf, cover);
   return { edges: kept, ramps };
+}
+
+/**
+ * Aan een uiteinde van een randhelling staat het stoepniveau plotseling tegenover het lagere vlak: een trede tot 11 cm
+ * (de zijkant van de helling). Ligt aan dat uiteinde nog ruimte van hetzelfde lagere vlak (len x len), dan krijgt het
+ * uiteinde een flank (uitloop, `fa` aan a, `fb` aan b) en loopt de rand geleidelijk uit. Niet als daar al een andere
+ * helling ligt (hoek) of als de stoeprand aan de andere kant ook lager vlak heeft (geen trede).
+ */
+function addEdgeFlanks(ramps, nbOf, cover) {
+  if (!cover || !nbOf.size) return;
+  const grid = new Map();
+  for (const r of ramps) {
+    const b = rampBounds(r);
+    for (let cx = Math.floor(b.minX / CELL); cx <= Math.floor(b.maxX / CELL); cx++) {
+      for (let cz = Math.floor(b.minZ / CELL); cz <= Math.floor(b.maxZ / CELL); cz++) {
+        const l = grid.get(ck(cx, cz));
+        if (l) l.push(r); else grid.set(ck(cx, cz), [r]);
+      }
+    }
+  }
+  const covered = (self, x, z) => (grid.get(ck(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []).some((o) => o !== self && rampHeight(o, x, z) !== null);
+  for (const [r, nb] of nbOf) {
+    const tx = r.b[0] - r.a[0], tz = r.b[1] - r.a[1], L = Math.hypot(tx, tz);
+    if (L < 1e-6) continue;
+    const ux = tx / L, uz = tz / L, f = r.len, at = (u, s) => [r.a[0] + ux * u + r.ox * s, r.a[1] + uz * u + r.oz * s];
+    const end = (base, dir) => {
+      // stoepzijde voorbij het uiteinde mag geen lager vlak zijn (anders loopt het vlak gewoon door: geen trede)
+      const [wx, wz] = at(base + dir * 0.1, -0.1);
+      if (cover(wx, wz) === nb) return 0;
+      for (const o of [0.1, f / 2, f * 0.95]) for (const s of [0.1, f / 2, f * 0.95]) {
+        const [x, z] = at(base + dir * o, s);
+        if (cover(x, z) !== nb || covered(r, x, z)) return 0;
+      }
+      return f;
+    };
+    const fa = end(0, -1), fb = end(L, 1);
+    if (fa || fb) { r.fa = fa; r.fb = fb; r.flank = Math.max(fa, fb); }
+  }
 }
 
 function rampOf(e, ox, oz, yLo, len, flank, kind, zebra, mat) {
@@ -107,7 +152,7 @@ export function rampHeight(r, x, z) {
   const u = (rx * tx + rz * tz) / L, s = rx * r.ox + rz * r.oz;
   if (s < 0 || s > r.len) return null;
   const out = u < 0 ? -u : u > L ? u - L : 0;
-  if (out > r.flank) return null;
+  if (out > (u < 0 ? r.fa ?? r.flank : r.fb ?? r.flank)) return null;
   return r.yLo + (r.yHi - r.yLo) * Math.max(0, 1 - Math.max(s, out) / r.len);
 }
 
@@ -115,7 +160,7 @@ export function rampHeight(r, x, z) {
 export function rampBounds(r) {
   const tx = r.b[0] - r.a[0], tz = r.b[1] - r.a[1], L = Math.hypot(tx, tz) || 1, ux = tx / L, uz = tz / L;
   const pts = [];
-  for (const u of [-r.flank, L + r.flank]) for (const s of [0, r.len]) pts.push([r.a[0] + ux * u + r.ox * s, r.a[1] + uz * u + r.oz * s]);
+  for (const u of [-(r.fa ?? r.flank), L + (r.fb ?? r.flank)]) for (const s of [0, r.len]) pts.push([r.a[0] + ux * u + r.ox * s, r.a[1] + uz * u + r.oz * s]);
   return { minX: Math.min(...pts.map((p) => p[0])), maxX: Math.max(...pts.map((p) => p[0])), minZ: Math.min(...pts.map((p) => p[1])), maxZ: Math.max(...pts.map((p) => p[1])) };
 }
 
@@ -144,10 +189,12 @@ export function rampTris(r) {
     const q = [P(0, s0, hAt(s0)), P(L, s0, hAt(s0)), P(L, s1, hAt(s1)), P(0, s1, hAt(s1))];
     out.push({ p: [q[0], q[1], q[2]], bar }, { p: [q[0], q[2], q[3]], bar });
   }
-  if (r.flank > 0) {
-    const f = r.flank;
-    out.push({ p: [P(0, 0, r.yHi), P(-f, 0, r.yLo), P(-f, f, r.yLo)], bar: false }, { p: [P(0, 0, r.yHi), P(-f, f, r.yLo), P(0, f, r.yLo)], bar: false });
-    out.push({ p: [P(L, 0, r.yHi), P(L + f, 0, r.yLo), P(L + f, f, r.yLo)], bar: false }, { p: [P(L, 0, r.yHi), P(L + f, f, r.yLo), P(L, f, r.yLo)], bar: false });
+  const fa = r.fa ?? r.flank, fb = r.fb ?? r.flank;
+  if (fa > 0) {
+    out.push({ p: [P(0, 0, r.yHi), P(-fa, 0, r.yLo), P(-fa, fa, r.yLo)], bar: false }, { p: [P(0, 0, r.yHi), P(-fa, fa, r.yLo), P(0, fa, r.yLo)], bar: false });
+  }
+  if (fb > 0) {
+    out.push({ p: [P(L, 0, r.yHi), P(L + fb, 0, r.yLo), P(L + fb, fb, r.yLo)], bar: false }, { p: [P(L, 0, r.yHi), P(L + fb, fb, r.yLo), P(L, fb, r.yLo)], bar: false });
   }
   return out;
 }
