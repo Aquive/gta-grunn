@@ -11,8 +11,9 @@
  * @param {number} maxEdge
  * @returns {{ pos, attrs, changed: boolean }}  changed = false: niets geraakt, de invoer komt ongewijzigd terug
  */
-export function liftTriangles(pos, attrs, lift, touches, maxEdge = 2) {
+export function liftTriangles(pos, attrs, liftFn, touches, maxEdge = 2) {
   const names = Object.keys(attrs);
+  const lift = memoXZ(liftFn); // onderverdeelde driehoeken delen hun hoekpunten: elk punt één keer door het veld
   const nTri = pos.length / 9;
   const hit = new Uint8Array(nTri);
   let any = false;
@@ -27,10 +28,6 @@ export function liftTriangles(pos, attrs, lift, touches, maxEdge = 2) {
   if (!any) return { pos, attrs, changed: false };
   // uitvoer in groeiende Float64Array's (zelfde getallen als een gewone array, maar zonder push/boxing)
   const grow = () => ({ a: new Float64Array(4096), n: 0 });
-  const push = (buf, v) => {
-    if (buf.n === buf.a.length) { const b = new Float64Array(buf.a.length * 2); b.set(buf.a); buf.a = b; }
-    buf.a[buf.n++] = v;
-  };
   const outPos = grow();
   const outAttr = Object.fromEntries(names.map((n) => [n, grow()]));
   const outList = names.map((n) => outAttr[n]);
@@ -52,9 +49,22 @@ export function liftTriangles(pos, attrs, lift, touches, maxEdge = 2) {
     return m;
   };
   const h2 = (u, v) => (u[0] - v[0]) ** 2 + (u[2] - v[2]) ** 2;
+  const room = (buf, k) => { // ruimte voor k getallen (één keer per hoekpunt i.p.v. per getal)
+    if (buf.n + k <= buf.a.length) return buf.a;
+    let len = buf.a.length * 2;
+    while (len < buf.n + k) len *= 2;
+    const b = new Float64Array(len); b.set(buf.a); buf.a = b;
+    return b;
+  };
   const emit = (v) => {
-    push(outPos, v[0]); push(outPos, v[1] + lift(v[0], v[2])); push(outPos, v[2]);
-    for (let q = 0; q < outList.length; q++) { const out = outList[q]; for (let j = 0; j < sizes[q]; j++) push(out, v[offs[q] + j]); }
+    let a = room(outPos, 3), n = outPos.n;
+    a[n] = v[0]; a[n + 1] = v[1] + lift(v[0], v[2]); a[n + 2] = v[2]; outPos.n = n + 3;
+    for (let q = 0; q < outList.length; q++) {
+      const out = outList[q], sz = sizes[q], o = offs[q];
+      a = room(out, sz); n = out.n;
+      for (let j = 0; j < sz; j++) a[n + j] = v[o + j];
+      out.n = n + sz;
+    }
   };
   const split = (a, b, c, depth) => {
     if (depth < 12 && (h2(a, b) > m2 || h2(b, c) > m2 || h2(c, a) > m2)) {
@@ -136,7 +146,8 @@ export function slopeNormals(pos, normal) {
  * gebogen oprit als koorde en zou anders een kier boven de grond laten. Muteert `pos` (xyz); geeft het aantal
  * verschoven vertices.
  */
-export function liftStanding(pos, lift, { base = 0.05, tuck = 0.3 } = {}) {
+export function liftStanding(pos, liftFn, { base = 0.05, tuck = 0.3 } = {}) {
+  const lift = memoXZ(liftFn); // non-indexed muren: elke (x, z) komt 4–6× voor
   let n = 0;
   for (let i = 0; i < pos.length; i += 3) {
     const L = lift(pos[i], pos[i + 2]);
@@ -146,4 +157,37 @@ export function liftStanding(pos, lift, { base = 0.05, tuck = 0.3 } = {}) {
     n++;
   }
   return n;
+}
+
+/**
+ * Geheugen voor een veld f(x, z) op exact dezelfde coördinaten (gedeelde hoekpunten): hashtabel met open adressering
+ * op de bits van x en z (geen string-sleutels). Zelfde uitkomst als f, want f is puur (0 en −0 gelden als gelijk);
+ * NaN wordt niet onthouden.
+ */
+export function memoXZ(f) {
+  let size = 1 << 12, mask = size - 1, n = 0;
+  let kx = new Float64Array(size), kz = new Float64Array(size), val = new Float64Array(size), used = new Uint8Array(size);
+  const f64 = new Float64Array(2), u32 = new Uint32Array(f64.buffer);
+  const slot = (x, z) => {
+    f64[0] = x; f64[1] = z;
+    let h = (Math.imul(u32[0] ^ u32[1], 0x9e3779b1) ^ Math.imul(u32[2] ^ u32[3], 0x85ebca6b)) >>> 0;
+    h = (h ^ (h >>> 15)) & mask;
+    while (used[h] && !(kx[h] === x && kz[h] === z)) h = (h + 1) & mask;
+    return h;
+  };
+  const grow = () => {
+    const ox = kx, oz = kz, ov = val, ou = used;
+    size <<= 1; mask = size - 1;
+    kx = new Float64Array(size); kz = new Float64Array(size); val = new Float64Array(size); used = new Uint8Array(size);
+    for (let i = 0; i < ou.length; i++) if (ou[i]) { const h = slot(ox[i], oz[i]); used[h] = 1; kx[h] = ox[i]; kz[h] = oz[i]; val[h] = ov[i]; }
+  };
+  return (x, z) => {
+    let h = slot(x, z);
+    if (used[h]) return val[h];
+    const v = f(x, z);
+    if (x !== x || z !== z) return v; // NaN: nooit gelijk, dus niet bewaren
+    used[h] = 1; kx[h] = x; kz[h] = z; val[h] = v;
+    if (++n * 2 > size) grow();
+    return v;
+  };
 }

@@ -1,4 +1,4 @@
-import { createRoadIndex } from './nearestRoad.js';
+import { createRoadIndex, numKey } from './nearestRoad.js';
 
 /** Wegindex voor straatwanden: alle wegen (ook zonder naam), zie nearestRoad.js. */
 export function createStreetIndex(roads, cellSize = 50) {
@@ -18,13 +18,13 @@ function closestOnSegment([px, pz], [ax, az], [bx, bz]) {
  * @param {[number, number]} normal  horizontale buitennormaal [nx, nz] (hoeft niet genormaliseerd)
  */
 export function facesStreet(index, mid, normal, maxDist = 12) {
-  const { cells, cellSize } = index;
+  const { cells, ncells, cellSize } = index;
   const reach = Math.ceil(maxDist / cellSize);
   const cx0 = Math.floor(mid[0] / cellSize), cz0 = Math.floor(mid[1] / cellSize);
   let best = null, bestD = maxDist;
   for (let cx = cx0 - reach; cx <= cx0 + reach; cx++) {
     for (let cz = cz0 - reach; cz <= cz0 + reach; cz++) {
-      const list = cells.get(`${cx},${cz}`);
+      const list = ncells ? ncells.get(numKey(cx, cz)) : cells.get(`${cx},${cz}`);
       if (!list) continue;
       for (const seg of list) {
         // omhullende van het segment ligt al verder dan de beste: kan niet winnen (marge tegen afronding)

@@ -68,6 +68,11 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
     add(br.x - ext, br.x + ext, br.z - exz, br.z + exz, { t: 2, y: DECK, x: br.x, z: br.z, c, s, hl, hwd });
   }
 
+  // Per cel van hoog naar laag (stabiel): zodra een laag niet boven de huidige `best` uitkomt, kan geen latere het
+  // nog (hun hoogte is hoogstens hun `y`); surfaceY stopt dan. Zelfde uitkomst als alle lagen aflopen, veel minder
+  // polygoontests (laadtijd: rijbaantest in roadGraph, liftStatic, roadDetails).
+  for (const list of cells.values()) if (list.length > 1) list.sort((a, b) => b.y - a.y);
+
   /**
    * Hoogte (m) van het bovenste oppervlak op (x, z); GROUND buiten alle lagen. `yHint` (optioneel): huidige hoogte
    * van de vrager; onder een dek (field.twoLevel) kiest die tussen dek en onderdoorgang.
@@ -85,6 +90,7 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
     if (!list) return best + L;
     for (let i = 0; i < list.length; i++) {
       const it = list[i];
+      if (it.y <= best) break; // gesorteerd: de rest ligt niet hoger
       if (it.t === 4) {
         if (it.y > best) { const h = rampHeight(it.ramp, x, z); if (h !== null && h > best) best = h; }
         continue;
