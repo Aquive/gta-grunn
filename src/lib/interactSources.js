@@ -18,6 +18,7 @@ export function abriWorld(ax, az, face, lx, lz) {
  * @param stops [{name, x, z}], placements [{ax, az, face}] (zelfde index), groundY(x, z)
  */
 export function abriItems(stops, placements, groundY, getHours = null, dayType = 'wk') {
+  const dayTypeNow = typeof dayType === 'function' ? dayType : () => dayType; // string of getter: het dagtype schuift na middernacht door
   const { vitrine: V, info: I } = ABRI;
   const off = V.d / 2 + 0.003, out = [];
   stops.forEach((s, i) => {
@@ -47,7 +48,7 @@ export function abriItems(stops, placements, groundY, getHours = null, dayType =
       label: t('view.boardLabel', { name }), verb: t('view.look'), kind: 'dienstregeling', range: 3,
       framing: { dist: 1.6, height: 1.45, lookY: I.y0 + I.h / 2, fov: 50 },
       info: () => ({
-        titel: t('view.boardTitle', { name }), omschrijving: s.board?.length ? `${getHours ? `${departureText(s.board, getHours(), { seed: name, dayType })}\n\n` : ''}${boardText(s.board)}\n\n${t('view.boardNote')}` : t('view.boardPlain', { name }),
+        titel: t('view.boardTitle', { name }), omschrijving: s.board?.length ? `${getHours ? `${departureText(s.board, getHours(), { seed: name, dayType: dayTypeNow() })}\n\n` : ''}${boardText(s.board)}\n\n${t('view.boardNote')}` : t('view.boardPlain', { name }),
         bouwjaar: null, architect: null, rijksmonument: null, bron: 'OpenOV GTFS / OpenStreetMap', licentie: 'CC0 / ODbL',
       }),
     });

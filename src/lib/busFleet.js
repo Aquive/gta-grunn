@@ -48,3 +48,6 @@ export function gtfsStopsOnRoute(points, stopIdxs, gtfsStops, reach = 22) {
   }
   return out.sort((a, b) => a.s - b.s).map(({ s, ...p }) => p);
 }
+
+/** Ritten/uur per route (zelfde volgorde als `labels` van `busLabels`) op `dayType`; terugval op de werkdagfrequentie. */
+export const hourlyFor = (labels, dayType) => labels.map((l) => l.perHourByDay?.[dayType] ?? l.perHour);
