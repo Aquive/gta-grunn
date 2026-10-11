@@ -50,3 +50,11 @@ describe('bus-mesh', () => {
     expect(right).toBeGreaterThan(100); expect(left).toBeGreaterThan(100);
   });
 });
+
+describe('bus-mesh deurstanden', () => {
+  it('heeft per deur een dicht-vlak (10+d) en een open-binnenkant (20+d)', () => {
+    const geos = createBusGeometries(), seen = new Set();
+    for (const k of ['body', 'glass', 'lights']) { const a = geos[k].attributes.dleaf; for (let i = 0; i < a.count; i++) seen.add(a.getX(i)); }
+    for (const v of [10, 11, 20, 21]) expect(seen.has(v)).toBe(true);
+  });
+});
