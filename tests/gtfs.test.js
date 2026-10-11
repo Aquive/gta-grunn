@@ -66,3 +66,30 @@ describe('gtfs dienstregeling', () => {
     expect(out.stops[0].x).toBeCloseTo(p.x, 0);
   });
 });
+
+describe('gtfs vertrektijden', () => {
+  it('delta-codering rondt rond', async () => {
+    const { encodeDeltas, decodeDeltas } = await import('../src/lib/gtfs.js');
+    expect(encodeDeltas([640, 600, 612])).toEqual([600, 12, 28]);
+    expect(decodeDeltas([600, 12, 28])).toEqual([600, 612, 640]);
+  });
+  it('buildGtfsLines bewaart tijden per dagtype; za-only rit maakt geen nieuwe groep', () => {
+    const p = project(53.2194, 6.5665);
+    const stops = new Map([['s1', { name: 'A', place: 'Groningen', lat: 53.2194, lon: 6.5665 }], ['s2', { name: 'B', place: 'Groningen', lat: 53.2204, lon: 6.5665 }]]);
+    const routes = new Map([['r', { ref: '3', agency: 'Q', color: '#000', textColor: '#fff', longName: 'x' }]]);
+    const mk = (days) => ({ route: 'r', headsign: 'Hoofdstation', dir: 0, days });
+    const trips = new Map([['t1', mk(['wk', 'sa'])], ['t2', mk(['wk'])], ['t3', mk(['sa'])], ['t4', { ...mk(['sa']), headsign: 'Elders' }]]);
+    const c = (t) => [{ seq: 1, stop: 's1', dep: t * 60 }, { seq: 2, stop: 's2', dep: t * 60 + 120 }];
+    const calls = new Map([['t1', c(600)], ['t2', c(630)], ['t3', c(700)], ['t4', c(710)]]);
+    const out = buildGtfsLines({ stops, routes, trips, calls, date: '20261013' });
+    expect(out.lines).toHaveLength(1);
+    expect(out.lines[0].dirs).toHaveLength(1);
+    const t = out.lines[0].dirs[0].t;
+    expect(t.wk[0]).toEqual([600, 30]);
+    expect(t.sa[0]).toEqual([600, 100]);
+    expect(t.sa[1]).toEqual([602, 100]);
+    expect(t.su).toBeUndefined();
+    expect(out.lines[0].dirs[0].trips).toBe(2);
+    void p;
+  });
+});

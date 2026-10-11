@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { toSeconds, parseCsvLine, headerIndex, splitStopName, boundsToLatLon, activeServices, typicalWeekday, buildGtfsLines } from '../src/lib/gtfs.js';
+import { DAY_TYPES, toSeconds, parseCsvLine, headerIndex, splitStopName, boundsToLatLon, activeServices, typicalWeekday, buildGtfsLines } from '../src/lib/gtfs.js';
 
 const URL_FEED = 'https://gtfs.ovapi.nl/nl/gtfs-nl.zip';
 const ZIP = '.cache/gtfs/gtfs-nl.zip';
@@ -49,7 +49,10 @@ async function main() {
   let feed = {};
   for await (const { line, idx } of rows('feed_info.txt')) { const f = parseCsvLine(line); feed = { version: f[idx.feed_version], start: f[idx.feed_start_date], end: f[idx.feed_end_date] }; }
   const date = dateArg ?? typicalWeekday(feed.start, feed.end);
-  console.log('feed', feed, 'dienstregelingsdag', date);
+  // zaterdag en zondag in dezelfde week als de werkdag (dinsdag): +4 en +5 dagen
+  const shift = (ymd, n) => { const d = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8) + n)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; };
+  const dayDates = { wk: date, sa: shift(date, 4), su: shift(date, 5) };
+  console.log('feed', feed, 'dienstregelingsdagen', dayDates);
 
   const stops = new Map(), allNames = new Map();
   for await (const { line, idx } of rows('stops.txt')) {
@@ -73,14 +76,14 @@ async function main() {
     routes.set(f[idx.route_id], { ref: f[idx.route_short_name], longName: f[idx.route_long_name], agency: agencies.get(f[idx.agency_id]) ?? f[idx.agency_id], color: `#${f[idx.route_color] || '777777'}`, textColor: `#${f[idx.route_text_color] || 'ffffff'}` });
   }
 
-  const cal = [];
+  const cal = [], wanted = Object.values(dayDates);
   for await (const { line, idx } of rows('calendar_dates.txt')) {
-    if (!line.includes(date)) continue;
+    if (!wanted.some((d) => line.includes(d))) continue;
     const f = parseCsvLine(line);
     cal.push({ service_id: f[idx.service_id], date: f[idx.date], exception_type: f[idx.exception_type] });
   }
-  const services = activeServices(cal, date);
-  console.log('diensten op de dag', services.size);
+  const services = Object.fromEntries(DAY_TYPES.map((k) => [k, activeServices(cal, dayDates[k])]));
+  console.log('diensten op de dagen', DAY_TYPES.map((k) => `${k}=${services[k].size}`).join(' '));
 
   // stop_times: 1,2 GB; alleen de eerste drie velden (zonder aanhalingstekens) nodig om te filteren.
   const calls = new Map();
@@ -109,16 +112,17 @@ async function main() {
     const tid = line.slice(c1 + 1, c2);
     if (!calls.has(tid)) continue;
     const f = parseCsvLine(line);
-    if (!routes.has(f[idx.route_id]) || !services.has(f[idx.service_id])) continue;
-    trips.set(tid, { route: f[idx.route_id], headsign: f[idx.trip_headsign], dir: Number(f[idx.direction_id] || 0), lastStop: lastOf.get(tid) });
+    const days = DAY_TYPES.filter((k) => services[k].has(f[idx.service_id]));
+    if (!routes.has(f[idx.route_id]) || !days.length) continue;
+    trips.set(tid, { route: f[idx.route_id], headsign: f[idx.trip_headsign], dir: Number(f[idx.direction_id] || 0), lastStop: lastOf.get(tid), days });
     keep.set(tid, calls.get(tid));
   }
-  console.log('buritten op de dag', trips.size);
+  console.log('buritten op de dagen', trips.size);
 
   const res = buildGtfsLines({ stops, routes, trips, calls: keep, date });
   const out = {
     source: 'OpenOV / OVapi GTFS (CC0)', url: URL_FEED, feed, date,
-    note: 'Gefilterd op het speelgebied; x/z in lokale meters. perHour = ritten per uur tussen 07:00 en 19:00 (eerste halte in het gebied).',
+    note: 'Gefilterd op het speelgebied; x/z in lokale meters. perHour = ritten per uur tussen 07:00 en 19:00 (eerste halte in het gebied). dirs[].t[wk|sa|su][k] = vertrekminuten (na middernacht, delta-gecodeerd) bij dirs[].stops[k]; wk = dinsdag, sa/su dezelfde week.', dayDates,
     ...res,
   };
   await writeFile(OUT, JSON.stringify(out));
