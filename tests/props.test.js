@@ -82,22 +82,25 @@ describe('bomen in buildProps', () => {
     expect(p.treeStats.removed).toMatchObject({ road: 1, duplicate: 1 });
     expect(p.collisionPolygons).toHaveLength(60);
   });
-  it('tekent alle bomen met drie BatchedMeshes (schors, blad, verre kroon)', () => {
+  it('tekent alle bomen met twee BatchedMeshes (schors, blad) en één impostor-mesh', () => {
     const meshes = p.group.children.filter((m) => m.name.startsWith('boom-'));
-    expect(meshes.map((m) => m.name).sort()).toEqual(['boom-blad', 'boom-kroon-ver', 'boom-schors']);
-    for (const m of meshes) { expect(m.isBatchedMesh).toBe(true); expect(m.instanceCount).toBe(60); expect(m.castShadow).toBe(true); }
+    expect(meshes.map((m) => m.name).sort()).toEqual(['boom-blad', 'boom-impostor', 'boom-schors']);
+    for (const m of meshes.filter((x) => x.isBatchedMesh)) { expect(m.instanceCount).toBe(60); expect(m.castShadow).toBe(true); }
+    const imp = p.group.getObjectByName('boom-impostor');
+    expect(imp.geometry.instanceCount).toBe(60);
+    expect(imp.castShadow).toBe(true);
   });
-  it('LOD: dichtbij vertakt model + blad, ver de vereenvoudigde kroon', () => {
-    const blad = p.group.getObjectByName('boom-blad'), ver = p.group.getObjectByName('boom-kroon-ver');
+  it('LOD: dichtbij vertakt model + blad, ver alleen de impostor', () => {
+    const blad = p.group.getObjectByName('boom-blad'), schors = p.group.getObjectByName('boom-schors');
     const visible = (m) => Array.from({ length: m.instanceCount }, (_, i) => m.getVisibleAt(i)).filter(Boolean).length;
     p.trees.update({ x: 50, y: 2, z: 40 }, 1);
     expect(p.trees.nearCount()).toBe(60);
     expect(visible(blad)).toBe(60);
-    expect(visible(ver)).toBe(0);
+    expect(visible(schors)).toBe(60);
     p.trees.update({ x: 5000, y: 2, z: 40 }, 2);
     expect(p.trees.nearCount()).toBe(0);
     expect(visible(blad)).toBe(0);
-    expect(visible(ver)).toBe(60);
+    expect(visible(schors)).toBe(0);
   });
   it('vertexbudget per vertakt model blijft binnen 4000', () => {
     for (const s of Object.values(p.treeStats.models.perType)) expect(s.bark + s.leaves).toBeLessThan(4000);

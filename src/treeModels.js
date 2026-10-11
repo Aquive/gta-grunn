@@ -4,12 +4,15 @@ import { patchVegLight } from './materials.js';
 import { groundLowY as surfaceY, underDeck } from './lib/surface.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TREE_TYPES, TREE_TYPE_NAMES, posHash } from './lib/treeTypes.js';
-import { generateTree, treeSeed, treeModelVariant, treeLod, TREE_VARIANTS, mulberry32 } from './lib/treeGen.js';
+import { generateTree, treeSeed, treeModelVariant, TREE_VARIANTS, mulberry32 } from './lib/treeGen.js';
+import { nearLod, treeDist, FADE_START, FADE_END } from './lib/treeImpostor.js';
+import { createTreeImpostors, TREE_DITHER_GLSL } from './treeImpostor.js';
 
 /**
- * Vertakte bomen: per soort TREE_VARIANTS voorgebakken modellen (schors-buizen + bladcards), alles in drie BatchedMeshes
- * (schors, blad, verre kroon) = 3 draw calls (+3 in de schaduwpas) voor alle bomen samen.
- * LOD per boom: < LOD_NEAR het vertakte model, daarbuiten de oude lage-poly kroon met een kale stam.
+ * Vertakte bomen: per soort TREE_VARIANTS voorgebakken modellen (schors-buizen + bladcards) in twee BatchedMeshes
+ * (schors, blad) plus één impostor-mesh voor ver weg (src/treeImpostor.js) = 3 draw calls (+3 in de schaduwpas).
+ * LOD per boom: dichtbij het vertakte model, tussen FADE_START en FADE_END (lib/treeImpostor.js) een dither-fade naar
+ * de impostor (8 gebakken aanzichten per model), daarbuiten alleen de impostor.
  */
 
 const RADIAL = [7, 5, 4, 3];
@@ -17,35 +20,6 @@ const BARK_COLS = 3; // atlas-kolommen: 0 gegroefd, 1 plataan (gevlekt), 2 berk
 const BARK_COL = { plataan: 1, berk: 2 };
 /** Schorskleur per soort (vermenigvuldigd met de schorstextuur); plataan en berk licht, de rest uit TREE_TYPES. */
 const BARK_TINT = { plataan: '#d8d2bb', berk: '#f2f0ea' };
-
-/** Lage-poly kroon per vorm (x/z-straal 1, y -1..1), vlak geschaduwd, licht gejitterd en donkerder onderin. */
-export function crownGeometry(shape) {
-  let g;
-  if (shape === 'lobes') {
-    const lobe = (r, x, y, z) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z);
-    g = mergeGeometries([lobe(0.7, 0, 0.2, 0), lobe(0.55, 0.5, -0.25, 0.15), lobe(0.6, -0.45, -0.2, -0.2), lobe(0.5, 0.05, -0.15, -0.5), lobe(0.5, 0.1, -0.1, 0.5)]);
-  } else g = new THREE.IcosahedronGeometry(1, 1);
-  const pos = g.attributes.position;
-  const shaped = {
-    ovoid: (x, y, z) => { const k = 0.82 + 0.18 * (y + 1) / 2; return [x * k, y, z * k]; },
-    vase: (x, y, z) => { const k = 0.5 + 0.5 * Math.pow((y + 1) / 2, 0.6); return [x * k, y, z * k]; },
-    dome: (x, y, z) => [x, Math.max(y, -0.45), z],
-    slim: (x, y, z) => { const k = 1 - 0.5 * Math.pow((y + 1) / 2, 1.5); return [x * k, y, z * k]; },
-  }[shape];
-  const amp = shape === 'lobes' ? 0.06 : 0.09;
-  const colors = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    if (shaped) [x, y, z] = shaped(x, y, z);
-    const j = 1 + amp * (posHash(x * 7, z * 7, 11 + Math.round(y * 5)) - 0.5) * 2; // zelfde punt → zelfde jitter
-    pos.setXYZ(i, x * j, y * j, z * j);
-    const shade = 0.78 + 0.27 * Math.min(1, Math.max(0, (y + 1) / 2));
-    colors.set([shade, shade, shade], i * 3);
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  g.computeVertexNormals();
-  return g;
-}
 
 /** Buis langs een polylijn (parallel transport), taps volgens radii; uv in de schorsatlas-kolom. */
 function tube(b, col, rnd, colorOf) {
@@ -85,8 +59,15 @@ function tube(b, col, rnd, colorOf) {
   return g;
 }
 
-/** Bladcards (quads) uit het skelet; uv in het 2×2-bladatlasvak, kleur = schaduw × lichte tintvariatie. */
-function leafCards(leaves, rnd) {
+/** Deel van de bolnormaal (kroon-ellipsoïde) in de bladnormaal; de rest is de eigen cardnormaal. */
+export const LEAF_SPHERE_NORMAL = 0.65;
+
+/**
+ * Bladcards (quads) uit het skelet; uv in het 2×2-bladatlasvak, kleur = schaduw × lichte tintvariatie.
+ * Normaal per hoekpunt: grotendeels de normaal van de kroon-ellipsoïde (`crown` {cy, ry, r}) op dat punt, zodat de
+ * kroon als geheel rond belicht wordt en een card niet als één vlak oplicht (zelfde bolnormaal als de impostor).
+ */
+function leafCards(leaves, rnd, crown) {
   const n = leaves.length;
   const pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), uv = new Float32Array(n * 8), col = new Float32Array(n * 12);
   const idx = [];
@@ -96,10 +77,15 @@ function leafCards(leaves, rnd) {
     const warm = (rnd() - 0.5) * 0.12, lift = 0.92 + rnd() * 0.12;
     corners.forEach(([sa, sb], q) => {
       const o = (k * 4 + q) * 3;
-      for (let e = 0; e < 3; e++) {
-        pos[o + e] = l.c[e] + l.a[e] * sa + l.b[e] * sb;
-        nor[o + e] = l.n[e];
-      }
+      for (let e = 0; e < 3; e++) pos[o + e] = l.c[e] + l.a[e] * sa + l.b[e] * sb;
+      // ellipsoïdegradiënt (x/r², (y−cy)/ry², z/r²), genormaliseerd, gemengd met de cardnormaal
+      let ex = pos[o] / (crown.r * crown.r), ey = (pos[o + 1] - crown.cy) / (crown.ry * crown.ry), ez = pos[o + 2] / (crown.r * crown.r);
+      const el = Math.hypot(ex, ey, ez) || 1;
+      ex /= el; ey /= el; ez /= el;
+      const w = LEAF_SPHERE_NORMAL;
+      let nx = ex * w + l.n[0] * (1 - w), ny = ey * w + l.n[1] * (1 - w), nz = ez * w + l.n[2] * (1 - w);
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nor[o] = nx / nl; nor[o + 1] = ny / nl; nor[o + 2] = nz / nl;
       uv[(k * 4 + q) * 2] = u0 + 0.5 * (sa + 1) / 2;
       uv[(k * 4 + q) * 2 + 1] = v0 + 0.5 * (sb + 1) / 2;
       const sh = l.shade * lift * (sb < 0 ? 0.9 : 1);
@@ -129,25 +115,15 @@ function barkShade(type) {
   };
 }
 
-/** Eén variant: geometrieën voor dichtbij (schors, blad) en ver (stam, kroon) + kerngetallen. */
+/** Eén variant: geometrieën (schors, blad), kroonmaat voor de impostor-belichting + kerngetallen. */
 export function buildTreeModel(type, variant) {
-  const ty = TREE_TYPES[type];
   const sk = generateTree(type, treeSeed(type, variant));
   const rnd = mulberry32(treeSeed(type, variant) ^ 0x9e3779b9);
   const col = BARK_COL[type] ?? 0;
   const shade = barkShade(type);
   const bark = mergeGeometries(sk.branches.map((b) => tube(b, col, rnd, shade)));
-  const leaves = leafCards(sk.leaves, rnd);
-  const { cy, ry, r } = sk.crown;
-  const farTrunkH = cy - ry * 0.4;
-  const farTrunk = new THREE.CylinderGeometry(ty.trunkR * 0.75, ty.trunkR * 1.05, farTrunkH, 6).translate(0, farTrunkH / 2, 0);
-  farTrunk.deleteAttribute('uv');
-  const tuv = new Float32Array(farTrunk.attributes.position.count * 2);
-  for (let i = 0; i < tuv.length / 2; i++) { tuv[i * 2] = (col + 0.5) / BARK_COLS; tuv[i * 2 + 1] = farTrunk.attributes.position.getY(i) * 0.5; }
-  farTrunk.setAttribute('uv', new THREE.BufferAttribute(tuv, 2));
-  farTrunk.setAttribute('color', new THREE.BufferAttribute(new Float32Array(farTrunk.attributes.position.count * 3).fill(0.9), 3));
-  const farCrown = crownGeometry(ty.shape).scale(r * 0.92, ry * 0.95, r * 0.92).translate(0, cy, 0);
-  return { type, variant, height: sk.height, bark, leaves, farTrunk, farCrown, branches: sk.branches.length, cards: sk.leaves.length };
+  const leaves = leafCards(sk.leaves, rnd, sk.crown);
+  return { type, variant, height: sk.height, bark, leaves, crown: sk.crown, branches: sk.branches.length, cards: sk.leaves.length };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -307,98 +283,153 @@ const WIND_GLSL = /* glsl */`
 }
 `;
 
+/**
+ * GLSL (vertex, na WIND_GLSL): fade-waarde van deze boom voor de dither-overgang naar de impostor, op afstand van de
+ * spelcamera (uTreeCam; zelfde formule als lib/treeImpostor.js treeDist/lodFade).
+ */
+const FADE_VERT_GLSL = /* glsl */`
+{
+#ifdef USE_BATCHING
+  vec3 tfPos = (modelMatrix * vec4(batchingMatrix[3].xyz, 1.0)).xyz;
+#elif defined(USE_INSTANCING)
+  vec3 tfPos = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
+#else
+  vec3 tfPos = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+#endif
+  float tfDist = length(vec3(tfPos.x - uTreeCam.x, tfPos.z - uTreeCam.z, uTreeCam.y * 0.5));
+  vTreeFade = clamp((tfDist - ${FADE_START.toFixed(1)}) / ${(FADE_END - FADE_START).toFixed(1)}, 0.0, 1.0);
+}
+`;
+
 function addWind(material, uniforms, leaf) {
+  const depth = !!material.isMeshDepthMaterial;
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uTreeTime = uniforms.time;
     sh.uniforms.uTreeWind = uniforms.wind;
-    sh.vertexShader = (leaf ? '#define TREE_LEAF\n' : '') + 'uniform float uTreeTime;\nuniform float uTreeWind;\n'
-      + sh.vertexShader.replace('#include <begin_vertex>', WIND_GLSL);
-    if (!material.isMeshDepthMaterial) patchVegLight(sh); // 's nachts gedimd (daycycle)
+    sh.uniforms.uTreeCam = uniforms.cam;
+    sh.vertexShader = (leaf ? '#define TREE_LEAF\n' : '') + 'uniform float uTreeTime;\nuniform float uTreeWind;\nuniform vec3 uTreeCam;\n'
+      + (depth ? '' : 'varying float vTreeFade;\n')
+      + sh.vertexShader.replace('#include <begin_vertex>', WIND_GLSL + (depth ? '' : FADE_VERT_GLSL));
+    if (!depth) {
+      patchVegLight(sh); // 's nachts gedimd (daycycle)
+      // dither-fade naar de impostor: houd de pixels waar de ruis ≥ fade (de impostor neemt precies de rest)
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying float vTreeFade;\n${TREE_DITHER_GLSL}`)
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (treeDither(gl_FragCoord.xy) < vTreeFade) discard;');
+    }
     if (leaf && sh.fragmentShader.includes('#include <normal_fragment_begin>')) {
       // dubbelzijdig blad: geen normaal-omklap aan de achterkant (de schaduwnormaal wijst al naar buiten)
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n  normal *= faceDirection;\n#endif');
     }
   };
-  material.customProgramCacheKey = () => (leaf ? 'tree-leaf' : 'tree-bark');
+  material.customProgramCacheKey = () => (leaf ? 'tree-leaf' : 'tree-bark') + (depth ? '-depth' : '');
   return material;
 }
 
+/** Tint waarmee een model in de impostor-atlas gebakken wordt (de per-boom-tint is daarna een verhouding hierop). */
+function bakeTints(type) {
+  const ty = TREE_TYPES[type];
+  return {
+    bark: new THREE.Color(BARK_TINT[type] ?? ty.bark).multiplyScalar(type in BARK_TINT ? 0.96 : 1.9),
+    leaf: new THREE.Color(ty.leaf[1]).multiplyScalar(1.12),
+  };
+}
+
 /**
- * Bomen als drie BatchedMeshes (zonder WEBGL_multi_draw: InstancedBatch, zie instancedBatch.js). `items`: [{x, z, rot, type, height, crownScale, tone}] (al gefilterd en gekozen).
- * @returns {{meshes: THREE.Object3D[], update: (camPos: THREE.Vector3, time: number) => void, stats: object}}
+ * Bomen als twee BatchedMeshes (zonder WEBGL_multi_draw: InstancedBatch, zie instancedBatch.js) + één impostor-mesh.
+ * `items`: [{x, z, rot, type, height, crownScale, tone}] (al gefilterd en gekozen).
+ * @returns {{meshes: THREE.Object3D[], update: (camPos: THREE.Vector3, time: number) => void, bake: (renderer) => void, stats: object}}
  */
 export function buildTreeBatches(items) {
   items = items.filter((t) => !underDeck(t.x, t.z)); // geen boomstammen door het dek van een onderdoorgang
   const leafTex = leafAtlas(), barkTex = barkAtlas();
-  const uniforms = { time: { value: 0 }, wind: { value: 1 } };
+  const uniforms = { time: { value: 0 }, wind: { value: 1 }, cam: { value: new THREE.Vector3(0, 1e5, 0) } };
   const barkMat = addWind(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, vertexColors: true, map: barkTex }), uniforms, false);
   const leafMat = addWind(new THREE.MeshStandardMaterial({
     color: '#ffffff', roughness: 0.82, vertexColors: true, map: leafTex, alphaTest: 0.42, side: THREE.DoubleSide, alphaToCoverage: !!leafTex,
   }), uniforms, true);
   const leafDepth = addWind(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: leafTex, alphaTest: 0.42, side: THREE.DoubleSide }), uniforms, true);
   const barkDepth = addWind(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), uniforms, false);
-  const crownMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true, vertexColors: true });
-  crownMat.onBeforeCompile = (sh) => patchVegLight(sh);
-  crownMat.customProgramCacheKey = () => 'tree-crown';
 
   // Alleen soorten die voorkomen; per soort alle varianten.
   const used = TREE_TYPE_NAMES.filter((n) => items.some((t) => t.type === n));
   const models = new Map();
   for (const n of used) for (let v = 0; v < TREE_VARIANTS; v++) models.set(`${n}#${v}`, buildTreeModel(n, v));
+  const modelIndex = new Map([...models.keys()].map((k, i) => [k, i]));
   const sum = (key, attr) => [...models.values()].reduce((a, m) => a + (attr === 'index' ? (m[key].index?.count ?? 0) : m[key].attributes.position.count), 0);
   const count = Math.max(1, items.length);
-  const bark = createBatchedMesh(count, sum('bark') + sum('farTrunk'), sum('bark', 'index') + sum('farTrunk', 'index'), barkMat);
+  const bark = createBatchedMesh(count, Math.max(3, sum('bark')), Math.max(3, sum('bark', 'index')), barkMat);
   const leaves = createBatchedMesh(count, Math.max(4, sum('leaves')), Math.max(6, sum('leaves', 'index')), leafMat);
-  const crowns = createBatchedMesh(count, Math.max(3, sum('farCrown')), Math.max(3, sum('farCrown', 'index')), crownMat);
-  bark.name = 'boom-schors'; leaves.name = 'boom-blad'; crowns.name = 'boom-kroon-ver';
+  bark.name = 'boom-schors'; leaves.name = 'boom-blad';
   leaves.customDepthMaterial = leafDepth;
   bark.customDepthMaterial = barkDepth;
   const ids = new Map();
-  for (const [k, m] of models) {
-    ids.set(k, { bark: bark.addGeometry(m.bark), farTrunk: bark.addGeometry(m.farTrunk), leaves: leaves.addGeometry(m.leaves), crown: crowns.addGeometry(m.farCrown) });
-  }
-  for (const m of [bark, leaves, crowns]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; }
+  for (const [k, m] of models) ids.set(k, { bark: bark.addGeometry(m.bark), leaves: leaves.addGeometry(m.leaves) });
+  for (const m of [bark, leaves]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; }
 
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   const col = new THREE.Color();
+  const impTrees = [];
   const state = items.map((t) => {
     const key = `${t.type}#${treeModelVariant(t)}`, m = models.get(key), id = ids.get(key), ty = TREE_TYPES[t.type];
     const sy = t.height / m.height, sxz = Math.max(0.6, t.crownScale) * (0.9 + 0.2 * posHash(t.x, t.z, 6));
-    M.compose(P.set(t.x, surfaceY(t.x, t.z), t.z), Q.setFromAxisAngle(Y, t.rot), S.set(sxz, sy, sxz));
-    const b = bark.addInstance(id.farTrunk), l = leaves.addInstance(id.leaves), c = crowns.addInstance(id.crown);
-    bark.setMatrixAt(b, M); leaves.setMatrixAt(l, M); crowns.setMatrixAt(c, M);
+    const y = surfaceY(t.x, t.z);
+    M.compose(P.set(t.x, y, t.z), Q.setFromAxisAngle(Y, t.rot), S.set(sxz, sy, sxz));
+    const b = bark.addInstance(id.bark), l = leaves.addInstance(id.leaves);
+    bark.setMatrixAt(b, M); leaves.setMatrixAt(l, M);
     bark.setColorAt(b, col.set(BARK_TINT[t.type] ?? ty.bark).multiplyScalar(t.type in BARK_TINT ? 0.92 + 0.08 * posHash(t.x, t.z, 7) : 1.75 + 0.3 * posHash(t.x, t.z, 7)));
-    const leafCol = col.set(ty.leaf[t.tone]).multiplyScalar(0.92 + 0.16 * posHash(t.x, t.z, 8));
-    crowns.setColorAt(c, leafCol);
-    leaves.setColorAt(l, leafCol.multiplyScalar(1.12));
+    const leafCol = col.set(ty.leaf[t.tone]).multiplyScalar((0.92 + 0.16 * posHash(t.x, t.z, 8)) * 1.12);
+    leaves.setColorAt(l, leafCol);
+    // impostor-tint = verhouding tot de baktint (bladtoon en helderheid per boom)
+    const base = bakeTints(t.type).leaf;
+    impTrees.push({ model: modelIndex.get(key), x: t.x, y, z: t.z, rot: t.rot, sxz, sy, tint: new THREE.Color(leafCol.r / base.r, leafCol.g / base.g, leafCol.b / base.b) });
+    bark.setVisibleAt(b, false);
     leaves.setVisibleAt(l, false);
-    return { x: t.x, z: t.z, lod: 1, b, l, c, id };
+    return { x: t.x, z: t.z, lod: 1, b, l };
   });
+  const crowns = new Map([...models].map(([k, m]) => [k, m.crown]));
+  const impostor = createTreeImpostors(models, impTrees, crowns, uniforms);
 
-  let lastX = Infinity, lastZ = Infinity, lastY = Infinity;
-  const stats = { models: models.size, perType: {} };
+  let lastX = Infinity, lastZ = Infinity, lastY = Infinity, renderer = null;
+  // de renderer onthouden voor het geval niemand bake() aanroept: dan bakt de volgende update()
+  impostor.mesh.onBeforeRender = (r) => { renderer ??= r; };
+  const stats = { models: models.size, perType: {}, impostor: impostor.stats };
   for (const m of models.values()) {
     stats.perType[`${m.type}#${m.variant}`] = { bark: m.bark.attributes.position.count, leaves: m.leaves.attributes.position.count, cards: m.cards, branches: m.branches };
   }
-  return {
-    meshes: [bark, leaves, crowns],
+  const bake = (r) => {
+    if (!r) return null;
+    return impostor.bake(r, {
+      barkTex, leafTex, barkTint: (k) => bakeTints(models.get(k).type).bark, leafTint: (k) => bakeTints(models.get(k).type).leaf,
+      // De BatchedMesh heeft een eigen kopie; de bakgeometrie hoeft niet op de GPU te blijven (InstancedBatch tekent ze wel).
+      done: () => { if (bark.isBatchedMesh && leaves.isBatchedMesh) for (const m of models.values()) { m.bark.dispose(); m.leaves.dispose(); } },
+    });
+  };
+  const control = {
+    meshes: [bark, leaves, impostor.mesh],
     stats,
     models,
-    /** LOD-wissel (alleen als de camera > 2 m verplaatst is) + windtijd. */
+    impostor,
+    /** Atlas bakken (asynchroon, tijdens het laden; zonder aanroep start het bij de eerste update na de eerste render). */
+    bake,
+    /** LOD-wissel (alleen als de camera > 2 m verplaatst is) + windtijd + camera voor de fade. */
     update(camPos, time) {
       uniforms.time.value = time;
+      uniforms.cam.value.set(camPos.x, camPos.y, camPos.z);
+      if (renderer && !impostor.ready()) bake(renderer); // eenmalig (bake onthoudt de lopende belofte)
       if (Math.hypot(camPos.x - lastX, camPos.z - lastZ, camPos.y - lastY) < 2) return;
       lastX = camPos.x; lastZ = camPos.z; lastY = camPos.y;
       for (const s of state) {
-        const lod = treeLod(Math.hypot(s.x - camPos.x, s.z - camPos.z, camPos.y * 0.5), s.lod);
+        const lod = nearLod(treeDist(s.x, s.z, camPos.x, camPos.y, camPos.z), s.lod);
         if (lod === s.lod) continue;
         s.lod = lod;
-        bark.setGeometryIdAt(s.b, lod ? s.id.farTrunk : s.id.bark);
+        bark.setVisibleAt(s.b, !lod);
         leaves.setVisibleAt(s.l, !lod);
-        crowns.setVisibleAt(s.c, !!lod);
       }
     },
     /** Hoeveel bomen nu in het vertakte model staan. */
     nearCount: () => state.reduce((a, s) => a + (s.lod === 0), 0),
   };
+  if (typeof window !== 'undefined') { window.__treeImpostor = impostor.stats; window.__trees = control; } // diagnose (A/B in de console)
+  return control;
 }
