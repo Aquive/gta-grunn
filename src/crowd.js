@@ -5,7 +5,7 @@ import {
   pushedPose, wander, findPersonaId,
 } from './lib/crowd.js';
 import { partBit } from './lib/people.js';
-import { createCrowdPropsMesh, PROP_KIND } from './crowdProps.js';
+import { createCrowdPropsMesh, PROP_KIND, advanceWheelPhase } from './crowdProps.js';
 
 // Groepjes bij de voetgangers: elke voetganger uit de simulatie is een 'leider' met een persona (lib/crowd.js):
 // alleen, stel, ouder met kind(eren), ouder met kinderwagen, baasje met hond of oudere met rollator. Volgers (partner,
@@ -140,7 +140,8 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
         props.set(n++, PROP_KIND.leash, m4, st.leash);
       } else {
         m4.compose(pos.set(x, gy, z), q, scl.setScalar(pr.scale));
-        props.set(n++, PROP_KIND[persona.prop], m4, st.color);
+        pr.phase = advanceWheelPhase(pr.phase, moved, pr.scale);
+        props.set(n++, PROP_KIND[persona.prop], m4, st.color, pr.phase);
       }
     }
     props.commit(n, elapsed);

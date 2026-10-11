@@ -7,7 +7,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // op een fase die meegroeit met de afgelegde weg, de staart kwispelt op de tijd. Geen schaduw (budget).
 
 export const PROP_KIND = { stroller: 1, rollator: 2, dog: 3, leash: 4 };
-const LEG = { FL: 1, FR: 2, HL: 3, HR: 4, tail: 5, earDrop: 6, earUp: 7 };
+const LEG = { FL: 1, FR: 2, HL: 3, HR: 4, tail: 5, earDrop: 6, earUp: 7, wheel: 8 };
+
+/** Afgelegde weg (m, wereld) → nieuwe wielfase (m in modelruimte, gewikkeld); wielhoek = fase / straal. Sprongen (≥1 m) tellen niet. */
+export function advanceWheelPhase(phase, moved, scale = 1) {
+  if (!(moved < 1) || !(scale > 0)) return phase;
+  return (phase + moved / scale) % 1000;
+}
+export const wheelAngle = (phase, radius) => phase / radius;
 
 const c3 = (hex) => new THREE.Color(hex);
 /** Zet soort, kleur, tint (1 = vermenigvuldigen met de instancekleur), poot/oor en draaipunt (y, z) op een geometrie. */
@@ -30,6 +37,15 @@ function cyl(a, b, r, n = 6) {
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const ell = (rx, ry, rz, x, y, z, w = 8, h = 6) => new THREE.SphereGeometry(1, w, h).scale(rx, ry, rz).translate(x, y, z);
 const wheel = (r, x, y, z, w = 0.04) => new THREE.CylinderGeometry(r, r, w, 10).rotateZ(Math.PI / 2).translate(x, y, z);
+/** Wiel + spaken (twee kruisende latjes iets breder dan de band, zodat de draaiing zichtbaar is); alles draait om (y, z). */
+function spinWheel(out, K, r, x, y, z, w = 0.04) {
+  out.push(tag(wheel(r, x, y, z, w), K, '#1a1a1c', { leg: LEG.wheel, pivot: [y, z] }));
+  const sw = w + 0.012;
+  for (const a of [0, Math.PI / 2]) {
+    const sp = new THREE.BoxGeometry(sw, r * 1.7, r * 0.22).rotateX(a).translate(x, y, z);
+    out.push(tag(sp, K, '#b8bcc2', { leg: LEG.wheel, pivot: [y, z] }));
+  }
+}
 
 // Alle modellen: vooruit = −z, rechts = +x, grond op y = 0.
 function strollerGeo() {
@@ -47,8 +63,8 @@ function strollerGeo() {
     steel(cyl([sx * 0.17, 0.12, -0.3], [sx * 0.17, 0.5, -0.12], 0.012));
     steel(cyl([sx * 0.17, 0.12, 0.24], [sx * 0.17, 0.5, 0.05], 0.012));
     steel(cyl([sx * 0.18, 0.62, 0.2], [sx * 0.19, 0.9, 0.53], 0.013)); // beugelstang
-    blk(wheel(0.13, sx * 0.21, 0.13, -0.3));
-    blk(wheel(0.13, sx * 0.21, 0.13, 0.24));
+    spinWheel(out, K, 0.13, sx * 0.21, 0.13, -0.3);
+    spinWheel(out, K, 0.13, sx * 0.21, 0.13, 0.24);
   }
   blk(cyl([-0.21, 0.9, 0.53], [0.21, 0.9, 0.53], 0.018)); // duwbeugel
   return out;
@@ -62,8 +78,8 @@ function rollatorGeo() {
     frame(cyl([sx * 0.24, 0.09, -0.32], [sx * 0.22, 0.8, 0.12], 0.014)); // voorpoot schuin
     blk(cyl([sx * 0.19, 0.9, 0.24], [sx * 0.19, 0.88, 0.1], 0.02)); // handvat
     frame(cyl([sx * 0.22, 0.86, 0.2], [sx * 0.19, 0.9, 0.22], 0.014));
-    blk(wheel(0.09, sx * 0.26, 0.09, -0.32, 0.035));
-    blk(wheel(0.09, sx * 0.26, 0.09, 0.16, 0.035));
+    spinWheel(out, K, 0.09, sx * 0.26, 0.09, -0.32, 0.035);
+    spinWheel(out, K, 0.09, sx * 0.26, 0.09, 0.16, 0.035);
   }
   frame(cyl([-0.23, 0.5, 0.05], [0.23, 0.5, 0.05], 0.012)); // dwarsstang
   blk(box(0.42, 0.03, 0.26, 0, 0.55, -0.03)); // zitje
@@ -124,6 +140,8 @@ else if (aLeg > 0.5 && aLeg < 4.5) { // draf: FL+HR tegen FR+HL
   vec2 d = vec2(transformed.x, transformed.z - aPivot.y);
   transformed.x = d.x * cos(a) - d.y * sin(a);
   transformed.z = aPivot.y + d.x * sin(a) + d.y * cos(a);
+} else if (aLeg > 7.5) { // wiel: draait om zijn as, hoek = afgelegde weg / straal (aPivot.x = hoogte middelpunt = straal)
+  transformed.yz = rotYZ(transformed.yz, aPivot, aProp.y / aPivot.x);
 } else if (aLeg > 5.5 && abs((aLeg - 6.0) - aProp.w) > 0.5) transformed = vec3(0.0);`)
       .replace('#include <color_vertex>', `#include <color_vertex>
 vColor.rgb *= mix(vec3(1.0), aCol, aTint);`);
