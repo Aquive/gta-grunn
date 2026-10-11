@@ -7,6 +7,8 @@
  * die tegel per sleutel (TILED_KEYS). Zo blijft elk bestand ruim onder het budget van 4 MB; mergeCityTiles
  * zet ze bij het laden weer aaneen (elk item krijgt `tile = id`). Pure functies.
  */
+import { invalidateCityCaches } from './cityVersion.js';
+
 export const TILE_WIDTH = 800;
 export const CORE_MARGIN = 150;
 export const TILED_KEYS = ['roads', 'buildings', 'water', 'green', 'plazas', 'props', 'pois', 'bridges', 'markings', 'rural'];
@@ -62,8 +64,12 @@ export function splitCity(city, prefix = 'city-') {
   return { core, tiles: new Map(ids.map((id) => [id, tiles.get(id)])) };
 }
 
-/** Voeg tegeldocumenten ({id, ...arrays}) toe aan de kern-city; elk item krijgt `tile = id`. Muteert `city`. */
+/**
+ * Voeg tegeldocumenten ({id, ...arrays}) toe aan de kern-city; elk item krijgt `tile = id`. Muteert `city` (push op
+ * de bestaande lijsten) en verhoogt de stadsversie (lib/cityVersion.js), zodat load-caches opnieuw rekenen.
+ */
 export function mergeCityTiles(city, docs) {
+  if (docs.length) invalidateCityCaches();
   for (const doc of docs) {
     for (const key of TILED_KEYS) {
       if (!doc[key]) continue;

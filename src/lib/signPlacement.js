@@ -1,4 +1,5 @@
 import { pointInPolygon, centroid, distToSegment } from './polygon.js';
+import { cityEpoch } from './cityVersion.js';
 
 export const SIGN_HEIGHT = 1.0;
 export const SIGN_Y = 3.4;
@@ -73,12 +74,13 @@ function nearestRoadDist(p, roads) {
  * @returns {{cx,cz,nx,nz,tx,tz,width,edgeLen,bouwjaar}|null} tx,tz = eenheidsvector langs de gevel; edgeLen = lengte gevelzijde
  */
 // Rooster (50 m) met pandindexen per cel, eenmalig per pandenlijst: placeSign bekijkt alleen panden in de buurt,
-// in de oorspronkelijke volgorde (gelijke afstand: eerste pand wint, zoals voorheen).
+// in de oorspronkelijke volgorde (gelijke afstand: eerste pand wint, zoals voorheen). Opnieuw als de lijst groeit of
+// na een tegelwissel (cityEpoch).
 const GRID = 50;
 const gridMemo = new WeakMap();
 function buildingGrid(buildings) {
   let g = gridMemo.get(buildings);
-  if (g && g.n === buildings.length) return g;
+  if (g && g.n === buildings.length && g.epoch === cityEpoch()) return g;
   const cells = new Map();
   buildings.forEach((b, i) => {
     const [minX, minZ, maxX, maxZ] = boxOf(b, b.footprint);
@@ -90,7 +92,7 @@ function buildingGrid(buildings) {
       }
     }
   });
-  g = { n: buildings.length, cells };
+  g = { n: buildings.length, epoch: cityEpoch(), cells };
   gridMemo.set(buildings, g);
   return g;
 }

@@ -2,6 +2,7 @@ import { createRoadIndex, nearestRoadSegment, roadNamesNear } from './nearestRoa
 import { createSiteIndex, CARRIAGEWAY, FORBIDDEN } from './abriGround.js';
 import { footprintSamples, frontClearance, LIMITS } from './abriCheck.js';
 import { ABRI } from '../abri.js';
+import { cityEpoch } from './cityVersion.js';
 
 /** Afstand (m) rond het busroutepunt waarbinnen de straatnaam van de halte moet voorkomen. */
 const SAME_STREET_REACH = 12;
@@ -152,7 +153,9 @@ for (let c = 1.25; c <= PLACE.extraClear + 1e-9; c += 0.25) CLEARS.push(c);
  * @returns {{ax, az, face, ref, fallback?: string}[]}
  */
 export function placeAbris(stops, city = {}, site = null) {
-  if (cache.has(stops) && cache.get(stops).city === city) return cache.get(stops).out;
+  // ook opnieuw na een tegelwissel: nieuwe wegen/grond/panden kunnen de plek verschuiven terwijl de haltes gelijk blijven
+  const hit = cache.get(stops);
+  if (hit && hit.city === city && hit.epoch === cityEpoch()) return hit.out;
   site ??= createSiteIndex(city);
   const refs = abriRoadSegments(stops, city);
   const offs = stops.map((s, i) => (refs[i] ? nearestOnPolyline(refs[i].points ?? [refs[i].a, refs[i].b], s.x, s.z) : null));
@@ -223,7 +226,7 @@ export function placeAbris(stops, city = {}, site = null) {
     placed.push(pl);
     return pl;
   });
-  cache.set(stops, { city, out });
+  cache.set(stops, { city, epoch: cityEpoch(), out });
   return out;
 }
 
@@ -246,9 +249,9 @@ const stopsCache = new WeakMap();
 export function busStopProps(city) {
   const props = city.props ?? [];
   const c = stopsCache.get(city);
-  if (c && c.n === props.length && c.props === props) return c.stops;
+  if (c && c.n === props.length && c.props === props && c.epoch === cityEpoch()) return c.stops;
   const stops = props.filter((p) => p.kind === 'busstop');
-  stopsCache.set(city, { n: props.length, props, stops });
+  stopsCache.set(city, { n: props.length, props, epoch: cityEpoch(), stops });
   return stops;
 }
 
