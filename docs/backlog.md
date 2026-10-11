@@ -8,12 +8,13 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] **[G]** Bussen verfijnder (`src/bus-mesh.js`, turquoise kleuren houden): afgeronde hoeken/dakrand, echte low-floor-vorm (lage instap, verhoogde achterkant), dubbele schuifdeuren met glas, ramen met stijlen en donkere rubbers, spiegelarmen, voorruit doorlopend tot laag, dakunits, wielkasten met wielen die draaien, koplamp-/achterlichtunits (emissive 's nachts), binnenverlichting 's nachts, eventueel gelede bus voor drukke lijnen; instanced, +≤2 draw calls. (agent `bus`, Sonnet)
 - [ ] Volle suite onder zware belasting: market, traffic, treeKeepouts, vehicleSwap, brandStyles, ramps, taxi, terrain falen soms (los groen) — time-outs/volgorde nagaan; smoke-test 30 s laadgrens te krap bij belasting. (agent `flaky`, Sonnet)
 - [ ] Gemeente-WFS deel 2: verkeerslichten (83 centrum) vergelijken/aanvullen in `trafficSignals.js`; wandverlichting (364) en overspanningsverlichting (424) toevoegen (agent `licht2`, Sonnet).
-- [ ] Abri's: lijnenlijst (lijnnummers + bestemming) uit `public/gtfs.json` op het bord/de haltepaal; 16 van de 34 abri's hebben nog geen GTFS-haltenaam. GTFS-feed loopt tot 2026-12-12 (`npm run fetch:gtfs -- --refresh`). (agent `halte`, Sonnet)
 - [ ] **[G]** Weginrichting deel 2: zebrapaden, haaientanden, rand-/middenstrepen, fietsstroken en busbaan uit OSM op de BGT-rijbaan (agent `belijning`, Sonnet).
 
 ## Licht
+- [ ] Abri-borden: gemiddelde frequenties i.p.v. vertrektijden; rijrichting niet gebruikt (beide kanten van de weg kunnen dezelfde lijnenlijst tonen).
 - [ ] Woonboten: ~155k driehoeken (~880/boot) en nooit geculd (één mesh per materiaal) — LOD of per-tegel; ark-daken ~1 m boven de kade; loopplank snijdt soms de kademuur.
 - [ ] Rosse buurt: vitrines zonder botsing; raam kan een bestaande voordeur overlappen; portiekfiguren roken niet; Hoekstraat/Muurstraat (apart gebied, 400–600 m van de Nieuwstad) op lage dichtheid — nagaan of dat klopt met de werkelijkheid.
 - [ ] Bekijkmodus: camera zonder botsingscheck in smalle straten; hoge torens tonen alleen de voet; UI-tekst niet via `strings.js`; geen gamepad/touch-knop; straatnaamborden, studentenbanners, gevelstenen en bushokjeskaart nog niet bekijkbaar (geen prop); abri- en Goudkantoor-spawns niet geverifieerd.
@@ -37,7 +38,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
-- [ ] **[G]** Bussen verfijnder (`src/bus-mesh.js`, turquoise kleuren houden): afgeronde hoeken/dakrand, echte low-floor-vorm (lage instap, verhoogde achterkant), dubbele schuifdeuren met glas, ramen met stijlen en donkere rubbers, spiegelarmen, voorruit doorlopend tot laag, dakunits, wielkasten met wielen die draaien, koplamp-/achterlichtunits (emissive 's nachts), binnenverlichting 's nachts, eventueel gelede bus voor drukke lijnen; instanced, +≤2 draw calls. Start zodra er een agentplek vrij is.
 - [ ] Straatmaterialen: echte keienstraten binnen de diepenring (Martinikerkhof, Hoge der A, Turftorenstraat, Broerstraat, A-Kerkhof?) in `streetProfiles.js`; erf binnen de diepenring is overal baksteen (ook tuinen); straten op de diepenringrand houden tegels; contextring en zijkant brugdekken nog effen; rijsporen kloppen niet op eenrichting/brede wegen; baksteen leest egaal op >30 m; Trompkade-overlap.
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen.
 - [ ] Politie volgt de VCP-regels niet (rijdt overal); politie alerter op voetgangersstraten. Eigen afslagverbod Prinsenstraat→Raamstraat (`VCP_TURN_OVERRIDES`) eventueel in OSM zelf melden. Sectorgrenzen zijn een benadering.
