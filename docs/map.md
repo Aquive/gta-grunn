@@ -60,6 +60,7 @@ Welke bron waarvoor, wat nog nuttig is en wat leeg bleek: `docs/databronnen-stat
 - Hoogte nooit hard op 0 of een constante zetten: `surfaceY(x,z)` (kades, bruggen, Hoendiep liggen hoger/lager).
 - Vlakke lagen via `layers.js`; nieuwe meshes met per-vertex-offsets: `geometry.userData.lifted`/`noLift` zetten.
 - `buildings.bin` alleen via `decodeBuildings`. `BatchedMesh` met bewegende instances: `frustumCulled = false`.
+- Laadtijd: `window.__loadTimes` (en `performance.measure` 'load:*') geeft ms per onderdeel; nieuw systeem in `main.js` → eigen `lt('naam')`. In hete lussen geen array-destructuring (`const [x, z] = p` is in V8 3–12× trager dan `p[0]`/`p[1]`). Shaders worden tijdens het laden voorgecompileerd (`precompile()`); `scene.environment` staat daarom al vroeg.
 - Draw calls: nieuwe features +≤4 (instancing/merging). Meet met `?stats=1`.
 - Elke fout in de framelus zet alleen dat subsysteem uit (`safe(naam, fn)`), met rode melding linksboven.
 - Nieuwe databron → `src/credits.js` + README. Geen tokens in client-code.
