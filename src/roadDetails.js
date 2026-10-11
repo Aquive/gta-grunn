@@ -4,6 +4,8 @@ import { edgeDashes, kerbPieces, zebraQuads, teethTriangles, KERB, createSegInde
 import { groundKerbs, raisedEdges, KERB_PROFILE } from './lib/groundCover.js';
 import { kerbCarriage, kerbSide, markable, isRaised } from './lib/groundSurface.js';
 import { liftY } from './lib/surface.js';
+import { rampTris } from './lib/inritten.js';
+import { SURFACE_MATERIALS } from './lib/groundSurface.js';
 import { buildParkingBays } from './parkingBays.js';
 import { onewayArrows, arrowTris } from './lib/onewayArrows.js';
 import { laneLines, bikeLanes, busLanes, blockQuads, bikeCrossingQuads, stopLineQuads } from './lib/laneMarkings.js';
@@ -106,6 +108,28 @@ function bgtKerbTris(pieces, tris, cols, gut = []) {
   }
 }
 
+const RAMP_KERB = '#a39e92';   // helling bij een oversteek: stoeptegels
+// ongetinte materialen (kleur '#ffffff': textuur levert de kleur): gemiddelde kleur van de steen
+const RAMP_UNTINTED = { winkel: '#b59a6b', visgraat: '#8a5a4c', kinderkopjes: '#7f766c', rijklinker: '#7a4a3c' };
+const RAMP_BAR = '#f2f2ee';    // zebrabalk op de helling
+
+/** Hellingen (lib/inritten.js) in dezelfde mesh als de banden: vlakke kleur van het stoepmateriaal (zebra: witte balken). */
+export function rampMeshTris(ramps, tris, cols) {
+  const bar = lin(RAMP_BAR), kerb = lin(RAMP_KERB), cache = new Map();
+  const colorOf = (r) => {
+    if (r.kind !== 'edge') return kerb;
+    if (!cache.has(r.mat)) {
+      const c = SURFACE_MATERIALS[r.mat]?.color;
+      cache.set(r.mat, c ? lin(c === '#ffffff' ? RAMP_UNTINTED[r.mat] ?? RAMP_KERB : c) : kerb);
+    }
+    return cache.get(r.mat);
+  };
+  for (const r of ramps) {
+    const c = colorOf(r);
+    for (const t of rampTris(r)) { tris.push(t.p.map(([x, y, z]) => [x, y, z])); cols.push(t.bar ? bar : c); }
+  }
+}
+
 /** Randen van de verhoogde stoep: hoge band + goot naast de rijbaan, opsluitband elders (n wijst van de buur naar de stoep). */
 export function raisedKerbTris(pieces, tris, cols, gut = []) {
   const kc = lin(BGT_KERB), ec = lin(EDGE_COLOR), gc = lin(GUTTER), { kerb } = KERB_PROFILE;
@@ -204,7 +228,10 @@ export function buildRoadDetails(city) {
     const skip = (x, z) => !cover.replaced(x, z);
     bgtKerbTris(groundKerbs(city.ground, cover, { isCarriage: kerbCarriage, isSide: kerbSide, skip }), kTris, kCols, kGut);
     // een grenspunt ligt altijd op de BGT: alleen de opritten overslaan (goedkoper dan cover.replaced)
-    raisedKerbTris(raisedEdges(city.ground, cover, { isRaised, isCarriage: kerbCarriage, skip: (x, z) => liftY(x, z) > 0.005 }), kTris, kCols, kGut);
+    // met de afgeschuinde inritten (city.inrit, main.js): geen band over de verlaagde stukken, helling in plaats daarvan
+    const edges = city.inrit?.edges ?? raisedEdges(city.ground, cover, { isRaised, isCarriage: kerbCarriage, skip: (x, z) => liftY(x, z) > 0.005 });
+    raisedKerbTris(edges, kTris, kCols, kGut);
+    rampMeshTris(city.inrit?.ramps ?? [], kTris, kCols);
     const legacy = roads.flatMap((r) => (r.group === 'road' && r.drawRuns
       ? r.drawRuns.filter((_, k) => !r.runFill?.[k]).map((points) => ({ ...r, points })) : []));
     osmKerbTris(kerbPieces(legacy, index).filter(({ a, b }) => !cover.replaced((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)), kTris, kCols);

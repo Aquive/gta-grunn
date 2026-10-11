@@ -81,7 +81,8 @@ import { carriagewayTest } from './lib/carriageway.js';
 import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, liftStatic } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
-import { applyGroundProfiles } from './lib/groundSurface.js';
+import { applyGroundProfiles, isRaised, kerbCarriage } from './lib/groundSurface.js';
+import { inrittenFor } from './lib/inritten.js';
 import { rampPaving, groundPavingMaterialFor } from './ground.js';
 import { inDiepenring } from './lib/diepenring.js';
 import { createLiftField } from './lib/ramps.js';
@@ -191,6 +192,8 @@ async function main() {
     const lf = createLiftField(city.bridges ?? []);
     const { index, replaced } = applyGroundProfiles(city, { lifted: (x, z) => lf.lift(x, z) > 0.005 });
     city.groundCover = { at: index.at, replaced }; // voor trottoirbanden en markering (roadDetails.js)
+    // afgeschuinde inritten/oversteken: verlaagde band + hellingen (lib/inritten.js, puur; surface.js en roadDetails.js lezen city.inrit)
+    city.inrit = inrittenFor(city.ground, index, { markings: city.markings, isRaised, isCarriage: kerbCarriage, skip: (x, z) => lf.lift(x, z) > 0.005 });
   }
   initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)
 
