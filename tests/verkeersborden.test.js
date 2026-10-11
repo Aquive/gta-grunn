@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { Readable } from 'node:stream';
 import {
   normalizeCode, plateKey, parseKey, subKey, faceRot, compassOf, viewBearing, groupByPole, poleFromRows, stacksOf,
-  signFromRow, buildVerkeersborden, bikeContraLines, createLineIndex, ROAD_MARGIN,
+  signFromRow, buildVerkeersborden, bikeContraLines, createLineIndex, ROAD_MARGIN, shouldFlip,
 } from '../src/lib/verkeersborden.js';
 import { layoutPole, BOTTOM } from '../src/lib/bordLayout.js';
 import { tileSpec, subClass, drawTile, layoutAtlas, drawAtlas, CLASSES } from '../src/lib/rvvDraw.js';
@@ -45,7 +45,14 @@ describe('RVV-code → tegelsleutel', () => {
     expect(plateKey({ code: 'H1', black: 'Groningen' })).toBe('H01:Groningen');
     expect(plateKey({ code: 'D5', black: 'R' })).toBe('D05:R');
     expect(plateKey({ code: 'J99' })).toBeNull();
-    expect(plateKey({ code: 'C17', black: '3' })).toBeNull();
+    expect(plateKey({ code: 'C17', black: '3' })).toBe('C17:3');
+    expect(plateKey({ code: 'C19', black: '2.50' })).toBe('C19:2.5');
+    expect(plateKey({ code: 'C21', black: 'x' })).toBeNull();
+    expect(plateKey({ code: 'D2', black: 'RO' })).toBe('D02:RO');
+    expect(plateKey({ code: 'D2', black: 'LO' })).toBe('D02:LO');
+    expect(plateKey({ code: 'D3' })).toBe('D03');
+    expect(plateKey({ code: 'F3' })).toBe('F03');
+    expect(plateKey({ code: 'J37' })).toBe('J37');
   });
   it('parseKey', () => {
     expect(parseKey('A01:30/B')).toEqual({ code: 'A01', param: '30', zone: 'B' });
@@ -225,10 +232,15 @@ describe('indeling per paal', () => {
     expect(l.plates[0].oz).toBeGreaterThan(0);
     expect(l.plates[1].oz).toBeLessThan(0);
   });
-  it('te hoge stapel wordt afgekapt', () => {
+  it('te hoge stapel krijgt een tweede kolom naast de eerste, geen verlies', () => {
     const l = layoutPole({ p: [['C02', 0, 'a|', 'b|'], ['C03', 0, 'c|', 'd|'], ['C01', 0, 'e|', 'f|']] });
-    expect(l.plates.length).toBeLessThan(9);
-    expect(l.height).toBeLessThan(BOTTOM + 1.8);
+    expect(l.plates).toHaveLength(9);
+    expect(l.height).toBeLessThan(BOTTOM + 2.3);
+    expect(new Set(l.plates.map((p) => p.ox.toFixed(2))).size).toBeGreaterThan(1);
+  });
+  it('zonepaal met veel platen: niets afgekapt', () => {
+    const l = layoutPole({ p: [['A01:30/B', 0, 'x|', 'y|'], ['E01/B', 0, 'z|'], ['C07/B', 0]] });
+    expect(l.plates).toHaveLength(6);
   });
 });
 
@@ -236,7 +248,7 @@ describe('tekenen en atlas', () => {
   const noop = new Proxy(function () {}, { get: (_, p) => (p === 'measureText' ? () => ({ width: 10 }) : noop), apply: () => noop, set: () => true });
   const KEYS = ['A01:30', 'A01:30/B', 'A02:30', 'A04:30', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B07', 'C01', 'C02', 'C03', 'C04:L', 'C04:R', 'C05', 'C06', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12', 'C13', 'C14', 'C15', 'C16',
     'D01', 'D04', 'D05:L', 'D05:R', 'D06:L', 'D06:R', 'E01', 'E01/B', 'E01/E', 'E02', 'E03', 'E04', 'E05', 'E06', 'E07', 'E08', 'E09', 'E09/B', 'E09/E', 'E10', 'E11', 'E12', 'E13', 'F01', 'F02', 'F05', 'F06', 'F07', 'F08',
-    'G01', 'G02', 'G03', 'G04', 'G05', 'G06', 'G07', 'G07/B', 'G07/E', 'G11', 'G12', 'G12E', 'G13', 'G14', 'H01:Groningen', 'H02:Haren gem. Groningen', 'J24', 'L02', 'L08',
+    'G01', 'G02', 'G03', 'G04', 'G05', 'G06', 'G07', 'G07/B', 'G07/E', 'G11', 'G12', 'G12E', 'G13', 'G14', 'H01:Groningen', 'H02:Haren gem. Groningen', 'J24', 'C17:15', 'C18:2,3', 'C19:2.5', 'C20:4.8', 'C21:35', 'D02:RO', 'D02:LO', 'D03', 'F03', 'F04', ...Array.from({ length: 39 }, (_, i) => `J${String(i + 1).padStart(2, '0')}`), 'L02', 'L08',
     's:uitgezonderd|', 's:uitgezonderd|f', 's:uitgezonderd|fb', 's:maximaal 10 minuten|', 's:alleen voor opladen elektrische voertuigen|'];
   it('elke sleutel die plateKey kan geven heeft een tekenfunctie', () => {
     for (const k of KEYS) expect(drawTile(noop, k), k).toBe(true);
@@ -275,6 +287,22 @@ describe('tekenen en atlas', () => {
   it('drawAtlas meldt niet-getekende sleutels', () => {
     const layout = layoutAtlas(['C02', 'X99']);
     expect(drawAtlas(noop, layout)).toEqual(['X99']);
+  });
+});
+
+describe('kijkrichting op tweerichtingswegen', () => {
+  const line = { a: [0, 0], b: [0, -100], oneway: false }; // weg naar het noorden
+  it('bord links van de rijrichting op een tweerichtingsweg: omdraaien', () => {
+    // rijrichting noord (0°): rechts = oost (+x); bord op x=-3 staat links
+    expect(shouldFlip('A01', 0, -3, -50, line)).toBe(true);
+    expect(shouldFlip('A01', 0, 3, -50, line)).toBe(false);
+    expect(shouldFlip('A01', 180, -3, -50, line)).toBe(false); // zuidwaarts: x=-3 is rechts
+  });
+  it('niet op eenrichtingsweg, niet voor parkeerborden, niet bij dwarse weg of op de as', () => {
+    expect(shouldFlip('A01', 0, -3, -50, { ...line, oneway: true })).toBe(false);
+    expect(shouldFlip('E04', 0, -3, -50, line)).toBe(false);
+    expect(shouldFlip('A01', 90, -3, -50, line)).toBe(false);
+    expect(shouldFlip('A01', 0, -0.4, -50, line)).toBe(false);
   });
 });
 

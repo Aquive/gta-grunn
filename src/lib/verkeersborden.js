@@ -21,7 +21,9 @@ export const POLE_RADIUS = 0.9;
 /** Een OSM-verkeersbord binnen deze afstand (m) van een NDW-paal is dezelfde paal. */
 export const OSM_DEDUP_RADIUS = 8;
 /** Maximale hoogte (m) van één stapel bord + onderborden op een paal. */
-export const MAX_STACK_H = 1.6;
+export const MAX_STACK_H = 2.1;
+/** Meer platen dan in één kolom passen komen in kolommen naast elkaar (max. MAX_COLS, tussenruimte COL_GAP m). */
+export const MAX_COLS = 3, COL_GAP = 0.04;
 /** Wegrichting wordt gebruikt tot deze afstand (m) en hoek (rad) tussen kompaswaarde en wegrichting. */
 export const SNAP_DIST = 15;
 export const SNAP_ANGLE = 55 * Math.PI / 180;
@@ -36,7 +38,7 @@ const REGEX_TOKENS = { fietser: 'f', bromfietser: 'b' };
 /** Codes met een vaste tegel (zonder parameter). 'C09' enz. zijn de getrimde RVV-codes ('C9' → 'C09'). */
 const FIXED = new Set(['B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B07', 'C01', 'C02', 'C03', 'C05', 'C06', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12', 'C13', 'C14', 'C15', 'C16',
   'D01', 'D04', 'E01', 'E02', 'E03', 'E04', 'E05', 'E06', 'E07', 'E08', 'E09', 'E10', 'E11', 'E12', 'E13', 'F01', 'F02', 'F05', 'F06', 'F07', 'F08',
-  'G01', 'G02', 'G03', 'G04', 'G05', 'G06', 'G07', 'G11', 'G12', 'G12E', 'G13', 'G14', 'J24', 'L02', 'L08']);
+  'G01', 'G02', 'G03', 'G04', 'G05', 'G06', 'G07', 'G11', 'G12', 'G12E', 'G13', 'G14', 'L02', 'L08', 'D03', 'F03', 'F04', 'J24', ...Array.from({ length: 39 }, (_, i) => `J${String(i + 1).padStart(2, '0')}`)]);
 /** Codes die ook als zonebord (/B begin of herhaling, /E einde) voorkomen. */
 export const ZONE_CODES = new Set(['E01', 'E02', 'E03', 'E09', 'G07', 'C01', 'C07']);
 
@@ -63,6 +65,9 @@ export function plateKey(row) {
   if (code === 'A02') return Number.isFinite(num) && SPEEDS.has(num) ? `A02:${num}` : null;
   if (code === 'A04') return Number.isFinite(num) && SPEEDS.has(num) ? `A04:${num}` : null;
   if (code === 'C04' || code === 'D05' || code === 'D06') return /^[LR]$/.test(black) ? `${code}:${black}` : null;
+  if (code === 'C17' || code === 'C18' || code === 'C19') return Number.isFinite(num) && num > 0 && num <= 30 ? `${code}:${num}` : null;
+  if (code === 'C20' || code === 'C21') return Number.isFinite(num) && num > 0 && num <= 100 ? `${code}:${num}` : null;
+  if (code === 'D02') return /^[LR]O$/.test(black) ? `D02:${black}` : 'D02:RO';
   if (code === 'H01' || code === 'H02') return black && black.length <= 40 ? `${code}:${black}` : null;
   if (!FIXED.has(code)) return null;
   if (zone && ZONE_CODES.has(code)) return `${code}/${zone}`;
@@ -128,6 +133,29 @@ export function viewBearing(row, roadDir) {
     if (d <= SNAP_ANGLE) return cand;
   }
   return b;
+}
+
+/** Codes die in de praktijk rechts van de rijrichting staan voor wie ze bedoelen (geen parkeer-/afslagborden die ook links kunnen staan). */
+const RIGHT_SIDE = new Set(['A01', 'A02', 'A04', 'B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B07', 'C01', 'C06', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12', 'C13', 'C14', 'C15', 'C16', 'H01', 'H02']);
+/** Het bord moet naar het aankomende verkeer kijken en rechts van de weg staan: staat het op een tweerichtingsweg duidelijk links van de bedoelde rijrichting, dan is die richting omgekeerd. */
+export const SIDE_MIN = 1.0, SIDE_MAX = 9;
+
+/**
+ * Moet de kijkrichting 180° gedraaid worden? Alleen op een tweerichtingsweg (`line` = {a,b,oneway}) met de weg ongeveer parallel aan
+ * de rijrichting (≤ 35°), het bord tussen SIDE_MIN en SIDE_MAX m naast de as en links van de rijrichting `bearingDeg`.
+ */
+export function shouldFlip(code, bearingDeg, x, z, line) {
+  if (!line || line.oneway || !RIGHT_SIDE.has(code) || !Number.isFinite(bearingDeg)) return false;
+  const [ax, az] = line.a, [bx, bz] = line.b;
+  const dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
+  if (!len2) return false;
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / len2));
+  const ox = x - (ax + t * dx), oz = z - (az + t * dz);
+  const b = bearingDeg * Math.PI / 180;
+  const lateral = ox * Math.cos(b) + oz * Math.sin(b); // > 0 = rechts van de rijrichting (+x oost, +z zuid)
+  const along = Math.abs(wrap((compassOf(dx, dz) - bearingDeg) * Math.PI / 180));
+  const par = Math.min(along, Math.PI - along) <= 35 * Math.PI / 180;
+  return par && lateral < -SIDE_MIN && lateral > -SIDE_MAX;
 }
 
 // ---- paal-indeling ------------------------------------------------------------------------------------------------
@@ -234,7 +262,7 @@ const lineSegments = (roads) => roads.flatMap((r) => r.points.slice(1).map((p, i
  * @returns {{props: object[], stats: object}} city.props met de borden erin
  */
 export function buildVerkeersborden(rows, city, project, accept, bikeContra = []) {
-  const stats = { rows: rows.length, kept: 0, dropped: { code: 0, area: 0, region: 0 }, poles: 0, plates: 0, byKey: {}, osmDropped: 0, bikeSubs: 0 };
+  const stats = { rows: rows.length, kept: 0, dropped: { code: 0, area: 0, region: 0 }, poles: 0, plates: 0, byKey: {}, osmDropped: 0, bikeSubs: 0, flipped: 0 };
   const conv = [];
   for (const r of rows) {
     const key = plateKey(r);
@@ -252,7 +280,8 @@ export function buildVerkeersborden(rows, city, project, accept, bikeContra = []
     // Geen (bruikbaar) onderbord maar OSM zegt fietsers uitgezonderd: onderbord toevoegen bij inrijden verboden / eenrichting
     if (!subs.length && bikeOk && /^C0[23]/.test(s.key)) { subs.push('uitgezonderd|f'); stats.bikeSubs++; }
     else if (subs.some((k) => k.endsWith('|f'))) stats.bikeSubs++;
-    const b = viewBearing(s, roadDir);
+    let b = viewBearing(s, roadDir);
+    if (b != null && shouldFlip(parseKey(s.key).code, b, s.x, s.z, roadIdx(s.x, s.z, SNAP_DIST))) { b = (b + 180) % 360; stats.flipped++; }
     return { x: s.x, z: s.z, key: s.key, rot: b == null ? 0 : faceRot(b), subs: [...new Set(subs)] };
   });
   const poles = groupByPole(prepared).map(poleFromRows);
