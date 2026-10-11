@@ -9,11 +9,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Woonboten LOD/culling per tegel, ark-daken, loopplank. (agent `woonboot`, Sonnet)
-- [ ] Onderdoorgang rest: bomen/lantaarns onder het dek schuiven naar dekhoogte (`surfaceY` zonder hint = dek); `crowd.js` en grasplukjes geven geen yHint; geen leuningen langs de dekrand; U.T. Delfiaweg onder Johan van Zwedenlaan (`?x=-3583&z=490`) niet in beeld; tweede tunnelstuk Suikerzijdepad (x −1568…−1581) zonder weg erboven. (agent `onderdoor2`, Sonnet)
 - [ ] **[G]** Bewegwijzering: ANWB-wegwijzers en fietspaddenstoelen/knooppunten. (agent `wegwijzer`, Sonnet)
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
 
 ## Licht
+- [ ] Onderdoorgang: haltepaal, market, redLight, horse, countryside en posters geven geen yHint (staan nu niet bij onderdoorgangen); tweede Suikerzijdepad-stuk (x −1568…−1581) uitgesneden zonder dek.
 - [ ] Hoendiep-LOD: dither-overgang 400–480 m niet beoordeeld, schaduwen faden niet mee, BatchedMesh/ShaderMaterial in tegels niet gepatcht; nieuwe erfkleuren (YARD #948d7e, PAVED #8c877d) niet bij een boerderij bekeken (`?x=-1400&z=650&h=4.7`).
 - [ ] Perf: `src/batchedCull.js` leunt op interne velden van three r186 (test bewaakt, terugval op three-culling) — bij three-upgrade nalopen; meten met `?perf=1` → `__perf.report()`, vergelijken met `?fpsopt=0`.
 - [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
