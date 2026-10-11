@@ -89,7 +89,10 @@ export function createBusWheelGeometry() {
   return mergeGeometries(parts);
 }
 
-/** Markeert een deurblad: ±1 voorste deur, ±2 middendeur; het teken = schuifrichting langs z (− naar voren). */
+/**
+ * Markeert een deurblad: ±1 voorste deur, ±2 middendeur; het teken = schuifrichting langs z (− naar voren).
+ * 10 + d = alleen zichtbaar als deur d (0 voor, 1 midden) dicht is (rubber vlak), 20 + d = alleen als hij open is (binnenkant).
+ */
 const leafOf = (g, v) => { g.userData.leaf = v; return g; };
 /** Voegt samen en geeft elk hoekpunt het attribuut `dleaf` (0 = vast, anders zie leafOf). */
 function mergeLeaves(list) {
@@ -110,12 +113,17 @@ export function busDoorShader(mat, key) {
     prev?.call(mat, sh, r);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float dleaf;\nattribute vec2 aDoor;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
- if (dleaf != 0.0) { float o = abs(dleaf) < 1.5 ? aDoor.x : aDoor.y; transformed.z += sign(dleaf) * ${DOOR_SLIDE.toFixed(2)} * o; transformed.x -= ${DOOR_SINK.toFixed(2)} * o; }`);
+ if (dleaf > 9.5) { float grp = floor(dleaf * 0.1 + 0.001); float oo = dleaf - grp * 10.0 < 0.5 ? aDoor.x : aDoor.y; if (grp < 1.5 ? oo > 0.02 : oo <= 0.02) transformed = vec3(0.0); }
+ else if (dleaf != 0.0) { float o = abs(dleaf) < 1.5 ? aDoor.x : aDoor.y; transformed.z += sign(dleaf) * ${DOOR_SLIDE.toFixed(2)} * o; transformed.x -= ${DOOR_SINK.toFixed(2)} * o; }`);
   };
   const k = mat.customProgramCacheKey?.bind(mat);
   mat.customProgramCacheKey = () => `${k ? k() : key}-busdoor`;
   return mat;
 }
+
+/** Stijlposities langs de zijwand (z) en het raamvlak [y0,y1] bij een z: de zwaai van de livery wordt hier uitgespaard. */
+const WINDOW_PZ = [-5.5, -4.1, -3.15, -2.25, -1.55, -0.25, 0.65, 1.55, 2.45, 3.35, 4.25, 5.15, 5.55];
+const windowY = (zc) => (zc > 1.9 ? [1.5, 2.5] : [1.16, 2.5]);
 
 export function createBusGeometries() {
   const { hw, hl, roof, axles, doors } = BUS;
@@ -145,14 +153,14 @@ export function createBusGeometries() {
   const lights = [];
   const dim = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
   // zijkanten: ruiten tussen stijlen (rechts met uitsparing voor de deuren), rubber boven/onder, lichte ruiten voor 's nachts
-  const pz = [-5.5, -4.1, -3.15, -2.25, -1.55, -0.25, 0.65, 1.55, 2.45, 3.35, 4.25, 5.15, 5.55];
+  const pz = WINDOW_PZ;
   const doorSpan = doors.map((c) => [c - 0.72, c + 0.72]);
   for (const s of [-1, 1]) {
     for (let i = 0; i < pz.length - 1; i++) {
       const z0 = pz[i], z1 = pz[i + 1], zc = (z0 + z1) / 2, wd = z1 - z0 - 0.09;
       if (wd < 0.2) continue;
       if (s > 0 && doorSpan.some(([a, b]) => zc > a && zc < b)) continue;
-      const rear = zc > 1.9, y0 = rear ? 1.5 : 1.16, y1 = 2.5;           // achter: verhoogde vloer, hogere vensterbank
+      const [y0, y1] = windowY(zc);                                        // achter: verhoogde vloer, hogere vensterbank
       glass.push(box(0.012, y1 - y0, wd, s * 1.251, (y0 + y1) / 2, zc, GLASS));
       lights.push(panel(wd - 0.04, y1 - y0 - 0.06, s * 1.2585, (y0 + y1) / 2, zc, LIT[i % LIT.length], 0, s * Math.PI / 2));
     }
@@ -178,15 +186,25 @@ export function createBusGeometries() {
   }
   // dubbele deuren rechts: rubber kozijn, twee glasbladen boven een lakpaneel, middennaad
   doors.forEach((c, di) => {
-    glass.push(box(0.025, 2.0, 1.36, sy + 0.02, 1.5, c, RUBBER));
+    glass.push(leafOf(box(0.025, 2.0, 1.36, sy + 0.02, 1.5, c, RUBBER), 10 + di)); // dichte deur: zwart kozijnvlak
     for (const o of [-0.325, 0.325]) {
       const leaf = Math.sign(o) * (di + 1); // deurbladen schuiven open (vertex-shader, zie busDoorShader)
       glass.push(leafOf(box(0.012, 1.3, 0.6, sy + 0.036, 1.78, c + o, '#14262e'), leaf));
       body.push(leafOf(box(0.03, 0.48, 0.6, sy + 0.036, 0.75, c + o, P), leaf));
       lights.push(leafOf(panel(0.56, 1.24, sy + 0.043, 1.78, c + o, '#ffe9b8', 0), leaf));
     }
-    glass.push(box(0.016, 1.98, 0.03, sy + 0.04, 1.5, c, '#000000'));
+    glass.push(leafOf(box(0.016, 1.98, 0.03, sy + 0.04, 1.5, c, '#000000'), 10 + di));
     glass.push(box(0.03, 0.05, 0.4, sy + 0.04, 2.58, c, '#c7ccce'));       // deurvoorziening / lampje boven de deur
+    // open deur: lichte binnenkant (achterwand, instaptrede, vloerrand, stang, handrail) en kozijn van rubber
+    const open = 20 + di;
+    body.push(leafOf(box(0.025, 1.96, 1.34, sy + 0.02, 1.5, c, '#5f6c72'), open));
+    body.push(leafOf(box(0.12, 0.05, 1.3, sy + 0.035, 0.53, c, '#7d8387'), open));
+    body.push(leafOf(box(0.02, 0.014, 1.3, sy + 0.085, 0.558, c, '#d9b800'), open));
+    body.push(leafOf(box(0.04, 1.9, 0.04, sy + 0.068, 1.5, c - 0.55, '#d6b000'), open));
+    body.push(leafOf(box(0.03, 0.03, 1.2, sy + 0.065, 2.3, c, '#c9ced0'), open));
+    for (const o of [-0.67, 0.67]) glass.push(leafOf(box(0.03, 2.0, 0.05, sy + 0.04, 1.5, c + o, RUBBER), open));
+    glass.push(leafOf(box(0.03, 0.08, 1.4, sy + 0.04, 2.5, c, RUBBER), open));
+    lights.push(leafOf(panel(1.2, 1.5, sy + 0.034, 1.5, c, '#ffe9b8', 0), open)); // 's nachts verlichte binnenkant
   });
   const [fx, fy, fw, fh] = LIVERY.front;
   const sideW = SIDE.z1 - SIDE.z0, sideH = SIDE.y1 - SIDE.y0, sideY = (SIDE.y0 + SIDE.y1) / 2;
@@ -229,6 +247,14 @@ function drawLivery() {
     ctx.closePath(); ctx.fill();
     ctx.fillStyle = BUS_COLORS.cream; // lage witte band onderaan (generiek, geen woordmerk)
     ctx.fillRect(rx, Y(0.78), rw, Y(0.55) - Y(0.78));
+    ctx.globalCompositeOperation = 'destination-out'; // de zwaai alleen op de lak: ruiten uitsparen
+    for (let i = 0; i < WINDOW_PZ.length - 1; i++) {
+      const z0 = WINDOW_PZ[i], z1 = WINDOW_PZ[i + 1], [wy0, wy1] = windowY((z0 + z1) / 2);
+      if (z1 - z0 < 0.29) continue;
+      const xa = X(z0 + 0.045), xb = X(z1 - 0.045);
+      ctx.fillRect(Math.min(xa, xb), Y(wy1), Math.abs(xb - xa), Y(wy0) - Y(wy1));
+    }
+    ctx.globalCompositeOperation = 'source-over';
   }
   const [fx, fy, fw, fh] = LIVERY.front;
   for (const x of [70, fw - 70]) { // lampclusters laag in de hoeken
