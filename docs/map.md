@@ -12,7 +12,7 @@ x = oost, z = zuid, y = omhoog. `main.js` laadt alles en draait de framelus (`fr
 | Grondhoogte | `src/lib/surface.js` (`surfaceY`, `footprintY`, `baseY`) — altijd gebruiken voor alles dat op de grond staat |
 | Diepte / z-fighting | `src/layers.js` (laagstapel), `src/depth.js` (reversed depth + polygonOffset) |
 | Grond, straten, stoepen | `src/ground.js`, `groundMaterials.js`, `groundPaving.js` (+ worker), `src/lib/groundSurface.js` (materiaal per vlak), `streetProfiles.js` (**override per straat**), `paving.js` (texturen), `roadDetails.js` (markering, banden) |
-| Water, kades, bruggen | `src/canals.js`, `src/lib/quays.js`, `waterLevel.js`, `bridges.js`, `ramps.js`, `rampGround.js` |
+| Water, kades, bruggen | `src/canals.js` (woonboten: `src/houseboats.js`: ark/schip/modern, 3 meshes, verlicht glas via dagcyclus), `src/lib/quays.js`, `waterLevel.js`, `bridges.js`, `ramps.js`, `rampGround.js` |
 | Gebouwen / gevels | `src/world.js` (`decodeBuildings`), `facadegen.js`, `facades.js`, `materials.js` (ramen, `windowTint`), `roofs.js`, `src/lib/facade*.js`, `photofacades.js` (Mapillary) |
 | Landmarks | `src/landmarks.js` (Martinitoren e.d.), `landmarks-grotemarkt.js`, `landmarks-south.js` (station, Groninger Museum), `skins/grotemarkt.js` |
 | Meubilair-modellen | `lib/furnitureModels.js` (geometrie lantaarns/banken/prullenbak, gloeiend deel = vertexkleur r=1), `lib/benchFacing.js` (zitrichting: water > gevel > weg) |

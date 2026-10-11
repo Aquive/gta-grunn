@@ -166,11 +166,11 @@ describe('buildCanals: taluds, details, woonboten', () => {
     expect(res.stats.bollards).toBeGreaterThan(10);
     expect(res.stats.rings).toBeGreaterThan(10);
     expect(res.group.getObjectByName('talud-uitsparing')).toBeTruthy();
-    expect(res.group.children.length).toBeLessThanOrEqual(6);
+    expect(res.group.children.length).toBeLessThanOrEqual(9); // + 3 woonbootmeshes
   });
   it('woonboot drijft op het (AHN-)peil', () => {
     expect(res.stats.houseboats).toBe(1);
-    const pos = res.group.getObjectByName('kade-divers').geometry.attributes.position;
+    const pos = res.group.getObjectByName('woonboten').geometry.attributes.position;
     let lo = Infinity; // laagste vertex bij de woonboot (x 92–108, z 27–33)
     for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - 100) < 8 && Math.abs(pos.getZ(i) - 30) < 3) lo = Math.min(lo, pos.getY(i));
     expect(lo).toBeLessThan(-2.6);
