@@ -8,16 +8,15 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] Haltepalen: sommige op GTFS-coördinaat buiten speelgebied of op een plein (UMCG Noord) — snappen naar stoeprand; bord zonder lijnnummers/haltenaam; 4,7 m eerder stoppen kan bij kruispunt de kruispuntrand raken; geen open deuren/in- en uitstappers. (agent `halte2`, Sonnet)
-- [ ] Abri-borden: gemiddelde frequenties i.p.v. vertrektijden; rijrichting niet gebruikt (beide kanten van de weg kunnen dezelfde lijnenlijst tonen). (agent `halte2`, Sonnet)
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
-- [ ] Groninger Museum: botsing, binnenpaden, plint boven water; Rosse buurt: vitrines met botsing, ramen niet over deuren. (agent `museum`, Sonnet)
-- [ ] Belijning: pijl per rijstrook, pijlen alleen op BGT-asfalt, fietssymbool op fietsstroken, zebra's binnen de rijbaan, haaientanden in woonbuurten. (agent `belijning`, Sonnet)
+- [ ] Onderdoorgangen: Suikerzijdepad onder Laan 1940-1945 i.p.v. over de oprit. (agent `onderdoor`, Opus)
 
 ## Licht
+- [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
+- [ ] Bushaltes: geen open deuren/in- en uitstappers (na `fps`, bus-meshes); van de 100 GTFS-haltes blijft maar 1 losse paal over (rest <25 m van een abri) — nagaan of dat klopt; kruispuntvrij schuiven (`lib/busStopClear.js`, tot 22 m) niet in beeld gecontroleerd.
 - [ ] Z-fighting rest: daklijsten van `groteMarktExtras` niet gemeten; ~135 m² BGT-overlap blijft door zelfsnijdende ringen. Bewaker: `node scripts/coplanar-check.mjs`.
-- [ ] Kades rest: Suikerzijdepad dwarshelling ~26%; credit-URL's waterschappen zijn homepages i.p.v. peilbesluiten; grens Eemsboezem/Electra zelf uit AHN afgeleid.
-- [ ] Verkeer: verhard vlakje midden op de rijbaan in Hoogkerk (kant 2902) geeft de meeste 'wielen op stoep' — BGT-artefact opruimen; fietsers zonder bochtpad; bochtpaden niet in beeld gecontroleerd.
+- [ ] Kades rest: credit-URL's waterschappen zijn homepages i.p.v. peilbesluiten; grens Eemsboezem/Electra zelf uit AHN afgeleid.
+- [ ] Verkeer: kant 2902 (Hoogkerk) geeft nog de meeste 'wielen op stoep' — smalle eilandstrook (~1,5 m) naast de rijstrook, rijstrook-offset daar bijstellen (`?x=-1519&z=656&h=1.0`); `roadSpecks` (vlakjes <8 m² → asfalt) effect niet geteld; bochtpaden fietsers niet in beeld gecontroleerd (`?x=202&z=662&h=3.2`).
 - [ ] Eilanden: doorsteek snijdt het hele eiland over de breedte, ook brede eilanden; smalle vluchtheuvels (fn voetpad) blijven plat; geen harde bandbotsing (2D-fysica); doorsteek niet in beeld gecontroleerd (kandidaat x=-17.4, z=-361).
 - [ ] Studenten: terrassen zonder botsing voor de speler; drinkhand in beeld nakijken (MOUTH_HAND y 1,5, opnieuw gebakken).
 - [ ] NDW-drukte: alleen zondag ~12:00 gemeten (actuele minuutwaarde) — fetch herhalen op een werkdag in de spits (`npm run fetch:ndw-intensiteit -- --herhaal=N`); tijdvakken niet gekoppeld aan `dayclock`; Hoendiep '35% te rustig' niet bevestigd.
@@ -28,25 +27,21 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Straatmaterialen rest: A-Kerkhof nagaan (OSM paving_stones vs. foto); 90°-keperverband; OSM-banden zonder goot; contextring en zijkant brugdekken effen; Trompkade-overlap.
 - [ ] Politie: via-weg-afslagverboden tellen niet; terugsnappen naar de weg bij rammen (>15 m, `COP.offRoadFree`) niet in beeld gecontroleerd (`?wanted=3`).
 - [ ] Voetgangers: haar zit star aan het hoofd (geen nawaaien); rok niet per beenstand/LOD1 gecontroleerd; wielen alleen vooruit.
-- [ ] Belijning: 'BUS'-tekst niet in close-up bekeken, fietssymbool op de strook ontbreekt; tanden op voorrangskruispunten kunnen in woonbuurten te veel zijn; uitritten zonder tanden; zebra's kunnen half getekend zijn waar OSM-breedte buiten de BGT valt.
+- [ ] Belijning: 'BUS'-tekst en fietssymbolen (om de 32 m) niet in beeld bekeken (`?x=-688&z=98` Westersingel); uitritten zonder tanden; eenrichtingspijl per strook alleen bij `lanes`-tag; minimap-pijltjes niet gezien.
 - [ ] Gevelverlichting: kabels zonder doorhang; 61 wandlampen en 90 overspanningen zonder bruikbare gevel weggelaten; tunnel-/brugverlichting ontbreekt. Verkeerslichten nu 89 (gemeente + OSM): auto's stoppen op meer kruispunten — doorstroming nalopen.
 - [ ] Busstrook Gedempte Zuiderdiep en buskeertijd niet visueel gecontroleerd.
 - [ ] Bus: livery-zwaai loopt over de ruiten; wielen sturen niet mee; geen derde deur; ~3.300 driehoeken per bus (LOD); gelede bus (18 m) vraagt ander agent-formaat in `traffic.js`.
 - [ ] Woonboten: ~155k driehoeken (~880/boot) en nooit geculd (één mesh per materiaal) — LOD of per-tegel; ark-daken ~1 m boven de kade; loopplank snijdt soms de kademuur.
-- [ ] Rosse buurt: vitrines zonder botsing; raam kan een bestaande voordeur overlappen; portiekfiguren roken niet; Hoekstraat/Muurstraat (apart gebied, 400–600 m van de Nieuwstad) op lage dichtheid — nagaan of dat klopt met de werkelijkheid.
-- [ ] Bekijkmodus: camera zonder botsingscheck in smalle straten; hoge torens tonen alleen de voet; UI-tekst niet via `strings.js`; geen gamepad/touch-knop; straatnaamborden, studentenbanners, gevelstenen en bushokjeskaart nog niet bekijkbaar (geen prop); abri- en Goudkantoor-spawns niet geverifieerd.
+- [ ] Rosse buurt: scooters, fietsen en seksshopgevels zonder botsing; seksshopdeur nog geschat (`len*0.3`); portiekfiguren roken niet; Hoekstraat/Muurstraat op lage dichtheid — nagaan; spawn `?x=-135&z=520` zit in een muur.
+- [ ] Bekijkmodus: torenframing (Martinitoren/Der Aa) en camerainkorting niet in beeld bekeken; camera tot 0,6 m van de gevel in steegjes; gevelstenen bestaan nog niet als data; geen gamepad-knop.
 - [ ] Politieauto's: niet in het echte spel bekeken (alleen testpagina); 'POLITIE' op de flank klein; botsrechthoek 4,4 m ook voor de 5 m-bus; koplampen/achterlichten niet emissief; geen glow 's nachts.
 - [ ] NDW-borden: nog niet getekend C17–C21, D2/D3, F3/F4, J-borden (behalve J24); B3/B4/B5 benaderd; stapels > 1,6 m afgekapt (zonepalen missen 1–2 platen); kijkrichting alleen op eenrichtingswegen geijkt; data ~2022, `npm run fetch:verkeersborden`.
 - [ ] Besturing: beste scores verhuisd van H naar **B** (H = besturingsoverzicht) — controleren of dat overal klopt (missies-UI, teksten); overlay met URL-lijst wordt lang op lage schermen.
 - [ ] Meubilair: bank-oriëntatie bij water/gevel alleen unit-getest; moderne/highway-lantaarn en afvalbak niet in beeld gecontroleerd; gaatjes in de bank zijn vlakjes (eventueel goedkopere texture).
-- [ ] Eenrichtingspijlen: brede eenrichtingswegen met 2 rijstroken krijgen maar één pijl (op de middenlijn); straten die OSM als asfalt heeft maar BGT als klinkers krijgen toch een pijl; minimap-pijltjes in controleshot niet gezien — nalopen.
-- [ ] Parkeervakken: symbolen (rolstoel/bliksem) klein en simpel; laden/lossen zonder tekst; visgraathoek vaste schatting; haaks neus-in/-uit willekeurig; `parkeervakken.json` hangt af van `playArea` uit city.json.
-- [ ] Wikidata: coördinaten soms 30–50 m naast het pand; labels botsen licht op de grote kaart (Noordelijk Scheepvaartmuseum ↔ Der Aa-kerk); Academiegebouw, Harmonie en Prinsenhof zonder bruikbaar item.
-- [ ] Gemeentebomen: rijbaanfilter haalt 219 bomen weg (misschien te streng in smalle straten, `ROAD_EDGE_MARGIN`); boomspiegels zonder gemeenteboom binnen 3 m blijven leeg; maandelijks verversen met `npm run fetch:bomen`.
-- [ ] Groninger Museum: botsingsvlak ontbreekt (OSM-binnenpaden door gang/entree → voetgangers door muren?); donkerbruine plint/kade onder het museum boven het water; Coop Himmelb(l)au met echte wiggen.
-- [ ] Bolders/ringen/trappen kunnen bij overlappende waterpolygonen dubbel staan; kademuurtelling ook voor tegels w0–w4.
-- [ ] Verkeer: slaapkeuze op afstand i.p.v. lijstvolgorde; spy-test in lifeDensity.test.js aantoonbaar het geblokkeerde pad laten raken.
-- [ ] Screenshot-spot `kaart-hoogkerk` controleren.
+- [ ] Parkeervakken: tekst LADEN/LOSSEN kan op sommige vakken gespiegeld staan (kant −v niet overal de weg); symbolen alleen op ASCII-raster bekeken; visgraathoek vaste schatting; haaks neus-in/-uit willekeurig; `parkeervakken.json` hangt af van `playArea`.
+- [ ] Wikidata: grote-pand-snap (≤40 m) kan een buurpand pakken; minimap mijdt alleen Wikidata-labels onderling.
+- [ ] Gemeentebomen: 16 bomen nog weggefilterd (diep in rijbaan, `GEM_ROAD_EDGE_MARGIN` 2,5 m); 90 lege boomspiegels bewust leeg (gekapt/herplant); maandelijks verversen met `npm run fetch:bomen`.
+- [ ] Groninger Museum: Coop Himmelb(l)au met echte wiggen; trommel-kade alleen gemeten, niet in beeld (`?x=-6.6&z=800&h=0`).
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel

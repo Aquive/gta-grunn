@@ -15,7 +15,7 @@ export const LANE = {
   dash: { on: 2, period: 6 },
   doubleGap: 0.12,       // tussenruimte dubbele doorgetrokken middenstreep
   inset: 0.3,            // afstand van de buitenrand tot de rand van fiets-/busstrook (kantstreep/goot)
-  bike: { exclusive: 1.7, advisory: 1.5, dash: { on: 1, period: 2 }, line: 0.15, minRoad: 5, step: 2.5 },
+  bike: { exclusive: 1.7, advisory: 1.5, dash: { on: 1, period: 2 }, line: 0.15, minRoad: 5, step: 2.5, symbolEvery: 32, symbolFirst: 12, symbolEnd: 10 },
   bus: { width: 3, textEvery: 80, textFirst: 14, endGap: 12, minRun: 24 },
   minRoad: 6,
 };
@@ -104,6 +104,27 @@ export function laneLines(roads, index = createSegIndex(roads)) {
   return out;
 }
 
+// Fietssymbool (zijaanzicht, plat op het wegdek): twee wielen (achthoek), frame, zadel en stuur; u = rijrichting, v = dwars (rechts).
+const BIKE_W = 0.07;
+const WHEEL = Array.from({ length: 8 }, (_, i) => [Math.cos((i / 8) * Math.PI * 2) * 0.27, Math.sin((i / 8) * Math.PI * 2) * 0.27]);
+const BIKE_BARS = [[-0.1, 0], [0.12, 0.2], [-0.28, 0.2], [-0.1, 0], [-0.28, 0.2], [-0.5, 0], [0.12, 0.2], [0.5, 0], [0.12, 0.2], [0.18, 0.34], [0.18, 0.34], [0.06, 0.38]];
+/** Quads van één fietssymbool op (x, z) met voorwaartse richting (dx, dz). ~1,3 m lang, 0,6 m breed. */
+export function bikeSymbolQuads(x, z, dx, dz) {
+  const out = [];
+  const seg = (a, b) => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l < 0.01) return;
+    const mu = (a[0] + b[0]) / 2, mv = (a[1] + b[1]) / 2, ux = (b[0] - a[0]) / l, uv = (b[1] - a[1]) / l;
+    // lokaal (u, v) → wereld: u langs (dx, dz), v langs (-dz, dx)
+    const wx = (u, v) => x + dx * u - dz * v, wz = (u, v) => z + dz * u + dx * v;
+    const cx = wx(mu, mv), cz = wz(mu, mv), ex = dx * ux - dz * uv, ez = dz * ux + dx * uv;
+    out.push(rectQuad(cx, cz, ex, ez, l + BIKE_W, BIKE_W));
+  };
+  for (const cu of [-0.5, 0.5]) for (let i = 0; i < 8; i++) { const a = WHEEL[i], b = WHEEL[(i + 1) % 8]; seg([a[0] + cu, a[1] - 0.05], [b[0] + cu, b[1] - 0.05]); }
+  for (let i = 0; i < BIKE_BARS.length; i += 2) seg([BIKE_BARS[i][0], BIKE_BARS[i][1] - 0.05], [BIKE_BARS[i + 1][0], BIKE_BARS[i + 1][1] - 0.05]);
+  return out;
+}
+
 /** Breedte van de fietsstrook: gebod (exclusive) breder dan advies; nooit meer dan een derde van de rijbaan. */
 export const bikeLaneWidth = (code, roadWidth) => Math.min(code === 2 ? LANE.bike.exclusive : LANE.bike.advisory, roadWidth / 3);
 
@@ -113,7 +134,7 @@ export const bikeLaneWidth = (code, roadWidth) => Math.min(code === 2 ? LANE.bik
  * @returns {{red: number[][][], lines: number[][][]}} quads
  */
 export function bikeLanes(roads, index = createSegIndex(roads)) {
-  const red = [], lines = [];
+  const red = [], lines = [], symbols = [];
   for (const r of roads) {
     if (!r.bl || r.group !== 'road' || r.points?.length < 2 || r.width < LANE.bike.minRoad || NO_MARKS.has(r.kind)) continue;
     const dense = densify(r.points, LANE.bike.step);
@@ -132,9 +153,17 @@ export function bikeLanes(roads, index = createSegIndex(roads)) {
       lines.push(...(code === 2
         ? solidAlong(r.points, inner, LANE.bike.line, index, r.id, 0.6)
         : dashAlong(r.points, inner, { ...LANE.bike.dash, width: LANE.bike.line }, index, r.id, 0.6, 0.5)));
+      // fietssymbool in het midden van de strook, in de rijrichting van de fietser (tegen de weg in: links op een tweerichtingsweg)
+      const centre = offsetPolyline(r.points, side * (r.width / 2 - LANE.inset - bw / 2)), c = cum(centre);
+      const flip = side < 0 && !r.oneway;
+      for (let s = LANE.bike.symbolFirst; s <= c.at(-1) - LANE.bike.symbolEnd; s += LANE.bike.symbolEvery) {
+        const m = sampleAlong(centre, c, s);
+        if (onOtherRoad(index, m.x, m.z, r.id, 1.2)) continue;
+        symbols.push(...bikeSymbolQuads(m.x, m.z, flip ? -m.dx : m.dx, flip ? -m.dz : m.dz));
+      }
     });
   }
-  return { red, lines };
+  return { red, lines, symbols };
 }
 
 // --- "BUS"-tekst: lijnletters op een rooster van 1 (breed, dwars) × 1 (lang, in rijrichting; 1 = vooruit) ---
@@ -294,10 +323,12 @@ export function laneRoadFields(tags, rev = false) {
 const RANK = { primary: 5, secondary: 4, tertiary: 3, unclassified: 2, residential: 2 };
 const rankOf = (r) => (r.rb ? 6 : RANK[r.kind] ?? 0);
 const keyOf = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1);
+// Alleen een echte voorrangsweg (secondary/primary of rotonde) geeft tanden zonder give_way-node; tertiary-aansluitingen in woonbuurten niet.
+const MAJOR_MIN = 4;
 export const JUNCTION = { back: 0.8, minLen: 8, nodeClear: 14 };
 
 /**
- * Haaientanden waar een mindere weg eindigt op een hogere (secondary/tertiary/rotonde): op de mindere weg, net buiten de
+ * Haaientanden waar een mindere weg eindigt op een hogere (secondary/primary/rotonde): op de mindere weg, net buiten de
  * rijbaan van de hogere. Overgeslagen bij een give_way/stop/verkeerslicht-node (`known` = [{x, z}]) binnen 14 m of een eenrichtingsweg
  * die van het kruispunt af loopt. Geeft {k:'g', x, z, rot, w} zoals extractMarkings.
  */
@@ -315,7 +346,7 @@ export function junctionTeeth(roads, known = []) {
       const rank = rankOf(r);
       if (rank < 2 || rank > 4 || r.rb || r.kind === 'busway') continue;
       if (r.oneway && end === 'start') continue; // rijdt van het kruispunt af
-      const major = [...mid, ...ends.filter((e) => e.r !== r).map((e) => e.r)].filter((m) => rankOf(m) > rank && rankOf(m) >= 3 && m !== r);
+      const major = [...mid, ...ends.filter((e) => e.r !== r).map((e) => e.r)].filter((m) => rankOf(m) > rank && rankOf(m) >= MAJOR_MIN && m !== r);
       if (!major.length) continue;
       // een weg die aan beide kanten even hoog doorloopt (T-kruispunt van twee hogere) kan ook de mindere zijn; alleen mid-vertex telt als doorgaand
       if (!major.some((m) => mid.includes(m))) continue;

@@ -11,6 +11,7 @@ import { createWaterLevel } from './lib/waterLevel.js';
 import { createSurfaceIndex } from './lib/surface.js';
 import { createWaterIndex } from './lib/rampGround.js';
 import { buildHouseboats } from './houseboats.js';
+import { museumSolids } from './landmarks-south.js';
 
 // Gracht ligt verdiept (waterpeil uit lib/waterLevel.js, standaard WATER ≈ −2,0 m; met AHN 1,5–3 m onder de kade):
 // muur als binnenwand van onder het water tot straatniveau, daarop een natuurstenen deksloof (0,05–0,2 m, per
@@ -206,6 +207,22 @@ export function buildCanals(city) {
   const flat = createSurfaceIndex(city, () => 0); // laaghoogte zonder oprit: welk oppervlak ligt waar
   const inGreen = polygonIndex((city.green ?? []).map((g) => g.polygon));
   const inBuilding = polygonIndex((city.buildings ?? []).map((b) => b.footprint));
+  // Groninger Museum: de gevels staan in het water; een kademuur/plint ervoor (0,4 m ervóór) laat ze op een sokkel boven het water lijken
+  const inMuseum = (city.buildings ?? []).some((b) => b.landmark === 'museum') ? polygonIndex(museumSolids(city)) : () => false;
+  // kadestukken tegen/onder een museumblok (ook de ronde trommel: 16-hoek, de muur ligt er net buiten) weglaten
+  const museumNear = (x, z, nx, nz) => inMuseum(x + nx * 0.7, z + nz * 0.7) || inMuseum(x + nx * 1.5, z + nz * 1.5) || inMuseum(x + nx * 2.2, z + nz * 2.2);
+  // bolders, ringen en trappen van overlappende waterpolygonen niet dubbel plaatsen
+  const placed = new Map();
+  const firstAt = (kind, x, z, r) => {
+    const cx = Math.floor(x / 8), cz = Math.floor(z / 8);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      for (const q of placed.get(kind + (cx + i) + ',' + (cz + j)) ?? []) if (Math.hypot(q[0] - x, q[1] - z) < r) return false;
+    }
+    const k = kind + cx + ',' + cz;
+    if (!placed.has(k)) placed.set(k, []);
+    placed.get(k).push([x, z]);
+    return true;
+  };
   const paved = (x, z) => flat(x, z) > GREEN + 0.001;
   const nearPaved = (x, z, r) => paved(x, z) || paved(x + r, z) || paved(x - r, z) || paved(x, z + r) || paved(x, z - r);
   const nearBridge = (x, z, d = 10) => bridges.some((br) => deckDistance(x, z, br) < d);
@@ -225,6 +242,7 @@ export function buildCanals(city) {
       const len = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
       const rot = Math.atan2(p.b[1] - p.a[1], p.b[0] - p.a[0]);
       const mx = (p.a[0] + p.b[0]) / 2, mz = (p.a[1] + p.b[1]) / 2;
+      if (museumNear(mx, mz, p.nx, p.nz)) continue;
       if (p.bank === 'talud' && !p.bridge) {
         // grasoever: van net onder het waterpeil (0,4 m het water in) schuin omhoog naar het maaiveld, TALUD_W landinwaarts
         stats.talud++;
@@ -265,7 +283,7 @@ export function buildCanals(city) {
       const n = [e.nx, e.nz], rot = Math.atan2(e.b[1] - e.a[1], e.b[0] - e.a[0]);
       const probeWet = (x, z) => wetIndex.inWater(x, z);
       for (const q of alongEdge(e, 16, 3)) {
-        if (nearBridge(q.x, q.z, 3) || probeWet(q.x + n[0] * 0.3, q.z + n[1] * 0.3)) continue;
+        if (nearBridge(q.x, q.z, 3) || probeWet(q.x + n[0] * 0.3, q.z + n[1] * 0.3) || museumNear(q.x, q.z, n[0], n[1]) || !firstAt('b', q.x, q.z, 4)) continue;
         const bx = q.x + n[0] * 0.22, bz = q.z + n[1] * 0.22, y = top(bx, bz) + 0.12;
         const post = template('post', () => new THREE.CylinderGeometry(0.11, 0.13, 0.5, 6, 1, true)); post.translate(bx, y + 0.25, bz);
         const cap = template('cap', () => new THREE.CylinderGeometry(0.16, 0.12, 0.08, 6)); cap.translate(bx, y + 0.54, bz);
@@ -273,7 +291,7 @@ export function buildCanals(city) {
         stats.bollards++;
       }
       for (const q of alongEdge(e, 16, 11)) {
-        if (nearBridge(q.x, q.z, 3) || probeWet(q.x + n[0] * 0.3, q.z + n[1] * 0.3)) continue;
+        if (nearBridge(q.x, q.z, 3) || probeWet(q.x + n[0] * 0.3, q.z + n[1] * 0.3) || museumNear(q.x, q.z, n[0], n[1]) || !firstAt('r', q.x, q.z, 4)) continue;
         const ring = template('ring', () => new THREE.TorusGeometry(0.1, 0.02, 3, 6));
         ring.rotateY(-rot); // ringvlak staat dwars op de muur
         ring.translate(q.x - n[0] * 0.03, top(q.x, q.z) - 0.55, q.z - n[1] * 0.03);
@@ -281,7 +299,7 @@ export function buildCanals(city) {
         stats.rings++;
       }
       const st = stairSpot(e, (x, z) => nearBridge(x, z) || probeWet(x + n[0] * 0.3, z + n[1] * 0.3));
-      if (st) {
+      if (st && firstAt('s', st.x, st.z, 6)) {
         // trap langs de muur aan de waterkant: van de deksloof omlaag tot net onder het peil, treden van 0,3 m
         stats.stairs++;
         const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), ux = (e.b[0] - e.a[0]) / len, uz = (e.b[1] - e.a[1]) / len;

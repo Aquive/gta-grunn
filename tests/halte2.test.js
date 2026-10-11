@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { snapToKerb, haltePalen } from '../src/lib/haltepaal.js';
 import { gtfsStopFor, routeDirectionAt, stopHeadings, applyGtfsStopNames } from '../src/lib/gtfsMatch.js';
 import { junctionNodes, clearStop, busOnJunction } from '../src/lib/busStopClear.js';
-import { nextDepartures, departureText, serviceFactor } from '../src/lib/departures.js';
+import { nextDepartures, nextScheduled, departureText, serviceFactor } from '../src/lib/departures.js';
 import { abriItems } from '../src/lib/interactSources.js';
 import { buildRoadGraph } from '../src/lib/roadGraph.js';
 const cumulative = (pts) => pts.reduce((a, p, i) => (a.push(i ? a[i - 1] + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0), a), []);
@@ -112,5 +112,28 @@ describe('vertrektijden', () => {
     const stops = [{ name: 'Plein', board: [{ ref: '5', color: '#000', textColor: '#fff', perHour: 4, dests: [{ dest: 'Annen', perHour: 4 }] }] }];
     const it0 = abriItems(stops, [{ ax: 0, az: 0, face: 0 }], () => 0, () => 12).find((i) => i.kind === 'dienstregeling');
     expect(it0.info().omschrijving).toMatch(/Eerstvolgende vertrekken \(12:00/);
+  });
+});
+
+describe('echte vertrektijden', () => {
+  const board = [{ ref: '5', perHour: 4, dests: [{ dest: 'Annen', perHour: 4 }], times: { wk: [600, 612, 640, 700, 1450], sa: [800] } }];
+  it('nextScheduled: eerstvolgende echte tijden', () => {
+    nextScheduled([600, 612, 640, 700], 10.1, 3).forEach((h, i) => expect(h).toBeCloseTo([612, 640, 700][i] / 60, 6));
+  });
+  it('na middernacht: ritten >= 1440 lopen door, en de ochtend na laat', () => {
+    expect(nextScheduled([400, 1450], 0.1, 2, [400, 1450])).toHaveLength(1);
+    expect(nextScheduled([100, 1300], 23.5, 3)[0]).toBeCloseTo(24 + 100 / 60, 5);
+  });
+  it('departureText gebruikt echte tijden en noemt de dienstregeling', () => {
+    const txt = departureText(board, 10.1);
+    expect(txt).toMatch(/doordeweeks/);
+    expect(txt).toContain('Lijn 5 → Annen: 10:12, 10:40, 11:40');
+  });
+  it('dagtype zaterdag', () => {
+    expect(departureText(board, 12, { dayType: 'sa' })).toContain('13:20');
+  });
+  it('terugval op de benadering zonder times', () => {
+    const b2 = [{ ref: '5', perHour: 4, dests: [{ dest: 'Annen', perHour: 4 }] }];
+    expect(departureText(b2, 12)).toMatch(/benadering/);
   });
 });

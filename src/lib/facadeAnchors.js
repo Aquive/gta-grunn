@@ -27,6 +27,18 @@ export function createFootprintIndex(buildings, cell = 32) {
   };
 }
 
+/**
+ * Hoe ver (m, hooguit `max`) je vanaf (x, z) langs (dx, dz) kunt gaan voordat je een pand binnenloopt, min `margin`.
+ * Voor de bekijkcamera in smalle straten: de camera blijft vóór de eerste gevel.
+ */
+export function clearDistance(index, x, z, dx, dz, max, { step = 0.4, margin = 0.5 } = {}) {
+  const d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
+  for (let s = step; ; s = Math.min(max, s + step)) {
+    if (index.at(x + ux * s, z + uz * s)) return Math.max(0, s - step - margin);
+    if (s >= max) return max;
+  }
+}
+
 /** Ankers {x, z, nx, nz} langs de buitenwanden van één pand. `index.at` filtert wanden die aan een ander pand grenzen. */
 export function facadeAnchors(b, index, { spacing = ANCHOR_SPACING, minWall = MIN_WALL } = {}) {
   const fp = b.footprint, out = [];

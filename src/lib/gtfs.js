@@ -92,6 +92,19 @@ export function typicalWeekday(feedStart, feedEnd) {
 }
 
 export const DAY_FROM = 7 * 3600, DAY_TO = 19 * 3600;
+export const DAY_TYPES = ['wk', 'sa', 'su'];
+
+/** Gesorteerde minuten → [eerste, delta, delta, ...] (compact in JSON). */
+export function encodeDeltas(mins) {
+  const s = [...mins].sort((a, b) => a - b);
+  return s.map((m, i) => (i ? m - s[i - 1] : m));
+}
+/** Omgekeerde van encodeDeltas. */
+export function decodeDeltas(d) {
+  const out = []; let acc = 0;
+  for (let i = 0; i < (d?.length ?? 0); i++) { acc += d[i]; out.push(acc); }
+  return out;
+}
 
 /**
  * Bouw het compacte resultaat.
@@ -111,16 +124,30 @@ export function buildGtfsLines(src) {
     return i;
   };
   const groups = new Map(); // ref|agency|dir|headsign → verzamelaar
-  for (const [tripId, calls] of src.calls) {
+  // Ritten van een gewone werkdag eerst: die bepalen welke groepen (lijn/richting) bestaan; za/zo-ritten sluiten daarop aan.
+  const hasWk = (id) => (src.trips.get(id)?.days ?? ['wk']).includes('wk');
+  const order = [...src.calls].sort((a, b) => Number(hasWk(b[0])) - Number(hasWk(a[0])));
+  for (const [tripId, calls] of order) {
     const trip = src.trips.get(tripId), route = trip && src.routes.get(trip.route);
     if (!trip || !route) continue;
     const head = resolveHeadsign(trip.headsign, trip.lastStop);
     const key = [route.ref, route.agency, trip.dir, head].join('|');
+    const days = trip.days ?? ['wk'];
     let g = groups.get(key);
-    if (!g) groups.set(key, g = { route, trip, head, deps: [], stopPos: new Map() });
+    if (!g) {
+      if (!days.includes('wk')) continue;
+      groups.set(key, g = { route, trip, head, deps: [], stopPos: new Map(), times: { wk: new Map(), sa: new Map(), su: new Map() } });
+    }
     calls.sort((a, b) => a.seq - b.seq);
-    g.deps.push(calls[0].dep);
-    calls.forEach((c, k) => { const i = idxOf(c.stop); (g.stopPos.get(i) ?? g.stopPos.set(i, []).get(i)).push(k / Math.max(1, calls.length - 1)); });
+    if (days.includes('wk')) {
+      g.deps.push(calls[0].dep);
+      calls.forEach((c, k) => { const i = idxOf(c.stop); (g.stopPos.get(i) ?? g.stopPos.set(i, []).get(i)).push(k / Math.max(1, calls.length - 1)); });
+    }
+    for (const c of calls) {
+      const i = stopIdx.get(c.stop);
+      if (i == null || !g.stopPos.has(i)) continue;
+      for (const dt of days) (g.times[dt].get(i) ?? g.times[dt].set(i, []).get(i)).push(Math.round(c.dep / 60));
+    }
   }
   const lines = new Map();
   for (const g of groups.values()) {
@@ -132,7 +159,10 @@ export function buildGtfsLines(src) {
     const avg = (a) => a.reduce((s, v) => s + v, 0) / a.length;
     const ordered = [...g.stopPos.entries()].sort((a, b) => avg(a[1]) - avg(b[1])).map(([i]) => i);
     for (const i of ordered) stops[i].lines.add(route.ref);
-    line.dirs.push({ headsign: g.head, dir: trip.dir, perHour: Math.round((day / ((DAY_TO - DAY_FROM) / 3600)) * 10) / 10, trips: g.deps.length, stops: ordered });
+    // t[dagtype][k] = delta-gecodeerde vertrekminuten (na middernacht) bij ordered[k]
+    const t = {};
+    for (const dt of DAY_TYPES) if (g.times[dt].size) t[dt] = ordered.map((i) => encodeDeltas(g.times[dt].get(i) ?? []));
+    line.dirs.push({ headsign: g.head, dir: trip.dir, perHour: Math.round((day / ((DAY_TO - DAY_FROM) / 3600)) * 10) / 10, trips: g.deps.length, stops: ordered, ...(Object.keys(t).length ? { t } : {}) });
   }
   const outLines = [...lines.values()].map((l) => ({ ...l, dirs: l.dirs.sort((a, b) => b.trips - a.trips) }))
     .sort((a, b) => a.ref.localeCompare(b.ref, 'nl', { numeric: true }));

@@ -22,6 +22,12 @@ describe('filterTrees', () => {
     expect(kept).toEqual([T(0, 50.5)]);
     expect(removed.road).toBe(1);
   });
+  it('laat gemeentebomen ruimer binnen de wegrand staan dan OSM-bomen', () => {
+    // rijbaan 6 m breed: rand op z=3; z=1.5 is 1,5 m binnen de rand
+    const { kept, removed } = filterTrees([T(0, 1.5), T(10, 1.5, { src: 'gem' }), T(20, 0.4, { src: 'gem' })], ctx);
+    expect(kept.map((t) => t.x)).toEqual([10]);
+    expect(removed.road).toBe(2);
+  });
   it('verwijdert bomen in of tegen een gebouw', () => {
     const { kept, removed } = filterTrees([T(25, 25), T(20.2, 15), T(35, 25), T(25, 19.8)], ctx);
     expect(kept.map((t) => t.x)).toEqual([20.2, 35]);

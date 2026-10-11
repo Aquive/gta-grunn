@@ -197,3 +197,17 @@ describe('densify', () => {
     expect(d.length).toBe(1 + 4 + 2);
   });
 });
+
+describe('belijning: fietssymbool, tanden, zebra-bereik', () => {
+  it('fietsstrook krijgt symbolen om de ~32 m', () => {
+    const r = road(20, 'tertiary', 8, [[0, 0], [200, 0]], { bl: [0, 1] });
+    const { symbols } = bikeLanes([r]);
+    expect(symbols.length).toBeGreaterThan(8 * 5);
+    expect(symbols.length % 12).toBe(0); // 12 quads per symbool? wielen 16 + frame 6
+  });
+  it('tertiary op tertiary geeft geen tanden meer (geen voorrangsweg)', () => {
+    const a = road(1, 'tertiary', 8, [[-50, 0], [0, 0], [50, 0]]);
+    const b = road(2, 'residential', 6, [[0, -60], [0, 0]]);
+    expect(junctionTeeth([a, b])).toEqual([]);
+  });
+});
