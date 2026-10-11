@@ -8,7 +8,7 @@ describe('devResume', () => {
   it('bewaart en leest de stand terug', () => {
     const s = mem();
     saveResume(s, resumeState({ x: 12.345, z: -40.06, heading: 1.5708, foot: true, hours: 21.5 }, 1000));
-    expect(loadResume(s, 2000)).toEqual({ x: 12.3, z: -40.1, h: 1.57, foot: true, hours: 21.5, t: 1000 });
+    expect(loadResume(s, 2000)).toEqual({ x: 12.3, z: -40.1, h: 1.57, foot: true, hours: 21.5, date: null, t: 1000 });
   });
   it('negeert te oude, kapotte of ontbrekende stand', () => {
     const s = mem();
