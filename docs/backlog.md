@@ -9,7 +9,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
-- [ ] Volgers (blaffende hond, gevelcheck) en voetgangers (haar, rok, wielen achteruit). (agent `volgers2`, Sonnet)
 - [ ] Boerderijen: erven uit OSM, loodsen, Groninger boerderijtype met schuurdeuren/riet. (agent `boerderij2`, Sonnet)
 
 ## Licht
@@ -28,10 +27,10 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Autohoogte/koplampvlek: lichtvlek op brugopritten niet in beeld gecontroleerd (spawn Abrug viel in het water); speler-fysica `wheelbase` in `TUNING` nog vast.
 - [ ] Inritten: hellingen effen gekleurd (geen bestratingstextuur); korte trede aan uiteinden randhelling mogelijk; BGT-uitrit zonder OSM-weg alleen bij stoep-/flat-buur; `inrittenFor` (~75 ms) kan naar build-time.
 - [ ] Boerderijen: maar ~3 erven herkenbaar (BAG-panden ontbreken in het buitengebied); loodsen rond (-2250,670) misschien bedrijfsunits; schuurdeuren, lichtstraat en rieten dak ontbreken.
-- [ ] Volgers: niet in het spel bekeken; hond blaft niet (geen geluidshaak); gevelcheck alleen binnen 120 m van de speler.
+- [ ] Volgers: hondenblaf (`audio.bark`) niet beluisterd; niet in het spel bekeken (`?crowddemo=x,z`).
 - [ ] Straatmaterialen rest: A-Kerkhof nagaan (OSM paving_stones vs. foto); 90°-keperverband; OSM-banden zonder goot; contextring en zijkant brugdekken effen; Trompkade-overlap.
 - [ ] Politie: terugsnappen naar de weg bij rammen (>15 m, `COP.offRoadFree`) niet in beeld gecontroleerd (`?wanted=3`).
-- [ ] Voetgangers: haar zit star aan het hoofd (geen nawaaien); rok niet per beenstand/LOD1 gecontroleerd; wielen alleen vooruit.
+- [ ] Voetgangers: haarzwaai hangt aan looptempo-fase i.p.v. werkelijke snelheid; rok LOD1 snijdt 3,4 cm (pas vanaf 60 m); niet in beeld bekeken (`?lineup=x,z`).
 - [ ] Belijning: 'BUS'-tekst en fietssymbolen (om de 32 m) niet in beeld bekeken (`?x=-688&z=98` Westersingel); uitritten zonder tanden; eenrichtingspijl per strook alleen bij `lanes`-tag; minimap-pijltjes niet gezien.
 - [ ] Gevelverlichting: plafondlampen onder lage onderdoorgangen op ~1,7 m en niet langs de doorgang gedraaid; Delfiaweg- en Laan 1940-1945-tunnelverlichting niet in beeld (`?x=-1640&z=722&h=1.1&time=night&fresh=1`); 23 wandlampen + 20 overspanningen nog zonder gevel. Verkeerslichten (99): groen nu 10 s van 24 (was 9) — doorstroming opnieuw meten; wachtrijen tot 32 auto's.
 - [ ] Busstrook Gedempte Zuiderdiep en buskeertijd niet visueel gecontroleerd.
