@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createBatchedMesh } from './instancedBatch.js';
 import { patchVegLight } from './materials.js';
-import { groundLowY as surfaceY, underDeck } from './lib/surface.js';
+import { groundLowY as surfaceY, underDeck, inSleuf } from './lib/surface.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TREE_TYPES, TREE_TYPE_NAMES, posHash } from './lib/treeTypes.js';
 import { generateTree, treeSeed, treeModelVariant, TREE_VARIANTS, mulberry32 } from './lib/treeGen.js';
@@ -341,7 +341,7 @@ function bakeTints(type) {
  * @returns {{meshes: THREE.Object3D[], update: (camPos: THREE.Vector3, time: number) => void, bake: (renderer) => void, stats: object}}
  */
 export function buildTreeBatches(items) {
-  items = items.filter((t) => !underDeck(t.x, t.z)); // geen boomstammen door het dek van een onderdoorgang
+  items = items.filter((t) => !underDeck(t.x, t.z) && !inSleuf(t.x, t.z)); // geen boomstammen door het dek van een onderdoorgang
   const leafTex = leafAtlas(), barkTex = barkAtlas();
   const uniforms = { time: { value: 0 }, wind: { value: 1 }, cam: { value: new THREE.Vector3(0, 1e5, 0) } };
   const barkMat = addWind(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, vertexColors: true, map: barkTex }), uniforms, false);

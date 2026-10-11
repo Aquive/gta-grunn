@@ -108,6 +108,19 @@ describe('onderdoorgangen', () => {
     initSurface({});
   });
 
+  it('inSleuf: de uitsnede naast het dek telt, de weg ver weg en de oprit zelf niet', () => {
+    let sleuf = 0, lifted = 0;
+    for (let x = -40; x <= 40; x += 1) for (let z = -20; z <= 80; z += 1) {
+      const s = field.inSleuf(x, z);
+      if (s) { sleuf++; expect(field.rawLift(x, z) - field.liftLow(x, z)).toBeGreaterThan(0.49); }
+      if (field.rawLift(x, z) > 0.5 && !s) lifted++;
+    }
+    expect(sleuf).toBeGreaterThan(20);
+    expect(lifted).toBeGreaterThan(20);
+    expect(field.inSleuf(500, 500)).toBe(false);
+    expect(createLiftField([bridge]).inSleuf(0, 20)).toBe(false);
+  });
+
   it('tunnelstuk zonder dek erboven wordt niet uitgesneden', () => {
     const r2 = roads.filter((r) => r.id !== 3 && r.id !== 1 && r.id !== 2);
     const up = findUnderpasses(r2, createLiftField([bridge]).rawLift);

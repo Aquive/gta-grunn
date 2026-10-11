@@ -128,7 +128,7 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
 }
 
 let current = () => GROUND;
-let liftField = { lift: () => 0, liftLow: () => 0, twoLevel: () => false, underAlong: () => false, touches: () => false, zones: [], ramps: [] };
+let liftField = { lift: () => 0, liftLow: () => 0, twoLevel: () => false, inSleuf: () => false, underAlong: () => false, touches: () => false, zones: [], ramps: [] };
 let waterLevel = createWaterLevel();
 /**
  * Zet de wereldindex (eenmalig in main.js): oprit-hoogteveld (city.bridges), waterpeil (city.quayDrop) en de
@@ -150,8 +150,12 @@ export const surfaceAlong = (x, z, heading) => (liftField.underAlong(x, z, headi
 export const baseY = (x, z) => (current.base ? current.base(x, z) : current(x, z) - liftField.lift(x, z));
 /** Grondhoogte voor wie op maaiveld staat (props, gras, hond): onder een dek de onderdoorgang i.p.v. het dek. */
 export const groundLowY = (x, z) => current(x, z, -Infinity);
+/** Generiek: grondhoogte voor alles wat op maaiveld hoort (props): in/onder een onderdoorgang de lage hoogte, nooit het dek. */
+export const groundY = groundLowY;
 /** Staat (x, z) onder een dek van een onderdoorgang (twee oppervlakken)? */
 export const underDeck = (x, z) => liftField.twoLevel(x, z);
+/** Ligt (x, z) in de sleuf van een onderdoorgang (talud/uitsnede, > 0,5 m onder het opritveld)? Daar staan geen bomen, lantaarns of banken. */
+export const inSleuf = (x, z) => liftField.inSleuf(x, z);
 /** Als liftY, maar onder een dek de onderdoorgang (voor wat eronder staat of erlangs loopt). */
 export const liftLowY = (x, z) => liftField.liftLow(x, z);
 /** Hoogte van het oprit-veld (m boven de vlakke stad) op (x, z); 0 buiten de opritten. */

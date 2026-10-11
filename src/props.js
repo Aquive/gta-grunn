@@ -8,7 +8,7 @@ import { filterTrees, nearestSpacing } from './lib/trees.js';
 import { snapTreesToPits } from './lib/treePits.js';
 import { TREE_TYPE_NAMES, treeVariant } from './lib/treeTypes.js';
 import { buildTreeBatches } from './treeModels.js';
-import { surfaceY, baseY, underDeck, groundLowY, getLiftField } from './lib/surface.js';
+import { surfaceY, baseY, underDeck, inSleuf, groundLowY, groundY, getLiftField } from './lib/surface.js';
 import { isLargeBridge, bridgeLamps, underpassLamps, sagCurve, sagLampY } from './lib/brugVerlichting.js';
 import { lampStyleOf, LAMP_STYLES, CONTAINER_COLOURS } from './lib/lampStyles.js';
 import { LAMP_GEOMETRIES, wallLampGeometry, spanLampGeometry, spanCableGeometry, deckLampGeometry, ceilingLampGeometry } from './lib/furnitureModels.js';
@@ -125,7 +125,7 @@ export function buildProps(city) {
   // modellen (src/treeModels.js): drie BatchedMeshes (schors, blad, verre kroon) voor alle bomen samen.
   const treeStats = { raw: trees.length, removed: { building: 0, water: 0, road: 0, duplicate: 0, keepout: 0 }, types: {} };
   const { kept: keptAll, removed } = filterTrees(trees, { ...city, keepouts: treeKeepouts(city, stops) });
-  const keptTrees = keptAll.filter((t) => !underDeck(t.x, t.z)); // niet door het dek van een onderdoorgang
+  const keptTrees = keptAll.filter((t) => !underDeck(t.x, t.z) && !inSleuf(t.x, t.z)); // niet door het dek of in de sleuf van een onderdoorgang
   treeStats.removed = removed;
   let treeControl = null;
   if (keptTrees.length) {
@@ -331,7 +331,7 @@ export function buildProps(city) {
     stops.forEach((s, i) => {
       const pl = placements[i];
       const { ax, az, face } = pl;
-      const b = base(ax, surfaceY(ax, az), az, face).clone();
+      const b = base(ax, groundY(ax, az), az, face).clone();
       frame.setMatrixAt(i, b);
       glass.setMatrixAt(i, b);
       collisionPolygons.push(abriRing(pl, ABRI_FOOTPRINT));

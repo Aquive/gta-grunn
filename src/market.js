@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bboxOf, pointInPolygon, distToSegment } from './lib/polygon.js';
 import { cityTerraces, SET_SIZE, PARASOL_R, BISTRO_W, BISTRO_D } from './lib/terrace.js';
-import { surfaceY } from './lib/surface.js';
+import { groundY as surfaceY } from './lib/surface.js';
 
 export const STALL_W = 4;
 export const STALL_D = 2;

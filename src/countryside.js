@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { layerMaterial, BALLAST } from './layers.js';
-import { surfaceY } from './lib/surface.js';
+import { groundY as surfaceY } from './lib/surface.js';
 import { barrierParts, shrubScatter, ribbon } from './lib/countryside.js';
 import { hash2 } from './lib/grassNoise.js';
 
