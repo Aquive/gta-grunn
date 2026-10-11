@@ -244,6 +244,7 @@ export function buildProps(city) {
 
   // Bushaltes: abri naar referentiefoto (src/abri.js): frame, glas, posters (atlas) en naamborden.
   // (Geen statische bus meer: echte bussen rijden in het verkeer, bus-mesh.js.)
+  let abriViews = null;
   if (stops.length) {
     const frame = instanced(abriFrameGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.55 }), stops.length);
     const glass = instanced(abriGlassGeometry(), new THREE.MeshStandardMaterial({ color: '#d6eaee', transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0.1, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }), stops.length, false);
@@ -251,6 +252,7 @@ export function buildProps(city) {
     glass.renderOrder = 1;
     // op de stoep langs de busweg, lange zijde langs de stoeprand, open kant naar de weg (BGT-grond; lib/abriPlacement.js)
     const placements = placeAbris(stops, city);
+    abriViews = { stops, placements }; // voor de bekijkmodus (interactables)
     const atlas = signAtlas(stops.map((s) => s.name));
     posterAtlas = createPosterAtlas();
     const signGeos = [], posterGeos = [], posterQuads = [];
@@ -301,6 +303,7 @@ export function buildProps(city) {
     lamps: lampControl,
     trees: treeControl, // update(camPos, tijd): LOD-wissel + wind
     lampMaterial, // voor dag/nacht: emissive aan bij nacht
+    abriViews, // {stops, placements} voor interactables
     abriPosterMaterial: posterAtlas?.material ?? null, // reclamevitrines lichten 's nachts op
     treeStats,
     counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, container: containers.length, charger: chargers.length, fountain: fountains.length, busstop: stops.length },
