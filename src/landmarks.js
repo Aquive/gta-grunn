@@ -385,7 +385,11 @@ function addEdges(group, color) {
     e.applyMatrix4(o.matrixWorld);
     geos.push(e);
   });
-  if (geos.length) group.add(new THREE.LineSegments(mergeGeometries(geos, false), edgeMaterial(color)));
+  if (geos.length) {
+    const edges = new THREE.LineSegments(mergeGeometries(geos, false), edgeMaterial(color));
+    edges.name = 'landmark-randen';
+    group.add(edges);
+  }
 }
 
 function bboxArea(ring) {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  atlasLayout, atlasBytes, tileRect, impostorView, lodFade, nearLod, treeDist, modelBox, crownNormal, ditherNoise,
+  atlasLayout, atlasBytes, tileRect, impostorView, lodFade, nearLod, failLod, FAIL_SHOW, FAIL_HIDE, treeDist, modelBox, crownNormal, ditherNoise,
   IMPOSTOR_VIEWS, FADE_START, FADE_END, NEAR_SHOW, NEAR_HIDE,
 } from '../src/lib/treeImpostor.js';
 import { TREE_TYPE_NAMES } from '../src/lib/treeTypes.js';
@@ -94,5 +94,23 @@ describe('modelBox en crownNormal', () => {
     expect(crownNormal(0, 3, 2, 3)[1]).toBeCloseTo(1);
     const out = crownNormal(10, 0, 2, 3); // buiten de ellips: geklemd
     expect(out[0]).toBeCloseTo(1);
+  });
+});
+
+describe('failLod (noodterugval zonder impostors)', () => {
+  it('straal is ruim maar begrensd, ver voorbij de gewone LOD', () => {
+    expect(FAIL_SHOW).toBeGreaterThanOrEqual(250);
+    expect(FAIL_HIDE).toBeLessThanOrEqual(300);
+    expect(FAIL_SHOW).toBeGreaterThan(NEAR_HIDE);
+  });
+  it('tekent dichtbij, verbergt voorbij de straal', () => {
+    expect(failLod(100, 1)).toBe(0);
+    expect(failLod(FAIL_HIDE + 1, 0)).toBe(1);
+    expect(failLod(1000, 0)).toBe(1);
+  });
+  it('hysterese: tussen show en hide blijft de vorige stand', () => {
+    const mid = (FAIL_SHOW + FAIL_HIDE) / 2;
+    expect(failLod(mid, 0)).toBe(0);
+    expect(failLod(mid, 1)).toBe(1);
   });
 });

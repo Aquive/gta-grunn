@@ -181,8 +181,9 @@ function canopyMaterial() {
   return mat;
 }
 
-function instanced(geo, mat, matrices, colors) {
+function instanced(geo, mat, matrices, colors, name = '') {
   const m = new THREE.InstancedMesh(geo, mat, Math.max(matrices.length, 1));
+  m.name = name;
   m.count = matrices.length;
   matrices.forEach((mx, i) => { m.setMatrixAt(i, mx); if (colors) m.setColorAt(i, colors[i]); });
   m.instanceMatrix.needsUpdate = true;
@@ -270,9 +271,9 @@ export function buildMarket(city) {
   const canopyColors = stalls.map((s, i) => new THREE.Color(CANOPY_COLORS[stallStyle(i)]));
   const goodsTint = stalls.map((s, i) => new THREE.Color().setHSL(hash01(i * 13 + 1), 0.25, 0.85));
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
-  group.add(instanced(stallFrameGeometry(), std({ vertexColors: true }), stallM));
-  group.add(instanced(canopyGeometry(), canopyMaterial(), stallM, canopyColors));
-  group.add(instanced(goodsGeometry(), std({ vertexColors: true }), stallM, goodsTint));
+  group.add(instanced(stallFrameGeometry(), std({ vertexColors: true }), stallM, null, 'markt-kramen'));
+  group.add(instanced(canopyGeometry(), canopyMaterial(), stallM, canopyColors, 'markt-kappen'));
+  group.add(instanced(goodsGeometry(), std({ vertexColors: true }), stallM, goodsTint, 'markt-waren'));
 
   // Terrassen (lib/terrace.js): Poeleplein met middenblok, Grote Markt alleen langs de gevels bij horecazaken (o.a. News Café).
   // +2 draw calls: één InstancedMesh met terrassets, één samengevoegde mesh met bistrotafels, windschermen, plantenbakken en heaters.
@@ -287,13 +288,14 @@ export function buildMarket(city) {
   if (all.sets.length) {
     const setMat = tintedMaterial();
     const m = instanced(terraceSetGeometry(), setMat, all.sets.map((s) => at(s.x, surfaceY(s.x, s.z), s.z, s.rot)),
-      all.sets.map((s) => new THREE.Color(PARASOL_COLORS[s.tint % PARASOL_COLORS.length])));
+      all.sets.map((s) => new THREE.Color(PARASOL_COLORS[s.tint % PARASOL_COLORS.length])), 'terrassets');
     group.add(m);
   }
   const decor = terraceDecorGeometry(all, surfaceY);
   if (decor) {
     glowMaterial = glowingMaterial();
     const dm = new THREE.Mesh(decor, glowMaterial);
+    dm.name = 'terras-decor';
     dm.castShadow = dm.receiveShadow = true;
     group.add(dm);
   }

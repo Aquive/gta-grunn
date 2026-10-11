@@ -22,6 +22,14 @@ export const FADE_END = 128;
 export const NEAR_SHOW = FADE_END + 4;
 export const NEAR_HIDE = NEAR_SHOW + 6;
 
+/** Noodterugval (impostor-bak mislukt): vertakte bomen alleen tot deze straal, daarbuiten verborgen (hysterese). */
+export const FAIL_SHOW = 250;
+export const FAIL_HIDE = 262;
+/** Zelfde CPU-LOD als nearLod, met de ruime noodstraal: 0 = getekend, 1 = verborgen. */
+export function failLod(dist, prev = 0) {
+  return nearLod(dist, prev, FAIL_SHOW, FAIL_HIDE);
+}
+
 /** Afstand camera–boom zoals de LOD hem ziet (hoge camera telt half mee); zelfde formule in de shaders. */
 export function treeDist(tx, tz, camX, camY, camZ) {
   return Math.hypot(tx - camX, tz - camZ, camY * 0.5);

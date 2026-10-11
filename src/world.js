@@ -236,9 +236,10 @@ varying float vPave; varying vec2 vPaveUv;`)
   return mat;
 }
 
-function merged(geos, material) {
+function merged(geos, material, name = '') {
   if (!geos.length) return null;
   const m = new THREE.Mesh(mergeGeometries(geos, false), material);
+  m.name = name;
   m.receiveShadow = true;
   return m;
 }
@@ -418,7 +419,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   const legacyRuns = (r) => (r.drawRuns ? r.drawRuns.filter((_, k) => !r.runFill?.[k]) : [r.points]);
 
   // groen: procedureel gras per soort (aGrassKind: gazon, weiland, bos, sportveld, akker, struweel; grass.js)
-  addIf(group, merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', GREEN_VARIANT.osm)));
+  addIf(group, merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', GREEN_VARIANT.osm), 'osm-groen'));
 
   const waterMat = new THREE.MeshStandardMaterial({ color: WATER_COLOR, roughness: 0.15, metalness: 0.3, normalMap: waterNormalTexture(), normalScale: new THREE.Vector2(0.15, 0.15) });
   const waterGeos = [];
@@ -428,7 +429,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   }
   // Groninger Museum: BGT-water laat een gat onder de footprint; het model staat in het water, dus daar ook water (onder land onzichtbaar)
   for (const bl of city.buildings) if (bl.landmark === 'museum') waterGeos.push(uniform(flatPolygon(bl.footprint, WATER_Y)));
-  const waterMesh = merged(waterGeos, waterMat);
+  const waterMesh = merged(waterGeos, waterMat, 'water');
   const level = createWaterLevel(city.quayDrop); // waterpeil uit AHN (lib/waterLevel.js), anders overal WATER
   if (waterMesh && !level.constant) { // fijn verdelen (≤ 20 m) en elke vertex op het peil van zijn plek
     const res = liftTriangles(waterMesh.geometry.attributes.position.array, {}, (x, z) => level(x, z) - WATER_Y, () => true, 20);
@@ -452,7 +453,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   }
   addIf(group, depthCutter(cutGeos));
   const keep = city.buildings.filter((bl) => bl.landmark !== 'museum' && overlapsWater(bl.footprint, city.water)).map((bl) => uniform(flatPolygon(bl.footprint, GROUND)));
-  const patch = merged(keep, new THREE.MeshLambertMaterial({ color: GROUND_COLOR }));
+  const patch = merged(keep, new THREE.MeshLambertMaterial({ color: GROUND_COLOR }), 'grond-patch');
   if (patch) { patch.renderOrder = RO_PATCH; patch.userData.noLift = true; group.add(patch); }
 
   // Natte-weg-registratie (weather.registerWetMaterial) + polygonOffset per laag/variant (layers.js).
@@ -465,7 +466,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   // één merge en één materiaal (pavingMaterial kiest per vertex), dus geen extra draw calls.
   const cobbleTex = cobbleTexture();
   addIf(group, merged(city.plazas.filter((p) => !p.hidden).map((p) => pavedGeometry(uniform(flatPolygon(p.polygon, PLAZA), true), p.paving ?? 'cobble', { angle: p.pavingAngle })),
-    wetRoad(pavingMaterial(cobbleTex), 'PLAZA')));
+    wetRoad(pavingMaterial(cobbleTex), 'PLAZA'), 'osm-pleinen'));
 
   // Kinderkopjes: wegen/voetpaden met surface sett/cobblestone/paving_stones; winkelklinker/visgraat volgens r.paving.
   const textured = (r) => (r.group === 'road' || r.group === 'pedestrian') && (r.paving || COBBLE_SURFACES.has(r.surface));
@@ -478,7 +479,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   for (const [grp, layerName, y] of [['road', 'ROAD', ROAD], ['pedestrian', 'PED', PED]]) {
     const geos = stripRoads.filter((r) => r.group === grp && textured(r))
       .flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.paveWidth ?? r.width, y).map((g) => pavedGeometry(g, r.paving ?? 'cobble', { points: line, angle: r.pavingAngle }))));
-    if (geos.length) addIf(group, merged(geos, wetRoad(pavingMaterial(cobbleTex), layerName, SURFACE_PRIORITY.textured)));
+    if (geos.length) addIf(group, merged(geos, wetRoad(pavingMaterial(cobbleTex), layerName, SURFACE_PRIORITY.textured), `osm-bestrating-${grp}`));
   }
 
   for (const kind of ['road', 'pedestrian', 'cycleway']) {
@@ -486,11 +487,11 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
     const layer = kind === 'road' ? ROAD : kind === 'pedestrian' ? PED : CYCLE;
     if (kind === 'cycleway') { // rood alleen voor echte fietspaden, de rest grijs
       // rood en grijs liggen in hetzelfde vlak: rood (accent) wint waar ze overlappen
-      addIf(group, merged(plain.filter((r) => r.red).flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cycleway }), 'CYCLE', SURFACE_PRIORITY.accent)));
-      addIf(group, merged(plain.filter((r) => !r.red).flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cyclewayGrey }), 'CYCLE')));
+      addIf(group, merged(plain.filter((r) => r.red).flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cycleway }), 'CYCLE', SURFACE_PRIORITY.accent), 'osm-fietspad-rood'));
+      addIf(group, merged(plain.filter((r) => !r.red).flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(new THREE.MeshLambertMaterial({ color: ROAD_COLORS.cyclewayGrey }), 'CYCLE'), 'osm-fietspad-grijs'));
       continue;
     }
-    addIf(group, merged(plain.flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(kind === 'road' ? asphaltStripMaterial(SURFACE_MATERIALS.asfalt.color) : new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] }), kind === 'road' ? 'ROAD' : 'PED')));
+    addIf(group, merged(plain.flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(kind === 'road' ? asphaltStripMaterial(SURFACE_MATERIALS.asfalt.color) : new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] }), kind === 'road' ? 'ROAD' : 'PED'), `osm-${kind}`));
   }
 
   for (const kind of ['road', 'pedestrian', 'cycleway']) {
@@ -549,7 +550,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   // Daken apart gemerged: prisma's (ExtrudeGeometry) en platte kappen (ShapeGeometry) hebben beide uv, maar nooit in één merge.
   const roofMesh = merged(pitched, new THREE.MeshLambertMaterial({ color: '#8c3f2c' }));
   if (roofMesh) { roofMesh.castShadow = true; roofMesh.name = 'dak-prisma'; group.add(roofMesh); group.add(edgeLines(roofMesh.geometry)); }
-  addIf(group, merged(caps, new THREE.MeshLambertMaterial({ color: '#6e5a4e' })));
+  addIf(group, merged(caps, new THREE.MeshLambertMaterial({ color: '#6e5a4e' }), 'dak-plat'));
 
   // 3D BAG: één mesh per gevelstijl (buiten- en binnenmuren, met randlijnen); kleur per pand als vertexkleur,
   // indeling (raamassen, verdiepingen, begane grond) als vertex-attributen voor de stijlatlas.
@@ -613,7 +614,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
     }
   }
   if (skyGeos.length) {
-    const m = merged(skyGeos, new THREE.MeshLambertMaterial({ color: '#9db4b6', emissive: '#1d2a2b', side: THREE.DoubleSide }));
+    const m = merged(skyGeos, new THREE.MeshLambertMaterial({ color: '#9db4b6', emissive: '#1d2a2b', side: THREE.DoubleSide }), 'lichtstraten');
     m.name = 'lichtstraten'; m.receiveShadow = false;
     group.add(m);
   }
