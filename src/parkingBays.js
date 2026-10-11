@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { MARKING, layerMaterial } from './layers.js';
-import { bayMarkings } from './lib/parkeervakken.js';
+import { bayMarkings, roadPointNear } from './lib/parkeervakken.js';
 import { isRaised } from './lib/groundSurface.js';
+import { createSegIndex } from './lib/roadDetails.js';
 
 // Vakmarkering van de gemeente-parkeervakken (city.parkingBays, lib/parkeervakken.js): witte/gele lijnen, blauwe
 // invalidenvakken met symbool en groene laadpaalvakken met bliksem. Eén mesh (vertexkleuren; elke mesh kost hier 2
@@ -32,7 +33,7 @@ export function buildParkingBays(city) {
   const bays = city.parkingBays;
   if (!bays?.length) return null;
   const cover = city.ground?.length ? city.groundCover ?? null : null;
-  const { line, fill } = bayMarkings(bays, cover ? (x, z) => !isRaised(cover.at(x, z)) : () => true);
+  const { line, fill } = bayMarkings(bays, cover ? (x, z) => !isRaised(cover.at(x, z)) : () => true, city.roads?.length ? roadPointNear(createSegIndex(city.roads)) : null);
   if (!fill.tris.length && !line.tris.length) return null;
   const group = new THREE.Group();
   group.name = 'parkeervakken';
