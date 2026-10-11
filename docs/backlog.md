@@ -8,15 +8,14 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] Bushaltes: open deuren en in-/uitstappers. (agent `busdeur`, Sonnet)
 - [ ] Woonboten LOD/culling per tegel, ark-daken, loopplank. (agent `woonboot`, Sonnet)
-- [ ] Corridor Hoendiep: LOD-sprong op 450 m en tegelgrenzen. (agent `hoendiep`, Sonnet)
 - [ ] Onderdoorgang rest: bomen/lantaarns onder het dek schuiven naar dekhoogte (`surfaceY` zonder hint = dek); `crowd.js` en grasplukjes geven geen yHint; geen leuningen langs de dekrand; U.T. Delfiaweg onder Johan van Zwedenlaan (`?x=-3583&z=490`) niet in beeld; tweede tunnelstuk Suikerzijdepad (x −1568…−1581) zonder weg erboven. (agent `onderdoor2`, Sonnet)
 
 ## Licht
+- [ ] Hoendiep-LOD: dither-overgang 400–480 m niet beoordeeld, schaduwen faden niet mee, BatchedMesh/ShaderMaterial in tegels niet gepatcht; nieuwe erfkleuren (YARD #948d7e, PAVED #8c877d) niet bij een boerderij bekeken (`?x=-1400&z=650&h=4.7`).
 - [ ] Perf: `src/batchedCull.js` leunt op interne velden van three r186 (test bewaakt, terugval op three-culling) — bij three-upgrade nalopen; meten met `?perf=1` → `__perf.report()`, vergelijken met `?fpsopt=0`.
 - [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
-- [ ] Bushaltes: geen open deuren/in- en uitstappers (na `fps`, bus-meshes); van de 100 GTFS-haltes blijft maar 1 losse paal over (rest <25 m van een abri) — nagaan of dat klopt; kruispuntvrij schuiven (`lib/busStopClear.js`, tot 22 m) niet in beeld gecontroleerd.
+- [ ] Bushaltes: open deur toont alleen zwarte rubberlijst (geen lichte binnenkant); instappers verschijnen plots op 7 m; max 6 reizigers; deuren en reizigers niet in beeld gezien (`?x=6.9&z=527.9&h=3.2&time=12:00`); van de 100 GTFS-haltes maar 1 losse paal — nagaan; kruispuntvrij schuiven niet in beeld gecontroleerd.
 - [ ] Z-fighting rest: daklijsten van `groteMarktExtras` niet gemeten; ~135 m² BGT-overlap blijft door zelfsnijdende ringen. Bewaker: `node scripts/coplanar-check.mjs`.
 - [ ] Kades rest: credit-URL's waterschappen zijn homepages i.p.v. peilbesluiten; grens Eemsboezem/Electra zelf uit AHN afgeleid.
 - [ ] Verkeer: kant 2902 (Hoogkerk) geeft nog de meeste 'wielen op stoep' — smalle eilandstrook (~1,5 m) naast de rijstrook, rijstrook-offset daar bijstellen (`?x=-1519&z=656&h=1.0`); `roadSpecks` (vlakjes <8 m² → asfalt) effect niet geteld; bochtpaden fietsers niet in beeld gecontroleerd (`?x=202&z=662&h=3.2`).
