@@ -6,6 +6,8 @@
 //   kant waar je het bekijkt (0,0 = alle kanten); range = bereik (m) vanaf de speler, standaard DEFAULT_RANGE.
 // Info = { titel, omschrijving, bouwjaar, architect, rijksmonument, bron, licentie, ... } (zie landmarkInfo.js)
 
+import { t } from '../strings.js';
+
 export const DEFAULT_RANGE = 3;
 export const FOV_HALF_ANGLE = (65 * Math.PI) / 180; // binnen deze hoek om de kijkrichting telt een object mee
 const CELL = 8;
@@ -30,7 +32,7 @@ export function createInteractables({ cell = CELL } = {}) {
     add(item) {
       if (!item || item.id == null || !Number.isFinite(item.x) || !Number.isFinite(item.z)) return false;
       remove(item.id);
-      const it = { y: 0, nx: 0, nz: 0, kind: 'object', verb: 'Bekijk', framing: {}, info: () => null, ...item };
+      const it = { y: 0, nx: 0, nz: 0, kind: 'object', verb: undefined, framing: {}, info: () => null, ...item };
       items.set(it.id, it);
       const k = key(cellOf(it.x), cellOf(it.z));
       (grid.get(k) ?? grid.set(k, []).get(k)).push(it);
@@ -90,7 +92,7 @@ export function pickTarget(reg, x, z, heading, { range = DEFAULT_RANGE, halfAngl
  */
 export function chooseContext({ onFoot, carInRange, target, busy = false }) {
   if (!onFoot || busy) return { action: 'none', target: null, prompt: null };
-  if (carInRange) return { action: 'enter', target: null, prompt: target ? 'Stap in' : null };
-  if (target) return { action: 'view', target, prompt: `${target.verb ?? 'Bekijk'} — ${target.label}` };
+  if (carInRange) return { action: 'enter', target: null, prompt: target ? t('view.enter') : null };
+  if (target) return { action: 'view', target, prompt: `${target.verb ?? t('view.look')} — ${target.label}` };
   return { action: 'none', target: null, prompt: null };
 }

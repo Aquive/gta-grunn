@@ -3,6 +3,8 @@ import { ABRI } from '../abri.js';
 import { POSTER_W_M, POSTER_H_M } from './abriPosters.js';
 import { boardText } from './stopBoard.js';
 import { departureText } from './departures.js';
+import { t } from '../strings.js';
+import { framingForHeight } from './viewMode.js';
 import { createFootprintIndex, facadeAnchors } from './facadeAnchors.js';
 
 /** Lokale abri-offset (lx, lz) en richting (0,±1) → wereld, voor een abri op (ax, az) met draaiing `face` (rad, om y). */
@@ -21,11 +23,11 @@ export function abriItems(stops, placements, groundY, getHours = null) {
   stops.forEach((s, i) => {
     const pl = placements[i];
     if (!pl) return;
-    const name = s.name || 'bushalte';
+    const name = s.name || t('view.stop');
     const posterInfo = () => ({
-      titel: `Reclameposter bij halte ${name}`,
-      omschrijving: `Abri-reclamevitrine (${(POSTER_W_M * 100).toFixed(1).replace('.', ',')} × ${Math.round(POSTER_H_M * 100)} cm) aan de bushalte ${name}. De affiches zijn illustratief en geen echte campagne.`,
-      bouwjaar: null, architect: null, rijksmonument: null, bron: 'GTA Grunn (affiches uit public/abri of eigen ontwerp)', licentie: 'eigen of aangeleverd materiaal',
+      titel: t('view.posterTitle', { name }),
+      omschrijving: t('view.posterText', { name, w: (POSTER_W_M * 100).toFixed(1).replace('.', ','), h: Math.round(POSTER_H_M * 100) }),
+      bouwjaar: null, architect: null, rijksmonument: null, bron: t('view.posterSrc'), licentie: t('view.posterLic'),
     });
     const sides = [
       { tag: 'v', lx: V.x, lz: V.z + off, sign: 1 },
@@ -35,17 +37,17 @@ export function abriItems(stops, placements, groundY, getHours = null) {
       const w = abriWorld(pl.ax, pl.az, pl.face, sd.lx, sd.lz);
       out.push({
         id: `abri:${i}:${sd.tag}`, x: w.x, z: w.z, y: groundY(w.x, w.z), nx: w.nx * sd.sign, nz: w.nz * sd.sign,
-        label: `Abri ${name}`, verb: 'Bekijk poster', kind: 'poster', range: 3.2,
+        label: t('view.posterLabel', { name }), verb: t('view.posterVerb'), kind: 'poster', range: 3.2,
         framing: { dist: 2.2, height: 1.0, lookY: V.y0 + V.h / 2, fov: 50 }, info: posterInfo,
       });
     }
     const w = abriWorld(pl.ax, pl.az, pl.face, I.x, I.z + 0.04);
     out.push({
       id: `abri:${i}:i`, x: w.x, z: w.z, y: groundY(w.x, w.z), nx: w.nx, nz: w.nz,
-      label: `dienstregeling ${name}`, verb: 'Bekijk', kind: 'dienstregeling', range: 3,
+      label: t('view.boardLabel', { name }), verb: t('view.look'), kind: 'dienstregeling', range: 3,
       framing: { dist: 1.6, height: 1.45, lookY: I.y0 + I.h / 2, fov: 50 },
       info: () => ({
-        titel: `Dienstregeling halte ${name}`, omschrijving: s.board?.length ? `${getHours ? `${departureText(s.board, getHours(), { seed: name })}\n\n` : ''}${boardText(s.board)}\n\nHaltenaam, lijnen, bestemmingen en frequenties volgen de openbare vervoerdata (OpenOV GTFS).` : `Vertrektijden en netkaart bij de bushalte ${name}. Haltenaam en lijnen volgen de openbare vervoerdata.`,
+        titel: t('view.boardTitle', { name }), omschrijving: s.board?.length ? `${getHours ? `${departureText(s.board, getHours(), { seed: name })}\n\n` : ''}${boardText(s.board)}\n\n${t('view.boardNote')}` : t('view.boardPlain', { name }),
         bouwjaar: null, architect: null, rijksmonument: null, bron: 'OpenOV GTFS / OpenStreetMap', licentie: 'CC0 / ODbL',
       }),
     });
@@ -57,20 +59,53 @@ export function abriItems(stops, placements, groundY, getHours = null) {
  * Items langs de gevels van alle panden waar `infoApi.infoForBuilding(b)` iets voor heeft (monument, landmark, Wikidata).
  * @param infoApi {infoForBuilding(b)}, groundY(x, z)
  */
-export function facadeItems(buildings, infoApi, groundY) {
-  const index = createFootprintIndex(buildings);
+export function facadeItems(buildings, infoApi, groundY, index = createFootprintIndex(buildings)) {
   const out = [];
   for (const b of buildings) {
     if (!(b.footprint?.length >= 4)) continue;
     const info0 = infoApi.infoForBuilding(b);
     if (!info0?.titel) continue;
     const h = b.height ?? 10;
-    const framing = { dist: Math.max(6, Math.min(14, 5 + h * 0.25)), height: 1.7, lookY: Math.max(3, Math.min(10, h * 0.45)), fov: 62 };
+    const framing = framingForHeight(h);
     facadeAnchors(b, index).forEach((a, k) => out.push({
       id: `gevel:${b.id}:${k}`, x: a.x, z: a.z, y: groundY(a.x, a.z), nx: a.nx, nz: a.nz,
-      label: info0.titel, verb: 'Bekijk', kind: b.monument ? 'monument' : 'gevel', range: 4, framing,
+      label: info0.titel, verb: t('view.look'), kind: b.monument ? 'monument' : 'gevel', range: 4, framing,
       info: () => infoApi.infoForBuilding(b),
     }));
+  }
+  return out;
+}
+
+/**
+ * Straatnaamborden (furniture.js `plateSites`: {name, x, z, rot}): lichte kaart met de straatnaam. Het bord kijkt naar (sin rot, cos rot).
+ */
+export function plateItems(plates, groundY) {
+  return plates.map((p, i) => {
+    const nx = Math.sin(p.rot), nz = Math.cos(p.rot), y = groundY(p.x, p.z);
+    return {
+      id: `bord:${i}`, x: p.x, z: p.z, y, nx, nz, label: t('view.plateLabel', { name: p.name }), verb: t('view.look'), kind: 'straatnaambord', range: 3.2,
+      framing: { dist: 1.6, height: 2.1, lookY: 2.2, fov: 50 },
+      info: () => ({ titel: t('view.plateTitle', { name: p.name }), omschrijving: t('view.plateText', { name: p.name }), bouwjaar: null, architect: null, rijksmonument: null, bron: t('view.plateSrc'), licentie: t('view.plateLic') }),
+    };
+  });
+}
+
+/**
+ * Spandoeken van studentenverenigingen (students.js `layouts`: {society, edge, banners[{s, yTop, w, h, text}]}).
+ * Wereldpunt = edge.a + u·s, 0,1 m voor de gevel; y = grondhoogte, hoogtes in framing zijn relatief daaraan.
+ */
+export function bannerItems(layouts, groundY) {
+  const out = [];
+  for (const L of layouts) {
+    const { society: soc, edge: e } = L;
+    (L.banners ?? []).forEach((bn, k) => {
+      const x = e.a[0] + e.u[0] * bn.s + e.n[0] * 0.1, z = e.a[1] + e.u[1] * bn.s + e.n[1] * 0.1;
+      out.push({
+        id: `spandoek:${soc.id}:${k}`, x, z, y: groundY(x, z), nx: e.n[0], nz: e.n[1], label: t('view.bannerLabel', { name: soc.name }), verb: t('view.look'), kind: 'spandoek', range: 4,
+        framing: { dist: Math.max(3.2, bn.w * 1.1), height: 1.7, lookY: bn.yTop - bn.h / 2, fov: 55 },
+        info: () => ({ titel: t('view.bannerTitle', { name: soc.name }), omschrijving: t('view.bannerText', { text: bn.text, name: soc.name, street: soc.street }), bouwjaar: null, architect: null, rijksmonument: null, bron: t('view.bannerSrc'), licentie: t('view.bannerLic') }),
+      });
+    });
   }
   return out;
 }

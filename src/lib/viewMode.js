@@ -13,17 +13,38 @@ export const zoomAfterWheel = (zoom, deltaY) => clampZoom(zoom * Math.exp(Math.m
 /**
  * Cameraframing: staat `dist × zoom` m recht voor het object (langs de normaal; zonder normaal vanuit `fromX/fromZ`),
  * `height` m boven de grond, kijkt naar `lookY` m boven de grond.
+ * `clear` (optioneel) kort de afstand in tot vóór de eerste gevel; `framing.topY` verbreedt de beeldhoek tot de top past.
  * @returns {{pos: number[], look: number[], fov: number}}
  */
-export function framingPose(item, zoom = 1, from = null) {
+export function framingPose(item, zoom = 1, from = null, clear = null) {
   const f = item.framing ?? {};
   let nx = item.nx || 0, nz = item.nz || 0;
   if (!nx && !nz) {
     const dx = (from?.x ?? item.x) - item.x, dz = (from?.z ?? item.z) - item.z, d = Math.hypot(dx, dz) || 1;
     nx = from ? dx / d : 0; nz = from ? dz / d : 1;
   }
-  const dist = (f.dist ?? 4) * clampZoom(zoom), y0 = item.y ?? 0;
-  return { pos: [item.x + nx * dist, y0 + (f.height ?? 1.6), item.z + nz * dist], look: [item.x, y0 + (f.lookY ?? 1.5), item.z], fov: f.fov ?? BASE_FOV };
+  let dist = (f.dist ?? 4) * clampZoom(zoom);
+  // smalle straat: camera blijft vóór de eerste gevel (clear(x, z, dx, dz, max) → vrije afstand)
+  if (clear) dist = Math.max(Math.min(dist, MIN_DIST), Math.min(dist, clear(item.x, item.z, nx, nz, dist)));
+  const y0 = item.y ?? 0, camH = f.height ?? 1.6, lookY = f.lookY ?? 1.5;
+  let fov = f.fov ?? BASE_FOV;
+  if (f.topY) fov = fovForHeight(dist, camH, lookY, f.topY, fov);
+  return { pos: [item.x + nx * dist, y0 + camH, item.z + nz * dist], look: [item.x, y0 + lookY, item.z], fov };
+}
+
+export const MIN_DIST = 0.6, MAX_FOV = 95;
+/** Beeldhoek (graden) waarmee een camera op `camH` m, kijkend naar `lookY`, op `dist` m van de gevel de hele hoogte 0..topY toont. */
+export function fovForHeight(dist, camH, lookY, topY, minFov = BASE_FOV) {
+  const pitch = Math.atan2(lookY - camH, dist);
+  const up = Math.atan2(topY - camH, dist) - pitch, down = pitch - Math.atan2(-camH, dist);
+  const fov = (2 * Math.max(up, down) * 1.12 * 180) / Math.PI;
+  return Math.max(minFov, Math.min(MAX_FOV, fov));
+}
+
+/** Framing voor een object van `h` m hoog: ver genoeg terug en gericht op het midden zodat ook de top in beeld komt. */
+export function framingForHeight(h) {
+  if (h < 16) return { dist: Math.max(6, Math.min(14, 5 + h * 0.25)), height: 1.7, lookY: Math.max(3, Math.min(10, h * 0.45)), fov: 62 };
+  return { dist: Math.min(70, 12 + h * 0.8), height: 2, lookY: h * 0.45, topY: h, fov: 62 };
 }
 
 export function createViewState() {
