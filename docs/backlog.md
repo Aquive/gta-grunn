@@ -8,6 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Kades: beweegbare bruggen begrensd op 1,5 m (AHN 2,2–2,5 m), Laan 1940-1945 op 4 m; panden aan bruggenhoofden ~1 m in de oprit; landhoofden Herebrug; contextring-water op oud peil; boezempeil NAP −0,93 m is een aanname. (agent `kades`, Opus)
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen. (agent `eilanden`, Sonnet)
 - [ ] Studentenverenigingen: drink-animatie, dubbele deur Dizkartes, bierfiets met botsing. (agent `studenten`, Sonnet)
@@ -53,7 +54,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Verkeer: `agents.some()` (10 m-check) in `relocate` is O(n) per poging; auto's klonteren op korte tertiary-kanten; Hoendiep ~35% rustiger (`CAR_SPACING`/`CAP_FILL`).
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 - [ ] Corridor Hoendiep: LOD-sprong op 450 m en tegelgrenzen; blokkige struikvlakken Hoogkerk; lichte erfvlekken.
-- [ ] Kades: beweegbare bruggen begrensd op 1,5 m (AHN 2,2–2,5 m), Laan 1940-1945 op 4 m; panden aan bruggenhoofden ~1 m in de oprit; landhoofden Herebrug; contextring-water op oud peil; boezempeil NAP −0,93 m is een aanname.
 - [ ] `WEBGL_multi_draw` ontbreekt in sommige browsers (bomen 1 draw call per boom): testen in Safari/Firefox.
 
 ## Zwaar
