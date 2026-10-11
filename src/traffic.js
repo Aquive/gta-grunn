@@ -16,6 +16,7 @@ import { createBusPassengers } from './busPassengers.js';
 import { doorOpen } from './lib/busBoarding.js';
 import { steerAngle } from './lib/busSteer.js';
 import { lineupFigures } from './lib/people.js';
+import { trafficCullEnabled, measureAgents, compactOrder, inView, wantLod, CULL_FAR, CULL_RADIUS } from './lib/trafficCull.js';
 
 // Verkeer: auto's als BatchedMeshes (alle carrosserieën in één geometrie-set per materiaal: lak, details, wielen = 3 draw
 // calls), bus (5 materialen, zie bus-mesh.js), fiets (frame, wielen = 2; de fietser is een VAT-figuur in src/people.js), gele kentekens voor alle niet-taxi's
@@ -192,35 +193,43 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const buses = traffic.agents.filter((a) => a.kind === 'bus');
   const bikes = traffic.agents.filter((a) => a.kind === 'bike');
   const vc = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, ...o });
+  // Culling (lib/trafficCull.js): per frame een compacte volgorde per lijst; alle meshes van één lijst delen die volgorde,
+  // zodat per-instance attributen (aDoor, cell, framekleur, drape) in dezelfde slots staan als de matrices.
+  const cullOn = trafficCullEnabled();
+  const order = (list, r, far) => ({ list, r, far, idx: new Int32Array(Math.max(1, list.length)), n: 0 });
+  const busO = order(buses, CULL_RADIUS.bus, CULL_FAR.bus), wheelO = order(buses, CULL_RADIUS.bus, CULL_FAR.busWheel);
+  const bikeO = order(bikes, CULL_RADIUS.bike, CULL_FAR.bike);
+  const plainO = order(plain, CULL_RADIUS.car, CULL_FAR.plate), taxiO = order(taxis, CULL_RADIUS.car, CULL_FAR.taxi);
+  const orders = [busO, wheelO, bikeO, plainO, taxiO];
 
-  const make = (geo, mat, list, perAgent = 1) => {
+  const make = (geo, mat, list, perAgent = 1, ord = null) => {
     const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length * perAgent));
     m.count = list.length * perAgent;
     m.visible = list.length > 0;
-    m.frustumCulled = false; // posities veranderen elke frame
+    m.frustumCulled = false; // posities veranderen elke frame; culling per instance hieronder
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(m);
-    return { m, list };
+    return { m, list, ord };
   };
   const bg = bikeGeometries();
   const busG = createBusGeometries(), busM = createBusMaterials(traffic.routes.map((r) => r.label ?? { ref: r.ref ?? '', dest: '' }));
 
-  // Auto's: alle carrosserieën in één BatchedMesh per onderdeel.
+  // Auto's: alle carrosserieën in één BatchedMesh per onderdeel (three cullt per auto); voorbij 75 m de verre carrosserie.
   const kindOf = cars.map((a) => trafficCarKind(a.id, a.taxi));
   const batches = createCarBatches(carMeshFactory, PASSENGER_CAR_KINDS, cars.length,
-    [vc({ metalness: 0.35, roughness: 0.4 }), vc({ metalness: 0.4, roughness: 0.35 }), vc({ roughness: 0.9 })]);
+    [vc({ metalness: 0.35, roughness: 0.4 }), vc({ metalness: 0.4, roughness: 0.35 }), vc({ roughness: 0.9 })], null, cullOn);
   const instance = batches.map(({ mesh, ids }) => cars.map((a, i) => mesh.addInstance(ids[kindOf[i]])));
+  const carLod = new Uint8Array(cars.length);
   const color = new THREE.Color();
   cars.forEach((a, i) => batches[0].mesh.setColorAt(instance[0][i], color.set(agentLook(a).color)));
   for (const { mesh } of batches) group.add(mesh);
   const anchors = Object.fromEntries(PASSENGER_CAR_KINDS.map((k) => [k, anchorsOf(k)]));
 
-  const busSets = ['body', 'glass', 'livery', 'display', 'lights'].map((k) => make(busG[k], busM[k], buses));
-  { // displaytegel per bus: routenummer = rij in de display-atlas (bus-mesh.js)
-    const cell = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, buses.length)), 1);
-    buses.forEach((a, i) => cell.setX(i, a.route));
-    busG.display.setAttribute('cell', cell);
-  }
+  const busSets = ['body', 'glass', 'livery', 'display', 'lights'].map((k) => make(busG[k], busM[k], buses, 1, busO));
+  // displaytegel per bus: routenummer = rij in de display-atlas (bus-mesh.js); per frame in de compacte volgorde
+  const cellAttr = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, buses.length)), 1).setUsage(THREE.DynamicDrawUsage);
+  buses.forEach((a, i) => cellAttr.setX(i, a.route));
+  busG.display.setAttribute('cell', cellAttr);
   const doorAttr = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, buses.length) * 2), 2).setUsage(THREE.DynamicDrawUsage);
   for (const k of ['body', 'glass', 'lights']) busG[k].setAttribute('aDoor', doorAttr); // deurstand per bus (bus-mesh.js busDoorShader)
   const passengers = createBusPassengers(buses);
@@ -229,7 +238,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const wheelPos = BUS.axles.flatMap((az) => [-1, 1].map((sx) => ({ sx, az })));
   const wheelM = new THREE.Matrix4(), wheelSpin = new THREE.Matrix4();
   let lastT = null;
-  const bikeSets = [make(bg.frame, vc(), bikes), make(bg.wheels, vc({ roughness: 0.9 }), bikes)];
+  const bikeSets = [make(bg.frame, vc(), bikes, 1, bikeO), make(bg.wheels, vc({ roughness: 0.9 }), bikes, 1, bikeO)];
   // fietsers: Kenney-figuur in trapcyclus via de gedeelde VAT-renderer (variaties op id, los van de voetgangers)
   getPeople().addSource({ list: bikes, kind: 'rider', idBase: 100000, visible: () => traffic.placed !== false });
   const lineup = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lineup'); // dev, zie lib/people.js
@@ -267,8 +276,10 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const beamAgents = [...cars, ...buses];
   const beams = make(headlightBeamGeometry(), beamMat, beamAgents);
   beams.m.renderOrder = 2; // na de wegen en markeringen
-  const drapeAttr = new THREE.InstancedBufferAttribute(new Float32Array(beamAgents.length * 4), 4);
+  const drapeAttr = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, beamAgents.length) * 4), 4);
   drapeAttr.setUsage(THREE.DynamicDrawUsage);
+  const drapeStore = new Float32Array(Math.max(1, beamAgents.length) * 4); // per agent; per frame naar de compacte slots
+  const drapeSeen = new Int32Array(Math.max(1, beamAgents.length)).fill(-10); // laatste frame dat de vlek getekend werd
   beams.m.geometry = beams.m.geometry.clone(); // eigen kopie: de instantie-attribuut hoort bij deze mesh
   beams.m.geometry.setAttribute('drape', drapeAttr);
   const drapeTmp = [0, 0, 0, 0];
@@ -279,14 +290,14 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   // Gele platen: één mesh voor alle carrosserieën; de plaat ligt op z = ±1 en de instance-matrix schaalt z naar de bumper.
   const plateTex = createPlateTexture();
   const plateMat = new THREE.MeshStandardMaterial({ map: plateTex, emissiveMap: plateTex, emissive: '#ffffff', emissiveIntensity: 0.25, roughness: 0.5 });
-  const plateSet = make(plateGeometry(1), plateMat, plain);
+  const plateSet = make(plateGeometry(1), plateMat, plain, 1, plainO);
   plateSet.local = plain.map((a) => { const an = anchors[trafficCarKind(a.id)]; return new THREE.Matrix4().makeTranslation(0, an.plateDy, 0).multiply(new THREE.Matrix4().makeScale(1, 1, an.rear + 0.012)); });
   const taxiCg = batches[0].geos.taxi;
   const taxiExt = extentOf({ body: taxiCg.body, detail: taxiCg.detail });
-  const taxiSet = make(taxiGeometry({ plateZ: anchors.taxi.rear + 0.012, signTop: taxiExt.top }), plateMat, taxis);
+  const taxiSet = make(taxiGeometry({ plateZ: anchors.taxi.rear + 0.012, signTop: taxiExt.top }), plateMat, taxis, 1, taxiO);
   const sets = [...busSets, ...bikeSets, plateSet, taxiSet];
-  bikes.forEach((a, i) => bikeSets[0].m.setColorAt(i, color.set(BIKE_FRAMES[a.id % BIKE_FRAMES.length])));
-  if (bikeSets[0].m.instanceColor) bikeSets[0].m.instanceColor.needsUpdate = true;
+  const bikeColors = bikes.map((a) => new THREE.Color(BIKE_FRAMES[a.id % BIKE_FRAMES.length]));
+  bikes.forEach((a, i) => bikeSets[0].m.setColorAt(i, bikeColors[i]));
 
   // Lokale matrices van de 4 lichtjes per carrosserie.
   const signalLocal = Object.fromEntries(PASSENGER_CAR_KINDS.map((k) => {
@@ -298,6 +309,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
 
   const busLamp = [-1, 1].map((sx) => new THREE.Matrix4().makeTranslation(sx * (BUS.hw - 0.3), 0.75, -BUS.hl - 0.01).multiply(new THREE.Matrix4().makeScale(0.34, 0.14, 0.03)));
   const mat = new THREE.Matrix4(), tmp = new THREE.Matrix4(), tilt = new THREE.Matrix4(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+  const frustum = new THREE.Frustum(), projView = new THREE.Matrix4();
   const pose = (a, alpha) => {
     const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
     const h = a.prevHeading + wrapAngle(a.heading - a.prevHeading) * alpha;
@@ -307,8 +319,21 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     mat.setPosition(x, a.gy ?? 0, z);
     return mat;
   };
+  const setCarLod = (i, on) => {
+    carLod[i] = on ? 1 : 0;
+    for (let b = 0; b < batches.length; b++) {
+      const { mesh, ids, lodIds } = batches[b];
+      mesh.setGeometryIdAt(instance[b][i], (on ? lodIds : ids)[kindOf[i]]);
+    }
+  };
   let poseFrame = 0;
-  function update(alpha, nowSeconds = 0, cam = null) {
+  /**
+   * @param {number} alpha interpolatie tussen de vorige en huidige simulatiestap
+   * @param {number} nowSeconds
+   * @param {THREE.Vector3|null} cam camerapositie (fps-optimalisaties: verre hoogtes minder vaak)
+   * @param {THREE.Camera|null} camera voor de culling (null = alles tekenen)
+   */
+  function update(alpha, nowSeconds = 0, cam = null, camera = null) {
     const show = traffic.placed !== false; // vóór de eerste stap staat alles nog op de oorsprong
     if (show) { // één hoogtebepaling per agent per frame (alle meshes van die agent delen hem)
       poseFrame++;
@@ -324,29 +349,48 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
         a.gy = f.y; a.gp = f.pitch; a.gr = f.roll; a.gx = x; a.gz = z; a.gh = a.heading;
       }
     }
+    // culling: camerastand van het vorige frame (de camera volgt pas na deze update), marge in lib/trafficCull.js
+    const culling = cullOn && show && !!camera;
+    if (culling) {
+      projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(projView, camera.coordinateSystem, camera.reversedDepth);
+      const p = camera.matrixWorld.elements;
+      measureAgents(traffic.agents, alpha, frustum.planes, p[12], p[13], p[14]);
+    }
+    for (const o of orders) o.n = show ? compactOrder(o.list, o.idx, culling, o.r, o.far) : 0;
     for (let j = 0; j < buses.length; j++) { // deuren: voor- en middendeur gaan samen open (dicht na afloop)
-      const a = buses[j], d = a.removed ? 0 : doorOpen(a.dwell, a.dwellTotal);
-      doorAttr.setXY(j, d, d);
+      const a = buses[j];
+      a.doorT = a.removed ? 0 : doorOpen(a.dwell, a.dwellTotal);
+    }
+    for (let k = 0; k < busO.n; k++) { // per-instance attributen in de compacte volgorde van de bus-meshes
+      const a = buses[busO.idx[k]];
+      doorAttr.setXY(k, a.doorT, a.doorT);
+      cellAttr.setX(k, a.route);
     }
     doorAttr.needsUpdate = true;
+    cellAttr.needsUpdate = true;
     passengers.update(show ? cam : null);
-    for (const { m, list, local } of sets) {
-      m.count = show ? list.length : 0;
-      m.visible = show && list.length > 0;
-      for (let i = 0; i < list.length; i++) {
-        const a = list[i];
-        if (a.removed) { m.setMatrixAt(i, hidden); continue; }
-        pose(a, alpha);
+    for (const { m, list, local, ord } of sets) {
+      m.count = ord.n;
+      m.visible = ord.n > 0;
+      for (let k = 0; k < ord.n; k++) {
+        const i = ord.idx[k];
+        pose(list[i], alpha);
         if (local) mat.multiply(local[i]);
-        m.setMatrixAt(i, mat);
+        m.setMatrixAt(k, mat);
       }
-      m.instanceMatrix.needsUpdate = true;
+      if (ord.n) m.instanceMatrix.needsUpdate = true;
+    }
+    { // framekleur van de fietsen in de compacte volgorde
+      const fm = bikeSets[0].m;
+      for (let k = 0; k < bikeO.n; k++) fm.setColorAt(k, bikeColors[bikeO.idx[k]]);
+      if (bikeO.n && fm.instanceColor) fm.instanceColor.needsUpdate = true;
     }
     { // buswielen: rolhoek uit de snelheid (alleen bij beweging), linkerwielen gespiegeld
       const dt = lastT === null ? 0 : Math.min(0.1, Math.max(0, nowSeconds - lastT)); lastT = nowSeconds;
       const wm = busWheels.m;
-      wm.count = show ? buses.length * 4 : 0;
-      wm.visible = show && buses.length > 0;
+      wm.count = wheelO.n * 4;
+      wm.visible = wheelO.n > 0;
       busM.lights.userData.night.value = head;
       for (let j = 0; j < buses.length; j++) {
         const a = buses[j];
@@ -356,19 +400,25 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
           a.steer = (a.steer ?? 0) + ((t ?? a.steerTarget ?? 0) - (a.steer ?? 0)) * Math.min(1, dt * 8);
           if (t !== null) a.steerTarget = t;
         }
+      }
+      for (let w = 0; w < wheelO.n; w++) {
+        const a = buses[wheelO.idx[w]];
+        pose(a, alpha);
         for (let k = 0; k < 4; k++) {
-          const i = j * 4 + k;
-          if (a.removed) { wm.setMatrixAt(i, hidden); continue; }
           const { sx, az } = wheelPos[k];
-          pose(a, alpha);
           wheelM.makeTranslation(sx * BUS.wheelX, BUS.wheelY, az);
           if (az === BUS.axles[0]) wheelM.multiply(wheelSpin.makeRotationY(-a.steer)); // voorwielen sturen mee
           if (sx < 0) wheelM.multiply(wheelSpin.makeRotationY(Math.PI)).multiply(wheelSpin.makeRotationX(a.spin));
           else wheelM.multiply(wheelSpin.makeRotationX(-a.spin));
-          wm.setMatrixAt(i, tmp.multiplyMatrices(mat, wheelM));
+          wm.setMatrixAt(w * 4 + k, tmp.multiplyMatrices(mat, wheelM));
         }
       }
-      wm.instanceMatrix.needsUpdate = true;
+      if (wheelO.n) wm.instanceMatrix.needsUpdate = true;
+    }
+    for (let i = 0; i < cars.length; i++) { // verre carrosserie (lib/carLod.js) voor rijdende auto's buiten 75 m
+      const a = cars[i];
+      const want = culling && !a.removed && wantLod(a.camD, carLod[i] === 1);
+      if (want !== (carLod[i] === 1)) setCarLod(i, want);
     }
     for (let b = 0; b < batches.length; b++) {
       const { mesh } = batches[b];
@@ -381,11 +431,12 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     }
     const blink = Math.floor(nowSeconds * 2.2) % 2 === 0;
     const sm = signals.m, lamp = headlampColor(head, headCol);
-    sm.count = show ? sigAgents.length * PER_CAR : 0;
-    sm.visible = show && sigAgents.length > 0;
-    for (let i = 0; i < cars.length; i++) {
-      const a = cars[i], loc = signalLocal[kindOf[i]], o = i * PER_CAR;
-      if (a.removed) { for (let k = 0; k < PER_CAR; k++) sm.setMatrixAt(o + k, hidden); continue; }
+    const sigFar = lamp ? CULL_FAR.signalNight : CULL_FAR.signal;
+    let s = 0; // compacte slots: 6 per zichtbare auto, bussen alleen 's avonds (koplampen)
+    for (let i = 0; show && i < cars.length; i++) {
+      const a = cars[i], loc = signalLocal[kindOf[i]], o = s * PER_CAR;
+      if (a.removed || (culling && !inView(a, CULL_RADIUS.car, sigFar))) continue;
+      s++;
       pose(a, alpha);
       for (let k = 0; k < 4; k++) {
         sm.setMatrixAt(o + k, tmp.multiplyMatrices(mat, loc[k]));
@@ -398,37 +449,47 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
         if (lamp) sm.setColorAt(o + k, lamp);
       }
     }
-    for (let j = 0; j < buses.length; j++) {
-      const a = buses[j], o = (cars.length + j) * PER_CAR;
+    for (let j = 0; show && lamp && j < buses.length; j++) {
+      const a = buses[j], o = s * PER_CAR;
+      if (a.removed || (culling && !inView(a, CULL_RADIUS.bus, sigFar))) continue;
+      s++;
       for (let k = 0; k < 4; k++) sm.setMatrixAt(o + k, hidden);
-      if (a.removed || !lamp) { sm.setMatrixAt(o + 4, hidden); sm.setMatrixAt(o + 5, hidden); continue; }
       pose(a, alpha);
       for (let k = 0; k < 2; k++) { sm.setMatrixAt(o + 4 + k, tmp.multiplyMatrices(mat, busLamp[k])); sm.setColorAt(o + 4 + k, lamp); }
     }
-    sm.instanceMatrix.needsUpdate = true;
-    if (sm.instanceColor) sm.instanceColor.needsUpdate = true;
+    sm.count = s * PER_CAR;
+    sm.visible = s > 0;
+    if (s) {
+      sm.instanceMatrix.needsUpdate = true;
+      if (sm.instanceColor) sm.instanceColor.needsUpdate = true;
+    }
     // lichtvlekken: alleen 's avonds/'s nachts
     const bm = beams.m, on = show && !!lamp && beamAgents.length > 0;
-    bm.visible = on;
-    bm.count = on ? beamAgents.length : 0;
+    let nb = 0;
     if (on) {
       for (let i = 0; i < beamAgents.length; i++) {
         const a = beamAgents[i];
-        if (a.removed) { bm.setMatrixAt(i, hidden); continue; }
-        // wegdek volgen: elke 3e frame per auto (de hoogtes veranderen traag); vlek begint 0,05 m voor de bumper
-        if ((drapeFrame + i) % 3 === 0 || !a.beamInit) {
-          a.beamInit = true;
+        if (a.removed || (culling && !inView(a, CULL_RADIUS.beam, CULL_FAR.beam))) continue;
+        // wegdek volgen: elke 3e frame per auto (de hoogtes veranderen traag) en meteen als de vlek weer in beeld komt;
+        // vlek begint 0,05 m voor de bumper
+        if ((drapeFrame + i) % 3 === 0 || drapeSeen[i] < drapeFrame - 1) {
           const front = (a.kind === 'bus' ? BUS.hl : anchorsOf(trafficCarKind(a.id, a.taxi)).front) + 0.05;
           const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
           beamDrape(surfaceY, x, z, a.heading, a.gy ?? 0, a.gp ?? 0, front, BEAM_LENGTH, drapeTmp);
-          drapeAttr.set(drapeTmp, i * 4);
+          drapeStore.set(drapeTmp, i * 4);
         }
-        bm.setMatrixAt(i, pose(a, alpha).multiply(beamLocal[i]));
+        drapeSeen[i] = drapeFrame;
+        for (let c = 0; c < 4; c++) drapeAttr.array[nb * 4 + c] = drapeStore[i * 4 + c];
+        bm.setMatrixAt(nb++, pose(a, alpha).multiply(beamLocal[i]));
       }
       drapeFrame++;
-      drapeAttr.needsUpdate = true;
-      bm.instanceMatrix.needsUpdate = true;
+      if (nb) {
+        drapeAttr.needsUpdate = true;
+        bm.instanceMatrix.needsUpdate = true;
+      }
     }
+    bm.count = nb;
+    bm.visible = nb > 0;
   }
   const headCol = new THREE.Color();
   update(1);
