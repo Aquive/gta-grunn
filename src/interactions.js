@@ -17,7 +17,7 @@ const CSS = `
   box-shadow: 0 4px 18px #000a; pointer-events: none; }
 #view-card h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; letter-spacing: .01em; }
 #view-card .vc-meta { color: #f5c400; font-weight: 600; margin-bottom: 8px; }
-#view-card p { margin: 0 0 10px; }
+#view-card p { margin: 0 0 10px; white-space: pre-line; }
 #view-card .vc-src { font-size: 12px; opacity: .7; border-top: 1px solid #fff3; padding-top: 7px; }
 #view-card .vc-hint { font-size: 12px; margin-top: 6px; color: #f5c400; }
 `;

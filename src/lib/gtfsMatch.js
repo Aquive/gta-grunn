@@ -1,3 +1,4 @@
+import { stopBoard } from './stopBoard.js';
 // Koppelt OSM-busroutes en -haltes aan de GTFS-uitkomst (public/gtfs.json, zie lib/gtfs.js). Pure, geen three.
 // OSM blijft de terugval: zonder GTFS-lijn tonen de bussen het OSM-`ref` en de OSM-eindbestemming.
 
@@ -79,23 +80,27 @@ export function busLabels(routes, gtfs) {
 }
 
 /**
- * Haltenaam uit GTFS voor OSM-bushaltes ({x, z, name, rot}): de dichtstbijzijnde GTFS-halte binnen `reach` m; bij
- * (bijna) gelijke afstand wint de halte met dezelfde naam als OSM, zodat de goede kant van de straat gekozen wordt.
- * @returns {{name, lines: string[], gtfsId: string, dist: number}|null}
+ * Koppelt een OSM-bushalte ({x, z, name}) aan een GTFS-halte. Eerst de dichtstbijzijnde binnen `reach` m (bij (bijna)
+ * gelijke afstand wint dezelfde naam als OSM, zodat de goede kant van de straat gekozen wordt). Geen treffer: dezelfde
+ * naam (overlap > 0,5) binnen `nameReach` m, de dichtstbijzijnde (bv. het busstation, waar de OSM-haltes tot 200 m van
+ * de GTFS-perrons liggen). Geen van beide: null en blijft de OSM-naam.
+ * @returns {{name, lines: string[], gtfsId: string, idx: number, dist: number, how: 'afstand'|'naam'}|null}
  */
-export function gtfsStopFor(stop, gtfs, reach = 40) {
-  let best = null;
-  for (const g of gtfs?.stops ?? []) {
+export function gtfsStopFor(stop, gtfs, reach = 40, nameReach = 250) {
+  let best = null, byName = null;
+  (gtfs?.stops ?? []).forEach((g, idx) => {
     const d = Math.hypot(g.x - stop.x, g.z - stop.z);
-    if (d > reach) continue;
-    const bonus = stop.name && nameOverlap(stop.name, g.name) > 0.5 ? 12 : 0;
-    const eff = d - bonus;
-    if (!best || eff < best.eff) best = { eff, d, g };
-  }
-  return best ? { name: best.g.name, lines: best.g.lines, gtfsId: best.g.id, dist: Math.round(best.d * 10) / 10 } : null;
+    const same = stop.name && nameOverlap(stop.name, g.name) > 0.5;
+    if (d <= reach) {
+      const eff = d - (same ? 12 : 0);
+      if (!best || eff < best.eff) best = { eff, d, g, idx };
+    } else if (same && d <= nameReach && (!byName || d < byName.d)) byName = { d, g, idx };
+  });
+  const hit = best ? { ...best, how: 'afstand' } : byName ? { ...byName, how: 'naam' } : null;
+  return hit ? { name: hit.g.name, lines: hit.g.lines, gtfsId: hit.g.id, idx: hit.idx, dist: Math.round(hit.d * 10) / 10, how: hit.how } : null;
 }
 
-/** Zet de GTFS-naam (en lijnen) op de busstop-props. Geeft het aantal hernoemde haltes terug. */
+/** Zet de GTFS-naam, lijnen en het lijnenbord (lib/stopBoard.js) op de busstop-props. Geeft het aantal hernoemde haltes terug. */
 export function applyGtfsStopNames(props, gtfs, reach = 40) {
   let n = 0;
   for (const p of props) {
@@ -103,7 +108,7 @@ export function applyGtfsStopNames(props, gtfs, reach = 40) {
     const m = gtfsStopFor(p, gtfs, reach);
     if (!m) continue;
     if (p.name !== m.name) n++;
-    p.name = m.name; p.lines = m.lines;
+    p.name = m.name; p.lines = m.lines; p.board = stopBoard(gtfs, m.idx); p.gtfsHow = m.how;
   }
   return n;
 }
