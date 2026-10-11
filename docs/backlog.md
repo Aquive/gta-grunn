@@ -10,6 +10,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Woonboten LOD/culling per tegel, ark-daken, loopplank. (agent `woonboot`, Sonnet)
 - [ ] Onderdoorgang rest: bomen/lantaarns onder het dek schuiven naar dekhoogte (`surfaceY` zonder hint = dek); `crowd.js` en grasplukjes geven geen yHint; geen leuningen langs de dekrand; U.T. Delfiaweg onder Johan van Zwedenlaan (`?x=-3583&z=490`) niet in beeld; tweede tunnelstuk Suikerzijdepad (x −1568…−1581) zonder weg erboven. (agent `onderdoor2`, Sonnet)
+- [ ] **[G]** Bewegwijzering: ANWB-wegwijzers en fietspaddenstoelen/knooppunten. (agent `wegwijzer`, Sonnet)
+- [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
 
 ## Licht
 - [ ] Hoendiep-LOD: dither-overgang 400–480 m niet beoordeeld, schaduwen faden niet mee, BatchedMesh/ShaderMaterial in tegels niet gepatcht; nieuwe erfkleuren (YARD #948d7e, PAVED #8c877d) niet bij een boerderij bekeken (`?x=-1400&z=650&h=4.7`).
@@ -54,7 +56,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Zwaar
 - [ ] **[G]** Weginrichting uit open data (samen met het eenrichtingspunt):
   - ~~verkeersborden~~ gedaan (NDW, 2026-10-11). (BGT-puntobjecten `bord`/`paal`/`straatmeubilair`/`vegetatieobject_punt` zijn in het centrum leeg — gemeente vult IMGeo-plus niet; getest 2026-10-10.)
-  - bewegwijzering (ANWB-wegwijzers, fietsknooppunten): OSM `destination`/`guidepost`, knooppuntnetwerk; NDW-bron nagaan;
+  - bewegwijzering: loopt (agent `wegwijzer`);
   - zebrapaden: OSM `crossing=zebra/marked/traffic_signals` (nodes en `footway=crossing`), tekenen op de BGT-rijbaan;
   - belijning: OSM `lanes`, `turn:lanes`, `cycleway=lane`, `busway`, haaientanden bij `give_way`; rand-/middenstrepen en fietsstroken per BGT-rijbaan;
   - bronnen in credits.js + README.
