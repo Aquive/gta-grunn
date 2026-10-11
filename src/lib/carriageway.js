@@ -104,26 +104,37 @@ export function laneProfile({ R, L }, { width, oneway }, pts = null, roadAt = nu
   return off;
 }
 
-const HALF = 0.95, STATIONS = [-1.4, 1.4], REPAIR_STEP = 0.25;
-/** Schuift de offset per punt op tot de auto-omtrek (halve breedte HALF, 2 stations langs de weg) op de rijbaan ligt. */
+const HALF = 0.95, SEARCH_STEP = 0.1, SEARCH_MAX = 6;
+/** Steekproefraster van de auto-omtrek: langs de weg (m) en dwars (aandeel van HALF). Fijn genoeg (~0,45 m) voor een 0,5 m brede stoepstrook. */
+const GRID_S = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5], GRID_L = [-1, -0.5, 0, 0.5, 1];
+/**
+ * Schuift de offset per punt naar de dichtstbijzijnde ligging waar de auto-omtrek (halve breedte HALF, raster langs de
+ * weg) volledig op de rijbaan ligt. Zoekt beide kanten op in stappen van SEARCH_STEP (tot SEARCH_MAX m), zodat ook een smalle
+ * stoep-/eilandstrook naast of tussen de rijstroken wordt omzeild in plaats van dat het midden erop uitkomt. Past niets
+ * (dwars oversteek, geen BGT), dan blijft de offset staan.
+ */
 function repairLane(pts, off, roadAt, R, L) {
   const n = pts.length;
-  for (let i = 0; i < n; i++) {
-    const [nx, nz] = normalAt(pts, i);
+  const nrm = pts.map((_, i) => normalAt(pts, i));
+  // omtrek op positie (px, pz) met normaal (nx, nz) en laterale ligging o
+  const fitsAt = (px, pz, nx, nz, o) => {
     const tx = nz, tz = -nx;
-    const [px, pz] = pts[i];
+    for (const st of GRID_S) {
+      const bx = px + tx * st, bz = pz + tz * st;
+      for (const g of GRID_L) if (!roadAt(bx + nx * (o + g * HALF), bz + nz * (o + g * HALF))) return false;
+    }
+    return true;
+  };
+  const fits = (i, o) => fitsAt(pts[i][0], pts[i][1], nrm[i][0], nrm[i][1], o);
+  for (let i = 0; i < n; i++) {
+    if (fits(i, off[i])) continue;
     const c = R[i] >= 0 && L[i] >= 0 ? (R[i] - L[i]) / 2 : off[i];
-    for (let it = 0; it < 8; it++) {
-      let failR = false, failL = false;
-      for (const s of STATIONS) {
-        const bx = px + tx * s, bz = pz + tz * s;
-        if (!roadAt(bx + nx * (off[i] + HALF), bz + nz * (off[i] + HALF))) failR = true;
-        if (!roadAt(bx + nx * (off[i] - HALF), bz + nz * (off[i] - HALF))) failL = true;
-      }
-      if (!failR && !failL) break;
-      if (failR && !failL) off[i] -= REPAIR_STEP;
-      else if (failL && !failR) off[i] += REPAIR_STEP;
-      else off[i] += Math.sign(c - off[i]) * Math.min(REPAIR_STEP, Math.abs(c - off[i]));
+    // eerst de richting naar het midden van de rijbaan (de strook ligt meestal aan de rand), dan de andere kant
+    const dir = Math.sign(c - off[i]) || 1;
+    for (let k = 1; k * SEARCH_STEP <= SEARCH_MAX; k++) {
+      const d = k * SEARCH_STEP;
+      if (fits(i, off[i] + dir * d)) { off[i] += dir * d; break; }
+      if (fits(i, off[i] - dir * d)) { off[i] -= dir * d; break; }
     }
   }
 }
