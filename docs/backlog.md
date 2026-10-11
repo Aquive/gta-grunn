@@ -8,13 +8,13 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] LOD geparkeerde auto's (~840k driehoeken) en onbekende MeshStandardMaterial-mesh (342k, 38 draws). (agent `parkeerlod`, Sonnet)
 - [ ] Eindreview van de hele branch (alleen lezen, rapport). (agent `eindreview`, Opus)
 
 ## Licht
+- [ ] Geparkeerd-LOD (75/65 m, `?parkedlod=0`): verre vorm grof (niet onder 75 m zetten); CPU-render +0,3–0,5 ms door `updateLod` elke 4e frame — nagaan of het goedkoper kan.
 - [ ] Dienstregeling: representatieve week (wk 1-12, za 5-12, zo 6-12-2026) — bij nieuwe feed `npm run fetch:gtfs`; feestdagen buiten die week; ritten na middernacht gebruiken dagtype van dezelfde dag; nachtritten 00–05 benaderd.
 - [ ] Schaduw/seizoen: werpers >45 m (Martinitoren) of >600 m zonwaarts vallen bij heel lage zon buiten het frustum; 3–6° breder testen; lage-zon-lichtbijsturing (`LOW_SUN_SKY`/`LOW_SUN_SUN` in `dayclock.js`) is een smaakkeuze.
-- [ ] Cel-culling: frametijd-winst nog rustig A/B meten (`?propcull=0`, `?cellen2=0`, `&perf=1`); instanced meshes tekenen ook alles in het schaduwfrustum mee; Firefox (geen multi_draw) geen winst voor BatchedMesh-cellen; `edgeLines` per tegel niet gecelld. Zware posten over: geparkeerde auto's (~840k driehoeken) en een onbekende Mesh met MeshStandardMaterial (342k, 38 draw calls).
+- [ ] Cel-culling: frametijd-winst nog rustig A/B meten (`?propcull=0`, `?cellen2=0`, `&perf=1`); instanced meshes tekenen ook alles in het schaduwfrustum mee; Firefox (geen multi_draw) geen winst voor BatchedMesh-cellen; `edgeLines` per tegel niet gecelld.
 - [ ] Boomimpostors: atlas zonder normaal-/dieptekaart (verre boom in pandschaduw blijft licht); billboard alleen om verticale as (platter vanuit hoge camera); seizoenen moeten ook de impostorkleur zetten; eerste ~2–3 s laden geen verre bomen. A/B: `__trees.impostor.uniforms.uImpFade.value.set(-2,-1)`.
 - [ ] `surfaceY`-index: elk item moet hoogte ≤ zijn `y` hebben (vroeg stoppen); `createRoadIndex` geeft `ncells` naast `cells` — wie `cells` wijzigt moet `ncells` meenemen.
 - [ ] Onderdoorgang: boom weg uit de sleuf en hek op hoge kademuren niet in beeld gecontroleerd (`?cam=-1610,742&from=sw&d=35&y=12&time=night&fresh=1`, `?cam=-1592,722&from=e&d=22&y=10&time=night&fresh=1`); `inSleuf`-grens 0,5 m kan een stuk talud bij het dek raken. Bus-binnenkant/deuren/reizigers/stuurrichting nog niet gezien.
@@ -51,6 +51,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Rijdend verkeer: ~38 InstancedMeshes in `createTrafficMeshes` (bus-onderdelen, fietsen, signalen, kentekens; ~342k driehoeken) staan op `frustumCulled=false` en tekenen altijd alles — per-instance cull vraagt compactie van instance-attributen (`aDoor`, wielen, signalen) of BatchedMesh + `fastBatchedCull`; winst tot ~8–10%.
 - [ ] Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`); fietsarm-afstanden geschat; `turn:lanes` bij `oneway=-1` met `:forward/:backward` niet behandeld; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
 - [ ] Laadtijd: Klaar nu ~4,9 s (load ~5); rest `signs` ~110 ms is plaatsing/dedupe/tekstmeten; gevelatlassen in worker teruggedraaid (randpixels); worker-raster niet gegarandeerd bit-deterministisch op andere GPU's; webfonts in `brandStyles` zouden in de worker ontbreken; `STREET_PROFILES` blijft live. `__loadTimes`, `__bordAtlas` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
