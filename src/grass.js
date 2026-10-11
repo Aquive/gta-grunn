@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { VEG_UNIFORMS, VEG_LIGHT_GLSL } from './materials.js';
+import { VEG_UNIFORMS, VEG_LIGHT_GLSL, SEASON_UNIFORMS } from './materials.js';
 import { grassDetailData } from './lib/grassNoise.js';
 import { buildGroundMask, DIST_MIN, DIST_SCALE } from './lib/groundMask.js';
 import { GREEN_KINDS, greenKindIndex } from './lib/countryside.js';
@@ -84,6 +84,7 @@ uniform vec3 uGrassDry[${GREEN_KINDS.length}];
 uniform float uGrassDryAmt[${GREEN_KINDS.length}];
 uniform vec3 uGrassWorn;
 uniform float uVegLight;
+uniform vec3 uGrassTint;
 ${VEG_LIGHT_GLSL}
 varying vec2 vGrassXZ;
 varying float vGrassKind;
@@ -103,6 +104,7 @@ vec3 grassColor(vec2 p, int kind, float dist, float roadD, out float blades) {
   float dryN = texture2D(uGrassTex, R2 * p * 0.0038 + 0.57).a;
   float dry = smoothstep(0.48, 0.82, dryN * 0.65 + patchN * 0.35) * uGrassDryAmt[kind];
   vec3 c = mix(uGrassBase[kind], uGrassDry[kind], dry);
+  c *= uGrassTint; // seizoen (lente frisser, zomer droger, winter doffer)
   c *= 0.85 + 0.3 * patchN;
   c *= 0.8 + 0.4 * clumps;
   c *= mix(1.0, 0.76 + 0.48 * blades, fade);
@@ -133,6 +135,7 @@ function patchShader(mat, { mode, mask, kind = 0, rural = null }) {
       uGrassDryAmt: { value: pal.map((p) => p.dryAmt) },
       uGrassWorn: { value: lin(WORN) },
       uVegLight: VEG_UNIFORMS.uVegLight,
+      uGrassTint: SEASON_UNIFORMS.uGrassTint,
       uPaved: { value: lin(PAVED) },
       uYard: { value: lin(YARD) },
     });

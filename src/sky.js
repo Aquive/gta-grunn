@@ -170,7 +170,7 @@ export function createSky(scene, renderer, env = skyEnvironment(renderer)) {
   };
 
   let dirsAt = NaN;
-  function applyMode(m, hours) {
+  function applyMode(m, hours, dirs = null) {
     const u = skyMat.uniforms;
     u.top.value.set(m.skyTop);
     u.horizon.value.set(m.skyHorizon);
@@ -178,7 +178,7 @@ export function createSky(scene, renderer, env = skyEnvironment(renderer)) {
     u.uClear.value = m.clear ?? 1;
     if (Number.isFinite(hours) && hours !== dirsAt) {
       dirsAt = hours;
-      const { sun, moon } = skyDirs(hours);
+      const { sun, moon } = dirs ?? skyDirs(hours); // daycycle: echte zonnestand op de speldatum
       u.uSunDir.value.set(...sun);
       u.uMoonDir.value.set(...moon);
     }
@@ -194,7 +194,7 @@ export function createSky(scene, renderer, env = skyEnvironment(renderer)) {
     update(dt) {
       drift += dt * 3;
       skyMat.uniforms.uTime.value += dt;
-      if (scene.userData.dayMode) applyMode(scene.userData.dayMode, scene.userData.dayHours);
+      if (scene.userData.dayMode) applyMode(scene.userData.dayMode, scene.userData.dayHours, scene.userData.skyDirs);
       scrollWater(dt);
     },
   };

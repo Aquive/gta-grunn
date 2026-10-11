@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createBatchedMesh } from './instancedBatch.js';
-import { patchVegLight } from './materials.js';
+import { patchVegLight, SEASON_UNIFORMS, SEASON_HASH_GLSL, SEASON_LEAF_GLSL } from './materials.js';
 import { groundLowY as surfaceY, underDeck, inSleuf } from './lib/surface.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TREE_TYPES, TREE_TYPE_NAMES, posHash } from './lib/treeTypes.js';
@@ -70,11 +70,13 @@ export const LEAF_SPHERE_NORMAL = 0.65;
 function leafCards(leaves, rnd, crown) {
   const n = leaves.length;
   const pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), uv = new Float32Array(n * 8), col = new Float32Array(n * 12);
+  const seed = new Float32Array(n * 4); // per card 0..1: volgorde van bladval (seizoen, materials.SEASON_LEAF_GLSL)
   const idx = [];
   leaves.forEach((l, k) => {
     const u0 = (l.cell % 2) * 0.5, v0 = (1 - Math.floor(l.cell / 2)) * 0.5; // canvas flipY: vak 0/1 bovenaan
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
     const warm = (rnd() - 0.5) * 0.12, lift = 0.92 + rnd() * 0.12;
+    seed.fill(cardSeed(k), k * 4, k * 4 + 4);
     corners.forEach(([sa, sb], q) => {
       const o = (k * 4 + q) * 3;
       for (let e = 0; e < 3; e++) pos[o + e] = l.c[e] + l.a[e] * sa + l.b[e] * sb;
@@ -99,8 +101,16 @@ function leafCards(leaves, rnd, crown) {
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('leafSeed', new THREE.BufferAttribute(seed, 1));
   g.setIndex(idx);
   return g;
+}
+
+/** Bladvalvolgorde per card (los van de rnd-stroom, zodat de modellen zelf niet veranderen). */
+function cardSeed(k) {
+  let h = Math.imul(k + 1, 2654435761) ^ 0x9e3779b9;
+  h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13;
+  return (h >>> 0) / 4294967296;
 }
 
 /** Schorshelderheid per hoogte/niveau (AO onderaan, berk: donkere voet en roodbruine twijgen). */
@@ -301,6 +311,21 @@ const FADE_VERT_GLSL = /* glsl */`
 }
 `;
 
+/** GLSL (vertex, blad): bladvalvolgorde en boomhash (wereldpositie van de voet) voor het seizoen. */
+const SEASON_VERT_GLSL = /* glsl */`
+{
+#ifdef USE_BATCHING
+  vec3 tsPos = (modelMatrix * vec4(batchingMatrix[3].xyz, 1.0)).xyz;
+#elif defined(USE_INSTANCING)
+  vec3 tsPos = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
+#else
+  vec3 tsPos = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+#endif
+  vLeafSeed = leafSeed;
+  vTreeH = seasonTreeHash(tsPos.xz);
+}
+`;
+
 function addWind(material, uniforms, leaf) {
   const depth = !!material.isMeshDepthMaterial;
   material.onBeforeCompile = (sh) => {
@@ -309,7 +334,16 @@ function addWind(material, uniforms, leaf) {
     sh.uniforms.uTreeCam = uniforms.cam;
     sh.vertexShader = (leaf ? '#define TREE_LEAF\n' : '') + 'uniform float uTreeTime;\nuniform float uTreeWind;\nuniform vec3 uTreeCam;\n'
       + (depth ? '' : 'varying float vTreeFade;\n')
-      + sh.vertexShader.replace('#include <begin_vertex>', WIND_GLSL + (depth ? '' : FADE_VERT_GLSL));
+      + (leaf ? `attribute float leafSeed;\nvarying float vLeafSeed;\nvarying float vTreeH;\n${SEASON_HASH_GLSL}` : '')
+      + sh.vertexShader.replace('#include <begin_vertex>', WIND_GLSL + (depth ? '' : FADE_VERT_GLSL) + (leaf ? SEASON_VERT_GLSL : ''));
+    if (leaf) {
+      // seizoen: bladkleur (alleen hoofdbeeld) en bladval (ook in de schaduw)
+      sh.uniforms.uSeason = SEASON_UNIFORMS.uSeason;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying float vLeafSeed;\nvarying float vTreeH;\n${SEASON_LEAF_GLSL}`)
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (seasonDrop(vLeafSeed, vTreeH)) discard;');
+      if (!depth) sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = seasonLeaf(diffuseColor.rgb, vTreeH);');
+    }
     if (!depth) {
       patchVegLight(sh); // 's nachts gedimd (daycycle)
       // dither-fade naar de impostor: houd de pixels waar de ruis ≥ fade (de impostor neemt precies de rest)

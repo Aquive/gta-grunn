@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { patchVegLight } from './materials.js';
+import { patchVegLight, SEASON_UNIFORMS, SEASON_HASH_GLSL, SEASON_LEAF_GLSL } from './materials.js';
 import {
   IMPOSTOR_VIEWS, FADE_START, FADE_END, atlasLayout, modelBox,
 } from './lib/treeImpostor.js';
@@ -36,6 +36,8 @@ varying vec2 vImpXY;
 varying vec2 vImpCrown;
 varying vec3 vImpR;
 varying vec3 vImpF;
+varying float vImpH;
+${SEASON_HASH_GLSL}
 vec3 impWorld;
 vec3 impFwd;
 vec2 impTileUv(float k, vec2 q) {
@@ -61,6 +63,7 @@ void impBillboard() {
   vImpXY = vec2(lx, ly - iCrown.x);
   vImpCrown = vec2(iCrown.z, iCrown.y);
   vImpTint = iTint;
+  vImpH = seasonTreeHash(tp.xz);
   vImpR = normalize((viewMatrix * vec4(right, 0.0)).xyz);
   vImpF = normalize((viewMatrix * vec4(impFwd, 0.0)).xyz);
   float f = mod((atan(d.x, d.y) - iPos.w) / 6.28318531 * ${V}, ${V});
@@ -85,7 +88,16 @@ varying vec2 vImpXY;
 varying vec2 vImpCrown;
 varying vec3 vImpR;
 varying vec3 vImpF;
+varying float vImpH;
 ${TREE_DITHER_GLSL}
+${SEASON_LEAF_GLSL}
+/** Seizoen op een atlaskleur: blad (groen > rood) verkleurt; true = dit stukje blad is gevallen (cellen van 0,5 m). */
+float impLeafness(vec3 c) { return smoothstep(0.0, 0.06, c.g - c.r); }
+bool impSeasonDrop(vec3 c) {
+  vec2 q = floor(vImpXY * 2.0) + floor(vImpH * 977.0);
+  float seed = fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453);
+  return impLeafness(c) > 0.5 && seasonDrop(seed, vImpH);
+}
 vec4 impSample() {
   vec4 c = mix(texture2D(uImpAtlas, vImpUvA), texture2D(uImpAtlas, vImpUvB), vImpT);
   // dekking krimpt in de kleinere mipmaps (gemiddelde van blad en gat): naar verhouding ophogen
@@ -112,6 +124,8 @@ function impostorMaterials(U) {
       .replace('#include <map_fragment>', `{
   if (uImpReady < 0.5 || treeDither(gl_FragCoord.xy) >= vImpFade) discard;
   vec4 ic = impSample();
+  if (impSeasonDrop(ic.rgb)) discard;
+  ic.rgb = mix(ic.rgb, seasonLeaf(ic.rgb, vImpH), impLeafness(ic.rgb));
   diffuseColor.rgb *= ic.rgb * vImpTint;
   diffuseColor.a = ic.a;
 }`)
@@ -138,7 +152,7 @@ function impostorMaterials(U) {
       .replace('#include <begin_vertex>', 'impBillboard();\nvec3 transformed = impWorld;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uImpReady < 0.5 || impSample().a < 0.5) discard;');
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ vec4 ic = impSample(); if (uImpReady < 0.5 || ic.a < 0.5 || impSeasonDrop(ic.rgb)) discard; }');
   };
   depth.customProgramCacheKey = () => 'tree-impostor-depth';
   return { mat, depth };
@@ -163,6 +177,7 @@ export function createTreeImpostors(models, trees, crowns, shared) {
     uImpSize: { value: new THREE.Vector2(layout.width, layout.height) },
     uImpAtlas: { value: null },
     uImpReady: { value: 0 },
+    uSeason: SEASON_UNIFORMS.uSeason,
   };
   const { mat, depth } = impostorMaterials(U);
 

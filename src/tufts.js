@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { patchVegLight } from './materials.js';
+import { patchVegLight, SEASON_UNIFORMS } from './materials.js';
 import { placeTufts, TUFT } from './lib/tufts.js';
 import { groundLowY } from './lib/surface.js';
 
@@ -54,6 +54,10 @@ function tuftMaterial() {
       // bloem: stengels groen, hoofdje in de instancekleur
       .replace('#include <color_vertex>', '#include <color_vertex>\nif (abs(aTuftKind - 1.0) < 0.5 && aHead < 0.5) vColor.rgb = color.rgb * vec3(0.11, 0.2, 0.05);');
     patchVegLight(sh); // 's nachts gedimd zoals het gras eronder
+    sh.uniforms.uGrassTint = SEASON_UNIFORMS.uGrassTint; // seizoenstint zoals het gras
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uGrassTint;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= uGrassTint;');
   };
   mat.customProgramCacheKey = () => 'tufts';
   return mat;

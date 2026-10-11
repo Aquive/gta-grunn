@@ -66,6 +66,8 @@ import { flowWeightsFor } from './lib/ndwIntensity.js';
 import { createTrafficMeshes } from './traffic.js';
 import { taxiOptions } from './lib/taxi.js';
 import { createWeather } from './weather.js';
+import { parseDateParam } from './lib/sun.js';
+import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
 import { buildWallAds } from './billboards.js';
 import { initLang, t } from './strings.js';
@@ -377,7 +379,7 @@ async function main() {
 
   const q = new URLSearchParams(location.search);
   initLang();
-  const weather = createWeather(scene, world.userData.roadMaterials, { rain: q.get('weather') === 'rain' }); scene.add(weather.points);
+  const weather = createWeather(scene, world.userData.roadMaterials, { rain: q.get('weather') === 'rain' || (q.get('weather') === 'auto' && rainOnDate(parseDateParam(location.search))) }); scene.add(weather.points); // weather=auto: regenkans per maand (lib/season.js)
   lt('weather');
   // dev: na herladen verder waar je was (lib/devResume.js); ?fresh=1 of een expliciete ?x=&z= gaat voor
   const resume = import.meta.env.DEV && wantsResume(q) ? loadResume(sessionStorage) : null;
