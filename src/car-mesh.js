@@ -10,6 +10,9 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 // naar boven toe versmallende cabine; neus en kont lopen in bovenaanzicht iets in. Gladde normalen, lage polycount.
 export const PASSENGER_CAR_KINDS = ['city', 'hatchback', 'ev', 'suv', 'wagon', 'sedan', 'mpv', 'sport', 'taxi'];
 export const CAR_KINDS = [...PASSENGER_CAR_KINDS, 'bestelbus', 'bus'];
+// Alleen voor de politie (src/police-mesh.js): bestelbus-carrosserie in personenautostijl (Transporter/Vito-klasse). Niet in het verkeer.
+export const POLICE_ONLY_KINDS = ['transporter'];
+const EXTRA_DIMS = { transporter: { length: 5.0, width: 1.96 } };
 
 // H dakhoogte, belt raamlijn, nose bovenkant neus, clear bodemvrijheid, R wielstraal, axleF/axleR as vanaf voor/achter,
 // hood motorkap tot voorruitvoet, aRun horizontale lengte voorruit, roofEnd/rearBase einde dak/cabinevoet vanaf achter,
@@ -23,13 +26,14 @@ const PROFILES = {
   sedan: { color: '#16171a', H: 1.44, belt: 0.95, nose: 0.69, clear: 0.27, R: 0.33, axleF: 0.9, axleR: 0.98, hood: 1.15, aRun: 0.86, roofEnd: 1.25, rearBase: 0.9, door: 1.05 },
   mpv: { color: '#e8eae8', H: 1.82, belt: 1.02, nose: 0.82, clear: 0.32, R: 0.34, axleF: 0.82, axleR: 0.86, hood: 0.76, aRun: 0.68, roofEnd: 0.08, rearBase: 0.04, door: 1.0, shoulder: 0.05, tumble: 0.05, noseTaper: 0.06, cladding: true },
   sport: { color: '#ef8b18', H: 1.27, belt: 0.82, nose: 0.58, clear: 0.2, R: 0.35, axleF: 0.95, axleR: 0.85, hood: 1.35, aRun: 0.95, roofEnd: 1.05, rearBase: 0.36, door: 1.15, tumble: 0.15, darkRims: true, spoiler: true },
+  transporter: { color: '#f4f4f2', H: 1.98, belt: 1.12, nose: 0.9, clear: 0.3, R: 0.36, axleF: 0.95, axleR: 0.95, hood: 0.95, aRun: 0.78, roofEnd: 0.03, rearBase: 0.02, door: 1.0, shoulder: 0.04, tumble: 0.03, noseTaper: 0.05, cladding: true },
   taxi: { color: '#141518', H: 1.48, belt: 0.96, nose: 0.7, clear: 0.27, R: 0.33, axleF: 0.9, axleR: 1.0, hood: 1.12, aRun: 0.86, roofEnd: 0.2, rearBase: 0.08, door: 1.05, rails: false, sign: true },
 };
 
 /** @param {string} kind  carrosserie uit CAR_KINDS; @param {{color?: string}} [opts]  lakkleur (standaard per soort) */
 export function createCarMesh(kind = 'hatchback', opts = {}) {
   if (kind === 'bestelbus' || kind === 'bus') return createBigVehicle(kind);
-  return createPassengerCar(PASSENGER_CAR_KINDS.includes(kind) ? kind : 'hatchback', opts);
+  return createPassengerCar(PASSENGER_CAR_KINDS.includes(kind) || POLICE_ONLY_KINDS.includes(kind) ? kind : 'hatchback', opts);
 }
 
 // Bestelbus (4,8 m lang, 2,0 m hoge bak, wit) en Qbuzz-stadsbus (12 x 2,5 x 3,2 m, geel).
@@ -108,7 +112,7 @@ function createBigVehicle(kind) {
 /** Volledige profielmaat per soort: PROFILES + afmetingen uit MODEL_DIMS. */
 export function carProfile(kind) {
   const p = PROFILES[kind] ?? PROFILES.hatchback;
-  const d = MODEL_DIMS[kind] ?? MODEL_DIMS.hatchback;
+  const d = MODEL_DIMS[kind] ?? EXTRA_DIMS[kind] ?? MODEL_DIMS.hatchback;
   return { shoulder: 0.09, tumble: 0.1, noseTaper: 0.1, ...p, L: d.length, W: d.width };
 }
 
