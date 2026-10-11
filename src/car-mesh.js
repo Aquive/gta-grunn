@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MODEL_DIMS, WHEEL_SPEC } from './lib/carModels.js';
+import { fpsOpt } from './lib/fpsOpt.js';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -445,6 +446,7 @@ export function createSwappableCarMesh(kind = 'hatchback', color = undefined) {
         inner.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.(); } });
       }
       inner = createCarMesh(nextKind, nextColor ? { color: nextColor } : {});
+      if (fpsOpt()) mergeStaticParts(inner.group); // speler-auto: ~30 → ~12 draw calls, zelfde geometrie en materialen
       inner.setLights?.(light);
       group.add(inner.group);
     },
@@ -454,4 +456,40 @@ export function createSwappableCarMesh(kind = 'hatchback', color = undefined) {
   };
   api.setKind(kind, color);
   return api;
+}
+
+/**
+ * Voegt per ouder de losse, kinderloze meshes met hetzelfde materiaal (en dezelfde schaduwinstellingen en
+ * attributen) samen tot één mesh: hun lokale transformatie wordt in de geometrie gebakken. Beweegbare delen
+ * (deuren, wielen) zitten onder hun eigen pivot-groep en blijven dus apart. Alleen voor losse modellen
+ * (speler-auto); verkeer en politie voegen zelf samen via traffic.js/police-mesh.js.
+ */
+export function mergeStaticParts(root) {
+  const parents = [];
+  root.traverse((o) => { if (o.children.length > 1) parents.push(o); });
+  for (const parent of parents) {
+    const groups = new Map();
+    for (const c of parent.children) {
+      if (!c.isMesh || c.children.length || Array.isArray(c.material) || c.isInstancedMesh || c.isSkinnedMesh) continue;
+      const g = c.geometry;
+      const sig = [c.material.uuid, c.castShadow, c.receiveShadow, c.visible, c.renderOrder, g.index ? 'i' : 'n', Object.keys(g.attributes).sort().join(','), g.morphAttributes && Object.keys(g.morphAttributes).length].join('|');
+      if (!groups.has(sig)) groups.set(sig, []);
+      groups.get(sig).push(c);
+    }
+    for (const list of groups.values()) {
+      if (list.length < 2) continue;
+      const geos = list.map((m) => { m.updateMatrix(); return m.geometry.clone().applyMatrix4(m.matrix); });
+      const merged = mergeGeometries(geos);
+      for (const g of geos) g.dispose();
+      if (!merged) continue;
+      const first = list[0];
+      const m = new THREE.Mesh(merged, first.material);
+      m.castShadow = first.castShadow; m.receiveShadow = first.receiveShadow; m.renderOrder = first.renderOrder;
+      m.userData = { ...first.userData };
+      m.name = first.name;
+      for (const c of list) parent.remove(c);
+      parent.add(m);
+    }
+  }
+  return root;
 }

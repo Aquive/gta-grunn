@@ -296,13 +296,21 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     mat.setPosition(x, a.gy ?? 0, z);
     return mat;
   };
-  function update(alpha, nowSeconds = 0) {
+  let poseFrame = 0;
+  function update(alpha, nowSeconds = 0, cam = null) {
     const show = traffic.placed !== false; // vóór de eerste stap staat alles nog op de oorsprong
     if (show) { // één hoogtebepaling per agent per frame (alle meshes van die agent delen hem)
-      for (const a of traffic.agents) {
+      poseFrame++;
+      const agents = traffic.agents;
+      for (let i = 0; i < agents.length; i++) {
+        const a = agents[i];
+        const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
+        // fps: stilstaand → zelfde uitkomst, overslaan; > 200 m van de camera: elke 4e frame (hoogte verloopt traag)
+        if (a.gx === x && a.gz === z && a.gh === a.heading) continue;
+        if (cam && a.gx !== undefined && (poseFrame + i) % 4 !== 0 && (x - cam.x) ** 2 + (z - cam.z) ** 2 > 40000 && (x - a.gx) ** 2 + (z - a.gz) ** 2 < 25) continue;
         const [hl, hw] = wheelsOf(a);
-        const f = footprintPose(a.prevX + (a.x - a.prevX) * alpha, a.prevZ + (a.z - a.prevZ) * alpha, a.heading, hl, hw);
-        a.gy = f.y; a.gp = f.pitch; a.gr = f.roll;
+        const f = footprintPose(x, z, a.heading, hl, hw);
+        a.gy = f.y; a.gp = f.pitch; a.gr = f.roll; a.gx = x; a.gz = z; a.gh = a.heading;
       }
     }
     for (const { m, list, local } of sets) {
