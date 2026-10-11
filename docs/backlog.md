@@ -10,7 +10,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
 - [ ] Onderdoorgangen: Suikerzijdepad onder Laan 1940-1945 i.p.v. over de oprit. (agent `onderdoor`, Opus)
-- [ ] Politieauto's: striping/POLITIE, emissieve lampen en zwaailicht, botsrechthoek per type, afslagverboden. (agent `politie3`, Sonnet)
 - [ ] Botsing: studententerrassen, scooters/fietsen/seksshops Rosse buurt, seksshopdeur, spawnpunt Nieuwstad. (agent `botsing`, Sonnet)
 
 ## Licht
@@ -27,7 +26,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Boerderijen: maar ~3 erven herkenbaar (BAG-panden ontbreken in het buitengebied); loodsen rond (-2250,670) misschien bedrijfsunits; schuurdeuren, lichtstraat en rieten dak ontbreken.
 - [ ] Volgers: niet in het spel bekeken; hond blaft niet (geen geluidshaak); gevelcheck alleen binnen 120 m van de speler.
 - [ ] Straatmaterialen rest: A-Kerkhof nagaan (OSM paving_stones vs. foto); 90°-keperverband; OSM-banden zonder goot; contextring en zijkant brugdekken effen; Trompkade-overlap.
-- [ ] Politie: via-weg-afslagverboden tellen niet; terugsnappen naar de weg bij rammen (>15 m, `COP.offRoadFree`) niet in beeld gecontroleerd (`?wanted=3`).
+- [ ] Politie: terugsnappen naar de weg bij rammen (>15 m, `COP.offRoadFree`) niet in beeld gecontroleerd (`?wanted=3`).
 - [ ] Voetgangers: haar zit star aan het hoofd (geen nawaaien); rok niet per beenstand/LOD1 gecontroleerd; wielen alleen vooruit.
 - [ ] Belijning: 'BUS'-tekst en fietssymbolen (om de 32 m) niet in beeld bekeken (`?x=-688&z=98` Westersingel); uitritten zonder tanden; eenrichtingspijl per strook alleen bij `lanes`-tag; minimap-pijltjes niet gezien.
 - [ ] Gevelverlichting: kabels zonder doorhang; 61 wandlampen en 90 overspanningen zonder bruikbare gevel weggelaten; tunnel-/brugverlichting ontbreekt. Verkeerslichten nu 89 (gemeente + OSM): auto's stoppen op meer kruispunten — doorstroming nalopen.
@@ -36,7 +35,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Woonboten: ~155k driehoeken (~880/boot) en nooit geculd (één mesh per materiaal) — LOD of per-tegel; ark-daken ~1 m boven de kade; loopplank snijdt soms de kademuur.
 - [ ] Rosse buurt: scooters, fietsen en seksshopgevels zonder botsing; seksshopdeur nog geschat (`len*0.3`); portiekfiguren roken niet; Hoekstraat/Muurstraat op lage dichtheid — nagaan; spawn `?x=-135&z=520` zit in een muur.
 - [ ] Bekijkmodus: torenframing (Martinitoren/Der Aa) en camerainkorting niet in beeld bekeken; camera tot 0,6 m van de gevel in steegjes; gevelstenen bestaan nog niet als data; geen gamepad-knop.
-- [ ] Politieauto's: niet in het echte spel bekeken (alleen testpagina); 'POLITIE' op de flank klein; botsrechthoek 4,4 m ook voor de 5 m-bus; koplampen/achterlichten niet emissief; geen glow 's nachts.
+- [ ] Politieauto's: striping, POLITIE-plaatsing en lichtkleuren niet in beeld gezien (`?wanted=3&time=night&copd=12`); geen halo (geen bloom-pass); afslagverbod-check alleen op het beste pad, startkant zonder voorganger.
 - [ ] NDW-borden: nog niet getekend C17–C21, D2/D3, F3/F4, J-borden (behalve J24); B3/B4/B5 benaderd; stapels > 1,6 m afgekapt (zonepalen missen 1–2 platen); kijkrichting alleen op eenrichtingswegen geijkt; data ~2022, `npm run fetch:verkeersborden`.
 - [ ] Besturing: beste scores verhuisd van H naar **B** (H = besturingsoverzicht) — controleren of dat overal klopt (missies-UI, teksten); overlay met URL-lijst wordt lang op lage schermen.
 - [ ] Meubilair: bank-oriëntatie bij water/gevel alleen unit-getest; moderne/highway-lantaarn en afvalbak niet in beeld gecontroleerd; gaatjes in de bank zijn vlakjes (eventueel goedkopere texture).
