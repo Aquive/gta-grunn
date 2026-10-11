@@ -38,6 +38,7 @@ x = oost, z = zuid, y = omhoog. `main.js` laadt alles en draait de framelus (`fr
 | Wens | Tabel |
 |---|---|
 | Afgeschuinde inritten/oversteken | `src/lib/inritten.js` (pure: `inrittenFor` → `city.inrit` {edges, ramps}, main.js na `applyGroundProfiles`; verlaagde band + helling bij zebra's en stoep→vlak stoepvlak), gelezen door `surface.js` (t:4) en `roadDetails.js` (`rampMeshTris`, in de bandenmesh) |
+| Verkeerseilanden/middenbermen | `src/lib/eilanden.js` (pure: `isTrafficIsland` = BGT-functie verkeerseiland/berm of smal groen tussen twee rijbanen → layer SIDEWALK + `island`; `cutIslandsAtCrossings` snijdt het eiland bij zebra's (`city.markings`) en maakt een asfaltvlak `cut` op ROAD-hoogte), aangeroepen in `applyGroundProfiles` (groundSurface.js; bouwt `index` daarna opnieuw); `raisedEdges` geeft aan een `cut` alleen een opsluitband |
 | Straatmateriaal / stoep / vlak plein per straat | `src/lib/streetProfiles.js` `STREET_PROFILES` |
 | Boom, bank, prullenbak, fietsenrek, bord, lantaarn weg/verplaatsen/toevoegen, boomsoort | `src/lib/placeFixes.js` `PLACE_FIXES` |
 | Verkeerstoegang / knip / eenrichting waar OSM fout is | `src/lib/vcpOverrides.js` |
