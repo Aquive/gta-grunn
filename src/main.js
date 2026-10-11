@@ -15,7 +15,8 @@ import { createAudio } from './audio.js';
 import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
 import { createVehicleSwap } from './vehicles.js';
 import { createInteractions } from './interactions.js';
-import { abriItems, facadeItems } from './lib/interactSources.js';
+import { createFootprintIndex, clearDistance } from './lib/facadeAnchors.js';
+import { abriItems, facadeItems, plateItems, bannerItems } from './lib/interactSources.js';
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
 import { createSky, skyEnvironment } from './sky.js';
 import { createDayCycle } from './daycycle.js';
@@ -461,13 +462,16 @@ async function main() {
   const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
   addPhotoFacades(scene, menu); // echte gevelfoto's (taak 47), ?photos=0 schakelt uit
   lt('menu+photos');
-  const interact = createInteractions({ camera, onFoot, vehicles });
+  const footIndex = createFootprintIndex(city.buildings);
+  const interact = createInteractions({ camera, onFoot, vehicles, clearance: (x, z, dx, dz, max) => clearDistance(footIndex, x, z, dx, dz, max) });
   if (q.get('debug') === '1') window.__interact = interact;
   if (!inspect && !carFront) { // bekijkbare dingen aanmelden: abri-posters + gevels met info (Wikidata/RCE)
     const groundY = (x, z) => surfaceY(x, z);
     if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY, () => day.hours));
     const li = getLandmarkInfo();
-    if (li) interact.registry.addMany(facadeItems(city.buildings, li, groundY));
+    if (li) interact.registry.addMany(facadeItems(city.buildings, li, groundY, footIndex));
+    interact.registry.addMany(plateItems(furniture.plates ?? [], groundY));
+    interact.registry.addMany(bannerItems(students.layouts ?? [], groundY));
   }
   lt('interact');
   const helpOverlay = createHelpOverlay({ dev: import.meta.env.DEV });

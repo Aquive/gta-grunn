@@ -327,6 +327,7 @@ export function buildFurniture(city) {
     collisionPolygons,
     update: updateSignals,
     plateNames: names,
+    plates, // {name, x, z, rot, pole} voor de bekijkmodus
     counts: { bench: benches.length, bin: bins.length, signal: signals.length, sign: signs.length, flowerbed: beds.length, plates: plates.length, platePoles: plates.filter((s) => s.pole).length },
   };
 }
