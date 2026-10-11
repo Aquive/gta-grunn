@@ -147,7 +147,7 @@ export function createBigMap(city, game) {
     if (wdLabels.length) {
       const [x0, z0] = canvasToWorld(0, 0, view, W, H), [x1, z1] = canvasToWorld(W, H, view, W, H);
       g.font = '12px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
-      for (const m of pickLabels(wdLabels, s, { view: { minX: x0, maxX: x1, minZ: z0, maxZ: z1 } })) {
+      for (const m of pickLabels(wdLabels, s, { charPx: 6.2, avoid: marks, avoidCharPx: 8, view: { minX: x0, maxX: x1, minZ: z0, maxZ: z1 } })) {
         const [px, py] = worldToCanvas(m.x, m.z, view, W, H);
         g.fillStyle = '#e8dcae'; g.strokeStyle = '#000'; g.lineWidth = 1.5;
         g.beginPath(); g.arc(px, py, 3, 0, Math.PI * 2); g.fill(); g.stroke();

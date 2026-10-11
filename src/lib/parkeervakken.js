@@ -152,11 +152,38 @@ export function quadTris(cx, cz, ux, uz, a, b) {
 }
 const triUp = (t) => ((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) > 0 ? [t[0], t[2], t[1]] : t);
 
-/** Symbool in plek-coördinaten (s = langs de autoas "boven", t = ernaast), als quads [s, t, grootte-s, grootte-t] en driehoeken. */
-const ICON_SCALE = 1.0;
-const ISA_QUADS = [[0.4, -0.02, 0.14, 0.14], [0.14, -0.02, 0.4, 0.1], [-0.06, 0.12, 0.1, 0.34], [-0.2, 0.26, 0.3, 0.09]]; // [s-midden, t-midden, s-maat, t-maat]: hoofd, romp, zitting, been
-const ISA_WHEEL = { s: -0.14, t: 0, r: 0.28 }; // ring, 10 stukjes
-const BOLT = [[[0.2, 0.06], [-0.22, -0.01], [0.04, -0.01]], [[0.0, 0.01], [0.22, 0.01], [-0.18, -0.06]]];
+/** Symbool in plek-coördinaten (s = langs de autoas "boven", t = ernaast), als quads [s, t, grootte-s, grootte-t] en driehoeken. Schaal per plek: zie iconScale. */
+const ICON_MAX = 2.1, ICON_SIZE = [1.1, 0.9]; // ruwe omvang van het symbool (s, t) bij schaal 1
+export const iconScale = (a, b) => Math.max(0.5, Math.min(ICON_MAX, a / ICON_SIZE[0], b / ICON_SIZE[1]));
+const ISA_QUADS = [[0.4, -0.02, 0.2, 0.2], [0.14, -0.02, 0.42, 0.15], [-0.06, 0.12, 0.14, 0.36], [-0.2, 0.3, 0.34, 0.13]]; // [s-midden, t-midden, s-maat, t-maat]: hoofd, romp, zitting, been
+const ISA_WHEEL = { s: -0.14, t: 0, r: 0.3, seg: 16, w: 0.11 }; // ring van 16 stukjes
+// bliksemschicht: polygoon (x = t, y = s) in twee vierhoeken → vier driehoeken
+const BOLT_PTS = [[0.15, 1], [-0.45, -0.1], [-0.05, -0.1], [-0.15, -1], [0.45, 0.15], [0.05, 0.15]].map(([x, y]) => [y * 0.5, x * 0.62]);
+const BOLT = [[0, 1, 2], [0, 2, 5], [2, 3, 4], [2, 4, 5]].map((t) => t.map((i) => BOLT_PTS[i]));
+
+// 3×5-letters voor 'LADEN LOSSEN' op laad-/losvakken (rijen van boven naar beneden, 1 = verf)
+const GLYPHS = { L: ['100', '100', '100', '100', '111'], A: ['010', '101', '111', '101', '101'], D: ['110', '101', '101', '101', '110'], E: ['111', '100', '110', '100', '111'], N: ['101', '111', '111', '101', '101'], O: ['111', '101', '101', '101', '111'], S: ['111', '100', '111', '001', '111'] };
+export const LOAD_TEXT = ['LADEN', 'LOSSEN'];
+/** Tekstblokken als rechthoeken [x-midden, y-midden, breedte, hoogte] in cellen (x = leesrichting, y = omhoog), regels gecentreerd rond 0. */
+export function textRuns(lines = LOAD_TEXT) {
+  const runs = [];
+  lines.forEach((word, li) => {
+    const w = word.length * 4 - 1, y0 = li === 0 ? 5.5 : -1.5;
+    [...word].forEach((ch, ci) => {
+      const g = GLYPHS[ch]; if (!g) return;
+      const x0 = -w / 2 + ci * 4;
+      g.forEach((row, r) => {
+        for (let c = 0; c < 3; c++) {
+          if (row[c] !== '1') continue;
+          let e = c; while (e + 1 < 3 && row[e + 1] === '1') e++;
+          runs.push([x0 + (c + e + 1) / 2, y0 - r, e - c + 1, 1]);
+          c = e;
+        }
+      });
+    });
+  });
+  return runs;
+}
 
 /**
  * Markering van alle vakken: { line: { tris, colors }, fill: { tris, colors } } (kleuren als hex). `accept(x, z)` laat
@@ -192,6 +219,11 @@ export function bayMarkings(bays, accept = () => true) {
         add(line, quadTris(cx + rx * (s + e), cz + rz * (s + e), first.ax, first.az, first.depth, LINE_W), col);
       }
     }
+    if (type === 'l' && len >= 3.6 && wid >= 1.5) {
+      // 'LADEN LOSSEN' één keer per vak, in de lengterichting van het vak, letterbovenkant naar de weg (-v)
+      const ux = Math.sin(h), uz = -Math.cos(h), vx = Math.cos(h), vz = Math.sin(h), cs = Math.min(0.16, (wid - 0.3) / 12);
+      for (const [x, y, w, hh] of textRuns()) add(line, quadTris(cx + ux * x * cs - vx * y * cs, cz + uz * x * cs - vz * y * cs, ux, uz, w * cs, hh * cs), BAY_COLORS.line);
+    }
     const tint = type === 'i' ? BAY_COLORS.blue : type === 'e' ? BAY_COLORS.green : null;
     if (!tint) continue;
     for (const s of slots) {
@@ -199,14 +231,16 @@ export function bayMarkings(bays, accept = () => true) {
       if (a < 0.5 || b < 0.5) continue;
       const wx = -s.az, wz = s.ax; // dwars op de autoas
       add(fill, quadTris(s.x, s.z, s.ax, s.az, a, b), tint);
-      const at = (ps, pt) => [s.x + s.ax * ps * ICON_SCALE + wx * pt * ICON_SCALE, s.z + s.az * ps * ICON_SCALE + wz * pt * ICON_SCALE];
+      const sc = iconScale(a, b);
+      const at = (ps, pt) => [s.x + s.ax * ps * sc + wx * pt * sc, s.z + s.az * ps * sc + wz * pt * sc];
       if (type === 'i') {
         for (const [ps, pt, qs, qt] of ISA_QUADS) { const c = at(ps, pt); add(line, quadTris(c[0], c[1], s.ax, s.az, qs, qt), BAY_COLORS.line); }
-        for (let k = 0; k < 10; k++) {
-          const a0 = (k / 10) * Math.PI * 2 + 0.5, mid = a0 + Math.PI / 10, r = ISA_WHEEL.r;
-          const c = at(ISA_WHEEL.s + Math.cos(mid) * r * 0.9, ISA_WHEEL.t + Math.sin(mid) * r * 0.9);
+        const { seg, r } = ISA_WHEEL;
+        for (let k = 0; k < seg; k++) {
+          const mid = ((k + 0.5) / seg) * Math.PI * 2;
+          const c = at(ISA_WHEEL.s + Math.cos(mid) * r, ISA_WHEEL.t + Math.sin(mid) * r);
           const tx = -Math.sin(mid) * s.ax + Math.cos(mid) * wx, tz = -Math.sin(mid) * s.az + Math.cos(mid) * wz;
-          add(line, quadTris(c[0], c[1], tx, tz, r * 0.66, 0.07), BAY_COLORS.line);
+          add(line, quadTris(c[0], c[1], tx, tz, 2 * Math.PI * r / seg * sc * 1.15, ISA_WHEEL.w * sc), BAY_COLORS.line);
         }
       } else {
         for (const t of BOLT) add(line, [triUp(t.map(([ps, pt]) => at(ps, pt)))], BAY_COLORS.line);

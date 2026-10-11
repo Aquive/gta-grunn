@@ -11,6 +11,15 @@ const ENDPOINT = 'https://query.wikidata.org/sparql';
 const OUT_DIR = '.cache/wikidata';
 const BOXES = [BBOX, HK_PLAY_BBOX];
 const CHUNK = 80;
+// Handmatige overrides: gebouwen die niet via de bbox-query/categorie binnenkomen (verkeerde P31, geen coördinaat in de box).
+const EXTRA_QIDS = ['Q2336891' /* Academiegebouw (Groningen) */, 'Q2526574' /* De Harmonie */, 'Q2187340' /* Prinsenhof */];
+export const extraQuery = (qids) => `SELECT ?item ?coord ?nl ?desc ?type ?sl WHERE {
+  VALUES ?item { ${qids.map((q) => `wd:${q}`).join(' ')} }
+  ?item wdt:P625 ?coord. ?item rdfs:label ?nl. FILTER(LANG(?nl)="nl")
+  OPTIONAL { ?item wdt:P31 ?type. }
+  OPTIONAL { ?item schema:description ?desc. FILTER(LANG(?desc)="nl") }
+  ?item wikibase:sitelinks ?sl.
+}`;
 
 export const baseQuery = (b) => `SELECT ?item ?coord ?nl ?desc ?type ?sl WHERE {
   SERVICE wikibase:box { ?item wdt:P625 ?coord. bd:serviceParam wikibase:cornerSouthWest "Point(${b.minLon} ${b.minLat})"^^geo:wktLiteral; wikibase:cornerNorthEast "Point(${b.maxLon} ${b.maxLat})"^^geo:wktLiteral. }
@@ -47,8 +56,18 @@ async function sparql(query) {
 
 async function main() {
   if (process.argv.includes('--derive')) return derive(JSON.parse(await readFile(`${OUT_DIR}/raw.json`, 'utf8')).items); // alleen opnieuw afleiden uit de cache
+  if (process.argv.includes('--extras')) { // alleen de handmatige items bijwerken in de cache (geen volledige bbox-fetch)
+    const file = `${OUT_DIR}/raw.json`, cache = JSON.parse(await readFile(file, 'utf8'));
+    const items = new Map(cache.items.map((i) => [i.q, i]));
+    for (const [q, it] of parseBase(await sparql(extraQuery(EXTRA_QIDS)))) items.set(q, { ...it, force: true });
+    mergeDetails(items, await sparql(detailQuery(EXTRA_QIDS)));
+    cache.items = [...items.values()];
+    await writeFile(`${file}.tmp`, JSON.stringify(cache)); await rename(`${file}.tmp`, file);
+    return derive(cache.items);
+  }
   const items = new Map();
   for (const b of BOXES) for (const [q, it] of parseBase(await sparql(baseQuery(b)))) items.set(q, it);
+  for (const [q, it] of parseBase(await sparql(extraQuery(EXTRA_QIDS)))) items.set(q, { ...it, force: true });
   const qids = [...items.keys()];
   console.log(`${qids.length} items met label en coördinaten`);
   for (let i = 0; i < qids.length; i += CHUNK) {

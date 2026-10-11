@@ -93,7 +93,7 @@ describe('markering', () => {
     expect(bayMarkings([[0, 0, 5.5, 2, 0, 'b', 'l', 0]]).line.tris).toHaveLength(0);
     const l = bayMarkings([[0, 0, 5.5, 2, 0, 'l', 'l', 0]]);
     expect(l.line.tris.length).toBeGreaterThan(0);
-    expect(new Set(l.line.colors)).toEqual(new Set(['#e2b91f']));
+    expect(new Set(l.line.colors)).toEqual(new Set(['#e2b91f', '#f2f2ee'])); // gele lijnen + witte tekst LADEN LOSSEN
   });
   it('invalidenvak is blauw met wit symbool, laadpaalvak groen', () => {
     const i = bayMarkings([[0, 0, 5, 2.5, 0, 'i', 'h', 1]]);
@@ -188,5 +188,26 @@ describe.skipIf(!existsSync('public/parkeervakken.json'))('public/parkeervakken.
     const cars = parkedFromBays(doc.bays, opts());
     expect(cars.length).toBeGreaterThan(500);
     expect(parkedCars).toBeTypeOf('function');
+  });
+});
+
+describe('symbolen en laad-/lostekst', () => {
+  it('textRuns levert tekst voor LADEN en LOSSEN binnen een blok van 12 cellen hoog', async () => {
+    const { textRuns } = await import('../src/lib/parkeervakken.js');
+    const runs = textRuns();
+    expect(runs.length).toBeGreaterThan(30);
+    for (const [x, y, w, h] of runs) { expect(Math.abs(y) + h / 2).toBeLessThanOrEqual(6); expect(Math.abs(x) + w / 2).toBeLessThanOrEqual(12); }
+  });
+  it('laadvak (l) krijgt meer markering dan hetzelfde vak zonder tekst (kort vak)', async () => {
+    const { bayMarkings } = await import('../src/lib/parkeervakken.js');
+    const long = bayMarkings([[0, 0, 6, 2.2, 0, 'l', 'l', 1]]).line.tris.length;
+    const short = bayMarkings([[0, 0, 3, 2.2, 0, 'l', 'l', 1]]).line.tris.length;
+    expect(long).toBeGreaterThan(short + 60);
+  });
+  it('iconScale vergroot het symbool tot een maximum en past in kleine plekken', async () => {
+    const { iconScale } = await import('../src/lib/parkeervakken.js');
+    expect(iconScale(4.5, 2.3)).toBeGreaterThan(1.5);
+    expect(iconScale(10, 10)).toBeLessThanOrEqual(2.1);
+    expect(iconScale(1.2, 1.0)).toBeLessThan(1.2);
   });
 });
