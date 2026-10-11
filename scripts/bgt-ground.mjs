@@ -7,6 +7,7 @@ import { ORIGIN } from '../src/lib/coords.js';
 import { localFrame, rdGridFrame } from '../src/lib/rd.js';
 import { BGT_COLLECTIONS, groundFromFeatures, encodeGround } from '../src/lib/bgt.js';
 import { CORE_MARGIN } from '../src/lib/cityTiles.js';
+import { clipGroundOverlaps } from '../src/lib/groundClip.js';
 
 const CACHE = '.cache/bgt';
 export const GROUND_OUT = 'public/ground.bin';
@@ -33,7 +34,10 @@ export async function buildGround(city) {
   const toLocal = (rx, ry) => { const c = coarse.toLocal(rx, ry); return c[0] >= westOf ? c : grid.toLocal(rx, ry); };
   const entries = [];
   for await (const e of cachedEntries()) entries.push(e);
-  const { items, stats } = groundFromFeatures(entries, { toLocal, ring: city.playArea, water: city.water ?? [], margin: 30 });
+  const { items: raw, stats } = groundFromFeatures(entries, { toLocal, ring: city.playArea, water: city.water ?? [], margin: 30 });
+  // coplanaire overlap tussen vlakken van dezelfde laag en mesh wegsnijden: elk punt één vlak (geen z-fighting, lib/groundClip.js)
+  const { items, stats: clip } = clipGroundOverlaps(raw);
+  stats.clip = clip;
   return { items, stats, bin: encodeGround(items) };
 }
 
@@ -46,6 +50,7 @@ export async function writeGround(city) {
   console.log(`BGT-grond: ${items.length} vlakken uit ${stats.features} objecten (dubbel ${stats.duplicate}, overgeslagen ${stats.skipped}, `
     + `buiten speelgebied ${stats.outside}, in OSM-water ${stats.inOsmWater}, te klein ${stats.tiny}, brugdekken ${stats.bridgeDecks}); `
     + `${(bin.length / 1e6).toFixed(2)} MB`);
+  if (stats.clip?.pairs) console.log(`  overlap weggesneden: ${stats.clip.pairs} paren, ${stats.clip.area.toFixed(0)} m², ${stats.clip.clipped} vlakken → ${stats.clip.pieces} stukken`);
   console.log(`  klassen: ${JSON.stringify(sorted)}`);
   return { items, stats, bytes: bin.length };
 }

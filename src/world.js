@@ -18,6 +18,8 @@ import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './li
 import { overlapsWater } from './lib/quays.js';
 import { createWaterLevel } from './lib/waterLevel.js';
 import { liftTriangles } from './lib/liftGeometry.js';
+import { applyBuildingFixes } from './lib/buildingOverlap.js';
+import { BUILDING_FIXES } from './lib/buildingOverlapFixes.js';
 import { createGroundMask, createGroundMaterial, createGrassMaterial, setGrassKind } from './grass.js';
 import { PAVE_ID, cumulativeLengths, segmentUv, rotatedUv } from './lib/paving.js';
 import { buildGround } from './ground.js';
@@ -352,11 +354,13 @@ export function buildWorld(city, positions = new Float32Array(0)) {
   const pick = (pred) => Object.fromEntries(TILED.map((k) => [k, (city[k] ?? []).filter(pred)]));
   prepareFarms(city.buildings); // boerderijen/schuren in de tegels (lib/farms.js); vóór alle delen, buren tellen over de rand mee
   const groundMask = createGroundMask(city); // gras/verhard/padranden in wereldruimte (grass.js, lib/groundMask.js)
-  const core = buildWorldPart({ ...city, ...pick((it) => !it.tile) }, positions, { ground: true, groundMask });
+  // Coplanaire gebouwvlakken (z-fighting): dubbel BAG-pand niet tekenen, overlappende driehoeken 2 cm schuiven (lib/buildingOverlap.js); één keer, de schuif is niet idempotent
+  const dupBuildings = applyBuildingFixes(city.buildings, positions, BUILDING_FIXES);
+  const core = buildWorldPart({ ...city, ...pick((it) => !it.tile) }, positions, { ground: true, groundMask, dupBuildings });
   core.group.userData.groundMask = groundMask;
   const tiles = new Map();
   for (const t of city.tiles ?? []) {
-    const part = buildWorldPart({ ...city, ...pick((it) => it.tile === t.id) }, positions, { ground: false, groundMask });
+    const part = buildWorldPart({ ...city, ...pick((it) => it.tile === t.id) }, positions, { ground: false, groundMask, dupBuildings });
     part.group.name = `tegel-${t.id}`;
     part.group.visible = false;
     core.group.add(part.group);
@@ -368,7 +372,7 @@ export function buildWorld(city, positions = new Float32Array(0)) {
   return core;
 }
 
-function buildWorldPart(city, positions, { ground: withGround = true, groundMask = null } = {}) {
+function buildWorldPart(city, positions, { ground: withGround = true, groundMask = null, dupBuildings = new Set() } = {}) {
   const group = new THREE.Group();
   const b = city.bounds;
 
@@ -493,6 +497,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   for (const bld of city.buildings) {
     collisionPolygons.push(bld.footprint);
     if (bld.landmark) continue; // landmarks.js plaatst deze
+    if (dupBuildings.has(bld.id)) continue; // exact dubbel pand
     if (bld.source === 'bag') {
       const style = styleFor(gmSel.get(bld.id), bld);
       if (style && styleRanges[style]) {
