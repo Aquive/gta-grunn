@@ -403,7 +403,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     if (r.group !== 'road' && r.group !== 'pedestrian' && r.group !== 'cycleway') continue;
     r.drawRuns = uncoveredRuns(r.points, r.group === 'road' ? replacedDriven : replaced, { step: 2, pad: 1 });
     // een overgebleven stuk (brug, doorgang, oprit) krijgt het BGT-materiaal van waar de strook op aansluit
-    r.runFill = r.drawRuns.map((line) => neighbourAt(index, line) ?? plainFill(r, line, inRing, inPlay));
+    r.runFill = r.drawRuns.map((line) => neighbourAt(index, line, r.name ?? null) ?? plainFill(r, line, inRing, inPlay));
     if (!r.drawRuns.length) stats.hiddenRoads++;
     else if (r.drawRuns.length !== 1 || r.drawRuns[0] !== r.points) stats.partialRoads++;
   }
@@ -444,13 +444,16 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
  * BGT-vlak (met materiaal) waar een overgebleven strookstuk op aansluit: op de as net voorbij een van de uiteinden
  * (1,5 / 3 / 5 m), eerst het begin, dan het eind. Null als er geen is.
  */
-export function neighbourAt(index, line) {
+export function neighbourAt(index, line, street = null) {
   const ends = [[line[0], line[1]], [line[line.length - 1], line[line.length - 2]]];
-  for (const d of [1.5, 3, 5]) {
-    for (const [p, q] of ends) {
-      const dx = p[0] - q[0], dz = p[1] - q[1], l = Math.hypot(dx, dz) || 1;
-      const it = index.at(p[0] + (dx / l) * d, p[1] + (dz / l) * d);
-      if (it?.mat) return it;
+  // buur met dezelfde straatnaam gaat voor (Trompkade naast Trompsingel: geen asfalt over BGT-klinker)
+  for (const same of street ? [true, false] : [false]) {
+    for (const d of [1.5, 3, 5]) {
+      for (const [p, q] of ends) {
+        const dx = p[0] - q[0], dz = p[1] - q[1], l = Math.hypot(dx, dz) || 1;
+        const it = index.at(p[0] + (dx / l) * d, p[1] + (dz / l) * d);
+        if (it?.mat && (!same || it.street === street)) return it;
+      }
     }
   }
   return null;
