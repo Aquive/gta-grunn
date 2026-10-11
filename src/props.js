@@ -8,7 +8,7 @@ import { filterTrees, nearestSpacing } from './lib/trees.js';
 import { snapTreesToPits } from './lib/treePits.js';
 import { TREE_TYPE_NAMES, treeVariant } from './lib/treeTypes.js';
 import { buildTreeBatches } from './treeModels.js';
-import { surfaceY, baseY } from './lib/surface.js';
+import { surfaceY, baseY, underDeck } from './lib/surface.js';
 import { lampStyleOf, LAMP_STYLES, CONTAINER_COLOURS } from './lib/lampStyles.js';
 import { LAMP_GEOMETRIES, wallLampGeometry, spanLampGeometry, spanCableGeometry } from './lib/furnitureModels.js';
 import { stopId } from './lib/abriPosters.js';
@@ -123,7 +123,8 @@ export function buildProps(city) {
   // Bomen: opgeschoond (geen bomen op rijbaan/in gebouw/water, geen dubbelen), 6 soorten met elk TREE_VARIANTS vertakte
   // modellen (src/treeModels.js): drie BatchedMeshes (schors, blad, verre kroon) voor alle bomen samen.
   const treeStats = { raw: trees.length, removed: { building: 0, water: 0, road: 0, duplicate: 0, keepout: 0 }, types: {} };
-  const { kept: keptTrees, removed } = filterTrees(trees, { ...city, keepouts: treeKeepouts(city, stops) });
+  const { kept: keptAll, removed } = filterTrees(trees, { ...city, keepouts: treeKeepouts(city, stops) });
+  const keptTrees = keptAll.filter((t) => !underDeck(t.x, t.z)); // niet door het dek van een onderdoorgang
   treeStats.removed = removed;
   let treeControl = null;
   if (keptTrees.length) {

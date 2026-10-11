@@ -207,16 +207,20 @@ export function findUnderpasses(roads = [], rawLift = () => 0) {
   }
   // dekstroken: stukken met een hogere laag die een zaadstuk raken (daar legt OSM de kruising)
   const decks = [];
-  for (const s of queue) {
+  for (const s of queue.slice()) {
     const hwc = (s.r.width ?? 2) / 2 + UNDER_SHOULDER;
     for (const o of near(s, hwc + 10)) {
-      if (o.chain || o.deck || o.layer <= s.base || o.r === s.r || touching(s, o)) continue; // aansluitend pad is geen dek
+      if (o.chain || o.layer <= s.base || o.r === s.r || touching(s, o)) continue; // aansluitend pad is geen dek
       const hw = (o.r.width ?? 2) / 2 + DECK_MARGIN;
       if (segDist(s.a, s.b, o.a, o.b) > hwc + hw) continue;
+      s.hasDeck = true;
+      if (o.deck) continue;
       o.deck = true;
       decks.push({ a: o.a, b: o.b, hw, road: o.r });
     }
   }
+  // een tunnelstuk waar in de data geen dek boven ligt wordt niet uitgesneden (Suikerzijdepad, tweede stuk)
+  for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].hasDeck) { queue[i].chain = false; queue[i].seed = false; queue.splice(i, 1); }
   // doorlopen langs dezelfde weg en de rechtste aansluiting, zolang de oprit erboven ligt
   // (een tunnelstuk −1 gaat over in het pad op maaiveld 0; zelfde soort weg, nooit door naar een dek of brugweg)
   const continues = (from, to) => to && !to.chain && !to.deck && !to.r.bridge && to.r.group === from.r.group && to.layer <= Math.max(from.layer, 0) && lifted(to);
