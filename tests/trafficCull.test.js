@@ -61,3 +61,30 @@ describe('trafficCull', () => {
     expect(wantLod(60, true)).toBe(false);
   });
 });
+
+describe('trafficCull: volgorde met de camera', () => {
+  // auto 40 m rechts van de kijklijn op 30 m: net buiten het beeld; na een draai naar rechts erin
+  it('gebruikt de zojuist gedraaide camera (kleine marge)', () => {
+    const cam = new THREE.PerspectiveCamera(60, 16 / 9, 1, 1500);
+    const cull = (a) => {
+      cam.updateMatrixWorld(true);
+      const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+      const p = cam.matrixWorld.elements;
+      measureAgents([a], 1, f.planes, p[12], p[13], p[14]);
+      return inView(a, 3, 150);
+    };
+    const a = agent(40, -30);
+    cam.position.set(0, 2, 0); cam.lookAt(0, 2, -10);
+    expect(cull(a)).toBe(false);
+    cam.lookAt(10, 2, -10); // net gedraaid
+    expect(cull(a)).toBe(true);
+    cam.lookAt(-10, 2, -10);
+    expect(cull(a)).toBe(false);
+  });
+  it('marge is klein: ruim buiten het beeld valt weg', () => {
+    const a = agent(0, 100); // achter de camera
+    measureAgents([a], 1, planes(), 0, 2, 0);
+    a.cullD = -6; a.camD = 100;
+    expect(inView(a, 3, 150)).toBe(false);
+  });
+});

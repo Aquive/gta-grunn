@@ -1,7 +1,7 @@
 // Culling voor het rijdende verkeer (src/traffic.js): één goedkope toets per agent per frame (afstand tot de camera en
 // de kleinste afstand tot de zes frustumvlakken), daarna per mesh een gecompacteerde volgorde (zichtbare instances
-// vooraan, mesh.count = aantal). Geen allocaties per frame. De camerastand loopt één frame achter (traffic.update draait
-// vóór de camera-update), daarom een ruime marge die met de afstand meegroeit.
+// vooraan, mesh.count = aantal). Geen allocaties per frame. traffic.update draait na de camera-update (main.js), dus de
+// camerastand klopt; de kleine marge dekt alleen afwijkingen in de bol (lichtvlek, hoogte-interpolatie).
 
 /** Uit met ?trafficcull=0 (A/B: alle instances altijd getekend, geen verre carrosserie voor rijdende auto's). */
 export function trafficCullEnabled(search = typeof location === 'undefined' ? '' : location.search) {
@@ -19,6 +19,7 @@ export const CULL_FAR = {
   signalNight: 450, // 's avonds ook de koplampen
   beam: 500,       // lichtvlek op de weg
 };
+export const CULL_MARGIN = 0.5; // m, vaste marge bovenop de bolstraal
 // Straal van de omhullende bol per soort (m, rond het agentpunt; de lichtvlek reikt 16 m vóór de bumper).
 export const CULL_RADIUS = { bus: 7.5, car: 3, bike: 1.5, beam: 26 };
 // Rijdende personenauto's: verre carrosserie (lib/carLod.js) voorbij LOD_FAR, terug onder LOD_NEAR (hysterese).
@@ -44,9 +45,9 @@ export function measureAgents(agents, alpha, planes, cx, cy, cz) {
   }
 }
 
-/** Zichtbaar binnen `far` m en het frustum (bol met straal r plus een marge voor de camera die een frame achterloopt). */
+/** Zichtbaar binnen `far` m en het frustum (bol met straal r plus een kleine marge). */
 export function inView(a, r, far) {
-  return a.camD < far && a.cullD > -(r + 2 + 0.06 * a.camD);
+  return a.camD < far && a.cullD > -(r + CULL_MARGIN + 0.01 * a.camD);
 }
 
 /**
