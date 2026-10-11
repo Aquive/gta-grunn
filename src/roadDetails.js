@@ -4,6 +4,7 @@ import { edgeDashes, kerbPieces, zebraQuads, teethTriangles, KERB, createSegInde
 import { groundKerbs, raisedEdges, KERB_PROFILE } from './lib/groundCover.js';
 import { kerbCarriage, kerbSide, markable, isRaised } from './lib/groundSurface.js';
 import { liftY } from './lib/surface.js';
+import { buildParkingBays } from './parkingBays.js';
 
 // Wegmarkering (kantlijnen, haaientanden, zebra's: één merge) en trottoirbanden met goot (één merge). Puur visueel.
 // Met de BGT-grondlaag (city.groundCover, lib/groundSurface.js) liggen de banden op de BGT-grens tussen rijbaan en
@@ -115,6 +116,9 @@ export function buildRoadDetails(city) {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
+
+  const bays = buildParkingBays(city); // gemeente-parkeervakken (city.parkingBays): 2 meshes, ook door liftStatic opgetild
+  if (bays) group.add(bays);
 
   // Banden: op de BGT-grens waar de BGT ligt; OSM-banden alleen langs de stukken die nog als OSM-strook getekend worden
   const kTris = [], kCols = [];

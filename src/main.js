@@ -138,6 +138,12 @@ async function loadGtfs() {
   try { const res = await fetch('./gtfs.json'); return res.ok ? await res.json() : null; } catch { return null; }
 }
 
+/** Parkeervakken gemeente Groningen (npm run fetch:parkeervakken): vakken voor markering en geparkeerde auto's; ?parkeren=0 of ontbrekend bestand = oude plaatsing. */
+async function loadParkingBays() {
+  if (new URLSearchParams(location.search).get('parkeren') === '0') return [];
+  try { const res = await fetch('./parkeervakken.json'); return res.ok ? (await res.json()).bays ?? [] : []; } catch { return []; }
+}
+
 async function main() {
   await paintLoading(4, 'Kaartgegevens laden');
   const pavingP = preparePavingTextures(); // bestratingstexturen in een worker, parallel aan het laden
@@ -149,6 +155,7 @@ async function main() {
   try { city = await cityP; }
   catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
   await loadLandmarkInfo(city); // Wikidata-namen en infokaartjes (optioneel; ontbreekt het bestand dan leeg)
+  city.parkingBays = await loadParkingBays();
   const groundBuf = await groundP;
   city.ground = groundBuf ? assignGroundTiles(decodeGround(groundBuf), city.core) : [];
   try { positions = await bldP; validateBuildings(city, positions.length); positions = decodeBuildings(positions, city.buildings); }
