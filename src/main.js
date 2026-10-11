@@ -407,7 +407,7 @@ async function main() {
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
   const sky = createSky(scene, renderer, skyEnv); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials(), searchWithDate);
   lt('vehicles+sky+day');
-  if (q.get('debug') === '1') window.__game = { bordenNdw, car, grid, onFoot, traffic, parked, carMesh, vehicles, props, market, city, renderer, scene, day, get camera() { return camera; } };
+  if (q.get('debug') === '1') window.__game = { bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, get camera() { return camera; } };
   if (resume && !q.has('time')) day.hours = resume.hours;
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
@@ -684,7 +684,7 @@ async function main() {
     carMesh.group.rotation.set(carFoot.pitch, -carPose.heading, carFoot.roll, 'YXZ'); // oprit: kantelt mee; half op de stoep: rolt
     carMesh.update(car, onFoot.active ? 0 : dt);
     onFoot.update(pose, dt);
-    safe('verkeer-mesh', () => trafficMeshes.update(acc / FIXED_DT, now / 1000, fpsOpt() ? camera.position : null));
+    safe('verkeer-mesh', () => trafficMeshes.update(acc / FIXED_DT, now / 1000, fpsOpt() ? camera.position : null, camera)); // camera: culling per instance (lib/trafficCull.js, ?trafficcull=0 = uit)
     safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)
     safe('voetgangers-mesh', () => peds.update(acc / FIXED_DT)); safe('politie-mesh', () => police.update(acc / FIXED_DT, now));
     if (onFoot.active) footY = surfaceY(pose.x, pose.z, footY ?? undefined); else footY = carFoot.y; // yHint: onder een dek blijven
