@@ -8,6 +8,9 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Schaduwen bij lage zon, seizoenen/weer aan de datum. (agent `schaduw`, Opus)
+- [ ] Borden-atlas (~180 ms) naar worker of lazy. (agent `bordatlas`, Sonnet)
+- [ ] Groene 'vinnen' op het talud bij onderdoorgangen. (agent `vinnen`, Sonnet)
 
 ## Licht
 - [ ] Cel-culling (`src/cellCull.js`, 160 m): frametijd-winst nog rustig A/B meten (`?propcull=0&perf=1`); instanced meshes tekenen ook alles in het schaduwfrustum mee; omgezette meshes zijn nieuwe objecten (oude Mesh-referenties/geometrie wijzigen werkt niet meer); Firefox: alleen instanced culling; `context-gebouwen` (273k) en gebouwmeshes per tegel nog niet gecelld.
@@ -56,7 +59,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Zwaar
 - [ ] Nieuwe load-caches gaan uit van onveranderlijke stadsdata na het laden (checken alleen lijst+lengte): bij live-editing/streaming herzien.
-- [ ] Schaduwen bij lage zon (nu ondergrens 11°); seizoenen/weer koppelen aan zonsop- en ondergang.
 - [ ] Echt streamen van tegels; buildings.bin 10 MB verkleinen.
 - [ ] Eindreview van de hele branch (Opus) en afronden van fase 1.
 
