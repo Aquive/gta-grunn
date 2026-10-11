@@ -9,11 +9,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
-- [ ] `WEBGL_multi_draw` in Firefox/Safari meten, terugval voor BatchedMesh. (agent `multidraw`, Sonnet)
 - [ ] Volgers (blaffende hond, gevelcheck) en voetgangers (haar, rok, wielen achteruit). (agent `volgers2`, Sonnet)
 - [ ] Boerderijen: erven uit OSM, loodsen, Groninger boerderijtype met schuurdeuren/riet. (agent `boerderij2`, Sonnet)
 
 ## Licht
+- [ ] Firefox: terugval `InstancedBatch` tekent ~35% meer driehoeken (geen per-instance culling); fps-winst niet hard gemeten (machine belast); Firefox mist `EXT_clip_control` (geen reversed depth) — z-fighting niet gecontroleerd; Playwright verwacht firefox-1555/webkit-2370 (`npx playwright install`). Testen: `?multidraw=0`.
 - [ ] Onderdoorgang: haltepaal, market, redLight, horse, countryside en posters geven geen yHint (staan nu niet bij onderdoorgangen); tweede Suikerzijdepad-stuk (x −1568…−1581) uitgesneden zonder dek.
 - [ ] Hoendiep-LOD: dither-overgang 400–480 m niet beoordeeld, schaduwen faden niet mee, BatchedMesh/ShaderMaterial in tegels niet gepatcht; nieuwe erfkleuren (YARD #948d7e, PAVED #8c877d) niet bij een boerderij bekeken (`?x=-1400&z=650&h=4.7`).
 - [ ] Perf: `src/batchedCull.js` leunt op interne velden van three r186 (test bewaakt, terugval op three-culling) — bij three-upgrade nalopen; meten met `?perf=1` → `__perf.report()`, vergelijken met `?fpsopt=0`.
