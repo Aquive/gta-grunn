@@ -11,7 +11,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Licht
 - [ ] (agent `lantaarnlod`, Sonnet) Perf: `lantaarns-classic` volgende grote post (285 × 384 driehoeken = 109k op de markt, 198k bij `?x=-200&z=500`) — goedkoper model of LOD. Nog naamloze meshes: Standard in Group (166 inst., 48k, castShadow), Lambert in Group (73k), LineSegments in `facades.js`/`landmarks.js`.
-- [ ] Na middernacht: busvloot en abri-dienstregelingen houden het dagtype van bij het laden (`abriItems` krijgt dagtype als string); volgers-op-dek-fix (`surfaceAlong` in crowd.js) alleen met mock getest. Nog open uit eindreview: herkomst/licentie abri-poster `ptt-tegenwind.webp` vastleggen (L7).
+- [ ] (agent `middernacht`, Sonnet) Na middernacht: busvloot en abri-dienstregelingen houden het dagtype van bij het laden (`abriItems` krijgt dagtype als string); volgers-op-dek-fix (`surfaceAlong` in crowd.js) alleen met mock getest. Nog open uit eindreview: herkomst/licentie abri-poster `ptt-tegenwind.webp` vastleggen (L7).
 - [ ] Impostor-terugval (bake mislukt): alle bomen vertakt getekend zonder grens — kan fps kosten; eventueel begrenzen op grotere straal. Framefout-melding toont max 5 unieke fouten.
 - [ ] Verkeerscull: marge nu klein (r + 0,5 m + 1%) — gecullde auto's net buiten beeld werpen ook geen schaduw meer in beeld (lage zon); nagaan of de schaduw van verkeer aan de schermrand wegvalt. LOD-wissel rijdende auto's op 75 m mogelijk zichtbaar bij lage camera.
 - [ ] Geparkeerd-LOD (75/65 m, `?parkedlod=0`): verre vorm grof (niet onder 75 m zetten); CPU-render +0,3–0,5 ms door `updateLod` elke 4e frame — nagaan of het goedkoper kan.
@@ -27,7 +27,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Bushaltes: open deur toont alleen zwarte rubberlijst (geen lichte binnenkant); instappers verschijnen plots op 7 m; max 6 reizigers; deuren en reizigers niet in beeld gezien (`?x=6.9&z=527.9&h=3.2&time=12:00`); kruispuntvrij schuiven niet in beeld gecontroleerd.
 - [ ] Z-fighting rest: daklijsten van `groteMarktExtras` niet gemeten; ~135 m² BGT-overlap blijft door zelfsnijdende ringen. Bewaker: `node scripts/coplanar-check.mjs`.
 - [ ] Kades rest: credit-URL's waterschappen blijven homepages (alleen een niet-stabiele PDF van Noorderzijlvest gevonden); grens Eemsboezem/Electra zelf uit AHN afgeleid.
-- [ ] Verkeer: kant 2902 (Hoogkerk) geeft nog de meeste 'wielen op stoep' — smalle eilandstrook (~1,5 m) naast de rijstrook, rijstrook-offset daar bijstellen (`?x=-1519&z=656&h=1.0`); `roadSpecks` (vlakjes <8 m² → asfalt) effect niet geteld; bochtpaden fietsers niet in beeld gecontroleerd (`?x=202&z=662&h=3.2`).
+- [ ] (agent `stoepkant`, Sonnet) Verkeer: kant 2902 (Hoogkerk) geeft nog de meeste 'wielen op stoep' — smalle eilandstrook (~1,5 m) naast de rijstrook, rijstrook-offset daar bijstellen (`?x=-1519&z=656&h=1.0`); `roadSpecks` (vlakjes <8 m² → asfalt) effect niet geteld; bochtpaden fietsers niet in beeld gecontroleerd (`?x=202&z=662&h=3.2`).
 - [ ] Eilanden: geen harde bandbotsing (2D-fysica); doorsteek en 24 nieuwe vluchtheuvels niet in beeld gecontroleerd (x=-17.4, z=-361).
 - [ ] Studenten: drinkhand en terrasbotsing niet in beeld gecontroleerd.
 - [ ] NDW-drukte: alleen zondag ~12:00 gemeten (actuele minuutwaarde) — fetch herhalen op een werkdag in de spits (`npm run fetch:ndw-intensiteit -- --herhaal=N`); tijdvakken niet gekoppeld aan `dayclock`; Hoendiep '35% te rustig' niet bevestigd.
