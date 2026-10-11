@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { surfaceY } from './lib/surface.js';
+import { groundLowY as surfaceY } from './lib/surface.js';
 import {
   DOG_BREEDS, groupLayout, followStep, leashEnds, memberLook, nightOf, offsetToWorld, pickPersona, propColor,
   pushedPose, wander, findPersonaId,

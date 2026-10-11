@@ -79,6 +79,22 @@ export function buildUnderpassDecks(material) {
     g.rotateY(-Math.atan2(uz, ux));
     g.translate(mx, top - DECK_SLAB / 2, mz);
     geos.push(g.index ? g.toNonIndexed() : g);
+    // leuning langs beide dekranden boven de sleuf: bovenligger, onderligger en palen (zelfde mesh, geen extra draw call)
+    const yaw = -Math.atan2(uz, ux), railTop = top + 0.02;
+    for (const side of [-1, 1]) {
+      const off = side * (d.hw - 0.12), cx = mx - uz * off, cz = mz + ux * off;
+      for (const [hy, th] of [[1.0, 0.07], [0.55, 0.05]]) {
+        const r = new THREE.BoxGeometry(t1 - t0, th, 0.07);
+        r.rotateY(yaw); r.translate(cx, railTop + hy, cz);
+        geos.push(r.toNonIndexed());
+      }
+      const n = Math.max(1, Math.round((t1 - t0) / 3));
+      for (let k = 0; k <= n; k++) {
+        const t = t0 + (t1 - t0) * k / n, p = new THREE.BoxGeometry(0.08, 1.05, 0.08);
+        p.translate(d.a[0] + ux * t - uz * off, railTop + 0.525, d.a[1] + uz * t + ux * off);
+        geos.push(p.toNonIndexed());
+      }
+    }
   }
   if (!geos.length) return null;
   const n = geos.reduce((a, g) => a + g.attributes.position.count, 0);
@@ -98,6 +114,9 @@ export function buildUnderpassDecks(material) {
 }
 
 const tmp = new THREE.Matrix4();
+
+/** Instanties (lantaarns, banken …) staan onder een dek van een onderdoorgang op maaiveld, niet op het dek. */
+const lowLift = (field) => (x, z) => (field.twoLevel(x, z) ? field.liftLow(x, z) : field.lift(x, z));
 
 /** Laat de instanties van `mesh` het veld volgen: nu en bij elke latere setMatrixAt. */
 function liftInstances(mesh, lift) {
@@ -181,7 +200,7 @@ export function liftStatic(root, { maxHeight = 1.5, minY = -0.5, maxEdge = 2 } =
   root.traverse((o) => {
     if (o.userData?.noLift) return;
     if (o.isInstancedMesh) {
-      const n = liftInstances(o, field.lift);
+      const n = liftInstances(o, lowLift(field));
       if (n) { stats.instanced++; stats.instances += n; }
       return;
     }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { patchVegLight } from './materials.js';
 import { placeTufts, TUFT } from './lib/tufts.js';
-import { surfaceY } from './lib/surface.js';
+import { groundLowY } from './lib/surface.js';
 
 /**
  * 3D-grasplukjes, bloemetjes en riet vlak rond de camera (lib/tufts.js strooit ze volgens het grondmasker).
@@ -89,7 +89,7 @@ export function createTufts(groundMask) {
         Q.setFromAxisAngle(Y, t.r);
         const tall = t.v === TUFT.reed ? 3.4 : t.v === TUFT.flower ? 1.1 : 1;
         const wide = t.v === TUFT.reed ? 0.9 : 1.3;
-        M.compose(V.set(t.x, surfaceY(t.x, t.z), t.z), Q, S.set(t.s * wide, t.s * tall, t.s * wide));
+        M.compose(V.set(t.x, groundLowY(t.x, t.z), t.z), Q, S.set(t.s * wide, t.s * tall, t.s * wide));
         mesh.setMatrixAt(i, M);
         if (t.v === TUFT.flower) c.copy(flowers[Math.floor(t.t * 97) % flowers.length]);
         else if (t.v === TUFT.reed) c.copy(reed).multiplyScalar(0.85 + 0.3 * t.t);
