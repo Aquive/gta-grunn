@@ -61,7 +61,7 @@ describe('OSM-bestemmingen', () => {
     const s = carSignsFromWays(ways);
     expect(s).toHaveLength(2);
     expect(s[0].z).toBeGreaterThan(0);
-    expect(s[0].p[0][0]).toBe('W:Centrum~N7;UMCG');
+    expect(s[0].p[0][0]).toMatch(/^W:Centrum~N7;UMCG(@[lsr])?$/);
     expect(s[1].x).toBeCloseTo(14, 0); // achterwaarts: begin van de weg
     expect(carSignsFromWays(ways, { accept: () => false })).toEqual([]);
   });
@@ -96,5 +96,27 @@ describe('fiets en handmatig', () => {
   it('OSM gaat voor handmatig op dezelfde plek', () => {
     const osm = [{ x: 0, z: 0, p: [['W:A', 1]] }], man = [{ x: 5, z: 5, p: [['W:B', 1]] }, { x: 500, z: 0, p: [['W:C', 1]] }];
     expect(combine(osm, man, []).map((p) => p.p[0][0])).toEqual(['W:A', 'W:C']);
+  });
+});
+
+describe('richtingspijlen op wegwijzers', () => {
+  it('sleutel met pijl round-trip', () => {
+    const k = wegwijzerKey('W', [{ name: 'Assen', ref: 'A28', dir: 'r' }, { name: 'Centrum', dir: 'l' }, { name: 'Station', dir: 'x' }]);
+    expect(k).toBe('W:Assen~A28@r;Centrum@l;Station');
+    expect(parseLines(k.slice(2))).toEqual([{ name: 'Assen', ref: 'A28', dir: 'r' }, { name: 'Centrum', ref: '', dir: 'l' }, { name: 'Station', ref: '' }]);
+    expect(wegwijzerKey('F', [{ name: 'a', dir: 'l' }])).toBe('F:a');
+  });
+  it('richting t.o.v. de rijrichting', async () => {
+    const { turnDir } = await import('../src/lib/wegwijzers.js');
+    const { project } = await import('../src/lib/coords.js');
+    const c = project(53.2194, 6.5665); // Centrum
+    expect(turnDir('Centrum', c.x, c.z + 500, 0)).toBe('s');      // zuid van centrum, rijdend naar noord
+    expect(turnDir('Centrum', c.x, c.z + 500, 270)).toBe('r');    // rijdend naar west: centrum ligt rechts (noord)
+    expect(turnDir('Centrum', c.x, c.z + 500, 90)).toBe('l');
+    expect(turnDir('Centrum', c.x, c.z + 500, 180)).toBeNull();   // achter ons
+    expect(turnDir('Nergens', 0, 0, 0)).toBeNull();
+  });
+  it('handmatige borden krijgen pijlen', () => {
+    expect(manualCarSigns().some((p) => /@[lsr]/.test(p.p[0][0]))).toBe(true);
   });
 });

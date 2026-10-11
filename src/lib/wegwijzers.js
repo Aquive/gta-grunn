@@ -9,6 +9,7 @@
  *   `K:86`               fietsknooppuntbordje (rood/wit)
  */
 import { faceRot } from './verkeersborden.js';
+import { project } from './coords.js';
 
 export const MAX_LINES = 3;
 const CAR_ROADS = new Set(['trunk', 'trunk_link', 'primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link']);
@@ -20,19 +21,19 @@ const unit = (dx, dz) => { const l = Math.hypot(dx, dz) || 1; return [dx / l, dz
 
 /** 'RING-Zuid' → 'Ring Zuid', 'RING' → 'Ring'; sleutel-onveilige tekens eruit. */
 export function cleanName(s) {
-  let t = String(s ?? '').trim().replace(/[~;:/|]/g, ' ').replace(/\s+/g, ' ');
+  let t = String(s ?? '').trim().replace(/[~;:/|@]/g, ' ').replace(/\s+/g, ' ');
   if (/^RING([- ]|$)/.test(t)) t = t.replace(/^RING[- ]?/, 'Ring ').trim();
   if (t.length > 4 && t === t.toUpperCase()) t = t[0] + t.slice(1).toLowerCase();
   return t.trim();
 }
 
-/** Tegelsleutel van regels [{name, ref?}]; null zonder regels. */
+/** Tegelsleutel van regels [{name, ref?, dir?}] (dir = 'l'|'s'|'r': pijl links/rechtdoor/rechts); null zonder regels. */
 export function wegwijzerKey(prefix, lines) {
   const out = [];
   for (const l of lines) {
     const name = cleanName(l.name), ref = l.ref == null ? '' : cleanName(l.ref).replace(/\s/g, '');
     if (!name && !ref) continue;
-    out.push(ref ? `${name}~${ref}` : name);
+    out.push((ref ? `${name}~${ref}` : name) + (prefix === 'W' && /^[lsr]$/.test(l.dir ?? '') ? `@${l.dir}` : ''));
     if (out.length >= (prefix === 'F' ? 2 : MAX_LINES)) break;
   }
   return out.length ? `${prefix}:${out.join(';')}` : null;
@@ -40,7 +41,32 @@ export function wegwijzerKey(prefix, lines) {
 
 /** Sleutelparameter → [{name, ref}] (tegenhanger van wegwijzerKey; voor het tekenen). */
 export function parseLines(param) {
-  return String(param ?? '').split(';').filter(Boolean).map((s) => { const i = s.lastIndexOf('~'); return i < 0 ? { name: s, ref: '' } : { name: s.slice(0, i), ref: s.slice(i + 1) }; });
+  return String(param ?? '').split(';').filter(Boolean).map((s0) => {
+    const m = /@([lsr])$/.exec(s0), s = m ? s0.slice(0, m.index) : s0, i = s.lastIndexOf('~');
+    const o = i < 0 ? { name: s, ref: '' } : { name: s.slice(0, i), ref: s.slice(i + 1) };
+    if (m) o.dir = m[1];
+    return o;
+  });
+}
+
+// ---- richting van een bestemming ten opzichte van de rijrichting ---------------------------------------------------------
+
+/** Globale ligging (lat/lon) van veelvoorkomende bestemmingen; ruw genoeg voor links/rechtdoor/rechts. */
+export const DEST_LATLON = {
+  Centrum: [53.2194, 6.5665], Station: [53.2110, 6.5646], UMCG: [53.2060, 6.5780], Oosterpoort: [53.2125, 6.5775],
+  'Ring Zuid': [53.1985, 6.5750], 'Ring Oost': [53.2150, 6.6000], 'Ring Noord': [53.2350, 6.5650], 'Ring West': [53.2200, 6.5250],
+  Hoogkerk: [53.2207, 6.4850], Zuidhorn: [53.2520, 6.4000], Assen: [53.0000, 6.5600], Delfzijl: [53.3300, 6.9200], Drachten: [53.1100, 6.1000],
+  Haren: [53.1700, 6.6100], Paterswolde: [53.1600, 6.5900], Peize: [53.1800, 6.5000], Winsum: [53.3300, 6.5200], Hoogezand: [53.1700, 6.7600],
+};
+
+/** 'l' | 's' | 'r' voor een bestemming gezien vanaf (x,z) bij rijrichting `bearing` (graden); null als de bestemming onbekend is. */
+export function turnDir(name, x, z, bearing, straight = 35) {
+  const ll = DEST_LATLON[name] ?? DEST_LATLON[cleanName(name)];
+  if (!ll) return null;
+  const p = project(ll[0], ll[1]);
+  const diff = ((compass(p.x - x, p.z - z) - bearing + 540) % 360) - 180; // + = rechtsom
+  if (Math.abs(diff) > 150) return null; // achter ons: geen pijl
+  return Math.abs(diff) <= straight ? 's' : diff < 0 ? 'l' : 'r';
 }
 
 // ---- OSM → bestemmingen --------------------------------------------------------------------------------------------
@@ -105,7 +131,7 @@ export function carSignsFromWays(ways, { before = 14, side = 4, mergeDist = 45, 
     else out.push({ ...c });
   }
   return out.map((o) => {
-    const lines = o.names.map((name, i) => ({ name, ref: i === 0 ? o.refs[0] : undefined }));
+    const lines = o.names.map((name, i) => ({ name, ref: i === 0 ? o.refs[0] : undefined, dir: turnDir(name, o.x, o.z, o.bearing) ?? undefined }));
     if (!lines.length) for (const r of o.refs.slice(0, MAX_LINES)) lines.push({ name: '', ref: r });
     const key = wegwijzerKey('W', lines);
     return key ? { kind: 'bord', x: r1(o.x), z: r1(o.z), p: [[key, faceRot(o.bearing)]], src: 'osm' } : null;
@@ -196,11 +222,11 @@ export function cycleSigns(nodes, paths, dests, { offset = 1.6, accept = () => t
 
 /**
  * Handmatig: grote kruispunten zonder `destination` in OSM. `at` = kruispunt (lokale m), `bearing` = rijrichting (graden, 0 = noord,
- * 90 = oost) van wie het bord moet lezen; het bord staat `before` m vóór het kruispunt, `side` m rechts van de rijrichting.
+ * 90 = oost) van wie het bord moet lezen; het bord staat `before` m vóór het kruispunt, `side` m rechts van de rijrichting; `pos` = vaste paalpositie (overschrijft dat).
  * Bestemmingen zijn een redelijke gok (geen officiële bewegwijzeringsplannen) en staan hier zodat ze eenvoudig te corrigeren zijn.
  */
 export const MANUAL_CAR = [
-  { id: 'paterswoldsew-westerhaven', at: [-711, 619], bearing: 0, lines: [['Centrum'], ['Hoogkerk', 'N355'], ['Zuidhorn', 'N355']] },
+  { id: 'paterswoldsew-westerhaven', at: [-711, 619], bearing: 0, pos: [-699, 646], lines: [['Centrum'], ['Hoogkerk', 'N355'], ['Zuidhorn', 'N355']] },
   { id: 'emmasingel-west', at: [-505, 732], bearing: 90, lines: [['Station'], ['Ring Zuid'], ['Assen', 'A28']] },
   { id: 'hereweg-van-west', at: [267, 798], bearing: 90, lines: [['Oosterpoort'], ['Ring Oost'], ['Delfzijl', 'N7']] },
   { id: 'hereweg-van-oost', at: [267, 798], bearing: 270, lines: [['Centrum'], ['Station'], ['Ring Zuid']] },
@@ -216,13 +242,14 @@ export function manualCarSigns(list = MANUAL_CAR, { before = 22, side = 4.5, acc
   for (const m of list) {
     const b = m.bearing * Math.PI / 180, dx = Math.sin(b), dz = -Math.cos(b), [rx, rz] = rightOf(dx, dz);
     let x = 0, z = 0, ok = false;
-    for (const back of [before, before + 8, before - 8, before + 18]) { // staat er niets vrij, dan iets eerder/later langs de weg
+    if (m.pos) { [x, z] = m.pos; ok = true; } // vaste plek (BGT-gecontroleerd: op het trottoir naast het fietspad, niet op het kruispuntvlak)
+    else for (const back of [before, before + 8, before - 8, before + 18]) { // staat er niets vrij, dan iets eerder/later langs de weg
       x = m.at[0] - dx * back + rx * side; z = m.at[1] - dz * back + rz * side;
       if (world) { const q = pushOffRoad(x, z, [rx, rz], world); if (!q) continue; x = q.x; z = q.z; }
       ok = true; break;
     }
     if (!ok || !accept(x, z)) continue;
-    const key = wegwijzerKey('W', m.lines.map(([name, ref]) => ({ name, ref })));
+    const key = wegwijzerKey('W', m.lines.map(([name, ref, dir]) => ({ name, ref, dir: dir ?? turnDir(name, m.at[0], m.at[1], m.bearing) ?? undefined })));
     if (key) out.push({ kind: 'bord', x: r1(x), z: r1(z), p: [[key, faceRot(m.bearing)]], src: 'handmatig' });
   }
   return out;
