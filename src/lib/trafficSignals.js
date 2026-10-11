@@ -5,8 +5,8 @@ export function trafficSignalState(timeSeconds, heading = 0) {
   const eastWest = Math.abs(Math.sin(heading)) > Math.abs(Math.cos(heading));
   const phase = eastWest ? 0 : SIGNAL_CYCLE / 2;
   const t = ((timeSeconds + phase) % SIGNAL_CYCLE + SIGNAL_CYCLE) % SIGNAL_CYCLE;
-  if (t < 9) return 'green';
-  if (t < 11) return 'amber';
+  if (t < 10) return 'green'; // 10 s groen, 1,5 s geel, 0,5 s allemaal rood
+  if (t < 11.5) return 'amber';
   return 'red';
 }
 
