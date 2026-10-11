@@ -110,7 +110,8 @@ const key = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
  */
 export function createLiftField(bridges = []) {
   const H = deckHeights(bridges);
-  const ramps = bridges.map((br, i) => ({ br, H: H[i], R: rampLength(H[i]), k: lateralFactor(H[i]) }));
+  // c/s/hl/hw: cos/sin en halve maten van het dek vooraf (zelfde rekensom als deckDistance, maar niet per aanroep)
+  const ramps = bridges.map((br, i) => ({ br, H: H[i], R: rampLength(H[i]), k: lateralFactor(H[i]), c: Math.cos(br.rot), s: Math.sin(br.rot), hl: br.length / 2, hw: br.width / 2 + DECK_MARGIN }));
   const cells = new Map();
   const zones = [];
   for (const r of ramps) {
@@ -135,7 +136,9 @@ export function createLiftField(bridges = []) {
     for (let i = 0; i < list.length; i++) {
       const r = list[i];
       if (r.H <= best) continue;
-      const v = rampProfile(deckDistance(x, z, r.br, r.k), r.H, r.R);
+      const px = x - r.br.x, pz = z - r.br.z;
+      const a = Math.abs(px * r.c + pz * r.s) - r.hl, b = Math.abs(-px * r.s + pz * r.c) - r.hw;
+      const v = rampProfile(Math.hypot(Math.max(a, 0), Math.max(b, 0) * r.k), r.H, r.R); // = deckDistance(x, z, r.br, r.k)
       if (v > best) best = v;
     }
     return best;

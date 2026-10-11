@@ -26,8 +26,16 @@ const BOAT_COLORS = ['#f2f2ee', '#1f3a66', '#2f6b45'];
 const IRON = '#25272a', TALUD_GREEN = '#58804a';
 
 /** Box met lokale assen (x = dwars, z = langs) → wereld: draai rond y en verplaats naar [x, y, z]. */
+// Sjabloon per maat (non-indexed BoxGeometry, met groepen): klonen + draaien + verplaatsen geeft per hoekpunt exact
+// dezelfde waarden als een nieuwe BoxGeometry (prep() maakt die toch non-indexed), maar zonder de opbouwkosten.
+const templates = new Map();
+function template(key, make) {
+  let t = templates.get(key);
+  if (!t) { t = make().toNonIndexed(); templates.set(key, t); }
+  return t.clone();
+}
 function box(w, h, d, x, y, z, rotY = 0) {
-  const g = new THREE.BoxGeometry(w, h, d);
+  const g = template(`box ${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
   g.rotateY(rotY);
   g.translate(x, y, z);
   return g;
@@ -207,10 +215,12 @@ export function buildCanals(city) {
   // eerst alle stukken van alle wateren, dan ontdubbelen: overlappende waterpolygonen geven anders dubbele muren (z-fighting)
   const kindsOf = new Map(waters.map((w) => [w, bankKinds(w, quayEdges(w), { inGreen, nearPaved, inBuilding })]));
   const pieces = dedupeWallPieces(waters.flatMap((w) => wallPieces(w, waters, bridges, 2, kindsOf.get(w), ([x, z]) => wetIndex.inWater(x, z))));
+  const piecesOf = new Map(waters.map((w) => [w, []])); // per water, in de oorspronkelijke volgorde
+  for (const q of pieces) piecesOf.get(q.w)?.push(q);
   for (const w of waters) {
     const edges = quayEdges(w);
     const kinds = kindsOf.get(w);
-    for (const p of pieces.filter((q) => q.w === w)) {
+    for (const p of piecesOf.get(w)) {
       const len = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
       const rot = Math.atan2(p.b[1] - p.a[1], p.b[0] - p.a[0]);
       const mx = (p.a[0] + p.b[0]) / 2, mz = (p.a[1] + p.b[1]) / 2;
@@ -256,14 +266,14 @@ export function buildCanals(city) {
       for (const q of alongEdge(e, 16, 3)) {
         if (nearBridge(q.x, q.z, 3) || probeWet(q.x + n[0] * 0.3, q.z + n[1] * 0.3)) continue;
         const bx = q.x + n[0] * 0.22, bz = q.z + n[1] * 0.22, y = top(bx, bz) + 0.12;
-        const post = new THREE.CylinderGeometry(0.11, 0.13, 0.5, 6, 1, true); post.translate(bx, y + 0.25, bz);
-        const cap = new THREE.CylinderGeometry(0.16, 0.12, 0.08, 6); cap.translate(bx, y + 0.54, bz);
+        const post = template('post', () => new THREE.CylinderGeometry(0.11, 0.13, 0.5, 6, 1, true)); post.translate(bx, y + 0.25, bz);
+        const cap = template('cap', () => new THREE.CylinderGeometry(0.16, 0.12, 0.08, 6)); cap.translate(bx, y + 0.54, bz);
         misc.push(prep(post, { color: IRON }), prep(cap, { color: IRON }));
         stats.bollards++;
       }
       for (const q of alongEdge(e, 16, 11)) {
         if (nearBridge(q.x, q.z, 3) || probeWet(q.x + n[0] * 0.3, q.z + n[1] * 0.3)) continue;
-        const ring = new THREE.TorusGeometry(0.1, 0.02, 3, 6);
+        const ring = template('ring', () => new THREE.TorusGeometry(0.1, 0.02, 3, 6));
         ring.rotateY(-rot); // ringvlak staat dwars op de muur
         ring.translate(q.x - n[0] * 0.03, top(q.x, q.z) - 0.55, q.z - n[1] * 0.03);
         misc.push(prep(ring, { color: IRON }));
@@ -368,6 +378,7 @@ export function buildCanals(city) {
     group.add(m);
   }
   group.userData.stats = stats;
+  templates.clear(); // sjablonen alleen tijdens het bouwen
   return { group, collisionPolygons, stats, houseboatGlow: hbs.glow };
 }
 

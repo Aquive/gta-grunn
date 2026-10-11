@@ -6,7 +6,7 @@ import { skyDirs } from './lib/dayclock.js';
 const SKY_R = 1400, CLOUD_COUNT = 40, CLOUD_Y = 300, CLOUD_SPAN = 1600;
 
 /** Kubus-envmap van 6 canvas-gradients (zenit -> horizon -> grond), gevoerd aan PMREM zodat water en lak de lucht spiegelen. */
-function skyEnvironment(renderer) {
+export function skyEnvironment(renderer) {
   const face = (stops) => {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
@@ -92,9 +92,10 @@ void main() {
 }
 `;
 
-export function createSky(scene, renderer) {
+/** `env`: al gemaakte omgevingsmap (main.js zet die vroeg, zodat shaders tijdens het laden al goed voorgecompileerd worden). */
+export function createSky(scene, renderer, env = skyEnvironment(renderer)) {
   const group = new THREE.Group();
-  scene.environment = skyEnvironment(renderer);
+  scene.environment = env;
 
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
