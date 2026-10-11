@@ -9,14 +9,14 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
-- [ ] Visuele controleronde langs alles wat 'niet in beeld gecontroleerd' is (bus, politie, belijning, wegwijzers, onderdoorgang, woonboten, parkeervakken, LOD, boerderij). (agent `beeldcheck`, Sonnet)
 - [ ] Bomen: echte impostor i.p.v. overgang op 120 m; ronde belichting bladkaartjes. (agent `impostor`, Opus)
 - [ ] Props/borden/geveldetails per tegel cullen. (agent `propcull`, Opus)
 
 ## Licht
+- [ ] Beeldcheck open: onderdoorgang Laan 1940-1945 — talud lijkt de doorgang aan de zuidkant dicht te zetten (rij door via `?x=-1560&z=726&h=5.1&time=night`); bus-binnenkant/deuren/reizigers/stuurrichting nog niet gezien (bus stopte niet in beeld).
 - [ ] Firefox: terugval `InstancedBatch` tekent ~35% meer driehoeken (geen per-instance culling); fps-winst niet hard gemeten (machine belast); Firefox mist `EXT_clip_control` (geen reversed depth) — z-fighting niet gecontroleerd; Playwright verwacht firefox-1555/webkit-2370 (`npx playwright install`). Testen: `?multidraw=0`.
 - [ ] Onderdoorgang: haltepaal, market, redLight, horse, countryside en posters geven geen yHint (staan nu niet bij onderdoorgangen); tweede Suikerzijdepad-stuk (x −1568…−1581) uitgesneden zonder dek.
-- [ ] Hoendiep-LOD: dither-overgang 400–480 m niet beoordeeld, schaduwen faden niet mee, BatchedMesh/ShaderMaterial in tegels niet gepatcht; nieuwe erfkleuren (YARD #948d7e, PAVED #8c877d) niet bij een boerderij bekeken (`?x=-1400&z=650&h=4.7`).
+- [ ] Hoendiep-LOD: schaduwen faden niet mee; BatchedMesh/ShaderMaterial in tegels niet gepatcht. (Beeld OK.)
 - [ ] Perf: `src/batchedCull.js` leunt op interne velden van three r186 (test bewaakt, terugval op three-culling) — bij three-upgrade nalopen; meten met `?perf=1` → `__perf.report()`, vergelijken met `?fpsopt=0`.
 - [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
 - [ ] Bushaltes: open deur toont alleen zwarte rubberlijst (geen lichte binnenkant); instappers verschijnen plots op 7 m; max 6 reizigers; deuren en reizigers niet in beeld gezien (`?x=6.9&z=527.9&h=3.2&time=12:00`); kruispuntvrij schuiven niet in beeld gecontroleerd.
@@ -37,10 +37,10 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Gevelverlichting: plafondlampen onder lage onderdoorgangen op ~1,7 m en niet langs de doorgang gedraaid; Delfiaweg- en Laan 1940-1945-tunnelverlichting niet in beeld (`?x=-1640&z=722&h=1.1&time=night&fresh=1`); 23 wandlampen + 20 overspanningen nog zonder gevel. Verkeerslichten (99): groen nu 10 s van 24 (was 9) — doorstroming opnieuw meten; wachtrijen tot 32 auto's.
 - [ ] Busstrook Gedempte Zuiderdiep en buskeertijd niet visueel gecontroleerd.
 - [ ] Bus: stuurrichting (teken) en binnenkant open deur niet in beeld gecontroleerd (`?x=6.9&z=527.9&h=3.2&time=12:00`, ook 23:00); geen derde deur; geen LOD (InstancedMesh, ~2450 driehoeken/bus, verwaarloosbaar); gelede bus (18 m) vraagt ander agent-formaat in `traffic.js`.
-- [ ] Woonboten: glas nu even ruw als de romp (0,7); LOD wisselt op celmidden (320 m-cellen, tot ~150 m verschil); daken bij lage kade (<2,2 m) steken nog uit; niet in beeld bekeken (`?x=-470&z=470&cam=-470,480&from=e&d=40&y=8`, ook 's nachts).
+- [ ] Woonboten: glas nu even ruw als de romp (0,7); LOD wisselt op celmidden (320 m-cellen); daken bij lage kade (<2,2 m) steken nog uit. (Beeld OK, `from=s`.)
 - [ ] Rosse buurt: rook/sigaretten +2 draw calls (nu 6); dichtheid Hoekstraat/Muurstraat 0,1 — feiten niet geverifieerd; botsing niet in beeld gecontroleerd (spawn `?x=-140.5&z=507.4`).
 - [ ] Bekijkmodus: torenframing (Martinitoren/Der Aa) en camerainkorting niet in beeld bekeken; camera tot 0,6 m van de gevel in steegjes; gevelstenen bestaan nog niet als data; geen gamepad-knop.
-- [ ] Politieauto's: striping, POLITIE-plaatsing en lichtkleuren niet in beeld gezien (`?wanted=3&time=night&copd=12`); geen halo (geen bloom-pass); afslagverbod-check alleen op het beste pad, startkant zonder voorganger.
+- [ ] Politieauto's: geen halo (geen bloom-pass); afslagverbod-check alleen op het beste pad, startkant zonder voorganger. (Beeld 's nachts OK.)
 - [ ] NDW-borden: J-codes volgen en.wikipedia-lijst, pictogrammen vereenvoudigd (D03, J15 schetsmatig); onbekende D02 → RO; F03-tijdonderborden soms dubbel; 10 palen > 4 m — nakijken; data ~2022, `npm run fetch:verkeersborden`. Spots: J13 `?x=-4191&z=834`, C19 `?x=-3547&z=478`, D02 `?x=-1108&z=496`.
 - [ ] Meubilair: bank-oriëntatie bij water/gevel alleen unit-getest; moderne/highway-lantaarn en afvalbak niet in beeld gecontroleerd; gaatjes in de bank zijn vlakjes (eventueel goedkopere texture).
 - [ ] Parkeervakken: symbolen en LADEN/LOSSEN niet in beeld bekeken; visgraathoek vaste schatting; haaks neus-in/-uit willekeurig; `parkeervakken.json` hangt af van `playArea`.
