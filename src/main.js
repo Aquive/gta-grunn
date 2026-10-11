@@ -40,6 +40,7 @@ import { createDevNotes } from './devNotes.js';
 import { applyPlaceFixes } from './lib/placeFixes.js';
 import { createMissionUi } from './missions-ui.js';
 import { createCar, stepCar, tuningFor } from './lib/car.js';
+import { wheelFootprint } from './lib/carModels.js';
 import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
 import { busStopsAtShelters } from './lib/abriPlacement.js';
@@ -535,7 +536,8 @@ async function main() {
     const actor = onFoot.actor;
     const pose = interpolatePose(prev, actor, acc / FIXED_DT);
     const carPose = onFoot.active ? car : pose;
-    const foot = footprintPose(carPose.x, carPose.z, carPose.heading, car.tuning.wheelbase / 2, car.tuning.width / 2 - 0.1);
+    const wfp = wheelFootprint(carMesh.kind ?? carKind); // banden per carrosserie (WHEEL_SPEC)
+    const foot = footprintPose(carPose.x, carPose.z, carPose.heading, wfp.hl, wfp.hw);
     const carFoot = rideSmooth(carPose.x, carPose.z, foot.y, foot.pitch, dt, foot.roll); // vering: zacht de stoep op/af (lib/rideSmooth.js)
     carMesh.group.position.set(carPose.x, carFoot.y, carPose.z);
     carMesh.group.rotation.set(carFoot.pitch, -carPose.heading, carFoot.roll, 'YXZ'); // oprit: kantelt mee; half op de stoep: rolt

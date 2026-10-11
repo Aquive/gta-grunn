@@ -68,3 +68,4 @@ Welke bron waarvoor, wat nog nuttig is en wat leeg bleek: `docs/databronnen-stat
 - Worktree `.superpowers/new-wt.sh <naam>`; landen `.superpowers/land.sh <naam> "<omschrijving>"`.
 - Stadsdata opnieuw na wijziging bouwscripts: `node scripts/build-city.mjs`.
 - Smoke: `node .superpowers/smoke.mjs http://localhost:5173/ "" "?time=night"`.
+- Wielmaten per carrosserie (radius, wielbasis, track, bodemvrijheid): `WHEEL_SPEC`/`wheelFootprint` in `src/lib/carModels.js` voedt mesh, verkeer, geparkeerd, politie en speler; koplamp-lichtvlek volgt het wegdek via `src/lib/beamDrape.js` (instance-attribuut `drape`, vertex-shader in `traffic.js`).
