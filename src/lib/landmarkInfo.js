@@ -47,7 +47,7 @@ function monumentInfo(b) {
   };
 }
 
-const SNAP_RADIUS = 60, SNAP_BIG_RADIUS = 40, SNAP_BIG_AREA = 200;
+const SNAP_RADIUS = 60, SNAP_BIG_RADIUS = 40, SNAP_BIG_AREA = 200, SNAP_BIG_DOMINANCE = 1.5;
 const SNAP_BIG = new Set(['kerk', 'museum', 'school', 'klooster', 'station', 'toren']);
 const STOP = new Set(['groningen', 'gebouw', 'huis', 'complex', 'oude', 'nieuwe', 'sint', 'museum', 'kerk']);
 const words = (s) => (s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOP.has(w));
@@ -56,16 +56,21 @@ const distToBox = (x, z, box) => Math.hypot(Math.max(box.minX - x, 0, x - box.ma
 /** Pand voor een item waarvan het punt buiten alle footprints ligt: naamovereenkomst ≤ 60 m, anders nabij groot pand. */
 export function snapBuilding(it, cand) {
   const iw = new Set(words(it.n));
-  let byName = null, byNameD = Infinity, big = null, bigD = Infinity;
+  let byName = null, byNameD = Infinity;
+  const bigs = []; // grote panden binnen SNAP_BIG_RADIUS
   for (const { b, box } of cand) {
     const d = distToBox(it.x, it.z, box);
     if (d > SNAP_RADIUS) continue;
     const bw = [...words(b.name), ...words(b.monument?.naam)];
     if (bw.some((w) => iw.has(w)) && d < byNameD) { byName = b; byNameD = d; }
     const area = (box.maxX - box.minX) * (box.maxZ - box.minZ);
-    if (SNAP_BIG.has(it.c) && d <= SNAP_BIG_RADIUS && area >= SNAP_BIG_AREA && d < bigD) { big = b; bigD = d; }
+    if (SNAP_BIG.has(it.c) && d <= SNAP_BIG_RADIUS && area >= SNAP_BIG_AREA) bigs.push({ b, d, area });
   }
-  return byName ?? big;
+  if (byName) return byName;
+  // grote-pand-snap alleen als dat pand duidelijk het grootste in de straal is (anders kan het een buurpand zijn)
+  if (!bigs.length) return null;
+  bigs.sort((p, q) => q.area - p.area);
+  return bigs.length === 1 || bigs[0].area >= SNAP_BIG_DOMINANCE * bigs[1].area ? bigs[0].b : null;
 }
 
 /**

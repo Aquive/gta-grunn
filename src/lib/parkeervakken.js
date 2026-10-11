@@ -190,7 +190,7 @@ export function textRuns(lines = LOAD_TEXT) {
  * vakken weg waar niet gemarkeerd kan worden (verhoogde stoep). `fill` (blauw/groen vlak) ligt onder `line` (lijnen en
  * symbolen): twee meshes met een eigen polygonOffset. Alleen gemarkeerde vakken en laden/lossen/taxi (gele lijnen) krijgen lijnen.
  */
-export function bayMarkings(bays, accept = () => true) {
+export function bayMarkings(bays, accept = () => true, roadPoint = null) {
   const line = { tris: [], colors: [] }, fill = { tris: [], colors: [] };
   const add = (set, tris, color) => { for (const t of tris) { set.tris.push(t); set.colors.push(color); } };
   for (const bay of bays) {
@@ -222,7 +222,9 @@ export function bayMarkings(bays, accept = () => true) {
     if (type === 'l' && len >= 3.6 && wid >= 1.5) {
       // 'LADEN LOSSEN' één keer per vak, in de lengterichting van het vak, letterbovenkant naar de weg (-v)
       const ux = Math.sin(h), uz = -Math.cos(h), vx = Math.cos(h), vz = Math.sin(h), cs = Math.min(0.16, (wid - 0.3) / 12);
-      for (const [x, y, w, hh] of textRuns()) add(line, quadTris(cx + ux * x * cs - vx * y * cs, cz + uz * x * cs - vz * y * cs, ux, uz, w * cs, hh * cs), BAY_COLORS.line);
+      // wegkant per vak (`roadPoint(x, z)` = dichtstbijzijnde wegpunt [x, z]): ligt de weg aan de +v-kant, dan de tekst 180° draaien
+      const rp = roadPoint?.(cx, cz), f = rp && (rp[0] - cx) * vx + (rp[1] - cz) * vz > 0 ? -1 : 1;
+      for (const [x, y, w, hh] of textRuns()) add(line, quadTris(cx + (ux * x - vx * y) * cs * f, cz + (uz * x - vz * y) * cs * f, ux, uz, w * cs, hh * cs), BAY_COLORS.line);
     }
     const tint = type === 'i' ? BAY_COLORS.blue : type === 'e' ? BAY_COLORS.green : null;
     if (!tint) continue;
@@ -314,6 +316,21 @@ export function parkedFromBays(bays, { size = null, blocked = () => false, ringO
 /** Oude straatrand-auto's weg waar echte vakken liggen, daarna de vak-auto's erbij. */
 export function mergeParked(roadCars, bayCars, cells) {
   return [...roadCars.filter((c) => !inBay(cells, c.x, c.z, 1.4)), ...bayCars];
+}
+
+/** Dichtstbijzijnde wegpunt [x, z] (binnen `max` m) voor `bayMarkings`; `index` = createSegIndex(roads). */
+export function roadPointNear(index, max = 25) {
+  return (x, z) => {
+    let best = null, bd = max;
+    const ci = Math.floor(x / index.cell), cj = Math.floor(z / index.cell), r = Math.ceil(max / index.cell);
+    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (const s of index.cells.get(`${ci + i},${cj + j}`) ?? []) {
+      const ex = s.b[0] - s.a[0], ez = s.b[1] - s.a[1], l2 = ex * ex + ez * ez || 1;
+      const t = Math.max(0, Math.min(1, ((x - s.a[0]) * ex + (z - s.a[1]) * ez) / l2));
+      const px = s.a[0] + ex * t, pz = s.a[1] + ez * t, d = Math.hypot(x - px, z - pz);
+      if (d < bd) { bd = d; best = [px, pz]; }
+    }
+    return best;
+  };
 }
 
 /**
