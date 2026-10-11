@@ -16,6 +16,23 @@ function paint(geo, colour) {
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return g;
 }
+/** Haalt driehoeken met (bijna) nul oppervlak weg (draaiprofielen met punten op de as). Verwacht een niet-geïndexeerde geometrie. */
+function dropDegenerate(g) {
+  const pos = g.attributes.position.array, keep = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let t = 0; t < pos.length / 9; t++) {
+    a.fromArray(pos, t * 9); b.fromArray(pos, t * 9 + 3); c.fromArray(pos, t * 9 + 6);
+    if (b.sub(a).cross(c.sub(a)).lengthSq() > 1e-12) keep.push(t);
+  }
+  if (keep.length === pos.length / 9) return g;
+  const out = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(g.attributes)) {
+    const n = attr.itemSize, arr = new Float32Array(keep.length * 3 * n);
+    keep.forEach((t, i) => arr.set(attr.array.subarray(t * 3 * n, t * 3 * n + 3 * n), i * 3 * n));
+    out.setAttribute(name, new THREE.BufferAttribute(arr, n));
+  }
+  return out;
+}
 const merge = (parts) => mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
 
 const box = (w, h, d, x, y, z, colour) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), colour);
@@ -53,13 +70,25 @@ export function classicLampGeometry() {
   const rod = (a) => tube([Math.cos(a) * 0.15, 3.68, Math.sin(a) * 0.15], [Math.cos(a) * 0.15, 4.27, Math.sin(a) * 0.15], 0.012, black, 4);
   return merge([
     lathe([[0.07, 0], [0.07, 1.4], [0.062, 1.43], [0.05, 1.46]], black, 10), // onderhul Ø 14 cm met overgangsrand
-    cyl(0.05, 0.05, 2.2, 0, 2.55, 0, black, 10), // mast Ø 10 cm
+    paint(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 10, 1, true).translate(0, 2.55, 0), black), // mast Ø 10 cm (zonder deksels: ze zitten in de hul en de kraag)
     lathe([[0.0, 3.6], [0.175, 3.6], [0.175, 3.68], [0.0, 3.68]], black, 12), // kraag Ø 35 cm
     paint(new THREE.CylinderGeometry(0.125, 0.125, 0.55, 10, 1, true).translate(0, 3.955, 0), GLOW), // glas
     rod(0.4), rod(2.5), rod(4.6),
     lathe([[0.0, 4.27], [0.5, 4.27], [0.5, 4.29], [0.12, 4.4], [0.0, 4.41]], cap, 14), // schijfkap Ø 1 m
     cyl(0.04, 0.05, 0.05, 0, 4.43, 0, black, 8), // dopje
-  ]);
+  ].map(dropDegenerate));
+}
+
+/** Verre variant van de klassieke lantaarn (voorbij ~70 m, props.js `lampenlod`): zelfde omtrek en gloeiend glas, zonder staafjes,
+ *  hul en kraagrand, met weinig segmenten (~80 driehoeken i.p.v. ~310). */
+export function classicLampFarGeometry() {
+  const black = '#1f2224', cap = '#2a2e31';
+  return merge([
+    paint(new THREE.CylinderGeometry(0.06, 0.06, 3.6, 5, 1, true).translate(0, 1.8, 0), black), // mast (hul en mast in één)
+    lathe([[0.0, 3.6], [0.175, 3.6], [0.175, 3.68], [0.0, 3.68]], black, 6), // kraag
+    paint(new THREE.CylinderGeometry(0.125, 0.125, 0.55, 6, 1, true).translate(0, 3.955, 0), GLOW), // glas
+    lathe([[0.0, 4.27], [0.5, 4.27], [0.12, 4.4], [0.0, 4.41]], cap, 8), // schijfkap
+  ].map(dropDegenerate));
 }
 
 /** Moderne slanke mast (6 m) met gebogen arm en plat LED-armatuur over de weg (arm 1,2 m naar +x). */
@@ -93,6 +122,7 @@ export function highwayLampGeometry() {
   ]);
 }
 
+export const LAMP_FAR_GEOMETRIES = Object.freeze({ classic: classicLampFarGeometry });
 export const LAMP_GEOMETRIES = Object.freeze({ classic: classicLampGeometry, modern: modernLampGeometry, highway: highwayLampGeometry });
 
 // ---- Gevel- en kabelverlichting (gemeente: wandverlichting, overspanningsverlichting) --------------------------------

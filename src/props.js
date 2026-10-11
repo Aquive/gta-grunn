@@ -11,7 +11,7 @@ import { buildTreeBatches } from './treeModels.js';
 import { surfaceY, baseY, underDeck, inSleuf, groundLowY, groundY, getLiftField } from './lib/surface.js';
 import { isLargeBridge, bridgeLamps, underpassLamps, ceilingLampY, sagCurve, sagLampY } from './lib/brugVerlichting.js';
 import { lampStyleOf, LAMP_STYLES, CONTAINER_COLOURS } from './lib/lampStyles.js';
-import { LAMP_GEOMETRIES, wallLampGeometry, spanLampGeometry, spanCableGeometry, deckLampGeometry, ceilingLampGeometry } from './lib/furnitureModels.js';
+import { LAMP_GEOMETRIES, LAMP_FAR_GEOMETRIES, wallLampGeometry, spanLampGeometry, spanCableGeometry, deckLampGeometry, ceilingLampGeometry } from './lib/furnitureModels.js';
 import { stopId } from './lib/abriPosters.js';
 import { boardLayout } from './lib/stopBoard.js';
 import { ABRI_FOOTPRINT, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, abriSignQuads, createPosterAtlas } from './abri.js';
@@ -35,6 +35,13 @@ function part(b, lx, ly, lz, ry = 0) {
   Q.setFromAxisAngle(Y, ry);
   LOCAL.compose(V.set(lx, ly, lz), Q, ONE);
   return M.multiplyMatrices(b, LOCAL);
+}
+
+/** Afstand (m, xz) waarachter lantaarns de goedkope verre variant krijgen. */
+const LAMP_LOD_DIST = 70;
+/** `?lampenlod=0` = geen verre lantaarnvariant (A/B-metingen). */
+function lampLodEnabled() {
+  try { return new URLSearchParams(location.search).get('lampenlod') !== '0'; } catch { return true; }
 }
 
 function instanced(geometry, material, count, castShadow = true) {
@@ -179,9 +186,18 @@ export function buildProps(city) {
     const counts = styleNames.map(() => 0);
     styleOf.forEach((s, i) => { slot[i] = counts[s]++; });
     const material = getLampMaterial();
+    const lodMeshes = [];
     const meshes = styleNames.map((n, s) => {
       const m = instanced(LAMP_GEOMETRIES[n](), material, counts[s]);
       m.name = `lantaarns-${n}`;
+      // verre variant (cellCull.js wisselt per instance op afstand); `?lampenlod=0` = uit
+      if (LAMP_FAR_GEOMETRIES[n] && lampLodEnabled() && counts[s] > 1) {
+        const far = instanced(LAMP_FAR_GEOMETRIES[n](), material, counts[s]);
+        far.name = `lantaarns-${n}-ver`; far.count = 0;
+        far.userData.noLift = far.userData.lifted = true; // volgt de matrices van de nabije mesh (cellCull)
+        m.userData.lodFar = { mesh: far, dist: LAMP_LOD_DIST };
+        lodMeshes.push(far);
+      }
       return m;
     });
     const white = new THREE.Color('#ffffff'), dead = new THREE.Color('#999999');
@@ -226,7 +242,7 @@ export function buildProps(city) {
       },
       isBroken: (i) => breakables.isBroken(i),
     };
-    group.add(...meshes.filter((m, s) => counts[s] > 0));
+    group.add(...meshes.filter((m, s) => counts[s] > 0), ...lodMeshes);
   }
 
   // Wandverlichting (aan de gevel) en overspanningsverlichting (kabel tussen twee gevels): statisch, in wereldcoördinaten samengevoegd
