@@ -41,7 +41,7 @@ import { createMonumentSign } from './monumentSign.js';
 import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
 import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
 import { createArrow } from './arrow.js';
-import { loadResume, saveResume, resumeState, wantsResume } from './lib/devResume.js';
+import { loadResume, saveResume, resumeState, wantsResume, resumeDate } from './lib/devResume.js';
 import { createDevNotes } from './devNotes.js';
 import { applyPlaceFixes } from './lib/placeFixes.js';
 import { createMissionUi } from './missions-ui.js';
@@ -66,7 +66,7 @@ import { flowWeightsFor } from './lib/ndwIntensity.js';
 import { createTrafficMeshes } from './traffic.js';
 import { taxiOptions } from './lib/taxi.js';
 import { createWeather } from './weather.js';
-import { parseDateParam } from './lib/sun.js';
+import { parseDateParam, formatDate } from './lib/sun.js';
 import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
 import { buildWallAds } from './billboards.js';
@@ -379,10 +379,13 @@ async function main() {
 
   const q = new URLSearchParams(location.search);
   initLang();
-  const weather = createWeather(scene, world.userData.roadMaterials, { rain: q.get('weather') === 'rain' || (q.get('weather') === 'auto' && rainOnDate(parseDateParam(location.search))) }); scene.add(weather.points); // weather=auto: regenkans per maand (lib/season.js)
-  lt('weather');
   // dev: na herladen verder waar je was (lib/devResume.js); ?fresh=1 of een expliciete ?x=&z= gaat voor
   const resume = import.meta.env.DEV && wantsResume(q) ? loadResume(sessionStorage) : null;
+  const gameDate = resumeDate(q, resume); // ?date= of de vorige sessie, anders vandaag
+  const daySearch = new URLSearchParams(location.search); if (gameDate) daySearch.set('date', gameDate);
+  const searchWithDate = `?${daySearch}`;
+  const weather = createWeather(scene, world.userData.roadMaterials, { rain: q.get('weather') === 'rain' || (q.get('weather') === 'auto' && rainOnDate(parseDateParam(searchWithDate))) }); scene.add(weather.points); // weather=auto: regenkans per maand (lib/season.js)
+  lt('weather');
   const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
     ? { x: Number(q.get('x')), z: Number(q.get('z')), heading: Number(q.get('h')) || 0 }
     : resume ? { x: resume.x, z: resume.z, heading: resume.h } : city.spawn;
@@ -395,7 +398,7 @@ async function main() {
   scene.add(onFoot.group);
   lt('car+onFoot');
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
-  const sky = createSky(scene, renderer, skyEnv); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
+  const sky = createSky(scene, renderer, skyEnv); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials(), searchWithDate);
   lt('vehicles+sky+day');
   if (q.get('debug') === '1') window.__game = { bordenNdw, car, grid, onFoot, traffic, parked, carMesh, vehicles, props, market, city, renderer, scene, day, get camera() { return camera; } };
   if (resume && !q.has('time')) day.hours = resume.hours;
@@ -546,7 +549,7 @@ async function main() {
   if (fpsOpt()) { const skip = []; scene.traverse((o) => { if (SHADOW_PASS_SKIP.includes(o.name)) skip.push(o); }); skipInShadowPass(renderer, skip); }
   chase.snap();
   // dev: stand elke seconde bewaren (herladen = verder hier); F8 = melding naar de backlog-inbox
-  const devState = () => resumeState({ x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading, foot: onFoot.active, hours: day.hours });
+  const devState = () => resumeState({ x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading, foot: onFoot.active, hours: day.hours, date: formatDate(day.date) });
   const devNotes = import.meta.env.DEV && !inspect ? createDevNotes({ game, state: devState, canvas: renderer.domElement }) : null;
   let lastResumeSave = 0;
   const statsEl = q.get('stats') === '1' ? document.getElementById('help') : null; // dev-only

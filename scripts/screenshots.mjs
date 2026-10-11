@@ -5,6 +5,9 @@ import { GPU_ARGS } from './lib/browserArgs.mjs';
 
 const PORT = process.env.PORT ?? '5179';
 const URL = `http://localhost:${PORT}/`;
+// Vaste speldatum (zomer, middag 21 juni), zodat zon, seizoen en bladkleur niet per dag van het jaar wisselen.
+const DATE = '2026-06-21';
+const withDate = (q) => (/[?&]date=/.test(q) ? q : `${q}${q.includes('?') ? '&' : '?'}date=${DATE}`);
 const spots = [
   { name: 'titel', query: '', noKey: true },
   { name: 'spawn', query: '' },
@@ -201,7 +204,7 @@ try {
   browser = await chromium.launch({ args: GPU_ARGS });
   for (const spot of spots.filter((s) => !only || only.has(s.name))) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    await page.goto(URL + spot.query);
+    await page.goto(URL + withDate(spot.query));
     await page.waitForSelector('canvas');
     await page.waitForTimeout(1500);
     await page.waitForTimeout(500);
