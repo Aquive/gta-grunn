@@ -91,6 +91,27 @@ export function typicalWeekday(feedStart, feedEnd) {
   return s <= feedEnd ? s : feedStart;
 }
 
+const shiftYmd = (ymd, n) => { const d = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8) + n)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; };
+
+/**
+ * Representatieve dagen {wk,sa,su} (dinsdag + zaterdag/zondag erna) binnen de feed: de week met de
+ * mediane hoeveelheid actieve diensten. De eerste weken van een feed zijn vaak dun (de oude dienstregeling
+ * loopt nog uit; in de feed van 10-10-2026 had zondag 18-10 maar 531 diensten tegen ~1065 later), waardoor
+ * de meeste lijnen geen zondagritten kregen.
+ */
+export function representativeDays(rows, feedStart, feedEnd) {
+  const count = new Map();
+  for (const r of rows) if (r.exception_type === '1') count.set(r.date, (count.get(r.date) ?? 0) + 1);
+  const weeks = [];
+  for (let t = typicalWeekday(feedStart, feedEnd); t <= feedEnd && shiftYmd(t, 5) <= feedEnd; t = shiftYmd(t, 7)) {
+    const days = { wk: t, sa: shiftYmd(t, 4), su: shiftYmd(t, 5) };
+    weeks.push({ days, n: (count.get(days.wk) ?? 0) + (count.get(days.sa) ?? 0) + (count.get(days.su) ?? 0) });
+  }
+  if (!weeks.length) { const wk = typicalWeekday(feedStart, feedEnd); return { wk, sa: shiftYmd(wk, 4), su: shiftYmd(wk, 5) }; }
+  weeks.sort((a, b) => a.n - b.n || (a.days.wk < b.days.wk ? -1 : 1));
+  return weeks[Math.floor((weeks.length - 1) / 2)].days;
+}
+
 export const DAY_FROM = 7 * 3600, DAY_TO = 19 * 3600;
 export const DAY_TYPES = ['wk', 'sa', 'su'];
 

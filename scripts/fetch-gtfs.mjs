@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { DAY_TYPES, toSeconds, parseCsvLine, headerIndex, splitStopName, boundsToLatLon, activeServices, typicalWeekday, buildGtfsLines } from '../src/lib/gtfs.js';
+import { DAY_TYPES, toSeconds, parseCsvLine, headerIndex, splitStopName, boundsToLatLon, activeServices, representativeDays, buildGtfsLines } from '../src/lib/gtfs.js';
 
 const URL_FEED = 'https://gtfs.ovapi.nl/nl/gtfs-nl.zip';
 const ZIP = '.cache/gtfs/gtfs-nl.zip';
@@ -48,10 +48,15 @@ async function main() {
 
   let feed = {};
   for await (const { line, idx } of rows('feed_info.txt')) { const f = parseCsvLine(line); feed = { version: f[idx.feed_version], start: f[idx.feed_start_date], end: f[idx.feed_end_date] }; }
-  const date = dateArg ?? typicalWeekday(feed.start, feed.end);
-  // zaterdag en zondag in dezelfde week als de werkdag (dinsdag): +4 en +5 dagen
+  const cal = [];
+  for await (const { line, idx } of rows('calendar_dates.txt')) {
+    const f = parseCsvLine(line);
+    cal.push({ service_id: f[idx.service_id], date: f[idx.date], exception_type: f[idx.exception_type] });
+  }
   const shift = (ymd, n) => { const d = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8) + n)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`; };
-  const dayDates = { wk: date, sa: shift(date, 4), su: shift(date, 5) };
+  // --date=<dinsdag> forceert een week; anders de mediane week van de feed (zie representativeDays)
+  const dayDates = dateArg ? { wk: dateArg, sa: shift(dateArg, 4), su: shift(dateArg, 5) } : representativeDays(cal, feed.start, feed.end);
+  const date = dayDates.wk;
   console.log('feed', feed, 'dienstregelingsdagen', dayDates);
 
   const stops = new Map(), allNames = new Map();
@@ -76,12 +81,6 @@ async function main() {
     routes.set(f[idx.route_id], { ref: f[idx.route_short_name], longName: f[idx.route_long_name], agency: agencies.get(f[idx.agency_id]) ?? f[idx.agency_id], color: `#${f[idx.route_color] || '777777'}`, textColor: `#${f[idx.route_text_color] || 'ffffff'}` });
   }
 
-  const cal = [], wanted = Object.values(dayDates);
-  for await (const { line, idx } of rows('calendar_dates.txt')) {
-    if (!wanted.some((d) => line.includes(d))) continue;
-    const f = parseCsvLine(line);
-    cal.push({ service_id: f[idx.service_id], date: f[idx.date], exception_type: f[idx.exception_type] });
-  }
   const services = Object.fromEntries(DAY_TYPES.map((k) => [k, activeServices(cal, dayDates[k])]));
   console.log('diensten op de dagen', DAY_TYPES.map((k) => `${k}=${services[k].size}`).join(' '));
 
