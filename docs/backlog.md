@@ -10,7 +10,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Cel-culling voor context-gebouwen en gebouwmeshes per tegel; Hoendiep-schaduw mee-ditheren. (agent `cellen2`, Sonnet)
 - [ ] buildings.bin (10 MB) verkleinen (v6) en tegels streamen. (agent `streamen`, Opus)
-- [ ] Plafondlampen onderdoorgang, glans woonbootglas, heater-botsing, uitritten, minimaplabels. (agent `rest6`, Sonnet)
 
 ## Licht
 - [ ] Schaduw/seizoen: werpers >45 m (Martinitoren) of >600 m zonwaarts vallen bij heel lage zon buiten het frustum; 3–6° breder testen; lage-zon-lichtbijsturing (`LOW_SUN_SKY`/`LOW_SUN_SUN` in `dayclock.js`) is een smaakkeuze.
@@ -27,7 +26,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Kades rest: credit-URL's waterschappen blijven homepages (alleen een niet-stabiele PDF van Noorderzijlvest gevonden); grens Eemsboezem/Electra zelf uit AHN afgeleid.
 - [ ] Verkeer: kant 2902 (Hoogkerk) geeft nog de meeste 'wielen op stoep' — smalle eilandstrook (~1,5 m) naast de rijstrook, rijstrook-offset daar bijstellen (`?x=-1519&z=656&h=1.0`); `roadSpecks` (vlakjes <8 m² → asfalt) effect niet geteld; bochtpaden fietsers niet in beeld gecontroleerd (`?x=202&z=662&h=3.2`).
 - [ ] Eilanden: geen harde bandbotsing (2D-fysica); doorsteek en 24 nieuwe vluchtheuvels niet in beeld gecontroleerd (x=-17.4, z=-361).
-- [ ] Studenten: drinkhand in beeld nakijken (MOUTH_HAND y 1,5, opnieuw gebakken); terrasbotsing per set niet in beeld gecontroleerd; heaters zonder botsing.
+- [ ] Studenten: drinkhand en terrasbotsing niet in beeld gecontroleerd.
 - [ ] NDW-drukte: alleen zondag ~12:00 gemeten (actuele minuutwaarde) — fetch herhalen op een werkdag in de spits (`npm run fetch:ndw-intensiteit -- --herhaal=N`); tijdvakken niet gekoppeld aan `dayclock`; Hoendiep '35% te rustig' niet bevestigd.
 - [ ] Autohoogte: bus-wielbasis speler 6 m vs. mesh 6,7 m (vastgepind in `car.test`); politie zonder eigen speler-tuning. A-brug-spawn: `?fresh=1&x=-466&z=310.4&h=-1.47`.
 - [ ] Inritten: hellingen effen gekleurd (geen bestratingstextuur); korte trede aan uiteinden randhelling mogelijk; BGT-uitrit zonder OSM-weg alleen bij stoep-/flat-buur; `inrittenFor` (~75 ms) kan naar build-time.
@@ -36,18 +35,17 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Straatmaterialen rest: Trompkade-fix (straatnaam-buur, `lifted` 0,03) niet in beeld bevestigd (`?x=655&z=520&h=3.14`); `rijklinker90`/`keperGeel90` bestaan maar geen straat ingesteld (bron nodig); natuursteen rond Der Aa-kerk; goot/contextring/brugzijkant niet in beeld gecontroleerd.
 - [ ] Politie: terugsnappen naar de weg bij rammen (>15 m, `COP.offRoadFree`) niet in beeld gecontroleerd (`?wanted=3`).
 - [ ] Voetgangers: haarzwaai hangt aan looptempo-fase i.p.v. werkelijke snelheid; rok LOD1 snijdt 3,4 cm (pas vanaf 60 m); niet in beeld bekeken (`?lineup=x,z`).
-- [ ] Belijning: 'BUS'-tekst en fietssymbolen (om de 32 m) niet in beeld bekeken (`?x=-688&z=98` Westersingel); uitritten zonder tanden; eenrichtingspijl per strook alleen bij `lanes`-tag; minimap-pijltjes niet gezien.
-- [ ] Gevelverlichting: plafondlampen onder lage onderdoorgangen op ~1,7 m en niet langs de doorgang gedraaid; Delfiaweg- en Laan 1940-1945-tunnelverlichting niet in beeld (`?x=-1640&z=722&h=1.1&time=night&fresh=1`); 23 wandlampen + 20 overspanningen nog zonder gevel. Verkeerslichten (99): groen nu 10 s van 24 (was 9) — doorstroming opnieuw meten; wachtrijen tot 32 auto's.
+- [ ] Belijning: 'BUS'-tekst en fietssymbolen (om de 32 m) niet in beeld bekeken (`?x=-688&z=98` Westersingel); eenrichtingspijl per strook alleen bij `lanes`-tag; minimap-pijltjes niet gezien.
+- [ ] Gevelverlichting: Delfiaweg- en Laan 1940-1945-tunnelverlichting niet in beeld (`?x=-1640&z=722&h=1.1&time=night&fresh=1`); 23 wandlampen + 20 overspanningen zonder gevel. Verkeerslichten (99): groen 10 s van 24 — doorstroming opnieuw meten; wachtrijen tot 32 auto's.
 - [ ] Busstrook Gedempte Zuiderdiep en buskeertijd niet visueel gecontroleerd.
 - [ ] Bus: stuurrichting (teken) en binnenkant open deur niet in beeld gecontroleerd (`?x=6.9&z=527.9&h=3.2&time=12:00`, ook 23:00); geen derde deur; geen LOD (InstancedMesh, ~2450 driehoeken/bus, verwaarloosbaar); gelede bus (18 m) vraagt ander agent-formaat in `traffic.js`.
-- [ ] Woonboten: glas nu even ruw als de romp (0,7); LOD wisselt op celmidden (320 m-cellen); daken bij lage kade (<2,2 m) steken nog uit. (Beeld OK, `from=s`.)
+- [ ] Woonboten: donker (onverlicht) glas nog ruwheid 0,7 (alleen `glow`=1 glanst); LOD wisselt op celmidden (320 m-cellen); daken bij lage kade (<2,2 m) steken nog uit.
 - [ ] Rosse buurt: rook/sigaretten +2 draw calls (nu 6); dichtheid Hoekstraat/Muurstraat 0,1 — feiten niet geverifieerd; botsing niet in beeld gecontroleerd (spawn `?x=-140.5&z=507.4`).
 - [ ] Bekijkmodus: torenframing (Martinitoren/Der Aa) en camerainkorting niet in beeld bekeken; camera tot 0,6 m van de gevel in steegjes; gevelstenen bestaan nog niet als data; geen gamepad-knop.
 - [ ] Politieauto's: geen halo (geen bloom-pass); afslagverbod-check alleen op het beste pad, startkant zonder voorganger. (Beeld 's nachts OK.)
 - [ ] NDW-borden: J-codes volgen en.wikipedia-lijst, pictogrammen vereenvoudigd (D03, J15 schetsmatig); onbekende D02 → RO; F03-tijdonderborden soms dubbel; 10 palen > 4 m — nakijken; data ~2022, `npm run fetch:verkeersborden`. Spots: J13 `?x=-4191&z=834`, C19 `?x=-3547&z=478`, D02 `?x=-1108&z=496`.
 - [ ] Meubilair: bank-oriëntatie bij water/gevel alleen unit-getest; moderne/highway-lantaarn en afvalbak niet in beeld gecontroleerd; gaatjes in de bank zijn vlakjes (eventueel goedkopere texture).
 - [ ] Parkeervakken: symbolen en LADEN/LOSSEN niet in beeld bekeken; visgraathoek vaste schatting; haaks neus-in/-uit willekeurig; `parkeervakken.json` hangt af van `playArea`.
-- [ ] Wikidata: minimap mijdt alleen Wikidata-labels onderling.
 - [ ] Gemeentebomen: 16 bomen nog weggefilterd (diep in rijbaan, `GEM_ROAD_EDGE_MARGIN` 2,5 m); 90 lege boomspiegels bewust leeg (gekapt/herplant); maandelijks verversen met `npm run fetch:bomen`.
 - [ ] Groninger Museum: egaal gekleurd zonder glasreflectie; trommel-kade alleen gemeten (`?x=-6.6&z=800&h=0`). Overzicht: `?cam=museum&from=e&d=110&y=22`.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
