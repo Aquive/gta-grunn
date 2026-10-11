@@ -10,7 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 ## Licht
-- [ ] Perf: `lantaarns-classic` volgende grote post (285 × 384 driehoeken = 109k op de markt, 198k bij `?x=-200&z=500`) — goedkoper model of LOD. Nog naamloze meshes: Standard in Group (166 inst., 48k, castShadow), Lambert in Group (73k), LineSegments in `facades.js`/`landmarks.js`.
+- [ ] (agent `lantaarnlod`, Sonnet) Perf: `lantaarns-classic` volgende grote post (285 × 384 driehoeken = 109k op de markt, 198k bij `?x=-200&z=500`) — goedkoper model of LOD. Nog naamloze meshes: Standard in Group (166 inst., 48k, castShadow), Lambert in Group (73k), LineSegments in `facades.js`/`landmarks.js`.
 - [ ] Na middernacht: busvloot en abri-dienstregelingen houden het dagtype van bij het laden (`abriItems` krijgt dagtype als string); volgers-op-dek-fix (`surfaceAlong` in crowd.js) alleen met mock getest. Nog open uit eindreview: herkomst/licentie abri-poster `ptt-tegenwind.webp` vastleggen (L7).
 - [ ] Impostor-terugval (bake mislukt): alle bomen vertakt getekend zonder grens — kan fps kosten; eventueel begrenzen op grotere straal. Framefout-melding toont max 5 unieke fouten.
 - [ ] Verkeerscull (`?trafficcull=0`): cull draait vóór de camera-update (1 frame achter, ruime marge) — bij snel draaien kan aan de schermrand iets opduiken; netter is cullen ná de camera-update. LOD-wissel rijdende auto's op 75 m mogelijk zichtbaar bij lage camera.
