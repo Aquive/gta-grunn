@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCarMesh, carProfile } from './car-mesh.js';
-import { POLICE_KINDS, BAR_WIDTH, ATLAS, RECTS, SPAN_Y, HOOD_SPAN, COLORS, faceClass, livUV, lampLayout } from './lib/policeLivery.js';
+import { glowLayout, POLICE_KINDS, BAR_WIDTH, ATLAS, RECTS, SPAN_Y, HOOD_SPAN, COLORS, faceClass, livUV, lampLayout } from './lib/policeLivery.js';
 
 // Politieauto-carrosserieën: de generieke autovormen uit car-mesh.js (stationwagon, compacte MPV, bestelbus) samengevoegd tot
 // één geometrie per soort (vertexkleur voor ruiten/banden/lampen, UV's naar de striping-atlas voor de lak).
@@ -86,8 +86,8 @@ export function drawPoliceAtlas(ctx) {
       const X = (z) => rx + rw * (frontOnRight ? 1 - (z + p.L / 2) / p.L : (z + p.L / 2) / p.L); // z = autoruimte, -L/2 = voor
       const Y = (y) => y0 + ry + rh * (1 - y / span);
       ctx.fillStyle = COLORS.white; ctx.fillRect(rx, y0 + ry, rw, rh);
-      // Battenburg: twee rijen blauw/geel blokken, schaakbordversprong
-      const bz0 = -p.L / 2 + 0.5, bz1 = p.L / 2 - 0.3, bl = 0.42, rows = [[0.36, 0.52], [0.52, 0.68]];
+      // Battenburg: twee rijen blauw/geel blokken (schaakbordversprong) laag op de flank, daarboven blauwe band en rode streep
+      const bz0 = -p.L / 2 + 0.5, bz1 = p.L / 2 - 0.3, bl = 0.42, rows = [[0.2, 0.33], [0.33, 0.46]];
       rows.forEach(([ya, yb], r) => {
         for (let z = bz0, i = 0; z < bz1; z += bl, i++) {
           ctx.fillStyle = (i + r) % 2 ? COLORS.yellow : COLORS.blue;
@@ -95,14 +95,15 @@ export function drawPoliceAtlas(ctx) {
           ctx.fillRect(Math.min(xa, xb), Y(yb), Math.abs(xb - xa), Y(ya) - Y(yb));
         }
       });
-      ctx.fillStyle = COLORS.blue; ctx.fillRect(rx, Y(0.74), rw, Y(0.68) - Y(0.74)); // blauwe band
-      // embleem (simpele ster met vlam) bij de voordeur, daarachter POLITIE
-      const ez = -p.L / 2 + p.hood + 0.55, ex = X(ez), ey = Y(0.88);
-      drawEmblem(ctx, ex, ey, Math.max(8, (Y(0.78) - Y(0.98)) * -0.5 * 1.1));
+      ctx.fillStyle = COLORS.blue; ctx.fillRect(rx, Y(0.51), rw, Y(0.46) - Y(0.51)); // blauwe band
+      ctx.fillStyle = COLORS.red; ctx.fillRect(rx, Y(0.545), rw, Y(0.51) - Y(0.545)); // rode streep
+      // embleem bij de voordeur, daarachter een groot POLITIE (hoogte 0,58..0,92 van de flank)
+      const ez = -p.L / 2 + p.hood + 0.4, ex = X(ez), ey = Y(0.75);
+      drawEmblem(ctx, ex, ey, Math.abs(Y(0.58) - Y(0.92)) * 0.5);
       ctx.fillStyle = COLORS.blue; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-      const fs = Math.round((Y(0.78) - Y(0.98)) * 0.95);
+      const fs = Math.round(Math.abs(Y(0.58) - Y(0.92)) * 1.25);
       ctx.font = `bold ${fs}px Arial, Helvetica, sans-serif`;
-      const tz = ez + 1.1; ctx.fillText('POLITIE', X(tz), ey, Math.abs(X(ez + 1.9) - X(ez + 0.3)));
+      ctx.fillText('POLITIE', X(ez + 1.5), ey, Math.abs(X(ez + 2.5) - X(ez + 0.5)));
     }
     // achterkant
     { const [rx, ry, rw, rh] = RECTS.rear; const Y = (y) => y0 + ry + rh * (1 - y / span);
@@ -115,6 +116,7 @@ export function drawPoliceAtlas(ctx) {
         }
       });
       ctx.fillStyle = COLORS.blue; ctx.fillRect(rx, Y(0.74), rw, Y(0.68) - Y(0.74));
+      ctx.fillStyle = COLORS.red; ctx.fillRect(rx, Y(0.77), rw, Y(0.74) - Y(0.77));
       ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
       ctx.font = `bold ${Math.round((Y(0.78) - Y(0.96)) * -0.9)}px Arial, Helvetica, sans-serif`;
       ctx.fillText('POLITIE', rx + rw / 2, Y(0.87), rw * 0.8); void bw; }
@@ -150,4 +152,12 @@ export function createPoliceMaterial() {
   drawPoliceAtlas(c.getContext('2d'));
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.42, metalness: 0.2 });
+}
+
+/** Koplamp-/achterlicht-instanties van één eenheid: [{tail:boolean, matrix}] in autoruimte. */
+export function policeGlowMatrices(kind) {
+  const m = new THREE.Matrix4();
+  return glowLayout(carProfile(kind)).map((l) => ({
+    tail: l.tail, matrix: m.clone().compose(new THREE.Vector3(...l.pos), new THREE.Quaternion(), new THREE.Vector3(...l.size)),
+  }));
 }
