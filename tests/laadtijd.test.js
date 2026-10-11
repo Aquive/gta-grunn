@@ -7,6 +7,7 @@ import { drawGraffitiAtlas, ATLAS_W, ATLAS_H } from '../src/graffitiAtlas.js';
 import { LAYER_Y, GROUND, GREEN, PED } from '../src/layers.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 import { matchSites, sideVector } from '../src/lib/ndwIntensity.js';
+import { createPlacer } from '../src/lib/placement.js';
 
 const rng = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
@@ -131,5 +132,21 @@ describe('matchSites met omhullende per kant', () => {
     const want = reference(sites, edges);
     expect(want.length).toBeGreaterThan(20);
     expect(matchSites(sites, edges)).toEqual(want);
+  });
+});
+
+describe('createPlacer: pandenrooster', () => {
+  it('footprintAt geeft hetzelfde (eerste) pand als alle panden aflopen', () => {
+    const r = rng(5), buildings = [];
+    for (let i = 0; i < 300; i++) {
+      const cx = r() * 600, cz = r() * 600, w = 3 + r() * 30, d = 3 + r() * 30;
+      buildings.push({ footprint: [[cx, cz], [cx + w, cz], [cx + w, cz + d], [cx, cz + d], [cx, cz]] }); // overlap mag
+    }
+    const pl = createPlacer([], buildings);
+    for (let i = 0; i < 3000; i++) {
+      const x = r() * 640 - 20, z = r() * 640 - 20;
+      const first = buildings.find((b) => pointInPolygon([x, z], b.footprint))?.footprint ?? null;
+      expect(pl.footprintAt(x, z)).toBe(first);
+    }
   });
 });
