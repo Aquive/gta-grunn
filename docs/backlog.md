@@ -8,11 +8,11 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
 - [ ] Bomen: echte impostor i.p.v. overgang op 120 m; ronde belichting bladkaartjes. (agent `impostor`, Opus)
 - [ ] Props/borden/geveldetails per tegel cullen. (agent `propcull`, Opus)
 
 ## Licht
+- [ ] `surfaceY`-index: elk item moet hoogte ≤ zijn `y` hebben (vroeg stoppen); `createRoadIndex` geeft `ncells` naast `cells` — wie `cells` wijzigt moet `ncells` meenemen.
 - [ ] Beeldcheck open: onderdoorgang Laan 1940-1945 — talud lijkt de doorgang aan de zuidkant dicht te zetten (rij door via `?x=-1560&z=726&h=5.1&time=night`); bus-binnenkant/deuren/reizigers/stuurrichting nog niet gezien (bus stopte niet in beeld).
 - [ ] Firefox: terugval `InstancedBatch` tekent ~35% meer driehoeken (geen per-instance culling); fps-winst niet hard gemeten (machine belast); Firefox mist `EXT_clip_control` (geen reversed depth) — z-fighting niet gecontroleerd; Playwright verwacht firefox-1555/webkit-2370 (`npx playwright install`). Testen: `?multidraw=0`.
 - [ ] Onderdoorgang: haltepaal, market, redLight, horse, countryside en posters geven geen yHint (staan nu niet bij onderdoorgangen); tweede Suikerzijdepad-stuk (x −1568…−1581) uitgesneden zonder dek.
@@ -51,7 +51,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Middel
 - [ ] Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`); fietsarm-afstanden geschat; `turn:lanes` bij `oneway=-1` met `:forward/:backward` niet behandeld; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
-- [ ] Laadtijd verder (nu ~4,4 s tot Klaar op gedeelde machine): ~200 ms canvastexturen (graffiti, borden, Grote Markt, busdisplay 1024×7168) naar een worker; staart gevelattributen ~200 ms, randlijnen ~150 ms, `liftStatic` ~350 ms; `applyGroundProfiles`+`inrittenFor`+stoepranden (~0,3 s) naar build met versiecheck op `STREET_PROFILES`. `__loadTimes` in de console.
+- [ ] Laadtijd: eindwinst ronde 2 nameten op rustige machine (geschat −0,6 à −0,7 s; Klaar ~5,7 s gemeten na stap 1); borden-atlas `signs.js` ~180 ms raster = volgende kandidaat (pixels gelijk houden); gevelatlassen in worker teruggedraaid (randpixels wijken af); `STREET_PROFILES` blijft live (grondprofielen niet naar build). `__loadTimes` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 
 ## Zwaar
