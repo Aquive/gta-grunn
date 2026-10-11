@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 /**
  * Zachte LOD-overgang tussen de tegels (detail) en de contextring (LOD-blokken): in plaats van een harde wissel op
  * tegelniveau beslist per fragment een gedithered drempelafstand rond de camera wat getekend wordt. Beide kanten
@@ -52,10 +53,44 @@ export function patchTileFade(mat) {
   return mat;
 }
 
+/** Cameraplek (x, z) voor de schaduwvariant: de schaduwpass kent `cameraPosition` van de lichtcamera, dus main.js zet dit per frame. */
+export const lodCamera = { value: null };
+let depthMat = null;
+
+/**
+ * Dieptemateriaal voor de schaduwkaart met dezelfde dither als patchTileFade: tegelgeometrie die in beeld wegvalt
+ * (LOD-blokken van de contextring werpen geen schaduw) werpt dan ook geen schaduw meer. Gedeeld; werkt ook voor
+ * InstancedMesh/BatchedMesh (three bouwt de variant zelf).
+ */
+export function tileDepthMaterial() {
+  if (depthMat) return depthMat;
+  const cam = (lodCamera.value = new THREE.Vector3());
+  depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  depthMat.onBeforeCompile = (sh) => {
+    sh.uniforms.uLodCam = { value: cam };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLodW;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+  #ifdef USE_INSTANCING
+  vLodW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+  #else
+  vLodW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  #endif`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vLodW; uniform vec3 uLodCam;${LOD_GLSL}`)
+      .replace('void main() {', `void main() {
+  if (vLodW.x < ${TILE_MAX_X.toFixed(1)} && length(vLodW.xz - uLodCam.xz) > lodThreshold()) discard;`);
+  };
+  depthMat.customProgramCacheKey = () => 'tile-lod-depth';
+  return depthMat;
+}
+
 /** Alle materialen onder een groep patchen (meshes en instanced meshes). */
 export function patchTileGroup(group) {
   group.traverse((o) => {
     if (!o.material) return;
+    const m0 = Array.isArray(o.material) ? null : o.material;
+    if (o.castShadow && m0 && !m0.transparent && !m0.alphaTest && !o.customDepthMaterial) o.customDepthMaterial = tileDepthMaterial();
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) patchTileFade(m);
   });
 }

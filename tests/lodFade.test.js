@@ -24,3 +24,22 @@ describe('lodFade', () => {
     expect(sh.vertexShader).toContain('vLodW');
   });
 });
+
+describe('tileDepthMaterial / patchTileGroup (schaduwdither)', () => {
+  it('geeft schaduwwerpende tegelmeshes een gedeeld dieptemateriaal met dezelfde drempel', async () => {
+    const THREE = await import('three');
+    const { patchTileGroup, tileDepthMaterial, lodCamera } = await import('../src/lib/lodFade.js');
+    const g = new THREE.Group();
+    const a = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial()); a.castShadow = true;
+    const b = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial()); // werpt geen schaduw
+    g.add(a, b);
+    patchTileGroup(g);
+    expect(a.customDepthMaterial).toBe(tileDepthMaterial());
+    expect(b.customDepthMaterial).toBeUndefined();
+    expect(lodCamera.value.isVector3).toBe(true);
+    const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <project_vertex>', fragmentShader: '#include <common>\nvoid main() {' };
+    tileDepthMaterial().onBeforeCompile(sh);
+    expect(sh.fragmentShader).toContain('lodThreshold()');
+    expect(sh.uniforms.uLodCam.value).toBe(lodCamera.value);
+  });
+});

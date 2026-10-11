@@ -542,11 +542,11 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   }
   byMat.forEach((geos, i) => {
     const m = merged(geos, buildingMats[i]);
-    if (m) { m.castShadow = true; group.add(m); group.add(edgeLines(m.geometry)); }
+    if (m) { m.castShadow = true; m.name = `muren-${i}`; group.add(m); group.add(edgeLines(m.geometry)); }
   });
   // Daken apart gemerged: prisma's (ExtrudeGeometry) en platte kappen (ShapeGeometry) hebben beide uv, maar nooit in één merge.
   const roofMesh = merged(pitched, new THREE.MeshLambertMaterial({ color: '#8c3f2c' }));
-  if (roofMesh) { roofMesh.castShadow = true; group.add(roofMesh); group.add(edgeLines(roofMesh.geometry)); }
+  if (roofMesh) { roofMesh.castShadow = true; roofMesh.name = 'dak-prisma'; group.add(roofMesh); group.add(edgeLines(roofMesh.geometry)); }
   addIf(group, merged(caps, new THREE.MeshLambertMaterial({ color: '#6e5a4e' })));
 
   // 3D BAG: één mesh per gevelstijl (buiten- en binnenmuren, met randlijnen); kleur per pand als vertexkleur,
@@ -596,6 +596,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
     if (!geo) return;
     const m = new THREE.Mesh(geo, roofMats[i]);
     m.castShadow = m.receiveShadow = true;
+    m.name = `dak-${i}`;
     group.add(m);
   });
   // Lichtstraten van boerderijschuren/loodsen (lib/farms.js skylightQuads): één merge per tegel, +1 draw call

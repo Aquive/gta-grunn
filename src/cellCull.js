@@ -201,10 +201,17 @@ export function propCullEnabled() {
   try { return new URLSearchParams(location.search).get('propcull') !== '0'; } catch { return true; }
 }
 
+/** Of de uitbreiding (contextring + gebouwmeshes per cel) aan staat (`?cellen2=0` = uit, voor A/B-metingen). */
+export function cellen2Enabled() {
+  try { return propCullEnabled() && new URLSearchParams(location.search).get('cellen2') !== '0'; } catch { return true; }
+}
+
 /** Namen van samengevoegde stadsbrede meshes die per cel een BatchedMesh worden (plus alle meshes in de groepen
  *  `building-details`). Niet: meshes met per-vertexoffsets die later nog wijzigen (abri-posters). */
 export const CELL_MERGED = ['trottoirbanden', 'wegmarkering', 'fietsstroken', 'parkeervakken-markering', 'kademuren', 'deksloof',
   'leuningen', 'kade-divers', 'gevel-details', 'gevelverlichting', 'bgt-*', 'osm-vul-*', 'oprit-grond'];
+/** Gebouwmeshes per tegel/kern (world.js: `gevels-*`, `grotemarkt-gevels`, `dak-*`, `muren-*`); alleen met `?cellen2`. */
+export const CELL_BUILDINGS = ['gevels-*', 'grotemarkt-gevels', 'dak-*', 'muren-*'];
 
 /** Naam past op een patroon uit CELL_MERGED (`x-*` = voorvoegsel). */
 export function matchesName(name, patterns) {
@@ -227,7 +234,7 @@ export function staticInstanced(roots) {
  *   ook door andere (niet-gebatchte) meshes gebruikt worden
  * @returns {{ batched: number, instanced: number, cells: number }}
  */
-export function installCellCull(scene, { merged = CELL_MERGED, roots = [], shared = new Set(), cell = 160 } = {}) {
+export function installCellCull(scene, { merged = cellen2Enabled() ? [...CELL_MERGED, ...CELL_BUILDINGS] : CELL_MERGED, roots = [], shared = new Set(), cell = 160 } = {}) {
   const meshes = [], others = new Set();
   scene.traverse((o) => {
     if (!o.material) return;
