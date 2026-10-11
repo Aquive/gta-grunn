@@ -279,6 +279,8 @@ async function main() {
   const props = buildProps(city);
   scene.add(props.group);
   lt('props');
+  props.trees?.bake(renderer); // boom-impostors: 8 aanzichten per model in één atlas (treeImpostor.js)
+  lt('treeImpostors');
   collisionPolygons.push(...props.collisionPolygons);
   const graffiti = buildGraffiti(city, positions); scene.add(graffiti.group); collisionPolygons.push(...graffiti.collisionPolygons);
   lt('graffiti');

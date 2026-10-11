@@ -34,10 +34,22 @@ describe('stam- en takgeometrie: winding wijst naar buiten', () => {
       expect(r.total).toBeGreaterThan(0);
       expect(r.bad).toBe(0);
     });
-    it(`${type}: farTrunk radiaal naar buiten`, () => {
-      const m = buildTreeModel(type, 0);
-      const r = badTriangles(m.farTrunk, (x, z) => (Math.hypot(x, z) > 1e-6 ? [x, z] : null));
-      expect(r.bad).toBe(0);
+  }
+});
+
+describe('bladnormalen: bolnormaal van de kroon', () => {
+  for (const type of ['linde', 'berk', 'plataan']) {
+    it(`${type}: normalen wijzen (vrijwel) allemaal van het kroonmidden af en variëren binnen een card`, () => {
+      const m = buildTreeModel(type, 1);
+      const p = m.leaves.attributes.position, n = m.leaves.attributes.normal, { cy } = m.crown;
+      let out = 0, varied = 0;
+      for (let i = 0; i < p.count; i++) {
+        const d = p.getX(i) * n.getX(i) + (p.getY(i) - cy) * n.getY(i) + p.getZ(i) * n.getZ(i);
+        if (d > 0) out++;
+        if (i % 4 === 1 && Math.abs(n.getX(i) - n.getX(i - 1)) + Math.abs(n.getY(i) - n.getY(i - 1)) > 1e-3) varied++;
+      }
+      expect(out / p.count).toBeGreaterThan(0.95);
+      expect(varied / (p.count / 4)).toBeGreaterThan(0.9);
     });
   }
 });
