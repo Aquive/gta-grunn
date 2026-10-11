@@ -41,6 +41,32 @@ describe('cullInstancesByCell', () => {
   });
 });
 
+describe('cullInstancesByCell met LOD-paar', () => {
+  it('verdeelt instances op afstand over de nabije en verre mesh, met lift-filter en kleur', () => {
+    const near = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 4);
+    const far = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), near.material, 4);
+    far.count = 0;
+    near.userData.matrixFilters = [(m) => { m.elements[13] += 2; return m; }];
+    near.userData.lodFar = { mesh: far, dist: 70 };
+    [0, 30, 100, 160].forEach((x, i) => { near.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 0, 0)); near.setColorAt(i, new THREE.Color(i === 2 ? 0.5 : 1, 1, 1)); });
+    const ctl = cullInstancesByCell(near, { cell: 100 });
+    near.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, 0)); // nu mét filter
+    near.setMatrixAt(2, new THREE.Matrix4().makeTranslation(100, 0, 0));
+    const cam = new THREE.Vector3(0, 0, 0);
+    ctl.update([frustumAround(80, 0, 400)], cam);
+    expect(near.count).toBe(2);
+    expect(far.count).toBe(2);
+    const xs = (m) => [...Array(m.count).keys()].map((k) => m.instanceMatrix.array[k * 16 + 12]).sort((a, b) => a - b);
+    expect(xs(near)).toEqual([0, 30]);
+    expect(xs(far)).toEqual([100, 160]);
+    expect(far.instanceMatrix.array[13]).toBe(2); // eerste verre = x 100 // lift blijft bij de verre variant
+    expect(far.instanceColor).toBeTruthy();
+    ctl.update([frustumAround(80, 0, 400)], new THREE.Vector3(100, 0, 0)); // camera verplaatst: andere verdeling
+    expect(xs(near)).toEqual([100, 160]);
+    expect(xs(far)).toEqual([0, 30]);
+  });
+});
+
 describe('batchByCell', () => {
   it('splitst een samengevoegde mesh in cellen, zelfde driehoeken, op dezelfde plek in de ouder', () => {
     const a = new THREE.PlaneGeometry(10, 10).rotateX(-Math.PI / 2).translate(50, 0, 50), b = new THREE.PlaneGeometry(10, 10).rotateX(-Math.PI / 2).translate(550, 0, 50);

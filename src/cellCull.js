@@ -15,6 +15,7 @@ import { fastBatchedCull } from './batchedCull.js';
 // Alles na liftStatic/liftBuildings (main.js), die de geometrie nog wijzigen. `?propcull=0` = uit (A/B).
 
 const _sphere = new THREE.Sphere(), _box = new THREE.Box3(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _fm = new THREE.Matrix4();
+const _col = new THREE.Color(), _cam = new THREE.Vector3();
 const _frustum = new THREE.Frustum(), _pm = new THREE.Matrix4();
 
 /** Vaste materiaaleigenschappen die een kopie (bij gedeeld materiaal) elke frame van het origineel overneemt. */
@@ -159,11 +160,71 @@ export function cullInstancesByCell(mesh, { cell = 160 } = {}) {
   };
   mesh.getColorAt = function (i, c) { return C ? c.fromArray(C, pos[i] * 3) : proto.getColorAt.call(this, i, c); };
 
-  const vis = new Uint8Array(cells.length), prev = new Uint8Array(cells.length).fill(2);
+  const vis = new Uint8Array(cells.length), prev = new Uint8Array(cells.length).fill(9);
+  // LOD-paar: `mesh.userData.lodFar = { mesh: verre variant (zelfde capaciteit, count 0), dist }`. Instances dichterbij dan dist (xz,
+  // vanaf de camera) blijven in `mesh`, de rest gaat naar de verre mesh. Cellen die de grens snijden worden per instance verdeeld.
+  const lod = mesh.userData.lodFar;
+  if (lod) {
+    if (lod.mesh.instanceColor == null && C) lod.mesh.setColorAt(0, _col.setRGB(1, 1, 1));
+    lod.mesh.userData.cellCull = true;
+  }
+  let lodCam = null, lodCamPrev = null, lodMixed = false;
+  const D2 = lod ? lod.dist * lod.dist : 0;
+  const lodUpdate = (frusta, camPos) => {
+    lodCam = camPos;
+    let changed = false;
+    mesh.updateWorldMatrix(true, false);
+    const world = !mesh.matrixWorld.equals(IDENT);
+    lodMixed = false;
+    for (let c = 0; c < cells.length; c++) {
+      const s = world ? _sphere.copy(spheres[c]).applyMatrix4(mesh.matrixWorld) : spheres[c];
+      let v = 0;
+      for (let f = 0; f < frusta.length && !v; f++) if (frusta[f].intersectsSphere(s)) v = 1;
+      if (v) {
+        const d = Math.hypot(s.center.x - camPos.x, s.center.z - camPos.z);
+        v = d + s.radius < lod.dist ? 1 : d - s.radius >= lod.dist ? 2 : 3;
+        if (v === 3) lodMixed = true;
+      }
+      vis[c] = v;
+      if (v !== prev[c]) changed = true;
+    }
+    const moved = lodMixed && (!lodCamPrev || Math.abs(camPos.x - lodCamPrev.x) + Math.abs(camPos.z - lodCamPrev.z) > 1);
+    if (!changed && !dirtyM && !dirtyC && !moved) return;
+    const far = lod.mesh, dstN = mesh.instanceMatrix.array, dstF = far.instanceMatrix.array;
+    const dstNC = mesh.instanceColor?.array, dstFC = far.instanceColor?.array;
+    let kn = 0, kf = 0;
+    const put = (a, b, kN, kF) => { // instances a..b van master naar de nabije (kN) of verre (kF) kant
+      if (kN) { dstN.set(M.subarray(a * 16, b * 16), kn * 16); if (C && dstNC) dstNC.set(C.subarray(a * 3, b * 3), kn * 3); kn += b - a; }
+      if (kF) { dstF.set(M.subarray(a * 16, b * 16), kf * 16); if (C && dstFC) dstFC.set(C.subarray(a * 3, b * 3), kf * 3); kf += b - a; }
+    };
+    for (let c = 0; c < cells.length; c++) {
+      const v = vis[c];
+      if (!v) continue;
+      const { start, end } = cells[c];
+      if (v === 1) put(start, end, true, false);
+      else if (v === 2) put(start, end, false, true);
+      else {
+        for (let k = start; k < end; k++) {
+          const dx = M[k * 16 + 12] - camPos.x, dz = M[k * 16 + 14] - camPos.z;
+          put(k, k + 1, dx * dx + dz * dz < D2, dx * dx + dz * dz >= D2);
+        }
+      }
+    }
+    mesh.count = kn; far.count = kf;
+    for (const [m, k] of [[mesh, kn], [far, kf]]) {
+      m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, k * 16); m.instanceMatrix.needsUpdate = true;
+      if (C && m.instanceColor) { m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, k * 3); m.instanceColor.needsUpdate = true; }
+    }
+    prev.set(vis);
+    dirtyM = dirtyC = false;
+    lodCamPrev = lodCamPrev ? lodCamPrev.copy(camPos) : camPos.clone();
+  };
   const ctl = {
     mesh, cells: cells.length,
-    /** @param {THREE.Frustum[]} frusta  wereldfrusta; een cel wordt getekend als hij in minstens één ervan ligt */
-    update(frusta) {
+    /** @param {THREE.Frustum[]} frusta  wereldfrusta; een cel wordt getekend als hij in minstens één ervan ligt
+     *  @param {THREE.Vector3} [camPos]  camerapositie (alleen nodig voor een LOD-paar) */
+    update(frusta, camPos) {
+      if (lod && camPos) return lodUpdate(frusta, camPos);
       let changed = false;
       mesh.updateWorldMatrix(true, false);
       const world = !mesh.matrixWorld.equals(IDENT);
@@ -274,7 +335,8 @@ export function installCellCull(scene, { merged = cellen2Enabled() ? [...CELL_ME
         frusta.push(shadowFr[i].copy(l.shadow.getFrustum()));
       });
     }
-    for (const c of ctls) c.update(frusta);
+    camera.getWorldPosition(_cam);
+    for (const c of ctls) c.update(frusta, _cam);
   };
   return stats;
 }
