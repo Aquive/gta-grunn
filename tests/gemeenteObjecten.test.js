@@ -109,13 +109,14 @@ describe('props.js met gemeente-objecten', () => {
   const p = buildProps(city);
   it('telt en voegt hoogstens 4 meshes toe aan de oude paal+kop', () => {
     expect(p.counts).toMatchObject({ lamp: 4, container: 1, charger: 1, fountain: 1 });
-    expect(p.group.children.length).toBe(2 + 1 + 3); // paal, kop, armen + containers, laadpalen, fonteinen (draw calls vóór: 2)
+    expect(p.group.children.length).toBe(3 + 3); // drie lantaarnmodellen + containers, laadpalen, fonteinen
     expect(p.group.getObjectByName('containers').count).toBe(1);
   });
   it('lantaarnmodel: klassiek heeft geen arm, onbekende stijl valt terug op modern', () => {
     expect(lampStyleOf({ style: 'classic' }).arm).toBe(0);
     expect(lampStyleOf({}).h).toBe(LAMP_STYLES.modern.h);
-    expect(p.group.children.find((c) => c.count === 3 && c.geometry.type === 'BoxGeometry')).toBeTruthy(); // 3 armen (modern, highway, default)
+    expect(p.group.getObjectByName('lantaarns-modern').count).toBe(2); // modern + onbekende stijl
+    expect(p.group.getObjectByName('lantaarns-classic').count).toBe(1);
   });
   it('omrijden blijft werken voor alle stijlen', () => {
     p.lamps.breakLamp(1, 1, 0);

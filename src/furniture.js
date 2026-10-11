@@ -5,6 +5,9 @@ import { flatPolygon, extrudeRing } from './geometry.js';
 import { plateSites } from './lib/streetPlates.js';
 import { createPlacer } from './lib/placement.js';
 import { trafficSignalState } from './lib/trafficSignals.js';
+import { createFacingFinder } from './lib/benchFacing.js';
+import { pointInPolygon } from './lib/polygon.js';
+import { BENCH_GEOMETRIES, benchVariant, binGeometry } from './lib/furnitureModels.js';
 import { baseY } from './lib/surface.js'; // grondhoogte zonder oprit (verhoogde stoep); terrain.js tilt daarna op
 
 const WOOD = '#8a6a46', STEEL = '#444444', BIN_GREEN = '#2d5a3a', BED_GREEN = '#4c7a3a', BED_RIM = '#8d8678';
@@ -168,28 +171,35 @@ export function buildFurniture(city) {
   const benches = by('bench'), bins = by('bin'), signals = by('signal'), signs = by('sign'), beds = by('flowerbed');
   const vcMat = (extra = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, ...extra });
 
-  // Bankjes: zitting + rug + 2 poten (hout/staal), zitting langs de weg.
+  // Bankjes: drie varianten (lib/furnitureModels.js: standaard rugloze geperforeerde stalen bank, klassiek/modern met rugleuning (water), betonblok op pleinen), per plek vast gekozen; zitting langs de weg.
   if (benches.length) {
-    const geo = mergeGeometries([
-      box(1.8, 0.05, 0.45, 0, 0.45, 0, WOOD),
-      box(1.8, 0.4, 0.04, 0, 0.72, -0.2, WOOD),
-      box(0.05, 0.45, 0.45, -0.8, 0.225, 0, STEEL),
-      box(0.05, 0.45, 0.45, 0.8, 0.225, 0, STEEL),
-    ]);
-    const mesh = instanced(geo, vcMat(), benches.length);
-    benches.forEach((b, i) => {
-      // zitting langs de weg, rug naar de weg (lokale +z = zitrichting = van de weg af)
-      const th = b.nx || b.nz ? Math.atan2(b.nx, b.nz) : (b.rot ?? 0) - Math.PI / 2;
-      mesh.setMatrixAt(i, M.compose(V.set(b.x, baseY(b.x, b.z), b.z), Q.setFromAxisAngle(Y, th), ONE));
-      collisionPolygons.push(square(b.x, b.z, 0.9, 0.3, th));
-    });
-    group.add(mesh);
+    const mat = vcMat({ roughness: 0.7, metalness: 0.15 });
+    const groups = Object.fromEntries(Object.keys(BENCH_GEOMETRIES).map((k) => [k, []]));
+    const plazas = (city.plazas ?? []).filter((p) => p.polygon);
+    const facingOf = createFacingFinder(city.buildings ?? [], city.water ?? []);
+    for (const b of benches) groups[benchVariant(b.x, b.z, plazas.some((p) => pointInPolygon([b.x, b.z], p.polygon)), facingOf.nearWater(b))].push(b);
+    for (const [name, list] of Object.entries(groups)) {
+      if (!list.length) continue;
+      const mesh = instanced(BENCH_GEOMETRIES[name](), mat, list.length);
+      mesh.name = `bank-${name}`;
+      list.forEach((b, i) => {
+        // lokale +z = zitrichting; lib/benchFacing.js: naar water/looppad, rug naar gevel of rijbaan
+        const th = facingOf(b);
+        mesh.setMatrixAt(i, M.compose(V.set(b.x, baseY(b.x, b.z), b.z), Q.setFromAxisAngle(Y, th), ONE));
+        collisionPolygons.push(square(b.x, b.z, 0.9, 0.3, th));
+      });
+      group.add(mesh);
+    }
   }
 
-  // Prullenbakken (zonder botsing: klein en vaak bij een bankje).
+  // Prullenbakken (zonder botsing: klein en vaak bij een bankje); inwerpopening naar het looppad.
   if (bins.length) {
-    const mesh = instanced(new THREE.CylinderGeometry(0.25, 0.22, 0.9, 10).translate(0, 0.45, 0), new THREE.MeshStandardMaterial({ color: BIN_GREEN, roughness: 0.6, metalness: 0.2 }), bins.length);
-    bins.forEach((b, i) => mesh.setMatrixAt(i, M.makeTranslation(b.x, baseY(b.x, b.z), b.z)));
+    const mesh = instanced(binGeometry(), vcMat({ roughness: 0.55, metalness: 0.3 }), bins.length);
+    mesh.name = 'prullenbakken';
+    bins.forEach((b, i) => {
+      const th = b.nx || b.nz ? Math.atan2(b.nx, b.nz) : (b.rot ?? 0);
+      mesh.setMatrixAt(i, M.compose(V.set(b.x, baseY(b.x, b.z), b.z), Q.setFromAxisAngle(Y, th), ONE));
+    });
     group.add(mesh);
   }
 

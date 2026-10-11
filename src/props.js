@@ -9,7 +9,8 @@ import { snapTreesToPits } from './lib/treePits.js';
 import { TREE_TYPE_NAMES, treeVariant } from './lib/treeTypes.js';
 import { buildTreeBatches } from './treeModels.js';
 import { surfaceY, baseY } from './lib/surface.js';
-import { lampStyleOf, lampHeadOffset, CONTAINER_COLOURS } from './lib/lampStyles.js';
+import { lampStyleOf, LAMP_STYLES, CONTAINER_COLOURS } from './lib/lampStyles.js';
+import { LAMP_GEOMETRIES } from './lib/furnitureModels.js';
 import { stopId } from './lib/abriPosters.js';
 import { ABRI_FOOTPRINT, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, abriSignQuads, createPosterAtlas } from './abri.js';
 
@@ -129,53 +130,50 @@ export function buildProps(city) {
     group.add(frames, wheels);
   }
 
-  // Lantaarns (gemeente-posities, build-city): drie modellen (lib/lampStyles.js) in drie InstancedMeshes: paal (stijlkleur via
-  // instancekleur, hoogte/dikte via schaal), arm (alleen moderne/hoge masten) en kop (emissive, 's nachts aan).
+  // Lantaarns (gemeente-posities, build-city): drie modellen (lib/furnitureModels.js: mast, arm en armatuur in één geometrie met
+  // vertexkleuren) in drie InstancedMeshes (één per stijl) met één gedeeld materiaal. Het gloeiende deel heeft vertexkleur r=1;
+  // de emissive volgt de instancekleur (rood-kanaal): omgereden lamp = instancekleur donker = licht uit.
   if (lamps.length) {
     const specs = lamps.map(lampStyleOf);
-    const armOf = []; // lantaarn → index in de armen-mesh (of -1)
-    let nArms = 0;
-    for (const st of specs) armOf.push(st.arm ? nArms++ : -1);
-    const pole = instanced(new THREE.CylinderGeometry(0.7, 1, 1, 8).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.65, metalness: 0.45 }), lamps.length);
-    const arm = instanced(new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0, 0), pole.material, nArms);
-    const head = instanced(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffe7b0', emissiveIntensity: 0.6 }), lamps.length, false);
-    lampMaterial = head.material;
-    // emissive volgt de instancekleur (rood-kanaal): omgereden lamp = licht uit
-    lampMaterial.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.r;');
+    const styleNames = Object.keys(LAMP_STYLES);
+    const styleOf = lamps.map((_, i) => Math.max(0, styleNames.findIndex((n) => LAMP_STYLES[n] === specs[i])));
+    const slot = []; // lantaarn → index binnen de mesh van zijn stijl
+    const counts = styleNames.map(() => 0);
+    styleOf.forEach((s, i) => { slot[i] = counts[s]++; });
+    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.45, emissive: '#ffe7b0', emissiveIntensity: 0.6 });
+    lampMaterial = material;
+    material.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= step(0.99, vColor.r);');
     };
-    const white = new THREE.Color('#ffffff'), dead = new THREE.Color('#3a3a3a'), tint = new THREE.Color();
+    const meshes = styleNames.map((n, s) => {
+      const m = instanced(LAMP_GEOMETRIES[n](), material, counts[s]);
+      m.name = `lantaarns-${n}`;
+      return m;
+    });
+    const white = new THREE.Color('#ffffff'), dead = new THREE.Color('#999999');
     const breakables = createBreakables(lamps.length);
-    const QT = new THREE.Quaternion(), QY = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3();
-    const SCALE_M = new THREE.Matrix4();
-    // onderdeel in de mastframe (voet, kanteling × draai om y): lokale plaats en schaal
-    const partS = (b, lx, ly, lz, sx, sy, sz) => M.multiplyMatrices(b, SCALE_M.compose(P.set(lx, ly, lz), QT.identity(), S.set(sx, sy, sz)));
+    const QY = new THREE.Quaternion(), P = new THREE.Vector3();
     const place = (i, angle = 0, dir = null) => {
-      const l = lamps[i], st = specs[i];
+      const l = lamps[i];
       const gy = baseY(l.x, l.z); // op de (verhoogde) stoep; terrain.js tilt op de oprit nog op
       QY.setFromAxisAngle(Y, l.rot ?? 0);
       if (angle) { Q.setFromAxisAngle(V.set(dir.z, 0, -dir.x), angle); Q.multiply(QY); } else Q.copy(QY);
-      const b = BASE.compose(new THREE.Vector3(l.x, gy, l.z), Q, ONE).clone();
-      pole.setMatrixAt(i, partS(b, 0, 0, 0, st.r, st.h, st.r));
-      const [hx, hy, hz] = lampHeadOffset(st);
-      if (st.arm) arm.setMatrixAt(armOf[i], partS(b, 0, st.h - 0.05, 0, st.arm, 0.07, 0.07));
-      head.setMatrixAt(i, partS(b, hx, hy, hz, st.head[0], st.head[1], st.head[2]));
+      meshes[styleOf[i]].setMatrixAt(slot[i], BASE.compose(P.set(l.x, gy, l.z), Q, ONE));
     };
     lamps.forEach((l, i) => {
       place(i);
-      head.setColorAt(i, white);
-      pole.setColorAt(i, tint.set(specs[i].colour));
-      if (armOf[i] >= 0) arm.setColorAt(armOf[i], tint);
+      meshes[styleOf[i]].setColorAt(slot[i], white);
       const poly = [[l.x - 0.2, l.z - 0.2], [l.x + 0.2, l.z - 0.2], [l.x + 0.2, l.z + 0.2], [l.x - 0.2, l.z + 0.2], [l.x - 0.2, l.z - 0.2]];
       poly.breakable = true; poly.lampIndex = i;
       collisionPolygons.push(poly);
     });
-    const touch = () => { pole.instanceMatrix.needsUpdate = true; head.instanceMatrix.needsUpdate = true; if (nArms) arm.instanceMatrix.needsUpdate = true; };
+    const touch = () => { for (const m of meshes) m.instanceMatrix.needsUpdate = true; };
+    const setColour = (i, c) => { const m = meshes[styleOf[i]]; m.setColorAt(slot[i], c); m.instanceColor.needsUpdate = true; };
     lampControl = {
       /** Paal i laten omvallen in richting (dx,dz); false als hij al lag. */
       breakLamp(i, dx, dz) {
         if (!breakables.breakAt(i, dx, dz)) return false;
-        head.setColorAt(i, dead); head.instanceColor.needsUpdate = true;
+        setColour(i, dead);
         return true;
       },
       /** Per frame: animeer vallende palen. */
@@ -188,14 +186,13 @@ export function buildProps(city) {
       /** Alle palen weer rechtop (respawn/herladen van de wereld). */
       reset() {
         breakables.reset();
-        lamps.forEach((l, i) => { place(i); head.setColorAt(i, white); });
+        lamps.forEach((l, i) => { place(i); meshes[styleOf[i]].setColorAt(slot[i], white); });
         for (const p of collisionPolygons) if (p.breakable) p.broken = false;
-        touch(); head.instanceColor.needsUpdate = true;
+        touch(); for (const m of meshes) if (m.instanceColor) m.instanceColor.needsUpdate = true;
       },
       isBroken: (i) => breakables.isBroken(i),
     };
-    group.add(pole, head);
-    if (nArms) group.add(arm);
+    group.add(...meshes.filter((m, s) => counts[s] > 0));
   }
 
   // Gemeente-straatmeubilair (build-city): ondergrondse containers (kleur per fractie), laadpalen en fonteinen, elk één InstancedMesh.
