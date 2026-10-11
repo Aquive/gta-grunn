@@ -12,12 +12,13 @@ import { surfaceY, baseY } from './lib/surface.js';
 import { lampStyleOf, LAMP_STYLES, CONTAINER_COLOURS } from './lib/lampStyles.js';
 import { LAMP_GEOMETRIES } from './lib/furnitureModels.js';
 import { stopId } from './lib/abriPosters.js';
+import { boardLayout } from './lib/stopBoard.js';
 import { ABRI_FOOTPRINT, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, abriSignQuads, createPosterAtlas } from './abri.js';
 
 const BIKE_COLOURS = ['#1a1a1a', '#2a4f9c', '#b02a2a', '#2f7d3a', '#ececec', '#8a8f94'];
 const MAX_BIKES_PER_RACK = 30;
 const BIKE_SPACING = 0.45;
-const SIGN_W = 256, SIGN_H = 64, SIGN_COLS = 4, SIGN_ROWS = 16;
+const SIGN_W = 384, SIGN_H = 192, SIGN_COLS = 4, SIGN_ROWS = 16; // cel 2:1 = het bord (1,0 × 0,5 m)
 
 const M = new THREE.Matrix4(), BASE = new THREE.Matrix4(), LOCAL = new THREE.Matrix4();
 const Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
@@ -43,31 +44,56 @@ function instanced(geometry, material, count, castShadow = true) {
   return m;
 }
 
-/** Eén atlas-canvas met alle haltenamen; null zonder DOM (tests). */
-function signAtlas(names) {
+/** Eén atlas-canvas met alle naamborden (haltenaam + lijnenlijst uit GTFS); null zonder DOM (tests). */
+function signAtlas(stops) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = SIGN_W * SIGN_COLS;
   c.height = SIGN_H * SIGN_ROWS;
   const g = c.getContext('2d');
-  names.slice(0, SIGN_COLS * SIGN_ROWS).forEach((name, i) => {
-    const x = (i % SIGN_COLS) * SIGN_W, y = Math.floor(i / SIGN_COLS) * SIGN_H;
+  const fit = (text, maxW, size, min, weight = 'bold') => {
+    g.font = `${weight} ${size}px sans-serif`;
+    while (g.measureText(text).width > maxW && size > min) g.font = `${weight} ${--size}px sans-serif`;
+  };
+  stops.slice(0, SIGN_COLS * SIGN_ROWS).forEach((s, i) => {
+    const x = (i % SIGN_COLS) * SIGN_W, y = Math.floor(i / SIGN_COLS) * SIGN_H, band = 62;
     g.fillStyle = '#f5c400';
-    g.fillRect(x, y, SIGN_W, SIGN_H);
+    g.fillRect(x, y, SIGN_W, band);
+    g.fillStyle = '#fafafa';
+    g.fillRect(x, y + band, SIGN_W, SIGN_H - band);
     g.strokeStyle = '#1b1b1b';
-    g.lineWidth = 4;
+    g.lineWidth = 5;
     g.strokeRect(x + 3, y + 3, SIGN_W - 6, SIGN_H - 6);
     g.fillStyle = '#1b1b1b';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    let size = 30;
-    g.font = `bold ${size}px sans-serif`;
-    while (g.measureText(name).width > SIGN_W - 20 && size > 12) g.font = `bold ${--size}px sans-serif`;
-    g.fillText(name, x + SIGN_W / 2, y + SIGN_H / 2 + 2);
+    fit(s.name, SIGN_W - 24, 40, 14);
+    g.fillText(s.name, x + SIGN_W / 2, y + band / 2 + 2);
+    const lay = boardLayout(s.board);
+    g.textAlign = 'left';
+    if (lay.mode === 'rows') {
+      const rowH = (SIGN_H - band - 10) / 4;
+      lay.rows.forEach((r, k) => {
+        const ry = y + band + 6 + k * rowH, bw = 60, bh = rowH - 4;
+        g.fillStyle = r.color; g.fillRect(x + 10, ry, bw, bh);
+        g.fillStyle = r.textColor; g.textAlign = 'center';
+        fit(r.ref, bw - 6, bh - 4, 10); g.fillText(r.ref, x + 10 + bw / 2, ry + bh / 2 + 1);
+        g.fillStyle = '#1b1b1b'; g.textAlign = 'left';
+        fit(r.text, SIGN_W - bw - 36, 22, 9, '600'); g.fillText(r.text, x + 10 + bw + 8, ry + bh / 2 + 1);
+      });
+    } else {
+      const cw = 42, ch = 30, per = Math.floor((SIGN_W - 12) / (cw + 4));
+      lay.chips.forEach((r, k) => {
+        const cx = x + 8 + (k % per) * (cw + 4), cy = y + band + 8 + Math.floor(k / per) * (ch + 5);
+        g.fillStyle = r.color; g.fillRect(cx, cy, cw, ch);
+        g.fillStyle = r.textColor; g.textAlign = 'center';
+        fit(r.ref, cw - 4, 22, 9); g.fillText(r.ref, cx + cw / 2, cy + ch / 2 + 1);
+      });
+    }
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 }
 
@@ -244,6 +270,7 @@ export function buildProps(city) {
 
   // Bushaltes: abri naar referentiefoto (src/abri.js): frame, glas, posters (atlas) en naamborden.
   // (Geen statische bus meer: echte bussen rijden in het verkeer, bus-mesh.js.)
+  let abriViews = null;
   if (stops.length) {
     const frame = instanced(abriFrameGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.55 }), stops.length);
     const glass = instanced(abriGlassGeometry(), new THREE.MeshStandardMaterial({ color: '#d6eaee', transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0.1, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }), stops.length, false);
@@ -251,7 +278,8 @@ export function buildProps(city) {
     glass.renderOrder = 1;
     // op de stoep langs de busweg, lange zijde langs de stoeprand, open kant naar de weg (BGT-grond; lib/abriPlacement.js)
     const placements = placeAbris(stops, city);
-    const atlas = signAtlas(stops.map((s) => s.name));
+    abriViews = { stops, placements }; // voor de bekijkmodus (interactables)
+    const atlas = signAtlas(stops);
     posterAtlas = createPosterAtlas();
     const signGeos = [], posterGeos = [], posterQuads = [];
     let vtx = 0;
@@ -301,6 +329,7 @@ export function buildProps(city) {
     lamps: lampControl,
     trees: treeControl, // update(camPos, tijd): LOD-wissel + wind
     lampMaterial, // voor dag/nacht: emissive aan bij nacht
+    abriViews, // {stops, placements} voor interactables
     abriPosterMaterial: posterAtlas?.material ?? null, // reclamevitrines lichten 's nachts op
     treeStats,
     counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, container: containers.length, charger: chargers.length, fountain: fountains.length, busstop: stops.length },

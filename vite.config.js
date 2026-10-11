@@ -62,5 +62,12 @@ function notesEndpoint() {
 export default defineConfig({
   base: './',
   plugins: process.env.VITEST ? [] : [changelogOnCommit(), notesEndpoint()],
-  test: { environment: 'node', include: ['tests/**/*.test.js'] },
+  test: {
+    environment: 'node',
+    include: ['tests/**/*.test.js'],
+    // Zware echte-kaart-tests duren onder machinebelasting (parallelle agents, load > 50) 10-20x langer dan los;
+    // de standaard 5 s gaf dan wisselende time-outs. Ruime marge, geen asserts verzwakt.
+    testTimeout: 120000,
+    hookTimeout: 120000,
+  },
 });

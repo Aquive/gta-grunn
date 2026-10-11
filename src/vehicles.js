@@ -11,7 +11,7 @@ const SEARCH = 6; // m: voorselectie rond de speler
 
 /**
  * @param {{car, carMesh, onFoot, traffic, parked, grid, police?}} deps  carMesh = createSwappableCarMesh()
- * @returns {{interact: () => {changed: boolean, message: string}}}
+ * @returns {{interact: () => {changed: boolean, message: string}, carInRange: () => boolean}}
  */
 export function createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police = null }) {
   function candidates(w) {
@@ -49,5 +49,11 @@ export function createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid,
     return { ...result, changed: true, message: note + result.message };
   }
 
-  return { interact };
+  /** Staat er (te voet) een auto binnen instapbereik? Voor de contextkeuze E = instappen / bekijken. */
+  function carInRange() {
+    if (!onFoot.active || onFoot.busy) return false;
+    return !!pickEnterableCar(onFoot.walker, candidates(onFoot.walker));
+  }
+
+  return { interact, carInRange };
 }

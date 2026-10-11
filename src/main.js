@@ -14,6 +14,9 @@ import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
 import { createVehicleSwap } from './vehicles.js';
+import { createInteractions } from './interactions.js';
+import { abriItems, facadeItems } from './lib/interactSources.js';
+import { getLandmarkInfo } from './lib/landmarkInfo.js';
 import { createSky } from './sky.js';
 import { createDayCycle } from './daycycle.js';
 import { createGuard, guardedLoop } from './lib/guard.js';
@@ -69,6 +72,7 @@ import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
 import { createStudents } from './students.js';
+import { createRedLight } from './redLight.js';
 import { initSurface, footprintPose, footprintY, surfaceY, baseY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
 import { createRideSmoother } from './lib/rideSmooth.js';
@@ -245,6 +249,7 @@ async function main() {
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   const boys = createBoys(city); // twee jongens (8 en 10) in de Kerkstraat bij nr. 86
   scene.add(createStudents(city, positions, { obstacles: collisionPolygons }).group); // studentenverenigingen: spandoeken + studenten met bier (+2 draw calls)
+  const redLight = createRedLight(city); globalThis.__gtaRedLight = redLight; scene.add(redLight.group); // rosse buurt Nieuwstad: raamvitrines, neon, scooters, kijkers (+4 draw calls)
   const roadDetailsGroup = buildRoadDetails(city).group; scene.add(roadDetailsGroup);
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh, carriagewayTest(baseY)); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
   // Brugopritten (terrain.js): statische grondobjecten op het hoogteveld leggen, grondlap over de opritten (+1 draw call).
@@ -281,6 +286,7 @@ async function main() {
   const sky = createSky(scene, renderer); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials());
   if (q.get('debug') === '1') window.__game = { bordenNdw, car, grid, onFoot, traffic, parked, carMesh, vehicles, props, market, city, renderer, scene, day };
   if (resume && !q.has('time')) day.hours = resume.hours;
+  if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
   if (props.abriPosterMaterial) day.registerEmissive(props.abriPosterMaterial, 0.85); // abri-vitrines verlicht
   if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
@@ -357,6 +363,14 @@ async function main() {
   const freecam = createFreeCam(camera, renderer.domElement, game);
   const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
   addPhotoFacades(scene, menu); // echte gevelfoto's (taak 47), ?photos=0 schakelt uit
+  const interact = createInteractions({ camera, onFoot, vehicles });
+  if (q.get('debug') === '1') window.__interact = interact;
+  if (!inspect && !carFront) { // bekijkbare dingen aanmelden: abri-posters + gevels met info (Wikidata/RCE)
+    const groundY = (x, z) => surfaceY(x, z);
+    if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY));
+    const li = getLandmarkInfo();
+    if (li) interact.registry.addMany(facadeItems(city.buildings, li, groundY));
+  }
   const helpOverlay = createHelpOverlay({ dev: import.meta.env.DEV });
   const extras = createExtras({ scene, city, car, input, menu, carKind, inspect });
   const b = city.bounds;
@@ -437,7 +451,7 @@ async function main() {
     if (input.consumeHelp() && !clOpen()) helpOverlay.toggle();
     const esc = input.consumeMenu();
     if (esc && helpOverlay.isOpen) helpOverlay.close();
-    else if (esc && !escHadChangelog) { if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
+    else if (esc && !escHadChangelog) { if (interact.escape()) { /* bekijkmodus verlaten, geen menu */ } else if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
     if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
     if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
@@ -450,11 +464,13 @@ async function main() {
       chase.snap(); walkChase.snap();
     };
     if (input.consumeRespawn() && !game.paused) respawnCar();
-    const inp = input.read();
+    const inp0 = input.read(), inp = interact.viewing ? { throttle: 0, steer: 0, handbrake: false, run: false } : inp0; // bekijken: speler staat stil
     if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
-      const result = vehicles.interact();
-      ui.flash(result.message, 1200);
-      if (result.changed) {
+      // E is contextueel: bekijkmodus (aan/uit) of, bij een auto binnen bereik / niets te bekijken, het bestaande in-/uitstappen
+      const viewed = interact.handleE();
+      const result = viewed ? null : vehicles.interact();
+      if (result) ui.flash(result.message, 1200);
+      if (result?.changed) {
         const actor = onFoot.actor;
         prev = { x: actor.x, z: actor.z, heading: actor.heading };
         acc = 0;
@@ -490,6 +506,7 @@ async function main() {
         if (hit && !prevHit) { mission.collisions++; streak = 0; }
       }
       const pedHits = safe('voetgangers', () => peds.step(FIXED_DT, onFoot.active ? null : car), 0) + safe('jongens', () => boys.step(FIXED_DT, onFoot.active ? null : car), 0);
+      safe('rosse-buurt', () => redLight.step(FIXED_DT));
       if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
       if (!caught && !onFoot.active) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
       if (safe('spookrijden', () => wrongWay.step(FIXED_DT, onFoot.active ? null : car), false)) {
@@ -532,6 +549,8 @@ async function main() {
     } else {
       dragOrbit.update(dt);
       if (!freecam.active) (onFoot.active ? walkChase : chase).update(view, dt, dragOrbit);
+      interact.applyCamera(dt); // bekijkmodus: camera vloeit naar de framing (en terug)
+      interact.update(!game.paused && !menu.isOpen && !bigmap.isOpen && !freecam.active && !clOpen());
       if (carFront) {
         camera.position.set(pose.x + Math.sin(pose.heading) * 7, 2.5, pose.z - Math.cos(pose.heading) * 7);
         camera.lookAt(pose.x, 0.8, pose.z);
@@ -561,7 +580,7 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
-    sky.update(dt); day.update(dt); safe('straatleven', streetLife); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt));
+    sky.update(dt); day.update(dt); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
     safe('pollen', () => tufts?.update(camera.position.x, camera.position.z));

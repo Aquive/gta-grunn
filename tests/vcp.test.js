@@ -99,7 +99,7 @@ describe('VCP op de echte data (public/city.json)', () => {
     const d = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz); };
     expect(city.busRoutes.length).toBeGreaterThan(0);
     for (const r of city.busRoutes) {
-      const bad = r.points.filter((p) => { let b = 1e9; for (const e of ok) for (let i = 1; i < e.points.length; i++) b = Math.min(b, d(p, e.points[i - 1], e.points[i])); return b > 12; });
+      const bad = r.points.filter((p) => { for (const e of ok) for (let i = 1; i < e.points.length; i++) if (d(p, e.points[i - 1], e.points[i]) <= 12) return false; return true; }); // vroeg stoppen zodra een weg dichtbij genoeg is
       expect(bad.length, `bus ${r.ref}`).toBe(0);
     }
   });

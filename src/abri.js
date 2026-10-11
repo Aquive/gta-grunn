@@ -17,7 +17,7 @@ export const ABRI = {
   info: { x: 1.0, z: -0.62, w: 0.74, h: 1.08, y0: 1.0 },
   pole: { x: 1.62, z: 0.7, top: 3.25, r: 0.045 },
   // naambord: aan beide kanten van de paal een eigen bord, `gap` vrij van het paaloppervlak, `t` dik
-  sign: { w: 1.0, h: 0.26, y: 3.0, gap: 0.015, t: 0.014 },
+  sign: { w: 1.0, h: 0.5, y: 2.88, gap: 0.015, t: 0.014 },
 };
 /** Botsingsrechthoek in lokale coördinaten: middelpunt-x en halve maten. */
 export const ABRI_FOOTPRINT = { cx: (ABRI.roof.x0 + ABRI.roof.x1) / 2, halfW: (ABRI.roof.x1 - ABRI.roof.x0) / 2, halfL: 0.8 };

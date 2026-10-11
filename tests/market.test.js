@@ -58,13 +58,15 @@ describe('market placement', () => {
     const [ux, uz] = pcaAxis(diag);
     const nx = -uz, nz = ux;
     const rects = s.map((k) => stallRect(k.x, k.z, k.rot));
+    const bad = []; // schendingen verzamelen i.p.v. duizenden expect()-aanroepen (traag onder belasting)
     for (let i = 0; i < s.length; i++) for (let j = i + 1; j < s.length; j++) {
       const d = polylineDistance(rects[i], rects[j], true);
       const sameBlockRowPair = s[i].k === s[j].k && Math.abs((s[i].x - s[j].x) * nx + (s[i].z - s[j].z) * nz) < STALL_D + 0.01;
-      expect(d === 0 && !sameBlockRowPair).toBe(false);          // geen overlap
-      if (s[i].k !== s[j].k) expect(d).toBeGreaterThanOrEqual(3 - 1e-6); // pad tussen blokken
-      else if (s[i].row === s[j].row) expect(d).toBeGreaterThanOrEqual(1 - 1e-6);
+      if (d === 0 && !sameBlockRowPair) bad.push(['overlap', i, j]);                       // geen overlap
+      if (s[i].k !== s[j].k) { if (d < 3 - 1e-6) bad.push(['pad', i, j, d]); }             // pad tussen blokken
+      else if (s[i].row === s[j].row && d < 1 - 1e-6) bad.push(['speling', i, j, d]);
     }
+    expect(bad).toEqual([]);
   });
   it('geen kraam binnen 1,5 m van een weg (afstand tot as >= width/2 + 1,5)', () => {
     const s = placeStalls(sq, { axis: [1, 0], obstacles: roadAcross });
@@ -122,10 +124,21 @@ describe('Grote Markt: echte kaart', () => {
   const stalls = placeStalls(gm.polygon, { obstacles, axis: [0, 1], blocks: 2, region: GROTE_MARKT_REGION, clearance: GROTE_MARKT_CLEARANCE, maxStalls: GROTE_MARKT_MAX });
   it('kramen staan midden op het plein, minstens 6 m van gevels', () => {
     expect(stalls.length).toBeGreaterThan(10);
+    // Alleen gebouwen met een omhullende binnen de clearance kunnen te dichtbij staan (bbox-voorfilter,
+    // en één expect aan het eind i.p.v. duizenden): scheelt ~100x onder machinebelasting.
+    const C = GROTE_MARKT_CLEARANCE;
+    const boxes = city.buildings.map((b) => ({ b, bb: bboxOf(b.footprint) }));
+    const tooClose = [];
     for (const s of stalls) {
       const r = stallRect(s.x, s.z, s.rot);
-      for (const b of city.buildings) expect(polylineDistance(r, b.footprint, true)).toBeGreaterThanOrEqual(GROTE_MARKT_CLEARANCE - 1e-6);
+      const rb = bboxOf(r);
+      for (const { b, bb } of boxes) {
+        if (bb.minX > rb.maxX + C || bb.maxX < rb.minX - C || bb.minZ > rb.maxZ + C || bb.maxZ < rb.minZ - C) continue;
+        const d = polylineDistance(r, b.footprint, true);
+        if (d < C - 1e-6) tooClose.push([s.x, s.z, d]);
+      }
     }
+    expect(tooClose).toEqual([]);
   });
   it('terras van het News Café ligt op het plein, tegen de gevel, buiten gebouwen en overlapt niet', () => {
     const t = cityTerraces(city);
@@ -141,5 +154,14 @@ describe('Grote Markt: echte kaart', () => {
     for (let i = 0; i < t.sets.length; i++) for (let j = i + 1; j < t.sets.length; j++) {
       expect(Math.hypot(t.sets[i].x - t.sets[j].x, t.sets[i].z - t.sets[j].z)).toBeGreaterThan(1.9);
     }
+  });
+});
+
+describe('marktkramen en bomen', () => {
+  it('een kraam over een boom is niet vrij; op 3 m afstand wel', async () => {
+    const { createObstacles, isClear, stallRect } = await import('../src/market.js');
+    const obstacles = createObstacles({ roads: [], buildings: [], props: [{ kind: 'tree', x: 0, z: 0 }] });
+    expect(isClear(stallRect(0, 0), obstacles, 0)).toBe(false);
+    expect(isClear(stallRect(0, 5), obstacles, 0)).toBe(true);
   });
 });
