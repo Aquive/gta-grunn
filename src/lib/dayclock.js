@@ -64,8 +64,16 @@ export function modeAtHour(hours, modes, lerp) {
 // --- zon en maan -----------------------------------------------------------------------------------------------
 export const SUN_RISE = 6, SUN_SET = 21, SUN_MAX_ELEV = 52 * Math.PI / 180;
 export const MOON_MAX_ELEV = 38 * Math.PI / 180;
-export const MIN_LIGHT_ELEV = 11 * Math.PI / 180; // lagere zon geeft te grove schaduwtexels
+/**
+ * Ondergrens van de lichtelevatie voor de schaduw. Het schaduwfrustum schaalt mee met de zonhoogte
+ * (lib/shadowFrustum.js), zodat de texels op de grond ook bij lage zon even groot blijven; onder ~3,5° (en onder de
+ * horizon) dooft de schaduw uit (SHADOW_FADE_LO..HI).
+ */
+export const MIN_LIGHT_ELEV = 3.5 * Math.PI / 180;
+export const SHADOW_FADE_LO = -0.5 * Math.PI / 180, SHADOW_FADE_HI = 3.5 * Math.PI / 180;
 export const SUN_DISTANCE = 320;
+/** Bij lage zon (lightState.lowSun = 1): hemel/ambient × (1 − SKY), zon × (1 + SUN). */
+export const LOW_SUN_SKY = 0.45, LOW_SUN_SUN = 0.6;
 /** Kwantum waarop de lichtrichting wordt bijgewerkt (speluren): 2 speelminuten, zodat schaduwranden niet kruipen. */
 export const SUN_STEP_HOURS = 2 / 60;
 
@@ -95,33 +103,61 @@ export const MOON_AZ_SHIFT = Math.PI * 0.15;
  * Eenheidsrichtingen (x, y, z) naar zon en maan aan de hemel op `hours` (niet afgerond, geen ondergrens): voor de
  * zonneschijf en de maan op de hemelkoepel. y < 0 = onder de horizon.
  */
-export function skyDirs(hours) {
-  const moon = moonPosition(hours);
-  return { sun: dirOf(sunPosition(hours)), moon: dirOf({ az: moon.az + MOON_AZ_SHIFT, elev: moon.elev }) };
+export function skyDirs(hours, sunDay = null) {
+  const moon = moonPosition(sunDay ? sunDay.ref(hours) : hours);
+  return { sun: dirOf(sunDay ? sunDay.sun(hours) : sunPosition(hours)), moon: dirOf({ az: moon.az + MOON_AZ_SHIFT, elev: moon.elev }) };
 }
 
-/**
- * Offset (x, y, z) van de lichtbron t.o.v. het schaduwdoel: zon overdag, maan 's nachts; rond zonsondergang en
- * -opkomst glijdt de richting zachtjes over. Tijd wordt op SUN_STEP_HOURS afgerond en de elevatie ondergrens
- * MIN_LIGHT_ELEV, zodat schaduwen stabiel blijven.
- */
-export function lightOffset(hours, distance = SUN_DISTANCE) {
-  const hq = Math.floor(wrapHours(hours) / SUN_STEP_HOURS) * SUN_STEP_HOURS;
-  const sun = sunPosition(hq);
-  const sunDir = dirOf({ az: sun.az, elev: Math.max(MIN_LIGHT_ELEV, sun.elev) });
-  const moon = moonPosition(hq);
-  const moonDir = dirOf({ az: moon.az + MOON_AZ_SHIFT, elev: Math.max(MIN_LIGHT_ELEV, moon.elev) });
-  // aandeel maan: 0 overdag, 1 diep in de nacht (21:00-22:30 en 5:30-7:00 overgang)
-  const h = wrapHours(hq);
+const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+
+/** Aandeel maan in het licht op referentie-uur `h`: 0 overdag, 1 diep in de nacht (21:00-22:30 en 5:30-7:00 overgang). */
+export function moonWeight(h) {
+  h = wrapHours(h);
   let w;
   if (h >= 22.5 || h < 5.5) w = 1;
   else if (h >= 21) w = (h - 21) / 1.5;
   else if (h >= 5.5) w = h < 7 ? 1 - (h - 5.5) / 1.5 : 0;
   else w = 0;
-  w = ease(Math.min(1, Math.max(0, w)));
+  return ease(Math.min(1, Math.max(0, w)));
+}
+
+/**
+ * Licht op kloktijd `hours`: offset (x, y, z) van de lichtbron t.o.v. het schaduwdoel (zon overdag, maan 's nachts,
+ * rond zonsop- en ondergang glijdt de richting over), de elevatie van die richting, de echte zonhoogte en de sterkte
+ * van de schaduw (0..1: dooft uit als de zon onder ~3,5° zakt, maanschaduw 's nachts). Tijd wordt op SUN_STEP_HOURS
+ * afgerond en de elevatie begrensd op MIN_LIGHT_ELEV, zodat schaduwen stabiel blijven.
+ * `sunDay` (lib/sun.js createSunDay): echte zonnestand voor de speldatum; zonder = vaste referentiedag (6:00-21:00).
+ */
+export function lightState(hours, sunDay = null, distance = SUN_DISTANCE) {
+  const hq = Math.floor(wrapHours(hours) / SUN_STEP_HOURS) * SUN_STEP_HOURS;
+  const href = sunDay ? sunDay.ref(hq) : hq;
+  const sun = sunDay ? sunDay.sun(hq) : sunPosition(hq);
+  const sunDir = dirOf({ az: sun.az, elev: Math.max(MIN_LIGHT_ELEV, sun.elev) });
+  const moon = moonPosition(href);
+  const moonDir = dirOf({ az: moon.az + MOON_AZ_SHIFT, elev: Math.max(MIN_LIGHT_ELEV, moon.elev) });
+  const w = moonWeight(href);
   const v = sunDir.map((c, i) => c + (moonDir[i] - c) * w);
   const len = Math.hypot(...v);
-  return v.map((c) => (c / len) * distance);
+  const offset = v.map((c) => (c / len) * distance);
+  const sunVis = smooth(SHADOW_FADE_LO, SHADOW_FADE_HI, sun.elev);
+  return {
+    offset,
+    elev: Math.asin(v[1] / len),
+    sunElev: sun.elev,
+    shadow: (1 - w) * sunVis + w,
+    /** directe zon zonder zon aan de hemel (na ondergang, vóór de maan): gedimd */
+    direct: (1 - w) * (0.3 + 0.7 * sunVis) + w,
+    /**
+     * 0..1: lage zon overdag. De grond krijgt dan weinig direct licht (∝ sin e), dus vallen schaduwen weg tegen het
+     * hemellicht; daycycle dempt dan hemel/ambient en versterkt de zon iets (LOW_SUN_*).
+     */
+    lowSun: (1 - w) * sunVis * (1 - smooth(4 * Math.PI / 180, 35 * Math.PI / 180, sun.elev)),
+  };
+}
+
+/** Offset (x, y, z) van de lichtbron t.o.v. het schaduwdoel (zie lightState). */
+export function lightOffset(hours, distance = SUN_DISTANCE, sunDay = null) {
+  return lightState(hours, sunDay, distance).offset;
 }
 
 // --- ramen -----------------------------------------------------------------------------------------------------

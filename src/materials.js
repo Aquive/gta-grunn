@@ -82,6 +82,33 @@ vec3 windowTint(float h) {
   return vec3(1.25);
 }
 `;
+/**
+ * Seizoen (daycycle zet ze uit lib/season.js): uSeason = (herfstkleur, bladval, lentegroen, -) 0..1, uGrassTint =
+ * kleurvermenigvuldiger van het gras. Alleen uniforms: een andere datum herbouwt geen meshes.
+ */
+export const SEASON_UNIFORMS = { uSeason: { value: new THREE.Vector4(0, 0, 0, 0) }, uGrassTint: { value: new THREE.Vector3(1, 1, 1) } };
+/**
+ * GLSL: `seasonAmt(v, h)` spreidt het moment per boom (h = boomhash 0..1: vroege en late bomen),
+ * `seasonLeaf(c, h)` kleurt bladkleur c (lineair) naar lentegroen of herfstgeel/-oranje/-bruin met behoud van
+ * helderheid, `seasonDrop(seed, h)` = dit blad (seed 0..1) is gevallen.
+ */
+/** GLSL (vertex): boomhash 0..1 uit de wereldpositie van de voet (zelfde in treeModels en treeImpostor). */
+export const SEASON_HASH_GLSL = 'float seasonTreeHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\n';
+export const SEASON_LEAF_GLSL = /* glsl */`
+uniform vec4 uSeason;
+float seasonAmt(float v, float h) { return clamp(v * 1.4 - h * 0.4, 0.0, 1.0); }
+vec3 seasonLeaf(vec3 c, float h) {
+  const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
+  float l = dot(c, LW);
+  c = mix(c, c * vec3(1.2, 1.2, 0.62), uSeason.z);
+  float a = seasonAmt(uSeason.x, h);
+  vec3 pal = mix(vec3(0.95, 0.6, 0.05), vec3(0.9, 0.26, 0.03), fract(h * 7.31));
+  pal = mix(pal, vec3(0.45, 0.2, 0.06), smoothstep(0.7, 1.0, a) * 0.7 * fract(h * 3.7 + 0.2));
+  vec3 au = pal * (l / dot(pal, LW)) * 1.15;
+  return mix(c, au, a);
+}
+bool seasonDrop(float seed, float h) { return seed < seasonAmt(uSeason.y, h) * 0.9; }
+`;
 /** GLSL: groen gedimd en iets blauwer bij weinig licht (uVegLight 1 = overdag ongewijzigd). */
 export const VEG_LIGHT_GLSL = 'vec3 vegLight(vec3 c) { return c * uVegLight * mix(vec3(0.78, 0.9, 1.25), vec3(1.0), uVegLight); }';
 /** Voegt de groendimming toe aan een shader (in onBeforeCompile): `diffuseColor.rgb` na color_fragment. */

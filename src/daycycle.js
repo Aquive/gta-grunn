@@ -1,6 +1,9 @@
 // Dag-nachtcyclus: sleutelstanden (pure data), klok (src/lib/dayclock.js), interpolatie en de koppeling met lichten, mist en ramen.
-import { parseClock, modeAtHour, lightOffset, wrapHours, NAMED_TIMES } from './lib/dayclock.js';
-import { WINDOW_UNIFORMS, VEG_UNIFORMS } from './materials.js';
+import { parseClock, modeAtHour, lightState, wrapHours, NAMED_TIMES, skyDirs, LOW_SUN_SKY, LOW_SUN_SUN } from './lib/dayclock.js';
+import { parseDateParam, createSunDay } from './lib/sun.js';
+import { seasonAt } from './lib/season.js';
+import { shadowFrustum } from './lib/shadowFrustum.js';
+import { WINDOW_UNIFORMS, VEG_UNIFORMS, SEASON_UNIFORMS } from './materials.js';
 
 export const MODE_NAMES = ['day', 'evening', 'night'];
 
@@ -86,31 +89,63 @@ export function parseTimeParam(search) {
 const SKIP_SPEED = 4; // speluren per echte seconde tijdens een T-sprong (3 uur = 0,75 s)
 const APPLY_STEP = 0.004; // speluren; pas stand opnieuw toe bij zoveel tijdsverloop (kleiner is onzichtbaar)
 
+/**
+ * Schaduwcamera van de zon afstemmen op de lichthoogte (lib/shadowFrustum.js): frustum, diepte, bias, normalBias en
+ * de sterkte (uitdoven onder ~3,5°). Alleen als de lichtrichting verandert (elke 2 speelminuten).
+ */
+function applySunShadow(sun, light, biasSign) {
+  const sh = sun.shadow;
+  if (!sh?.camera) return;
+  const f = shadowFrustum(light.elev, Math.hypot(...light.offset), sh.mapSize?.x ?? 2048);
+  const cam = sh.camera;
+  cam.left = f.left; cam.right = f.right; cam.top = f.top; cam.bottom = f.bottom;
+  cam.near = f.near; cam.far = f.far;
+  cam.updateProjectionMatrix?.();
+  sh.bias = biasSign * f.bias;
+  sh.normalBias = f.normalBias;
+  sh.intensity = light.shadow;
+}
+
 export function createDayCycle(scene, lights, materials = [], search = typeof location === 'undefined' ? '' : location.search) {
   const { hemi, ambient, sun, carMesh } = lights;
   const clock = parseClock(search);
-  let hours = clock.start, pending = 0, appliedAt = NaN;
-  let current = modeAtHour(hours, MODES, lerpMode);
+  const date = parseDateParam(search);
+  const sunDay = createSunDay(date);
+  const biasSign = Math.sign(sun.shadow?.bias || -1); // teken volgt diepte-/schaduwtype (depth.shadowBiasFor)
+  const season = seasonAt(date);
+  SEASON_UNIFORMS.uSeason.value.set(season.autumn, season.bare, season.spring, 0);
+  SEASON_UNIFORMS.uGrassTint.value.set(...season.grass);
+  scene.userData.sunDay = sunDay;
+  scene.userData.season = season;
+  let hours = clock.start, pending = 0, appliedAt = NaN, lightKey = '';
+  const modeFor = (h) => modeAtHour(sunDay.ref(h), MODES, lerpMode); // sleutelstanden volgen opkomst/ondergang
+  let current = modeFor(hours);
   const emissives = [];
   const headlights = []; // verkeer e.d. met setLights(level)
   const ramp = (m, on) => on * (m.lit / MODES.night.lit);
 
   function apply(m) {
-    const off = lightOffset(hours);
+    const light = lightState(hours, sunDay);
+    const off = light.offset;
     m = { ...m, sunOffset: off };
     current = m;
     appliedAt = hours;
     scene.userData.dayMode = m;
     scene.userData.dayHours = hours;
-    WINDOW_UNIFORMS.uHour.value = hours;
+    scene.userData.skyDirs = skyDirs(hours, sunDay);
+    scene.userData.light = light;
+    WINDOW_UNIFORMS.uHour.value = sunDay.ref(hours); // ramen gaan aan met de schemering, niet op de klok
+    const key = off.join();
+    if (key !== lightKey) { lightKey = key; applySunShadow(sun, light, biasSign); }
     VEG_UNIFORMS.uVegLight.value = m.veg ?? 1;
     if (!scene.fog) return;
     scene.background?.set?.(m.fog);
     scene.fog.color.set(m.fog);
     scene.fog.near = m.fogNear; scene.fog.far = m.fogFar;
-    hemi.color.set(m.hemiSky); hemi.groundColor.set(m.hemiGround); hemi.intensity = m.hemiIntensity;
-    ambient.intensity = m.ambientIntensity;
-    sun.color.set(m.sunColor); sun.intensity = m.sunIntensity;
+    const sky = 1 - LOW_SUN_SKY * light.lowSun; // lage zon: minder hemellicht, anders verdwijnen de lange schaduwen
+    hemi.color.set(m.hemiSky); hemi.groundColor.set(m.hemiGround); hemi.intensity = m.hemiIntensity * sky;
+    ambient.intensity = m.ambientIntensity * sky;
+    sun.color.set(m.sunColor); sun.intensity = m.sunIntensity * light.direct * (1 + LOW_SUN_SUN * light.lowSun);
     sun.userData.offset?.set(off[0], off[1], off[2]);
     scene.environmentIntensity = m.env;
     for (const mat of materials) mat.emissiveIntensity = m.lit;
@@ -129,7 +164,11 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
     },
     get hours() { return wrapHours(hours); },
     get frozen() { return clock.frozen; },
-    set hours(h) { hours = wrapHours(h); pending = 0; apply(modeAtHour(hours, MODES, lerpMode)); },
+    set hours(h) { hours = wrapHours(h); pending = 0; apply(modeFor(hours)); },
+    /** Speldatum {y, m, d} (`?date=YYYY-MM-DD`, standaard vandaag) met zonsopkomst/-ondergang (kloktijd-uren). */
+    get date() { return date; },
+    get sunDay() { return sunDay; },
+    get season() { return season; },
     /** Extra emissive materiaal (bv. lantaarnkoppen): emissiveIntensity gaat 0 (dag) -> onIntensity (nacht). */
     registerEmissive(material, onIntensity) {
       emissives.push({ material, on: onIntensity });
@@ -159,7 +198,7 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
       if (!adv) return;
       hours = wrapHours(hours + adv);
       const d = Math.abs(hours - appliedAt);
-      if (d >= APPLY_STEP || 24 - d < APPLY_STEP || adv >= APPLY_STEP) apply(modeAtHour(hours, MODES, lerpMode));
+      if (d >= APPLY_STEP || 24 - d < APPLY_STEP || adv >= APPLY_STEP) apply(modeFor(hours));
     },
   };
 }
