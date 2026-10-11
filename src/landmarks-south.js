@@ -169,6 +169,21 @@ function museum(rings, city) {
     m.rotation.set(rx, ry, rz);
     return m;
   };
+  /** Driehoekige/vierhoekige wig: profiel [u,y] extrudeert `depth` langs v, rotatie in radialen om x, y, z. */
+  const wedge = (name, mat, pts, depth, u, y, v, rx, ry, rz) => {
+    const sh = new THREE.Shape();
+    pts.forEach(([x, yy], i) => (i ? sh.lineTo(x, yy) : sh.moveTo(x, yy)));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: depth * sv, bevelEnabled: false });
+    geo.scale(su, 1, 1);
+    geo.translate(0, 0, -depth * sv / 2);
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(u * su, y, v * sv);
+    m.rotation.set(rx, ry, rz);
+    m.castShadow = true;
+    m.userData.part = name;
+    l.add(m);
+    return m;
+  };
   const WATER_Y = -2.1; // wanden lopen door tot in het kanaal (WATER = -2), 0,4 m binnen de kademuur
 
   // --- West: De Lucchi (baksteen) + Starck (zilveren cilinder) ---
@@ -241,15 +256,19 @@ function museum(rings, city) {
   blk('oost', 37.3, 69.4, -15.7, 15.9, WATER_Y, 7, MM.cream);
   blk('oost', 37.2, 69.5, -15.8, 16.0, 2.6, 3.8, MM.glass);
   blk('oost', 37.2, 69.5, -15.8, 16.0, 6.3, 7.0, MM.blue);
-  tilt('coop', 26, 8, 19, MM.steel, 54, 6.4, 1, 0, 0.18, 0.1); // hoofdvolume, scheef op de onderbouw
-  tilt('coop', 22, 0.6, 16, MM.rust, 50, 15.2, -2, -0.3, 0.1, 0.18); // schuin dakvlak
-  tilt('coop', 18, 3.2, 5, MM.steelGreen, 64, 10.5, -7, 0, -0.2, 0.28); // uitkragende balk boven het water
-  tilt('coop', 12, 7, 0.4, MM.glass, 47, 8.2, 11.2, 0.2, 0.35, 0); // glasscherven
-  tilt('coop', 9, 6, 0.4, MM.glass, 60, 8.6, -10.6, 0, -0.4, 0.15);
-  tilt('coop', 14, 0.5, 9, MM.steel, 43, 15, 7, 0.35, -0.3, -0.25); // losse platen
-  tilt('coop', 1, 12, 6, MM.rust, 40, 7, -6, 0, 0.2, -0.35);
-  tilt('coop', 10, 0.5, 7, MM.rust, 63, 14.5, 6, -0.25, 0.4, 0.3);
-  tilt('coop', 6, 9, 0.5, MM.steelGreen, 67, 7, 9, 0.15, 0.6, -0.2);
+  // Coop Himmelb(l)au: scheefgezette staalwiggen, roestplaten en schuin glas, elkaar overlappend (geen blokken)
+  wedge('coop', MM.steelGreen, [[-13, 0], [13, 0], [9, 13], [-13, 7]], 18, 53, 6.8, 2, 0, 0.16, 0.05); // hoofdwig, dak loopt schuin op
+  wedge('coop', MM.steel, [[-9, 0], [11, 0], [11, 4], [-9, 11]], 11, 59, 9, -6, 0, -0.5, 0.12); // tweede wig, tegengesteld gekanteld
+  wedge('coop', MM.steelGreen, [[0, 0], [18, 3], [18, 7], [0, 5]], 7, 49, 8.5, -11, 0, 0.22, -0.2); // uitkragend boven het water
+  wedge('coop', MM.rust, [[-8, 0], [8, 0], [-8, 14]], 0.7, 46, 6.8, 9, 0, 0.5, 0.1); // roestdriehoek aan de zuidkant
+  wedge('coop', MM.rust, [[0, 0], [14, 0], [14, 9]], 0.8, 55, 15, -3, 0.15, -0.4, 0.3); // schuine dakplaat
+  wedge('coop', MM.steel, [[0, 0], [10, 0], [0, 12]], 0.6, 41, 7, -2, 0, 1.0, -0.15); // staande hoekplaat
+  tilt('coop', 14, 0.5, 9, MM.rust, 66, 14.2, 5, 0.3, 0.4, 0.28); // losse dakplaten
+  tilt('coop', 10, 0.5, 8, MM.steel, 48, 16.5, -2, -0.28, -0.3, -0.22);
+  tilt('coop', 13, 8, 0.35, MM.glass, 47, 8, 12.6, 0.28, 0.3, 0.12); // schuine glasscherven, naar buiten hellend
+  tilt('coop', 9, 7, 0.35, MM.glass, 61, 9, -11.8, -0.3, -0.4, 0.15);
+  tilt('coop', 0.35, 9, 7, MM.glass, 68.2, 8, 2, 0.12, 0, -0.3);
+  tilt('coop', 8, 5, 0.35, MM.glass, 51, 14, 6.5, 0.5, -0.5, 0.2);
   g.add(l);
   // landhoofd-stroken: betonnen stroken op de oevers aan beide einden van bruggen bij het museum
   const reach = Math.hypot(L, W) / 2 + 45;

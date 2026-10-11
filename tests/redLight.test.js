@@ -127,3 +127,21 @@ describe('echte voordeur', () => {
     expect(hit).toBeGreaterThan(0); expect(hit).toBeLessThan(12);
   });
 });
+
+import { emberLevel, emberPulse, smokePuff } from '../src/lib/redLight.js';
+describe('sigaret en rook portiekfiguren', () => {
+  it('gloed alleen in het donker', () => {
+    expect(emberLevel(0)).toBe(0);
+    expect(emberLevel(1)).toBe(1);
+    expect(emberPulse(3, 0.4)).toBeGreaterThanOrEqual(0.55);
+    expect(emberPulse(3, 0.4)).toBeLessThanOrEqual(1);
+  });
+  it('rookwolkje is er af en toe en loopt netjes af', () => {
+    expect(smokePuff(5, 0)).toBeNull();
+    const a = smokePuff(0.1, 0), b = smokePuff(3, 0);
+    expect(a.rise).toBeLessThan(b.rise);
+    expect(a.alpha).toBeGreaterThan(0);
+    expect(b.alpha).toBeLessThan(0.42);
+    for (let t = 0; t < 30; t += 0.5) { const p = smokePuff(t, 0.3); if (p) expect(p.alpha).toBeGreaterThanOrEqual(0); }
+  });
+});

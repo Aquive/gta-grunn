@@ -8,7 +8,7 @@ import { getPeople } from './people.js';
 import { pickLook, partBit, WINDOW_CELLS, cellPalette, hexToLinear } from './lib/people.js';
 import {
   WIN, redLightIndex, densityOf, planWindows, isOpen, hasWoman, glowLevel, pavementGlow, ROOM_COLORS, CURTAIN_COLORS,
-  SHOP_NAMES, SHOP_COLORS, pickShops, doorPositionOnEdge, walkPaths, makeWalker, stepWalker, walkerCount, loiterCount, h01,
+  SHOP_NAMES, SHOP_COLORS, pickShops, doorPositionOnEdge, walkPaths, makeWalker, stepWalker, walkerCount, loiterCount, h01, emberLevel, emberPulse, smokePuff,
 } from './lib/redLight.js';
 
 /**
@@ -335,6 +335,54 @@ export function createRedLight(city, positions = null) {
   if (loiterers.length) people.addSource({ list: loiterers, kind: 'ped', idBase: 3000 });
   stats.loiterers = loiterers.length;
 
+  // sigaretten: gloeiend puntje (additief, 's nachts) en een rookwolkje af en toe; twee Points-objecten voor alle figuren
+  const nL = loiterers.length, SMOKE_PER = 2;
+  const cig = loiterers.map((w) => {
+    const fx = Math.sin(w.heading), fz = -Math.cos(w.heading);
+    const x = w.x + fx * 0.28 - fz * 0.16, z = w.z + fz * 0.28 + fx * 0.16;
+    return { x, y: surfaceY(w.x, w.z) + 1.18, z, phase: h01(`cig:${w.id}:${w.x.toFixed(1)}`) };
+  });
+  const POINT_VS = `attribute float aSize; attribute float aAlpha; varying float vA;
+    void main(){ vA = aAlpha; vec4 mv = modelViewMatrix * vec4(position,1.); gl_PointSize = aSize * 900. / max(0.5, -mv.z); gl_Position = projectionMatrix * mv; }`;
+  const mkPoints = (count, fs, blending, color) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(count), 1));
+    geo.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(count), 1));
+    const mat = new THREE.ShaderMaterial({ vertexShader: POINT_VS, fragmentShader: fs, transparent: true, depthWrite: false, blending, uniforms: { uColor: { value: new THREE.Color(color) } } });
+    const pts = new THREE.Points(geo, mat);
+    pts.frustumCulled = false; pts.visible = false; pts.renderOrder = 3;
+    return pts;
+  };
+  const roundFs = `uniform vec3 uColor; varying float vA; void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = smoothstep(1., .2, d); gl_FragColor = vec4(uColor, vA * f); }`;
+  const ember = mkPoints(Math.max(1, nL), roundFs, THREE.AdditiveBlending, '#ff6a18');
+  const smoke = mkPoints(Math.max(1, nL * SMOKE_PER), roundFs, THREE.NormalBlending, '#9a9a9e');
+  ember.name = 'rosse-buurt-sigaret'; smoke.name = 'rosse-buurt-rook';
+  if (nL) group.add(ember, smoke);
+  let clock = 0;
+  function updateCigs() {
+    const lvl = emberLevel(nightNow);
+    const ep = ember.geometry.attributes, sp = smoke.geometry.attributes;
+    let anyE = false, anyS = false;
+    cig.forEach((c, i) => {
+      const on = !loiterers[i].hidden;
+      ep.position.setXYZ(i, c.x, c.y, c.z);
+      ep.aSize.setX(i, on && lvl > 0 ? 0.07 : 0);
+      ep.aAlpha.setX(i, on ? lvl * emberPulse(clock, c.phase) : 0);
+      if (on && lvl > 0) anyE = true;
+      for (let k = 0; k < SMOKE_PER; k++) {
+        const j = i * SMOKE_PER + k, p = on ? smokePuff(clock + k * 4.5, c.phase) : null;
+        if (!p) { sp.aAlpha.setX(j, 0); sp.aSize.setX(j, 0); continue; }
+        const fx = Math.sin(loiterers[i].heading), fz = -Math.cos(loiterers[i].heading);
+        sp.position.setXYZ(j, c.x + fx * p.drift, c.y + p.rise, c.z + fz * p.drift);
+        sp.aSize.setX(j, p.size); sp.aAlpha.setX(j, p.alpha * (0.4 + 0.6 * Math.max(lvl, 0.5)));
+        anyS = true;
+      }
+    });
+    for (const a of [ep.position, ep.aSize, ep.aAlpha, sp.position, sp.aSize, sp.aAlpha]) a.needsUpdate = true;
+    ember.visible = anyE; smoke.visible = anyS;
+  }
+
   // --- dag/nacht ---
   let lastBucket = -1, nightNow = 0;
   function update(night) {
@@ -361,7 +409,7 @@ export function createRedLight(city, positions = null) {
 
   return {
     group, stats, update, collisionPolygons,
-    step(dt) { for (const w of walkers) stepWalker(w, paths, dt); },
+    step(dt) { for (const w of walkers) stepWalker(w, paths, dt); if (nL && nightNow > 0.2) { clock += dt; updateCigs(); } else if (nL) { ember.visible = false; smoke.visible = false; } },
     get night() { return nightNow; },
     windows, women, walkers, loiterers, shopList,
   };
