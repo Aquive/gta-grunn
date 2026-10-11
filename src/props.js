@@ -9,6 +9,8 @@ import { snapTreesToPits } from './lib/treePits.js';
 import { TREE_TYPE_NAMES, treeVariant } from './lib/treeTypes.js';
 import { buildTreeBatches } from './treeModels.js';
 import { surfaceY, baseY } from './lib/surface.js';
+import { lampStyleOf, LAMP_STYLES, CONTAINER_COLOURS } from './lib/lampStyles.js';
+import { LAMP_GEOMETRIES } from './lib/furnitureModels.js';
 import { stopId } from './lib/abriPosters.js';
 import { ABRI_FOOTPRINT, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, abriSignQuads, createPosterAtlas } from './abri.js';
 
@@ -81,6 +83,7 @@ export function buildProps(city) {
   const props = city.props ?? [];
   const by = (kind) => props.filter((p) => p.kind === kind);
   const trees = snapTreesToPits(by('tree'), city.ground), bikes = by('bikes'), lamps = withoutAbriProps(by('lamp'), city), stops = busStopProps(city);
+  const containers = by('container'), chargers = by('charger'), fountains = by('fountain');
 
   // Bomen: opgeschoond (geen bomen op rijbaan/in gebouw/water, geen dubbelen), 6 soorten met elk TREE_VARIANTS vertakte
   // modellen (src/treeModels.js): drie BatchedMeshes (schors, blad, verre kroon) voor alle bomen samen.
@@ -127,39 +130,50 @@ export function buildProps(city) {
     group.add(frames, wheels);
   }
 
-  // Lantaarns: paal + warmwitte kop op 6 m.
+  // Lantaarns (gemeente-posities, build-city): drie modellen (lib/furnitureModels.js: mast, arm en armatuur in één geometrie met
+  // vertexkleuren) in drie InstancedMeshes (één per stijl) met één gedeeld materiaal. Het gloeiende deel heeft vertexkleur r=1;
+  // de emissive volgt de instancekleur (rood-kanaal): omgereden lamp = instancekleur donker = licht uit.
   if (lamps.length) {
-    const pole = instanced(new THREE.CylinderGeometry(0.06, 0.08, 6, 6), new THREE.MeshStandardMaterial({ color: '#3a3d40', roughness: 0.7, metalness: 0.4 }), lamps.length);
-    const head = instanced(new THREE.SphereGeometry(0.25, 8, 6), new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffe7b0', emissiveIntensity: 0.6 }), lamps.length, false);
-    lampMaterial = head.material;
-    // emissive volgt de instancekleur (rood-kanaal): omgereden lamp = licht uit
-    lampMaterial.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.r;');
+    const specs = lamps.map(lampStyleOf);
+    const styleNames = Object.keys(LAMP_STYLES);
+    const styleOf = lamps.map((_, i) => Math.max(0, styleNames.findIndex((n) => LAMP_STYLES[n] === specs[i])));
+    const slot = []; // lantaarn → index binnen de mesh van zijn stijl
+    const counts = styleNames.map(() => 0);
+    styleOf.forEach((s, i) => { slot[i] = counts[s]++; });
+    const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.45, emissive: '#ffe7b0', emissiveIntensity: 0.6 });
+    lampMaterial = material;
+    material.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= step(0.99, vColor.r);');
     };
-    const white = new THREE.Color('#ffffff'), dead = new THREE.Color('#3a3a3a');
+    const meshes = styleNames.map((n, s) => {
+      const m = instanced(LAMP_GEOMETRIES[n](), material, counts[s]);
+      m.name = `lantaarns-${n}`;
+      return m;
+    });
+    const white = new THREE.Color('#ffffff'), dead = new THREE.Color('#999999');
     const breakables = createBreakables(lamps.length);
+    const QY = new THREE.Quaternion(), P = new THREE.Vector3();
     const place = (i, angle = 0, dir = null) => {
       const l = lamps[i];
       const gy = baseY(l.x, l.z); // op de (verhoogde) stoep; terrain.js tilt op de oprit nog op
-      if (!angle) { pole.setMatrixAt(i, M.makeTranslation(l.x, gy + 3, l.z)); head.setMatrixAt(i, M.makeTranslation(l.x, gy + 6, l.z)); return; }
-      // kantelen om de voet: as = Y × richting
-      Q.setFromAxisAngle(V.set(dir.z, 0, -dir.x), angle);
-      const b = BASE.compose(new THREE.Vector3(l.x, gy, l.z), Q, ONE);
-      pole.setMatrixAt(i, part(b, 0, 3, 0));
-      head.setMatrixAt(i, part(b, 0, 6, 0));
+      QY.setFromAxisAngle(Y, l.rot ?? 0);
+      if (angle) { Q.setFromAxisAngle(V.set(dir.z, 0, -dir.x), angle); Q.multiply(QY); } else Q.copy(QY);
+      meshes[styleOf[i]].setMatrixAt(slot[i], BASE.compose(P.set(l.x, gy, l.z), Q, ONE));
     };
     lamps.forEach((l, i) => {
       place(i);
-      head.setColorAt(i, white);
+      meshes[styleOf[i]].setColorAt(slot[i], white);
       const poly = [[l.x - 0.2, l.z - 0.2], [l.x + 0.2, l.z - 0.2], [l.x + 0.2, l.z + 0.2], [l.x - 0.2, l.z + 0.2], [l.x - 0.2, l.z - 0.2]];
       poly.breakable = true; poly.lampIndex = i;
       collisionPolygons.push(poly);
     });
+    const touch = () => { for (const m of meshes) m.instanceMatrix.needsUpdate = true; };
+    const setColour = (i, c) => { const m = meshes[styleOf[i]]; m.setColorAt(slot[i], c); m.instanceColor.needsUpdate = true; };
     lampControl = {
       /** Paal i laten omvallen in richting (dx,dz); false als hij al lag. */
       breakLamp(i, dx, dz) {
         if (!breakables.breakAt(i, dx, dz)) return false;
-        head.setColorAt(i, dead); head.instanceColor.needsUpdate = true;
+        setColour(i, dead);
         return true;
       },
       /** Per frame: animeer vallende palen. */
@@ -167,18 +181,65 @@ export function buildProps(city) {
         const ch = breakables.update(dt);
         if (!ch.length) return;
         for (const i of ch) place(i, breakables.angle(i), breakables.dir(i));
-        pole.instanceMatrix.needsUpdate = true; head.instanceMatrix.needsUpdate = true;
+        touch();
       },
       /** Alle palen weer rechtop (respawn/herladen van de wereld). */
       reset() {
         breakables.reset();
-        lamps.forEach((l, i) => { place(i); head.setColorAt(i, white); });
+        lamps.forEach((l, i) => { place(i); meshes[styleOf[i]].setColorAt(slot[i], white); });
         for (const p of collisionPolygons) if (p.breakable) p.broken = false;
-        pole.instanceMatrix.needsUpdate = true; head.instanceMatrix.needsUpdate = true; head.instanceColor.needsUpdate = true;
+        touch(); for (const m of meshes) if (m.instanceColor) m.instanceColor.needsUpdate = true;
       },
       isBroken: (i) => breakables.isBroken(i),
     };
-    group.add(pole, head);
+    group.add(...meshes.filter((m, s) => counts[s] > 0));
+  }
+
+  // Gemeente-straatmeubilair (build-city): ondergrondse containers (kleur per fractie), laadpalen en fonteinen, elk één InstancedMesh.
+  const sq = (x, z, r) => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r], [x - r, z - r]];
+  if (containers.length) {
+    const mesh = instanced(new THREE.CylinderGeometry(0.42, 0.48, 1.1, 10).translate(0, 0.55, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55, metalness: 0.25 }), containers.length);
+    const c = new THREE.Color();
+    containers.forEach((o, i) => {
+      mesh.setMatrixAt(i, M.makeTranslation(o.x, baseY(o.x, o.z), o.z));
+      mesh.setColorAt(i, c.set(CONTAINER_COLOURS[o.frac] ?? CONTAINER_COLOURS.rest));
+      collisionPolygons.push(sq(o.x, o.z, 0.5));
+    });
+    mesh.name = 'containers';
+    group.add(mesh);
+  }
+  if (chargers.length) {
+    const body = new THREE.BoxGeometry(0.24, 1.5, 0.34).translate(0, 0.75, 0), panel = new THREE.BoxGeometry(0.04, 0.45, 0.24).translate(0.13, 1.1, 0);
+    for (const [g, col] of [[body, '#2c343b'], [panel, '#58c08a']]) {
+      const n = g.attributes.position.count, rgb = new THREE.Color(col), a = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) a.set([rgb.r, rgb.g, rgb.b], k * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    }
+    const mesh = instanced(mergeGeometries([body, panel]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 }), chargers.length);
+    chargers.forEach((o, i) => {
+      mesh.setMatrixAt(i, base(o.x, baseY(o.x, o.z), o.z, o.rot ?? 0));
+      collisionPolygons.push(sq(o.x, o.z, 0.25));
+    });
+    mesh.name = 'laadpalen';
+    group.add(mesh);
+  }
+  if (fountains.length) {
+    const parts = [[new THREE.CylinderGeometry(1.35, 1.45, 0.5, 16).translate(0, 0.25, 0), '#a29f97'], [new THREE.CylinderGeometry(1.15, 1.15, 0.04, 16).translate(0, 0.46, 0), '#6fa6bb'],
+      [new THREE.CylinderGeometry(0.09, 0.14, 0.9, 8).translate(0, 0.7, 0), '#a29f97'], [new THREE.ConeGeometry(0.2, 1.4, 8, 1, true).translate(0, 1.6, 0), '#dcecf2']];
+    for (const [g, col] of parts) {
+      const n = g.attributes.position.count, rgb = new THREE.Color(col), a = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) a.set([rgb.r, rgb.g, rgb.b], k * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    }
+    const mesh = instanced(mergeGeometries(parts.map(([g]) => g.index ? g.toNonIndexed() : g)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide }), fountains.length);
+    fountains.forEach((o, i) => {
+      mesh.setMatrixAt(i, M.makeTranslation(o.x, baseY(o.x, o.z), o.z));
+      const ring = [];
+      for (let k = 0; k <= 12; k++) ring.push([o.x + Math.cos(k / 12 * Math.PI * 2) * 1.4, o.z + Math.sin(k / 12 * Math.PI * 2) * 1.4]);
+      collisionPolygons.push(ring);
+    });
+    mesh.name = 'fonteinen';
+    group.add(mesh);
   }
 
   // Bushaltes: abri naar referentiefoto (src/abri.js): frame, glas, posters (atlas) en naamborden.
@@ -242,6 +303,6 @@ export function buildProps(city) {
     lampMaterial, // voor dag/nacht: emissive aan bij nacht
     abriPosterMaterial: posterAtlas?.material ?? null, // reclamevitrines lichten 's nachts op
     treeStats,
-    counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, busstop: stops.length },
+    counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, container: containers.length, charger: chargers.length, fountain: fountains.length, busstop: stops.length },
   };
 }

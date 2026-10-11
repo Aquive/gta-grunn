@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-// Stadsbus (low-floor, 12 m; Groninger stadsbussen rijden voor Qbuzz: generieke rode kleurstelling, geen logo) als vijf samengevoegde geometrieën, één per materiaal:
+// Stadsbus (low-floor, 12 m; turquoise kleurstelling (oude Arriva-kleuren, voorkeur gebruiker), geen logo) als vijf samengevoegde geometrieën, één per materiaal:
 //   body    lak (vertexkleur), plint, dak, airco, banden, spiegels   - Standard
 //   glass   zwarte glasband rondom, A-stijl, deuren, stijlen          - Standard
 //   livery  zijkanten (diagonale zwaai, band) + frontpaneel      - Standard, canvas-textuur
@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Voorkant = -z, rechterkant (deuren) = +x. Geen lichtkegels/SpotLights. Herbruikbaar voor een bestuurbare bus.
 
 export const BUS = { length: 12, hw: 1.24, hl: 5.98, roof: 2.94, axles: [-3.1, 3.6], doors: [-4.7, -0.9] };
-export const BUS_COLORS = { paint: '#c4202b', plinth: '#8a1219', cream: '#f4f1e6', glass: '#05080a' };
+export const BUS_COLORS = { paint: '#19b3bf', plinth: '#0e8a94', cream: '#f3efcf', glass: '#05080a' };
 export const BUS_MATERIAL_KEYS = ['body', 'glass', 'livery', 'display', 'lights'];
 
 const LIVERY = { w: 2048, h: 1024, sideR: [0, 0, 2048, 404], sideL: [0, 404, 2048, 404], front: [0, 808, 760, 208] };

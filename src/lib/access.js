@@ -177,3 +177,11 @@ export function contraAccess(tags) {
   if (tags['psv:backward'] === 'no' || tags['taxi:backward'] === 'no') taxi = false;
   return bus && taxi ? 'psv' : bus ? 'bus' : taxi ? 'taxi' : null;
 }
+
+/** Eenrichtingsweg waar fietsers tegen de richting in mogen (oneway:bicycle=no, cycleway=opposite*, cycleway:*:oneway=no). */
+export function bikeContra(tags) {
+  if (tags['oneway:bicycle'] === 'no') return true;
+  const opp = (v) => typeof v === 'string' && v.startsWith('opposite');
+  if (['cycleway', 'cycleway:left', 'cycleway:right', 'cycleway:both'].some((k) => opp(tags[k]))) return true;
+  return tags['cycleway:left:oneway'] === 'no' || tags['cycleway:right:oneway'] === 'no';
+}

@@ -29,6 +29,7 @@
     "fetch:monumenten": "node scripts/fetch-monumenten.mjs",
     "fetch:bomen": "node scripts/fetch-bomen.mjs",
     "fetch:parkeervakken": "node scripts/fetch-parkeervakken.mjs",
+    "fetch:gemeente-objecten": "node scripts/fetch-gemeente-objecten.mjs",
     "fetch:wikidata": "node scripts/fetch-wikidata.mjs",
     "fetch:commons": "node scripts/fetch-commons.mjs",
     "fetch:gtfs": "node scripts/fetch-gtfs.mjs",

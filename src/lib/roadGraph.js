@@ -101,7 +101,7 @@ export function buildRoadGraph(roads, { roadAt = null, turns = null } = {}) {
         const cum = cumulative(points);
         const nb = dir > 0 ? [center[1], center[n - 2]] : [center[n - 2], center[1]];
         const e = { from, to, length: cum.at(-1), points, cum, off: off ?? null, kind, hw: r.kind ?? null, width: r.width ?? null, seg, oneway: !!r.oneway, access: acc, ri, dir, nb };
-        if (dir < 0 && r.oneway) e.contra = true;
+        if (dir < 0 && r.oneway) { e.contra = true; if (r.bikeContra && kind === 'road') e.bikeContra = true; }
         edges.push(e);
       };
       const rev = [...dense].reverse();
@@ -110,6 +110,8 @@ export function buildRoadGraph(roads, { roadAt = null, turns = null } = {}) {
       if (!r.oneway) add(b, a, rev, withBarriers(r.accessBack ?? r.access ?? 'all', r, center), kerbs ? laneProfile(reverseKerbs(kerbs), r, rev, roadAt, { right: r.parking === 'left' || r.parking === 'both', left: r.parking === 'right' || r.parking === 'both' }) : undefined, -1);
       // eenrichtingsweg met busbaan/taxi in de tegenrichting (oneway:psv=no): eigen kant rechts van de as
       else if (r.contra && kind === 'road') add(b, a, rev, withBarriers(r.contra, r, center), undefined, -1, laneOffset(r.width, false, kind));
+      // eenrichtingsweg waar fietsers tegen de richting in mogen (oneway:bicycle=no): alleen-fietsen-kant, auto's en bussen niet
+      else if (r.bikeContra && kind === 'road') add(b, a, rev, 'none', undefined, -1, laneOffset(r.width, false, kind));
       seg++;
     }
   }

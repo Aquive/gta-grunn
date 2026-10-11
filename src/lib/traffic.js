@@ -96,7 +96,8 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   const allowed = {
     car: (e) => e.kind === 'road' && acc(e) === 'all',
     taxi: (e) => e.kind === 'road' && (acc(e) === 'all' || acc(e) === 'psv' || acc(e) === 'taxi'), // niet op bus-only
-    bike: (e) => e.kind === 'cycleway' || (e.kind === 'road' && e.hw !== 'service' && e.hw !== 'busway'),
+    // fietsers volgen de eenrichting, behalve waar oneway:bicycle=no (e.bikeContra)
+    bike: (e) => e.kind === 'cycleway' || (e.kind === 'road' && e.hw !== 'service' && e.hw !== 'busway' && (!e.contra || !!e.bikeContra)),
   };
   // Kern per soort: sterk samenhangende componenten (≥ 300 m), zodat niemand een fuik of afgesloten stukje in rijdt.
   // Afslag a → b mag als hij niet verboden is én b geen fuik is: na een via-weg-verbod (a → b → c) moet er vanaf b nog
