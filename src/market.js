@@ -334,7 +334,8 @@ function placeParts(parts, x, y, z, rot, out) {
 }
 
 /** Alle losse terrasdelen in wereldcoördinaten samengevoegd: bistrotafels, windschermen, plantenbakken, heaters. */
-export function terraceDecorGeometry({ bistros = [], screens = [], planters = [], heaters = [] }, yAt = () => 0) {
+export function terraceDecorGeometry({ bistros = [], screens = [], planters = [], heaters = [] }, yAt) {
+  if (typeof yAt !== 'function') throw new Error('terraceDecorGeometry: yAt (grondhoogte, surfaceY) is verplicht');
   const out = [];
   for (const b of bistros) {
     placeParts([
