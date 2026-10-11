@@ -9,8 +9,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
-- [ ] NDW-borden: C17–C21, D2/D3, F3/F4, J-borden, B3–B5, hoge stapels, kijkrichting tweerichting. (agent `borden3`, Sonnet)
-- [ ] Klein: LADEN/LOSSEN-richting, Wikidata-buurpandsnap, credit-URL's waterschappen, haltepalen-verdeling. (agent `klein5`, Sonnet)
 - [ ] Straatmaterialen: A-Kerkhof, haaks keperverband, goten bij OSM-banden, contextring/brugzijkant, Trompkade-overlap. (agent `straat3`, Sonnet)
 
 ## Licht
@@ -19,9 +17,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Hoendiep-LOD: dither-overgang 400–480 m niet beoordeeld, schaduwen faden niet mee, BatchedMesh/ShaderMaterial in tegels niet gepatcht; nieuwe erfkleuren (YARD #948d7e, PAVED #8c877d) niet bij een boerderij bekeken (`?x=-1400&z=650&h=4.7`).
 - [ ] Perf: `src/batchedCull.js` leunt op interne velden van three r186 (test bewaakt, terugval op three-culling) — bij three-upgrade nalopen; meten met `?perf=1` → `__perf.report()`, vergelijken met `?fpsopt=0`.
 - [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
-- [ ] Bushaltes: open deur toont alleen zwarte rubberlijst (geen lichte binnenkant); instappers verschijnen plots op 7 m; max 6 reizigers; deuren en reizigers niet in beeld gezien (`?x=6.9&z=527.9&h=3.2&time=12:00`); van de 100 GTFS-haltes maar 1 losse paal — nagaan; kruispuntvrij schuiven niet in beeld gecontroleerd.
+- [ ] Bushaltes: open deur toont alleen zwarte rubberlijst (geen lichte binnenkant); instappers verschijnen plots op 7 m; max 6 reizigers; deuren en reizigers niet in beeld gezien (`?x=6.9&z=527.9&h=3.2&time=12:00`); kruispuntvrij schuiven niet in beeld gecontroleerd.
 - [ ] Z-fighting rest: daklijsten van `groteMarktExtras` niet gemeten; ~135 m² BGT-overlap blijft door zelfsnijdende ringen. Bewaker: `node scripts/coplanar-check.mjs`.
-- [ ] Kades rest: credit-URL's waterschappen zijn homepages i.p.v. peilbesluiten; grens Eemsboezem/Electra zelf uit AHN afgeleid.
+- [ ] Kades rest: credit-URL's waterschappen blijven homepages (alleen een niet-stabiele PDF van Noorderzijlvest gevonden); grens Eemsboezem/Electra zelf uit AHN afgeleid.
 - [ ] Verkeer: kant 2902 (Hoogkerk) geeft nog de meeste 'wielen op stoep' — smalle eilandstrook (~1,5 m) naast de rijstrook, rijstrook-offset daar bijstellen (`?x=-1519&z=656&h=1.0`); `roadSpecks` (vlakjes <8 m² → asfalt) effect niet geteld; bochtpaden fietsers niet in beeld gecontroleerd (`?x=202&z=662&h=3.2`).
 - [ ] Eilanden: geen harde bandbotsing (2D-fysica); doorsteek en 24 nieuwe vluchtheuvels niet in beeld gecontroleerd (x=-17.4, z=-361).
 - [ ] Studenten: drinkhand in beeld nakijken (MOUTH_HAND y 1,5, opnieuw gebakken); terrasbotsing per set niet in beeld gecontroleerd; heaters zonder botsing.
@@ -41,11 +39,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Rosse buurt: portiekfiguren roken niet; Hoekstraat/Muurstraat op lage dichtheid — nagaan; botsing niet in beeld gecontroleerd (spawn `?x=-140.5&z=507.4`).
 - [ ] Bekijkmodus: torenframing (Martinitoren/Der Aa) en camerainkorting niet in beeld bekeken; camera tot 0,6 m van de gevel in steegjes; gevelstenen bestaan nog niet als data; geen gamepad-knop.
 - [ ] Politieauto's: striping, POLITIE-plaatsing en lichtkleuren niet in beeld gezien (`?wanted=3&time=night&copd=12`); geen halo (geen bloom-pass); afslagverbod-check alleen op het beste pad, startkant zonder voorganger.
-- [ ] NDW-borden: nog niet getekend C17–C21, D2/D3, F3/F4, J-borden (behalve J24); B3/B4/B5 benaderd; stapels > 1,6 m afgekapt (zonepalen missen 1–2 platen); kijkrichting alleen op eenrichtingswegen geijkt; data ~2022, `npm run fetch:verkeersborden`.
+- [ ] NDW-borden: J-codes volgen en.wikipedia-lijst, pictogrammen vereenvoudigd (D03, J15 schetsmatig); onbekende D02 → RO; F03-tijdonderborden soms dubbel; 10 palen > 4 m — nakijken; data ~2022, `npm run fetch:verkeersborden`. Spots: J13 `?x=-4191&z=834`, C19 `?x=-3547&z=478`, D02 `?x=-1108&z=496`.
 - [ ] Besturing: beste scores verhuisd van H naar **B** (H = besturingsoverzicht) — controleren of dat overal klopt (missies-UI, teksten); overlay met URL-lijst wordt lang op lage schermen.
 - [ ] Meubilair: bank-oriëntatie bij water/gevel alleen unit-getest; moderne/highway-lantaarn en afvalbak niet in beeld gecontroleerd; gaatjes in de bank zijn vlakjes (eventueel goedkopere texture).
-- [ ] Parkeervakken: tekst LADEN/LOSSEN kan op sommige vakken gespiegeld staan (kant −v niet overal de weg); symbolen alleen op ASCII-raster bekeken; visgraathoek vaste schatting; haaks neus-in/-uit willekeurig; `parkeervakken.json` hangt af van `playArea`.
-- [ ] Wikidata: grote-pand-snap (≤40 m) kan een buurpand pakken; minimap mijdt alleen Wikidata-labels onderling.
+- [ ] Parkeervakken: symbolen en LADEN/LOSSEN niet in beeld bekeken; visgraathoek vaste schatting; haaks neus-in/-uit willekeurig; `parkeervakken.json` hangt af van `playArea`.
+- [ ] Wikidata: minimap mijdt alleen Wikidata-labels onderling.
 - [ ] Gemeentebomen: 16 bomen nog weggefilterd (diep in rijbaan, `GEM_ROAD_EDGE_MARGIN` 2,5 m); 90 lege boomspiegels bewust leeg (gekapt/herplant); maandelijks verversen met `npm run fetch:bomen`.
 - [ ] Groninger Museum: Coop Himmelb(l)au met echte wiggen; trommel-kade alleen gemeten, niet in beeld (`?x=-6.6&z=800&h=0`).
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
