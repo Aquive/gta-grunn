@@ -187,15 +187,34 @@ export function extractMarkings(nodes, roads) {
   return out;
 }
 
+/**
+ * Dwarsbereik [lo, hi] van de markeerbare BGT-rijbaan rond een zebra (stap 0,25 m, max 14 m naar elke kant), of null als
+ * het midden niet markeerbaar is (dan blijft de OSM-breedte). `ok1(x, z)` = markable.
+ */
+export function zebraSpan(m, ok1) {
+  const dx = Math.sin(m.rot), dz = Math.cos(m.rot), px = -dz, pz = dx, STEP = 0.25, MAX = 14;
+  const at = (o) => ok1(m.x + px * o, m.z + pz * o) && ok1(m.x + px * o + dx * ZEBRA.length / 2, m.z + pz * o + dz * ZEBRA.length / 2)
+    && ok1(m.x + px * o - dx * ZEBRA.length / 2, m.z + pz * o - dz * ZEBRA.length / 2);
+  let c = null;
+  for (let o = 0; o <= 3 && c === null; o += STEP) if (at(o)) c = o; else if (at(-o)) c = -o;
+  if (c === null) return null;
+  let lo = c, hi = c;
+  while (hi - c < MAX && at(hi + STEP)) hi += STEP;
+  while (c - lo < MAX && at(lo - STEP)) lo -= STEP;
+  return [lo - STEP / 2, hi + STEP / 2];
+}
+
 export const ZEBRA = { bar: 0.5, gap: 0.5, length: 3 };
 export const TEETH = { base: 0.5, height: 0.6 };
 
 /** Quads van een zebrapad: balken (0,5 m breed, 3 m lang in rijrichting) om de 0,5 m over de wegbreedte. */
-export function zebraQuads(m) {
+export function zebraQuads(m, span = null) {
   const dx = Math.sin(m.rot), dz = Math.cos(m.rot), px = -dz, pz = dx;
   const quads = [];
-  const bars = Math.floor((m.w + ZEBRA.gap) / (ZEBRA.bar + ZEBRA.gap));
-  const start = -((bars * ZEBRA.bar + (bars - 1) * ZEBRA.gap) / 2) + ZEBRA.bar / 2;
+  // span = [lo, hi] dwarsbereik (m t.o.v. het markeringspunt) als de BGT-rijbaan smaller/breder is dan de OSM-breedte
+  const lo = span ? span[0] : -m.w / 2, hi = span ? span[1] : m.w / 2, wid = hi - lo, mid = (lo + hi) / 2;
+  const bars = Math.floor((wid + ZEBRA.gap) / (ZEBRA.bar + ZEBRA.gap));
+  const start = mid - ((bars * ZEBRA.bar + (bars - 1) * ZEBRA.gap) / 2) + ZEBRA.bar / 2;
   for (let i = 0; i < bars; i++) {
     const o = start + i * (ZEBRA.bar + ZEBRA.gap);
     quads.push(rectQuad(m.x + px * o, m.z + pz * o, dx, dz, ZEBRA.length, ZEBRA.bar));
