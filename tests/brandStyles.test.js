@@ -90,29 +90,30 @@ describe('resolveStyle', () => {
   it('alle stijlen hebben geldige velden', () => {
     const all = [...pois.map((p) => [p.name, p.kind]), ...synthetic.map((n, i) => [n, KINDS[i % KINDS.length]]),
       ...BRANDS.map((b) => [b.name, 'shop'])];
+    // Eén expect aan het eind met een lijst schendingen: ~20 expect()-aanroepen per stijl x 15k stijlen was
+    // onder machinebelasting de grootste tijdvreter (40 s+).
+    const fonts = new Set(Object.keys(FONTS));
+    const bad = [];
     for (const [name, kind] of all) {
       for (const year of [1600, 1950, null]) {
         const s = resolveStyle(name, kind, year);
-        expect(s.bg === null || HEX.test(s.bg), `${name} bg ${s.bg}`).toBe(true);
-        expect(HEX.test(s.fg), `${name} fg`).toBe(true);
-        expect(Object.keys(FONTS)).toContain(s.font);
-        expect(s.fontFamily).toMatch(/(serif|sans-serif|cursive|monospace)$/);
-        expect([400, 600, 700, 900]).toContain(s.weight);
-        expect(CASES).toContain(s.caps);
-        expect(s.tracking).toBeGreaterThanOrEqual(0);
-        expect(s.tracking).toBeLessThanOrEqual(0.4);
-        expect(SHAPES).toContain(s.shape);
-        expect(MOUNTS).toContain(s.mount);
-        expect(s.height).toBeGreaterThanOrEqual(MIN_H);
-        expect(s.height).toBeLessThanOrEqual(MAX_H);
-        if (s.shape === 'letters') expect(s.bg).toBeNull(); else expect(s.bg).not.toBeNull();
-        if (s.accent) {
-          expect(ACCENTS).toContain(s.accent.type);
-          expect(HEX.test(s.accent.color)).toBe(true);
-        }
-        if (s.mount === 'blade') expect(s.shape).not.toBe('letters');
+        const fail = (what) => bad.push(`${name} (${kind}, ${year}): ${what}`);
+        if (!(s.bg === null || HEX.test(s.bg))) fail(`bg ${s.bg}`);
+        if (!HEX.test(s.fg)) fail('fg');
+        if (!fonts.has(s.font)) fail(`font ${s.font}`);
+        if (!/(serif|sans-serif|cursive|monospace)$/.test(s.fontFamily)) fail(`fontFamily ${s.fontFamily}`);
+        if (![400, 600, 700, 900].includes(s.weight)) fail(`weight ${s.weight}`);
+        if (!CASES.includes(s.caps)) fail(`caps ${s.caps}`);
+        if (!(s.tracking >= 0 && s.tracking <= 0.4)) fail(`tracking ${s.tracking}`);
+        if (!SHAPES.includes(s.shape)) fail(`shape ${s.shape}`);
+        if (!MOUNTS.includes(s.mount)) fail(`mount ${s.mount}`);
+        if (!(s.height >= MIN_H && s.height <= MAX_H)) fail(`height ${s.height}`);
+        if (s.shape === 'letters' ? s.bg !== null : s.bg === null) fail('bg/shape');
+        if (s.accent && !(ACCENTS.includes(s.accent.type) && HEX.test(s.accent.color))) fail('accent');
+        if (s.mount === 'blade' && s.shape === 'letters') fail('blade + letters');
       }
     }
+    expect(bad.slice(0, 10)).toEqual([]);
   });
   it('variatie: zelfstandige zaken krijgen verschillende fonts, vormen, maten en kleuren', () => {
     const own = pois.filter((p) => !matchBrand(p.name)).map((p) => resolveStyle(p.name, p.kind, 1950));
