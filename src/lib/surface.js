@@ -79,15 +79,23 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
    * Verhoogde stoep op een brugoprit: de BGT ligt daar plat onder de opgetilde OSM-stroken (terrain.js), dus telt
    * max(SIDEWALK, PED + lift) — de zichtbare bovenkant: eerst de stoep, verderop de opgetilde voetgangersstrook.
    */
-  return function surfaceY(x, z, yHint) {
-    const list = cells.get(nkey(Math.floor(x / CELL), Math.floor(z / CELL)));
+  function surfaceY(x, z, yHint) {
     let L = lift(x, z);
     if (yHint !== undefined && field && field.twoLevel(x, z)) {
       const low = field.liftLow(x, z);
       if (yHint < (L + low) / 2 + 0.3) L = low; // dichter bij de onderdoorgang (0,3 m: ruim voor een vallende voet)
     }
+    return layerTop(x, z, L) + L;
+  }
+  /** = surfaceY(x, z) − lift(x, z), met één lift-aanroep (baseY; zelfde rekensom, dus exact dezelfde getallen). */
+  surfaceY.base = (x, z) => { const L = lift(x, z); return layerTop(x, z, L) + L - L; };
+  return surfaceY;
+
+  /** Hoogste laag op (x, z) bij oprit-lift L (zonder L zelf). */
+  function layerTop(x, z, L) {
+    const list = cells.get(nkey(Math.floor(x / CELL), Math.floor(z / CELL)));
     let best = GROUND;
-    if (!list) return best + L;
+    if (!list) return best;
     for (let i = 0; i < list.length; i++) {
       const it = list[i];
       if (it.y <= best) break; // gesorteerd: de rest ligt niet hoger
@@ -115,8 +123,8 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
         if (Math.abs(px * it.c + pz * it.s) <= it.hl && Math.abs(-px * it.s + pz * it.c) <= it.hwd) best = y;
       }
     }
-    return best + L;
-  };
+    return best;
+  }
 }
 
 let current = () => GROUND;
@@ -139,7 +147,7 @@ export const surfaceAlong = (x, z, heading) => (liftField.underAlong(x, z, headi
  * Grondhoogte zonder het oprit-veld: voor statische objecten die terrain.js liftStatic daarna nog per instantie
  * optilt (lantaarns, bankjes, fietsen, borden), zodat ze op de verhoogde stoep staan zonder dubbele lift.
  */
-export const baseY = (x, z) => current(x, z) - liftField.lift(x, z);
+export const baseY = (x, z) => (current.base ? current.base(x, z) : current(x, z) - liftField.lift(x, z));
 /** Als liftY, maar onder een dek de onderdoorgang (voor wat eronder staat of erlangs loopt). */
 export const liftLowY = (x, z) => liftField.liftLow(x, z);
 /** Hoogte van het oprit-veld (m boven de vlakke stad) op (x, z); 0 buiten de opritten. */

@@ -132,14 +132,23 @@ function nearestOnSegment(p, a, b) {
  */
 export function matchSites(sites, edges, maxDist = MAX_MATCH) {
   const out = [];
+  // geschikte kanten met hun omhullende, één keer vooraf (zelfde volgorde; ligt de omhullende + bd naast het meetpunt,
+  // dan valt elk segment ook af — de segmenttest hieronder blijft de beslissende)
+  const cand = [];
+  for (let i = 0; i < edges.length; i++) {
+    const e = edges[i];
+    if (e.kind !== 'road' || !ROAD_HW.has(e.hw) || (e.access ?? 'all') !== 'all') continue;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const p of e.points) { if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0]; if (p[1] < minZ) minZ = p[1]; if (p[1] > maxZ) maxZ = p[1]; }
+    cand.push({ i, minX, maxX, minZ, maxZ });
+  }
   for (const site of sites) {
     const dir = site.dir ?? sideVector(site.side);
     if (!dir) continue;
     let best = -1, bd = maxDist;
-    for (let i = 0; i < edges.length; i++) {
-      const e = edges[i];
-      if (e.kind !== 'road' || !ROAD_HW.has(e.hw) || (e.access ?? 'all') !== 'all') continue;
-      const pts = e.points;
+    for (const c of cand) {
+      if (c.minX - bd > site.x || c.maxX + bd < site.x || c.minZ - bd > site.z || c.maxZ + bd < site.z) continue;
+      const i = c.i, pts = edges[i].points;
       for (let j = 0; j + 1 < pts.length; j++) {
         const a = pts[j], b = pts[j + 1];
         if (Math.min(a[0], b[0]) - bd > site.x || Math.max(a[0], b[0]) + bd < site.x || Math.min(a[1], b[1]) - bd > site.z || Math.max(a[1], b[1]) + bd < site.z) continue;

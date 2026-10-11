@@ -6,6 +6,7 @@ import { memoXZ, liftTriangles, liftStanding } from '../src/lib/liftGeometry.js'
 import { drawGraffitiAtlas, ATLAS_W, ATLAS_H } from '../src/graffitiAtlas.js';
 import { LAYER_Y, GROUND, GREEN, PED } from '../src/layers.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
+import { matchSites, sideVector } from '../src/lib/ndwIntensity.js';
 
 const rng = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
@@ -86,5 +87,49 @@ describe('graffiti-atlas zonder DOM (worker)', () => {
     expect(a.length).toBeGreaterThan(10000);
     expect(log()).toEqual(a);
     expect(ATLAS_W * ATLAS_H).toBe(2048 * 2240);
+  });
+});
+
+describe('matchSites met omhullende per kant', () => {
+  // referentie: de vorige versie (alle kanten, alleen de segmenttest)
+  const nearest = (p, a, b) => {
+    const sx = b[0] - a[0], sz = b[1] - a[1], l2 = sx * sx + sz * sz;
+    const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * sx + (p[1] - a[1]) * sz) / l2)) : 0;
+    const l = Math.sqrt(l2) || 1;
+    return { d: Math.hypot(p[0] - (a[0] + t * sx), p[1] - (a[1] + t * sz)), dx: sx / l, dz: sz / l };
+  };
+  const HW = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential']);
+  const reference = (sites, edges, maxDist = 25) => {
+    const out = [];
+    for (const site of sites) {
+      const dir = site.dir ?? sideVector(site.side);
+      if (!dir) continue;
+      let best = -1, bd = maxDist;
+      edges.forEach((e, i) => {
+        if (e.kind !== 'road' || !HW.has(e.hw) || (e.access ?? 'all') !== 'all') return;
+        for (let j = 0; j + 1 < e.points.length; j++) {
+          const a = e.points[j], b = e.points[j + 1];
+          if (Math.min(a[0], b[0]) - bd > site.x || Math.max(a[0], b[0]) + bd < site.x || Math.min(a[1], b[1]) - bd > site.z || Math.max(a[1], b[1]) + bd < site.z) continue;
+          const s = nearest([site.x, site.z], a, b);
+          if (s.d < bd && s.dx * dir[0] + s.dz * dir[1] >= 0.5) { bd = s.d; best = i; }
+        }
+      });
+      if (best >= 0) out.push({ site, edge: best, dist: bd });
+    }
+    return out;
+  };
+  it('zelfde koppelingen als zonder voorfilter (willekeurig net)', () => {
+    const r = rng(11), hws = ['primary', 'residential', 'service', 'tertiary'];
+    const edges = Array.from({ length: 400 }, () => {
+      let x = r() * 1000, z = r() * 1000;
+      const points = [[x, z]];
+      for (let k = 0; k < 1 + Math.floor(r() * 5); k++) { x += (r() - 0.5) * 80; z += (r() - 0.5) * 80; points.push([x, z]); }
+      return { kind: r() < 0.9 ? 'road' : 'cycleway', hw: hws[Math.floor(r() * hws.length)], access: r() < 0.9 ? undefined : 'psv', points };
+    });
+    const sides = ['north', 'east', 'south', 'west', 'northEast', null];
+    const sites = Array.from({ length: 500 }, () => ({ x: r() * 1000, z: r() * 1000, side: sides[Math.floor(r() * sides.length)] }));
+    const want = reference(sites, edges);
+    expect(want.length).toBeGreaterThan(20);
+    expect(matchSites(sites, edges)).toEqual(want);
   });
 });
