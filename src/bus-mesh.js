@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 //   lights  achterlichten                                              - Basic (vertexkleur)
 // Voorkant = -z, rechterkant (deuren) = +x. Geen lichtkegels/SpotLights. Herbruikbaar voor een bestuurbare bus.
 
-export const BUS = { length: 12, hw: 1.24, hl: 5.98, roof: 2.94, axles: [-3.1, 3.6], doors: [-4.7, -0.9] };
+export const BUS = { length: 12, hw: 1.24, hl: 5.98, roof: 2.94, axles: [-3.1, 3.6], doors: [-4.7, -0.9], wheelR: 0.5, wheelX: 1.13, wheelY: 0.5 };
 export const BUS_COLORS = { paint: '#19b3bf', plinth: '#0e8a94', cream: '#f3efcf', glass: '#05080a' };
 export const BUS_MATERIAL_KEYS = ['body', 'glass', 'livery', 'display', 'lights'];
 
@@ -18,36 +18,39 @@ const LIVERY = { w: 2048, h: 1024, sideR: [0, 0, 2048, 404], sideL: [0, 404, 204
 export const DISPLAY = { w: 1024, h: 256, front: [0, 0, 832, 128], side: [0, 140, 512, 64] };
 const FALLBACK_LABEL = { ref: '', dest: '' };
 const SIDE = { z0: -5.9, z1: 5.9, y0: 0.55, y1: 2.9 };
+const GLASS = '#0a1a22', RUBBER = '#060707', LIT = ['#ffe6a8', '#fff0c8', '#d8ecff'];
 
-function paint(geo, color) {
+function paint(geo, color, alpha) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
   g.clearGroups();
-  const c = new THREE.Color(color);
-  const n = g.attributes.position.count, arr = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k);
+  const c = new THREE.Color(color), k = alpha === undefined ? 3 : 4;
+  const n = g.attributes.position.count, arr = new Float32Array(n * k);
+  for (let i = 0; i < n; i++) { arr[i * k] = c.r; arr[i * k + 1] = c.g; arr[i * k + 2] = c.b; if (k === 4) arr[i * k + 3] = alpha; }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, k));
+  for (const key of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(key)) g.deleteAttribute(key);
   return g;
 }
-const box = (w, h, d, x, y, z, color) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return paint(g, color); };
-const cyl = (r, len, x, y, z, color) => { const g = new THREE.CylinderGeometry(r, r, len, 16); g.rotateZ(Math.PI / 2); g.translate(x, y, z); return paint(g, color); };
+const box = (w, h, d, x, y, z, color, alpha) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return paint(g, color, alpha); };
+/** Rechtopstaand vlak naar ±x (zijruit-verlichting) of -z/+z. */
+const panel = (w, h, x, y, z, color, alpha, ry = Math.PI / 2) => { const g = new THREE.PlaneGeometry(w, h); g.rotateY(ry); g.translate(x, y, z); return paint(g, color, alpha); };
 
-/** Afgeronde plattegrond (x,z) geëxtrudeerd van y0 tot y1. */
-function slab(hw, hl, r, y0, y1, color) {
+/** Afgeronde plattegrond (x,z) geëxtrudeerd van y0 tot y1, met afgeronde boven-/onderrand (bevel b). */
+function slab(hw, hl, r, y0, y1, color, b = 0, cz = 0, cx = 0) {
+  const w = hw - b, l = hl - b, rr = Math.max(0.02, r - b);
   const s = new THREE.Shape();
-  s.moveTo(-hw + r, -hl); s.lineTo(hw - r, -hl); s.absarc(hw - r, -hl + r, r, -Math.PI / 2, 0, false);
-  s.lineTo(hw, hl - r); s.absarc(hw - r, hl - r, r, 0, Math.PI / 2, false);
-  s.lineTo(-hw + r, hl); s.absarc(-hw + r, hl - r, r, Math.PI / 2, Math.PI, false);
-  s.lineTo(-hw, -hl + r); s.absarc(-hw + r, -hl + r, r, Math.PI, Math.PI * 1.5, false);
-  const g = new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: false, curveSegments: 5 });
-  g.rotateX(-Math.PI / 2); g.translate(0, y0, 0);
+  s.moveTo(-w + rr, -l); s.lineTo(w - rr, -l); s.absarc(w - rr, -l + rr, rr, -Math.PI / 2, 0, false);
+  s.lineTo(w, l - rr); s.absarc(w - rr, l - rr, rr, 0, Math.PI / 2, false);
+  s.lineTo(-w + rr, l); s.absarc(-w + rr, l - rr, rr, Math.PI / 2, Math.PI, false);
+  s.lineTo(-w, -l + rr); s.absarc(-w + rr, -l + rr, rr, Math.PI, Math.PI * 1.5, false);
+  const g = new THREE.ExtrudeGeometry(s, { depth: y1 - y0 - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelSegments: b > 0.08 ? 2 : 1, curveSegments: b > 0.08 ? 4 : 2 });
+  g.rotateX(-Math.PI / 2); g.translate(cx, y0 + b, cz);
   return paint(g, color);
 }
 
-/** Dunne balk tussen twee punten (spiegelarmen). */
-function beam(p0, p1, t, color) {
+/** Dunne balk tussen twee punten (spiegelarmen, wissers). */
+function beam(p0, p1, t, color, t2 = t) {
   const a = new THREE.Vector3(...p0), b = new THREE.Vector3(...p1);
-  const len = a.distanceTo(b), g = new THREE.BoxGeometry(t, t, len);
+  const len = a.distanceTo(b), g = new THREE.BoxGeometry(t, t2, len);
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), b.clone().sub(a).normalize());
   g.applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)));
   return paint(g, color);
@@ -64,42 +67,94 @@ function quad(w, h, region, atlas, rotY, x, y, z) {
   return n;
 }
 
+/** Wiel (band + velg met bouten en spaak) om de x-as, velgzijde naar +x; draait los van de romp (eigen InstancedMesh, vertexkleur). */
+export function createBusWheelGeometry() {
+  const { wheelR: R } = BUS, W = 0.3, parts = [];
+  const tire = new THREE.CylinderGeometry(R, R, W, 16); tire.rotateZ(Math.PI / 2);
+  parts.push(paint(tire, '#141516'));
+  const sidewall = new THREE.CylinderGeometry(R * 0.78, R * 0.78, W + 0.012, 12); sidewall.rotateZ(Math.PI / 2);
+  parts.push(paint(sidewall, '#26282a'));
+  const rim = new THREE.CylinderGeometry(R * 0.56, R * 0.56, W + 0.03, 10); rim.rotateZ(Math.PI / 2);
+  parts.push(paint(rim, '#b9bfc3'));
+  const hub = new THREE.CylinderGeometry(R * 0.2, R * 0.2, W + 0.05, 8); hub.rotateZ(Math.PI / 2);
+  parts.push(paint(hub, '#6d7478'));
+  for (let i = 0; i < 6; i++) { // bouten: laten de draaiing zien
+    const a = (i / 6) * Math.PI * 2;
+    parts.push(box(0.04, 0.05, 0.05, W / 2 + 0.03, Math.sin(a) * R * 0.38, Math.cos(a) * R * 0.38, '#40464a'));
+  }
+  parts.push(box(0.03, R * 1.0, 0.07, W / 2 + 0.032, 0, 0, '#8d949a'));
+  return mergeGeometries(parts);
+}
+
 export function createBusGeometries() {
   const { hw, hl, roof, axles, doors } = BUS;
-  const { paint: P, plinth, glass: G } = BUS_COLORS;
-  const body = [
-    slab(hw + 0.006, hl + 0.006, 0.3, 0.28, 0.5, plinth),   // donkerdere plint rondom
-    slab(hw, hl, 0.3, 0.5, roof, P),                          // turquoise romp + dak
-    box(1.9, 0.14, 4.4, 0, 0.22, 0, '#16181a'),               // onderstel
-    box(1.3, 0.16, 2.6, 0, roof + 0.08, 1.2, '#d9dedf'),      // airco-unit
-    box(0.5, 0.05, 0.7, 0, roof + 0.025, -2.4, '#d9dedf'),    // dakluik
-  ];
-  const glass = [
-    slab(hw + 0.012, hl + 0.012, 0.3, 1.2, 2.5, G),           // zwarte glasband rondom
-    box(1.9, 2.05, 0.02, 0, 1.825, -hl - 0.01, G),            // voorruit + display-band, A-stijl zwart
-    box(1.3, 1.0, 0.02, 0, 1.95, hl + 0.002, '#0b1013'),     // achterruit
-  ];
-  const lights = [];
+  const { paint: P, plinth } = BUS_COLORS;
   const sy = hw + 0.012;
+  const body = [
+    slab(hw + 0.006, hl + 0.006, 0.34, 0.3, 0.62, plinth, 0.05),            // donkerdere plint/rok rondom
+    slab(hw, hl, 0.34, 0.5, roof, P, 0.12),                                  // romp + dakrand (afgerond)
+    box(1.9, 0.14, 4.4, 0, 0.24, 0, '#16181a'),                              // onderstel
+    slab(hw - 0.28, 2.4, 0.3, roof - 0.02, roof + 0.2, '#cfd6d8', 0.06, 3.2), // achterdak-verhoging (motor/batterij achter)
+    slab(0.5, 1.15, 0.12, roof + 0.0, roof + 0.2, '#d9dedf', 0.05, 0.4, 0),   // airco-unit
+    slab(0.46, 0.9, 0.12, roof + 0.0, roof + 0.14, '#cdd3d5', 0.04, -1.5, 0), // elektrisch pakket / luchtinlaat
+    box(0.5, 0.04, 0.7, 0, roof + 0.02, -3.6, '#d9dedf'),                    // dakluik
+    box(1.9, 0.5, 0.05, 0, 0.46, hl - 0.02, '#1a1c1e'),                      // motorluik/bumper achter
+    box(2.2, 0.16, 0.12, 0, 0.36, -hl - 0.03, '#0d0f10'),                    // voorbumper
+  ];
+  const glass = [];
+  // Voorruit: doorlopend tot laag, in zwart rubber, licht schuin (bovenkant naar achter)
+  const ws = new THREE.BoxGeometry(2.16, 1.62, 0.04); ws.rotateX(0.07); ws.translate(0, 1.72, -hl - 0.005);
+  glass.push(paint(ws, GLASS));
+  glass.push(box(2.3, 1.76, 0.03, 0, 1.72, -hl + 0.02, RUBBER));
+  glass.push(box(1.84, 0.34, 0.03, 0, 2.7, -hl - 0.005, RUBBER));         // bak van het bestemmingsbord
+  glass.push(box(1.7, 1.0, 0.02, 0, 2.0, hl + 0.004, GLASS));             // achterruit
+  glass.push(box(1.84, 1.14, 0.02, 0, 2.0, hl + 0.0, RUBBER));
+  // wissers (twee armen + bladen onderaan de ruit)
+  for (const px of [-0.35, 0.55]) glass.push(beam([px, 0.98, -hl - 0.03], [px + 0.52, 1.5, -hl - 0.03], 0.018, '#111214', 0.014));
+  const lights = [];
+  const dim = (c, k) => '#' + new THREE.Color(c).multiplyScalar(k).getHexString();
+  // zijkanten: ruiten tussen stijlen (rechts met uitsparing voor de deuren), rubber boven/onder, lichte ruiten voor 's nachts
+  const pz = [-5.5, -4.1, -3.15, -2.25, -1.55, -0.25, 0.65, 1.55, 2.45, 3.35, 4.25, 5.15, 5.55];
+  const doorSpan = doors.map((c) => [c - 0.72, c + 0.72]);
   for (const s of [-1, 1]) {
-    for (let z = -3.4; z < 5.6; z += 1.1) {                    // dunne zwarte stijlen
-      if (s > 0 && doors.some((c) => Math.abs(z - c) < 0.8)) continue;
-      glass.push(box(0.02, 1.3, 0.06, s * (sy + 0.01), 1.85, z, '#101416'));
+    for (let i = 0; i < pz.length - 1; i++) {
+      const z0 = pz[i], z1 = pz[i + 1], zc = (z0 + z1) / 2, wd = z1 - z0 - 0.09;
+      if (wd < 0.2) continue;
+      if (s > 0 && doorSpan.some(([a, b]) => zc > a && zc < b)) continue;
+      const rear = zc > 1.9, y0 = rear ? 1.5 : 1.16, y1 = 2.5;           // achter: verhoogde vloer, hogere vensterbank
+      glass.push(box(0.012, y1 - y0, wd, s * 1.251, (y0 + y1) / 2, zc, GLASS));
+      lights.push(panel(wd - 0.04, y1 - y0 - 0.06, s * 1.2585, (y0 + y1) / 2, zc, LIT[i % LIT.length], 0, s * Math.PI / 2));
     }
-    lights.push(box(0.16, 1.0, 0.03, s * 0.86, 1.3, hl + 0.008, '#e01414'));
-    lights.push(box(0.16, 0.12, 0.03, s * 0.86, 0.62, hl + 0.008, '#ff9a1a'));
-    for (const az of axles) {                                   // wielen met wielkasten
-      body.push(cyl(0.6, 0.012, s * (hw + 0.008), 0.6, az, '#0b0c0d'));
-      body.push(cyl(0.5, 0.32, s * 1.13, 0.5, az, '#17181a'));
-      body.push(cyl(0.3, 0.012, s * 1.287, 0.5, az, '#b8bec2'));
+    for (let i = 0; i < pz.length; i++) {                                   // stijlen in lakkleur
+      const z = pz[i];
+      if (s > 0 && doorSpan.some(([a, b]) => z > a - 0.02 && z < b + 0.02)) continue;
+      body.push(box(0.04, 1.4, 0.09, s * 1.262, 1.83, z, P));
     }
-    // spiegels: zwarte arm schuin naar voren, kop erachter
-    body.push(beam([s * 1.2, 2.45, -5.6], [s * 1.3, 2.3, -5.98], 0.045, '#0a0b0c'));
-    body.push(box(0.06, 0.3, 0.13, s * 1.3, 2.1, -5.93, '#0a0b0c'));
+    glass.push(box(0.03, 0.06, 11.0, s * 1.258, 1.13, -0.1, RUBBER));      // rubber onder
+    glass.push(box(0.03, 0.07, 11.0, s * 1.258, 2.535, -0.1, RUBBER));     // rubber boven
+    lights.push(box(0.15, 1.05, 0.03, s * 1.0, 1.45, hl + 0.02, '#e01414', 1));       // achterlichtunit
+    lights.push(box(0.15, 0.12, 0.03, s * 1.0, 0.88, hl + 0.02, '#ff9a1a', 1));
+    lights.push(box(0.15, 0.1, 0.03, s * 1.0, 0.68, hl + 0.02, '#f2f2f2', 1));         // achteruitrijlicht
+    lights.push(box(0.1, 0.16, 0.03, s * 1.14, 0.95, -hl - 0.026, '#ff9a1a', 1));      // knipperlicht voor
+    lights.push(box(0.1, 0.1, 0.02, s * 1.19, 1.05, hl - 0.02, '#ff9a1a', 1));
+    for (const az of axles) {                                               // wielkast: donkere boog + rubber randje
+      body.push(archDisc(s * (hw + 0.008), az, s));
+    }
+    // oormspiegels: arm schuin naar buiten/voren, kop op een steun
+    body.push(beam([s * 1.2, 2.3, -5.8], [s * 1.31, 2.34, -5.9], 0.05, '#0a0b0c'));
+    body.push(box(0.045, 0.34, 0.14, s * 1.315, 2.12, -5.93, '#0a0b0c'));
+    body.push(box(0.012, 0.3, 0.1, s * 1.343, 2.12, -5.93, '#3b4a52'));
   }
-  for (const c of doors) {                                      // dubbele deuren rechts
-    glass.push(box(0.01, 2.1, 1.3, sy + 0.004, 1.45, c, '#050607'));
-    for (const o of [-0.29, 0.29]) glass.push(box(0.005, 1.95, 0.56, sy + 0.0105, 1.45, c + o, '#1c2a30'));
+  // dubbele deuren rechts: rubber kozijn, twee glasbladen boven een lakpaneel, middennaad
+  for (const c of doors) {
+    glass.push(box(0.025, 2.0, 1.36, sy + 0.02, 1.5, c, RUBBER));
+    for (const o of [-0.325, 0.325]) {
+      glass.push(box(0.012, 1.3, 0.6, sy + 0.036, 1.78, c + o, '#14262e'));
+      body.push(box(0.03, 0.48, 0.6, sy + 0.036, 0.75, c + o, P));
+      lights.push(panel(0.56, 1.24, sy + 0.043, 1.78, c + o, '#ffe9b8', 0));
+    }
+    glass.push(box(0.016, 1.98, 0.03, sy + 0.04, 1.5, c, '#000000'));
+    glass.push(box(0.03, 0.05, 0.4, sy + 0.04, 2.58, c, '#c7ccce'));       // deurvoorziening / lampje boven de deur
   }
   const [fx, fy, fw, fh] = LIVERY.front;
   const sideW = SIDE.z1 - SIDE.z0, sideH = SIDE.y1 - SIDE.y0, sideY = (SIDE.y0 + SIDE.y1) / 2;
@@ -109,14 +164,21 @@ export function createBusGeometries() {
     quad(1.9, 0.52, [fx, fy, fw, fh], LIVERY, Math.PI, 0, 0.54, -hl - 0.012),
   ];
   const display = [
-    quad(1.7, 0.26, DISPLAY.front, DISPLAY, Math.PI, 0, 2.68, -hl - 0.022),
-    quad(0.96, 0.12, DISPLAY.side, DISPLAY, Math.PI / 2, sy + 0.018, 2.3, -3.2),
-    quad(0.96, 0.12, DISPLAY.side, DISPLAY, -Math.PI / 2, -(sy + 0.018), 2.3, -3.2),
+    quad(1.7, 0.26, DISPLAY.front, DISPLAY, Math.PI, 0, 2.7, -hl - 0.026),
+    quad(0.96, 0.12, DISPLAY.side, DISPLAY, Math.PI / 2, sy + 0.05, 2.63, -3.2),
+    quad(0.96, 0.12, DISPLAY.side, DISPLAY, -Math.PI / 2, -(sy + 0.05), 2.63, -3.2),
   ];
   return {
     body: mergeGeometries(body), glass: mergeGeometries(glass), livery: mergeGeometries(livery),
     display: mergeGeometries(display), lights: mergeGeometries(lights),
   };
+}
+
+/** Donkere wielkastboog (halve schijf boven de as) tegen de zijwand. */
+function archDisc(x, z, s) {
+  const g = new THREE.CircleGeometry(0.58, 14, 0, Math.PI * 2);
+  g.rotateY(s * Math.PI / 2); g.translate(x + s * 0.002, 0.58, z);
+  return paint(g, '#080909');
 }
 
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -197,9 +259,23 @@ export function createBusMaterials(labels = []) {
   displayMat.customProgramCacheKey = () => `bus-display-atlas-${tiles.length}`;
   return {
     body: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.3 }),
-    glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0.6 }),
+    glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, metalness: 0.55 }),
     livery: new THREE.MeshStandardMaterial({ map: texture(drawLivery()), transparent: true, depthWrite: false, roughness: 0.4, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     display: displayMat,
-    lights: new THREE.MeshBasicMaterial({ vertexColors: true }),
+    lights: busLightsMaterial(),
   };
+}
+
+/** Lichtunits: alpha 1 = altijd (achter-/knipperlichten), alpha 0 = alleen 's nachts (binnenverlichting ramen); `material.userData.night.value` 0..1. */
+export function busLightsMaterial() {
+  const night = { value: 0 };
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  m.userData.night = night;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uNight = night;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n#ifdef USE_COLOR_ALPHA\n if (vColor.a < 0.5) { if (uNight < 0.02) discard; diffuseColor.rgb *= uNight; }\n#endif');
+  };
+  m.customProgramCacheKey = () => 'bus-lights-night-v1';
+  return m;
 }
