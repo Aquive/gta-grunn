@@ -10,6 +10,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
 - [ ] Onderdoorgangen: Suikerzijdepad onder Laan 1940-1945 i.p.v. over de oprit. (agent `onderdoor`, Opus)
+- [ ] Politieauto's: striping/POLITIE, emissieve lampen en zwaailicht, botsrechthoek per type, afslagverboden. (agent `politie3`, Sonnet)
+- [ ] Botsing: studententerrassen, scooters/fietsen/seksshops Rosse buurt, seksshopdeur, spawnpunt Nieuwstad. (agent `botsing`, Sonnet)
 
 ## Licht
 - [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
