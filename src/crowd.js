@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { groundLowY as surfaceY } from './lib/surface.js';
+import { surfaceAlong } from './lib/surface.js';
 import {
   DOG_BREEDS, groupLayout, followStep, leashEnds, memberLook, nightOf, offsetToWorld, pickPersona, propColor,
   pushedPose, wander, findPersonaId, barkGain, barkDelay, barkPitch,
@@ -179,7 +179,7 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
       if (Math.hypot(x - camera.position.x, z - camera.position.z) > PROP_DIST || n + 2 > props.max) continue;
       sphere.center.set(x, 0.5, z);
       if (!frustum.intersectsSphere(sphere)) continue;
-      const h = lerpH(pr.prevHeading, pr.heading, alpha), gy = surfaceY(x, z);
+      const h = lerpH(pr.prevHeading, pr.heading, alpha), gy = surfaceAlong(x, z, h); // zelfde hoogtekeuze als de lopers (people.js): op een dek boven een onderdoorgang het dek
       q.setFromAxisAngle(up, -h);
       if (persona.prop === 'dog') {
         const br = DOG_BREEDS[persona.breed];
@@ -191,7 +191,7 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
         // lijn: hand van het baasje → halsband
         const lx = p.prevX + (p.x - p.prevX) * alpha, lz = p.prevZ + (p.z - p.prevZ) * alpha;
         const e = leashEnds({ x: lx, z: lz, heading: lerpH(p.prevHeading, p.heading, alpha), scale: p.look.scale }, { x, z, heading: h }, br);
-        A.set(e[0], surfaceY(e[0], e[2]) + e[1], e[2]); B.set(e[3], gy + e[4], e[5]);
+        A.set(e[0], surfaceAlong(e[0], e[2], lerpH(p.prevHeading, p.heading, alpha)) + e[1], e[2]); B.set(e[3], gy + e[4], e[5]);
         dir.subVectors(B, A);
         side.crossVectors(dir, up).normalize().multiplyScalar(0.012);
         fwd.crossVectors(side, dir).normalize().multiplyScalar(0.012);

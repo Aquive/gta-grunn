@@ -1,6 +1,6 @@
 // Dag-nachtcyclus: sleutelstanden (pure data), klok (src/lib/dayclock.js), interpolatie en de koppeling met lichten, mist en ramen.
 import { parseClock, modeAtHour, lightState, wrapHours, NAMED_TIMES, skyDirs, LOW_SUN_SKY, LOW_SUN_SUN } from './lib/dayclock.js';
-import { parseDateParam, createSunDay } from './lib/sun.js';
+import { parseDateParam, createSunDay, addDays } from './lib/sun.js';
 import { seasonAt } from './lib/season.js';
 import { shadowFrustum } from './lib/shadowFrustum.js';
 import { WINDOW_UNIFORMS, VEG_UNIFORMS, SEASON_UNIFORMS } from './materials.js';
@@ -109,14 +109,19 @@ function applySunShadow(sun, light, biasSign) {
 export function createDayCycle(scene, lights, materials = [], search = typeof location === 'undefined' ? '' : location.search) {
   const { hemi, ambient, sun, carMesh } = lights;
   const clock = parseClock(search);
-  const date = parseDateParam(search);
-  const sunDay = createSunDay(date);
+  let date = parseDateParam(search);
+  let sunDay = createSunDay(date);
   const biasSign = Math.sign(sun.shadow?.bias || -1); // teken volgt diepte-/schaduwtype (depth.shadowBiasFor)
-  const season = seasonAt(date);
-  SEASON_UNIFORMS.uSeason.value.set(season.autumn, season.bare, season.spring, 0);
-  SEASON_UNIFORMS.uGrassTint.value.set(...season.grass);
-  scene.userData.sunDay = sunDay;
-  scene.userData.season = season;
+  let season = seasonAt(date);
+  const dayListeners = [];
+  function applyDate() { // seizoen en zon van de (nieuwe) speldatum
+    season = seasonAt(date);
+    SEASON_UNIFORMS.uSeason.value.set(season.autumn, season.bare, season.spring, 0);
+    SEASON_UNIFORMS.uGrassTint.value.set(...season.grass);
+    scene.userData.sunDay = sunDay;
+    scene.userData.season = season;
+  }
+  applyDate();
   let hours = clock.start, pending = 0, appliedAt = NaN, lightKey = '';
   const modeFor = (h) => modeAtHour(sunDay.ref(h), MODES, lerpMode); // sleutelstanden volgen opkomst/ondergang
   let current = modeFor(hours);
@@ -168,6 +173,8 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
     /** Speldatum {y, m, d} (`?date=YYYY-MM-DD`, standaard vandaag) met zonsopkomst/-ondergang (kloktijd-uren). */
     get date() { return date; },
     get sunDay() { return sunDay; },
+    /** Roept `cb(date)` aan zodra de speldatum na middernacht doorschuift (dagtype, drukte). */
+    onDayChange(cb) { dayListeners.push(cb); },
     get season() { return season; },
     /** Extra emissive materiaal (bv. lantaarnkoppen): emissiveIntensity gaat 0 (dag) -> onIntensity (nacht). */
     registerEmissive(material, onIntensity) {
@@ -196,7 +203,12 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
         pending -= step; adv += step;
       }
       if (!adv) return;
-      hours = wrapHours(hours + adv);
+      const raw = hours + adv, days = Math.floor(raw / 24); // voorbij 24:00: de speldatum schuift door
+      hours = wrapHours(raw);
+      if (days > 0) {
+        date = addDays(date, days); sunDay = createSunDay(date); applyDate();
+        for (const cb of dayListeners) cb(date);
+      }
       const d = Math.abs(hours - appliedAt);
       if (d >= APPLY_STEP || 24 - d < APPLY_STEP || adv >= APPLY_STEP) apply(modeFor(hours));
     },
