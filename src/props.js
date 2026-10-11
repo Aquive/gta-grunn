@@ -18,7 +18,7 @@ import { ABRI_FOOTPRINT, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, 
 const BIKE_COLOURS = ['#1a1a1a', '#2a4f9c', '#b02a2a', '#2f7d3a', '#ececec', '#8a8f94'];
 const MAX_BIKES_PER_RACK = 30;
 const BIKE_SPACING = 0.45;
-const SIGN_W = 384, SIGN_H = 192, SIGN_COLS = 4, SIGN_ROWS = 16; // cel 2:1 = het bord (1,0 × 0,5 m)
+export const SIGN_W = 384, SIGN_H = 192, SIGN_COLS = 4, SIGN_ROWS = 16; // cel 2:1 = het bord (1,0 × 0,5 m)
 
 const M = new THREE.Matrix4(), BASE = new THREE.Matrix4(), LOCAL = new THREE.Matrix4();
 const Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
@@ -45,17 +45,17 @@ function instanced(geometry, material, count, castShadow = true) {
 }
 
 /** Eén atlas-canvas met alle naamborden (haltenaam + lijnenlijst uit GTFS); null zonder DOM (tests). */
-function signAtlas(stops) {
+export function signAtlas(stops, rows = SIGN_ROWS) {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
   c.width = SIGN_W * SIGN_COLS;
-  c.height = SIGN_H * SIGN_ROWS;
+  c.height = SIGN_H * rows;
   const g = c.getContext('2d');
   const fit = (text, maxW, size, min, weight = 'bold') => {
     g.font = `${weight} ${size}px sans-serif`;
     while (g.measureText(text).width > maxW && size > min) g.font = `${weight} ${--size}px sans-serif`;
   };
-  stops.slice(0, SIGN_COLS * SIGN_ROWS).forEach((s, i) => {
+  stops.slice(0, SIGN_COLS * rows).forEach((s, i) => {
     const x = (i % SIGN_COLS) * SIGN_W, y = Math.floor(i / SIGN_COLS) * SIGN_H, band = 62;
     g.fillStyle = '#f5c400';
     g.fillRect(x, y, SIGN_W, band);

@@ -47,6 +47,8 @@ import { busStopsAtShelters } from './lib/abriPlacement.js';
 import { busLabels, applyGtfsStopNames } from './lib/gtfsMatch.js';
 import { planFleet, gtfsStopsOnRoute } from './lib/busFleet.js';
 import { haltePalen } from './lib/haltepaal.js';
+import { stopBoard } from './lib/stopBoard.js';
+import { createSiteIndex } from './lib/abriGround.js';
 import { createHaltePalen } from './haltepaal.js';
 import { buildMarket } from './market.js';
 import { buildFurniture } from './furniture.js';
@@ -190,7 +192,7 @@ async function main() {
   }
   { // GTFS: officiële haltenamen op de abri's en echt lijnnummer + bestemming op de bussen (OSM blijft terugval)
     const gtfs = await gtfsP;
-    if (gtfs) applyGtfsStopNames(city.props ?? [], gtfs);
+    if (gtfs) applyGtfsStopNames(city.props ?? [], gtfs, 40, city.busRoutes ?? []);
     const labels = busLabels(city.busRoutes ?? [], gtfs);
     const counts = planFleet(labels.map((l) => l.perHour));
     city.busRoutes = (city.busRoutes ?? []).map((r, i) => ({ ...r, label: { ref: labels[i].ref, dest: labels[i].dest }, count: counts[i], perHour: labels[i].perHour,
@@ -300,7 +302,13 @@ async function main() {
   if (new URLSearchParams(location.search).get('debug') === '1') console.info('[ndw] gekoppeld', flow?.matched.length ?? 0, 'meetpunten,', flow?.inherited ?? 0, 'kanten geërfd');
   const traffic = createTraffic(roadGraph, { flowWeights: flow?.weights ?? null, cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   lt('traffic');
-  { const paal = createHaltePalen(haltePalen(city.busRoutes, busStopsAtShelters(city))); if (paal) scene.add(paal); } // GTFS-haltes zonder bushokje: haltepaal (+1 draw call)
+  { // GTFS-haltes zonder bushokje: haltepaal aan de stoeprand, binnen het speelgebied, met naambord (+2 draw calls)
+    const gtfs = await gtfsP;
+    const palen = haltePalen(city.busRoutes, busStopsAtShelters(city), 25, { site: createSiteIndex(city), playArea: city.playArea ?? null });
+    for (const p of palen) p.board = gtfs && p.idx >= 0 ? stopBoard(gtfs, p.idx) : [];
+    globalThis.__haltepalen = palen; // dev/test: posities van de palen
+    const paal = createHaltePalen(palen); if (paal) scene.add(paal);
+  }
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   lt('pedestrians');
   const boys = createBoys(city); // twee jongens (8 en 10) in de Kerkstraat bij nr. 86
@@ -457,7 +465,7 @@ async function main() {
   if (q.get('debug') === '1') window.__interact = interact;
   if (!inspect && !carFront) { // bekijkbare dingen aanmelden: abri-posters + gevels met info (Wikidata/RCE)
     const groundY = (x, z) => surfaceY(x, z);
-    if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY));
+    if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY, () => day.hours));
     const li = getLandmarkInfo();
     if (li) interact.registry.addMany(facadeItems(city.buildings, li, groundY));
   }

@@ -81,6 +81,50 @@ export function busLabels(routes, gtfs) {
   return routes.map((r) => matchBusRoute(r, gtfs));
 }
 
+const headCache = new WeakMap();
+/**
+ * Rijrichting (eenheidsvector) van de bussen per GTFS-halte-index: gemiddelde van vorige → volgende halte over alle
+ * richtingen van alle lijnen die er stoppen. Haltes zonder buurhalte in de rit ontbreken.
+ */
+export function stopHeadings(gtfs) {
+  if (headCache.has(gtfs)) return headCache.get(gtfs);
+  const acc = new Map(), st = gtfs?.stops ?? [];
+  for (const line of gtfs?.lines ?? []) for (const d of line.dirs) {
+    d.stops.forEach((idx, k) => {
+      const a = st[d.stops[Math.max(0, k - 1)]], b = st[d.stops[Math.min(d.stops.length - 1, k + 1)]];
+      if (!a || !b) return;
+      const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz);
+      if (l < 5) return;
+      const w = Math.max(0.5, d.perHour ?? 1), cur = acc.get(idx) ?? [0, 0];
+      acc.set(idx, [cur[0] + (dx / l) * w, cur[1] + (dz / l) * w]);
+    });
+  }
+  const out = new Map();
+  for (const [i, [x, z]] of acc) { const l = Math.hypot(x, z); if (l > 1e-6) out.set(i, [x / l, z / l]); }
+  headCache.set(gtfs, out);
+  return out;
+}
+
+/**
+ * Rijrichting van de bussen langs een halte: de dichtstbijzijnde busroute (binnen `reach` m) met de halte aan zijn
+ * rechterkant (rijden is rechts, dus dat is de route die hier stopt). null zonder zo'n route.
+ */
+export function routeDirectionAt(routes, x, z, reach = 25) {
+  let best = null;
+  for (const r of routes ?? []) {
+    const pts = r.points;
+    for (let i = 1; i < (pts?.length ?? 0); i++) {
+      const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
+      if (L < 1e-9) continue;
+      const t = Math.max(0, Math.min(L, ((x - a[0]) * dx + (z - a[1]) * dz) / L));
+      const d = Math.hypot(x - a[0] - (dx / L) * t, z - a[1] - (dz / L) * t);
+      const right = (dx * (z - a[1]) - dz * (x - a[0])) / L > -0.5; // offsetPolyline: rechts = (-dz, dx), z naar het zuiden
+      if (d <= reach && right && (!best || d < best.d)) best = { d, dir: [dx / L, dz / L] };
+    }
+  }
+  return best?.dir ?? null;
+}
+
 /**
  * Koppelt een OSM-bushalte ({x, z, name}) aan een GTFS-halte. Eerst de dichtstbijzijnde binnen `reach` m (bij (bijna)
  * gelijke afstand wint dezelfde naam als OSM, zodat de goede kant van de straat gekozen wordt). Geen treffer: dezelfde
@@ -88,13 +132,16 @@ export function busLabels(routes, gtfs) {
  * de GTFS-perrons liggen). Geen van beide: null en blijft de OSM-naam.
  * @returns {{name, lines: string[], gtfsId: string, idx: number, dist: number, how: 'afstand'|'naam'}|null}
  */
-export function gtfsStopFor(stop, gtfs, reach = 40, nameReach = 250) {
+export function gtfsStopFor(stop, gtfs, reach = 40, nameReach = 250, dir = null) {
   let best = null, byName = null;
+  const heads = dir ? stopHeadings(gtfs) : null;
   (gtfs?.stops ?? []).forEach((g, idx) => {
     const d = Math.hypot(g.x - stop.x, g.z - stop.z);
     const same = stop.name && nameOverlap(stop.name, g.name) > 0.5;
+    // rijrichting: een halte waar de bussen de andere kant op rijden is de overkant van de weg
+    const h = heads?.get(idx), wrong = h && h[0] * dir[0] + h[1] * dir[1] < -0.2 ? 30 : 0;
     if (d <= reach) {
-      const eff = d - (same ? 12 : 0);
+      const eff = d - (same ? 12 : 0) + wrong;
       if (!best || eff < best.eff) best = { eff, d, g, idx };
     } else if (same && d <= nameReach && (!byName || d < byName.d)) byName = { d, g, idx };
   });
@@ -103,11 +150,11 @@ export function gtfsStopFor(stop, gtfs, reach = 40, nameReach = 250) {
 }
 
 /** Zet de GTFS-naam, lijnen en het lijnenbord (lib/stopBoard.js) op de busstop-props. Geeft het aantal hernoemde haltes terug. */
-export function applyGtfsStopNames(props, gtfs, reach = 40) {
+export function applyGtfsStopNames(props, gtfs, reach = 40, routes = null) {
   let n = 0;
   for (const p of props) {
     if (p.kind !== 'busstop') continue;
-    const m = gtfsStopFor(p, gtfs, reach);
+    const m = gtfsStopFor(p, gtfs, reach, 250, routes ? routeDirectionAt(routes, p.x, p.z) : null);
     if (!m) continue;
     if (p.name !== m.name) n++;
     p.name = m.name; p.lines = m.lines; p.board = stopBoard(gtfs, m.idx); p.gtfsHow = m.how;
