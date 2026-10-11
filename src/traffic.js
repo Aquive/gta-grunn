@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
-import { footprintPose } from './lib/surface.js';
 import { createBusGeometries, createBusMaterials, createBusWheelGeometry, BUS } from './bus-mesh.js';
 import { layerMaterial } from './layers.js';
 import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js';
 import { taxiColor } from './lib/taxi.js';
 import { PASSENGER_CAR_KINDS, carProfile } from './car-mesh.js';
-import { carModelFor, carPaint } from './lib/carModels.js';
+import { carModelFor, carPaint, wheelFootprint } from './lib/carModels.js';
+import { beamDrape } from './lib/beamDrape.js';
+import { footprintPose, surfaceY } from './lib/surface.js';
 import { getPeople } from './people.js';
 import { lineupFigures } from './lib/people.js';
 
@@ -168,7 +169,13 @@ export function headlampColor(level, out = new THREE.Color()) {
   return out.setRGB(1.0, 0.94, 0.78).multiplyScalar(0.4 + 0.6 * Math.min(1, level));
 }
 // halve wielbasis en halve spoorbreedte per soort (m): de banden bepalen de hoogte op het oppervlak
-const WHEELS = { car: [1.3, 0.8], bus: [3.5, 1.1], bike: [0.8, 0.05] };
+/** Voetafdruk [halve wielbasis, track] per soort; auto's per carrosserie uit WHEEL_SPEC, fietsen apart. */
+const WHEELS = { bike: [0.8, 0.05] };
+const wheelsOf = (a) => {
+  if (a.kind === 'bike') return WHEELS.bike;
+  const w = wheelFootprint(a.kind === 'bus' ? 'bus' : trafficCarKind(a.id, a.taxi));
+  return [w.hl, w.hw];
+};
 
 export function createTrafficMeshes(traffic, carMeshFactory) {
   const group = new THREE.Group();
@@ -237,12 +244,24 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const beamCompile = beamMat.onBeforeCompile;
   beamMat.onBeforeCompile = (sh, r) => {
     beamCompile?.call(beamMat, sh, r);
+    // volgt het wegdek: per instantie 4 hoogte-afwijkingen (lib/beamDrape.js), lineair geïnterpoleerd langs de lengte
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 drape;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+ float dF = clamp(-position.z / ${BEAM_LENGTH.toFixed(1)}, 0.0, 1.0) * 3.0;
+ transformed.y += dF < 1.0 ? mix(drape.x, drape.y, dF) : dF < 2.0 ? mix(drape.y, drape.z, dF - 1.0) : mix(drape.z, drape.w, dF - 2.0);`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', '#ifdef USE_FOG\n gl_FragColor.rgb *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);\n#endif');
   };
-  beamMat.customProgramCacheKey = () => 'verkeer-lichtvlek-mist-v1';
+  beamMat.customProgramCacheKey = () => 'verkeer-lichtvlek-mist-v2';
   const beamAgents = [...cars, ...buses];
   const beams = make(headlightBeamGeometry(), beamMat, beamAgents);
   beams.m.renderOrder = 2; // na de wegen en markeringen
+  const drapeAttr = new THREE.InstancedBufferAttribute(new Float32Array(beamAgents.length * 4), 4);
+  drapeAttr.setUsage(THREE.DynamicDrawUsage);
+  beams.m.geometry = beams.m.geometry.clone(); // eigen kopie: de instantie-attribuut hoort bij deze mesh
+  beams.m.geometry.setAttribute('drape', drapeAttr);
+  const drapeTmp = [0, 0, 0, 0];
+  let drapeFrame = 0;
   const beamLocal = beamAgents.map((a) => new THREE.Matrix4().makeTranslation(0, 0.04, -(a.kind === 'bus' ? BUS.hl + 0.05 : anchorsOf(trafficCarKind(a.id, a.taxi)).front + 0.05)));
   let head = 0;
   // Kentekens en taxi-opbouw: één atlas-textuur, licht zelflichtend zodat letters en daklicht leesbaar blijven.
@@ -281,7 +300,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     const show = traffic.placed !== false; // vóór de eerste stap staat alles nog op de oorsprong
     if (show) { // één hoogtebepaling per agent per frame (alle meshes van die agent delen hem)
       for (const a of traffic.agents) {
-        const [hl, hw] = WHEELS[a.kind] ?? WHEELS.car;
+        const [hl, hw] = wheelsOf(a);
         const f = footprintPose(a.prevX + (a.x - a.prevX) * alpha, a.prevZ + (a.z - a.prevZ) * alpha, a.heading, hl, hw);
         a.gy = f.y; a.gp = f.pitch; a.gr = f.roll;
       }
@@ -365,8 +384,18 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
       for (let i = 0; i < beamAgents.length; i++) {
         const a = beamAgents[i];
         if (a.removed) { bm.setMatrixAt(i, hidden); continue; }
+        // wegdek volgen: elke 3e frame per auto (de hoogtes veranderen traag); vlek begint 0,05 m voor de bumper
+        if ((drapeFrame + i) % 3 === 0 || !a.beamInit) {
+          a.beamInit = true;
+          const front = (a.kind === 'bus' ? BUS.hl : anchorsOf(trafficCarKind(a.id, a.taxi)).front) + 0.05;
+          const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
+          beamDrape(surfaceY, x, z, a.heading, a.gy ?? 0, a.gp ?? 0, front, BEAM_LENGTH, drapeTmp);
+          drapeAttr.set(drapeTmp, i * 4);
+        }
         bm.setMatrixAt(i, pose(a, alpha).multiply(beamLocal[i]));
       }
+      drapeFrame++;
+      drapeAttr.needsUpdate = true;
       bm.instanceMatrix.needsUpdate = true;
     }
   }

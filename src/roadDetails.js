@@ -73,10 +73,15 @@ function pushGutter(a, b, nx, nz, tris, cols, gut, gc) {
 
 function toGeometry(tris, colors, gut = []) {
   const v = new Float32Array(tris.length * 9), c = new Float32Array(tris.length * 9), gu = new Float32Array(tris.length * 9).fill(-1);
-  tris.forEach((t, i) => t.forEach((p, k) => {
-    v.set(p, i * 9 + k * 3); c.set(colors[i], i * 9 + k * 3);
-    if (gut[i]) gu.set([gut[i][2 + k], gut[i][0], gut[i][1]], i * 9 + k * 3);
-  }));
+  for (let i = 0; i < tris.length; i++) { // = v.set(p, …) per hoekpunt, zonder de kleine set-aanroepen
+    const t = tris[i], col = colors[i], g = gut[i];
+    for (let k = 0; k < t.length; k++) {
+      const p = t[k], o = i * 9 + k * 3;
+      v[o] = p[0]; v[o + 1] = p[1]; v[o + 2] = p[2];
+      c[o] = col[0]; c[o + 1] = col[1]; c[o + 2] = col[2];
+      if (g) { gu[o] = g[2 + k]; gu[o + 1] = g[0]; gu[o + 2] = g[1]; }
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(v, 3));
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
@@ -185,7 +190,7 @@ export function buildRoadDetails(city) {
   const roads = city.roads;
   const index = createSegIndex(roads);
   const cover = city.ground?.length ? city.groundCover ?? null : null;
-  const ok = cover ? (pts) => pts.every(([x, z]) => markable(cover, x, z)) : () => true;
+  const ok = cover ? (pts) => { for (let i = 0; i < pts.length; i++) if (!markable(cover, pts[i][0], pts[i][1])) return false; return true; } : () => true;
 
   const tris = [];
   for (const q of edgeDashes(roads, index)) if (ok(q)) tris.push(...quadTris(q));

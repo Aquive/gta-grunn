@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { carColor, trafficCarKind, createCarBatches, anchorsOf } from './traffic.js';
 import { CAR_KINDS, PASSENGER_CAR_KINDS } from './car-mesh.js';
-import { MODEL_DIMS } from './lib/carModels.js';
+import { MODEL_DIMS, wheelFootprint } from './lib/carModels.js';
 import { parkedCars, parkedColorId, parkedRing } from './lib/parking.js';
 import { createGrid, queryGrid } from './lib/collision.js';
-import { rectIntersectsPolygon } from './lib/polygon.js';
+import { rectIntersectsPolygon, bboxOf } from './lib/polygon.js';
 import { tuningFor } from './lib/car.js';
 import { paintedPlateGeometry } from './taxi-mesh.js';
 import { footprintPose } from './lib/surface.js';
@@ -21,7 +21,17 @@ const SPARE = 32; // ruimte voor achtergelaten speler-auto's; daarna verdwijnt d
 
 export function buildParkedCars(city, collisionPolygons, carMeshFactory, roadAt = null) {
   const grid = createGrid(collisionPolygons, 50);
-  const blocked = (ring) => queryGrid(grid, ring).some((poly) => rectIntersectsPolygon(ring.slice(0, 4), poly));
+  // omhullende-test vooraf: zonder overlap van de bboxen kan rectIntersectsPolygon nooit true zijn (zelfde uitkomst, veel sneller)
+  const boxes = new WeakMap();
+  const boxOf = (poly) => { let b = boxes.get(poly); if (!b) { b = bboxOf(poly); boxes.set(poly, b); } return b; };
+  const blocked = (ring) => {
+    const rect = ring.slice(0, 4), rb = bboxOf(rect);
+    return queryGrid(grid, ring).some((poly) => {
+      const pb = boxOf(poly);
+      if (pb.minX > rb.maxX || pb.maxX < rb.minX || pb.minZ > rb.maxZ || pb.maxZ < rb.minZ) return false;
+      return rectIntersectsPolygon(rect, poly);
+    });
+  };
   const size = (id) => MODEL_DIMS[trafficCarKind(id)];
   const roadCars = parkedCars(city.roads, {
     blocked,
@@ -52,8 +62,8 @@ export function buildParkedCars(city, collisionPolygons, carMeshFactory, roadAt 
 
   const m4 = new THREE.Matrix4(), color = new THREE.Color(), euler = new THREE.Euler();
   const place = (car) => {
-    const T = tuningFor(car.kind); // banden op het maaiveld: halve wielbasis en spoorbreedte per carrosserie
-    const f = footprintPose(car.x, car.z, car.heading, T.wheelbase / 2, T.width / 2 - 0.1);
+    const W = wheelFootprint(car.kind); // banden op het maaiveld: halve wielbasis en spoorbreedte per carrosserie (WHEEL_SPEC)
+    const f = footprintPose(car.x, car.z, car.heading, W.hl, W.hw);
     m4.makeRotationFromEuler(euler.set(f.pitch, -car.heading, f.roll, 'YXZ')); // half op de stoep: schuin, zoals echt
     m4.setPosition(car.x, f.y, car.z);
     car.instances = batches.map(({ mesh, ids }) => {

@@ -25,29 +25,36 @@ export function liftTriangles(pos, attrs, lift, touches, maxEdge = 2) {
     if (touches(minX, maxX, minZ, maxZ)) { hit[t] = 1; any = true; }
   }
   if (!any) return { pos, attrs, changed: false };
-  const outPos = [];
-  const outAttr = Object.fromEntries(names.map((n) => [n, []]));
+  // uitvoer in groeiende Float64Array's (zelfde getallen als een gewone array, maar zonder push/boxing)
+  const grow = () => ({ a: new Float64Array(4096), n: 0 });
+  const push = (buf, v) => {
+    if (buf.n === buf.a.length) { const b = new Float64Array(buf.a.length * 2); b.set(buf.a); buf.a = b; }
+    buf.a[buf.n++] = v;
+  };
+  const outPos = grow();
+  const outAttr = Object.fromEntries(names.map((n) => [n, grow()]));
+  const outList = names.map((n) => outAttr[n]);
   const m2 = maxEdge * maxEdge;
-  // vertex = Float64Array [x, y, z, ...attributen achter elkaar] (offset per naam): geen objecten per hoekpunt
+  // vertex = array [x, y, z, ...attributen achter elkaar] (offset per naam): geen objecten per hoekpunt
   const offs = [], sizes = [];
   let stride = 3;
   for (const n of names) { offs.push(stride); sizes.push(attrs[n].itemSize); stride += attrs[n].itemSize; }
   const vert = (t, k) => {
     const i = t * 3 + k;
-    const v = new Float64Array(stride);
+    const v = new Array(stride);
     v[0] = pos[i * 3]; v[1] = pos[i * 3 + 1]; v[2] = pos[i * 3 + 2];
     for (let q = 0; q < names.length; q++) { const { array } = attrs[names[q]], sz = sizes[q]; for (let j = 0; j < sz; j++) v[offs[q] + j] = array[i * sz + j]; }
     return v;
   };
   const mid = (u, v) => {
-    const m = new Float64Array(stride);
+    const m = new Array(stride);
     for (let j = 0; j < stride; j++) m[j] = (u[j] + v[j]) / 2;
     return m;
   };
   const h2 = (u, v) => (u[0] - v[0]) ** 2 + (u[2] - v[2]) ** 2;
   const emit = (v) => {
-    outPos.push(v[0], v[1] + lift(v[0], v[2]), v[2]);
-    for (let q = 0; q < names.length; q++) { const out = outAttr[names[q]]; for (let j = 0; j < sizes[q]; j++) out.push(v[offs[q] + j]); }
+    push(outPos, v[0]); push(outPos, v[1] + lift(v[0], v[2])); push(outPos, v[2]);
+    for (let q = 0; q < outList.length; q++) { const out = outList[q]; for (let j = 0; j < sizes[q]; j++) push(out, v[offs[q] + j]); }
   };
   const split = (a, b, c, depth) => {
     if (depth < 12 && (h2(a, b) > m2 || h2(b, c) > m2 || h2(c, a) > m2)) {
@@ -70,9 +77,9 @@ export function liftTriangles(pos, attrs, lift, touches, maxEdge = 2) {
       while (t < nTri && !hit[t]) t++;
       chunks.push([t0, t]);
     } else {
-      const p0 = outPos.length, a0 = names.map((n) => outAttr[n].length);
+      const p0 = outPos.n, a0 = outList.map((b) => b.n);
       while (t < nTri && hit[t]) { split(vert(t, 0), vert(t, 1), vert(t, 2), 0); t++; }
-      chunks.push({ p0, p1: outPos.length, a0, a1: names.map((n) => outAttr[n].length) });
+      chunks.push({ p0, p1: outPos.n, a0, a1: outList.map((b) => b.n) });
     }
   }
   const assemble = (src, gen, per, from, to) => {
@@ -94,9 +101,9 @@ export function liftTriangles(pos, attrs, lift, touches, maxEdge = 2) {
     return out;
   };
   return {
-    pos: assemble(pos, outPos, 9, (c) => c.p0, (c) => c.p1),
+    pos: assemble(pos, outPos.a, 9, (c) => c.p0, (c) => c.p1),
     attrs: Object.fromEntries(names.map((n, j) => [n, {
-      array: assemble(attrs[n].array, outAttr[n], 3 * attrs[n].itemSize, (c) => c.a0[j], (c) => c.a1[j]),
+      array: assemble(attrs[n].array, outAttr[n].a, 3 * attrs[n].itemSize, (c) => c.a0[j], (c) => c.a1[j]),
       itemSize: attrs[n].itemSize,
     }])),
     changed: true,
