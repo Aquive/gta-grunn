@@ -2,6 +2,7 @@
 import { ABRI } from '../abri.js';
 import { POSTER_W_M, POSTER_H_M } from './abriPosters.js';
 import { boardText } from './stopBoard.js';
+import { departureText } from './departures.js';
 import { createFootprintIndex, facadeAnchors } from './facadeAnchors.js';
 
 /** Lokale abri-offset (lx, lz) en richting (0,±1) → wereld, voor een abri op (ax, az) met draaiing `face` (rad, om y). */
@@ -14,7 +15,7 @@ export function abriWorld(ax, az, face, lx, lz) {
  * Drie items per abri: reclameposter aan de wegkant (+z), poster aan de achterkant (-z) en de dienstregeling in de abri.
  * @param stops [{name, x, z}], placements [{ax, az, face}] (zelfde index), groundY(x, z)
  */
-export function abriItems(stops, placements, groundY) {
+export function abriItems(stops, placements, groundY, getHours = null) {
   const { vitrine: V, info: I } = ABRI;
   const off = V.d / 2 + 0.003, out = [];
   stops.forEach((s, i) => {
@@ -44,7 +45,7 @@ export function abriItems(stops, placements, groundY) {
       label: `dienstregeling ${name}`, verb: 'Bekijk', kind: 'dienstregeling', range: 3,
       framing: { dist: 1.6, height: 1.45, lookY: I.y0 + I.h / 2, fov: 50 },
       info: () => ({
-        titel: `Dienstregeling halte ${name}`, omschrijving: s.board?.length ? `${boardText(s.board)}\n\nHaltenaam, lijnen, bestemmingen en frequenties volgen de openbare vervoerdata (OpenOV GTFS).` : `Vertrektijden en netkaart bij de bushalte ${name}. Haltenaam en lijnen volgen de openbare vervoerdata.`,
+        titel: `Dienstregeling halte ${name}`, omschrijving: s.board?.length ? `${getHours ? `${departureText(s.board, getHours(), { seed: name })}\n\n` : ''}${boardText(s.board)}\n\nHaltenaam, lijnen, bestemmingen en frequenties volgen de openbare vervoerdata (OpenOV GTFS).` : `Vertrektijden en netkaart bij de bushalte ${name}. Haltenaam en lijnen volgen de openbare vervoerdata.`,
         bouwjaar: null, architect: null, rijksmonument: null, bron: 'OpenOV GTFS / OpenStreetMap', licentie: 'CC0 / ODbL',
       }),
     });

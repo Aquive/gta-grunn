@@ -13,6 +13,7 @@ import { bendPath, roundCorners, scanKerbs, densify, busProfile } from './carria
 import { createNearPool, boxOfPoints } from './nearPool.js';
 import { rectIntersectsPolygon, distToSegment } from './polygon.js';
 import { BUS_FRONT_DOOR } from './busDims.js';
+import { junctionNodes, clearStop } from './busStopClear.js';
 import { approachesFromRight, mustStopForSignal, turnIndicator } from './trafficSignals.js';
 
 export const SPEC = {
@@ -202,6 +203,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     if (!best || bd >= BUS_LANE_REACH) return laneOffset(6, false);
     return best.off ? best.off[bi] : laneOffset(best.width, best.oneway); // off: rijstrook binnen de BGT-rijbaan (roadGraph.js)
   };
+  const junctions = buses.length ? junctionNodes(graph) : [];
   const routes = buses.filter((r) => r.points.length >= 2).map((r) => {
     // Bus (2,55 m, 12 m lang): eigen ligging; de autoligging per routepunt, daarna minstens BUS_CLEARANCE van de rijbaanrand
     // en de hoeken afgerond met bochtbogen binnen de rijbaan (alleen met graph.roadAt).
@@ -219,7 +221,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     // OSM-/abri-haltes langs de route en de GTFS-haltes van de lijn (eigen richting, dus de goede straatkant); haltes < 15 m na elkaar tellen als één
     const stopAt = [...proj([...(r.stops ?? []), ...stops].filter((p) => !p.shelter || onRightOf(points, p)), STOP_RADIUS), ...proj(r.gtfsStops ?? [], GTFS_STOP_RADIUS)]
       .sort((a, b) => a - b).filter((t, i, all) => i === 0 || t - all[i - 1] >= 15)
-      .map((t) => Math.max(0, t - BUS_FRONT_DOOR)); // bus-t = midden van de bus: de voordeur (BUS_FRONT_DOOR m voor het midden) komt bij het hokje/de paal te staan
+      .map((t) => clearStop(points, cum, Math.max(0, t - BUS_FRONT_DOOR), junctions)).sort((a, b) => a - b); // niet op een kruispuntvlak (lib/busStopClear.js); bus-t = midden van de bus: de voordeur (BUS_FRONT_DOOR m voor het midden) komt bij het hokje/de paal te staan
     const count = Math.max(1, r.count ?? 1), length = cum.at(-1);
     return { ref: r.ref ?? null, label: r.label ?? null, points, cum, length, stops: stopAt, count, layover: busLayover(r.perHour, count, length) };
   });
