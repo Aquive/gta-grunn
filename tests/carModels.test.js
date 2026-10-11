@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODEL_SHARE, MODEL_DIMS, PALETTE, STYLES, carModelFor, carPaint, drivingStyle, hashFrac } from '../src/lib/carModels.js';
+import { WHEEL_SPEC, MODEL_SHARE, MODEL_DIMS, PALETTE, STYLES, carModelFor, carPaint, drivingStyle, hashFrac } from '../src/lib/carModels.js';
 import { tuningFor } from '../src/lib/car.js';
 import { PASSENGER_CAR_KINDS } from '../src/car-mesh.js';
 
@@ -46,6 +46,8 @@ describe('wagenpark NL', () => {
       expect(Math.abs(tuningFor(k).length - MODEL_DIMS[k].length)).toBeLessThan(0.15);
       expect(tuningFor(k).mass).toBeGreaterThan(800);
     }
+    // fysica-wielbasis volgt het model (stuurstraal klopt met de getekende wielen)
+    for (const k of [...PASSENGER_CAR_KINDS, 'bestelbus']) expect(Math.abs(tuningFor(k).wheelbase - WHEEL_SPEC[k].wheelbase)).toBeLessThan(0.15);
     expect(tuningFor('city').maxSpeed).toBeLessThan(tuningFor('wagon').maxSpeed);
     expect(tuningFor('mpv').accel).toBeLessThan(tuningFor('hatchback').accel);
     expect(tuningFor('suv').grip).toBeLessThan(tuningFor('hatchback').grip);

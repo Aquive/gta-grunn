@@ -107,6 +107,11 @@ describe('snap en labels', () => {
     const b = [sqb('shed', 12, 0, 3), sqb('big', 30, 0, 12)];
     expect(linkItems(b, items).linked.get('big').how).toBe('snap');
   });
+  it('snapt niet op een groot pand als een even groot buurpand er vlak naast ligt', () => {
+    const items = [{ q: 'Q4', n: 'Kerkje', c: 'kerk', s: 3, x: 0, z: 0 }];
+    expect(linkItems([sqb('a', 25, 0, 12), sqb('b', 0, 30, 12)], items).linked.size).toBe(0);
+    expect(linkItems([sqb('a', 25, 0, 12), sqb('b', 0, 30, 6)], items).linked.get('a').how).toBe('snap');
+  });
   it('forceert handmatige items door het filter', () => {
     const it = { q: 'Q3', nl: 'Academiegebouw', sl: 2, lat: 53.2191, lon: 6.5628, types: ['Q19844914'], force: true };
     expect(deriveItems([it])[0]).toMatchObject({ q: 'Q3', c: 'gebouw' });

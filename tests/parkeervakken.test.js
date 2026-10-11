@@ -191,6 +191,22 @@ describe.skipIf(!existsSync('public/parkeervakken.json'))('public/parkeervakken.
   });
 });
 
+describe('laad-/lostekst per wegkant', () => {
+  it('draait de tekst 180 graden als de weg aan de +v-kant ligt', async () => {
+    const { bayMarkings, textRuns, roadPointNear } = await import('../src/lib/parkeervakken.js');
+    const bay = [[0, 0, 6, 2.2, 0, 'l', 'l', 0]], n = textRuns().length * 2;
+    const meanX = (r) => { const t = r.line.tris.slice(-n).flat(); return t.reduce((a, p) => a + p[0], 0) / t.length; };
+    const none = meanX(bayMarkings(bay)), minus = meanX(bayMarkings(bay, () => true, () => [-5, 0])), plus = meanX(bayMarkings(bay, () => true, () => [5, 0]));
+    expect(minus).toBeCloseTo(none, 9);
+    expect(Math.sign(plus)).toBe(-Math.sign(minus));
+    expect(Math.abs(plus + minus)).toBeLessThan(1e-9);
+    expect(bayMarkings(bay, () => true, () => null).line.tris).toHaveLength(bayMarkings(bay).line.tris.length);
+    const idx = { cell: 24, cells: new Map([['0,0', [{ a: [4, -10], b: [4, 10] }]]]) };
+    const p = roadPointNear(idx)(0, 3);
+    expect(p[0]).toBeCloseTo(4); expect(p[1]).toBeCloseTo(3);
+  });
+});
+
 describe('symbolen en laad-/lostekst', () => {
   it('textRuns levert tekst voor LADEN en LOSSEN binnen een blok van 12 cellen hoog', async () => {
     const { textRuns } = await import('../src/lib/parkeervakken.js');

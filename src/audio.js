@@ -213,11 +213,36 @@ export function createAudio(opts = {}) {
     ping(rnd(380, 470), t0, 0.06, gain * 0.5, master);
   }
 
+  // Hondenblaf: één of twee korte 'wof's: zaagtand door een glijdend bandpass (formant) met snelle aanval en val + ruisaanzet.
+  function bark(gain, pan = 0, pitch = 450) {
+    if (!ctx || ctx.state !== 'running' || !(gain > 0.005)) return;
+    const t0 = ctx.currentTime, p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); p.connect(master);
+    const n = Math.random() < 0.4 ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const ts = t0 + i * 0.22, f0 = pitch * rnd(0.95, 1.1);
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0, ts); o.frequency.exponentialRampToValueAtTime(f0 * 0.62, ts + 0.14);
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3;
+      bp.frequency.setValueAtTime(f0 * 2.2, ts); bp.frequency.exponentialRampToValueAtTime(f0 * 1.3, ts + 0.14);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, ts);
+      g.gain.linearRampToValueAtTime(gain * 0.22, ts + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, ts + 0.15);
+      o.connect(bp); bp.connect(g); g.connect(p);
+      o.start(ts); o.stop(ts + 0.18);
+      const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+      const nb = ctx.createBiquadFilter(); nb.type = 'bandpass'; nb.frequency.value = 1800; nb.Q.value = 1.2;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(gain * 0.12, ts); ng.gain.exponentialRampToValueAtTime(0.0001, ts + 0.04);
+      s.connect(nb); nb.connect(ng); ng.connect(p); s.start(ts, Math.random() * 1.5, 0.05);
+    }
+  }
+
   function toggleMute() {
     muted = !muted;
     if (ctx) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.02);
     return muted;
   }
 
-  return { start, update, siren, hoof, toggleMute, getState: () => (ctx ? ctx.state : 'off') };
+  return { start, update, siren, hoof, bark, toggleMute, getState: () => (ctx ? ctx.state : 'off') };
 }

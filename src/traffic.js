@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createBatchedMesh } from './instancedBatch.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
 import { createBusGeometries, createBusMaterials, createBusWheelGeometry, BUS } from './bus-mesh.js';
@@ -12,6 +13,7 @@ import { footprintPose, surfaceY } from './lib/surface.js';
 import { getPeople } from './people.js';
 import { createBusPassengers } from './busPassengers.js';
 import { doorOpen } from './lib/busBoarding.js';
+import { steerAngle } from './lib/busSteer.js';
 import { lineupFigures } from './lib/people.js';
 
 // Verkeer: auto's als BatchedMeshes (alle carrosserieën in één geometrie-set per materiaal: lak, details, wielen = 3 draw
@@ -117,7 +119,7 @@ export function createCarBatches(carMeshFactory, kinds, capacity, materials, ext
   }));
   return ['body', 'detail', 'wheels'].map((part, i) => {
     const verts = kinds.reduce((n, k) => n + geos[k][part].attributes.position.count, 0);
-    const bm = new THREE.BatchedMesh(Math.max(1, capacity), verts, verts, materials[i]);
+    const bm = createBatchedMesh(Math.max(1, capacity), verts, verts, materials[i]);
     bm.sortObjects = false;
     // three berekent de omhullende bol van een BatchedMesh één keer en ververst hem niet bij setMatrixAt: rijdende
     // auto's buiten die bol verdwenen (alleen lichten/kenteken zichtbaar). Selectie per auto (perObjectFrustumCulled) blijft.
@@ -345,12 +347,18 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
       for (let j = 0; j < buses.length; j++) {
         const a = buses[j];
         a.spin = ((a.spin ?? 0) + (a.speed ?? 0) * dt / BUS.wheelR) % (Math.PI * 2);
+        { // stuurhoek uit de koersverandering van de laatste simulatiestap, vloeiend bijgetrokken
+          const t = steerAngle(wrapAngle(a.heading - a.prevHeading), Math.hypot(a.x - a.prevX, a.z - a.prevZ));
+          a.steer = (a.steer ?? 0) + ((t ?? a.steerTarget ?? 0) - (a.steer ?? 0)) * Math.min(1, dt * 8);
+          if (t !== null) a.steerTarget = t;
+        }
         for (let k = 0; k < 4; k++) {
           const i = j * 4 + k;
           if (a.removed) { wm.setMatrixAt(i, hidden); continue; }
           const { sx, az } = wheelPos[k];
           pose(a, alpha);
           wheelM.makeTranslation(sx * BUS.wheelX, BUS.wheelY, az);
+          if (az === BUS.axles[0]) wheelM.multiply(wheelSpin.makeRotationY(-a.steer)); // voorwielen sturen mee
           if (sx < 0) wheelM.multiply(wheelSpin.makeRotationY(Math.PI)).multiply(wheelSpin.makeRotationX(a.spin));
           else wheelM.multiply(wheelSpin.makeRotationX(-a.spin));
           wm.setMatrixAt(i, tmp.multiplyMatrices(mat, wheelM));

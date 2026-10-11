@@ -156,3 +156,24 @@ describe('recolorCell (atlas-worker)', () => {
     expect(Array.from(got)).not.toEqual(Array.from(mk()));
   });
 });
+
+describe('rok en benen (lib + gebakken meting)', () => {
+  const leg = (x, kz = 0) => [{ x, y: 0.57, z: 0 }, { x, y: 0.37, z: kz }, { x, y: 0.09, z: kz }];
+  it('legClearance: punt in het been negatief, ver ervan positief', async () => {
+    const { legClearance } = await import('../src/lib/people.js');
+    expect(legClearance({ x: 0.1, y: 0.4, z: 0 }, [leg(0.1)])).toBeLessThan(0);
+    expect(legClearance({ x: 0.5, y: 0.4, z: 0 }, [leg(0.1)])).toBeGreaterThan(0.2);
+  });
+  it('triangleClearance ziet een driehoek die dwars door een been loopt, ook als de hoekpunten vrij zijn', async () => {
+    const { triangleClearance } = await import('../src/lib/people.js');
+    const tri = [{ x: 0.1, y: 0.4, z: 0.2 }, { x: 0.1, y: 0.4, z: -0.2 }, { x: 0.1, y: 0.5, z: 0.2 }];
+    expect(triangleClearance(tri, [leg(0.1)])).toBeLessThan(0);
+    expect(triangleClearance(tri.map((p) => ({ ...p, x: 0.4 })), [leg(0.1)])).toBeGreaterThan(0);
+  });
+  it('gebakken VAT: rok snijdt niet door de benen (LOD 0 > 0, LOD 1 hooguit 5 cm op afstand)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const meta = JSON.parse(readFileSync(new URL('../public/models/people/people.json', import.meta.url), 'utf8'));
+    expect(meta.skirtClearance.lod0).toBeGreaterThan(0);
+    expect(meta.skirtClearance.lod1).toBeGreaterThan(-0.05);
+  });
+});

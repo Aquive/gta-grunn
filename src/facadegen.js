@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STYLES, styleFromYear, decodeFc, hash01 } from './lib/facadeClass.js';
+import { barnDoors } from './lib/farms.js';
 import { wallPlanes, layoutPlane, G_SIDE, G_BLANK, createFootprintIndex, insideOther, CORNICE_HEIGHT, GROUND_HEIGHT } from './lib/facadeLayout.js';
 import { floorHeight, bayTarget } from './lib/facadeClass.js';
 import { facesStreet } from './lib/streetWall.js';
@@ -533,6 +534,21 @@ if (vFrame.a > 0.5) {
 }
 det.rgb *= 1.0 + (wh - 0.5) * 0.35 * clamp(glowRG.r + glowRG.g, 0.0, 1.0); // ruiten verschillen per raam
 diffuseColor.rgb = mix(wallCol, det.rgb, det.a);
+// schuurdeur (blinde farm-wand met vMod.y = 1): midden vLay.w, breedte vBays.x, hoogte vBays.y; dubbele deur met planken, schoor en lijst
+if (gType > 6.5 && vMod.y > 0.5) {
+  float dw = vBays.x, dh = vBays.y;
+  float ex = dw * 0.5 - abs(wm.x - vLay.w), ey = dh - y;
+  if (ex > 0.0 && ey > 0.0) {
+    float rib = mod(floor(flags / 16.0), 2.0); // 1 = rolpoort van een loods (horizontale ribben)
+    vec3 dcol = vFrame.rgb;
+    float planks = rib > 0.5 ? 0.82 + 0.18 * step(0.5, fract(y * 5.0)) : 0.86 + 0.14 * step(0.5, fract(wm.x * 3.2));
+    float seam = 1.0 - 0.55 * step(abs(wm.x - vLay.w), 0.03);
+    float brace = rib > 0.5 ? 0.0 : step(abs(y - dh * 0.5), 0.07) + step(abs(y - dh * 0.14), 0.07);
+    vec3 dcl = dcol * planks * seam * (1.0 + 0.45 * brace);
+    float fr = rib > 0.5 ? 0.0 : step(min(ex, ey), 0.14);
+    diffuseColor.rgb = mix(dcl, vec3(0.55, 0.53, 0.47), fr);
+  }
+}
 // raamverlichting per pand/raam in de tijd (gedeelde windowGate uit materials.js): aan 19:15–20:15, na 0:30 gaan veel ramen uit
 float wGate = windowGate(uHour, vMod.w / 255.0, wh, fgHash(vec3(bay + 13.0, fl, vMod.w + 3.0)), fgHash(vec3(bay + 29.0, fl, vMod.w + 5.0)));
 // woonramen elk een eigen lichtkleur (windowTint), winkelpuien blijven warm
@@ -566,7 +582,7 @@ export function getFacadeMaterials() {
         .replace('#include <color_fragment>', FRAG_COLOR)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= fgGlow;');
     };
-    m.customProgramCacheKey = () => 'gevelgenerator-v5';
+    m.customProgramCacheKey = () => 'gevelgenerator-v6';
     registerLitMaterial(m);
     return m;
   });
@@ -605,14 +621,20 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
     const farm = farmLookOf(bld);
     const fHex = frameHex(bld.ps) ?? farm?.frame ?? null;
     const frame = fHex ? [parseInt(fHex.slice(1, 3), 16), parseInt(fHex.slice(3, 5), 16), parseInt(fHex.slice(5, 7), 16), 255] : [0, 0, 0, 0];
-    const flags = plaster | (cls.load ? 2 : 0) | (scaleCode(bld.ps) << 2);
-    const lays = planes.map((pl) => {
+    const flags = plaster | (cls.load ? 2 : 0) | (scaleCode(bld.ps) << 2) | (farm?.role === 'loods' ? 16 : 0);
+    const doors = farm?.doorHex && !inner ? barnDoors(bld.id, farm.role, planes) : null; // schuurdeuren (alleen op gevels, shader tekent ze)
+    const doorRgba = farm?.doorHex ? [parseInt(farm.doorHex.slice(1, 3), 16), parseInt(farm.doorHex.slice(3, 5), 16), parseInt(farm.doorHex.slice(5, 7), 16), 255] : null;
+    const lays = planes.map((pl, pi) => {
       let gType; // landmark zonder fc (cls.g = −1): geen beganegrondmodule, alleen ramen
       if (inner || farm?.blank) gType = G_BLANK; // schuren en stallen: dichte wand, geen ramen
       else if (footprints && insideOther(footprints, bld, [pl.mid[0] + pl.nx * 0.6, pl.mid[1] + pl.nz * 0.6])) gType = G_BLANK;
       else if (g >= 0 && streets && facesStreet(streets, pl.mid, [pl.nx, pl.nz])) gType = g;
       else gType = G_SIDE;
-      return { gType, ...layoutPlane(pl, { style: cls.style, gType: gType < 6 ? gType : 0, id: bld.id, bayW: ph.bayW, floorH: ph.floorH }) };
+      const L = { gType, ...layoutPlane(pl, { style: cls.style, gType: gType < 6 ? gType : 0, id: bld.id, bayW: ph.bayW, floorH: ph.floorH }) };
+      const door = gType === G_BLANK && !inner ? doors?.[pi] : null;
+      if (gType === G_BLANK) L.doorBay = 0; // doorBay heeft op blinde vlakken geen betekenis; 1 = er zit een schuurdeur in
+      if (door) { L.doorBay = 1; L.bayW = door.c; L.nBays = door.w; L.shift = door.h; L.door = true; }
+      return L;
     });
     const ntri = count / 9;
     for (let i = 0; i < ntri; i++) {
@@ -624,7 +646,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
         aWall[v * 2 + 1] = t[o + 1];
         aLay[v * 4] = L.gH; aLay[v * 4 + 1] = L.fH; aLay[v * 4 + 2] = pl.eave; aLay[v * 4 + 3] = L.bayW;
         aMod[v * 4] = L.gType; aMod[v * 4 + 1] = L.doorBay; aMod[v * 4 + 2] = flags; aMod[v * 4 + 3] = seed;
-        aFrame.set(frame, v * 4);
+        aFrame.set(L.door ? doorRgba : frame, v * 4);
         aBays[v * 2] = L.nBays; aBays[v * 2 + 1] = L.shift;
       }
     }

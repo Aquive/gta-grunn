@@ -232,3 +232,28 @@ describe('wielen kinderwagen/rollator', () => {
     expect(wheels).toBeGreaterThan(0);
   });
 });
+
+describe('wielen achteruit en hondenblaf', () => {
+  it('wielfase loopt terug bij achteruit en blijft gewikkeld 0..1000', async () => {
+    const { advanceWheelPhase, signedAlong } = await import('../src/crowdProps.js');
+    expect(advanceWheelPhase(1, -0.5, 1)).toBeCloseTo(0.5);
+    expect(advanceWheelPhase(0.2, -0.5, 1)).toBeCloseTo(999.7);
+    expect(advanceWheelPhase(3, -5, 1)).toBe(3);
+    // heading 0 kijkt naar −z: dz = −1 is vooruit; heading π/2 kijkt naar +x
+    expect(signedAlong(0, -1, 0)).toBeCloseTo(1);
+    expect(signedAlong(0, 1, 0)).toBeCloseTo(-1);
+    expect(signedAlong(1, 0, Math.PI / 2)).toBeCloseTo(1);
+  });
+  it('barkGain neemt af met de afstand en is 0 buiten bereik; barkDelay korter bij rennen/schrik', async () => {
+    const { barkGain, barkDelay, barkPitch, BARK_RANGE } = await import('../src/lib/crowd.js');
+    expect(barkGain(0)).toBeGreaterThan(barkGain(10));
+    expect(barkGain(10)).toBeGreaterThan(barkGain(25));
+    expect(barkGain(BARK_RANGE)).toBe(0);
+    expect(barkGain(NaN)).toBe(0);
+    expect(barkDelay(0.5, 0)).toBeGreaterThanOrEqual(4);
+    expect(barkDelay(1, 0)).toBeLessThanOrEqual(12);
+    expect(barkDelay(1, 10)).toBeLessThanOrEqual(4);
+    expect(barkDelay(1, 0, true)).toBeLessThanOrEqual(4);
+    expect(barkPitch(0.6)).toBeGreaterThan(barkPitch(1.4));
+  });
+});

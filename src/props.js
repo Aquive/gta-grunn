@@ -8,9 +8,10 @@ import { filterTrees, nearestSpacing } from './lib/trees.js';
 import { snapTreesToPits } from './lib/treePits.js';
 import { TREE_TYPE_NAMES, treeVariant } from './lib/treeTypes.js';
 import { buildTreeBatches } from './treeModels.js';
-import { surfaceY, baseY } from './lib/surface.js';
+import { surfaceY, baseY, underDeck, groundLowY, getLiftField } from './lib/surface.js';
+import { isLargeBridge, bridgeLamps, underpassLamps, sagCurve, sagLampY } from './lib/brugVerlichting.js';
 import { lampStyleOf, LAMP_STYLES, CONTAINER_COLOURS } from './lib/lampStyles.js';
-import { LAMP_GEOMETRIES, wallLampGeometry, spanLampGeometry, spanCableGeometry } from './lib/furnitureModels.js';
+import { LAMP_GEOMETRIES, wallLampGeometry, spanLampGeometry, spanCableGeometry, deckLampGeometry, ceilingLampGeometry } from './lib/furnitureModels.js';
 import { stopId } from './lib/abriPosters.js';
 import { boardLayout } from './lib/stopBoard.js';
 import { ABRI_FOOTPRINT, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, abriSignQuads, createPosterAtlas } from './abri.js';
@@ -123,7 +124,8 @@ export function buildProps(city) {
   // Bomen: opgeschoond (geen bomen op rijbaan/in gebouw/water, geen dubbelen), 6 soorten met elk TREE_VARIANTS vertakte
   // modellen (src/treeModels.js): drie BatchedMeshes (schors, blad, verre kroon) voor alle bomen samen.
   const treeStats = { raw: trees.length, removed: { building: 0, water: 0, road: 0, duplicate: 0, keepout: 0 }, types: {} };
-  const { kept: keptTrees, removed } = filterTrees(trees, { ...city, keepouts: treeKeepouts(city, stops) });
+  const { kept: keptAll, removed } = filterTrees(trees, { ...city, keepouts: treeKeepouts(city, stops) });
+  const keptTrees = keptAll.filter((t) => !underDeck(t.x, t.z)); // niet door het dek van een onderdoorgang
   treeStats.removed = removed;
   let treeControl = null;
   if (keptTrees.length) {
@@ -229,21 +231,38 @@ export function buildProps(city) {
   // Wandverlichting (aan de gevel) en overspanningsverlichting (kabel tussen twee gevels): statisch, in wereldcoördinaten samengevoegd
   // tot één mesh (geen botsing/breken); zelfde materiaal als de lantaarns, dus ze branden 's nachts mee.
   const wallLamps = by('walllamp'), spanLamps = by('spanlamp');
-  if (wallLamps.length || spanLamps.length) {
-    const geos = [], wallGeo = wallLampGeometry(), spanGeo = spanLampGeometry();
+  // Brug- en tunnelverlichting (lib/brugVerlichting.js): leuninglampen op de grote bruggen en de dekken van onderdoorgangen,
+  // plafondlampen onder die dekken; in dezelfde mesh, dus geen extra draw call.
+  const railLamps = [], ceilLamps = [];
+  {
+    for (const br of city.bridges ?? []) if (isLargeBridge(br)) railLamps.push(...bridgeLamps(br));
+    const field = getLiftField(), decks = field.underpasses?.decks;
+    if (decks?.length) {
+      const u = underpassLamps(decks, field.lift, field.liftLow);
+      railLamps.push(...u.rail);
+      ceilLamps.push(...u.ceiling);
+    }
+  }
+  if (wallLamps.length || spanLamps.length || railLamps.length || ceilLamps.length) {
+    const geos = [], wallGeo = wallLampGeometry(), spanGeo = spanLampGeometry(), deckGeo = deckLampGeometry(), ceilGeo = ceilingLampGeometry();
     const put = (geo, x, y, z, rot) => geos.push(geo.clone().applyMatrix4(BASE.compose(V.set(x, y, z), Q.setFromAxisAngle(Y, rot), ONE).clone()));
-    for (const w of wallLamps) put(wallGeo, w.x, baseY(w.x, w.z) + (w.hy ?? 4.5), w.z, Math.atan2(-w.nz, w.nx));
+    const gy = (x, z) => (underDeck(x, z) ? groundLowY(x, z) : surfaceY(x, z)); // gevels staan op het opgetilde maaiveld; onder een dek op de onderdoorgang
+    for (const w of wallLamps) put(wallGeo, w.x, gy(w.x, w.z) + (w.hy ?? 4.5), w.z, Math.atan2(-w.nz, w.nx));
     for (const s of spanLamps) {
-      const gy = baseY(s.x, s.z), pts = [s.a, s.b].filter(Boolean).map(([x, z, hy]) => [x, baseY(x, z) + hy, z]);
-      const jy = Math.min(gy + 6.6, ...pts.map((p) => p[1] - 0.4)); // kabel hangt iets door: lamp lager dan de ophangpunten
+      const pts = [s.a, s.b].filter(Boolean).map(([x, z, hy]) => [x, gy(x, z) + hy, z]);
+      const span = pts.length > 1 ? Math.hypot(pts[0][0] - pts[1][0], pts[0][2] - pts[1][2]) : Math.hypot(pts[0][0] - s.x, pts[0][2] - s.z);
+      // doorhang ~3% van de overspanning, lamp in het laagste punt, maar minstens 5,2 m boven de straat
+      const jy = Math.min(sagLampY(pts[0][1], pts[1]?.[1], span, gy(s.x, s.z) + 5.2), ...pts.map((p) => p[1] - 0.3));
       const j = [s.x, jy, s.z];
       put(spanGeo, s.x, jy, s.z, 0);
-      geos.push(spanCableGeometry(pts[0], j, pts[1] ?? null));
+      geos.push(spanCableGeometry(sagCurve(pts[0], j, pts[1] ?? null)));
     }
+    for (const r of railLamps) put(deckGeo, r.x, surfaceY(r.x, r.z), r.z, r.rot);
+    for (const c of ceilLamps) put(ceilGeo, c.x, surfaceY(c.x, c.z) - 0.85, c.z, 0); // onder de dekplaat (0,8 m dik)
     const mesh = new THREE.Mesh(mergeGeometries(geos), getLampMaterial());
     mesh.name = 'gevelverlichting';
     mesh.frustumCulled = false;
-    mesh.geometry.userData.lifted = true; // staat al op baseY; terrain.js mag niet onderverdelen
+    mesh.geometry.userData.lifted = true; // staat al op de juiste hoogte (surfaceY); terrain.js mag niet onderverdelen
     group.add(mesh);
   }
 
@@ -358,6 +377,6 @@ export function buildProps(city) {
     abriViews, // {stops, placements} voor interactables
     abriPosterMaterial: posterAtlas?.material ?? null, // reclamevitrines lichten 's nachts op
     treeStats,
-    counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, walllamp: wallLamps.length, spanlamp: spanLamps.length, container: containers.length, charger: chargers.length, fountain: fountains.length, busstop: stops.length },
+    counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, walllamp: wallLamps.length, spanlamp: spanLamps.length, brugLamp: railLamps.length, tunnelLamp: ceilLamps.length, container: containers.length, charger: chargers.length, fountain: fountains.length, busstop: stops.length },
   };
 }

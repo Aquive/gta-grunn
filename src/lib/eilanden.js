@@ -53,6 +53,36 @@ export function isTrafficIsland(it, carriageAt, o = {}) {
   return m.opposite && m.frac >= ISLAND.minFracGreen && (m.width <= ISLAND.maxGreenWidth);
 }
 
+/**
+ * Ligt (een punt van) deze ring in de voetafdruk van een oversteek (zebra/brug/fietsoversteek: ±`half` m langs de rijrichting,
+ * ±(w/2 + `reach`) dwars erop)? Dan is het een doorsteek en geen vluchtheuvel.
+ */
+export function touchesCrossing(ring, markings, { half = INRIT.crossHalf + 0.5, reach = 1 } = {}) {
+  for (const m of markings ?? []) {
+    if (m.k !== 'z' && m.k !== 'b' && m.k !== 'f') continue;
+    const dx = Math.sin(m.rot), dz = Math.cos(m.rot), rw = (m.w ?? 6) / 2 + reach;
+    const n = ring.length;
+    for (let i = 0; i < n; i++) {
+      const a = ring[i], b = ring[(i + 1) % n];
+      for (const f of [0, 0.5]) {
+        const x = a[0] + (b[0] - a[0]) * f - m.x, z = a[1] + (b[1] - a[1]) * f - m.z;
+        if (Math.abs(x * dx + z * dz) <= half && Math.abs(-x * dz + z * dx) <= rw) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Smalle vluchtheuvel van BGT-functie voetpad (trottoir) tussen twee rijbanen, waar geen oversteek doorheen loopt: ligt
+ * verhoogd met band, net als een verkeerseiland. Wordt aangeroepen voor vlakken die `betweenCarriageways` al smal vond.
+ */
+export function isRefuge(it, markings) {
+  if (it.fn !== 'voetpad' || it.rings.length !== 1) return false;
+  const a = area(it.rings[0]);
+  return a >= ISLAND.minArea && a <= ISLAND.maxArea && !touchesCrossing(it.rings[0], markings);
+}
+
 /** Sutherland-Hodgman: deel van `ring` met (x·nx + z·nz) >= d (keep='ge') of <= d ('le'). */
 export function clipHalfPlane(ring, nx, nz, d, keep = 'ge') {
   const s = keep === 'ge' ? 1 : -1;
@@ -81,13 +111,17 @@ export function cutIsland(ring, markings, { half = INRIT.crossHalf, reach = 1, m
     const reachW = (m.w ?? 6) / 2 + reach;
     const next = [];
     for (const p of raised) {
-      const mid = clipHalfPlane(clipHalfPlane(p, dx, dz, c - half, 'ge'), dx, dz, c + half, 'le');
-      // dwars op de rijrichting moet het stuk binnen de oversteekbreedte liggen
-      let t0 = Infinity, t1 = -Infinity;
-      for (const q of mid) { const tp = -(q[0] - m.x) * dz + (q[1] - m.z) * dx; if (tp < t0) t0 = tp; if (tp > t1) t1 = tp; }
-      if (area(mid) < 1e-3 || t1 < -reachW || t0 > reachW) { next.push(p); continue; }
+      let mid = clipHalfPlane(clipHalfPlane(p, dx, dz, c - half, 'ge'), dx, dz, c + half, 'le');
+      // dwars op de rijrichting alleen over de breedte van de oversteek: de rest van een breed eiland blijft verhoogd
+      const tn = -dz, tz = dx, tc = m.x * tn + m.z * tz; // t = p·(−dz, dx) − tc
+      mid = clipHalfPlane(clipHalfPlane(mid, tn, tz, tc - reachW, 'ge'), tn, tz, tc + reachW, 'le');
+      if (area(mid) < 1e-3) { next.push(p); continue; }
       cuts.push(mid);
-      for (const side of [clipHalfPlane(p, dx, dz, c - half, 'le'), clipHalfPlane(p, dx, dz, c + half, 'ge')]) {
+      // de rest: de twee stroken langs de rijrichting plus de zijkanten van de doorsteek (breed eiland)
+      const band = clipHalfPlane(clipHalfPlane(p, dx, dz, c - half, 'ge'), dx, dz, c + half, 'le');
+      const pieces = [clipHalfPlane(p, dx, dz, c - half, 'le'), clipHalfPlane(p, dx, dz, c + half, 'ge'),
+        clipHalfPlane(band, tn, tz, tc - reachW, 'le'), clipHalfPlane(band, tn, tz, tc + reachW, 'ge')];
+      for (const side of pieces) {
         if (area(side) >= minCut) next.push(side); else if (side.length) cuts.push(side);
       }
     }

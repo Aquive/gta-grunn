@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createLiftField, findUnderpasses, UNDER_MIN_H } from '../src/lib/ramps.js';
-import { createSurfaceIndex, initSurface, surfaceY, surfaceAlong, footprintPose } from '../src/lib/surface.js';
+import { createSurfaceIndex, initSurface, surfaceY, surfaceAlong, footprintPose, groundLowY, underDeck } from '../src/lib/surface.js';
 import { roadLayer, isBridgeTag } from '../src/lib/osm.js';
 
 // Hoge vaste brug (7,5 m) over een kanaal langs x; de weg loopt noord-zuid (langs z). Een fietspad langs de
@@ -96,5 +96,20 @@ describe('onderdoorgangen', () => {
     // createSurfaceIndex zonder veld: oud gedrag
     expect(createSurfaceIndex(city)(0, 20, 0)).toBeGreaterThan(6);
     initSurface({});
+  });
+
+  it('groundLowY/underDeck: props onder het dek blijven op maaiveld', () => {
+    initSurface({ bridges: [bridge], roads });
+    expect(underDeck(0, 20)).toBe(true);
+    expect(groundLowY(0, 20)).toBeLessThan(0.5);
+    expect(surfaceY(0, 20)).toBeGreaterThan(6);
+    expect(underDeck(60, 20)).toBe(false);
+    initSurface({});
+  });
+
+  it('tunnelstuk zonder dek erboven wordt niet uitgesneden', () => {
+    const r2 = roads.filter((r) => r.id !== 3 && r.id !== 1 && r.id !== 2);
+    const up = findUnderpasses(r2, createLiftField([bridge]).rawLift);
+    expect(up.corridors.length).toBe(0);
   });
 });

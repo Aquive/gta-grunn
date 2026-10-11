@@ -1,12 +1,12 @@
 {
- "vertexCount": 1518,
+ "vertexCount": 1624,
  "bodyCount": 1029,
  "pivots": {
-  "head": 1516,
-  "hips": 1517
+  "head": 1622,
+  "hips": 1623
  },
  "layout": {
-  "width": 1518,
+  "width": 1624,
   "rowsPerFrame": 1,
   "height": 92
  },
@@ -38,35 +38,39 @@
  },
  "height": 1.76,
  "legLength": 0.531,
+ "skirtClearance": {
+  "lod0": 0.0125,
+  "lod1": -0.034
+ },
  "buffers": {
   "vat": {
    "offset": 0,
-   "length": 558624,
+   "length": 597632,
    "type": "Uint16"
   },
   "uv": {
-   "offset": 1117248,
-   "length": 3036,
+   "offset": 1195264,
+   "length": 3248,
    "type": "Float32"
   },
   "part": {
-   "offset": 1129392,
-   "length": 1518,
+   "offset": 1208256,
+   "length": 1624,
    "type": "Uint8"
   },
   "head": {
-   "offset": 1130912,
-   "length": 1518,
+   "offset": 1209880,
+   "length": 1624,
    "type": "Uint8"
   },
   "index0": {
-   "offset": 1132432,
-   "length": 6600,
+   "offset": 1211504,
+   "length": 7152,
    "type": "Uint16"
   },
   "index1": {
-   "offset": 1145632,
-   "length": 2922,
+   "offset": 1225808,
+   "length": 2877,
    "type": "Uint16"
   }
  }

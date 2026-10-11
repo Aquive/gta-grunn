@@ -69,6 +69,48 @@ function clipMaterial(mat, bounds, ring, key, mask = null) {
   return mat;
 }
 
+
+/**
+ * Eenvoudige oppervlaktetextuur voor de contextring (geen extra draw calls, geen textuur): wereld-xz-ruis, wegfadend met
+ * fwidth. `flats`: vlakken zonder gras (weg, pad, plein: vGrassKind < 0) krijgen asfalt-/klinkerkorrel en zachte vlekken;
+ * `deck`: bovenkant van het brugdek idem, de zijkant (|normaal.y| < 0.5) wordt betonpanelen met naden en vlekken.
+ * Draait vóór de gras-override van patchContextGrass (die raakt alleen groen/grond aan).
+ */
+function contextDetail(mat, mode) {
+  const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey;
+  mat.onBeforeCompile = (sh, renderer) => {
+    prev.call(mat, sh, renderer);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCtxN;\nvarying float vCtxY;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCtxN = normalize( mat3( modelMatrix ) * objectNormal ); vCtxY = ( modelMatrix * vec4( transformed, 1.0 ) ).y;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vCtxN; varying float vCtxY;
+float ctxH( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }
+float ctxV( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( ctxH( i ), ctxH( i + vec2( 1.0, 0.0 ) ), f.x ), mix( ctxH( i + vec2( 0.0, 1.0 ) ), ctxH( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
+float ctxTop( vec2 w ) { // vlekken op 2 schalen + korrel (10 cm), korrel vervaagt op afstand
+  float m = ( ctxV( w / 2.7 ) - 0.5 ) * 0.22 + ( ctxV( w / 9.3 + 4.0 ) - 0.5 ) * 0.20;
+  float fw = length( fwidth( w ) );
+  float g = ( ctxH( floor( w / 0.1 ) ) - 0.5 ) * 0.16 * clamp( 1.0 - fw * 6.0, 0.0, 1.0 );
+  return 1.0 + m + g;
+}
+float ctxSide( vec2 w, float y, vec3 n ) { // betonpanelen 2,4 × 0,6 m: naad, paneeltint, verticale waterstrepen
+  float a = dot( w, vec2( -n.z, n.x ) );
+  vec2 q = vec2( a / 2.4, y / 0.6 ), c = floor( q ), f = fract( q );
+  float fw = max( fwidth( q.x ), fwidth( q.y ) );
+  float seam = 1.0 - smoothstep( 0.0, 0.03 + fw, min( min( f.x, 1.0 - f.x ) * 4.0, min( f.y, 1.0 - f.y ) ) );
+  float streak = ctxV( vec2( a * 3.0, y * 0.15 ) );
+  return 1.0 + ( ctxH( c ) - 0.5 ) * 0.18 + ( streak - 0.5 ) * 0.22 - 0.30 * seam * clamp( 1.0 - fw * 0.5, 0.0, 1.0 );
+}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  ${mode === 'flats' ? 'if ( vGrassKind < -0.5 ) diffuseColor.rgb *= ctxTop( vCtxXZ );'
+        : 'diffuseColor.rgb *= abs( vCtxN.y ) > 0.5 ? ctxTop( vCtxXZ ) : ctxSide( vCtxXZ, vCtxY, vCtxN );'}`);
+  };
+  mat.customProgramCacheKey = () => `${prevKey.call(mat)}-detail-${mode}`;
+  return mat;
+}
+
 const lin = (hex) => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }; // three werkt lineair; Color(hex) converteert
 const srgb = (rgb) => { const c = new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace); return [c.r, c.g, c.b]; };
 
@@ -104,7 +146,7 @@ export async function buildContext(data, bounds, { batch = 1500, pause = yieldTa
   const bridges = data.flats.filter((f) => BRIDGE_KINDS.includes(f.kind));
   for (const f of data.flats) if (f.kind !== 'water' && !BRIDGE_KINDS.includes(f.kind)) addK(flatTriangles(f, FLAT_Y), colorOf[f.kind], f.kind === 'green' ? greenKindIndex(f.sub) : -1); // al gesorteerd op FLAT_KINDS
   const rural = ruralFromBuildings(data.buildings.map((b) => b.footprint), r);
-  const flats = meshFrom(fp, fc, patchContextGrass(clipMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false }), bounds, r, 'vlak', mask), rural));
+  const flats = meshFrom(fp, fc, contextDetail(patchContextGrass(clipMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, depthWrite: false }), bounds, r, 'vlak', mask), rural), 'flats'));
   flats.geometry.setAttribute('aGrassKind', new THREE.Float32BufferAttribute(fk, 1));
   flats.renderOrder = -0.5; // na de hoofdgrond (−1) en de snedes (−3), vóór de rest; schrijft geen diepte
   flats.name = 'context-vlakken';
@@ -133,7 +175,7 @@ export async function buildContext(data, bounds, { batch = 1500, pause = yieldTa
       add(bp, bc, flatTriangles(f, top), rgb);
       add(bp, bc, quayTriangles(f, top, top - 0.6), slab); // omgekeerde hoogtes: zijkanten naar buiten gewonden
     }
-    const deck = meshFrom(bp, bc, clipMaterial(layerMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), 'PED'), bounds, r, 'brug', mask));
+    const deck = meshFrom(bp, bc, contextDetail(clipMaterial(layerMaterial(new THREE.MeshLambertMaterial({ vertexColors: true }), 'PED'), bounds, r, 'brug', mask), 'deck'));
     deck.renderOrder = -0.4; deck.name = 'context-bruggen';
     group.add(deck);
   }

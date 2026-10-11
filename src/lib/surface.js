@@ -148,6 +148,10 @@ export const surfaceAlong = (x, z, heading) => (liftField.underAlong(x, z, headi
  * optilt (lantaarns, bankjes, fietsen, borden), zodat ze op de verhoogde stoep staan zonder dubbele lift.
  */
 export const baseY = (x, z) => (current.base ? current.base(x, z) : current(x, z) - liftField.lift(x, z));
+/** Grondhoogte voor wie op maaiveld staat (props, gras, hond): onder een dek de onderdoorgang i.p.v. het dek. */
+export const groundLowY = (x, z) => current(x, z, -Infinity);
+/** Staat (x, z) onder een dek van een onderdoorgang (twee oppervlakken)? */
+export const underDeck = (x, z) => liftField.twoLevel(x, z);
 /** Als liftY, maar onder een dek de onderdoorgang (voor wat eronder staat of erlangs loopt). */
 export const liftLowY = (x, z) => liftField.liftLow(x, z);
 /** Hoogte van het oprit-veld (m boven de vlakke stad) op (x, z); 0 buiten de opritten. */

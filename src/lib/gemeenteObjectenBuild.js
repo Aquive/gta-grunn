@@ -4,7 +4,7 @@
  */
 import { filterTrees } from './trees.js';
 import { mergeTrees } from './gemeenteBomen.js';
-import { wallPointFromRow, spanPointFromRow, signalFromRow, edgeIndex, placeWallLamps, placeSpanLamps, mergeSignals } from './gevelLampen.js';
+import { wallPointFromRow, spanPointFromRow, signalFromRow, edgeIndex, placeWallLamps, placeSpanLamps, mastFallbacks, mergeSignals } from './gevelLampen.js';
 import { lampFromRow, containerFromRow, chargerFromRow, fountainFromRow, styleLamps, orientChargers } from './gemeenteObjecten.js';
 
 /** Een gemeentepunt telt pas als "op de rijbaan" als het meer dan dit (m) binnen de nominale wegrand ligt. */
@@ -25,7 +25,18 @@ export function buildGemeenteObjecten(layers, city, project, accept = () => true
   const clean = (items, minSpacing) => filterTrees(items, { roads: city.roads, buildings: city.buildings, water: city.water, minSpacing, roadMargin: ROAD_MARGIN });
   const stats = {};
 
-  const lampsRaw = conv(layers.lichtmasten, lampFromRow);
+  // Wand- en overspanningsverlichting: op de gevel gezet resp. met kabel naar de gevels aan weerszijden (lib/gevelLampen.js).
+  const facades = edgeIndex(city.buildings);
+  const wall = placeWallLamps(conv(layers.lichtmasten, wallPointFromRow), facades);
+  const span = placeSpanLamps(conv(layers.lichtmasten, spanPointFromRow), facades);
+  stats.wall = wall.stats;
+  stats.span = span.stats;
+
+  const masts = conv(layers.lichtmasten, lampFromRow);
+  // zonder bruikbare gevel (> 6 m) staat de lamp in het echt aan een eigen mast: als lantaarn bijplaatsen
+  const fallback = mastFallbacks([...wall.rejected, ...span.rejected], masts);
+  stats.mastFallback = { wall: wall.rejected.length, span: span.rejected.length, placed: fallback.length };
+  const lampsRaw = [...masts, ...fallback];
   const lamps = clean(lampsRaw, LAMP_MIN_SPACING);
   const osmLamps = city.props.filter((p) => p.kind === 'lamp');
   const merged = mergeTrees(lamps.kept, osmLamps, LAMP_DEDUP_RADIUS);
@@ -40,13 +51,6 @@ export function buildGemeenteObjecten(layers, city, project, accept = () => true
   stats.chargers = { kept: chargers.kept.length, removed: chargers.removed };
   const fountains = clean(conv(layers.fonteinen, fountainFromRow), 0);
   stats.fountains = { kept: fountains.kept.length, removed: fountains.removed };
-
-  // Wand- en overspanningsverlichting: op de gevel gezet resp. met kabel naar de gevels aan weerszijden (lib/gevelLampen.js).
-  const facades = edgeIndex(city.buildings);
-  const wall = placeWallLamps(conv(layers.lichtmasten, wallPointFromRow), facades);
-  const span = placeSpanLamps(conv(layers.lichtmasten, spanPointFromRow), facades);
-  stats.wall = wall.stats;
-  stats.span = span.stats;
 
   // Verkeerslichten: gemeente leidend (met rot langs de weg); OSM-signalen binnen 15 m vervallen, de rest blijft.
   const sigs = clean(conv(layers.verkeerslichten, signalFromRow), 0);

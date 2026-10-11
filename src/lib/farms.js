@@ -33,7 +33,12 @@ export const FARM = {
   outbuildingArea: 50, // m²: bijgebouw bij een voorhuis
   outbuildingRadius: 45,
   modernFrom: 1960,    // bouwjaar vanaf wanneer een schuur 'loods' (damwand/golfplaat) is
+  hamletNeighbours: 20, // dorpse erven (buurtschap): oude schuren en grote oude woonpanden mogen tot zoveel buren hebben
+  bigHouseMax: 900,    // m²: groter = geen boerderij
+  businessRadius: 150, // m: bedrijfsunits (loodsen van een bedrijventerrein) hebben winkel-/kantoor-buren
+  maxBusiness: 2,      // zoveel winkel/kantoor/industrie-panden binnen businessRadius = bedrijventerrein, geen erf
 };
+const BUSINESS_USES = new Set(['winkel', 'kantoor', 'horeca', 'industrie', 'bijeenkomst', 'onderwijs', 'gezondheidszorg']);
 
 export function footprintArea(fp) {
   let a = 0;
@@ -95,17 +100,22 @@ export function classifyFarms(buildings, opts = {}) {
     }
   };
   const density = (it) => { let n = 0; near(it, P.radius, () => n++); return n; };
+  const businessNeighbours = (it) => { let n = 0; near(it, P.businessRadius, (o) => { if (BUSINESS_USES.has(o.b.use)) n++; }); return n; };
 
   const out = new Map();
   const sheds = [];
   for (const it of items) {
     if (!isShedLike(it.b, it.area)) continue;
     const tagged = OUTBUILDING_KINDS.has(it.b.kind);
-    if (!tagged && density(it) > P.maxNeighbours) continue;
-    it.rural = true;
+    const dens = density(it);
+    const oldShed = !Number.isFinite(it.b.bouwjaar) ? false : it.b.bouwjaar < P.modernFrom;
+    if (!tagged && dens > (oldShed ? P.hamletNeighbours : P.maxNeighbours)) continue;
     const modern = Number.isFinite(it.b.bouwjaar)
       ? it.b.bouwjaar >= P.modernFrom
       : it.b.dakType === 'horizontal' || it.b.dakType === 'multiple horizontal';
+    // moderne loods tussen winkel-/kantoorpanden = bedrijfsunit op een bedrijventerrein (Hoendiep), geen stal
+    if (!tagged && modern && businessNeighbours(it) >= P.maxBusiness) continue;
+    it.rural = true;
     out.set(it.b.id, { role: modern ? 'loods' : 'schuur', modern });
     sheds.push(it);
   }
@@ -127,9 +137,9 @@ export function classifyFarms(buildings, opts = {}) {
   for (const it of items) {
     const b = it.b;
     if (out.has(b.id) || b.use !== 'wonen' || b.monument || b.landmark) continue;
-    if (it.area < P.bigHouseArea || !(b.height <= P.bigHouseHeight)) continue;
+    if (it.area < P.bigHouseArea || it.area > P.bigHouseMax || !(b.height <= P.bigHouseHeight)) continue;
     if (!Number.isFinite(b.bouwjaar) || b.bouwjaar > P.bigHouseUntil) continue;
-    if (density(it) > P.maxNeighbours) continue;
+    if (density(it) > (it.area >= 400 ? P.hamletNeighbours : P.maxNeighbours)) continue;
     out.set(b.id, { role: 'voorhuis' });
   }
   // Kleine bijgebouwen (hooiberg, stal, kapschuur) bij een voorhuis: oude schuur.
@@ -160,7 +170,12 @@ const BARN_WALLS = [
   { hex: '#5a4a3c', material: 'plaster', w: 0.15 }, // verweerd bruin hout
   { hex: '#4a5a45', material: 'plaster', w: 0.15 }, // groen geschilderd hout
 ];
-const BARN_ROOFS = [['red', 0.30], ['anthracite', 0.25], ['blackGlazed', 0.25], ['blueGrey', 0.10], ['orange', 0.10]];
+const BARN_ROOFS = [['red', 0.28], ['anthracite', 0.22], ['blackGlazed', 0.22], ['blueGrey', 0.08], ['orange', 0.08], ['riet', 0.12]];
+/** Rieten dak (schuur of voorhuis): grijsbruin, verweerd; effen dakbucket (geen pannenfoto). */
+export const THATCH_HEX = ['#8a7a5a', '#7c6c4e', '#968566', '#6f6248'];
+/** Schuurdeuren (oude schuur): groen, donkerrood, bruin of donkergrijs geverfd hout. */
+export const BARN_DOOR_HEX = [['#3e5a3c', 0.35], ['#6a2c24', 0.25], ['#4b3526', 0.25], ['#3a3d40', 0.15]];
+export const SHED_DOOR_HEX = '#8d9396';
 
 /** Moderne stal: damwand/golfplaat in groen, grijs, antraciet of zand. */
 const SHED_WALLS = [
@@ -187,20 +202,26 @@ export function farmLook(id, role, palettes) {
     const cat = pickWeighted(HOUSE_WALLS, hash01(id, 301));
     const pal = FACADE_PALETTES[cat];
     const index = Math.floor(hash01(id, 302) * pal.colors.length);
+    const thatch = hash01(id, 308) < 0.06; // enkele voorhuizen onder riet
     const rk = pickWeighted(HOUSE_ROOFS, hash01(id, 303));
+    const pitched = thatch ? pick(THATCH_HEX, hash01(id, 309)) : pick(ROOF_PALETTES[rk], hash01(id, 305));
     return {
       facade: { material: pal.material, category: cat, index, hex: jit(pal.colors[index], id, 304), source: 'farm' },
-      roof: { pitched: jit(pick(ROOF_PALETTES[rk], hash01(id, 305)), id, 306, 0.05), flat: jit('#3a3836', id, 307) },
-      blank: false, frame: FARM_FRAME, roofMaterial: undefined,
+      roof: { pitched: jit(pitched, id, 306, 0.05), flat: jit('#3a3836', id, 307) },
+      blank: false, frame: FARM_FRAME, roofMaterial: undefined, thatch, skylight: false, doorHex: null,
     };
   }
   if (role === 'schuur') {
     const w = weighted(BARN_WALLS, hash01(id, 311));
     const rk = pickWeighted(BARN_ROOFS, hash01(id, 312));
+    const thatch = rk === 'riet';
+    const pitched = thatch ? pick(THATCH_HEX, hash01(id, 314)) : pick(ROOF_PALETTES[rk], hash01(id, 314));
     return {
       facade: { material: w.material, category: 'farm', index: 0, hex: jit(w.hex, id, 313), source: 'farm' },
-      roof: { pitched: jit(pick(ROOF_PALETTES[rk], hash01(id, 314)), id, 315, 0.05), flat: jit('#6d6b67', id, 316) },
-      blank: true, frame: null, roofMaterial: undefined,
+      roof: { pitched: jit(pitched, id, 315, 0.05), flat: jit('#6d6b67', id, 316) },
+      blank: true, frame: null, roofMaterial: undefined, thatch,
+      skylight: !thatch && hash01(id, 317) < 0.45, // lichtstraat (doorzichtige platen) in het pannendak
+      doorHex: jit(pickWeighted(BARN_DOOR_HEX, hash01(id, 318)), id, 319, 0.08),
     };
   }
   const w = weighted(SHED_WALLS, hash01(id, 321));
@@ -208,6 +229,100 @@ export function farmLook(id, role, palettes) {
   return {
     facade: { material: 'plaster', category: 'farm', index: 0, hex: jit(w.hex, id, 323), source: 'farm' },
     roof: { pitched: jit(r.hex, id, 324, 0.05), flat: jit(r.hex, id, 325, 0.05) },
-    blank: true, frame: null, roofMaterial: 'metal',
+    blank: true, frame: null, roofMaterial: 'metal', thatch: false,
+    skylight: hash01(id, 326) < 0.7, doorHex: SHED_DOOR_HEX,
   };
+}
+
+/* ------------------------------------------------------- schuurdeuren en lichtstraat ------------------------------------------------------ */
+
+/**
+ * Schuurdeuren per muurvlak van een boerderijpand. @param {Array<{len:number, eave:number}>} planes muurvlakken (lengte langs
+ * de muur, goothoogte). @returns {Array<{c:number, w:number, h:number}|null>} per vlak: deurmidden langs de muur (m vanaf het
+ * vlakbegin), breedte en hoogte, of null. Oude schuur: grote dubbele deuren (4–4,6 m) in de korte gevel (de kop) en soms
+ * een tweede in de lange zijgevel; loods: een rolpoort (4 m) in de korte gevel.
+ */
+export function barnDoors(id, role, planes) {
+  const out = planes.map(() => null);
+  if (role !== 'schuur' && role !== 'loods') return out;
+  const longest = Math.max(0, ...planes.map((p) => p.len));
+  let sideDone = false, shortDone = 0;
+  planes.forEach((p, i) => {
+    if (p.len < 4.5 || p.eave < 1.9) return;
+    const w = role === 'schuur' ? Math.min(4.6, p.len * 0.55) : Math.min(4, p.len * 0.45);
+    const h = Math.min(role === 'schuur' ? 4.2 : 3.8, p.eave * 0.9);
+    const isShort = p.len <= longest * 0.75;
+    if (isShort && shortDone < 2) { out[i] = { c: p.len / 2, w, h }; shortDone++; }
+    else if (!isShort && !sideDone && role === 'schuur' && p.len >= 10 && hash01(id, 330 + i) < 0.5) {
+      out[i] = { c: w / 2 + 0.5 + hash01(id, 340 + i) * (p.len - w - 1), w, h }; sideDone = true;
+    }
+  });
+  // geen korte gevel met deur (BAG knipt een kopgevel vaak in stukjes < 4,5 m): dan altijd één deur in de langste zijgevel
+  if (!out.some(Boolean)) {
+    let bi = -1;
+    planes.forEach((p, i) => { if (p.len >= 8 && p.eave >= 1.9 && (bi < 0 || p.len > planes[bi].len)) bi = i; });
+    if (bi >= 0) {
+      const p = planes[bi], w = Math.min(role === 'schuur' ? 4.6 : 4, p.len * 0.4);
+      out[bi] = { c: w / 2 + 0.5 + hash01(id, 360) * (p.len - w - 1), w, h: Math.min(role === 'schuur' ? 4.2 : 3.8, p.eave * 0.9) };
+    }
+  }
+  return out;
+}
+
+/**
+ * Lichtstraat: rij lichtplaten op de dakhelling. @param tris dakdriehoeken (xyz×3, wereldmeters), @param footprint pandcontour.
+ * @returns {Array<[number,number,number][]>} quads (4 hoeken, op het dakvlak + 6 cm langs de normaal), rij langs de nok.
+ */
+export function skylightQuads(id, tris, footprint) {
+  const ring = footprint.slice(0, footprint[0] === footprint[footprint.length - 1] ? -1 : undefined);
+  // hoofdrichting: langste zijde (nok loopt daarlangs bij een schuur)
+  let ax = 1, az = 0, best = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l > best) { best = l; ax = (b[0] - a[0]) / l; az = (b[1] - a[1]) / l; }
+  }
+  const px = -az, pz = ax; // dwars op de nok
+  let s0 = Infinity, s1 = -Infinity, p0 = Infinity, p1 = -Infinity;
+  for (const [x, z] of ring) {
+    const s = x * ax + z * az, p = x * px + z * pz;
+    s0 = Math.min(s0, s); s1 = Math.max(s1, s); p0 = Math.min(p0, p); p1 = Math.max(p1, p);
+  }
+  const L = s1 - s0, W = p1 - p0;
+  if (L < 9 || W < 5) return [];
+  const side = hash01(id, 350) < 0.5 ? 1 : -1; // welke dakhelft
+  const pc = (p0 + p1) / 2 + side * W * 0.22;
+  const PW = 1.1, PL = Math.min(2.8, W * 0.25), gap = 0.35;
+  const n = Math.max(2, Math.floor((L - 4) / (PW + gap)) - 1);
+  const start = s0 + (L - (n * PW + (n - 1) * gap)) / 2;
+  const cand = (x, z) => {
+    let hit = null;
+    for (let t = 0; t < tris.length; t += 9) {
+      const [x0, y0, z0, x1, y1, z1, x2, y2, z2] = tris.slice(t, t + 9);
+      const d = (z1 - z2) * (x0 - x2) + (x2 - x1) * (z0 - z2);
+      if (Math.abs(d) < 1e-9) continue;
+      const a = ((z1 - z2) * (x - x2) + (x2 - x1) * (z - z2)) / d, b = ((z2 - z0) * (x - x2) + (x0 - x2) * (z - z2)) / d, c = 1 - a - b;
+      if (a < -1e-6 || b < -1e-6 || c < -1e-6) continue;
+      const y = a * y0 + b * y1 + c * y2;
+      if (!hit || y > hit.y) {
+        const ux = x1 - x0, uy = y1 - y0, uz = z1 - z0, vx = x2 - x0, vy = y2 - y0, vz = z2 - z0;
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        hit = { y, n: [nx / nl, ny / nl, nz / nl] };
+      }
+    }
+    return hit;
+  };
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const sa = start + i * (PW + gap), sb = sa + PW;
+    const pa = pc - PL / 2, pb = pc + PL / 2;
+    const at = (s, p) => [s * ax + p * px, s * az + p * pz];
+    const corners = [at(sa, pa), at(sb, pa), at(sb, pb), at(sa, pb)].map(([x, z]) => ({ x, z, h: cand(x, z) }));
+    if (corners.some((c) => !c.h)) continue;
+    const nrm = corners[0].h.n;
+    if (nrm[1] < 0.2 || nrm[1] > 0.995 || corners.some((c) => c.h.n[1] < nrm[1] - 0.05 || c.h.n[1] > nrm[1] + 0.05)) continue; // alleen op één dakvlak
+    out.push(corners.map((c) => [c.x + nrm[0] * 0.06, c.h.y + nrm[1] * 0.06, c.z + nrm[2] * 0.06]));
+  }
+  return out;
 }
