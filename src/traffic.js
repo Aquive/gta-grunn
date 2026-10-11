@@ -350,9 +350,10 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
         a.gy = f.y; a.gp = f.pitch; a.gr = f.roll; a.gx = x; a.gz = z; a.gh = a.heading;
       }
     }
-    // culling: camerastand van het vorige frame (de camera volgt pas na deze update), marge in lib/trafficCull.js
+    // culling: aanroepen NA de camera-update (main.js), dus met de camerastand van dit frame; marge in lib/trafficCull.js
     const culling = cullOn && show && !!camera;
     if (culling) {
+      camera.updateMatrixWorld();
       projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(projView, camera.coordinateSystem, camera.reversedDepth);
       const p = camera.matrixWorld.elements;
