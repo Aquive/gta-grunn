@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createBatchedMesh } from './instancedBatch.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
 import { createBusGeometries, createBusMaterials, createBusWheelGeometry, BUS } from './bus-mesh.js';
@@ -117,7 +118,7 @@ export function createCarBatches(carMeshFactory, kinds, capacity, materials, ext
   }));
   return ['body', 'detail', 'wheels'].map((part, i) => {
     const verts = kinds.reduce((n, k) => n + geos[k][part].attributes.position.count, 0);
-    const bm = new THREE.BatchedMesh(Math.max(1, capacity), verts, verts, materials[i]);
+    const bm = createBatchedMesh(Math.max(1, capacity), verts, verts, materials[i]);
     bm.sortObjects = false;
     // three berekent de omhullende bol van een BatchedMesh één keer en ververst hem niet bij setMatrixAt: rijdende
     // auto's buiten die bol verdwenen (alleen lichten/kenteken zichtbaar). Selectie per auto (perObjectFrustumCulled) blijft.

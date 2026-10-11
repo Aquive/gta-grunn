@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createBatchedMesh } from './instancedBatch.js';
 import { patchVegLight } from './materials.js';
 import { groundLowY as surfaceY, underDeck } from './lib/surface.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -287,6 +288,9 @@ const WIND_GLSL = /* glsl */`
 #ifdef USE_BATCHING
   vec3 twPos = batchingMatrix[3].xyz;
   vec3 twDir = transpose(mat3(batchingMatrix)) * vec3(1.0, 0.0, 0.5);
+#elif defined(USE_INSTANCING)
+  vec3 twPos = instanceMatrix[3].xyz;
+  vec3 twDir = transpose(mat3(instanceMatrix)) * vec3(1.0, 0.0, 0.5);
 #else
   vec3 twPos = vec3(0.0);
   vec3 twDir = vec3(1.0, 0.0, 0.5);
@@ -320,7 +324,7 @@ function addWind(material, uniforms, leaf) {
 }
 
 /**
- * Bomen als drie BatchedMeshes. `items`: [{x, z, rot, type, height, crownScale, tone}] (al gefilterd en gekozen).
+ * Bomen als drie BatchedMeshes (zonder WEBGL_multi_draw: InstancedBatch, zie instancedBatch.js). `items`: [{x, z, rot, type, height, crownScale, tone}] (al gefilterd en gekozen).
  * @returns {{meshes: THREE.Object3D[], update: (camPos: THREE.Vector3, time: number) => void, stats: object}}
  */
 export function buildTreeBatches(items) {
@@ -343,9 +347,9 @@ export function buildTreeBatches(items) {
   for (const n of used) for (let v = 0; v < TREE_VARIANTS; v++) models.set(`${n}#${v}`, buildTreeModel(n, v));
   const sum = (key, attr) => [...models.values()].reduce((a, m) => a + (attr === 'index' ? (m[key].index?.count ?? 0) : m[key].attributes.position.count), 0);
   const count = Math.max(1, items.length);
-  const bark = new THREE.BatchedMesh(count, sum('bark') + sum('farTrunk'), sum('bark', 'index') + sum('farTrunk', 'index'), barkMat);
-  const leaves = new THREE.BatchedMesh(count, Math.max(4, sum('leaves')), Math.max(6, sum('leaves', 'index')), leafMat);
-  const crowns = new THREE.BatchedMesh(count, Math.max(3, sum('farCrown')), Math.max(3, sum('farCrown', 'index')), crownMat);
+  const bark = createBatchedMesh(count, sum('bark') + sum('farTrunk'), sum('bark', 'index') + sum('farTrunk', 'index'), barkMat);
+  const leaves = createBatchedMesh(count, Math.max(4, sum('leaves')), Math.max(6, sum('leaves', 'index')), leafMat);
+  const crowns = createBatchedMesh(count, Math.max(3, sum('farCrown')), Math.max(3, sum('farCrown', 'index')), crownMat);
   bark.name = 'boom-schors'; leaves.name = 'boom-blad'; crowns.name = 'boom-kroon-ver';
   leaves.customDepthMaterial = leafDepth;
   bark.customDepthMaterial = barkDepth;
