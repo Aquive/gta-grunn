@@ -8,8 +8,8 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] buildings.bin (10 MB) verkleinen (v6) en tegels streamen. (agent `streamen`, Opus)
 - [ ] LOD geparkeerde auto's (~840k driehoeken) en onbekende MeshStandardMaterial-mesh (342k, 38 draws). (agent `parkeerlod`, Sonnet)
+- [ ] Weekdag uit de speldatum: dienstregeling za/zo/feestdag, busfrequentie, drukte; doorstroming verkeerslichten meten. (agent `weekdag`, Sonnet)
 
 ## Licht
 - [ ] Schaduw/seizoen: werpers >45 m (Martinitoren) of >600 m zonwaarts vallen bij heel lage zon buiten het frustum; 3–6° breder testen; lage-zon-lichtbijsturing (`LOW_SUN_SKY`/`LOW_SUN_SUN` in `dayclock.js`) is een smaakkeuze.
@@ -20,7 +20,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Firefox: terugval `InstancedBatch` tekent ~35% meer driehoeken (geen per-instance culling); fps-winst niet hard gemeten (machine belast); Firefox mist `EXT_clip_control` (geen reversed depth) — z-fighting niet gecontroleerd; Playwright verwacht firefox-1555/webkit-2370 (`npx playwright install`). Testen: `?multidraw=0`.
 - [ ] Hoendiep-LOD: schaduwdither alleen statistisch gelijk aan de beelddither; BatchedMesh/ShaderMaterial in tegels niet gepatcht.
 - [ ] Perf: `src/batchedCull.js` leunt op interne velden van three r186 (test bewaakt, terugval op three-culling) — bij three-upgrade nalopen; meten met `?perf=1` → `__perf.report()`, vergelijken met `?fpsopt=0`.
-- [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
 - [ ] Bushaltes: open deur toont alleen zwarte rubberlijst (geen lichte binnenkant); instappers verschijnen plots op 7 m; max 6 reizigers; deuren en reizigers niet in beeld gezien (`?x=6.9&z=527.9&h=3.2&time=12:00`); kruispuntvrij schuiven niet in beeld gecontroleerd.
 - [ ] Z-fighting rest: daklijsten van `groteMarktExtras` niet gemeten; ~135 m² BGT-overlap blijft door zelfsnijdende ringen. Bewaker: `node scripts/coplanar-check.mjs`.
 - [ ] Kades rest: credit-URL's waterschappen blijven homepages (alleen een niet-stabiele PDF van Noorderzijlvest gevonden); grens Eemsboezem/Electra zelf uit AHN afgeleid.
@@ -56,8 +55,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 
 ## Zwaar
-- [ ] Nieuwe load-caches gaan uit van onveranderlijke stadsdata na het laden (checken alleen lijst+lengte): bij live-editing/streaming herzien.
-- [ ] Echt streamen van tegels; buildings.bin 10 MB verkleinen.
+- [ ] Load-caches bij streaming: `namedMemo`, `gridMemo`, `waterLevel`, `waterBoxes`, `stopsCache` kunnen tegels later krijgen; herzien: `terraceMemo` (op city, zonder lengtecheck), verkeers-caches in `traffic.js`, `abriPlacement`, `roofCache`.
+- [ ] Echt streamen van tegels (fase B): ontwerp in `fix-streamen-report.md` — `buildings-<tegel>.bin`, randtegels in idle/bij `createTileCuller`, `world.addTile`; Hoogkerk-tegels maar ~9% van de bytes, echte winst vraagt de kern op te knippen. buildings.bin is nu v6 (3,2 MB); decoderen ~10 ms extra op de hoofdthread (kan naar een worker).
 - [ ] Eindreview van de hele branch (Opus) en afronden van fase 1.
 
 ## Vragen aan de gebruiker
