@@ -33,11 +33,13 @@ const nearRing = (x, z, ring, m) => {
 
 /**
  * `keepouts`: gesloten ringen (abri's, terrassen) waar een boom minstens KEEPOUT_MARGIN vandaan moet blijven.
+ * `roadMargin`: hoeveel meter binnen de nominale wegrand een punt nog mag staan (exacte gemeentepunten: ruimer dan bomen).
+ * `minSpacing`: dubbelafstand (m, standaard MIN_TREE_SPACING; 0 = niet op dubbelen controleren).
  * Bomen opschonen: weg met bomen in/tegen gebouwen, in water, midden op de rijbaan en dubbele bomen (< MIN_TREE_SPACING).
  * Bij dubbelen blijft de boom met soortgegevens, anders de eerste. Volgorde van `kept` is de invoervolgorde.
  * @returns {{kept: object[], removed: {building: number, water: number, road: number, duplicate: number}}}
  */
-export function filterTrees(trees, { roads = [], buildings = [], water = [], keepouts = [] } = {}) {
+export function filterTrees(trees, { roads = [], buildings = [], water = [], keepouts = [], minSpacing = MIN_TREE_SPACING, roadMargin = ROAD_EDGE_MARGIN } = {}) {
   const removed = { building: 0, water: 0, road: 0, duplicate: 0, keepout: 0 };
   const kGrid = makeGrid(keepouts.filter((r) => r?.length > 3), (r) => pad(bboxOf(r), KEEPOUT_MARGIN));
   const bGrid = makeGrid(buildings.filter((b) => b.footprint?.length > 3), (b) => pad(bboxOf(b.footprint), BUILDING_MARGIN));
@@ -52,20 +54,22 @@ export function filterTrees(trees, { roads = [], buildings = [], water = [], kee
     if (wGrid(t.x, t.z).some((w) => (w.polygon
       ? pointInPolygon([t.x, t.z], w.polygon)
       : w.line.some((p, i) => i && distToSegment([t.x, t.z], w.line[i - 1], p) < (w.width ?? 0) / 2)))) { removed.water++; continue; }
-    if (rGrid(t.x, t.z).some((r) => r.points.some((p, i) => i && distToSegment([t.x, t.z], r.points[i - 1], p) < (r.width ?? 6) / 2 - ROAD_EDGE_MARGIN))) { removed.road++; continue; }
+    if (rGrid(t.x, t.z).some((r) => r.points.some((p, i) => i && distToSegment([t.x, t.z], r.points[i - 1], p) < (r.width ?? 6) / 2 - roadMargin))) { removed.road++; continue; }
     ok.push(t);
   }
+
+  if (!minSpacing) return { kept: ok, removed }; // andere objecten (containers) mogen dicht op elkaar staan
 
   // Dubbelen: bomen met soortgegevens eerst, dan invoervolgorde; hebben ze een buur < MIN_TREE_SPACING, dan vervalt de latere.
   const order = ok.map((t, i) => i).sort((a, b) => (hasSpecies(ok[b]) - hasSpecies(ok[a])) || a - b);
   const taken = new Map();
   const keep = new Set();
-  const cell = (v) => Math.floor(v / MIN_TREE_SPACING);
+  const cell = (v) => Math.floor(v / minSpacing);
   for (const i of order) {
     const t = ok[i], cx = cell(t.x), cz = cell(t.z);
     let dup = false;
     for (let dx = -1; dx <= 1 && !dup; dx++) for (let dz = -1; dz <= 1 && !dup; dz++) {
-      for (const o of taken.get((cx + dx) + ',' + (cz + dz)) ?? []) if (Math.hypot(o.x - t.x, o.z - t.z) < MIN_TREE_SPACING) { dup = true; break; }
+      for (const o of taken.get((cx + dx) + ',' + (cz + dz)) ?? []) if (Math.hypot(o.x - t.x, o.z - t.z) < minSpacing) { dup = true; break; }
     }
     if (dup) { removed.duplicate++; continue; }
     keep.add(i);

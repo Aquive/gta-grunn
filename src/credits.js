@@ -9,7 +9,7 @@ const STATIC_CREDITS = [
   { name: 'BAG (PDOK)', text: 'Gebruiksdoel van panden: Basisregistratie Adressen en Gebouwen, Kadaster via PDOK, CC0', url: 'https://www.pdok.nl/' },
   { name: 'BGT', text: 'BGT: Basisregistratie Grootschalige Topografie, Kadaster/PDOK, CC0 (grondlaag: wegen, stoepen, groen, kades)', url: 'https://www.pdok.nl/introductie/-/article/basisregistratie-grootschalige-topografie-bgt-' },
   { name: 'AHN', text: 'Hoogtes van kades, oevers en brugdekken: Actueel Hoogtebestand Nederland (AHN4) via PDOK, CC0', url: 'https://www.ahn.nl/' },
-  { name: 'Gemeente Groningen', text: 'Bomen (positie, soort, hoogteklasse, monumentaal): Bomen gemeente Groningen, open data, CC BY 4.0', url: 'https://data.overheid.nl/dataset/2aa46314-58cd-432f-844f-891bd9d38bb2' },
+  { name: 'Gemeente Groningen', text: 'Bomen (positie, soort, hoogteklasse, monumentaal), lichtmasten, ondergrondse containers, fonteinen en laadpalen: open data gemeente Groningen, CC BY 4.0', url: 'https://data.overheid.nl/dataset/2aa46314-58cd-432f-844f-891bd9d38bb2' },
   { name: 'Wikidata', text: 'Namen, omschrijvingen, bouwjaar en architect van bezienswaardigheden: Wikidata, CC0 (afbeeldingen blijven per foto op Wikimedia Commons)', url: 'https://www.wikidata.org/' },
   { name: 'RCE', text: 'Rijksmonumenten: Rijksdienst voor het Cultureel Erfgoed (monumentenregister), open data', url: 'https://monumentenregister.cultureelerfgoed.nl/' },
   { name: 'Poly Haven', text: 'Texturen en HDRI’s: Poly Haven, CC0', url: 'https://polyhaven.com/' },
