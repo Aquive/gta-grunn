@@ -11,10 +11,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Bussen: geen deur-offset per busmodel (midden van de bus bij het hokje); rijrichtingen zonder eigen hokje stoppen niet. (agent `busdeur`, Sonnet)
 - [ ] Groepjes voetgangers: volgers (kind, partner, hond) aanrijdbaar en niet in gevels. (agent `volgers`, Sonnet)
 - [ ] Laadtijd verder (nu ~4,0 s): eerste frame na Klaar 370–430 ms + 133 ms (vermoedelijk shadercompile/texture-upload, uitzoeken); zoolprofiel andere clips kan ~45 ms kosten als je <1 s na laden loopt; staart van 100–400 ms-onderdelen (addFacadeAttributes, canals, liftStatic, roadDetails, facadeDetails); `applyGroundProfiles` + BGT-stoepranden naar build-time (~0,2 s). (agent `laadtijd`, Opus)
-- [ ] Straatprofiel: klinkerrijbaan in echt keperverband i.p.v. dwars gelegde baksteen; goot effen. (meegenomen door agent `keien`)
-- [ ] Straatmaterialen: echte keienstraten binnen de diepenring (Martinikerkhof, Hoge der A, Turftorenstraat, Broerstraat, A-Kerkhof?) in `streetProfiles.js`; erf binnen de diepenring is overal baksteen (ook tuinen); straten op de diepenringrand houden tegels; contextring en zijkant brugdekken nog effen; rijsporen kloppen niet op eenrichting/brede wegen; baksteen leest egaal op >30 m; Trompkade-overlap. (agent `keien`, Sonnet)
 
 ## Licht
+- [ ] Straatmaterialen rest: A-Kerkhof nagaan (OSM paving_stones vs. foto); 90°-keperverband; OSM-banden zonder goot; contextring en zijkant brugdekken effen; Trompkade-overlap.
 - [ ] Politie: 'zonder sirene' = 1 ster (`COP.urgentStars` = 2); via-weg-afslagverboden tellen niet; directe modus (rammen) stuurt nog vrij over trottoirs/fietspaden; niet in beeld gecontroleerd.
 - [ ] Voetgangers: haar zit star aan het hoofd (geen nawaaien); rok niet per beenstand/LOD1 gecontroleerd; wielen alleen vooruit.
 - [ ] Belijning: 'BUS'-tekst niet in close-up bekeken, fietssymbool op de strook ontbreekt; tanden op voorrangskruispunten kunnen in woonbuurten te veel zijn; uitritten zonder tanden; zebra's kunnen half getekend zijn waar OSM-breedte buiten de BGT valt.
