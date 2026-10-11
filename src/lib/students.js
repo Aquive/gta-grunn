@@ -398,7 +398,7 @@ export const DRINK_SECONDS = 2.6;
 /** Rustpositie van de rechterhand (idle, schaal 1, model kijkt naar −z). */
 export const HAND = { x: 0.31, y: 0.56, z: -0.08 };
 /** Mond/kin: hier komt het glas bij het slokje (schaal 1). */
-export const MOUTH_HAND = { x: 0.07, y: 1.3, z: -0.2 };
+export const MOUTH_HAND = { x: 0.05, y: 1.5, z: -0.2 }; // model 1,76 m: kin/mond op ~1,5 m (1,3 was borsthoogte: arm kwam halverwege)
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** 0 = arm langs het lijf, 1 = glas bij de mond, bij clipfase phi 0..1 (omhoog 0–0,3, vast tot 0,7, omlaag tot 1). */
 export const drinkLift = (phi) => smooth(0, 0.3, phi) * (1 - smooth(0.7, 1, phi));
