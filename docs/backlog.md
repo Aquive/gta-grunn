@@ -37,6 +37,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] **[G]** Bussen verfijnder (`src/bus-mesh.js`, turquoise kleuren houden): afgeronde hoeken/dakrand, echte low-floor-vorm (lage instap, verhoogde achterkant), dubbele schuifdeuren met glas, ramen met stijlen en donkere rubbers, spiegelarmen, voorruit doorlopend tot laag, dakunits, wielkasten met wielen die draaien, koplamp-/achterlichtunits (emissive 's nachts), binnenverlichting 's nachts, eventueel gelede bus voor drukke lijnen; instanced, +≤2 draw calls. Start zodra er een agentplek vrij is.
 - [ ] Straatmaterialen: echte keienstraten binnen de diepenring (Martinikerkhof, Hoge der A, Turftorenstraat, Broerstraat, A-Kerkhof?) in `streetProfiles.js`; erf binnen de diepenring is overal baksteen (ook tuinen); straten op de diepenringrand houden tegels; contextring en zijkant brugdekken nog effen; rijsporen kloppen niet op eenrichting/brede wegen; baksteen leest egaal op >30 m; Trompkade-overlap.
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen.
 - [ ] Politie volgt de VCP-regels niet (rijdt overal); politie alerter op voetgangersstraten. Eigen afslagverbod Prinsenstraat→Raamstraat (`VCP_TURN_OVERRIDES`) eventueel in OSM zelf melden. Sectorgrenzen zijn een benadering.
