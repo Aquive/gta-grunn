@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { getLiftField } from './lib/surface.js';
-import { liftTriangles, slopeNormals } from './lib/liftGeometry.js';
+import { liftTriangles, slopeNormals, liftStanding } from './lib/liftGeometry.js';
 import { createWaterIndex, rampGroundTriangles } from './lib/rampGround.js';
 import { GROUND } from './layers.js';
 
@@ -12,7 +12,9 @@ import { GROUND } from './layers.js';
  * - liftStatic: legt bestaande statische geometrie op het veld. Platte, laag-bij-de-grondse meshes (wegen, stoepen,
  *   markeringen, pleinen, groen, BGT-vlakken, de rijgrens …) worden waar nodig fijner verdeeld en per vertex
  *   opgetild; InstancedMesh-objecten (lantaarns, bomen, banken, paaltjes …) schuiven per instantie mee, ook als ze
- *   later opnieuw gezet worden (omvallende lantaarn). Gebouwen en wat al op surfaceY staat blijven ongemoeid.
+ *   later opnieuw gezet worden (omvallende lantaarn). Wat al op surfaceY staat blijft ongemoeid.
+ * - liftBuildings: panden en hun gevel-details (hoger dan 1,5 m, dus niet in liftStatic) per vertex op het veld,
+ *   zonder onderverdeling: panden aan een bruggenhoofd staan op de oprit i.p.v. er ~1 m in weg te zakken.
  */
 
 /**
@@ -148,3 +150,36 @@ export function liftStatic(root, { maxHeight = 1.5, minY = -0.5, maxEdge = 2 } =
   return stats;
 }
 const IDENTITY = new THREE.Matrix4();
+
+/**
+ * Panden en wat aan hun gevels hangt op het oprit-veld (lib/liftGeometry.js liftStanding). `tallOnly`: alleen
+ * meshes/lijnen hoger dan `flatMax` (in `world` zijn de platte meshes al door liftStatic opgetild, met onderverdeling).
+ * InstancedMesh: per instantie (zoals liftStatic). Alleen geometrie in wereldcoördinaten; alles wat al surfaceY leest
+ * (verkeer, mensen, rosse buurt) hoort hier niet in.
+ */
+export function liftBuildings(root, { tallOnly = false, flatMax = 1.5 } = {}) {
+  const field = getLiftField();
+  const stats = { meshes: 0, vertices: 0, instances: 0 };
+  if (!field.zones.length || !root) return stats;
+  root.updateMatrixWorld?.(true);
+  root.traverse((o) => {
+    if (o.userData?.noLift) return;
+    if (o.isInstancedMesh) { stats.instances += liftInstances(o, field.lift); return; }
+    if (!(o.isMesh || o.isLineSegments) || o.isSkinnedMesh || o.isBatchedMesh) return;
+    if (!o.matrixWorld.equals(IDENTITY)) return;
+    const geo = o.geometry, pos = geo?.attributes?.position;
+    if (!pos || pos.isInterleavedBufferAttribute || pos.itemSize !== 3 || geo.userData?.lifted) return;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const bb = geo.boundingBox;
+    if (tallOnly && bb.max.y <= flatMax) return;
+    if (!field.touches(bb.min.x, bb.max.x, bb.min.z, bb.max.z)) return;
+    const n = liftStanding(pos.array, field.lift);
+    geo.userData.lifted = true;
+    if (!n) return;
+    pos.needsUpdate = true;
+    geo.computeBoundingBox();
+    geo.computeBoundingSphere();
+    stats.meshes++; stats.vertices += n;
+  });
+  return stats;
+}

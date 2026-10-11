@@ -9,8 +9,12 @@ export const RAMP_GRADE = 0.05;
 export const DECK_MARGIN = 0.6;
 /** Standaard brughoogtes (m boven straat) zonder AHN. */
 export const DECK_DEFAULT = Object.freeze({ movable: 1.2, fixed: 1.0, long: 1.6 });
-/** Bandbreedtes: beweegbare bruggen ~1–1,5 m boven de kade (ze moeten open kunnen), vaste bruggen tot 4 m. */
-export const DECK_RANGE = Object.freeze({ movable: [0.8, 1.5], fixed: [0.5, 4] });
+/**
+ * Bandbreedtes (m boven de kade) voor de AHN-meting: alleen tegen meetfouten, niet om bruggen plat te drukken.
+ * Beweegbaar: AHN meet Herebrug 2,5 m, Emmabrug 2,2 m, Johan van Zwedenlaan 3,3 m. Vast: Laan 1940-1945 7,5–7,8 m
+ * (hoge vaste brug over het Hoendiep; oprit ~230 m, zoals de dijk in AHN).
+ */
+export const DECK_RANGE = Object.freeze({ movable: [0.8, 3.5], fixed: [0.5, 8] });
 
 /** Lengte (m) van de oprit voor een brug van hoogte H: smoothstep heeft max. helling 1,5·H/R. */
 export function rampLength(H, grade = RAMP_GRADE) {
@@ -82,7 +86,7 @@ export function groupBridges(bridges, gap = 6) {
  */
 export function deckHeights(bridges) {
   const group = groupBridges(bridges);
-  // één beweegbaar stuk (rijbaan) maakt de hele brug beweegbaar: ook de los gemapte stoepen blijven ≤ 1,5 m
+  // één beweegbaar stuk (rijbaan) maakt de hele brug beweegbaar: ook de los gemapte stoepen vallen in die band
   const movable = new Set(group.filter((g, i) => isMovable(bridges[i])));
   const own = bridges.map((br, i) => clampH(Number.isFinite(br.h) ? br.h : defaultDeckHeight(br), movable.has(group[i])));
   const best = new Map();

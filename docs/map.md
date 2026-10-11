@@ -59,6 +59,7 @@ Welke bron waarvoor, wat nog nuttig is en wat leeg bleek: `docs/databronnen-stat
 
 ## Valkuilen
 - Hoogte nooit hard op 0 of een constante zetten: `surfaceY(x,z)` (kades, bruggen, Hoendiep liggen hoger/lager).
+- Kades/bruggen: brughoogte = AHN (`lib/ramps.js` DECK_RANGE), boezempeil per zone in `lib/ahn.js` `boezemNap` (Diepenring NAP +0,55, Hoendiep/kanaal −0,93; wijziging → build-city), landhoofden per brug in `lib/abutments.js`, panden/gevel-details op de oprit via `terrain.js` `liftBuildings`.
 - Vlakke lagen via `layers.js`; nieuwe meshes met per-vertex-offsets: `geometry.userData.lifted`/`noLift` zetten.
 - `buildings.bin` alleen via `decodeBuildings`. `BatchedMesh` met bewegende instances: `frustumCulled = false`.
 - Laadtijd: `window.__loadTimes` (en `performance.measure` 'load:*') geeft ms per onderdeel; nieuw systeem in `main.js` → eigen `lt('naam')`. In hete lussen geen array-destructuring (`const [x, z] = p` is in V8 3–12× trager dan `p[0]`/`p[1]`). Shaders worden tijdens het laden voorgecompileerd (`precompile()`); `scene.environment` staat daarom al vroeg.

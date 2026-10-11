@@ -297,7 +297,8 @@ function finish(P, hb, L, W, yD, qs, quayDist, topY, type) {
 }
 
 /**
- * Bouwt alle woonboten tot drie meshes. `ctx`: level(x, z) = waterpeil, inWater(x, z), nearBridge(x, z).
+ * Bouwt alle woonboten tot drie meshes. `ctx`: level(x, z) = waterpeil, inWater(x, z), nearBridge(x, z) en optioneel
+ * quayTop(x, z) = kadehoogte (met oprit).
  * Geeft { meshes, count, skipped, types, glow } — `glow` is het verlichte-glasmateriaal voor de dagcyclus.
  */
 export function buildHouseboats(list, ctx) {
@@ -317,7 +318,9 @@ export function buildHouseboats(list, ctx) {
     const y = ctx.level(hb.x, hb.z);
     const P = parts();
     const { yD } = BUILDERS[type](P, hb, L, W, r, qs);
-    finish(P, hb, L, W, yD, qs, quayDist, GROUND - y, type);
+    // loopplank naar de kade: die ligt bij een brugoprit hoger (ctx.quayTop = GROUND + lift), anders op GROUND
+    const [qx, qz] = qs ? toWorld(0, qs * (quayDist + 0.2)) : [hb.x, hb.z];
+    finish(P, hb, L, W, yD, qs, quayDist, (ctx.quayTop ? ctx.quayTop(qx, qz) : GROUND) - y, type);
     for (const k of ['body', 'glass', 'lit']) for (const g of P[k]) { g.rotateY(phi); g.translate(hb.x, y, hb.z); all[k].push(g); }
     types[type]++; count++;
   }
