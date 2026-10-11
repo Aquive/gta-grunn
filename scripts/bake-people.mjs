@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import * as THREE from 'three';
 import { createWalkClip, selectAnimationClip } from '../src/character.js';
-import { vatLayout, vatTexel, dedupeVertices, clusterDecimate, PARTS } from '../src/lib/people.js';
+import { vatLayout, vatTexel, dedupeVertices, clusterDecimate, PARTS, THIGH_R, legAxisAt, triangleClearance } from '../src/lib/people.js';
 import { HOLD_HAND, PUSH_HAND } from '../src/lib/crowd.js';
 import { drinkHand } from '../src/lib/students.js';
 
@@ -92,7 +92,8 @@ for (let v = 0; v < bodyCount; v++) if (isHead[v]) hb.expandByPoint(tmp.fromArra
 const hc = hb.getCenter(new THREE.Vector3()), hs = hb.getSize(new THREE.Vector3());
 const hipHalf = Math.abs(wpos('LeftUpLeg').x - hips.x) + 0.085; // benen, niet de hangende armen
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-const skirtTop = hips.y + 0.05, skirtBot = Math.max(0.2, hips.y - 0.24);
+const skirtAxis = (h) => ({ x: h.x, z: h.z + 0.01 }); // rokas (zie de cilinder hieronder: 0,01 naar achteren)
+const skirtTop = hips.y + 0.05, skirtBot = Math.max(0.2, hips.y - 0.14);
 console.log(`heup y ${hips.y.toFixed(2)}, heupbreedte/2 ${hipHalf.toFixed(2)}, hoofd ${hs.toArray().map((v) => v.toFixed(2))}`);
 const accessories = [
   // rugzak tegen de rug, star aan UpperChest
@@ -100,7 +101,7 @@ const accessories = [
   // schoudertas op de heup, star aan Hips
   { part: PARTS.shoulderbag, bone: 'Hips', geo: box(0.07, 0.2, 0.25, sideX + 0.045, hips.y + 0.04, 0.02) },
   // rok: open kegelmantel van de taille tot boven de knie, star aan Hips (wijd genoeg voor de loopbeweging)
-  { part: PARTS.skirt, bone: 'Hips', geo: new THREE.CylinderGeometry(hipHalf + 0.02, hipHalf + 0.085, skirtTop - skirtBot, 16, 3, true).scale(1, 1, 0.9).translate(0, (skirtTop + skirtBot) / 2, 0.01) },
+  { part: PARTS.skirt, bone: 'Hips', geo: new THREE.CylinderGeometry(hipHalf + 0.02, hipHalf + 0.085, skirtTop - skirtBot, 28, 5, true).scale(1, 1, 0.9).translate(0, (skirtTop + skirtBot) / 2, 0.01) },
   // lang haar: afgeronde achterschaal (halve ellipsoïde, 16×10) om achterhoofd en zijkanten + een taps toelopende lok
   // (halve kegelmantel, 12 segmenten) tot op de schouders
   { part: PARTS.longhair, bone: 'Head', head: true, geo: longHairGeo() },
@@ -138,18 +139,18 @@ accVerts.push({ part: 0, bone: 'Head', head: false, p0: wpos('Head') }, { part: 
 const accBind = new Map(['UpperChest', 'Hips', 'Head'].map((n) => [n, bone(n).matrixWorld.clone().invert()]));
 const vertexCount = bodyCount + accVerts.length;
 
-/** Rok: schuif een vertex horizontaal weg van beide benen (as door heup-knie-voet, straal ~dij) zodat de benen er niet doorheen steken. */
-const THIGH_R = 0.125;
+/**
+ * Rok: duw een vertex langs zijn eigen straal vanuit de rokas naar buiten tot hij uit beide benen (as door heup-knie-voet, straal ~dij)
+ * is: de rok bolt dan voor het knie-/dijbeen uit in plaats van er als tent omheen te vallen (vertices aan weerszijden van een been
+ * zouden anders met hun driehoek dwars door het been lopen). Gemeten door triangleClearance (zie onderaan).
+ */
 function pushOutOfLegs(p, legs, center) {
-  for (let pass = 0; pass < 2; pass++) for (const [a, b, c] of legs) {
-    const seg = p.y > b.y ? [a, b] : [b, c];
-    const span = seg[0].y - seg[1].y, t = span > 1e-4 ? Math.min(1, Math.max(0, (seg[0].y - p.y) / span)) : 0;
-    const lx = seg[0].x + (seg[1].x - seg[0].x) * t, lz = seg[0].z + (seg[1].z - seg[0].z) * t;
-    let dx = p.x - lx, dz = p.z - lz, d = Math.hypot(dx, dz);
-    const r = THIGH_R * (1 - 0.3 * t) + 0.02;
-    if (d >= r) continue;
-    if (d < 1e-4) { dx = p.x - center.x; dz = p.z - center.z; d = Math.hypot(dx, dz) || 1; }
-    p.x = lx + (dx / d) * r; p.z = lz + (dz / d) * r;
+  let ux = p.x - center.x, uz = p.z - center.z; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+  for (let pass = 0; pass < 3; pass++) for (const leg of legs) {
+    const ax = legAxisAt(p, leg), qx = p.x - ax.x, qz = p.z - ax.z, q2 = qx * qx + qz * qz;
+    if (q2 >= ax.r * ax.r) continue;
+    const bq = qx * ux + qz * uz, s = -bq + Math.sqrt(Math.max(0, bq * bq - (q2 - ax.r * ax.r)));
+    p.x += ux * s; p.z += uz * s;
   }
 }
 
@@ -239,6 +240,7 @@ const totalFrames = clipList.reduce((s, [n]) => s + FRAMES[n], 0);
 const layout = vatLayout(vertexCount, totalFrames, 2048);
 const vat = new Uint16Array(layout.width * layout.height * 4);
 const clips = {}; let start = 0;
+const skirtFrames = []; // per frame: rokvertices en benen, voor de snijmeting hieronder
 for (const [name, pose, ground] of clipList) {
   clips[name] = { start, frames: FRAMES[name] };
   for (let f = 0; f < FRAMES[name]; f++) {
@@ -254,12 +256,15 @@ for (const [name, pose, ground] of clipList) {
     const rel = new Map([...accBind].map(([n, inv]) => [n, bone(n).matrixWorld.clone().multiply(inv)]));
     const cane = caneFrame(-lift);
     const legs = ['Left', 'Right'].map((sd) => [wpos(`${sd}UpLeg`), wpos(`${sd}Leg`), wpos(`${sd}Foot`)]);
+    const skirtFrame = { v: {}, legs: legs.map((l) => l.map((q) => ({ x: q.x, y: q.y, z: q.z }))), clip: name };
     accVerts.forEach((a, i) => {
       if (a.part === PARTS.cane) tmp.copy(cane(a.p0)); // p0 = vertex van de eenheidscilinder
       else tmp.copy(a.p0).applyMatrix4(rel.get(a.bone));
-      if (a.part === PARTS.skirt) pushOutOfLegs(tmp, legs, hips);
+      if (a.part === PARTS.skirt) pushOutOfLegs(tmp, legs, skirtAxis(hips));
       write(bodyCount + i, tmp.x, tmp.y, tmp.z);
+      if (a.part === PARTS.skirt) (skirtFrame.v[i] = { x: tmp.x, y: tmp.y, z: tmp.z });
     });
+    skirtFrames.push(skirtFrame);
   }
   start += FRAMES[name];
 }
@@ -275,8 +280,25 @@ const neutralAll = new Float32Array(vertexCount * 3); neutralAll.set(neutral);
 accVerts.forEach((a, i) => a.p0.toArray(neutralAll, (bodyCount + i) * 3));
 const index1 = clusterDecimate(neutralAll, index0, 0.075, part);
 
+// ---------- meting: snijdt de rok in enig frame (LOD 0 en LOD 1) door de benen? (lopen/duwen/lijn/idle; speling = afstand tot de beenas − dijstraal)
+const skirtClearance = {};
+for (const [lodName, index] of [['LOD0', index0], ['LOD1', index1]]) {
+  let worst = Infinity, where = '';
+  for (const fr of skirtFrames) {
+    if (fr.clip === 'ride' || fr.clip === 'drink') continue;
+    for (let t = 0; t < index.length; t += 3) {
+      const ids = [index[t], index[t + 1], index[t + 2]].map((v) => v - bodyCount);
+      if (!ids.every((i) => accVerts[i]?.part === PARTS.skirt)) continue;
+      const m = triangleClearance(ids.map((i) => fr.v[i]), fr.legs);
+      if (m < worst) { worst = m; where = fr.clip; }
+    }
+  }
+  skirtClearance[lodName.toLowerCase()] = +worst.toFixed(4);
+  console.log(`rok-speling ${lodName}: ${(worst * 100).toFixed(1)} cm (${where})`);
+}
+
 // ---------- wegschrijven (alles 4-byte uitgelijnd)
-const chunks = [], meta = { vertexCount, bodyCount, pivots, layout, clips, height: HEIGHT, legLength: +legLen.toFixed(3), buffers: {} };
+const chunks = [], meta = { vertexCount, bodyCount, pivots, layout, clips, height: HEIGHT, legLength: +legLen.toFixed(3), skirtClearance, buffers: {} };
 let offset = 0;
 const add = (name, arr, type) => {
   const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);

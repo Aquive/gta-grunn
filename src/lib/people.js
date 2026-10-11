@@ -309,3 +309,36 @@ export function recolorCell(px, refs, pal, { cell, gutter } = ATLAS) {
   return recolorPixels(px, cell, cell, refs, pal,
     (x, y) => skinRegion(clamp01((x + 0.5 - gutter) / inner), clamp01((y + 0.5 - gutter) / inner)));
 }
+
+/** Straal van het bovenbeen (m) als rokmaat: dij ~0,125, naar de knie/voet 30% smaller; basis van de rok-push in scripts/bake-people.mjs. */
+export const THIGH_R = 0.125;
+export const SKIRT_MARGIN = 0.04; // rok blijft zo ver van de dijstraal (ook voor de driehoeken tussen de vertices)
+/**
+ * Asruimte van één been op hoogte p.y: leg = [heup, knie, voet] ({x,y,z}); geeft {x, z, r, t} (t 0 = heup .. 1 = voet) van het
+ * been in het horizontale vlak, met de rokstraal r (dij + SKIRT_MARGIN).
+ */
+export function legAxisAt(p, leg) {
+  const [a, b, c] = leg, seg = p.y > b.y ? [a, b] : [b, c];
+  const span = seg[0].y - seg[1].y, t = span > 1e-4 ? Math.min(1, Math.max(0, (seg[0].y - p.y) / span)) : 0;
+  return { x: seg[0].x + (seg[1].x - seg[0].x) * t, z: seg[0].z + (seg[1].z - seg[0].z) * t, r: THIGH_R * (1 - 0.3 * t) + SKIRT_MARGIN, t };
+}
+/** Horizontale speling van punt p tot de benen min de rokstraal (negatief = punt zit in een been). */
+export function legClearance(p, legs, thighR = THIGH_R) {
+  let m = Infinity;
+  for (const leg of legs) {
+    const ax = legAxisAt(p, leg);
+    m = Math.min(m, Math.hypot(p.x - ax.x, p.z - ax.z) - (ax.r - SKIRT_MARGIN) * (thighR / THIGH_R));
+  }
+  return m;
+}
+/** Kleinste speling over de steekpunten van driehoeken (hoeken, randmiddens, zwaartepunt, tweede-orde raster); tri = [{x,y,z}×3]. */
+export function triangleClearance(tri, legs) {
+  let m = Infinity;
+  const N = 4;
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N - i; j++) {
+    const u = i / N, v = j / N, w = 1 - u - v;
+    const p = { x: tri[0].x * u + tri[1].x * v + tri[2].x * w, y: tri[0].y * u + tri[1].y * v + tri[2].y * w, z: tri[0].z * u + tri[1].z * v + tri[2].z * w };
+    m = Math.min(m, legClearance(p, legs));
+  }
+  return m;
+}

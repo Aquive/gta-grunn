@@ -172,3 +172,18 @@ export function fleeTarget(px, pz, ax, az, dist) {
   const dx = px - ax, dz = pz - az, d = Math.hypot(dx, dz) || 1;
   return [px + (dx / d) * dist, pz + (dz / d) * dist];
 }
+
+/** Blaf van een hond: hoorbaar tot BARK_RANGE m; gain 0..1 neemt kwadratisch af met de afstand tot de luisteraar. */
+export const BARK_RANGE = 28;
+export function barkGain(dist) {
+  if (!(dist < BARK_RANGE)) return 0;
+  const k = 1 - dist / BARK_RANGE;
+  return 0.9 * k * k;
+}
+/** Seconden tot de volgende blaf: 4–12 s, korter (1,5–4 s) als de speler rent of rijdt (snelheid in m/s) of de hond net schrok. */
+export function barkDelay(r, playerSpeed = 0, scared = false) {
+  const lively = scared || Math.abs(playerSpeed) > 4;
+  return lively ? 1.5 + 2.5 * r : 4 + 8 * r;
+}
+/** Hoogte van de blaf (Hz) per ras-schaal: groot = laag. */
+export const barkPitch = (len) => 520 / Math.max(0.6, Math.min(1.5, len)) ;

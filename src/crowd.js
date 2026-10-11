@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { groundLowY as surfaceY } from './lib/surface.js';
 import {
   DOG_BREEDS, groupLayout, followStep, leashEnds, memberLook, nightOf, offsetToWorld, pickPersona, propColor,
-  pushedPose, wander, findPersonaId,
+  pushedPose, wander, findPersonaId, barkGain, barkDelay, barkPitch,
 } from './lib/crowd.js';
 import { partBit } from './lib/people.js';
 import { pointBlocked } from './lib/collision.js';
 import { distToPlayer, PED } from './lib/pedestrians.js';
 import { pickFreeSlot, slotCandidates, fleeTarget } from './lib/crowd.js';
-import { createCrowdPropsMesh, PROP_KIND, advanceWheelPhase } from './crowdProps.js';
+import { createCrowdPropsMesh, PROP_KIND, advanceWheelPhase, signedAlong } from './crowdProps.js';
 
 // Groepjes bij de voetgangers: elke voetganger uit de simulatie is een 'leider' met een persona (lib/crowd.js):
 // alleen, stel, ouder met kind(eren), ouder met kinderwagen, baasje met hond of oudere met rollator. Volgers (partner,
@@ -146,7 +146,25 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
   const lerpH = (a, b, k) => { const d = b - a; return a + Math.atan2(Math.sin(d), Math.cos(d)) * k; };
   let elapsed = 0;
 
+  /** Af en toe een blaf als de luisteraar (camera) dichtbij is; vaker bij een schrik of als de speler hard rijdt. onBark(gain, pan, pitch) hangt main.js aan audio.bark. */
+  function bark(pr, x, z, br, camera) {
+    if (!api.onBark) return;
+    const d = Math.hypot(x - camera.position.x, z - camera.position.z), g = barkGain(d);
+    if (!(g > 0)) return;
+    if (pr.flee > 0 && !(pr.barkedFlee > 0)) { pr.nextBark = elapsed; pr.barkedFlee = FLEE_TIME; }
+    else if (!(pr.flee > 0)) pr.barkedFlee = 0;
+    if (pr.nextBark === undefined) pr.nextBark = elapsed + barkDelay(Math.random(), listenerSpeed);
+    if (elapsed < pr.nextBark) return;
+    pr.nextBark = elapsed + barkDelay(Math.random(), listenerSpeed, pr.flee > 0);
+    camera.getWorldDirection(dir);
+    const pan = (x - camera.position.x) * -dir.z + (z - camera.position.z) * dir.x; // rechts van de kijkrichting = positief
+    api.onBark(g, Math.max(-1, Math.min(1, pan / Math.max(d, 1))), barkPitch(br.len));
+  }
+  let listenerSpeed = 0, lastCamX = NaN, lastCamZ = NaN;
+
   function draw(camera, alpha, dt, frustum) {
+    if (dt > 0 && Number.isFinite(lastCamX)) listenerSpeed += (Math.hypot(camera.position.x - lastCamX, camera.position.z - lastCamZ) / dt - listenerSpeed) * 0.1;
+    lastCamX = camera.position.x; lastCamZ = camera.position.z;
     elapsed += dt;
     let n = 0;
     const show = visible();
@@ -155,7 +173,8 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
       const p = leaders[i];
       if (!persona?.prop || p.hidden) continue;
       const x = pr.prevX + (pr.x - pr.prevX) * alpha, z = pr.prevZ + (pr.z - pr.prevZ) * alpha;
-      const moved = Math.hypot(x - (pr.lastDrawX ?? x), z - (pr.lastDrawZ ?? z));
+      const mdx = x - (pr.lastDrawX ?? x), mdz = z - (pr.lastDrawZ ?? z);
+      const moved = Math.hypot(mdx, mdz);
       pr.lastDrawX = x; pr.lastDrawZ = z;
       if (Math.hypot(x - camera.position.x, z - camera.position.z) > PROP_DIST || n + 2 > props.max) continue;
       sphere.center.set(x, 0.5, z);
@@ -168,6 +187,7 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
         const amp = Math.min(1, (moved / Math.max(dt, 1e-3)) / 0.8);
         m4.compose(pos.set(x, gy, z), q, scl.set(br.width, br.height, br.len));
         props.set(n++, PROP_KIND.dog, m4, st.color, pr.phase, amp, br.ears);
+        bark(pr, x, z, br, camera);
         // lijn: hand van het baasje → halsband
         const lx = p.prevX + (p.x - p.prevX) * alpha, lz = p.prevZ + (p.z - p.prevZ) * alpha;
         const e = leashEnds({ x: lx, z: lz, heading: lerpH(p.prevHeading, p.heading, alpha), scale: p.look.scale }, { x, z, heading: h }, br);
@@ -179,7 +199,7 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
         props.set(n++, PROP_KIND.leash, m4, st.leash);
       } else {
         m4.compose(pos.set(x, gy, z), q, scl.setScalar(pr.scale));
-        pr.phase = advanceWheelPhase(pr.phase, moved, pr.scale);
+        pr.phase = advanceWheelPhase(pr.phase, signedAlong(mdx, mdz, h), pr.scale); // achteruit = wielen terug
         props.set(n++, PROP_KIND[persona.prop], m4, st.color, pr.phase);
       }
     }
@@ -187,7 +207,8 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
   }
   people.addUpdater(draw);
 
-  return { step, followers, state, props, get night() { return night; } };
+  const api = { step, followers, state, props, onBark: null, get night() { return night; } };
+  return api;
 }
 
 /**

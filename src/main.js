@@ -427,6 +427,7 @@ async function main() {
   lt('hud+input');
   hud.setTraffic(traffic.agents.filter((a) => a.kind === 'bus'));
   const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren') });
+  peds.crowd.onBark = (g, pan, pitch) => audio.bark(g, pan, pitch); // hondenblaf (src/crowd.js)
   const helpEl = document.getElementById('help');
   const helpBase = helpEl.textContent;
   let audioOn = false;
