@@ -8,6 +8,9 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Afgeschuinde inritten/hellingbanen bij oversteekplaatsen en overgangen stoep ↔ vlak plein/winkelstraat (nu trede 11–13 cm). (agent `inritten`, Sonnet)
+- [ ] NDW (spike: alleen kalibratie): verkeersintensiteit per meetpunt gebruiken om de autodrukte per hoofdweg (Hoendiep, Diepenring, Emmasingel) te ijken. (agent `ndwdruk`, Sonnet)
+- [ ] Boerderijen en schuren in de corridor een eigen uiterlijk. (agent `boerderij`, Sonnet)
 - [ ] Laadtijd verder (nu ~4,0 s): eerste frame na Klaar 370–430 ms + 133 ms (vermoedelijk shadercompile/texture-upload, uitzoeken); zoolprofiel andere clips kan ~45 ms kosten als je <1 s na laden loopt; staart van 100–400 ms-onderdelen (addFacadeAttributes, canals, liftStatic, roadDetails, facadeDetails); `applyGroundProfiles` + BGT-stoepranden naar build-time (~0,2 s). (agent `laadtijd`, Opus)
 
 ## Licht
@@ -41,18 +44,15 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Middel
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen.
 - [ ] Verkeer: 0,28 % wielen nog op de stoep (kruispunten/wegeinden, geen apart bochtpad); bussen (2,55 m) volgen de auto-ligging; BGT-parkeervakken nog niet gebruikt; service/access=none op standaardligging.
-- [ ] Afgeschuinde inritten/hellingbanen bij oversteekplaatsen en overgangen stoep ↔ vlak plein/winkelstraat (nu trede 11–13 cm).
 - [ ] Mogelijke z-fighting tussen gevels `gevels-S07` en `grotemarkt-gevels` (x −10, z −40) en tussen dakvlakken (probe zf2; in de render niet gezien).
 - [ ] Coplanaire overlap binnen één BGT-mesh (heesters/plantsoen) bij de build clippen als het zichtbaar wordt.
 - [ ] Verkeer: `agents.some()` (10 m-check) in `relocate` is O(n) per poging; auto's klonteren op korte tertiary-kanten; Hoendiep ~35% rustiger (`CAR_SPACING`/`CAP_FILL`).
 - [ ] Lichtvlek koplampen zweeft/snijdt op hellingen (plat vlak op 4 cm).
 - [ ] Hoogte verkeersauto's per carrosserie (nu één wielmaat).
-- [ ] NDW (spike: alleen kalibratie): verkeersintensiteit per meetpunt gebruiken om de autodrukte per hoofdweg (Hoendiep, Diepenring, Emmasingel) te ijken.
 - [ ] Studentenverenigingen: drink-animatie, dubbele deur Dizkartes, bierfiets met botsing.
 - [ ] Verkeer en voetgangers reageren op paard, terrassen en bierfiets.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 - [ ] Corridor Hoendiep: LOD-sprong op 450 m en tegelgrenzen; blokkige struikvlakken Hoogkerk; lichte erfvlekken.
-- [ ] Boerderijen en schuren in de corridor een eigen uiterlijk.
 - [ ] Kades: beweegbare bruggen begrensd op 1,5 m (AHN 2,2–2,5 m), Laan 1940-1945 op 4 m; panden aan bruggenhoofden ~1 m in de oprit; landhoofden Herebrug; contextring-water op oud peil; boezempeil NAP −0,93 m is een aanname.
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren.
 - [ ] `WEBGL_multi_draw` ontbreekt in sommige browsers (bomen 1 draw call per boom): testen in Safari/Firefox.
