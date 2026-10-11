@@ -199,7 +199,7 @@ describe('traffic: uitgestelde plaatsing', () => {
 });
 
 describe('traffic: regressie (zelfde seed → zelfde posities)', () => {
-  it('600 stappen geven dezelfde posities als vóór de allocatie-refactor', () => {
+  it('600 stappen geven dezelfde posities (bijgewerkt na bochtpaden en het spawn-raster)', () => {
     const roads = [];
     const ticks = [];
     for (let v = -600; v <= 600; v += 100) ticks.push(v);
@@ -208,13 +208,13 @@ describe('traffic: regressie (zelfde seed → zelfde posities)', () => {
     const player = { x: 0, z: 0, heading: 0 };
     for (let i = 0; i < 600; i++) { player.x = i * 0.5; tr.step(DT, player); }
     // bijgewerkt na rijstijl per agent (lib/carModels.js): andere doelsnelheden en volgafstanden
-    const expected = [[101.6, 74.657, 0], [403.107, 201.6, 1.571], [381.02, 201.6, 1.571], [84.329, 2.5, 1.571], [97.5, 298.308, -3.142], [448.424, 1.6, 1.571]];
+    const expected = [[101.6, 74.657, 0], [403.107, 201.6, 1.571], [45.422, 101.6, 1.571], [84.329, 2.5, 1.571], [-2.5, 273.215, -3.142], [130.923, 1.611, 1.571]];
     [0, 7, 29, 30, 45, 60].forEach((i, k) => {
       expect(tr.agents[i].x).toBeCloseTo(expected[k][0], 2);
       expect(tr.agents[i].z).toBeCloseTo(expected[k][1], 2);
       expect(tr.agents[i].heading).toBeCloseTo(expected[k][2], 2);
     });
-    expect(tr.agents.reduce((s, a) => s + a.x + a.z, 0)).toBeCloseTo(13937.481, 1);
+    expect(tr.agents.reduce((s, a) => s + a.x + a.z, 0)).toBeCloseTo(13643.368, 1);
   });
 });
 
