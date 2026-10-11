@@ -8,6 +8,10 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Verkeersbundel (agent `verkeer3`, Sonnet):
+  - [ ] Buslijnen: lijn 8 terugrichting heet "Hoogkerk dorp" (0 ritten/u); lijnen 1/3/4/10 delen dezelfde as door de binnenstad (veel bussen op één straat?); display-atlas 28 tegels (~30 MB GPU) verkleinen.
+  - [ ] Verkeer (VCP): 3 OSM-afslagverboden komen niet op de graaf (Vismarkt, Paterswoldseweg/Eeldersingel, Hereweg-zuid) + 2 overgeslagen (richting onduidelijk): nalopen. Laadtijd na VCP opnieuw meten op rustige machine.
+  - [ ] Busrijstrook Gedempte Zuiderdiep na `oneway:psv=no` controleren (bussen mogelijk verschoven).
 - [ ] **[G]** Bussen verfijnder (`src/bus-mesh.js`, turquoise kleuren houden): afgeronde hoeken/dakrand, echte low-floor-vorm (lage instap, verhoogde achterkant), dubbele schuifdeuren met glas, ramen met stijlen en donkere rubbers, spiegelarmen, voorruit doorlopend tot laag, dakunits, wielkasten met wielen die draaien, koplamp-/achterlichtunits (emissive 's nachts), binnenverlichting 's nachts, eventueel gelede bus voor drukke lijnen; instanced, +≤2 draw calls. (agent `bus`, Sonnet)
 - [ ] Gemeente-WFS deel 2: verkeerslichten (83 centrum) vergelijken/aanvullen in `trafficSignals.js`; wandverlichting (364) en overspanningsverlichting (424) toevoegen (agent `licht2`, Sonnet).
 - [ ] **[G]** Weginrichting deel 2: zebrapaden, haaientanden, rand-/middenstrepen, fietsstroken en busbaan uit OSM op de BGT-rijbaan (agent `belijning`, Sonnet).
@@ -23,12 +27,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meubilair: bank-oriëntatie bij water/gevel alleen unit-getest; moderne/highway-lantaarn en afvalbak niet in beeld gecontroleerd; gaatjes in de bank zijn vlakjes (eventueel goedkopere texture).
 - [ ] Eenrichtingspijlen: brede eenrichtingswegen met 2 rijstroken krijgen maar één pijl (op de middenlijn); straten die OSM als asfalt heeft maar BGT als klinkers krijgen toch een pijl; minimap-pijltjes in controleshot niet gezien — nalopen.
 - [ ] Parkeervakken: symbolen (rolstoel/bliksem) klein en simpel; laden/lossen zonder tekst; visgraathoek vaste schatting; haaks neus-in/-uit willekeurig; `parkeervakken.json` hangt af van `playArea` uit city.json.
-- [ ] Buslijnen: lijn 8 terugrichting heet "Hoogkerk dorp" (0 ritten/u); lijnen 1/3/4/10 delen dezelfde as door de binnenstad (veel bussen op één straat?); display-atlas 28 tegels (~30 MB GPU) verkleinen.
 - [ ] Wikidata: coördinaten soms 30–50 m naast het pand; labels botsen licht op de grote kaart (Noordelijk Scheepvaartmuseum ↔ Der Aa-kerk); Academiegebouw, Harmonie en Prinsenhof zonder bruikbaar item.
 - [ ] Gemeentebomen: rijbaanfilter haalt 219 bomen weg (misschien te streng in smalle straten, `ROAD_EDGE_MARGIN`); boomspiegels zonder gemeenteboom binnen 3 m blijven leeg; maandelijks verversen met `npm run fetch:bomen`.
-- [ ] Verkeer (VCP): 3 OSM-afslagverboden komen niet op de graaf (Vismarkt, Paterswoldseweg/Eeldersingel, Hereweg-zuid) + 2 overgeslagen (richting onduidelijk): nalopen. Laadtijd na VCP opnieuw meten op rustige machine.
-- [ ] Busrijstrook Gedempte Zuiderdiep na `oneway:psv=no` controleren (bussen mogelijk verschoven).
-- [ ] `tests/market.test.js` (kramen ≥ 6 m van gevels) faalt soms in de volle suite met `--maxWorkers=6` (los groen): time-out of volgorde nagaan.
 - [ ] Groninger Museum: botsingsvlak ontbreekt (OSM-binnenpaden door gang/entree → voetgangers door muren?); donkerbruine plint/kade onder het museum boven het water; Coop Himmelb(l)au met echte wiggen.
 - [ ] Bolders/ringen/trappen kunnen bij overlappende waterpolygonen dubbel staan; kademuurtelling ook voor tegels w0–w4.
 - [ ] Marktkramen houden geen rekening met bomen (regio mijdt alleen het boomeiland); `terraceDecorGeometry` default yAt=0 verwijderen (valkuil).
