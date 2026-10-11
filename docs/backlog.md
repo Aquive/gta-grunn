@@ -11,7 +11,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
 - [ ] Straatmaterialen: A-Kerkhof, haaks keperverband, goten bij OSM-banden, contextring/brugzijkant, Trompkade-overlap. (agent `straat3`, Sonnet)
 - [ ] Visuele controleronde langs alles wat 'niet in beeld gecontroleerd' is (bus, politie, belijning, wegwijzers, onderdoorgang, woonboten, parkeervakken, LOD, boerderij). (agent `beeldcheck`, Sonnet)
-- [ ] Groninger Museum-wiggen, rokende portiekfiguren, dichtheid Hoekstraat/Muurstraat, besturing B-toets. (agent `museum2`, Sonnet)
 
 ## Licht
 - [ ] Firefox: terugval `InstancedBatch` tekent ~35% meer driehoeken (geen per-instance culling); fps-winst niet hard gemeten (machine belast); Firefox mist `EXT_clip_control` (geen reversed depth) — z-fighting niet gecontroleerd; Playwright verwacht firefox-1555/webkit-2370 (`npx playwright install`). Testen: `?multidraw=0`.
@@ -38,16 +37,15 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Busstrook Gedempte Zuiderdiep en buskeertijd niet visueel gecontroleerd.
 - [ ] Bus: stuurrichting (teken) en binnenkant open deur niet in beeld gecontroleerd (`?x=6.9&z=527.9&h=3.2&time=12:00`, ook 23:00); geen derde deur; geen LOD (InstancedMesh, ~2450 driehoeken/bus, verwaarloosbaar); gelede bus (18 m) vraagt ander agent-formaat in `traffic.js`.
 - [ ] Woonboten: glas nu even ruw als de romp (0,7); LOD wisselt op celmidden (320 m-cellen, tot ~150 m verschil); daken bij lage kade (<2,2 m) steken nog uit; niet in beeld bekeken (`?x=-470&z=470&cam=-470,480&from=e&d=40&y=8`, ook 's nachts).
-- [ ] Rosse buurt: portiekfiguren roken niet; Hoekstraat/Muurstraat op lage dichtheid — nagaan; botsing niet in beeld gecontroleerd (spawn `?x=-140.5&z=507.4`).
+- [ ] Rosse buurt: rook/sigaretten +2 draw calls (nu 6); dichtheid Hoekstraat/Muurstraat 0,1 — feiten niet geverifieerd; botsing niet in beeld gecontroleerd (spawn `?x=-140.5&z=507.4`).
 - [ ] Bekijkmodus: torenframing (Martinitoren/Der Aa) en camerainkorting niet in beeld bekeken; camera tot 0,6 m van de gevel in steegjes; gevelstenen bestaan nog niet als data; geen gamepad-knop.
 - [ ] Politieauto's: striping, POLITIE-plaatsing en lichtkleuren niet in beeld gezien (`?wanted=3&time=night&copd=12`); geen halo (geen bloom-pass); afslagverbod-check alleen op het beste pad, startkant zonder voorganger.
 - [ ] NDW-borden: J-codes volgen en.wikipedia-lijst, pictogrammen vereenvoudigd (D03, J15 schetsmatig); onbekende D02 → RO; F03-tijdonderborden soms dubbel; 10 palen > 4 m — nakijken; data ~2022, `npm run fetch:verkeersborden`. Spots: J13 `?x=-4191&z=834`, C19 `?x=-3547&z=478`, D02 `?x=-1108&z=496`.
-- [ ] Besturing: beste scores verhuisd van H naar **B** (H = besturingsoverzicht) — controleren of dat overal klopt (missies-UI, teksten); overlay met URL-lijst wordt lang op lage schermen.
 - [ ] Meubilair: bank-oriëntatie bij water/gevel alleen unit-getest; moderne/highway-lantaarn en afvalbak niet in beeld gecontroleerd; gaatjes in de bank zijn vlakjes (eventueel goedkopere texture).
 - [ ] Parkeervakken: symbolen en LADEN/LOSSEN niet in beeld bekeken; visgraathoek vaste schatting; haaks neus-in/-uit willekeurig; `parkeervakken.json` hangt af van `playArea`.
 - [ ] Wikidata: minimap mijdt alleen Wikidata-labels onderling.
 - [ ] Gemeentebomen: 16 bomen nog weggefilterd (diep in rijbaan, `GEM_ROAD_EDGE_MARGIN` 2,5 m); 90 lege boomspiegels bewust leeg (gekapt/herplant); maandelijks verversen met `npm run fetch:bomen`.
-- [ ] Groninger Museum: Coop Himmelb(l)au met echte wiggen; trommel-kade alleen gemeten, niet in beeld (`?x=-6.6&z=800&h=0`).
+- [ ] Groninger Museum: egaal gekleurd zonder glasreflectie; trommel-kade alleen gemeten (`?x=-6.6&z=800&h=0`). Overzicht: `?cam=museum&from=e&d=110&y=22`.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
