@@ -8,10 +8,11 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] Lantaarnpalen + kleine objecten (containers, fonteinen, laadpalen) uit de gemeente-WFS (CC BY 4.0) op echte plek (agent `lantaarns`, Sonnet).
+- [ ] **[G]** Eenrichtingsverkeer zichtbaar: C02/C03-borden + 'uitgezonderd fietsers' uit OSM `oneway`, pijlen op de weg en op minimap/kaart (agent `eenrichting`, Sonnet).
 - [ ] Parkeervakken uit de gemeente-WFS als markering (laag `MARKING`) + geparkeerde auto's in de vakken (agent `parkeren`, Sonnet).
 
 ## Licht
+- [ ] Gemeente-WFS: wandverlichting (364) en overspanningsverlichting (424) ontbreken nog; lantaarnstijl (klassiek/modern/highway) is afgeleid van de plek, niet uit data; `npm run fetch:gemeente-objecten` maandelijks.
 - [ ] Verkeerslichten uit de gemeente-WFS (83 in het centrum) vergelijken met `trafficSignals.js` en ontbrekende toevoegen.
 - [ ] Buslijnen: lijn 8 terugrichting heet "Hoogkerk dorp" (0 ritten/u); lijnen 1/3/4/10 delen dezelfde as door de binnenstad (veel bussen op één straat?); display-atlas 28 tegels (~30 MB GPU) verkleinen.
 - [ ] Wikidata: coördinaten soms 30–50 m naast het pand; labels botsen licht op de grote kaart (Noordelijk Scheepvaartmuseum ↔ Der Aa-kerk); Academiegebouw, Harmonie en Prinsenhof zonder bruikbaar item.
@@ -40,7 +41,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
   - gedeelde `interactables`-registry (positie, normaal, framing, label, actie) zodat props/landmarks zich zelf aanmelden; één zoekgrid, max 1 prompt tegelijk;
   - consistent met het besturingsoverzicht (toets H/?).
 - [ ] **[G]** Woonboten verbeteren: meer detail (ramen, deuren, dakranden, reling, plantenbakken, fietsen, loopplank, schoorsteen/kachelpijp) en meer variatie (vorm: ark/omgebouwd vrachtschip/tjalk, kleuren, hoogte, dakvorm); 's nachts verlichte ramen.
-- [ ] **[G]** Eenrichtingsverkeer zichtbaar maken: 584 van 1858 wegen zijn eenrichting (OSM `oneway`, verkeer rijdt al alleen de goede kant op). Nog: borden (C02/C03 en 'uitgezonderd fietsers'), pijlen op de weg, pijlen op minimap/kaart, fietsers tegen de richting in waar `oneway:bicycle=no`, eventueel boete/ster als de speler tegen de richting in rijdt.
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen.
 - [ ] Politie volgt de VCP-regels niet (rijdt overal); politie alerter op voetgangersstraten. Eigen afslagverbod Prinsenstraat→Raamstraat (`VCP_TURN_OVERRIDES`) eventueel in OSM zelf melden. Sectorgrenzen zijn een benadering.
 - [ ] Verkeer: 0,28 % wielen nog op de stoep (kruispunten/wegeinden, geen apart bochtpad); bussen (2,55 m) volgen de auto-ligging; BGT-parkeervakken nog niet gebruikt; service/access=none op standaardligging.
