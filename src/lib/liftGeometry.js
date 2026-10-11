@@ -127,3 +127,23 @@ export function slopeNormals(pos, normal) {
   }
   return normal;
 }
+
+/**
+ * Staande geometrie (panden, gevel-details) op het oprit-veld zetten, zonder onderverdeling: elke vertex schuift
+ * lift(x, z) omhoog, zodat de voet van een gevel de oprit volgt en het pand er niet meer ~1 m in wegzakt. Muren
+ * blijven verticaal (x, z ongewijzigd); daken en raamlijnen kantelen mee met de oprit (≤ 5 %, bij het bruggenhoofd
+ * vrijwel vlak). Vertices op de voet (y < `base`) zakken `tuck` m onder het veld (max. lift): een lange muur volgt de
+ * gebogen oprit als koorde en zou anders een kier boven de grond laten. Muteert `pos` (xyz); geeft het aantal
+ * verschoven vertices.
+ */
+export function liftStanding(pos, lift, { base = 0.05, tuck = 0.3 } = {}) {
+  let n = 0;
+  for (let i = 0; i < pos.length; i += 3) {
+    const L = lift(pos[i], pos[i + 2]);
+    if (!(L > 0.002)) continue;
+    const y = pos[i + 1];
+    pos[i + 1] = y + L - (y < base ? Math.min(tuck, L) : 0);
+    n++;
+  }
+  return n;
+}

@@ -6,6 +6,7 @@ import { quayEdges, quayPieces } from './lib/bridges.js';
 import { pointInPolygon, distToSegment, bboxOf } from './lib/polygon.js';
 import { wallPieces, dedupeWallPieces, bankKinds, alongEdge, stairSpot, TALUD_W, hash01 } from './lib/quays.js';
 import { createLiftField, deckDistance } from './lib/ramps.js';
+import { bridgeSupports } from './lib/abutments.js';
 import { createWaterLevel } from './lib/waterLevel.js';
 import { createSurfaceIndex } from './lib/surface.js';
 import { createWaterIndex } from './lib/rampGround.js';
@@ -307,6 +308,10 @@ export function buildCanals(city) {
   }
 
   // --- bruggen: dek, plaat, leuningen en landhoofden op brughoogte H (lib/ramps.js) ---
+  // plaat en landhoofden per brug (alle OSM-stukken samen) op de echte oevers (lib/abutments.js); alleen groepen met
+  // niet-evenwijdige stukken of zonder gevonden oever houden het oude model per stuk
+  const supports = bridgeSupports(bridges, wetIndex.inWater);
+  const perPiece = new Set(supports.filter((g) => g.fallback).flatMap((g) => g.members));
   const seen = new Set();
   bridges.forEach((br, bi) => {
     const H = field.ramps[bi]?.H ?? 0;
@@ -326,19 +331,6 @@ export function buildCanals(city) {
       rails.push(prep(box(L, 0.06, 0.08, rx, RAIL_BASE_Y + H + 1.03, rz, -br.rot)));
       collisionPolygons.push(rectRing(rx, rz, br.rot, L, 0.15));
     }
-    // onderkant: bakstenen plaat onder het dek (bovenkant onder de rijbaan), zodat het dek niet zweeft
-    {
-      const [x, z] = at(0, 0);
-      wall.push(worldUv(prep(box(L, SLAB_TOP - SLAB_Y0, br.width + 0.4, x, (SLAB_TOP + SLAB_Y0) / 2 + H, z, -br.rot), { uv: true })));
-    }
-    // landhoofden aan de waterranden en (bij lange bruggen) een pijler: van onder het water tot onder het dek
-    const supports = [L / 2 - 2, -(L / 2 - 2)];
-    if (L > 16) supports.push(0);
-    for (const a of supports) {
-      const [x, z] = at(a, 0);
-      const g = box(br.width + 0.4, 1, a === 0 ? 0.8 : 1.2, x, 0, z, -br.rot - Math.PI / 2); // net zo breed als de brugplaat: geen blokken naast het opgetilde dek
-      wall.push(worldUv(prep(shapeBox(g, () => SLAB_Y0 + 0.01 + H, foot), { uv: true })));
-    }
     // ophaalbruggen: hameipalen en balans (één stel per naam)
     if (/Herebrug|Visserbrug/.test(br.name ?? '') && !seen.has(br.name)) {
       seen.add(br.name);
@@ -353,12 +345,55 @@ export function buildCanals(city) {
       bal.translate(bx + along[0] * 3, 6.5 + H, bz + along[1] * 3);
       misc.push(prep(bal, { color: WHITE }));
     }
+    if (!perPiece.has(bi)) return; // plaat en landhoofden per brug (groep), zie hieronder
+    // onderkant: bakstenen plaat onder het dek (bovenkant onder de rijbaan), zodat het dek niet zweeft
+    {
+      const [x, z] = at(0, 0);
+      wall.push(worldUv(prep(box(L, SLAB_TOP - SLAB_Y0, br.width + 0.4, x, (SLAB_TOP + SLAB_Y0) / 2 + H, z, -br.rot), { uv: true })));
+    }
+    // landhoofden aan de waterranden en (bij lange bruggen) een pijler: van onder het water tot onder het dek
+    const spots = [L / 2 - 2, -(L / 2 - 2)];
+    if (L > 16) spots.push(0);
+    for (const a of spots) {
+      const [x, z] = at(a, 0);
+      const g = box(br.width + 0.4, 1, a === 0 ? 0.8 : 1.2, x, 0, z, -br.rot - Math.PI / 2); // net zo breed als de brugplaat: geen blokken naast het opgetilde dek
+      wall.push(worldUv(prep(shapeBox(g, () => SLAB_Y0 + 0.01 + H, foot), { uv: true })));
+    }
   });
+
+  // landhoofden: metselwerk van onder het water tot onder de plaat, met een natuurstenen afdekband en
+  // pilasters aan de zijkanten (zichtbaar vanaf de kade en het water); pijler midden in lange overspanningen
+  for (const g of supports) {
+    if (g.fallback) continue;
+    const H = field.ramps[g.members[0]]?.H ?? 0, rot = g.rot, sm = (g.s0 + g.s1) / 2;
+    const slabTop = SLAB_Y0 + H; // onderkant van de plaat
+    wall.push(worldUv(prep(box(g.slab.len, SLAB_TOP - SLAB_Y0, g.width + 0.4, g.slab.x, (SLAB_TOP + SLAB_Y0) / 2 + H, g.slab.z, -rot), { uv: true })));
+    for (const sh of g.shores) {
+      // van de kademuur (land) 0,8 m het water in; box: x = langs de brug, z = dwars
+      const ac = sh.a - sh.dir * 0.2, [cx, cz] = g.at(ac);
+      wall.push(worldUv(prep(shapeBox(box(1.2, 1, g.width + 0.6, cx, 0, cz, -rot), () => slabTop + 0.01, foot), { uv: true })));
+      // afdekband net onder de plaat (steekt 10 cm uit)
+      const [bx, bz] = g.at(ac - sh.dir * 0.05);
+      coping.push(prep(box(1.4, 0.25, g.width + 0.8, bx, slabTop - 0.12, bz, -rot)));
+      // pilasters op de hoeken: 0,7 m breed, 1,6 m diep, tot onder het dek
+      for (const sd of [g.s0 - 0.35, g.s1 + 0.35]) {
+        const [px, pz] = g.at(sh.a - sh.dir * 0.4, sd);
+        wall.push(worldUv(prep(shapeBox(box(1.6, 1, 0.7, px, 0, pz, -rot), () => slabTop + 0.3, foot), { uv: true })));
+        const [kx, kz] = g.at(sh.a - sh.dir * 0.4, sd);
+        coping.push(prep(box(1.75, 0.12, 0.85, kx, slabTop + 0.36, kz, -rot)));
+      }
+    }
+    for (const p of g.piers) {
+      const [cx, cz] = g.at(p.a, sm);
+      wall.push(worldUv(prep(shapeBox(box(0.9, 1, g.width + 0.4, cx, 0, cz, -rot), () => slabTop + 0.01, foot), { uv: true })));
+      coping.push(prep(box(1.1, 0.2, g.width + 0.6, cx, slabTop - 0.1, cz, -rot)));
+    }
+  }
 
   // --- bootjes en woonboten ---
   boatSpots(city, bridges, 8).forEach((s, i) => misc.push(...boatGeos(s, i, level)));
   // woonboten (src/houseboats.js): 3 meshes voor alle boten, verlicht glas voor de dagcyclus
-  const hbs = buildHouseboats(city.houseboats ?? [], { level, inWater: wetIndex.inWater, nearBridge: (x, z) => nearBridge(x, z, 1.5) });
+  const hbs = buildHouseboats(city.houseboats ?? [], { level, inWater: wetIndex.inWater, nearBridge: (x, z) => nearBridge(x, z, 1.5), quayTop: top });
   stats.houseboats = hbs.count; stats.houseboatsSkipped = hbs.skipped; stats.houseboatTypes = hbs.types;
   for (const m of hbs.meshes) { m.renderOrder = RO_SUNKEN; group.add(m); }
 

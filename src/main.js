@@ -83,7 +83,7 @@ import { createRedLight } from './redLight.js';
 import { initSurface, footprintPose, footprintY, surfaceY, baseY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
 import { createRideSmoother } from './lib/rideSmooth.js';
-import { buildRampGround, liftStatic } from './terrain.js';
+import { buildRampGround, liftStatic, liftBuildings } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
 import { applyGroundProfiles, isRaised, kerbCarriage } from './lib/groundSurface.js';
 import { inrittenFor } from './lib/inritten.js';
@@ -279,9 +279,9 @@ async function main() {
   lt('verkeersborden');
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   lt('market');
-  scene.add(buildFacadeDetails(city, positions));
+  const facadeDetails = buildFacadeDetails(city, positions); scene.add(facadeDetails);
   lt('facadeDetails');
-  scene.add(buildBuildingDetails(city));
+  const buildingDetails = buildBuildingDetails(city); scene.add(buildingDetails);
   lt('buildingDetails');
   scene.add(buildStreetStyles(city));
   lt('streetStyles');
@@ -316,6 +316,9 @@ async function main() {
   // Brugopritten (terrain.js): statische grondobjecten op het hoogteveld leggen, grondlap over de opritten (+1 draw call).
   // Wat al op surfaceY/footprintY staat (verkeer, voetgangers, geparkeerde auto's, terrassen) loopt vanzelf mee.
   for (const [obj, maxHeight] of [[world, 1.5], [props.group, Infinity], [furniture.group, Infinity], [bordenNdw.group, Infinity], [railways.group, Infinity], [roadDetailsGroup, Infinity], [edge.mesh, Infinity]]) liftStatic(obj, { maxHeight, maxEdge: 4 });
+  // panden aan een bruggenhoofd op de oprit (niet ~1 m erin), met wat aan hun gevels hangt (zelfde veld, per vertex)
+  liftBuildings(world, { tallOnly: true });
+  for (const obj of [facadeDetails, buildingDetails, signsGroup, graffiti.group]) liftBuildings(obj);
   lt('liftStatic');
   const rampGround = city.ground?.length
     ? buildRampGround(city, groundPavingMaterialFor(), { paving: rampPaving(inDiepenring) }) // bestrating, geen effen lap
