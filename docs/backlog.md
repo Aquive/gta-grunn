@@ -8,14 +8,14 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Wikidata (CC0): officiële namen/omschrijving/bouwjaar per landmark → labels op minimap/grote kaart + data klaar voor infokaartjes bekijkmodus (agent `wikidata`, Sonnet).
 - [ ] Ontbrekende stadslijnen (1, 2, 5, 6, 7, 9, 15, 19) laten rijden op GTFS-shapes/haltes, aantal bussen per lijn naar `perHour` (agent `buslijnen`, Sonnet).
-- [ ] **[G]** Bomenbestand gemeente → echte positie/soort/hoogte per boom (agent `bomen`, Sonnet).
 - [ ] Bron-spikes: NDW-verkeersbordendatabase + overige gemeentedata (lantaarns, afvalbakken, banken, fietsenrekken, kunst, speelplekken) (agent `bronspikes`, Sonnet).
 
 ## Licht
+- [ ] Gemeentebomen: rijbaanfilter haalt 219 bomen weg (misschien te streng in smalle straten, `ROAD_EDGE_MARGIN`); boomspiegels zonder gemeenteboom binnen 3 m blijven leeg; maandelijks verversen met `npm run fetch:bomen`.
 - [ ] Verkeer (VCP): 3 OSM-afslagverboden komen niet op de graaf (Vismarkt, Paterswoldseweg/Eeldersingel, Hereweg-zuid) + 2 overgeslagen (richting onduidelijk): nalopen. Laadtijd na VCP opnieuw meten op rustige machine.
 - [ ] Busrijstrook Gedempte Zuiderdiep na `oneway:psv=no` controleren (bussen mogelijk verschoven).
-- [ ] Wikidata (spike gereed, CC0): officiële namen/omschrijving/bouwjaar per landmark als bron voor infokaartjes (bekijkmodus E) en minimap-labels.
 - [ ] `tests/market.test.js` (kramen ≥ 6 m van gevels) faalt soms in de volle suite met `--maxWorkers=6` (los groen): time-out of volgorde nagaan.
 - [ ] Groninger Museum: botsingsvlak ontbreekt (OSM-binnenpaden door gang/entree → voetgangers door muren?); donkerbruine plint/kade onder het museum boven het water; Coop Himmelb(l)au met echte wiggen.
 - [ ] Bolders/ringen/trappen kunnen bij overlappende waterpolygonen dubbel staan; kademuurtelling ook voor tegels w0–w4.

@@ -24,6 +24,8 @@ import { pastureFences, roadsideTrees, treeRowTrees } from '../src/lib/countrysi
 import { buildBusRoutes } from '../src/lib/busRoutes.js';
 import { gtfsBusLines } from '../src/lib/busFleet.js';
 import { splitCity } from '../src/lib/cityTiles.js';
+import { treeFromRow, mergeTrees } from '../src/lib/gemeenteBomen.js';
+import { filterTrees } from '../src/lib/trees.js';
 import { buildHoogkerk, addHoogkerkRoofColors } from './hoogkerk-city.mjs';
 import { writeGround } from './bgt-ground.mjs';
 import { extractHouseboats, movableBridgeLines, markMovable } from '../src/lib/osmWaterside.js';
@@ -165,6 +167,11 @@ async function main() {
   const core = { ...city.bounds };
   const ring = unionOutline(playShapes(project, BBOX));
   const hk = await buildHoogkerk({ ring, core, coreBagIds: bag.ids });
+  // Bomen gemeente Groningen (npm run fetch:bomen, CC BY 4.0): primaire bron voor boompositie, soort en hoogte; zonder cache OSM-bomen.
+  const gemFile = '.cache/bomen/bomen.json';
+  const gemRows = (await access(gemFile).then(() => true, () => false)) ? JSON.parse(await readFile(gemFile, 'utf8')).trees : [];
+  const gemTrees = gemRows.map((r) => treeFromRow(r, project, (x, z) => insideRing(ring, x, z))).filter(Boolean);
+  if (!gemRows.length) console.warn('LET OP: geen gemeentebomen (.cache/bomen/bomen.json); draai npm run fetch:bomen. Alleen OSM-bomen.');
   let nextId = Math.max(0, ...[city.roads, city.buildings, city.water, city.green, city.plazas].flat().map((o) => (typeof o.id === 'number' ? o.id : 0))) + 1;
   const fresh = (items) => items.map((it) => ({ ...it, id: nextId++ }));
   city.roads.push(...fresh(hk.roads));
@@ -187,9 +194,9 @@ async function main() {
     const rowTrees = treeRowTrees(rows).filter((t) => accept(t.x, t.z));
     const roadTrees = roadsideTrees({
       roads: extRoads, buildings: extBuildings, water: hk.water,
-      paved: hk.rural.filter((r) => r.type === 'paved').map((r) => r.polygon), existing: [...existing, ...rowTrees], accept,
+      paved: hk.rural.filter((r) => r.type === 'paved').map((r) => r.polygon), existing: [...existing, ...gemTrees, ...rowTrees], accept,
     });
-    city.props.push(...rowTrees, ...roadTrees);
+    city.props.push(...rowTrees, ...roadTrees); // dubbelen met gemeentebomen vallen weg bij de samenvoeging na withBagBuildings
     console.log(`platteland: ${city.rural.length} items (${fences.length} schrikdraad), bomen: ${rowTrees.length} uit bomenrijen, ${roadTrees.length} langs hoofdwegen`);
   }
   city.markings.push(...hk.markings);
@@ -212,6 +219,16 @@ async function main() {
     console.log(`gebruik (BAG-gebruiksdoel ${byPand.size} panden + ${pois.length} OSM-poi's): ${JSON.stringify(assignUse(meta, byPand, pois))}`);
   } else console.warn(`LET OP: BAG-gebruiksdoel-cache in ${VBO_CACHE} onbruikbaar (${reason}); draai npm run fetch:gebruiksdoel. Panden krijgen GEEN \`use\` (geen winkelpuien).`);
   withBagBuildings(city, meta);
+  if (gemTrees.length) {
+    // Gemeentebomen leidend: OSM-/heuristische bomen binnen 3 m vervallen; daarna dezelfde opschoning als in het spel
+    // (niet in gebouw/water/op de rijbaan, geen dubbelen < 2 m), zodat city.json geen onzichtbare bomen meesleept.
+    const osmTrees = city.props.filter((p) => p.kind === 'tree');
+    const { trees: merged2, dropped } = mergeTrees(gemTrees, osmTrees);
+    const { kept: keptTrees, removed } = filterTrees(merged2, city);
+    city.props = [...city.props.filter((p) => p.kind !== 'tree'), ...keptTrees];
+    const gemKept = keptTrees.filter((t) => t.src === 'gem').length;
+    console.log(`bomen: gemeente ${gemTrees.length} (${gemKept} na opschonen), OSM/heuristisch ${osmTrees.length} (${dropped} dubbel met gemeente, ${osmTrees.length - dropped - (keptTrees.length - gemKept)} weg in gebouw/water/weg); totaal ${keptTrees.length}; weg: ${JSON.stringify(removed)}`);
+  }
   await addRoofColors(city.buildings);
   console.log(`dakkleuren Hoogkerk-luchtfoto's: ${await addHoogkerkRoofColors(city.buildings)} panden`);
   const monFile = '.cache/rce/monumenten.json'; // npm run fetch:monumenten; zonder cache geen monumenten

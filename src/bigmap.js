@@ -1,4 +1,6 @@
-import { worldToCanvas, longestSegment, polylineLength } from './lib/mapView.js';
+import { worldToCanvas, canvasToWorld, longestSegment, polylineLength } from './lib/mapView.js';
+import { getLandmarkInfo } from './lib/landmarkInfo.js';
+import { pickLabels } from './lib/wikidata.js';
 import { ZOOM_STEP, zoomClamped, panClamped, clampView, centerOn, pinchMetrics, pinchDelta, rectToCanvas } from './lib/mapZoom.js';
 
 const LABELS = {
@@ -48,6 +50,8 @@ export function createBigMap(city, game) {
   }
   for (const [id, v] of Object.entries(best)) marks.push({ label: LABELS[id], x: v.x, z: v.z });
   for (const l of city.mapLabels ?? []) marks.push({ label: l.label, x: l.x, z: l.z }); // o.a. Hoogkerk (kerk)
+  // Wikidata-namen (public/wikidata.json) als aanvulling: handmatige labels gaan voor, dichtheid volgt de zoom (pickLabels)
+  const wdLabels = getLandmarkInfo()?.labelCandidates({ manual: marks, manualLandmarkIds: Object.keys(LABELS) }) ?? [];
   const streets = [];
   for (const r of city.roads) {
     if (!r.name || polylineLength(r.points) <= 60) continue;
@@ -128,6 +132,17 @@ export function createBigMap(city, game) {
         g.save(); g.translate(px, py); g.rotate(st.angle);
         g.strokeText(st.name, 0, 0); g.fillText(st.name, 0, 0);
         g.restore();
+      }
+    }
+    if (wdLabels.length) {
+      const [x0, z0] = canvasToWorld(0, 0, view, W, H), [x1, z1] = canvasToWorld(W, H, view, W, H);
+      g.font = '12px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      for (const m of pickLabels(wdLabels, s, { view: { minX: x0, maxX: x1, minZ: z0, maxZ: z1 } })) {
+        const [px, py] = worldToCanvas(m.x, m.z, view, W, H);
+        g.fillStyle = '#e8dcae'; g.strokeStyle = '#000'; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(px, py, 3, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.lineWidth = 3; g.strokeStyle = '#000c'; g.fillStyle = '#e8dcae';
+        g.strokeText(m.label, px + 7, py); g.fillText(m.label, px + 7, py);
       }
     }
     g.font = 'bold 14px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';

@@ -27,6 +27,8 @@
     "fetch:gebruiksdoel": "node scripts/fetch-gebruiksdoel.mjs",
     "fetch:textures": "node scripts/fetch-textures.mjs",
     "fetch:monumenten": "node scripts/fetch-monumenten.mjs",
+    "fetch:bomen": "node scripts/fetch-bomen.mjs",
+    "fetch:wikidata": "node scripts/fetch-wikidata.mjs",
     "fetch:commons": "node scripts/fetch-commons.mjs",
     "fetch:gtfs": "node scripts/fetch-gtfs.mjs",
     "fetch:ahn": "node scripts/fetch-ahn.mjs",
