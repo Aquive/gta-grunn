@@ -3,6 +3,7 @@
 // afslagverboden, paaltjes/bussluizen, geen fietspaden); vanaf COP.urgentStars mogen ze door bussluizen en tegen de eenrichting in.
 import { pointAlong } from './roadGraph.js';
 import { rectIntersectsPolygon, segmentsIntersect } from './polygon.js';
+import { policeVariant, POLICE_DIMS } from './policeLivery.js';
 import { turnAllowed } from './turnRestrictions.js';
 
 export const WANTED = { incidents: 3, window: 60, decay: 40, max: 3 };
@@ -52,7 +53,7 @@ export const normalRules = (e) => e.kind === 'road' && (e.access === 'all' || e.
 export const urgentRules = (e) => e.kind === 'road' && (e.access !== 'none' || !!e.barred);
 
 /** Afslagverbod-test voor politie (als auto); zonder verboden altijd ja. Met sirene gelden verboden niet. */
-export const copTurnOk = (graph) => (a, b) => turnAllowed(graph, 'car', a, b);
+export const copTurnOk = (graph) => (a, b, prev = -1) => turnAllowed(graph, 'car', a, b, prev);
 
 // ---------- kortste pad ----------
 
@@ -181,7 +182,7 @@ export function createPathFinder(graph, allow = (e) => (e.kind === 'road' && !(e
       const list = out[edges[a].to];
       for (let i = 0; i < list.length; i++) {
         const b = list[i];
-        if (!ok[b] || eDone[b] === eGen || !turnOk(a, b)) continue;
+        if (!ok[b] || eDone[b] === eGen || !turnOk(a, b, eVia[a])) continue;
         const ng = eg[a] + edges[b].length;
         if (eSeen[b] !== eGen || ng < eg[b]) { eSeen[b] = eGen; eg[b] = ng; eVia[b] = a; ePush(b, ng + h(b)); }
       }
@@ -254,7 +255,8 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, 
   wanted.stars = Math.max(0, Math.min(WANTED.max, stars | 0));
   const cops = [];
   for (let i = 0; i < WANTED.max; i++) {
-    cops.push({ id: i, kind: 'police', active: false, x: 0, z: 0, heading: 0, prevX: 0, prevZ: 0, prevHeading: 0, speed: 0,
+    const dim = POLICE_DIMS[policeVariant(i).kind];
+    cops.push({ id: i, kind: 'police', len: dim.length, wid: dim.width, active: false, x: 0, z: 0, heading: 0, prevX: 0, prevZ: 0, prevHeading: 0, speed: 0,
       edge: -1, t: 0, ox: 0, oz: 0, path: new Int32Array(4096), pathLen: 0, pathIdx: 0, replan: 0, direct: false, stun: 0,
       los: false, losT: 0, block: 0, retry: 0 });
   }
@@ -289,8 +291,8 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, 
   }
   const rectHits = (poly) => rectIntersectsPolygon(bodyRing, poly);
   function hitsBuilding(c) {
-    cornersInto(bodyRing, c.x, c.z, c.heading, COP.length, COP.width);
-    const r = COP.length / 2 + 0.5;
+    cornersInto(bodyRing, c.x, c.z, c.heading, c.len, c.wid);
+    const r = c.len / 2 + 0.5;
     return anyPoly(c.x - r, c.z - r, c.x + r, c.z + r, rectHits);
   }
 
@@ -450,7 +452,7 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, 
       // vasthouden telt alleen met vrije zichtlijn (niet door een gebouw heen)
       if (!holding && Math.hypot(c.x - player.x, c.z - player.z) <= COP.stillRadius && losClear(c.x, c.z, player.x, player.z)) holding = true;
       if (Math.abs(c.x - player.x) < 8 && Math.abs(c.z - player.z) < 8 &&
-          rectIntersectsPolygon(pc, cornersInto(rings[i], c.x, c.z, c.heading, COP.length, COP.width))) {
+          rectIntersectsPolygon(pc, cornersInto(rings[i], c.x, c.z, c.heading, c.len, c.wid))) {
         if (state.hitCd <= 0) { state.hits++; state.hitCd = COP.hitCooldown; }
         // terugzetten en even afremmen, zodat hij niet door de speler heen rijdt
         c.x = c.prevX; c.z = c.prevZ; c.speed = -1; c.stun = COP.stun;
@@ -479,7 +481,7 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, 
     for (let i = 0; i < cops.length; i++) {
       const c = cops[i];
       if (!c.active || Math.abs(c.x - car.x) > r || Math.abs(c.z - car.z) > r) continue;
-      const ring = cornersInto(rings[i], c.x, c.z, c.heading, COP.length, COP.width);
+      const ring = cornersInto(rings[i], c.x, c.z, c.heading, c.len, c.wid);
       ring.agent = c;
       nearby.push(ring);
     }

@@ -383,6 +383,7 @@ async function main() {
   if (props.abriPosterMaterial) day.registerEmissive(props.abriPosterMaterial, 0.85); // abri-vitrines verlicht
   if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
   for (const [m, on] of landmarkEmissives()) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
+  day.registerHeadlights(police); // politie: koplampen/achterlichten gloeien 's nachts
   day.registerHeadlights(trafficMeshes); // koplampen + lichtvlek van het verkeer 's avonds
   lt('emissives');
   precompile();

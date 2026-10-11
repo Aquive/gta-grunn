@@ -17,7 +17,10 @@ export function policeVariant(id) {
   return { kind, bar };
 }
 
-export const COLORS = { white: '#f2f3f1', blue: '#1b45a8', yellow: '#f2c200', blueDark: '#12306f' };
+/** Botsmaat (lengte, breedte in m) per carrosserie; gelijk aan car-mesh (MODEL_DIMS + bestelbus 5,0 x 1,96). */
+export const POLICE_DIMS = { wagon: { length: 4.7, width: 1.83 }, mpv: { length: 4.45, width: 1.84 }, transporter: { length: 5.0, width: 1.96 } };
+
+export const COLORS = { white: '#f2f3f1', blue: '#1b45a8', yellow: '#f2c200', red: '#c8181e', blueDark: '#12306f' };
 
 // Atlas: per carrosserie een tegel van 1024 x 480 px, de tegels onder elkaar. Rechthoeken [x, y, b, h] in pixels binnen de tegel.
 export const ATLAS = { w: 1024, tileH: 480, h: 480 * POLICE_KINDS.length };
@@ -85,4 +88,14 @@ export function lampLayout(p, bar) {
 export function flashState(nowMs) {
   const slot = Math.floor((((nowMs % 1000) + 1000) % 1000) / 100);
   return [slot === 0 || slot === 2, slot === 5 || slot === 7];
+}
+
+/** Koplampen (wit) en achterlichten (rood) als eenheidsblokken in de autoruimte; 's nachts zelflichtend. */
+export function glowLayout(p) {
+  const zr = p.L / 2, zf = -p.L / 2, out = [];
+  for (const s of [-1, 1]) {
+    out.push({ tail: false, pos: [s * (p.W / 2 - 0.3), p.nose - 0.05, zf + 0.01], size: [0.3, 0.1, 0.05] });
+    out.push({ tail: true, pos: [s * (p.W / 2 - 0.2), p.belt - 0.12, zr - p.rearBase + 0.005], size: [0.26, 0.1, 0.05] });
+  }
+  return out;
 }

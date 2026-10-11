@@ -5,7 +5,7 @@ import { wheelFootprint } from './lib/carModels.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createPedZoneIndex, inPedZone } from './lib/pedZone.js';
 import { createPolice, WANTED } from './lib/police.js';
-import { createPoliceBodyGeometry, createPoliceMaterial, policeLampMatrices } from './police-mesh.js';
+import { createPoliceBodyGeometry, createPoliceMaterial, policeLampMatrices, policeGlowMatrices } from './police-mesh.js';
 import { policeVariant, flashState } from './lib/policeLivery.js';
 
 // Politie: Nederlandse politieauto's (stationwagon/MPV/bestelbus, blauw-gele striping, lichtbalk + flitsers) als InstancedMeshes:
@@ -47,16 +47,32 @@ export function createPoliceSystem(city, grid = null, search = location.search) 
   };
   const left = makeLamp(lampL), right = makeLamp(lampR);
   const lampLocal = sim.cops.map((c) => policeLampMatrices(variants[c.id].kind, variants[c.id].bar));
-  const meshes = [...bodies.map((b) => b.mesh), left, right];
+  // koplampen (wit) + achterlichten (rood): één extra mesh, ongelit (zelflichtend) en 's nachts feller via setLights
+  const glowMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
+  const glow = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), glowMat, 4 * n);
+  glow.frustumCulled = false; glow.count = 0; glow.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  group.add(glow);
+  const glowLocal = sim.cops.map((c) => policeGlowMatrices(variants[c.id].kind));
+  const HEAD = new THREE.Color('#fff2cf'), TAIL = new THREE.Color('#ff1a14'), tmp = new THREE.Color();
+  let level = 0, colored = -1;
+  const paintGlow = () => {
+    let k = 0;
+    for (const c of sim.cops) {
+      if (!c.active) continue;
+      for (const l of glowLocal[c.id]) { tmp.copy(l.tail ? TAIL : HEAD).multiplyScalar(l.tail ? 0.45 + 0.9 * level : 0.55 + 0.75 * level); glow.setColorAt(k++, tmp); }
+    }
+    if (glow.instanceColor) glow.instanceColor.needsUpdate = true;
+  };
 
   const wantedEl = document.getElementById('wanted');
   const bustedEl = document.getElementById('busted');
+  let dirtyGlow = false;
   let shownStars = -1, bustedTimer = 0;
   const mat = new THREE.Matrix4(), tilt = new THREE.Matrix4(), lampMat = new THREE.Matrix4();
 
   function update(alpha, nowMs) {
     const kb = bodies.map(() => 0);
-    let kl = 0, kr = 0;
+    let kl = 0, kr = 0, kg = 0;
     for (const c of sim.cops) {
       if (!c.active) continue;
       const h = c.prevHeading + wrapAngle(c.heading - c.prevHeading) * alpha;
@@ -64,18 +80,23 @@ export function createPoliceSystem(city, grid = null, search = location.search) 
       copMatrix(mat, tilt, cx, cz, h, undefined, variants[c.id].kind);
       const bi = combos.indexOf(`${variants[c.id].kind}/${variants[c.id].bar}`);
       bodies[bi].mesh.setMatrixAt(kb[bi]++, mat);
+      for (const l of glowLocal[c.id]) { lampMat.multiplyMatrices(mat, l.matrix); glow.setMatrixAt(kg++, lampMat); }
       for (const l of lampLocal[c.id]) {
         lampMat.multiplyMatrices(mat, l.matrix);
         if (l.side === 'L') left.setMatrixAt(kl++, lampMat); else right.setMatrixAt(kr++, lampMat);
       }
     }
     bodies.forEach((b, i) => { b.mesh.count = kb[i]; b.mesh.visible = kb[i] > 0; b.mesh.instanceMatrix.needsUpdate = true; });
+    glow.count = kg; glow.visible = kg > 0; glow.instanceMatrix.needsUpdate = true;
+    if (kg !== colored || dirtyGlow) { colored = kg; dirtyGlow = false; paintGlow(); }
     left.count = kl; right.count = kr; left.visible = kl > 0; right.visible = kr > 0;
     left.instanceMatrix.needsUpdate = right.instanceMatrix.needsUpdate = true;
     // zwaailicht: dubbele flits, links en rechts om en om
     const [onL, onR] = flashState(nowMs);
-    lampL.emissiveIntensity = onL ? 6 : 0.25;
-    lampR.emissiveIntensity = onR ? 6 : 0.25;
+    const siren = sim.stars >= 2; // sirene: knipperen; zonder sirene (1 ster) blijven de blokken donkerblauw
+    const night = 0.35 + 0.65 * level;
+    lampL.emissiveIntensity = siren ? (onL ? 8 * night + 2 : 0.25) : 0.15;
+    lampR.emissiveIntensity = siren ? (onR ? 8 * night + 2 : 0.25) : 0.15;
     if (wantedEl && sim.stars !== shownStars) {
       shownStars = sim.stars;
       wantedEl.textContent = starsText(shownStars);
@@ -92,6 +113,8 @@ export function createPoliceSystem(city, grid = null, search = location.search) 
 
   return {
     group, update, busted,
+    /** Koplampstand 0..1 (daycycle registerHeadlights): koplampen/achterlichten gloeien 's nachts. */
+    setLights(l) { const v = Math.min(1, Math.max(0, Number(l) || 0)); if (v !== level) { level = v; dirtyGlow = true; } },
     step: sim.step, incident: sim.incident, nearbyRects: sim.nearbyRects,
     get siren() { return sim.state.siren; }, get nearest() { return sim.state.nearest; }, get stars() { return sim.stars; },
   };
