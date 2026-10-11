@@ -146,6 +146,7 @@ export function createRedLight(city, positions = null) {
     x.shop = shopIds.has(x.b.id) ? shopIds.get(x.b.id) : -1;
     // echte voordeur van de gevelgenerator (zelfde muurvlak/indeling); zonder bouwdata de oude schatting
     const doorAt = doorPositionOnEdge(x.b, x.e, positions) ?? (decodeFc(x.b.fc) ? null : x.e.length / 3);
+    x.doorAt = doorAt;
     x.wins = x.shop >= 0 ? [] : planWindows(x.e.length, x.b.id, { density: x.density, doorAt });
   }
   stats.buildings = edges.filter((x) => x.wins.length).length;
@@ -153,6 +154,8 @@ export function createRedLight(city, positions = null) {
   // --- meshes ---
   const solidGeos = [], litGeos = [], glowGeos = [];
   const shopList = [];
+  const shopRects = []; // {e, t0, t1}: etalagestukken langs e.u (botsing)
+  const parkRects = []; // {px, pz, e, len, wid}: scooters en fietsen (botsing)
   const windows = []; // {win, x, z, y0, n, u, heading, curtainIdx, womanIdx}
   const addLit = (g) => litGeos.push(g);
   for (const x of edges) {
@@ -168,11 +171,20 @@ export function createRedLight(city, positions = null) {
       addLit(lit(plane, null, m));
       addLit(lit(box(sw + 0.2, 0.05, 0.05, 0, 3.0 + sh / 2 + 0.1, 0.1), SWATCH.neonRed + (si % 2) * 0, m));
       addLit(lit(box(sw + 0.2, 0.05, 0.05, 0, 3.0 - sh / 2 - 0.1, 0.1), SWATCH.neonBlue, m));
-      const dw = Math.max(1.2, len * 0.45); // etalage links van het midden
-      addLit(lit(new THREE.PlaneGeometry(dw, 1.5).translate(-len * 0.18, 1.55, 0.02), SWATCH.display, m));
-      solidGeos.push(solid(box(dw + 0.15, 0.1, 0.1, -len * 0.18, 0.75, 0.06), FRAME, m), solid(box(dw + 0.15, 0.1, 0.1, -len * 0.18, 2.35, 0.06), FRAME, m));
-      addLit(lit(box(0.16, 0.16, 0.1, len * 0.3, 2.3, 0.08), SWATCH.lamp, m)); // rode lamp boven de deur
-      addLit(lit(new THREE.PlaneGeometry(0.9, 2.1).translate(len * 0.3, 1.05, 0.02), SWATCH.purple, m)); // deur
+      // deur op de echte positie van de gevelgenerator (doorAt = afstand vanaf e.a); etalage aan de ruimere kant ernaast
+      const flip = e.u[0] * e.n[1] - e.u[1] * e.n[0] >= 0 ? 1 : -1; // frameMatrix draait de x-as om als de basis anders niet rechtshandig is
+      const doorT = Math.min(len - 0.6, Math.max(0.6, x.doorAt ?? len * 0.8));
+      const doorL = flip * (doorT - len / 2); // lokale x van de deur
+      const spaceA = doorT - 0.65, spaceB = len - doorT - 0.65; // vrije ruimte langs e.u links/rechts van de deur
+      const dispT = spaceA >= spaceB ? doorT - 0.65 - spaceA / 2 : doorT + 0.65 + spaceB / 2, dispSpace = Math.max(spaceA, spaceB);
+      const dw = Math.min(Math.max(1.2, len * 0.45), dispSpace - 0.1), dispL = flip * (dispT - len / 2);
+      if (dw >= 0.8) {
+        addLit(lit(new THREE.PlaneGeometry(dw, 1.5).translate(dispL, 1.55, 0.02), SWATCH.display, m));
+        solidGeos.push(solid(box(dw + 0.15, 0.1, 0.1, dispL, 0.75, 0.06), FRAME, m), solid(box(dw + 0.15, 0.1, 0.1, dispL, 2.35, 0.06), FRAME, m));
+        shopRects.push({ e, t0: dispT - dw / 2 - 0.1, t1: dispT + dw / 2 + 0.1 }); // etalage botst
+      }
+      addLit(lit(box(0.16, 0.16, 0.1, doorL, 2.3, 0.08), SWATCH.lamp, m)); // rode lamp boven de deur
+      addLit(lit(new THREE.PlaneGeometry(0.9, 2.1).translate(doorL, 1.05, 0.02), SWATCH.purple, m)); // deur
       glowGeos.push(glowQuad(cx, cz, e.n, e.u, 3.4, 3.0, 1.5));
       stats.shops++; shopList.push({ x: cx, z: cz, nx: e.n[0], nz: e.n[1], name: SHOP_NAMES[si] });
       continue;
@@ -237,9 +249,20 @@ export function createRedLight(city, positions = null) {
     // lokale z loopt van de gevel af: de voorkant wijst de straat in
     const list2 = isScooter ? scooter(m, SCOOTER_COLORS[Math.floor(h01(`sc:${s.id}`) * SCOOTER_COLORS.length)]) : bike(m, BIKE_COLORS[Math.floor(h01(`bk:${s.id}`) * BIKE_COLORS.length)]);
     solidGeos.push(...list2);
+    parkRects.push({ px: px + s.e.n[0] * 0.95, pz: pz + s.e.n[1] * 0.95, e: s.e, len: isScooter ? 1.3 : 1.7, wid: isScooter ? 0.55 : 0.5 });
     if (isScooter) sc++; else bk++;
   }
   stats.scooters = sc; stats.bikes = bk;
+  for (const r of parkRects) { // rechthoek met lengte langs de gevelnormaal (scooter/fiets staat haaks op de gevel)
+    const { e } = r, hl = r.len / 2, hw = r.wid / 2, c = (a, b) => [r.px + e.u[0] * a + e.n[0] * b, r.pz + e.u[1] * a + e.n[1] * b];
+    const ring = [c(-hw, -hl), c(hw, -hl), c(hw, hl), c(-hw, hl)]; ring.push([...ring[0]]);
+    collisionPolygons.push(ring);
+  }
+  for (const r of shopRects) { // etalage + kader staan 0,15 m voor de gevel
+    const o = (t, d) => [r.e.a[0] + r.e.u[0] * t + r.e.n[0] * d, r.e.a[1] + r.e.u[1] * t + r.e.n[1] * d];
+    const ring = [o(r.t0, 0), o(r.t1, 0), o(r.t1, 0.2), o(r.t0, 0.2)]; ring.push([...ring[0]]);
+    collisionPolygons.push(ring);
+  }
 
   // --- materialen en meshes ---
   const atlas = makeAtlas();
