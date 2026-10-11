@@ -11,7 +11,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Licht
 - [ ] (agent `lantaarnlod`, Sonnet) Perf: `lantaarns-classic` volgende grote post (285 × 384 driehoeken = 109k op de markt, 198k bij `?x=-200&z=500`) — goedkoper model of LOD. Nog naamloze meshes: Standard in Group (166 inst., 48k, castShadow), Lambert in Group (73k), LineSegments in `facades.js`/`landmarks.js`.
-- [ ] (agent `middernacht`, Sonnet) Na middernacht: busvloot en abri-dienstregelingen houden het dagtype van bij het laden (`abriItems` krijgt dagtype als string); volgers-op-dek-fix (`surfaceAlong` in crowd.js) alleen met mock getest. Nog open uit eindreview: herkomst/licentie abri-poster `ptt-tegenwind.webp` vastleggen (L7).
+- [ ] Na middernacht: busvloot houdt het aantal bussen van bij het laden (alleen frequentie/keertijd schuift mee via `setBusFrequencies`) — zondag→maandag geeft geen extra bussen. Volgers-op-dek-fix (`surfaceAlong` in crowd.js) alleen met mock getest. Herkomst/licentie abri-poster `ptt-tegenwind.webp` vastleggen (L7).
 - [ ] Impostor-terugval (bake mislukt): alle bomen vertakt getekend zonder grens — kan fps kosten; eventueel begrenzen op grotere straal. Framefout-melding toont max 5 unieke fouten.
 - [ ] Verkeerscull: marge nu klein (r + 0,5 m + 1%) — gecullde auto's net buiten beeld werpen ook geen schaduw meer in beeld (lage zon); nagaan of de schaduw van verkeer aan de schermrand wegvalt. LOD-wissel rijdende auto's op 75 m mogelijk zichtbaar bij lage camera.
 - [ ] Geparkeerd-LOD (75/65 m, `?parkedlod=0`): verre vorm grof (niet onder 75 m zetten); CPU-render +0,3–0,5 ms door `updateLod` elke 4e frame — nagaan of het goedkoper kan.
