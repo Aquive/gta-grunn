@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   STREETS, WIN, planWindows, openFraction, isOpen, hasWoman, glowLevel, pavementGlow, redLightRoads, redLightIndex, pickShops,
-  walkPaths, makeWalker, stepWalker, walkerCount, loiterCount, SHOP_NAMES,
+  doorPositionOnEdge, walkPaths, makeWalker, stepWalker, walkerCount, loiterCount, SHOP_NAMES,
 } from '../src/lib/redLight.js';
 import { streetEdge } from '../src/lib/streetEdge.js';
 import { WINDOW_CELLS, cellPalette, ATLAS } from '../src/lib/people.js';
@@ -112,5 +112,18 @@ describe('kijkers en figuren', () => {
   });
   it('raamvrouwen hebben eigen bodywear-cellen binnen de atlas', () => {
     for (const c of WINDOW_CELLS) { expect(c).toBeLessThan(ATLAS.cells); expect(ATLAS.cols * ATLAS.rows).toBeGreaterThan(c); expect(cellPalette(c).base).toBe('skaterFemaleA'); }
+  });
+});
+
+describe('echte voordeur', () => {
+  it('zonder bouwdata geen positie', () => {
+    expect(doorPositionOnEdge({ id: 'x', wallStart: 0, wallCount: 18 }, { a: [0, 0], u: [1, 0], n: [0, -1], length: 10 }, null)).toBeNull();
+  });
+  it('volgt de deur-as van het muurvlak (binnen de gevel)', () => {
+    // één noordgevel (z = -2, van x 0 tot 12), buitennormaal -z: twee driehoeken van 9 m hoog
+    const t = new Float32Array([0, 0, -2, 12, 9, -2, 12, 0, -2, 0, 0, -2, 0, 9, -2, 12, 9, -2]); // windingsrichting: normaal naar -z
+    const e = { a: [0, -2], u: [1, 0], n: [0, -1], length: 12 };
+    const hit = doorPositionOnEdge({ id: 'p1', wallStart: 0, wallCount: 18, fc: [0, 3, 0, 0, 0, 3, 0] }, e, t);
+    expect(hit).toBeGreaterThan(0); expect(hit).toBeLessThan(12);
   });
 });

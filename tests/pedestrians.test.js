@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildWalkAreas, createPedestrians, distToPlayer, PED } from '../src/lib/pedestrians.js';
+import { buildWalkAreas, createPedestrians, distToPlayer, dropBlockedPaths, PED } from '../src/lib/pedestrians.js';
 import { mulberry32 } from '../src/lib/traffic.js';
 
 const DT = 1 / 60;
@@ -142,5 +142,19 @@ describe('pedestrians: herplaatsen gespreid (geen periodieke hapering)', () => {
     const oneRelocate = 80 * 3 + 25;
     expect(Math.max(...perStep)).toBeLessThanOrEqual(PED_RELOCATE_PER_STEP * oneRelocate);
     expect(sim.peds.every((p) => p.hidden || p.area >= 0)).toBe(true);
+  });
+});
+
+describe('dropBlockedPaths', () => {
+  const ring = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
+  const foot = (points) => ({ kind: 'footway', points, width: 2 });
+  it('laat voetpaden door een blok weg, andere paden en wegen blijven', () => {
+    const through = foot([[-5, 5], [15, 5]]), beside = foot([[-5, 20], [15, 20]]);
+    const road = { kind: 'residential', points: [[-5, 5], [15, 5]] };
+    expect(dropBlockedPaths([through, beside, road], [ring])).toEqual([beside, road]);
+  });
+  it('zonder blokken verandert er niets', () => {
+    const r = [foot([[0, 0], [5, 5]])];
+    expect(dropBlockedPaths(r, [])).toBe(r);
   });
 });

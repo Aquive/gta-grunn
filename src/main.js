@@ -307,7 +307,7 @@ async function main() {
   lt('boys');
   const students = createStudents(city, positions, { obstacles: collisionPolygons }); scene.add(students.group); collisionPolygons.push(...students.collisionPolygons); // studentenverenigingen: spandoeken + studenten met bier (+2 draw calls); bierfiets botst
   lt('students');
-  const redLight = createRedLight(city); globalThis.__gtaRedLight = redLight; scene.add(redLight.group); // rosse buurt Nieuwstad: raamvitrines, neon, scooters, kijkers (+4 draw calls)
+  const redLight = createRedLight(city, positions); globalThis.__gtaRedLight = redLight; scene.add(redLight.group); collisionPolygons.push(...redLight.collisionPolygons); // rosse buurt Nieuwstad: raamvitrines, neon, scooters, kijkers (+4 draw calls)
   lt('redLight');
   const roadDetailsGroup = buildRoadDetails(city).group; scene.add(roadDetailsGroup);
   lt('roadDetails');

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { buildMuseum, mergeSouth } from '../src/landmarks-south.js';
+import { buildMuseum, mergeSouth, museumSolids } from '../src/landmarks-south.js';
 import { bboxOf, pointInPolygon } from '../src/lib/polygon.js';
 
 const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
@@ -113,5 +113,23 @@ describe('Groninger Museum', () => {
     glow.material.onBeforeCompile(sh);
     expect(sh.fragmentShader).toContain('windowGate(');
     expect(sh.uniforms.uHour).toBeTruthy();
+  });
+});
+
+describe('Groninger Museum: botsing', () => {
+  const solids = museumSolids(city);
+  const inSolid = (x, z) => solids.some((r) => pointInPolygon([x, z], r));
+  it('heeft botsingsringen voor de gronddelen (gesloten)', () => {
+    expect(solids.length).toBeGreaterThan(8);
+    for (const r of solids) expect(r[0]).toEqual(r.at(-1));
+  });
+  it('de gouden toren en de baksteenvleugel zijn massief, de passage is vrij', () => {
+    const toren = centre(union(parts.get('toren').filter((p) => p.box.min.y < 0.1)));
+    expect(inSolid(toren.x, toren.z)).toBe(true);
+    const brick = centre(union(parts.get('baksteen')));
+    expect(inSolid(brick.x, brick.z)).toBe(true);
+    // lokale passage u -19,6 … -12,4 (tussen westvleugel en entree) op v = 0: midden vrij
+    const lu = centre(union(parts.get('luchtbrug')));
+    expect(inSolid(lu.x, lu.z)).toBe(false);
   });
 });

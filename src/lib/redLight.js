@@ -5,6 +5,9 @@ import { createRoadIndex } from './nearestRoad.js';
 import { streetEdge } from './streetEdge.js';
 import { cumulative, pointAlong } from './roadGraph.js';
 import { distToSegment } from './polygon.js';
+import { wallPlanes, layoutPlane } from './facadeLayout.js';
+import { decodeFc, styleFromYear } from './facadeClass.js';
+import { photoLayout, groundWithPhoto } from './facadeStyleData.js';
 
 /** Straten (OSM-naam) met de kans dat een gevelzijde ramen krijgt (per zijde, zodat ze in rijtjes staan). `near`: alleen het stuk binnen `within` m van die straat. */
 export const STREETS = [
@@ -171,3 +174,34 @@ export function stepWalker(w, paths, dt) {
 export const walkerCount = (total, night) => Math.round(total * (0.12 + 0.88 * Math.min(1, Math.max(0, night))));
 /** Aantal zichtbare portiekfiguren: pas 's avonds. */
 export const loiterCount = (total, night) => (night < 0.25 ? 0 : Math.max(1, Math.round(total * Math.min(1, night))));
+
+/**
+ * Plek van de echte voordeur van de gevelgenerator (facadegen.js) langs gevelzijde `e` ({a, u, n, length}) van pand `b`:
+ * afstand t (m vanaf e.a) of null. Zelfde muurvlak, indeling (layoutPlane) en deur-as als de shader. `positions` = de
+ * gedecodeerde bouwdata (meters); zonder (tests) of zonder bijpassend vlak: null.
+ */
+export function doorPositionOnEdge(b, e, positions) {
+  if (!positions || b.wallStart == null || !b.wallCount) return null;
+  const fc = decodeFc(b.fc);
+  const style = fc?.facade_style ?? styleFromYear(b.bouwjaar, b.id);
+  const ph = photoLayout(b.ps);
+  const g0 = fc ? Number(fc.ground_floor_type.slice(1)) - 1 : -1;
+  const g = g0 >= 0 ? groundWithPhoto(g0, style, ph.shop) : g0;
+  const { planes } = wallPlanes(positions.subarray(b.wallStart, b.wallStart + b.wallCount));
+  let best = null, bd = Infinity;
+  for (const p of planes) {
+    if (Math.abs(p.nx * e.n[0] + p.nz * e.n[1]) < 0.98 || p.nx * e.n[0] + p.nz * e.n[1] < 0) continue; // andere kant of richting
+    const cx = e.a[0] + e.u[0] * e.length / 2, cz = e.a[1] + e.u[1] * e.length / 2;
+    const off = Math.abs(cx * p.nx + cz * p.nz - p.d);
+    const along = cx * p.dx + cz * p.dz;
+    const gap = Math.max(0, p.u0 - along, along - (p.u0 + p.len));
+    const dist = off + gap;
+    if (dist < bd) { bd = dist; best = p; }
+  }
+  if (!best || bd > 1) return null;
+  const lay = layoutPlane(best, { style, gType: g >= 0 ? g : 0, id: b.id, bayW: ph.bayW, floorH: ph.floorH });
+  if (!lay.nBays) return null;
+  const u = best.u0 + (lay.doorBay + 0.5 + lay.shift) * lay.bayW;
+  const px = best.nx * best.d + best.dx * u, pz = best.nz * best.d + best.dz * u;
+  return (px - e.a[0]) * e.u[0] + (pz - e.a[1]) * e.u[1];
+}
