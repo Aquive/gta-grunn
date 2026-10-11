@@ -195,6 +195,11 @@ async function main() {
     city.props = fixed.props;
     for (const f of fixed.unmatched) console.warn('plaatsfix zonder treffer:', f);
   }
+  { // bewegwijzering (scripts/build-wegwijzers.mjs): wegwijzers en fietsknooppunten delen de verkeersbordenmesh; ?wegwijzers=0 = uit
+    if (new URLSearchParams(location.search).get('wegwijzers') !== '0') {
+      try { const r = await fetch('./wegwijzers.json'); if (r.ok) city.props = city.props.concat((await r.json()).props ?? []); } catch { /* optioneel */ }
+    }
+  }
   { // GTFS: officiële haltenamen op de abri's en echt lijnnummer + bestemming op de bussen (OSM blijft terugval)
     const gtfs = await gtfsP;
     if (gtfs) applyGtfsStopNames(city.props ?? [], gtfs, 40, city.busRoutes ?? []);
