@@ -377,7 +377,7 @@ export function buildHouseboats(list, ctx) {
   const glow = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.7, emissive: '#ffc46a', emissiveIntensity: 0 });
   glow.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vGlow;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vGlow;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, vGlow);');
   };
   glow.customProgramCacheKey = () => 'houseboat-glow';
   const bodyMat = glow;

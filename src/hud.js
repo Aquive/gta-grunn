@@ -121,8 +121,9 @@ export function createHud(city, { range = 220 } = {}) {
       }
       if (wdLabels.length) {
         const R = range * 1.1, c = Math.cos(car.heading), sn = Math.sin(car.heading);
+        const wdAvoid = landmarks.filter((b) => b.footprint?.length && landmarkLabel(b.landmark)).map((b) => ({ label: landmarkLabel(b.landmark), x: b.footprint[0][0], z: b.footprint[0][1] }));
         g.font = '10px system-ui'; g.lineWidth = 2; g.lineJoin = 'round'; g.strokeStyle = '#0b0e12'; g.fillStyle = '#e8dcae';
-        for (const m of pickLabels(wdLabels, scale, { minGapPx: 48, charPx: 5, lineH: 12, view: { minX: car.x - R, maxX: car.x + R, minZ: car.z - R, maxZ: car.z + R } }).slice(0, 6)) {
+        for (const m of pickLabels(wdLabels, scale, { minGapPx: 48, charPx: 5, lineH: 12, avoid: wdAvoid, avoidCharPx: 5, view: { minX: car.x - R, maxX: car.x + R, minZ: car.z - R, maxZ: car.z + R } }).slice(0, 6)) {
           const dx = (m.x - car.x) * scale, dz = (m.z - car.z) * scale;
           const sx = dx * c + dz * sn, sy = -dx * sn + dz * c;
           if (Math.hypot(sx, sy) > W / 2 - 4 - m.label.length * 2) continue;

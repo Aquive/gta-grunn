@@ -90,3 +90,19 @@ describe('afgewezen gevellampen', () => {
     expect(mastFallbacks([{ x: 0, z: 0 }, { x: 2, z: 0 }], [])).toHaveLength(1);
   });
 });
+
+import { ceilingLampY, DECK_PLATE } from '../src/lib/brugVerlichting.js';
+describe('plafondlampen onder onderdoorgangen', () => {
+  it('hangt plat tegen de onderkant van het dek, niet eronder', () => {
+    expect(ceilingLampY(6)).toBeCloseTo(6 - DECK_PLATE);
+    expect(ceilingLampY(6)).toBeGreaterThan(6 - 0.85);
+  });
+  it('draait de lamp langs de richting van de doorgang', () => {
+    const lift = (x) => (x > 2 && x < 18 ? 5 : 0);
+    const { ceiling } = underpassLamps([{ a: [0, 0], b: [20, 0], hw: 3 }], lift, () => 0);
+    expect(ceiling.length).toBeGreaterThan(0);
+    for (const c of ceiling) expect(Math.abs(c.rot)).toBeCloseTo(0);
+    const v = underpassLamps([{ a: [0, 0], b: [0, 20], hw: 3 }], (x, z) => (z > 2 && z < 18 ? 5 : 0), () => 0).ceiling;
+    for (const c of v) expect(c.rot).toBeCloseTo(-Math.PI / 2);
+  });
+});
