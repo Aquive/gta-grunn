@@ -10,7 +10,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
 - [ ] Onderdoorgangen: Suikerzijdepad onder Laan 1940-1945 i.p.v. over de oprit. (agent `onderdoor`, Opus)
-- [ ] Gemeentebomen: rijbaanfilter in smalle straten, lege boomspiegels. (agent `bomen3`, Sonnet)
 - [ ] Bekijkmodus: camerabotsing, hoge torens, strings.js, borden/banners/gevelstenen bekijkbaar. (agent `bekijk2`, Sonnet)
 
 ## Licht
@@ -42,7 +41,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meubilair: bank-oriëntatie bij water/gevel alleen unit-getest; moderne/highway-lantaarn en afvalbak niet in beeld gecontroleerd; gaatjes in de bank zijn vlakjes (eventueel goedkopere texture).
 - [ ] Parkeervakken: tekst LADEN/LOSSEN kan op sommige vakken gespiegeld staan (kant −v niet overal de weg); symbolen alleen op ASCII-raster bekeken; visgraathoek vaste schatting; haaks neus-in/-uit willekeurig; `parkeervakken.json` hangt af van `playArea`.
 - [ ] Wikidata: grote-pand-snap (≤40 m) kan een buurpand pakken; minimap mijdt alleen Wikidata-labels onderling.
-- [ ] Gemeentebomen: rijbaanfilter haalt 219 bomen weg (misschien te streng in smalle straten, `ROAD_EDGE_MARGIN`); boomspiegels zonder gemeenteboom binnen 3 m blijven leeg; maandelijks verversen met `npm run fetch:bomen`.
+- [ ] Gemeentebomen: 16 bomen nog weggefilterd (diep in rijbaan, `GEM_ROAD_EDGE_MARGIN` 2,5 m); 90 lege boomspiegels bewust leeg (gekapt/herplant); maandelijks verversen met `npm run fetch:bomen`.
 - [ ] Groninger Museum: Coop Himmelb(l)au met echte wiggen; trommel-kade alleen gemeten, niet in beeld (`?x=-6.6&z=800&h=0`).
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
