@@ -24,6 +24,16 @@ export const RESPAWN = [150, 400]; // m van de speler
 export const HIDDEN_ANGLE = (70 * Math.PI) / 180;
 export const STUN = 2;             // s stilstand na een aanrijding
 const BIKE_ROAD_SHIFT = 0.9;       // fietser op de rijbaan: extra naar rechts
+const BUS_AVG_SPEED = 5; // m/s gemiddeld incl. haltes (voor de keertijd)
+/**
+ * Keertijd (s) aan het routeeinde, zodat een route niet vaker bussen langs stuurt dan de dienstregeling (`perHour` ritten/u
+ * voor deze richting). Routes zijn tot het speelgebied geknipt (~2 km), dus zonder keertijd rijdt één bus 10x per uur heen en
+ * weer en staan er in de binnenstad tientallen bussen per uur op dezelfde as. Onbekende frequentie: geen keertijd.
+ */
+export function busLayover(perHour, count, length) {
+  if (!(perHour > 0)) return 0;
+  return Math.max(0, Math.round(3600 * count / perHour - length / BUS_AVG_SPEED));
+}
 const BUS_SPACING = 40; // m: minimale onderlinge afstand van twee bussen op dezelfde lijn bij het plaatsen
 const STOP_RADIUS = 12, GTFS_STOP_RADIUS = 20, DWELL = 4;
 export const TAXI_DWELL = 5;       // s stilstand bij een standplaats
@@ -187,7 +197,8 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     // OSM-/abri-haltes langs de route en de GTFS-haltes van de lijn (eigen richting, dus de goede straatkant); haltes < 15 m na elkaar tellen als één
     const stopAt = [...proj([...(r.stops ?? []), ...stops].filter((p) => !p.shelter || onRightOf(points, p)), STOP_RADIUS), ...proj(r.gtfsStops ?? [], GTFS_STOP_RADIUS)]
       .sort((a, b) => a - b).filter((t, i, all) => i === 0 || t - all[i - 1] >= 15);
-    return { ref: r.ref ?? null, label: r.label ?? null, points, cum, length: cum.at(-1), stops: stopAt, count: Math.max(1, r.count ?? 1) };
+    const count = Math.max(1, r.count ?? 1), length = cum.at(-1);
+    return { ref: r.ref ?? null, label: r.label ?? null, points, cum, length, stops: stopAt, count, layover: busLayover(r.perHour, count, length) };
   });
 
   const agents = [];
@@ -196,7 +207,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   let id = 0;
   const make = (kind) => { const myId = id++; return { id: myId, kind, taxi: kind === 'car' && isTaxi(myId), x: 0, z: 0, heading: 0, speed: 0, edge: -1, t: 0, target: -1, route: -1,
     prevX: 0, prevZ: 0, prevHeading: 0, stun: 0, lat: 0, ox: 0, oz: 0, wait: 0, ghost: 0, dwell: 0, nextStop: 0, retry: 0, pendingShift: 0,
-    cntEdge: -1, excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false, indicator: 0, braking: false, removed: false, ...look(kind, myId) }; };
+    cntEdge: -1, layover: 0, excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false, indicator: 0, braking: false, removed: false, ...look(kind, myId) }; };
   /** Carrosserie (maten) en rijstijl per agent, deterministisch op id (lib/carModels.js). */
   function look(kind, myId) {
     if (kind !== 'car') return { style: FIXED_STYLE };
@@ -535,7 +546,8 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       }
       if (a.kind === 'bus') {
         const r = routes[a.route];
-        if (a.dwell > 0) { a.dwell -= dt; vmax = 0; if (a.dwell <= 0) a.nextStop = a.nextStop + 1 < r.stops.length ? a.nextStop + 1 : -1; }
+        if (a.layover > 0) { a.layover -= dt; vmax = 0; }
+        else if (a.dwell > 0) { a.dwell -= dt; vmax = 0; if (a.dwell <= 0) a.nextStop = a.nextStop + 1 < r.stops.length ? a.nextStop + 1 : -1; }
         else if (a.nextStop >= 0) {
           const d = r.stops[a.nextStop] - a.t;
           if (d < -2) a.nextStop = a.nextStop + 1 < r.stops.length ? a.nextStop + 1 : -1;
@@ -574,7 +586,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
           a.t = r.length;
           const st = pointAlong(r.points, r.cum, 0, P);
           if (outOfView(st.x, st.z, ref) || Math.hypot(st.x - ref.x, st.z - ref.z) > RESPAWN[1]) {
-            a.t = 0; a.nextStop = r.stops.length ? 0 : -1;
+            a.t = 0; a.nextStop = r.stops.length ? 0 : -1; a.layover = r.layover;
             const p = place(a); a.heading = headingOf(p.dx, p.dz);
             a.prevX = a.x; a.prevZ = a.z; a.prevHeading = a.heading;
             continue;

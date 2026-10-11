@@ -65,7 +65,9 @@ export function matchBusRoute(route, gtfs) {
   const line = gtfs?.lines?.find((l) => normRef(l.ref) === normRef(route.ref));
   if (!line || !line.dirs.length) return fallback;
   let best = null;
-  for (const d of line.dirs) {
+  // Richtingen zonder ritten (bv. 'Hoogkerk dorp' van lijn 8) zijn geen echte dienst: alleen als er niets anders is.
+  const active = line.dirs.filter((d) => d.perHour > 0);
+  for (const d of active.length ? active : line.dirs) {
     const order = orderScore(route.points, d.stops, gtfs.stops);
     const score = 3 * nameOverlap(d.headsign, ends.to) - 2 * nameOverlap(d.headsign, ends.from)
       + (order == null ? 0 : 3 * order) + 0.1 * Math.log1p(d.perHour);
