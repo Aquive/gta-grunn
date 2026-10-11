@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Bomen: echte impostor i.p.v. overgang op 120 m; ronde belichting bladkaartjes. (agent `impostor`, Opus)
 - [ ] Props/borden/geveldetails per tegel cullen. (agent `propcull`, Opus)
+- [ ] Trompkade-asfalt over klinker; talud onderdoorgang Laan 1940-1945 zuidkant. (agent `trompkade`, Sonnet)
 
 ## Licht
 - [ ] `surfaceY`-index: elk item moet hoogte ≤ zijn `y` hebben (vroeg stoppen); `createRoadIndex` geeft `ncells` naast `cells` — wie `cells` wijzigt moet `ncells` meenemen.
