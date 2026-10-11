@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] buildings.bin (10 MB) verkleinen (v6) en tegels streamen. (agent `streamen`, Opus)
 - [ ] Inritten: bestrating op hellingen, tredes aan uiteinden, gemiste uitritten. (agent `inritten2`, Sonnet)
+- [ ] LOD geparkeerde auto's (~840k driehoeken) en onbekende MeshStandardMaterial-mesh (342k, 38 draws). (agent `parkeerlod`, Sonnet)
 
 ## Licht
 - [ ] Schaduw/seizoen: werpers >45 m (Martinitoren) of >600 m zonwaarts vallen bij heel lage zon buiten het frustum; 3–6° breder testen; lage-zon-lichtbijsturing (`LOW_SUN_SKY`/`LOW_SUN_SUN` in `dayclock.js`) is een smaakkeuze.
