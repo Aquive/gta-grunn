@@ -19,6 +19,12 @@ export function createHud(city, { range = 220 } = {}) {
   });
   const roadIndex = createRoadIndex(city.roads);
   const arrows = onewayMapArrows(city.roads);
+  // Omhullende per water/weg (minimap tekent alleen wat binnen de cirkel kan vallen; was elk frame de hele stad)
+  const boxOf = (pts, pad = 0) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of pts) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (p[1] < b) b = p[1]; if (p[1] > d) d = p[1]; } return [a - pad, b - pad, c + pad, d + pad]; };
+  const mapWater = city.water.filter((w) => w.polygon).map((w) => ({ pts: w.polygon, box: boxOf(w.polygon) }));
+  const mapRoads = city.roads.filter((r) => r.group === 'road').map((r) => ({ r, box: boxOf(r.points, r.width / 2) }));
+  const landmarks = city.buildings.filter((b) => b.landmark);
+  const inView = (box, x, z, R) => box[0] <= x + R && box[2] >= x - R && box[1] <= z + R && box[3] >= z - R;
   let wdLabels = null; // Wikidata-namen als aanvulling op de landmarklabels (lazy: wikidata.json is dan geladen)
   const signEl = document.getElementById('streetsign');
   const clockEl = document.getElementById('clock');
@@ -50,16 +56,17 @@ export function createHud(city, { range = 220 } = {}) {
       g.rotate(-car.heading);
       g.translate(-car.x * scale, -car.z * scale);
 
+      const view = (W / 2 + 4) / scale; // wereldstraal van de cirkel (+4 px marge voor lijndikte)
       g.fillStyle = '#2f6f7a';
-      for (const w of city.water) {
-        if (!w.polygon) continue;
+      for (const { pts, box } of mapWater) {
+        if (!inView(box, car.x, car.z, view)) continue;
         g.beginPath();
-        w.polygon.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale)));
+        pts.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale)));
         g.fill();
       }
       g.strokeStyle = '#d8d2c4'; g.lineCap = 'round';
-      for (const r of city.roads) {
-        if (r.group !== 'road') continue;
+      for (const { r, box } of mapRoads) {
+        if (!inView(box, car.x, car.z, view)) continue;
         g.lineWidth = Math.max(1, r.width * scale);
         g.beginPath();
         r.points.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale)));
@@ -87,8 +94,7 @@ export function createHud(city, { range = 220 } = {}) {
       }
       g.fillStyle = '#f0c040';
       const labelled = new Set();
-      for (const b of city.buildings) {
-        if (!b.landmark) continue;
+      for (const b of landmarks) {
         const [x, z] = b.footprint[0];
         g.beginPath(); g.arc(x * scale, z * scale, 3, 0, Math.PI * 2); g.fill();
         const label = landmarkLabel(b.landmark);

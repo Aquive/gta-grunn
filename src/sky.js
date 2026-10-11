@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { modeAt, MODES } from './daycycle.js';
 import { scrollWater } from './materials.js';
 import { skyDirs } from './lib/dayclock.js';
+import { fpsOpt } from './lib/fpsOpt.js';
 
 const SKY_R = 1400, CLOUD_COUNT = 40, CLOUD_Y = 300, CLOUD_SPAN = 1600;
 
@@ -113,19 +115,37 @@ export function createSky(scene, renderer, env = skyEnvironment(renderer)) {
   group.add(dome);
 
   const cloudMat = new THREE.MeshBasicMaterial({ map: cloudTexture(), transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  // Alle wolken in één mesh (was 40 losse vlakken = 40 draw calls). Zelfde kleur/opacity voor alle wolken, dus de
+  // volgorde van over elkaar mengen maakt niet uit; de hoekpunten volgen de camera elk frame (40×4 punten).
   const clouds = [];
   let s = 11;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const count = typeof location !== 'undefined' && new URLSearchParams(location.search).get('clouds') === '0' ? 0 : CLOUD_COUNT;
+  const parts = [];
+  const rot = new THREE.Object3D();
   for (let i = 0; i < count; i++) {
     const size = 160 + rnd() * 220;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), cloudMat);
-    m.rotation.x = -Math.PI / 2;
-    m.rotation.z = rnd() * Math.PI;
+    const g = new THREE.PlaneGeometry(size, size);
+    rot.rotation.set(-Math.PI / 2, 0, rnd() * Math.PI);
+    rot.updateMatrix();
+    g.applyMatrix4(rot.matrix);
+    parts.push(g);
+    clouds.push({ bx: (rnd() - 0.5) * CLOUD_SPAN, bz: (rnd() - 0.5) * CLOUD_SPAN });
+  }
+  let cloudPos = null, cloudBase = null;
+  const loose = fpsOpt() ? null : parts.map((g) => { const m = new THREE.Mesh(g, cloudMat); m.renderOrder = -900; m.frustumCulled = false; group.add(m); return m; }); // ?fpsopt=0: 40 losse vlakken (A/B)
+  if (count && !loose) {
+    const geo = mergeGeometries(parts);
+    for (const g of parts) g.dispose();
+    cloudPos = geo.attributes.position;
+    cloudPos.setUsage(THREE.DynamicDrawUsage);
+    cloudBase = Float32Array.from(cloudPos.array);
+    for (let i = 0; i < clouds.length; i++) for (let v = i * 12, e = v + 12; v < e; v += 3) { cloudPos.array[v] += clouds[i].bx; cloudPos.array[v + 1] += CLOUD_Y; cloudPos.array[v + 2] += clouds[i].bz; }
+    const m = new THREE.Mesh(geo, cloudMat);
+    m.name = 'wolken';
     m.renderOrder = -900;
     m.frustumCulled = false;
     group.add(m);
-    clouds.push({ m, bx: (rnd() - 0.5) * CLOUD_SPAN, bz: (rnd() - 0.5) * CLOUD_SPAN });
   }
   scene.add(group);
 
@@ -135,10 +155,18 @@ export function createSky(scene, renderer, env = skyEnvironment(renderer)) {
   dome.onBeforeRender = (r, sc, cam) => {
     dome.position.copy(cam.position);
     dome.updateMatrixWorld();
-    for (const c of clouds) {
-      c.m.position.set(cam.position.x + wrap(c.bx + drift - cam.position.x), CLOUD_Y, cam.position.z + wrap(c.bz - cam.position.z));
-      c.m.updateMatrixWorld();
+    if (loose) {
+      for (let i = 0; i < clouds.length; i++) loose[i].position.set(cam.position.x + wrap(clouds[i].bx + drift - cam.position.x), CLOUD_Y, cam.position.z + wrap(clouds[i].bz - cam.position.z)), loose[i].updateMatrixWorld();
+      return;
     }
+    if (!cloudPos) return;
+    const a = cloudPos.array;
+    for (let i = 0; i < clouds.length; i++) {
+      const c = clouds[i];
+      const cx = cam.position.x + wrap(c.bx + drift - cam.position.x), cz = cam.position.z + wrap(c.bz - cam.position.z);
+      for (let v = i * 12, e = v + 12; v < e; v += 3) { a[v] = cloudBase[v] + cx; a[v + 1] = cloudBase[v + 1] + CLOUD_Y; a[v + 2] = cloudBase[v + 2] + cz; }
+    }
+    cloudPos.needsUpdate = true;
   };
 
   let dirsAt = NaN;
