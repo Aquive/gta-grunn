@@ -64,7 +64,7 @@ describe('woonboten', () => {
   it('per cel een LOD: detail dichtbij, dozen verder weg, niets voorbij de mist', () => {
     expect(res.lods.length).toBeGreaterThan(0);
     const lod = res.lods[0];
-    expect(lod.levels.map((l) => l.distance)).toEqual([0, 220, 750]);
+    expect(lod.levels.map((l) => l.distance)).toEqual([0, 300, 800]);
     const tris = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n += m.geometry.attributes.position.count / 3; }); return n; };
     expect(tris(lod.levels[1].object)).toBeLessThan(tris(lod.levels[0].object) / 8);
     expect(tris(lod.levels[2].object)).toBe(0);
@@ -80,7 +80,9 @@ describe('woonboten', () => {
     expect(bad).toBe(0);
   });
   it('ramen: een deel verlicht, een deel niet', () => {
-    expect(res.meshes.find((m) => m.name === 'woonboot-ramen-licht')).toBeTruthy();
+    const g = res.meshes.find((m) => m.name === 'woonboten').geometry.attributes.glow;
+    const sum = g.array.reduce((a, b) => a + b, 0);
+    expect(sum).toBeGreaterThan(0); expect(sum).toBeLessThan(g.count);
     expect(res.meshes.find((m) => m.name === 'woonboten')).toBeTruthy(); // donker glas zit in de romp-mesh
     expect(res.glow.emissive.getHexString()).toBe('ffc46a');
   });

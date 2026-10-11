@@ -8,9 +8,9 @@ import { hash01 } from './lib/quays.js';
 import { GROUND } from './layers.js';
 
 /** Celgrootte (m) waarin de woonboten tot meshes worden samengevoegd (frustum culling per cel). */
-export const CELL = 160;
+export const CELL = 320;
 /** LOD-afstanden (m): volledig detail tot LOD_NEAR, dozen tot LOD_FAR_END (mist begint op 350 m, dicht op 1100 m). */
-export const LOD_NEAR = 220, LOD_FAR_END = 750;
+export const LOD_NEAR = 300, LOD_FAR_END = 800;
 export const HB_TYPES = ['ark', 'schip', 'modern'];
 
 const HULL = ['#1f3a2c', '#1a1c1e', '#233f66', '#8e2f27', '#6e5238', '#2d4a3e'];
@@ -366,20 +366,28 @@ export function buildHouseboats(list, ctx) {
   }
   const mk = (geos, mat, name, c) => {
     if (!geos.length) return null;
+    for (const g of geos) if (!g.attributes.glow) g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(g.userData.lit ? 1 : 0), 1));
     const geo = mergeGeometries(geos, false);
     geo.translate(-c.cx, 0, -c.cz); // lokaal t.o.v. het celmidden, want THREE.LOD meet de afstand tot zijn positie
     const key = c.key, m = new THREE.Mesh(geo, mat);
     m.name = name; m.userData.cell = key; m.receiveShadow = true;
     return m;
   };
-  const glow = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.15, metalness: 0.1, emissive: '#ffc46a', emissiveIntensity: 0 });
-  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.75 });
+  // één materiaal: verlicht glas draagt vertex-attribuut `glow` = 1, de emissive (dagcyclus) geldt alleen daar
+  const glow = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.7, emissive: '#ffc46a', emissiveIntensity: 0 });
+  glow.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = emissive * vGlow;');
+  };
+  glow.customProgramCacheKey = () => 'houseboat-glow';
+  const bodyMat = glow;
   // per cel een LOD: dichtbij alle detail (2 meshes: romp+donker glas, verlicht glas), op afstand dozen (1 mesh),
   // verder dan LOD_FAR_END niets (mist is dan al dicht). three culled elke cel op zijn omhullende bol.
   const meshes = [], lods = [];
   for (const c of cells.values()) {
     c.cx = c.sx / c.n; c.cz = c.sz / c.n;
-    const near = [mk([...c.body, ...c.glass], bodyMat, 'woonboten', c), mk(c.lit, glow, 'woonboot-ramen-licht', c)].filter(Boolean);
+    for (const g of c.lit) g.userData.lit = true;
+    const near = [mk([...c.body, ...c.glass, ...c.lit], bodyMat, 'woonboten', c)].filter(Boolean);
     const far = mk(c.far, bodyMat, 'woonboten-ver', c);
     if (!near.length) continue;
     meshes.push(...near, far);
