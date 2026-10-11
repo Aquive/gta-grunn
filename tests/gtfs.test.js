@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseCsvLine, headerIndex, toSeconds, splitStopName, destinationLabel, resolveHeadsign, cleanStopName, boundsToLatLon, activeServices, typicalWeekday, buildGtfsLines } from '../src/lib/gtfs.js';
+import { parseCsvLine, headerIndex, toSeconds, splitStopName, destinationLabel, resolveHeadsign, cleanStopName, boundsToLatLon, activeServices, typicalWeekday, representativeDays, buildGtfsLines } from '../src/lib/gtfs.js';
 import { project } from '../src/lib/coords.js';
 
 describe('gtfs csv en namen', () => {
@@ -45,6 +45,14 @@ describe('gtfs dienstregeling', () => {
   it('typische werkdag is een dinsdag binnen de feed', () => {
     expect(typicalWeekday('20261010', '20261212')).toBe('20261013');
     expect(typicalWeekday('20261010', '20261011')).toBe('20261010');
+  });
+  it('representatieve week: mediane week, niet de dunne eerste weken', () => {
+    const rows = [];
+    const add = (date, n) => { for (let i = 0; i < n; i++) rows.push({ service_id: `${date}-${i}`, date, exception_type: '1' }); };
+    // week 1 (di 13-10) dun, week 2 (20-10) en 3 (27-10) vol, week 4 (3-11) het volst
+    [['20261013', 100], ['20261017', 50], ['20261018', 40], ['20261020', 300], ['20261024', 200], ['20261025', 180], ['20261027', 310], ['20261031', 210], ['20261101', 190], ['20261103', 500], ['20261107', 400], ['20261108', 380]].forEach(([d, n]) => add(d, n));
+    expect(representativeDays(rows, '20261010', '20261110')).toEqual({ wk: '20261020', sa: '20261024', su: '20261025' });
+    expect(representativeDays([], '20261010', '20261011')).toEqual({ wk: '20261010', sa: '20261014', su: '20261015' });
   });
   it('bouwt lijnen, richtingen, frequentie en haltevolgorde', () => {
     const p = project(53.2194, 6.5665);
