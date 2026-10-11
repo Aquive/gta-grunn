@@ -8,15 +8,16 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Straatmaterialen: echte keienstraten binnen de diepenring (Martinikerkhof, Hoge der A, Turftorenstraat, Broerstraat, A-Kerkhof?) in `streetProfiles.js`; erf binnen de diepenring is overal baksteen (ook tuinen); straten op de diepenringrand houden tegels; contextring en zijkant brugdekken nog effen; rijsporen kloppen niet op eenrichting/brede wegen; baksteen leest egaal op >30 m; Trompkade-overlap. (agent `keien`, Sonnet)
 - [ ] Verkeersbundel (agent `verkeer3`, Sonnet):
   - [ ] Buslijnen: lijn 8 terugrichting heet "Hoogkerk dorp" (0 ritten/u); lijnen 1/3/4/10 delen dezelfde as door de binnenstad (veel bussen op één straat?); display-atlas 28 tegels (~30 MB GPU) verkleinen.
   - [ ] Verkeer (VCP): 3 OSM-afslagverboden komen niet op de graaf (Vismarkt, Paterswoldseweg/Eeldersingel, Hereweg-zuid) + 2 overgeslagen (richting onduidelijk): nalopen. Laadtijd na VCP opnieuw meten op rustige machine.
   - [ ] Busrijstrook Gedempte Zuiderdiep na `oneway:psv=no` controleren (bussen mogelijk verschoven).
-- [ ] **[G]** Bussen verfijnder (`src/bus-mesh.js`, turquoise kleuren houden): afgeronde hoeken/dakrand, echte low-floor-vorm (lage instap, verhoogde achterkant), dubbele schuifdeuren met glas, ramen met stijlen en donkere rubbers, spiegelarmen, voorruit doorlopend tot laag, dakunits, wielkasten met wielen die draaien, koplamp-/achterlichtunits (emissive 's nachts), binnenverlichting 's nachts, eventueel gelede bus voor drukke lijnen; instanced, +≤2 draw calls. (agent `bus`, Sonnet)
 - [ ] Gemeente-WFS deel 2: verkeerslichten (83 centrum) vergelijken/aanvullen in `trafficSignals.js`; wandverlichting (364) en overspanningsverlichting (424) toevoegen (agent `licht2`, Sonnet).
 - [ ] **[G]** Weginrichting deel 2: zebrapaden, haaientanden, rand-/middenstrepen, fietsstroken en busbaan uit OSM op de BGT-rijbaan (agent `belijning`, Sonnet).
 
 ## Licht
+- [ ] Bus: livery-zwaai loopt over de ruiten; wielen sturen niet mee; geen derde deur; ~3.300 driehoeken per bus (LOD); gelede bus (18 m) vraagt ander agent-formaat in `traffic.js`.
 - [ ] Abri-borden: gemiddelde frequenties i.p.v. vertrektijden; rijrichting niet gebruikt (beide kanten van de weg kunnen dezelfde lijnenlijst tonen).
 - [ ] Woonboten: ~155k driehoeken (~880/boot) en nooit geculd (één mesh per materiaal) — LOD of per-tegel; ark-daken ~1 m boven de kade; loopplank snijdt soms de kademuur.
 - [ ] Rosse buurt: vitrines zonder botsing; raam kan een bestaande voordeur overlappen; portiekfiguren roken niet; Hoekstraat/Muurstraat (apart gebied, 400–600 m van de Nieuwstad) op lage dichtheid — nagaan of dat klopt met de werkelijkheid.
@@ -36,7 +37,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
-- [ ] Straatmaterialen: echte keienstraten binnen de diepenring (Martinikerkhof, Hoge der A, Turftorenstraat, Broerstraat, A-Kerkhof?) in `streetProfiles.js`; erf binnen de diepenring is overal baksteen (ook tuinen); straten op de diepenringrand houden tegels; contextring en zijkant brugdekken nog effen; rijsporen kloppen niet op eenrichting/brede wegen; baksteen leest egaal op >30 m; Trompkade-overlap.
 - [ ] Smalle middenbermen/verkeerseilanden (< 3 m tussen twee rijbanen) blijven nu laag; echte eilanden eventueel weer verhogen.
 - [ ] Politie volgt de VCP-regels niet (rijdt overal); politie alerter op voetgangersstraten. Eigen afslagverbod Prinsenstraat→Raamstraat (`VCP_TURN_OVERRIDES`) eventueel in OSM zelf melden. Sectorgrenzen zijn een benadering.
 - [ ] Verkeer: 0,28 % wielen nog op de stoep (kruispunten/wegeinden, geen apart bochtpad); bussen (2,55 m) volgen de auto-ligging; BGT-parkeervakken nog niet gebruikt; service/access=none op standaardligging.
