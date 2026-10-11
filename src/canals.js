@@ -414,7 +414,7 @@ export function buildCanals(city) {
   // woonboten (src/houseboats.js): 3 meshes voor alle boten, verlicht glas voor de dagcyclus
   const hbs = buildHouseboats(city.houseboats ?? [], { level, inWater: wetIndex.inWater, nearBridge: (x, z) => nearBridge(x, z, 1.5), quayTop: top });
   stats.houseboats = hbs.count; stats.houseboatsSkipped = hbs.skipped; stats.houseboatTypes = hbs.types;
-  for (const m of hbs.meshes) { m.renderOrder = RO_SUNKEN; group.add(m); }
+  for (const l of hbs.lods) { l.traverse((o) => { o.renderOrder = RO_SUNKEN; }); group.add(l); }
 
   const brick = new THREE.MeshStandardMaterial({ color: QUAY_COLOR, map: quayTexture(), roughness: 0.95 });
   const stone = new THREE.MeshStandardMaterial({ color: '#bdb5a6', roughness: 0.9 });
