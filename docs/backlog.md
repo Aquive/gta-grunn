@@ -8,6 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] **[G]** Weginrichting deel 2: zebrapaden, haaientanden, rand-/middenstrepen, fietsstroken en busbaan uit OSM op de BGT-rijbaan (agent `belijning`, Sonnet).
 - [ ] **[G]** Woonboten verbeteren: meer detail (ramen, deuren, dakranden, reling, plantenbakken, fietsen, loopplank, schoorsteen/kachelpijp) en meer variatie (vorm: ark/omgebouwd vrachtschip/tjalk, kleuren, hoogte, dakvorm); 's nachts verlichte ramen. (agent `woonboten`, Sonnet)
 - [ ] **[G]** Bekijkmodus + interactie-UI met infokaartjes uit `landmarkInfo.js` (Wikidata/RCE) (agent `bekijken`, Sonnet; zie Middel voor de volledige omschrijving).
 - [ ] **[G]** Nieuwstad als rosse buurt (Nieuwstad/Hoekstraat/Muurstraat, echte raamprostitutie in Groningen): rood verlichte ramen met vrouwen achter het raam (gekleed in lingerie/bodywear, niet expliciet, alleen 's avonds/nacht druk), rode neon/tl, enkele generieke seksshop/peepshow-gevels zonder echte namen, slenterende mannen/kijkers, af en toe een verdacht type in een portiek; geen naakt of seksuele handelingen in beeld. (agent `nieuwstad`, Sonnet)
@@ -70,7 +71,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Zwaar
 - [ ] **[G]** Weginrichting uit open data (samen met het eenrichtingspunt):
-  - verkeersborden op echte plek, met RVV-code en kijkrichting: NDW-verkeersbordendatabase (licentie/API controleren); OSM `traffic_sign` als aanvulling. (BGT-puntobjecten `bord`/`paal`/`straatmeubilair`/`vegetatieobject_punt` zijn in het centrum leeg — gemeente vult IMGeo-plus niet; getest 2026-10-10.)
+  - ~~verkeersborden~~ gedaan (NDW, 2026-10-11). (BGT-puntobjecten `bord`/`paal`/`straatmeubilair`/`vegetatieobject_punt` zijn in het centrum leeg — gemeente vult IMGeo-plus niet; getest 2026-10-10.)
   - bewegwijzering (ANWB-wegwijzers, fietsknooppunten): OSM `destination`/`guidepost`, knooppuntnetwerk; NDW-bron nagaan;
   - zebrapaden: OSM `crossing=zebra/marked/traffic_signals` (nodes en `footway=crossing`), tekenen op de BGT-rijbaan;
   - belijning: OSM `lanes`, `turn:lanes`, `cycleway=lane`, `busway`, haaientanden bij `give_way`; rand-/middenstrepen en fietsstroken per BGT-rijbaan;
