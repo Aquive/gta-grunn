@@ -8,6 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Verkeersborden uit de NDW-verkeersbordendatabase op echte plek met RVV-code en kijkrichting (agent `borden`, Sonnet).
 - [ ] **[G]** Eenrichtingsverkeer zichtbaar: C02/C03-borden + 'uitgezonderd fietsers' uit OSM `oneway`, pijlen op de weg en op minimap/kaart (agent `eenrichting`, Sonnet).
 - [ ] Parkeervakken uit de gemeente-WFS als markering (laag `MARKING`) + geparkeerde auto's in de vakken (agent `parkeren`, Sonnet).
 
@@ -30,7 +31,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
-- [ ] Verkeersborden uit de NDW-verkeersbordendatabase (spike `spikes/ndw-verkeersborden`: 372 in het centrum, OSM 0; stand ~2022, pictogram-onderborden ontbreken): fetch + instanced borden, eenrichting/zone 30 ijken. **Wacht op licentie** (zie vragen).
 - [ ] Abri's: lijnenlijst (lijnnummers + bestemming) uit `public/gtfs.json` op het bord/de haltepaal; 16 van de 34 abri's hebben nog geen GTFS-haltenaam. GTFS-feed loopt tot 2026-12-12 (`npm run fetch:gtfs -- --refresh`).
 - [ ] Straatmaterialen: echte keienstraten binnen de diepenring (Martinikerkhof, Hoge der A, Turftorenstraat, Broerstraat, A-Kerkhof?) in `streetProfiles.js`; erf binnen de diepenring is overal baksteen (ook tuinen); straten op de diepenringrand houden tegels; contextring en zijkant brugdekken nog effen; rijsporen kloppen niet op eenrichting/brede wegen; baksteen leest egaal op >30 m; Trompkade-overlap.
 - [ ] **[G]** Politieauto's naar Nederlandse modellen: herkenbare carrosserieën (bv. VW Touran/Passat Variant/Golf Variant, BMW 3-serie Touring, Ford Focus Wagon, VW Transporter/Mercedes Vito-bus); Nederlandse striping (blauw/geel retroreflecterend 'Battenburg'-blokpatroon op wit, 'POLITIE' op motorkap/flanken, politielogo), blauwe lichtbalk + koplampflitsers, 's nachts reflectie; variatie per eenheid; generiek, geen merklogo's.
@@ -80,8 +80,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Eindreview van de hele branch (Opus) en afronden van fase 1.
 
 ## Vragen aan de gebruiker
-- NDW-verkeersbordendatabase heeft geen expliciete licentie (RWS-kopieën CC0): mogen we hem gebruiken met bronvermelding, of eerst navragen bij info@ndw.nu? Zelfde vraag voor de ArcGIS-lagen van de gemeente (abri's, reclamemeubilair, lichtmastmateriaal).
-- Kleur van de stadsbus: nu rood (aanname), GTFS geeft Qbuzz-groen #50af46. Welke kleurstelling rijdt er echt? (`BUS_COLORS` in `src/bus-mesh.js`)
 - Mapillary-licentie (CC BY-SA): mogen afgeleide gevelkleuren/foto's mee in de publieke versie?
 - Publiceren op GitHub Pages: repo en toestemming om te pushen.
 - Ondertitel "Stad in de steigers" op het titelscherm vervangen?

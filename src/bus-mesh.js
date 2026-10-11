@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Voorkant = -z, rechterkant (deuren) = +x. Geen lichtkegels/SpotLights. Herbruikbaar voor een bestuurbare bus.
 
 export const BUS = { length: 12, hw: 1.24, hl: 5.98, roof: 2.94, axles: [-3.1, 3.6], doors: [-4.7, -0.9] };
-export const BUS_COLORS = { paint: '#c4202b', plinth: '#8a1219', cream: '#f4f1e6', glass: '#05080a' };
+export const BUS_COLORS = { paint: '#50af46', plinth: '#2f7a2a', cream: '#f4f1e6', glass: '#05080a' };
 export const BUS_MATERIAL_KEYS = ['body', 'glass', 'livery', 'display', 'lights'];
 
 const LIVERY = { w: 2048, h: 1024, sideR: [0, 0, 2048, 404], sideL: [0, 404, 2048, 404], front: [0, 808, 760, 208] };
@@ -69,7 +69,7 @@ export function createBusGeometries() {
   const { paint: P, plinth, glass: G } = BUS_COLORS;
   const body = [
     slab(hw + 0.006, hl + 0.006, 0.3, 0.28, 0.5, plinth),   // donkerdere plint rondom
-    slab(hw, hl, 0.3, 0.5, roof, P),                          // turquoise romp + dak
+    slab(hw, hl, 0.3, 0.5, roof, P),                          // Qbuzz-groene romp + dak
     box(1.9, 0.14, 4.4, 0, 0.22, 0, '#16181a'),               // onderstel
     box(1.3, 0.16, 2.6, 0, roof + 0.08, 1.2, '#d9dedf'),      // airco-unit
     box(0.5, 0.05, 0.7, 0, roof + 0.025, -2.4, '#d9dedf'),    // dakluik
