@@ -263,6 +263,7 @@ async function main() {
   scene.add(buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex).group);
   const gulls = createSeagulls(city); scene.add(gulls.group);
   const grid = createGrid(collisionPolygons, 50);
+  peds.setGrid(grid);
   const police = createPoliceSystem(city, grid); scene.add(police.group);
   const wrongWay = createWrongWayWatch(city.roads);
   const pedZone = createPedZoneWatch(city.roads);

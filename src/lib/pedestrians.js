@@ -75,7 +75,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
   const peds = [];
   for (let i = 0; i < (areas.length ? count : 0); i++) {
     peds.push({ id: i, area: -1, x: 0, z: 0, heading: 0, prevX: 0, prevZ: 0, prevHeading: 0, speed: 0,
-      t: 0, tt: 0, lat: 0, tx: 0, tz: 0, ox: 0, oz: 0, cooldown: 0, retry: 0, stopped: false, pace: 1 });
+      t: 0, tt: 0, lat: 0, tx: 0, tz: 0, ox: 0, oz: 0, cooldown: 0, hold: 0, retry: 0, stopped: false, pace: 1 });
   }
   let ref0 = center ? { x: center.x, z: center.z } : null;
   const P = { x: 0, z: 0, dx: 0, dz: 0 };
@@ -176,6 +176,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
 
       // speler: aanrijding (binnen de straal) of stoppen (binnen 3 m)
       p.stopped = false;
+      if (p.hold > 0) { p.hold -= dt; p.stopped = true; } // schrikt (volger aangereden): blijft even staan
       if (player && Math.abs(p.x - player.x) < 8 && Math.abs(p.z - player.z) < 8) {
         const d = distToPlayer(p.x, p.z, player);
         if (d < PED.radius) {
