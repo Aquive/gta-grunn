@@ -13,6 +13,7 @@ import { bendPath, roundCorners, scanKerbs, densify, busProfile } from './carria
 import { createNearPool, boxOfPoints } from './nearPool.js';
 import { rectIntersectsPolygon, distToSegment } from './polygon.js';
 import { BUS_FRONT_DOOR } from './busDims.js';
+import { boardingPlan } from './busBoarding.js';
 import { junctionNodes, clearStop } from './busStopClear.js';
 import { approachesFromRight, mustStopForSignal, turnIndicator } from './trafficSignals.js';
 
@@ -38,7 +39,7 @@ export function busLayover(perHour, count, length) {
   return Math.max(0, Math.round(3600 * count / perHour - length / BUS_AVG_SPEED));
 }
 const BUS_SPACING = 40; // m: minimale onderlinge afstand van twee bussen op dezelfde lijn bij het plaatsen
-const STOP_RADIUS = 12, GTFS_STOP_RADIUS = 20, DWELL = 4;
+const STOP_RADIUS = 12, GTFS_STOP_RADIUS = 20;
 export const TAXI_DWELL = 5;       // s stilstand bij een standplaats
 const TAXI_STAND_RADIUS = 25, TAXI_COOLDOWN = 90, KERB = 0.6;
 /**
@@ -231,7 +232,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   let player0 = center ? { x: center.x, z: center.z, heading: center.heading ?? 0 } : null;
   let id = 0;
   const make = (kind) => { const myId = id++; return { id: myId, kind, taxi: kind === 'car' && isTaxi(myId), x: 0, z: 0, heading: 0, speed: 0, edge: -1, t: 0, target: -1, route: -1,
-    prevX: 0, prevZ: 0, prevHeading: 0, stun: 0, lat: 0, ox: 0, oz: 0, wait: 0, ghost: 0, dwell: 0, nextStop: 0, retry: 0, pendingShift: 0,
+    prevX: 0, prevZ: 0, prevHeading: 0, stun: 0, lat: 0, ox: 0, oz: 0, wait: 0, ghost: 0, dwell: 0, dwellTotal: 0, board: 0, alight: 0, nextStop: 0, retry: 0, pendingShift: 0,
     cntEdge: -1, pe: -1, layover: 0, excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false, indicator: 0, braking: false, removed: false, ...look(kind, myId) }; };
   /** Carrosserie (maten) en rijstijl per agent, deterministisch op id (lib/carModels.js). */
   function look(kind, myId) {
@@ -663,7 +664,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
         else if (a.nextStop >= 0) {
           const d = r.stops[a.nextStop] - a.t;
           if (d < -2) a.nextStop = a.nextStop + 1 < r.stops.length ? a.nextStop + 1 : -1;
-          else if (d < 0.5) { vmax = 0; if (a.speed < 0.5) a.dwell = DWELL; }
+          else if (d < 0.5) { vmax = 0; if (a.speed < 0.5) { const pl = boardingPlan(a.id, a.nextStop); a.dwell = a.dwellTotal = pl.dwell; a.board = pl.board; a.alight = pl.alight; } }
           else vmax = Math.min(vmax, Math.sqrt(2 * 2 * d));
         }
       }

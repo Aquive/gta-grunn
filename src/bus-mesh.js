@@ -89,6 +89,34 @@ export function createBusWheelGeometry() {
   return mergeGeometries(parts);
 }
 
+/** Markeert een deurblad: ±1 voorste deur, ±2 middendeur; het teken = schuifrichting langs z (− naar voren). */
+const leafOf = (g, v) => { g.userData.leaf = v; return g; };
+/** Voegt samen en geeft elk hoekpunt het attribuut `dleaf` (0 = vast, anders zie leafOf). */
+function mergeLeaves(list) {
+  for (const g of list) {
+    const n = g.attributes.position.count;
+    g.setAttribute('dleaf', new THREE.BufferAttribute(new Float32Array(n).fill(g.userData.leaf ?? 0), 1));
+  }
+  return mergeGeometries(list);
+}
+export const DOOR_SLIDE = 0.58, DOOR_SINK = 0.14;
+/**
+ * Voegt aan een bus-materiaal het opschuiven van de deurbladen toe: instance-attribuut `aDoor` (vec2: voordeur, middendeur,
+ * 0 dicht .. 1 open) en vertex-attribuut `dleaf`. Een blad schuift langs de wand en zakt iets in de romp.
+ */
+export function busDoorShader(mat, key) {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float dleaf;\nattribute vec2 aDoor;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+ if (dleaf != 0.0) { float o = abs(dleaf) < 1.5 ? aDoor.x : aDoor.y; transformed.z += sign(dleaf) * ${DOOR_SLIDE.toFixed(2)} * o; transformed.x -= ${DOOR_SINK.toFixed(2)} * o; }`);
+  };
+  const k = mat.customProgramCacheKey?.bind(mat);
+  mat.customProgramCacheKey = () => `${k ? k() : key}-busdoor`;
+  return mat;
+}
+
 export function createBusGeometries() {
   const { hw, hl, roof, axles, doors } = BUS;
   const { paint: P, plinth } = BUS_COLORS;
@@ -149,16 +177,17 @@ export function createBusGeometries() {
     body.push(box(0.012, 0.3, 0.1, s * 1.343, 2.12, -5.93, '#3b4a52'));
   }
   // dubbele deuren rechts: rubber kozijn, twee glasbladen boven een lakpaneel, middennaad
-  for (const c of doors) {
+  doors.forEach((c, di) => {
     glass.push(box(0.025, 2.0, 1.36, sy + 0.02, 1.5, c, RUBBER));
     for (const o of [-0.325, 0.325]) {
-      glass.push(box(0.012, 1.3, 0.6, sy + 0.036, 1.78, c + o, '#14262e'));
-      body.push(box(0.03, 0.48, 0.6, sy + 0.036, 0.75, c + o, P));
-      lights.push(panel(0.56, 1.24, sy + 0.043, 1.78, c + o, '#ffe9b8', 0));
+      const leaf = Math.sign(o) * (di + 1); // deurbladen schuiven open (vertex-shader, zie busDoorShader)
+      glass.push(leafOf(box(0.012, 1.3, 0.6, sy + 0.036, 1.78, c + o, '#14262e'), leaf));
+      body.push(leafOf(box(0.03, 0.48, 0.6, sy + 0.036, 0.75, c + o, P), leaf));
+      lights.push(leafOf(panel(0.56, 1.24, sy + 0.043, 1.78, c + o, '#ffe9b8', 0), leaf));
     }
     glass.push(box(0.016, 1.98, 0.03, sy + 0.04, 1.5, c, '#000000'));
     glass.push(box(0.03, 0.05, 0.4, sy + 0.04, 2.58, c, '#c7ccce'));       // deurvoorziening / lampje boven de deur
-  }
+  });
   const [fx, fy, fw, fh] = LIVERY.front;
   const sideW = SIDE.z1 - SIDE.z0, sideH = SIDE.y1 - SIDE.y0, sideY = (SIDE.y0 + SIDE.y1) / 2;
   const livery = [
@@ -172,8 +201,8 @@ export function createBusGeometries() {
     quad(0.96, 0.12, DISPLAY.side, DISPLAY, -Math.PI / 2, -(sy + 0.05), 2.63, -3.2),
   ];
   return {
-    body: mergeGeometries(body), glass: mergeGeometries(glass), livery: mergeGeometries(livery),
-    display: mergeGeometries(display), lights: mergeGeometries(lights),
+    body: mergeLeaves(body), glass: mergeLeaves(glass), livery: mergeGeometries(livery),
+    display: mergeGeometries(display), lights: mergeLeaves(lights),
   };
 }
 
@@ -261,11 +290,11 @@ export function createBusMaterials(labels = []) {
   };
   displayMat.customProgramCacheKey = () => `bus-display-atlas-${tiles.length}`;
   return {
-    body: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.3 }),
-    glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, metalness: 0.55 }),
+    body: busDoorShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.3 }), 'bus-body'),
+    glass: busDoorShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, metalness: 0.55 }), 'bus-glass'),
     livery: new THREE.MeshStandardMaterial({ map: texture(drawLivery()), transparent: true, depthWrite: false, roughness: 0.4, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     display: displayMat,
-    lights: busLightsMaterial(),
+    lights: busDoorShader(busLightsMaterial(), 'bus-lights'),
   };
 }
 

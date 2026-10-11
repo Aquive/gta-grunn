@@ -120,20 +120,20 @@ describe('traffic: spawn en despawn', () => {
 });
 
 describe('traffic: bussen', () => {
-  it('bus volgt de route en stopt 4 s bij een halte', () => {
+  it('bus volgt de route en stopt 8-20 s bij een halte', () => {
     const graph = buildRoadGraph([road([[0, 0], [400, 0]])]);
     const tr = createTraffic(graph, { cars: 0, bikes: 0, buses: [{ ref: '3', points: [[0, 0], [400, 0]], stops: [[100, 3]] }], rng: mulberry32(7) });
     const bus = tr.agents[0];
     expect(bus.kind).toBe('bus');
     bus.t = 40; bus.nextStop = 0; bus.speed = 7;
     let stoppedAt = null, waited = 0;
-    for (let i = 0; i < 60 * 30; i++) {
+    for (let i = 0; i < 60 * 50; i++) {
       tr.step(DT, null);
       if (bus.speed === 0 && bus.t > 90 && bus.t < 101) { stoppedAt ??= bus.t; waited += DT; }
     }
     expect(stoppedAt).toBeGreaterThan(93);
-    expect(waited).toBeGreaterThan(3.9);
-    expect(waited).toBeLessThan(4.5);
+    expect(waited).toBeGreaterThan(7.9);
+    expect(waited).toBeLessThan(20.5);
     expect(bus.t).toBeGreaterThan(150);
   });
 });

@@ -10,6 +10,8 @@ import { carModelFor, carPaint, wheelFootprint } from './lib/carModels.js';
 import { beamDrape } from './lib/beamDrape.js';
 import { footprintPose, surfaceY } from './lib/surface.js';
 import { getPeople } from './people.js';
+import { createBusPassengers } from './busPassengers.js';
+import { doorOpen } from './lib/busBoarding.js';
 import { lineupFigures } from './lib/people.js';
 
 // Verkeer: auto's als BatchedMeshes (alle carrosserieën in één geometrie-set per materiaal: lak, details, wielen = 3 draw
@@ -213,6 +215,9 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     buses.forEach((a, i) => cell.setX(i, a.route));
     busG.display.setAttribute('cell', cell);
   }
+  const doorAttr = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, buses.length) * 2), 2).setUsage(THREE.DynamicDrawUsage);
+  for (const k of ['body', 'glass', 'lights']) busG[k].setAttribute('aDoor', doorAttr); // deurstand per bus (bus-mesh.js busDoorShader)
+  const passengers = createBusPassengers(buses);
   // wielen: eigen InstancedMesh (4 per bus), draaien met de gereden afstand
   const busWheels = make(createBusWheelGeometry(), busM.body, buses, 4);
   const wheelPos = BUS.axles.flatMap((az) => [-1, 1].map((sx) => ({ sx, az })));
@@ -313,6 +318,12 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
         a.gy = f.y; a.gp = f.pitch; a.gr = f.roll; a.gx = x; a.gz = z; a.gh = a.heading;
       }
     }
+    for (let j = 0; j < buses.length; j++) { // deuren: voor- en middendeur gaan samen open (dicht na afloop)
+      const a = buses[j], d = a.removed ? 0 : doorOpen(a.dwell, a.dwellTotal);
+      doorAttr.setXY(j, d, d);
+    }
+    doorAttr.needsUpdate = true;
+    passengers.update(show ? cam : null);
     for (const { m, list, local } of sets) {
       m.count = show ? list.length : 0;
       m.visible = show && list.length > 0;
