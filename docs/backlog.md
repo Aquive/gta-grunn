@@ -8,12 +8,12 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] **[G]** Overzicht van alle besturing: toets (bv. H of ?) en een kopje in het Esc-menu met alle toetsen (rijden, lopen, E in/uit, K kaart, R respawn, T tijd +3 u, F3 fps, camera) plus handige URL-parameters; ook kort op het titelscherm. (agent `besturing`, Sonnet)
 - [ ] **[G]** Bekijkmodus + interactie-UI met infokaartjes uit `landmarkInfo.js` (Wikidata/RCE) (agent `bekijken`, Sonnet; zie Middel voor de volledige omschrijving).
 - [ ] **[G]** Nieuwstad als rosse buurt (Nieuwstad/Hoekstraat/Muurstraat, echte raamprostitutie in Groningen): rood verlichte ramen met vrouwen achter het raam (gekleed in lingerie/bodywear, niet expliciet, alleen 's avonds/nacht druk), rode neon/tl, enkele generieke seksshop/peepshow-gevels zonder echte namen, slenterende mannen/kijkers, af en toe een verdacht type in een portiek; geen naakt of seksuele handelingen in beeld. (agent `nieuwstad`, Sonnet)
 - [ ] Verkeersborden uit de NDW-verkeersbordendatabase op echte plek met RVV-code en kijkrichting (agent `borden`, Sonnet).
 
 ## Licht
+- [ ] Besturing: beste scores verhuisd van H naar **B** (H = besturingsoverzicht) — controleren of dat overal klopt (missies-UI, teksten); overlay met URL-lijst wordt lang op lage schermen; 'E — bekijken' zonder toetscode in `controls.js` (aanvullen zodra bekijkmodus geland is).
 - [ ] Meubilair: bank-oriëntatie bij water/gevel alleen unit-getest; moderne/highway-lantaarn en afvalbak niet in beeld gecontroleerd; gaatjes in de bank zijn vlakjes (eventueel goedkopere texture).
 - [ ] Eenrichtingspijlen: brede eenrichtingswegen met 2 rijstroken krijgen maar één pijl (op de middenlijn); straten die OSM als asfalt heeft maar BGT als klinkers krijgen toch een pijl; minimap-pijltjes in controleshot niet gezien — nalopen.
 - [ ] Parkeervakken: symbolen (rolstoel/bliksem) klein en simpel; laden/lossen zonder tekst; visgraathoek vaste schatting; haaks neus-in/-uit willekeurig; `parkeervakken.json` hangt af van `playArea` uit city.json.
