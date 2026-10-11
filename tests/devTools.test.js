@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resumeState, loadResume, saveResume, wantsResume, spawnUrl, RESUME_KEY, RESUME_MAX_AGE } from '../src/lib/devResume.js';
+import { resumeDate, resumeState, loadResume, saveResume, wantsResume, spawnUrl, RESUME_KEY, RESUME_MAX_AGE } from '../src/lib/devResume.js';
 import { noteLine, addToInbox, INBOX_HEADING } from '../src/lib/devNotes.js';
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
@@ -8,7 +8,7 @@ describe('devResume', () => {
   it('bewaart en leest de stand terug', () => {
     const s = mem();
     saveResume(s, resumeState({ x: 12.345, z: -40.06, heading: 1.5708, foot: true, hours: 21.5 }, 1000));
-    expect(loadResume(s, 2000)).toEqual({ x: 12.3, z: -40.1, h: 1.57, foot: true, hours: 21.5, t: 1000 });
+    expect(loadResume(s, 2000)).toEqual({ x: 12.3, z: -40.1, h: 1.57, foot: true, hours: 21.5, date: null, t: 1000 });
   });
   it('negeert te oude, kapotte of ontbrekende stand', () => {
     const s = mem();
@@ -47,5 +47,17 @@ describe('devNotes', () => {
   it('regel met [G], url en context', () => {
     expect(noteLine({ text: '  rode\nklinkers ', url: 'http://x/?x=1', at: '2026-10-10 14:03', photo: '.superpowers/notes/a.png', foot: true }))
       .toBe('- [ ] **[G]** rode klinkers — http://x/?x=1 (te voet, 2026-10-10 14:03, foto .superpowers/notes/a.png)');
+  });
+});
+
+describe('devResume datum', () => {
+  it('bewaart de speldatum en kiest ?date= boven de sessie boven vandaag', () => {
+    const st = resumeState({ x: 1, z: 2, heading: 0, foot: false, hours: 12, date: '2026-12-21' }, 5);
+    expect(st.date).toBe('2026-12-21');
+    expect(resumeDate(new URLSearchParams('date=2026-06-21'), st)).toBe('2026-06-21');
+    expect(resumeDate(new URLSearchParams(''), st)).toBe('2026-12-21');
+    expect(resumeDate(new URLSearchParams(''), null)).toBeNull();
+    expect(resumeDate(new URLSearchParams(''), { date: 'rommel' })).toBeNull();
+    expect(spawnUrl('http://x', st)).toContain('date=2026-12-21');
   });
 });
