@@ -8,18 +8,17 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] Cel-culling voor context-gebouwen en gebouwmeshes per tegel; Hoendiep-schaduw mee-ditheren. (agent `cellen2`, Sonnet)
 - [ ] buildings.bin (10 MB) verkleinen (v6) en tegels streamen. (agent `streamen`, Opus)
 - [ ] Inritten: bestrating op hellingen, tredes aan uiteinden, gemiste uitritten. (agent `inritten2`, Sonnet)
 
 ## Licht
 - [ ] Schaduw/seizoen: werpers >45 m (Martinitoren) of >600 m zonwaarts vallen bij heel lage zon buiten het frustum; 3–6° breder testen; lage-zon-lichtbijsturing (`LOW_SUN_SKY`/`LOW_SUN_SUN` in `dayclock.js`) is een smaakkeuze.
-- [ ] Cel-culling (`src/cellCull.js`, 160 m): frametijd-winst nog rustig A/B meten (`?propcull=0&perf=1`); instanced meshes tekenen ook alles in het schaduwfrustum mee; omgezette meshes zijn nieuwe objecten (oude Mesh-referenties/geometrie wijzigen werkt niet meer); Firefox: alleen instanced culling; `context-gebouwen` (273k) en gebouwmeshes per tegel nog niet gecelld.
+- [ ] Cel-culling: frametijd-winst nog rustig A/B meten (`?propcull=0`, `?cellen2=0`, `&perf=1`); instanced meshes tekenen ook alles in het schaduwfrustum mee; Firefox (geen multi_draw) geen winst voor BatchedMesh-cellen; `edgeLines` per tegel niet gecelld. Zware posten over: geparkeerde auto's (~840k driehoeken) en een onbekende Mesh met MeshStandardMaterial (342k, 38 draw calls).
 - [ ] Boomimpostors: atlas zonder normaal-/dieptekaart (verre boom in pandschaduw blijft licht); billboard alleen om verticale as (platter vanuit hoge camera); seizoenen moeten ook de impostorkleur zetten; eerste ~2–3 s laden geen verre bomen. A/B: `__trees.impostor.uniforms.uImpFade.value.set(-2,-1)`.
 - [ ] `surfaceY`-index: elk item moet hoogte ≤ zijn `y` hebben (vroeg stoppen); `createRoadIndex` geeft `ncells` naast `cells` — wie `cells` wijzigt moet `ncells` meenemen.
 - [ ] Onderdoorgang: boom weg uit de sleuf en hek op hoge kademuren niet in beeld gecontroleerd (`?cam=-1610,742&from=sw&d=35&y=12&time=night&fresh=1`, `?cam=-1592,722&from=e&d=22&y=10&time=night&fresh=1`); `inSleuf`-grens 0,5 m kan een stuk talud bij het dek raken. Bus-binnenkant/deuren/reizigers/stuurrichting nog niet gezien.
 - [ ] Firefox: terugval `InstancedBatch` tekent ~35% meer driehoeken (geen per-instance culling); fps-winst niet hard gemeten (machine belast); Firefox mist `EXT_clip_control` (geen reversed depth) — z-fighting niet gecontroleerd; Playwright verwacht firefox-1555/webkit-2370 (`npx playwright install`). Testen: `?multidraw=0`.
-- [ ] Hoendiep-LOD: schaduwen faden niet mee; BatchedMesh/ShaderMaterial in tegels niet gepatcht. (Beeld OK.)
+- [ ] Hoendiep-LOD: schaduwdither alleen statistisch gelijk aan de beelddither; BatchedMesh/ShaderMaterial in tegels niet gepatcht.
 - [ ] Perf: `src/batchedCull.js` leunt op interne velden van three r186 (test bewaakt, terugval op three-culling) — bij three-upgrade nalopen; meten met `?perf=1` → `__perf.report()`, vergelijken met `?fpsopt=0`.
 - [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
 - [ ] Bushaltes: open deur toont alleen zwarte rubberlijst (geen lichte binnenkant); instappers verschijnen plots op 7 m; max 6 reizigers; deuren en reizigers niet in beeld gezien (`?x=6.9&z=527.9&h=3.2&time=12:00`); kruispuntvrij schuiven niet in beeld gecontroleerd.
