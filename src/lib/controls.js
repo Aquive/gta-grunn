@@ -20,7 +20,7 @@ export const CONTROL_GROUPS = [
   ] },
   { id: 'interact', items: [
     { keys: 'E', text: 'ctl.enter', code: 'KeyE' },
-    { keys: 'E', text: 'ctl.inspect' },
+    { keys: 'E', text: 'ctl.inspect' } // zelfde toets als in-/uitstappen (KeyE, src/input.js): bewust zonder eigen code (test: geen dubbele codes),
     { keys: 'R', text: 'ctl.respawn', code: 'KeyR' },
   ] },
   { id: 'map', items: [
