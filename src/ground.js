@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import { GREEN, LAYER_Y, layerMaterial } from './layers.js';
 import { groundBuffers } from './lib/groundMesh.js';
 import { GROUND_SLOTS, groupMaterial, groundVariant, slotColor, grassKind } from './groundMaterials.js';
-import { SURFACE_MATERIALS } from './lib/groundSurface.js';
+import { SURFACE_MATERIALS, isPavedRamp } from './lib/groundSurface.js';
+import { rampTris } from './lib/inritten.js';
 import { BAKSTEEN_MEAN, TEGEL, KORREL } from './lib/paving.js';
 import { groundPavingMaterial, PAVE_KIND } from './groundPaving.js';
 import { tintRatio } from './materials.js';
@@ -46,6 +47,32 @@ function materialFor(key) {
   return ownMaterials.get(cls);
 }
 
+/**
+ * Hellingen met bestrating (isPavedRamp) als extra driehoeken in de 'bestrat'-buffer: dezelfde textuur, tint en uv-frame
+ * als het lagere vlak waar de helling op uitloopt. Geen extra mesh of draw call.
+ */
+function addRampBuffers(buffers, ramps) {
+  const paved = ramps.filter(isPavedRamp);
+  if (!paved.length) return;
+  const pos = [], col = [], kind = [], uv = [];
+  for (const r of paved) {
+    const m = SURFACE_MATERIALS[r.mat], c = groundColor('trottoir', '', { mat: r.mat }), k = PAVE_KIND[m.pave], f = r.frame;
+    for (const t of rampTris(r)) {
+      const [p, q, w] = t.p; // omhoog gericht (materiaal is FrontSide), zelfde test als groundMesh.js
+      const up = (q[2] - p[2]) * (w[0] - p[0]) - (q[0] - p[0]) * (w[2] - p[2]) > 0;
+      for (const [x, y, z] of up ? t.p : [p, w, q]) {
+        pos.push(x, y, z); col.push(c[0], c[1], c[2]); kind.push(k);
+        if (f) uv.push(x * f[0] + z * f[1], (z - f[3]) * f[0] - (x - f[2]) * f[1]); else uv.push(x, z);
+      }
+    }
+  }
+  const old = buffers.get('bestrat');
+  const cat = (a, b) => { const o = new Float32Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
+  buffers.set('bestrat', old
+    ? { position: cat(old.position, pos), color: cat(old.color, col), kind: cat(old.kind, kind), uv: cat(old.uv, uv), count: old.count + pos.length / 3 }
+    : { position: new Float32Array(pos), color: new Float32Array(col), kind: new Float32Array(kind), uv: new Float32Array(uv), count: pos.length / 3 });
+}
+
 /** Materiaalsleutel ('effen' | 'bestrat' | 'cls:<klasse>') van een vlak. */
 export function groundKey(cls, it) {
   const m = it?.mat && SURFACE_MATERIALS[it.mat];
@@ -76,8 +103,9 @@ function kindOf(cls, it) {
  * (materials: voor de natte-weg-registratie in weather.js). `lift`: meshes mogen door terrain.js liftStatic op de
  * brugopritten gelegd worden (OSM-vulstroken); standaard niet (de grote BGT-driehoeken).
  */
-export function buildGround(items, { lift = false, name = 'bgt' } = {}) {
+export function buildGround(items, { lift = false, name = 'bgt', ramps = [] } = {}) {
   const buffers = groundBuffers(items, { keyOf: groundKey, heightOf: groundHeight, colorOf: groundColor, kindOf, frameOf: (it) => it.frame ?? null });
+  addRampBuffers(buffers, ramps);
   const meshes = [], materials = [];
   for (const [key, b] of buffers) {
     const geo = new THREE.BufferGeometry();

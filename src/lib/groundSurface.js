@@ -45,6 +45,9 @@ export const SURFACE_MATERIALS = Object.freeze({
   visgraat: { pave: 'visgraat', color: '#ffffff' },       // Grote Markt: bruinrode/grijsrode klinkers
 });
 
+/** Randhelling (lib/inritten.js) met een bestratingsmateriaal? Die gaat in de bestratingsmesh (textuur, ground.js), de rest in de bandenmesh (roadDetails.js). */
+export const isPavedRamp = (r) => r.kind === 'edge' && !!SURFACE_MATERIALS[r.mat]?.pave;
+
 /** Verharde klassen per rol. */
 export const CARRIAGE = new Set(['asfalt', 'rijklinker']);
 export const CYCLE_CLASSES = new Set(['fietspad', 'fietsklinker']);
