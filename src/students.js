@@ -7,8 +7,10 @@ import { pickVariant } from './lib/people.js';
 import { getPeople } from './people.js';
 import { placeSign } from './lib/signPlacement.js';
 import { resolveStyle } from './lib/brandStyles.js';
+import { BEERBIKE, beerbikePolygon } from './lib/students.js';
 import {
   SOCIETIES, selectSocieties, frontEdge, wallInfo, signSpansOnEdge, bannerLayout, groupLayout, nightFactor, visibleCount, BANNER_COLORS,
+  HAND, drinkHand, drinkTilt, drinkPhase, doorWidth, DRINK_SECONDS,
 } from './lib/students.js';
 
 /**
@@ -110,21 +112,27 @@ function findBuilding(city, x, z) {
   return best;
 }
 
-/** Bewegingen (puur, deterministisch in tijd): yaw-afwijking (praten), glas omhoog (m) en glas-kanteling (slokje/proosten). */
+/**
+ * Bewegingen (puur, deterministisch in tijd): yaw-afwijking (praten), glas omhoog (m), glas-kanteling en `drink`
+ * (clipfase 0..1 van het slokje met de VAT-clip 'drink', of null). Tijdens het slokje volgt het glas de baan van de hand
+ * (drinkHand, dezelfde functie als in de bake) naar de mond; `hand` = {x,y,z} (schaal 1).
+ */
 export function poseAt(p, t) {
   const k = p.phase;
   let lift = 0, tilt = 0;
-  if (p.beer) {
+  const drink = drinkPhase(p, t);
+  if (p.beer && drink === null) {
     const period = p.role === 'drink' ? 6.5 : p.role === 'lean' ? 11 : 9;
     const ph = ((t + k * 3.7) % period) / period;
-    if (ph < 0.12) { const q = Math.sin((ph / 0.12) * Math.PI); lift = q * 0.06; tilt = q * 0.25; } // glas kantelt even
+    if (ph < 0.12 && p.role === 'cheer') { const q = Math.sin((ph / 0.12) * Math.PI); lift = q * 0.06; tilt = q * 0.25; } // glas kantelt even
     if (p.role === 'cheer') { // proosten: hele groepje tegelijk (fase per cluster)
       const c = ((t + (p.cluster + 1) * 2.3) % 10) / 10;
       if (c > 0.85) { const q = Math.sin(((c - 0.85) / 0.15) * Math.PI); lift = Math.max(lift, q * 0.12); tilt = 0; }
     }
   }
   const talk = p.role === 'talk' ? 0.12 * Math.sin(t * 1.3 + k) : 0.04 * Math.sin(t * 0.4 + k);
-  return { yaw: talk, lift, beerTilt: tilt };
+  const hand = drink === null ? { x: HAND.x, y: HAND.y + lift, z: HAND.z } : drinkHand(drink);
+  return { yaw: talk, lift, beerTilt: drink === null ? tilt : drinkTilt(drink), drink, hand };
 }
 
 /**
@@ -132,14 +140,14 @@ export function poseAt(p, t) {
  * de dag/nacht-zichtbaarheid per persoon werkt; het biertje is een eigen InstancedMesh (1 draw call) in de rechterhand.
  * Handpositie uit de idle-VAT (frame 16): (+0,31; 0,62; −0,07) m bij schaal 1, model kijkt naar −z.
  */
-export const HAND = { x: 0.31, y: 0.56, z: -0.08 };
+export { HAND };
 const ID_BASE = 3000; // variaties los van voetgangers (0..) en fietsers (500..)
 
 function createVatFigures(people) {
   const renderer = getPeople();
   const shown = new Uint8Array(people.length);
   const agents = people.map((p, i) => {
-    const a = { id: 0, x: p.x, z: p.z, prevX: p.x, prevZ: p.z, heading: p.heading, prevHeading: p.heading, speed: 0 };
+    const a = { id: 0, x: p.x, z: p.z, prevX: p.x, prevZ: p.z, heading: p.heading, prevHeading: p.heading, speed: 0, clip: null, clipPhase: 0 };
     renderer.addSource({ list: [a], kind: 'ped', idBase: ID_BASE + i, visible: () => shown[i] === 1 });
     return a;
   });
@@ -161,10 +169,11 @@ function createVatFigures(people) {
       shown[i] = visible ? 1 : 0;
       const a = agents[i], h = p.heading + pose.yaw;
       a.prevHeading = a.heading; a.heading = h;
+      a.clip = pose.drink === null ? null : 'drink'; a.clipPhase = pose.drink ?? 0; // slokje: VAT-clip met vaste fase
       if (!visible || !p.beer) { beer.setMatrixAt(i, zero); return; }
       const sc = scales[i], y0 = surfaceY(p.x, p.z);
       R.makeRotationY(-h);
-      v.set(HAND.x * sc, HAND.y * sc + pose.lift, HAND.z * sc).applyMatrix4(R);
+      v.set(pose.hand.x * sc, pose.hand.y * sc, pose.hand.z * sc).applyMatrix4(R);
       M.copy(R).multiply(T.makeRotationX(pose.beerTilt)).setPosition(p.x + v.x, y0 + v.y, p.z + v.z);
       beer.setMatrixAt(i, M);
     },
@@ -199,6 +208,8 @@ export function createStudents(city, positions = new Float32Array(0), { societie
   const geos = [];
   const layouts = [];
   let bannerIdx = 0, plateIdx = 0, flagIdx = 0;
+  const beerbikes = []; // rechthoeken voor verkeer en voetgangers (x, z, heading, len, wid)
+  const collisionPolygons = []; // bierfiets (spelers en verkeer botsen ertegen)
   const stats = { societies: 0, banners: 0, flags: 0, people: 0, props: 0, skipped: [] };
 
   for (const soc of selectSocieties(societies, bounds)) {
@@ -220,7 +231,7 @@ export function createStudents(city, positions = new Float32Array(0), { societie
     const near = city.buildings.filter((o) => o.footprint && Math.abs(o.footprint[0][0] - e.mid[0]) < 70 && Math.abs(o.footprint[0][1] - e.mid[1]) < 70);
     const nearObs = obstacles.filter((o) => o.length && Math.abs(o[0][0] - e.mid[0]) < 60 && Math.abs(o[0][1] - e.mid[1]) < 60);
     const blocked = anyPolygonContains([...near.map((o) => o.footprint), ...nearObs]);
-    const crowd = groupLayout(soc.id, e, { size: soc.size, blocked });
+    const crowd = groupLayout(soc.id, e, { size: soc.size, blocked, doubleDoor: !!soc.doubleDoor });
     layouts.push({ society: soc, edge: e, wall: w, ...deco, ...crowd });
     stats.societies++;
 
@@ -287,12 +298,18 @@ export function createStudents(city, positions = new Float32Array(0), { societie
     }
 
     // open deur (gloeit 's avonds) en bescheiden naambordje
-    const door = solid(new THREE.PlaneGeometry(1.0, 2.15), S.door); door.translate(lx(crowd.doorS), 1.075, base + 0.06); at(door);
+    if (soc.doubleDoor) { // dubbele voordeur (2 × 0,9 m) met kozijn, middenstijl en handgrepen
+      for (const sx of [-0.46, 0.46]) { const leaf = solid(new THREE.PlaneGeometry(0.88, 2.15), S.door); leaf.translate(lx(crowd.doorS + sx), 1.075, base + 0.06); at(leaf); }
+      const fr = (w, h, x, y) => { const b0 = solid(new THREE.BoxGeometry(w, h, 0.1), S.wood); b0.translate(lx(crowd.doorS + x), y, base + 0.07); at(b0); };
+      fr(0.07, 2.2, -0.95, 1.1); fr(0.07, 2.2, 0.95, 1.1); fr(1.97, 0.08, 0, 2.2); fr(0.06, 2.15, 0, 1.075); // kozijn + middenstijl
+      for (const sx of [-0.12, 0.12]) { const h0 = solid(new THREE.BoxGeometry(0.03, 0.4, 0.04), S.steel); h0.translate(lx(crowd.doorS + sx), 1.05, base + 0.12); at(h0); }
+      const step = solid(new THREE.BoxGeometry(2.0, 0.08, 0.3), S.metal); step.translate(lx(crowd.doorS), 0.04, base + 0.15); at(step); // drempel
+    } else { const door = solid(new THREE.PlaneGeometry(1.0, 2.15), S.door); door.translate(lx(crowd.doorS), 1.075, base + 0.06); at(door); }
     if (soc.sign && !hasNameSign && plateIdx < 8) {
       const px = (plateIdx % 4) * PLATE_W, py = PLATE_Y + Math.floor(plateIdx / 4) * PLATE_H;
       const pw = Math.min(1.1, 0.3 + 0.045 * soc.name.length);
       drawCloth(A.g, px, py, PLATE_W, PLATE_H, soc.name, '#e8e2d0', '#1b1b1b', pw, 0.24);
-      const ps = crowd.doorS + (crowd.doorS + 1.2 + pw / 2 < e.length ? 1 : -1) * (0.55 + pw / 2 + 0.1);
+      const ps = crowd.doorS + (crowd.doorS + 1.2 + pw / 2 < e.length ? 1 : -1) * (doorWidth(soc) / 2 + 0.05 + pw / 2 + 0.1);
       const plate = new THREE.PlaneGeometry(pw, 0.24);
       paint(plate, uvRect(px, py, PLATE_W, PLATE_H, 1)); plate.translate(lx(ps), 2.0, base + 0.07); at(plate);
       plateIdx++;
@@ -362,6 +379,7 @@ export function createStudents(city, positions = new Float32Array(0), { societie
         const tab = mergeGeometries(parts.map(clean));
         place(tab);
       } else if (p.kind === 'beerbike') {
+        const poly = beerbikePolygon(p, e); collisionPolygons.push(poly); beerbikes.push({ x: p.x, z: p.z, heading: Math.atan2(e.u[0], -e.u[1]), len: BEERBIKE.len, wid: BEERBIKE.wid });
         const parts = [];
         const deck = solid(new THREE.BoxGeometry(3.6, 0.12, 1.5), S.wood); deck.translate(0, 0.42, 0); parts.push(deck);
         for (const x of [-1.4, 1.4]) for (const z of [-0.8, 0.8]) { const wh = solid(new THREE.TorusGeometry(0.3, 0.05, 4, 12), S.black); wh.translate(x, 0.3, z); parts.push(wh); }
@@ -409,7 +427,7 @@ export function createStudents(city, positions = new Float32Array(0), { societie
   // één hookregel in main.js: bijwerken vlak voor het tekenen, met de dag/nacht-stand van de scène
   fig.meshes[0].onBeforeRender = (_r, scene) => update(performance.now() / 1000, scene?.userData?.dayMode);
 
-  group.userData = { stats, layouts };
+  group.userData = { stats, layouts, beerbikes };
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === '1') console.info('studenten', stats);
-  return { group, layouts, update, stats };
+  return { group, layouts, update, stats, collisionPolygons, beerbikes };
 }

@@ -75,6 +75,8 @@ import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
 import { createStudents } from './students.js';
+import { rectCircles, terraceCircles } from './lib/obstacles.js';
+import { HORSE } from './lib/horse.js';
 import { createRedLight } from './redLight.js';
 import { initSurface, footprintPose, footprintY, surfaceY, baseY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
@@ -255,7 +257,7 @@ async function main() {
   { const paal = createHaltePalen(haltePalen(city.busRoutes, busStopsAtShelters(city))); if (paal) scene.add(paal); } // GTFS-haltes zonder bushokje: haltepaal (+1 draw call)
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   const boys = createBoys(city); // twee jongens (8 en 10) in de Kerkstraat bij nr. 86
-  scene.add(createStudents(city, positions, { obstacles: collisionPolygons }).group); // studentenverenigingen: spandoeken + studenten met bier (+2 draw calls)
+  const students = createStudents(city, positions, { obstacles: collisionPolygons }); scene.add(students.group); collisionPolygons.push(...students.collisionPolygons); // studentenverenigingen: spandoeken + studenten met bier (+2 draw calls); bierfiets botst
   const redLight = createRedLight(city); globalThis.__gtaRedLight = redLight; scene.add(redLight.group); // rosse buurt Nieuwstad: raamvitrines, neon, scooters, kijkers (+4 draw calls)
   const roadDetailsGroup = buildRoadDetails(city).group; scene.add(roadDetailsGroup);
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh, carriagewayTest(baseY)); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
@@ -274,6 +276,12 @@ async function main() {
   const wrongWay = createWrongWayWatch(city.roads);
   const pedZone = createPedZoneWatch(city.roads);
   const horse = createHorse(city, { police }); scene.add(horse.group); // Haflinger in de Kerkstraat (Hoogkerk); botst via police.nearbyRects
+  { // obstakels: verkeer remt voor paard en bierfiets, voetgangers lopen om terrassen, bierfiets en paard heen (lib/obstacles.js)
+    const bikeCircles = students.beerbikes.flatMap((b) => rectCircles(b.x, b.z, b.heading, b.len, b.wid));
+    const hs = horse.sim?.state, horseCircles = () => (hs ? rectCircles(hs.x + Math.sin(hs.heading) * HORSE.rectForward, hs.z - Math.cos(hs.heading) * HORSE.rectForward, hs.heading, HORSE.length, HORSE.width) : []);
+    traffic.setObstacles(() => bikeCircles.concat(horseCircles()));
+    peds.setBlockers(terraceCircles(market.terraces).concat(bikeCircles), horseCircles);
+  }
   await paintLoading(78, 'Verkeer plaatsen');
 
   const q = new URLSearchParams(location.search);
