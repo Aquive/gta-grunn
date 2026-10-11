@@ -54,14 +54,13 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
-- [ ] Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`); fietsarm-afstanden geschat; `turn:lanes` bij `oneway=-1` met `:forward/:backward` niet behandeld; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
+- [ ] (agent `weginr2`, Sonnet) Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`); fietsarm-afstanden geschat; `turn:lanes` bij `oneway=-1` met `:forward/:backward` niet behandeld; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
 - [ ] Laadtijd: Klaar nu ~4,9 s (load ~5); rest `signs` ~110 ms is plaatsing/dedupe/tekstmeten; gevelatlassen in worker teruggedraaid (randpixels); worker-raster niet gegarandeerd bit-deterministisch op andere GPU's; webfonts in `brandStyles` zouden in de worker ontbreken; `STREET_PROFILES` blijft live. `__loadTimes`, `__bordAtlas` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 
 ## Zwaar
-- [ ] Load-caches bij streaming: `namedMemo`, `gridMemo`, `waterLevel`, `waterBoxes`, `stopsCache` kunnen tegels later krijgen; herzien: `terraceMemo` (op city, zonder lengtecheck), verkeers-caches in `traffic.js`, `abriPlacement`, `roofCache`.
+- [ ] (agent `loadcache`, Opus) Load-caches bij streaming: `namedMemo`, `gridMemo`, `waterLevel`, `waterBoxes`, `stopsCache` kunnen tegels later krijgen; herzien: `terraceMemo` (op city, zonder lengtecheck), verkeers-caches in `traffic.js`, `abriPlacement`, `roofCache`.
 - [ ] Echt streamen van tegels (fase B): ontwerp in `fix-streamen-report.md` — `buildings-<tegel>.bin`, randtegels in idle/bij `createTileCuller`, `world.addTile`; Hoogkerk-tegels maar ~9% van de bytes, echte winst vraagt de kern op te knippen. buildings.bin is nu v6 (3,2 MB); decoderen ~10 ms extra op de hoofdthread (kan naar een worker).
-- [ ] Eindreview van de hele branch (Opus) en afronden van fase 1.
 
 ## Vragen aan de gebruiker
 - Meer fps overdag kan alleen met zichtbaar verschil: zachtere/goedkopere schaduw (VSM 3,4 ms), pixelratio 2→1,5 (3,5 ms) of MSAA uit. Welke mag?
