@@ -10,7 +10,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
 - [ ] `WEBGL_multi_draw` in Firefox/Safari meten, terugval voor BatchedMesh. (agent `multidraw`, Sonnet)
-- [ ] **[G]** Voorsorteerpijlen uit `turn:lanes`, richtingspijlen op wegwijzers, bord Paterswoldseweg. (agent `voorsorteer`, Sonnet)
 - [ ] Gevelverlichting: kabeldoorhang, weggelaten lampen, brug- en tunnelverlichting, doorstroming 89 verkeerslichten. (agent `licht4`, Sonnet)
 
 ## Licht
@@ -50,7 +49,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
-- [ ] **[G]** Weginrichting rest: voorsorteerpijlen uit OSM `turn:lanes` (nog niet gelezen); wegwijzers zonder richtingspijlen, wegnummervak alleen op 1e regel; 8 autowegwijzers handmatig (`MANUAL_CAR`, bestemmingen/wegnummers geschat — OSM-`destination`-wegen liggen buiten `playArea`); fietsarm-afstanden geschat (hemelsbreed ×1,3); knooppuntpaal niet van dichtbij bekeken (`?x=-51&z=762&h=0`); bord Paterswoldseweg mogelijk op middenberm (`?x=-704&z=662&h=0.1`).
+- [ ] Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`); fietsarm-afstanden geschat; `turn:lanes` bij `oneway=-1` met `:forward/:backward` niet behandeld; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
 - [ ] Laadtijd verder (nu ~4,4 s tot Klaar op gedeelde machine): ~200 ms canvastexturen (graffiti, borden, Grote Markt, busdisplay 1024×7168) naar een worker; staart gevelattributen ~200 ms, randlijnen ~150 ms, `liftStatic` ~350 ms; `applyGroundProfiles`+`inrittenFor`+stoepranden (~0,3 s) naar build met versiecheck op `STREET_PROFILES`. `__loadTimes` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 
