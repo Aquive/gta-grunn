@@ -71,7 +71,7 @@ export function createFramePerf(clock = () => performance.now()) {
         fps: intervals.length ? +(1000 / meanInt).toFixed(1) : 0,
         intervalP95: +percentile(intervals, 0.95).toFixed(2),
         intervalP99: +percentile(intervals, 0.99).toFixed(2),
-        slow: intervals.filter((v) => v > 17.5).length, // frames die een 60 Hz-vsync missen
+        slow: intervals.filter((v) => v > 20).length, // frames die duidelijk een 60 Hz-vsync missen
         worst: +Math.max(0, ...intervals).toFixed(1),
         cpuMedian: +median(frameMs).toFixed(2),
         cpuMean: +(frameMs.reduce((s, v) => s + v, 0) / Math.max(1, n)).toFixed(2),

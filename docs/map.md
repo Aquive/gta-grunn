@@ -67,6 +67,7 @@ Welke bron waarvoor, wat nog nuttig is en wat leeg bleek: `docs/databronnen-stat
 - `buildings.bin` alleen via `decodeBuildings`. `BatchedMesh` met bewegende instances: `frustumCulled = false`.
 - Laadtijd: `window.__loadTimes` (en `performance.measure` 'load:*') geeft ms per onderdeel; nieuw systeem in `main.js` → eigen `lt('naam')`. In hete lussen geen array-destructuring (`const [x, z] = p` is in V8 3–12× trager dan `p[0]`/`p[1]`). Shaders worden tijdens het laden voorgecompileerd (`precompile()`); `scene.environment` staat daarom al vroeg.
 - Draw calls: nieuwe features +≤4 (instancing/merging). Meet met `?stats=1`.
+- Frametijd: `?perf=1` → `window.__perf.report()` (CPU-ms per `safe()`-subsysteem + render, fps, gemiste vsyncs; `reset()`), `?fpsopt=0` zet de fps-optimalisaties uit voor A/B. Overdag is het spel GPU-gebonden (VSM-schaduw ~3,4 ms, 2× pixelratio ~3,5 ms); statische BatchedMeshes via `fastBatchedCull` (`src/batchedCull.js`), platte bovenlagen uit de VSM-schaduwpass via `SHADOW_PASS_SKIP` (`src/shadowPass.js`: met VSM tekent three ook alle `receiveShadow`-meshes in de schaduwkaart).
 - Elke fout in de framelus zet alleen dat subsysteem uit (`safe(naam, fn)`), met rode melding linksboven.
 - Nieuwe databron → `src/credits.js` + README. Geen tokens in client-code.
 
