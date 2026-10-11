@@ -127,7 +127,7 @@ export function buildRoadDetails(city) {
     group.add(mesh);
   }
 
-  const bays = buildParkingBays(city); // gemeente-parkeervakken (city.parkingBays): 2 meshes, ook door liftStatic opgetild
+  const bays = buildParkingBays(city); // gemeente-parkeervakken (city.parkingBays): 1 mesh, ook door liftStatic opgetild
   if (bays) group.add(bays);
 
   // Banden: op de BGT-grens waar de BGT ligt; OSM-banden alleen langs de stukken die nog als OSM-strook getekend worden

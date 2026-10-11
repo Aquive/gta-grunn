@@ -9,10 +9,10 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] **[G]** Nieuwstad als rosse buurt (Nieuwstad/Hoekstraat/Muurstraat, echte raamprostitutie in Groningen): rood verlichte ramen met vrouwen achter het raam (gekleed in lingerie/bodywear, niet expliciet, alleen 's avonds/nacht druk), rode neon/tl, enkele generieke seksshop/peepshow-gevels zonder echte namen, slenterende mannen/kijkers, af en toe een verdacht type in een portiek; geen naakt of seksuele handelingen in beeld. (agent `nieuwstad`, Sonnet)
-- [ ] **[G]** Prullenbakken, lantaarns en bankjes mooier en realistischer: herkenbare Groningse modellen (lantaarn binnen de diepenring volgens foto gebruiker: rechte zwarte mast met dikkere voethul, glazen cilinder en grote platte schijfkap, zoals op de Vismarkt; moderne mast, Groningse afvalbak, bank volgens foto gebruiker: rugloze antraciet geperforeerde stalen plaat op twee ronde buispoten, evenwijdig aan pad/gevel; minderheid met rugleuning bij water/parken **juiste kant op**), nachtlicht, instanced (agent `meubilair`, Sonnet).
 - [ ] Verkeersborden uit de NDW-verkeersbordendatabase op echte plek met RVV-code en kijkrichting (agent `borden`, Sonnet).
 
 ## Licht
+- [ ] Meubilair: bank-oriëntatie bij water/gevel alleen unit-getest; moderne/highway-lantaarn en afvalbak niet in beeld gecontroleerd; gaatjes in de bank zijn vlakjes (eventueel goedkopere texture).
 - [ ] Eenrichtingspijlen: brede eenrichtingswegen met 2 rijstroken krijgen maar één pijl (op de middenlijn); straten die OSM als asfalt heeft maar BGT als klinkers krijgen toch een pijl; minimap-pijltjes in controleshot niet gezien — nalopen.
 - [ ] Parkeervakken: symbolen (rolstoel/bliksem) klein en simpel; laden/lossen zonder tekst; visgraathoek vaste schatting; haaks neus-in/-uit willekeurig; `parkeervakken.json` hangt af van `playArea` uit city.json.
 - [ ] Gemeente-WFS: wandverlichting (364) en overspanningsverlichting (424) ontbreken nog; lantaarnstijl (klassiek/modern/highway) is afgeleid van de plek, niet uit data; `npm run fetch:gemeente-objecten` maandelijks.
