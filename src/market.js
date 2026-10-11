@@ -73,7 +73,9 @@ export function polylineDistance(A, B, ringB = false) {
   return m;
 }
 
-/** Hindernissen voor kramen: wegassen (group 'road') met halve breedte, en gebouw/landmark-footprints. */
+/** Hindernissen voor kramen: wegassen (group 'road') met halve breedte, gebouw/landmark-footprints en bomen. */
+const TREE_CLEARANCE = 1.5;
+
 export function createObstacles(city) {
   const roads = [];
   for (const r of city.roads ?? []) {
@@ -84,7 +86,9 @@ export function createObstacles(city) {
     }
   }
   const buildings = (city.buildings ?? []).map((b) => ({ ring: b.footprint, box: polyBox(b.footprint, 3) }));
-  return { roads, buildings };
+  // Bomen: stam + onderste takken; kraam minstens TREE_CLEARANCE m van het stammidden.
+  const trees = (city.props ?? []).filter((p) => p.kind === 'tree').map((t) => ({ p: [t.x, t.z], box: polyBox([[t.x, t.z]], TREE_CLEARANCE) }));
+  return { roads, buildings, trees };
 }
 
 /** Vrij van alle hindernissen? `rect` is een ring; `clearance` in m (wegen: tot de rand van het wegdek = width/2). */
@@ -98,6 +102,10 @@ export function isClear(rect, obstacles, clearance = CLEARANCE) {
   for (const b of obstacles.buildings) {
     if (!boxesTouch(box, b.box)) continue;
     if (polylineDistance(rect, b.ring, true) < clearance) return false;
+  }
+  for (const t of obstacles.trees ?? []) {
+    if (!boxesTouch(box, t.box)) continue;
+    if (polylineDistance(rect, [t.p, t.p]) < TREE_CLEARANCE) return false;
   }
   return true;
 }

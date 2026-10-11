@@ -156,3 +156,12 @@ describe('Grote Markt: echte kaart', () => {
     }
   });
 });
+
+describe('marktkramen en bomen', () => {
+  it('een kraam over een boom is niet vrij; op 3 m afstand wel', async () => {
+    const { createObstacles, isClear, stallRect } = await import('../src/market.js');
+    const obstacles = createObstacles({ roads: [], buildings: [], props: [{ kind: 'tree', x: 0, z: 0 }] });
+    expect(isClear(stallRect(0, 0), obstacles, 0)).toBe(false);
+    expect(isClear(stallRect(0, 5), obstacles, 0)).toBe(true);
+  });
+});
