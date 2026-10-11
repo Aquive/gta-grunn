@@ -11,6 +11,7 @@ x = oost, z = zuid, y = omhoog. `main.js` laadt alles en draait de framelus (`fr
 | Stadsdata bouwen | `scripts/build-city.mjs` (→ `public/city.json`, tegels `city-w0..w4.json`, `buildings.bin`, `ground.bin`), `src/lib/osm.js`, `bgt.js`, `bag.js`, `cityTiles.js`, `tiles.js` |
 | Grondhoogte | `src/lib/surface.js` (`surfaceY`, `footprintY`, `baseY`) — altijd gebruiken voor alles dat op de grond staat |
 | Diepte / z-fighting | `src/layers.js` (laagstapel), `src/depth.js` (reversed depth + polygonOffset) |
+| Coplanaire overlap (z-fighting-bewaker) | `src/lib/coplanar.js` (detector), `src/lib/groundClip.js` (BGT-overlap wegsnijden in `scripts/bgt-ground.mjs`), `src/lib/buildingOverlap.js` + gegenereerde `buildingOverlapFixes.js` (dubbel pand, 2 cm schuif); rapport: `node scripts/coplanar-check.mjs [--write] [--fail]` |
 | Grond, straten, stoepen | `src/ground.js`, `groundMaterials.js`, `groundPaving.js` (+ worker), `src/lib/groundSurface.js` (materiaal per vlak), `streetProfiles.js` (**override per straat**), `paving.js` (texturen), `roadDetails.js` (markering, banden) |
 | Water, kades, bruggen | `src/canals.js` (woonboten: `src/houseboats.js`: ark/schip/modern, 3 meshes, verlicht glas via dagcyclus), `src/lib/quays.js`, `waterLevel.js`, `bridges.js`, `ramps.js`, `rampGround.js` |
 | Gebouwen / gevels | `src/world.js` (`decodeBuildings`), `facadegen.js`, `facades.js`, `materials.js` (ramen, `windowTint`), `roofs.js`, `src/lib/facade*.js`, `photofacades.js` (Mapillary) |
