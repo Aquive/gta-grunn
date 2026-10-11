@@ -4,6 +4,8 @@ import { edgeDashes, kerbPieces, zebraQuads, teethTriangles, KERB, createSegInde
 import { groundKerbs, raisedEdges, KERB_PROFILE } from './lib/groundCover.js';
 import { kerbCarriage, kerbSide, markable, isRaised } from './lib/groundSurface.js';
 import { liftY } from './lib/surface.js';
+import { buildParkingBays } from './parkingBays.js';
+import { onewayArrows, arrowTris } from './lib/onewayArrows.js';
 
 // Wegmarkering (kantlijnen, haaientanden, zebra's: één merge) en trottoirbanden met goot (één merge). Puur visueel.
 // Met de BGT-grondlaag (city.groundCover, lib/groundSurface.js) liggen de banden op de BGT-grens tussen rijbaan en
@@ -96,6 +98,14 @@ export function raisedKerbTris(pieces, tris, cols) {
   }
 }
 
+/** Eenrichtingspijlen (lib/onewayArrows.js) in de markeringsmesh: alleen op vlakke BGT-rijbaan, niet op bruggen/opritten. */
+function addOnewayArrows(roads, ok, tris) {
+  for (const a of onewayArrows(roads)) {
+    if (liftY(a.x, a.z) > 0.005) continue;
+    for (const t of arrowTris(a)) if (ok(t)) tris.push(triUp(t));
+  }
+}
+
 export function buildRoadDetails(city) {
   const group = new THREE.Group();
   const roads = city.roads;
@@ -109,12 +119,16 @@ export function buildRoadDetails(city) {
     if (m.k === 'z') { for (const q of zebraQuads(m)) if (ok(q)) tris.push(...quadTris(q)); }
     else if (m.k === 'g') { for (const t of teethTriangles(m)) if (ok(t)) tris.push(triUp(t)); }
   }
+  addOnewayArrows(roads, ok, tris);
   if (tris.length) {
     const mesh = new THREE.Mesh(flatGeometry(tris, MARKING), layerMaterial(new THREE.MeshLambertMaterial({ color: '#f2f2ee', side: THREE.DoubleSide }), 'MARKING'));
     mesh.name = 'wegmarkering';
     mesh.receiveShadow = true;
     group.add(mesh);
   }
+
+  const bays = buildParkingBays(city); // gemeente-parkeervakken (city.parkingBays): 1 mesh, ook door liftStatic opgetild
+  if (bays) group.add(bays);
 
   // Banden: op de BGT-grens waar de BGT ligt; OSM-banden alleen langs de stukken die nog als OSM-strook getekend worden
   const kTris = [], kCols = [];

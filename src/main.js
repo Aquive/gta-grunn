@@ -24,6 +24,7 @@ import { createChaseCamera, createDragOrbit } from './camera.js';
 import { createChangelog } from './changelog.js';
 import { createBigMap } from './bigmap.js';
 import { createFreeCam } from './freecam.js';
+import { createHelpOverlay } from './helpOverlay.js';
 import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
 import { loadLandmarkInfo } from './lib/landmarkInfo.js';
@@ -58,6 +59,7 @@ import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 import { createPedestrianSystem } from './pedestrians.js';
 import { getPeople } from './people.js';
 import { createPoliceSystem } from './police.js';
+import { createWrongWayWatch, WRONG_WAY } from './lib/wrongWay.js';
 import { createHorse } from './horse.js';
 import { createBoys } from './boys.js';
 import { buildRoadDetails } from './roadDetails.js';
@@ -139,6 +141,12 @@ async function loadGtfs() {
   try { const res = await fetch('./gtfs.json'); return res.ok ? await res.json() : null; } catch { return null; }
 }
 
+/** Parkeervakken gemeente Groningen (npm run fetch:parkeervakken): vakken voor markering en geparkeerde auto's; ?parkeren=0 of ontbrekend bestand = oude plaatsing. */
+async function loadParkingBays() {
+  if (new URLSearchParams(location.search).get('parkeren') === '0') return [];
+  try { const res = await fetch('./parkeervakken.json'); return res.ok ? (await res.json()).bays ?? [] : []; } catch { return []; }
+}
+
 async function main() {
   await paintLoading(4, 'Kaartgegevens laden');
   const pavingP = preparePavingTextures(); // bestratingstexturen in een worker, parallel aan het laden
@@ -150,6 +158,7 @@ async function main() {
   try { city = await cityP; }
   catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
   await loadLandmarkInfo(city); // Wikidata-namen en infokaartjes (optioneel; ontbreekt het bestand dan leeg)
+  city.parkingBays = await loadParkingBays();
   const groundBuf = await groundP;
   city.ground = groundBuf ? assignGroundTiles(decodeGround(groundBuf), city.core) : [];
   try { positions = await bldP; validateBuildings(city, positions.length); positions = decodeBuildings(positions, city.buildings); }
@@ -249,6 +258,7 @@ async function main() {
   const gulls = createSeagulls(city); scene.add(gulls.group);
   const grid = createGrid(collisionPolygons, 50);
   const police = createPoliceSystem(city, grid); scene.add(police.group);
+  const wrongWay = createWrongWayWatch(city.roads);
   const horse = createHorse(city, { police }); scene.add(horse.group); // Haflinger in de Kerkstraat (Hoogkerk); botst via police.nearbyRects
   await paintLoading(78, 'Verkeer plaatsen');
 
@@ -347,9 +357,7 @@ async function main() {
   const freecam = createFreeCam(camera, renderer.domElement, game);
   const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
   addPhotoFacades(scene, menu); // echte gevelfoto's (taak 47), ?photos=0 schakelt uit
-  menu.addControl('E', 'uit-/instappen');
-  menu.addControl('Shift', 'rennen (te voet)');
-  menu.addControl('Klik + sleep', 'camera tijdelijk draaien');
+  const helpOverlay = createHelpOverlay({ dev: import.meta.env.DEV });
   const extras = createExtras({ scene, city, car, input, menu, carKind, inspect });
   const b = city.bounds;
 
@@ -426,8 +434,10 @@ async function main() {
     if (input.consumeWeather()) weather.toggle();
     if (input.consumeChangelog() && !bigmap.isOpen && !menu.isOpen && !freecam.active) changelog.toggle();
     // Esc sluit alleen het bovenste overlay (changelog sluit zichzelf in changelog.js)
+    if (input.consumeHelp() && !clOpen()) helpOverlay.toggle();
     const esc = input.consumeMenu();
-    if (esc && !escHadChangelog) { if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
+    if (esc && helpOverlay.isOpen) helpOverlay.close();
+    else if (esc && !escHadChangelog) { if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
     if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
     if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
@@ -482,6 +492,10 @@ async function main() {
       const pedHits = safe('voetgangers', () => peds.step(FIXED_DT, onFoot.active ? null : car), 0) + safe('jongens', () => boys.step(FIXED_DT, onFoot.active ? null : car), 0);
       if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
       if (!caught && !onFoot.active) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
+      if (safe('spookrijden', () => wrongWay.step(FIXED_DT, onFoot.active ? null : car), false)) {
+        ui.flash('Je rijdt tegen het verkeer in!', 2000);
+        if (police.state.nearest < WRONG_WAY.copRadius) police.incident(1); // politie in de buurt ziet het
+      }
       if (caught) { addScore(-500); police.busted(); respawnCar(); }
       prevHit = !!hit;
       const dp = onFoot.active ? 0 : driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);

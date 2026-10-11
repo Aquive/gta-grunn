@@ -226,3 +226,24 @@ describe('traffic: placed', () => {
     expect(tr.placed).toBe(true);
   });
 });
+
+describe('traffic: fietsers en eenrichting', () => {
+  const ring = (extra) => {
+    // twee parallelle eenrichtingswegen (heen/terug) die een lus vormen: fietsers rijden alleen tegen de richting in met bikeContra
+    const roads = [
+      { id: 1, kind: 'residential', group: 'road', width: 6, points: [[-200, 0], [200, 0]], oneway: true, ...extra },
+      { id: 2, kind: 'residential', group: 'road', width: 6, points: [[200, 0], [200, 100], [-200, 100], [-200, 0]], oneway: true },
+    ];
+    return buildRoadGraph(roads);
+  };
+  const dirs = (graph, seed) => {
+    const tr = createTraffic(graph, { cars: 0, bikes: 40, rng: mulberry32(seed), center: { x: 0, z: 50 } });
+    const seen = new Set();
+    for (let i = 0; i < 60 * 20; i++) { tr.step(DT, null); for (const a of tr.agents) if (a.edge >= 0) seen.add(graph.edges[a.edge].dir); }
+    return seen;
+  };
+  it('zonder bikeContra alleen met de richting mee; met bikeContra ook ertegenin', () => {
+    expect(dirs(ring({}), 7).has(-1)).toBe(false);
+    expect(dirs(ring({ bikeContra: true }), 7).has(-1)).toBe(true);
+  });
+});

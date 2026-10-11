@@ -47,7 +47,7 @@ export function wantedStep(w, dt) {
  * A* over knopen, kanten gefilterd met `allow`. Alles hergebruikt (typed arrays + generatiestempel).
  * findPath(start, goal, out) vult out (Int32Array of array) met kantindices en geeft de lengte, of -1.
  */
-export function createPathFinder(graph, allow = (e) => e.kind === 'road' || e.kind === 'cycleway') {
+export function createPathFinder(graph, allow = (e) => (e.kind === 'road' && !(e.bikeContra && e.access === 'none')) || e.kind === 'cycleway') {
   const { nodes, edges, out } = graph;
   const N = nodes.length;
   const ok = new Uint8Array(edges.length);

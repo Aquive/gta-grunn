@@ -52,3 +52,15 @@ describe('offsetPolyline / pointAlong', () => {
     expect(offsetPolyline([[1, 2], [3, 4]], 0)).toEqual([[1, 2], [3, 4]]);
   });
 });
+
+describe('fietsers tegen de eenrichting in', () => {
+  it('bikeContra geeft een alleen-fietsenkant (access none, bikeContra); zonder niets extra', () => {
+    const plain = buildRoadGraph([road([[0, 0], [50, 0]], { oneway: true })]);
+    expect(plain.edges).toHaveLength(1);
+    const g = buildRoadGraph([road([[0, 0], [50, 0]], { oneway: true, bikeContra: true })]);
+    expect(g.edges).toHaveLength(2);
+    const back = g.edges.find((e) => e.dir < 0);
+    expect(back).toMatchObject({ access: 'none', bikeContra: true, contra: true });
+    expect(g.edges.find((e) => e.dir > 0).bikeContra).toBeUndefined();
+  });
+});
