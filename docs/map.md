@@ -36,6 +36,7 @@ x = oost, z = zuid, y = omhoog. `main.js` laadt alles en draait de framelus (`fr
 | Dag/nacht, weer | `src/daycycle.js`, `lib/dayclock.js`, `sky.js`, `weather.js` |
 | UI | `hud.js`, `bigmap.js`, `menu.js` (`addControl`), `helpOverlay.js` + `lib/controls.js` (toets H/?: alle besturing; highscores = B), `missions-ui.js`, `arrow.js`, `changelog.js`, `strings.js`, `credits.js` |
 | Buitengebied | `context.js` (contextring), `countryside.js`, `hoogkerk.js`, `lib/playArea.js`; boerderijen/schuren in de tegels: `lib/farms.js` (`classifyFarms` herkenning uit BAG-gebruik/footprint/dichtheid/OSM-`kind`, `farmLook` kleuren, riet/lichtstraat/deurkleur; `barnDoors` schuurdeuren (shader tekent ze op blinde farm-wanden via aMod.y/aLay.w/aBays in `facadegen.js`), `skylightQuads` lichtstraat-platen (1 mesh per tegel in `world.js`); haakt in `materials.js` `prepareFarms`/`facadeOf`/`roofHex` en `facadegen.js` blinde wanden + wit kozijn) |
+| Culling per cel (stadsbrede statische meshes) | `src/cellCull.js` + `lib/cellGrid.js` (pure): na liftStatic in `main.js`. Samengevoegde meshes uit `CELL_MERGED` (banden, belijning, kades, gevel-details, gevelverlichting, `building-details`, BGT/OSM-grond, oprit-grond) → `BatchedMesh` met één deel per 160 m-cel (`batchByCell`, culling via `fastBatchedCull`, multi_draw = 1 draw call; zonder multi_draw blijft de oude mesh). Statische `InstancedMesh`es in props/furniture/verkeersborden (lantaarns, fietsen, banken, palen, ...) → instances per cel gesorteerd, vóór elke frame (`scene.onBeforeRender`) alleen cellen in camera- óf schaduwfrustum vooraan (`cullInstancesByCell`; `setMatrixAt`/`setColorAt` met de oude nummers blijven werken). `?propcull=0` = uit (A/B), `window.__propcull` = statistiek |
 | Dev | `devNotes.js` (F8-meldtoets → `docs/backlog.md` Inbox), `lib/devResume.js` (herladen op dezelfde plek), `fps.js`, `freecam.js` |
 
 ## Snelle knoppen (override-tabellen: één regel per melding, eerst hier kijken)
@@ -56,7 +57,7 @@ Komt een soort melding vaker terug en is er geen tabel: maak er een (pure `src/l
 ## URL-parameters (test)
 `?x=&z=&h=` spawn (h in rad, 0 = noord) · `?time=night|evening|21:30` · `?cam=<landmark>|x,z&from=s&d=&y=&ly=`
 inspectiecamera · `?stats=1` draw calls · `?fps=1` · `?fresh=1` niet verder waar je was · `?weather=rain` ·
-`?cars=N` · `?bgt=0` · `?photos=0` · `?boys=1` · `?crowddemo=x,z` · `?car=<soort>` · `?debug=1` (`window.__game`).
+`?cars=N` · `?propcull=0` (geen culling per cel) · `?bgt=0` · `?photos=0` · `?boys=1` · `?crowddemo=x,z` · `?car=<soort>` · `?debug=1` (`window.__game`).
 
 ## Databronnen
 Welke bron waarvoor, wat nog nuttig is en wat leeg bleek: `docs/databronnen-status.md`.
@@ -69,6 +70,7 @@ Welke bron waarvoor, wat nog nuttig is en wat leeg bleek: `docs/databronnen-stat
 - `buildings.bin` alleen via `decodeBuildings`. `BatchedMesh` met bewegende instances: `frustumCulled = false`.
 - Laadtijd: `window.__loadTimes` (en `performance.measure` 'load:*') geeft ms per onderdeel; nieuw systeem in `main.js` → eigen `lt('naam')`. In hete lussen geen array-destructuring (`const [x, z] = p` is in V8 3–12× trager dan `p[0]`/`p[1]`). Shaders worden tijdens het laden voorgecompileerd (`precompile()`); `scene.environment` staat daarom al vroeg.
 - Draw calls: nieuwe features +≤4 (instancing/merging). Meet met `?stats=1`.
+- Stadsbreed samengevoegd = niets wordt gecull'd: nieuwe stadsbrede statische mesh → naam in `CELL_MERGED` (`cellCull.js`) of InstancedMesh in props/furniture/verkeersborden (gaat vanzelf mee). Na de omzetting zijn het andere objecten: geen verwijzing naar de oude Mesh bewaren en de geometrie daarna niet meer wijzigen (per-vertexoffsets zoals abri-posters horen er niet in). Een materiaal dat ook op een gewone mesh zit wordt overgeslagen (`__propcull.skipped`), behalve het lantaarnmateriaal (kopie volgt emissive).
 - Frametijd: `?perf=1` → `window.__perf.report()` (CPU-ms per `safe()`-subsysteem + render, fps, gemiste vsyncs; `reset()`), `?fpsopt=0` zet de fps-optimalisaties uit voor A/B. Overdag is het spel GPU-gebonden (VSM-schaduw ~3,4 ms, 2× pixelratio ~3,5 ms); statische BatchedMeshes via `fastBatchedCull` (`src/batchedCull.js`), platte bovenlagen uit de VSM-schaduwpass via `SHADOW_PASS_SKIP` (`src/shadowPass.js`: met VSM tekent three ook alle `receiveShadow`-meshes in de schaduwkaart).
 - Elke fout in de framelus zet alleen dat subsysteem uit (`safe(naam, fn)`), met rode melding linksboven.
 - Nieuwe databron → `src/credits.js` + README. Geen tokens in client-code.

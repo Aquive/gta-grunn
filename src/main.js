@@ -24,6 +24,7 @@ import { createGuard, guardedLoop } from './lib/guard.js';
 import { createFramePerf, createGpuTimer } from './lib/framePerf.js';
 import { fastBatchedCull } from './batchedCull.js';
 import { skipInShadowPass, SHADOW_PASS_SKIP } from './shadowPass.js';
+import { installCellCull, propCullEnabled, CELL_MERGED } from './cellCull.js';
 import { fpsOpt } from './lib/fpsOpt.js';
 import { formatClock, pedestrianDensity, trafficDensity, bikeDensity, busDensity } from './lib/dayclock.js';
 import { nightOf } from './lib/crowd.js';
@@ -345,6 +346,8 @@ async function main() {
   const underDecks = buildUnderpassDecks(new THREE.MeshLambertMaterial({ color: '#9a968e' })); // dekplaat boven onderdoorgangen (+1 draw call)
   if (underDecks) world.add(underDecks);
   lt('rampGround');
+  if (propCullEnabled()) globalThis.__propcull = installCellCull(scene, { roots: [props.group, furniture.group, bordenNdw.group], merged: CELL_MERGED, shared: new Set([props.lampMaterial]) }); // culling per cel (cellCull.js)
+  lt('propcull');
   scene.add(buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex).group);
   lt('wallAds');
   const gulls = createSeagulls(city); scene.add(gulls.group);
