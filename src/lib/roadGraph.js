@@ -55,12 +55,13 @@ function withBarriers(access, r, center) {
  * @param {{roadAt?: (x:number, z:number) => boolean, turns?: object[]}} [opts]
  *   roadAt: punt ligt op de BGT-rijbaan → rijstroken blijven daarbinnen (lib/carriageway.js)
  *   turns: afslagverboden (city.turnRestrictions, zie turnRestrictions.js) → graph.turns
+ *   reverseOneway: (politiegraaf) ook een tegenkant voor gewone eenrichtingswegen (contra, geen rotondes), met e.barred bij paaltjes/bussluizen
  * @returns {{nodes: {x:number,z:number}[], edges: object[], out: number[][], turns?: object}}
  *   edge: {from, to, length, points, cum, kind: 'road'|'cycleway', hw, seg, oneway, access: 'all'|'dest'|'psv'|'bus'|'taxi'|'none',
  *     ri: index van de weg in `roads`, dir: 1 heen / -1 terug, contra: tegen de eenrichting in (alleen OV),
  *     nb: [middenlijnpunt naast de from-knoop, middenlijnpunt naast de to-knoop]}
  */
-export function buildRoadGraph(roads, { roadAt = null, turns = null } = {}) {
+export function buildRoadGraph(roads, { roadAt = null, turns = null, reverseOneway = false } = {}) {
   const usable = roads.filter((r) => (r.group === 'road' || r.group === 'cycleway') && r.points.length >= 2);
   const count = new Map();
   for (const r of usable) for (const p of r.points) count.set(key(p), (count.get(key(p)) ?? 0) + 1);
@@ -92,6 +93,7 @@ export function buildRoadGraph(roads, { roadAt = null, turns = null } = {}) {
       // rijstrook binnen de BGT-rijbaan (alleen auto's/bussen: wegen met roadAt); anders de standaardligging
       // erven en afgesloten wegen blijven op de standaardligging (weinig verkeer, bespaart laadtijd)
       const access = withBarriers(r.access ?? 'all', r, center);
+      const barred = access !== (r.access ?? 'all');
       const fit = roadAt && kind === 'road' && access !== 'none' && r.kind !== 'service';
       const dense = fit ? densify(center) : center;
       const kerbs = fit ? scanKerbs(dense, roadAt) : null;
@@ -101,6 +103,7 @@ export function buildRoadGraph(roads, { roadAt = null, turns = null } = {}) {
         const cum = cumulative(points);
         const nb = dir > 0 ? [center[1], center[n - 2]] : [center[n - 2], center[1]];
         const e = { from, to, length: cum.at(-1), points, cum, off: off ?? null, kind, hw: r.kind ?? null, width: r.width ?? null, seg, oneway: !!r.oneway, access: acc, ri, dir, nb };
+        if (barred) e.barred = true; // paaltje/bussluis op dit stuk: alleen voor hulpdiensten met zwaailicht
         if (dir < 0 && r.oneway) { e.contra = true; if (r.bikeContra && kind === 'road') e.bikeContra = true; }
         edges.push(e);
       };
@@ -112,6 +115,7 @@ export function buildRoadGraph(roads, { roadAt = null, turns = null } = {}) {
       else if (r.contra && kind === 'road') add(b, a, rev, withBarriers(r.contra, r, center), kerbs ? laneProfile(reverseKerbs(kerbs), { width: r.width, oneway: false }, rev, roadAt, { right: r.parking === 'left' || r.parking === 'both', left: r.parking === 'right' || r.parking === 'both' }) : undefined, -1, laneOffset(r.width, false, kind));
       // eenrichtingsweg waar fietsers tegen de richting in mogen (oneway:bicycle=no): alleen-fietsen-kant, auto's en bussen niet
       else if (r.bikeContra && kind === 'road') add(b, a, rev, 'none', undefined, -1, laneOffset(r.width, false, kind));
+      else if (reverseOneway && kind === 'road' && !r.rb) add(b, a, rev, withBarriers(r.access ?? 'all', r, center), undefined, -1, laneOffset(r.width, false, kind));
       seg++;
     }
   }
