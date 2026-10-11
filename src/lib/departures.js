@@ -3,6 +3,7 @@
 // uur (gemiddeld 7-19 u): vaste tussentijd per lijn met een vaste (per lijn/halte gehashte) beginminuut en een dagprofiel
 // voor vroeg en laat. De speltijd (lib/dayclock.js) bepaalt wat "eerstvolgend" is.
 import { formatClock, wrapHours } from './dayclock.js';
+import { DAY_FREQ_FALLBACK } from './dayType.js';
 
 /** Aandeel van de dagfrequentie (7-19 u) per uur van de dag: 0 = geen dienst. */
 export function serviceFactor(hours) {
@@ -55,7 +56,7 @@ export function departureText(board, hours, { seed = '', n = 3, dayType = 'wk' }
   const real = board.some((l) => l.times?.[dayType]?.length);
   const lines = board.map((l) => {
     const sched = l.times?.[dayType];
-    const t = real && sched ? nextScheduled(sched, hours, n, l.times[dayType]) : nextDepartures(l.perHour, hours, n, `${l.ref}|${seed}`);
+    const t = real && sched ? nextScheduled(sched, hours, n, l.times[dayType]) : nextDepartures(l.perHour * (DAY_FREQ_FALLBACK[dayType] ?? 1), hours, n, `${l.ref}|${seed}`);
     return `Lijn ${l.ref} → ${l.dests[0]?.dest ?? ''}: ${t.length ? t.map(formatClock).join(', ') : 'geen vertrek meer'}`;
   });
   const dayName = { wk: 'dienstregeling doordeweeks', sa: 'dienstregeling zaterdag', su: 'dienstregeling zondag' }[dayType] ?? dayType;

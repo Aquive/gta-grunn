@@ -1,4 +1,5 @@
 import { stopBoard } from './stopBoard.js';
+import { perHourOn } from './dayType.js';
 // Koppelt OSM-busroutes en -haltes aan de GTFS-uitkomst (public/gtfs.json, zie lib/gtfs.js). Pure, geen three.
 // OSM blijft de terugval: zonder GTFS-lijn tonen de bussen het OSM-`ref` en de OSM-eindbestemming.
 
@@ -73,7 +74,7 @@ export function matchBusRoute(route, gtfs) {
       + (order == null ? 0 : 3 * order) + 0.1 * Math.log1p(d.perHour);
     if (!best || score > best.score) best = { d, score, order };
   }
-  return { ref: line.ref, dest: best.d.headsign, color: line.color, perHour: best.d.perHour, source: 'gtfs', order: best.order, stopIdx: best.d.stops };
+  return { ref: line.ref, dest: best.d.headsign, color: line.color, perHour: best.d.perHour, perHourByDay: { wk: best.d.perHour, sa: perHourOn(line, best.d, 'sa'), su: perHourOn(line, best.d, 'su') }, source: 'gtfs', order: best.order, stopIdx: best.d.stops };
 }
 
 /** Label (lijn + bestemming) per OSM-route, op volgorde van `routes`. */
