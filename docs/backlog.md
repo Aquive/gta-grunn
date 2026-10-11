@@ -12,6 +12,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Weekdag uit de speldatum: dienstregeling za/zo/feestdag, busfrequentie, drukte; doorstroming verkeerslichten meten. (agent `weekdag`, Sonnet)
 
 ## Licht
+- [ ] Dienstregeling: nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
 - [ ] Schaduw/seizoen: werpers >45 m (Martinitoren) of >600 m zonwaarts vallen bij heel lage zon buiten het frustum; 3–6° breder testen; lage-zon-lichtbijsturing (`LOW_SUN_SKY`/`LOW_SUN_SUN` in `dayclock.js`) is een smaakkeuze.
 - [ ] Cel-culling: frametijd-winst nog rustig A/B meten (`?propcull=0`, `?cellen2=0`, `&perf=1`); instanced meshes tekenen ook alles in het schaduwfrustum mee; Firefox (geen multi_draw) geen winst voor BatchedMesh-cellen; `edgeLines` per tegel niet gecelld. Zware posten over: geparkeerde auto's (~840k driehoeken) en een onbekende Mesh met MeshStandardMaterial (342k, 38 draw calls).
 - [ ] Boomimpostors: atlas zonder normaal-/dieptekaart (verre boom in pandschaduw blijft licht); billboard alleen om verticale as (platter vanuit hoge camera); seizoenen moeten ook de impostorkleur zetten; eerste ~2–3 s laden geen verre bomen. A/B: `__trees.impostor.uniforms.uImpFade.value.set(-2,-1)`.
