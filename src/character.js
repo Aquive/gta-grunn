@@ -135,7 +135,7 @@ export function createRiggedCharacter(fallback) {
   fallback.group.visible = true;
 
   let mixer = null, modelRoot = null, current = null, currentName = null, ready = false, locked = false, headBone = null;
-  let displayHeading = null, displayLean = 0;
+  let displayHeading = null, displayLean = 0, placed = false;
   let baseModelY = 0, groundLift = 0;
   const actions = new Map();
   const groundProfiles = new Map();
@@ -240,7 +240,9 @@ export function createRiggedCharacter(fallback) {
     get ready() { return ready; },
     playOnce,
     update(walker, pose, dt) {
-      group.position.set(pose.x, surfaceY(pose.x, pose.z) + (pose.y ?? 0), pose.z);
+      // yHint = vorige voethoogte: onder een dek (onderdoorgang) blijft de figuur eronder
+      group.position.set(pose.x, surfaceY(pose.x, pose.z, placed ? group.position.y - (pose.y ?? 0) : undefined) + (pose.y ?? 0), pose.z);
+      placed = true;
       const targetHeading = -pose.heading;
       if (displayHeading === null) displayHeading = targetHeading;
       const headingDelta = Math.atan2(Math.sin(targetHeading - displayHeading), Math.cos(targetHeading - displayHeading));

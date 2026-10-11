@@ -10,12 +10,15 @@ import { rampHeight, rampBounds } from './inritten.js';
 // meshes in world.js), pleinen, groen en brugdekken; de hoogste laag wint.
 // Daarbovenop het hoogteveld van de brugopritten (ramps.js): surfaceY = laaghoogte + lift(x, z). Zo is dit de enige
 // bron van grondhoogte; alles wat surfaceY/footprintY leest loopt vanzelf mee de brug over.
+// Onderdoorgangen (ramps.js findUnderpasses): onder een dek zijn er twee oppervlakken. surfaceY(x, z) geeft het dek;
+// surfaceY(x, z, yHint) het oppervlak het dichtst bij yHint (wie eronder loopt/rijdt blijft eronder), en
+// footprintPose kiest zelf de onderdoorgang voor wie er langs (≤ 45°) rijdt.
 
 const CELL = 16;
 const nkey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 const GROUP_Y = { road: ROAD, pedestrian: PED, cycleway: CYCLE };
 
-export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? []).lift) {
+export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? []).lift, field = null) {
   const cells = new Map();
   const add = (minX, maxX, minZ, maxZ, item) => {
     for (let cx = Math.floor(minX / CELL); cx <= Math.floor(maxX / CELL); cx++) {
@@ -66,13 +69,18 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
   }
 
   /**
-   * Hoogte (m) van het bovenste oppervlak op (x, z); GROUND buiten alle lagen.
+   * Hoogte (m) van het bovenste oppervlak op (x, z); GROUND buiten alle lagen. `yHint` (optioneel): huidige hoogte
+   * van de vrager; onder een dek (field.twoLevel) kiest die tussen dek en onderdoorgang.
    * Verhoogde stoep op een brugoprit: de BGT ligt daar plat onder de opgetilde OSM-stroken (terrain.js), dus telt
    * max(SIDEWALK, PED + lift) — de zichtbare bovenkant: eerst de stoep, verderop de opgetilde voetgangersstrook.
    */
-  return function surfaceY(x, z) {
+  return function surfaceY(x, z, yHint) {
     const list = cells.get(nkey(Math.floor(x / CELL), Math.floor(z / CELL)));
-    const L = lift(x, z);
+    let L = lift(x, z);
+    if (yHint !== undefined && field && field.twoLevel(x, z)) {
+      const low = field.liftLow(x, z);
+      if (yHint < (L + low) / 2 + 0.3) L = low; // dichter bij de onderdoorgang (0,3 m: ruim voor een vallende voet)
+    }
     let best = GROUND;
     if (!list) return best + L;
     for (let i = 0; i < list.length; i++) {
@@ -106,24 +114,28 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
 }
 
 let current = () => GROUND;
-let liftField = { lift: () => 0, touches: () => false, zones: [], ramps: [] };
+let liftField = { lift: () => 0, liftLow: () => 0, twoLevel: () => false, underAlong: () => false, touches: () => false, zones: [], ramps: [] };
 let waterLevel = createWaterLevel();
 /**
  * Zet de wereldindex (eenmalig in main.js): oprit-hoogteveld (city.bridges), waterpeil (city.quayDrop) en de
  * laagindex. Tot dan geeft `surfaceY` GROUND, `liftY` 0 en `waterY` het standaardpeil.
  */
 export function initSurface(city) {
-  liftField = createLiftField(city.bridges ?? []);
+  liftField = createLiftField(city.bridges ?? [], { roads: city.roads });
   waterLevel = createWaterLevel(city.quayDrop);
-  current = createSurfaceIndex(city, liftField.lift);
+  current = createSurfaceIndex(city, liftField.lift, liftField);
   return current;
 }
-export const surfaceY = (x, z) => current(x, z);
+export const surfaceY = (x, z, yHint) => current(x, z, yHint);
+/** Oppervlak voor wie met koers `heading` (0 = −z, rechtsom) op (x, z) staat: langs een onderdoorgang de lage. */
+export const surfaceAlong = (x, z, heading) => (liftField.underAlong(x, z, heading) ? current(x, z, -Infinity) : current(x, z));
 /**
  * Grondhoogte zonder het oprit-veld: voor statische objecten die terrain.js liftStatic daarna nog per instantie
  * optilt (lantaarns, bankjes, fietsen, borden), zodat ze op de verhoogde stoep staan zonder dubbele lift.
  */
 export const baseY = (x, z) => current(x, z) - liftField.lift(x, z);
+/** Als liftY, maar onder een dek de onderdoorgang (voor wat eronder staat of erlangs loopt). */
+export const liftLowY = (x, z) => liftField.liftLow(x, z);
 /** Hoogte van het oprit-veld (m boven de vlakke stad) op (x, z); 0 buiten de opritten. */
 export const liftY = (x, z) => liftField.lift(x, z);
 /** Het oprit-veld zelf ({ lift, touches, zones, ramps }), voor onderverdelen en de grondlap. */
@@ -131,11 +143,13 @@ export const getLiftField = () => liftField;
 /** Waterpeil (m, negatief) op (x, z): glad veld uit AHN-kadehoogtes, anders −DEFAULT_DROP. */
 export const waterY = (x, z) => waterLevel(x, z);
 
+const sampleLow = (x, z) => current(x, z, -Infinity);
+
 /**
  * Hoogte voor een voertuig/voorwerp met een rechthoekige standvlak (halve lengte hl langs heading, halve breedte hw):
  * het maximum over de vier wielposities (heading 0 = -z, rechtsom positief), zodat geen band onder het oppervlak zakt.
  */
-export function footprintY(x, z, heading, hl, hw, sample = surfaceY) {
+export function footprintY(x, z, heading, hl, hw, sample) {
   return footprintPose(x, z, heading, hl, hw, sample).max;
 }
 
@@ -146,7 +160,9 @@ export function footprintY(x, z, heading, hl, hw, sample = surfaceY) {
  * positief) over de wielbasis 2·hl, roll = hoek (rad, om de lengteas: positief = rechterkant omhoog; als z-rotatie na
  * de koers), max = hoogste wiel. Op een vlakke straat is y = max en pitch = roll = 0; op een oprit staat de auto schuin.
  */
-export function footprintPose(x, z, heading, hl, hw, sample = surfaceY) {
+export function footprintPose(x, z, heading, hl, hw, sample) {
+  // standaard: surfaceY, langs een onderdoorgang (koers ≤ 45° ermee) het lage oppervlak (verkeer en speler eronder)
+  if (!sample) sample = liftField.underAlong(x, z, heading) ? sampleLow : surfaceY;
   const fx = Math.sin(heading), fz = -Math.cos(heading), rx = Math.cos(heading), rz = Math.sin(heading);
   const fr = sample(x + fx * hl + rx * hw, z + fz * hl + rz * hw), fl = sample(x + fx * hl - rx * hw, z + fz * hl - rz * hw);
   const br = sample(x - fx * hl + rx * hw, z - fz * hl + rz * hw), bl = sample(x - fx * hl - rx * hw, z - fz * hl - rz * hw);

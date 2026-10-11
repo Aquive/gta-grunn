@@ -200,7 +200,8 @@ export function buildCanals(city) {
   const collisionPolygons = [];
   const wall = [], coping = [], rails = [], misc = [], cut = [];
   // zelfde velden als lib/surface.js (initSurface), hier uit de city zelf: buildCanals is ook los testbaar
-  const field = createLiftField(bridges), lift = field.lift;
+  // met de wegen: onderdoorgangen uitgesneden; liftLow = de oever onder een dek ligt op maaiveld, zoals het pad ernaast
+  const field = createLiftField(bridges, { roads: city.roads }), lift = field.liftLow;
   const level = createWaterLevel(city.quayDrop);
   const top = (x, z) => GROUND + lift(x, z);
   const foot = (x, z) => level(x, z) - WALL_FOOT;

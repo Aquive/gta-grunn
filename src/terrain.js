@@ -25,7 +25,8 @@ import { GROUND } from './layers.js';
 export function buildRampGround(city, material, { paving = null } = {}) {
   const field = getLiftField();
   if (!field.zones.length) return null;
-  const pos = rampGroundTriangles(field.zones, field.lift, createWaterIndex(city.water ?? []), { cell: 2, y0: GROUND });
+  // liftLow: de lap volgt de onderdoorgangen ook onder het dek (geen prop grond tot dekhoogte in de doorgang)
+  const pos = rampGroundTriangles(field.zones, field.liftLow ?? field.lift, createWaterIndex(city.water ?? []), { cell: 2, y0: GROUND });
   if (!pos.length) return null;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -44,6 +45,54 @@ export function buildRampGround(city, material, { paving = null } = {}) {
   m.name = 'oprit-grond';
   m.receiveShadow = true;
   m.renderOrder = -1; // als het grondvlak: na de grond-uitsparing (world.js)
+  m.userData.noLift = true;
+  return m;
+}
+
+/** Dikte (m) van de dekplaat boven een onderdoorgang. */
+const DECK_SLAB = 0.8;
+
+/**
+ * Dekplaten boven de onderdoorgangen (lib/ramps.js findUnderpasses): per dekstrook een balk onder de opgetilde
+ * rijbaan, over de breedte van de uitsnede (zijkanten en onderkant zichtbaar vanuit de doorgang). Eén mesh; null
+ * zonder onderdoorgangen.
+ */
+export function buildUnderpassDecks(material) {
+  const field = getLiftField(), up = field.underpasses;
+  if (!up?.decks?.length) return null;
+  const geos = [];
+  for (const d of up.decks) {
+    const dx = d.b[0] - d.a[0], dz = d.b[1] - d.a[1], len = Math.hypot(dx, dz);
+    if (len < 0.5) continue;
+    const ux = dx / len, uz = dz / len;
+    // alleen het stuk waar de grond eronder lager ligt dan het dek (de uitsnede), per meter bemonsterd
+    let t0 = null, t1 = null;
+    for (let t = 0; t <= len; t += 0.5) {
+      const x = d.a[0] + ux * t, z = d.a[1] + uz * t;
+      if (field.lift(x, z) - field.liftLow(x, z) > 0.3) { if (t0 === null) t0 = t; t1 = t; }
+    }
+    if (t0 === null) continue;
+    t0 = Math.max(0, t0 - 1); t1 = Math.min(len, t1 + 1);
+    const mx = d.a[0] + ux * (t0 + t1) / 2, mz = d.a[1] + uz * (t0 + t1) / 2;
+    const top = GROUND + field.lift(mx, mz) - 0.02;
+    const g = new THREE.BoxGeometry(t1 - t0, DECK_SLAB, d.hw * 2);
+    g.rotateY(-Math.atan2(uz, ux));
+    g.translate(mx, top - DECK_SLAB / 2, mz);
+    geos.push(g.index ? g.toNonIndexed() : g);
+  }
+  if (!geos.length) return null;
+  const n = geos.reduce((a, g) => a + g.attributes.position.count, 0);
+  const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3);
+  let o = 0;
+  for (const g of geos) { pos.set(g.attributes.position.array, o * 3); nrm.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; g.dispose(); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  geo.computeBoundingSphere();
+  geo.userData.lifted = true;
+  const m = new THREE.Mesh(geo, material);
+  m.name = 'onderdoorgang-dek';
+  m.castShadow = m.receiveShadow = true;
   m.userData.noLift = true;
   return m;
 }
@@ -95,7 +144,8 @@ function liftMesh(mesh, field, maxEdge) {
     if (name === 'position' || a.isInterleavedBufferAttribute) continue;
     attrs[name] = { array: a.array, itemSize: a.itemSize, normalized: a.normalized, ctor: a.array.constructor };
   }
-  const res = liftTriangles(pos.array, attrs, field.lift, field.touches, maxEdge);
+  // onderdoorgangen (world.js zet userData.liftLow): onder het dek blijft de strook op maaiveld
+  const res = liftTriangles(pos.array, attrs, mesh.userData.liftLow && field.liftLow ? field.liftLow : field.lift, field.touches, maxEdge);
   if (!res.changed) return 0;
   const swap = (name, array) => {
     const a = target.attributes[name];
