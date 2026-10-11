@@ -265,10 +265,12 @@ function depthCutter(geos) {
 }
 
 function edgeLines(geometry, color = '#2b1d16', opacity = 0.55) {
-  return new THREE.LineSegments(
+  const l = new THREE.LineSegments(
     new FastEdgesGeometry(geometry, 40),
     pullTowardCamera(new THREE.LineBasicMaterial({ color, transparent: true, opacity })),
   );
+  l.name = 'gevel-randen';
+  return l;
 }
 
 /** Muurvertices [x, y, z] (meters) van één BAG-pand. */

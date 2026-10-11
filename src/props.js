@@ -146,7 +146,8 @@ export function buildProps(city) {
   const nBikes = racks.reduce((a, r) => a + r.n, 0);
   if (nBikes) {
     const frames = instanced(new THREE.BoxGeometry(0.05, 0.5, 1.7), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, metalness: 0.3 }), nBikes);
-    const wheels = instanced(new THREE.TorusGeometry(0.33, 0.03, 6, 12).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.8 }), nBikes * 2);
+    const wheels = instanced(new THREE.TorusGeometry(0.33, 0.03, 4, 12).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.8 }), nBikes * 2, false); // 96 i.p.v. 144 driehoeken; de dunne wielen werpen geen eigen schaduw (bespaart ook schaduwpass-driehoeken)
+    frames.name = 'fiets-frames'; wheels.name = 'fiets-wielen';
     const col = new THREE.Color();
     let k = 0;
     racks.forEach(({ b, n }) => {
