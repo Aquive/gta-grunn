@@ -24,6 +24,7 @@ import { createChaseCamera, createDragOrbit } from './camera.js';
 import { createChangelog } from './changelog.js';
 import { createBigMap } from './bigmap.js';
 import { createFreeCam } from './freecam.js';
+import { createHelpOverlay } from './helpOverlay.js';
 import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
 import { loadLandmarkInfo } from './lib/landmarkInfo.js';
@@ -354,9 +355,7 @@ async function main() {
   const freecam = createFreeCam(camera, renderer.domElement, game);
   const menu = createMenu(game, { audio, setQuality, respawn: () => respawnCar() });
   addPhotoFacades(scene, menu); // echte gevelfoto's (taak 47), ?photos=0 schakelt uit
-  menu.addControl('E', 'uit-/instappen');
-  menu.addControl('Shift', 'rennen (te voet)');
-  menu.addControl('Klik + sleep', 'camera tijdelijk draaien');
+  const helpOverlay = createHelpOverlay({ dev: import.meta.env.DEV });
   const extras = createExtras({ scene, city, car, input, menu, carKind, inspect });
   const b = city.bounds;
 
@@ -433,8 +432,10 @@ async function main() {
     if (input.consumeWeather()) weather.toggle();
     if (input.consumeChangelog() && !bigmap.isOpen && !menu.isOpen && !freecam.active) changelog.toggle();
     // Esc sluit alleen het bovenste overlay (changelog sluit zichzelf in changelog.js)
+    if (input.consumeHelp() && !clOpen()) helpOverlay.toggle();
     const esc = input.consumeMenu();
-    if (esc && !escHadChangelog) { if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
+    if (esc && helpOverlay.isOpen) helpOverlay.close();
+    else if (esc && !escHadChangelog) { if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
     if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
     if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
