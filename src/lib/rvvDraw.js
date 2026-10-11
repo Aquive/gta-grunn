@@ -349,6 +349,14 @@ function refStyle(ref) {
   return { bg: WHITE, fg: BLUE };
 }
 
+/** Richtingspijl op een wegwijzer: 's' omhoog, 'l' naar links, 'r' naar rechts; (cx,cy) = midden, u = grootte. */
+function signArrow(g, cx, cy, u, dir) {
+  g.save(); g.translate(cx, cy); g.rotate(dir === 'l' ? -Math.PI / 2 : dir === 'r' ? Math.PI / 2 : 0);
+  g.fillStyle = WHITE; g.beginPath();
+  g.moveTo(0, -u); g.lineTo(u * 0.62, -u * 0.12); g.lineTo(u * 0.22, -u * 0.12); g.lineTo(u * 0.22, u); g.lineTo(-u * 0.22, u); g.lineTo(-u * 0.22, -u * 0.12); g.lineTo(-u * 0.62, -u * 0.12);
+  g.closePath(); g.fill(); g.restore();
+}
+
 /** ANWB-achtige autowegwijzer: blauw met witte rand, bestemmingen links, wegnummervakje rechts. */
 function drawWegwijzer(g, param, W, H) {
   const lines = parseLines(param);
@@ -358,13 +366,17 @@ function drawWegwijzer(g, param, W, H) {
     const cy = 5 + lh * (i + 0.5);
     if (i) line(g, 12, 5 + lh * i, W - 12, 5 + lh * i, 1.5, 'rgba(255,255,255,0.45)', 'butt');
     const box = l.ref ? Math.min(lh * 0.72, 64) : 0, bw = l.ref ? Math.max(box * 1.1, box * 0.45 + l.ref.length * box * 0.33) : 0;
+    const aw = l.dir ? lh * 0.62 : 0, au = lh * 0.3; // pijlvak: links bij 'l', anders rechts (naast het nummervakje)
+    const tx = 13 + (l.dir === 'l' ? aw : 0);
+    if (l.dir === 'l') signArrow(g, 13 + au, cy, au, 'l');
+    else if (l.dir) signArrow(g, W - 13 - (bw ? bw + 10 : 0) - au, cy, au, l.dir);
     if (l.name) {
       g.fillStyle = WHITE; g.textAlign = 'left'; g.textBaseline = 'middle';
-      const px = lh * 0.5, avail = W - 26 - (bw ? bw + 10 : 0);
+      const px = lh * 0.5, avail = W - 13 - tx - 13 - (bw ? bw + 10 : 0) - (l.dir && l.dir !== 'l' ? aw : 0);
       g.font = `bold ${px}px ${FONT}`;
       const w = g.measureText(l.name).width;
       if (w > avail) g.font = `bold ${Math.max(8, px * avail / w)}px ${FONT}`;
-      g.fillText(l.name, 13, cy + 1);
+      g.fillText(l.name, tx, cy + 1);
     }
     if (l.ref) {
       const st = refStyle(l.ref);

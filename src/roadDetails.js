@@ -8,6 +8,7 @@ import { rampTris } from './lib/inritten.js';
 import { SURFACE_MATERIALS } from './lib/groundSurface.js';
 import { buildParkingBays } from './parkingBays.js';
 import { onewayArrows, arrowTris } from './lib/onewayArrows.js';
+import { turnLaneArrows, turnArrowTris } from './lib/turnLaneArrows.js';
 import { laneLines, bikeLanes, busLanes, blockQuads, bikeCrossingQuads, stopLineQuads } from './lib/laneMarkings.js';
 
 // Wegmarkering (kantlijnen, haaientanden, zebra's: één merge) en trottoirbanden met goot (één merge). Puur visueel.
@@ -154,6 +155,12 @@ function addOnewayArrows(roads, ok, tris, cover) {
     // alleen op asfalt: ligt hier een BGT-vlak, dan moet het asfalt zijn (OSM zegt asfalt, BGT klinkers → geen pijl)
     if (cover?.replaced(a.x, a.z) && cover.at(a.x, a.z)?.mat !== 'asfalt') continue;
     for (const t of arrowTris(a)) if (ok(t)) tris.push(triUp(t));
+  }
+  // voorsorteerpijlen uit turn:lanes (lib/turnLaneArrows.js)
+  for (const a of turnLaneArrows(roads)) {
+    if (liftY(a.x, a.z) > 0.005) continue;
+    if (cover?.replaced(a.x, a.z) && cover.at(a.x, a.z)?.mat !== 'asfalt') continue;
+    for (const t of turnArrowTris(a)) if (ok(t)) tris.push(triUp(t));
   }
 }
 

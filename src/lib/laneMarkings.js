@@ -1,3 +1,4 @@
+import { turnLaneField } from './turnLaneArrows.js';
 import { offsetPolyline } from './roadGraph.js';
 import { onOtherRoad, rectQuad, sampleAlong, createSegIndex } from './roadDetails.js';
 
@@ -316,6 +317,8 @@ export function laneRoadFields(tags, rev = false) {
   if (bl) out.bl = rev ? [bl[1], bl[0]] : bl;
   const psv = psvLaneSides(tags, tags.oneway === 'yes' || tags.oneway === '-1' || tags.oneway === '1');
   if (psv) out.psv = rev ? flip(psv) : psv;
+  const tl = turnLaneField(tags, tags.oneway === 'yes' || tags.oneway === '-1' || tags.oneway === '1');
+  if (tl) out.tl = tl; // voorsorteerpijlen (lib/turnLaneArrows.js)
   return out;
 }
 
