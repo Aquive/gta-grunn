@@ -11,6 +11,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
 - [ ] Onderdoorgangen: Suikerzijdepad onder Laan 1940-1945 i.p.v. over de oprit. (agent `onderdoor`, Opus)
 - [ ] Gemeentebomen: rijbaanfilter in smalle straten, lege boomspiegels. (agent `bomen3`, Sonnet)
+- [ ] Bekijkmodus: camerabotsing, hoge torens, strings.js, borden/banners/gevelstenen bekijkbaar. (agent `bekijk2`, Sonnet)
 
 ## Licht
 - [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
