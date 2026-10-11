@@ -9,7 +9,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Schaduwen bij lage zon, seizoenen/weer aan de datum. (agent `schaduw`, Opus)
-- [ ] Borden-atlas (~180 ms) naar worker of lazy. (agent `bordatlas`, Sonnet)
 - [ ] Groene 'vinnen' op het talud bij onderdoorgangen. (agent `vinnen`, Sonnet)
 
 ## Licht
@@ -54,7 +53,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Middel
 - [ ] Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`); fietsarm-afstanden geschat; `turn:lanes` bij `oneway=-1` met `:forward/:backward` niet behandeld; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
-- [ ] Laadtijd: eindwinst ronde 2 nameten op rustige machine (geschat −0,6 à −0,7 s; Klaar ~5,7 s gemeten na stap 1); borden-atlas `signs.js` ~180 ms raster = volgende kandidaat (pixels gelijk houden); gevelatlassen in worker teruggedraaid (randpixels wijken af); `STREET_PROFILES` blijft live (grondprofielen niet naar build). `__loadTimes` in de console.
+- [ ] Laadtijd: Klaar nu ~4,9 s (load ~5); rest `signs` ~110 ms is plaatsing/dedupe/tekstmeten; gevelatlassen in worker teruggedraaid (randpixels); worker-raster niet gegarandeerd bit-deterministisch op andere GPU's; webfonts in `brandStyles` zouden in de worker ontbreken; `STREET_PROFILES` blijft live. `__loadTimes`, `__bordAtlas` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 
 ## Zwaar
