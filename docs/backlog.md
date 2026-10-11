@@ -8,9 +8,9 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] (agent `robuust`, Sonnet) M2 fout buiten `safe()` bevriest beeld zonder melding (`guardedLoop` → `showFault`, log per unieke fout); laden hangt als graffiti-worker nooit antwoordt (time-out); mislukte impostor-bake laat verre bomen stil verdwijnen; tests `installCellCull` + worker-terugvallen
 
 ## Licht
+- [ ] Impostor-terugval (bake mislukt): alle bomen vertakt getekend zonder grens — kan fps kosten; eventueel begrenzen op grotere straal. Framefout-melding toont max 5 unieke fouten.
 - [ ] Verkeerscull (`?trafficcull=0`): cull draait vóór de camera-update (1 frame achter, ruime marge) — bij snel draaien kan aan de schermrand iets opduiken; netter is cullen ná de camera-update. LOD-wissel rijdende auto's op 75 m mogelijk zichtbaar bij lage camera.
 - [ ] (agent `zwarepost`, Sonnet) Onbekende zware post (~200k driehoeken, MeshStandardMaterial) in `?stats=1`: niet de verkeers-InstancedMeshes (die zijn ~140k) — uitzoeken wat het is.
 - [ ] Eindreview laag: wandelaars met volgers op dek boven onderdoorgang staan op laag niveau; ~1600 kleurstrings/frame bij autolichten; speldatum/dagtype schuift niet door na middernacht; herkomst/licentie abri-poster `ptt-tegenwind.webp` vastleggen (L7); map.md: waarschuwing dat cellCull eigen `setMatrixAt` overschrijft (rapport `eindreview-report.md`)
