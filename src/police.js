@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { wrapAngle } from './lib/pose.js';
 import { footprintPose } from './lib/surface.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
+import { createPedZoneIndex, inPedZone } from './lib/pedZone.js';
 import { createPolice, WANTED } from './lib/police.js';
 import { createPoliceBodyGeometry, createPoliceMaterial, policeLampMatrices } from './police-mesh.js';
 import { policeVariant, flashState } from './lib/policeLivery.js';
@@ -16,7 +17,9 @@ function starsText(n) { return '★'.repeat(n) + '☆'.repeat(WANTED.max - n); }
 export function createPoliceSystem(city, grid = null, search = location.search) {
   const q = new URLSearchParams(search);
   const copd = Number(q.get('copd'));
-  const sim = createPolice(buildRoadGraph(city.roads), { grid, stars: Number(q.get('wanted')) || 0,
+  const zones = createPedZoneIndex(city.roads);
+  // eigen graaf: afslagverboden en ook de tegenkant van eenrichtingswegen (alleen met sirene bereden, zie lib/police.js)
+  const sim = createPolice(buildRoadGraph(city.roads, { turns: city.turnRestrictions, reverseOneway: true }), { grid, zone: (x, z) => inPedZone(zones, x, z), stars: Number(q.get('wanted')) || 0,
     ...(Number.isFinite(copd) && copd > 0 ? { spawnBehind: Math.min(150, Math.max(8, copd)) } : {}) });
   const group = new THREE.Group();
   const n = sim.cops.length;

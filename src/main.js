@@ -63,6 +63,7 @@ import { createPedestrianSystem } from './pedestrians.js';
 import { getPeople } from './people.js';
 import { createPoliceSystem } from './police.js';
 import { createWrongWayWatch, WRONG_WAY } from './lib/wrongWay.js';
+import { createPedZoneWatch } from './lib/pedZone.js';
 import { createHorse } from './horse.js';
 import { createBoys } from './boys.js';
 import { buildRoadDetails } from './roadDetails.js';
@@ -264,6 +265,7 @@ async function main() {
   const grid = createGrid(collisionPolygons, 50);
   const police = createPoliceSystem(city, grid); scene.add(police.group);
   const wrongWay = createWrongWayWatch(city.roads);
+  const pedZone = createPedZoneWatch(city.roads);
   const horse = createHorse(city, { police }); scene.add(horse.group); // Haflinger in de Kerkstraat (Hoogkerk); botst via police.nearbyRects
   await paintLoading(78, 'Verkeer plaatsen');
 
@@ -512,6 +514,10 @@ async function main() {
       if (safe('spookrijden', () => wrongWay.step(FIXED_DT, onFoot.active ? null : car), false)) {
         ui.flash('Je rijdt tegen het verkeer in!', 2000);
         if (police.state.nearest < WRONG_WAY.copRadius) police.incident(1); // politie in de buurt ziet het
+      }
+      if (safe('voetgangersstraat', () => pedZone.step(FIXED_DT, onFoot.active ? null : car), false)) {
+        ui.flash('Je rijdt door een voetgangersgebied!', 2000);
+        police.incident(1); // politie is alert op voetgangersstraten
       }
       if (caught) { addScore(-500); police.busted(); respawnCar(); }
       prevHit = !!hit;
