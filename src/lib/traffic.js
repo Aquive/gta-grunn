@@ -45,9 +45,9 @@ const TAXI_STAND_RADIUS = 25, TAXI_COOLDOWN = 90, KERB = 0.6;
  */
 export const CAR_SPACING = { motorway: 20, trunk: 20, primary: 25, secondary: 50, tertiary: 110, unclassified: 130, residential: 150, living_street: 300, service: 220 };
 export const CAR_SPACING_DEFAULT = 30; // onbekende klasse (o.a. testnetten)
-/** Hoeveel auto's er op een wegkant mogen worden neergezet (minstens 1). */
-export function edgeCapacity(edge) {
-  return Math.max(1, Math.floor(edge.length / (CAR_SPACING[edge.hw] ?? CAR_SPACING_DEFAULT)));
+/** Hoeveel auto's er op een wegkant mogen worden neergezet (minstens 1). `weight`: NDW-ijking van de drukte (lib/ndwIntensity.js), 1 = norm van de wegklasse. */
+export function edgeCapacity(edge, weight = 1) {
+  return Math.max(1, Math.floor(edge.length * weight / (CAR_SPACING[edge.hw] ?? CAR_SPACING_DEFAULT)));
 }
 export const CAP_FILL = 0.4;   // aandeel van de wegcapaciteit rond de speler dat met auto's gevuld mag zijn
 export const MIN_BUDGET = 8;   // altijd minstens zoveel auto's actief (kleine dorpjes zijn niet uitgestorven)
@@ -99,10 +99,16 @@ export function agentRing(a, ring = newRing(5)) {
 /**
  * @param {{nodes, edges, out}} graph  uit buildRoadGraph
  * classDensity: auto's per wegklasse/netlengte begrenzen (capaciteit + autobudget); false = oude, vlakke verdeling.
+ * flowWeights: Float32Array per wegkant (lib/ndwIntensity.js edgeWeights) met de relatieve drukte uit NDW-intensiteiten:
+ *   schaalt de capaciteit van de kant, de kans om er auto's neer te zetten en de kans dat een auto die kant kiest. Het
+ *   totaal aantal auto's (cars/autobudget) verandert niet, alleen de verdeling. Zonder: gelijk aan weight 1 overal.
  * @param {{cars?, bikes?, buses?: {points, stops?}[], stops?: ([x,z]|{x,z})[], rng?, center?: {x,z,heading?}|null}} opts
  */
-export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops = [], signals = [], rng = mulberry32(40), center = { x: 0, z: 0 }, taxiStands = [], pinTaxi = null, classDensity = true } = {}) {
+export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops = [], signals = [], rng = mulberry32(40), center = { x: 0, z: 0 }, taxiStands = [], pinTaxi = null, classDensity = true, flowWeights = null } = {}) {
   const { edges, out } = graph;
+  const wOf = flowWeights ? (e) => flowWeights[e] : () => 1;
+  const wMax = flowWeights ? Math.max(1, ...flowWeights) : 1;
+  const capOf = (e) => edgeCapacity(edges[e], wOf(e));
   const acc = (e) => e.access ?? 'all';
   const allowed = {
     car: (e) => e.kind === 'road' && acc(e) === 'all',
@@ -256,6 +262,13 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       const okc = cands.filter((n) => turnAllowed(graph, cls, e, n, prev));
       if (okc.length) cands = okc;
     }
+    if (flowWeights && cls !== 'bike' && cands.length > 1) { // drukkere wegen trekken meer verkeer (NDW-ijking)
+      let total = 0;
+      for (const n of cands) total += wOf(n);
+      let r = rng() * total;
+      for (const n of cands) { r -= wOf(n); if (r < 0) return n; }
+      return cands.at(-1);
+    }
     return cands[Math.floor(rng() * cands.length)];
   }
 
@@ -305,7 +318,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   /** Zit wegkant e al vol met auto's (capaciteit per wegklasse)? */
   function capped(a, e) {
     if (!classDensity) return false;
-    return edgeCount[e] - (a.cntEdge === e ? 1 : 0) >= edgeCapacity(edges[e]);
+    return edgeCount[e] - (a.cntEdge === e ? 1 : 0) >= capOf(e);
   }
 
   // Aantal auto's per wegkant (geen fiets/bus, niet verwijderd), incrementeel bijgehouden: capped() is O(1) i.p.v. O(agents).
@@ -353,6 +366,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
         const p = pointAlong(edges[e].points, edges[e].cum, t, P);
         if (!ok(p.x, p.z)) continue;
         if (agents.some((b) => b !== a && b.edge === e && Math.abs(b.t - t) < 10)) continue;
+        if (flowWeights && cls !== 'bike' && rng() * wMax > wOf(e)) continue; // NDW-ijking: drukke wegen krijgen vaker een auto
         if (cls !== 'bike' && capped(a, e)) continue;
         a.edge = e; a.t = t; found = true;
       }
@@ -508,7 +522,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     if (classDensity && budgetT <= 0) {
       budgetT = 1;
       let cap = 0;
-      for (const i of nearPool.car(ref.x, ref.z).idx) cap += edgeCapacity(edges[i]);
+      for (const i of nearPool.car(ref.x, ref.z).idx) cap += capOf(i);
       let active = 0;
       for (const a of agents) if (a.kind === 'car' && !a.removed && !a.pinned) active++;
       const nb = carBudget(cap, agents.filter((a) => a.kind === 'car').length);

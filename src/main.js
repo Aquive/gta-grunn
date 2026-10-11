@@ -53,7 +53,8 @@ import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
 import { createGrid, resolveCollisions, lastImpact, takeBroken } from './lib/collision.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
-import { createTraffic } from './lib/traffic.js';
+import { createTraffic, CAR_SPACING } from './lib/traffic.js';
+import { flowWeightsFor } from './lib/ndwIntensity.js';
 import { createTrafficMeshes } from './traffic.js';
 import { taxiOptions } from './lib/taxi.js';
 import { createWeather } from './weather.js';
@@ -155,6 +156,12 @@ async function loadGtfs() {
 async function loadParkingBays() {
   if (new URLSearchParams(location.search).get('parkeren') === '0') return [];
   try { const res = await fetch('./parkeervakken.json'); return res.ok ? (await res.json()).bays ?? [] : []; } catch { return []; }
+}
+
+/** NDW-verkeersintensiteit per meetpunt (npm run fetch:ndw-intensiteit): ijkt de autodrukte per hoofdweg; ?ndw=0 of ontbrekend bestand = vlakke verdeling. */
+async function loadNdwIntensity() {
+  if (new URLSearchParams(location.search).get('ndw') === '0') return null;
+  try { const res = await fetch('./ndw-intensiteit.json'); return res.ok ? await res.json() : null; } catch { return null; }
 }
 
 async function main() {
@@ -286,7 +293,10 @@ async function main() {
   const arrow = createArrow(); scene.add(arrow.mesh);
   const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city)); // rijgrens + contextring (async) + tegel-culling
   lt('edge+context');
-  const traffic = createTraffic(buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions }), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
+  const roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions });
+  const flow = flowWeightsFor(roadGraph, city.roads, await loadNdwIntensity(), CAR_SPACING); // NDW-ijking van de drukte per weg
+  if (new URLSearchParams(location.search).get('debug') === '1') console.info('[ndw] gekoppeld', flow?.matched.length ?? 0, 'meetpunten,', flow?.inherited ?? 0, 'kanten geërfd');
+  const traffic = createTraffic(roadGraph, { flowWeights: flow?.weights ?? null, cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   lt('traffic');
   { const paal = createHaltePalen(haltePalen(city.busRoutes, busStopsAtShelters(city))); if (paal) scene.add(paal); } // GTFS-haltes zonder bushokje: haltepaal (+1 draw call)
   const peds = createPedestrianSystem(city); scene.add(peds.group);
