@@ -356,6 +356,12 @@ export function createLiftField(bridges = [], { roads = null } = {}) {
     const b = rawLift(x, z);
     return b > 0 && cut(x, z) < b - 0.05 && onDeck(x, z);
   }
+  /** In de sleuf: de uitsnede ligt meer dan 0,5 m onder het opritveld (ook onder het dek). */
+  function inSleuf(x, z) {
+    if (!hasUnder) return false;
+    const b = rawLift(x, z);
+    return b > 0.5 && cut(x, z) < b - 0.5;
+  }
   /** Langs (≤ 45°) een onderdoorgang, binnen zijn verharding + schouder? */
   function underAlong(x, z, heading) {
     if (!hasUnder) return false;
@@ -365,6 +371,19 @@ export function createLiftField(bridges = [], { roads = null } = {}) {
     for (let i = 0; i < list.length; i++) {
       const c = list[i];
       if (itemDist(c, x, z) <= c.hw && Math.abs(fx * c.u[0] + fz * c.u[1]) >= Math.SQRT1_2) return true;
+    }
+    return false;
+  }
+  /**
+   * Ligt de dekrand (waar lift van het dek naar de uitsnede springt) binnen deze rechthoek? Voor extra fijne
+   * onderverdeling (liftGeometry `fine`): anders hangen er 2 m brede verticale driehoeken ('vinnen') aan het portaal.
+   */
+  function deckEdge(minX, maxX, minZ, maxZ) {
+    if (!hasUnder || !under.decks.length) return false;
+    const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, r = Math.hypot(maxX - minX, maxZ - minZ) / 2 + 0.05;
+    for (const d of under.decks) {
+      if (Math.abs(itemDist(d, cx, cz) - d.hw) > r) continue;
+      if (r > 3 || cut(cx, cz) - r < rawLift(cx, cz)) return true;
     }
     return false;
   }
@@ -382,7 +401,7 @@ export function createLiftField(bridges = [], { roads = null } = {}) {
     }
     return false;
   }
-  return { lift, liftLow, twoLevel, underAlong, rawLift, zones, ramps, touches, underpasses: under };
+  return { lift, liftLow, twoLevel, inSleuf, underAlong, deckEdge, rawLift, zones, ramps, touches, underpasses: under };
 }
 
 /** Grootste helling (dy/ds) langs een rechte lijn a→b, bemonsterd per `step` m. */

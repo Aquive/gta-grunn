@@ -8,14 +8,15 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Cel-culling voor context-gebouwen en gebouwmeshes per tegel; Hoendiep-schaduw mee-ditheren. (agent `cellen2`, Sonnet)
 
 ## Licht
+- [ ] Schaduw/seizoen: werpers >45 m (Martinitoren) of >600 m zonwaarts vallen bij heel lage zon buiten het frustum; 3–6° breder testen; lage-zon-lichtbijsturing (`LOW_SUN_SKY`/`LOW_SUN_SUN` in `dayclock.js`) is een smaakkeuze; smoke/screenshots zonder `&date=` wisselen per dag van seizoen — `&date=` vastzetten in regressies; gevelramen in de winter al ~15:45 aan terwijl verkeer de klok volgt; datum niet in sessionStorage.
 - [ ] Cel-culling (`src/cellCull.js`, 160 m): frametijd-winst nog rustig A/B meten (`?propcull=0&perf=1`); instanced meshes tekenen ook alles in het schaduwfrustum mee; omgezette meshes zijn nieuwe objecten (oude Mesh-referenties/geometrie wijzigen werkt niet meer); Firefox: alleen instanced culling; `context-gebouwen` (273k) en gebouwmeshes per tegel nog niet gecelld.
 - [ ] Boomimpostors: atlas zonder normaal-/dieptekaart (verre boom in pandschaduw blijft licht); billboard alleen om verticale as (platter vanuit hoge camera); seizoenen moeten ook de impostorkleur zetten; eerste ~2–3 s laden geen verre bomen. A/B: `__trees.impostor.uniforms.uImpFade.value.set(-2,-1)`.
 - [ ] `surfaceY`-index: elk item moet hoogte ≤ zijn `y` hebben (vroeg stoppen); `createRoadIndex` geeft `ncells` naast `cells` — wie `cells` wijzigt moet `ncells` meenemen.
-- [ ] Beeldcheck open: groene verticale 'vinnen' op het talud aan de zuidkant van de onderdoorgang Laan 1940-1945 (grondmesh bij het portaal; pad zelf is open, `?x=-1560&z=726&h=5.1&time=night`); bus-binnenkant/deuren/reizigers/stuurrichting nog niet gezien.
+- [ ] Onderdoorgang: boom weg uit de sleuf en hek op hoge kademuren niet in beeld gecontroleerd (`?cam=-1610,742&from=sw&d=35&y=12&time=night&fresh=1`, `?cam=-1592,722&from=e&d=22&y=10&time=night&fresh=1`); `inSleuf`-grens 0,5 m kan een stuk talud bij het dek raken. Bus-binnenkant/deuren/reizigers/stuurrichting nog niet gezien.
 - [ ] Firefox: terugval `InstancedBatch` tekent ~35% meer driehoeken (geen per-instance culling); fps-winst niet hard gemeten (machine belast); Firefox mist `EXT_clip_control` (geen reversed depth) — z-fighting niet gecontroleerd; Playwright verwacht firefox-1555/webkit-2370 (`npx playwright install`). Testen: `?multidraw=0`.
-- [ ] Onderdoorgang: haltepaal, market, redLight, horse, countryside en posters geven geen yHint (staan nu niet bij onderdoorgangen); tweede Suikerzijdepad-stuk (x −1568…−1581) uitgesneden zonder dek.
 - [ ] Hoendiep-LOD: schaduwen faden niet mee; BatchedMesh/ShaderMaterial in tegels niet gepatcht. (Beeld OK.)
 - [ ] Perf: `src/batchedCull.js` leunt op interne velden van three r186 (test bewaakt, terugval op three-culling) — bij three-upgrade nalopen; meten met `?perf=1` → `__perf.report()`, vergelijken met `?fpsopt=0`.
 - [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
@@ -51,12 +52,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Middel
 - [ ] Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`); fietsarm-afstanden geschat; `turn:lanes` bij `oneway=-1` met `:forward/:backward` niet behandeld; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
-- [ ] Laadtijd: eindwinst ronde 2 nameten op rustige machine (geschat −0,6 à −0,7 s; Klaar ~5,7 s gemeten na stap 1); borden-atlas `signs.js` ~180 ms raster = volgende kandidaat (pixels gelijk houden); gevelatlassen in worker teruggedraaid (randpixels wijken af); `STREET_PROFILES` blijft live (grondprofielen niet naar build). `__loadTimes` in de console.
+- [ ] Laadtijd: Klaar nu ~4,9 s (load ~5); rest `signs` ~110 ms is plaatsing/dedupe/tekstmeten; gevelatlassen in worker teruggedraaid (randpixels); worker-raster niet gegarandeerd bit-deterministisch op andere GPU's; webfonts in `brandStyles` zouden in de worker ontbreken; `STREET_PROFILES` blijft live. `__loadTimes`, `__bordAtlas` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 
 ## Zwaar
 - [ ] Nieuwe load-caches gaan uit van onveranderlijke stadsdata na het laden (checken alleen lijst+lengte): bij live-editing/streaming herzien.
-- [ ] Schaduwen bij lage zon (nu ondergrens 11°); seizoenen/weer koppelen aan zonsop- en ondergang.
 - [ ] Echt streamen van tegels; buildings.bin 10 MB verkleinen.
 - [ ] Eindreview van de hele branch (Opus) en afronden van fase 1.
 

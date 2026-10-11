@@ -193,6 +193,10 @@ function polygonIndex(polys, cell = 32) {
   };
 }
 
+/** Hoogste oprit-lift (m) aan de landkant van een grastalud; hoger (tegen een oprit) wordt kademuur. */
+const TALUD_MAX_LIFT = 1.2;
+const TALL_WALL = 1.5; // kademuur hoger dan dit boven het water: valhek bovenop (rails-mesh, geen extra draw call)
+
 export function buildCanals(city) {
   const group = new THREE.Group();
   const bridges = city.bridges ?? [];
@@ -244,7 +248,10 @@ export function buildCanals(city) {
       const rot = Math.atan2(p.b[1] - p.a[1], p.b[0] - p.a[0]);
       const mx = (p.a[0] + p.b[0]) / 2, mz = (p.a[1] + p.b[1]) / 2;
       if (museumNear(mx, mz, p.nx, p.nz)) continue;
-      if (p.bank === 'talud' && !p.bridge) {
+      // een talud dat tegen een oprit/dek op komt (lift groot over TALUD_W) zou een bijna verticaal groen paneel worden
+      // ('vinnen'): daar een kademuur, zoals de rest van de kade langs de oprit
+      const steep = p.bank === 'talud' && !p.bridge && [p.a, [mx, mz], p.b].some((q) => lift(q[0] + p.nx * TALUD_W, q[1] + p.nz * TALUD_W) > TALUD_MAX_LIFT);
+      if (p.bank === 'talud' && !p.bridge && !steep) {
         // grasoever: van net onder het waterpeil (0,4 m het water in) schuin omhoog naar het maaiveld, TALUD_W landinwaarts
         stats.talud++;
         const lo = (q) => [q[0] - p.nx * 0.4, level(q[0], q[1]) - 0.3, q[1] - p.nz * 0.4];
@@ -270,7 +277,9 @@ export function buildCanals(city) {
       const ch = l1 === SIDEWALK ? Math.max(p.h, SIDEWALK + 0.02) : p.h;
       coping.push(prep(shapeBox(box(len + 0.05, 1, COPING_W, cx, 0, cz, -rot), (x, z) => top(x, z) + ch, top)));
       // hek langs een promenade: voet- of fietspad direct aan de kade (anders, zoals meestal in Groningen, geen hek)
-      if ((l1 === PED || l1 === SIDEWALK || l1 === CYCLE || l1 === PLAZA) && l2 !== ROAD) {
+      // hoge muur (langs een oprit tot ~8 m): altijd een valhek, ook zonder promenade
+      const tallWall = top(mx + p.nx * 0.18, mz + p.nz * 0.18) + ch - level(mx, mz) > TALL_WALL;
+      if (tallWall || ((l1 === PED || l1 === SIDEWALK || l1 === CYCLE || l1 === PLAZA) && l2 !== ROAD)) {
         stats.railing++;
         const rx = mx + p.nx * 0.18, rz = mz + p.nz * 0.18, y0 = top(rx, rz) + ch;
         const [px, pz] = [p.a[0] + p.nx * 0.18, p.a[1] + p.nz * 0.18];

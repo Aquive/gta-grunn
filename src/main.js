@@ -295,6 +295,7 @@ async function main() {
   lt('furniture');
   const bordenNdw = buildVerkeersborden(city); scene.add(bordenNdw.group); collisionPolygons.push(...bordenNdw.collisionPolygons);
   lt('verkeersborden');
+  globalThis.__bordAtlas = { signs: signsGroup.children[0]?.material.map ?? null, borden: bordenNdw.atlas?.texture ?? null }; // dev/test: pixelvergelijking van de borden-atlassen
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   lt('market');
   const facadeDetails = buildFacadeDetails(city, positions); scene.add(facadeDetails);
