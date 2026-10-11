@@ -97,7 +97,7 @@ export function lineupFigures(lx, lz) {
  * rouleert op c mod 3; c mod 3 = 2 is skaterFemaleA (vrouwen/meisjes).
  */
 export const ATLAS = {
-  cols: 8, rows: 7, cell: 256, gutter: 8, cells: 50, bases: ['criminalMaleA', 'skaterMaleA', 'skaterFemaleA'],
+  cols: 8, rows: 7, cell: 256, gutter: 8, cells: 53, bases: ['criminalMaleA', 'skaterMaleA', 'skaterFemaleA'],
   groups: { adult: [0, 32], elder: [32, 40], child: [40, 48] },
 };
 export const FEMALE_BASE = 2;
@@ -151,7 +151,12 @@ export function cellPalette(c) {
  * een per-instance haartint zou de korte haren in de textuur niet bereiken. Andere figuren blijven ongewijzigd.
  */
 export const BOY_CELLS = { black: 48, darkBlond: 49 };
+/** Cellen 50..52 (buiten ATLAS.groups): vrouwen achter de ramen van de Nieuwstad in bodywear-kleuren (rood/roze/zwart, src/redLight.js). */
+export const WINDOW_CELLS = [50, 51, 52];
 const CELL_OVERRIDES = {
+  50: { base: 'skaterFemaleA', skin: '#f0b896', hair: '#1b1512', top: '#c01030', accent: '#111114', pants: '#16161a', shoes: '#c01030' },
+  51: { base: 'skaterFemaleA', skin: '#c68a5e', hair: '#d8b25a', top: '#e0589a', accent: '#f4e8f0', pants: '#1a1a1f', shoes: '#e0589a' },
+  52: { base: 'skaterFemaleA', skin: '#7a4a2e', hair: '#2e1d14', top: '#141416', accent: '#8a1030', pants: '#6a1030', shoes: '#141416' },
   48: { base: 'skaterMaleA', skin: '#f3d2b8', hair: '#0b0908', top: '#2a5ad0', accent: '#ffffff', pants: '#2a3550', shoes: '#f2f2f0' },
   49: { skin: '#f3d2b8', hair: '#a07a42', top: '#e03a3a', accent: '#ffffff', pants: '#3a5a9a', shoes: '#f2f2f0' },
 };
