@@ -8,6 +8,8 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] **[G]** Overzicht van alle besturing: toets (bv. H of ?) en een kopje in het Esc-menu met alle toetsen (rijden, lopen, E in/uit, K kaart, R respawn, T tijd +3 u, F3 fps, camera) plus handige URL-parameters; ook kort op het titelscherm. (agent `besturing`, Sonnet)
+- [ ] **[G]** Bekijkmodus + interactie-UI met infokaartjes uit `landmarkInfo.js` (Wikidata/RCE) (agent `bekijken`, Sonnet; zie Middel voor de volledige omschrijving).
 - [ ] **[G]** Nieuwstad als rosse buurt (Nieuwstad/Hoekstraat/Muurstraat, echte raamprostitutie in Groningen): rood verlichte ramen met vrouwen achter het raam (gekleed in lingerie/bodywear, niet expliciet, alleen 's avonds/nacht druk), rode neon/tl, enkele generieke seksshop/peepshow-gevels zonder echte namen, slenterende mannen/kijkers, af en toe een verdacht type in een portiek; geen naakt of seksuele handelingen in beeld. (agent `nieuwstad`, Sonnet)
 - [ ] Verkeersborden uit de NDW-verkeersbordendatabase op echte plek met RVV-code en kijkrichting (agent `borden`, Sonnet).
 
@@ -27,7 +29,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Groninger Museum: botsingsvlak ontbreekt (OSM-binnenpaden door gang/entree → voetgangers door muren?); donkerbruine plint/kade onder het museum boven het water; Coop Himmelb(l)au met echte wiggen.
 - [ ] Bolders/ringen/trappen kunnen bij overlappende waterpolygonen dubbel staan; kademuurtelling ook voor tegels w0–w4.
 - [ ] Marktkramen houden geen rekening met bomen (regio mijdt alleen het boomeiland); `terraceDecorGeometry` default yAt=0 verwijderen (valkuil).
-- [ ] **[G]** Overzicht van alle besturing: toets (bv. H of ?) en een kopje in het Esc-menu met alle toetsen (rijden, lopen, E in/uit, K kaart, R respawn, T tijd +3 u, F3 fps, camera) plus handige URL-parameters; ook kort op het titelscherm.
 - [ ] Verkeer: slaapkeuze op afstand i.p.v. lijstvolgorde; spy-test in lifeDensity.test.js aantoonbaar het geblokkeerde pad laten raken.
 - [ ] Screenshot-spot `kaart-hoogkerk` controleren.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
