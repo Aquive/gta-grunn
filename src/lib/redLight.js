@@ -13,8 +13,8 @@ import { photoLayout, groundWithPhoto } from './facadeStyleData.js';
 export const STREETS = [
   { name: 'Nieuwstad', density: 0.6 },
   { name: 'Folkingestraat', density: 0.2, near: 'Nieuwstad', within: 70 },
-  { name: 'Hoekstraat', density: 0.2 },
-  { name: 'Muurstraat', density: 0.2 },
+  { name: 'Hoekstraat', density: 0.1 },
+  { name: 'Muurstraat', density: 0.1 },
 ];
 
 export const WIN = {
@@ -204,4 +204,19 @@ export function doorPositionOnEdge(b, e, positions) {
   const u = best.u0 + (lay.doorBay + 0.5 + lay.shift) * lay.bayW;
   const px = best.nx * best.d + best.dx * u, pz = best.nz * best.d + best.dz * u;
   return (px - e.a[0]) * e.u[0] + (pz - e.a[1]) * e.u[1];
+}
+
+/** Sigaretgloed van portiekfiguren: 0 overdag, vol in het donker. */
+export const emberLevel = (night) => Math.max(0, Math.min(1, (night - 0.3) / 0.4));
+/** Gloed pulseert licht (trek aan de sigaret): 0.55..1 bij tijd t (s) en eigen fase. */
+export const emberPulse = (t, phase = 0) => 0.55 + 0.45 * Math.max(0, Math.sin(t * 0.9 + phase * 6.283)) ** 3;
+/**
+ * Rookwolkje: per figuur een cyclus van `period` s, waarvan het wolkje `life` s zichtbaar is.
+ * Geeft null buiten het wolkje, anders { rise (m), alpha, size (m), drift (m) } voor leeftijd a in 0..1.
+ */
+export function smokePuff(t, phase, period = 9, life = 3.2) {
+  const c = (((t + phase * period) % period) + period) % period;
+  if (c > life) return null;
+  const a = c / life;
+  return { rise: 0.15 + 0.7 * a, alpha: 0.42 * Math.sin(Math.PI * Math.min(1, a * 1.15)) * (1 - a * 0.4), size: 0.1 + 0.28 * a, drift: 0.25 * a };
 }

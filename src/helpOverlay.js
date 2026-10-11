@@ -30,7 +30,7 @@ export function createHelpOverlay({ dev = false } = {}) {
   el.hidden = true;
   el.style.cssText = 'position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);font-family:system-ui,sans-serif;color:#fff';
   const style = document.createElement('style');
-  style.textContent = '#helpoverlay[hidden]{display:none!important}#helpoverlay .box{max-height:92vh;overflow:auto;padding:18px 26px;border:3px solid #f5c400;border-radius:10px;background:#0b0e12;box-shadow:0 6px 0 #000}'
+  style.textContent = '#helpoverlay[hidden]{display:none!important}#helpoverlay .box{box-sizing:border-box;max-width:94vw;max-height:92vh;overflow:auto;overscroll-behavior:contain;padding:18px 26px;border:3px solid #f5c400;border-radius:10px;background:#0b0e12;box-shadow:0 6px 0 #000}'
     + '#helpoverlay h2{margin:0 0 8px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#f5c400;text-shadow:0 2px 0 #000}'
     + '#helpoverlay table{border-collapse:collapse;font-size:14px}#helpoverlay td{padding:2px 12px 2px 0}#helpoverlay td.k{font-weight:800;white-space:nowrap;color:#f5c400}'
     + '#helpoverlay td.grp{padding-top:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;font-size:12px;opacity:.7;border-bottom:1px solid #fff3}'
@@ -42,6 +42,7 @@ export function createHelpOverlay({ dev = false } = {}) {
   box.append(h, table, close);
   el.append(style, box);
   document.body.append(el);
+  box.addEventListener('pointerdown', (e) => e.stopPropagation()); // scrollen/sleepen in de lijst sluit niet
   el.addEventListener('pointerdown', () => api.close());
   const api = {
     get isOpen() { return !el.hidden; },
