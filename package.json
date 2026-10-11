@@ -31,6 +31,7 @@
     "fetch:parkeervakken": "node scripts/fetch-parkeervakken.mjs",
     "fetch:gemeente-objecten": "node scripts/fetch-gemeente-objecten.mjs",
     "fetch:verkeersborden": "node scripts/fetch-verkeersborden.mjs",
+    "fetch:ndw-intensiteit": "node scripts/fetch-ndw-intensiteit.mjs",
     "fetch:wikidata": "node scripts/fetch-wikidata.mjs",
     "fetch:commons": "node scripts/fetch-commons.mjs",
     "fetch:gtfs": "node scripts/fetch-gtfs.mjs",

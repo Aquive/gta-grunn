@@ -7,7 +7,7 @@ import { turnAllowed } from './turnRestrictions.js';
 
 export const WANTED = { incidents: 3, window: 60, decay: 40, max: 3 };
 export const COP = {
-  speed: 15, accel: 6, length: 4.4, width: 1.9, spawnBehind: 150, replan: 2, direct: 20, turn: 2.6, losEvery: 0.25, directBlock: 1.5,
+  speed: 15, accel: 6, length: 4.4, width: 1.9, spawnBehind: 150, replan: 2, direct: 20, turn: 2.6, losEvery: 0.25, directBlock: 1.5, offRoadFree: 15, // directe modus (rammen): buiten offRoadFree m van de speler alleen op de rijbaan
   urgentStars: 2, zoneSpeed: 5, // vanaf 2 sterren sirene: bussluizen en tegen de eenrichting in; in een voetgangersgebied (speler daar) stapvoets
   hitsToBust: 3, hitCooldown: 1.5, stillTime: 5, stillRadius: 6, stillSpeed: 0.5, stun: 1,
 };
@@ -360,6 +360,11 @@ export function createPolice(graph, { stars = 0, spawnBehind = COP.spawnBehind, 
       c.losT -= dt;
       if (c.losT <= 0) { c.losT = COP.losEvery; c.los = losClear(c.x, c.z, player.x, player.z); }
     } else { c.los = false; c.losT = 0; }
+    // rammen mag vrij, maar niet over trottoir/fietspad: ver van de speler terug naar de graaf zodra hij van de rijbaan raakt
+    if (c.direct && dist > COP.offRoadFree && c.los && c.losT === COP.losEvery) {
+      pf.nearestEdge(c.x, c.z, res);
+      if (res.edge >= 0 && res.d > (edges[res.edge].width ?? 8) / 2 + 1.5) { snap(c); return dist; }
+    }
     if (!c.direct && dist < COP.direct && c.los && c.block <= 0) c.direct = true;
     else if (c.direct && (dist > COP.direct * 1.5 || !c.los)) snap(c);
 

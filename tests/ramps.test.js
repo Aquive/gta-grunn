@@ -6,7 +6,7 @@ import {
 import { liftTriangles, slopeNormals } from '../src/lib/liftGeometry.js';
 import { createWaterLevel, DEFAULT_DROP, DROP_MIN, DROP_MAX } from '../src/lib/waterLevel.js';
 import { createWaterIndex, rampGroundTriangles } from '../src/lib/rampGround.js';
-import { decodeTiff, rasterSampler, quantile, measureQuay, measureBridge, quayProbes, calibrate, localToRD, tilesFor, coverageUrl } from '../src/lib/ahn.js';
+import { decodeTiff, rasterSampler, quantile, measureQuay, measureBridge, quayProbes, calibrate, localToRD, tilesFor, coverageUrl, BOEZEM_NAP, boezemNap } from '../src/lib/ahn.js';
 import { createSurfaceIndex, footprintPose, footprintY } from '../src/lib/surface.js';
 import { ROAD, DECK, GROUND } from '../src/layers.js';
 import { extractHouseboats, markMovable, movableBridgeLines } from '../src/lib/osmWaterside.js';
@@ -44,10 +44,25 @@ describe('brughoogtes', () => {
     expect(defaultDeckHeight({ length: 40 })).toBeGreaterThan(1.2);
     expect(defaultDeckHeight({ length: 10, name: 'Herebrug' })).toBeCloseTo(1.2);
   });
-  it('AHN-waarde wint, beweegbaar begrensd tot 1,5 m, vast tot 4 m', () => {
-    const [a, b] = deckHeights([{ ...bridge, h: 2.4 }, { x: 500, z: 0, rot: 0, length: 20, width: 6, h: 6 }]);
-    expect(a).toBe(DECK_RANGE.movable[1]);
-    expect(b).toBe(DECK_RANGE.fixed[1]);
+  it('AHN-waarde wint: beweegbaar op de gemeten 2,2–2,5 m (Herebrug/Emmabrug), vast tot 8 m (Laan 1940-1945)', () => {
+    const [a, b] = deckHeights([{ ...bridge, h: 2.4 }, { x: 500, z: 0, rot: 0, length: 20, width: 6, h: 7.8 }]);
+    expect(a).toBeCloseTo(2.4);
+    expect(b).toBeCloseTo(7.8);
+    // alleen uitschieters worden begrensd
+    const [c, d] = deckHeights([{ ...bridge, h: 9 }, { x: 500, z: 0, rot: 0, length: 20, width: 6, h: 12 }]);
+    expect(c).toBe(DECK_RANGE.movable[1]);
+    expect(d).toBe(DECK_RANGE.fixed[1]);
+  });
+  it('oprit sluit naadloos aan op een hoge brug: continu, ≤ 5 % langs de as, geen trede bij het dek', () => {
+    for (const h of [2.5, 7.8]) {
+      const br = { x: 0, z: 0, rot: 0, length: 10, width: 10, h };
+      const f = createLiftField([br]);
+      const H = f.ramps[0].H, R = f.ramps[0].R;
+      expect(H).toBeCloseTo(h);
+      expect(maxGrade(f.lift, [0, 0], [5 + R + 10, 0], 0.25)).toBeLessThanOrEqual(RAMP_GRADE + 1e-3);
+      expect(f.lift(5.01, 0)).toBeCloseTo(H, 3); // net naast het dek: geen knik/trede
+      expect(f.lift(5 + R + 1, 0)).toBe(0);
+    }
   });
   it('stukken van één brug (rijbaan + stoepen) krijgen één hoogte', () => {
     const pieces = [
@@ -61,9 +76,9 @@ describe('brughoogtes', () => {
     const H = deckHeights(pieces);
     expect(H[1]).toBeCloseTo(1.1); // gemeten waarde van de groep
     expect(H[2]).toBeCloseTo(1.0);
-    // los gemapte stoep met hoge meting naast een beweegbare rijbaan: hele brug ≤ 1,5 m
-    const hb = deckHeights([{ ...pieces[0], movable: true, h: 2.5 }, { ...pieces[1], h: 2.5 }]);
-    expect(hb).toEqual([1.5, 1.5]);
+    // los gemapte stoep naast een beweegbare rijbaan: hele brug in de beweegbare band (≤ DECK_RANGE.movable[1])
+    const hb = deckHeights([{ ...pieces[0], movable: true, h: 2.5 }, { ...pieces[1], h: 6 }]);
+    expect(hb).toEqual([DECK_RANGE.movable[1], DECK_RANGE.movable[1]]);
   });
 });
 
@@ -280,7 +295,8 @@ describe('AHN', () => {
     const south = measureQuay({ x: 0, z: 5, nx: 0, nz: 1 }, dtm);
     expect(north.kind).toBe('w');
     expect(south.kind).toBe('t');
-    expect(north.drop).toBeCloseTo(1.8 + 0.93, 2);
+    expect(north.drop).toBeCloseTo(1.8 - BOEZEM_NAP.eems, 2); // (0, −5) ligt in de Diepenring: Eemsboezem
+    expect(measureQuay({ x: -1000, z: 0, nx: 0, nz: -1 }, (x, z) => dtm(x + 1000, z)).drop).toBeCloseTo(1.8 + 0.93, 2); // Hoendiep: Electra
     expect(measureQuay({ x: 0, z: 0, nx: 0, nz: 0 }, () => NaN)).toBeNull();
   });
   it('measureBridge: dek (DSM) min kade', () => {

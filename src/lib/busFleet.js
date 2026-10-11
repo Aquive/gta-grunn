@@ -44,7 +44,7 @@ export function gtfsStopsOnRoute(points, stopIdxs, gtfsStops, reach = 22) {
       if (d < best) { best = d; bestS = acc + t; }
       acc += L;
     }
-    if (best <= reach) out.push({ x: g.x, z: g.z, name: g.name, s: bestS });
+    if (best <= reach) out.push({ x: g.x, z: g.z, name: g.name, idx: i, s: bestS });
   }
   return out.sort((a, b) => a.s - b.s).map(({ s, ...p }) => p);
 }

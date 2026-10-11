@@ -9,8 +9,31 @@ import { quayEdges } from './bridges.js';
 
 export const AHN_WCS = 'https://service.pdok.nl/rws/ahn/wcs/v1_0';
 export const AHN_CELL = 0.5; // m per pixel (dtm_05m / dsm_05m)
-/** Boezempeil van de Groninger stadsgrachten (Noorderzijlvest / Eemskanaal-Winschoterdiep, m NAP; aanname). */
-export const WATER_NAP = -0.93;
+/**
+ * Boezempeilen (streefpeil, m NAP) rond de stad Groningen. Twee boezems, gescheiden door sluizen (o.a. de
+ * Oostersluis); de precieze grens in de stad is niet uit een bron gehaald maar uit AHN afgeleid (zie boezemNap):
+ * - Eems(-Dollard)boezem, +0,55: Diepenring, Eemskanaal, Winschoterdiep, noordelijk Noord-Willemskanaal en het
+ *   stadsdeel van het Reitdiep (Hunze en Aa's, KRW-achtergronddocument Eemskanaal-Winschoterdiep, §2.5: "De
+ *   Diepenring en de noordelijke delen van Noord-Willemskanaal, Drentsche Aa en de Hunze hebben hetzelfde peil. Het
+ *   streefpeil voor de Eemsboezem is een vast peil van NAP+0,55 m"; Groningen Seaports: Kanaalpeil NAP +0,53 m).
+ * - Electraboezem (Noorderzijlvest), −0,93: Van Starkenborghkanaal, Hoendiep, Reitdiep buiten de stad
+ *   (Wikipedia "Van Starkenborghkanaal": Electrapeil −0,93 m NAP, tussen sluis Gaarkeuken en de Oostersluis).
+ * Controle met AHN4: DTM-punten op het water van het Van Starkenborghkanaal liggen op −0,95…−0,90 m NAP; kades
+ * langs het Hoendiep en het kanaal liggen op NAP +0,0…+0,8 (dus niet op de Eemsboezem), die in de Diepenring op
+ * +1,6…+3,5.
+ */
+export const BOEZEM_NAP = Object.freeze({ eems: 0.55, electra: -0.93 });
+/** Oud standaardpeil (Electraboezem); blijft als export voor bestaande aanroepen. */
+export const WATER_NAP = BOEZEM_NAP.electra;
+/**
+ * Boezempeil (m NAP) op lokaal punt (x, z) (x oost, z zuid, oorsprong Grote Markt). Grens benaderd met de AHN-kades:
+ * west van de Westerhaven (x < −625: Hoendiep), noord van de Diepenring (z < −420: Van Starkenborghkanaal) en het
+ * kanaal ten noordoosten van de Oosterhaven (x > 560, z < −60, richting Oostersluis) zijn Electra; de rest Eems.
+ */
+export function boezemNap(x, z) {
+  if (x < -625 || z < -420 || (x > 560 && z < -60)) return BOEZEM_NAP.electra;
+  return BOEZEM_NAP.eems;
+}
 
 /** GetCoverage-URL voor een RD-venster [x0, y0, x1, y1] (m) van `coverage` (dtm_05m | dsm_05m). */
 export function coverageUrl(coverage, [x0, y0, x1, y1]) {
@@ -154,9 +177,9 @@ export function med5(sample, x, z) {
 
 /**
  * Eén kadepunt: dtm(x, z) in lokale meters → m NAP of NaN. Geeft { drop, kind } met drop = kadehoogte − boezempeil
- * (m) en kind 't' (talud: de grond zakt naar het water toe) of 'w' (muur: vlak tot de rand), of null zonder data.
+ * (m; boezemNap op het kadepunt) en kind 't' (talud: de grond zakt naar het water toe) of 'w' (muur: vlak tot de rand), of null zonder data.
  */
-export function measureQuay(p, dtm, waterNap = WATER_NAP) {
+export function measureQuay(p, dtm, waterNap = boezemNap(p.x, p.z)) {
   const at = (d) => med5(dtm, p.x + p.nx * d, p.z + p.nz * d);
   const h1 = at(1), h3 = at(3), h6 = at(6);
   const top = Number.isFinite(h6) ? h6 : Number.isFinite(h3) ? h3 : h1;

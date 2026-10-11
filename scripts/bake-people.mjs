@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { createWalkClip, selectAnimationClip } from '../src/character.js';
 import { vatLayout, vatTexel, dedupeVertices, clusterDecimate, PARTS } from '../src/lib/people.js';
 import { HOLD_HAND, PUSH_HAND } from '../src/lib/crowd.js';
+import { drinkHand } from '../src/lib/students.js';
 
 // FBXLoader verwacht een DOM voor eventuele ingesloten texturen; die gebruiken we niet.
 globalThis.self ??= globalThis;
@@ -18,7 +19,7 @@ const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
 
 const SRC = new URL('../public/models/character/', import.meta.url);
 const OUT = new URL('../public/models/people/', import.meta.url);
-const FRAMES = { walk: 16, idle: 8, ride: 12, push: 16, hold: 16 };
+const FRAMES = { walk: 16, idle: 8, ride: 12, push: 16, hold: 16, drink: 24 };
 const HEIGHT = 1.76, HEAD_SCALE = 0.72;
 // Fietsmaat gelijk aan src/traffic.js (bikeGeometries, op de korte Kenney-benen afgestemd): zadel boven op y 0.6 bij
 // z 0.2, stuurhandvatten y 0.82 bij z −0.3, trapas rond z 0. De heup-bone ligt ~5 cm boven het zadel.
@@ -207,6 +208,15 @@ function walkWithHands(t, hands) {
   }
   model.updateMatrixWorld(true);
 }
+/** Slokje (student met glas): stilstaan, rechterhand van de heup naar de mond en terug; fase 0 en 1 = rust. */
+function drinkPose(phi) {
+  setPose(idleClip, 0);
+  const h = drinkHand(phi);
+  const hx = Math.sign(wpos('RightHand').x) || 1;
+  twoBone('RightArm', 'RightForeArm', 'RightHand', new THREE.Vector3(hx * Math.abs(h.x), h.y, h.z), new THREE.Vector3(hx * 0.6, -0.5, 0.5));
+  handMiss = Math.max(handMiss, wpos('RightHand').distanceTo(new THREE.Vector3(hx * Math.abs(h.x), h.y, h.z)));
+  model.updateMatrixWorld(true);
+}
 const pushTarget = (hx) => new THREE.Vector3(hx * PUSH_HAND.x, PUSH_HAND.y, PUSH_HAND.z);
 const holdTarget = () => new THREE.Vector3(HOLD_HAND.x, HOLD_HAND.y, HOLD_HAND.z);
 /** Stok van de rechterhand naar de grond (iets vóór de hand), in de ruimte vóór de grond-lift. */
@@ -223,7 +233,8 @@ const clipList = [['walk', (f, n) => setPose(walkClip, (walkClip.duration * f) /
   ['idle', (f, n) => setPose(idleClip, (idleClip.duration * f) / n), true],
   ['ride', (f, n) => ridePose(f / n), false],
   ['push', (f, n) => walkWithHands((walkClip.duration * f) / n, [['Left', pushTarget], ['Right', pushTarget]]), true],
-  ['hold', (f, n) => walkWithHands((walkClip.duration * f) / n, [['Right', holdTarget]]), true]];
+  ['hold', (f, n) => walkWithHands((walkClip.duration * f) / n, [['Right', holdTarget]]), true],
+  ['drink', (f, n) => drinkPose(f / n), true]];
 const totalFrames = clipList.reduce((s, [n]) => s + FRAMES[n], 0);
 const layout = vatLayout(vertexCount, totalFrames, 2048);
 const vat = new Uint16Array(layout.width * layout.height * 4);

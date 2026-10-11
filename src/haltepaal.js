@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceY } from './lib/surface.js';
+import { signAtlas, SIGN_COLS } from './props.js';
 
 const box = (w, h, d, x, y, z, colour) => {
   const g = new THREE.BoxGeometry(w, h, d).toNonIndexed().translate(x, y, z), c = new THREE.Color(colour);
@@ -24,9 +25,21 @@ export function haltePaalGeometry() {
   ]);
 }
 
-/** @param {{x:number,z:number,yaw:number}[]} palen */
+/**
+ * Palen met naambord (haltenaam + lijnen uit GTFS, zelfde atlasopzet als de abri's): paal-mesh + bord-mesh (+2 draw calls).
+ * @param {{x:number,z:number,yaw:number,name?:string,board?:object[]}[]} palen
+ * @returns {THREE.Group|null}
+ */
 export function createHaltePalen(palen) {
   if (!palen.length) return null;
+  const group = new THREE.Group(); group.name = 'haltepalen';
+  group.add(paalMesh(palen));
+  const sign = bordMesh(palen);
+  if (sign) group.add(sign);
+  return group;
+}
+
+function paalMesh(palen) {
   const mesh = new THREE.InstancedMesh(haltePaalGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.4 }), palen.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   palen.forEach((p, i) => {
@@ -35,8 +48,32 @@ export function createHaltePalen(palen) {
     m.compose(new THREE.Vector3(p.x, surfaceY(p.x, p.z), p.z), q, new THREE.Vector3(1, 1, 1));
     mesh.setMatrixAt(i, m);
   });
-  mesh.name = 'haltepalen';
+  mesh.name = 'haltepaal-palen';
   mesh.castShadow = true;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/** Bordquads (1,0 x 0,5 m, beide kanten) op de paal, uv naar de cel van de paal in de atlas. */
+function bordMesh(palen) {
+  const rows = Math.ceil(palen.length / SIGN_COLS), atlas = signAtlas(palen.map((p) => ({ name: p.name || 'Bushalte', board: p.board ?? [] })), rows);
+  const geos = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  palen.forEach((p, i) => {
+    const col = i % SIGN_COLS, row = Math.floor(i / SIGN_COLS);
+    const u0 = col / SIGN_COLS, u1 = (col + 1) / SIGN_COLS, v1 = 1 - row / rows, v0 = 1 - (row + 1) / rows;
+    q.setFromAxisAngle(up, p.yaw);
+    m.compose(new THREE.Vector3(p.x, surfaceY(p.x, p.z), p.z), q, new THREE.Vector3(1, 1, 1));
+    for (const back of [false, true]) {
+      const g = new THREE.PlaneGeometry(1.0, 0.5);
+      if (back) g.rotateY(Math.PI);
+      g.translate(0, 2.05, back ? -0.045 : 0.045);
+      const uv = g.attributes.uv;
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) ? u1 : u0, uv.getY(k) ? v1 : v0);
+      geos.push(g.applyMatrix4(m));
+    }
+  });
+  const mesh = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ map: atlas ?? null, color: atlas ? '#ffffff' : '#f5c400', roughness: 0.6 }));
+  mesh.name = 'haltepaal-borden';
   mesh.frustumCulled = false;
   return mesh;
 }

@@ -206,7 +206,8 @@ function createPeople() {
         const a = s.list[i];
         if (a.hidden) { s.lastX[i] = NaN; continue; }
         const v = a.look ?? s.variants[i];
-        const clip = figureClip(s.kind, a.speed ?? 0, v.clip === 'ride' ? 'walk' : v.clip);
+        const forced = a.clip ?? null; // optioneel: vaste clip + fase (bv. 'drink' bij studenten, src/students.js)
+        const clip = forced ?? figureClip(s.kind, a.speed ?? 0, v.clip === 'ride' ? 'walk' : v.clip);
         const sc = s.kind === 'rider' ? 1 + (v.scale - 1) * 0.35 : v.scale; // fietsers passen op het zadel
         const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
         // fase volgt de werkelijk afgelegde weg (pauze, stilstand en respawn laten voeten/pedalen niet glijden)
@@ -215,13 +216,13 @@ function createPeople() {
         if (s.treadmill) moved = Math.abs(a.speed ?? 0) * dt;
         s.lastX[i] = x; s.lastZ[i] = z;
         // kleinere figuren (kinderen) zetten kortere passen
-        s.phase[i] = clip === 'idle' ? advancePhase(s.phase[i], dt, IDLE_SECONDS) : advancePhase(s.phase[i], moved, CYCLE[clip] * (clip === 'ride' ? 1 : sc));
+        s.phase[i] = forced ? (a.clipPhase ?? 0) : clip === 'idle' ? advancePhase(s.phase[i], dt, IDLE_SECONDS) : advancePhase(s.phase[i], moved, CYCLE[clip] * (clip === 'ride' ? 1 : sc));
         if (!show) continue;
         const lod = selectLod(Math.hypot(x - cx, 0.9 - cy, z - cz));
         if (lod < 0 || n[lod] >= MAX[lod]) continue;
         sphere.center.set(x, 0.9, z);
         if (!frustum.intersectsSphere(sphere)) { stats.culled++; continue; }
-        const c = meta.clips[clip] ?? meta.clips.walk, k = n[lod]++;
+        const c = meta.clips[clip] ?? meta.clips[forced ? 'idle' : 'walk'], k = n[lod]++;
         const d = a.heading - a.prevHeading, h = a.prevHeading + Math.atan2(Math.sin(d), Math.cos(d)) * alpha;
         q.setFromAxisAngle(up, -h);
         m4.compose(pos.set(x, a.gy ?? surfaceY(x, z), z), q, scl.set(sc, sc, sc)); // op het wegdek (fietsers: hoogte van hun fiets)

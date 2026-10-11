@@ -189,7 +189,7 @@ export function raisedEdges(items, index, { isRaised, isCarriage, skip = () => f
           if (skip(mx, mz)) { last = null; continue; }
           const nb = index.at(mx - nx * probe, mz - nz * probe);
           if (!nb || nb === it || isRaised(nb)) { last = null; continue; }
-          const kind = isCarriage(nb) ? 'kerb' : 'edge';
+          const kind = !nb.cut && isCarriage(nb) ? 'kerb' : 'edge'; // doorsteek (eiland.js): alleen een opsluitband
           const pb = [a[0] + dx * t1, a[1] + dz * t1];
           if (last && last.kind === kind) { last.b = pb; continue; }
           last = { a: [a[0] + dx * t0, a[1] + dz * t0], b: pb, nx, nz, kind };

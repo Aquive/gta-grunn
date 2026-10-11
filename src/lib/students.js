@@ -17,7 +17,7 @@ export const SOCIETIES = [
     source: 'OSM node 2752218563 (club=student, Grote Markt 27); BAG-pand 0014100022188032 heet in OSM "Mutua Fides" (de sociëteit)' },
   { id: 'albertus', name: 'Albertus Magnus', street: 'Brugstraat', x: -369.9, z: 326.6, size: 14, sign: true, certainty: 'zeker',
     source: 'OSM node 2752227076 (club=student, "RKSV Albertus Magnus", Brugstraat 8, check_date 2024); BAG-pand 0014100010944470 (monument Brugstraat 8)' },
-  { id: 'dizkartes', name: 'A.S.V. Dizkartes', street: 'Peperstraat', x: 290.7, z: 198.6, size: 11, sign: true, certainty: 'zeker',
+  { id: 'dizkartes', name: 'A.S.V. Dizkartes', street: 'Peperstraat', x: 290.7, z: 198.6, size: 11, sign: true, doubleDoor: true, certainty: 'zeker',
     source: 'OSM node 2752216855 (amenity=social_centre, office=association, Peperstraat 21, check_date 2026); BAG-pand 0014100010909216' },
   { id: 'cleopatra', name: 'Cleopatra', street: 'Kleine Pelsterstraat', x: 68.9, z: 403.7, size: 12, sign: false, certainty: 'zeker',
     source: 'OSM node 2752224238 (amenity=bar, office=association, Cleopatra A.S.G., Kleine Pelsterstraat 5, wikidata Q2229854); BAG-pand 0014100010955998; winkelbord bestaat al (POI)' },
@@ -279,7 +279,7 @@ const MIN_GAP = 0.5;
  * @param {{a,u,n,length,depth}} edge
  * @param {{size?:number, blocked?:(x:number,z:number)=>boolean}} opts
  */
-export function groupLayout(id, edge, { size = 10, blocked = () => false } = {}) {
+export function groupLayout(id, edge, { size = 10, blocked = () => false, doubleDoor = false } = {}) {
   const len = edge.length, depth = edge.depth;
   const toWorld = (s, d) => [edge.a[0] + edge.u[0] * s + edge.n[0] * d, edge.a[1] + edge.u[1] * s + edge.n[1] * d];
   const headingOf = (fs, fd) => {
@@ -383,10 +383,41 @@ export function groupLayout(id, edge, { size = 10, blocked = () => false } = {})
       const ang = a0 + (j / m) * Math.PI * 2;
       place(cs + Math.cos(ang) * rad, cd + Math.sin(ang) * rad * 0.8, m > 1 ? [cs, cd] : null, null, c);
     }
-    if (c === 0) for (let j = 0; j < nLean; j++) place(doorS + (j === 0 ? -0.85 : 0.85) * side, 0.45, null, 'lean', -1);
+    if (c === 0) for (let j = 0; j < nLean; j++) place(doorS + (j === 0 ? -1 : 1) * (doubleDoor ? 1.3 : 0.85) * side, 0.45, null, 'lean', -1);
   }
   people.forEach((p, i) => { p.rank = i; });
-  return { doorS, people, props };
+  return { doorS, people, props, obstacles };
+}
+
+/** Breedte (m) van de voordeur: dubbele deur 1,9 m, anders 1,0 m. */
+export const doorWidth = (soc) => (soc?.doubleDoor ? 1.9 : 1.0);
+
+// ---------- drinken: arm omhoog (VAT-clip 'drink', scripts/bake-people.mjs) met het glas in de hand
+/** Duur (s) van één slokje: arm omhoog, even kantelen, arm omlaag. */
+export const DRINK_SECONDS = 2.6;
+/** Rustpositie van de rechterhand (idle, schaal 1, model kijkt naar −z). */
+export const HAND = { x: 0.31, y: 0.56, z: -0.08 };
+/** Mond/kin: hier komt het glas bij het slokje (schaal 1). */
+export const MOUTH_HAND = { x: 0.05, y: 1.5, z: -0.2 }; // model 1,76 m: kin/mond op ~1,5 m (1,3 was borsthoogte: arm kwam halverwege)
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** 0 = arm langs het lijf, 1 = glas bij de mond, bij clipfase phi 0..1 (omhoog 0–0,3, vast tot 0,7, omlaag tot 1). */
+export const drinkLift = (phi) => smooth(0, 0.3, phi) * (1 - smooth(0.7, 1, phi));
+/** Handpositie (schaal 1) bij clipfase phi; dezelfde functie bakt de clip en plaatst het glas. */
+export function drinkHand(phi, out = { x: 0, y: 0, z: 0 }) {
+  const k = drinkLift(phi);
+  out.x = HAND.x + (MOUTH_HAND.x - HAND.x) * k; out.y = HAND.y + (MOUTH_HAND.y - HAND.y) * k; out.z = HAND.z + (MOUTH_HAND.z - HAND.z) * k;
+  return out;
+}
+/** Kanteling van het glas (rad) bij fase phi: naar de mond toe in de hoogste stand. */
+export const drinkTilt = (phi) => 1.05 * smooth(0.22, 0.45, phi) * (1 - smooth(0.55, 0.78, phi));
+/** Slokje-periode per rol (s); 0 = drinkt niet met de arm (proosten blijft glas-omhoog). */
+export const drinkPeriod = (role) => (role === 'drink' ? 6.5 : role === 'lean' ? 11 : role === 'talk' ? 9 : 0);
+/** Clipfase van het slokje op tijd t voor deze student, of null als hij op dat moment niet drinkt. */
+export function drinkPhase(p, t) {
+  const period = drinkPeriod(p.role);
+  if (!p.beer || !period) return null;
+  const u = (t + p.phase * 3.7) % period;
+  return u < DRINK_SECONDS ? u / DRINK_SECONDS : null;
 }
 
 /** 0 = dag, 1 = nacht, uit scene.userData.dayMode.windows (dag 0, avond 0,35, nacht 0,8). */
@@ -400,4 +431,15 @@ export function nightFactor(mode) {
 export function visibleCount(size, night) {
   const n = Math.round(size * (0.3 + 0.7 * Math.min(1, Math.max(0, night))));
   return Math.min(size, Math.max(Math.min(3, size), n));
+}
+
+/** Afmeting van het bierfiets-rekwisiet (dek 3,6 × 1,5 m, dak 3,8 × 1,7 m): botsrechthoek langs de gevel. */
+export const BEERBIKE = { len: 3.8, wid: 1.7 };
+/** Botspolygoon (4 hoeken + sluitpunt) van een bierfiets-prop {x, z}, uitgelijnd met de gevel (edge.u, edge.n). */
+export function beerbikePolygon(p, edge, { len, wid } = BEERBIKE) {
+  const hl = len / 2, hw = wid / 2, [ux, uz] = edge.u, [nx, nz] = edge.n;
+  const c = (a, b) => [p.x + ux * a + nx * b, p.z + uz * a + nz * b];
+  const ring = [c(-hl, -hw), c(hl, -hw), c(hl, hw), c(-hl, hw)];
+  ring.push([...ring[0]]);
+  return ring;
 }

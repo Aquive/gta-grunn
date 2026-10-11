@@ -9,9 +9,11 @@ import { turnAllowed } from './turnRestrictions.js';
 import { isTaxi } from './taxi.js';
 import { MODEL_DIMS, carModelFor, drivingStyle } from './carModels.js';
 import { laneOffset } from './laneOffset.js';
+import { bendPath, roundCorners, scanKerbs, densify, busProfile } from './carriageway.js';
 import { createNearPool, boxOfPoints } from './nearPool.js';
 import { rectIntersectsPolygon, distToSegment } from './polygon.js';
 import { BUS_FRONT_DOOR } from './busDims.js';
+import { junctionNodes, clearStop } from './busStopClear.js';
 import { approachesFromRight, mustStopForSignal, turnIndicator } from './trafficSignals.js';
 
 export const SPEC = {
@@ -45,9 +47,9 @@ const TAXI_STAND_RADIUS = 25, TAXI_COOLDOWN = 90, KERB = 0.6;
  */
 export const CAR_SPACING = { motorway: 20, trunk: 20, primary: 25, secondary: 50, tertiary: 110, unclassified: 130, residential: 150, living_street: 300, service: 220 };
 export const CAR_SPACING_DEFAULT = 30; // onbekende klasse (o.a. testnetten)
-/** Hoeveel auto's er op een wegkant mogen worden neergezet (minstens 1). */
-export function edgeCapacity(edge) {
-  return Math.max(1, Math.floor(edge.length / (CAR_SPACING[edge.hw] ?? CAR_SPACING_DEFAULT)));
+/** Hoeveel auto's er op een wegkant mogen worden neergezet (minstens 1). `weight`: NDW-ijking van de drukte (lib/ndwIntensity.js), 1 = norm van de wegklasse. */
+export function edgeCapacity(edge, weight = 1) {
+  return Math.max(1, Math.floor(edge.length * weight / (CAR_SPACING[edge.hw] ?? CAR_SPACING_DEFAULT)));
 }
 export const CAP_FILL = 0.4;   // aandeel van de wegcapaciteit rond de speler dat met auto's gevuld mag zijn
 export const MIN_BUDGET = 8;   // altijd minstens zoveel auto's actief (kleine dorpjes zijn niet uitgestorven)
@@ -99,10 +101,17 @@ export function agentRing(a, ring = newRing(5)) {
 /**
  * @param {{nodes, edges, out}} graph  uit buildRoadGraph
  * classDensity: auto's per wegklasse/netlengte begrenzen (capaciteit + autobudget); false = oude, vlakke verdeling.
+ * flowWeights: Float32Array per wegkant (lib/ndwIntensity.js edgeWeights) met de relatieve drukte uit NDW-intensiteiten:
+ *   schaalt de capaciteit van de kant, de kans om er auto's neer te zetten en de kans dat een auto die kant kiest. Het
+ *   totaal aantal auto's (cars/autobudget) verandert niet, alleen de verdeling. Zonder: gelijk aan weight 1 overal.
  * @param {{cars?, bikes?, buses?: {points, stops?}[], stops?: ([x,z]|{x,z})[], rng?, center?: {x,z,heading?}|null}} opts
  */
-export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops = [], signals = [], rng = mulberry32(40), center = { x: 0, z: 0 }, taxiStands = [], pinTaxi = null, classDensity = true } = {}) {
+export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops = [], signals = [], rng = mulberry32(40), center = { x: 0, z: 0 }, taxiStands = [], pinTaxi = null, classDensity = true, flowWeights = null } = {}) {
   const { edges, out } = graph;
+  const roadAt = graph.roadAt ?? null; // BGT-rijbaantest (roadGraph.js): bochtpaden en buslijnen blijven binnen de rijbaan
+  const wOf = flowWeights ? (e) => flowWeights[e] : () => 1;
+  const wMax = flowWeights ? Math.max(1, ...flowWeights) : 1;
+  const capOf = (e) => edgeCapacity(edges[e], wOf(e));
   const acc = (e) => e.access ?? 'all';
   const allowed = {
     car: (e) => e.kind === 'road' && acc(e) === 'all',
@@ -194,18 +203,25 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     if (!best || bd >= BUS_LANE_REACH) return laneOffset(6, false);
     return best.off ? best.off[bi] : laneOffset(best.width, best.oneway); // off: rijstrook binnen de BGT-rijbaan (roadGraph.js)
   };
+  const junctions = buses.length ? junctionNodes(graph) : [];
   const routes = buses.filter((r) => r.points.length >= 2).map((r) => {
-    const points = offsetPolyline(r.points, r.points.map((p, i) => {
-      const q = r.points[Math.min(i + 1, r.points.length - 1)], o = r.points[Math.max(i - 1, 0)];
+    // Bus (2,55 m, 12 m lang): eigen ligging; de autoligging per routepunt, daarna minstens BUS_CLEARANCE van de rijbaanrand
+    // en de hoeken afgerond met bochtbogen binnen de rijbaan (alleen met graph.roadAt).
+    const base = roadAt ? densify(r.points) : r.points;
+    let offs = base.map((p, i) => {
+      const q = base[Math.min(i + 1, base.length - 1)], o = base[Math.max(i - 1, 0)];
       const l = Math.hypot(q[0] - o[0], q[1] - o[1]);
       return busLane(p, l > 0 ? [(q[0] - o[0]) / l, (q[1] - o[1]) / l] : null);
-    }));
+    });
+    if (roadAt) offs = busProfile(scanKerbs(base, roadAt), offs);
+    let points = offsetPolyline(base, offs);
+    if (roadAt) points = roundCorners(points, roadAt);
     const cum = cumulative(points);
     const proj = (list, radius) => list.map((p) => projectOnto(points, cum, Array.isArray(p) ? p : [p.x, p.z])).filter((s) => s.d <= radius).map((s) => s.t);
     // OSM-/abri-haltes langs de route en de GTFS-haltes van de lijn (eigen richting, dus de goede straatkant); haltes < 15 m na elkaar tellen als één
     const stopAt = [...proj([...(r.stops ?? []), ...stops].filter((p) => !p.shelter || onRightOf(points, p)), STOP_RADIUS), ...proj(r.gtfsStops ?? [], GTFS_STOP_RADIUS)]
       .sort((a, b) => a - b).filter((t, i, all) => i === 0 || t - all[i - 1] >= 15)
-      .map((t) => Math.max(0, t - BUS_FRONT_DOOR)); // bus-t = midden van de bus: de voordeur (BUS_FRONT_DOOR m voor het midden) komt bij het hokje/de paal te staan
+      .map((t) => clearStop(points, cum, Math.max(0, t - BUS_FRONT_DOOR), junctions)).sort((a, b) => a - b); // niet op een kruispuntvlak (lib/busStopClear.js); bus-t = midden van de bus: de voordeur (BUS_FRONT_DOOR m voor het midden) komt bij het hokje/de paal te staan
     const count = Math.max(1, r.count ?? 1), length = cum.at(-1);
     return { ref: r.ref ?? null, label: r.label ?? null, points, cum, length, stops: stopAt, count, layover: busLayover(r.perHour, count, length) };
   });
@@ -216,7 +232,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   let id = 0;
   const make = (kind) => { const myId = id++; return { id: myId, kind, taxi: kind === 'car' && isTaxi(myId), x: 0, z: 0, heading: 0, speed: 0, edge: -1, t: 0, target: -1, route: -1,
     prevX: 0, prevZ: 0, prevHeading: 0, stun: 0, lat: 0, ox: 0, oz: 0, wait: 0, ghost: 0, dwell: 0, nextStop: 0, retry: 0, pendingShift: 0,
-    cntEdge: -1, layover: 0, excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false, indicator: 0, braking: false, removed: false, ...look(kind, myId) }; };
+    cntEdge: -1, pe: -1, layover: 0, excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false, indicator: 0, braking: false, removed: false, ...look(kind, myId) }; };
   /** Carrosserie (maten) en rijstijl per agent, deterministisch op id (lib/carModels.js). */
   function look(kind, myId) {
     if (kind !== 'car') return { style: FIXED_STYLE };
@@ -256,6 +272,13 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       const okc = cands.filter((n) => turnAllowed(graph, cls, e, n, prev));
       if (okc.length) cands = okc;
     }
+    if (flowWeights && cls !== 'bike' && cands.length > 1) { // drukkere wegen trekken meer verkeer (NDW-ijking)
+      let total = 0;
+      for (const n of cands) total += wOf(n);
+      let r = rng() * total;
+      for (const n of cands) { r -= wOf(n); if (r < 0) return n; }
+      return cands.at(-1);
+    }
     return cands[Math.floor(rng() * cands.length)];
   }
 
@@ -278,12 +301,51 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   }
 
   const P = { x: 0, z: 0, dx: 0, dz: 0 }; // scratch: pointAlong-resultaat
+  // Bochtpad op een kruispunt: Bezier-boog tussen de rijstrook op d m voor het eind van de oude kant en d m na het begin
+  // van de volgende (binnen de BGT-rijbaan als graph.roadAt er is). null = recht door / keer / past niet: oude naadmethode.
+  const CONN_D = [6, 3.5, 2];
+  const connCache = new Map();
+  const tangentAt = (e, s, out) => { pointAlong(e.points, e.cum, s, out); return [out.dx, out.dz]; };
+  function connector(from, to) {
+    const key = from * edges.length + to;
+    let c = connCache.get(key);
+    if (c !== undefined) return c;
+    c = null;
+    const eo = edges[from], en = edges[to];
+    const q = { x: 0, z: 0, dx: 0, dz: 0 };
+    const endO = eo.points.at(-1), startN = en.points[0];
+    const t0e = tangentAt(eo, eo.length, q), t2s = tangentAt(en, 0, q);
+    const straight = t0e[0] * t2s[0] + t0e[1] * t2s[1] > 0.996 && Math.hypot(endO[0] - startN[0], endO[1] - startN[1]) < 0.2;
+    if (!straight && eo.kind === 'road' && en.kind === 'road') {
+      for (const dm of CONN_D) {
+        const d = Math.min(dm, eo.length * 0.45, en.length * 0.45);
+        if (d < 1) continue;
+        const pa = pointAlong(eo.points, eo.cum, eo.length - d, { x: 0, z: 0, dx: 0, dz: 0 }), pb = pointAlong(en.points, en.cum, d, { x: 0, z: 0, dx: 0, dz: 0 });
+        const path = bendPath([pa.x, pa.z], [pa.dx, pa.dz], [pb.x, pb.z], [pb.dx, pb.dz], roadAt);
+        if (!path) break;
+        if (!c || path.bad < c.bad) c = { ...path, d };
+        if (!path.bad) break;
+      }
+    }
+    connCache.set(key, c);
+    return c;
+  }
+  const CQ = { x: 0, z: 0, dx: 0, dz: 0 };
   function rawPos(a) {
     if (a.kind === 'bus') {
       const r = routes[a.route];
       return pointAlong(r.points, r.cum, a.t, P);
     }
     const e = edges[a.edge];
+    if (a.kind === 'car') {
+      if (a.target >= 0 && a.t > e.length - 6.001) {
+        const c = connector(a.edge, a.target);
+        if (c && a.t > e.length - c.d) return pointAlong(c.pts, c.cum, c.length * (a.t - (e.length - c.d)) / (2 * c.d), CQ);
+      } else if (a.pe >= 0 && a.t < 6.001) {
+        const c = connector(a.pe, a.edge);
+        if (c && a.t < c.d) return pointAlong(c.pts, c.cum, c.length * (0.5 + a.t / (2 * c.d)), CQ);
+      }
+    }
     const p = pointAlong(e.points, e.cum, a.t, P);
     if (a.kind === 'bike' && e.kind === 'road') { p.x += -p.dz * BIKE_ROAD_SHIFT; p.z += p.dx * BIKE_ROAD_SHIFT; }
     return p;
@@ -305,7 +367,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   /** Zit wegkant e al vol met auto's (capaciteit per wegklasse)? */
   function capped(a, e) {
     if (!classDensity) return false;
-    return edgeCount[e] - (a.cntEdge === e ? 1 : 0) >= edgeCapacity(edges[e]);
+    return edgeCount[e] - (a.cntEdge === e ? 1 : 0) >= capOf(e);
   }
 
   // Aantal auto's per wegkant (geen fiets/bus, niet verwijderd), incrementeel bijgehouden: capped() is O(1) i.p.v. O(agents).
@@ -317,6 +379,27 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     if (a.cntEdge >= 0) edgeCount[a.cntEdge]--;
     if (want >= 0) edgeCount[want]++;
     a.cntEdge = want;
+  }
+
+  // Ruimtelijk raster (cellen van SPAWN_GAP m) van de wegagenten voor de spreidingscontrole in relocate: O(1) i.p.v. O(agents) per poging.
+  // Per stap eenmaal opnieuw opgebouwd bij de eerste verplaatsing; tijdens de stap komen verplaatste agenten erbij.
+  const SPAWN_GAP = 10;
+  const spawnGrid = new Map();
+  let gridStep = -1, stepNo = 0;
+  const cellKey = (x, z) => Math.floor(x / SPAWN_GAP) * 100003 + Math.floor(z / SPAWN_GAP);
+  const gridAdd = (b) => { const k = cellKey(b.x, b.z); const l = spawnGrid.get(k); if (l) l.push(b); else spawnGrid.set(k, [b]); };
+  /** Staat er binnen SPAWN_GAP m van (x, z) al een andere weg-agent (auto, fietser)? */
+  function crowded(a, x, z) {
+    if (gridStep !== stepNo) {
+      spawnGrid.clear(); gridStep = stepNo;
+      for (const b of agents) if (b.kind !== 'bus' && !b.removed && b.edge >= 0) gridAdd(b);
+    }
+    const cx = Math.floor(x / SPAWN_GAP), cz = Math.floor(z / SPAWN_GAP);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const l = spawnGrid.get((cx + i) * 100003 + cz + j);
+      if (l) for (let n = 0; n < l.length; n++) { const b = l[n]; if (b !== a && !b.removed && b.edge >= 0 && Math.hypot(b.x - x, b.z - z) < SPAWN_GAP) return true; }
+    }
+    return false;
   }
 
   /** Zet een agent op een willekeurige plek op 150–400 m (initieel: 15–400 m, mag in beeld). */
@@ -352,7 +435,8 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
         const t = edges[e].length * (0.1 + 0.8 * rng());
         const p = pointAlong(edges[e].points, edges[e].cum, t, P);
         if (!ok(p.x, p.z)) continue;
-        if (agents.some((b) => b !== a && b.edge === e && Math.abs(b.t - t) < 10)) continue;
+        if (crowded(a, p.x, p.z)) continue;
+        if (flowWeights && cls !== 'bike' && rng() * wMax > wOf(e)) continue; // NDW-ijking: drukke wegen krijgen vaker een auto
         if (cls !== 'bike' && capped(a, e)) continue;
         a.edge = e; a.t = t; found = true;
       }
@@ -364,18 +448,21 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
         if (!found && cls === 'bike') return false;
         if (!found) { a.removed = true; a.noRoom = true; a.noRoomT = 1 + rng() * 2; a.edge = -1; a.target = -1; return false; } // geen ruimte: wacht (uit de simulatie) tot er een plek is
       }
-      if (found) { a.excursion = 0; a.target = chooseNext(a, a.edge); }
+      if (found) { a.excursion = 0; a.target = chooseNext(a, a.edge); a.pe = -1; }
     }
     if (!found) return false;
     a.speed = SPEC[a.kind].speed * a.style.speed * 0.6;
-    a.stun = a.lat = a.ox = a.oz = a.wait = a.ghost = a.dwell = 0;
+    a.stun = a.lat = a.ox = a.oz = a.wait = a.ghost = a.dwell = 0; a.pe = -1;
     if (a.kind !== 'bus') { a.standT = -1; enterStand(a); }
     const p = place(a);
     a.heading = headingOf(p.dx, p.dz);
     a.prevX = a.x; a.prevZ = a.z; a.prevHeading = a.heading;
+    if (a.kind !== 'bus' && gridStep === stepNo) gridAdd(a);
     return true;
   }
 
+  // Extra obstakels (cirkels {x, z, r}) die auto's en fietsers in hun volgafstand meenemen; setObstacles(fn) ververst ze per stap.
+  let obstacles = [], obstacleFn = null;
   // Scratch voor gapAhead: geen objecten of closures per stap.
   let gap = Infinity, byAgent = false, byBus = false;
   function lookAt(a, fx, fz, ox, oz, len, wid, isAgent) {
@@ -433,6 +520,16 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
         if (o === a || o.removed || Math.abs(o.x - a.x) >= 46 || Math.abs(o.z - a.z) >= 46) continue;
         if (o.kind === 'bus') lookAtBus(a, fx, fz, o); else lookAt(a, fx, fz, o.x, o.z, lenOf(o), widOf(o), true);
       }
+      // overige obstakels (paard, bierfiets): cirkels uit setObstacles, in de volgafstand zoals een bus (lang wachten)
+      if (a.kind !== 'bus') {
+        for (let i = 0; i < obstacles.length; i++) {
+          const o = obstacles[i];
+          if (Math.abs(o.x - a.x) >= 46 || Math.abs(o.z - a.z) >= 46) continue;
+          const before = gap;
+          lookAt(a, fx, fz, o.x, o.z, 2 * o.r, 2 * o.r, true);
+          if (gap < before) byBus = true;
+        }
+      }
     }
   }
 
@@ -459,7 +556,8 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
 
   let simulationTime = 0, lastRef = null, budgetT = 0, budget = Infinity, lifeAcc = 0, lifeWait = 0;
   function step(dt, player = null) {
-    simulationTime += dt;
+    obstacles = obstacleFn ? obstacleFn() : obstacles;
+    simulationTime += dt; stepNo++;
     if (!player0) {
       player0 = { x: player?.x ?? 0, z: player?.z ?? 0, heading: player?.heading ?? 0 };
       for (const a of agents) relocate(a, player0, true);
@@ -508,7 +606,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     if (classDensity && budgetT <= 0) {
       budgetT = 1;
       let cap = 0;
-      for (const i of nearPool.car(ref.x, ref.z).idx) cap += edgeCapacity(edges[i]);
+      for (const i of nearPool.car(ref.x, ref.z).idx) cap += capOf(i);
       let active = 0;
       for (const a of agents) if (a.kind === 'car' && !a.removed && !a.pinned) active++;
       const nb = carBudget(cap, agents.filter((a) => a.kind === 'car').length);
@@ -609,9 +707,11 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
           const old = edges[a.edge], next = edges[a.target];
           // naad tussen de verschoven kanten: positie loopt via een uitdempende offset door
           const pe = old.points.at(-1), ps = next.points[0];
-          a.ox += pe[0] - ps[0]; a.oz += pe[1] - ps[1];
+          const arc = a.kind === 'car' && connector(a.edge, a.target); // bochtpad draagt de naad al
+          if (!arc) { a.ox += pe[0] - ps[0]; a.oz += pe[1] - ps[1]; }
           a.t -= old.length;
           const prevEdge = a.edge;
+          a.pe = arc ? prevEdge : -1;
           a.edge = a.target; syncCount(a);
           a.target = chooseNext(a, a.edge, prevEdge);
           if (a.taxi) enterStand(a);
@@ -646,7 +746,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       if (!best || pr.d < best.d) best = { e: i, t: Math.min(Math.max(pr.t, 3), edges[i].length - 3), d: pr.d };
     }
     if (!best) return;
-    a.edge = best.e; syncCount(a); a.t = best.t; a.pinned = true; a.speed = 0; a.lat = a.ox = a.oz = 0;
+    a.edge = best.e; syncCount(a); a.t = best.t; a.pinned = true; a.speed = 0; a.lat = a.ox = a.oz = 0; a.pe = -1;
     const p = place(a);
     a.heading = headingOf(p.dx, p.dz);
     a.prevX = a.x; a.prevZ = a.z; a.prevHeading = a.heading;
@@ -717,7 +817,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return agents.filter((a) => a.kind === 'car' && !a.removed && Math.abs(a.x - x) <= r && Math.abs(a.z - z) <= r && Math.hypot(a.x - x, a.z - z) <= r);
   }
 
-  return { agents, routes, step, nearbyRects, removeAgent, setDensity, setLifeDensity, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
+  return { agents, routes, step, nearbyRects, setObstacles(fn) { obstacleFn = fn; }, removeAgent, setDensity, setLifeDensity, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
 }
 
 /** Ligt het bushokje (`shelter`) aan de rechterkant van de rijstrook (deur kant stoep)? Hokjes aan de overkant horen bij de andere richting. */

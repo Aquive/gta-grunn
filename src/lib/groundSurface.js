@@ -14,6 +14,7 @@ import { inDiepenring } from './diepenring.js';
 import { polygonAxis, VISGRAAT_NAMES } from './paving.js';
 import { profileFor } from './streetProfiles.js';
 import { createGroundIndex, uncoveredRuns, coveredFraction } from './groundCover.js';
+import { isTrafficIsland, cutIslandsAtCrossings } from './eilanden.js';
 
 /**
  * Vaste materiaalset voor de verharde BGT-klassen. `pave` = textuur in het bestratingsmateriaal (altijd gezet: geen
@@ -291,8 +292,8 @@ export function betweenCarriageways(ring, carriageAt, { maxWidth = 3, probe = 0.
  */
 export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () => false } = {}) {
   const items = city.ground ?? [];
-  const stats = { items: items.length, named: 0, profiled: 0, unified: 0, hiddenRoads: 0, partialRoads: 0, hiddenPlazas: 0, raised: 0, unraisedCrossing: 0 };
-  const index = createGroundIndex(items);
+  const stats = { islands: 0, islandsCut: 0, items: items.length, named: 0, profiled: 0, unified: 0, hiddenRoads: 0, partialRoads: 0, hiddenPlazas: 0, raised: 0, unraisedCrossing: 0 };
+  let index = createGroundIndex(items); // na het snijden van eilanden bij oversteken opnieuw opgebouwd
   if (!items.length) return { index, replaced: () => false, stats };
   const nearest = createStreetIndex(city.roads);
   const plazas = (city.plazas ?? []).filter((p) => p.name && p.polygon?.length >= 3).map((p) => ({ p, b: bboxOf(p.polygon) }));
@@ -406,12 +407,22 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
   // rijbaandelen ligt (zebra, oprit, dwarsstrook) blijft op rijbaan-/stoephoogte: anders een drempel van 11 cm.
   const crosses = createRoadCrossing(city.roads);
   const carriageAt = (x, z) => { const o = index.at(x, z); return !!o && CARRIAGE.has(o.cls); };
+  // Verkeerseilanden en middenbermen (lib/eilanden.js): fysiek eiland tussen rijbanen ligt ook smal (< 3 m) en ook groen verhoogd;
+  // een geschilderde scheiding (vlak zonder eilandfunctie) blijft plat, net als wat bereden of in een plein ligt.
   for (const it of items) {
-    if (!raisedSide(it.cls, { flat: it.flat, plaza: inPlazaSet.has(it) || driven.has(it) })) continue;
+    if (it.flat || inPlazaSet.has(it) || driven.has(it) || it.layer === 'ROAD') continue;
+    if (!isTrafficIsland(it, carriageAt) || crosses(it.rings[0])) continue;
+    it.layer = 'SIDEWALK'; it.island = true; stats.raised++; stats.islands++;
+  }
+  for (const it of items) {
+    if (it.island || !raisedSide(it.cls, { flat: it.flat, plaza: inPlazaSet.has(it) || driven.has(it) })) continue;
     const ring = it.rings[0];
     if (crosses(ring) || betweenCarriageways(ring, carriageAt)) { stats.unraisedCrossing++; continue; }
     it.layer = 'SIDEWALK'; stats.raised++;
   }
+  // doorsteek op rijbaanhoogte waar een oversteek het eiland kruist
+  stats.islandsCut = cutIslandsAtCrossings(items, city.markings, (it) => it.island === true);
+  if (stats.islandsCut) index = createGroundIndex(items);
   for (const p of city.plazas ?? []) {
     if (!p.polygon || p.polygon.length < 3) continue;
     p.hidden = coveredFraction(p.polygon, replaced, 2, 150) >= 0.6;

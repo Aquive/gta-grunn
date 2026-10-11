@@ -127,3 +127,139 @@ function repairLane(pts, off, roadAt, R, L) {
     }
   }
 }
+
+// ---- bochten: kwadratische Bezier-boog tussen twee rijstrooklijnen (kruispunten en routehoeken)
+
+const cross2 = (ax, az, bx, bz) => ax * bz - az * bx;
+
+/**
+ * Controlepunt van de boog van p0 (richting t0) naar p2 (richting t2): snijpunt van beide rijstrooklijnen. Evenwijdig,
+ * achterwaarts of ver weg (> 3× de afstand p0-p2): het midden van p0 en p2. null bij een kering (> ~125 graden).
+ */
+export function cornerControl(p0, t0, p2, t2) {
+  if (t0[0] * t2[0] + t0[1] * t2[1] < -0.55) return null;
+  const wx = p2[0] - p0[0], wz = p2[1] - p0[1], c = cross2(t0[0], t0[1], t2[0], t2[1]);
+  const mid = [(p0[0] + p2[0]) / 2, (p0[1] + p2[1]) / 2];
+  if (Math.abs(c) < 0.05) return mid;
+  const s = cross2(wx, wz, t2[0], t2[1]) / c, u = cross2(t0[0], t0[1], wx, wz) / c, far = 3 * Math.hypot(wx, wz) + 1;
+  if (s < 0 || u < 0 || s > far || u > far) return mid;
+  return [p0[0] + t0[0] * s, p0[1] + t0[1] * s];
+}
+
+/** Punt (x, z) en eenheidsrichting (dx, dz) van de boog p0-ctrl-p2 op u in [0, 1]; `out` wordt hergebruikt. */
+export function bezierAt(p0, ctrl, p2, u, out = { x: 0, z: 0, dx: 0, dz: 0 }) {
+  const v = 1 - u, a = v * v, b = 2 * u * v, c = u * u;
+  out.x = a * p0[0] + b * ctrl[0] + c * p2[0];
+  out.z = a * p0[1] + b * ctrl[1] + c * p2[1];
+  const dx = 2 * v * (ctrl[0] - p0[0]) + 2 * u * (p2[0] - ctrl[0]), dz = 2 * v * (ctrl[1] - p0[1]) + 2 * u * (p2[1] - ctrl[1]);
+  const l = Math.hypot(dx, dz) || 1;
+  out.dx = dx / l; out.dz = dz / l;
+  return out;
+}
+
+/** Hoeveel van de 3 steekpunten (midden, links, rechts van de as; halve breedte `half`) op de boog buiten de rijbaan liggen. */
+export function arcViolations(p0, ctrl, p2, roadAt, half = HALF, steps = 8) {
+  const q = { x: 0, z: 0, dx: 0, dz: 0 };
+  let bad = 0;
+  for (let i = 0; i <= steps; i++) {
+    bezierAt(p0, ctrl, p2, i / steps, q);
+    for (const s of [0, half, -half]) if (!roadAt(q.x - q.dz * s, q.z + q.dx * s)) bad++;
+  }
+  return bad;
+}
+
+/**
+ * Rondt de hoeken van een polylijn af met bochtbogen (lengte <= `dmax` m per kant), zodat een lange bus niet over de
+ * stoeprand scherpt. Een hoek (> 20 graden) wordt alleen afgerond als de boog (breedte `half`) binnen de rijbaan blijft;
+ * anders probeert hij een kleinere straal, anders blijft de hoek staan. Zonder roadAt wordt de grootste boog gebruikt.
+ */
+export function roundCorners(pts, roadAt = null, { dmax = 9, half = 1.3 } = {}) {
+  if (pts.length < 3) return pts;
+  const out = [pts[0]];
+  for (let i = 1; i + 1 < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+    const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]), l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    if (l1 < 0.5 || l2 < 0.5) { out.push(b); continue; }
+    const t0 = [(b[0] - a[0]) / l1, (b[1] - a[1]) / l1], t2 = [(c[0] - b[0]) / l2, (c[1] - b[1]) / l2];
+    if (t0[0] * t2[0] + t0[1] * t2[1] > 0.94 || t0[0] * t2[0] + t0[1] * t2[1] < -0.55) { out.push(b); continue; }
+    let done = false;
+    for (const f of [1, 0.65, 0.4]) {
+      const d = Math.min(dmax * f, l1 * 0.45, l2 * 0.45);
+      if (d < 1.5) break;
+      const p0 = [b[0] - t0[0] * d, b[1] - t0[1] * d], p2 = [b[0] + t2[0] * d, b[1] + t2[1] * d];
+      if (!roadAt || arcViolations(p0, b, p2, roadAt, half) === 0) {
+        const q = { x: 0, z: 0, dx: 0, dz: 0 };
+        for (let k = 0; k <= 6; k++) { bezierAt(p0, b, p2, k / 6, q); out.push([q.x, q.z]); }
+        done = true; break;
+      }
+    }
+    if (!done) out.push(b);
+  }
+  out.push(pts.at(-1));
+  return out;
+}
+
+/**
+ * Bochtpad van p0 (richting t0) naar p2 (richting t2) als polylijn van `n`+1 punten: de Bezier-boog door het snijpunt van
+ * de rijstrooklijnen, waarvan de binnenpunten met `roadAt` zijwaarts op de rijbaan worden gezet (auto-omtrek: halve breedte
+ * `half`, stations -1,4 / 0 / 1,4 m langs het pad). Het begin en eind blijven staan. null bij een kering.
+ * @returns {{pts:number[][], cum:number[], length:number, bad:number}|null}  bad = overgebleven omtrekpunten buiten de rijbaan
+ */
+export function bendPath(p0, t0, p2, t2, roadAt = null, { half = HALF, n = 10 } = {}) {
+  const ctrl = cornerControl(p0, t0, p2, t2);
+  if (!ctrl) return null;
+  const q = { x: 0, z: 0, dx: 0, dz: 0 };
+  const pts = [], dirs = [];
+  for (let i = 0; i <= n; i++) { bezierAt(p0, ctrl, p2, i / n, q); pts.push([q.x, q.z]); dirs.push([q.dx, q.dz]); }
+  const outline = (x, z, dx, dz, off) => {
+    let bad = 0;
+    for (const s of [-1.4, 0, 1.4]) for (const side of [half, -half]) if (!roadAt(x + dx * s - dz * (off + side), z + dz * s + dx * (off + side))) bad++;
+    return bad;
+  };
+  const badAt = (i) => outline(pts[i][0], pts[i][1], dirs[i][0], dirs[i][1], 0);
+  if (roadAt) {
+    const fix = () => {
+      for (let i = 1; i < n; i++) {
+        const [dx, dz] = dirs[i];
+        let best = 0, bestBad = outline(pts[i][0], pts[i][1], dx, dz, 0);
+        for (let k = 1; k <= 12 && bestBad > 0; k++) for (const sgn of [1, -1]) {
+          const off = sgn * k * 0.2, b = outline(pts[i][0], pts[i][1], dx, dz, off);
+          if (b < bestBad) { bestBad = b; best = off; }
+        }
+        pts[i] = [pts[i][0] - dz * best, pts[i][1] + dx * best];
+      }
+    };
+    fix();
+    for (let i = 1; i < n; i++) { const a = pts[i - 1], b = pts[i], c = pts[i + 1]; pts[i] = [(a[0] + 2 * b[0] + c[0]) / 4, (a[1] + 2 * b[1] + c[1]) / 4]; }
+    fix();
+  }
+  let bad = 0;
+  if (roadAt) for (let i = 0; i <= n; i++) bad += badAt(i);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, cum, length: cum.at(-1), bad };
+}
+
+/** Halve busbreedte (2,55 m + spiegels ~ 2,8 m) plus marge tot de band: afstand van bus-as tot de trottoirband. */
+export const BUS_CLEARANCE = 1.55;
+/**
+ * Rijstrookligging van een bus: de autoligging (`base`, m rechts per punt) maar minstens BUS_CLEARANCE van de rijbaanrand
+ * (breder dan een auto: CAR_CLEARANCE). Past dat niet, dan het midden van de rijbaan; punten buiten de rijbaan houden `base`.
+ * @param {{R:number[], L:number[]}} kerbs  uit scanKerbs op dezelfde punten
+ */
+export function busProfile({ R, L }, base, clearance = BUS_CLEARANCE) {
+  const n = R.length;
+  const lo = new Array(n), hi = new Array(n);
+  for (let i = 0; i < n; i++) {
+    if (R[i] < 0 || L[i] < 0) { lo[i] = -Infinity; hi[i] = Infinity; continue; }
+    hi[i] = R[i] - clearance; lo[i] = -(L[i] - clearance);
+    if (lo[i] > hi[i]) lo[i] = hi[i] = (R[i] - L[i]) / 2;
+  }
+  const clampI = (v, i) => Math.min(hi[i], Math.max(lo[i], v));
+  let off = base.map(clampI);
+  for (let pass = 0; pass < 2; pass++) {
+    const prev = off;
+    off = prev.map((v, i) => clampI((prev[Math.max(0, i - 1)] + 2 * v + prev[Math.min(n - 1, i + 1)]) / 4, i));
+  }
+  return off;
+}

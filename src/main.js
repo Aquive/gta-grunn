@@ -51,13 +51,16 @@ import { busStopsAtShelters } from './lib/abriPlacement.js';
 import { busLabels, applyGtfsStopNames } from './lib/gtfsMatch.js';
 import { planFleet, gtfsStopsOnRoute } from './lib/busFleet.js';
 import { haltePalen } from './lib/haltepaal.js';
+import { stopBoard } from './lib/stopBoard.js';
+import { createSiteIndex } from './lib/abriGround.js';
 import { createHaltePalen } from './haltepaal.js';
 import { buildMarket } from './market.js';
 import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
 import { createGrid, resolveCollisions, lastImpact, takeBroken } from './lib/collision.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
-import { createTraffic } from './lib/traffic.js';
+import { createTraffic, CAR_SPACING } from './lib/traffic.js';
+import { flowWeightsFor } from './lib/ndwIntensity.js';
 import { createTrafficMeshes } from './traffic.js';
 import { taxiOptions } from './lib/taxi.js';
 import { createWeather } from './weather.js';
@@ -80,11 +83,13 @@ import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
 import { createStudents } from './students.js';
+import { rectCircles, terraceCircles } from './lib/obstacles.js';
+import { HORSE } from './lib/horse.js';
 import { createRedLight } from './redLight.js';
 import { initSurface, footprintPose, footprintY, surfaceY, baseY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
 import { createRideSmoother } from './lib/rideSmooth.js';
-import { buildRampGround, liftStatic } from './terrain.js';
+import { buildRampGround, liftStatic, liftBuildings } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
 import { applyGroundProfiles, isRaised, kerbCarriage } from './lib/groundSurface.js';
 import { inrittenFor } from './lib/inritten.js';
@@ -161,6 +166,12 @@ async function loadParkingBays() {
   try { const res = await fetch('./parkeervakken.json'); return res.ok ? (await res.json()).bays ?? [] : []; } catch { return []; }
 }
 
+/** NDW-verkeersintensiteit per meetpunt (npm run fetch:ndw-intensiteit): ijkt de autodrukte per hoofdweg; ?ndw=0 of ontbrekend bestand = vlakke verdeling. */
+async function loadNdwIntensity() {
+  if (new URLSearchParams(location.search).get('ndw') === '0') return null;
+  try { const res = await fetch('./ndw-intensiteit.json'); return res.ok ? await res.json() : null; } catch { return null; }
+}
+
 async function main() {
   const { step: lt, times: loadTimes } = createLoadTimer(); globalThis.__loadTimes = loadTimes; // laadtijd per onderdeel
   await paintLoading(4, 'Kaartgegevens laden');
@@ -185,7 +196,7 @@ async function main() {
   }
   { // GTFS: officiële haltenamen op de abri's en echt lijnnummer + bestemming op de bussen (OSM blijft terugval)
     const gtfs = await gtfsP;
-    if (gtfs) applyGtfsStopNames(city.props ?? [], gtfs);
+    if (gtfs) applyGtfsStopNames(city.props ?? [], gtfs, 40, city.busRoutes ?? []);
     const labels = busLabels(city.busRoutes ?? [], gtfs);
     const counts = planFleet(labels.map((l) => l.perHour));
     city.busRoutes = (city.busRoutes ?? []).map((r, i) => ({ ...r, label: { ref: labels[i].ref, dest: labels[i].dest }, count: counts[i], perHour: labels[i].perHour,
@@ -274,9 +285,9 @@ async function main() {
   lt('verkeersborden');
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
   lt('market');
-  scene.add(buildFacadeDetails(city, positions));
+  const facadeDetails = buildFacadeDetails(city, positions); scene.add(facadeDetails);
   lt('facadeDetails');
-  scene.add(buildBuildingDetails(city));
+  const buildingDetails = buildBuildingDetails(city); scene.add(buildingDetails);
   lt('buildingDetails');
   scene.add(buildStreetStyles(city));
   lt('streetStyles');
@@ -290,14 +301,23 @@ async function main() {
   const arrow = createArrow(); scene.add(arrow.mesh);
   const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city)); // rijgrens + contextring (async) + tegel-culling
   lt('edge+context');
-  const traffic = createTraffic(buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions }), { cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
+  const roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions });
+  const flow = flowWeightsFor(roadGraph, city.roads, await loadNdwIntensity(), CAR_SPACING); // NDW-ijking van de drukte per weg
+  if (new URLSearchParams(location.search).get('debug') === '1') console.info('[ndw] gekoppeld', flow?.matched.length ?? 0, 'meetpunten,', flow?.inherited ?? 0, 'kanten geërfd');
+  const traffic = createTraffic(roadGraph, { flowWeights: flow?.weights ?? null, cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   lt('traffic');
-  { const paal = createHaltePalen(haltePalen(city.busRoutes, busStopsAtShelters(city))); if (paal) scene.add(paal); } // GTFS-haltes zonder bushokje: haltepaal (+1 draw call)
+  { // GTFS-haltes zonder bushokje: haltepaal aan de stoeprand, binnen het speelgebied, met naambord (+2 draw calls)
+    const gtfs = await gtfsP;
+    const palen = haltePalen(city.busRoutes, busStopsAtShelters(city), 25, { site: createSiteIndex(city), playArea: city.playArea ?? null });
+    for (const p of palen) p.board = gtfs && p.idx >= 0 ? stopBoard(gtfs, p.idx) : [];
+    globalThis.__haltepalen = palen; // dev/test: posities van de palen
+    const paal = createHaltePalen(palen); if (paal) scene.add(paal);
+  }
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   lt('pedestrians');
   const boys = createBoys(city); // twee jongens (8 en 10) in de Kerkstraat bij nr. 86
   lt('boys');
-  scene.add(createStudents(city, positions, { obstacles: collisionPolygons }).group); // studentenverenigingen: spandoeken + studenten met bier (+2 draw calls)
+  const students = createStudents(city, positions, { obstacles: collisionPolygons }); scene.add(students.group); collisionPolygons.push(...students.collisionPolygons); // studentenverenigingen: spandoeken + studenten met bier (+2 draw calls); bierfiets botst
   lt('students');
   const redLight = createRedLight(city); globalThis.__gtaRedLight = redLight; scene.add(redLight.group); // rosse buurt Nieuwstad: raamvitrines, neon, scooters, kijkers (+4 draw calls)
   lt('redLight');
@@ -308,6 +328,9 @@ async function main() {
   // Brugopritten (terrain.js): statische grondobjecten op het hoogteveld leggen, grondlap over de opritten (+1 draw call).
   // Wat al op surfaceY/footprintY staat (verkeer, voetgangers, geparkeerde auto's, terrassen) loopt vanzelf mee.
   for (const [obj, maxHeight] of [[world, 1.5], [props.group, Infinity], [furniture.group, Infinity], [bordenNdw.group, Infinity], [railways.group, Infinity], [roadDetailsGroup, Infinity], [edge.mesh, Infinity]]) liftStatic(obj, { maxHeight, maxEdge: 4 });
+  // panden aan een bruggenhoofd op de oprit (niet ~1 m erin), met wat aan hun gevels hangt (zelfde veld, per vertex)
+  liftBuildings(world, { tallOnly: true });
+  for (const obj of [facadeDetails, buildingDetails, signsGroup, graffiti.group]) liftBuildings(obj);
   lt('liftStatic');
   const rampGround = city.ground?.length
     ? buildRampGround(city, groundPavingMaterialFor(), { paving: rampPaving(inDiepenring) }) // bestrating, geen effen lap
@@ -326,6 +349,12 @@ async function main() {
   const wrongWay = createWrongWayWatch(city.roads);
   const pedZone = createPedZoneWatch(city.roads);
   const horse = createHorse(city, { police }); scene.add(horse.group); // Haflinger in de Kerkstraat (Hoogkerk); botst via police.nearbyRects
+  { // obstakels: verkeer remt voor paard en bierfiets, voetgangers lopen om terrassen, bierfiets en paard heen (lib/obstacles.js)
+    const bikeCircles = students.beerbikes.flatMap((b) => rectCircles(b.x, b.z, b.heading, b.len, b.wid));
+    const hs = horse.sim?.state, horseCircles = () => (hs ? rectCircles(hs.x + Math.sin(hs.heading) * HORSE.rectForward, hs.z - Math.cos(hs.heading) * HORSE.rectForward, hs.heading, HORSE.length, HORSE.width) : []);
+    traffic.setObstacles(() => bikeCircles.concat(horseCircles()));
+    peds.setBlockers(terraceCircles(market.terraces).concat(bikeCircles), horseCircles);
+  }
   lt('wrongWay+horse');
   precompile();
   await paintLoading(78, 'Verkeer plaatsen');
@@ -440,7 +469,7 @@ async function main() {
   if (q.get('debug') === '1') window.__interact = interact;
   if (!inspect && !carFront) { // bekijkbare dingen aanmelden: abri-posters + gevels met info (Wikidata/RCE)
     const groundY = (x, z) => surfaceY(x, z);
-    if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY));
+    if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY, () => day.hours));
     const li = getLandmarkInfo();
     if (li) interact.registry.addMany(facadeItems(city.buildings, li, groundY));
   }

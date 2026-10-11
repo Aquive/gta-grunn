@@ -90,11 +90,10 @@ export function buildRoadGraph(roads, { roadAt = null, turns = null, reverseOnew
       if (len < 0.5) continue;
       const kind = r.group;
       const std = laneOffset(r.width, r.oneway, kind);
-      // rijstrook binnen de BGT-rijbaan (alleen auto's/bussen: wegen met roadAt); anders de standaardligging
-      // erven en afgesloten wegen blijven op de standaardligging (weinig verkeer, bespaart laadtijd)
+      // rijstrook binnen de BGT-rijbaan (alle autowegen met roadAt, ook service en access=none: eigen breedte)
       const access = withBarriers(r.access ?? 'all', r, center);
       const barred = access !== (r.access ?? 'all');
-      const fit = roadAt && kind === 'road' && access !== 'none' && r.kind !== 'service';
+      const fit = roadAt && kind === 'road';
       const dense = fit ? densify(center) : center;
       const kerbs = fit ? scanKerbs(dense, roadAt) : null;
       const n = center.length;
@@ -122,6 +121,7 @@ export function buildRoadGraph(roads, { roadAt = null, turns = null, reverseOnew
   const out = nodes.map(() => []);
   edges.forEach((e, i) => out[e.from].push(i));
   const graph = { nodes, edges, out };
+  if (roadAt) Object.defineProperty(graph, 'roadAt', { value: roadAt }); // voor bochtbogen/buslijnen in traffic.js (niet opgeslagen)
   if (turns?.length) graph.turns = resolveTurns(graph, turns, (p) => nodeOf.get(key(p)) ?? -1);
   return graph;
 }

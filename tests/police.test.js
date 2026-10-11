@@ -142,6 +142,16 @@ describe('police: achtervolging', () => {
     expect(busted).toBe(BUSTED);
   });
 
+  it('directe modus: ver van de speler en naast de rijbaan terug naar de graaf', () => {
+    const pol = createPolice(g, { stars: 1 });
+    const player = { x: 30, z: 20, heading: 0, speed: 0 };
+    pol.step(DT, player);
+    const c = pol.cops[0];
+    c.x = 30; c.z = 50 + 20; c.speed = 5; c.heading = Math.PI; c.direct = true; c.stun = 0; c.block = 0; c.losT = 0; // 50 m van de speler, 20 m naast de weg z=100
+    for (let i = 0; i < 20; i++) pol.step(DT, player);
+    expect(c.direct).toBe(false);
+  });
+
   // Speler 7 m ten zuiden van de weg z=0, met een muur (z 2,6–4) tussen weg en speler.
   const wall = [[0, 2.6], [100, 2.6], [100, 4], [0, 4], [0, 2.6]];
   const chase = (grid, walled) => {

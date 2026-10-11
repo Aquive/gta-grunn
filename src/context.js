@@ -3,6 +3,7 @@ import { decodeContext } from './lib/contextBin.js';
 import { buildingTriangles, flatTriangles, quayTriangles, mutedColor } from './lib/contextGeom.js';
 import { ROAD_COLORS, GROUND_COLOR, WATER_COLOR, GREEN_COLOR, QUAY_COLOR } from './materials.js';
 import { WATER, DECK, BRIDGE_SLAB, layerMaterial } from './layers.js';
+import { createWaterLevel } from './lib/waterLevel.js';
 import { BRIDGE_KINDS } from './lib/contextBin.js';
 import { ringMask } from './lib/playArea.js';
 import { tileOf } from './lib/cityTiles.js';
@@ -23,7 +24,8 @@ const FLAT_COLORS = {
 };
 const FLAT_Y = 0.03; // alle vlakken op één hoogte; volgorde in de buffer bepaalt wat bovenop ligt (depthWrite uit)
 const CUT_Y = 0.06; // dieptesnede boven het ringwater: grond/vlakken (0,03) vallen daar weg, zoals in world.js
-const WATER_Y = WATER - 0.03; // net onder het hoofdwater (−2,0): waar beide liggen wint de hoofdwereld
+const WATER_Y = WATER - 0.03; // standaard (zonder peilveld): net onder het hoofdwater (−2,0)
+const WATER_DIP = 0.03; // ringwater 3 cm onder het peilveld: waar beide liggen wint de hoofdwereld
 const HAZE = 0.15; // gevel/dak 15 % naar mistgrijs: zelfde palet als de binnenstad, iets terug als achtergrond
 
 /**
@@ -86,7 +88,7 @@ const yieldTask = () => new Promise((ok) => setTimeout(ok, 0));
  * Bouw de groep uit gedecodeerde data. Async in taken van `batch` panden (≈ 20–40 ms per taak) zodat de
  * hoofdthread niet ~150 ms blokkeert; zonder `yieldTask` (tests) gewoon achter elkaar.
  */
-export async function buildContext(data, bounds, { batch = 1500, pause = yieldTask, mask = null } = {}) {
+export async function buildContext(data, bounds, { batch = 1500, pause = yieldTask, mask = null, level = null } = {}) {
   const group = new THREE.Group();
   group.name = 'context';
   const r = data.ring;
@@ -138,9 +140,15 @@ export async function buildContext(data, bounds, { batch = 1500, pause = yieldTa
   // panden + verdiept water + kades: één mesh, getekend vóór de snede (renderOrder −5 zoals RO_SUNKEN)
   const pos = [], col = [];
   const waterRgb = lin(WATER_COLOR), quayRgb = srgb(mutedColor(QUAY_COLOR, 128, undefined, HAZE));
+  // waterpeil: hetzelfde veld als de speelwereld (lib/waterLevel.js uit city.quayDrop), anders vast WATER_Y;
+  // per hoekpunt, zodat het ringwater aan de rand op dezelfde hoogte ligt als de grachten erbinnen
+  const sink = (tris) => {
+    if (level) for (let i = 0; i < tris.length; i += 3) if (tris[i + 1] === WATER_Y) tris[i + 1] = level(tris[i], tris[i + 2]) - WATER_DIP;
+    return tris;
+  };
   for (const f of water) {
-    add(pos, col, flatTriangles(f, WATER_Y), waterRgb);
-    add(pos, col, quayTriangles(f, WATER_Y, 0), quayRgb);
+    add(pos, col, sink(flatTriangles(f, WATER_Y)), waterRgb);
+    add(pos, col, sink(quayTriangles(f, WATER_Y, 0)), quayRgb);
   }
   const colors = new Map();
   const colour = (hex) => { let c = colors.get(hex); if (!c) colors.set(hex, c = srgb(mutedColor(hex, 128, undefined, HAZE))); return c; };
@@ -182,7 +190,7 @@ export function loadContext(scene, city, url = './context.bin') {
     .then(async (buf) => {
       await yieldTask();
       t0 = performance.now();
-      return buildContext(decodeContext(buf), city.core ?? city.bounds, { mask: playMask(city) });
+      return buildContext(decodeContext(buf), city.core ?? city.bounds, { mask: playMask(city), level: createWaterLevel(city.quayDrop) });
     })
     .then((group) => {
       scene.add(group);

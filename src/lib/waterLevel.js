@@ -5,7 +5,9 @@
 // Zonder metingen: overal DEFAULT_DROP (= −WATER uit layers.js).
 
 export const DEFAULT_DROP = 2.0;
-export const DROP_MIN = 1.5, DROP_MAX = 3.0;
+// Ondergrens 1,0 m: in de Diepenring (Eemsboezem NAP +0,55, zie lib/ahn.js) ligt een kwart van de kades < 1,3 m
+// boven het water; nog lager zijn vrijwel altijd taluds/steigers die AHN als 'kade' meet.
+export const DROP_MIN = 1.0, DROP_MAX = 3.0;
 const GRID = 25, RADIUS = 220;
 
 export const clampDrop = (d) => Math.min(DROP_MAX, Math.max(DROP_MIN, d));
