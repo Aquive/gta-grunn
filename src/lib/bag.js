@@ -148,15 +148,21 @@ function simplifyRing(closed, tol = 0.2) {
  * `o: [ox, oz]` (hele meters, veelvoud van ORIGIN_STEP; y blijft absoluut). `o` ontbreekt voor gebouwen die
  * absoluut passen (de hele binnenstad: daar is v5 bit-gelijk aan v4). Bereik per gebouw ±1310 m rond `o`,
  * wereldbreed onbeperkt. decodeBuildings() maakt er een Float32Array in meters van (absolute xyz).
+ * v6: hetzelfde 4 cm-raster en dezelfde start/count-indeling (gedecodeerd bit-gelijk aan v5), maar gecomprimeerd
+ * opgeslagen (~3,2 MB i.p.v. 10,1 MB): per gebouw een tabel met unieke hoekpunten, driehoeken als verwijzingen
+ * daarin, alles als varints in losse kolommen (zie encodeBuildingsV6). Zelfbeschrijvend (runs en oorsprong staan
+ * in het bestand), dus decoderen hangt niet af van welke gebouwlijst je meegeeft. packBuildings levert in het
+ * geheugen nog steeds de v5-Int16-indeling; build-city schrijft die als v6 weg.
  */
-export const BUILDINGS_FORMAT = { type: 'int16', scale: 0.04, version: 5 };
-const ACCEPTED_VERSIONS = [5]; // v4 is een deelverzameling (alle o = 0) maar city.json met v4 wordt herbouwd
+export const BUILDINGS_FORMAT = { type: 'int16', scale: 0.04, version: 6 };
+const ACCEPTED_VERSIONS = [5, 6]; // v5-bestanden blijven leesbaar (decodeBuildings herkent v6 aan de magic)
 const MAX_COORD = 32767 * BUILDINGS_FORMAT.scale; // ±1310 m rond de gebouwoorsprong
 export const ORIGIN_STEP = 500;
 const ABS_LIMIT = 1250; // past een gebouw binnen ±1250 m van (0, 0), dan geen eigen oorsprong
 
 /**
- * Controleer city.json tegen buildings.bin (aantal Int16-elementen). Gooit Error('formaat') of Error('lengte …').
+ * Controleer city.json tegen buildings.bin (aantal Int16-elementen; bij v6 de gedecodeerde lengte).
+ * Gooit Error('formaat') of Error('lengte …').
  */
 export function validateBuildings(city, length) {
   const f = city.buildingsFormat;
@@ -169,10 +175,16 @@ export function validateBuildings(city, length) {
 }
 
 /**
- * buildings.bin (Int16Array, v5) → Float32Array in meters met absolute xyz: per gebouw (wall/innerWall/roof-runs)
- * x·scale + o[0], y·scale, z·scale + o[1]. Elementen die bij geen gebouw horen blijven 0.
+ * buildings.bin → Float32Array in meters met absolute xyz.
+ * v5 (Int16Array): per gebouw (wall/innerWall/roof-runs) x·scale + o[0], y·scale, z·scale + o[1]; elementen die
+ * bij geen gebouw horen blijven 0.
+ * v6 (herkend aan de magic, als ArrayBuffer, Uint8Array of Int16Array-view van de bestandsbytes): runs en
+ * oorsprong komen uit het bestand zelf; `buildings` wordt dan genegeerd. Uitkomst is bit-gelijk aan v5.
  */
-export function decodeBuildings(int16, buildings, scale = BUILDINGS_FORMAT.scale) {
+export function decodeBuildings(data, buildings, scale = BUILDINGS_FORMAT.scale) {
+  const bytes = asBytes(data);
+  if (isBuildingsV6(bytes)) return expandV6(bytes, scale, true);
+  const int16 = data instanceof Int16Array ? data : new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength >> 1);
   const out = new Float32Array(int16.length);
   const run = (start, count, ox, oz) => {
     for (let i = start, end = start + count; i < end; i += 3) {
@@ -186,6 +198,127 @@ export function decodeBuildings(int16, buildings, scale = BUILDINGS_FORMAT.scale
     if (b.innerWallCount) run(b.innerWallStart, b.innerWallCount, ox, oz);
     run(b.roofStart, b.roofCount, ox, oz);
   }
+  return out;
+}
+
+// ---- v6: gecomprimeerde opslag -------------------------------------------------------------------------------
+// Kop (8 × uint32, little-endian): magic 'GBB6', lengte (Int16-elementen na uitpakken), aantal gebouwen, en de
+// bytelengtes van vijf kolommen: meta, refs, dx, dy, dz. Daarna de kolommen achter elkaar; bestand op even lengte
+// (zodat oude lezers er een Int16Array-view op kunnen leggen).
+// meta per gebouw (varints): gat t.o.v. vorig run-einde, #hoekpunten buitenmuur, binnenmuur, dak, ox/500, oz/500 (zigzag).
+// refs per hoekpunt van elke driehoek: 0 = nieuw hoekpunt (volgt in dx/dy/dz als zigzag-delta t.o.v. het vorige
+// nieuwe hoekpunt, over gebouwen heen), anders k = verwijzing naar het k-de laatst toegevoegde hoekpunt van dit gebouw.
+const V6_MAGIC = 0x36424247; // 'GBB6'
+const V6_HEADER = 32;
+
+function asBytes(data) {
+  if (data instanceof Uint8Array) return data;
+  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+}
+
+/** Is dit een v6-bestand (ArrayBuffer, Uint8Array of Int16Array-view)? */
+export function isBuildingsV6(data) {
+  const b = asBytes(data);
+  return b.byteLength >= V6_HEADER && (b[0] | (b[1] << 8) | (b[2] << 16) | (b[3] << 24)) === V6_MAGIC;
+}
+
+/** Aantal Int16-elementen na uitpakken (v5: gewoon de lengte). */
+export function buildingsLength(data) {
+  const b = asBytes(data);
+  if (!isBuildingsV6(b)) return b.byteLength >> 1;
+  return new DataView(b.buffer, b.byteOffset, V6_HEADER).getUint32(4, true);
+}
+
+/**
+ * v5-Int16 (packBuildings) + gebouwmeta → v6-bytes. Verliesvrij: expandV6 geeft exact dezelfde Int16-waarden.
+ * Volgorde van de gebouwen = op wallStart; runs moeten elkaar niet overlappen.
+ */
+export function encodeBuildingsV6(int16, buildings) {
+  const list = buildings.filter((b) => b.source === 'bag').sort((a, b) => a.wallStart - b.wallStart);
+  const cols = [[], [], [], [], []]; // meta, refs, dx, dy, dz
+  const [meta, refs, dx, dy, dz] = cols;
+  const uv = (arr, v) => { while (v >= 128) { arr.push((v & 127) | 128); v = Math.floor(v / 128); } arr.push(v); };
+  const zz = (v) => (v < 0 ? -v * 2 - 1 : v * 2);
+  let end = 0, px = 0, py = 0, pz = 0;
+  for (const b of list) {
+    const runs = [[b.wallStart, b.wallCount], [b.innerWallStart ?? b.wallStart + b.wallCount, b.innerWallCount ?? 0], [b.roofStart, b.roofCount]];
+    if (b.wallStart < end) throw new Error(`gebouw ${b.id}: runs overlappen`);
+    for (let r = 0; r < 2; r++) if (runs[r][0] + runs[r][1] !== runs[r + 1][0]) throw new Error(`gebouw ${b.id}: runs niet aaneengesloten`);
+    const [ox, oz] = b.o ?? [0, 0];
+    if (ox % ORIGIN_STEP || oz % ORIGIN_STEP) throw new Error(`gebouw ${b.id}: oorsprong geen veelvoud van ${ORIGIN_STEP}`);
+    uv(meta, b.wallStart - end);
+    for (const [, c] of runs) uv(meta, c / 3);
+    uv(meta, zz(ox / ORIGIN_STEP)); uv(meta, zz(oz / ORIGIN_STEP));
+    const seen = new Map();
+    let n = 0;
+    for (const [s, c] of runs) {
+      for (let i = s; i < s + c; i += 3) {
+        const x = int16[i], y = int16[i + 1], z = int16[i + 2];
+        const key = ((x + 32768) * 65536 + (y + 32768)) * 65536 + (z + 32768);
+        const idx = seen.get(key);
+        if (idx !== undefined) { uv(refs, n - idx); continue; }
+        seen.set(key, n++);
+        uv(refs, 0); uv(dx, zz(x - px)); uv(dy, zz(y - py)); uv(dz, zz(z - pz));
+        px = x; py = y; pz = z;
+      }
+    }
+    end = b.roofStart + b.roofCount;
+  }
+  const body = cols.reduce((s, c) => s + c.length, 0);
+  const out = new Uint8Array((V6_HEADER + body + 1) & ~1);
+  const dv = new DataView(out.buffer);
+  [V6_MAGIC, end, list.length, ...cols.map((c) => c.length)].forEach((v, i) => dv.setUint32(i * 4, v, true));
+  let off = V6_HEADER;
+  for (const c of cols) { out.set(c, off); off += c.length; }
+  return out;
+}
+
+/**
+ * v6-bytes → Float32Array in meters (`meters` = true, met scale en oorsprong) of de oorspronkelijke Int16Array
+ * (relatief aan de oorsprong, zoals packBuildings). Gooit Error('v6 …') bij een beschadigd bestand.
+ */
+export function expandV6(bytes, scale = BUILDINGS_FORMAT.scale, meters = true) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, V6_HEADER);
+  const total = dv.getUint32(4, true), count = dv.getUint32(8, true);
+  const lens = [0, 1, 2, 3, 4].map((i) => dv.getUint32(12 + i * 4, true));
+  const starts = [V6_HEADER];
+  for (let i = 0; i < 4; i++) starts.push(starts[i] + lens[i]);
+  if (starts[4] + lens[4] > bytes.byteLength) throw new Error('v6 afgekapt');
+  const b = bytes;
+  // varint-lezers met eigen cursor per kolom (inline voor snelheid)
+  let pm = starts[0], pr = starts[1], px = starts[2], py = starts[3], pz = starts[4];
+  const readMeta = () => { let v = 0, m = 1, c; do { c = b[pm++]; v += (c & 127) * m; m *= 128; } while (c & 128); return v; };
+  const unzz = (v) => (v & 1 ? -(v + 1) / 2 : v / 2);
+  const out = meters ? new Float32Array(total) : new Int16Array(total);
+  let vx = new Int32Array(1024), vy = new Int32Array(1024), vz = new Int32Array(1024);
+  let x = 0, y = 0, z = 0, pos = 0;
+  for (let k = 0; k < count; k++) {
+    pos += readMeta();
+    const verts = readMeta() + readMeta() + readMeta();
+    const ox = unzz(readMeta()) * ORIGIN_STEP, oz = unzz(readMeta()) * ORIGIN_STEP;
+    if (pos + verts * 3 > total) throw new Error('v6 lengte');
+    if (vx.length < verts) { const n = verts * 2; vx = new Int32Array(n); vy = new Int32Array(n); vz = new Int32Array(n); }
+    let n = 0;
+    for (let v = 0; v < verts; v++) {
+      let r = b[pr++];
+      if (r & 128) { let m = 128, c; r &= 127; do { c = b[pr++]; r += (c & 127) * m; m *= 128; } while (c & 128); }
+      let idx;
+      if (r === 0) {
+        let c = b[px++], d = c & 127, m = 128; while (c & 128) { c = b[px++]; d += (c & 127) * m; m *= 128; } x += d & 1 ? -(d + 1) / 2 : d / 2;
+        c = b[py++]; d = c & 127; m = 128; while (c & 128) { c = b[py++]; d += (c & 127) * m; m *= 128; } y += d & 1 ? -(d + 1) / 2 : d / 2;
+        c = b[pz++]; d = c & 127; m = 128; while (c & 128) { c = b[pz++]; d += (c & 127) * m; m *= 128; } z += d & 1 ? -(d + 1) / 2 : d / 2;
+        idx = n++; vx[idx] = x; vy[idx] = y; vz[idx] = z;
+      } else {
+        idx = n - r;
+        if (idx < 0) throw new Error('v6 verwijzing');
+      }
+      if (meters) { out[pos] = vx[idx] * scale + ox; out[pos + 1] = vy[idx] * scale; out[pos + 2] = vz[idx] * scale + oz; }
+      else { out[pos] = vx[idx]; out[pos + 1] = vy[idx]; out[pos + 2] = vz[idx]; }
+      pos += 3;
+    }
+  }
+  if (pm !== starts[1] || pr !== starts[2] || px !== starts[3] || py !== starts[4] || pz !== starts[4] + lens[4]) throw new Error('v6 kolommen');
   return out;
 }
 

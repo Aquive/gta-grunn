@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { parseBagFeature, triangulateSurface, packBuildings, BUILDINGS_FORMAT, validateBuildings, decodeBuildings, buildingOrigin } from '../src/lib/bag.js';
+import { readFileSync, existsSync } from 'node:fs';
+import { parseBagFeature, triangulateSurface, packBuildings, BUILDINGS_FORMAT, validateBuildings, decodeBuildings, buildingOrigin,
+  encodeBuildingsV6, expandV6, isBuildingsV6, buildingsLength } from '../src/lib/bag.js';
 import { localFrame } from '../src/lib/rd.js';
 import { ORIGIN } from '../src/lib/coords.js';
 
@@ -134,7 +135,7 @@ describe('packBuildings', () => {
     expect(meta[0].surfaces).toBeUndefined();
   });
   it('Int16 in eenheden van 4 cm: 1,000 m → 25', () => {
-    expect(BUILDINGS_FORMAT).toEqual({ type: 'int16', scale: 0.04, version: 5 });
+    expect(BUILDINGS_FORMAT).toEqual({ type: 'int16', scale: 0.04, version: 6 });
     const wall = { kind: 'wall', onEdge: true, ring: [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], holes: [] };
     const q = new Int16Array(packBuildings([{ id: 'q', footprint: [[0, 0], [1, 0], [1, 1], [0, 0]], surfaces: [wall] }]).bin);
     expect(q.length).toBe(18);
@@ -243,5 +244,59 @@ describe('buildings.bin v5: oorsprong per gebouw', () => {
   });
   it('oude versie (v4) wordt geweigerd', () => {
     expect(() => validateBuildings({ buildingsFormat: { type: 'int16', scale: 0.04, version: 4 }, buildings: [] }, 0)).toThrow('formaat');
+  });
+});
+
+describe('buildings.bin v6: gecomprimeerd, verliesvrij t.o.v. v5', () => {
+  const box = (id, x0, z0, h = 6) => ({
+    id, footprint: [[x0, z0], [x0 + 10, z0], [x0 + 10, z0 + 8], [x0, z0]],
+    surfaces: [
+      { kind: 'wall', onEdge: true, ring: [[x0, 0, z0], [x0 + 10, 0, z0], [x0 + 10, h, z0], [x0, h, z0]], holes: [] },
+      { kind: 'wall', onEdge: false, ring: [[x0, h, z0 + 4], [x0 + 10, h, z0 + 4], [x0 + 10, h + 2, z0 + 4], [x0, h + 2, z0 + 4]], holes: [] },
+      { kind: 'roof', ring: [[x0, h, z0], [x0 + 10, h, z0], [x0 + 10, h, z0 + 8], [x0, h, z0 + 8]], holes: [] },
+    ],
+  });
+  const blds = [box('gm', 3.3, -7.1), box('hk', -4361.2, 322.4, 9), box('neg', -1240.5, 1100.2, 30)];
+  const { bin, meta } = packBuildings(blds);
+  const raw = new Int16Array(bin);
+  const v6 = encodeBuildingsV6(raw, meta);
+  it('magic, even lengte, kleiner dan v5', () => {
+    expect(isBuildingsV6(v6)).toBe(true);
+    expect(isBuildingsV6(raw)).toBe(false);
+    expect(v6.byteLength % 2).toBe(0);
+    expect(v6.byteLength).toBeLessThan(bin.byteLength);
+    expect(buildingsLength(v6)).toBe(raw.length);
+    expect(buildingsLength(raw)).toBe(raw.length);
+  });
+  it('uitpakken geeft exact de v5-Int16 terug en decodeBuildings is bit-gelijk', () => {
+    expect([...expandV6(v6, BUILDINGS_FORMAT.scale, false)]).toEqual([...raw]);
+    const want = decodeBuildings(raw, meta);
+    for (const input of [v6, v6.buffer, new Int16Array(v6.buffer)]) expect(decodeBuildings(input, [])).toEqual(want);
+    expect(() => validateBuildings({ buildingsFormat: BUILDINGS_FORMAT, buildings: meta }, decodeBuildings(v6, meta).length)).not.toThrow();
+  });
+  it('v5 blijft geaccepteerd', () => {
+    expect(() => validateBuildings({ buildingsFormat: { ...BUILDINGS_FORMAT, version: 5 }, buildings: meta }, raw.length)).not.toThrow();
+  });
+  it('beschadigd bestand → fout', () => {
+    expect(() => expandV6(v6.subarray(0, v6.byteLength - 8))).toThrow(/v6/);
+  });
+  it('overlappende runs → fout bij encoderen', () => {
+    expect(() => encodeBuildingsV6(raw, [meta[0], { ...meta[1], wallStart: 0 }])).toThrow(/overlap|aaneengesloten/);
+  });
+  const haveData = existsSync('public/buildings.bin') && existsSync('public/city.json');
+  it.skipIf(!haveData)('echte stadsdata: v6 ⇄ v5 roundtrip (alle tegels)', () => {
+    const file = readFileSync('public/buildings.bin');
+    const city = JSON.parse(readFileSync('public/city.json', 'utf8'));
+    const all = [...city.buildings];
+    for (const t of city.tiles ?? []) all.push(...JSON.parse(readFileSync(`public/${t.file}`, 'utf8')).buildings);
+    let int16 = new Int16Array(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+    if (isBuildingsV6(int16)) int16 = expandV6(new Uint8Array(int16.buffer), BUILDINGS_FORMAT.scale, false);
+    const v = encodeBuildingsV6(int16, all);
+    const back = expandV6(v, BUILDINGS_FORMAT.scale, false);
+    let diff = back.length === int16.length ? 0 : 1;
+    for (let i = 0; i < int16.length && !diff; i++) if (back[i] !== int16[i]) diff = i + 1;
+    expect(diff).toBe(0);
+    expect(v.byteLength).toBeLessThan(int16.byteLength * 0.45);
+    expect(() => validateBuildings({ ...city, buildings: all }, buildingsLength(v))).not.toThrow();
   });
 });

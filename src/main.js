@@ -193,7 +193,7 @@ async function main() {
   city.parkingBays = await loadParkingBays();
   const groundBuf = await groundP;
   city.ground = groundBuf ? assignGroundTiles(decodeGround(groundBuf), city.core) : [];
-  try { positions = await bldP; validateBuildings(city, positions.length); positions = decodeBuildings(positions, city.buildings); }
+  try { positions = decodeBuildings(await bldP, city.buildings); validateBuildings(city, positions.length); } // v5 of v6 (gecomprimeerd)
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
   { // plaatsfixes per object (lib/placeFixes.js): verkeerd geplaatste bomen/banken/borden weg, verplaatst of toegevoegd
     const fixed = applyPlaceFixes(city.props ?? []);
