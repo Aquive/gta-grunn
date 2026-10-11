@@ -123,3 +123,27 @@ describe('doorsteek bij een oversteek', () => {
     expect(city.ground[2].layer).toBe('SIDEWALK');
   });
 });
+
+describe('doorsteek door een breed eiland en voetpad-vluchtheuvels', () => {
+  it('breed eiland: alleen de breedte van de oversteek wordt doorgesneden, de zijkanten blijven verhoogd', () => {
+    // eiland 40 m breed dwars op de rijrichting (z 0..40), zebra w=6 (±3 + 1 reach) halverwege
+    const wide = rect(20, 0, 40, 40);
+    const zebra = { k: 'z', x: 30, z: 20, rot: Math.PI / 2, w: 6 };
+    const { raised, cuts } = cutIsland(wide, [zebra]);
+    expect(cuts.length).toBe(1);
+    const zs = cuts[0].map((p) => p[1]);
+    expect(Math.min(...zs)).toBeCloseTo(16, 2);
+    expect(Math.max(...zs)).toBeCloseTo(24, 2);
+    const total = raised.reduce((s, r) => s + Math.abs(r.reduce((a, p, i) => a + p[0] * r[(i + 1) % r.length][1] - r[(i + 1) % r.length][0] * p[1], 0)) / 2, 0);
+    expect(total).toBeCloseTo(20 * 40 - 3.2 * 8, 1);
+  });
+  it('smalle voetpad-vluchtheuvel zonder oversteek ligt verhoogd, met oversteek erdoor blijft hij plat', () => {
+    const refuge = { cls: 'trottoir', surf: 'tegels', fn: 'voetpad', rings: [rect(5, 4, 15, 6)] };
+    const a = build([refuge]);
+    expect(a.city.ground[2].layer).toBe('SIDEWALK');
+    expect(a.stats.refuges).toBe(1);
+    const zebra = { k: 'z', x: 10, z: 5, rot: Math.PI / 2, w: 12 };
+    const b = build([{ ...refuge, rings: [rect(5, 4, 15, 6)] }], [zebra]);
+    expect(b.city.ground.find((g) => g.cls === 'trottoir')?.layer ?? 'PED').not.toBe('SIDEWALK');
+  });
+});
