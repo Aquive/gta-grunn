@@ -218,7 +218,7 @@ async function main() {
   // Eén bron per oppervlak: BGT-materiaal per vlak (straatprofielen), OSM-stroken alleen nog waar geen BGT ligt (lib/groundSurface.js)
   if (city.ground.length) {
     const lf = createLiftField(city.bridges ?? [], { roads: city.roads }); // zelfde veld als initSurface (onderdoorgangen)
-    const { index, replaced } = applyGroundProfiles(city, { lifted: (x, z) => lf.lift(x, z) > 0.005 });
+    const { index, replaced } = applyGroundProfiles(city, { lifted: (x, z) => lf.lift(x, z) > 0.03 }) // rand van een lift (< 3 cm) is bijna coplanair met de BGT: BGT tekent;
     city.groundCover = { at: index.at, replaced }; // voor trottoirbanden en markering (roadDetails.js)
     // afgeschuinde inritten/oversteken: verlaagde band + hellingen (lib/inritten.js, puur; surface.js en roadDetails.js lezen city.inrit)
     city.inrit = inrittenFor(city.ground, index, { markings: city.markings, isRaised, isCarriage: kerbCarriage, skip: (x, z) => lf.lift(x, z) > 0.005 });
