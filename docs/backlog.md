@@ -8,6 +8,8 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Studentenverenigingen: drink-animatie, dubbele deur Dizkartes, bierfiets met botsing. (agent `studenten`, Sonnet)
+- [ ] Verkeer en voetgangers reageren op paard, terrassen en bierfiets. (agent `studenten`, Sonnet)
 - [ ] Lichtvlek koplampen zweeft/snijdt op hellingen (plat vlak op 4 cm). (agent `carhoogte`, Sonnet)
 - [ ] Hoogte verkeersauto's per carrosserie (nu één wielmaat). (agent `carhoogte`, Sonnet)
 - [ ] NDW (spike: alleen kalibratie): verkeersintensiteit per meetpunt gebruiken om de autodrukte per hoofdweg (Hoendiep, Diepenring, Emmasingel) te ijken. (agent `ndwdruk`, Sonnet)
@@ -49,8 +51,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Mogelijke z-fighting tussen gevels `gevels-S07` en `grotemarkt-gevels` (x −10, z −40) en tussen dakvlakken (probe zf2; in de render niet gezien).
 - [ ] Coplanaire overlap binnen één BGT-mesh (heesters/plantsoen) bij de build clippen als het zichtbaar wordt.
 - [ ] Verkeer: `agents.some()` (10 m-check) in `relocate` is O(n) per poging; auto's klonteren op korte tertiary-kanten; Hoendiep ~35% rustiger (`CAR_SPACING`/`CAP_FILL`).
-- [ ] Studentenverenigingen: drink-animatie, dubbele deur Dizkartes, bierfiets met botsing.
-- [ ] Verkeer en voetgangers reageren op paard, terrassen en bierfiets.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 - [ ] Corridor Hoendiep: LOD-sprong op 450 m en tegelgrenzen; blokkige struikvlakken Hoogkerk; lichte erfvlekken.
 - [ ] Kades: beweegbare bruggen begrensd op 1,5 m (AHN 2,2–2,5 m), Laan 1940-1945 op 4 m; panden aan bruggenhoofden ~1 m in de oprit; landhoofden Herebrug; contextring-water op oud peil; boezempeil NAP −0,93 m is een aanname.
