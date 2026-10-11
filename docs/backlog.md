@@ -8,7 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] **[G]** Prullenbakken, lantaarns en bankjes mooier en realistischer: herkenbare Groningse modellen (klassieke lantaarn binnen de diepenring, moderne mast, Groningse afvalbak, houten/betonnen bank met rugleuning, **juiste kant op**: zitkant naar pad/plein/water, rug naar gevel/weg), nachtlicht, instanced (agent `meubilair`, Sonnet).
+- [ ] **[G]** Prullenbakken, lantaarns en bankjes mooier en realistischer: herkenbare Groningse modellen (klassieke lantaarn binnen de diepenring, moderne mast, Groningse afvalbak, bank volgens foto gebruiker: rugloze antraciet geperforeerde stalen plaat op twee ronde buispoten, evenwijdig aan pad/gevel; minderheid met rugleuning bij water/parken **juiste kant op**), nachtlicht, instanced (agent `meubilair`, Sonnet).
 - [ ] Verkeersborden uit de NDW-verkeersbordendatabase op echte plek met RVV-code en kijkrichting (agent `borden`, Sonnet).
 - [ ] **[G]** Eenrichtingsverkeer zichtbaar: C02/C03-borden + 'uitgezonderd fietsers' uit OSM `oneway`, pijlen op de weg en op minimap/kaart (agent `eenrichting`, Sonnet).
 - [ ] Parkeervakken uit de gemeente-WFS als markering (laag `MARKING`) + geparkeerde auto's in de vakken (agent `parkeren`, Sonnet).
