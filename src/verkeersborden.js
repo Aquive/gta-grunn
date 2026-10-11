@@ -3,6 +3,7 @@ import { baseY } from './lib/surface.js';
 import { createBreakables } from './lib/breakable.js';
 import { layoutPole, POLE_RADIUS_M } from './lib/bordLayout.js';
 import { layoutAtlas, drawAtlas } from './lib/rvvDraw.js';
+import { drawInWorker, deferredCanvasTexture } from './atlasClient.js';
 
 const M = new THREE.Matrix4(), BASE = new THREE.Matrix4(), LOCAL = new THREE.Matrix4(), SC = new THREE.Matrix4();
 const Q = new THREE.Quaternion(), QR = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
@@ -12,12 +13,14 @@ const Y = new THREE.Vector3(0, 1, 0);
 function makeAtlas(keys) {
   const layout = layoutAtlas(keys);
   if (typeof document === 'undefined') return { layout, texture: null, failed: [] };
-  const c = document.createElement('canvas');
-  c.width = layout.width; c.height = layout.height;
-  const g = c.getContext('2d');
-  if (!g) return { layout, texture: null, failed: [] };
-  const failed = drawAtlas(g, layout);
-  const tex = new THREE.CanvasTexture(c);
+  const { texture: tex, fill } = deferredCanvasTexture(layout.width, layout.height);
+  const failed = [];
+  drawInWorker('borden', { width: layout.width, height: layout.height, layout }).then((bitmap) => {
+    if (bitmap) return fill(bitmap);
+    const c = document.createElement('canvas'); c.width = layout.width; c.height = layout.height; // geen worker: hoofdthread
+    const g = c.getContext('2d');
+    if (g) { failed.push(...drawAtlas(g, layout)); fill(c); }
+  });
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   tex.generateMipmaps = true;
