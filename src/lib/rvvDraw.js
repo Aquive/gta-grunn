@@ -5,6 +5,7 @@
  * onderborden 's:<tekst>|<iconen>' in 'sub1' 256×96 (0,6×0,2 m) of 'sub2' 256×160 (0,6×0,33 m).
  */
 import { parseKey } from './verkeersborden.js';
+import { parseLines } from './wegwijzers.js';
 import { createShelfPacker } from './signAtlas.js';
 
 export const RED = '#c8161d', BLUE = '#0b5aa6', WHITE = '#f4f4ef', BLACK = '#181a1d', YELLOW = '#f2c200', GREY = '#a3a6a8';
@@ -17,12 +18,21 @@ export const CLASSES = {
   wide: { cw: 256, ch: 128 },
   sub1: { cw: 256, ch: 96, w: 0.6, h: 0.2 },
   sub2: { cw: 256, ch: 160, w: 0.6, h: 0.33 },
+  // wegwijzers (lib/wegwijzers.js): W = autowegwijzer 1-3 regels, F = fietswegwijzer 1-2 regels
+  wg1: { cw: 308, ch: 80 }, wg2: { cw: 308, ch: 150 }, wg3: { cw: 308, ch: 220 },
+  fg1: { cw: 240, ch: 72 }, fg2: { cw: 240, ch: 132 },
 };
 
 const ROUND = new Set(['A01', 'C01', 'C02', 'C06', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12', 'C13', 'C14', 'C15', 'C16', 'D01', 'D04', 'D05', 'D06', 'E01', 'E02', 'E03', 'F01', 'F02', 'F05', 'F07', 'F08', 'G07', 'G11', 'G12', 'G12E']);
 
 /** Plaat-afmeting (m) en logische tekenmaat (px) voor een tegelsleutel. */
 export function tileSpec(key) {
+  if (/^[WF]:/.test(key)) {
+    const n = Math.max(1, Math.min(key[0] === 'W' ? 3 : 2, parseLines(key.slice(2)).length));
+    const cls = (key[0] === 'W' ? 'wg' : 'fg') + n, c = CLASSES[cls];
+    return key[0] === 'W' ? { cls, w: 1.5, h: 0.34 * n + 0.05, W: c.cw, H: c.ch } : { cls, w: 1.0, h: 0.25 * n + 0.05, W: c.cw, H: c.ch };
+  }
+  if (key.startsWith('K:')) return { cls: 'sq', w: 0.35, h: 0.35, W: 128, H: 128 };
   if (key.startsWith('s:')) {
     const cls = subClass(key.slice(2));
     const c = CLASSES[cls];
@@ -278,6 +288,8 @@ export function drawTile(g, key) {
   const spec = tileSpec(key);
   const { W, H } = spec;
   if (key.startsWith('s:')) return drawSub(g, key.slice(2), W, H);
+  if (/^[WF]:/.test(key)) return key[0] === 'W' ? drawWegwijzer(g, key.slice(2), W, H) : drawFietswegwijzer(g, key.slice(2), W, H);
+  if (key.startsWith('K:')) return drawKnooppunt(g, key.slice(2), W, H);
   const { code, param, zone } = parseKey(key);
   if (code === 'A02') { zoneSign(g, W, H, (g2, w, h) => BASE.A01(g2, w, h, param), true); return true; }
   if (zone) {
@@ -326,6 +338,68 @@ export function drawTile(g, key) {
   }
   if (BASE[code]) { BASE[code](g, W, H, param); return true; }
   return false;
+}
+
+/** Kleur van het vakje bij een wegnummer: A = rood, N = geel, E = groen, S = blauw (zoals de nummerborden). */
+function refStyle(ref) {
+  const c = ref[0];
+  if (c === 'A') return { bg: RED, fg: WHITE };
+  if (c === 'N') return { bg: YELLOW, fg: BLACK };
+  if (c === 'E') return { bg: '#1d7a3a', fg: WHITE };
+  return { bg: WHITE, fg: BLUE };
+}
+
+/** ANWB-achtige autowegwijzer: blauw met witte rand, bestemmingen links, wegnummervakje rechts. */
+function drawWegwijzer(g, param, W, H) {
+  const lines = parseLines(param);
+  rrect(g, 1, 1, W - 2, H - 2, 7, WHITE); rrect(g, 5, 5, W - 10, H - 10, 4, BLUE);
+  const lh = (H - 10) / lines.length;
+  lines.forEach((l, i) => {
+    const cy = 5 + lh * (i + 0.5);
+    if (i) line(g, 12, 5 + lh * i, W - 12, 5 + lh * i, 1.5, 'rgba(255,255,255,0.45)', 'butt');
+    const box = l.ref ? Math.min(lh * 0.72, 64) : 0, bw = l.ref ? Math.max(box * 1.1, box * 0.45 + l.ref.length * box * 0.33) : 0;
+    if (l.name) {
+      g.fillStyle = WHITE; g.textAlign = 'left'; g.textBaseline = 'middle';
+      const px = lh * 0.5, avail = W - 26 - (bw ? bw + 10 : 0);
+      g.font = `bold ${px}px ${FONT}`;
+      const w = g.measureText(l.name).width;
+      if (w > avail) g.font = `bold ${Math.max(8, px * avail / w)}px ${FONT}`;
+      g.fillText(l.name, 13, cy + 1);
+    }
+    if (l.ref) {
+      const st = refStyle(l.ref);
+      rrect(g, W - 13 - bw, cy - box / 2, bw, box, 4, st.bg);
+      text(g, l.ref, W - 13 - bw / 2, cy + 1, bw - 8, box * 0.62, st.fg);
+    }
+  });
+  return true;
+}
+
+/** Fietswegwijzer: wit met rode rand en rode letters, afstand (km) rechts. */
+function drawFietswegwijzer(g, param, W, H) {
+  const lines = parseLines(param);
+  rrect(g, 1, 1, W - 2, H - 2, 7, RED); rrect(g, 6, 6, W - 12, H - 12, 4, WHITE);
+  const lh = (H - 12) / lines.length;
+  lines.forEach((l, i) => {
+    const cy = 6 + lh * (i + 0.5);
+    if (i) line(g, 12, 6 + lh * i, W - 12, 6 + lh * i, 1.5, RED, 'butt');
+    const kmW = l.ref ? lh * 1.1 : 0;
+    g.fillStyle = RED; g.textAlign = 'left'; g.textBaseline = 'middle';
+    const px = lh * 0.55, avail = W - 26 - kmW;
+    g.font = `bold ${px}px ${FONT}`;
+    const w = g.measureText(l.name).width;
+    if (w > avail) g.font = `bold ${Math.max(8, px * avail / w)}px ${FONT}`;
+    g.fillText(l.name, 13, cy + 1);
+    if (l.ref) { g.textAlign = 'right'; g.font = `${lh * 0.46}px ${FONT}`; g.fillText(`${l.ref} km`, W - 12, cy + 1); }
+  });
+  return true;
+}
+
+/** Fietsknooppuntbordje: rood vierkant met wit nummer in een witte rand. */
+function drawKnooppunt(g, nr, W, H) {
+  rrect(g, 1, 1, W - 2, H - 2, 14, WHITE); rrect(g, 9, 9, W - 18, H - 18, 8, RED);
+  text(g, nr, W / 2, H / 2 + 2, W * 0.6, H * 0.55, WHITE);
+  return true;
 }
 
 /** Onderbord: wit met zwarte rand en tekst; 'sub2' met pictogrammen onder de tekst of in twee regels. */
