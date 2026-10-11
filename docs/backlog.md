@@ -12,6 +12,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Abri-borden: gemiddelde frequenties i.p.v. vertrektijden; rijrichting niet gebruikt (beide kanten van de weg kunnen dezelfde lijnenlijst tonen). (agent `halte2`, Sonnet)
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
 - [ ] Groninger Museum: botsing, binnenpaden, plint boven water; Rosse buurt: vitrines met botsing, ramen niet over deuren. (agent `museum`, Sonnet)
+- [ ] Belijning: pijl per rijstrook, pijlen alleen op BGT-asfalt, fietssymbool op fietsstroken, zebra's binnen de rijbaan, haaientanden in woonbuurten. (agent `belijning`, Sonnet)
 
 ## Licht
 - [ ] Z-fighting rest: daklijsten van `groteMarktExtras` niet gemeten; ~135 m² BGT-overlap blijft door zelfsnijdende ringen. Bewaker: `node scripts/coplanar-check.mjs`.
