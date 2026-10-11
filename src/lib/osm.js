@@ -125,6 +125,9 @@ export function buildCity(data, landmarkNames = {}) {
         if (side) road.parking = ow === '-1' ? flipSide(side) : side; // punten zijn bij oneway=-1 omgekeerd
       }
       if (cls.kind === 'road') Object.assign(road, laneRoadFields(way.tags, ow === '-1')); // lanes, fietsstroken, busstrook, rotonde
+      const layer = roadLayer(way.tags); // onderdoorgangen onder hoge bruggen (lib/ramps.js underpasses)
+      if (layer) road.layer = layer;
+      if (isBridgeTag(way.tags)) road.bridge = 1;
       city.roads.push(road);
       continue;
     }
@@ -205,6 +208,23 @@ const NOT_RED_SURFACE = new Set(['paving_stones', 'sett', 'cobblestone', 'gravel
  * Rood asfalt voor echte fietspaden: cycleway=*, cycleway:*=*, bicycle=designated of colour=red; highway=cycleway is zelf
  * al bicycle=designated, maar alleen op asfalt/beton (of onbekend) rood: klinker- en grindpaden blijven grijs.
  */
+/** OSM bridge=* (niet 'no'): het weggedeelte ligt op een brug/viaduct. */
+export function isBridgeTag(tags) {
+  return !!tags.bridge && tags.bridge !== 'no';
+}
+
+/**
+ * Effectieve OSM-laag van een weg: `layer` als getal, anders 1 voor een brug en −1 voor een tunnel/duiker
+ * (tunnel=building_passage is een doorgang door een pand op maaiveld: 0). 0 = maaiveld.
+ */
+export function roadLayer(tags) {
+  const n = Number.parseInt(tags.layer, 10);
+  if (Number.isFinite(n)) return Math.max(-5, Math.min(5, n));
+  if (isBridgeTag(tags)) return 1;
+  if (tags.tunnel && tags.tunnel !== 'no' && tags.tunnel !== 'building_passage') return -1;
+  return 0;
+}
+
 export function isRedCycleway(tags) {
   if (Object.keys(tags).some((k) => k === 'cycleway' || ['cycleway:left', 'cycleway:right', 'cycleway:both'].includes(k)) || tags.bicycle === 'designated' || tags.colour === 'red') return true;
   return tags.highway === 'cycleway' && !NOT_RED_SURFACE.has(tags.surface);

@@ -88,7 +88,7 @@ export function createChaseCamera(camera, { back = 10, up = 4.1, lookUp = 1.75, 
         target.y + Math.sin(elevation) * radius,
         target.z + Math.cos(angle) * horizontal,
       );
-      desired.y = Math.max(desired.y, surfaceY(desired.x, desired.z) + 0.4); // nooit onder de straat (ook niet op een oprit)
+      desired.y = Math.max(desired.y, surfaceY(desired.x, desired.z, target.y) + 0.4); // nooit onder de straat (ook niet op een oprit)
       if (first) { camera.position.copy(desired); first = false; }
       else camera.position.lerp(desired, 1 - Math.exp(-dt * rate));
       look.copy(target); look.y += Math.tan(tilt) * horizontal;

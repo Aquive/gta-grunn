@@ -24,6 +24,7 @@ import { BUILDING_FIXES } from './lib/buildingOverlapFixes.js';
 import { createGroundMask, createGroundMaterial, createGrassMaterial, setGrassKind } from './grass.js';
 import { PAVE_ID, cumulativeLengths, segmentUv, rotatedUv } from './lib/paving.js';
 import { buildGround } from './ground.js';
+import { getLiftField } from './lib/surface.js';
 import { asphaltStripMaterial } from './groundPaving.js';
 import { FastEdgesGeometry } from './lib/fastEdges.js';
 import { fillStripItems, SURFACE_MATERIALS } from './lib/groundSurface.js';
@@ -465,14 +466,18 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   const textured = (r) => (r.group === 'road' || r.group === 'pedestrian') && (r.paving || COBBLE_SURFACES.has(r.surface));
   // Klinkers winnen deterministisch (variant 'textured') van een overlappende effen strook in dezelfde laag.
   // Twee merges (rijbaan en voetpad), zodat de offset-rang altijd de hoogte volgt.
+  // Onderdoorgangen (lib/ramps.js findUnderpasses): eigen merge met userData.liftLow, zodat terrain.js liftStatic ze
+  // ook onder het dek op maaiveld legt (de rest volgt het dek). Alleen waar zo'n weg bestaat (+1 draw call per soort).
+  const underIds = getLiftField().underpasses?.roads ?? new Set();
+  const stripRoads = underIds.size ? city.roads.filter((r) => !underIds.has(r.id)) : city.roads;
   for (const [grp, layerName, y] of [['road', 'ROAD', ROAD], ['pedestrian', 'PED', PED]]) {
-    const geos = city.roads.filter((r) => r.group === grp && textured(r))
+    const geos = stripRoads.filter((r) => r.group === grp && textured(r))
       .flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.paveWidth ?? r.width, y).map((g) => pavedGeometry(g, r.paving ?? 'cobble', { points: line, angle: r.pavingAngle }))));
     if (geos.length) addIf(group, merged(geos, wetRoad(pavingMaterial(cobbleTex), layerName, SURFACE_PRIORITY.textured)));
   }
 
   for (const kind of ['road', 'pedestrian', 'cycleway']) {
-    const plain = city.roads.filter((r) => r.group === kind && !textured(r));
+    const plain = stripRoads.filter((r) => r.group === kind && !textured(r));
     const layer = kind === 'road' ? ROAD : kind === 'pedestrian' ? PED : CYCLE;
     if (kind === 'cycleway') { // rood alleen voor echte fietspaden, de rest grijs
       // rood en grijs liggen in hetzelfde vlak: rood (accent) wint waar ze overlappen
@@ -481,6 +486,16 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
       continue;
     }
     addIf(group, merged(plain.flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.width, layer))), wetRoad(kind === 'road' ? asphaltStripMaterial(SURFACE_MATERIALS.asfalt.color) : new THREE.MeshLambertMaterial({ color: ROAD_COLORS[kind] }), kind === 'road' ? 'ROAD' : 'PED')));
+  }
+
+  for (const kind of ['road', 'pedestrian', 'cycleway']) {
+    const under = city.roads.filter((r) => r.group === kind && underIds.has(r.id));
+    if (!under.length) continue;
+    const layer = kind === 'road' ? ROAD : kind === 'pedestrian' ? PED : CYCLE;
+    const color = kind === 'cycleway' ? (under.some((r) => r.red) ? ROAD_COLORS.cycleway : ROAD_COLORS.cyclewayGrey) : kind === 'road' ? SURFACE_MATERIALS.asfalt.color : ROAD_COLORS[kind];
+    const m = merged(under.flatMap((r) => legacyRuns(r).flatMap((line) => stripGeometry(line, r.paveWidth ?? r.width, layer))),
+      wetRoad(new THREE.MeshLambertMaterial({ color }), kind === 'road' ? 'ROAD' : kind === 'pedestrian' ? 'PED' : 'CYCLE'));
+    if (m) { m.userData.liftLow = true; m.name = `onderdoorgang-${kind}`; group.add(m); }
   }
 
   const buildingMats = getBuildingMaterials();

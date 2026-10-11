@@ -90,7 +90,7 @@ import { createRedLight } from './redLight.js';
 import { initSurface, footprintPose, footprintY, surfaceY, baseY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
 import { createRideSmoother } from './lib/rideSmooth.js';
-import { buildRampGround, liftStatic, liftBuildings } from './terrain.js';
+import { buildRampGround, buildUnderpassDecks, liftStatic, liftBuildings } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
 import { applyGroundProfiles, isRaised, kerbCarriage } from './lib/groundSurface.js';
 import { inrittenFor } from './lib/inritten.js';
@@ -211,7 +211,7 @@ async function main() {
   lt('applyPaving');
   // Eén bron per oppervlak: BGT-materiaal per vlak (straatprofielen), OSM-stroken alleen nog waar geen BGT ligt (lib/groundSurface.js)
   if (city.ground.length) {
-    const lf = createLiftField(city.bridges ?? []);
+    const lf = createLiftField(city.bridges ?? [], { roads: city.roads }); // zelfde veld als initSurface (onderdoorgangen)
     const { index, replaced } = applyGroundProfiles(city, { lifted: (x, z) => lf.lift(x, z) > 0.005 });
     city.groundCover = { at: index.at, replaced }; // voor trottoirbanden en markering (roadDetails.js)
     // afgeschuinde inritten/oversteken: verlaagde band + hellingen (lib/inritten.js, puur; surface.js en roadDetails.js lezen city.inrit)
@@ -337,6 +337,8 @@ async function main() {
     ? buildRampGround(city, groundPavingMaterialFor(), { paving: rampPaving(inDiepenring) }) // bestrating, geen effen lap
     : buildRampGround(city, world.getObjectByName('grondvlak')?.material ?? new THREE.MeshLambertMaterial({ color: '#8a8478' }));
   if (rampGround) world.add(rampGround);
+  const underDecks = buildUnderpassDecks(new THREE.MeshLambertMaterial({ color: '#9a968e' })); // dekplaat boven onderdoorgangen (+1 draw call)
+  if (underDecks) world.add(underDecks);
   lt('rampGround');
   scene.add(buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex).group);
   lt('wallAds');
@@ -556,6 +558,7 @@ async function main() {
   const gpuTimer = perf && q.get('perfgpu') === '1' ? createGpuTimer(renderer.getContext(), (ms) => perf.gpu(ms)) : null;
   if (perf) window.__perf = { report: () => ({ ...perf.report(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, gpuTimer: !!gpuTimer }), reset: () => perf.reset() };
   const safe = perf ? perf.wrapGuard(guard) : guard;
+  let footY = null; // voethoogte te voet (yHint voor surfaceY: onder een dek blijven)
   const frame = guardedLoop(frameStep);
   function frameStep(now) {
     perf?.begin();
@@ -656,7 +659,8 @@ async function main() {
     onFoot.update(pose, dt);
     safe('verkeer-mesh', () => trafficMeshes.update(acc / FIXED_DT, now / 1000, fpsOpt() ? camera.position : null));
     safe('voetgangers-mesh', () => peds.update(acc / FIXED_DT)); safe('politie-mesh', () => police.update(acc / FIXED_DT, now));
-    const view = { ...pose, speed: actor.speed, y: onFoot.active ? surfaceY(pose.x, pose.z) : carFoot.y }; // y: camera volgt de oprit
+    if (onFoot.active) footY = surfaceY(pose.x, pose.z, footY ?? undefined); else footY = carFoot.y; // yHint: onder een dek blijven
+    const view = { ...pose, speed: actor.speed, y: footY }; // y: camera volgt de oprit
     if (inspect) {
       // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid
       // optioneel &from=n|ne|e|se|s|sw|w|nw (standaard sw) voor als het zuidwesten door een ander gebouw geblokkeerd is

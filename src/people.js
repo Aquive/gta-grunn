@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { surfaceY } from './lib/surface.js';
+import { surfaceAlong, surfaceY } from './lib/surface.js';
 import {
   ATLAS, BASE_SAMPLES, CYCLE, IDLE_SECONDS, PEOPLE_LOD, SKIN_SAMPLES, advancePhase, cellPalette, figureClip, pickVariant, recolorCell,
   selectLod, skinRegion, lineupFigures,
@@ -225,7 +225,7 @@ function createPeople() {
         const c = meta.clips[clip] ?? meta.clips[forced ? 'idle' : 'walk'], k = n[lod]++;
         const d = a.heading - a.prevHeading, h = a.prevHeading + Math.atan2(Math.sin(d), Math.cos(d)) * alpha;
         q.setFromAxisAngle(up, -h);
-        m4.compose(pos.set(x, a.gy ?? surfaceY(x, z), z), q, scl.set(sc, sc, sc)); // op het wegdek (fietsers: hoogte van hun fiets)
+        m4.compose(pos.set(x, a.gy ?? surfaceAlong(x, z, h), z), q, scl.set(sc, sc, sc)); // op het wegdek (fietsers: hoogte van hun fiets)
         const { mesh, anim, acc, look, hair } = meshes[lod];
         mesh.setMatrixAt(k, m4);
         anim.setXYZW(k, c.start, c.frames, s.phase[i], v.cell);
