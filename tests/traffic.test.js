@@ -214,7 +214,7 @@ describe('traffic: regressie (zelfde seed → zelfde posities)', () => {
       expect(tr.agents[i].z).toBeCloseTo(expected[k][1], 2);
       expect(tr.agents[i].heading).toBeCloseTo(expected[k][2], 2);
     });
-    expect(tr.agents.reduce((s, a) => s + a.x + a.z, 0)).toBeCloseTo(13643.368, 1);
+    expect(tr.agents.reduce((s, a) => s + a.x + a.z, 0)).toBeCloseTo(13645.897, 1);
   });
 });
 

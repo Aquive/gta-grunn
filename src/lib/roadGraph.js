@@ -94,7 +94,7 @@ export function buildRoadGraph(roads, { roadAt = null, turns = null, reverseOnew
       const access = withBarriers(r.access ?? 'all', r, center);
       const barred = access !== (r.access ?? 'all');
       const fit = roadAt && kind === 'road';
-      const dense = fit ? densify(center) : center;
+      const dense = fit ? densify(center, 2.5) : center;
       const kerbs = fit ? scanKerbs(dense, roadAt) : null;
       const n = center.length;
       const add = (from, to, pts, acc, off, dir, base = std) => {

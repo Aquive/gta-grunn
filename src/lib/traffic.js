@@ -337,13 +337,18 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       return pointAlong(r.points, r.cum, a.t, P);
     }
     const e = edges[a.edge];
-    if (a.kind === 'car') {
+    if (a.kind === 'car' || a.kind === 'bike') {
+      let q = null;
       if (a.target >= 0 && a.t > e.length - 6.001) {
         const c = connector(a.edge, a.target);
-        if (c && a.t > e.length - c.d) return pointAlong(c.pts, c.cum, c.length * (a.t - (e.length - c.d)) / (2 * c.d), CQ);
+        if (c && a.t > e.length - c.d) q = pointAlong(c.pts, c.cum, c.length * (a.t - (e.length - c.d)) / (2 * c.d), CQ);
       } else if (a.pe >= 0 && a.t < 6.001) {
         const c = connector(a.pe, a.edge);
-        if (c && a.t < c.d) return pointAlong(c.pts, c.cum, c.length * (0.5 + a.t / (2 * c.d)), CQ);
+        if (c && a.t < c.d) q = pointAlong(c.pts, c.cum, c.length * (0.5 + a.t / (2 * c.d)), CQ);
+      }
+      if (q) {
+        if (a.kind === 'bike') { q.x += -q.dz * BIKE_ROAD_SHIFT; q.z += q.dx * BIKE_ROAD_SHIFT; }
+        return q;
       }
     }
     const p = pointAlong(e.points, e.cum, a.t, P);
@@ -707,7 +712,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
           const old = edges[a.edge], next = edges[a.target];
           // naad tussen de verschoven kanten: positie loopt via een uitdempende offset door
           const pe = old.points.at(-1), ps = next.points[0];
-          const arc = a.kind === 'car' && connector(a.edge, a.target); // bochtpad draagt de naad al
+          const arc = (a.kind === 'car' || a.kind === 'bike') && connector(a.edge, a.target); // bochtpad draagt de naad al
           if (!arc) { a.ox += pe[0] - ps[0]; a.oz += pe[1] - ps[1]; }
           a.t -= old.length;
           const prevEdge = a.edge;
@@ -783,7 +788,9 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     for (const a of agents) if (a.kind === 'car' && !a.removed && !a.pinned) active++;
     for (const kind of LIFE_KINDS) {
       // auto's die op een vrije plek/budget wachten (noRoom) beheert step() zelf; vastgepinde taxi's slapen niet
-      const list = agents.filter((a) => a.kind === kind && !a.noRoom && !a.pinned);
+      // gesorteerd op afstand tot de speler: de dichtstbijzijnde blijven (slapers komen na de wakkeren), de verste slapen eerst
+      const list = agents.filter((a) => a.kind === kind && !a.noRoom && !a.pinned)
+        .map((a) => [a.dormant ? Infinity : Math.hypot(a.x - ref.x, a.z - ref.z), a]).sort((p, q) => p[0] - q[0]).map((e) => e[1]); // slapers achteraan: geen wissel-heen-en-weer
       let keep = Math.round(list.length * lifeTarget[kind]);
       if (kind === 'car' && classDensity) keep = Math.min(keep, budget);
       for (let i = 0; i < list.length; i++) {
