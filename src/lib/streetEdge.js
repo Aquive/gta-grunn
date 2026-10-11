@@ -1,3 +1,4 @@
+import { numKey } from './nearestRoad.js';
 import { distToSegment, pointInPolygon, signedArea2 } from './polygon.js';
 
 /** Zijde van de footprint telt als straatzijde als een benoemde weg ≤ STREET_MAX_DIST m voor de zijde ligt. */
@@ -5,13 +6,13 @@ export const STREET_MAX_DIST = 25;
 
 /** Afstand van punt p tot de dichtstbijzijnde benoemde weg in de roadIndex (Infinity als > maxDist). */
 function roadDistance(index, [x, z], maxDist) {
-  const { cells, cellSize } = index;
+  const { cells, ncells, cellSize } = index;
   const reach = Math.ceil(maxDist / cellSize);
   const cx0 = Math.floor(x / cellSize), cz0 = Math.floor(z / cellSize);
   let best = Infinity;
   for (let cx = cx0 - reach; cx <= cx0 + reach; cx++) {
     for (let cz = cz0 - reach; cz <= cz0 + reach; cz++) {
-      const list = cells.get(`${cx},${cz}`);
+      const list = ncells ? ncells.get(numKey(cx, cz)) : cells.get(`${cx},${cz}`);
       if (!list) continue;
       for (const seg of list) {
         // snelle ondergrens: afstand tot de omhullende van het segment; alleen als die kan winnen exact rekenen

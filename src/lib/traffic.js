@@ -186,16 +186,22 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       segList.push({ e, i, a, b });
       for (let cx = Math.floor(Math.min(a[0], b[0]) / CELL); cx <= Math.floor(Math.max(a[0], b[0]) / CELL); cx++)
         for (let cz = Math.floor(Math.min(a[1], b[1]) / CELL); cz <= Math.floor(Math.max(a[1], b[1]) / CELL); cz++) {
-          const k = `${cx},${cz}`; let l = segGrid.get(k); if (!l) segGrid.set(k, (l = [])); l.push(idx);
+          const k = (cx + 32768) * 65536 + (cz + 32768); let l = segGrid.get(k); if (!l) segGrid.set(k, (l = [])); l.push(idx);
         }
     }
   }
   const busLane = (p, dir) => {
     let best = null, bi = 0, bd = Infinity;
-    const r = BUS_LANE_REACH + 1, cand = new Set();
+    const r = BUS_LANE_REACH + 1, cand = [];
     for (let cx = Math.floor((p[0] - r) / CELL); cx <= Math.floor((p[0] + r) / CELL); cx++)
-      for (let cz = Math.floor((p[1] - r) / CELL); cz <= Math.floor((p[1] + r) / CELL); cz++) for (const idx of segGrid.get(`${cx},${cz}`) ?? []) cand.add(idx);
-    for (const idx of [...cand].sort((x, y) => x - y)) {
+      for (let cz = Math.floor((p[1] - r) / CELL); cz <= Math.floor((p[1] + r) / CELL); cz++) {
+        const l = segGrid.get((cx + 32768) * 65536 + (cz + 32768));
+        if (l) for (let q = 0; q < l.length; q++) cand.push(l[q]);
+      }
+    cand.sort((x, y) => x - y); // oplopend, dubbelen (segment in meer cellen) hieronder overgeslagen
+    for (let c = 0; c < cand.length; c++) {
+      const idx = cand[c];
+      if (c > 0 && idx === cand[c - 1]) continue;
       const { e, i, a, b } = segList[idx];
       if (dir && (b[0] - a[0]) * dir[0] + (b[1] - a[1]) * dir[1] <= 0) continue;
       const d = distToSegment(p, a, b);

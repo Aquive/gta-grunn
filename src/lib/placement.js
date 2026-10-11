@@ -14,9 +14,22 @@ export function createPlacer(roads, buildings) {
   const oneway = new Map(carriage.map((r) => [String(r.id), !!r.oneway]));
   const index = createRoadIndex(carriage.map((r) => ({ ...r, name: String(r.id) })));
   const boxes = buildings.map((b) => ({ ring: b.footprint, box: bboxOf(b.footprint) }));
+  // rooster op de omhullenden (panden in oorspronkelijke volgorde per cel): footprintAt geeft zo nog steeds het eerste
+  // pand in de lijst, wallDist het minimum over dezelfde panden — alleen zonder alle panden langs te lopen
+  const CELL = 32, grid = new Map(), gk = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
+  boxes.forEach((b) => {
+    for (let cx = Math.floor(b.box.minX / CELL); cx <= Math.floor(b.box.maxX / CELL); cx++) {
+      for (let cz = Math.floor(b.box.minZ / CELL); cz <= Math.floor(b.box.maxZ / CELL); cz++) {
+        const k = gk(cx, cz), l = grid.get(k);
+        if (l) l.push(b); else grid.set(k, [b]);
+      }
+    }
+  });
 
   const footprintAt = (x, z) => {
-    for (const { ring, box } of boxes) {
+    const list = grid.get(gk(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (!list) return null;
+    for (const { ring, box } of list) {
       if (x < box.minX || x > box.maxX || z < box.minZ || z > box.maxZ) continue;
       if (pointInPolygon([x, z], ring)) return ring;
     }
@@ -24,9 +37,15 @@ export function createPlacer(roads, buildings) {
   };
   const wallDist = (x, z, reach = 3) => {
     let best = reach;
-    for (const { ring, box } of boxes) {
-      if (x < box.minX - reach || x > box.maxX + reach || z < box.minZ - reach || z > box.maxZ + reach) continue;
-      for (let i = 0; i < ring.length - 1; i++) best = Math.min(best, distToSegment([x, z], ring[i], ring[i + 1]));
+    if (x !== x || z !== z) return boxes.length ? NaN : best; // NaN: zoals de volledige lus (Math.min met NaN)
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return best; // oneindig ver: geen pand binnen bereik
+    for (let cx = Math.floor((x - reach) / CELL); cx <= Math.floor((x + reach) / CELL); cx++) {
+      for (let cz = Math.floor((z - reach) / CELL); cz <= Math.floor((z + reach) / CELL); cz++) {
+        for (const { ring, box } of grid.get(gk(cx, cz)) ?? []) { // een pand in meer cellen: min telt hem gewoon opnieuw
+          if (x < box.minX - reach || x > box.maxX + reach || z < box.minZ - reach || z > box.maxZ + reach) continue;
+          for (let i = 0; i < ring.length - 1; i++) best = Math.min(best, distToSegment([x, z], ring[i], ring[i + 1]));
+        }
+      }
     }
     return best;
   };

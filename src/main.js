@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildSigns } from './signs.js';
-import { buildGraffiti } from './graffiti.js';
+import { buildGraffiti, startGraffitiAtlas } from './graffiti.js';
 import { buildWorld, loadBuildings } from './world.js';
 import { decodeStyles, applyFacadeStyles } from './lib/facadeStyleData.js';
 import { validateBuildings, decodeBuildings } from './lib/bag.js';
@@ -177,6 +177,7 @@ async function main() {
   const { step: lt, times: loadTimes } = createLoadTimer(); globalThis.__loadTimes = loadTimes; // laadtijd per onderdeel
   await paintLoading(4, 'Kaartgegevens laden');
   const pavingP = preparePavingTextures(); // bestratingstexturen in een worker, parallel aan het laden
+  const graffitiP = startGraffitiAtlas(); // graffiti-atlas in een worker (OffscreenCanvas): geen raster in het laadframe
   const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles();
   // BGT-grondlaag (npm run fetch:bgt + build:city); ?bgt=0 = oude OSM-ondergrond. Ontbreekt → leeg.
   const groundP = new URLSearchParams(location.search).get('bgt') === '0' ? Promise.resolve(null) : fetch('./ground.bin').then((r) => (r.ok ? r.arrayBuffer() : null), () => null);
@@ -280,7 +281,7 @@ async function main() {
   scene.add(props.group);
   lt('props');
   collisionPolygons.push(...props.collisionPolygons);
-  const graffiti = buildGraffiti(city, positions); scene.add(graffiti.group); collisionPolygons.push(...graffiti.collisionPolygons);
+  const graffiti = buildGraffiti(city, positions, await graffitiP); scene.add(graffiti.group); collisionPolygons.push(...graffiti.collisionPolygons);
   lt('graffiti');
   const signsGroup = buildSigns(city, positions);
   scene.add(signsGroup);

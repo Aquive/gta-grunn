@@ -9,10 +9,12 @@ export function segmentHeading(a, b) {
 }
 
 const key = (cx, cz) => `${cx},${cz}`;
+/** Numerieke celsleutel (zelfde cel als `key`): voor hete lussen, zonder string per opzoeking. */
+export const numKey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768);
 
 /** Segment-index per gridcel; standaard alleen wegen met naam (`unnamed`: ook naamloze, onder die naam). */
 export function createRoadIndex(roads, cellSize = 50, unnamed = null) {
-  const cells = new Map();
+  const cells = new Map(), ncells = new Map();
   for (const r of roads) {
     if (!r.name && !unnamed) continue;
     for (let i = 0; i < r.points.length - 1; i++) {
@@ -22,13 +24,13 @@ export function createRoadIndex(roads, cellSize = 50, unnamed = null) {
       for (let cx = Math.floor(minX / cellSize); cx <= Math.floor(maxX / cellSize); cx++) {
         for (let cz = Math.floor(minZ / cellSize); cz <= Math.floor(maxZ / cellSize); cz++) {
           const k = key(cx, cz);
-          if (!cells.has(k)) cells.set(k, []);
+          if (!cells.has(k)) { const l = []; cells.set(k, l); ncells.set(numKey(cx, cz), l); }
           cells.get(k).push(seg);
         }
       }
     }
   }
-  return { cells, cellSize };
+  return { cells, ncells, cellSize }; // ncells: dezelfde lijsten onder numKey (streetWall/streetEdge)
 }
 
 export function nearestRoadName(index, x, z, maxDist = 12) {

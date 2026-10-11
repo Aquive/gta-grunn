@@ -34,7 +34,8 @@ export function wallPlanes(t) {
     if (h < 1e-6) continue;
     const nx = cx / h, nz = cz / h;
     const d = t[o] * nx + t[o + 2] * nz;
-    let p = planes.findIndex((q) => q.nx * nx + q.nz * nz > 0.996 && Math.abs(q.d - d) < 0.35);
+    let p = -1; // eerste passende vlak (zoals findIndex, zonder closure per driehoek)
+    for (let k = 0; k < planes.length; k++) { const q = planes[k]; if (q.nx * nx + q.nz * nz > 0.996 && Math.abs(q.d - d) < 0.35) { p = k; break; } }
     if (p < 0) { p = planes.length; planes.push({ nx, nz, dx: nz, dz: -nx, d, verts: [] }); }
     tri[i] = p;
     for (let k = 0; k < 9; k += 3) planes[p].verts.push(t[o + k], t[o + k + 1], t[o + k + 2]);

@@ -68,23 +68,37 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
     add(br.x - ext, br.x + ext, br.z - exz, br.z + exz, { t: 2, y: DECK, x: br.x, z: br.z, c, s, hl, hwd });
   }
 
+  // Per cel van hoog naar laag (stabiel): zodra een laag niet boven de huidige `best` uitkomt, kan geen latere het
+  // nog (hun hoogte is hoogstens hun `y`); surfaceY stopt dan. Zelfde uitkomst als alle lagen aflopen, veel minder
+  // polygoontests (laadtijd: rijbaantest in roadGraph, liftStatic, roadDetails).
+  for (const list of cells.values()) if (list.length > 1) list.sort((a, b) => b.y - a.y);
+
   /**
    * Hoogte (m) van het bovenste oppervlak op (x, z); GROUND buiten alle lagen. `yHint` (optioneel): huidige hoogte
    * van de vrager; onder een dek (field.twoLevel) kiest die tussen dek en onderdoorgang.
    * Verhoogde stoep op een brugoprit: de BGT ligt daar plat onder de opgetilde OSM-stroken (terrain.js), dus telt
    * max(SIDEWALK, PED + lift) — de zichtbare bovenkant: eerst de stoep, verderop de opgetilde voetgangersstrook.
    */
-  return function surfaceY(x, z, yHint) {
-    const list = cells.get(nkey(Math.floor(x / CELL), Math.floor(z / CELL)));
+  function surfaceY(x, z, yHint) {
     let L = lift(x, z);
     if (yHint !== undefined && field && field.twoLevel(x, z)) {
       const low = field.liftLow(x, z);
       if (yHint < (L + low) / 2 + 0.3) L = low; // dichter bij de onderdoorgang (0,3 m: ruim voor een vallende voet)
     }
+    return layerTop(x, z, L) + L;
+  }
+  /** = surfaceY(x, z) − lift(x, z), met één lift-aanroep (baseY; zelfde rekensom, dus exact dezelfde getallen). */
+  surfaceY.base = (x, z) => { const L = lift(x, z); return layerTop(x, z, L) + L - L; };
+  return surfaceY;
+
+  /** Hoogste laag op (x, z) bij oprit-lift L (zonder L zelf). */
+  function layerTop(x, z, L) {
+    const list = cells.get(nkey(Math.floor(x / CELL), Math.floor(z / CELL)));
     let best = GROUND;
-    if (!list) return best + L;
+    if (!list) return best;
     for (let i = 0; i < list.length; i++) {
       const it = list[i];
+      if (it.y <= best) break; // gesorteerd: de rest ligt niet hoger
       if (it.t === 4) {
         if (it.y > best) { const h = rampHeight(it.ramp, x, z); if (h !== null && h > best) best = h; }
         continue;
@@ -109,8 +123,8 @@ export function createSurfaceIndex(city, lift = createLiftField(city.bridges ?? 
         if (Math.abs(px * it.c + pz * it.s) <= it.hl && Math.abs(-px * it.s + pz * it.c) <= it.hwd) best = y;
       }
     }
-    return best + L;
-  };
+    return best;
+  }
 }
 
 let current = () => GROUND;
@@ -133,7 +147,7 @@ export const surfaceAlong = (x, z, heading) => (liftField.underAlong(x, z, headi
  * Grondhoogte zonder het oprit-veld: voor statische objecten die terrain.js liftStatic daarna nog per instantie
  * optilt (lantaarns, bankjes, fietsen, borden), zodat ze op de verhoogde stoep staan zonder dubbele lift.
  */
-export const baseY = (x, z) => current(x, z) - liftField.lift(x, z);
+export const baseY = (x, z) => (current.base ? current.base(x, z) : current(x, z) - liftField.lift(x, z));
 /** Grondhoogte voor wie op maaiveld staat (props, gras, hond): onder een dek de onderdoorgang i.p.v. het dek. */
 export const groundLowY = (x, z) => current(x, z, -Infinity);
 /** Staat (x, z) onder een dek van een onderdoorgang (twee oppervlakken)? */

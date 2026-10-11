@@ -3,11 +3,10 @@ import * as THREE from 'three';
 // Snellere THREE.EdgesGeometry met exact dezelfde uitvoer (zelfde randen, zelfde volgorde, zelfde getallen).
 // three bouwt per driehoek zes string-sleutels en zoekt die op in een gewoon object; voor de gevelmeshes van de
 // hele stad (honderdduizenden driehoeken) kost dat bij het laden honderden ms. Hier krijgt elk afgerond hoekpunt
-// één keer een nummer en is een rand een getal (id0 · 2^26 + id1) in een Map. Map en object behouden allebei de
-// invoegvolgorde, dus de restlus geeft de randen in dezelfde volgorde als three.
+// één keer een nummer en een rand (id0, id1) een volgnummer in een eigen hashtabel (getypte arrays, geen object per
+// rand). Volgnummers lopen in invoegvolgorde, net als three's object, dus de restlus geeft dezelfde volgorde.
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3();
-const SHIFT = 67108864; // 2^26
 
 export class FastEdgesGeometry extends THREE.EdgesGeometry {
   constructor(geometry = null, thresholdAngle = 1) {
@@ -42,7 +41,25 @@ export class FastEdgesGeometry extends THREE.EdgesGeometry {
         h = (h + 1) & (cap - 1);
       }
     };
-    const edgeData = new Map();
+    // Randen: eigen hashtabel op het paar (id0, id1) i.p.v. een Map met een object + Vector3-kloon per rand. Een rand
+    // krijgt bij de eerste keer een volgnummer (= invoegvolgorde van three's object); `live` 1 = open, 0 = al gekoppeld.
+    let ecap = 1024;
+    while (ecap < indexCount * 2) ecap *= 2;
+    const eslot = new Int32Array(ecap).fill(-1);
+    let n0 = new Int32Array(1024), n1 = new Int32Array(1024), i0 = new Int32Array(1024), i1 = new Int32Array(1024);
+    let nrm = new Float64Array(3072), live = new Uint8Array(1024), nEdges = 0;
+    const growEdges = () => {
+      const g = (a) => { const b = new a.constructor(a.length * 2); b.set(a); return b; };
+      n0 = g(n0); n1 = g(n1); i0 = g(i0); i1 = g(i1); nrm = g(nrm); live = g(live);
+    };
+    const findEdge = (a, b) => { // slot in eslot voor (a, b): bevat het volgnummer of -1
+      let s = (Math.imul(a, 73856093) ^ Math.imul(b, 19349663)) & (ecap - 1);
+      for (;;) {
+        const e = eslot[s];
+        if (e < 0 || (n0[e] === a && n1[e] === b)) return s;
+        s = (s + 1) & (ecap - 1);
+      }
+    };
     const vertices = [];
     const idx = [0, 0, 0], h = [0, 0, 0], tri = [_a, _b, _c];
     for (let i = 0; i < indexCount; i += 3) {
@@ -57,20 +74,25 @@ export class FastEdgesGeometry extends THREE.EdgesGeometry {
       for (let j = 0; j < 3; j++) {
         const jNext = (j + 1) % 3;
         const v0 = tri[j], v1 = tri[jNext];
-        const hash = h[j] * SHIFT + h[jNext], reverseHash = h[jNext] * SHIFT + h[j];
-        const rev = edgeData.get(reverseHash);
-        if (rev) {
-          if (_n.dot(rev.normal) <= thresholdDot) vertices.push(v0.x, v0.y, v0.z, v1.x, v1.y, v1.z);
-          edgeData.set(reverseHash, null);
-        } else if (!edgeData.has(hash)) {
-          edgeData.set(hash, { index0: idx[j], index1: idx[jNext], normal: _n.clone() });
+        const rs = findEdge(h[jNext], h[j]), re = eslot[rs];
+        if (re >= 0 && live[re]) { // three: edgeData[reverseHash] bestaat en is niet null
+          if (_n.x * nrm[re * 3] + _n.y * nrm[re * 3 + 1] + _n.z * nrm[re * 3 + 2] <= thresholdDot) vertices.push(v0.x, v0.y, v0.z, v1.x, v1.y, v1.z);
+          live[re] = 0;
+        } else {
+          const fs = findEdge(h[j], h[jNext]);
+          if (eslot[fs] < 0) { // three: `!(hash in edgeData)`
+            if (nEdges === live.length) growEdges();
+            const e = nEdges++;
+            eslot[fs] = e; n0[e] = h[j]; n1[e] = h[jNext]; i0[e] = idx[j]; i1[e] = idx[jNext];
+            nrm[e * 3] = _n.x; nrm[e * 3 + 1] = _n.y; nrm[e * 3 + 2] = _n.z; live[e] = 1;
+          }
         }
       }
     }
-    for (const e of edgeData.values()) {
-      if (!e) continue;
-      _a.fromBufferAttribute(positionAttr, e.index0);
-      _b.fromBufferAttribute(positionAttr, e.index1);
+    for (let e = 0; e < nEdges; e++) {
+      if (!live[e]) continue;
+      _a.fromBufferAttribute(positionAttr, i0[e]);
+      _b.fromBufferAttribute(positionAttr, i1[e]);
       vertices.push(_a.x, _a.y, _a.z, _b.x, _b.y, _b.z);
     }
     this.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
