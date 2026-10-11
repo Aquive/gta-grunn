@@ -14,7 +14,7 @@ import { inDiepenring } from './diepenring.js';
 import { polygonAxis, VISGRAAT_NAMES } from './paving.js';
 import { profileFor } from './streetProfiles.js';
 import { createGroundIndex, uncoveredRuns, coveredFraction } from './groundCover.js';
-import { isTrafficIsland, cutIslandsAtCrossings } from './eilanden.js';
+import { isTrafficIsland, isRefuge, cutIslandsAtCrossings } from './eilanden.js';
 import { absorbRoadSpecks } from './roadSpecks.js';
 
 /**
@@ -419,7 +419,11 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
   for (const it of items) {
     if (it.island || !raisedSide(it.cls, { flat: it.flat, plaza: inPlazaSet.has(it) || driven.has(it) })) continue;
     const ring = it.rings[0];
-    if (crosses(ring) || betweenCarriageways(ring, carriageAt)) { stats.unraisedCrossing++; continue; }
+    if (crosses(ring) || betweenCarriageways(ring, carriageAt)) {
+      // smalle voetpad-vluchtheuvel zonder oversteek erdoor: verhoogd met band, zoals een verkeerseiland
+      if (!crosses(ring) && isRefuge(it, city.markings)) { it.layer = 'SIDEWALK'; it.island = true; stats.raised++; stats.islands++; stats.refuges = (stats.refuges ?? 0) + 1; continue; }
+      stats.unraisedCrossing++; continue;
+    }
     it.layer = 'SIDEWALK'; stats.raised++;
   }
   // doorsteek op rijbaanhoogte waar een oversteek het eiland kruist
