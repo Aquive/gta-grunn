@@ -278,6 +278,8 @@ export const CELL_MERGED = ['trottoirbanden', 'wegmarkering', 'fietsstroken', 'p
   'leuningen', 'kade-divers', 'gevel-details', 'gevelverlichting', 'bgt-*', 'osm-vul-*', 'oprit-grond'];
 /** Gebouwmeshes per tegel/kern (world.js: `gevels-*`, `grotemarkt-gevels`, `dak-*`, `muren-*`); alleen met `?cellen2`. */
 export const CELL_BUILDINGS = ['gevels-*', 'grotemarkt-gevels', 'dak-*', 'muren-*'];
+/** Grote vlakke grondmeshes uit world.js (OSM-groen, water, OSM-strookwegen/-bestrating/-pleinen); alleen met `?cellen2`. Alleen frustum-cull, geen afstandscull. */
+export const CELL_GROUND = ['osm-groen', 'water', 'osm-pleinen', 'osm-bestrating-*', 'osm-road', 'osm-pedestrian', 'osm-cycleway', 'osm-fietspad-*'];
 
 /** Naam past op een patroon uit CELL_MERGED (`x-*` = voorvoegsel). */
 export function matchesName(name, patterns) {
@@ -300,7 +302,7 @@ export function staticInstanced(roots) {
  *   ook door andere (niet-gebatchte) meshes gebruikt worden
  * @returns {{ batched: number, instanced: number, cells: number }}
  */
-export function installCellCull(scene, { merged = cellen2Enabled() ? [...CELL_MERGED, ...CELL_BUILDINGS] : CELL_MERGED, roots = [], shared = new Set(), cell = 160 } = {}) {
+export function installCellCull(scene, { merged = cellen2Enabled() ? [...CELL_MERGED, ...CELL_BUILDINGS, ...CELL_GROUND] : CELL_MERGED, roots = [], shared = new Set(), cell = 160 } = {}) {
   const meshes = [], others = new Set();
   scene.traverse((o) => {
     if (!o.material) return;
