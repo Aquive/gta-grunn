@@ -11,6 +11,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Woonboten LOD/culling per tegel, ark-daken, loopplank. (agent `woonboot`, Sonnet)
 - [ ] **[G]** Bewegwijzering: ANWB-wegwijzers en fietspaddenstoelen/knooppunten. (agent `wegwijzer`, Sonnet)
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
+- [ ] `WEBGL_multi_draw` in Firefox/Safari meten, terugval voor BatchedMesh. (agent `multidraw`, Sonnet)
 
 ## Licht
 - [ ] Onderdoorgang: haltepaal, market, redLight, horse, countryside en posters geven geen yHint (staan nu niet bij onderdoorgangen); tweede Suikerzijdepad-stuk (x −1568…−1581) uitgesneden zonder dek.
@@ -51,7 +52,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Middel
 - [ ] Laadtijd verder (nu ~4,4 s tot Klaar op gedeelde machine): ~200 ms canvastexturen (graffiti, borden, Grote Markt, busdisplay 1024×7168) naar een worker; staart gevelattributen ~200 ms, randlijnen ~150 ms, `liftStatic` ~350 ms; `applyGroundProfiles`+`inrittenFor`+stoepranden (~0,3 s) naar build met versiecheck op `STREET_PROFILES`. `__loadTimes` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
-- [ ] `WEBGL_multi_draw` ontbreekt in sommige browsers (bomen 1 draw call per boom): testen in Safari/Firefox.
 
 ## Zwaar
 - [ ] **[G]** Weginrichting uit open data (samen met het eenrichtingspunt):
