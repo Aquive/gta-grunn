@@ -67,6 +67,7 @@ import { createTrafficMeshes } from './traffic.js';
 import { taxiOptions } from './lib/taxi.js';
 import { createWeather } from './weather.js';
 import { parseDateParam, formatDate } from './lib/sun.js';
+import { dayTypeOf, weekdayLife } from './lib/dayType.js';
 import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
 import { buildWallAds } from './billboards.js';
@@ -205,12 +206,17 @@ async function main() {
       try { const r = await fetch('./wegwijzers.json'); if (r.ok) city.props = city.props.concat((await r.json()).props ?? []); } catch { /* optioneel */ }
     }
   }
+  let gameDayType = 'wk';
   { // GTFS: officiële haltenamen op de abri's en echt lijnnummer + bestemming op de bussen (OSM blijft terugval)
     const gtfs = await gtfsP;
     if (gtfs) applyGtfsStopNames(city.props ?? [], gtfs, 40, city.busRoutes ?? []);
     const labels = busLabels(city.busRoutes ?? [], gtfs);
-    const counts = planFleet(labels.map((l) => l.perHour));
-    city.busRoutes = (city.busRoutes ?? []).map((r, i) => ({ ...r, label: { ref: labels[i].ref, dest: labels[i].dest }, count: counts[i], perHour: labels[i].perHour,
+    const q0 = new URLSearchParams(location.search); // speldatum al hier nodig: dagtype (wk/sa/su) bepaalt de busfrequentie
+    const date0 = resumeDate(q0, import.meta.env.DEV && wantsResume(q0) ? loadResume(sessionStorage) : null);
+    gameDayType = dayTypeOf(parseDateParam(date0 ? `?date=${date0}` : ''));
+    const hourly = labels.map((l) => l.perHourByDay?.[gameDayType] ?? l.perHour);
+    const counts = planFleet(hourly);
+    city.busRoutes = (city.busRoutes ?? []).map((r, i) => ({ ...r, label: { ref: labels[i].ref, dest: labels[i].dest }, count: counts[i], perHour: hourly[i],
       gtfsStops: gtfs && labels[i].stopIdx ? gtfsStopsOnRoute(r.points, labels[i].stopIdx, gtfs.stops) : [] }));
   }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
@@ -493,7 +499,7 @@ async function main() {
   if (q.get('debug') === '1') window.__interact = interact;
   if (!inspect && !carFront) { // bekijkbare dingen aanmelden: abri-posters + gevels met info (Wikidata/RCE)
     const groundY = (x, z) => surfaceY(x, z);
-    if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY, () => day.hours));
+    if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY, () => day.hours, gameDayType));
     const li = getLandmarkInfo();
     if (li) interact.registry.addMany(facadeItems(city.buildings, li, groundY, footIndex));
     interact.registry.addMany(plateItems(furniture.plates ?? [], groundY));
@@ -563,12 +569,13 @@ async function main() {
   let lifeStep = -1;
   function streetLife() {
     hud.setClock(formatClock(day.hours));
-    traffic.setLifeDensity({ bike: bikeDensity(day.hours), bus: busDensity(day.hours) });
-    const n = Math.round(nightOf(scene.userData.dayMode) * 20);
-    if (n === lifeStep) return;
-    lifeStep = n;
-    peds.sim.density = pedestrianDensity(n / 20);
-    traffic.setDensity(trafficDensity(n / 20));
+    const wl = weekdayLife(gameDayType, day.hours); // za/zo (en feestdagen): rustiger ochtend, zondag stiller (lib/dayType.js)
+    traffic.setLifeDensity({ bike: bikeDensity(day.hours) * wl.bike, bus: busDensity(day.hours) });
+    const n = Math.round(nightOf(scene.userData.dayMode) * 20), key = n * 100 + Math.round(wl.ped * 20);
+    if (key === lifeStep) return;
+    lifeStep = key;
+    peds.sim.density = pedestrianDensity(n / 20) * wl.ped;
+    traffic.setDensity(trafficDensity(n / 20) * wl.car);
   }
   // fout in één subsysteem: dat subsysteem uit, de framelus loopt door (anders bevriest alles); melding in beeld
   const guard = createGuard((name, err) => { console.error(`[${name}] uitgeschakeld na fout:`, err); showFault(name); });
