@@ -9,6 +9,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Herestraat 50–58 fps overdag: meten en zo nodig optimaliseren. (agent `fps`, Opus)
+- [ ] Verkeer Hoogkerk-vlakje, bochtpad fietsers, slaapkeuze op afstand. (agent `verkeer3`, Sonnet)
+- [ ] Museum-kadestukjes en vloer, dubbele bolders/trappen, dwarshelling Suikerzijdepad. (agent `kade3`, Sonnet)
+- [ ] Wikidata-coördinaten/labels/ontbrekende items, parkeervaksymbolen, spot kaart-hoogkerk. (agent `kaart3`, Sonnet)
 
 ## Licht
 - [ ] Dienstregeling: spel kent geen weekdag (altijd doordeweeks; za/zo zitten wel in `gtfs.json`); nachtritten 00–05 benaderd; feed 9630, verversen met `npm run fetch:gtfs`.
