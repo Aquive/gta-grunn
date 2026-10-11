@@ -9,7 +9,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] Laadtijd verder omlaag (canvastexturen, gevelattributen, grondprofielen naar build). (agent `laadtijd`, Opus)
-- [ ] Straatmaterialen: A-Kerkhof, haaks keperverband, goten bij OSM-banden, contextring/brugzijkant, Trompkade-overlap. (agent `straat3`, Sonnet)
 - [ ] Visuele controleronde langs alles wat 'niet in beeld gecontroleerd' is (bus, politie, belijning, wegwijzers, onderdoorgang, woonboten, parkeervakken, LOD, boerderij). (agent `beeldcheck`, Sonnet)
 
 ## Licht
@@ -29,7 +28,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Inritten: hellingen effen gekleurd (geen bestratingstextuur); korte trede aan uiteinden randhelling mogelijk; BGT-uitrit zonder OSM-weg alleen bij stoep-/flat-buur; `inrittenFor` (~75 ms) kan naar build-time.
 - [ ] Boerderijen: deur vaak in de lange zijgevel (BAG knipt kopgevels); uilenbord ontbreekt; riet alleen kleur; kop-hals-romp als één pand zonder deur; lichtstraat +1 draw call per tegel (≤5); rolpoort loods en lichtstraat niet in beeld (`?x=-3447&z=437&h=1.57&fresh=1`).
 - [ ] Volgers: hondenblaf (`audio.bark`) niet beluisterd; niet in het spel bekeken (`?crowddemo=x,z`).
-- [ ] Straatmaterialen rest: A-Kerkhof nagaan (OSM paving_stones vs. foto); 90°-keperverband; OSM-banden zonder goot; contextring en zijkant brugdekken effen; Trompkade-overlap.
+- [ ] Straatmaterialen rest: Trompkade (`?x=655&z=520&h=3.14`) — OSM-vulstrook tekent asfalt (buurmateriaal Trompsingel) over BGT-klinker; voorstel `lifted`-drempel 0,005→0,03 en vulstrook-buur met dezelfde straatnaam voorrang (na `laadtijd`, raakt main.js/groundSurface.js); `rijklinker90`/`keperGeel90` bestaan maar geen straat ingesteld (bron nodig); natuursteen rond Der Aa-kerk; goot/contextring/brugzijkant niet in beeld gecontroleerd.
 - [ ] Politie: terugsnappen naar de weg bij rammen (>15 m, `COP.offRoadFree`) niet in beeld gecontroleerd (`?wanted=3`).
 - [ ] Voetgangers: haarzwaai hangt aan looptempo-fase i.p.v. werkelijke snelheid; rok LOD1 snijdt 3,4 cm (pas vanaf 60 m); niet in beeld bekeken (`?lineup=x,z`).
 - [ ] Belijning: 'BUS'-tekst en fietssymbolen (om de 32 m) niet in beeld bekeken (`?x=-688&z=98` Westersingel); uitritten zonder tanden; eenrichtingspijl per strook alleen bij `lanes`-tag; minimap-pijltjes niet gezien.
