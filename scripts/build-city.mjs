@@ -26,6 +26,7 @@ import { gtfsBusLines } from '../src/lib/busFleet.js';
 import { splitCity } from '../src/lib/cityTiles.js';
 import { treeFromRow, mergeTrees } from '../src/lib/gemeenteBomen.js';
 import { buildGemeenteObjecten } from '../src/lib/gemeenteObjectenBuild.js';
+import { buildVerkeersborden, bikeContraLines } from '../src/lib/verkeersborden.js';
 import { filterTrees } from '../src/lib/trees.js';
 import { buildHoogkerk, addHoogkerkRoofColors } from './hoogkerk-city.mjs';
 import { writeGround } from './bgt-ground.mjs';
@@ -239,6 +240,17 @@ async function main() {
       city.props = props;
       console.log(`gemeente-objecten: ${JSON.stringify(stats)}`);
     } else console.warn('LET OP: geen gemeente-objecten (.cache/gemeente-objecten/objecten.json); draai npm run fetch:gemeente-objecten. Alleen OSM-lantaarns.');
+  }
+  // Verkeersborden NDW (npm run fetch:verkeersborden; NDW, bronvermelding): borden op hun echte plek met RVV-code, kijkrichting en
+  // onderborden; generieke OSM-borden binnen 8 m vervallen. Zonder cache blijven de OSM-borden.
+  {
+    const bordFile = '.cache/verkeersborden/borden.json';
+    if (await access(bordFile).then(() => true, () => false)) {
+      const rows = JSON.parse(await readFile(bordFile, 'utf8')).rows;
+      const { props, stats } = buildVerkeersborden(rows, city, project, (x, z) => insideRing(ring, x, z), bikeContraLines(merged.ways, merged.nodes, project));
+      city.props = props;
+      console.log(`verkeersborden: ${JSON.stringify({ ...stats, byKey: undefined })}`);
+    } else console.warn('LET OP: geen verkeersborden (.cache/verkeersborden/borden.json); draai npm run fetch:verkeersborden. Alleen OSM-borden.');
   }
   await addRoofColors(city.buildings);
   console.log(`dakkleuren Hoogkerk-luchtfoto's: ${await addHoogkerkRoofColors(city.buildings)} panden`);
