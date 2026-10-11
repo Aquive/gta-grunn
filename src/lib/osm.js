@@ -8,6 +8,7 @@ import { createRoadIndex, nearestRoadSegment, segmentHeading } from './nearestRo
 import { buildBusRoutes } from './busRoutes.js';
 import { parkingSides, flipSide, extractMarkings } from './roadDetails.js';
 import { roadAccess, barrierAccess, contraAccess, bikeContra } from './access.js';
+import { laneRoadFields, junctionTeeth } from './laneMarkings.js';
 import { extractTurnRestrictions } from './turnRestrictions.js';
 
 export { segmentHeading }; // rotation.y langs een segment, in [0, π)
@@ -123,6 +124,7 @@ export function buildCity(data, landmarkNames = {}) {
         const side = parkingSides(way.tags);
         if (side) road.parking = ow === '-1' ? flipSide(side) : side; // punten zijn bij oneway=-1 omgekeerd
       }
+      if (cls.kind === 'road') Object.assign(road, laneRoadFields(way.tags, ow === '-1')); // lanes, fietsstroken, busstrook, rotonde
       city.roads.push(road);
       continue;
     }
@@ -181,7 +183,16 @@ export function buildCity(data, landmarkNames = {}) {
   city.bounds = { minX: round1(sw.x), maxX: round1(ne.x), minZ: round1(ne.z), maxZ: round1(sw.z) };
   city.props = extractProps(data, city.roads, city.bounds);
   city.spawn = findSpawn(city);
-  city.markings = extractMarkings([...nodes.values()].filter((n) => n.tags).map((n) => ({ ...project(n.lat, n.lon), tags: n.tags })), city.roads);
+  const taggedNodes = [...nodes.values()].filter((n) => n.tags).map((n) => ({ ...project(n.lat, n.lon), tags: n.tags }));
+  // footway=crossing-ways zonder tags op hun knopen: de way-tags gelden voor de knopen die op een autoweg liggen
+  const crossingNodes = [];
+  for (const w of ways) {
+    if (w.tags.footway !== 'crossing' && w.tags.cycleway !== 'crossing') continue;
+    const wt = { highway: 'crossing', ...(w.tags.crossing ? { crossing: w.tags.crossing } : {}), ...(w.tags['crossing:markings'] ? { 'crossing:markings': w.tags['crossing:markings'] } : {}) };
+    for (const nid of w.nodeIds) { const n = nodes.get(nid); if (n && !n.tags?.crossing) crossingNodes.push({ ...project(n.lat, n.lon), tags: { ...n.tags, ...wt } }); }
+  }
+  city.markings = extractMarkings([...taggedNodes, ...crossingNodes], city.roads);
+  city.markings.push(...junctionTeeth(city.roads, taggedNodes.filter((n) => ['give_way', 'stop', 'traffic_signals'].includes(n.tags.highway) || n.tags.crossing === 'traffic_signals')));
   city.busRoutes = buildBusRoutes(data, (n) => { const { x, z } = project(n.lat, n.lon); return [x, z]; }, { bounds: city.bounds });
   const turns = extractTurnRestrictions(data, project);
   city.turnRestrictions = turns.list;

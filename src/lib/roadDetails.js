@@ -85,6 +85,7 @@ export function edgeDashes(roads, index = createSegIndex(roads)) {
   for (const r of roads) {
     if (r.group !== 'road' || r.width < DASH.minRoad || r.points.length < 2) continue;
     for (const side of [1, -1]) {
+      if (r.bl?.[side === 1 ? 1 : 0]) continue; // fietsstrook aan deze kant: die heeft een eigen lijn (lib/laneMarkings.js)
       const line = offsetPolyline(r.points, side * (r.width / 2 - DASH.inset));
       const cum = cumulativeLengths(line);
       for (let s = 0; s + DASH.on <= cum.at(-1); s += DASH.period) {
@@ -146,27 +147,42 @@ function nearestCarSegment(roads, x, z, maxDist) {
 const rotOf = (dx, dz) => Math.round(Math.atan2(dx, dz) * 100) / 100;
 
 /**
- * Haaientanden (highway=give_way) en zebrapaden (crossing=zebra | crossing:markings=zebra) uit OSM-nodes, geprojecteerd
- * op de dichtstbijzijnde autoweg. rot = rotation.y waarmee lokale +z in rijrichting wijst (voor give_way: de richting van
- * het naderende verkeer); w = wegbreedte. Zebra's binnen 3 m van elkaar tellen als één.
+ * Soort oversteekmarkering uit nodetags: 'b' blokmarkering (verkeerslichten), 'z' zebra, 'f' fietsoversteek (streeplijnen), anders null.
+ * Verkeerslichten gaan voor zebra (NL: blokken bij VRI); dots/surface/no/unmarked/informal tekenen we niet.
+ */
+export function crossingKind(t) {
+  const c = t.crossing, mk = t['crossing:markings'];
+  if (mk === 'no' || mk === 'dots' || mk === 'surface' || c === 'unmarked' || c === 'informal') return null;
+  if (c === 'traffic_signals' || t['crossing:signals'] === 'yes') return 'b';
+  if (c === 'zebra' || mk === 'zebra') return 'z';
+  if (mk === 'dashes' || mk === 'lines') return 'f';
+  if (c === 'marked') return 'z';
+  return null;
+}
+
+/**
+ * Haaientanden (highway=give_way), stopstreep (highway=stop) en oversteken (crossingKind) uit OSM-nodes, geprojecteerd
+ * op de dichtstbijzijnde autoweg. rot = rotation.y waarmee lokale +z in rijrichting wijst (voor give_way/stop: de richting van
+ * het naderende verkeer); w = wegbreedte. Oversteken binnen 3 m van elkaar tellen als één.
  * @param {Array<{x:number,z:number,tags:Record<string,string>}>} nodes  geprojecteerde nodes mét tags
- * @returns {Array<{k:'g'|'z', x:number, z:number, rot:number, w:number}>}
+ * @returns {Array<{k:'g'|'s'|'z'|'b'|'f', x:number, z:number, rot:number, w:number}>}
  */
 export function extractMarkings(nodes, roads) {
   const out = [];
   const round1 = (v) => Math.round(v * 10) / 10 + 0;
+  const CROSS = new Set(['z', 'b', 'f']);
   for (const n of nodes) {
     const t = n.tags;
     if (!t) continue;
-    const give = t.highway === 'give_way';
-    const zebra = t.crossing === 'zebra' || t['crossing:markings'] === 'zebra';
-    if (!give && !zebra) continue;
-    const seg = nearestCarSegment(roads, n.x, n.z, give ? 2 : 3);
+    const approach = t.highway === 'give_way' ? 'g' : t.highway === 'stop' ? 's' : null;
+    const kind = approach ?? crossingKind(t);
+    if (!kind) continue;
+    const seg = nearestCarSegment(roads, n.x, n.z, approach ? 2 : 3);
     if (!seg) continue;
-    if (zebra && out.some((m) => m.k === 'z' && Math.hypot(m.x - n.x, m.z - n.z) < 3)) continue;
+    if (CROSS.has(kind) && out.some((m) => CROSS.has(m.k) && Math.hypot(m.x - n.x, m.z - n.z) < 3)) continue;
     let { dx, dz } = seg;
-    if (give && t.direction === 'backward') { dx = -dx; dz = -dz; }
-    out.push({ k: give ? 'g' : 'z', x: round1(n.x), z: round1(n.z), rot: rotOf(dx, dz), w: seg.road.width });
+    if (approach && t.direction === 'backward') { dx = -dx; dz = -dz; }
+    out.push({ k: kind, x: round1(n.x), z: round1(n.z), rot: rotOf(dx, dz), w: seg.road.width });
   }
   return out;
 }
