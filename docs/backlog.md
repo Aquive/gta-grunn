@@ -9,11 +9,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] **[G]** Woonboten verbeteren: meer detail (ramen, deuren, dakranden, reling, plantenbakken, fietsen, loopplank, schoorsteen/kachelpijp) en meer variatie (vorm: ark/omgebouwd vrachtschip/tjalk, kleuren, hoogte, dakvorm); 's nachts verlichte ramen. (agent `woonboten`, Sonnet)
-- [ ] **[G]** Politieauto's naar Nederlandse modellen: herkenbare carrosserieën (bv. VW Touran/Passat Variant/Golf Variant, BMW 3-serie Touring, Ford Focus Wagon, VW Transporter/Mercedes Vito-bus); Nederlandse striping (blauw/geel retroreflecterend 'Battenburg'-blokpatroon op wit, 'POLITIE' op motorkap/flanken, politielogo), blauwe lichtbalk + koplampflitsers, 's nachts reflectie; variatie per eenheid; generiek, geen merklogo's. (agent `politie`, Sonnet)
 - [ ] **[G]** Bekijkmodus + interactie-UI met infokaartjes uit `landmarkInfo.js` (Wikidata/RCE) (agent `bekijken`, Sonnet; zie Middel voor de volledige omschrijving).
 - [ ] **[G]** Nieuwstad als rosse buurt (Nieuwstad/Hoekstraat/Muurstraat, echte raamprostitutie in Groningen): rood verlichte ramen met vrouwen achter het raam (gekleed in lingerie/bodywear, niet expliciet, alleen 's avonds/nacht druk), rode neon/tl, enkele generieke seksshop/peepshow-gevels zonder echte namen, slenterende mannen/kijkers, af en toe een verdacht type in een portiek; geen naakt of seksuele handelingen in beeld. (agent `nieuwstad`, Sonnet)
 
 ## Licht
+- [ ] Politieauto's: niet in het echte spel bekeken (alleen testpagina); 'POLITIE' op de flank klein; botsrechthoek 4,4 m ook voor de 5 m-bus; koplampen/achterlichten niet emissief; geen glow 's nachts.
 - [ ] NDW-borden: nog niet getekend C17–C21, D2/D3, F3/F4, J-borden (behalve J24); B3/B4/B5 benaderd; stapels > 1,6 m afgekapt (zonepalen missen 1–2 platen); kijkrichting alleen op eenrichtingswegen geijkt; data ~2022, `npm run fetch:verkeersborden`.
 - [ ] Besturing: beste scores verhuisd van H naar **B** (H = besturingsoverzicht) — controleren of dat overal klopt (missies-UI, teksten); overlay met URL-lijst wordt lang op lage schermen; 'E — bekijken' zonder toetscode in `controls.js` (aanvullen zodra bekijkmodus geland is).
 - [ ] Meubilair: bank-oriëntatie bij water/gevel alleen unit-getest; moderne/highway-lantaarn en afvalbak niet in beeld gecontroleerd; gaatjes in de bank zijn vlakjes (eventueel goedkopere texture).
