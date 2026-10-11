@@ -17,11 +17,17 @@ export function parseTurnLanes(v) {
   return lanes.some(Boolean) ? lanes : null;
 }
 
-/** Wegveld `tl` uit de tags: [vooruit|null, achteruit|null]; null zonder. `oneway` = eenrichtingsweg (alleen `turn:lanes`). */
+/** Wegveld `tl` uit de tags: [vooruit|null, achteruit|null]; null zonder. `oneway` = eenrichtingsweg.
+ *  oneway=-1: osm.js keert de punten om, dus de rijrichting is "vooruit"; daar geldt `turn:lanes:backward` (OSM-wiki) of `turn:lanes`
+ *  (rijrichting, links→rechts), en een `turn:lanes:forward` (tegen de rijrichting in) wordt genegeerd. */
 export function turnLaneField(tags, oneway) {
   const both = parseTurnLanes(tags['turn:lanes']);
-  const f = parseTurnLanes(tags['turn:lanes:forward']) ?? (oneway ? both : null);
-  const b = oneway ? null : parseTurnLanes(tags['turn:lanes:backward']);
+  let f, b = null;
+  if (oneway && tags.oneway === '-1') f = parseTurnLanes(tags['turn:lanes:backward']) ?? both;
+  else {
+    f = parseTurnLanes(tags['turn:lanes:forward']) ?? (oneway ? both : null);
+    b = oneway ? null : parseTurnLanes(tags['turn:lanes:backward']);
+  }
   return f || b ? [f, b] : null;
 }
 

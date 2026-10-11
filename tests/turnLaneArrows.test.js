@@ -37,3 +37,21 @@ describe('turn:lanes', () => {
     expect(turnArrowTris({ x: 0, z: 0, dx: 1, dz: 0, code: 'l' }).every((t) => t.every((p) => p.every(Number.isFinite)))).toBe(true);
   });
 });
+
+import { turnLaneField as tlf2 } from '../src/lib/turnLaneArrows.js';
+describe('turnLaneField oneway=-1', () => {
+  it('turn:lanes geldt in de rijrichting (punten zijn omgekeerd)', () => {
+    expect(tlf2({ oneway: '-1', 'turn:lanes': 'left|through' }, true)).toEqual([['l', 's'], null]);
+  });
+  it('turn:lanes:backward is de rijrichting, forward wordt genegeerd', () => {
+    expect(tlf2({ oneway: '-1', 'turn:lanes:backward': 'through|right', 'turn:lanes:forward': 'left|left' }, true)).toEqual([['s', 'r'], null]);
+    expect(tlf2({ oneway: '-1', 'turn:lanes:forward': 'left|left' }, true)).toBeNull();
+  });
+  it('oneway=yes negeert backward', () => {
+    expect(tlf2({ oneway: 'yes', 'turn:lanes:backward': 'left' }, true)).toBeNull();
+    expect(tlf2({ oneway: 'yes', 'turn:lanes:forward': 'right' }, true)).toEqual([['r'], null]);
+  });
+  it('tweerichting blijft', () => {
+    expect(tlf2({ 'turn:lanes:forward': 'left', 'turn:lanes:backward': 'right' }, false)).toEqual([['l'], ['r']]);
+  });
+});
