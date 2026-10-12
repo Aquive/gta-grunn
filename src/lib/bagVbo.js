@@ -33,11 +33,14 @@ export function assignUse(meta, byPand, pois) {
   const counts = {};
   for (const m of meta) {
     const box = bboxOf(m.footprint);
-    const kinds = pois.filter(([x, z]) => x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ
-      && pointInPolygon([x, z], m.footprint)).map((p) => p[2]);
-    const use = useOf(byPand.get(m.id) ?? [], kinds);
+    const inside = pois.filter(([x, z]) => x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ
+      && pointInPolygon([x, z], m.footprint));
+    const use = useOf(byPand.get(m.id) ?? [], inside.map((p) => p[2]));
     if (!use) continue;
     m.use = use;
+    // openingstijden van de poi die het gebruik bepaalt (horeca gaat voor winkel); geen poi = geen tijden
+    const own = inside.filter((p) => p[2] === use && p[3]);
+    if (own.length) m.oh = own[0][3];
     counts[use] = (counts[use] ?? 0) + 1;
   }
   return counts;

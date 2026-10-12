@@ -4,6 +4,7 @@ import { addRoofColors } from './roof-colors.mjs';
 import { parseOsmXml, mergeTiles, buildCity, outsideLandmarks, withBagBuildings, linkOsmNames, osmPois } from '../src/lib/osm.js';
 import { linkOsmTags } from '../src/lib/osmBuildingTags.js';
 import { vboCacheUsable, groupByPand, assignUse } from '../src/lib/bagVbo.js';
+import { internOpening } from '../src/lib/openingHours.js';
 import { rdBbox } from './fetch-bag.mjs';
 import { localFrame } from '../src/lib/rd.js';
 import { osmTiles } from '../src/lib/tiles.js';
@@ -219,6 +220,8 @@ async function main() {
     for (const [k, v] of groupByPand(hk.vboRows)) if (!byPand.has(k)) byPand.set(k, v);
     const pois = [...osmPois(merged), ...hk.osmPoiList];
     console.log(`gebruik (BAG-gebruiksdoel ${byPand.size} panden + ${pois.length} OSM-poi's): ${JSON.stringify(assignUse(meta, byPand, pois))}`);
+    city.openTable = internOpening(meta); // OSM-openingstijden van winkel/horeca per pand: m.oh = index (1-based) in city.openTable
+    console.log(`openingstijden: ${meta.filter((m) => m.oh).length} panden, ${city.openTable.length} verschillende`);
   } else console.warn(`LET OP: BAG-gebruiksdoel-cache in ${VBO_CACHE} onbruikbaar (${reason}); draai npm run fetch:gebruiksdoel. Panden krijgen GEEN \`use\` (geen winkelpuien).`);
   withBagBuildings(city, meta);
   if (gemTrees.length) {

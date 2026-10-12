@@ -6,6 +6,7 @@ import { floorHeight, bayTarget } from './lib/facadeClass.js';
 import { facesStreet } from './lib/streetWall.js';
 import { TEXTURES, loadPhoto, neutralPhoto, tilePhoto, facadeOf, farmLookOf, registerLitMaterial, WINDOW_UNIFORMS, WINDOW_TINT_GLSL, WINDOW_GATE_GLSL } from './materials.js';
 import { photoLayout, groundWithPhoto, frameHex, scaleCode } from './lib/facadeStyleData.js';
+import { SHOP_UNIFORMS, SHOP_SLOTS, CLOSED_GLOW } from './shopHours.js';
 
 /**
  * Modulaire gevelgenerator (taak 45, docs/references/gevelreferenties.md §7.4). Per stijl S01–S08 één materiaal met
@@ -433,6 +434,8 @@ attribute vec4 aLay;
 attribute vec4 aMod;
 attribute vec2 aBays;
 attribute vec4 aFrame;
+attribute float aOpen;
+varying float vOpen;
 varying vec4 vFrame;
 varying vec2 vWall;
 varying vec4 vLay;
@@ -450,6 +453,8 @@ uniform float uAtticH;
 uniform float uHour;
 uniform float uVariant;
 uniform float uFloorH;
+uniform sampler2D uShopOpen;
+varying float vOpen;
 varying vec2 vWall;
 varying vec4 vLay;
 varying vec4 vMod;
@@ -551,8 +556,10 @@ if (gType > 6.5 && vMod.y > 0.5) {
 }
 // raamverlichting per pand/raam in de tijd (gedeelde windowGate uit materials.js): aan 19:15–20:15, na 0:30 gaan veel ramen uit
 float wGate = windowGate(uHour, vMod.w / 255.0, wh, fgHash(vec3(bay + 13.0, fl, vMod.w + 3.0)), fgHash(vec3(bay + 29.0, fl, vMod.w + 5.0)));
+// etalage: pand met openingstijden (vOpen = index in uShopOpen) brandt als hij open is en heeft anders alleen een zwak nachtlampje; zonder tijden de raamklok
+float shopLit = vOpen > 0.5 ? mix(${CLOSED_GLOW.toFixed(2)}, 1.0, texture2D(uShopOpen, vec2((vOpen + 0.5) / ${SHOP_SLOTS}.0, 0.5)).r) : wGate;
 // woonramen elk een eigen lichtkleur (windowTint), winkelpuien blijven warm
-vec3 fgGlow = (glowRG.r * step(fgHash(vec3(bay + 7.0, fl, vMod.w)), 0.3) * windowTint(fgHash(vec3(bay + 41.0, fl, vMod.w + 9.0))) + glowRG.g * 0.7) * wGate;
+vec3 fgGlow = glowRG.r * step(fgHash(vec3(bay + 7.0, fl, vMod.w)), 0.3) * windowTint(fgHash(vec3(bay + 41.0, fl, vMod.w + 9.0))) * wGate + glowRG.g * 0.7 * shopLit;
 `;
 
 let mats = null;
@@ -568,7 +575,7 @@ export function getFacadeMaterials() {
     const uniforms = {
       uAtlas: { value: atlas }, uGlow: { value: glow }, uBrick: { value: b.tex }, uPlaster: { value: plaster.tex },
       uPhotoSize: { value: new THREE.Vector2(b.size, plaster.size) }, uCornH: { value: CORNICE_HEIGHT[style] },
-      uAtticH: { value: ATTIC_H }, uHour: WINDOW_UNIFORMS.uHour, uVariant: { value: SPEC[style].variant }, uFloorH: { value: floorHeight(style) },
+      uAtticH: { value: ATTIC_H }, uHour: WINDOW_UNIFORMS.uHour, ...SHOP_UNIFORMS, uVariant: { value: SPEC[style].variant }, uFloorH: { value: floorHeight(style) },
     };
     const m = new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true, emissive: '#ffd890', emissiveIntensity: 0 });
     m.name = `gevel-${style}`;
@@ -576,13 +583,13 @@ export function getFacadeMaterials() {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>${VERT_DECL}`)
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall; vLay = aLay; vMod = aMod; vBays = aBays; vFrame = vec4(pow(aFrame.rgb, vec3(2.2)), aFrame.a);');
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall; vLay = aLay; vMod = aMod; vBays = aBays; vFrame = vec4(pow(aFrame.rgb, vec3(2.2)), aFrame.a); vOpen = aOpen;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}${FRAG_DECL}`)
         .replace('#include <color_fragment>', FRAG_COLOR)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= fgGlow;');
     };
-    m.customProgramCacheKey = () => 'gevelgenerator-v6';
+    m.customProgramCacheKey = () => 'gevelgenerator-v7';
     registerLitMaterial(m);
     return m;
   });
@@ -607,7 +614,7 @@ export const styleIndexOf = (bld) => STYLES.indexOf(facadeClassOf(bld).style);
 export function addFacadeAttributes(geo, entries, { streets = null, footprints = null, inner = false } = {}) {
   const pos = geo.attributes.position.array;
   const nv = pos.length / 3;
-  const aWall = new Float32Array(nv * 2), aLay = new Float32Array(nv * 4), aMod = new Uint8Array(nv * 4), aBays = new Float32Array(nv * 2), aFrame = new Uint8Array(nv * 4);
+  const aOpen = new Uint16Array(nv), aWall = new Float32Array(nv * 2), aLay = new Float32Array(nv * 4), aMod = new Uint8Array(nv * 4), aBays = new Float32Array(nv * 2), aFrame = new Uint8Array(nv * 4);
   let off = 0; // in floats
   for (const { range: [, count], bld } of entries) {
     const cls = facadeClassOf(bld);
@@ -615,6 +622,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
     const { tri, planes } = wallPlanes(t);
     const plaster = facadeOf(bld).material === 'plaster' ? 1 : 0;
     const seed = Math.floor(hash01(bld.id, 'zaad') * 255);
+    const open = Math.min(SHOP_SLOTS - 1, Number(bld.oh) || 0); // openingstijden-index (shopHours.js); 0 = geen
     // gemeten stijl (facade-styles.json): aswijdte, verdiepingshoogte, winkelpui, kozijnkleur, steenschaal
     const ph = photoLayout(bld.ps);
     const g = cls.g >= 0 ? groundWithPhoto(cls.g, cls.style, ph.shop) : cls.g;
@@ -645,7 +653,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
         aWall[v * 2] = t[o] * pl.dx + t[o + 2] * pl.dz - pl.u0;
         aWall[v * 2 + 1] = t[o + 1];
         aLay[v * 4] = L.gH; aLay[v * 4 + 1] = L.fH; aLay[v * 4 + 2] = pl.eave; aLay[v * 4 + 3] = L.bayW;
-        aMod[v * 4] = L.gType; aMod[v * 4 + 1] = L.doorBay; aMod[v * 4 + 2] = flags; aMod[v * 4 + 3] = seed;
+        aMod[v * 4] = L.gType; aMod[v * 4 + 1] = L.doorBay; aMod[v * 4 + 2] = flags; aMod[v * 4 + 3] = seed; aOpen[v] = open;
         aFrame.set(L.door ? doorRgba : frame, v * 4);
         aBays[v * 2] = L.nBays; aBays[v * 2 + 1] = L.shift;
       }
@@ -657,6 +665,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
   geo.setAttribute('aMod', new THREE.BufferAttribute(aMod, 4));
   geo.setAttribute('aBays', new THREE.BufferAttribute(aBays, 2));
   geo.setAttribute('aFrame', new THREE.BufferAttribute(aFrame, 4, true));
+  geo.setAttribute('aOpen', new THREE.BufferAttribute(aOpen, 1));
   return geo;
 }
 
