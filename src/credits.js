@@ -18,6 +18,7 @@ const STATIC_CREDITS = [
   { name: 'Mapillary', text: 'Gevelstijlen (kleur, materiaal, ramen; public/facade-styles.json) afgeleid uit straatbeelden van Mapillary-bijdragers, CC BY-SA 4.0; bewerkt', url: 'https://www.mapillary.com/' },
   { name: 'Poly Haven', text: 'Texturen en HDRI’s: Poly Haven, CC0', url: 'https://polyhaven.com/' },
   { name: 'OpenOV / OVapi', text: 'Buslijnen, bestemmingen en haltenamen: GTFS-dienstregeling van OpenOV/OVapi, CC0', url: 'https://openov.nl/' },
+  { name: 'RDW Open Data', text: 'Kleurverdeling van het Nederlandse personenautopark (lakkleuren van rijdende en geparkeerde auto’s): RDW Open Data, Gekentekende voertuigen, CC0', url: 'https://opendata.rdw.nl/' },
   { name: 'Kenney', text: 'Spelerpersonage, voetgangers en animaties: Kenney Animated Characters, CC0', url: 'https://kenney.nl/assets/animated-characters-protagonists' },
 ];
 

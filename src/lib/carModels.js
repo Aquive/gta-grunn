@@ -1,3 +1,4 @@
+import { buildPalette } from './rdwKleuren.js';
 // Wagenpark NL (pure, geen three): welke carrosserie, welke kleur en welke rijstijl een auto heeft, deterministisch per id.
 //
 // Verdeling naar het rijdende NL-personenautopark (RDW-registraties en verkoopcijfers ~2020–2025, afgerond):
@@ -63,21 +64,8 @@ export const MODEL_SHARE = [
 ];
 export const TRAFFIC_MODELS = MODEL_SHARE.map(([k]) => k);
 
-/** Kleurpalet [kans, hex, naam]. Som = 1. */
-export const PALETTE = [
-  [0.11, '#b7bbbf', 'zilver'],
-  [0.12, '#7f8489', 'grijs'],
-  [0.10, '#474b50', 'antraciet'],
-  [0.22, '#16171a', 'zwart'],
-  [0.15, '#e8eae8', 'wit'],
-  [0.08, '#1f3556', 'donkerblauw'],
-  [0.06, '#3d6198', 'blauw'],
-  [0.06, '#a3241d', 'rood'],
-  [0.02, '#5c1b20', 'bordeaux'],
-  [0.03, '#3d4f3b', 'groen'],
-  [0.03, '#8a7b66', 'beige'],
-  [0.02, '#d39a1c', 'geel'],
-];
+/** Kleurpalet [kans, hex, naam]: landelijke RDW-verdeling van personenauto's (lib/rdwKleuren.js). Som = 1. */
+export const PALETTE = buildPalette();
 const WHITE = '#e8eae8';
 
 /** Hash-fractie 0..1, gelijkmatig over opeenvolgende ids (Knuth + xorshift; geen sin-patronen). */

@@ -18,6 +18,7 @@
     "build:context": "node scripts/build-context.mjs",
     "build:ground": "node scripts/bgt-ground.mjs",
     "fetch:context": "node scripts/fetch-context.mjs",
+    "fetch:rdw-kleuren": "node scripts/fetch-rdw-kleuren.mjs",
     "fetch:hoogkerk": "node scripts/fetch-hoogkerk.mjs",
     "bake:people": "node scripts/bake-people.mjs",
     "screenshots": "node scripts/screenshots.mjs",
