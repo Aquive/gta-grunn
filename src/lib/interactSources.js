@@ -5,6 +5,7 @@ import { boardText } from './stopBoard.js';
 import { departureText } from './departures.js';
 import { t } from '../strings.js';
 import { framingForHeight } from './viewMode.js';
+import { artInfo, artFraming } from './kunstItems.js';
 import { createFootprintIndex, facadeAnchors } from './facadeAnchors.js';
 
 /** Lokale abri-offset (lx, lz) en richting (0,±1) → wereld, voor een abri op (ax, az) met draaiing `face` (rad, om y). */
@@ -109,4 +110,15 @@ export function bannerItems(layouts, groundY) {
     });
   }
   return out;
+}
+
+/** Kunstwerken (kunst.js `items`): bekijkbaar vanaf de voorkant; naam, kunstenaar en jaar op het infokaartje. */
+export function kunstItems(arts, groundY) {
+  return arts.map((a, i) => {
+    const info = artInfo(a, t);
+    return {
+      id: `kunst:${i}`, x: a.x, z: a.z, y: groundY(a.x, a.z), nx: Math.sin(a.rot ?? 0), nz: Math.cos(a.rot ?? 0),
+      label: info.titel, verb: t('view.look'), kind: 'kunstwerk', range: 4.5, framing: artFraming(a), info: () => info,
+    };
+  });
 }

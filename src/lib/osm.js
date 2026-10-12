@@ -1,4 +1,5 @@
 import { greenKindOf } from './countryside.js';
+import { artworkFromTags } from './kunstwerken.js';
 import { XMLParser } from 'fast-xml-parser';
 import { project, ORIGIN, BBOX } from './coords.js';
 import { classifyWay, buildingHeight } from './classify.js';
@@ -269,7 +270,7 @@ export function extractProps(data, roads, bounds) {
     const seg = nearestRoadSegment(index, x, z, 30);
     return seg ? Math.round(seg.rot * 100) / 100 : 0;
   };
-  const out = { tree: [], bikes: [], lamp: [], busstop: [], bench: [], bin: [], signal: [], sign: [], flowerbed: [], taxi: [] };
+  const out = { tree: [], bikes: [], lamp: [], busstop: [], bench: [], bin: [], signal: [], sign: [], flowerbed: [], taxi: [], kunst: [] };
   const ROTATED = new Set(['bikes', 'busstop', 'bench', 'signal', 'sign']);
   const add = (kind, lat, lon, extra) => {
     const p = project(lat, lon);
@@ -293,6 +294,7 @@ export function extractProps(data, roads, bounds) {
       const code = firstSignCode(t.traffic_sign) ?? (t.highway === 'stop' ? 'NL:B7' : t.highway === 'give_way' ? 'NL:B6' : null);
       if (code) add('sign', n.lat, n.lon, { code });
     }
+    else if (t.tourism === 'artwork') { const a = artworkFromTags(t); if (a) add('kunst', n.lat, n.lon, a); } // kunstwerk (lib/kunstwerken.js)
     else if (t.amenity === 'taxi') add('taxi', n.lat, n.lon, t.name ? { name: t.name } : undefined); // taxistandplaats
   }
   for (const w of data.ways) {
@@ -316,7 +318,7 @@ export function extractProps(data, roads, bounds) {
     out.tree.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
     out.tree.length = MAX_TREES;
   }
-  return [...out.tree, ...out.bikes, ...out.lamp, ...out.busstop, ...out.bench, ...out.bin, ...out.signal, ...out.sign, ...out.flowerbed, ...out.taxi];
+  return [...out.tree, ...out.bikes, ...out.lamp, ...out.busstop, ...out.bench, ...out.bin, ...out.signal, ...out.sign, ...out.flowerbed, ...out.taxi, ...out.kunst];
 }
 
 /**
