@@ -299,7 +299,16 @@ export function buildMarket(city) {
     dm.castShadow = dm.receiveShadow = true;
     group.add(dm);
   }
-  return { group, collisionPolygons, stalls, terraces: all, glowMaterial };
+  // Kramen staan alleen op marktdagen (lib/marketSchedule.js): onzichtbaar + botsing uit (`broken` slaat het grid over).
+  const stallMeshes = group.children.filter((c) => c.name.startsWith('markt-'));
+  let open = true;
+  const setOpen = (v) => {
+    if (v === open) return;
+    open = v;
+    for (const m of stallMeshes) m.visible = v;
+    for (const p of collisionPolygons.slice(0, stalls.length)) p.broken = !v;
+  };
+  return { group, collisionPolygons, stalls, terraces: all, glowMaterial, setOpen, get open() { return open; } };
 }
 
 /** Parasoldoeken op de horecapleinen: crème, bordeaux, antraciet, flessengroen, marine. */

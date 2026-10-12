@@ -58,6 +58,7 @@ import { stopBoard } from './lib/stopBoard.js';
 import { createSiteIndex } from './lib/abriGround.js';
 import { createHaltePalen } from './haltepaal.js';
 import { buildMarket } from './market.js';
+import { marketStandsAt } from './lib/marketSchedule.js';
 import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
 import { createGrid, resolveCollisions, lastImpact, takeBroken } from './lib/collision.js';
@@ -579,6 +580,7 @@ async function main() {
   function streetLife() {
     hud.setClock(formatClock(day.hours));
     shopHours.update(day.date, day.hours, gameDayType);
+    market.setOpen(marketStandsAt(day.date, day.hours)); // kramen alleen di/vr/za (opbouw 6:00 - afbouw 18:30)
     const wl = weekdayLife(gameDayType, day.hours); // za/zo (en feestdagen): rustiger ochtend, zondag stiller (lib/dayType.js)
     traffic.setLifeDensity({ bike: bikeDensity(day.hours) * wl.bike, bus: busDensity(day.hours) });
     const n = Math.round(nightOf(scene.userData.dayMode) * 20), key = n * 100 + Math.round(wl.ped * 20);
