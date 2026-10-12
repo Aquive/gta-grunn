@@ -6,7 +6,7 @@ import { floorHeight, bayTarget } from './lib/facadeClass.js';
 import { facesStreet } from './lib/streetWall.js';
 import { TEXTURES, loadPhoto, neutralPhoto, tilePhoto, facadeOf, farmLookOf, registerLitMaterial, WINDOW_UNIFORMS, WINDOW_TINT_GLSL, WINDOW_GATE_GLSL } from './materials.js';
 import { photoLayout, groundWithPhoto, frameHex, scaleCode } from './lib/facadeStyleData.js';
-import { SHOP_UNIFORMS, SHOP_SLOTS, CLOSED_GLOW } from './shopHours.js';
+import { SHOP_UNIFORMS, SHOP_SLOTS, CLOSED_GLOW, OPEN_GLOW } from './shopHours.js';
 
 /**
  * Modulaire gevelgenerator (taak 45, docs/references/gevelreferenties.md §7.4). Per stijl S01–S08 één materiaal met
@@ -557,7 +557,7 @@ if (gType > 6.5 && vMod.y > 0.5) {
 // raamverlichting per pand/raam in de tijd (gedeelde windowGate uit materials.js): aan 19:15–20:15, na 0:30 gaan veel ramen uit
 float wGate = windowGate(uHour, vMod.w / 255.0, wh, fgHash(vec3(bay + 13.0, fl, vMod.w + 3.0)), fgHash(vec3(bay + 29.0, fl, vMod.w + 5.0)));
 // etalage: pand met openingstijden (vOpen = index in uShopOpen) brandt als hij open is en heeft anders alleen een zwak nachtlampje; zonder tijden de raamklok
-float shopLit = vOpen > 0.5 ? mix(${CLOSED_GLOW.toFixed(2)}, 1.0, texture2D(uShopOpen, vec2((vOpen + 0.5) / ${SHOP_SLOTS}.0, 0.5)).r) : wGate;
+float shopLit = vOpen > 0.5 ? mix(${CLOSED_GLOW.toFixed(2)}, ${OPEN_GLOW.toFixed(2)}, texture2D(uShopOpen, vec2((vOpen + 0.5) / ${SHOP_SLOTS}.0, 0.5)).r) : wGate;
 // woonramen elk een eigen lichtkleur (windowTint), winkelpuien blijven warm
 vec3 fgGlow = glowRG.r * step(fgHash(vec3(bay + 7.0, fl, vMod.w)), 0.3) * windowTint(fgHash(vec3(bay + 41.0, fl, vMod.w + 9.0))) * wGate + glowRG.g * 0.7 * shopLit;
 `;

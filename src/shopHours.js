@@ -13,7 +13,9 @@ shopOpenTexture.needsUpdate = true;
 export const SHOP_UNIFORMS = { uShopOpen: { value: shopOpenTexture } };
 
 /** Vermenigvuldiger op de etalageverlichting van een gesloten pui (zwak nachtlampje). */
-export const CLOSED_GLOW = 0.12;
+export const CLOSED_GLOW = 0.04;
+/** Vermenigvuldiger voor een open pui: warm en helder, duidelijk boven de woonramen uit. */
+export const OPEN_GLOW = 1.5;
 
 /**
  * Houdt de textuur actueel voor `city.openTable`. `update(date, hours, dayType)` rekent alleen opnieuw als de speltijd-minuut
@@ -21,6 +23,8 @@ export const CLOSED_GLOW = 0.12;
  */
 export function createShopHours(city) {
   const specs = city.openTable ?? [];
+  // dev: ?shophours=open|dicht forceert alle panden open of dicht (A/B-controle)
+  const force = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('shophours') : null;
   let key = '';
   return {
     count: specs.length,
@@ -30,8 +34,9 @@ export function createShopHours(city) {
       const k = `${date.y}-${date.m}-${date.d}:${minute}`;
       if (k === key) return false;
       key = k;
-      specs.forEach((spec, i) => { data[i + 1] = isOpen(spec, date, minute, dayType) ? 255 : 0; });
+      specs.forEach((spec, i) => { data[i + 1] = (force === 'open' ? true : force === 'dicht' ? false : isOpen(spec, date, minute, dayType)) ? 255 : 0; });
       shopOpenTexture.needsUpdate = true;
+      globalThis.__shopHoursData = data;
       return true;
     },
   };

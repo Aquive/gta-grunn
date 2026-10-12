@@ -37,6 +37,14 @@ describe('assignUse: openingstijden', () => {
     expect(meta[0]).toMatchObject({ use: 'horeca', oh: 'Mo-Su 17:00-22:00' });
     expect(meta[1]).toMatchObject({ use: 'winkel', oh: 'Tu-Sa 10:00-17:00' });
     expect(meta[2].use).toBe('winkel');
-    expect(meta[2].oh).toBeUndefined();
+    expect(typeof meta[2].oh).toBe('string'); // geen poi: standaardtijden van de soort
+  });
+
+  it('winkel/horeca zonder poi krijgen standaardtijden, wonen niet', () => {
+    const meta = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ id: `p${i}`, footprint: [[0, 0], [1, 0], [1, 1], [0, 1]] }));
+    const byPand = new Map(meta.map((m, i) => [m.id, [i < 4 ? 'winkelfunctie' : 'woonfunctie']]));
+    assignUse(meta, byPand, []);
+    expect(meta.slice(0, 4).every((m) => typeof m.oh === 'string')).toBe(true);
+    expect(meta.slice(4).every((m) => m.oh === undefined)).toBe(true);
   });
 });
