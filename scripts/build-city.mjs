@@ -23,6 +23,7 @@ import { unionOutline, ringBounds, insideRing } from '../src/lib/playArea.js';
 import { pastureFences, roadsideTrees, treeRowTrees } from '../src/lib/countryside.js';
 import { buildBusRoutes } from '../src/lib/busRoutes.js';
 import { gtfsBusLines } from '../src/lib/busFleet.js';
+import { enrichArtworks } from '../src/lib/kunstwerken.js';
 import { splitCity } from '../src/lib/cityTiles.js';
 import { treeFromRow, mergeTrees } from '../src/lib/gemeenteBomen.js';
 import { buildGemeenteObjecten } from '../src/lib/gemeenteObjectenBuild.js';
@@ -333,6 +334,11 @@ async function main() {
   city.bounds = { minX: Math.floor(rb.minX), maxX: Math.ceil(rb.maxX), minZ: Math.floor(rb.minZ), maxZ: Math.ceil(rb.maxZ) };
   // BGT-grondlaag (npm run fetch:bgt) → public/ground.bin; zonder cache een leeg bestand
   await writeGround(city);
+  { // kunstwerken (OSM tourism=artwork): naam/kunstenaar/jaar aanvullen uit de Wikidata-cache (offline; ontbreekt = alleen OSM)
+    let wd = [];
+    try { wd = JSON.parse(await readFile('.cache/wikidata/raw.json', 'utf8')).items ?? []; } catch { /* geen cache */ }
+    console.log(`kunstwerken: ${city.props.filter((p) => p.kind === 'kunst').length} (${enrichArtworks(city.props, wd)} aangevuld uit Wikidata)`);
+  }
   const { core: coreCity, tiles } = splitCity(city);
   const json = JSON.stringify(coreCity);
   await mkdir('public', { recursive: true });

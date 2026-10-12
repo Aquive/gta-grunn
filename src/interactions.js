@@ -27,7 +27,7 @@ const el = (tag, id) => { const e = document.createElement(tag); if (id) e.id = 
 
 /** Tekst voor het infokaartje: [titel, meta (bouwjaar · architect · monumentnr), omschrijving, bron-regel]. */
 export function cardText(info, item) {
-  const meta = [info?.bouwjaar ? t('view.buildYear', { y: info.bouwjaar }) : null, info?.architect ? t('view.architect', { a: info.architect }) : null,
+  const meta = [info?.bouwjaar ? t('view.buildYear', { y: info.bouwjaar }) : null, info?.architect ? t('view.architect', { a: info.architect }) : null, info?.kunstenaar ? t('view.artist', { a: info.kunstenaar }) : null,
     info?.rijksmonument ? t('view.monumentNr', { n: info.rijksmonument }) : null].filter(Boolean).join(' · ');
   const bron = info?.bron ? `${t('view.source', { s: info.bron })}${info.licentie ? ` · ${t('view.license', { l: info.licentie })}` : ''}` : '';
   return { titel: info?.titel ?? item.label, meta, omschrijving: info?.omschrijving ?? '', bron };

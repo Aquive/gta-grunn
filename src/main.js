@@ -16,7 +16,7 @@ import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
 import { createVehicleSwap } from './vehicles.js';
 import { createInteractions } from './interactions.js';
 import { createFootprintIndex, clearDistance } from './lib/facadeAnchors.js';
-import { abriItems, facadeItems, plateItems, bannerItems } from './lib/interactSources.js';
+import { abriItems, facadeItems, plateItems, bannerItems, kunstItems } from './lib/interactSources.js';
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
 import { createSky, skyEnvironment } from './sky.js';
 import { createDayCycle } from './daycycle.js';
@@ -49,6 +49,7 @@ import { createCar, stepCar, tuningFor } from './lib/car.js';
 import { wheelFootprint } from './lib/carModels.js';
 import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
+import { buildKunst } from './kunst.js';
 import { busStopsAtShelters } from './lib/abriPlacement.js';
 import { busLabels, applyGtfsStopNames } from './lib/gtfsMatch.js';
 import { planFleet, gtfsStopsOnRoute, hourlyFor } from './lib/busFleet.js';
@@ -300,6 +301,7 @@ async function main() {
   scene.add(signsGroup);
   lt('signs');
   const furniture = buildFurniture(city); scene.add(furniture.group); collisionPolygons.push(...furniture.collisionPolygons);
+  const kunst = buildKunst(city); scene.add(kunst.group); collisionPolygons.push(...kunst.collisionPolygons); // OSM-kunstwerken (src/kunst.js)
   lt('furniture');
   const bordenNdw = buildVerkeersborden(city); scene.add(bordenNdw.group); collisionPolygons.push(...bordenNdw.collisionPolygons);
   lt('verkeersborden');
@@ -506,6 +508,7 @@ async function main() {
     if (li) interact.registry.addMany(facadeItems(city.buildings, li, groundY, footIndex));
     interact.registry.addMany(plateItems(furniture.plates ?? [], groundY));
     interact.registry.addMany(bannerItems(students.layouts ?? [], groundY));
+    interact.registry.addMany(kunstItems(kunst.items, groundY));
   }
   lt('interact');
   const helpOverlay = createHelpOverlay({ dev: import.meta.env.DEV });
