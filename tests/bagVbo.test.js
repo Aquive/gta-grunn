@@ -28,3 +28,15 @@ describe('groupByPand / assignUse', () => {
     expect(counts).toEqual({ winkel: 1, horeca: 1 });
   });
 });
+
+describe('assignUse: openingstijden', () => {
+  const sq = (x) => [[x, 0], [x + 10, 0], [x + 10, 10], [x, 10], [x, 0]];
+  it('neemt de tijden van de poi mee die het gebruik bepaalt (horeca gaat voor winkel)', () => {
+    const meta = [{ id: 'a', footprint: sq(0) }, { id: 'b', footprint: sq(20) }, { id: 'c', footprint: sq(40) }];
+    assignUse(meta, new Map(), [[5, 5, 'winkel', 'Mo-Sa 09:00-18:00'], [6, 6, 'horeca', 'Mo-Su 17:00-22:00'], [25, 5, 'winkel', 'Tu-Sa 10:00-17:00'], [45, 5, 'winkel']]);
+    expect(meta[0]).toMatchObject({ use: 'horeca', oh: 'Mo-Su 17:00-22:00' });
+    expect(meta[1]).toMatchObject({ use: 'winkel', oh: 'Tu-Sa 10:00-17:00' });
+    expect(meta[2].use).toBe('winkel');
+    expect(meta[2].oh).toBeUndefined();
+  });
+});

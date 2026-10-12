@@ -54,6 +54,7 @@ x = oost, z = zuid, y = omhoog. `main.js` laadt alles en draait de framelus (`fr
 | Winkelbord-huisstijl per keten | `src/lib/brandStyles.js` |
 | Boomsoorten (vorm, hoogte, kleur) | `src/lib/treeTypes.js` `TREE_TYPES` |
 | Raamkleuren 's nachts | `src/materials.js` `WINDOW_TINT_GLSL` |
+| Openingstijden (etalages) | `lib/openingHours.js` (puur: OSM-`opening_hours` → `isOpen(spec, date, minuten, dagtype)`; `PH` via `isHoliday`, over middernacht, `;`-regel overschrijft/`,`-regel voegt toe, onleesbaar → `FALLBACK` ma-za 9-18; `openingSpecFor(tags)` = eigen tijden of standaard per soort; `internOpening`), `osmPois` geeft `[x,z,kind,spec]`, `assignUse` zet `m.oh` (spec) op het pand en build-city maakt er een index van in `city.openTable` (`bld.oh` 1-based); runtime `shopHours.js`: 1024×1 R8-textuur `uShopOpen`, `createShopHours(city).update(date, hours, dagtype)` in `streetLife()` (main.js), alleen bij nieuwe speltijd-minuut/dag; `facadegen.js`: attribuut `aOpen` (Uint16) → `shopLit` in `FRAG_COLOR`: etalage (glow-G) brandt als open, anders `CLOSED_GLOW` (0,12); pand zonder `oh` houdt de oude raamklok. Valkuil: alleen panden met een poi krijgen tijden; maand-/datumregels worden overgeslagen |
 | Dichtheid verkeer/mensen per uur | `src/lib/dayclock.js` (`trafficDensity`, `pedestrianDensity`, ...) |
 Komt een soort melding vaker terug en is er geen tabel: maak er een (pure `src/lib/<x>.js` + test), dan is de volgende keer één regel.
 

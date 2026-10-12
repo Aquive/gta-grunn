@@ -69,6 +69,7 @@ import { taxiOptions } from './lib/taxi.js';
 import { createWeather } from './weather.js';
 import { parseDateParam, formatDate } from './lib/sun.js';
 import { dayTypeOf, weekdayLife } from './lib/dayType.js';
+import { createShopHours } from './shopHours.js';
 import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
 import { buildWallAds } from './billboards.js';
@@ -410,6 +411,7 @@ async function main() {
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
   const sky = createSky(scene, renderer, skyEnv); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials(), searchWithDate);
   day.onDayChange((date) => { gameDayType = dayTypeOf(date); lifeStep = -1; traffic.setBusFrequencies(hourlyFor(fleetLabels, gameDayType)); }); // na middernacht: volgend dagtype (drukte, buskeertijden; abri-borden lezen gameDayType via getter)
+  const shopHours = createShopHours(city); // openingstijden → etalageverlichting (shopHours.js), eens per speltijd-minuut
   lt('vehicles+sky+day');
   if (q.get('debug') === '1') window.__game = { bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, get camera() { return camera; } };
   if (resume && !q.has('time')) day.hours = resume.hours;
@@ -574,6 +576,7 @@ async function main() {
   let lifeStep = -1;
   function streetLife() {
     hud.setClock(formatClock(day.hours));
+    shopHours.update(day.date, day.hours, gameDayType);
     const wl = weekdayLife(gameDayType, day.hours); // za/zo (en feestdagen): rustiger ochtend, zondag stiller (lib/dayType.js)
     traffic.setLifeDensity({ bike: bikeDensity(day.hours) * wl.bike, bus: busDensity(day.hours) });
     const n = Math.round(nightOf(scene.userData.dayMode) * 20), key = n * 100 + Math.round(wl.ped * 20);

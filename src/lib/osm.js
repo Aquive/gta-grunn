@@ -5,6 +5,7 @@ import { project, ORIGIN, BBOX } from './coords.js';
 import { classifyWay, buildingHeight } from './classify.js';
 import { isClosed, pointInPolygon, centroid, signedArea2 } from './polygon.js';
 import { buildingTagsOf, poiKindOf } from './osmBuildingTags.js';
+import { openingSpecFor } from './openingHours.js';
 import { createRoadIndex, nearestRoadSegment, segmentHeading } from './nearestRoad.js';
 import { buildBusRoutes } from './busRoutes.js';
 import { parkingSides, flipSide, extractMarkings } from './roadDetails.js';
@@ -32,7 +33,7 @@ export function parseOsmXml(xml) {
       for (const t of tagList) node.tags[t.k] = String(t.v);
     }
     if (asArray(n.tag).some((t) => t.k === 'highway' && t.v === 'bus_stop')) node.busStop = true;
-    if (node.tags) { const poi = poiKindOf(node.tags); if (poi) node.poi = poi; } // winkel/horeca → `use` van het BAG-pand
+    if (node.tags) { const poi = poiKindOf(node.tags); if (poi) { node.poi = poi; node.oh = openingSpecFor(node.tags); } } // winkel/horeca → `use` van het BAG-pand
     nodes.set(String(n.id), node);
   }
   const ways = asArray(osm.way).map((w) => {
@@ -382,14 +383,14 @@ export function linkOsmNames(osmBuildings, bagMeta, { log = console.log } = {}) 
 }
 
 /**
- * Winkel-/horeca-poi's als [x, z, kind]: getagde nodes plus gesloten ways (centroid), bv. een gebouw met shop=*.
+ * Winkel-/horeca-poi's als [x, z, kind, openingstijden]: getagde nodes plus gesloten ways (centroid), bv. een gebouw met shop=*.
  */
 export function osmPois(data) {
   const out = [];
   for (const n of data.nodes.values()) {
     if (!n.poi) continue;
     const { x, z } = project(n.lat, n.lon);
-    out.push([x, z, n.poi]);
+    out.push([x, z, n.poi, n.oh]);
   }
   for (const w of data.ways) {
     const kind = poiKindOf(w.tags);
@@ -397,7 +398,7 @@ export function osmPois(data) {
     const pts = w.nodeIds.map((id) => data.nodes.get(id)).filter(Boolean).map((n) => project(n.lat, n.lon));
     if (pts.length < 3) continue;
     const [x, z] = centroid(pts.map((p) => [p.x, p.z]));
-    out.push([x, z, kind]);
+    out.push([x, z, kind, openingSpecFor(w.tags)]);
   }
   return out;
 }
