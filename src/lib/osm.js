@@ -259,6 +259,21 @@ export function firstSignCode(v) {
 
 export const FLOWERBED_MAX_AREA = 400; // m²
 
+/** Kunstwerk als way: middelpunt van de omhullende en omvang `sz` (langste zijde, m); niet als er al een node-kunstwerk <8 m ligt. */
+function artworkWay(w, data, add, existing) {
+  const a = artworkFromTags(w.tags);
+  const pts = w.nodeIds.map((id) => data.nodes.get(id)).filter(Boolean);
+  if (!a || !pts.length) return;
+  const xy = pts.map((n) => project(n.lat, n.lon));
+  const xs = xy.map((p) => p.x), zs = xy.map((p) => p.z);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  if (existing.some((e) => Math.hypot(e.x - cx, e.z - cz) < 8)) return;
+  const sz = Math.round(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)));
+  const lat = (Math.min(...pts.map((n) => n.lat)) + Math.max(...pts.map((n) => n.lat))) / 2;
+  const lon = (Math.min(...pts.map((n) => n.lon)) + Math.max(...pts.map((n) => n.lon))) / 2;
+  add('kunst', lat, lon, sz >= 2 ? { ...a, sz } : a);
+}
+
 /**
  * Straatobjecten uit OSM-punten: bomen, fietsenrekken (nodes en ways), lantaarns, bushaltes met naam, taxistandplaatsen.
  * rot = rotation.y waarmee lokale +z langs de dichtstbijzijnde benoemde weg wijst (0..π); voor bikes/busstop/bench/signal/sign.
@@ -309,6 +324,7 @@ export function extractProps(data, roads, bounds) {
       out.flowerbed.push({ kind: 'flowerbed', x: round1(c[0]), z: round1(c[1]), polygon: poly });
       continue;
     }
+    if (w.tags.tourism === 'artwork') { artworkWay(w, data, add, out.kunst); continue; } // kunstwerk als way (Wuivend Riet): middelpunt + omvang
     if (w.tags.amenity !== 'bicycle_parking') continue;
     const pts = w.nodeIds.map((id) => data.nodes.get(id)).filter(Boolean).map((n) => [n.lat, n.lon]);
     if (!pts.length) continue;

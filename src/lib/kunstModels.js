@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const ART_COLOURS = Object.freeze({
-  brons: '#5b4a2e', steen: '#a9a49a', cortenstaal: '#7b4a2c', sokkel: '#9b978f', koper: '#4f8f7c',
+  brons: '#8a6a3b', steen: '#a9a49a', cortenstaal: '#7b4a2c', sokkel: '#9b978f', koper: '#4f8f7c',
 });
 
 /** Geometrie → niet-geïndexeerd, met vertexkleur, getransformeerd (pos, rotatie XYZ-euler, schaal). */
@@ -17,8 +17,8 @@ function part(geo, colour, [x, y, z] = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1
   return g;
 }
 const box = (w, h, d, ...r) => part(new THREE.BoxGeometry(w, h, d), ...r);
-const cyl = (r0, r1, h, seg, ...r) => part(new THREE.CylinderGeometry(r0, r1, h, seg), ...r);
-const ball = (r, ...r2) => part(new THREE.SphereGeometry(r, 10, 8), ...r2);
+const cyl = (r0, r1, h, seg, ...r) => part(new THREE.CylinderGeometry(r0, r1, h, Math.max(seg, 10)), ...r);
+const ball = (r, ...r2) => part(new THREE.SphereGeometry(r, 14, 10), ...r2);
 const merge = (parts) => mergeGeometries(parts);
 
 /** Persoon (voeten op y0): benen, romp, hoofd; `cap` = pet. */
@@ -78,13 +78,44 @@ export function installationGeometry(c) {
 }
 
 /** Mozaïek/muurschildering: staande plaat 3 × 2 m op twee voeten, met een gekleurd vlak per helft. */
-export function plateGeometry(c, seed = 0) {
+export function plateGeometry(c, seed = 0, wall = false) {
   const top = new THREE.Color().setHSL((seed * 0.9) % 1, 0.45, 0.5).getStyle();
   const bot = new THREE.Color().setHSL((seed * 0.9 + 0.35) % 1, 0.4, 0.4).getStyle();
+  if (wall) { // aan de gevel: dun paneel op 1-3 m hoogte, achterkant op z = 0 (de gevel), geen voeten
+    return merge([box(3.0, 1.0, 0.05, top, [0, 2.5, 0.025]), box(3.0, 1.0, 0.05, bot, [0, 1.5, 0.026])]);
+  }
   return merge([
     box(0.2, 0.5, 0.3, c.sokkel, [-1.1, 0.25, 0]), box(0.2, 0.5, 0.3, c.sokkel, [1.1, 0.25, 0]),
     box(3.0, 1.0, 0.12, top, [0, 1.5, 0]), box(3.0, 1.0, 0.12, bot, [0, 0.9, 0.001]),
   ]);
+}
+
+/** Verplaats (en schaal) een rij onderdelen om de oorsprong; geeft dezelfde rij terug. */
+function xf(parts, [x, y, z] = [0, 0, 0], k = 1) {
+  const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(k, k, k));
+  return parts.map((g) => g.applyMatrix4(m));
+}
+
+/** Zacht gemodelleerd paard (voeten op y = 0, kijkt naar +z, ca. 2,4 m hoog): ellipsoïde romp, taps toelopende poten met knieën, boogvormige hals. */
+function horseParts(b) {
+  const out = [];
+  out.push(ball(0.5, b, [0, 1.28, 0], [0, 0, 0], [0.62, 0.64, 1.4]));
+  out.push(ball(0.42, b, [0, 1.33, 0.62], [0, 0, 0], [0.72, 0.9, 0.85]));   // borst
+  out.push(ball(0.4, b, [0, 1.33, -0.62], [0, 0, 0], [0.8, 0.88, 0.9]));   // kruis
+  for (const [x, z, f] of [[-0.2, 0.62, 1], [0.2, 0.62, 1], [-0.2, -0.65, -1], [0.2, -0.65, -1]]) {
+    out.push(ball(0.15, b, [x, 1.0, z + f * 0.02], [0, 0, 0], [0.9, 1.4, 1.1]));   // schouder/dij
+    out.push(cyl(0.09, 0.055, 0.6, 10, b, [x, 0.62, z]));                          // onderbeen
+    out.push(ball(0.075, b, [x, 0.32, z]));                                         // koot
+    out.push(cyl(0.06, 0.07, 0.3, 10, b, [x, 0.16, z]));
+    out.push(cyl(0.085, 0.09, 0.07, 10, b, [x, 0.035, z]));                        // hoef
+  }
+  out.push(cyl(0.15, 0.27, 0.9, 10, b, [0, 1.8, 1.0], [0.7, 0, 0]));               // hals
+  out.push(ball(0.19, b, [0, 2.15, 1.28], [0, 0, 0], [0.9, 1, 1.3]));              // schedel
+  out.push(ball(0.12, b, [0, 2.0, 1.62], [0.6, 0, 0], [0.85, 1.35, 0.95]));        // neus
+  out.push(cyl(0.008, 0.045, 0.16, 6, b, [-0.08, 2.36, 1.2], [0, 0, -0.1]), cyl(0.008, 0.045, 0.16, 6, b, [0.08, 2.36, 1.2], [0, 0, 0.1]));
+  out.push(box(0.05, 0.16, 0.7, b, [0, 2.0, 0.84], [0.7, 0, 0]));                  // manen
+  out.push(cyl(0.06, 0.025, 0.85, 8, b, [0, 1.0, -1.15], [-0.35, 0, 0]));          // staart
+  return out;
 }
 
 /**
@@ -92,25 +123,69 @@ export function plateGeometry(c, seed = 0) {
  * Paard kijkt naar +z (lengte langs z); de man staat aan de rechterzijde (+x) naast de kop.
  */
 export function peerdGeometry(c) {
-  const b = c.beeld, out = [box(2.0, 0.22, 4.0, c.sokkel, [0.35, 0.11, 0.3])];
-  const y0 = 0.22;
-  // romp, borst en kruis
-  out.push(ball(0.5, b, [0, y0 + 1.25, 0], [0, 0, 0], [0.62, 0.62, 1.35]));
-  out.push(ball(0.4, b, [0, y0 + 1.3, 0.65], [0, 0, 0], [0.7, 0.85, 0.8]));
-  out.push(ball(0.38, b, [0, y0 + 1.3, -0.65], [0, 0, 0], [0.8, 0.85, 0.85]));
-  // benen
-  for (const [x, z] of [[-0.2, 0.62], [0.2, 0.62], [-0.2, -0.65], [0.2, -0.65]]) {
-    out.push(cyl(0.085, 0.06, 0.95, 7, b, [x, y0 + 0.55, z]), cyl(0.065, 0.075, 0.1, 7, c.sokkel, [x, y0 + 0.05, z]));
+  const b = c.beeld, y0 = 0.22;
+  return merge([box(2.0, y0, 4.0, c.sokkel, [0.35, y0 / 2, 0.3]), ...xf(horseParts(b), [0, y0, 0]), ...person(b, [0.95, y0, 1.15], { h: 1.72, cap: true, arm: 1 })]);
+}
+
+/** Veulen (Wladimir de Vries): klein paardje op een lage plint, kop wat omlaag. */
+export function veulenGeometry(c) {
+  return merge([box(1.1, 0.2, 1.8, c.sokkel, [0, 0.1, 0]), ...xf(horseParts(c.beeld), [0, 0.2, 0], 0.55)]);
+}
+
+/** Aletta Jacobs: borstbeeld van een vrouw met opgestoken haar (knot), hoge kraag en brede schouders op een hoge zuil. */
+export function alettaGeometry(c) {
+  const m = c.beeld;
+  return merge([
+    box(0.75, 0.2, 0.75, c.sokkel, [0, 0.1, 0]), box(0.5, 1.05, 0.5, c.sokkel, [0, 0.725, 0]), box(0.65, 0.07, 0.65, c.sokkel, [0, 1.285, 0]),
+    ball(0.34, m, [0, 1.5, 0], [0, 0, 0], [1.15, 0.7, 0.62]),                 // schouders en borst
+    cyl(0.08, 0.11, 0.2, 10, m, [0, 1.72, 0]),                                // hals
+    part(new THREE.TorusGeometry(0.11, 0.035, 6, 14), m, [0, 1.68, 0.01], [Math.PI / 2, 0, 0]), // kraagrand
+    ball(0.14, m, [0, 1.92, 0.01], [0, 0, 0], [0.88, 1.15, 0.95]),            // hoofd
+    ball(0.15, m, [0, 1.98, -0.03], [0, 0, 0], [0.95, 0.85, 1.0]),            // haar
+    ball(0.085, m, [0, 2.0, -0.17]),                                          // knot
+  ]);
+}
+
+/** Carl von Rabenhaupt: hoge plint, staande 17e-eeuwse veldheer met breedgerande hoed, pluim, mantel en kommandostaf. */
+export function rabenhauptGeometry(c) {
+  const m = c.beeld, y0 = 2.0;
+  return merge([
+    box(1.3, 0.25, 1.3, c.sokkel, [0, 0.125, 0]), box(1.0, 1.6, 1.0, c.sokkel, [0, 1.05, 0]), box(1.2, 0.15, 1.2, c.sokkel, [0, 1.925, 0]),
+    cyl(0.12, 0.14, 0.7, 8, m, [-0.1, y0 + 0.35, 0]), cyl(0.12, 0.14, 0.7, 8, m, [0.1, y0 + 0.35, 0.05]),  // laarzen
+    cyl(0.2, 0.42, 0.95, 12, m, [0, y0 + 0.95, -0.03]),                      // mantel (klokvorm)
+    cyl(0.2, 0.22, 0.5, 10, m, [0, y0 + 1.4, 0]),                           // bovenlijf
+    ball(0.26, m, [0, y0 + 1.6, 0], [0, 0, 0], [1.1, 0.4, 0.7]),            // schouders/kraag
+    ball(0.12, m, [0, y0 + 1.85, 0]),                                        // hoofd
+    cyl(0.33, 0.33, 0.03, 14, m, [0, y0 + 1.93, 0]), cyl(0.14, 0.15, 0.17, 10, m, [0, y0 + 2.01, 0]), // hoed: rand en kroon
+    box(0.03, 0.03, 0.4, m, [-0.14, y0 + 2.1, -0.15], [0.5, 0, 0.3]),       // pluim
+    cyl(0.045, 0.04, 0.6, 7, m, [0.3, y0 + 1.3, 0.2], [-0.9, 0, -0.1]),     // arm met staf
+    cyl(0.015, 0.015, 0.9, 5, m, [0.3, y0 + 1.55, 0.5], [-1.3, 0, 0]),      // staf
+    cyl(0.045, 0.04, 0.5, 7, m, [-0.3, y0 + 1.2, 0.05], [0.5, 0, 0.9]),     // andere hand op de heup
+  ]);
+}
+
+/** De Meeuw (Willem Valk): zeemeeuw met opgeheven kop op een lage zuil, vleugels dicht. */
+export function meeuwGeometry(c) {
+  const m = c.beeld;
+  return merge([
+    box(0.7, 0.2, 0.7, c.sokkel, [0, 0.1, 0]), cyl(0.2, 0.26, 0.9, 10, c.sokkel, [0, 0.65, 0]),
+    ball(0.3, m, [0, 1.35, 0], [0, 0, 0], [0.7, 0.65, 1.35]),                // romp
+    ball(0.12, m, [0, 1.72, 0.3], [0, 0, 0], [0.85, 1.0, 1.0]),              // kop
+    cyl(0.008, 0.045, 0.22, 7, m, [0, 1.7, 0.5], [Math.PI / 2 + 0.2, 0, 0]),  // snavel
+    box(0.04, 0.12, 0.7, m, [-0.22, 1.42, -0.15], [0, 0.12, -0.15]), box(0.04, 0.12, 0.7, m, [0.22, 1.42, -0.15], [0, -0.12, 0.15]), // vleugels
+    box(0.18, 0.04, 0.4, m, [0, 1.3, -0.62], [0.2, 0, 0]),                   // staart
+  ]);
+}
+
+/** Wuivend Riet: bundel dunne, licht gebogen halmen met pluimen van wisselende hoogte op een platte voet. */
+export function rietGeometry(c) {
+  const m = c.beeld, out = [box(1.4, 0.1, 1.4, c.sokkel, [0, 0.05, 0])];
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, r = 0.15 + (i % 3) * 0.17, h = 2.2 + ((i * 5) % 7) * 0.2, tilt = 0.06 + (i % 4) * 0.04;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    out.push(cyl(0.012, 0.022, h, 6, m, [x, 0.1 + h / 2, z], [Math.sin(a) * tilt, 0, -Math.cos(a) * tilt]));
+    out.push(ball(0.05, m, [x + Math.cos(a) * tilt * h * 0.5, 0.1 + h, z + Math.sin(a) * tilt * h * 0.5], [0, 0, 0], [0.7, 2.6, 0.7]));
   }
-  // hals, kop, manen, oren
-  out.push(cyl(0.14, 0.25, 0.85, 8, b, [0, y0 + 1.75, 1.05], [0.75, 0, 0]));
-  out.push(box(0.2, 0.22, 0.5, b, [0, y0 + 2.05, 1.5], [0.9, 0, 0]));
-  out.push(box(0.05, 0.12, 0.05, b, [-0.07, y0 + 2.28, 1.3]), box(0.05, 0.12, 0.05, b, [0.07, y0 + 2.28, 1.3]));
-  out.push(box(0.04, 0.12, 0.7, b, [0, y0 + 1.9, 0.88], [0.7, 0, 0]));
-  // staart
-  out.push(cyl(0.05, 0.02, 0.8, 6, b, [0, y0 + 1.0, -1.15], [-0.35, 0, 0]));
-  // Ome Loeks: staat rechts naast het paard, kijkt naar +z, hand aan het halster
-  out.push(...person(b, [0.95, y0, 1.15], { h: 1.72, cap: true, arm: 1 }));
   return merge(out);
 }
 
@@ -119,6 +194,12 @@ export function artGeometry(shape, colours, seed = 0) {
   const c = { sokkel: colours.sokkel, beeld: colours.beeld };
   switch (shape) {
     case 'peerd': return peerdGeometry(c);
+    case 'aletta': return alettaGeometry(c);
+    case 'rabenhaupt': return rabenhauptGeometry(c);
+    case 'meeuw': return meeuwGeometry(c);
+    case 'veulen': return veulenGeometry(c);
+    case 'riet': return rietGeometry(c);
+    case 'wallplate': return plateGeometry(c, seed, true);
     case 'statue': return statueGeometry(c);
     case 'bust': return bustGeometry(c);
     case 'installation': return installationGeometry(c);
