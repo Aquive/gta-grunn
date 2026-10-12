@@ -262,6 +262,9 @@ export function buildRoadDetails(city) {
     const mesh = new THREE.Mesh(toGeometry(kTris, kCols, kGut), layerMaterial(gutterMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), 'ROAD', 2));
     mesh.name = 'trottoirbanden';
     mesh.receiveShadow = true;
+    // op opritten op een raster knippen i.p.v. 4-delen (terrain.js liftStatic, lib/liftGeometry.js grid): lange smalle
+    // banden en hun zijvlakken werden met 4-deling ~(L/4)² stukjes (stadsbreed +336k driehoeken, nu +49k)
+    mesh.userData.liftGrid = true;
     group.add(mesh);
   }
   return { group };

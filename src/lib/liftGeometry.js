@@ -17,6 +17,8 @@
  *   even smal en levert ~(L/maxEdge)² stukjes op; knippen op het raster ~L/maxEdge. Buren knippen hun gedeelde rand op
  *   dezelfde rasterlijnen (geen T-knooppunten); kolommen die geen zone raken en reeksen cellen met lift 0 op alle
  *   hoekpunten blijven één veelhoek. Cellen waar `fine.test` waar is gaan daarna nog door de gewone 4-deling.
+ *   Ook voor staande vlakken (banden): het knippen gaat op x en z, de waaier en de ontaardingstest in 3D. Alleen zinvol
+ *   voor lange driehoeken; meshes van kleine driehoeken (rijbaanstroken, markering) worden er juist groter van.
  * @returns {{ pos, attrs, changed: boolean }}  changed = false: niets geraakt, de invoer komt ongewijzigd terug
  */
 export function liftTriangles(pos, attrs, liftFn, touches, maxEdge = 2, fine = null, { grid = false } = {}) {
@@ -115,16 +117,37 @@ export function liftTriangles(pos, attrs, liftFn, touches, maxEdge = 2, fine = n
     for (const v of poly) { if (v[0] < minX) minX = v[0]; if (v[0] > maxX) maxX = v[0]; if (v[2] < minZ) minZ = v[2]; if (v[2] > maxZ) maxZ = v[2]; }
     return [minX, maxX, minZ, maxZ];
   };
-  const emitPoly = (poly, refine) => { // convexe veelhoek als waaier; ontaarde driehoeken vallen weg
+  const emitPoly = (poly, refine) => { // convexe (ook staande) veelhoek als waaier; ontaarde driehoeken vallen weg
     for (let i = 1; i < poly.length - 1; i++) {
       const a = poly[0], b = poly[i], c = poly[i + 1];
-      if (Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) < 1e-9) continue;
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      if (nx * nx + ny * ny + nz * nz < 1e-18) continue; // 3D-oppervlak: staande vlakken (banden) blijven
       if (refine) split(a, b, c, 0); else { emit(a); emit(b); emit(c); }
     }
   };
+  // lift op een roosterpunt (geheugen per cel-index)
+  const cornerMemo = new Map();
+  const corner = (i, j) => {
+    const k = (i + 1048576) * 2097152 + (j + 1048576);
+    let v = cornerMemo.get(k);
+    if (v === undefined) { v = lift(i * G, j * G); cornerMemo.set(k, v); }
+    return v;
+  };
+  // driehoek over hooguit 64 cellen met lift 0 op zijn hoekpunten én op alle roosterpunten eromheen (de omhullende van
+  // een zone is veel ruimer dan de oprit): ongeknipt, net als een lift-0-reeks
+  const zeroTri = (tri, minX, maxX, minZ, maxZ) => {
+    const i0 = Math.floor(minX / G), i1 = Math.floor(maxX / G) + 1, j0 = Math.floor(minZ / G), j1 = Math.floor(maxZ / G) + 1;
+    if ((i1 - i0) * (j1 - j0) > 64) return false;
+    for (const v of tri) if (lift(v[0], v[2]) !== 0) return false;
+    if (fine && fine.test(minX, maxX, minZ, maxZ)) return false;
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (corner(i, j) !== 0) return false;
+    return true;
+  };
   const gridSplit = (a, b, c) => {
     const tri = [a, b, c];
-    const [minX, maxX] = bbox(tri);
+    const [minX, maxX, minZ, maxZ] = bbox(tri);
+    if (zeroTri(tri, minX, maxX, minZ, maxZ)) { emitPoly(tri, false); return; }
     for (let i = Math.floor(minX / G), i1 = Math.floor(maxX / G); i <= i1; i++) {
       let col = i * G > minX ? clip(tri, 0, i * G, 1) : tri;
       if ((i + 1) * G < maxX) col = clip(col, 0, (i + 1) * G, -1);
