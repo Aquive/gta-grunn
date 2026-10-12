@@ -94,3 +94,18 @@ describe('densify', () => {
     for (let i = 1; i < d.length; i++) expect(d[i][0] - d[i - 1][0]).toBeLessThanOrEqual(5.0001);
   });
 });
+
+describe('smalle eilandstrook naast de rijstrook', () => {
+  // rijbaan |z| <= 5 met een 0,5 m brede, licht schuine stoepstrook (x 30..70) op de plek van de rechterrijstrook
+  const roadAt = (x, z) => Math.abs(z) <= 5 && !(x > 30 && x < 70 && Math.abs(z - (3 + 0.03 * (x - 50))) <= 0.25);
+  it('de auto-omtrek (ook tussen de oude steekpunten) raakt de strook niet', () => {
+    const g = buildRoadGraph([road({ width: 10, oneway: true })], { roadAt });
+    const e = g.edges[0];
+    for (let t = 35; t < 65; t += 0.25) {
+      const i = e.cum.findIndex((c) => c >= t), a = e.points[i - 1], b = e.points[i];
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]), fx = (b[0] - a[0]) / l, fz = (b[1] - a[1]) / l;
+      const f = (t - e.cum[i - 1]) / (e.cum[i] - e.cum[i - 1]), px = a[0] + (b[0] - a[0]) * f, pz = a[1] + (b[1] - a[1]) * f;
+      for (const [s, r] of [[1.26, 0.8], [1.26, -0.8], [-1.26, 0.8], [-1.26, -0.8]]) expect(roadAt(px + fx * s - fz * r, pz + fz * s + fx * r)).toBe(true);
+    }
+  });
+});
