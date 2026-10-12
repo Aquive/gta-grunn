@@ -68,3 +68,46 @@ describe('liftTriangles grid: aansluiting en lift-0-reeksen', () => {
     expect(flatTris).toBeLessThan(60); // 30×30 m zonder lift: per kolom één veelhoek i.p.v. ~110 cellen
   });
 });
+
+describe('liftTriangles grid: staande vlakken (banden) en lift-0-driehoeken', () => {
+  // band 30 m lang, 0,15 m breed, 0,1 m hoog: dak + één zijvlak (staand, x/z-oppervlak 0)
+  const L = 30, W = 0.15, H = 0.1;
+  const band = new Float32Array([
+    0, H, 0, L, H, 0, L, H, W, 0, H, 0, L, H, W, 0, H, W, // dak
+    0, 0, 0, L, 0, 0, L, H, 0, 0, 0, 0, L, H, 0, 0, H, 0, // zijvlak z = 0
+  ]);
+  const area3 = (p) => {
+    let s = 0;
+    for (let t = 0; t < p.length; t += 9) {
+      const ux = p[t + 3] - p[t], uy = p[t + 4] - p[t + 1], uz = p[t + 5] - p[t + 2], vx = p[t + 6] - p[t], vy = p[t + 7] - p[t + 1], vz = p[t + 8] - p[t + 2];
+      s += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+    }
+    return s;
+  };
+  it('knipt dak en zijvlak op hetzelfde raster: zijvlak blijft, oppervlak klopt, minder dan 4-deling', () => {
+    const quad = liftTriangles(band, {}, lift, all, 4);
+    const g = liftTriangles(band, {}, lift, all, 4, null, { grid: true });
+    const flat = new Float32Array(g.pos.length); // zonder lift terugrekenen: zelfde oppervlak als de invoer
+    for (let i = 0; i < g.pos.length; i += 3) { flat[i] = g.pos[i]; flat[i + 1] = g.pos[i + 1] - lift(g.pos[i]); flat[i + 2] = g.pos[i + 2]; }
+    expect(area3(flat)).toBeCloseTo(area3(band), 4);
+    let side = 0;
+    for (let t = 0; t < g.pos.length; t += 9) if (Math.abs(g.pos[t + 2]) < 1e-9 && Math.abs(g.pos[t + 5]) < 1e-9 && Math.abs(g.pos[t + 8]) < 1e-9) side++;
+    expect(side).toBeGreaterThan(0);
+    expect(g.pos.length).toBeLessThan(quad.pos.length / 2); // 84 i.p.v. 256 driehoeken
+    // bovenrand van het zijvlak en voorrand van het dak: dezelfde knippunten (geen T-knooppunten)
+    const pts = (pred) => new Set(Array.from({ length: g.pos.length / 3 }, (_, i) => i).filter((i) => pred(i)).map((i) => g.pos[i * 3].toFixed(6)));
+    const isTop = (i) => Math.abs(g.pos[i * 3 + 2]) < 1e-9 && g.pos[i * 3 + 1] - lift(g.pos[i * 3]) > H / 2;
+    const roof = new Set(), wall = new Set();
+    for (let t = 0; t < g.pos.length; t += 9) {
+      const isWall = Math.abs(g.pos[t + 2]) < 1e-9 && Math.abs(g.pos[t + 5]) < 1e-9 && Math.abs(g.pos[t + 8]) < 1e-9;
+      for (let k = 0; k < 3; k++) { const i = t / 3 + k; if (isTop(i)) (isWall ? wall : roof).add(g.pos[i * 3].toFixed(6)); }
+    }
+    expect([...wall].sort()).toEqual([...roof].sort());
+    expect(pts(isTop).size).toBeGreaterThan(L / 3);
+  });
+  it('driehoek in de zone-omhullende met overal lift 0 blijft heel', () => {
+    const tri = new Float32Array([100, 0, 100, 103, 0, 100, 100, 0, 103]);
+    const g = liftTriangles(tri, {}, () => 0, all, 4, null, { grid: true });
+    expect(g.pos.length).toBe(9);
+  });
+});
