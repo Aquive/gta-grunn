@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 ## Licht
+- [ ] Bruggen (gemeente, 28/60 gekoppeld): niet in beeld bekeken (`?x=245.9&z=760.2` Herebrug, E); stukken onder Emmasingel/Eeldersingel heten 'Eelderbrug' (mogelijk foute match); geen brugnaambordje; bascule/draaibrug alleen machinekasten.
 - [ ] Lantaarn-LOD (`?lampenlod=0`, 70/63 m hysterese): gloed verre lampen 's nachts niet apart gecontroleerd; verre lampen werpen geen schaduw meer.
 - [ ] Na middernacht: busvloot houdt het aantal bussen van bij het laden (alleen frequentie/keertijd schuift mee via `setBusFrequencies`) — zondag→maandag geeft geen extra bussen. Volgers-op-dek-fix (`surfaceAlong` in crowd.js) alleen met mock getest. Herkomst/licentie abri-poster `ptt-tegenwind.webp` vastleggen (L7).
 - [ ] Verkeerscull: marge nu klein (r + 0,5 m + 1%) — gecullde auto's net buiten beeld werpen ook geen schaduw meer in beeld (lage zon); nagaan of de schaduw van verkeer aan de schermrand wegvalt. LOD-wissel rijdende auto's op 75 m mogelijk zichtbaar bij lage camera.
@@ -55,13 +56,13 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Middel
 - [ ] (agent `kunst2`, Sonnet) Kunstwerken (47 uit OSM, `src/kunst.js`): Het Denkstertje ligt buiten `playArea` (x≈-590, z≈1309); alleen nodes (geen ways zoals Wuivend Riet); mozaïek/muurschildering als losse plaat i.p.v. op gevel; alleen het Peerd heeft een eigen silhouet (en is wat donker/hoekig) — bekendste beelden (Aletta Jacobs, Rabenhaupt) eigen vorm geven.
 - [ ] Openingstijden (`?shophours=open|dicht`, `OPEN_GLOW` 1,5 / `CLOSED_GLOW` 0,04): eindhelderheid niet in beeld bekeken; 1356 panden met tijden, meeste zijn standaardtijden per soort (gok); woonramen boven gesloten winkels volgen nog de raamklok; terrassen leeg buiten openingstijd en drukte bij open horeca niet gedaan. `city.json` 3,87 MB van 4 MB.
-- [ ] (agent `bruggen`, Sonnet) Gemeente-bruggen (`Bruggen_gemeente_Groningen`: naam, basculebrug/draaibrug, doorvaarthoogte, 83% naam) en parkeerautomaten nog niet gebruikt — brugnamen op bordjes/bekijkkaartje, juiste brugsoort.
 - [ ] Groen/water per cel (`?cellen2=0`): grote weides vallen over weinig cellen, nog 28–46k (groen) en ~18k (water) driehoeken — meer winst vraagt vereenvoudiging/LOD op afstand. CPU 3,5→3,7–4,2 ms. Nog naamloos: 15-instance meshes in `traffic.js`, kinderen `building-details`, verkeerslichtlampen `furniture.js`.
 - [ ] Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`; OSM-`destination` alleen buiten speelgebied); fietsarm-afstanden geschat; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
 - [ ] Laadtijd: Klaar nu ~4,9 s (load ~5); rest `signs` ~110 ms is plaatsing/dedupe/tekstmeten; gevelatlassen in worker teruggedraaid (randpixels); worker-raster niet gegarandeerd bit-deterministisch op andere GPU's; webfonts in `brandStyles` zouden in de worker ontbreken; `STREET_PROFILES` blijft live. `__loadTimes`, `__bordAtlas` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 
 ## Zwaar
+- [ ] Echte brugmodellen: basculebrug (klap + contragewicht), draaibrug (draaipijler) — Herebrug, Oosterbrug, Abrug, Poelebrug zijn herkenbare Groningse bruggen; soort staat nu in de data.
 - [ ] Fase B-voorbereiding rest (`fix-loadcache-report.md`): verkeersgraaf in `traffic.js` moet bij nieuwe wegen herbouwd; `city.quayDrop` niet per tegel en waterpeil vastgehouden in `surface.js`/`world.js`/`canals.js`/`context.js`; `createSiteIndex`/`createFootprintIndex` in main.js vastgehouden — afnemers moeten via `addTile`-callbacks verversen. Caches zelf: `cityEpoch()`/`invalidateCityCaches()` (`lib/cityVersion.js`).
 - [ ] Echt streamen van tegels (fase B): ontwerp in `fix-streamen-report.md` — `buildings-<tegel>.bin`, randtegels in idle/bij `createTileCuller`, `world.addTile`; Hoogkerk-tegels maar ~9% van de bytes, echte winst vraagt de kern op te knippen. buildings.bin is nu v6 (3,2 MB); decoderen ~10 ms extra op de hoofdthread (kan naar een worker).
 
