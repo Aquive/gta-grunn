@@ -109,7 +109,7 @@ describe('props.js met gemeente-objecten', () => {
   const p = buildProps(city);
   it('telt en voegt hoogstens 4 meshes toe aan de oude paal+kop', () => {
     expect(p.counts).toMatchObject({ lamp: 4, container: 1, charger: 1, fountain: 1 });
-    expect(p.group.children.length).toBe(3 + 3); // drie lantaarnmodellen + containers, laadpalen, fonteinen
+    expect(p.group.children.length).toBe(3 + 1 + 3); // drie lantaarnmodellen + verre variant van modern (alleen stijlen met >1 lamp) + containers, laadpalen, fonteinen
     expect(p.group.getObjectByName('containers').count).toBe(1);
   });
   it('lantaarnmodel: klassiek heeft geen arm, onbekende stijl valt terug op modern', () => {
