@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 ## Licht
+- [ ] Brugmodellen (`lib/bridgeModels.js`, 11 bruggen): Trompbrug valt terug op oud model; scharnierkant en kleur per brug zijn gekozen, niet echt (tabel per naam als gebruiker kleuren aanlevert); Herebrug-klapdeel kort (~10 m water in data); lampen geven 's nachts geen licht; naden niet van bovenaf bekeken; +47k driehoeken (spijlafstand 0,2→0,3 m kan).
 - [ ] Bruggen (gemeente, 28/60 gekoppeld): niet in beeld bekeken (`?x=245.9&z=760.2` Herebrug, E); stukken onder Emmasingel/Eeldersingel heten 'Eelderbrug' (mogelijk foute match); geen brugnaambordje; bascule/draaibrug alleen machinekasten.
 - [ ] Lantaarn-LOD (`?lampenlod=0`, 70/63 m hysterese): gloed verre lampen 's nachts niet apart gecontroleerd; verre lampen werpen geen schaduw meer.
 - [ ] Na middernacht: busvloot houdt het aantal bussen van bij het laden (alleen frequentie/keertijd schuift mee via `setBusFrequencies`) — zondag→maandag geeft geen extra bussen. Volgers-op-dek-fix (`surfaceAlong` in crowd.js) alleen met mock getest. Herkomst/licentie abri-poster `ptt-tegenwind.webp` vastleggen (L7).
@@ -62,7 +63,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 
 ## Zwaar
-- [ ] (agent `brugmodel`, Opus) Echte brugmodellen: basculebrug (klap + contragewicht), draaibrug (draaipijler) — Herebrug, Oosterbrug, Abrug, Poelebrug zijn herkenbare Groningse bruggen; soort staat nu in de data.
 - [ ] Fase B-voorbereiding rest (`fix-loadcache-report.md`): verkeersgraaf in `traffic.js` moet bij nieuwe wegen herbouwd; `city.quayDrop` niet per tegel en waterpeil vastgehouden in `surface.js`/`world.js`/`canals.js`/`context.js`; `createSiteIndex`/`createFootprintIndex` in main.js vastgehouden — afnemers moeten via `addTile`-callbacks verversen. Caches zelf: `cityEpoch()`/`invalidateCityCaches()` (`lib/cityVersion.js`).
 - [ ] Echt streamen van tegels (fase B): ontwerp in `fix-streamen-report.md` — `buildings-<tegel>.bin`, randtegels in idle/bij `createTileCuller`, `world.addTile`; Hoogkerk-tegels maar ~9% van de bytes, echte winst vraagt de kern op te knippen. buildings.bin is nu v6 (3,2 MB); decoderen ~10 ms extra op de hoofdthread (kan naar een worker).
 
