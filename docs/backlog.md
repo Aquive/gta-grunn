@@ -53,6 +53,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] (agent `kunst`, Sonnet) Kunstwerken uit OSM (`tourism=artwork`, ~60 in de cache: Peerd van Ome Loeks, Aletta Jacobs-buste, Het Denkstertje, Meeuw, Fietsles, Dreckschnabel …) staan nog niet in het spel — herkenbare beelden/borstbeelden/installaties als props, met naam/kunstenaar/jaar via Wikidata in het bekijkkaartje (spike gemeente-objecten: kunst alleen OSM/Wikidata).
+- [ ] (agent `openingstijden`, Sonnet) OSM `opening_hours` (637 objecten) ongebruikt: etalages/horeca 's avonds verlicht of donker volgens echte openingstijden (en dagtype/feestdag), terrassen leeg buiten openingstijd.
+- [ ] Gemeente-bruggen (`Bruggen_gemeente_Groningen`: naam, basculebrug/draaibrug, doorvaarthoogte, 83% naam) en parkeerautomaten nog niet gebruikt — brugnamen op bordjes/bekijkkaartje, juiste brugsoort.
 - [ ] Groen/water per cel (`?cellen2=0`): grote weides vallen over weinig cellen, nog 28–46k (groen) en ~18k (water) driehoeken — meer winst vraagt vereenvoudiging/LOD op afstand. CPU 3,5→3,7–4,2 ms. Nog naamloos: 15-instance meshes in `traffic.js`, kinderen `building-details`, verkeerslichtlampen `furniture.js`.
 - [ ] Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`; OSM-`destination` alleen buiten speelgebied); fietsarm-afstanden geschat; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
 - [ ] Laadtijd: Klaar nu ~4,9 s (load ~5); rest `signs` ~110 ms is plaatsing/dedupe/tekstmeten; gevelatlassen in worker teruggedraaid (randpixels); worker-raster niet gegarandeerd bit-deterministisch op andere GPU's; webfonts in `brandStyles` zouden in de worker ontbreken; `STREET_PROFILES` blijft live. `__loadTimes`, `__bordAtlas` in de console.
