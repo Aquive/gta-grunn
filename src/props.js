@@ -126,7 +126,7 @@ export function buildProps(city) {
     };
     return lampMaterial;
   };
-  const containers = by('container'), chargers = by('charger'), fountains = by('fountain');
+  const containers = by('container'), chargers = by('charger'), fountains = by('fountain'), meters = by('pmeter');
 
   // Bomen: opgeschoond (geen bomen op rijbaan/in gebouw/water, geen dubbelen), 6 soorten met elk TREE_VARIANTS vertakte
   // modellen (src/treeModels.js): drie BatchedMeshes (schors, blad, verre kroon) voor alle bomen samen.
@@ -311,6 +311,22 @@ export function buildProps(city) {
     mesh.name = 'laadpalen';
     group.add(mesh);
   }
+  if (meters.length) { // parkeerautomaat: grijze zuil met blauwe kop en scherm (+1 draw call)
+    const parts = [[new THREE.BoxGeometry(0.34, 1.05, 0.26).translate(0, 0.525, 0), '#6d7378'], [new THREE.BoxGeometry(0.38, 0.28, 0.3).translate(0, 1.19, 0), '#1f5d8c'],
+      [new THREE.BoxGeometry(0.04, 0.2, 0.18).translate(0.18, 0.92, 0), '#3b4a52']];
+    for (const [g, col] of parts) {
+      const n = g.attributes.position.count, rgb = new THREE.Color(col), a = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) a.set([rgb.r, rgb.g, rgb.b], k * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    }
+    const mesh = instanced(mergeGeometries(parts.map(([g]) => g)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.35 }), meters.length);
+    meters.forEach((o, i) => {
+      mesh.setMatrixAt(i, base(o.x, baseY(o.x, o.z), o.z, o.rot ?? 0));
+      collisionPolygons.push(sq(o.x, o.z, 0.2));
+    });
+    mesh.name = 'parkeerautomaten';
+    group.add(mesh);
+  }
   if (fountains.length) {
     const parts = [[new THREE.CylinderGeometry(1.35, 1.45, 0.5, 16).translate(0, 0.25, 0), '#a29f97'], [new THREE.CylinderGeometry(1.15, 1.15, 0.04, 16).translate(0, 0.46, 0), '#6fa6bb'],
       [new THREE.CylinderGeometry(0.09, 0.14, 0.9, 8).translate(0, 0.7, 0), '#a29f97'], [new THREE.ConeGeometry(0.2, 1.4, 8, 1, true).translate(0, 1.6, 0), '#dcecf2']];
@@ -395,6 +411,6 @@ export function buildProps(city) {
     abriViews, // {stops, placements} voor interactables
     abriPosterMaterial: posterAtlas?.material ?? null, // reclamevitrines lichten 's nachts op
     treeStats,
-    counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, walllamp: wallLamps.length, spanlamp: spanLamps.length, brugLamp: railLamps.length, tunnelLamp: ceilLamps.length, container: containers.length, charger: chargers.length, fountain: fountains.length, busstop: stops.length },
+    counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, walllamp: wallLamps.length, spanlamp: spanLamps.length, brugLamp: railLamps.length, tunnelLamp: ceilLamps.length, container: containers.length, charger: chargers.length, fountain: fountains.length, pmeter: meters.length, busstop: stops.length },
   };
 }

@@ -2,12 +2,12 @@ import { mkdir, writeFile, rename } from 'node:fs/promises';
 import { FETCH_BBOX } from './fetch-bomen.mjs';
 
 // Straatobjecten gemeente Groningen (WFS maps.groningen.nl, CC BY 4.0): lichtmasten, ondergrondse containers, fonteinen,
-// laadpalen. Eén verzoek per laag voor de bbox van binnenstad + Hoogkerk-corridor; ruwe data in
+// laadpalen, bruggen, parkeerautomaten. Eén verzoek per laag voor de bbox van binnenstad + Hoogkerk-corridor; ruwe data in
 // .cache/gemeente-objecten/objecten.json ({ layers: { <sleutel>: [{ lon, lat, ...velden }] } }). build-city filtert en plaatst.
 const UA = 'GTA-Grunn/0.1 (hobbyproject; info@aquive.nl)';
 const OUT_DIR = '.cache/gemeente-objecten';
 const OUT = `${OUT_DIR}/objecten.json`;
-const WFS = 'https://maps.groningen.nl/geoserver/geo-data/ows';
+const WFS = 'https://maps.groningen.nl/geoserver/ows';
 
 export const LAYERS = Object.freeze({
   lichtmasten: 'geo-data:Lichtmasten gemeente Groningen',
@@ -18,6 +18,8 @@ export const LAYERS = Object.freeze({
   containersTextiel: 'geo-data:Containers_Textiel',
   fonteinen: 'geo-data:Fonteinen_gemeente_Groningen',
   laadpalen: 'geo-data:Laadpalen_gemeente_Groningen',
+  bruggen: 'geo-data:Bruggen_gemeente_Groningen',
+  parkeerautomaten: 'geo_info:Parkeerautomaten gemeente Groningen',
 });
 
 export function wfsUrl(layer, bbox = FETCH_BBOX) {

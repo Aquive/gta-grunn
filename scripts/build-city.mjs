@@ -28,6 +28,7 @@ import { enrichArtworks } from '../src/lib/kunstwerken.js';
 import { splitCity } from '../src/lib/cityTiles.js';
 import { treeFromRow, mergeTrees } from '../src/lib/gemeenteBomen.js';
 import { buildGemeenteObjecten } from '../src/lib/gemeenteObjectenBuild.js';
+import { matchBridges } from '../src/lib/gemeenteBruggen.js';
 import { buildVerkeersborden, bikeContraLines } from '../src/lib/verkeersborden.js';
 import { filterTrees } from '../src/lib/trees.js';
 import { buildHoogkerk, addHoogkerkRoofColors } from './hoogkerk-city.mjs';
@@ -301,6 +302,10 @@ async function main() {
   console.log(`bruggen: ${city.bridges.length}`);
   // Waterkant (canals.js, ramps.js): beweegbare bruggen, woonboten en de AHN-kalibratie van kades en brugdekken.
   console.log(`beweegbare brugstukken (OSM): ${markMovable(city.bridges, [...movableBridgeLines(merged), ...hk.movable])}`);
+  { // naam, soort en doorvaarthoogte uit de gemeentelaag (lib/gemeenteBruggen.js); zonder cache blijft het OSM
+    const f = '.cache/gemeente-objecten/objecten.json', rows = await access(f).then(() => true, () => false) ? JSON.parse(await readFile(f, 'utf8')).layers.bruggen : null;
+    console.log(rows ? `gemeentebruggen: ${JSON.stringify(matchBridges(rows, project, city.bridges))}` : 'LET OP: geen gemeentebruggen (npm run fetch:gemeente-objecten)');
+  }
   const nearWater = (b) => [[0, 0], [b.w / 2 + 1, 0], [-b.w / 2 - 1, 0], [0, b.w / 2 + 1], [0, -b.w / 2 - 1]]
     .some(([dx, dz]) => city.water.some((w) => inWater([b.x + dx, b.z + dz], w)));
   city.houseboats = [...extractHouseboats(merged, (x, z) => insideRing(ring, x, z)), ...hk.houseboats]

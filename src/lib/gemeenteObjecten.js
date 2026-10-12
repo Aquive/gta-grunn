@@ -5,6 +5,7 @@
  *   container { kind:'container', x, z, frac:'rest'|'glas'|'papier'|'textiel' } — ondergrondse afvalcontainer
  *   charger   { kind:'charger', x, z, rot }                                      — laadpaal
  *   fountain  { kind:'fountain', x, z, name? }
+ *   pmeter    { kind:'pmeter', x, z, rot }                                       — parkeerautomaat (voorkant naar de weg)
  * De bron kent geen masttype of hoogte; de stijl volgt uit de plek: klassiek (gietijzer, laag) binnen de binnenstad aan
  * gewone straten, 'highway' (hoge mast met arm) langs hoofdwegen, anders modern (galvaniseerd, arm over de weg).
  */
@@ -48,6 +49,11 @@ export function chargerFromRow(row, project, accept = () => true) {
   if (/verwijderd|niet operationeel|gedemonteerd/i.test(String(row.STATUS_LAADPAAL ?? ''))) return null;
   const p = localXZ(row, project, accept);
   return p && { kind: 'charger', ...p, rot: 0, src: 'gem' };
+}
+
+export function meterFromRow(row, project, accept = () => true) {
+  const p = localXZ(row, project, accept);
+  return p && { kind: 'pmeter', ...p, rot: 0, src: 'gem' };
 }
 
 export function fountainFromRow(row, project, accept = () => true) {
@@ -115,7 +121,7 @@ export function styleLamps(lamps, roads) {
   });
 }
 
-/** Laadpalen: voorkant naar de dichtstbijzijnde weg. */
+/** Laadpalen en parkeerautomaten: voorkant naar de dichtstbijzijnde weg. */
 export function orientChargers(chargers, roads) {
   const nearest = roadIndex(roads);
   return chargers.map((c) => {

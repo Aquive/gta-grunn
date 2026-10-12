@@ -360,7 +360,14 @@ export function buildCanals(city) {
       collisionPolygons.push(rectRing(rx, rz, br.rot, L, 0.15));
     }
     // ophaalbruggen: hameipalen en balans (één stel per naam)
-    if (/Herebrug|Visserbrug/.test(br.name ?? '') && !seen.has(br.name)) {
+    // soort uit de gemeentelaag (br.bt, lib/gemeenteBruggen.js): hameipalen alleen bij een ophaalbrug, bascule en draaibrug krijgen
+    // machinekasten (bascule aan het kopeinde bij het draaipunt, draaibrug midden op de pijler); zonder gegevens het oude gedrag
+    if (br.bt === 'b' || br.bt === 'd') {
+      if (br.p) for (const s of [1, -1]) {
+        const [x, z] = at(br.bt === 'b' ? -L / 2 + 1.2 : 0, s * (br.width / 2 + 0.9));
+        misc.push(prep(box(1.8, 1.5, 0.9, x, 0.75 + H, z, -br.rot), { color: '#686b6e' }));
+      }
+    } else if (br.bt ? br.bt === 'o' && br.p : /Herebrug|Visserbrug/.test(br.name ?? '') && !seen.has(br.name)) {
       seen.add(br.name);
       for (const s of [1, -1]) {
         const [x, z] = at(-L / 2 + 1, s * (br.width / 2 + 0.9));

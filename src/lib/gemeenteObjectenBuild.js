@@ -5,7 +5,7 @@
 import { filterTrees } from './trees.js';
 import { mergeTrees } from './gemeenteBomen.js';
 import { wallPointFromRow, spanPointFromRow, signalFromRow, edgeIndex, placeWallLamps, placeSpanLamps, mastFallbacks, mergeSignals } from './gevelLampen.js';
-import { lampFromRow, containerFromRow, chargerFromRow, fountainFromRow, styleLamps, orientChargers } from './gemeenteObjecten.js';
+import { lampFromRow, containerFromRow, chargerFromRow, fountainFromRow, meterFromRow, styleLamps, orientChargers } from './gemeenteObjecten.js';
 
 /** Een gemeentepunt telt pas als "op de rijbaan" als het meer dan dit (m) binnen de nominale wegrand ligt. */
 export const ROAD_MARGIN = 2.5;
@@ -49,6 +49,8 @@ export function buildGemeenteObjecten(layers, city, project, accept = () => true
   stats.containers = { kept: containers.kept.length, removed: containers.removed };
   const chargers = clean(conv(layers.laadpalen, chargerFromRow), 0);
   stats.chargers = { kept: chargers.kept.length, removed: chargers.removed };
+  const meters = clean(conv(layers.parkeerautomaten, meterFromRow), 0);
+  stats.meters = { kept: meters.kept.length, removed: meters.removed };
   const fountains = clean(conv(layers.fonteinen, fountainFromRow), 0);
   stats.fountains = { kept: fountains.kept.length, removed: fountains.removed };
 
@@ -60,7 +62,7 @@ export function buildGemeenteObjecten(layers, city, project, accept = () => true
 
   const props = [
     ...city.props.filter((p) => p.kind !== 'lamp' && p.kind !== 'signal'),
-    ...styled, ...containers.kept, ...orientChargers(chargers.kept, city.roads), ...fountains.kept,
+    ...styled, ...containers.kept, ...orientChargers(chargers.kept, city.roads), ...orientChargers(meters.kept, city.roads), ...fountains.kept,
     ...wall.lamps, ...span.lamps, ...sig.signals,
   ];
   return { props, stats };
