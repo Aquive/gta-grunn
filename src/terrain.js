@@ -196,7 +196,7 @@ function liftMesh(mesh, field, maxEdge) {
     attrs[name] = { array: a.array, itemSize: a.itemSize, normalized: a.normalized, ctor: a.array.constructor };
   }
   // onderdoorgangen (world.js zet userData.liftLow): onder het dek blijft de strook op maaiveld
-  const res = liftTriangles(pos.array, attrs, mesh.userData.liftLow && field.liftLow ? field.liftLow : field.lift, field.touches, maxEdge, field.deckEdge ? { test: field.deckEdge, edge: DECK_EDGE_CELL } : null);
+  const res = liftTriangles(pos.array, attrs, mesh.userData.liftLow && field.liftLow ? field.liftLow : field.lift, field.touches, maxEdge, field.deckEdge ? { test: field.deckEdge, edge: DECK_EDGE_CELL } : null, { grid: !!mesh.userData.liftGrid });
   if (!res.changed) return 0;
   const swap = (name, array) => {
     const a = target.attributes[name];

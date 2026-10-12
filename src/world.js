@@ -346,6 +346,12 @@ export function seedArray(ranges, seeds) {
   return out;
 }
 
+/** Laat terrain.js liftStatic deze mesh op een raster knippen i.p.v. 4-delen (lib/liftGeometry.js, optie grid). */
+function gridOnLift(mesh) {
+  if (mesh) mesh.userData.liftGrid = true;
+  return mesh;
+}
+
 function addIf(group, mesh) {
   if (mesh) group.add(mesh);
 }
@@ -419,7 +425,9 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   const legacyRuns = (r) => (r.drawRuns ? r.drawRuns.filter((_, k) => !r.runFill?.[k]) : [r.points]);
 
   // groen: procedureel gras per soort (aGrassKind: gazon, weiland, bos, sportveld, akker, struweel; grass.js)
-  addIf(group, merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', GREEN_VARIANT.osm), 'osm-groen'));
+  // gridOnLift: op opritten raster-knippen (terrain.js liftStatic); 4-deling maakt van de lange earcut-reepjes van grote
+  // weides honderdduizenden stukjes
+  addIf(group, gridOnLift(merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', GREEN_VARIANT.osm), 'osm-groen')));
 
   const waterMat = new THREE.MeshStandardMaterial({ color: WATER_COLOR, roughness: 0.15, metalness: 0.3, normalMap: waterNormalTexture(), normalScale: new THREE.Vector2(0.15, 0.15) });
   const waterGeos = [];
@@ -432,7 +440,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   const waterMesh = merged(waterGeos, waterMat, 'water');
   const level = createWaterLevel(city.quayDrop); // waterpeil uit AHN (lib/waterLevel.js), anders overal WATER
   if (waterMesh && !level.constant) { // fijn verdelen (≤ 20 m) en elke vertex op het peil van zijn plek
-    const res = liftTriangles(waterMesh.geometry.attributes.position.array, {}, (x, z) => level(x, z) - WATER_Y, () => true, 20);
+    const res = liftTriangles(waterMesh.geometry.attributes.position.array, {}, (x, z) => level(x, z) - WATER_Y, () => true, 20, null, { grid: 20 }); // raster 20 m: het peil (25 m-rooster, glad) volgt het ruim
     waterMesh.geometry = new THREE.BufferGeometry();
     waterMesh.geometry.setAttribute('position', new THREE.BufferAttribute(res.pos, 3));
   }
@@ -465,8 +473,8 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   // Bestrating (src/lib/paving.js, applyPaving in main.js): kinderkopjes, winkelklinker en visgraat delen per laag
   // één merge en één materiaal (pavingMaterial kiest per vertex), dus geen extra draw calls.
   const cobbleTex = cobbleTexture();
-  addIf(group, merged(city.plazas.filter((p) => !p.hidden).map((p) => pavedGeometry(uniform(flatPolygon(p.polygon, PLAZA), true), p.paving ?? 'cobble', { angle: p.pavingAngle })),
-    wetRoad(pavingMaterial(cobbleTex), 'PLAZA'), 'osm-pleinen'));
+  addIf(group, gridOnLift(merged(city.plazas.filter((p) => !p.hidden).map((p) => pavedGeometry(uniform(flatPolygon(p.polygon, PLAZA), true), p.paving ?? 'cobble', { angle: p.pavingAngle })),
+    wetRoad(pavingMaterial(cobbleTex), 'PLAZA'), 'osm-pleinen')));
 
   // Kinderkopjes: wegen/voetpaden met surface sett/cobblestone/paving_stones; winkelklinker/visgraat volgens r.paving.
   const textured = (r) => (r.group === 'road' || r.group === 'pedestrian') && (r.paving || COBBLE_SURFACES.has(r.surface));
