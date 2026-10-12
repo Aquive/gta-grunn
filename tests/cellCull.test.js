@@ -67,6 +67,25 @@ describe('cullInstancesByCell met LOD-paar', () => {
   });
 });
 
+describe('LOD-hysterese', () => {
+  it('wisselt voorbij dist naar ver en pas binnen distNear terug, per instance', () => {
+    const near = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), 3);
+    const far = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), near.material, 3);
+    far.count = 0;
+    near.userData.lodFar = { mesh: far, dist: 70, distNear: 62 };
+    [0, 65, 600].forEach((x, i) => near.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 0, 0)));
+    const ctl = cullInstancesByCell(near, { cell: 200 });
+    const fr = [frustumAround(300, 0, 800)];
+    const at = (x) => { ctl.update(fr, new THREE.Vector3(x, 0, 0)); return [near.count, far.count]; };
+    expect(at(0)).toEqual([2, 1]);     // 65 m: nabij; 600 m: ver
+    expect(at(-6)).toEqual([1, 2]);    // 71 m: ver
+    expect(at(-3)).toEqual([1, 2]);    // 68 m: blijft ver (hysterese)
+    expect(at(0)).toEqual([1, 2]);     // 65 m: blijft ver
+    expect(at(4)).toEqual([2, 1]);     // 61 m: weer nabij
+    expect(at(0)).toEqual([2, 1]);     // 65 m: blijft nabij
+  });
+});
+
 describe('batchByCell', () => {
   it('splitst een samengevoegde mesh in cellen, zelfde driehoeken, op dezelfde plek in de ouder', () => {
     const a = new THREE.PlaneGeometry(10, 10).rotateX(-Math.PI / 2).translate(50, 0, 50), b = new THREE.PlaneGeometry(10, 10).rotateX(-Math.PI / 2).translate(550, 0, 50);

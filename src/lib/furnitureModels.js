@@ -122,7 +122,29 @@ export function highwayLampGeometry() {
   ]);
 }
 
-export const LAMP_FAR_GEOMETRIES = Object.freeze({ classic: classicLampFarGeometry });
+/** Verre variant van de moderne lantaarn: conische mast (5 zijden), arm en armatuur als dozen, gloeiend lichtvlak. */
+export function modernLampFarGeometry() {
+  const steel = '#8a9094', housing = '#767c81';
+  return merge([
+    paint(new THREE.CylinderGeometry(0.06, 0.1, 5.6, 5, 1, true).translate(0, 2.9, 0), steel),
+    box(0.75, 0.06, 0.08, 0.3, 5.9, 0, steel), // gebogen arm als rechte balk
+    box(1.0, 0.1, 0.34, 1.2, 5.95, 0, housing),
+    box(0.9, 0.012, 0.26, 1.2, 5.895, 0, GLOW),
+  ]);
+}
+
+/** Verre variant van de wegmast. */
+export function highwayLampFarGeometry() {
+  const steel = '#7f858a', housing = '#6f757a';
+  return merge([
+    paint(new THREE.CylinderGeometry(0.075, 0.12, 8.5, 5, 1, true).translate(0, 4.3, 0), steel),
+    tube([0, 8.4, 0], [2.0, 9.12, 0], 0.045, steel, 4),
+    box(1.25, 0.12, 0.44, 2.2, 9.1, 0, housing),
+    box(1.12, 0.014, 0.34, 2.2, 9.035, 0, GLOW),
+  ]);
+}
+
+export const LAMP_FAR_GEOMETRIES = Object.freeze({ classic: classicLampFarGeometry, modern: modernLampFarGeometry, highway: highwayLampFarGeometry });
 export const LAMP_GEOMETRIES = Object.freeze({ classic: classicLampGeometry, modern: modernLampGeometry, highway: highwayLampGeometry });
 
 // ---- Gevel- en kabelverlichting (gemeente: wandverlichting, overspanningsverlichting) --------------------------------
