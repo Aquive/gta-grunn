@@ -15,8 +15,8 @@ function clipLongest(pts, b, m) {
 }
 
 /**
- * Spoor en perrons uit OSM: railway=rail (geen tunnel) als lijn {kind:'rail', points},
- * gesloten railway=platform als {kind:'platform', polygon}. Punten buiten bounds + marge vallen weg.
+ * Spoor en perrons uit OSM: railway=rail (geen tunnel) als lijn {kind:'rail', points, track?} (track = railway:track_ref),
+ * gesloten railway=platform als {kind:'platform', polygon, ref?}. Punten buiten bounds + marge vallen weg.
  * @param {(node) => [number, number]} toXZ
  */
 export function extractRailways(data, toXZ, bounds, margin = 40) {
@@ -30,9 +30,11 @@ export function extractRailways(data, toXZ, bounds, margin = 40) {
     const pts = nodes.map((n) => toXZ(n).map(r1));
     if (kind === 'rail') {
       const c = clipLongest(pts, bounds, margin);
-      if (c.length >= 2) out.push({ kind, points: c });
+      const track = w.tags['railway:track_ref']; // spoornummer langs het perron (lib/trainTrack.js)
+      if (c.length >= 2) out.push(track ? { kind, points: c, track } : { kind, points: c });
     } else if (isClosed(pts) && clipLongest(pts, bounds, margin).length === pts.length) {
-      out.push({ kind, polygon: pts });
+      const ref = w.tags.ref ?? w.tags.local_ref;
+      out.push(ref ? { kind, polygon: pts, ref } : { kind, polygon: pts });
     }
   }
   return out;
