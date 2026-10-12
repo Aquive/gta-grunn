@@ -16,7 +16,7 @@ import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
 import { createVehicleSwap } from './vehicles.js';
 import { createInteractions } from './interactions.js';
 import { createFootprintIndex, clearDistance } from './lib/facadeAnchors.js';
-import { abriItems, facadeItems, plateItems, bannerItems, kunstItems } from './lib/interactSources.js';
+import { abriItems, facadeItems, plateItems, bannerItems, kunstItems, bridgeItems } from './lib/interactSources.js';
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
 import { createSky, skyEnvironment } from './sky.js';
 import { createDayCycle } from './daycycle.js';
@@ -511,6 +511,7 @@ async function main() {
     interact.registry.addMany(plateItems(furniture.plates ?? [], groundY));
     interact.registry.addMany(bannerItems(students.layouts ?? [], groundY));
     interact.registry.addMany(kunstItems(kunst.items, groundY));
+    interact.registry.addMany(bridgeItems(city.bridges ?? [], groundY));
   }
   lt('interact');
   const helpOverlay = createHelpOverlay({ dev: import.meta.env.DEV });

@@ -6,6 +6,7 @@ import { departureText } from './departures.js';
 import { t } from '../strings.js';
 import { framingForHeight } from './viewMode.js';
 import { artInfo, artFraming } from './kunstItems.js';
+import { BRIDGE_KIND_NL } from './gemeenteBruggen.js';
 import { createFootprintIndex, facadeAnchors } from './facadeAnchors.js';
 
 /** Lokale abri-offset (lx, lz) en richting (0,±1) → wereld, voor een abri op (ax, az) met draaiing `face` (rad, om y). */
@@ -119,6 +120,26 @@ export function kunstItems(arts, groundY) {
     return {
       id: `kunst:${i}`, x: a.x, z: a.z, y: groundY(a.x, a.z), nx: Math.sin(a.rot ?? 0), nz: Math.cos(a.rot ?? 0),
       label: info.titel, verb: t('view.look'), kind: 'kunstwerk', range: 4.5, framing: artFraming(a), info: () => info,
+    };
+  });
+}
+
+/**
+ * Bruggen met gemeentegegevens (city.bridges met `p`: het primaire stuk van elke gemeentebrug): naam, soort en doorvaarthoogte.
+ * Camera staat naast de brug (loodrecht op het dek).
+ */
+export function bridgeItems(bridges, groundY) {
+  return bridges.filter((b) => b.p && b.bt).map((b, i) => {
+    const kind = BRIDGE_KIND_NL[b.bt], nx = -Math.sin(b.rot), nz = Math.cos(b.rot);
+    const name = b.gn || t('view.bridgeUnnamed'), h = b.dh ? String(b.dh).replace('.', ',') : null;
+    const info = {
+      titel: t('view.bridgeTitle', { name }),
+      omschrijving: [t('view.bridgeText', { kind: kind.charAt(0).toUpperCase() + kind.slice(1) }), h && t('view.bridgeClear', { h })].filter(Boolean).join(' '),
+      bouwjaar: null, architect: null, rijksmonument: null, bron: t('view.bridgeSrc'), licentie: t('view.bridgeLic'),
+    };
+    return {
+      id: `brug:${i}`, x: b.x, z: b.z, y: groundY(b.x, b.z), nx, nz, label: t('view.bridgeLabel', { name }), verb: t('view.look'), kind: 'brug', range: Math.max(8, b.length / 2 + 3),
+      framing: { dist: Math.max(9, b.length * 0.8), height: 3, lookY: 0.5, fov: 60 }, info: () => info,
     };
   });
 }
