@@ -11,6 +11,7 @@ import { createWaterLevel } from './lib/waterLevel.js';
 import { createSurfaceIndex } from './lib/surface.js';
 import { createWaterIndex } from './lib/rampGround.js';
 import { buildHouseboats } from './houseboats.js';
+import { groupKind, movableBridgeParts, railingParts } from './lib/bridgeModels.js';
 import { museumSolids } from './landmarks-south.js';
 
 // Gracht ligt verdiept (waterpeil uit lib/waterLevel.js, standaard WATER ≈ −2,0 m; met AHN 1,5–3 m onder de kade):
@@ -97,6 +98,30 @@ function quad(p0, p1, p2, p3) {
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...p0, ...p1, ...p2, ...p0, ...p2, ...p3]), 3));
   g.computeVertexNormals();
   return g;
+}
+
+/** Box zonder boven- en onderkant (spijlen: 8 i.p.v. 12 driehoeken), zelfde assen als box(). */
+function openBox(w, h, d, x, y, z, rotY = 0) {
+  const t = template(`box ${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+  const keep = (a) => { const n = a.itemSize, src = a.array, out = new Float32Array(24 * n); out.set(src.subarray(0, 12 * n), 0); out.set(src.subarray(24 * n, 36 * n), 12 * n); return new THREE.BufferAttribute(out, n); };
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', keep(t.attributes.position));
+  g.setAttribute('normal', keep(t.attributes.normal));
+  g.rotateY(rotY);
+  g.translate(x, y, z);
+  return g;
+}
+
+/** Onderdelen uit lib/bridgeModels.js (box/cyl in wereldcoördinaten) → vertexkleur-geometrie. */
+function partGeos(boxes = [], cyls = []) {
+  const out = [];
+  for (const b of boxes) out.push(prep((b.open ? openBox : box)(b.w, b.h, b.d, b.x, b.y, b.z, -b.rot), { color: b.color }));
+  for (const c of cyls) {
+    const g = template(`cyl ${c.r},${c.h},${c.seg}`, () => new THREE.CylinderGeometry(c.r, c.r, c.h, c.seg));
+    g.translate(c.x, c.y, c.z);
+    out.push(prep(g, { color: c.color }));
+  }
+  return out;
 }
 
 function mesh(geos, material) {
@@ -341,6 +366,29 @@ export function buildCanals(city) {
   const supports = bridgeSupports(bridges, wetIndex.inWater);
   const perPiece = new Set(supports.filter((g) => g.fallback).flatMap((g) => g.members));
   const seen = new Set();
+  // beweegbare bruggen met een soort uit de gemeentelaag (basculebrug/draaibrug): eigen model per groep (lib/bridgeModels.js)
+  const modelOf = new Map(); // stukindex → model van zijn groep
+  for (const g of supports) {
+    const kind = g.fallback ? null : groupKind(g, bridges);
+    if (!kind) continue;
+    const Hg = field.ramps[g.members[0]]?.H ?? 0, slabTop = SLAB_TOP + Hg;
+    const surf = (x, z) => flat(x, z) + field.lift(x, z);
+    const name = g.members.map((i) => bridges[i]).find((b) => b.gn)?.gn ?? bridges[g.members[0]].name ?? '';
+    const model = movableBridgeParts(g, kind, {
+      H: Hg, level, name,
+      deckTop: (x, z) => Math.max(surf(x, z), slabTop),
+      groundAt: surf,
+      inWater: wetIndex.inWater,
+      blocked: (x, z) => inBuilding(x, z) || flat(x, z) === ROAD,
+    });
+    if (!model) continue;
+    stats.movableModels = (stats.movableModels ?? 0) + 1;
+    stats.bridgeHouses = (stats.bridgeHouses ?? 0) + model.collision.length;
+    misc.push(...partGeos(model.boxes, model.cyls));
+    collisionPolygons.push(...model.collision);
+    for (const i of g.members) modelOf.set(i, model);
+    model.group = g;
+  }
   bridges.forEach((br, bi) => {
     const H = field.ramps[bi]?.H ?? 0;
     const along = [Math.cos(br.rot), Math.sin(br.rot)], side = [-Math.sin(br.rot), Math.cos(br.rot)];
@@ -350,19 +398,25 @@ export function buildCanals(city) {
       const [dx, dz] = at(0, 0);
       misc.push(prep(box(L, 0.2, br.width, dx, DECK - 0.1 + H, dz, -br.rot), { color: '#3a3a3c' })); // bovenkant DECK: niet in het rijbaanvlak
     }
+    const model = modelOf.get(bi);
+    // beweegbare brug met model: stalen hekwerk met spijlen in de brugkleur op dezelfde lijnen (zelfde botsing)
+    if (model) misc.push(...partGeos(railingParts(br, () => RAIL_BASE_Y + H, model.pal)));
     for (const s of [1, -1]) {
+      const [rx, rz] = at(0, s * off);
+      collisionPolygons.push(rectRing(rx, rz, br.rot, L, 0.15));
+      if (model) continue;
       for (let a = -L / 2; a <= L / 2 + 0.01; a += 1.5) {
         const [x, z] = at(a, s * off);
         rails.push(prep(box(0.08, 1.0, 0.08, x, RAIL_BASE_Y + H + 0.5, z)));
       }
-      const [rx, rz] = at(0, s * off);
       rails.push(prep(box(L, 0.06, 0.08, rx, RAIL_BASE_Y + H + 1.03, rz, -br.rot)));
-      collisionPolygons.push(rectRing(rx, rz, br.rot, L, 0.15));
     }
     // ophaalbruggen: hameipalen en balans (één stel per naam)
     // soort uit de gemeentelaag (br.bt, lib/gemeenteBruggen.js): hameipalen alleen bij een ophaalbrug, bascule en draaibrug krijgen
     // machinekasten (bascule aan het kopeinde bij het draaipunt, draaibrug midden op de pijler); zonder gegevens het oude gedrag
-    if (br.bt === 'b' || br.bt === 'd') {
+    if (model) {
+      // model (lib/bridgeModels.js) vervangt kasten en hameipalen
+    } else if (br.bt === 'b' || br.bt === 'd') {
       if (br.p) for (const s of [1, -1]) {
         const [x, z] = at(br.bt === 'b' ? -L / 2 + 1.2 : 0, s * (br.width / 2 + 0.9));
         misc.push(prep(box(1.8, 1.5, 0.9, x, 0.75 + H, z, -br.rot), { color: '#686b6e' }));
@@ -418,7 +472,7 @@ export function buildCanals(city) {
         coping.push(prep(box(1.75, 0.12, 0.85, kx, slabTop + 0.36, kz, -rot)));
       }
     }
-    for (const p of g.piers) {
+    for (const p of modelOf.get(g.members[0])?.skipPiers ? [] : g.piers) { // beweegbaar model: eigen pijler/kelder
       const [cx, cz] = g.at(p.a, sm);
       wall.push(worldUv(prep(shapeBox(box(0.9, 1, g.width + 0.4, cx, 0, cz, -rot), () => slabTop + 0.01, foot), { uv: true })));
       coping.push(prep(box(1.1, 0.2, g.width + 0.6, cx, slabTop - 0.1, cz, -rot)));
