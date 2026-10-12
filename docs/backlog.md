@@ -75,6 +75,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Echt streamen van tegels (fase B): ontwerp in `fix-streamen-report.md` — `buildings-<tegel>.bin`, randtegels in idle/bij `createTileCuller`, `world.addTile`; Hoogkerk-tegels maar ~9% van de bytes, echte winst vraagt de kern op te knippen. buildings.bin is nu v6 (3,2 MB); decoderen ~10 ms extra op de hoofdthread (kan naar een worker).
 
 ## Vragen aan de gebruiker
+- Treinen in echte tijd (aanrijden ~1 min, ≥25 s stilstand, ~55 van 544 ritten/werkdag, ~6 tegelijk): akkoord?
+- Bruggen: echte kleuren en scharnierkant per brug (nu zelf gekozen)?
 - Warenmarkt: staan er sinds 2022 nog kramen op de Grote Markt, of alleen Vismarkt/A-Kerkhof?
 - Meer fps overdag kan alleen met zichtbaar verschil: zachtere/goedkopere schaduw (VSM 3,4 ms), pixelratio 2→1,5 (3,5 ms) of MSAA uit. Welke mag?
 - Mapillary-licentie (CC BY-SA): mogen afgeleide gevelkleuren/foto's mee in de publieke versie?
