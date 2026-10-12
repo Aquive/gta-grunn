@@ -99,5 +99,33 @@ export function createPlacer(roads, buildings) {
     return [best[0] + (dx / l) * OUT_OFFSET, best[1] + (dz / l) * OUT_OFFSET];
   }
 
-  return { road, onRoadway, toRoadside, pushOut, footprintAt };
+  /**
+   * Dichtstbijzijnde gevel binnen `reach` m (ook vanuit een punt in het pand): {x, z (punt op de gevel), nx, nz (uitwaartse
+   * normaal), dist} of null.
+   */
+  function nearestWall(x, z, reach = 3) {
+    let best = null;
+    for (let cx = Math.floor((x - reach) / CELL); cx <= Math.floor((x + reach) / CELL); cx++) {
+      for (let cz = Math.floor((z - reach) / CELL); cz <= Math.floor((z + reach) / CELL); cz++) {
+        for (const { ring, box } of grid.get(gk(cx, cz)) ?? []) {
+          if (x < box.minX - reach || x > box.maxX + reach || z < box.minZ - reach || z > box.maxZ + reach) continue;
+          for (let i = 0; i < ring.length - 1; i++) {
+            const a = ring[i], b = ring[i + 1];
+            const ex = b[0] - a[0], ez = b[1] - a[1], l2 = ex * ex + ez * ez;
+            if (!l2) continue;
+            const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / l2));
+            const qx = a[0] + t * ex, qz = a[1] + t * ez, d = Math.hypot(qx - x, qz - z);
+            if (d >= reach || (best && d >= best.dist)) continue;
+            const l = Math.sqrt(l2);
+            let nx = ez / l, nz = -ex / l;
+            if (pointInPolygon([qx + nx * 0.3, qz + nz * 0.3], ring)) { nx = -nx; nz = -nz; }
+            best = { x: qx, z: qz, nx, nz, dist: d };
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  return { road, onRoadway, toRoadside, pushOut, footprintAt, nearestWall };
 }

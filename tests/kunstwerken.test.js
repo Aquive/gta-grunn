@@ -155,3 +155,87 @@ describe('geometrie en buildKunst', () => {
     for (const a of k.items) expect(placer.onRoadway(a.x, a.z)).toBe(false);
   });
 });
+
+describe('eigen silhouetten', () => {
+  it('bekende beelden op naam of qid', () => {
+    expect(artShape({ type: 'bust', name: 'Aletta Jacobs' })).toBe('aletta');
+    expect(artShape({ type: 'bust', name: 'Carl von Rabenhaupt' })).toBe('rabenhaupt');
+    expect(artShape({ type: 'sculpture', name: 'Meeuw', qid: 'Q83969202' })).toBe('meeuw');
+    expect(artShape({ type: 'sculpture', qid: 'Q83969202' })).toBe('meeuw');
+    expect(artShape({ type: 'statue', name: 'Veulen' })).toBe('veulen');
+    expect(artShape({ type: 'sculpture', name: 'Wuivend Riet' })).toBe('riet');
+    expect(artShape({ type: 'bust', name: 'Beeld voor de Vishoek' })).toBe('bust');
+    expect(artMaterial({ type: 'bust', name: 'Aletta Jacobs' })).toBe('brons');
+    expect(artMaterial({ type: 'sculpture', name: 'Wuivend Riet' })).toBe('cortenstaal');
+  });
+  it('geometrie van elk silhouet is gekleurd, staat op de grond en verschilt van de generieke vorm', () => {
+    const c = { sokkel: ART_COLOURS.sokkel, beeld: ART_COLOURS.brons };
+    const generic = artGeometry('bust', c).attributes.position.count;
+    for (const s of ['aletta', 'rabenhaupt', 'meeuw', 'veulen', 'riet', 'wallplate']) {
+      const g = artGeometry(s, c, 0.4);
+      g.computeBoundingBox();
+      expect(g.attributes.color.count).toBe(g.attributes.position.count);
+      expect(g.boundingBox.min.y).toBeGreaterThanOrEqual(-0.01);
+      expect(g.boundingBox.max.y).toBeGreaterThan(1.5);
+    }
+    expect(artGeometry('aletta', c).attributes.position.count).not.toBe(generic);
+    const r = artGeometry('rabenhaupt', c); r.computeBoundingBox();
+    expect(r.boundingBox.max.y).toBeGreaterThan(3.5);
+  });
+  it('het Peerd is lichter en warmer brons', () => {
+    expect(ART_COLOURS.brons).not.toBe('#5b4a2e');
+    const n = parseInt(ART_COLOURS.brons.slice(1, 3), 16);
+    expect(n).toBeGreaterThan(0x6a);
+  });
+});
+
+describe('kunstwerk als way', () => {
+  const D = 0.00004;
+  const wayXml = `<osm>
+   <node id="1" lat="${lat}" lon="${lon}"/><node id="2" lat="${lat}" lon="${lon + 3 * D}"/><node id="3" lat="${lat + D}" lon="${lon + 3 * D}"/><node id="4" lat="${lat + D}" lon="${lon}"/>
+   <way id="9"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>${tag('tourism', 'artwork')}${tag('artwork_type', 'sculpture')}${tag('name', 'Wuivend Riet')}</way>
+   <way id="10"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="1"/>${tag('tourism', 'artwork')}${tag('artwork_type', 'architecture')}</way>
+  </osm>`;
+  it('middelpunt en omvang van de way; architecture valt af', () => {
+    const props = extractProps(parseOsmXml(wayXml), [], bounds).filter((p) => p.kind === 'kunst');
+    expect(props).toHaveLength(1);
+    expect(props[0]).toMatchObject({ name: 'Wuivend Riet', type: 'sculpture' });
+    expect(props[0].sz).toBeGreaterThanOrEqual(4);
+    expect(Math.abs(props[0].x)).toBeLessThan(10);
+  });
+  it('dubbel met een node-kunstwerk in de buurt geeft er een', () => {
+    const both = wayXml.replace('</osm>', `<node id="20" lat="${lat + D / 2}" lon="${lon + 1.5 * D}">${tag('tourism', 'artwork')}${tag('artwork_type', 'sculpture')}${tag('name', 'Wuivend Riet')}</node></osm>`);
+    expect(extractProps(parseOsmXml(both), [], bounds).filter((p) => p.kind === 'kunst')).toHaveLength(1);
+  });
+});
+
+describe('mozaïek en muurschildering tegen de gevel', () => {
+  const roads = [{ id: 1, group: 'road', width: 8, points: [[-50, 0], [50, 0]] }];
+  const buildings = [{ footprint: [[20, 10], [30, 10], [30, 20], [20, 20], [20, 10]] }];
+  const placer = createPlacer(roads, buildings);
+  it('binnen 3 m van een gevel: tegen de gevel, voorkant van het pand af', () => {
+    const [a] = placeArtworks([{ kind: 'kunst', type: 'mural', x: 25, z: 8 }], placer); // 2 m onder de zuidgevel (z = 10)
+    expect(a.wall).toBe(1);
+    expect(a.z).toBeCloseTo(9.96, 1);
+    expect(a.x).toBeCloseTo(25, 1);
+    expect(Math.cos(a.rot)).toBeLessThan(-0.99); // kijkt naar -z, de straat op
+    expect(placer.footprintAt(a.x, a.z)).toBeNull();
+  });
+  it('mozaïek vanuit een punt in het pand komt ook op de gevel', () => {
+    const [a] = placeArtworks([{ kind: 'kunst', type: 'mosaic', x: 20.5, z: 15 }], placer);
+    expect(a.wall).toBe(1);
+    expect(a.x).toBeCloseTo(19.96, 1);
+    expect(Math.sin(a.rot)).toBeLessThan(-0.99); // kijkt naar -x
+  });
+  it('verder dan 3 m: vrijstaand bord zoals voorheen', () => {
+    const [a] = placeArtworks([{ kind: 'kunst', type: 'mural', x: 25, z: 5.5 }], placer);
+    expect(a.wall).toBeUndefined();
+  });
+  it('buildKunst: wandplaat krijgt geen botsvlak en blijft binnen 2 meshes', () => {
+    const city = { roads, buildings, props: [{ kind: 'kunst', type: 'mural', x: 25, z: 8 }, { kind: 'kunst', type: 'statue', x: 0, z: 10 }] };
+    const k = buildKunst(city);
+    expect(k.items).toHaveLength(2);
+    expect(k.collisionPolygons).toHaveLength(1);
+    expect(k.group.children.length).toBeLessThanOrEqual(2);
+  });
+});

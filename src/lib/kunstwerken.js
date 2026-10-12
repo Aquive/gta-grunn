@@ -2,6 +2,7 @@
 
 /** Soorten die we als 3D-prop tekenen; graffiti, street_art, architecture (paviljoenen), vase e.d. vallen af. */
 export const ART_TYPES = Object.freeze(['statue', 'bust', 'sculpture', 'installation', 'mosaic', 'mural']);
+export const WALL_REACH = 3; // m: mozaïek/muurschildering binnen deze afstand van een gevel hangt aan de gevel
 export const PEERD_QID = 'Q2676704';
 
 /** Eerste jaartal (4 cijfers) uit een OSM `start_date` ("1984-09-24", "~1950", "C20" → null). */
@@ -61,9 +62,24 @@ export function enrichArtworks(props, items) {
 /** Het Peerd van Ome Loeks (eigen silhouet): op Wikidata-nummer of naam. */
 export const isPeerd = (a) => a.qid === PEERD_QID || /peerd van ome loeks/i.test(a.name ?? '');
 
-/** Vormfamilie: 'peerd' | 'statue' | 'bust' | 'sculpture' | 'installation' | 'plate' (mosaic/mural). */
+/** Beelden met een eigen silhouet: naam of Wikidata-nummer → vorm (Aletta Jacobs, Carl von Rabenhaupt, Meeuw, Veulen, Wuivend Riet). */
+const SIGNATURE = [
+  ['aletta', /aletta jacobs/i, null],
+  ['rabenhaupt', /rabenhaupt/i, null],
+  ['meeuw', /^meeuw$/i, 'Q83969202'],
+  ['veulen', /^veulen$/i, 'Q2326399'],
+  ['riet', /wuivend riet/i, null],
+];
+export function signatureShape(a) {
+  for (const [shape, re, q] of SIGNATURE) if (re.test(a.name ?? '') || (q && a.qid === q)) return shape;
+  return null;
+}
+
+/** Vormfamilie: 'peerd' | eigen silhouet (zie signatureShape) | 'statue' | 'bust' | 'sculpture' | 'installation' | 'plate' (mosaic/mural). */
 export function artShape(a) {
   if (isPeerd(a)) return 'peerd';
+  const sig = signatureShape(a);
+  if (sig) return sig;
   return a.type === 'mosaic' || a.type === 'mural' ? 'plate' : a.type;
 }
 
@@ -73,6 +89,9 @@ export function artMaterial(a) {
   if (/bronze|brons|messing|brass|copper/.test(m)) return 'brons';
   if (/stone|granit|marble|limestone|concrete|ceramic|sandstone/.test(m)) return 'steen';
   if (/steel|iron|metal|glass/.test(m)) return 'cortenstaal';
+  const sig = signatureShape(a);
+  if (sig === 'riet') return 'cortenstaal';
+  if (sig || isPeerd(a)) return 'brons';
   return a.type === 'statue' || a.type === 'bust' ? 'brons' : a.type === 'installation' ? 'cortenstaal' : 'steen';
 }
 
@@ -87,6 +106,16 @@ export const artSeed = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) 
 export function placeArtworks(list, placer) {
   const out = [];
   for (const a of list) {
+    if ((a.type === 'mosaic' || a.type === 'mural') && placer.nearestWall) { // tegen de dichtstbijzijnde gevel binnen WALL_REACH
+      const w = placer.nearestWall(a.x, a.z, WALL_REACH);
+      if (w) {
+        const x = w.x + w.nx * 0.04, z = w.z + w.nz * 0.04;
+        if (!placer.onRoadway(x, z)) {
+          out.push({ ...a, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, rot: Math.round(Math.atan2(w.nx, w.nz) * 100) / 100, wall: 1 });
+          continue;
+        }
+      }
+    }
     let [x, z] = placer.pushOut(a.x, a.z);
     let t = placer.toRoadside(x, z);
     if (placer.onRoadway(x, z)) { [x, z] = placer.pushOut(t.x, t.z); }
