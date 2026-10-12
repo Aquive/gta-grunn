@@ -69,6 +69,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 
 ## Zwaar
+- [ ] **[G]** Reclame- en uitingensysteem (`docs/gta-grunn-reclame-en-uitingen-systeem.md`): eerst document bijwerken (gedeelde posteratlas i.p.v. texture per poster, cellCull i.p.v. chunks, relatieve assetpaden, abri-verhouding 1185:1750, herkomst/licentie per asset, draw-call-/geheugenbudget, lantaarn-LOD/omrijden, verkiezingsborden aan speldatum), dan Fase A (abri → Surface/CampaignRegistry) en Fase B (lantaarnpaalposter, reclamezuil, verkiezingsbord, billboard).
 - [ ] Fase B-voorbereiding rest (`fix-loadcache-report.md`): verkeersgraaf in `traffic.js` moet bij nieuwe wegen herbouwd; `city.quayDrop` niet per tegel en waterpeil vastgehouden in `surface.js`/`world.js`/`canals.js`/`context.js`; `createSiteIndex`/`createFootprintIndex` in main.js vastgehouden — afnemers moeten via `addTile`-callbacks verversen. Caches zelf: `cityEpoch()`/`invalidateCityCaches()` (`lib/cityVersion.js`).
 - [ ] Echt streamen van tegels (fase B): ontwerp in `fix-streamen-report.md` — `buildings-<tegel>.bin`, randtegels in idle/bij `createTileCuller`, `world.addTile`; Hoogkerk-tegels maar ~9% van de bytes, echte winst vraagt de kern op te knippen. buildings.bin is nu v6 (3,2 MB); decoderen ~10 ms extra op de hoofdthread (kan naar een worker).
 
