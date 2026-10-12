@@ -10,7 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 ## Licht
-- [ ] (agent `brugnacht`, Sonnet) Brugmodellen (`lib/bridgeModels.js`, 11 bruggen): Trompbrug valt terug op oud model; scharnierkant en kleur per brug zijn gekozen, niet echt (tabel per naam als gebruiker kleuren aanlevert); Herebrug-klapdeel kort (~10 m water in data); lampen geven 's nachts geen licht; naden niet van bovenaf bekeken; +47k driehoeken (spijlafstand 0,2→0,3 m kan).
+- [ ] Brugmodellen (`lib/bridgeModels.js`, 11 bruggen): Trompbrug valt terug (water 33 m loopt door voorbij brug, `bridgeSupports` vindt geen oever — vraagt dek/weg buiten OSM-stuk); scharnierkant en kleur per brug gekozen, niet echt; Herebrug-klapdeel kort (~10 m water in data); naden niet zichtbaar van bovenaf; verkeerslichten uit (`ROAD_LIGHTS_ON`).
 - [ ] Bruggen (gemeente, 28/60 gekoppeld): niet in beeld bekeken (`?x=245.9&z=760.2` Herebrug, E); stukken onder Emmasingel/Eeldersingel heten 'Eelderbrug' (mogelijk foute match); geen brugnaambordje; bascule/draaibrug alleen machinekasten.
 - [ ] Lantaarn-LOD (`?lampenlod=0`, 70/63 m hysterese): gloed verre lampen 's nachts niet apart gecontroleerd; verre lampen werpen geen schaduw meer.
 - [ ] Na middernacht: busvloot houdt het aantal bussen van bij het laden (alleen frequentie/keertijd schuift mee via `setBusFrequencies`) — zondag→maandag geeft geen extra bussen. Volgers-op-dek-fix (`surfaceAlong` in crowd.js) alleen met mock getest. Herkomst/licentie abri-poster `ptt-tegenwind.webp` vastleggen (L7).
