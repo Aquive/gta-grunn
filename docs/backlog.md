@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 ## Licht
+- [ ] Markt (`lib/marketSchedule.js`): kramen di/vr/za 6:00–18:30, niet op feestdagen; bron CVDR652586 (versie 2021, vervallen per 21-07-2026, geen opvolger gevonden); koopjesmarkten wo/do/zo niet gedaan; `setOpen` elke frame aangeroepen (goedkoop houden). Niet in beeld bekeken.
 - [ ] RDW-autokleuren: landelijke verdeling (geen regio in RDW); wit bij bestelauto's/MPV's blijft aanname; niet in beeld bekeken (`?x=0&z=0`).
 - [ ] Brugmodellen (`lib/bridgeModels.js`, 11 bruggen): Trompbrug valt terug (water 33 m loopt door voorbij brug, `bridgeSupports` vindt geen oever — vraagt dek/weg buiten OSM-stuk); scharnierkant en kleur per brug gekozen, niet echt; Herebrug-klapdeel kort (~10 m water in data); naden niet zichtbaar van bovenaf; verkeerslichten uit (`ROAD_LIGHTS_ON`).
 - [ ] Bruggen (gemeente, 28/60 gekoppeld): niet in beeld bekeken (`?x=245.9&z=760.2` Herebrug, E); stukken onder Emmasingel/Eeldersingel heten 'Eelderbrug' (mogelijk foute match); geen brugnaambordje; bascule/draaibrug alleen machinekasten.
@@ -56,9 +57,10 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Gemeentelijke monumenten in het spel: lijst klaar (`public/gemeentelijke-monumenten.json`, 739 panden, `lib/gemeentelijkeMonumenten.js`, CC BY 4.0) — koppelen in build-city/monumentlogica (`b.monument ??= {gemeentelijk:true}`) zodra de WIP van de andere sessie in `monumenten.js`/`photofacades.js` geland is; dan credits + README. Polygonen soms blokbreed (te ruime koppeling).
 - [ ] (agent `treinrijden`, Opus) Treinen bij het hoofdstation laten rijden: schema staat klaar (`public/trains.json`, `lib/trains.js` `trainsAt` met fasen/kant; 544 ritten op werkdag, spoor 1–7). Te bouwen: procedurele treinstellen (Arriva GTW/Spurt, NS SNG/SLT, ICNG — materieel aangenomen), 4–6 InstancedMeshes, baan langs `city.railways`, spoor 1–7 koppelen aan de 6 OSM-perrons, standtijd 2–3 min zelf kiezen; `fetch:trains` aan `fetch:gtfs` koppelen. Ontwerp in `fix-treinen-report.md`.
 - [ ] Bruggen open laten gaan (eigen schema, NDW heeft geen binnenstadsdata — `spikes/ndw-brugopeningen/`): basculebruggen klappen open, slagbomen dicht, rode lichten, wachtend verkeer; deterministisch schema overdag buiten de spits, 4–6 min per opening. Animatieontwerp in `fix-brugopen-report.md`.
-- [ ] (agent `gemmon`, Sonnet: spike gemeentelijke monumenten+markten) Bronnen-ideeën (nog niet gespiked, beschikbaarheid/licentie eerst checken): AHN-puntenwolk voor boomhoogte/kroonbreedte per gemeenteboom; gemeentelijke monumenten (naast rijksmonumenten); CBS wijk-/buurtcijfers voor drukte per buurt; markten (dagen/plekken Vismarkt/Grote Markt); NDW/gemeente parkeergarage-bezetting; Panoramax (open straatbeelden, alternatief voor Mapillary); KNMI-weer (historisch per speldatum).
+- [ ] Bronnen-ideeën (nog niet gespiked, beschikbaarheid/licentie eerst checken): AHN-puntenwolk voor boomhoogte/kroonbreedte per gemeenteboom; CBS wijk-/buurtcijfers voor drukte per buurt; NDW/gemeente parkeergarage-bezetting; Panoramax (open straatbeelden, alternatief voor Mapillary); KNMI-weer (historisch per speldatum).
 - [ ] Kunstwerken: Het Denkstertje buiten `playArea` (x≈-590, z≈1309); Aletta Jacobs, Meeuw, Veulen, Wuivend Riet en wandpanelen niet in beeld bekeken; Peerd-hals stijf; botsvlakken Rabenhaupt/Riet grof; Sint-Joris en de draak nog generiek.
 - [ ] Openingstijden (`?shophours=open|dicht`, `OPEN_GLOW` 1,5 / `CLOSED_GLOW` 0,04): eindhelderheid niet in beeld bekeken; 1356 panden met tijden, meeste zijn standaardtijden per soort (gok); woonramen boven gesloten winkels volgen nog de raamklok; terrassen leeg buiten openingstijd en drukte bij open horeca niet gedaan. `city.json` 3,87 MB van 4 MB.
 - [ ] Belijning ligt rond (-3590, 480) tot 16 cm naast de rijbaan (lange markeringsdriehoek over een hoogteknik; `?x=-3590&z=485`). Raster-knippen: wegen/belijning/water bewust op vierdelen gelaten (raster maakt ze groter of onnauwkeuriger). Nog naamloos: 15-instance meshes in `traffic.js`, kinderen `building-details`, verkeerslichtlampen `furniture.js`.
@@ -71,6 +73,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Echt streamen van tegels (fase B): ontwerp in `fix-streamen-report.md` — `buildings-<tegel>.bin`, randtegels in idle/bij `createTileCuller`, `world.addTile`; Hoogkerk-tegels maar ~9% van de bytes, echte winst vraagt de kern op te knippen. buildings.bin is nu v6 (3,2 MB); decoderen ~10 ms extra op de hoofdthread (kan naar een worker).
 
 ## Vragen aan de gebruiker
+- Warenmarkt: staan er sinds 2022 nog kramen op de Grote Markt, of alleen Vismarkt/A-Kerkhof?
 - Meer fps overdag kan alleen met zichtbaar verschil: zachtere/goedkopere schaduw (VSM 3,4 ms), pixelratio 2→1,5 (3,5 ms) of MSAA uit. Welke mag?
 - Mapillary-licentie (CC BY-SA): mogen afgeleide gevelkleuren/foto's mee in de publieke versie?
 - Publiceren op GitHub Pages: repo en toestemming om te pushen.
