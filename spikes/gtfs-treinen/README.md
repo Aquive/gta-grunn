@@ -8,14 +8,14 @@ Reproduceren: `node spikes/gtfs-treinen/spike.mjs` (leest `.cache/gtfs/gtfs-nl.z
 Bevat de feed die we al ophalen ook de treinen van/naar Groningen (NS, Arriva, evt. Europaspoor), met genoeg detail (tijd, bestemming, vervoerder, spoor) voor een treinschema en spelbezetting van het station?
 
 ## Bevindingen
-- Ja. 180 routes met `route_type` 2. Stations in de feed: Groningen (`stoparea:17808`, IFF `gn`, perrons `platform_code` 1 t/m 7), Groningen Europapark (`18059`, spoor 1-4) en Groningen Noord (`17826`, spoor 1-2). Alleen NS en Arriva; Europaspoor (Eemshaven-Roodeschool-goederen) en DB/Leer komen alleen als Arriva-"Sneltrein -> Leer" voor (Arriva rijdt de Leer-dienst); geen goederentreinen.
+- Ja. 180 routes met `route_type` 2. Stations in de feed: Groningen (`stoparea:17808`, IFF `gn`, perrons `platform_code` 1 t/m 7), Groningen Europapark (`18059`, spoor 1-4) en Groningen Noord (`17826`, spoor 1-2). Alleen NS en Arriva (agency); Europaspoor en goederentreinen zitten niet in de feed. Leer (D) komt voor als Arriva-"Sneltrein -> Leer".
 - Ritten langs Groningen hoofdstation (aankomsten = vertrekken): werkdag 544 (NS 176, Arriva 368), zaterdag 471, zondag 335. Per uur overdag 26-34 ritten op werkdag, 26 zaterdag, 19 zondag; 's nachts (00-04 u) ~0-1. Daarvan begint/eindigt ca. 30% op Groningen (164 begin, 162 eind, 218 doorgaand op werkdag).
 - Soorten (`trip_long_name`): NS Intercity (76 wk) naar Schiphol/Den Haag; NS Sprinter (100) naar Zwolle/Assen; Arriva Sneltrein (125) en Stoptrein (243): Leeuwarden, Zuidhorn, Eemshaven, Roodeschool, Delfzijl, Veendam, Winschoten, Bad Nieuweschans, Leer.
 - Spoorbezetting (wk): spoor 1 Arriva 86, spoor 2 Arriva 165, spoor 3 Arriva 103, spoor 4 NS 47 (IC Den Haag), spoor 5 NS 42 (IC Schiphol), spoor 6 NS 72 (Sprinter Zwolle/Assen), spoor 7 NS/Arriva 29 (Zwolle). Met `platform_code` gevuld bij alle ritten.
 - Hoeveel tegelijk: gemiddeld 0,6 trein stilstaand op het station (wk 05-23 u), maximaal 2. Let op: GTFS heeft minuutresolutie en veel ritten hebben aankomst = vertrek (326 van 544 op wk, gemiddelde standtijd 1,2 min, max 6 min); een speelbare standtijd (2-3 min) moet dus bij de animatie worden aangenomen.
 - Kant van het station: elk station-perron wordt vanaf twee kanten bereden. Via de buurhalte voor/na Groningen: west/Noord (Groningen Noord, Zuidhorn, Buitenpost = Leeuwarden en Eemshaven/Delfzijl) of oost/Europapark (Europapark, Assen = Zwolle, Winschoten, Veendam). Doorgaande Arriva-ritten (Veendam-Delfzijl, Leeuwarden-Winschoten) komen van de ene en vertrekken aan de andere kant.
 - Materieeltype zit niet in de GTFS (alleen Intercity/Sprinter/Sneltrein/Stoptrein).
-- Groningen Europapark (x 1259, z 1627) en Groningen Noord (x -672, z -1179) liggen buiten `playArea` (x -4593..765, z -510..1062 na ruwe bbox; oostrand/zuidrand knip op de polygoon). Alleen het hoofdstation (x -166, z 990) ligt erin.
+- Groningen Europapark (x 1259, z 1627) en Groningen Noord (x -672, z -1179) liggen buiten `playArea` (polygoon, ruwe omhullende x -4593..765, z -510..1062). Alleen het hoofdstation (x -166, z 990) ligt erin.
 
 ### Spoor in OSM binnen het speelgebied
 - `city.railways` (uit `extractRailways`): 61 `railway=rail` (zonder tunnels) en 6 perrons (gesloten `railway=platform`). 6118 van 6374 m spoorlijn ligt binnen `playArea`.
