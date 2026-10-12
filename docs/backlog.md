@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 ## Licht
+- [ ] Treinen (`?trains=0`): rijden in echte tijd (planner kiest ~55 van 544 ritten/werkdag met vrije baan) — keuze laten bevestigen; zijperron spoor 1 ontbreekt; materieel aangenomen (Spurt verifiëren); spoor 4 op werkdagen niet in plan; vertrekbord en treingeluid ontbreken.
 - [ ] Markt (`lib/marketSchedule.js`): kramen di/vr/za 6:00–18:30, niet op feestdagen; bron CVDR652586 (versie 2021, vervallen per 21-07-2026, geen opvolger gevonden); koopjesmarkten wo/do/zo niet gedaan; `setOpen` elke frame aangeroepen (goedkoop houden). Niet in beeld bekeken.
 - [ ] RDW-autokleuren: landelijke verdeling (geen regio in RDW); wit bij bestelauto's/MPV's blijft aanname; niet in beeld bekeken (`?x=0&z=0`).
 - [ ] Brugmodellen (`lib/bridgeModels.js`, 11 bruggen): Trompbrug valt terug (water 33 m loopt door voorbij brug, `bridgeSupports` vindt geen oever — vraagt dek/weg buiten OSM-stuk); scharnierkant en kleur per brug gekozen, niet echt; Herebrug-klapdeel kort (~10 m water in data); naden niet zichtbaar van bovenaf; verkeerslichten uit (`ROAD_LIGHTS_ON`).
@@ -57,8 +58,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Spoorviaducten: Emmaviaduct (x −363, z 980), Herebrug/Hereweg (x 318, z 955) en Paterswoldseweg (x −658, z 994) liggen in het spel vlak — trein rijdt over het wegdek; spoor als viaduct/brug optillen of weg eronder verlagen.
 - [ ] Gemeentelijke monumenten in het spel: lijst klaar (`public/gemeentelijke-monumenten.json`, 739 panden, `lib/gemeentelijkeMonumenten.js`, CC BY 4.0) — koppelen in build-city/monumentlogica (`b.monument ??= {gemeentelijk:true}`) zodra de WIP van de andere sessie in `monumenten.js`/`photofacades.js` geland is; dan credits + README. Polygonen soms blokbreed (te ruime koppeling).
-- [ ] (agent `treinrijden`, Opus) Treinen bij het hoofdstation laten rijden: schema staat klaar (`public/trains.json`, `lib/trains.js` `trainsAt` met fasen/kant; 544 ritten op werkdag, spoor 1–7). Te bouwen: procedurele treinstellen (Arriva GTW/Spurt, NS SNG/SLT, ICNG — materieel aangenomen), 4–6 InstancedMeshes, baan langs `city.railways`, spoor 1–7 koppelen aan de 6 OSM-perrons, standtijd 2–3 min zelf kiezen; `fetch:trains` aan `fetch:gtfs` koppelen. Ontwerp in `fix-treinen-report.md`.
 - [ ] Bruggen open laten gaan (eigen schema, NDW heeft geen binnenstadsdata — `spikes/ndw-brugopeningen/`): basculebruggen klappen open, slagbomen dicht, rode lichten, wachtend verkeer; deterministisch schema overdag buiten de spits, 4–6 min per opening. Animatieontwerp in `fix-brugopen-report.md`.
 - [ ] Bronnen-ideeën (nog niet gespiked, beschikbaarheid/licentie eerst checken): AHN-puntenwolk voor boomhoogte/kroonbreedte per gemeenteboom; CBS wijk-/buurtcijfers voor drukte per buurt; NDW/gemeente parkeergarage-bezetting; Panoramax (open straatbeelden, alternatief voor Mapillary); KNMI-weer (historisch per speldatum).
 - [ ] Kunstwerken: Het Denkstertje buiten `playArea` (x≈-590, z≈1309); Aletta Jacobs, Meeuw, Veulen, Wuivend Riet en wandpanelen niet in beeld bekeken; Peerd-hals stijf; botsvlakken Rabenhaupt/Riet grof; Sint-Joris en de draak nog generiek.
