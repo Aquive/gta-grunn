@@ -12,9 +12,14 @@
  * @param {{ test: Function, edge: number }|null} fine  extra fijne onderverdeling (rand ≤ edge m) voor driehoeken waarvoor
  *   test(minX, maxX, minZ, maxZ) waar is: langs een sprong in het veld (dekrand van een onderdoorgang) blijven zo de
  *   schuine driehoeken smal in plaats van 2 m brede 'vinnen'
+ * @param {{ grid?: boolean|number }} [opts]  grid: een geraakte driehoek in rastercellen van maxEdge/√2 (of `grid` m)
+ *   knippen (randen ≤ maxEdge) i.p.v. 4-deling. Een lange smalle driehoek (earcut van een grote weide of gracht) blijft bij 4-deling
+ *   even smal en levert ~(L/maxEdge)² stukjes op; knippen op het raster ~L/maxEdge. Buren knippen hun gedeelde rand op
+ *   dezelfde rasterlijnen (geen T-knooppunten); kolommen die geen zone raken en reeksen cellen met lift 0 op alle
+ *   hoekpunten blijven één veelhoek. Cellen waar `fine.test` waar is gaan daarna nog door de gewone 4-deling.
  * @returns {{ pos, attrs, changed: boolean }}  changed = false: niets geraakt, de invoer komt ongewijzigd terug
  */
-export function liftTriangles(pos, attrs, liftFn, touches, maxEdge = 2, fine = null) {
+export function liftTriangles(pos, attrs, liftFn, touches, maxEdge = 2, fine = null, { grid = false } = {}) {
   const names = Object.keys(attrs);
   const lift = memoXZ(liftFn); // onderverdeelde driehoeken delen hun hoekpunten: elk punt één keer door het veld
   const nTri = pos.length / 9;
@@ -82,6 +87,74 @@ export function liftTriangles(pos, attrs, liftFn, touches, maxEdge = 2, fine = n
     }
     emit(a); emit(b); emit(c);
   };
+  // --- raster-knippen (opts.grid) ---
+  const G = typeof grid === 'number' ? grid : maxEdge / Math.SQRT2;
+  // snijpunt van rand u-v met de lijn coördinaat[axis] = c; altijd vanaf het 'kleinste' eindpunt, zodat beide buren
+  // van een gedeelde rand exact hetzelfde punt krijgen
+  const cut = (u, v, axis, c) => {
+    if (u[axis] > v[axis] || (u[axis] === v[axis] && u[2 - axis] > v[2 - axis])) { const w = u; u = v; v = w; }
+    const t = (c - u[axis]) / (v[axis] - u[axis]);
+    const m = new Array(stride);
+    for (let j = 0; j < stride; j++) m[j] = u[j] + (v[j] - u[j]) * t;
+    m[axis] = c;
+    return m;
+  };
+  // Sutherland-Hodgman tegen één halfvlak: sign * (coördinaat - c) >= 0
+  const clip = (poly, axis, c, sign) => {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const u = poly[i], v = poly[(i + 1) % poly.length];
+      const du = sign * (u[axis] - c), dv = sign * (v[axis] - c);
+      if (du >= 0) out.push(u);
+      if ((du > 0 && dv < 0) || (du < 0 && dv > 0)) out.push(cut(u, v, axis, c));
+    }
+    return out;
+  };
+  const bbox = (poly) => {
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const v of poly) { if (v[0] < minX) minX = v[0]; if (v[0] > maxX) maxX = v[0]; if (v[2] < minZ) minZ = v[2]; if (v[2] > maxZ) maxZ = v[2]; }
+    return [minX, maxX, minZ, maxZ];
+  };
+  const emitPoly = (poly, refine) => { // convexe veelhoek als waaier; ontaarde driehoeken vallen weg
+    for (let i = 1; i < poly.length - 1; i++) {
+      const a = poly[0], b = poly[i], c = poly[i + 1];
+      if (Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) < 1e-9) continue;
+      if (refine) split(a, b, c, 0); else { emit(a); emit(b); emit(c); }
+    }
+  };
+  const gridSplit = (a, b, c) => {
+    const tri = [a, b, c];
+    const [minX, maxX] = bbox(tri);
+    for (let i = Math.floor(minX / G), i1 = Math.floor(maxX / G); i <= i1; i++) {
+      let col = i * G > minX ? clip(tri, 0, i * G, 1) : tri;
+      if ((i + 1) * G < maxX) col = clip(col, 0, (i + 1) * G, -1);
+      if (col.length < 3) continue;
+      const [cx0, cx1, cz0, cz1] = bbox(col);
+      if (!touches(cx0, cx1, cz0, cz1)) { emitPoly(col, false); continue; }
+      // cellen waarvan elk hoekpunt lift 0 heeft (zone-omhullende naast de oprit) worden per aaneengesloten reeks één
+      // veelhoek: de weggelaten punten liggen op rechte randen met lift 0, dus buren sluiten nog steeds aan
+      let run = -1; // eerste rij van de lopende lift-0-reeks
+      const flush = (jEnd) => {
+        if (run < 0) return;
+        let p = run * G > cz0 ? clip(col, 2, run * G, 1) : col;
+        if (jEnd * G < cz1) p = clip(p, 2, jEnd * G, -1);
+        if (p.length >= 3) emitPoly(p, false);
+        run = -1;
+      };
+      const j0 = Math.floor(cz0 / G), j1 = Math.floor(cz1 / G);
+      for (let j = j0; j <= j1; j++) {
+        let cell = j * G > cz0 ? clip(col, 2, j * G, 1) : col;
+        if ((j + 1) * G < cz1) cell = clip(cell, 2, (j + 1) * G, -1);
+        if (cell.length < 3) { flush(j); continue; }
+        const [x0, x1, z0, z1] = bbox(cell);
+        const refine = !!fine && fine.test(x0, x1, z0, z1) && touches(x0, x1, z0, z1);
+        if (!refine && cell.every((v) => lift(v[0], v[2]) === 0)) { if (run < 0) run = j; continue; }
+        flush(j);
+        emitPoly(cell, refine);
+      }
+      flush(j1 + 1);
+    }
+  };
   // Ongeraakte driehoeken worden als aaneengesloten blokken uit de invoer gekopieerd (geen push per getal);
   // onderverdeelde driehoeken komen uit outPos/outAttr. chunks: [bron, van, tot] in driehoeken, of null = gesplitst deel.
   const chunks = [];
@@ -92,7 +165,7 @@ export function liftTriangles(pos, attrs, liftFn, touches, maxEdge = 2, fine = n
       chunks.push([t0, t]);
     } else {
       const p0 = outPos.n, a0 = outList.map((b) => b.n);
-      while (t < nTri && hit[t]) { split(vert(t, 0), vert(t, 1), vert(t, 2), 0); t++; }
+      while (t < nTri && hit[t]) { if (grid) gridSplit(vert(t, 0), vert(t, 1), vert(t, 2)); else split(vert(t, 0), vert(t, 1), vert(t, 2), 0); t++; }
       chunks.push({ p0, p1: outPos.n, a0, a1: outList.map((b) => b.n) });
     }
   }
