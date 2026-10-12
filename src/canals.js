@@ -489,7 +489,11 @@ export function buildCanals(city) {
   const brick = new THREE.MeshStandardMaterial({ color: QUAY_COLOR, map: quayTexture(), roughness: 0.95 });
   const stone = new THREE.MeshStandardMaterial({ color: '#bdb5a6', roughness: 0.9 });
   const green = new THREE.MeshStandardMaterial({ color: RAIL_GREEN, roughness: 0.7 });
-  const vertex = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6 });
+  const vertex = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0 });
+  // gloeiende delen (vertexkleur r = 1: brugseinen, huisjeslamp): alleen daar emissive, in de eigen vertexkleur (zoals props.js)
+  vertex.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.rgb * step(0.99, vColor.r);');
+  };
   // alles hier staat (deels) in het gat in de grond: tekenen vóór de grond-uitsparing (zie world.js)
   for (const [geos, mat, name] of [[wall, brick, 'kademuren'], [coping, stone, 'deksloof'], [rails, green, 'leuningen'], [misc, vertex, 'kade-divers']]) {
     const m = mesh(geos, mat);
@@ -503,6 +507,6 @@ export function buildCanals(city) {
   }
   group.userData.stats = stats;
   templates.clear(); // sjablonen alleen tijdens het bouwen
-  return { group, collisionPolygons, stats, houseboatGlow: hbs.glow };
+  return { group, collisionPolygons, stats, houseboatGlow: hbs.glow, bridgeGlow: vertex };
 }
 

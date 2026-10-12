@@ -25,6 +25,10 @@ export const BRIDGE_PALETTES = Object.freeze([
   Object.freeze({ name: 'grijs-blauw', steel: '#6b7075', rail: '#6b7075', accent: '#2b5d9c', house: '#e3e2dc', roof: '#2b5d9c' }),
 ]);
 export const SEAM = '#151617', LAMP_RED = '#c4211b', LAMP_BOX = '#1b1c1e', CONCRETE = '#8f8c85', COPING = '#bdb5a6';
+/** Gloeiende kleuren: vertexkleur r = 1 exact (zoals de lantaarns, props.js): 's nachts emissive via het kade-divers-materiaal. */
+export const GLOW_RED = '#ff2a1c', GLOW_WARM = '#ffd27a';
+/** Verkeerslichten staan uit zolang de brug dicht is voor de scheepvaart (weg open); zet op true voor rood-rood. */
+export const ROAD_LIGHTS_ON = false;
 export const WOOD = '#4a3b2c', GLASS = '#2a3440', BARRIER_RED = '#c8261f', BARRIER_WHITE = '#f2f2ee', POST_GREY = '#7d8084';
 
 /** Vast palet per brugnaam (deterministisch, zelfde naam = zelfde kleur voor alle stukken). */
@@ -102,7 +106,7 @@ export function movableLayout(g, kind) {
  * Hekwerk voor één brugstuk, op dezelfde lijnen als de oude leuning (±(width/2 + 0.1)): staanders, handregel in de
  * accentkleur, onderregel en spijlen (open boxen). baseY(x, z) = voet van het hekwerk (rijbaanhoogte + lift).
  */
-export function railingParts(br, baseY, pal, { spacing = 0.2, postEvery = 2.0, height = 1.1 } = {}) {
+export function railingParts(br, baseY, pal, { spacing = 0.3, postEvery = 2.0, height = 1.1 } = {}) {
   const out = [], rot = br.rot, c = Math.cos(rot), s = Math.sin(rot), L = br.length, off = br.width / 2 + 0.1;
   const at = (a, b) => [br.x + a * c - b * s, br.z + a * s + b * c];
   const nPost = Math.max(1, Math.round(L / postEvery)), nBar = Math.max(1, Math.round(L / spacing));
@@ -192,7 +196,7 @@ export function movableBridgeParts(g, kind, opts) {
     for (const [s, out] of [[e0 - 0.07, -1], [e1 + 0.07, 1]]) {
       const y = fasciaBot - 0.25;
       put(a, s + out * 0.04, 0.8, 0.36, 0.06, y, LAMP_BOX);
-      for (const da of [-0.2, 0.2]) put(a + da, s + out * 0.1, 0.2, 0.2, 0.08, y, LAMP_RED);
+      for (const da of [-0.2, 0.2]) put(a + da, s + out * 0.1, 0.2, 0.2, 0.08, y, GLOW_RED);
     }
   }
 
@@ -202,7 +206,7 @@ export function movableBridgeParts(g, kind, opts) {
     const s = sd > 0 ? e1 + 0.3 : e0 - 0.3, [x, z] = g.at(a, s), y = groundAt(x, z);
     put(a, s, 0.12, 3.0, 0.12, y + 1.5, POST_GREY);
     put(a + face * 0.1, s, 0.14, 0.34, 0.62, y + 2.7, LAMP_BOX);
-    for (const ds of [-0.15, 0.15]) put(a + face * 0.19, s + ds, 0.05, 0.17, 0.17, y + 2.7, LAMP_RED);
+    for (const ds of [-0.15, 0.15]) put(a + face * 0.19, s + ds, 0.05, 0.17, 0.17, y + 2.7, ROAD_LIGHTS_ON ? GLOW_RED : LAMP_RED);
     // slagboom: kast met de arm rechtop (gestreept rood/wit)
     const ba = a - face * 0.6;
     put(ba, s, 0.4, 1.0, 0.4, y + 0.5, BARRIER_WHITE);
@@ -221,6 +225,8 @@ export function movableBridgeParts(g, kind, opts) {
         const hh = top - y;
         put(a, s, W, hh, D, y + hh / 2, pal.house);
         put(a, s, W + 0.04, 0.8, D + 0.04, top - 1.1, GLASS); // raamband rondom
+        put(a, s, W + 0.06, 0.12, D + 0.06, top - 1.1, GLOW_WARM); // verlichte raamstrook: brandt 's nachts
+        { const [lx, lz] = g.at(a, s + (s > sm ? -1 : 1) * (D / 2 + 0.08)); boxes.push({ w: 0.16, h: 0.16, d: 0.16, x: lx, y: top - 0.45, z: lz, rot, color: GLOW_WARM }); } // lamp boven de deur
         put(a, s, W + 0.5, 0.2, D + 0.5, top + 0.1, pal.roof); // plat dak met overstek
         const c = Math.cos(rot), sn = Math.sin(rot), [cx, cz] = g.at(a, s), hl = W / 2, hw = D / 2;
         const ring = [[-hl, -hw], [hl, -hw], [hl, hw], [-hl, hw]].map(([u, v]) => [cx + u * c - v * sn, cz + u * sn + v * c]);

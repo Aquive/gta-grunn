@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { bridgeSupports } from '../src/lib/abutments.js';
 import {
   groupKind, groupRange, waterRuns, movableLayout, movableBridgeParts, railingParts, bridgePalette,
-  BRIDGE_PALETTES, VAL_LEN, LEAF_MAX, SLAB_BOTTOM, SEAM, LAMP_RED,
+  BRIDGE_PALETTES, VAL_LEN, LEAF_MAX, SLAB_BOTTOM, SEAM, LAMP_RED, GLOW_RED,
 } from '../src/lib/bridgeModels.js';
 import { BRIDGE_SLAB, WATER } from '../src/layers.js';
 import { buildCanals } from '../src/canals.js';
@@ -95,7 +95,8 @@ describe('onderdelen', () => {
     expect(kelder.y + kelder.h / 2).toBeLessThan(slabBot);
     expect(kelder.y - kelder.h / 2).toBeLessThan(WATER);
     // scheepvaart (2 gevels) + wegverkeer (2 kanten): elk 2 rode lampen
-    expect(m.boxes.filter((b) => b.color === LAMP_RED)).toHaveLength(8);
+    expect(m.boxes.filter((b) => b.color === GLOW_RED)).toHaveLength(4); // scheepvaartseinen gloeien
+    expect(m.boxes.filter((b) => b.color === LAMP_RED)).toHaveLength(4); // verkeerslichten uit (brug dicht voor schepen)
     // huisje: één botsingsrechthoek, op het land
     expect(m.collision).toHaveLength(1);
     for (const [x] of m.collision[0]) expect(Math.abs(x)).toBeGreaterThan(6);
@@ -134,8 +135,8 @@ describe('hekwerk', () => {
     const parts = railingParts(br, () => 1, pal);
     for (const p of parts) expect(Math.abs(Math.abs(p.z) - (br.width / 2 + 0.1))).toBeLessThan(1e-9);
     const bars = (L) => railingParts({ ...br, length: L }, () => 1, pal).filter((p) => p.open).length;
-    expect(bars(30)).toBe(2 * 150);
-    expect(bars(60)).toBe(2 * 300);
+    expect(bars(30)).toBe(2 * 100);
+    expect(bars(60)).toBe(2 * 200);
     expect(parts.filter((p) => p.color === pal.accent && p.w === br.length)).toHaveLength(2); // handregels
   });
 });
