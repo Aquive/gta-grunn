@@ -10,6 +10,7 @@ import { buildFacadeDetails } from './facades.js';
 import { buildStreetStyles } from './streetstyles.js';
 import { buildCanals } from './canals.js';
 import { buildRailways } from './rails.js';
+import { createTrains } from './trains.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
@@ -26,7 +27,7 @@ import { fastBatchedCull } from './batchedCull.js';
 import { skipInShadowPass, SHADOW_PASS_SKIP } from './shadowPass.js';
 import { installCellCull, propCullEnabled } from './cellCull.js';
 import { fpsOpt } from './lib/fpsOpt.js';
-import { formatClock, pedestrianDensity, trafficDensity, bikeDensity, busDensity } from './lib/dayclock.js';
+import { formatClock, pedestrianDensity, trafficDensity, bikeDensity, busDensity, parseClock } from './lib/dayclock.js';
 import { nightOf } from './lib/crowd.js';
 import { getLitMaterials, preparePavingTextures } from './materials.js';
 import { createChaseCamera, createDragOrbit } from './camera.js';
@@ -68,7 +69,7 @@ import { flowWeightsFor } from './lib/ndwIntensity.js';
 import { createTrafficMeshes } from './traffic.js';
 import { taxiOptions } from './lib/taxi.js';
 import { createWeather } from './weather.js';
-import { parseDateParam, formatDate } from './lib/sun.js';
+import { parseDateParam, formatDate, addDays } from './lib/sun.js';
 import { dayTypeOf, weekdayLife } from './lib/dayType.js';
 import { createShopHours } from './shopHours.js';
 import { rainOnDate } from './lib/season.js';
@@ -186,6 +187,8 @@ async function main() {
   await paintLoading(4, 'Kaartgegevens laden');
   const pavingP = preparePavingTextures(); // bestratingstexturen in een worker, parallel aan het laden
   const graffitiP = startGraffitiAtlas(); // graffiti-atlas in een worker (OffscreenCanvas): geen raster in het laadframe
+  // treinschema station Groningen (npm run fetch:trains → public/trains.json); ?trains=0 = geen treinen
+  const trainsP = new URLSearchParams(location.search).get('trains') === '0' ? Promise.resolve(null) : fetch('./trains.json').then((r) => (r.ok ? r.json() : null), () => null);
   const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles();
   // BGT-grondlaag (npm run fetch:bgt + build:city); ?bgt=0 = oude OSM-ondergrond. Ontbreekt → leeg.
   const groundP = new URLSearchParams(location.search).get('bgt') === '0' ? Promise.resolve(null) : fetch('./ground.bin').then((r) => (r.ok ? r.arrayBuffer() : null), () => null);
@@ -412,9 +415,21 @@ async function main() {
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
   const sky = createSky(scene, renderer, skyEnv); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials(), searchWithDate);
   day.onDayChange((date) => { gameDayType = dayTypeOf(date); lifeStep = -1; traffic.setBusFrequencies(hourlyFor(fleetLabels, gameDayType)); }); // na middernacht: volgend dagtype (drukte, buskeertijden; abri-borden lezen gameDayType via getter)
+  let trains = null;
+  { // treinen bij het hoofdstation (trains.js): schema uit trains.json, rijden in echte tijd op de spelklok
+    const sched = await trainsP;
+    if (sched) {
+      trains = createTrains(city, sched, { rate: parseClock(searchWithDate).hoursPerSecond * 60 || 1 });
+      scene.add(trains.group);
+      const setTrainDay = (date) => trains.setDayTypes(dayTypeOf(date), dayTypeOf(addDays(date, -1)));
+      setTrainDay(day.date);
+      day.onDayChange(setTrainDay); // na middernacht: dagtype van vandaag, nachtritten uit het schema van gisteren
+      day.registerEmissive(trains.material, 1.0); // ramen en koplampen gloeien 's nachts
+    }
+  }
   const shopHours = createShopHours(city); // openingstijden → etalageverlichting (shopHours.js), eens per speltijd-minuut
   lt('vehicles+sky+day');
-  if (q.get('debug') === '1') window.__game = { bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, get camera() { return camera; } };
+  if (q.get('debug') === '1') window.__game = { trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, get camera() { return camera; } };
   if (resume && !q.has('time')) day.hours = resume.hours;
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
   if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
@@ -746,7 +761,7 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
-    sky.update(dt); day.update(dt); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt));
+    sky.update(dt); day.update(dt); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)

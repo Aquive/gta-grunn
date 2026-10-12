@@ -36,7 +36,7 @@
     "fetch:ndw-intensiteit": "node scripts/fetch-ndw-intensiteit.mjs",
     "fetch:wikidata": "node scripts/fetch-wikidata.mjs",
     "fetch:commons": "node scripts/fetch-commons.mjs",
-    "fetch:gtfs": "node scripts/fetch-gtfs.mjs",
+    "fetch:gtfs": "node scripts/fetch-gtfs.mjs && node scripts/fetch-gtfs-trains.mjs",
     "fetch:trains": "node scripts/fetch-gtfs-trains.mjs",
     "fetch:ahn": "node scripts/fetch-ahn.mjs",
     "test:mapillary": "node scripts/mapillary-test.mjs",

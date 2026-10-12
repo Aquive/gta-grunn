@@ -13,7 +13,7 @@ describe('extractRailways', () => {
     ['t1', node(0, 50)], ['t2', node(10, 50)],
   ]);
   const ways = [
-    { id: '1', nodeIds: ['a', 'b', 'c', 'd'], tags: { railway: 'rail' } },
+    { id: '1', nodeIds: ['a', 'b', 'c', 'd'], tags: { railway: 'rail', 'railway:track_ref': '3' } },
     { id: '2', nodeIds: ['p1', 'p2', 'p3', 'p4', 'p1'], tags: { railway: 'platform', ref: '2' } },
     { id: '3', nodeIds: ['t1', 't2'], tags: { railway: 'rail', tunnel: 'yes' } },
     { id: '4', nodeIds: ['t1', 't2'], tags: { railway: 'abandoned' } },
@@ -29,6 +29,10 @@ describe('extractRailways', () => {
     const p = r.filter((x) => x.kind === 'platform');
     expect(p).toHaveLength(1);
     expect(p[0].polygon).toHaveLength(5);
+  });
+  it('spoornummer (railway:track_ref) en perronnummer (ref) blijven bewaard', () => {
+    expect(r.find((x) => x.kind === 'rail').track).toBe('3');
+    expect(r.find((x) => x.kind === 'platform').ref).toBe('2');
   });
 });
 
