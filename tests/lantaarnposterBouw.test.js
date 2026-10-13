@@ -33,10 +33,10 @@ describe('lantaarnposter bouw', () => {
     expect(posters.geometry.drawRange.count).toBe(0);
     b.update(new THREE.Vector3(s.x, 0, s.z));
     b.breakLamp(s.lamp);
-    b.update(new THREE.Vector3(s.x + 0.1, 0, s.z));
+    b.update(new THREE.Vector3(s.x, 0, s.z));
     expect(posters.geometry.drawRange.count).toBe(near - 12);
     b.reset();
-    b.update(new THREE.Vector3(s.x, 0, s.z + 0.2));
+    b.update(new THREE.Vector3(s.x, 0, s.z));
     expect(posters.geometry.drawRange.count).toBe(near);
   });
   it('geometrie ~0,7 × 1,0 m rond 2 m hoogte', () => {
