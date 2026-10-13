@@ -50,6 +50,7 @@ import { createCar, stepCar, tuningFor } from './lib/car.js';
 import { wheelFootprint } from './lib/carModels.js';
 import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
+import { createVerkiezingsbord } from './verkiezingsbord.js';
 import { buildReclamezuilen } from './reclamezuil.js';
 import { buildKunst } from './kunst.js';
 import { busStopsAtShelters } from './lib/abriPlacement.js';
@@ -437,6 +438,7 @@ async function main() {
   if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
   if (props.abriPosterMaterial) day.registerEmissive(props.abriPosterMaterial, 0.85); // abri-vitrines verlicht
+  createVerkiezingsbord({ scene, day }); // verkiezingsborden: alleen in de weken rond een stemdag (speldatum), +2 draw calls
   day.registerEmissive(zuilen.material, 0.85); // reclamezuilen verlicht
   if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
   for (const [m, on] of landmarkEmissives()) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
