@@ -8,6 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] **[G]** Reclamesysteem Fase A (agent `reclame-a`, Opus): gedeelde posteratlas met formaatgroepen, `Surface` + `CampaignRegistry` in `src/lib/`, campagnes uit JSON, abri erop overgezet; daarna Fase B in vier plakken.
 
 ## Licht
 - [ ] Treinen (`?trains=0`): rijden in echte tijd (planner kiest ~55 van 544 ritten/werkdag met vrije baan) — keuze laten bevestigen; zijperron spoor 1 ontbreekt; materieel aangenomen (Spurt verifiëren); spoor 4 op werkdagen niet in plan; vertrekbord en treingeluid ontbreken.
