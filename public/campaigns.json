@@ -10,6 +10,9 @@
         "poster_abri": "abri/ptt-tegenwind.webp",
         "poster_vertical": {
           "placeholder": { "kind": "zon", "title": "Partij Tegen Tegenwind", "big": "TEGEN WIND", "sub": "Stem PTT · gratis rugwind voor iedereen", "bg": "#0e4a6b", "accent": "#ffd23f", "ink": "#ffffff" }
+        },
+        "poster_small": {
+          "placeholder": { "kind": "zon", "title": "Partij Tegen Tegenwind", "big": "STEM PTT", "sub": "Tegen de wind", "bg": "#0e4a6b", "accent": "#ffd23f", "ink": "#ffffff" }
         }
       },
       "source": {

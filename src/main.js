@@ -51,6 +51,7 @@ import { wheelFootprint } from './lib/carModels.js';
 import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
 import { buildReclamezuilen } from './reclamezuil.js';
+import { buildLantaarnposters } from './lantaarnposter.js';
 import { buildKunst } from './kunst.js';
 import { busStopsAtShelters } from './lib/abriPlacement.js';
 import { busLabels, applyGtfsStopNames } from './lib/gtfsMatch.js';
@@ -299,6 +300,7 @@ async function main() {
   scene.add(props.group);
   lt('props');
   const zuilen = buildReclamezuilen(); props.group.add(zuilen.group); collisionPolygons.push(...zuilen.collisionPolygons); // reclamezuilen (src/reclamezuil.js, +2 draw calls); in props.group voor liftStatic en cel-culling
+  const lposters = buildLantaarnposters(props.lampSites ?? []); props.group.add(lposters.group); if (props.lamps) { props.lamps.onBreak = lposters.breakLamp; props.lamps.onReset = lposters.reset; } // lantaarnposters (src/lantaarnposter.js, +2 draw calls); volgen de lantaarn-LOD en omrijden
   props.trees?.bake(renderer)?.then((t) => { if (!t) showFault('boom-impostors (verre bomen blijven echt)'); }); // boom-impostors: 8 aanzichten per model in één atlas (treeImpostor.js)
   lt('treeImpostors');
   collisionPolygons.push(...props.collisionPolygons);
@@ -662,6 +664,7 @@ async function main() {
     }
     safe('extras', () => extras.update(game.paused ? 0 : dt, now, game.paused));
     safe('lantaarns', () => props.lamps?.update(game.paused ? 0 : dt));
+    safe('lantaarnposters', () => lposters.update(camera.position));
     safe('verkeersborden', () => bordenNdw.update(game.paused ? 0 : dt));
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     let impact = 0;
