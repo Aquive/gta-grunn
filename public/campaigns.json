@@ -29,6 +29,19 @@
             "accent": "#e8a317",
             "motif": "wind"
           }
+        },
+        "billboard": {
+          "placeholder": {
+            "kind": "billboard",
+            "lines": [
+              "Partij Tegen Tegenwind",
+              "Wind mee? Stem tegen."
+            ],
+            "bg": "#1c4e8c",
+            "fg": "#ffffff",
+            "accent": "#f2c230",
+            "title": "Partij Tegen Tegenwind"
+          }
         }
       },
       "source": {
@@ -243,6 +256,183 @@
         "election",
         "groningen",
         "fictief"
+      ]
+    },
+    {
+      "id": "bb-niets-boven",
+      "name": "Groningen, er gaat niets boven",
+      "category": "fictional_brand",
+      "weight": 1,
+      "assets": {
+        "billboard": {
+          "placeholder": {
+            "kind": "billboard",
+            "lines": [
+              "Groningen, er gaat niets boven"
+            ],
+            "bg": "#7a1f1f",
+            "fg": "#ffffff",
+            "title": "Groningen, er gaat niets boven"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/billboards.js (placeholder)"
+      },
+      "tags": [
+        "billboard",
+        "placeholder",
+        "groningen"
+      ]
+    },
+    {
+      "id": "bb-moi",
+      "name": "Moi!",
+      "category": "fictional_brand",
+      "weight": 1,
+      "assets": {
+        "billboard": {
+          "placeholder": {
+            "kind": "billboard",
+            "lines": [
+              "Moi!"
+            ],
+            "bg": "#7a1f1f",
+            "fg": "#ffffff",
+            "title": "Moi!"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/billboards.js (placeholder)"
+      },
+      "tags": [
+        "billboard",
+        "placeholder",
+        "groningen"
+      ]
+    },
+    {
+      "id": "bb-stad",
+      "name": "Stad",
+      "category": "fictional_brand",
+      "weight": 1,
+      "assets": {
+        "billboard": {
+          "placeholder": {
+            "kind": "billboard",
+            "lines": [
+              "Stad"
+            ],
+            "bg": "#7a1f1f",
+            "fg": "#ffffff",
+            "title": "Stad"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/billboards.js (placeholder)"
+      },
+      "tags": [
+        "billboard",
+        "placeholder",
+        "groningen"
+      ]
+    },
+    {
+      "id": "bb-martini",
+      "name": "Martinikoek",
+      "category": "fictional_brand",
+      "weight": 1,
+      "assets": {
+        "billboard": {
+          "placeholder": {
+            "kind": "billboard",
+            "lines": [
+              "Martinikoek",
+              "vers uit de stad"
+            ],
+            "bg": "#7a1f1f",
+            "fg": "#ffffff",
+            "title": "Martinikoek"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/billboards.js (placeholder)"
+      },
+      "tags": [
+        "billboard",
+        "placeholder",
+        "groningen"
+      ]
+    },
+    {
+      "id": "bb-soezn",
+      "name": "Nait soez'n",
+      "category": "fictional_brand",
+      "weight": 1,
+      "assets": {
+        "billboard": {
+          "placeholder": {
+            "kind": "billboard",
+            "lines": [
+              "Nait soez'n"
+            ],
+            "bg": "#7a1f1f",
+            "fg": "#ffffff",
+            "title": "Nait soez'n"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/billboards.js (placeholder)"
+      },
+      "tags": [
+        "billboard",
+        "placeholder",
+        "groningen"
+      ]
+    },
+    {
+      "id": "bb-kloeke-kaas",
+      "name": "Kloeke Kaas",
+      "category": "fictional_brand",
+      "weight": 1,
+      "assets": {
+        "billboard": {
+          "placeholder": {
+            "kind": "billboard",
+            "lines": [
+              "Kloeke Kaas",
+              "zo goud as Grunn"
+            ],
+            "bg": "#e0a81c",
+            "fg": "#3a2a05",
+            "accent": "#7a1f1f",
+            "title": "Kloeke Kaas"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/billboards.js (placeholder)"
+      },
+      "tags": [
+        "billboard",
+        "placeholder",
+        "fictief merk"
       ]
     }
   ]

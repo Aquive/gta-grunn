@@ -370,10 +370,11 @@ async function main() {
   const underDecks = buildUnderpassDecks(new THREE.MeshLambertMaterial({ color: '#9a968e' })); // dekplaat boven onderdoorgangen (+1 draw call)
   if (underDecks) world.add(underDecks);
   lt('rampGround');
-  if (propCullEnabled()) globalThis.__propcull = installCellCull(scene, { roots: [props.group, furniture.group, bordenNdw.group], shared: new Set([props.lampMaterial]) }); // culling per cel (cellCull.js)
-  lt('propcull');
-  scene.add(buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex).group);
+  const billboards = buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex); // gevel- en vrijstaande billboards (campagnesysteem)
+  scene.add(billboards.group);
   lt('wallAds');
+  if (propCullEnabled()) globalThis.__propcull = installCellCull(scene, { roots: [props.group, furniture.group, bordenNdw.group, billboards.group], shared: new Set([props.lampMaterial]) }); // culling per cel (cellCull.js)
+  lt('propcull');
   const gulls = createSeagulls(city); scene.add(gulls.group);
   lt('gulls');
   const grid = createGrid(collisionPolygons, 50);
@@ -438,6 +439,7 @@ async function main() {
   if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
   if (props.abriPosterMaterial) day.registerEmissive(props.abriPosterMaterial, 0.85); // abri-vitrines verlicht
+  day.registerEmissive(billboards.material, 0.85); // billboards verlicht
   createVerkiezingsbord({ scene, day }); // verkiezingsborden: alleen in de weken rond een stemdag (speldatum), +2 draw calls
   day.registerEmissive(zuilen.material, 0.85); // reclamezuilen verlicht
   if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
