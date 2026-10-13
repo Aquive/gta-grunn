@@ -224,6 +224,7 @@ export function buildProps(city) {
       breakLamp(i, dx, dz) {
         if (!breakables.breakAt(i, dx, dz)) return false;
         setColour(i, dead);
+        lampControl.onBreak?.(i); // reclame/lantaarnposter.js: poster verdwijnt mee
         return true;
       },
       /** Per frame: animeer vallende palen. */
@@ -236,6 +237,7 @@ export function buildProps(city) {
       /** Alle palen weer rechtop (respawn/herladen van de wereld). */
       reset() {
         breakables.reset();
+        lampControl.onReset?.();
         lamps.forEach((l, i) => { place(i); meshes[styleOf[i]].setColorAt(slot[i], white); });
         for (const p of collisionPolygons) if (p.breakable) p.broken = false;
         touch(); for (const m of meshes) if (m.instanceColor) m.instanceColor.needsUpdate = true;
@@ -406,6 +408,7 @@ export function buildProps(city) {
     group,
     collisionPolygons,
     lamps: lampControl,
+    lampSites: lamps, // zelfde indexen als lamps.breakLamp (lantaarnposter.js)
     trees: treeControl, // update(camPos, tijd): LOD-wissel + wind
     lampMaterial, // voor dag/nacht: emissive aan bij nacht
     abriViews, // {stops, placements} voor interactables
