@@ -8,9 +8,9 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] **[G]** Reclamesysteem Fase B (3 agents parallel, Sonnet): reclamezuil `reclame-zuil`, verkiezingsbord `reclame-verkiezing`, billboard op registry `reclame-billboard`; daarna lantaarnpaalposter `reclame-lantaarn`.
 
 ## Licht
+- [ ] Lantaarnpaalposters (~1 op 4 lantaarns binnen 1100 m, `?x=50&z=70&h=3.14&debug=1`, `__ads.near(50,70,40)`): paneelrichting bij klassieke masten (naar buurlantaarn) niet bekeken, kan dwars staan op kruispunten; 's nachts niet zelf verlicht (`lit:false`); geen hysterese op 70 m en geen cel-culling van de postermesh; bij omrijden verdwijnt de poster (valt niet mee om); palen op opritten/bruggen en `highway`-masten overgeslagen.
 - [ ] Billboards op campagnesysteem (vrijstaand `?x=0&z=860&h=3.1&debug=1`, `?x=136&z=815&h=0`; gevel via `__ads.list().filter(s=>s.type==='billboard_wall')`): gevelbillboards nu 16:9 (5×2,8 m), groter dan eerst; gaatjes-/afbladdereffect vervallen; reclamevlakken doen niet mee met cel-culling (alleen masten/platen); geen botsing bij masten; plekken niet bekeken; Emmaviaduct geen vrije plek; eigen atlas.
 - [ ] Verkiezingsborden (8 plekken, `?date=2027-03-01&x=79&z=69&h=1.7&debug=1`; zonder `?date=` geen bord): alleen Grote Markt bekeken; Westerhaven en Emmaplein geen pleinvlak in de data → ontbreken; geen botsing, niet verlicht; opschrift vast Nederlands (niet in `strings.js`/bekijkmodus); verkiezingsdata na 18-3-2026 zijn aannames (opmerking in `lib/verkiezingsbord.js`); eigen atlas (+2 draw calls).
 - [ ] Reclamezuilen (11, `?x=50&z=70&h=3.14&time=night`, Vismarkt `?x=-60&z=225&h=3.14`): alleen getoetst op BGT-voetgangersgebied en 3 m vrij van pand/water — botsing met kramen/terrassen/lantaarns/bomen niet gecontroleerd; Oosterpoort ontbreekt; eigen atlas (+2 draw calls, later samenvoegen met abri-atlas); alleen PTT heeft een `poster_vertical`, rest placeholders.
@@ -63,6 +63,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Reclame-atlassen samenvoegen: abri, zuil, verkiezingsbord, billboard en lantaarnposter hebben elk een eigen atlas/mesh (+7 draw calls t.o.v. de afspraak +≤4 in §13.2); één gedeelde atlas per formaatgroep via `packAtlas(groups)` en één postermesh; daarbij speldatum (`day.date`/`onDayChange`) doorgeven aan alle campagnekeuzes en campagnenaam in de bekijkmodus (E) via `interactSources.js` + `strings.js`.
 - [ ] Spoorviaducten: Emmaviaduct (x −363, z 980), Herebrug/Hereweg (x 318, z 955) en Paterswoldseweg (x −658, z 994) liggen in het spel vlak — trein rijdt over het wegdek; spoor als viaduct/brug optillen of weg eronder verlagen.
 - [ ] Gemeentelijke monumenten in het spel: lijst klaar (`public/gemeentelijke-monumenten.json`, 739 panden, `lib/gemeentelijkeMonumenten.js`, CC BY 4.0) — koppelen in build-city/monumentlogica (`b.monument ??= {gemeentelijk:true}`) zodra de WIP van de andere sessie in `monumenten.js`/`photofacades.js` geland is; dan credits + README. Polygonen soms blokbreed (te ruime koppeling).
 - [ ] Bruggen open laten gaan (eigen schema, NDW heeft geen binnenstadsdata — `spikes/ndw-brugopeningen/`): basculebruggen klappen open, slagbomen dicht, rode lichten, wachtend verkeer; deterministisch schema overdag buiten de spits, 4–6 min per opening. Animatieontwerp in `fix-brugopen-report.md`.
@@ -75,7 +76,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 
 ## Zwaar
-- [ ] **[G]** Reclame- en uitingensysteem (`docs/gta-grunn-reclame-en-uitingen-systeem.md`): document bijgewerkt (§13 Afspraken); later implementeren in plakken: Fase A (abri → Surface/CampaignRegistry) en Fase B (lantaarnpaalposter, reclamezuil, verkiezingsbord, billboard).
+- [ ] **[G]** Reclame- en uitingensysteem (`docs/gta-grunn-reclame-en-uitingen-systeem.md`): Fase A en B geland (2026-10-13). Rest: Fase C (stoepbord, spandoek, prikbord, vlaggen, winkelraamposter, bouwhek), Fase D (verdeling per buurt, seed, afstand/overlap, cel-culling), Fase E optioneel.
 - [ ] Fase B-voorbereiding rest (`fix-loadcache-report.md`): verkeersgraaf in `traffic.js` moet bij nieuwe wegen herbouwd; `city.quayDrop` niet per tegel en waterpeil vastgehouden in `surface.js`/`world.js`/`canals.js`/`context.js`; `createSiteIndex`/`createFootprintIndex` in main.js vastgehouden — afnemers moeten via `addTile`-callbacks verversen. Caches zelf: `cityEpoch()`/`invalidateCityCaches()` (`lib/cityVersion.js`).
 - [ ] Echt streamen van tegels (fase B): ontwerp in `fix-streamen-report.md` — `buildings-<tegel>.bin`, randtegels in idle/bij `createTileCuller`, `world.addTile`; Hoogkerk-tegels maar ~9% van de bytes, echte winst vraagt de kern op te knippen. buildings.bin is nu v6 (3,2 MB); decoderen ~10 ms extra op de hoofdthread (kan naar een worker).
 
