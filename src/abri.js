@@ -130,7 +130,7 @@ export function abriSignQuads() {
 
 // ---------- posteratlas (browser) ----------
 
-function drawPlaceholder(g, r, d) {
+export function drawPlaceholder(g, r, d) {
   const { x, y, w, h } = r;
   g.save();
   g.beginPath(); g.rect(x, y, w, h); g.clip();
