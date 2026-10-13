@@ -62,3 +62,87 @@ export function findBlindWalls(buildings, roads, { chance = AD_CHANCE } = {}) {
   });
   return out;
 }
+
+// ---- Reclamesysteem Fase B: billboards als surfaces (formaat `billboard`, 16:9) ----------------------------------------
+
+export const BILLBOARD_FORMAT = 'billboard';
+export const BILLBOARD_ASPECT = 16 / 9;
+export const billboardSurfaceId = (n) => `billboard:${n}`;
+
+/** Vrijstaand paneel (m): breedte, hoogte, onderkant boven de grond. */
+export const FREE_PANEL = Object.freeze({ w: 7.2, h: 4.05, y0: 4.6 });
+
+/**
+ * Vrijstaande billboards op masten langs invalswegen binnen het speelgebied (handmatig gekozen: vrij van gebouwen en
+ * wegen, gecontroleerd tegen public/city.json). (nx, nz) = eenheidsnormaal van de voorkant, naar de weg toe.
+ */
+export const FREESTANDING_BILLBOARDS = Object.freeze([
+  { id: 'stationsweg-west', x: 0.9, z: 878.6, nx: -0.05, nz: -1.0 },
+  { id: 'stationsweg-oost', x: 136.3, z: 828, nx: 0.36, nz: 0.93 },
+  { id: 'emmasingel', x: -391.4, z: 753.1, nx: -0.4, nz: 0.92 },
+  { id: 'eeldersingel', x: -637, z: 664.6, nx: -0.7, nz: 0.71 },
+  { id: 'paterswoldseweg', x: -644.6, z: 996.4, nx: -0.98, nz: 0.2 },
+  { id: 'hereweg', x: 335.6, z: 968.4, nx: -0.95, nz: 0.32 },
+].map((b) => { const l = Math.hypot(b.nx, b.nz); return Object.freeze({ ...b, nx: b.nx / l, nz: b.nz / l }); }));
+
+/** Gevelpaneel (16:9) op een blinde muur: max 5 m breed, hoogte uit de verhouding; y0/y1 boven de muurvoet. */
+export function wallPanelSize(wall) {
+  const w = Math.min(wall.width - 1, 5), h = w / BILLBOARD_ASPECT;
+  const y0 = Math.min(wall.height - h - 1, Math.max(3, wall.height * 0.5));
+  return { w, h, y0, y1: y0 + h };
+}
+
+/**
+ * Alle billboards genummerd (n = 0.. : eerst de vrijstaande, dan de gevelbillboards in de gegeven volgorde).
+ * `walls` = blinde muren met `dist` (afstand vóór de muur) en gevelmaten (zie wallPanelSize).
+ * -> [{ n, surfaceId, kind: 'free'|'wall', id, x, z, nx, nz, w, h, y0, dist }] (x, z = midden van het vlak op de grond)
+ */
+export function planBillboards(walls = [], free = FREESTANDING_BILLBOARDS) {
+  const out = free.map((f, i) => ({ n: i, surfaceId: billboardSurfaceId(i), kind: 'free', id: f.id, x: f.x, z: f.z, nx: f.nx, nz: f.nz, w: FREE_PANEL.w, h: FREE_PANEL.h, y0: FREE_PANEL.y0, dist: 0.03 }));
+  walls.forEach((w, j) => {
+    const n = free.length + j;
+    out.push({ n, surfaceId: billboardSurfaceId(n), kind: 'wall', id: w.id, x: w.x, z: w.z, nx: w.nx, nz: w.nz, w: w.w, h: w.y1 - w.y0, y0: w.y0, dist: w.dist ?? 0 });
+  });
+  return out;
+}
+
+/**
+ * Hoeken van het vlak (links-onder, rechts-onder, rechts-boven, links-boven) als [x, y, z, uFlag, vFlag] op grondhoogte
+ * `baseY`; uFlag/vFlag 1 = u1/v1 van de atlasuitsnede. Links = -tangens (gezien vanaf buiten leest de tekst goed door u te spiegelen).
+ */
+export function panelCorners(item, baseY = 0) {
+  const tx = -item.nz, tz = item.nx;
+  const cx = item.x + item.nx * item.dist, cz = item.z + item.nz * item.dist;
+  return [[-1, 0, 1, 0], [1, 0, 0, 0], [1, 1, 0, 1], [-1, 1, 1, 1]].map(([s, up, u, v]) =>
+    [cx + tx * s * item.w / 2, baseY + item.y0 + up * item.h, cz + tz * s * item.w / 2, u, v]);
+}
+
+/** Masten + achterplaat van een vrijstaand billboard als dozen: { cx, cy, cz, sx, sy, sz, yaw, kind } (yaw: lokale +z = normaal). */
+export function freeFrameParts(item, baseY = 0) {
+  const yaw = Math.atan2(item.nx, item.nz), tx = -item.nz, tz = item.nx, top = item.y0 + item.h;
+  const parts = [];
+  const at = (t, back) => [item.x + tx * t - item.nx * back, item.z + tz * t - item.nz * back];
+  for (const s of [-1, 1]) {
+    const [cx, cz] = at(s * (item.w / 2 - 0.9), 0.45);
+    parts.push({ cx, cy: baseY + (top - 0.3) / 2, cz, sx: 0.32, sy: top - 0.3, sz: 0.32, yaw, kind: 'mast' });
+  }
+  const [cx, cz] = at(0, 0.15);
+  parts.push({ cx, cy: baseY + item.y0 + item.h / 2, cz, sx: item.w + 0.5, sy: item.h + 0.5, sz: 0.3, yaw, kind: 'frame' });
+  return parts;
+}
+
+/** Kies per billboard deterministisch een asset (formaat `billboard`); lege map zonder assets. */
+export function assignBillboardAssets(registry, items, { date = null, filter = null } = {}) {
+  const out = new Map();
+  for (const it of items) {
+    const [asset] = registry.pickFor(it.surfaceId, { format: BILLBOARD_FORMAT, count: 1, seed: 'billboard', date, filter });
+    if (asset) out.set(it.n, asset);
+  }
+  return out;
+}
+
+/** Terugval als campaigns.json geen billboard-assets heeft: de oude muurreclame-teksten als placeholder-campagnes. */
+export function fallbackBillboardCampaigns(texts = AD_TEXTS) {
+  const source = { author: 'GTA Grunn', license: 'eigen werk (procedureel)', origin: 'procedureel getekend (src/billboards.js)' };
+  return texts.map((t, i) => ({ id: `bb-fallback-${i}`, name: t, category: 'placeholder', source, assets: { [BILLBOARD_FORMAT]: { placeholder: { kind: 'billboard', lines: [t], bg: '#7a1f1f', fg: '#ffffff' } } } }));
+}
