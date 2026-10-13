@@ -1,4 +1,6 @@
 // Abri-posters (puur): manifest lezen, poster per halte kiezen, atlas-indeling en placeholder-ontwerpen.
+// Het generieke reclamesysteem staat in campaigns.js, adAtlas.js en surfaces.js.
+import { gridLayout, coverCrop } from './adAtlas.js';
 
 /** Abri-formaat (A0-achtig, JCDecaux/Clear Channel): 118,5 × 175 cm. */
 export const POSTER_W_M = 1.185, POSTER_H_M = 1.75;
@@ -49,40 +51,12 @@ export function pickPosters(id, n) {
   return { front, back };
 }
 
-/**
- * Atlas-indeling voor `count` vakken in posterverhouding (portret). Vakbreedte `slotW` (hoogte volgt uit de verhouding),
- * kolommen ≈ vierkante atlas, verkleind tot de atlas binnen `maxSize` past. `pad` px rand per vak tegen uitlopen.
- * @returns {{cols, rows, slotW, slotH, width, height, rect(i): {x,y,w,h}, uv(i): {u0,u1,v0,v1}}} (v = 0 onderaan, flipY-textuur)
- */
+/** Atlas-indeling voor `count` vakken in Abri-posterverhouding; zie `gridLayout` in adAtlas.js. */
 export function atlasLayout(count, { slotW = 512, maxSize = 4096, pad = 2 } = {}) {
-  const n = Math.max(1, count | 0);
-  const cols = Math.min(n, Math.max(1, Math.round(Math.sqrt(n / POSTER_ASPECT)))); // ≈ vierkante atlas
-  const rows = Math.ceil(n / cols);
-  let w = slotW, h = Math.round(slotW / POSTER_ASPECT);
-  const scale = Math.min(1, maxSize / (cols * w), maxSize / (rows * h));
-  w = Math.max(8, Math.floor(w * scale)); h = Math.max(8, Math.floor(w / POSTER_ASPECT));
-  const width = cols * w, height = rows * h;
-  const rect = (i) => {
-    const c = i % cols, r = Math.floor(i / cols);
-    return { x: c * w + pad, y: r * h + pad, w: w - 2 * pad, h: h - 2 * pad };
-  };
-  const uv = (i) => {
-    const q = rect(i);
-    return { u0: q.x / width, u1: (q.x + q.w) / width, v0: 1 - (q.y + q.h) / height, v1: 1 - q.y / height };
-  };
-  return { cols, rows, slotW: w, slotH: h, width, height, rect, uv };
+  return gridLayout(count, { aspect: POSTER_ASPECT, slotW, maxSize, pad });
 }
 
-/**
- * Plaats een afbeelding (iw × ih) zo in een vak (w × h) dat hij het vak vult (cover, gecentreerd bijsnijden).
- * @returns {{sx, sy, sw, sh}} bronrechthoek in de afbeelding
- */
-export function coverCrop(iw, ih, w, h) {
-  const target = w / h, src = iw / ih;
-  if (src > target) { const sw = ih * target; return { sx: (iw - sw) / 2, sy: 0, sw, sh: ih }; }
-  const sh = iw / target;
-  return { sx: 0, sy: (ih - sh) / 2, sw: iw, sh };
-}
+export { coverCrop };
 
 /** Procedurele placeholder-reclames (parodieën, geen echte merken). Kleuren: achtergrond, accent, tekst. */
 export const PLACEHOLDERS = [
