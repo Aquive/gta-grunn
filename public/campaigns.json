@@ -7,7 +7,10 @@
       "category": "fictional_politics",
       "weight": 1,
       "assets": {
-        "poster_abri": "abri/ptt-tegenwind.webp"
+        "poster_abri": "abri/ptt-tegenwind.webp",
+        "poster_vertical": {
+          "placeholder": { "kind": "zon", "title": "Partij Tegen Tegenwind", "big": "TEGEN WIND", "sub": "Stem PTT · gratis rugwind voor iedereen", "bg": "#0e4a6b", "accent": "#ffd23f", "ink": "#ffffff" }
+        }
       },
       "source": {
         "author": "onbekend — nog vast te leggen",
