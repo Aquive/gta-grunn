@@ -19,7 +19,9 @@
             "fg": "#ffffff",
             "accent": "#f2c230",
             "title": "Partij Tegen Tegenwind"
-          }
+          },
+        "poster_vertical": {
+          "placeholder": { "kind": "zon", "title": "Partij Tegen Tegenwind", "big": "TEGEN WIND", "sub": "Stem PTT · gratis rugwind voor iedereen", "bg": "#0e4a6b", "accent": "#ffd23f", "ink": "#ffffff" }
         }
       },
       "source": {
