@@ -8,9 +8,10 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] **[G]** Reclamesysteem Fase A (agent `reclame-a`, Opus): gedeelde posteratlas met formaatgroepen, `Surface` + `CampaignRegistry` in `src/lib/`, campagnes uit JSON, abri erop overgezet; daarna Fase B in vier plakken.
+- [ ] **[G]** Reclamesysteem Fase B (3 agents parallel, Sonnet): reclamezuil `reclame-zuil`, verkiezingsbord `reclame-verkiezing`, billboard op registry `reclame-billboard`; daarna lantaarnpaalposter `reclame-lantaarn`.
 
 ## Licht
+- [ ] Reclamesysteem na Fase A: `public/abri/index.json` wordt niet meer gelezen (posters nu via `campaigns.json` met herkomst); abri geeft geen speldatum mee → geldigheidsperiode campagne werkt nog niet; bekijkmodus (E) toont campagnenaam nog niet; abri-atlasslot blijft 1024 px (2× §4) voor gelijk uiterlijk. Test: `?x=-670&z=172&h=0&debug=1`, console `__ads.near(-674,167,10)`.
 - [ ] Treinen (`?trains=0`): rijden in echte tijd (planner kiest ~55 van 544 ritten/werkdag met vrije baan) — keuze laten bevestigen; zijperron spoor 1 ontbreekt; materieel aangenomen (Spurt verifiëren); spoor 4 op werkdagen niet in plan; vertrekbord en treingeluid ontbreken.
 - [ ] Markt (`lib/marketSchedule.js`): kramen di/vr/za 6:00–18:30, niet op feestdagen; bron CVDR652586 (versie 2021, vervallen per 21-07-2026, geen opvolger gevonden); koopjesmarkten wo/do/zo niet gedaan; `setOpen` elke frame aangeroepen (goedkoop houden). Niet in beeld bekeken.
 - [ ] RDW-autokleuren: landelijke verdeling (geen regio in RDW); wit bij bestelauto's/MPV's blijft aanname; niet in beeld bekeken (`?x=0&z=0`).
