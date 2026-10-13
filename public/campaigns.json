@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "campaigns": [
+    {
+      "id": "ptt",
+      "name": "Partij Tegen Tegenwind",
+      "category": "fictional_politics",
+      "weight": 1,
+      "assets": {
+        "poster_abri": "abri/ptt-tegenwind.webp"
+      },
+      "source": {
+        "author": "onbekend — nog vast te leggen",
+        "license": "onbekend — nog vast te leggen",
+        "origin": "onbekend — nog vast te leggen"
+      },
+      "tags": ["election", "groningen", "satire"]
+    }
+  ]
+}

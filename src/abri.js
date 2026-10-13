@@ -4,7 +4,10 @@
 // x langs de weg. Alles per materiaal samengevoegd: frame (vertexkleuren, instanced), glas (instanced), posters (atlas, merged).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { POSTER_W_M, POSTER_H_M, PLACEHOLDERS, parseManifest, pickPosters, atlasLayout, coverCrop } from './lib/abriPosters.js';
+import { POSTER_W_M, POSTER_H_M, PLACEHOLDERS } from './lib/abriPosters.js';
+import { packAtlas, fitRect } from './lib/adAtlas.js';
+import { createCampaignRegistry, placeholderCampaigns } from './lib/campaigns.js';
+import { createSurfaceRegistry, ABRI_SURFACES, abriSurfaceId } from './lib/surfaces.js';
 
 const STEEL = '#3b3f44', STEEL_DARK = '#2c2f33', ALU = '#b8bcbf', STRIPE = '#f2f2f2', SIGN_BOARD = '#e8e8e8';
 
@@ -188,30 +191,57 @@ function fitText(g, text, x, y, maxW, size, weight) {
 function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function shade(hex, k) { const c = new THREE.Color(hex); return '#' + (k < 0 ? c.multiplyScalar(1 + k) : c.lerp(new THREE.Color('#ffffff'), k)).getHexString(); }
 
+const FORMAT = 'poster_abri';
+const INFO_ASSET = Object.freeze({ campaignId: 'info', path: null, placeholder: { title: 'dienstregeling' } });
+
+/** Laad een afbeelding (cache per assetpad: identieke posters maar één keer); null bij een fout. */
+const imageCache = new Map();
+function loadImage(path) {
+  if (!imageCache.has(path)) {
+    imageCache.set(path, new Promise((ok) => {
+      const im = new Image();
+      im.onload = () => ok(im);
+      im.onerror = () => { console.warn(`reclame: ${path} niet geladen`); ok(null); };
+      im.src = path.split('/').map(encodeURIComponent).join('/');
+    }));
+  }
+  return imageCache.get(path);
+}
+
 /**
- * Posteratlas + materiaal. `assign(stops, uvTargets)` zet UV's per abri; posters uit public/abri/ (manifest) vervangen
- * de placeholders zodra ze geladen zijn (nieuwe atlas, UV's opnieuw). Zonder DOM (tests): effen materiaal, geen atlas.
+ * Posteratlas + materiaal voor de abri-reclame (generiek reclamesysteem, zie docs/map.md): campagnes uit
+ * `public/campaigns.json` (lib/campaigns.js), atlas per formaat (lib/adAtlas.js), één surface per postervlak
+ * (lib/surfaces.js). `setTargets(...)` registreert de surfaces en zet de UV's per abri; zonder geladen campagne-assets
+ * blijven de procedurele placeholders staan. Zonder DOM (tests): effen materiaal, geen atlas.
  */
 export function createPosterAtlas() {
   const hasDom = typeof document !== 'undefined';
-  // Tot de manifest-check klaar is blijft de vitrine donker (effen), zodat de placeholders niet even oplichten.
+  // Tot de campagnes geladen zijn blijft de vitrine donker (effen), zodat de placeholders niet even oplichten.
   const material = new THREE.MeshStandardMaterial({ color: '#202326', roughness: 0.32, metalness: 0, emissive: '#000000', emissiveIntensity: 0 });
-  let targets = null; // { ids, geo, quads: [{abri, slot, start}] }
-  let layout = null, count = 0;
+  const surfaces = createSurfaceRegistry();
+  let targets = null; // { ids, geo, quads: [{abri, slot, start, uv0, surfaceId}] }
+  let layout = null, campaigns = null, slotOf = new Map(); // asset → atlasslot; laatste slot = dienstregeling
 
-  function paint(images) {
-    count = images ? images.length : PLACEHOLDERS.length;
-    layout = atlasLayout(count + 1, { slotW: images ? 1024 : 384, maxSize: 4096 });
+  /** entries = [{asset, image|null}] in atlasvolgorde; image null = placeholder-ontwerp. */
+  function paint(entries, registry) {
+    campaigns = registry;
+    slotOf = new Map(entries.map((e, i) => [e.asset, i]));
+    const images = entries.some((e) => e.image);
+    // zelfde maten als de oude abri-atlas: foto's 1024 px breed (2 × het §4-slot), placeholders 384 px
+    layout = packAtlas([{ format: FORMAT, count: entries.length + 1 }], { scale: images ? 2 : 0.75, maxSize: 4096 });
+    const fit = surfaces.size ? surfaces.fitFor(FORMAT) : 'cover';
     const c = document.createElement('canvas');
     c.width = layout.width; c.height = layout.height;
     const g = c.getContext('2d');
     g.fillStyle = '#202326'; g.fillRect(0, 0, c.width, c.height);
-    for (let i = 0; i < count; i++) {
-      const r = layout.rect(i);
-      if (images) { const im = images[i], k = coverCrop(im.naturalWidth, im.naturalHeight, r.w, r.h); g.drawImage(im, k.sx, k.sy, k.sw, k.sh, r.x, r.y, r.w, r.h); }
-      else drawPlaceholder(g, r, PLACEHOLDERS[i]);
-    }
-    drawInfo(g, layout.rect(count));
+    entries.forEach((e, i) => {
+      const r = layout.rect(FORMAT, i);
+      if (e.image) {
+        const k = fitRect(e.image.naturalWidth, e.image.naturalHeight, r.w, r.h, fit);
+        g.drawImage(e.image, k.sx, k.sy, k.sw, k.sh, r.x + k.dx, r.y + k.dy, k.dw, k.dh);
+      } else drawPlaceholder(g, r, e.asset.placeholder);
+    });
+    drawInfo(g, layout.rect(FORMAT, entries.length));
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
@@ -222,13 +252,36 @@ export function createPosterAtlas() {
     applyUVs();
   }
 
+  function registerSurfaces() {
+    const pos = targets.geo.attributes.position;
+    const tpl = Object.fromEntries(ABRI_SURFACES.map((d) => [d.slot, d]));
+    for (const q of targets.quads) {
+      let id = abriSurfaceId(targets.ids[q.abri], q.slot);
+      if (surfaces.get(id)) id = `${id}#${q.abri}`; // twee haltes met dezelfde stopId
+      const p = [0, 0, 0];
+      for (let k = 0; k < 4; k++) { p[0] += pos.getX(q.start + k) / 4; p[1] += pos.getY(q.start + k) / 4; p[2] += pos.getZ(q.start + k) / 4; }
+      const { slot, ...desc } = tpl[q.slot];
+      surfaces.register({ ...desc, id, position: p.map((v) => Math.round(v * 100) / 100) });
+      q.surfaceId = id;
+    }
+  }
+
   function applyUVs() {
     if (!targets || !layout) return;
     const uvAttr = targets.geo.attributes.uv;
+    const infoSlot = slotOf.size;
+    const picks = new Map();
     for (const q of targets.quads) {
-      const pick = pickPosters(targets.ids[q.abri], count);
-      const idx = q.slot === 'info' ? count : q.slot === 'front' ? pick.front : pick.back;
-      const r = layout.uv(idx);
+      let asset = INFO_ASSET, idx = infoSlot;
+      if (q.slot !== 'info') {
+        const key = `abri:${targets.ids[q.abri]}`;
+        if (!picks.has(key)) picks.set(key, campaigns.pickFor(key, { format: FORMAT, count: 2, filter: (a) => slotOf.has(a) }));
+        const [front, back] = picks.get(key);
+        asset = (q.slot === 'front' ? front : back ?? front) ?? null;
+        idx = asset ? slotOf.get(asset) : infoSlot;
+      }
+      surfaces.assign(q.surfaceId, asset);
+      const r = layout.uv(FORMAT, idx);
       for (let k = 0; k < 4; k++) {
         const u = q.uv0[k * 2], v = q.uv0[k * 2 + 1];
         uvAttr.setXY(q.start + k, u ? r.u1 : r.u0, v ? r.v1 : r.v0);
@@ -237,23 +290,40 @@ export function createPosterAtlas() {
     uvAttr.needsUpdate = true;
   }
 
+  function usePlaceholders() {
+    const reg = createCampaignRegistry(placeholderCampaigns(PLACEHOLDERS, FORMAT));
+    paint(reg.assets(FORMAT).map((asset) => ({ asset, image: null })), reg);
+  }
+
   if (hasDom) {
-    fetch('abri/index.json', { cache: 'no-cache' })
+    fetch('campaigns.json', { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => [])
-      .then((json) => Promise.all(parseManifest(json).map((f) => new Promise((ok) => {
-        const im = new Image();
-        im.onload = () => ok(im);
-        im.onerror = () => { console.warn(`abri: poster ${f} niet geladen`); ok(null); };
-        im.src = `abri/${encodeURIComponent(f)}`;
-      }))))
-      .then((ims) => { const good = ims.filter(Boolean); paint(good.length ? good : null); }); // geen posters: placeholders pas nu
+      .then((json) => {
+        const reg = createCampaignRegistry(json);
+        for (const e of reg.errors) console.warn(`reclame: ${e}`);
+        const list = reg.assets(FORMAT).filter((a) => a.path);
+        return Promise.all(list.map((a) => loadImage(a.path))).then((ims) => {
+          const entries = list.map((asset, i) => ({ asset, image: ims[i] })).filter((e) => e.image);
+          if (entries.length) paint(entries, reg); else usePlaceholders(); // geen posters: placeholders pas nu
+        });
+      });
+    if (new URLSearchParams(location.search).get('debug') === '1') {
+      window.__ads = {
+        surfaces,
+        get campaigns() { return campaigns; },
+        list: () => surfaces.debugList(),
+        get: (id) => surfaces.debugList().find((s) => s.id === id) ?? null,
+        near: (x, z, r = 30) => { const all = surfaces.debugList(); return surfaces.near(x, z, r).map((s) => all.find((d) => d.id === s.id)); },
+      };
+    }
   } else material.color.set('#7a5aa8');
 
   return {
     material,
-    get posterCount() { return count; },
+    surfaces,
+    get posterCount() { return slotOf.size; },
     /** Registreer de samengevoegde postergeometrie: quads = [{abri, slot, start, uv0}] (start = eerste vertex). */
-    setTargets(t) { targets = t; applyUVs(); },
+    setTargets(t) { targets = t; registerSurfaces(); applyUVs(); },
   };
 }
