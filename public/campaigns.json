@@ -8,6 +8,28 @@
       "weight": 1,
       "assets": {
         "poster_abri": "abri/ptt-tegenwind.webp",
+        "poster_vertical": {
+          "placeholder": {
+            "kind": "zon",
+            "title": "Partij Tegen Tegenwind",
+            "big": "TEGEN WIND",
+            "sub": "Stem PTT · gratis rugwind voor iedereen",
+            "bg": "#0e4a6b",
+            "accent": "#ffd23f",
+            "ink": "#ffffff"
+          }
+        },
+        "poster_small": {
+          "placeholder": {
+            "title": "PTT",
+            "big": "STEM PTT",
+            "sub": "Tegen tegenwind",
+            "bg": "#f4f1e8",
+            "ink": "#12355b",
+            "accent": "#e8a317",
+            "motif": "wind"
+          }
+        },
         "billboard": {
           "placeholder": {
             "kind": "billboard",
@@ -20,9 +42,6 @@
             "accent": "#f2c230",
             "title": "Partij Tegen Tegenwind"
           }
-        },
-        "poster_vertical": {
-          "placeholder": { "kind": "zon", "title": "Partij Tegen Tegenwind", "big": "TEGEN WIND", "sub": "Stem PTT · gratis rugwind voor iedereen", "bg": "#0e4a6b", "accent": "#ffd23f", "ink": "#ffffff" }
         }
       },
       "source": {
@@ -34,6 +53,209 @@
         "election",
         "groningen",
         "satire"
+      ]
+    },
+    {
+      "id": "klinker",
+      "name": "Vrije Klinkerpartij",
+      "category": "fictional_politics",
+      "weight": 1,
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "title": "Vrije Klinkers",
+            "big": "KLINKER",
+            "sub": "Kinderkopjes blijven",
+            "bg": "#7a3b2a",
+            "ink": "#f6e9d8",
+            "accent": "#f2b36b",
+            "motif": "bricks"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
+      },
+      "tags": [
+        "election",
+        "groningen",
+        "fictief"
+      ]
+    },
+    {
+      "id": "fundament",
+      "name": "Fundament Eerst",
+      "category": "fictional_politics",
+      "weight": 1,
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "title": "Fundament Eerst",
+            "big": "STEVIG",
+            "sub": "Bouwen op bodem",
+            "bg": "#2f3a45",
+            "ink": "#ffffff",
+            "accent": "#7fc4d8",
+            "motif": "blocks"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
+      },
+      "tags": [
+        "election",
+        "groningen",
+        "fictief"
+      ]
+    },
+    {
+      "id": "bruin",
+      "name": "Bruine Kroeg Behoud",
+      "category": "fictional_politics",
+      "weight": 1,
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "title": "Bruine Kroeg",
+            "big": "BEHOUD",
+            "sub": "Een biertje blijft bruin",
+            "bg": "#4a2f1c",
+            "ink": "#f3dcb4",
+            "accent": "#d9a441",
+            "motif": "mug"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
+      },
+      "tags": [
+        "election",
+        "groningen",
+        "fictief"
+      ]
+    },
+    {
+      "id": "mosterd",
+      "name": "Mosterdpartij",
+      "category": "fictional_politics",
+      "weight": 1,
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "title": "Mosterdpartij",
+            "big": "SCHERP",
+            "sub": "Een beetje pit",
+            "bg": "#f2c21b",
+            "ink": "#2a2208",
+            "accent": "#7a1c1c",
+            "motif": "jar"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
+      },
+      "tags": [
+        "election",
+        "groningen",
+        "fictief"
+      ]
+    },
+    {
+      "id": "koek",
+      "name": "Partij voor de Koek",
+      "category": "fictional_politics",
+      "weight": 1,
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "title": "Koekpartij",
+            "big": "KOEK",
+            "sub": "Eerlijk delen",
+            "bg": "#e9d3a6",
+            "ink": "#4b2a12",
+            "accent": "#a8452a",
+            "motif": "slice"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
+      },
+      "tags": [
+        "election",
+        "groningen",
+        "fictief"
+      ]
+    },
+    {
+      "id": "hoger",
+      "name": "Lijst Hoger",
+      "category": "fictional_politics",
+      "weight": 1,
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "title": "Lijst Hoger",
+            "big": "HOGER",
+            "sub": "Kijk omhoog",
+            "bg": "#cfe3f1",
+            "ink": "#14304a",
+            "accent": "#c0392b",
+            "motif": "tower"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
+      },
+      "tags": [
+        "election",
+        "groningen",
+        "fictief"
+      ]
+    },
+    {
+      "id": "bel",
+      "name": "Fietsbel Beweging",
+      "category": "fictional_politics",
+      "weight": 1,
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "title": "Fietsbel",
+            "big": "RING!",
+            "sub": "Voorrang voor fietsers",
+            "bg": "#2f8f5b",
+            "ink": "#ffffff",
+            "accent": "#ffe066",
+            "motif": "bell"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
+      },
+      "tags": [
+        "election",
+        "groningen",
+        "fictief"
       ]
     },
     {
