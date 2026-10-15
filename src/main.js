@@ -54,6 +54,7 @@ import { createVerkiezingsbord } from './verkiezingsbord.js';
 import { createPrikbord } from './prikbord.js';
 import { buildReclamezuilen } from './reclamezuil.js';
 import { buildStoepborden } from './stoepbord.js';
+import { buildRaamposters } from './raamposter.js';
 import { buildLantaarnposters } from './lantaarnposter.js';
 import { buildKunst } from './kunst.js';
 import { busStopsAtShelters } from './lib/abriPlacement.js';
@@ -306,6 +307,7 @@ async function main() {
   lt('props');
   const zuilen = buildReclamezuilen(); props.group.add(zuilen.group); collisionPolygons.push(...zuilen.collisionPolygons); // reclamezuilen (src/reclamezuil.js, frame +1 draw call; posters op de gedeelde reclame-atlas); in props.group voor liftStatic en cel-culling
   const stoepborden = buildStoepborden({ city }); props.group.add(stoepborden.group); collisionPolygons.push(...stoepborden.collisionPolygons); // stoepborden (src/stoepbord.js): A-bord op de stoep vóór winkel/horeca, alleen als de zaak open is; frame/posters op de gedeelde reclame-atlas
+  const raamposters = buildRaamposters({ city }); props.group.add(raamposters.group); // winkelraamposters (src/raamposter.js): poster in de etalageruit, ~1 op 3 winkel/horeca; posters op de gedeelde reclame-atlas
   const lposters = buildLantaarnposters(props.lampSites ?? []); props.group.add(lposters.group); if (props.lamps) { props.lamps.onBreak = lposters.breakLamp; props.lamps.onReset = lposters.reset; } // lantaarnposters (src/lantaarnposter.js, frame +1 draw call; posters op de gedeelde reclame-atlas); volgen de lantaarn-LOD en omrijden
   props.trees?.bake(renderer)?.then((t) => { if (!t) showFault('boom-impostors (verre bomen blijven echt)'); }); // boom-impostors: 8 aanzichten per model in één atlas (treeImpostor.js)
   lt('treeImpostors');

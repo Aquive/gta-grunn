@@ -74,6 +74,7 @@ function campaignLine(a) {
 const AD_KINDS = Object.freeze({
   zuil_poster: { key: 'Zuil', range: 2.8, dist: 2.2, fov: 50 },
   stoepbord_poster: { key: 'Stoepbord', range: 2.4, dist: 1.5, fov: 50 },
+  raamposter: { key: 'Raamposter', range: 2.4, dist: 1.5, fov: 50 },
   verkiezing_poster: { key: 'Verkiezing', range: 3.2, dist: 2.4, fov: 50 },
   lantaarn_poster: { key: 'Lantaarn', range: 2.6, dist: 1.8, fov: 50 },
   prikbord_flyer: { key: 'Prikbord', range: 2.6, dist: 1.4, fov: 50 },
