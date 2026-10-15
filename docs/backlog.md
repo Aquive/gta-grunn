@@ -8,9 +8,10 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] Reclame-atlassen samenvoegen + speldatum + bekijkmodus (agent `reclame-atlas`, Opus); daarna Fase C.
+- [ ] **[G]** Reclamesysteem Fase C (3 Sonnet-agents): stoepbord `reclame-stoepbord`, spandoek `reclame-spandoek`, prikbord `reclame-prikbord`; daarna vlaggen, winkelraamposter, bouwhek.
 
 ## Licht
+- [ ] Reclame-atlas (`src/adAtlas.js`, `getAdAtlas()`, meshes `reclame-posters`/`reclame-billboards`/BatchedMesh `reclame-frames`, +4 draw calls): lantaarnpanelen en billboardmasten werpen nu schaduw; zonder WEBGL_multi_draw (Firefox) blijven frames los; nachtverlichting niet bekeken (`?x=52&z=64&h=3.1&time=night&fresh=1`); postermeshes niet per cel gecull'd (~4,4k vertices).
 - [ ] Lantaarnpaalposters (~1 op 4 lantaarns binnen 1100 m, `?x=50&z=70&h=3.14&debug=1`, `__ads.near(50,70,40)`): paneelrichting bij klassieke masten (naar buurlantaarn) niet bekeken, kan dwars staan op kruispunten; 's nachts niet zelf verlicht (`lit:false`); geen hysterese op 70 m en geen cel-culling van de postermesh; bij omrijden verdwijnt de poster (valt niet mee om); palen op opritten/bruggen en `highway`-masten overgeslagen.
 - [ ] Billboards op campagnesysteem (vrijstaand `?x=0&z=860&h=3.1&debug=1`, `?x=136&z=815&h=0`; gevel via `__ads.list().filter(s=>s.type==='billboard_wall')`): gevelbillboards nu 16:9 (5×2,8 m), groter dan eerst; gaatjes-/afbladdereffect vervallen; reclamevlakken doen niet mee met cel-culling (alleen masten/platen); geen botsing bij masten; plekken niet bekeken; Emmaviaduct geen vrije plek; eigen atlas.
 - [ ] Verkiezingsborden (8 plekken, `?date=2027-03-01&x=79&z=69&h=1.7&debug=1`; zonder `?date=` geen bord): alleen Grote Markt bekeken; Westerhaven en Emmaplein geen pleinvlak in de data → ontbreken; geen botsing, niet verlicht; opschrift vast Nederlands (niet in `strings.js`/bekijkmodus); verkiezingsdata na 18-3-2026 zijn aannames (opmerking in `lib/verkiezingsbord.js`); eigen atlas (+2 draw calls).
@@ -64,7 +65,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
-- [ ] Reclame-atlassen samenvoegen: abri, zuil, verkiezingsbord, billboard en lantaarnposter hebben elk een eigen atlas/mesh (+7 draw calls t.o.v. de afspraak +≤4 in §13.2); één gedeelde atlas per formaatgroep via `packAtlas(groups)` en één postermesh; daarbij speldatum (`day.date`/`onDayChange`) doorgeven aan alle campagnekeuzes en campagnenaam in de bekijkmodus (E) via `interactSources.js` + `strings.js`.
 - [ ] Spoorviaducten: Emmaviaduct (x −363, z 980), Herebrug/Hereweg (x 318, z 955) en Paterswoldseweg (x −658, z 994) liggen in het spel vlak — trein rijdt over het wegdek; spoor als viaduct/brug optillen of weg eronder verlagen.
 - [ ] Gemeentelijke monumenten in het spel: lijst klaar (`public/gemeentelijke-monumenten.json`, 739 panden, `lib/gemeentelijkeMonumenten.js`, CC BY 4.0) — koppelen in build-city/monumentlogica (`b.monument ??= {gemeentelijk:true}`) zodra de WIP van de andere sessie in `monumenten.js`/`photofacades.js` geland is; dan credits + README. Polygonen soms blokbreed (te ruime koppeling).
 - [ ] Bruggen open laten gaan (eigen schema, NDW heeft geen binnenstadsdata — `spikes/ndw-brugopeningen/`): basculebruggen klappen open, slagbomen dicht, rode lichten, wachtend verkeer; deterministisch schema overdag buiten de spits, 4–6 min per opening. Animatieontwerp in `fix-brugopen-report.md`.
