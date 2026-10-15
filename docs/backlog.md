@@ -8,6 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Reclame-atlassen samenvoegen + speldatum + bekijkmodus (agent `reclame-atlas`, Opus); daarna Fase C.
 
 ## Licht
 - [ ] Lantaarnpaalposters (~1 op 4 lantaarns binnen 1100 m, `?x=50&z=70&h=3.14&debug=1`, `__ads.near(50,70,40)`): paneelrichting bij klassieke masten (naar buurlantaarn) niet bekeken, kan dwars staan op kruispunten; 's nachts niet zelf verlicht (`lit:false`); geen hysterese op 70 m en geen cel-culling van de postermesh; bij omrijden verdwijnt de poster (valt niet mee om); palen op opritten/bruggen en `highway`-masten overgeslagen.
