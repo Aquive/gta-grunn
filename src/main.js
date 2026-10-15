@@ -69,6 +69,7 @@ import { marketStandsAt } from './lib/marketSchedule.js';
 import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
 import { createGrid, resolveCollisions, lastImpact, takeBroken } from './lib/collision.js';
+import { dispatchBreak } from './lib/breakable.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic, CAR_SPACING } from './lib/traffic.js';
 import { flowWeightsFor } from './lib/ndwIntensity.js';
@@ -222,6 +223,7 @@ async function main() {
       try { const r = await fetch('./wegwijzers.json'); if (r.ok) city.props = city.props.concat((await r.json()).props ?? []); } catch { /* optioneel */ }
     }
   }
+  let haltePaalen = null; // omrijdbare haltepalen ({step, reset})
   let gameDayType = 'wk', fleetLabels = [];
   { // GTFS: officiële haltenamen op de abri's en echt lijnnummer + bestemming op de bussen (OSM blijft terugval)
     const gtfs = await gtfsP;
@@ -354,7 +356,7 @@ async function main() {
     const palen = haltePalen(city.busRoutes, busStopsAtShelters(city), 25, { site: createSiteIndex(city), playArea: city.playArea ?? null });
     for (const p of palen) p.board = gtfs && p.idx >= 0 ? stopBoard(gtfs, p.idx) : [];
     globalThis.__haltepalen = palen; // dev/test: posities van de palen
-    const paal = createHaltePalen(palen); if (paal) scene.add(paal);
+    const paal = createHaltePalen(palen); if (paal) { scene.add(paal); haltePaalen = paal.userData.fall; collisionPolygons.push(...paal.userData.collisionPolygons); }
   }
   const peds = createPedestrianSystem(city); scene.add(peds.group);
   lt('pedestrians');
@@ -675,7 +677,7 @@ async function main() {
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
     if (game.paused) acc = 0;
     respawnCar = () => {
-      props.lamps?.reset(); bordenNdw.reset();
+      props.lamps?.reset(); bordenNdw.reset(); furniture.reset(); haltePaalen?.reset();
       onFoot.respawn();
       Object.assign(car, createCar(spawn));
       prev = { x: car.x, z: car.z, heading: car.heading };
@@ -703,6 +705,7 @@ async function main() {
     safe('extras', () => extras.update(game.paused ? 0 : dt, now, game.paused));
     safe('lantaarns', () => props.lamps?.update(game.paused ? 0 : dt));
     safe('verkeersborden', () => bordenNdw.update(game.paused ? 0 : dt));
+    safe('meubilair-vallen', () => { furniture.step(game.paused ? 0 : dt); haltePaalen?.step(game.paused ? 0 : dt); });
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
@@ -718,7 +721,7 @@ async function main() {
       safe('verkeer', () => traffic.step(FIXED_DT, actor));
       const caught = safe('politie', () => police.step(FIXED_DT, actor), false);
       if (hit) impact = Math.max(impact, lastImpact());
-      for (const b of takeBroken()) { if (b.poly.signIndex !== undefined) bordenNdw.breakPole(b.poly.signIndex, b.dx, b.dz); else props.lamps?.breakLamp(b.poly.lampIndex, b.dx, b.dz); impact = Math.max(impact, lastImpact(), 3); }
+      for (const b of takeBroken()) { dispatchBreak(b.poly, b.dx, b.dz); impact = Math.max(impact, lastImpact(), 3); }
       if (mission) {
         pathLen += Math.hypot(actor.x - actor.prevX, actor.z - actor.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }

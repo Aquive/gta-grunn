@@ -100,7 +100,7 @@ export function buildVerkeersborden(city) {
     place(i);
     const r = 0.18;
     const poly = [[p.x - r, p.z - r], [p.x + r, p.z - r], [p.x + r, p.z + r], [p.x - r, p.z + r], [p.x - r, p.z - r]];
-    poly.breakable = true; poly.signIndex = i;
+    poly.breakable = true; poly.signIndex = i; poly.onBreak = (dx, dz) => breakables.breakAt(i, dx, dz);
     polys.push(poly);
     collisionPolygons.push(poly);
   });
