@@ -76,7 +76,7 @@ describe('gedeelde reclame-atlas (src/adAtlas.js)', () => {
     const uv = ads.meshes.portrait.geometry.attributes.uv;
     for (let v = 0; v < uv.count; v++) { expect(uv.getX(v)).toBeGreaterThanOrEqual(0); expect(uv.getX(v)).toBeLessThanOrEqual(1); }
     // abri-dienstregeling en verkiezingskopstrook hebben een eigen vak (niet op 0,0)
-    expect(ads.sources.find((s) => s.name === 'verkiezing').entries).toBe(8);
+    expect(ads.sources.find((s) => s.name === 'verkiezing').entries).toBe(8 + json.campaigns.filter((c) => c.category === 'prikbord').length); // 8 partijen + de flyers (staan wel in de atlas)
   });
 
   it('frames: één BatchedMesh; verkiezing op datum, lantaarns voorbij 70 m en bij omrijden weg', () => {
@@ -128,7 +128,7 @@ describe('campagnes: datum, slogan', () => {
     expect(dayKey('2027-03-01T10:00')).toBe('2027-03-01');
   });
   it('registry.dated alleen bij een geldigheidsdatum', () => {
-    expect(createCampaignRegistry(json).dated).toBe(false);
+    expect(createCampaignRegistry({ campaigns: json.campaigns.filter((c) => c.category !== 'prikbord') }).dated).toBe(false); // flyers hebben wel een geldigheidsdatum
     expect(createCampaignRegistry({ campaigns: [{ ...json.campaigns[0], valid: { to: '2027-01-01' } }] }).dated).toBe(true);
   });
   it('sloganOf: campagne-slogan, anders uit het ontwerp', () => {

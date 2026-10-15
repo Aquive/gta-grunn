@@ -104,5 +104,5 @@ export const bordSurfaceId = (n, slot) => `verkiezing:${n}:${slot}`;
  * @param {{pickFor: Function}} registry CampaignRegistry (lib/campaigns.js)
  */
 export function bordPicks(registry, n, { date = null, seed = 'verkiezing', slots = BORD_SLOTS, filter = null } = {}) {
-  return registry.pickFor(`verkiezing:${n}`, { format: BORD.format, count: slots, seed, date: dateKey(date), filter });
+  return registry.pickFor(`verkiezing:${n}`, { format: BORD.format, count: slots, seed, date: dateKey(date), filter: (a) => a.category !== 'prikbord' && (!filter || filter(a)) }); // flyers horen op het prikbord
 }
