@@ -1,7 +1,7 @@
 // Stoepbord (puur): dubbelzijdig A-bord op de stoep vóór winkels en horeca (Fase C van het reclamesysteem,
 // docs/gta-grunn-reclame-en-uitingen-systeem.md §2, §13). Hier: plaatsing uit de panden (`use` winkel/horeca, `oh` =
 // openingstijden-index), maten, surface-ids en de deterministische keuze van de poster. De three.js-bouw staat in src/stoepbord.js.
-import { createCampaignRegistry } from './campaigns.js';
+import { createCampaignRegistry, campaignsFor, placementFilter } from './campaigns.js';
 import { createSiteIndex } from './abriGround.js';
 import { cityTerraces } from './terrace.js';
 import { hash01 } from './abriPosters.js';
@@ -31,18 +31,18 @@ export const STOEP_DESIGNS = Object.freeze([
   { id: 'stoep-happy-hour', name: 'Happy hour', slogan: 'Alle tapbieren € 2,50 van vijf tot zeven', design: { kind: 'zon', title: 'Bruine Kroeg', big: 'HAPPY HOUR', sub: '17:00–19:00 · bier € 2,50', bg: '#7a1f1f', accent: '#ffd23f', ink: '#ffffff' } },
 ]);
 
-/** Campagnes in campaigns.json van de horecacategorie, anders de ingebouwde ontwerpen. */
+/** Campagnes in campaigns.json met placement `stoepbord`, anders de ingebouwde ontwerpen. */
 export function stoepRegistry(json) {
-  const base = createCampaignRegistry(json);
-  if (base.assets(STOEP_FORMAT).some((a) => a.campaign.category === STOEP_CATEGORY)) return base;
-  const list = Array.isArray(json) ? json : Array.isArray(json?.campaigns) ? json.campaigns : [];
+  const list = campaignsFor(json, 'stoepbord');
+  const base = createCampaignRegistry(list);
+  if (base.assets(STOEP_FORMAT).length) return base;
   const source = { author: 'GTA Grunn', license: 'eigen werk (procedureel getekend)', origin: 'canvas-placeholder in src/lib/stoepbord.js' };
   const extra = STOEP_DESIGNS.map((d) => ({ id: d.id, name: d.name, slogan: d.slogan, category: STOEP_CATEGORY, source, assets: { [STOEP_FORMAT]: { placeholder: d.design } } }));
   return createCampaignRegistry([...list, ...extra]);
 }
 
-/** Alleen horeca-campagnes op een stoepbord. */
-export const stoepFilter = (a) => a.campaign?.category === STOEP_CATEGORY;
+/** Alleen campagnes met placement `stoepbord` (de ingebouwde terugval heeft geen placements en mag dus ook). */
+export const stoepFilter = placementFilter('stoepbord');
 
 /** Poster voor bord n (beide zijden dezelfde): deterministisch per bord. */
 export function pickStoepPoster(registry, n, { date = null, filter = null } = {}) {

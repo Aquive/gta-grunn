@@ -12,7 +12,7 @@ const ctx = new Proxy({}, { get: (t, k) => (k === 'measureText' ? () => ({ width
 const canvas = () => ({ width: 0, height: 0, getContext: () => ctx });
 
 async function world(date = { y: 2026, m: 10, d: 15 }) {
-  const ads = createAdAtlas({ dom: true, fetchJson: async () => json, loadImage: async () => null, createCanvas: canvas, multiDraw: true });
+  const ads = createAdAtlas({ dom: true, fetchJson: async () => json, loadImage: async (p) => ({ naturalWidth: 512, naturalHeight: 768, src: p }), createCanvas: canvas, multiDraw: true });
   const scene = new THREE.Scene();
   const pb = createPrikbord({ scene, ads });
   ads.build(scene, date);

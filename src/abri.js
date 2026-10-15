@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { POSTER_W_M, POSTER_H_M, PLACEHOLDERS } from './lib/abriPosters.js';
 import { getAdAtlas } from './adAtlas.js';
-import { createCampaignRegistry, placeholderCampaigns } from './lib/campaigns.js';
+import { createCampaignRegistry, placeholderCampaigns, placementRegistry } from './lib/campaigns.js';
 import { createSurfaceRegistry, ABRI_SURFACES, abriSurfaceId } from './lib/surfaces.js';
 
 const STEEL = '#3b3f44', STEEL_DARK = '#2c2f33', ALU = '#b8bcbf', STRIPE = '#f2f2f2', SIGN_BOARD = '#e8e8e8';
@@ -233,6 +233,7 @@ export function createPosterAtlas(ads = getAdAtlas()) {
         name: 'abri', format: FORMAT, style: 'abri', geo: targets.geo, surfaces,
         quads: quads.map((q) => ({ start: q.start, surfaceId: q.surfaceId, extra: q.slot === 'info' ? 'info' : undefined })),
         draw: (g, r, a) => drawPlaceholder(g, r, a.placeholder),
+        registry: (json) => placementRegistry(json, 'abri'), // alleen campagnes met placement `abri`
         imagesOnly: true, // alleen foto's; geen foto geladen → procedurele placeholders
         fallback: () => createCampaignRegistry(placeholderCampaigns(PLACEHOLDERS, FORMAT)),
         scale: { image: 2, placeholder: 0.75 }, // zelfde maten als de oude abri-atlas: foto's 1024 px breed, placeholders 384 px

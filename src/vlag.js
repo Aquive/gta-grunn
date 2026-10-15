@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { VLAG_FORMAT, planVlaggen, flagCloth, poleParts, assignVlagAssets, fallbackVlagCampaigns, SEGMENTS } from './lib/vlag.js';
-import { createCampaignRegistry } from './lib/campaigns.js';
+import { createCampaignRegistry, placementRegistry } from './lib/campaigns.js';
 import { createSurfaceRegistry } from './lib/surfaces.js';
 import { createFootprintIndex } from './lib/facadeLayout.js';
 import { getAdAtlas } from './adAtlas.js';
@@ -77,6 +77,7 @@ export function buildVlaggen(city, { ads = getAdAtlas() } = {}) {
   group.add(mesh);
   ads.addSource({
     name: 'vlag', format: VLAG_FORMAT, style: 'vlag', geo, surfaces, wave: 1, fade: 160,
+    registry: (json) => placementRegistry(json, 'vlag'),
     quads: quads.map((q) => ({ start: q.start, nv: q.nv, wave: q.wave, waveAmp: q.waveAmp, surfaceId: q.surfaceId })),
     draw: (g, r, a) => drawFlag(g, r, a.placeholder),
     fallback: () => createCampaignRegistry(fallbackVlagCampaigns()),

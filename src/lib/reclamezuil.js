@@ -1,7 +1,7 @@
 // Reclamezuil (puur): vrijstaande driekantige zuil met drie postervlakken `poster_vertical` (Fase B van het
 // reclamesysteem, docs/gta-grunn-reclame-en-uitingen-systeem.md §2, §13). Hier: vaste locaties, maten, surface-ids
 // en de deterministische keuze van posters per zuil. De three.js-bouw staat in src/reclamezuil.js.
-import { createCampaignRegistry, placeholderCampaigns } from './campaigns.js';
+import { createCampaignRegistry, placeholderCampaigns, campaignsFor } from './campaigns.js';
 import { PLACEHOLDERS, hash01 } from './abriPosters.js';
 
 export const ZUIL_FORMAT = 'poster_vertical';
@@ -62,8 +62,7 @@ export function zuilRing(site, radius = 0.7) {
  * zijn, de procedurele placeholders (zodat de drie vlakken en de zuilen onderling variëren).
  */
 export function zuilRegistry(json, min = 4) {
-  const all = Array.isArray(json) ? json : Array.isArray(json?.campaigns) ? json.campaigns : [];
-  const list = all.filter((c) => c?.category !== 'fictional_horeca'); // horeca-posters zijn voor het stoepbord (lib/stoepbord.js)
+  const list = campaignsFor(json, 'zuil'); // alleen campagnes met placement `zuil` (raam/stoepbord hebben hetzelfde formaat)
   const base = createCampaignRegistry(list);
   if (base.assets(ZUIL_FORMAT).length >= min) return base;
   return createCampaignRegistry([...base.campaigns.map((c) => list.find((x) => x?.id === c.id) ?? c), ...placeholderCampaigns(PLACEHOLDERS, ZUIL_FORMAT)]);

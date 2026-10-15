@@ -32,21 +32,22 @@ describe('stoepbord: ids en surface', () => {
 });
 
 describe('stoepbord: campagnes', () => {
-  it('campaigns.json heeft horeca-campagnes met poster_vertical', () => {
+  it('campaigns.json heeft stoepbordcampagnes met poster_vertical (Eierbal Express, GrunnFit)', () => {
     const reg = stoepRegistry(json);
-    const a = reg.assets(STOEP_FORMAT).filter((x) => x.campaign.category === STOEP_CATEGORY);
-    expect(a.length).toBeGreaterThanOrEqual(3);
+    const a = reg.assets(STOEP_FORMAT);
+    expect(a.length).toBeGreaterThanOrEqual(2);
+    expect(a.every((x) => x.path && x.campaign.placements.includes('stoepbord'))).toBe(true);
     expect(reg.errors).toEqual([]);
   });
   it('terugval op ingebouwde ontwerpen zonder bestand', () => {
     const reg = stoepRegistry({ campaigns: [] });
     expect(reg.assets(STOEP_FORMAT).length).toBeGreaterThanOrEqual(3);
   });
-  it('keuze is deterministisch, alleen horeca, en volgt de speldatum', () => {
+  it('keuze is deterministisch, alleen stoepbordcampagnes, en volgt de speldatum', () => {
     const reg = stoepRegistry(json);
     for (let n = 0; n < 20; n++) {
       const a = pickStoepPoster(reg, n, { date: { y: 2027, m: 3, d: 1 } });
-      expect(a.campaign.category).toBe(STOEP_CATEGORY);
+      expect(a.campaign.placements).toContain('stoepbord');
       expect(pickStoepPoster(reg, n, { date: '2027-03-01' })).toBe(a);
     }
     expect(new Set(Array.from({ length: 30 }, (_, n) => pickStoepPoster(reg, n).campaignId)).size).toBeGreaterThan(1);

@@ -1,7 +1,7 @@
 // Winkelraamposter (puur): poster in de etalageruit van winkels en horeca (Fase C van het reclamesysteem,
 // docs/gta-grunn-reclame-en-uitingen-systeem.md §2, §13). Hier: selectie van de puien, positie op de straatgevel naast
 // de deur, surface-ids `raam:<n>:<k>` en de keuze van de poster. De three.js-bouw staat in src/raamposter.js.
-import { createCampaignRegistry } from './campaigns.js';
+import { createCampaignRegistry, campaignsFor, placementFilter } from './campaigns.js';
 import { createRoadIndex } from './nearestRoad.js';
 import { streetEdge } from './streetEdge.js';
 import { hash01 } from './abriPosters.js';
@@ -33,9 +33,9 @@ export const RAAM_DESIGNS = Object.freeze([
 
 /** Campagnes uit campaigns.json met winkelcategorie; zonder die de ingebouwde ontwerpen. */
 export function raamRegistry(json) {
-  const base = createCampaignRegistry(json);
-  if (base.assets(RAAM_FORMAT).some((a) => a.campaign.category === RAAM_CAT_WINKEL)) return base;
-  const list = Array.isArray(json) ? json : Array.isArray(json?.campaigns) ? json.campaigns : [];
+  const list = campaignsFor(json, 'raam');
+  const base = createCampaignRegistry(list);
+  if (base.assets(RAAM_FORMAT).length) return base;
   const extra = RAAM_DESIGNS.map((d) => ({ id: d.id, name: d.name, slogan: d.slogan, category: RAAM_CAT_WINKEL, source: SRC, assets: { [RAAM_FORMAT]: { placeholder: d.design } } }));
   return createCampaignRegistry([...list, ...extra]);
 }
@@ -44,7 +44,9 @@ export function raamRegistry(json) {
 export const raamCategory = (use) => (use === 'horeca' ? RAAM_CAT_HORECA : use === 'winkel' ? RAAM_CAT_WINKEL : null);
 export const raamFilter = (use) => {
   const cat = raamCategory(use);
-  return (a) => (cat ? a.campaign?.category === cat : a.campaign?.category !== RAAM_CAT_HORECA && a.campaign?.category !== 'prikbord');
+  const onRaam = placementFilter('raam');
+  // campagnes met placement `raam` hangen overal; alleen de ingebouwde terugval (zonder placements) volgt de zaak
+  return (a) => onRaam(a) && (Array.isArray(a.campaign?.placements) ? true : cat ? a.campaign?.category === cat : a.campaign?.category !== RAAM_CAT_HORECA && a.campaign?.category !== 'prikbord');
 };
 
 /** Poster voor raam n, plek k. Twee posters in één raam krijgen verschillende campagnes als dat kan. */

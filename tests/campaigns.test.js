@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { parseCampaigns, createCampaignRegistry, placeholderCampaigns } from '../src/lib/campaigns.js';
+import { readFileSync, existsSync } from 'node:fs';
+import { parseCampaigns, createCampaignRegistry, placeholderCampaigns, PLACEMENTS, PLACEMENT_FORMATS, allowsPlacement, campaignsFor, placementFilter, placementRegistry, sloganOf } from '../src/lib/campaigns.js';
 import { PLACEHOLDERS } from '../src/lib/abriPosters.js';
 
 const SRC = { author: 'test', license: 'CC0', origin: 'eigen ontwerp' };
@@ -88,19 +88,73 @@ describe('placeholders', () => {
   });
 });
 
-describe('public/campaigns.json', () => {
+describe('placements', () => {
+  const list = [camp('a', { placements: ['abri'] }), camp('b', { placements: ['zuil', 'abri'] }), camp('c'), camp('d', { placements: [] })];
+  it('allowsPlacement: zonder placements overal, lege lijst nergens', () => {
+    expect(allowsPlacement(list[0], 'abri')).toBe(true); expect(allowsPlacement(list[0], 'zuil')).toBe(false);
+    expect(allowsPlacement(list[2], 'vlag')).toBe(true); expect(allowsPlacement(list[3], 'abri')).toBe(false);
+  });
+  it('campaignsFor en placementRegistry filteren de campagnes per object', () => {
+    expect(campaignsFor({ campaigns: list }, 'abri').map((c) => c.id)).toEqual(['a', 'b', 'c']);
+    expect(campaignsFor(list, 'zuil').map((c) => c.id)).toEqual(['b', 'c']);
+    expect(placementRegistry(list, 'zuil').assets('poster_abri').map((a) => a.campaignId)).toEqual(['b', 'c']);
+  });
+  it('placementFilter werkt op assets (pickFor)', () => {
+    const R = createCampaignRegistry(list);
+    const p = R.pickFor('x', { format: 'poster_abri', count: 4, filter: placementFilter('zuil') });
+    expect(new Set(p.map((a) => a.campaignId))).toEqual(new Set(['b', 'c']));
+  });
+  it('normaliseert placements/areas/brand en meldt onbekende placements', () => {
+    const r = parseCampaigns([camp('a', { placements: ['abri', 'zeppelin'], areas: ['vismarkt'], brand: 'merk' })]);
+    expect(r.campaigns[0].placements).toEqual(['abri', 'zeppelin']);
+    expect(r.campaigns[0].areas).toEqual(['vismarkt']); expect(r.campaigns[0].brand).toBe('merk');
+    expect(r.errors.some((e) => e.includes('zeppelin'))).toBe(true);
+    expect(parseCampaigns([camp('b')]).campaigns[0].brand).toBe('b');
+  });
+  it('slogan per asset gaat voor de campagneslogan', () => {
+    const R = createCampaignRegistry([camp('a', { slogan: 'campagne', assets: { poster_abri: 'ads/a.webp', billboard: { path: 'ads/a-bb.webp', slogan: 'eigen' } } })]);
+    expect(sloganOf(R.assets('poster_abri')[0])).toBe('campagne');
+    expect(sloganOf(R.assets('billboard')[0])).toBe('eigen');
+  });
+});
+
+describe('public/campaigns.json (gegenereerd door scripts/build-ads.mjs)', () => {
   const json = JSON.parse(readFileSync(new URL('../public/campaigns.json', import.meta.url), 'utf8'));
   const r = parseCampaigns(json);
-  it('is geldig en heeft de PTT-abriposter met herkomst', () => {
+  it('is geldig: elke campagne heeft placements, herkomst (CC0, eigen ontwerp) en alleen webp-paden die bestaan', () => {
     expect(r.errors).toEqual([]);
-    const ptt = r.campaigns.find((c) => c.id === 'ptt');
-    expect(ptt.assets.poster_abri.path).toBe('abri/ptt-tegenwind.webp');
-    expect(ptt.assets.poster_abri.source.license).toBeTruthy();
+    expect(r.campaigns.length).toBe(json.campaigns.length);
+    for (const c of json.campaigns) {
+      expect(c.placements?.length, c.id).toBeGreaterThan(0);
+      expect(c.source.license).toBe('CC0'); expect(c.source.origin).toMatch(/build-ads/);
+      for (const a of Object.values(c.assets)) {
+        const path = typeof a === 'string' ? a : a.path;
+        expect(path, c.id).toMatch(/^ads\/[a-z0-9-]+\/[a-z_]+\.webp$/);
+        expect(existsSync(new URL(`../public/${path}`, import.meta.url)), path).toBe(true);
+        expect(a.placeholder).toBeUndefined();
+      }
+    }
   });
-  it('acceptatie Fase A: één campagne op twee verschillende abri\'s, zonder code per campagne', () => {
-    const R = createCampaignRegistry(r.campaigns);
-    const a = R.pickFor('abri:Vismarkt@10,20', { format: 'poster_abri', count: 2 });
-    const b = R.pickFor('abri:Grote Markt@300,-40', { format: 'poster_abri', count: 2 });
-    expect(a[0].campaignId).toBe('ptt'); expect(b[0].campaignId).toBe('ptt');
+  it('elke placement heeft het formaat van zijn object, en elk asset hangt ergens', () => {
+    for (const c of r.campaigns) {
+      for (const p of c.placements) expect(PLACEMENT_FORMATS[p].some((f) => c.assets[f]), `${c.id} → ${p}`).toBe(true);
+      for (const f of Object.keys(c.assets)) expect(c.placements.some((p) => PLACEMENT_FORMATS[p].includes(f)), `${c.id}.${f}`).toBe(true);
+    }
+  });
+  it('elk object heeft campagnes; de 15 campagnes uit het contentplan zijn er', () => {
+    for (const p of PLACEMENTS) expect(campaignsFor(json, p).length, p).toBeGreaterThan(0);
+    const brands = new Set(r.campaigns.map((c) => c.brand));
+    for (const b of ['ptt', 'kamerkrap', 'eierbal-express', 'fiets-m-drin', 'ome-loeks', 'grunnfit', 'noordelijk-licht', 'eem-pay', 'grunn-fm', 'gemeente-grunn', 'kei', 'eierbal-festival', 'privacy-plus', 'ai-academy', 'fiets-vermist']) expect(brands.has(b), b).toBe(true);
+  });
+  it('§18: abri = PTT, KamerKrap, Eierbal Express, Ome Loeks, GrunnFit, EemPay; bouwhek = Gemeente Grunn', () => {
+    expect(new Set(campaignsFor(json, 'abri').map((c) => c.brand))).toEqual(new Set(['ptt', 'kamerkrap', 'eierbal-express', 'ome-loeks', 'grunnfit', 'eem-pay']));
+    expect(new Set(campaignsFor(json, 'bouwhek').map((c) => c.brand))).toEqual(new Set(['gemeente-grunn']));
+    expect(campaignsFor(json, 'verkiezingsbord').length).toBe(8);
+  });
+  it('acceptatie Fase A: één campagne op meerdere abri\'s, zonder code per campagne', () => {
+    const R = placementRegistry(json, 'abri');
+    const ptt = Array.from({ length: 40 }, (_, i) => R.pickFor(`abri:halte-${i}`, { format: 'poster_abri', count: 2 })).flat().filter((a) => a.campaignId === 'ptt');
+    expect(ptt.length).toBeGreaterThanOrEqual(2);
+    expect(ptt[0].path).toBe('ads/ptt/poster_abri.webp');
   });
 });

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BOUW_FORMATS, PANEL_W, PANEL_H, planBouwhekken, panelRing, postPoints, assignBouwhekAssets, fallbackBouwhekCampaigns } from './lib/bouwhek.js';
 import { panelCorners } from './lib/billboards.js';
-import { createCampaignRegistry } from './lib/campaigns.js';
+import { createCampaignRegistry, placementRegistry } from './lib/campaigns.js';
 import { createSurfaceRegistry } from './lib/surfaces.js';
 import { createSiteIndex } from './lib/abriGround.js';
 import { cityTerraces } from './lib/terrace.js';
@@ -106,6 +106,7 @@ export function buildBouwhek(city, { ads = getAdAtlas(), site = null } = {}) {
     ads.addSource({
       name: `bouwhek-${fmt}`, format: fmt, style: 'bouwhek', geo, surfaces: regOf[fmt], quads: qs,
       draw: (g, r, a) => (fmt === 'banner' ? drawBanner : drawBillboard)(g, r, a.placeholder),
+      registry: (json) => placementRegistry(json, 'bouwhek'),
       fallback: () => createCampaignRegistry(fallbackBouwhekCampaigns()),
       scale: { image: 1, placeholder: 1 }, fit: 'contain', lit: 0, rough: 0.9,
       pick(reg, { date, filter }) {

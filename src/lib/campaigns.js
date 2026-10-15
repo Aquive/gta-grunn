@@ -5,6 +5,28 @@ import { FORMATS } from './adAtlas.js';
 import { hash01 } from './abriPosters.js';
 
 const IMG_EXT = /\.(jpe?g|png|webp)$/i;
+
+/**
+ * Objecten waarop een campagne kan hangen (`placements` in campaigns.json). Elk object kiest alleen uit campagnes met
+ * zijn eigen placement (`campaignsFor`/`placementFilter`); een campagne zonder `placements` mag overal (oud schema).
+ */
+export const PLACEMENT_FORMATS = Object.freeze({
+  abri: ['poster_abri'], zuil: ['poster_vertical'], lantaarn: ['poster_small'], verkiezingsbord: ['poster_small'], prikbord: ['poster_small', 'square'],
+  stoepbord: ['poster_vertical'], raam: ['poster_vertical'], billboard: ['billboard'], bouwhek: ['banner', 'billboard'], spandoek: ['banner'], vlag: ['flag'],
+});
+export const PLACEMENTS = Object.freeze(Object.keys(PLACEMENT_FORMATS));
+const listOf = (json) => (Array.isArray(json) ? json : Array.isArray(json?.campaigns) ? json.campaigns : []);
+
+/** Mag campagne `c` (ruw uit JSON of genormaliseerd) op object `placement`? Zonder `placements` = overal. */
+export function allowsPlacement(c, placement) {
+  return !Array.isArray(c?.placements) || c.placements.includes(placement);
+}
+/** Ruwe campagnes (JSON, array of `{campaigns}`) voor één object: de invoer voor `createCampaignRegistry`. */
+export const campaignsFor = (json, placement) => listOf(json).filter((c) => allowsPlacement(c, placement));
+/** Assetfilter (voor `pickFor({filter})`): alleen assets van campagnes met deze placement. */
+export const placementFilter = (placement) => (a) => allowsPlacement(a?.campaign ?? a, placement);
+/** Register met alleen de campagnes voor `placement` (zo komen er ook alleen hun assets in de atlas). */
+export const placementRegistry = (json, placement) => createCampaignRegistry(campaignsFor(json, placement));
 const str = (v) => typeof v === 'string' && v.trim() !== '';
 
 /** Herkomst is geldig met een licentie en een herkomst (`origin`); auteur is optioneel. */
@@ -38,14 +60,19 @@ function normalizeCampaign(c, errors) {
     if (!placeholder && !validPath(a.path)) { errors.push(`${id}.${format}: ongeldig pad ${a.path}`); continue; }
     const source = validSource(a.source) ? a.source : campSource;
     if (!source) { errors.push(`${id}.${format}: geen herkomst/licentie (source.license + source.origin)`); continue; }
-    assets[format] = { path: placeholder ? null : a.path.trim(), source, ...(placeholder ? { placeholder } : {}) };
+    assets[format] = { path: placeholder ? null : a.path.trim(), source, slogan: str(a.slogan) ? a.slogan.trim() : null, ...(placeholder ? { placeholder } : {}) };
   }
   if (!Object.keys(assets).length) { errors.push(`${id}: geen bruikbare assets`); return null; }
   const w = Number(c.weight ?? 1);
   const valid = c.valid && typeof c.valid === 'object' ? { from: dayKey(c.valid.from), to: dayKey(c.valid.to) } : null;
+  let placements = null;
+  if (Array.isArray(c.placements)) {
+    placements = c.placements.filter(str);
+    for (const p of placements) if (!PLACEMENTS.includes(p)) errors.push(`${id}: onbekende placement ${p}`);
+  }
   return {
-    id, name: str(c.name) ? c.name : id, slogan: str(c.slogan) ? c.slogan.trim() : null, category: c.category ?? null, weight: Number.isFinite(w) ? Math.max(0, w) : 1,
-    valid, tags: Array.isArray(c.tags) ? c.tags.filter(str) : [], source: campSource, assets,
+    id, name: str(c.name) ? c.name : id, brand: str(c.brand) ? c.brand : id, slogan: str(c.slogan) ? c.slogan.trim() : null, category: c.category ?? null, weight: Number.isFinite(w) ? Math.max(0, w) : 1,
+    valid, tags: Array.isArray(c.tags) ? c.tags.filter(str) : [], placements, areas: Array.isArray(c.areas) ? c.areas.filter(str) : [], source: campSource, assets,
   };
 }
 
@@ -56,7 +83,7 @@ function normalizeCampaign(c, errors) {
 export function parseCampaigns(json) {
   let data = json;
   if (typeof data === 'string') { try { data = JSON.parse(data); } catch { return { campaigns: [], errors: ['campagnes: geen geldige JSON'] }; } }
-  const list = Array.isArray(data) ? data : Array.isArray(data?.campaigns) ? data.campaigns : [];
+  const list = listOf(data);
   const errors = [], campaigns = [], seen = new Set();
   for (const raw of list) {
     const c = normalizeCampaign(raw, errors);
@@ -74,11 +101,12 @@ export function placeholderCampaigns(designs, format = 'poster_abri') {
 }
 
 /**
- * Slogan van een gekozen asset (bekijkmodus): `slogan` van de campagne, anders uit het placeholder-ontwerp
+ * Slogan van een gekozen asset (bekijkmodus): `slogan` van het asset (tekst per formaat), dan die van de campagne, anders uit het placeholder-ontwerp
  * (`sub`, of de regels na de eerste van een billboard). Null als er niets is.
  */
 export function sloganOf(asset) {
   if (!asset) return null;
+  if (str(asset.slogan)) return asset.slogan;
   if (str(asset.campaign?.slogan)) return asset.campaign.slogan;
   const p = asset.placeholder;
   if (str(p?.sub)) return p.sub;
@@ -107,7 +135,7 @@ export function createCampaignRegistry(input = []) {
     if (!byFormat.has(format)) {
       byFormat.set(format, campaigns.filter((c) => c.assets[format]).map((c, index) => Object.freeze({
         campaignId: c.id, name: c.name, category: c.category, format, index, weight: c.weight,
-        path: c.assets[format].path, placeholder: c.assets[format].placeholder ?? null, source: c.assets[format].source, campaign: c,
+        path: c.assets[format].path, placeholder: c.assets[format].placeholder ?? null, source: c.assets[format].source, slogan: c.assets[format].slogan ?? null, campaign: c,
       })));
     }
     return byFormat.get(format);

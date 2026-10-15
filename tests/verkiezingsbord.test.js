@@ -104,7 +104,7 @@ describe('campagnes en posterkeuze', () => {
     expect(orders.size).toBeGreaterThan(1);
   });
   it('geldigheid per datum: een campagne buiten zijn periode valt weg', () => {
-    const reg = createCampaignRegistry([...real.campaigns, { ...real.campaigns.find((c) => c.assets.poster_small), id: 'later', valid: { from: '2028-01-01' } }]);
+    const reg = createCampaignRegistry([...real.campaigns, { ...real.campaigns.find((c) => c.placements?.includes('verkiezingsbord')), id: 'later', valid: { from: '2028-01-01' } }]);
     expect(bordPicks(reg, 0, { date: { y: 2027, m: 3, d: 1 }, slots: 20 }).some((a) => a.campaignId === 'later')).toBe(false);
     expect(bordPicks(reg, 0, { date: { y: 2028, m: 3, d: 1 }, slots: 20 }).some((a) => a.campaignId === 'later')).toBe(true);
   });
