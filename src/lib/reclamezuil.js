@@ -62,9 +62,10 @@ export function zuilRing(site, radius = 0.7) {
  * zijn, de procedurele placeholders (zodat de drie vlakken en de zuilen onderling variëren).
  */
 export function zuilRegistry(json, min = 4) {
-  const base = createCampaignRegistry(json);
+  const all = Array.isArray(json) ? json : Array.isArray(json?.campaigns) ? json.campaigns : [];
+  const list = all.filter((c) => c?.category !== 'fictional_horeca'); // horeca-posters zijn voor het stoepbord (lib/stoepbord.js)
+  const base = createCampaignRegistry(list);
   if (base.assets(ZUIL_FORMAT).length >= min) return base;
-  const list = Array.isArray(json) ? json : Array.isArray(json?.campaigns) ? json.campaigns : [];
   return createCampaignRegistry([...base.campaigns.map((c) => list.find((x) => x?.id === c.id) ?? c), ...placeholderCampaigns(PLACEHOLDERS, ZUIL_FORMAT)]);
 }
 

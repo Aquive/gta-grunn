@@ -566,6 +566,96 @@
         "evenement",
         "fictief evenement"
       ]
+    },
+    {
+      "id": "stoep-dagmenu",
+      "name": "Dagmenu",
+      "slogan": "Soep, hoofdgerecht en toetje voor een tientje",
+      "category": "fictional_horeca",
+      "weight": 1,
+      "assets": {
+        "poster_vertical": {
+          "placeholder": {
+            "kind": "zon",
+            "title": "Café De Hoek",
+            "big": "DAGMENU",
+            "sub": "Soep + hoofd + toetje · € 12,50",
+            "bg": "#2d4a3a",
+            "accent": "#f2c230",
+            "ink": "#fdf6e3"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, ontwerp in src/lib/stoepbord.js (STOEP_DESIGNS)"
+      },
+      "tags": [
+        "stoepbord",
+        "horeca",
+        "placeholder"
+      ]
+    },
+    {
+      "id": "stoep-koffie-koek",
+      "name": "Koffie + koek",
+      "slogan": "Een bakkie met een plak Grunneger koek",
+      "category": "fictional_horeca",
+      "weight": 1,
+      "assets": {
+        "poster_vertical": {
+          "placeholder": {
+            "kind": "koek",
+            "title": "Moi Koffie",
+            "big": "KOFFIE+KOEK",
+            "sub": "Samen € 4,00 · elke dag",
+            "bg": "#5a3418",
+            "accent": "#e9b36a",
+            "ink": "#fff4e0"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, ontwerp in src/lib/stoepbord.js (STOEP_DESIGNS)"
+      },
+      "tags": [
+        "stoepbord",
+        "horeca",
+        "placeholder"
+      ]
+    },
+    {
+      "id": "stoep-happy-hour",
+      "name": "Happy hour",
+      "slogan": "Alle tapbieren € 2,50 van vijf tot zeven",
+      "category": "fictional_horeca",
+      "weight": 1,
+      "assets": {
+        "poster_vertical": {
+          "placeholder": {
+            "kind": "zon",
+            "title": "Bruine Kroeg",
+            "big": "HAPPY HOUR",
+            "sub": "17:00–19:00 · bier € 2,50",
+            "bg": "#7a1f1f",
+            "accent": "#ffd23f",
+            "ink": "#ffffff"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, ontwerp in src/lib/stoepbord.js (STOEP_DESIGNS)"
+      },
+      "tags": [
+        "stoepbord",
+        "horeca",
+        "placeholder"
+      ]
     }
   ]
 }
