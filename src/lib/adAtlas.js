@@ -54,38 +54,71 @@ export function gridLayout(count, { aspect, slotW = 512, maxSize = 4096, pad = 2
 }
 
 /**
- * Eén atlas voor meerdere formaten: per formaat een eigen raster (slotbreedte uit FORMATS × `scale`), onder elkaar.
- * Past het niet binnen `maxSize`, dan worden alle slots evenredig verkleind.
- * @param {{format: string, count: number}[]} groups
- * @returns {{width, height, scale, formats: string[], slot(f): {w,h}|null, rect(f, i): {x,y,w,h}|null, uv(f, i)|null}}
+ * Eén atlas voor meerdere rasters (gedeelde reclame-atlas, src/adAtlas.js): per groep een eigen raster, als planken
+ * (shelves) naast en onder elkaar. Een groep is `{format, count}` (slotbreedte uit FORMATS × `scale`) of met eigen
+ * `key` (meerdere rasters van hetzelfde formaat, bv. andere tekenstijl of resolutie), `slotW` (px vóór `scale`) en/of
+ * `aspect` (vrij formaat, bv. een kopstrook). Past het niet binnen `maxSize`, dan worden alle slots evenredig verkleind.
+ * @param {{format: string, count: number, key?: string, slotW?: number, aspect?: number}[]} groups
+ * @returns {{width, height, scale, formats: string[], slot(k): {w,h}|null, rect(k, i): {x,y,w,h}|null, uv(k, i)|null}}
+ *   k = `key` (standaard het formaat)
  */
 export function packAtlas(groups, { maxSize = 4096, pad = 2, scale = 1 } = {}) {
-  const list = groups.filter((g) => FORMATS[g.format] && g.count > 0);
+  const list = groups.map((g) => ({
+    key: g.key ?? g.format, count: Math.max(1, g.count | 0), ok: g.count > 0,
+    aspect: g.aspect ?? FORMATS[g.format]?.aspect, slotW: g.slotW ?? FORMATS[g.format]?.slot[0],
+  })).filter((g) => g.ok && g.aspect > 0 && g.slotW > 0);
   let s = scale, grids, width, height;
-  for (let tries = 0; tries < 12; tries++) {
-    grids = new Map(); width = 0; height = 0;
-    for (const { format, count } of list) {
-      const f = FORMATS[format];
-      const G = gridLayout(count, { aspect: f.aspect, slotW: Math.max(8, Math.round(f.slot[0] * s)), maxSize: Infinity, pad });
-      grids.set(format, { G, y: height, count: Math.max(1, count | 0) });
-      width = Math.max(width, G.width); height += G.height;
-    }
+  for (let tries = 0; tries < 16; tries++) {
+    const gs = list.map((g) => ({ g, G: gridLayout(g.count, { aspect: g.aspect, slotW: Math.max(8, Math.round(g.slotW * s)), maxSize: Infinity, pad }) }));
+    ({ grids, width, height } = shelfPack(gs, maxSize));
     if (width <= maxSize && height <= maxSize) break;
-    s *= Math.min(maxSize / width, maxSize / height) * 0.999;
+    s *= Math.min(1, maxSize / width, maxSize / height) * 0.999;
   }
   width = Math.max(1, width); height = Math.max(1, height);
-  const rect = (format, i) => {
-    const e = grids.get(format);
+  const rect = (key, i) => {
+    const e = grids.get(key);
     if (!e || !(i >= 0 && i < e.count)) return null;
     const r = e.G.rect(i);
-    return { x: r.x, y: r.y + e.y, w: r.w, h: r.h };
+    return { x: r.x + e.x, y: r.y + e.y, w: r.w, h: r.h };
   };
-  const uv = (format, i) => {
-    const q = rect(format, i);
+  const uv = (key, i) => {
+    const q = rect(key, i);
     return q && { u0: q.x / width, u1: (q.x + q.w) / width, v0: 1 - (q.y + q.h) / height, v1: 1 - q.y / height };
   };
-  const slot = (format) => { const e = grids.get(format); return e ? { w: e.G.slotW, h: e.G.slotH } : null; };
+  const slot = (key) => { const e = grids.get(key); return e ? { w: e.G.slotW, h: e.G.slotH } : null; };
   return { width, height, scale: s, formats: [...grids.keys()], slot, rect, uv };
+}
+
+/**
+ * Rasters op planken (hoogste eerst). Probeert een paar plankbreedtes tussen het breedste raster en `maxSize` en kiest
+ * de indeling die binnen `maxSize` past met het kleinste oppervlak (anders de minst te grote).
+ */
+function shelfPack(gs, maxSize) {
+  const area = gs.reduce((a, { G }) => a + G.width * G.height, 0);
+  const widest = gs.reduce((a, { G }) => Math.max(a, G.width), 0);
+  const order = gs.map((x, i) => i).sort((a, b) => gs[b].G.height - gs[a].G.height || a - b);
+  const tryWidth = (shelfW) => {
+    const grids = new Map();
+    let x = 0, y = 0, rowH = 0, width = 0;
+    for (const i of order) {
+      const { g, G } = gs[i];
+      if (x > 0 && x + G.width > shelfW) { y += rowH; x = 0; rowH = 0; }
+      grids.set(g.key, { G, x, y, count: g.count });
+      x += G.width; rowH = Math.max(rowH, G.height); width = Math.max(width, x);
+    }
+    return { grids, width, height: y + rowH };
+  };
+  const cap = Math.max(widest, maxSize);
+  const widths = new Set([widest, Math.max(widest, Math.min(cap, Math.ceil(Math.sqrt(area))))]);
+  for (let k = 1; k <= 8; k++) widths.add(Math.round(widest + (cap - widest) * k / 8));
+  let best = null, bestScore = Infinity;
+  for (const w of widths) {
+    const r = tryWidth(w);
+    const over = Math.max(r.width, r.height) > maxSize;
+    const score = (over ? 1e12 * Math.max(r.width, r.height) : 0) + r.width * r.height + Math.abs(r.width - r.height);
+    if (score < bestScore) { best = r; bestScore = score; }
+  }
+  return best;
 }
 
 /**

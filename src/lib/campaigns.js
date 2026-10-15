@@ -17,9 +17,11 @@ function validPath(p) {
   return str(p) && !p.startsWith('/') && !p.includes('\\') && !p.includes('://') && !p.split('/').includes('..') && IMG_EXT.test(p);
 }
 
-/** YYYY-MM-DD (lokale datum) van een Date of string; anders null. */
-function dayKey(d) {
-  if (d instanceof Date && !isNaN(d)) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const p2 = (n) => String(n).padStart(2, '0');
+/** YYYY-MM-DD (lokale datum) van een Date, een speldatum {y, m, d} (`day.date`) of een string; anders null. */
+export function dayKey(d) {
+  if (d instanceof Date && !isNaN(d)) return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  if (d && typeof d === 'object' && Number.isFinite(d.y) && Number.isFinite(d.m) && Number.isFinite(d.d)) return `${d.y}-${p2(d.m)}-${p2(d.d)}`;
   return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : null;
 }
 
@@ -42,7 +44,7 @@ function normalizeCampaign(c, errors) {
   const w = Number(c.weight ?? 1);
   const valid = c.valid && typeof c.valid === 'object' ? { from: dayKey(c.valid.from), to: dayKey(c.valid.to) } : null;
   return {
-    id, name: str(c.name) ? c.name : id, category: c.category ?? null, weight: Number.isFinite(w) ? Math.max(0, w) : 1,
+    id, name: str(c.name) ? c.name : id, slogan: str(c.slogan) ? c.slogan.trim() : null, category: c.category ?? null, weight: Number.isFinite(w) ? Math.max(0, w) : 1,
     valid, tags: Array.isArray(c.tags) ? c.tags.filter(str) : [], source: campSource, assets,
   };
 }
@@ -69,6 +71,19 @@ export function parseCampaigns(json) {
 export function placeholderCampaigns(designs, format = 'poster_abri') {
   const source = { author: 'GTA Grunn', license: 'eigen werk (procedureel)', origin: 'procedureel getekend (src/abri.js)' };
   return designs.map((d, i) => ({ id: `placeholder-${i}-${d.kind}`, name: d.title, category: 'placeholder', source, assets: { [format]: { placeholder: d } } }));
+}
+
+/**
+ * Slogan van een gekozen asset (bekijkmodus): `slogan` van de campagne, anders uit het placeholder-ontwerp
+ * (`sub`, of de regels na de eerste van een billboard). Null als er niets is.
+ */
+export function sloganOf(asset) {
+  if (!asset) return null;
+  if (str(asset.campaign?.slogan)) return asset.campaign.slogan;
+  const p = asset.placeholder;
+  if (str(p?.sub)) return p.sub;
+  if (Array.isArray(p?.lines) && p.lines.length > 1) return p.lines.slice(1).filter(str).join(' ') || null;
+  return null;
 }
 
 const activeOn = (c, day) => !day || !c.valid || ((!c.valid.from || day >= c.valid.from) && (!c.valid.to || day <= c.valid.to));
@@ -99,6 +114,8 @@ export function createCampaignRegistry(input = []) {
   };
   return {
     campaigns, errors, assets,
+    /** Heeft een campagne een geldigheidsdatum? Alleen dan maakt de speldatum uit voor de keuze. */
+    dated: campaigns.some((c) => c.valid && (c.valid.from || c.valid.to)),
     get: (id) => campaigns.find((c) => c.id === id) ?? null,
     pickFor(key, { format, count = 1, seed = '', date = null, filter = null } = {}) {
       const day = dayKey(date);
