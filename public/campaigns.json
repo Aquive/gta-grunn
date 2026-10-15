@@ -1284,6 +1284,126 @@
         "evenement",
         "fictief evenement"
       ]
+    },
+    {
+      "id": "raam-uitverkoop",
+      "name": "Uitverkoop",
+      "slogan": "Alles tot 50% korting",
+      "category": "fictional_winkel",
+      "weight": 1,
+      "assets": {
+        "poster_vertical": {
+          "placeholder": {
+            "kind": "zon",
+            "title": "Mode Noord",
+            "big": "UITVERKOOP",
+            "sub": "Alles tot 50% korting",
+            "bg": "#b3202a",
+            "accent": "#ffe14d",
+            "ink": "#ffffff"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, ontwerp in src/lib/raamposter.js (RAAM_DESIGNS)"
+      },
+      "tags": [
+        "raamposter",
+        "winkel",
+        "placeholder"
+      ]
+    },
+    {
+      "id": "raam-nieuwe-collectie",
+      "name": "Nieuwe collectie",
+      "slogan": "De nieuwe collectie is binnen",
+      "category": "fictional_winkel",
+      "weight": 1,
+      "assets": {
+        "poster_vertical": {
+          "placeholder": {
+            "kind": "zon",
+            "title": "Boetiek Vrouwe",
+            "big": "NIEUWE COLLECTIE",
+            "sub": "Nu in de winkel",
+            "bg": "#2f3a5a",
+            "accent": "#e8c7a0",
+            "ink": "#f7f2ea"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, ontwerp in src/lib/raamposter.js (RAAM_DESIGNS)"
+      },
+      "tags": [
+        "raamposter",
+        "winkel",
+        "placeholder"
+      ]
+    },
+    {
+      "id": "raam-personeel",
+      "name": "Personeel gezocht",
+      "slogan": "Kom ons team versterken",
+      "category": "fictional_winkel",
+      "weight": 1,
+      "assets": {
+        "poster_vertical": {
+          "placeholder": {
+            "kind": "zon",
+            "title": "Bij ons werken",
+            "big": "PERSONEEL GEZOCHT",
+            "sub": "Vraag naar de eigenaar",
+            "bg": "#1f6f5b",
+            "accent": "#fff3b0",
+            "ink": "#ffffff"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, ontwerp in src/lib/raamposter.js (RAAM_DESIGNS)"
+      },
+      "tags": [
+        "raamposter",
+        "winkel",
+        "placeholder"
+      ]
+    },
+    {
+      "id": "raam-zondag",
+      "name": "Geopend op zondag",
+      "slogan": "Elke zondag van 12 tot 17 uur open",
+      "category": "fictional_winkel",
+      "weight": 1,
+      "assets": {
+        "poster_vertical": {
+          "placeholder": {
+            "kind": "zon",
+            "title": "Moi, welkom",
+            "big": "ZONDAG OPEN",
+            "sub": "12:00-17:00",
+            "bg": "#6a3d8f",
+            "accent": "#ffd166",
+            "ink": "#ffffff"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, ontwerp in src/lib/raamposter.js (RAAM_DESIGNS)"
+      },
+      "tags": [
+        "raamposter",
+        "winkel",
+        "placeholder"
+      ]
     }
   ]
 }
