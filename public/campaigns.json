@@ -1152,6 +1152,132 @@
         "from": "2027-01-10",
         "to": "2027-06-30"
       }
+    },
+    {
+      "id": "bouw-werk-in-uitvoering",
+      "name": "Werk in uitvoering",
+      "slogan": "Gemeente Grunn werkt aan de stad (fictief)",
+      "category": "fictional_bouw",
+      "weight": 1,
+      "assets": {
+        "banner": {
+          "placeholder": {
+            "kind": "banner",
+            "lines": [
+              "Werk in uitvoering",
+              "Gemeente Grunn — fictief"
+            ],
+            "bg": "#f2c230",
+            "fg": "#1a1a1a",
+            "accent": "#c0392b"
+          }
+        },
+        "billboard": {
+          "placeholder": {
+            "kind": "billboard",
+            "lines": [
+              "Werk in uitvoering",
+              "Gemeente Grunn — fictief"
+            ],
+            "bg": "#f2c230",
+            "fg": "#1a1a1a",
+            "accent": "#c0392b"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, fictief (geen echte aannemer of opdrachtgever)"
+      },
+      "tags": [
+        "bouw",
+        "fictief"
+      ]
+    },
+    {
+      "id": "bouw-grunn-vastgoed",
+      "name": "Hier bouwt Grunn Vastgoed",
+      "slogan": "Grunn Vastgoed bouwt de buurt van morgen (fictief)",
+      "category": "fictional_bouw",
+      "weight": 1,
+      "assets": {
+        "banner": {
+          "placeholder": {
+            "kind": "banner",
+            "lines": [
+              "Hier bouwt Grunn Vastgoed",
+              "Fictief — geen echte aannemer"
+            ],
+            "bg": "#1c4e8c",
+            "fg": "#ffffff",
+            "accent": "#f2c230"
+          }
+        },
+        "billboard": {
+          "placeholder": {
+            "kind": "billboard",
+            "lines": [
+              "Hier bouwt Grunn Vastgoed",
+              "Fictief — geen echte aannemer"
+            ],
+            "bg": "#1c4e8c",
+            "fg": "#ffffff",
+            "accent": "#f2c230"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, fictief (geen echte aannemer of opdrachtgever)"
+      },
+      "tags": [
+        "bouw",
+        "fictief"
+      ]
+    },
+    {
+      "id": "bouw-nieuwbouw-24",
+      "name": "Nieuwbouw 24 appartementen",
+      "slogan": "Straks wonen aan de Grunneger stoep (fictief)",
+      "category": "fictional_bouw",
+      "weight": 1,
+      "assets": {
+        "banner": {
+          "placeholder": {
+            "kind": "banner",
+            "lines": [
+              "Nieuwbouw 24 appartementen",
+              "Oplevering volgend joar — fictief"
+            ],
+            "bg": "#2f6b4f",
+            "fg": "#ffffff",
+            "accent": "#f4e3a1"
+          }
+        },
+        "billboard": {
+          "placeholder": {
+            "kind": "billboard",
+            "lines": [
+              "Nieuwbouw 24 appartementen",
+              "Oplevering volgend joar — fictief"
+            ],
+            "bg": "#2f6b4f",
+            "fg": "#ffffff",
+            "accent": "#f4e3a1"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, fictief (geen echte aannemer of opdrachtgever)"
+      },
+      "tags": [
+        "bouw",
+        "fictief"
+      ]
     }
   ]
 }

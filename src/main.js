@@ -81,6 +81,7 @@ import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
 import { buildWallAds } from './billboards.js';
 import { buildSpandoeken } from './spandoek.js';
+import { buildBouwhek } from './bouwhek.js';
 import { getAdAtlas } from './adAtlas.js';
 import { initLang, t } from './strings.js';
 import { addPhotoFacades } from './photofacades.js';
@@ -381,6 +382,7 @@ async function main() {
   scene.add(billboards.group);
   const spandoeken = buildSpandoeken(city); // straat- en gevelspandoeken (banner 3:1, gedeelde atlas)
   scene.add(spandoeken.group);
+  const bouwhek = buildBouwhek(city); scene.add(bouwhek.group); collisionPolygons.push(...bouwhek.collisionPolygons); // bouwhekken met reclamedoeken (src/bouwhek.js; 0 extra draw calls)
   lt('wallAds');
   // gedeelde reclame-atlas (src/adAtlas.js): alle postervlakken (abri, zuil, verkiezingsbord, lantaarn, billboard) in 2 meshes
   // (`reclame-posters`, `reclame-billboards`) en alle constructies in 1 BatchedMesh (`reclame-frames`); vóór de cel-culling
