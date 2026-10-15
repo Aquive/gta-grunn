@@ -214,7 +214,7 @@ export function buildProps(city) {
       place(i);
       meshes[styleOf[i]].setColorAt(slot[i], white);
       const poly = [[l.x - 0.2, l.z - 0.2], [l.x + 0.2, l.z - 0.2], [l.x + 0.2, l.z + 0.2], [l.x - 0.2, l.z + 0.2], [l.x - 0.2, l.z - 0.2]];
-      poly.breakable = true; poly.lampIndex = i;
+      poly.breakable = true; poly.lampIndex = i; poly.onBreak = (dx, dz) => lampControl.breakLamp(i, dx, dz);
       collisionPolygons.push(poly);
     });
     const touch = () => { for (const m of meshes) m.instanceMatrix.needsUpdate = true; };
