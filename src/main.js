@@ -79,6 +79,7 @@ import { createShopHours } from './shopHours.js';
 import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
 import { buildWallAds } from './billboards.js';
+import { buildSpandoeken } from './spandoek.js';
 import { getAdAtlas } from './adAtlas.js';
 import { initLang, t } from './strings.js';
 import { addPhotoFacades } from './photofacades.js';
@@ -376,6 +377,8 @@ async function main() {
   lt('rampGround');
   const billboards = buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex); // gevel- en vrijstaande billboards (campagnesysteem)
   scene.add(billboards.group);
+  const spandoeken = buildSpandoeken(city); // straat- en gevelspandoeken (banner 3:1, gedeelde atlas)
+  scene.add(spandoeken.group);
   lt('wallAds');
   // gedeelde reclame-atlas (src/adAtlas.js): alle postervlakken (abri, zuil, verkiezingsbord, lantaarn, billboard) in 2 meshes
   // (`reclame-posters`, `reclame-billboards`) en alle constructies in 1 BatchedMesh (`reclame-frames`); vóór de cel-culling
