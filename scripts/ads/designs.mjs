@@ -181,46 +181,111 @@ const pttBust = (W, H) => windLines(W, H, { c: '#ffffff', n: 9, opacity: 0.18, y
 const pttFlagStripes = (W, H) => `<svg style="position:absolute;left:0;top:0" width="${W}" height="${H}">${[0.46, 0.56, 0.66].map((y, i) => `<rect x="${W * (0.12 + i * 0.06)}" y="${H * y}" width="${W * (0.76 - i * 0.12)}" height="${H * 0.045}" rx="${H * 0.0225}" fill="#FFD42A"/>`).join('')}</svg>`;
 
 
-// PTT met foto-master (.cache/ad-photos/ptt/*.png, zie photo.mjs): foto als achtergrond, huisstijlverloop voor de leesbaarheid.
+// ---------------------------------------------------------------------------------------------------------------
+// Foto-ontwerpen (generiek, datagestuurd). Bestaat `.cache/ad-photos/<brand>/{portrait,landscape}.png` (zie photo.mjs) en
+// staat het merk in PHOTO, dan gebruiken de formaten de foto als achtergrond; anders blijft het vectorontwerp.
+// Een nieuw merk met foto = foto-masters in .cache + een blok in PHOTO + `photoDesigns('<brand>', ...)` in DESIGNS.
+//   tall  (poster_abri/poster_vertical, portrait): place = brandpunt/zoom (placePhoto), veil = verloop vanaf boven/onder,
+//         head = kopvak (fracties van W/H; `text` overschrijft c.head), block = gekleurd blok onderin met pay-off + logo
+//         (`font: 'head'|'body'` = lettertype van de pay-off, `text` = veld in copy: band of sub).
+//   small (poster_small, portrait): idem, optioneel met naam + lijstnummer (verkiezingsbord).
+//   wide  (billboard/banner, landscape): place/bannerPlace, panel = 'right'|'left' tekstvlak in `rgb` vanaf `edge` %.
 const NAVY = '#142B4B', YEL = '#FFD42A';
 const grad = (W, H, css) => box(0, 0, W, H, '', `background:${css}`);
-/** Staand met foto: kop in de lucht, geel blok onderaan met pay-off + logo (abri/vertical). */
-function pttPhotoTall(W, H, c) {
-  const m = W * 0.07, bandH = H * 0.14;
-  let s = photoLayer('ptt', 'portrait', W, H, { fx: 0.5, fy: 0.31, px: 0.5, py: 0.3 });
-  s += grad(W, H, `linear-gradient(180deg, rgba(20,43,75,0.82) 0%, rgba(20,43,75,0.45) 17%, rgba(20,43,75,0) 30%)`);
-  s += headFit(PTT, { x: m, y: H * 0.035, w: W - 2 * m, h: H * 0.15, text: 'HET IS TIJD DAT\nDE *WIND DRAAIT.*', max: W * 0.16, valign: 'center' });
-  s += box(0, H - bandH, W, bandH, '', `background:${YEL}`);
-  s += headFit(PTT, { x: m, y: H - bandH + bandH * 0.18, w: W * 0.5, h: bandH * 0.64, text: c.band, max: bandH * 0.5, color: NAVY, valign: 'center' });
-  s += logo('ptt', `right:${m}px;top:${H - bandH + bandH * 0.3}px`, bandH * 0.4, { light: false });
+const veilCss = (v) => `linear-gradient(${v.side === 'bottom' ? 0 : 180}deg, ${v.stops.map(([at, a]) => `rgba(${v.rgb},${a}) ${at}%`).join(', ')})`;
+
+export const PHOTO = {
+  ptt: {
+    tall: {
+      place: { fx: 0.5, fy: 0.31, px: 0.5, py: 0.3 },
+      veil: { rgb: '20,43,75', stops: [[0, 0.82], [17, 0.45], [30, 0]] },
+      head: { x: 0.05, w: 0.9, y: 0.035, h: 0.15, max: 0.2, text: 'HET IS TIJD DAT\nDE *WIND DRAAIT.*' },
+      block: { h: 0.14, bg: YEL, ink: NAVY, text: 'band', font: 'head', logo: { light: false } },
+    },
+    small: {
+      place: { fx: 0.5, fy: 0.31, px: 0.5, py: 0.43, zoom: 1.12 },
+      veil: { rgb: '20,43,75', stops: [[0, 0.85], [18, 0.5], [31, 0]] },
+      head: { x: 0.07, w: 0.86, y: 0.03, h: 0.2, max: 0.15, text: 'STEM PTT.\n*WIND MEE* VOOR\nIEDEREEN.' },
+      block: { h: 0.17, bg: YEL, ink: NAVY, logo: { light: false }, party: { bg: NAVY, ink: YEL } },
+    },
+    wide: {
+      place: { fx: 0.49, fy: 0.3, px: 0.27, py: 0.36, zoom: 1.22 }, bannerPlace: { fx: 0.49, fy: 0.27, px: 0.27, py: 0.42, zoom: 1.3 },
+      panel: 'right', rgb: '20,43,75', solid: NAVY, edge: 66, bannerEdge: 52, fade: 6,
+    },
+  },
+  kamerkrap: {
+    tall: {
+      place: { fx: 0.5, fy: 0.5, px: 0.5, py: 0.5 },
+      veil: { rgb: '250,247,240', stops: [[0, 0.95], [15, 0.8], [27, 0]] },
+      head: { x: 0.06, w: 0.88, y: 0.035, h: 0.15, max: 0.15, color: '#2F4A3A', accentColor: '#5B7F5E' },
+      block: { h: 0.18, bg: '#F3EEE3', ink: '#2F4A3A', text: 'sub', font: 'body', logo: { ink: '#2F4A3A' }, logoK: 0.3, textW: 0.46 },
+    },
+    wide: {
+      place: { fx: 0.46, fy: 0.4, px: 0.27, py: 0.45, zoom: 1.3 },
+      panel: 'right', rgb: '243,238,227', solid: '#F3EEE3', edge: 55, headInk: '#2F4A3A', accentColor: '#5B7F5E', subInk: '#2F4A3A',
+    },
+  },
+  'eierbal-express': {
+    tall: {
+      place: { fx: 0.5, fy: 0.5, px: 0.5, py: 0.55, zoom: 1.12 },
+      veil: { rgb: '0,0,0', stops: [[0, 0.55], [22, 0.25], [34, 0]] },
+      head: { x: 0.06, w: 0.88, y: 0.035, h: 0.24, max: 0.17, color: '#FFF3DC', accentColor: '#F5B400' },
+      block: { h: 0.16, bg: '#F5B400', ink: '#9B1C1C', text: 'sub', font: 'body', logo: { ink: '#9B1C1C' }, logoK: 0.55, textW: 0.46 },
+    },
+  },
+};
+
+/** Staand met foto (abri/vertical): kop boven, blok onderaan met pay-off + logo. */
+function photoTall(brand, W, H, c, cfg = PHOTO[brand].tall) {
+  const b = BRANDS[brand], k = cfg.block, h = cfg.head;
+  let s = photoLayer(brand, 'portrait', W, H, cfg.place);
+  if (cfg.veil) s += grad(W, H, veilCss(cfg.veil));
+  s += headFit(b, { x: W * h.x, y: H * h.y, w: W * h.w, h: H * h.h, text: h.text ?? c.head, max: W * h.max, valign: 'center', ...(h.color ? { color: h.color } : {}), ...(h.accentColor ? { accentColor: h.accentColor } : {}) });
+  const bandH = H * k.h, y0 = H - bandH, m = W * 0.07;
+  s += box(0, y0, W, bandH, '', `background:${k.bg}`);
+  const txt = c[k.text ?? 'band'];
+  if (txt) {
+    const o = { x: m, y: y0 + bandH * 0.14, w: W * (k.textW ?? 0.5), h: bandH * 0.72, text: txt, max: bandH * (k.font === 'body' ? 0.32 : 0.5), color: k.ink, valign: 'center' };
+    s += k.font === 'body' ? subFit(b, { ...o, color: k.ink }) : headFit(b, o);
+  }
+  s += logo(brand, `right:${m}px;top:${y0 + bandH * (1 - (k.logoK ?? 0.4)) / 2}px`, bandH * (k.logoK ?? 0.4), k.logo);
   return s;
 }
-/** Klein staand met foto: gezicht groot, kop in de lucht, geel blok met logo (en optioneel lijstnummer/naam). */
-function pttPhotoSmall(W, H, c, { name = null, list = null, head = 'STEM PTT.\n*WIND MEE* VOOR\nIEDEREEN.' } = {}) {
-  const m = W * 0.07, bandH = H * 0.17;
-  let s = photoLayer('ptt', 'portrait', W, H, { fx: 0.5, fy: 0.31, px: 0.5, py: 0.43, zoom: 1.12 });
-  s += grad(W, H, `linear-gradient(180deg, rgba(20,43,75,0.85) 0%, rgba(20,43,75,0.5) 18%, rgba(20,43,75,0) 31%)`);
-  s += headFit(PTT, { x: m, y: H * 0.03, w: W - 2 * m, h: H * 0.2, text: head, max: W * 0.15, valign: 'center' });
-  s += box(0, H - bandH, W, bandH, '', `background:${YEL}`);
+
+/** Klein staand met foto: kop boven, blok met logo (of partijnaam + lijstnummer). */
+function photoSmall(brand, W, H, c, { name = null, list = null, head = null } = {}) {
+  const cfg = PHOTO[brand].small, b = BRANDS[brand], k = cfg.block, h = cfg.head;
+  const m = W * 0.07, bandH = H * k.h;
+  let s = photoLayer(brand, 'portrait', W, H, cfg.place);
+  if (cfg.veil) s += grad(W, H, veilCss(cfg.veil));
+  s += headFit(b, { x: W * h.x, y: H * h.y, w: W * h.w, h: H * h.h, text: head ?? h.text ?? c.head, max: W * h.max, valign: 'center' });
+  s += box(0, H - bandH, W, bandH, '', `background:${k.bg}`);
   if (name) {
-    s += fit({ x: m, y: H - bandH + bandH * 0.12, w: W * 0.58, h: bandH * 0.76, text: name, font: 'Archivo', weight: 800, stretch: '85%', color: NAVY, max: bandH * 0.4, lh: 1.05, valign: 'center' });
-    s += box(W - m - W * 0.24, H - bandH + bandH * 0.18, W * 0.24, bandH * 0.64, `<div style="font-family:Archivo;font-weight:800;font-stretch:80%;font-size:${bandH * 0.26}px;line-height:${bandH * 0.64}px;text-align:center;color:${YEL}">LIJST ${list}</div>`, `background:${NAVY}`);
-  } else s += logo('ptt', `left:${m}px;top:${H - bandH + bandH * 0.22}px`, bandH * 0.56, { light: false });
+    s += fit({ x: m, y: H - bandH + bandH * 0.12, w: W * 0.58, h: bandH * 0.76, text: name, font: 'Archivo', weight: 800, stretch: '85%', color: k.ink, max: bandH * 0.4, lh: 1.05, valign: 'center' });
+    s += box(W - m - W * 0.24, H - bandH + bandH * 0.18, W * 0.24, bandH * 0.64, `<div style="font-family:Archivo;font-weight:800;font-stretch:80%;font-size:${bandH * 0.26}px;line-height:${bandH * 0.64}px;text-align:center;color:${k.party.ink}">LIJST ${list}</div>`, `background:${k.party.bg}`);
+  } else s += logo(brand, `left:${m}px;top:${H - bandH + bandH * 0.22}px`, bandH * 0.56, k.logo);
   return s;
 }
-/** Breed met foto: onderwerp links, donkerblauw tekstvlak rechts (billboard 16:9 en banner 3:1). */
-function pttPhotoWide(W, H, c) {
-  const banner = W / H > 2.5;
-  const place = banner ? { fx: 0.49, fy: 0.27, px: 0.27, py: 0.42, zoom: 1.3 } : { fx: 0.49, fy: 0.3, px: 0.3, py: 0.36, zoom: 1.22 };
-  const edge = banner ? 52 : 58; // % waar het blauwe vlak begint (volledig dicht 9 % verder)
-  let s = photoLayer('ptt', 'landscape', W, H, place);
-  s += grad(W, H, `linear-gradient(90deg, rgba(20,43,75,0) 0%, rgba(20,43,75,0) ${edge - 12}%, rgba(20,43,75,0.88) ${edge}%, ${NAVY} ${edge + 7}%, ${NAVY} 100%)`);
-  const x = W * (edge + 9) / 100, w = W * (96 - edge - 9) / 100;
-  s += headFit(PTT, { x, y: H * (banner ? 0.1 : 0.14), w, h: H * (banner ? 0.5 : 0.5), text: c.head, max: H * (banner ? 0.3 : 0.22), valign: 'center' });
-  s += logo('ptt', `left:${x}px;bottom:${H * (banner ? 0.1 : 0.1)}px`, H * (banner ? 0.2 : 0.1), PTT.logoOpts);
+
+/** Breed met foto (billboard 16:9 en banner 3:1): onderwerp links (of rechts), tekstvlak met verloop aan de andere kant. */
+function photoWide(brand, W, H, c) {
+  const cfg = PHOTO[brand].wide, b = BRANDS[brand], banner = W / H > 2.5;
+  const edge = banner ? cfg.bannerEdge ?? cfg.edge : cfg.edge, left = cfg.panel === 'left';
+  let s = photoLayer(brand, 'landscape', W, H, banner ? cfg.bannerPlace ?? cfg.place : cfg.place);
+  const fd = cfg.fade ?? 12, dir = left ? 270 : 90, r = cfg.rgb, e = left ? 100 - edge : edge;
+  s += grad(W, H, `linear-gradient(${dir}deg, rgba(${r},0) 0%, rgba(${r},0) ${e - fd}%, rgba(${r},0.88) ${e}%, ${cfg.solid} ${e + fd * 0.6}%, ${cfg.solid} 100%)`);
+  const px0 = left ? 4 : edge + Math.round(fd * 0.75), px1 = left ? 100 - edge - Math.round(fd * 0.75) : 96; // tekstvlak in % van W
+  const x = W * px0 / 100, w = W * (px1 - px0) / 100;
+  const hasSub = !!c.sub && !banner;
+  s += headFit(b, { x, y: H * (banner ? 0.1 : 0.12), w, h: H * (banner ? 0.5 : hasSub ? 0.5 : 0.52), text: c.head, max: H * (banner ? 0.3 : 0.22), valign: 'center', ...(cfg.headInk ? { color: cfg.headInk } : {}), ...(cfg.accentColor ? { accentColor: cfg.accentColor } : {}) });
+  if (hasSub) s += subFit(b, { x, y: H * 0.64, w, h: H * 0.1, text: c.sub, max: H * 0.05, ...(cfg.subInk ? { color: cfg.subInk } : {}) });
+  s += logo(brand, `left:${x}px;bottom:${H * 0.1}px`, H * (banner ? 0.2 : 0.1), b.logoOpts);
   return s;
 }
-const hasPhoto = (kind) => !!photoFor('ptt', kind);
+
+const hasPhoto = (brand, kind) => !!photoFor(brand, kind) && !!PHOTO[brand];
+/** Foto-aware ontwerp: met foto de generieke foto-variant, anders `fallback(W, H, c)`. */
+const withPhoto = (brand, kind, photoFn, fallback) => (W, H, c) => hasPhoto(brand, kind) ? photoFn(W, H, c) : fallback(W, H, c);
 
 const GF = BRANDS.grunnfit;
 const gfArt = (W, H) => rainLines(W, H, { c: 'rgba(182,255,0,0.28)', n: 80, seed: 'gf' }) + svg(W * 0.08, H * 0.4, W * 0.92, H * 0.5, cyclist.vb, cyclist.svg({ c: '#B6FF00', sw: 4.5 }), { style: 'transform:rotate(-4deg)' }) + windLines(W, H, { c: '#fff', n: 6, opacity: 0.35, y0: 0.42, y1: 0.85, seed: 'gfw' });
@@ -320,15 +385,15 @@ const miniEierbal = (x, y, w, h) => svg(x, y, w, h, eierbal.vb, eierbal.svg({ se
 export const DESIGNS = {
   // PTT
   ptt: {
-    poster_abri: (W, H, c) => hasPhoto('portrait') ? pttPhotoTall(W, H, c) : stack(W, H, 'ptt', { ...c, art: pttBust, logoY: 0.62, headW: 0.86 }),
-    poster_vertical: (W, H, c) => hasPhoto('portrait') ? pttPhotoTall(W, H, c) : stack(W, H, 'ptt', { ...c, art: pttBust, logoY: 0.62 }),
-    poster_small: (W, H, c) => hasPhoto('portrait') ? pttPhotoSmall(W, H, c) : stack(W, H, 'ptt', { ...c, art: (w, h) => windLines(w, h, { c: '#fff', n: 6, opacity: 0.25, y0: 0.55, y1: 0.95 }) + svg(w * 0.25, h * 0.55, w * 0.8, h * 0.45, windBust.vb, windBust.svg({}), { par: 'xMaxYMax meet' }), headH: 0.5 }),
-    banner: (W, H, c) => hasPhoto('landscape') ? pttPhotoWide(W, H, c) : banner(W, H, 'ptt', { ...c, art: null, decor: (w, h) => windLines(w, h, { c: '#fff', n: 5, opacity: 0.16 }) }),
-    billboard: (W, H, c) => hasPhoto('landscape') ? pttPhotoWide(W, H, c) : wide(W, H, 'ptt', { ...c, headW: 0.5, art: (w, h) => box(0, 0, w, h, '', 'background:linear-gradient(170deg,#23446f 0%,#142B4B 70%)') + windLines(w, h, { c: '#fff', n: 8, opacity: 0.18 }) + svg(w * 0.52, h * 0.1, w * 0.46, h * 0.9, windBust.vb, windBust.svg({}), { par: 'xMidYMax meet' }) }),
+    poster_abri: (W, H, c) => hasPhoto('ptt', 'portrait') ? photoTall('ptt', W, H, c) : stack(W, H, 'ptt', { ...c, art: pttBust, logoY: 0.62, headW: 0.86 }),
+    poster_vertical: (W, H, c) => hasPhoto('ptt', 'portrait') ? photoTall('ptt', W, H, c) : stack(W, H, 'ptt', { ...c, art: pttBust, logoY: 0.62 }),
+    poster_small: (W, H, c) => hasPhoto('ptt', 'portrait') ? photoSmall('ptt', W, H, c) : stack(W, H, 'ptt', { ...c, art: (w, h) => windLines(w, h, { c: '#fff', n: 6, opacity: 0.25, y0: 0.55, y1: 0.95 }) + svg(w * 0.25, h * 0.55, w * 0.8, h * 0.45, windBust.vb, windBust.svg({}), { par: 'xMaxYMax meet' }), headH: 0.5 }),
+    banner: (W, H, c) => hasPhoto('ptt', 'landscape') ? photoWide('ptt', W, H, c) : banner(W, H, 'ptt', { ...c, art: null, decor: (w, h) => windLines(w, h, { c: '#fff', n: 5, opacity: 0.16 }) }),
+    billboard: (W, H, c) => hasPhoto('ptt', 'landscape') ? photoWide('ptt', W, H, c) : wide(W, H, 'ptt', { ...c, headW: 0.5, art: (w, h) => box(0, 0, w, h, '', 'background:linear-gradient(170deg,#23446f 0%,#142B4B 70%)') + windLines(w, h, { c: '#fff', n: 8, opacity: 0.18 }) + svg(w * 0.52, h * 0.1, w * 0.46, h * 0.9, windBust.vb, windBust.svg({}), { par: 'xMidYMax meet' }) }),
     flag: (W, H) => flag(W, H, 'ptt', { decor: (w, h) => box(w * 0.12, h * 0.12, w * 0.76, h * 0.26, `<div style="font-family:Anton;font-size:${h * 0.24}px;line-height:${h * 0.26}px;text-align:center;color:#142B4B">PTT</div>`, 'background:#FFD42A') + pttFlagStripes(w, h) + fit({ x: w * 0.1, y: h * 0.76, w: w * 0.8, h: h * 0.14, text: 'PARTIJ TEGEN\nTEGENWIND', font: 'Archivo', weight: 800, stretch: '75%', color: '#fff', max: w * 0.12, align: 'center', valign: 'center' }) }),
   },
   'ptt-verkiezing': {
-    poster_small: (W, H, c) => hasPhoto('portrait') ? pttPhotoSmall(W, H, c, { name: c.name, list: c.list, head: 'TEGENWIND\nIS EEN *KEUZE.*' }) : partyPoster(W, H, { ...c, bg: '#142B4B', ink: '#fff', accent: '#FFD42A', nameInk: '#142B4B', emblem: 'wind', font: 'Anton', weight: 400, stretch: null, headHtml: accent(c.head, '#FFD42A') }),
+    poster_small: (W, H, c) => hasPhoto('ptt', 'portrait') ? photoSmall('ptt', W, H, c, { name: c.name, list: c.list, head: 'TEGENWIND\nIS EEN *KEUZE.*' }) : partyPoster(W, H, { ...c, bg: '#142B4B', ink: '#fff', accent: '#FFD42A', nameInk: '#142B4B', emblem: 'wind', font: 'Anton', weight: 400, stretch: null, headHtml: accent(c.head, '#FFD42A') }),
   },
   // Fictieve partijen (verkiezingsbord)
   klinker: { poster_small: (W, H, c) => partyPoster(W, H, { ...c, bg: '#7a3b2a', ink: '#f6e9d8', accent: '#f2b36b', emblem: 'bricks', pattern: 'bricks' }) },
@@ -340,16 +405,16 @@ export const DESIGNS = {
   bel: { poster_small: (W, H, c) => partyPoster(W, H, { ...c, bg: '#2f8f5b', ink: '#ffffff', accent: '#ffe066', nameInk: '#1d5c3a', emblem: 'bell' }) },
 
   kamerkrap: {
-    poster_abri: (W, H, c) => hero(W, H, 'kamerkrap', c),
-    poster_vertical: (W, H, c) => hero(W, H, 'kamerkrap', c),
-    billboard: (W, H, c) => wide(W, H, 'kamerkrap', c),
+    poster_abri: withPhoto('kamerkrap', 'portrait', (W, H, c) => photoTall('kamerkrap', W, H, c), (W, H, c) => hero(W, H, 'kamerkrap', c)),
+    poster_vertical: withPhoto('kamerkrap', 'portrait', (W, H, c) => photoTall('kamerkrap', W, H, c), (W, H, c) => hero(W, H, 'kamerkrap', c)),
+    billboard: withPhoto('kamerkrap', 'landscape', (W, H, c) => photoWide('kamerkrap', W, H, c), (W, H, c) => wide(W, H, 'kamerkrap', c)),
   },
-  'kamerkrap-raam': { poster_vertical: (W, H, c) => hero(W, H, 'kamerkrap', { ...c, artH: 0.46 }) },
+  'kamerkrap-raam': { poster_vertical: withPhoto('kamerkrap', 'portrait', (W, H, c) => photoTall('kamerkrap', W, H, c), (W, H, c) => hero(W, H, 'kamerkrap', { ...c, artH: 0.46 })) },
   'eierbal-express': {
-    poster_abri: (W, H, c) => hero(W, H, 'eierbal-express', c),
-    poster_vertical: (W, H, c) => hero(W, H, 'eierbal-express', c),
+    poster_abri: withPhoto('eierbal-express', 'portrait', (W, H, c) => photoTall('eierbal-express', W, H, c), (W, H, c) => hero(W, H, 'eierbal-express', c)),
+    poster_vertical: withPhoto('eierbal-express', 'portrait', (W, H, c) => photoTall('eierbal-express', W, H, c), (W, H, c) => hero(W, H, 'eierbal-express', c)),
   },
-  'eierbal-express-stoep': { poster_vertical: (W, H, c) => hero(W, H, 'eierbal-express', { ...c, artH: 0.48 }) },
+  'eierbal-express-stoep': { poster_vertical: withPhoto('eierbal-express', 'portrait', (W, H, c) => photoTall('eierbal-express', W, H, c), (W, H, c) => hero(W, H, 'eierbal-express', { ...c, artH: 0.48 })) },
   'fiets-m-drin': { poster_vertical: (W, H, c) => hero(W, H, 'fiets-m-drin', c) },
   'fiets-m-drin-raam': { poster_vertical: (W, H, c) => hero(W, H, 'fiets-m-drin', { ...c, artH: 0.44 }) },
   'ome-loeks': {
