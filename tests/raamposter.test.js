@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  RAAM_FORMAT, RAAM_CAT_WINKEL, RAAM_CAT_HORECA, RAAM_OFFSET, raamSurfaceId, raamSurfaceDesc, raamRegistry, pickRaamPoster, planRaamposters, raamFilter,
+  RAAM_FORMAT, RAAM_CAT_WINKEL, RAAM_CAT_HORECA, RAAM_OFFSET, raamSurfaceId, raamSurfaceDesc, raamRegistry, pickRaamPoster, planRaamposters, raamFilter, assignRaamPosters, raamTint,
 } from '../src/lib/raamposter.js';
 import { planStoepborden } from '../src/lib/stoepbord.js';
 import { createSurfaceRegistry } from '../src/lib/surfaces.js';
@@ -40,14 +40,15 @@ describe('raamposter: ids en registry', () => {
 });
 
 describe('planRaamposters', () => {
-  it('~1 op 3 winkel/horeca, geen woningen, deterministisch', () => {
-    const city = fixture(90);
+  it('~1 op 7 winkel/horeca, geen woningen, deterministisch', () => {
+    const city = fixture(400);
     const a = planRaamposters(city), b = planRaamposters(city);
     expect(a).toEqual(b);
     const shops = city.buildings.filter((x) => x.use !== 'wonen').length;
-    expect(a.length).toBeGreaterThan(shops * 0.2);
-    expect(a.length).toBeLessThan(shops * 0.5);
+    expect(a.length).toBeGreaterThan(shops * 0.08);
+    expect(a.length).toBeLessThan(shops * 0.22);
     for (const p of a) expect(city.buildings.find((x) => x.id === p.buildingId).use).not.toBe('wonen');
+    for (const p of a) expect(['campaign', 'shop']).toContain(p.role);
   });
   it('posters op de straatgevel, naast de deur, vóór de gevel', () => {
     const city = fixture(30, 10);
@@ -86,5 +87,24 @@ describe('planRaamposters', () => {
     const stoep = new Set(planStoepborden(city, { terraces: { sets: [], bistros: [] } }).map((p) => p.buildingId));
     const both = [...raam].filter((id) => stoep.has(id)).length;
     expect(both).toBeLessThan(raam.size);
+  });
+});
+
+describe('raamposter: verdeling', () => {
+  it('eigen bordjes en hooguit ~20 % campagnes, passend bij de zaak; twee posters in één raam verschillen', () => {
+    const city = fixture(400);
+    const plan = planRaamposters(city), reg = raamRegistry(json);
+    const picks = assignRaamPosters(reg, plan);
+    expect(picks.length).toBe(plan.reduce((a, s) => a + s.posters.length, 0));
+    expect(picks.every(Boolean)).toBe(true);
+    let q = 0, campWindows = 0;
+    for (const s of plan) {
+      const mine = picks.slice(q, q + s.posters.length); q += s.posters.length;
+      if (mine.some((a) => a.campaign.category !== 'shop')) { campWindows++; expect(s.posters.length).toBe(1); }
+      if (mine.length === 2) expect(mine[0].campaignId).not.toBe(mine[1].campaignId);
+      for (const a of mine) if (a.campaign.shops.length) expect(a.campaign.shops).toContain(s.use);
+      for (const a of mine) expect(raamTint(s, a) === null).toBe(a.campaign.category !== 'shop');
+    }
+    expect(campWindows / plan.length).toBeLessThan(0.25);
   });
 });

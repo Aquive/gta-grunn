@@ -342,6 +342,9 @@
       "placements": [
         "stoepbord"
       ],
+      "shops": [
+        "horeca"
+      ],
       "areas": [
         "vismarkt",
         "horeca"
@@ -394,6 +397,9 @@
       "slogan": "Altijd wisselend aanbod.",
       "placements": [
         "raam"
+      ],
+      "shops": [
+        "winkel"
       ],
       "areas": [
         "fietsenstallingen"
@@ -455,6 +461,9 @@
       "placements": [
         "raam"
       ],
+      "shops": [
+        "winkel"
+      ],
       "areas": [
         "centrum"
       ],
@@ -514,6 +523,9 @@
       "slogan": "Leg day? Fiets naar huis.",
       "placements": [
         "stoepbord"
+      ],
+      "shops": [
+        "winkel"
       ],
       "areas": [
         "fietsroutes",
@@ -1149,6 +1161,384 @@
       "assets": {
         "poster_small": "ads/oproep-bank/poster_small.webp",
         "square": "ads/oproep-bank/square.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-dagmenu",
+      "brand": "shop-krijt-dagmenu",
+      "name": "Dagmenu",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "Soep van de dag · Stamppot met worst · Vla toe · € 14,50",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "horeca"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-dagmenu/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-koffie",
+      "brand": "shop-krijt-koffie",
+      "name": "Koffie + gebak",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "Huisgemaakte appeltaart · € 5,25",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "horeca"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-koffie/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-lunch",
+      "brand": "shop-krijt-lunch",
+      "name": "Lunch",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "Tosti ham-kaas · Broodje kroket · Uitsmijter · 12–15 uur",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "horeca"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-lunch/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-borrel",
+      "brand": "shop-krijt-borrel",
+      "name": "Borrel",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "Bitterballen · Speciaalbier van de tap · vanaf 16 uur",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "horeca"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-borrel/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-welkom",
+      "brand": "shop-krijt-welkom",
+      "name": "Welkom",
+      "category": "shop",
+      "weight": 0.6,
+      "slogan": "Kom gerust · binnen kijken",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-welkom/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-aanbieding",
+      "brand": "shop-krijt-aanbieding",
+      "name": "Aanbieding",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "2e artikel · halve prijs",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "winkel"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-aanbieding/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-open",
+      "brand": "shop-krijt-open",
+      "name": "Open",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "di–za 10–18 · zo 12–17",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-open/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-raam-sale",
+      "brand": "shop-raam-sale",
+      "name": "Sale",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "tot –50% · op = op",
+      "placements": [
+        "raam"
+      ],
+      "shops": [
+        "winkel"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-raam-sale/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-raam-zondag",
+      "brand": "shop-raam-zondag",
+      "name": "Zondag open",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "12.00 – 17.00 uur",
+      "placements": [
+        "raam"
+      ],
+      "shops": [],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-raam-zondag/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-raam-personeel",
+      "brand": "shop-raam-personeel",
+      "name": "Personeel gezocht",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "Vraag binnen naar · de mogelijkheden",
+      "placements": [
+        "raam"
+      ],
+      "shops": [],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-raam-personeel/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-raam-tijden",
+      "brand": "shop-raam-tijden",
+      "name": "Openingstijden",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "ma  13 – 18 · di–vr  9 – 18 · za  9 – 17 · zo  gesloten",
+      "placements": [
+        "raam"
+      ],
+      "shops": [],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-raam-tijden/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-raam-menu",
+      "brand": "shop-raam-menu",
+      "name": "Menukaart",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "Uitsmijter  9,50 · Kroketten  8,75 · Soep  6,50 · Salade  12,00",
+      "placements": [
+        "raam"
+      ],
+      "shops": [
+        "horeca"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-raam-menu/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-raam-collectie",
+      "brand": "shop-raam-collectie",
+      "name": "Nieuwe collectie",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "nu binnen",
+      "placements": [
+        "raam"
+      ],
+      "shops": [
+        "winkel"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-raam-collectie/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-raam-pin",
+      "brand": "shop-raam-pin",
+      "name": "Wij pinnen graag",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "contactloos betalen",
+      "placements": [
+        "raam"
+      ],
+      "shops": [],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-raam-pin/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-raam-afhalen",
+      "brand": "shop-raam-afhalen",
+      "name": "Ook afhalen",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "bestel binnen · of bel ons",
+      "placements": [
+        "raam"
+      ],
+      "shops": [
+        "horeca"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-raam-afhalen/poster_vertical.webp"
       }
     }
   ]

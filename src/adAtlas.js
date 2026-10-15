@@ -14,6 +14,8 @@ import * as THREE from 'three';
 import { packAtlas, fitRect, atlasGroupOf, FORMATS } from './lib/adAtlas.js';
 import { createCampaignRegistry, dayKey } from './lib/campaigns.js';
 import { attachAdsDebug } from './lib/adsDebug.js';
+import { createAreaIndex } from './lib/adAreas.js';
+import { mixStats, mixKey } from './lib/adMix.js';
 import { hasMultiDraw } from './instancedBatch.js';
 
 const BG = '#202326';
@@ -105,6 +107,7 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
   const frameSources = [];
   let frames = null, framesDirty = true;
   let date = null, built = false, ready = Promise.resolve();
+  let areas = createAreaIndex(); // zonder wegen: alleen binnenstad/pleinen; main.js zet de echte via setAreas(city)
 
   /**
    * Meld postervlakken aan. Geometrie in wereldcoördinaten, 4 vertices per vlak (`quads[i].start`), met index, normal
@@ -112,7 +115,9 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
    * @param {object} spec
    *   name, format (FORMATS), style (tekenstijl, sleutel in de atlas), draw(g, rect, asset) = placeholder tekenen,
    *   geo, quads [{start, surfaceId?, extra?}], surfaces (SurfaceRegistry van het object),
-   *   pick(registry, {date, filter}) → asset|null per vlak (zelfde volgorde als quads),
+   *   pick(registry, {date, filter, areas}) → asset|null per vlak (zelfde volgorde als quads); `areas` = gebiedsindex
+   *   (lib/adAreas.js: areasAt/streetAt) voor de verdeler (lib/adMix.js),
+   *   tint?(i, asset) → kleur (hex) of null = wit: vermenigvuldigt de textuur van vlak i (winkel-eigen uitingen, lib/shopAds.js),
    *   registry?(json) (eigen register, bv. met placeholders aangevuld), fallback?() (register als er niets bruikbaars is),
    *   imagesOnly? (alleen geladen afbeeldingen, placeholders pas via fallback), scale {image, placeholder} (× FORMATS-slot),
    *   fit ('cover'|'contain'|'stretch'), bg (achtergrond rond 'contain'), lit (0..1), rough, fade (m, 0 = nooit),
@@ -289,6 +294,7 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
     if (dom && typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === '1') {
       for (const r of registries) attachAdsDebug(window, r);
       window.__ads.atlas = api;
+      window.__ads.stats = (o) => api.stats(o);
     }
     if (dom) ready = load();
     return meshes;
@@ -363,13 +369,19 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
   function applyPicks(src) {
     const L = layouts[src.group], mesh = meshes[src.group];
     if (!src.reg || !L || !mesh) return;
-    const picks = src.pick(src.reg, { date: dayKey(date), filter: (a) => src.slotOf.has(a) });
-    const uv = mesh.geometry.attributes.uv;
+    const picks = src.pick(src.reg, { date: dayKey(date), filter: (a) => src.slotOf.has(a), areas });
+    src.picked = picks;
+    const uv = mesh.geometry.attributes.uv, col = mesh.geometry.attributes.color, white = new THREE.Color(1, 1, 1), tc = new THREE.Color();
     src.quads.forEach((q, i) => {
       let asset, r;
       if (q.extra) { asset = src.extras[q.extra]?.asset ?? null; r = L.uv(`extra|${src.name}|${q.extra}`, 0); }
       else { asset = picks[i] ?? null; r = L.uv(src.slotKey, asset ? src.slotOf.get(asset) : 0); }
       if (q.surfaceId) surfaceOwner.get(q.surfaceId)?.assign(q.surfaceId, asset);
+      if (src.tint) {
+        const t = asset ? src.tint(i, asset) : null, c = t ? tc.set(t) : white;
+        for (let j = 0; j < q.nv; j++) col.setXYZ(q.m + j, c.r, c.g, c.b);
+        col.needsUpdate = true;
+      }
       if (!r) return;
       const lerp = (a, b, f) => (f === 0 ? a : f === 1 ? b : a + (b - a) * f);
       for (let j = 0; j < q.nv; j++) uv.setXY(q.m + j, lerp(r.u0, r.u1, q.uv0[j * 2]), lerp(r.v0, r.v1, q.uv0[j * 2 + 1]));
@@ -395,6 +407,31 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
       for (const cb of changeListeners) cb(d);
     },
     onChange(cb) { changeListeners.push(cb); },
+    /** Gebiedsindex voor de verdeler: een city (→ lib/adAreas.js `createAreaIndex(city)`) of een kant-en-klare index; vóór de reclamebouw zetten. */
+    setAreas(x) { areas = x?.areasAt ? x : createAreaIndex(x ?? {}); },
+    get areas() { return areas; },
+    /**
+     * Verdelingscijfers (`__ads.stats()`): per drager (bron) het aantal objecten en per campagne (merk) het aantal, en de
+     * grootste groep van dezelfde campagne op dezelfde drager binnen 60 m (lib/adMix.js `mixStats`); plus de atlasmaten.
+     */
+    stats({ link } = {}) {
+      const items = [];
+      for (const src of sources) {
+        const mesh = meshes[src.group];
+        if (!mesh || !src.picked) continue;
+        const cp = mesh.geometry.attributes.adPos, seen = new Set();
+        src.quads.forEach((q, i) => {
+          const a = src.picked[i];
+          if (!a || q.extra) return;
+          const obj = q.surfaceId ? q.surfaceId.split(':').slice(0, Math.max(2, q.surfaceId.split(':').length - 1)).join(':') + `|${mixKey(a)}` : `${src.name}:${i}`;
+          if (seen.has(obj)) return; // beide zijden van één bord tellen één keer
+          seen.add(obj);
+          items.push({ carrier: src.name, campaign: mixKey(a), x: cp.getX(q.m), z: cp.getY(q.m) });
+        });
+      }
+      const atlas = Object.fromEntries(Object.entries(layouts).map(([g, L]) => [g, { width: L.width, height: L.height, scale: Math.round(L.scale * 1000) / 1000 }]));
+      return { ...mixStats(items, link ? { link } : {}), atlas };
+    },
     /** Huidige asset op een surface (bekijkmodus). */
     assetOf: (id) => surfaceOwner.get(id)?.get(id)?.asset ?? null,
     /** Alle aangemelde surfaces (alle objecten). */

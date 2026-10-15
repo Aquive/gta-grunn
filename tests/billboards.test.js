@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   FREESTANDING_BILLBOARDS, FREE_PANEL, BILLBOARD_FORMAT, billboardSurfaceId, wallPanelSize, planBillboards, panelCorners,
-  freeFrameParts, assignBillboardAssets, fallbackBillboardCampaigns,
+  freeFrameParts, assignBillboardAssets, fallbackBillboardCampaigns, thinWalls,
 } from '../src/lib/billboards.js';
 import { createCampaignRegistry } from '../src/lib/campaigns.js';
 import { createSurfaceRegistry } from '../src/lib/surfaces.js';
@@ -110,5 +110,15 @@ describe('billboardcampagnes', () => {
     const r = createCampaignRegistry(fallbackBillboardCampaigns());
     expect(r.errors).toEqual([]);
     expect(r.assets(BILLBOARD_FORMAT).length).toBe(5);
+  });
+});
+
+describe('billboards: uitdunnen', () => {
+  it('houdt de grootste helft, niet te dicht bij elkaar, in de oorspronkelijke volgorde', () => {
+    const ws = Array.from({ length: 10 }, (_, i) => ({ id: `w${i}`, x: i * 100, z: 0, w: 1 + i, y0: 0, y1: 1 }));
+    ws.push({ id: 'buur', x: 905, z: 0, w: 20, y0: 0, y1: 1 }); // groter, maar binnen 35 m van w9
+    const kept = thinWalls(ws);
+    expect(kept.length).toBe(6);
+    expect(kept.map((w) => w.id)).toEqual(['w4', 'w5', 'w6', 'w7', 'w8', 'buur']); // w9 valt weg naast de grotere buur
   });
 });

@@ -5,6 +5,7 @@ import { createCampaignRegistry, campaignsFor, placementFilter } from './campaig
 import { createRoadIndex } from './nearestRoad.js';
 import { streetEdge } from './streetEdge.js';
 import { hash01 } from './abriPosters.js';
+import { assignShopAds, shopRole, shopTint, isShopAsset } from './shopAds.js';
 
 export const RAAM_FORMAT = 'poster_vertical';
 export const RAAM_CAT_WINKEL = 'fictional_winkel', RAAM_CAT_HORECA = 'fictional_horeca';
@@ -13,7 +14,7 @@ export const RAAM_W = 0.5, RAAM_H = 0.75, RAAM_GAP = 0.08, RAAM_Y = 1.2;
 /** Boven de gevel (deuren liggen op +0,04 m): voorkomt z-fighting; de poster hangt als sticker in de ruit. */
 export const RAAM_OFFSET = 0.06;
 /** Aandeel zaken met een raamposter, minimale gevelbreedte, deur op 1/3 van de gevel (facades.js `door`) en vrije marge ernaast. */
-export const RAAM_AANDEEL = 1 / 3, RAAM_MIN_GEVEL = 4, RAAM_DEUR_T = 1 / 3, RAAM_DEUR_MARGE = 0.9, RAAM_RAND = 0.5;
+export const RAAM_AANDEEL = 1 / 7, RAAM_MIN_GEVEL = 4, RAAM_DEUR_T = 1 / 3, RAAM_DEUR_MARGE = 0.9, RAAM_RAND = 0.5;
 export const RAAM_USES = new Set(['winkel', 'horeca']);
 
 export const raamSurfaceId = (n, k) => `raam:${n}:${k}`;
@@ -49,7 +50,23 @@ export const raamFilter = (use) => {
   return (a) => onRaam(a) && (Array.isArray(a.campaign?.placements) ? true : cat ? a.campaign?.category === cat : a.campaign?.category !== RAAM_CAT_HORECA && a.campaign?.category !== 'prikbord');
 };
 
-/** Poster voor raam n, plek k. Twee posters in één raam krijgen verschillende campagnes als dat kan. */
+/**
+ * Posters voor alle ramen (vlakken in plan-volgorde: raam n, plek k): het gros eigen bordjes van de zaak (sale,
+ * openingstijden, personeel gezocht, menu …), ≈ 18 % (rol 'campaign') een campagne die bij de zaak past; dezelfde
+ * campagne niet binnen 60 m, eigen ontwerp niet binnen 40 m (twee posters in één raam dus altijd verschillend).
+ * @returns {(object|null)[]} per vlak
+ */
+export function assignRaamPosters(registry, plan, { date = null, filter = null, areas = null } = {}) {
+  const onRaam = placementFilter('raam');
+  const cands = registry.candidates(RAAM_FORMAT, { date, filter: (a) => onRaam(a) && a.campaign?.category !== 'prikbord' && (!filter || filter(a)) });
+  const sites = plan.flatMap((s, n) => s.posters.map((p, k) => ({ key: `raam:${n}:${k}`, x: p.x, z: p.z, use: s.use, role: s.role ?? shopRole(s.buildingId, 'raam') })));
+  return assignShopAds(sites, cands, { seed: 'raam', areasAt: areas?.areasAt, streetAt: areas?.streetAt });
+}
+
+/** Papierkleur van de zaak als het een eigen uiting is, anders null (wit). */
+export const raamTint = (s, asset) => (isShopAsset(asset) ? shopTint(s.buildingId, 'papier') : null);
+
+/** Poster voor raam n, plek k, zonder verdeler (oud; tests/terugval). Twee posters in één raam krijgen verschillende campagnes als dat kan. */
 export function pickRaamPoster(registry, n, k, { use = null, date = null, filter = null } = {}) {
   const base = raamFilter(use);
   const f = (a) => base(a) && (!filter || filter(a));
@@ -57,10 +74,10 @@ export function pickRaamPoster(registry, n, k, { use = null, date = null, filter
 }
 
 /**
- * Plan de raamposters: ~1 op 3 van de panden met `use` winkel/horeca (andere hash dan het stoepbord) met een straatgevel
- * ≥ 4 m. Posters staan op het ruitdeel naast de deur (de deur zit op 1/3 van de gevel, zie facades.js `door`), op de
- * grotere kant; bij ≥ 6 m twee naast elkaar.
- * @returns {{x, z, nx, nz, buildingId, use, count, posters: {x, z}[]}[]} vaste volgorde (op pand-id); n = index in de lijst
+ * Plan de raamposters: ~1 op 7 van de panden met `use` winkel/horeca (na de gevelcontrole ≈ 1 op 8) (andere hash dan het stoepbord) met een straatgevel
+ * ≥ 4 m; de rest van de etalages blijft leeg. Posters staan op het ruitdeel naast de deur (de deur zit op 1/3 van de gevel,
+ * zie facades.js `door`), op de grotere kant; bij ≥ 6 m twee naast elkaar (alleen eigen bordjes; een campagne hangt alleen).
+ * @returns {{x, z, nx, nz, buildingId, use, role, count, posters: {x, z}[]}[]} vaste volgorde (op pand-id); n = index in de lijst
  */
 export function planRaamposters(city, { fraction = RAAM_AANDEEL, roadIndex = createRoadIndex(city.roads ?? []) } = {}) {
   const cands = (city.buildings ?? []).filter((b) => RAAM_USES.has(b.use) && b.footprint?.length > 3 && hash01(`raam|${b.id}`) < fraction)
@@ -75,14 +92,15 @@ export function planRaamposters(city, { fraction = RAAM_AANDEEL, roadIndex = cre
     const seg = right[1] - right[0] >= left[1] - left[0] ? right : left;
     const room = seg[1] - seg[0];
     if (room < RAAM_W) continue;
-    const count = room >= 2 * RAAM_W + RAAM_GAP + 0.4 ? 2 : 1;
+    const role = shopRole(b.id, 'raam');
+    const count = role === 'shop' && room >= 2 * RAAM_W + RAAM_GAP + 0.4 ? 2 : 1;
     const mid = (seg[0] + seg[1]) / 2, off = (RAAM_W + RAAM_GAP) / 2;
     const ts = count === 2 ? [mid - off, mid + off] : [mid];
     const posters = ts.map((t) => ({
       x: Math.round((e.a[0] + e.u[0] * t + e.n[0] * RAAM_OFFSET) * 100) / 100,
       z: Math.round((e.a[1] + e.u[1] * t + e.n[1] * RAAM_OFFSET) * 100) / 100,
     }));
-    out.push({ buildingId: b.id, use: b.use, nx: e.n[0], nz: e.n[1], count, posters, x: posters[0].x, z: posters[0].z });
+    out.push({ buildingId: b.id, use: b.use, role, nx: e.n[0], nz: e.n[1], count, posters, x: posters[0].x, z: posters[0].z });
   }
   return out;
 }

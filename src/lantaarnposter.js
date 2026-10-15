@@ -10,7 +10,7 @@ import { createSurfaceRegistry } from './lib/surfaces.js';
 import { surfaceY, getLiftField } from './lib/surface.js';
 import {
   LP_FORMAT, LP_POSTER_W, LP_POSTER_H, LP_Y0, LP_OFFSET, LP_LOD_DIST,
-  lpSurfaceDesc, lpSurfaceId, lanternPosterSites, lpRegistry, pickLanternPoster,
+  lpSurfaceDesc, lpSurfaceId, lanternPosterSites, lpRegistry, assignLanternPosters,
 } from './lib/lantaarnposter.js';
 import { drawPlaceholder } from './abri.js';
 
@@ -49,13 +49,13 @@ const onLift = (x, z) => { try { return getLiftField().lift(x, z) > 0.25; } catc
 
 /**
  * @param {{x:number,z:number,style?:string,rot?:number}[]} lamps  dezelfde lijst als de lantaarns in props.js (index = lampIndex)
- * @param {{groundAt?: Function, skip?: Function, ads?: object}} [opts]
+ * @param {{groundAt?: Function, skip?: Function, ads?: object, areas?: object}} [opts]  areas = gebiedsindex (lib/adAreas.js; standaard die van de atlas)
  */
-export function buildLantaarnposters(lamps, { groundAt = surfaceY, skip = onLift, ads = getAdAtlas() } = {}) {
+export function buildLantaarnposters(lamps, { groundAt = surfaceY, skip = onLift, ads = getAdAtlas(), areas = ads.areas } = {}) {
   const group = new THREE.Group();
   group.name = 'lantaarnposters';
   const surfaces = createSurfaceRegistry();
-  const sites = lanternPosterSites(lamps, { skip });
+  const sites = lanternPosterSites(lamps, { skip, areasAt: areas?.areasAt });
   const n = sites.length;
   const siteOfLamp = new Map(sites.map((s, k) => [s.lamp, k]));
 
@@ -113,13 +113,9 @@ export function buildLantaarnposters(lamps, { groundAt = surfaceY, skip = onLift
       registry: (json) => lpRegistry(json),
       scale: { image: 1, placeholder: 0.75 }, fit: surfaces.fitFor(LP_FORMAT), lit: 0, rough: 0.45,
       fade: LP_LOD_DIST, // voorbij 70 m (xz, vanaf het paneelmidden) weg, net als het frame
-      pick(reg, { date, filter }) { // zelfde campagne op beide zijden
-        const picks = new Map();
-        return quads.map((q) => {
-          const lamp = sites[q.k].lamp;
-          if (!picks.has(lamp)) picks.set(lamp, pickLanternPoster(reg, lamp, { date, filter }));
-          return picks.get(lamp);
-        });
+      pick(reg, { date, filter, areas }) { // zelfde campagne op beide zijden; verdeler over alle palen
+        const picks = assignLanternPosters(reg, sites, { date, filter, areas });
+        return quads.map((q) => picks[q.k] ?? null);
       },
     });
   }

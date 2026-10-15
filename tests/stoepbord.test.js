@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  STOEP_FORMAT, STOEP_CATEGORY, stoepSurfaceId, stoepSurfaceDesc, stoepRegistry, pickStoepPoster, planStoepborden, stoepSpotOk, stoepOpen, stoepRing,
+  STOEP_FORMAT, STOEP_CATEGORY, STOEP_AANDEEL, assignStoepPosters, stoepTint, stoepSurfaceId, stoepSurfaceDesc, stoepRegistry, pickStoepPoster, planStoepborden, stoepSpotOk, stoepOpen, stoepRing,
 } from '../src/lib/stoepbord.js';
 import { createSiteIndex } from '../src/lib/abriGround.js';
 import { createSurfaceRegistry } from '../src/lib/surfaces.js';
@@ -83,13 +83,13 @@ describe('stoepbord: plaatsing', () => {
     const t = { sets: plan.map((p) => ({ x: p.x, z: p.z })), bistros: [] };
     expect(planStoepborden(city, { site, terraces: t, fraction: 1 })).toEqual([]);
   });
-  it('standaardaandeel ~1 op 3 en komt overeen met de hash', () => {
-    const big = fixture(120), s = createSiteIndex(big);
+  it('standaardaandeel ~1 op 8 winkels en komt overeen met de hash', () => {
+    const big = fixture(400), s = createSiteIndex(big);
     const p = planStoepborden(big, { site: s, terraces: none });
     const winkels = big.buildings.filter((b) => b.use === 'winkel').length;
-    expect(p.length).toBeGreaterThan(winkels * 0.2);
-    expect(p.length).toBeLessThan(winkels * 0.5);
-    expect(p.every((x) => hash01(`stoep|${x.buildingId}`) < 1 / 3)).toBe(true);
+    expect(p.length).toBeGreaterThan(winkels * 0.06);
+    expect(p.length).toBeLessThan(winkels * 0.2);
+    expect(p.every((x) => hash01(`stoep|${x.buildingId}`) < STOEP_AANDEEL.winkel)).toBe(true);
   });
   it('bewaart openingstijden-index en botsingsring', () => {
     expect(plan[0].oh).toBe(1);
@@ -104,5 +104,31 @@ describe('stoepbord: open/dicht', () => {
     expect(stoepOpen(2, data)).toBe(false);
     expect(stoepOpen(0, data)).toBe(true);
     expect(stoepOpen(2, null)).toBe(true);
+  });
+});
+
+describe('stoepbord: verdeling (winkel-eigen + campagnes)', () => {
+  const reg = stoepRegistry(json);
+  const plan = Array.from({ length: 200 }, (_, n) => ({ x: (n % 20) * 50, z: Math.floor(n / 20) * 50, buildingId: `p${n}`, use: n % 3 ? 'winkel' : 'horeca' }));
+  const picks = assignStoepPosters(reg, plan);
+  it('het gros eigen krijtborden, ≤ ~20 % campagnes, deterministisch', () => {
+    expect(assignStoepPosters(reg, plan)).toEqual(picks);
+    const camp = picks.filter((a) => a.campaign.category !== 'shop').length;
+    expect(camp).toBeGreaterThan(10);
+    expect(camp / plan.length).toBeLessThan(0.25);
+  });
+  it('campagnes en eigen ontwerpen passen bij de zaak', () => {
+    picks.forEach((a, n) => { const s = a.campaign.shops; if (s.length) expect(s).toContain(plan[n].use); });
+    expect(picks.some((a) => a.campaignId === 'eierbal-express-stoep')).toBe(true);
+  });
+  it('dezelfde campagne niet binnen 60 m', () => {
+    picks.forEach((a, i) => picks.forEach((b, j) => {
+      if (i < j && a.campaign.category !== 'shop' && a.campaign.brand === b.campaign.brand) expect(Math.hypot(plan[i].x - plan[j].x, plan[i].z - plan[j].z)).toBeGreaterThanOrEqual(60);
+    }));
+  });
+  it('tint alleen voor eigen uitingen', () => {
+    const own = picks.findIndex((a) => a.campaign.category === 'shop'), camp = picks.findIndex((a) => a.campaign.category !== 'shop');
+    expect(stoepTint(plan[own], picks[own])).toMatch(/^#[0-9a-f]{6}$/);
+    expect(stoepTint(plan[camp], picks[camp])).toBeNull();
   });
 });

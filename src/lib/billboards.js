@@ -1,5 +1,6 @@
 import { pointInPolygon, bboxOf, signedArea2 } from './polygon.js';
 import { createRoadIndex, nearestRoadSegment } from './nearestRoad.js';
+import { assignCampaigns } from './adMix.js';
 
 export const AD_TEXTS = ['Groningen, er gaat niets boven', 'Moi!', 'Stad', 'Martini', "Nait soez'n"];
 export const AD_CHANCE = 0.25, MIN_WIDTH = 6, MIN_HEIGHT = 7, STREET_DIST = 10, VISIBLE_DIST = 25;
@@ -131,13 +132,36 @@ export function freeFrameParts(item, baseY = 0) {
   return parts;
 }
 
-/** Kies per billboard deterministisch een asset (formaat `billboard`); lege map zonder assets. */
-export function assignBillboardAssets(registry, items, { date = null, filter = null } = {}) {
-  const out = new Map();
-  for (const it of items) {
-    const [asset] = registry.pickFor(it.surfaceId, { format: BILLBOARD_FORMAT, count: 1, seed: 'billboard', date, filter });
-    if (asset) out.set(it.n, asset);
+/** Aandeel blinde muren dat een gevelbillboard houdt (de grootste) en minimale afstand tussen twee gevelbillboards (m). */
+export const WALL_KEEP = 0.5, WALL_MIN_GAP = 35;
+/** Afstand (m) waarbinnen dezelfde campagne niet op twee billboards hangt (groot en van ver te zien). */
+export const BILLBOARD_MIN_DIST = 150;
+
+/**
+ * Dun de gevelbillboards uit: de grootste panelen (w × h) eerst, geen twee binnen `minGap` m, hooguit `keep` × het aantal.
+ * @returns {object[]} de gehouden muren in de oorspronkelijke volgorde
+ */
+export function thinWalls(walls, { keep = WALL_KEEP, minGap = WALL_MIN_GAP } = {}) {
+  const max = Math.ceil(walls.length * keep);
+  const order = walls.map((w, i) => i).sort((a, b) => walls[b].w * (walls[b].y1 - walls[b].y0) - walls[a].w * (walls[a].y1 - walls[a].y0) || a - b);
+  const kept = [];
+  for (const i of order) {
+    if (kept.length >= max) break;
+    if (kept.some((j) => Math.hypot(walls[j].x - walls[i].x, walls[j].z - walls[i].z) < minGap)) continue;
+    kept.push(i);
   }
+  return kept.sort((a, b) => a - b).map((i) => walls[i]);
+}
+
+/**
+ * Kies per billboard deterministisch een asset (formaat `billboard`) via de verdeler (lib/adMix.js): dezelfde campagne
+ * niet binnen 150 m, voorkeurslocaties (`areas`) zwaarder. Lege map zonder assets.
+ */
+export function assignBillboardAssets(registry, items, { date = null, filter = null, areas = null } = {}) {
+  const cands = registry.candidates(BILLBOARD_FORMAT, { date, filter });
+  const out = new Map();
+  assignCampaigns(items.map((it) => ({ key: it.surfaceId, x: it.x, z: it.z })), cands, { seed: 'billboard', minDist: BILLBOARD_MIN_DIST, areasAt: areas?.areasAt, streetAt: areas?.streetAt })
+    .forEach((a, i) => { if (a) out.set(items[i].n, a); });
   return out;
 }
 

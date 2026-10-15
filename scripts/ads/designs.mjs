@@ -495,4 +495,66 @@ for (const [id, f] of Object.entries(FLYERS)) {
   DESIGNS[id] = { poster_small: d, square: d };
 }
 
+// Winkel-eigen uitingen (`shop-…`, scripts/ads/data.mjs): grijstinten, want elke zaak kleurt ze in het spel met een eigen
+// tint (vertexkleur × textuur, src/lib/shopAds.js). Krijtbord = donker bord met lichte krijtletters; etalagebordje = wit
+// papier met donkere letters (wordt gekleurd papier). Elk ontwerp een eigen letter en lay-out.
+const CHALK = '#f4f4f0', CHALK_DIM = '#cfcfc8';
+function chalkBoard(W, H, k) {
+  let s = box(0, 0, W, H, '', 'background:radial-gradient(ellipse at 40% 35%, #3a3f3c 0%, #242826 55%, #1b1e1d 100%)');
+  s += `<svg style="position:absolute;left:0;top:0;opacity:0.22" width="${W}" height="${H}"><filter id="ck${k.seed}"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.6" numOctaves="2" seed="${k.seed}"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 -0.35"/></filter><rect width="100%" height="100%" filter="url(#ck${k.seed})"/></svg>`;
+  const m = W * 0.09, chalk = `filter:url(#cr${k.seed})`;
+  s += `<svg width="0" height="0" style="position:absolute"><filter id="cr${k.seed}"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="${k.seed + 3}"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.3"/><feComposite in="SourceGraphic" operator="in"/></filter></svg>`;
+  const headH = H * (k.headH ?? 0.26);
+  s += fit({ x: m, y: H * 0.07, w: W - 2 * m, h: headH, text: k.head, font: k.font, weight: k.weight ?? 400, italic: k.italic, stretch: k.stretch, color: CHALK, max: W * 0.3, lh: 0.95, align: 'center', valign: 'center', upper: k.upper, style: chalk });
+  let y = H * 0.07 + headH;
+  s += svg(W * 0.2, y + H * 0.01, W * 0.6, H * 0.04, '0 0 100 10', `<path d="${k.rule ?? 'M2 6 C30 2 70 9 98 4'}" fill="none" stroke="${CHALK_DIM}" stroke-width="2.2" stroke-linecap="round"/>`, { style: chalk, par: 'none' });
+  y += H * 0.07;
+  const artH = k.art ? H * 0.16 : 0;
+  s += fit({ x: m, y, w: W - 2 * m, h: H * 0.9 - y - artH, text: k.body, font: k.bodyFont ?? 'Caveat Brush', weight: k.bodyWeight ?? 400, stretch: k.bodyStretch, color: CHALK, max: W * 0.12, lh: 1.15, align: 'center', valign: 'center', style: chalk });
+  if (k.art) s += svg(W * 0.3, H * 0.9 - artH, W * 0.4, artH, '0 0 100 60', k.art, { style: chalk });
+  return s;
+}
+const doodle = {
+  cup: `<g fill="none" stroke="${CHALK}" stroke-width="3" stroke-linecap="round"><path d="M30 20 H66 L62 52 H34 Z"/><path d="M66 26 C78 26 78 42 64 42"/><path d="M40 14 C38 8 44 6 42 2 M52 14 C50 8 56 6 54 2"/></g>`,
+  glass: `<g fill="none" stroke="${CHALK}" stroke-width="3" stroke-linecap="round"><path d="M38 8 H62 L58 54 H42 Z"/><path d="M38 16 C44 10 56 10 62 16"/><path d="M62 22 C72 22 72 40 60 40"/></g>`,
+  arrow: `<g fill="none" stroke="${CHALK}" stroke-width="3.2" stroke-linecap="round"><path d="M10 40 C30 10 60 50 88 22"/><path d="M76 18 L88 22 L84 34"/></g>`,
+  stars: `<g fill="${CHALK}"><path d="M20 30 l3 8 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1 z"/><path d="M50 14 l4 10 10 1 -8 7 3 10 -9 -5 -9 5 3 -10 -8 -7 10 -1 z"/><path d="M80 30 l3 8 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1 z"/></g>`,
+};
+const KRIJT = {
+  dagmenu: { font: 'Caveat Brush', seed: 31, rule: 'M2 5 C25 9 55 1 98 6' },
+  koffie: { font: 'Playfair Display', weight: 800, italic: true, seed: 32, art: doodle.cup, headH: 0.3 },
+  lunch: { font: 'Anton', seed: 33, bodyFont: 'Archivo', bodyWeight: 600, bodyStretch: '75%', rule: 'M2 5 H98' },
+  borrel: { font: 'Caveat Brush', seed: 34, art: doodle.glass },
+  welkom: { font: 'Playfair Display', weight: 700, italic: true, seed: 35, art: doodle.stars },
+  aanbieding: { font: 'Anton', seed: 36, upper: true, art: doodle.arrow },
+  open: { font: 'Anton', seed: 37, headH: 0.34, bodyFont: 'Archivo', bodyWeight: 700, bodyStretch: '80%' },
+};
+for (const [k, d] of Object.entries(KRIJT)) DESIGNS[`shop-krijt-${k}`] = { poster_vertical: (W, H, c) => chalkBoard(W, H, { ...d, head: c.head, body: c.body }) };
+
+const INK = '#1c1c1c', MID = '#8a8a8a';
+function shopSign(W, H, p) {
+  const m = W * 0.08;
+  let s = box(0, 0, W, H, '', 'background:#ffffff');
+  if (p.frame) s += box(W * 0.04, W * 0.04, W * 0.92, H - W * 0.08, '', `border:${W * 0.012}px solid ${INK}`);
+  if (p.band) s += box(0, H * p.band[0], W, H * p.band[1], '', `background:${MID}`);
+  if (p.diag) s += `<svg style="position:absolute;left:0;top:0" width="${W}" height="${H}"><path d="M0 ${H * 0.62} L${W} ${H * 0.48} L${W} ${H * 0.6} L0 ${H * 0.74} Z" fill="${MID}"/></svg>`;
+  const [hy, hh] = p.headBox ?? [0.1, 0.36];
+  s += fit({ x: m, y: H * hy, w: W - 2 * m, h: H * hh, text: p.head, font: p.font, weight: p.weight ?? 400, italic: p.italic, stretch: p.stretch, color: p.headInk ?? INK, max: W * (p.headMax ?? 0.3), lh: 0.98, align: p.align ?? 'center', valign: 'center', upper: p.upper, ls: p.ls ?? 0 });
+  const [by, bh] = p.bodyBox ?? [0.54, 0.34];
+  s += fit({ x: m, y: H * by, w: W - 2 * m, h: H * bh, text: p.body, font: p.bodyFont ?? p.font, weight: p.bodyWeight ?? 400, italic: p.bodyItalic, color: p.bodyInk ?? INK, max: W * (p.bodyMax ?? 0.1), lh: 1.25, align: p.bodyAlign ?? p.align ?? 'center', valign: 'center', upper: p.bodyUpper, ls: p.bodyLs ?? 0 });
+  if (p.art) s += svg(W * 0.3, H * 0.86, W * 0.4, H * 0.1, '0 0 100 40', p.art);
+  return s + grain(W, H, { opacity: 0.06, seed: p.seed });
+}
+const RAAM_SHOP = {
+  sale: { font: 'Anton', headMax: 0.45, headBox: [0.06, 0.42], diag: true, bodyFont: 'Archivo', bodyWeight: 800, bodyBox: [0.76, 0.18], seed: 41 },
+  zondag: { font: 'Public Sans', weight: 800, band: [0.6, 0.02], bodyWeight: 500, seed: 42 },
+  personeel: { font: 'Archivo', weight: 900, stretch: '70%', upper: true, frame: true, bodyWeight: 500, seed: 43 },
+  tijden: { font: 'Playfair Display', weight: 700, headBox: [0.08, 0.16], headMax: 0.12, band: [0.27, 0.008], bodyFont: 'Courier Prime', bodyBox: [0.33, 0.55], bodyAlign: 'left', bodyMax: 0.11, seed: 44 },
+  menu: { font: 'Playfair Display', weight: 900, italic: true, headBox: [0.06, 0.2], frame: true, bodyFont: 'Playfair Display', bodyBox: [0.3, 0.6], seed: 45 },
+  collectie: { font: 'Playfair Display', weight: 400, italic: true, headBox: [0.18, 0.4], bodyFont: 'Space Grotesk', bodyWeight: 500, bodyUpper: true, bodyLs: 0.3, bodyBox: [0.66, 0.08], seed: 46 },
+  pin: { font: 'Space Grotesk', weight: 700, bodyWeight: 400, art: `<rect x="30" y="4" width="40" height="28" rx="4" fill="none" stroke="${INK}" stroke-width="3"/><rect x="30" y="11" width="40" height="5" fill="${INK}"/><path d="M78 10 C84 16 84 22 78 28 M86 6 C94 14 94 24 86 32" fill="none" stroke="${MID}" stroke-width="3"/>`, seed: 47 },
+  afhalen: { font: 'Caveat Brush', headMax: 0.36, bodyFont: 'Caveat Brush', bodyMax: 0.13, band: [0.48, 0.012], seed: 48 },
+};
+for (const [k, p] of Object.entries(RAAM_SHOP)) DESIGNS[`shop-raam-${k}`] = { poster_vertical: (W, H, c) => shopSign(W, H, { ...p, head: c.head, body: c.body }) };
+
 export { plain };

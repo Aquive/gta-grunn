@@ -3,6 +3,7 @@
 // en de deterministische keuze van posters per zuil. De three.js-bouw staat in src/reclamezuil.js.
 import { createCampaignRegistry, placeholderCampaigns, campaignsFor } from './campaigns.js';
 import { PLACEHOLDERS, hash01 } from './abriPosters.js';
+import { assignCampaigns } from './adMix.js';
 
 export const ZUIL_FORMAT = 'poster_vertical';
 export const ZUIL_FACES = 3;
@@ -71,6 +72,18 @@ export function zuilRegistry(json, min = 4) {
 /** Posters voor de drie vlakken van zuil n: deterministisch (geen herhaling zolang er genoeg assets zijn). */
 export function pickZuilPosters(registry, n, { date = null, filter = null } = {}) {
   return registry.pickFor(`zuil:${n}`, { format: ZUIL_FORMAT, count: ZUIL_FACES, seed: 'zuil', date, filter });
+}
+
+/**
+ * Posters voor alle zuilen via de verdeler (lib/adMix.js): drie verschillende campagnes per zuil en dezelfde campagne
+ * niet binnen 60 m op een andere zuil (Grote Markt noord/zuid); voorkeurslocaties zwaarder.
+ * @param {{x, z}[]} sites  @returns {(object|null)[][]} [zuil][vlak]
+ */
+export function assignZuilPosters(registry, sites, { date = null, filter = null, areas = null } = {}) {
+  const cands = registry.candidates(ZUIL_FORMAT, { date, filter });
+  const flat = sites.flatMap((s, n) => Array.from({ length: ZUIL_FACES }, (_, f) => ({ key: `zuil:${n}:${f}`, x: s.x, z: s.z })));
+  const picks = assignCampaigns(flat, cands, { seed: 'zuil', areasAt: areas?.areasAt, runLen: 0 });
+  return sites.map((s, n) => picks.slice(n * ZUIL_FACES, (n + 1) * ZUIL_FACES));
 }
 
 /** Draaiing van zuil n als de site geen `rot` heeft. */

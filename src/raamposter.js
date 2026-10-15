@@ -8,7 +8,7 @@ import { getAdAtlas } from './adAtlas.js';
 import { createSurfaceRegistry } from './lib/surfaces.js';
 import { surfaceY } from './lib/surface.js';
 import {
-  RAAM_FORMAT, RAAM_W, RAAM_H, RAAM_Y, raamSurfaceId, raamSurfaceDesc, raamRegistry, pickRaamPoster, planRaamposters,
+  RAAM_FORMAT, RAAM_W, RAAM_H, RAAM_Y, raamSurfaceId, raamSurfaceDesc, raamRegistry, assignRaamPosters, raamTint, planRaamposters,
 } from './lib/raamposter.js';
 import { drawPlaceholder } from './abri.js';
 
@@ -44,14 +44,17 @@ export function buildRaamposters({ city, plan = planRaamposters(city), groundAt 
   if (geos.length) {
     group.add(mesh);
     ads.addSource({
-      name: 'raamposter', format: RAAM_FORMAT, style: 'raamposter', geo: mesh.geometry, surfaces,
+      name: 'raamposter', format: RAAM_FORMAT, style: 'winkel', // één atlasraster met de stoepborden
+      geo: mesh.geometry, surfaces,
       quads: quads.map((q) => ({ start: q.start, surfaceId: q.surfaceId })),
       draw: (g, r, a) => drawPlaceholder(g, r, a.placeholder),
       registry: (json) => raamRegistry(json),
-      scale: { image: 1, placeholder: 0.75 }, fit: surfaces.fitFor(RAAM_FORMAT), lit: 0, rough: 0.35, fade: RAAM_FADE,
-      pick(reg, { date, filter }) {
-        return quads.map((q) => pickRaamPoster(reg, q.n, q.k, { use: q.use, date, filter }));
+      // klein vlak (0,5 m): halve slot (≈ 190 px), zo past de winkel-eigen set zonder dat de atlas groeit
+      scale: { image: 0.5, placeholder: 0.5 }, fit: surfaces.fitFor(RAAM_FORMAT), lit: 0, rough: 0.35, fade: RAAM_FADE,
+      pick(reg, { date, filter, areas }) { // quads staan in plan-volgorde (n, k), net als assignRaamPosters
+        return assignRaamPosters(reg, plan, { date, filter, areas });
       },
+      tint: (i, asset) => raamTint(plan[quads[i].n], asset), // papierkleur van de zaak
     });
   }
   return { group, surfaces, plan, get count() { return quads.length; } };

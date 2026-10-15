@@ -1,6 +1,9 @@
 // Campagnedata voor scripts/build-ads.mjs → public/campaigns.json + public/ads/<id>/<format>.webp.
 // Bron: docs/gta-grunn-campagnes-contentplan.md (15 campagnes, §2–§18). Eén item per (campagne, uiting): als hetzelfde
 // formaat op twee objecten een andere tekst heeft (bv. abri vs. winkelraam), krijgt het een eigen item met `brand`.
+// shops = soort zaak waar een stoepbord/raam-item bij past (horeca/winkel; leeg = elke zaak).
+// Winkel-eigen uitingen (`SHOP_ITEMS`, categorie `shop`, id `shop-…`): geen campagne maar straataankleding; grijstinten, de zaak
+// kleurt ze in het spel (src/lib/shopAds.js).
 // placements = objecten waar het item mag hangen (filter in src/lib/campaigns.js); areas = voorkeurslocaties (§2, Fase D).
 // copy[format] = tekst op de poster (`\n` = regel, `*x*` = accentkleur); `slogan` per formaat = tekst voor de bekijkmodus.
 
@@ -68,7 +71,7 @@ export const CAMPAIGNS = [
   },
   {
     id: 'eierbal-express-stoep', brand: 'eierbal-express', name: 'Eierbal Express', category: 'fictional_brand', weight: 1,
-    slogan: 'Nu vers. Straks ook.', placements: ['stoepbord'], areas: ['vismarkt', 'horeca'], tags: ['eten', ...fictief],
+    slogan: 'Nu vers. Straks ook.', placements: ['stoepbord'], shops: ['horeca'], areas: ['vismarkt', 'horeca'], tags: ['eten', ...fictief],
     copy: { poster_vertical: { head: 'NU VERS.\n*STRAKS OOK.*', sub: 'Eierbal € 2,95 · bezorgen kan', kicker: 'Vandaag' } },
   },
   // §6 Fiets 'm D'r In
@@ -79,7 +82,7 @@ export const CAMPAIGNS = [
   },
   {
     id: 'fiets-m-drin-raam', brand: 'fiets-m-drin', name: "Fiets 'm D'r In", category: 'fictional_brand', weight: 1,
-    slogan: 'Altijd wisselend aanbod.', placements: ['raam'], areas: ['fietsenstallingen'], tags: ['fiets', ...fictief],
+    slogan: 'Altijd wisselend aanbod.', placements: ['raam'], shops: ['winkel'], areas: ['fietsenstallingen'], tags: ['fiets', ...fictief],
     copy: { poster_vertical: { head: 'ALTIJD\n*WISSELEND*\nAANBOD.', sub: 'Herkomst op aanvraag.' } },
   },
   // §7 Ome Loeks
@@ -94,7 +97,7 @@ export const CAMPAIGNS = [
   },
   {
     id: 'ome-loeks-raam', brand: 'ome-loeks', name: 'Ome Loeks Verzekeringen', category: 'fictional_brand', weight: 1,
-    slogan: 'Vraag naar onze peerdenpolis.', placements: ['raam'], areas: ['centrum'], tags: ['verzekering', ...fictief],
+    slogan: 'Vraag naar onze peerdenpolis.', placements: ['raam'], shops: ['winkel'], areas: ['centrum'], tags: ['verzekering', ...fictief],
     copy: { poster_vertical: { head: 'Vraag naar onze\n*peerdenpolis.*', sub: 'Binnen verkrijgbaar.' } },
   },
   // §8 GrunnFit
@@ -109,7 +112,7 @@ export const CAMPAIGNS = [
   },
   {
     id: 'grunnfit-stoep', brand: 'grunnfit', name: 'GrunnFit', category: 'fictional_brand', weight: 1,
-    slogan: 'Leg day? Fiets naar huis.', placements: ['stoepbord'], areas: ['fietsroutes', 'winkelstraten'], tags: ['sport', ...fictief],
+    slogan: 'Leg day? Fiets naar huis.', placements: ['stoepbord'], shops: ['winkel'], areas: ['fietsroutes', 'winkelstraten'], tags: ['sport', ...fictief],
     copy: { poster_vertical: { head: 'LEG DAY?\n*FIETS*\n*NAAR HUIS.*', band: 'PROEFLES: VANDAAG, BUITEN.' } },
   },
   // §9 Noordelijk Licht
@@ -239,5 +242,33 @@ export const CAMPAIGNS = [
     ...(VALID[k] ? { valid: VALID[k] } : {}),
     copy: { poster_small: { head, body }, square: { head, body } },
   })),
+  ...SHOP_ITEMS(),
 ];
 
+/** Winkel-eigen uitingen: krijtborden (stoepbord) en etalagebordjes (raam). `copy.poster_vertical` = {head, body}. */
+function SHOP_ITEMS() {
+  const krijt = [
+    ['dagmenu', 'Dagmenu', ['horeca'], 'Dagmenu', 'Soep van de dag\nStamppot met worst\nVla toe\n€ 14,50'],
+    ['koffie', 'Koffie + gebak', ['horeca'], 'Koffie\n+ gebak', 'Huisgemaakte appeltaart\n€ 5,25'],
+    ['lunch', 'Lunch', ['horeca'], 'LUNCH', 'Tosti ham-kaas\nBroodje kroket\nUitsmijter\n12–15 uur'],
+    ['borrel', 'Borrel', ['horeca'], 'Borrel!', 'Bitterballen\nSpeciaalbier van de tap\nvanaf 16 uur'],
+    ['welkom', 'Welkom', [], 'Welkom!', 'Kom gerust\nbinnen kijken', 0.6],
+    ['aanbieding', 'Aanbieding', ['winkel'], 'Vandaag', '2e artikel\nhalve prijs'],
+    ['open', 'Open', [], 'OPEN', 'di–za 10–18\nzo 12–17'],
+  ].map(([k, name, shops, head, body, weight = 1]) => ({ k: `krijt-${k}`, name, shops, head, body, weight, placement: 'stoepbord' }));
+  const raam = [
+    ['sale', 'Sale', ['winkel'], 'SALE', 'tot –50%\nop = op'],
+    ['zondag', 'Zondag open', [], 'Ook op\nzondag open', '12.00 – 17.00 uur'],
+    ['personeel', 'Personeel gezocht', [], 'Personeel\ngezocht', 'Vraag binnen naar\nde mogelijkheden'],
+    ['tijden', 'Openingstijden', [], 'Openingstijden', 'ma  13 – 18\ndi–vr  9 – 18\nza  9 – 17\nzo  gesloten'],
+    ['menu', 'Menukaart', ['horeca'], 'Menu', 'Uitsmijter  9,50\nKroketten  8,75\nSoep  6,50\nSalade  12,00'],
+    ['collectie', 'Nieuwe collectie', ['winkel'], 'Nieuwe\ncollectie', 'nu binnen'],
+    ['pin', 'Wij pinnen graag', [], 'Wij pinnen\ngraag', 'contactloos betalen'],
+    ['afhalen', 'Ook afhalen', ['horeca'], 'Ook\nafhalen', 'bestel binnen\nof bel ons'],
+  ].map(([k, name, shops, head, body, weight = 1]) => ({ k: `raam-${k}`, name, shops, head, body, weight, placement: 'raam' }));
+  return [...krijt, ...raam].map((x) => ({
+    id: `shop-${x.k}`, brand: `shop-${x.k}`, name: x.name, category: 'shop', weight: x.weight, slogan: x.body.replace(/\n/g, ' · '),
+    placements: [x.placement], shops: x.shops, areas: [], tags: ['winkel-eigen'],
+    copy: { poster_vertical: { head: x.head, body: x.body } },
+  }));
+}

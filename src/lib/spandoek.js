@@ -3,6 +3,7 @@
 // Studentenspandoeken (lib/students.js) blijven los; plekken liggen er minstens STUDENT_CLEARANCE vandaan.
 import { createFootprintIndex, insideOther } from './facadeLayout.js';
 import { pointInPolygon } from './polygon.js';
+import { assignCampaigns } from './adMix.js';
 
 export const SPANDOEK_FORMAT = 'banner';
 export const SPANDOEK_ASPECT = 3;
@@ -133,13 +134,14 @@ export function wallRails(item, baseY = 0) {
   return [item.y0 + item.h + 0.04, item.y0 - 0.04].map((y) => ({ cx, cy: baseY + y, cz, sx: item.w + 0.2, sy: 0.07, sz: 0.06, yaw, tx, tz }));
 }
 
-/** Kies per spandoek deterministisch een asset (formaat `banner`); lege map zonder assets. */
-export function assignSpandoekAssets(registry, items, { date = null, filter = null } = {}) {
+/**
+ * Kies per spandoek deterministisch een asset (formaat `banner`) via de verdeler (lib/adMix.js): dezelfde campagne niet
+ * binnen 100 m, KEI vaker in de uitgaansstraten, Eierbal Festival bij Vismarkt/Grote Markt. Lege map zonder assets.
+ */
+export function assignSpandoekAssets(registry, items, { date = null, filter = null, areas = null } = {}) {
   const out = new Map();
-  for (const it of items) {
-    const [asset] = registry.pickFor(it.surfaceId, { format: SPANDOEK_FORMAT, count: 1, seed: 'spandoek', date, filter });
-    if (asset) out.set(it.n, asset);
-  }
+  assignCampaigns(items.map((it) => ({ key: it.surfaceId, x: it.x, z: it.z })), registry.candidates(SPANDOEK_FORMAT, { date, filter }), { seed: 'spandoek', minDist: 100, areasAt: areas?.areasAt, streetAt: areas?.streetAt })
+    .forEach((a, i) => { if (a) out.set(items[i].n, a); });
   return out;
 }
 
