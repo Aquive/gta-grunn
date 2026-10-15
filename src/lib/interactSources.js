@@ -78,6 +78,8 @@ const AD_KINDS = Object.freeze({
   lantaarn_poster: { key: 'Lantaarn', range: 2.6, dist: 1.8, fov: 50 },
   billboard_free: { key: 'Billboard', range: 14, fov: 55 },
   billboard_wall: { key: 'Billboard', range: 12, fov: 55 },
+  spandoek_street: { key: 'Spandoek', range: 12, fov: 55 },
+  spandoek_wall: { key: 'Spandoek', range: 12, fov: 55 },
 });
 
 /**
