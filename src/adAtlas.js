@@ -19,12 +19,16 @@ import { hasMultiDraw } from './instancedBatch.js';
 const BG = '#202326';
 export const AD_MESH_NAMES = Object.freeze({ portrait: 'reclame-posters', wide: 'reclame-billboards', frames: 'reclame-frames' });
 const GROUPS = ['portrait', 'wide'];
+const AD_TIME = { value: 0 }; // seconden, voor de wapper-animatie (attribuut `adWave`)
 
 /** Vertex-shader: vlak verbergen (buiten het beeld) als het uit staat of verder dan zijn wegvalafstand is. */
 function patchMaterial(m, standard) {
   m.onBeforeCompile = (sh) => {
+    sh.uniforms.adTime = AD_TIME;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 adCtl;\nattribute vec2 adPos;\nvarying vec2 vAd;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 adCtl;\nattribute vec2 adPos;\nattribute vec2 adWave;\nuniform float adTime;\nvarying vec2 vAd;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+	if (adWave.y > 0.0) { float ph = adTime * 4.0 - adWave.x * 5.0 + adPos.x * 0.9 + adPos.y * 0.7; transformed += normal * (sin(ph) + 0.35 * sin(ph * 2.3 + 1.7)) * adWave.x * adWave.y; }`)
       .replace('#include <project_vertex>', `#include <project_vertex>
 	vAd = adCtl.xy;
 	if (adCtl.w < 0.5 || (adCtl.z > 0.0 && distance(adPos, cameraPosition.xz) > adCtl.z)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`);
@@ -33,7 +37,7 @@ function patchMaterial(m, standard) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= vAd.x;');
     if (standard) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = vAd.y;');
   };
-  m.customProgramCacheKey = () => `adAtlas-${standard ? 'std' : 'lambert'}`;
+  m.customProgramCacheKey = () => `adAtlas-wave-${standard ? 'std' : 'lambert'}`;
   return m;
 }
 
@@ -112,16 +116,17 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
    *   registry?(json) (eigen register, bv. met placeholders aangevuld), fallback?() (register als er niets bruikbaars is),
    *   imagesOnly? (alleen geladen afbeeldingen, placeholders pas via fallback), scale {image, placeholder} (× FORMATS-slot),
    *   fit ('cover'|'contain'|'stretch'), bg (achtergrond rond 'contain'), lit (0..1), rough, fade (m, 0 = nooit),
-   *   visible (begin), extras {key: {aspect?, slotW?, draw(g, rect), asset?}} (vaste vlakken, bv. dienstregeling)
+   *   wave (m, amplitude van de wapper-animatie; quads[i].wave = gewicht per hoekpunt 0..1, quads[i].waveAmp = eigen amplitude, quads[i].nv = aantal hoekpunten, standaard 4),
+   visible (begin), extras {key: {aspect?, slotW?, draw(g, rect), asset?}} (vaste vlakken, bv. dienstregeling)
    */
   function addSource(spec) {
     const uv = spec.geo.attributes.uv;
     const src = {
-      lit: 0, rough: 0.45, fade: 0, fit: 'contain', scale: { image: 1, placeholder: 0.75 }, extras: {}, ...spec,
+      lit: 0, rough: 0.45, fade: 0, wave: 0, fit: 'contain', scale: { image: 1, placeholder: 0.75 }, extras: {}, ...spec,
       group: atlasGroupOf(spec.format), reg: null, entries: [], slotOf: new Map(), slotKey: null,
     };
     if (!src.group) throw new Error(`reclame: onbekend formaat ${spec.format}`);
-    src.quads = spec.quads.map((q) => ({ ...q, uv0: Array.from({ length: 8 }, (_, k) => (k & 1 ? uv.getY(q.start + (k >> 1)) : uv.getX(q.start + (k >> 1)))), m: -1 }));
+    src.quads = spec.quads.map((q) => { const nv = q.nv ?? 4; return { ...q, nv, uv0: Array.from({ length: nv * 2 }, (_, k) => (k & 1 ? uv.getY(q.start + (k >> 1)) : uv.getX(q.start + (k >> 1)))), m: -1 }; });
     src.vis = new Uint8Array(src.quads.length).fill(spec.visible === false ? 0 : 1);
     if (spec.surfaces) {
       registries.add(spec.surfaces);
@@ -213,7 +218,7 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
     const mesh = meshes[src.group];
     if (!mesh || !built) return;
     const a = mesh.geometry.attributes.adCtl;
-    src.quads.forEach((q, i) => { for (let j = 0; j < 4; j++) a.array[(q.m + j) * 4 + 3] = src.vis[i]; });
+    src.quads.forEach((q, i) => { for (let j = 0; j < q.nv; j++) a.array[(q.m + j) * 4 + 3] = src.vis[i]; });
     a.needsUpdate = true;
   }
 
@@ -225,8 +230,9 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
       const list = sources.filter((s) => s.group === group);
       const nq = list.reduce((a, s) => a + s.quads.length, 0);
       if (!nq) continue;
-      const pos = new Float32Array(nq * 12), nor = new Float32Array(nq * 12), uvs = new Float32Array(nq * 8);
-      const col = new Float32Array(nq * 12).fill(1), ctl = new Float32Array(nq * 16), cp = new Float32Array(nq * 8);
+      const nvTotal = list.reduce((a, s) => a + s.quads.reduce((b, q) => b + q.nv, 0), 0); // vlakken met meer dan 4 hoekpunten (strook, `nv`)
+      const pos = new Float32Array(nvTotal * 3), nor = new Float32Array(nvTotal * 3), uvs = new Float32Array(nvTotal * 2);
+      const col = new Float32Array(nvTotal * 3).fill(1), ctl = new Float32Array(nvTotal * 4), cp = new Float32Array(nvTotal * 2), wav = new Float32Array(nvTotal * 2);
       const index = [];
       let v = 0;
       for (const src of list) {
@@ -237,7 +243,7 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
         src.quads.forEach((q, i) => {
           q.m = v;
           let cx = 0, cz = 0;
-          for (let j = 0; j < 4; j++) {
+          for (let j = 0; j < q.nv; j++) {
             const s = q.start + j, t = v + j;
             quadOf[s] = i;
             pos[t * 3] = P.getX(s); pos[t * 3 + 1] = P.getY(s); pos[t * 3 + 2] = P.getZ(s);
@@ -245,10 +251,11 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
             if (C) { col[t * 3] = C.getX(s); col[t * 3 + 1] = C.getY(s); col[t * 3 + 2] = C.getZ(s); }
             uvs[t * 2] = q.uv0[j * 2]; uvs[t * 2 + 1] = q.uv0[j * 2 + 1];
             ctl.set([src.lit, src.rough, src.fade, src.vis[i]], t * 4);
-            cx += P.getX(s) / 4; cz += P.getZ(s) / 4;
+            cx += P.getX(s) / q.nv; cz += P.getZ(s) / q.nv;
+            if (q.wave) wav.set([q.wave[j], q.waveAmp ?? src.wave], t * 2); // wapper: gewicht per hoekpunt × amplitude (m) van de bron
           }
-          for (let j = 0; j < 4; j++) cp.set([cx, cz], (v + j) * 2);
-          v += 4;
+          for (let j = 0; j < q.nv; j++) cp.set([cx, cz], (v + j) * 2);
+          v += q.nv;
         });
         for (let k = 0; k < I.count; k++) {
           const s = I.getX(k), i = quadOf[s];
@@ -262,10 +269,12 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       geo.setAttribute('adCtl', new THREE.BufferAttribute(ctl, 4));
       geo.setAttribute('adPos', new THREE.BufferAttribute(cp, 2));
+      geo.setAttribute('adWave', new THREE.BufferAttribute(wav, 2));
       geo.setIndex(new THREE.BufferAttribute(new Uint32Array(index), 1));
       geo.userData.lifted = true; // staat al op surfaceY/liftY; per-vertexoffsets (quads.m): terrain.js mag niet optillen
       const mesh = new THREE.Mesh(geo, materials[group]);
       mesh.name = AD_MESH_NAMES[group];
+      mesh.onBeforeRender = () => { AD_TIME.value = performance.now() / 1000; };
       mesh.frustumCulled = false; // stadsbreed; ver weg/uit gebeurt per vlak in de vertex-shader
       mesh.userData.lifted = true;
       meshes[group] = mesh;
@@ -362,7 +371,8 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
       else { asset = picks[i] ?? null; r = L.uv(src.slotKey, asset ? src.slotOf.get(asset) : 0); }
       if (q.surfaceId) surfaceOwner.get(q.surfaceId)?.assign(q.surfaceId, asset);
       if (!r) return;
-      for (let j = 0; j < 4; j++) uv.setXY(q.m + j, q.uv0[j * 2] ? r.u1 : r.u0, q.uv0[j * 2 + 1] ? r.v1 : r.v0);
+      const lerp = (a, b, f) => (f === 0 ? a : f === 1 ? b : a + (b - a) * f);
+      for (let j = 0; j < q.nv; j++) uv.setXY(q.m + j, lerp(r.u0, r.u1, q.uv0[j * 2]), lerp(r.v0, r.v1, q.uv0[j * 2 + 1]));
     });
     uv.needsUpdate = true;
   }
