@@ -1,6 +1,6 @@
 import { rectIntersectsPolygon, bboxOf, pointInPolygon, segmentsIntersect } from './polygon.js';
 import { carCorners, TUNING } from './car.js';
-import { canBreak, fallDirection, SPEED_KEEP } from './breakable.js';
+import { canBreak, fallDirectionFrom, SPEED_KEEP } from './breakable.js';
 
 const key = (cx, cz) => `${cx},${cz}`;
 const nkey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768); // numeriek: geen string per opvraag
@@ -357,6 +357,8 @@ export function resolveCollision(car, hit) {
  * de snelheid richting de agent. De impact (weggedempte normaalsnelheid) staat daarna in lastImpact().
  * `rectsA`/`rectsB`: verkeer en politie (nearbyRects). Geeft de eerste hit terug (polygoon of ring met `.agent`), of null.
  */
+const polyCentre = (poly) => { let x = 0, z = 0; const n = Math.max(1, poly.length - 1); for (let i = 0; i < n; i++) { x += poly[i][0]; z += poly[i][1]; } return [x / n, z / n]; };
+
 export function resolveCollisions(car, grid, rectsA = null, rectsB = null) {
   const T = car.tuning ?? TUNING;
   STEP.impact = 0; STEP.turn = 0;
@@ -375,7 +377,7 @@ export function resolveCollisions(car, grid, rectsA = null, rectsB = null) {
         const v = Math.hypot(car.speed, car.lateral);
         if (canBreak(v)) {
           poly.broken = true;
-          const d = fallDirection(car.heading, car.speed, car.lateral);
+          const pc = polyCentre(poly), d = fallDirectionFrom(car, pc[0], pc[1]);
           BROKEN.push({ poly, dx: d.x, dz: d.z });
           car.speed *= SPEED_KEEP; car.lateral *= SPEED_KEEP;
           if (v * 0.6 > STEP.impact) STEP.impact = v * 0.6; // klap

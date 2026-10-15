@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundY as surfaceY } from './lib/surface.js';
 import { signAtlas, SIGN_COLS } from './props.js';
+import { createFallGroup, createVertexTilt } from './lib/breakable.js';
 
 const box = (w, h, d, x, y, z, colour) => {
   const g = new THREE.BoxGeometry(w, h, d).toNonIndexed().translate(x, y, z), c = new THREE.Color(colour);
@@ -33,9 +34,25 @@ export function haltePaalGeometry() {
 export function createHaltePalen(palen) {
   if (!palen.length) return null;
   const group = new THREE.Group(); group.name = 'haltepalen';
-  group.add(paalMesh(palen));
+  const paal = paalMesh(palen);
+  group.add(paal);
   const sign = bordMesh(palen);
   if (sign) group.add(sign);
+  // omrijdbaar: paal en bord kantelen samen om de voet; botsing met een eigen polygoon per paal
+  const polys = palen.map((p) => { const r = 0.2, ring = [[p.x - r, p.z - r], [p.x + r, p.z - r], [p.x + r, p.z + r], [p.x - r, p.z + r]]; ring.push(ring[0]); return ring; });
+  const tilt = sign ? createVertexTilt(sign.geometry.attributes.position.array) : null;
+  const per = sign ? sign.geometry.attributes.position.count / palen.length : 0;
+  const base = palen.map((p) => [p.x, surfaceY(p.x, p.z), p.z]);
+  palen.forEach((_, i) => tilt?.add(i, i * per, per, base[i]));
+  const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), m = new THREE.Matrix4(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
+  const place = (i, angle = 0, dir = null) => {
+    q.setFromAxisAngle(up, palen[i].yaw);
+    if (angle) { q2.setFromAxisAngle(v.set(dir.z, 0, -dir.x), angle); q2.multiply(q); q.copy(q2); tilt?.apply(i, angle, dir); } else tilt?.restore(i);
+    paal.setMatrixAt(i, m.compose(v.fromArray(base[i]), q, one));
+  };
+  const fall = createFallGroup(palen.length, { place, touch: () => { paal.instanceMatrix.needsUpdate = true; if (sign) sign.geometry.attributes.position.needsUpdate = true; }, polys });
+  group.userData.fall = fall;
+  group.userData.collisionPolygons = polys;
   return group;
 }
 

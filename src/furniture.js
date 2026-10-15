@@ -4,6 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing } from './geometry.js';
 import { plateSites } from './lib/streetPlates.js';
 import { createPlacer } from './lib/placement.js';
+import { createFallGroup, createVertexTilt } from './lib/breakable.js';
+import { createSiteIndex } from './lib/abriGround.js';
+import { clearOfRoadway } from './lib/roadsideSite.js';
 import { trafficSignalState } from './lib/trafficSignals.js';
 import { createFacingFinder } from './lib/benchFacing.js';
 import { pointInPolygon } from './lib/polygon.js';
@@ -16,7 +19,7 @@ const CELL_W = 256, CELL_H = 48, ATLAS = 2048, COLS = ATLAS / CELL_W, ROWS = Mat
 const SIGN_CELL = 128, SIGN_COLS = 8;
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);
-const Y = new THREE.Vector3(0, 1, 0);
+const Y = new THREE.Vector3(0, 1, 0), Q2 = new THREE.Quaternion(), V2 = new THREE.Vector3();
 
 function colouredGeometry(geo, colour) {
   const g = geo.index ? geo.toNonIndexed() : geo;
@@ -152,6 +155,13 @@ export function buildFurniture(city) {
   let updateSignals = () => {};
   const props = city.props ?? [];
   const placer = createPlacer(city.roads ?? [], city.buildings ?? []);
+  const site = props.some((p) => p.kind === 'bin' || p.kind === 'sign') ? createSiteIndex(city) : null; // BGT-klassen: geen bakken/borden op rijbaan of fietspad
+  const falls = []; // omrijdbare sets (createFallGroup): step(dt)/reset()
+  const tiltAt = (i, angle, dir, x, y, z, rot) => { // instance-matrix van een omvallend object
+    Q.setFromAxisAngle(Y, rot);
+    if (angle) { Q2.setFromAxisAngle(V.set(dir.z, 0, -dir.x), angle); Q2.multiply(Q); return M.compose(V2.set(x, y, z), Q2, ONE); }
+    return M.compose(V2.set(x, y, z), Q, ONE);
+  };
   // Meubilair naar de wegrand (I1), uit footprints (M2) en weg van de rijbaan; krijgt wegrichting (fx,fz) en buitennormaal (nx,nz).
   const prepared = props.map((p) => {
     if (p.kind === 'flowerbed') {
@@ -164,6 +174,11 @@ export function buildFurniture(city) {
     const t = placer.toRoadside(p.x, p.z);
     const [x, z] = placer.pushOut(t.x, t.z);
     if (placer.onRoadway(x, z)) return null;
+    if (p.kind === 'bin' || p.kind === 'sign') {
+      const o = clearOfRoadway(site, x, z, t.nx, t.nz);
+      if (!o) return null;
+      return { ...p, x: o[0], z: o[1], nx: t.nx, nz: t.nz, fx: t.road?.dx, fz: t.road?.dz, oneway: !!t.road?.oneway };
+    }
     return { ...p, x, z, nx: t.nx, nz: t.nz, fx: t.road?.dx, fz: t.road?.dz, oneway: !!t.road?.oneway };
   }).filter(Boolean);
   const abriRings = abriKeepoutRings(city);
@@ -192,14 +207,15 @@ export function buildFurniture(city) {
     }
   }
 
-  // Prullenbakken (zonder botsing: klein en vaak bij een bankje); inwerpopening naar het looppad.
+  // Prullenbakken: omrijdbaar (vallen om en blijven liggen); inwerpopening naar het looppad.
   if (bins.length) {
     const mesh = instanced(binGeometry(), vcMat({ roughness: 0.55, metalness: 0.3 }), bins.length);
     mesh.name = 'prullenbakken';
-    bins.forEach((b, i) => {
-      const th = b.nx || b.nz ? Math.atan2(b.nx, b.nz) : (b.rot ?? 0);
-      mesh.setMatrixAt(i, M.compose(V.set(b.x, baseY(b.x, b.z), b.z), Q.setFromAxisAngle(Y, th), ONE));
-    });
+    const rots = bins.map((b) => (b.nx || b.nz ? Math.atan2(b.nx, b.nz) : (b.rot ?? 0)));
+    const place = (i, angle = 0, dir = null) => { const b = bins[i]; mesh.setMatrixAt(i, tiltAt(i, angle, dir, b.x, baseY(b.x, b.z), b.z, rots[i])); };
+    const polys = bins.map((b) => square(b.x, b.z, 0.25));
+    bins.forEach((_, i) => { place(i); collisionPolygons.push(polys[i]); });
+    falls.push(createFallGroup(bins.length, { place, touch: () => { mesh.instanceMatrix.needsUpdate = true; }, polys }));
     group.add(mesh);
   }
 
@@ -242,10 +258,13 @@ export function buildFurniture(city) {
     const codes = [...new Set(signs.map((s) => s.code))];
     const atlas = signAtlas(codes);
     const poles = instanced(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 6).translate(0, 1.15, 0), new THREE.MeshStandardMaterial({ color: '#7d8084', roughness: 0.5, metalness: 0.5 }), signs.length);
-    const faces = [];
+    const faces = [], faceRange = [];
+    const signPolys = signs.map((s) => square(s.x, s.z, 0.2));
+    let vcount = 0;
     signs.forEach((s, i) => {
       poles.setMatrixAt(i, M.makeTranslation(s.x, baseY(s.x, s.z), s.z));
-      collisionPolygons.push(square(s.x, s.z, 0.2));
+      collisionPolygons.push(signPolys[i]);
+      const first = vcount;
       const k = codes.indexOf(s.code);
       const u0 = (k % SIGN_COLS) / SIGN_COLS, u1 = u0 + 1 / SIGN_COLS;
       const row = Math.floor(k / SIGN_COLS), rows = atlas ? atlas.rows : 1;
@@ -257,11 +276,21 @@ export function buildFurniture(city) {
       const face = s.fx !== undefined ? Math.atan2(-s.fx, -s.fz) : (s.rot ?? 0);
       const back = face + Math.PI;
       const gy = baseY(s.x, s.z);
-      faces.push(transformed(g, s.x + Math.sin(face) * 0.05, gy + 2.0, s.z + Math.cos(face) * 0.05, face));
-      if (!s.oneway) faces.push(transformed(g.clone(), s.x + Math.sin(back) * 0.05, gy + 2.0, s.z + Math.cos(back) * 0.05, back));
+      const add = (geo) => { faces.push(geo); vcount += geo.attributes.position.count; };
+      add(transformed(g, s.x + Math.sin(face) * 0.05, gy + 2.0, s.z + Math.cos(face) * 0.05, face));
+      if (!s.oneway) add(transformed(g.clone(), s.x + Math.sin(back) * 0.05, gy + 2.0, s.z + Math.cos(back) * 0.05, back));
+      faceRange.push([first, vcount - first, [s.x, gy, s.z]]);
     });
     const mesh = new THREE.Mesh(mergeGeometries(faces), new THREE.MeshStandardMaterial({ map: atlas?.tex ?? null, color: atlas ? '#ffffff' : '#1b4ea1', roughness: 0.5 }));
     mesh.frustumCulled = false;
+    const tilt = createVertexTilt(mesh.geometry.attributes.position.array);
+    faceRange.forEach((r, i) => tilt.add(i, ...r));
+    const place = (i, angle = 0, dir = null) => {
+      const s = signs[i];
+      if (angle) { Q2.setFromAxisAngle(V.set(dir.z, 0, -dir.x), angle); poles.setMatrixAt(i, M.compose(V2.set(s.x, baseY(s.x, s.z), s.z), Q2, ONE)); tilt.apply(i, angle, dir); }
+      else { poles.setMatrixAt(i, M.makeTranslation(s.x, baseY(s.x, s.z), s.z)); tilt.restore(i); }
+    };
+    falls.push(createFallGroup(signs.length, { place, touch: () => { poles.instanceMatrix.needsUpdate = true; mesh.geometry.attributes.position.needsUpdate = true; }, polys: signPolys }));
     group.add(poles, mesh);
   }
 
@@ -305,6 +334,8 @@ export function buildFurniture(city) {
       remapUv(g, col * CELL_W / ATLAS, 1 - (row + 1) * CELL_H / ATLAS, (col + 1) * CELL_W / ATLAS, 1 - row * CELL_H / ATLAS);
       return transformed(g, s.x, PLATE_Y + s.tier * (PLATE_H + 0.03), s.z, s.rot);
     });
+    const plateVerts = geos.map((g) => g.attributes.position.count);
+    const plateStart = []; { let a = 0; for (const n of plateVerts) { plateStart.push(a); a += n; } }
     const mesh = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ map: atlas ?? null, color: atlas ? '#ffffff' : '#1b4ea1', roughness: 0.55 }));
     mesh.name = 'streetPlates';
     mesh.frustumCulled = false;
@@ -312,12 +343,20 @@ export function buildFurniture(city) {
     const polePlates = plates.filter((s) => s.pole);
     if (polePlates.length) {
       const poles = instanced(new THREE.CylinderGeometry(0.03, 0.03, 2.6, 6).translate(0, 1.3, 0), new THREE.MeshStandardMaterial({ color: '#555a5f', roughness: 0.5, metalness: 0.5 }), polePlates.length);
-      polePlates.forEach((s, i) => {
-        // paal 4 cm achter het bordje (tegen de kijkrichting in)
-        const px = s.x - Math.sin(s.rot) * 0.04, pz = s.z - Math.cos(s.rot) * 0.04;
-        poles.setMatrixAt(i, M.makeTranslation(px, baseY(px, pz), pz));
-        collisionPolygons.push(square(px, pz, 0.2));
+      const tilt = createVertexTilt(mesh.geometry.attributes.position.array);
+      const base = polePlates.map((s) => { const px = s.x - Math.sin(s.rot) * 0.04, pz = s.z - Math.cos(s.rot) * 0.04; return [px, baseY(px, pz), pz]; });
+      const polys = polePlates.map((s, i) => square(base[i][0], base[i][2], 0.2));
+      polePlates.forEach((s, i) => { // paal 4 cm achter het bordje (tegen de kijkrichting in)
+        const k = plates.indexOf(s);
+        tilt.add(i, plateStart[k], plateVerts[k], base[i]);
+        poles.setMatrixAt(i, M.makeTranslation(...base[i]));
+        collisionPolygons.push(polys[i]);
       });
+      const place = (i, angle = 0, dir = null) => {
+        if (angle) { Q2.setFromAxisAngle(V.set(dir.z, 0, -dir.x), angle); poles.setMatrixAt(i, M.compose(V2.fromArray(base[i]), Q2, ONE)); tilt.apply(i, angle, dir); }
+        else { poles.setMatrixAt(i, M.makeTranslation(...base[i])); tilt.restore(i); }
+      };
+      falls.push(createFallGroup(polePlates.length, { place, touch: () => { poles.instanceMatrix.needsUpdate = true; mesh.geometry.attributes.position.needsUpdate = true; }, polys }));
       group.add(poles);
     }
   }
@@ -326,6 +365,9 @@ export function buildFurniture(city) {
     group,
     collisionPolygons,
     update: updateSignals,
+    /** Vallende bakken/palen per frame (dt in s) en terugzetten bij respawn. */
+    step: (dt) => { for (const f of falls) f.step(dt); },
+    reset: () => { for (const f of falls) f.reset(); },
     plateNames: names,
     plates, // {name, x, z, rot, pole} voor de bekijkmodus
     counts: { bench: benches.length, bin: bins.length, signal: signals.length, sign: signs.length, flowerbed: beds.length, plates: plates.length, platePoles: plates.filter((s) => s.pole).length },

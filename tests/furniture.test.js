@@ -24,13 +24,22 @@ describe('buildFurniture', () => {
   it('gebruikt hoogstens 12 meshes, inclusief drie dynamische lichtfasen', () => {
     expect(f.group.children.length).toBeLessThanOrEqual(12);
   });
-  it('bankje, verkeerslicht, bordpalen en paaltjes botsen; bak en perk niet', () => {
-    expect(f.collisionPolygons).toHaveLength(1 + 1 + 2 + 1);
+  it('bankje, bak, verkeerslicht, bordpalen en paaltjes botsen; perk niet', () => {
+    expect(f.collisionPolygons).toHaveLength(1 + 1 + 1 + 2 + 1);
     const grid = createGrid(f.collisionPolygons, 50);
     const hit = (x, z) => findCollision(grid, createCar({ x, z, heading: 0 })) != null;
     expect(hit(10, 5)).toBe(true);
     expect(hit(20, 5)).toBe(true);
-    expect(hit(12, 5)).toBe(false);
+    expect(hit(12, 5)).toBe(true); // bak
+    expect(hit(15, 5)).toBe(false);
+  });
+  it('bakken en bordpalen zijn omrijdbaar: onBreak laat ze omvallen, reset zet ze terug', () => {
+    const b = f.collisionPolygons.filter((p) => p.breakable);
+    expect(b.length).toBe(1 + 2 + 1); // bak, twee bordpalen, straatnaampaal
+    for (const p of b) { expect(typeof p.onBreak).toBe('function'); p.onBreak(1, 0); p.broken = true; }
+    f.step(1);
+    f.reset();
+    expect(b.every((p) => !p.broken)).toBe(true);
   });
   it('werkt zonder props en zonder DOM', () => {
     expect(buildFurniture({ roads: [], props: [] }).group.children).toHaveLength(0);
