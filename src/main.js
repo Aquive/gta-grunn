@@ -82,6 +82,7 @@ import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
 import { buildWallAds } from './billboards.js';
 import { buildSpandoeken } from './spandoek.js';
+import { buildBouwhek } from './bouwhek.js';
 import { buildVlaggen } from './vlag.js';
 import { getAdAtlas } from './adAtlas.js';
 import { initLang, t } from './strings.js';
@@ -384,6 +385,7 @@ async function main() {
   scene.add(billboards.group);
   const spandoeken = buildSpandoeken(city); // straat- en gevelspandoeken (banner 3:1, gedeelde atlas)
   scene.add(spandoeken.group);
+  const bouwhek = buildBouwhek(city); scene.add(bouwhek.group); collisionPolygons.push(...bouwhek.collisionPolygons); // bouwhekken met reclamedoeken (src/bouwhek.js; 0 extra draw calls)
   const vlaggen = buildVlaggen(city); // mast- en gevelvlaggen (flag 2:3, wapperen in de vertex-shader, gedeelde atlas)
   scene.add(vlaggen.group);
   lt('wallAds');

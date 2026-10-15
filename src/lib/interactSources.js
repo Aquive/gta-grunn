@@ -82,6 +82,7 @@ const AD_KINDS = Object.freeze({
   billboard_wall: { key: 'Billboard', range: 12, fov: 55 },
   spandoek_street: { key: 'Spandoek', range: 12, fov: 55 },
   spandoek_wall: { key: 'Spandoek', range: 12, fov: 55 },
+  bouwhek_doek: { key: 'Bouwhek', range: 10, fov: 55 },
   flag_mast: { key: 'Vlag', range: 10, dist: 6, fov: 55 },
   flag_wall: { key: 'Vlag', range: 5, dist: 3.2, fov: 50 },
 });
