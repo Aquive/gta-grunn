@@ -51,6 +51,7 @@ import { wheelFootprint } from './lib/carModels.js';
 import { interpolatePose } from './lib/pose.js';
 import { buildProps } from './props.js';
 import { createVerkiezingsbord } from './verkiezingsbord.js';
+import { createPrikbord } from './prikbord.js';
 import { buildReclamezuilen } from './reclamezuil.js';
 import { buildStoepborden } from './stoepbord.js';
 import { buildLantaarnposters } from './lantaarnposter.js';
@@ -385,6 +386,7 @@ async function main() {
   // (`reclame-posters`, `reclame-billboards`) en alle constructies in 1 BatchedMesh (`reclame-frames`); vóór de cel-culling
   const ads = getAdAtlas();
   const verkiezing = createVerkiezingsbord({ scene, ads });
+  createPrikbord({ scene, ads }); // prikbord: kurkborden met flyers (aan gevels + Vismarkt)
   ads.build(scene);
   lt('reclame');
   if (propCullEnabled()) globalThis.__propcull = installCellCull(scene, { roots: [props.group, furniture.group, bordenNdw.group, billboards.group], shared: new Set([props.lampMaterial]) }); // culling per cel (cellCull.js)

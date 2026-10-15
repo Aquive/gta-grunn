@@ -75,5 +75,5 @@ export function lpRegistry(json, min = 4) {
 
 /** Eén poster per lantaarn (zelfde campagne op beide zijden), deterministisch. */
 export function pickLanternPoster(registry, lampIndex, { date = null, filter = null } = {}) {
-  return registry.pickFor(`lantaarn:${lampIndex}`, { format: LP_FORMAT, count: 1, seed: 'lantaarn', date, filter })[0] ?? null;
+  return registry.pickFor(`lantaarn:${lampIndex}`, { format: LP_FORMAT, count: 1, seed: 'lantaarn', date, filter: (a) => a.category !== 'prikbord' && (!filter || filter(a)) })[0] ?? null;
 }
