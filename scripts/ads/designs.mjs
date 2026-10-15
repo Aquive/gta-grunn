@@ -4,6 +4,7 @@ import {
   esc, lines, box, fit, svg, grain, rng, bike, cyclist, horse, windBust, windLines, eierbal, spotCone, pedestal, radio, skyline,
   solar, phone, floorplan, privacyBot, aiScreen, seal, confetti, pictogram, groningerLucht, rainLines, tape, tearStrips,
 } from './kit.mjs';
+import { photoFor, photoLayer } from './photo.mjs';
 
 const accent = (s, c) => esc(s).replace(/\*(.+?)\*/g, `<span style="color:${c}">$1</span>`).replace(/\n/g, '<br>');
 const plain = (s) => String(s).replace(/\*/g, '');
@@ -179,6 +180,48 @@ const PTT = BRANDS.ptt;
 const pttBust = (W, H) => windLines(W, H, { c: '#ffffff', n: 9, opacity: 0.18, y0: 0.3, y1: 0.8 }) + svg(W * 0.3, H * 0.36, W * 0.7, H * 0.52, windBust.vb, windBust.svg({}), { par: 'xMaxYMax meet' });
 const pttFlagStripes = (W, H) => `<svg style="position:absolute;left:0;top:0" width="${W}" height="${H}">${[0.46, 0.56, 0.66].map((y, i) => `<rect x="${W * (0.12 + i * 0.06)}" y="${H * y}" width="${W * (0.76 - i * 0.12)}" height="${H * 0.045}" rx="${H * 0.0225}" fill="#FFD42A"/>`).join('')}</svg>`;
 
+
+// PTT met foto-master (.cache/ad-photos/ptt/*.png, zie photo.mjs): foto als achtergrond, huisstijlverloop voor de leesbaarheid.
+const NAVY = '#142B4B', YEL = '#FFD42A';
+const grad = (W, H, css) => box(0, 0, W, H, '', `background:${css}`);
+/** Staand met foto: kop in de lucht, geel blok onderaan met pay-off + logo (abri/vertical). */
+function pttPhotoTall(W, H, c) {
+  const m = W * 0.07, bandH = H * 0.14;
+  let s = photoLayer('ptt', 'portrait', W, H, { fx: 0.5, fy: 0.31, px: 0.5, py: 0.3 });
+  s += grad(W, H, `linear-gradient(180deg, rgba(20,43,75,0.82) 0%, rgba(20,43,75,0.45) 17%, rgba(20,43,75,0) 30%)`);
+  s += headFit(PTT, { x: m, y: H * 0.035, w: W - 2 * m, h: H * 0.15, text: 'HET IS TIJD DAT\nDE *WIND DRAAIT.*', max: W * 0.16, valign: 'center' });
+  s += box(0, H - bandH, W, bandH, '', `background:${YEL}`);
+  s += headFit(PTT, { x: m, y: H - bandH + bandH * 0.18, w: W * 0.5, h: bandH * 0.64, text: c.band, max: bandH * 0.5, color: NAVY, valign: 'center' });
+  s += logo('ptt', `right:${m}px;top:${H - bandH + bandH * 0.3}px`, bandH * 0.4, { light: false });
+  return s;
+}
+/** Klein staand met foto: gezicht groot, kop in de lucht, geel blok met logo (en optioneel lijstnummer/naam). */
+function pttPhotoSmall(W, H, c, { name = null, list = null, head = 'STEM PTT.\n*WIND MEE* VOOR\nIEDEREEN.' } = {}) {
+  const m = W * 0.07, bandH = H * 0.17;
+  let s = photoLayer('ptt', 'portrait', W, H, { fx: 0.5, fy: 0.31, px: 0.5, py: 0.43, zoom: 1.12 });
+  s += grad(W, H, `linear-gradient(180deg, rgba(20,43,75,0.85) 0%, rgba(20,43,75,0.5) 18%, rgba(20,43,75,0) 31%)`);
+  s += headFit(PTT, { x: m, y: H * 0.03, w: W - 2 * m, h: H * 0.2, text: head, max: W * 0.15, valign: 'center' });
+  s += box(0, H - bandH, W, bandH, '', `background:${YEL}`);
+  if (name) {
+    s += fit({ x: m, y: H - bandH + bandH * 0.12, w: W * 0.58, h: bandH * 0.76, text: name, font: 'Archivo', weight: 800, stretch: '85%', color: NAVY, max: bandH * 0.4, lh: 1.05, valign: 'center' });
+    s += box(W - m - W * 0.24, H - bandH + bandH * 0.18, W * 0.24, bandH * 0.64, `<div style="font-family:Archivo;font-weight:800;font-stretch:80%;font-size:${bandH * 0.26}px;line-height:${bandH * 0.64}px;text-align:center;color:${YEL}">LIJST ${list}</div>`, `background:${NAVY}`);
+  } else s += logo('ptt', `left:${m}px;top:${H - bandH + bandH * 0.22}px`, bandH * 0.56, { light: false });
+  return s;
+}
+/** Breed met foto: onderwerp links, donkerblauw tekstvlak rechts (billboard 16:9 en banner 3:1). */
+function pttPhotoWide(W, H, c) {
+  const banner = W / H > 2.5;
+  const place = banner ? { fx: 0.49, fy: 0.27, px: 0.27, py: 0.42, zoom: 1.3 } : { fx: 0.49, fy: 0.3, px: 0.3, py: 0.36, zoom: 1.22 };
+  const edge = banner ? 52 : 58; // % waar het blauwe vlak begint (volledig dicht 9 % verder)
+  let s = photoLayer('ptt', 'landscape', W, H, place);
+  s += grad(W, H, `linear-gradient(90deg, rgba(20,43,75,0) 0%, rgba(20,43,75,0) ${edge - 12}%, rgba(20,43,75,0.88) ${edge}%, ${NAVY} ${edge + 7}%, ${NAVY} 100%)`);
+  const x = W * (edge + 9) / 100, w = W * (96 - edge - 9) / 100;
+  s += headFit(PTT, { x, y: H * (banner ? 0.1 : 0.14), w, h: H * (banner ? 0.5 : 0.5), text: c.head, max: H * (banner ? 0.3 : 0.22), valign: 'center' });
+  s += logo('ptt', `left:${x}px;bottom:${H * (banner ? 0.1 : 0.1)}px`, H * (banner ? 0.2 : 0.1), PTT.logoOpts);
+  return s;
+}
+const hasPhoto = (kind) => !!photoFor('ptt', kind);
+
 const GF = BRANDS.grunnfit;
 const gfArt = (W, H) => rainLines(W, H, { c: 'rgba(182,255,0,0.28)', n: 80, seed: 'gf' }) + svg(W * 0.08, H * 0.4, W * 0.92, H * 0.5, cyclist.vb, cyclist.svg({ c: '#B6FF00', sw: 4.5 }), { style: 'transform:rotate(-4deg)' }) + windLines(W, H, { c: '#fff', n: 6, opacity: 0.35, y0: 0.42, y1: 0.85, seed: 'gfw' });
 
@@ -277,14 +320,15 @@ const miniEierbal = (x, y, w, h) => svg(x, y, w, h, eierbal.vb, eierbal.svg({ se
 export const DESIGNS = {
   // PTT
   ptt: {
-    poster_abri: (W, H, c) => stack(W, H, 'ptt', { ...c, art: pttBust, logoY: 0.62, headW: 0.86 }),
-    poster_vertical: (W, H, c) => stack(W, H, 'ptt', { ...c, art: pttBust, logoY: 0.62 }),
-    poster_small: (W, H, c) => stack(W, H, 'ptt', { ...c, art: (w, h) => windLines(w, h, { c: '#fff', n: 6, opacity: 0.25, y0: 0.55, y1: 0.95 }) + svg(w * 0.25, h * 0.55, w * 0.8, h * 0.45, windBust.vb, windBust.svg({}), { par: 'xMaxYMax meet' }), headH: 0.5 }),
-    billboard: (W, H, c) => wide(W, H, 'ptt', { ...c, headW: 0.5, art: (w, h) => box(0, 0, w, h, '', 'background:linear-gradient(170deg,#23446f 0%,#142B4B 70%)') + windLines(w, h, { c: '#fff', n: 8, opacity: 0.18 }) + svg(w * 0.52, h * 0.1, w * 0.46, h * 0.9, windBust.vb, windBust.svg({}), { par: 'xMidYMax meet' }) }),
+    poster_abri: (W, H, c) => hasPhoto('portrait') ? pttPhotoTall(W, H, c) : stack(W, H, 'ptt', { ...c, art: pttBust, logoY: 0.62, headW: 0.86 }),
+    poster_vertical: (W, H, c) => hasPhoto('portrait') ? pttPhotoTall(W, H, c) : stack(W, H, 'ptt', { ...c, art: pttBust, logoY: 0.62 }),
+    poster_small: (W, H, c) => hasPhoto('portrait') ? pttPhotoSmall(W, H, c) : stack(W, H, 'ptt', { ...c, art: (w, h) => windLines(w, h, { c: '#fff', n: 6, opacity: 0.25, y0: 0.55, y1: 0.95 }) + svg(w * 0.25, h * 0.55, w * 0.8, h * 0.45, windBust.vb, windBust.svg({}), { par: 'xMaxYMax meet' }), headH: 0.5 }),
+    banner: (W, H, c) => hasPhoto('landscape') ? pttPhotoWide(W, H, c) : banner(W, H, 'ptt', { ...c, art: null, decor: (w, h) => windLines(w, h, { c: '#fff', n: 5, opacity: 0.16 }) }),
+    billboard: (W, H, c) => hasPhoto('landscape') ? pttPhotoWide(W, H, c) : wide(W, H, 'ptt', { ...c, headW: 0.5, art: (w, h) => box(0, 0, w, h, '', 'background:linear-gradient(170deg,#23446f 0%,#142B4B 70%)') + windLines(w, h, { c: '#fff', n: 8, opacity: 0.18 }) + svg(w * 0.52, h * 0.1, w * 0.46, h * 0.9, windBust.vb, windBust.svg({}), { par: 'xMidYMax meet' }) }),
     flag: (W, H) => flag(W, H, 'ptt', { decor: (w, h) => box(w * 0.12, h * 0.12, w * 0.76, h * 0.26, `<div style="font-family:Anton;font-size:${h * 0.24}px;line-height:${h * 0.26}px;text-align:center;color:#142B4B">PTT</div>`, 'background:#FFD42A') + pttFlagStripes(w, h) + fit({ x: w * 0.1, y: h * 0.76, w: w * 0.8, h: h * 0.14, text: 'PARTIJ TEGEN\nTEGENWIND', font: 'Archivo', weight: 800, stretch: '75%', color: '#fff', max: w * 0.12, align: 'center', valign: 'center' }) }),
   },
   'ptt-verkiezing': {
-    poster_small: (W, H, c) => partyPoster(W, H, { ...c, bg: '#142B4B', ink: '#fff', accent: '#FFD42A', nameInk: '#142B4B', emblem: 'wind', font: 'Anton', weight: 400, stretch: null, headHtml: accent(c.head, '#FFD42A') }),
+    poster_small: (W, H, c) => hasPhoto('portrait') ? pttPhotoSmall(W, H, c, { name: c.name, list: c.list, head: 'TEGENWIND\nIS EEN *KEUZE.*' }) : partyPoster(W, H, { ...c, bg: '#142B4B', ink: '#fff', accent: '#FFD42A', nameInk: '#142B4B', emblem: 'wind', font: 'Anton', weight: 400, stretch: null, headHtml: accent(c.head, '#FFD42A') }),
   },
   // Fictieve partijen (verkiezingsbord)
   klinker: { poster_small: (W, H, c) => partyPoster(W, H, { ...c, bg: '#7a3b2a', ink: '#f6e9d8', accent: '#f2b36b', emblem: 'bricks', pattern: 'bricks' }) },

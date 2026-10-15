@@ -11,12 +11,16 @@ import { FORMATS } from '../src/lib/adAtlas.js';
 import { ensureFonts, fontFaceCss } from './ads/fonts.mjs';
 import { CAMPAIGNS } from './ads/data.mjs';
 import { DESIGNS } from './ads/designs.mjs';
+import { loadPhotos } from './ads/photo.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'public/ads');
 const SOURCE = Object.freeze({ author: 'GTA Grunn', origin: 'eigen ontwerp GTA Grunn (scripts/build-ads.mjs)', license: 'CC0' });
 /** WebP-kwaliteit per formaat (totaal public/ads ≤ ~6 MB). */
 const QUALITY = { billboard: 0.86, banner: 0.88, poster_abri: 0.88, poster_vertical: 0.88, poster_small: 0.9, square: 0.9, flag: 0.9 };
+
+/** WebP-kwaliteit voor ontwerpen met een foto-achtergrond (omvang). */
+const PHOTO_QUALITY = 0.8;
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));
 const only = typeof args.only === 'string' ? new Set(args.only.split(',')) : null;
@@ -59,6 +63,7 @@ async function main() {
 html,body{margin:0;padding:0;background:#fff;-webkit-font-smoothing:antialiased}#ad{position:relative;overflow:hidden}</style>
 <script>${FIT_SCRIPT}</script></head><body><div id="ad"></div></body></html>`);
 
+  const photos = loadPhotos(join(ROOT, '.cache/ad-photos'));
   const browser = await chromium.launch();
   const page = await browser.newPage({ deviceScaleFactor: 1 });
   await page.goto(`file://${shell}`);
@@ -83,9 +88,9 @@ html,body{margin:0;padding:0;background:#fff;-webkit-font-smoothing:antialiased}
         ad.style.width = `${W}px`; ad.style.height = `${H}px`; ad.innerHTML = html;
         window.fitAll();
       }, { html, W, H });
-      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]));
       const png = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: W, height: H } });
-      const webp = Buffer.from(await page.evaluate(([b64, q]) => window.toWebp(b64, q), [png.toString('base64'), QUALITY[format]]), 'base64');
+      const webp = Buffer.from(await page.evaluate(([b64, q]) => window.toWebp(b64, q), [png.toString('base64'), (html.includes('data-photo') ? PHOTO_QUALITY : QUALITY[format])]), 'base64');
       await mkdir(join(OUT, c.id), { recursive: true });
       await writeFile(join(OUT, c.id, `${format}.webp`), webp);
       if (pngDir) await writeFile(join(pngDir, `${c.id}__${format}.png`), png);
@@ -99,7 +104,7 @@ html,body{margin:0;padding:0;background:#fff;-webkit-font-smoothing:antialiased}
 
   let total = 0, files = 0;
   for (const d of await readdir(OUT)) for (const f of await readdir(join(OUT, d))) { total += (await stat(join(OUT, d, f))).size; files++; }
-  console.log(`build:ads: ${n} poster(s) gerenderd; public/ads/ = ${files} bestanden, ${(total / 1048576).toFixed(2)} MB; public/campaigns.json: ${json.campaigns.length} items`);
+  console.log(`build:ads: ${photos} foto-master(s); ${n} poster(s) gerenderd; public/ads/ = ${files} bestanden, ${(total / 1048576).toFixed(2)} MB; public/campaigns.json: ${json.campaigns.length} items`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();
