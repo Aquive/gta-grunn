@@ -94,12 +94,12 @@ describe('spandoek: geometrie', () => {
 });
 
 describe('spandoek: campagnekeuze', () => {
-  it('campaigns.json is geldig en heeft banner-assets (evenementen + PTT)', () => {
+  it('campaigns.json is geldig en heeft banner-assets voor spandoeken (KEI, Eierbal Festival, GrunnFit)', () => {
     const { campaigns: cs, errors } = parseCampaigns(campaigns);
     expect(errors ?? []).toEqual([]);
     const banners = cs.filter((c) => c.assets.banner);
     expect(banners.length).toBeGreaterThanOrEqual(4);
-    expect(banners.some((c) => c.id === 'ptt')).toBe(true);
+    expect(banners.filter((c) => c.placements.includes('spandoek')).map((c) => c.id)).toEqual(expect.arrayContaining(['kei-chaos', 'eierbal-festival']));
   });
 
   it('assignSpandoekAssets: elk spandoek een banner-asset, deterministisch', () => {

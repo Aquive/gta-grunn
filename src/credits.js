@@ -20,6 +20,7 @@ const STATIC_CREDITS = [
   { name: 'OpenOV / OVapi', text: 'Buslijnen, bestemmingen en haltenamen: GTFS-dienstregeling van OpenOV/OVapi, CC0', url: 'https://openov.nl/' },
   { name: 'RDW Open Data', text: 'Kleurverdeling van het Nederlandse personenautopark (lakkleuren van rijdende en geparkeerde auto’s): RDW Open Data, Gekentekende voertuigen, CC0', url: 'https://opendata.rdw.nl/' },
   { name: 'Kenney', text: 'Spelerpersonage, voetgangers en animaties: Kenney Animated Characters, CC0', url: 'https://kenney.nl/assets/animated-characters-protagonists' },
+  { name: 'Google Fonts', text: 'Lettertypen op de (fictieve) reclameposters, alleen als beeld: Anton (Vernon Adams), Archivo (Omnibus-Type), Playfair Display (Claus Eggers Sørensen), Space Grotesk (Florian Karsten), Public Sans (USWDS), Caveat Brush (Impallari Type) en Courier Prime (Alan Dague-Greene), SIL Open Font License 1.1. De posters zelf (fictieve merken en partijen) zijn eigen ontwerp, CC0', url: 'https://github.com/google/fonts' },
 ];
 
 /** usedPhotos: array van commons.json-records die in het spel gebruikt worden. */

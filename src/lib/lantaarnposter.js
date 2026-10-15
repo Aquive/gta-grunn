@@ -1,7 +1,7 @@
 // Lantaarnpaalposter (puur): twee kleine posterpanelen (`poster_small`, voor- en achterzijde) aan een deel van de lantaarns,
 // Fase B van het reclamesysteem (docs/gta-grunn-reclame-en-uitingen-systeem.md §2, §13.4). Hier: selectie, oriëntatie,
 // surface-ids en posterkeuze. De three.js-bouw staat in src/lantaarnposter.js.
-import { createCampaignRegistry, placeholderCampaigns } from './campaigns.js';
+import { createCampaignRegistry, placeholderCampaigns, campaignsFor, placementFilter } from './campaigns.js';
 import { PLACEHOLDERS, hash01 } from './abriPosters.js';
 
 export const LP_FORMAT = 'poster_small';
@@ -67,13 +67,15 @@ export function lanternPosterSites(lamps, opts) {
 
 /** Campagnes voor de lantaarnposters: die uit `campaigns.json` plus placeholders tot er `min` verschillende `poster_small`-assets zijn. */
 export function lpRegistry(json, min = 4) {
-  const base = createCampaignRegistry(json);
+  const list = campaignsFor(json, 'lantaarn');
+  const base = createCampaignRegistry(list);
   if (base.assets(LP_FORMAT).length >= min) return base;
-  const list = Array.isArray(json) ? json : Array.isArray(json?.campaigns) ? json.campaigns : [];
   return createCampaignRegistry([...base.campaigns.map((c) => list.find((x) => x?.id === c.id) ?? c), ...placeholderCampaigns(PLACEHOLDERS, LP_FORMAT)]);
 }
 
-/** Eén poster per lantaarn (zelfde campagne op beide zijden), deterministisch. */
+const onLantaarn = placementFilter('lantaarn');
+
+/** Eén poster per lantaarn (zelfde campagne op beide zijden), deterministisch; alleen campagnes met placement `lantaarn`. */
 export function pickLanternPoster(registry, lampIndex, { date = null, filter = null } = {}) {
-  return registry.pickFor(`lantaarn:${lampIndex}`, { format: LP_FORMAT, count: 1, seed: 'lantaarn', date, filter: (a) => a.category !== 'prikbord' && (!filter || filter(a)) })[0] ?? null;
+  return registry.pickFor(`lantaarn:${lampIndex}`, { format: LP_FORMAT, count: 1, seed: 'lantaarn', date, filter: (a) => onLantaarn(a) && (!filter || filter(a)) })[0] ?? null;
 }

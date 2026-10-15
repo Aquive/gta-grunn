@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceY } from './lib/surface.js';
 import { getAdAtlas } from './adAtlas.js';
 import { createSurfaceRegistry } from './lib/surfaces.js';
+import { placementRegistry } from './lib/campaigns.js';
 import { installCellCull, propCullEnabled } from './cellCull.js';
 import { FORMATS } from './lib/adAtlas.js';
 import { BORD, BORD_LOCATIONS, BORD_SLOTS, slotRect, toWorld, bordSurfaceId, bordPicks, electionWindow, dateKey } from './lib/verkiezingsbord.js';
@@ -131,6 +132,7 @@ export function createVerkiezingsbord({ scene, day = null, ads = getAdAtlas() })
 
   const source = ads.addSource({
     name: 'verkiezing', format: BORD.format, style: 'party', geo, surfaces,
+    registry: (json) => placementRegistry(json, 'verkiezingsbord'),
     quads: quads.map((q) => ({ start: q.start, surfaceId: q.surfaceId, extra: q.extra })),
     draw: (g, r, a) => drawParty(g, r, a.placeholder ?? { title: a.name, big: a.name, sub: '' }),
     scale: { image: 1.5, placeholder: 1.5 }, fit: 'contain', bg: '#e9e9e4', lit: 0, rough: 0.75,

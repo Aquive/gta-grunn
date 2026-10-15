@@ -1,1535 +1,1155 @@
 {
-  "version": 1,
+  "version": 2,
+  "note": "Gegenereerd door scripts/build-ads.mjs uit scripts/ads/data.mjs — niet met de hand bewerken.",
   "campaigns": [
     {
       "id": "ptt",
+      "brand": "ptt",
       "name": "Partij Tegen Tegenwind",
       "category": "fictional_politics",
-      "weight": 1,
-      "assets": {
-        "poster_abri": "abri/ptt-tegenwind.webp",
-        "poster_vertical": {
-          "placeholder": {
-            "kind": "zon",
-            "title": "Partij Tegen Tegenwind",
-            "big": "TEGEN WIND",
-            "sub": "Stem PTT · gratis rugwind voor iedereen",
-            "bg": "#0e4a6b",
-            "accent": "#ffd23f",
-            "ink": "#ffffff"
-          }
-        },
-        "poster_small": {
-          "placeholder": {
-            "title": "PTT",
-            "big": "STEM PTT",
-            "sub": "Tegen tegenwind",
-            "bg": "#f4f1e8",
-            "ink": "#12355b",
-            "accent": "#e8a317",
-            "motif": "wind"
-          }
-        },
-        "billboard": {
-          "placeholder": {
-            "kind": "billboard",
-            "lines": [
-              "Partij Tegen Tegenwind",
-              "Wind mee? Stem tegen."
-            ],
-            "bg": "#1c4e8c",
-            "fg": "#ffffff",
-            "accent": "#f2c230",
-            "title": "Partij Tegen Tegenwind"
-          }
-        },
-        "banner": {
-          "placeholder": {
-            "kind": "banner",
-            "lines": [
-              "Partij Tegen Tegenwind",
-              "Wind mee? Stem tegen."
-            ],
-            "bg": "#1c4e8c",
-            "fg": "#ffffff",
-            "accent": "#f2c230"
-          }
-        },
-        "flag": {
-          "placeholder": {
-            "kind": "flag",
-            "lines": [
-              "PTT",
-              "Post · Telegraaf · Telefoon"
-            ],
-            "bg": "#e30613",
-            "fg": "#ffffff",
-            "accent": "#003a8f"
-          }
-        }
-      },
-      "source": {
-        "author": "onbekend — nog vast te leggen",
-        "license": "onbekend — nog vast te leggen",
-        "origin": "onbekend — nog vast te leggen"
-      },
-      "tags": [
-        "election",
-        "groningen",
-        "satire"
-      ]
-    },
-    {
-      "id": "klinker",
-      "name": "Vrije Klinkerpartij",
-      "category": "fictional_politics",
-      "weight": 1,
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "title": "Vrije Klinkers",
-            "big": "KLINKER",
-            "sub": "Kinderkopjes blijven",
-            "bg": "#7a3b2a",
-            "ink": "#f6e9d8",
-            "accent": "#f2b36b",
-            "motif": "bricks"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
-      },
-      "tags": [
-        "election",
-        "groningen",
-        "fictief"
-      ]
-    },
-    {
-      "id": "fundament",
-      "name": "Fundament Eerst",
-      "category": "fictional_politics",
-      "weight": 1,
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "title": "Fundament Eerst",
-            "big": "STEVIG",
-            "sub": "Bouwen op bodem",
-            "bg": "#2f3a45",
-            "ink": "#ffffff",
-            "accent": "#7fc4d8",
-            "motif": "blocks"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
-      },
-      "tags": [
-        "election",
-        "groningen",
-        "fictief"
-      ]
-    },
-    {
-      "id": "bruin",
-      "name": "Bruine Kroeg Behoud",
-      "category": "fictional_politics",
-      "weight": 1,
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "title": "Bruine Kroeg",
-            "big": "BEHOUD",
-            "sub": "Een biertje blijft bruin",
-            "bg": "#4a2f1c",
-            "ink": "#f3dcb4",
-            "accent": "#d9a441",
-            "motif": "mug"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
-      },
-      "tags": [
-        "election",
-        "groningen",
-        "fictief"
-      ]
-    },
-    {
-      "id": "mosterd",
-      "name": "Mosterdpartij",
-      "category": "fictional_politics",
-      "weight": 1,
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "title": "Mosterdpartij",
-            "big": "SCHERP",
-            "sub": "Een beetje pit",
-            "bg": "#f2c21b",
-            "ink": "#2a2208",
-            "accent": "#7a1c1c",
-            "motif": "jar"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
-      },
-      "tags": [
-        "election",
-        "groningen",
-        "fictief"
-      ]
-    },
-    {
-      "id": "koek",
-      "name": "Partij voor de Koek",
-      "category": "fictional_politics",
-      "weight": 1,
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "title": "Koekpartij",
-            "big": "KOEK",
-            "sub": "Eerlijk delen",
-            "bg": "#e9d3a6",
-            "ink": "#4b2a12",
-            "accent": "#a8452a",
-            "motif": "slice"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
-      },
-      "tags": [
-        "election",
-        "groningen",
-        "fictief"
-      ]
-    },
-    {
-      "id": "hoger",
-      "name": "Lijst Hoger",
-      "category": "fictional_politics",
-      "weight": 1,
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "title": "Lijst Hoger",
-            "big": "HOGER",
-            "sub": "Kijk omhoog",
-            "bg": "#cfe3f1",
-            "ink": "#14304a",
-            "accent": "#c0392b",
-            "motif": "tower"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
-      },
-      "tags": [
-        "election",
-        "groningen",
-        "fictief"
-      ]
-    },
-    {
-      "id": "bel",
-      "name": "Fietsbel Beweging",
-      "category": "fictional_politics",
-      "weight": 1,
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "title": "Fietsbel",
-            "big": "RING!",
-            "sub": "Voorrang voor fietsers",
-            "bg": "#2f8f5b",
-            "ink": "#ffffff",
-            "accent": "#ffe066",
-            "motif": "bell"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder in src/verkiezingsbord.js; fictieve partij"
-      },
-      "tags": [
-        "election",
-        "groningen",
-        "fictief"
-      ]
-    },
-    {
-      "id": "bb-niets-boven",
-      "name": "Groningen, er gaat niets boven",
-      "category": "fictional_brand",
-      "weight": 1,
-      "assets": {
-        "billboard": {
-          "placeholder": {
-            "kind": "billboard",
-            "lines": [
-              "Groningen, er gaat niets boven"
-            ],
-            "bg": "#7a1f1f",
-            "fg": "#ffffff",
-            "title": "Groningen, er gaat niets boven"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/billboards.js (placeholder)"
-      },
-      "tags": [
+      "weight": 1.5,
+      "slogan": "Het is tijd dat de wind draait. Windkracht 3 is genoeg.",
+      "placements": [
+        "abri",
+        "zuil",
+        "lantaarn",
         "billboard",
-        "placeholder",
-        "groningen"
-      ]
-    },
-    {
-      "id": "bb-moi",
-      "name": "Moi!",
-      "category": "fictional_brand",
-      "weight": 1,
-      "assets": {
-        "billboard": {
-          "placeholder": {
-            "kind": "billboard",
-            "lines": [
-              "Moi!"
-            ],
-            "bg": "#7a1f1f",
-            "fg": "#ffffff",
-            "title": "Moi!"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/billboards.js (placeholder)"
-      },
+        "vlag"
+      ],
+      "areas": [
+        "binnenstad",
+        "grote_markt"
+      ],
       "tags": [
-        "billboard",
-        "placeholder",
-        "groningen"
-      ]
-    },
-    {
-      "id": "bb-stad",
-      "name": "Stad",
-      "category": "fictional_brand",
-      "weight": 1,
-      "assets": {
-        "billboard": {
-          "placeholder": {
-            "kind": "billboard",
-            "lines": [
-              "Stad"
-            ],
-            "bg": "#7a1f1f",
-            "fg": "#ffffff",
-            "title": "Stad"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/billboards.js (placeholder)"
-      },
-      "tags": [
-        "billboard",
-        "placeholder",
-        "groningen"
-      ]
-    },
-    {
-      "id": "bb-martini",
-      "name": "Martinikoek",
-      "category": "fictional_brand",
-      "weight": 1,
-      "assets": {
-        "billboard": {
-          "placeholder": {
-            "kind": "billboard",
-            "lines": [
-              "Martinikoek",
-              "vers uit de stad"
-            ],
-            "bg": "#7a1f1f",
-            "fg": "#ffffff",
-            "title": "Martinikoek"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/billboards.js (placeholder)"
-      },
-      "tags": [
-        "billboard",
-        "placeholder",
-        "groningen"
-      ]
-    },
-    {
-      "id": "bb-soezn",
-      "name": "Nait soez'n",
-      "category": "fictional_brand",
-      "weight": 1,
-      "assets": {
-        "billboard": {
-          "placeholder": {
-            "kind": "billboard",
-            "lines": [
-              "Nait soez'n"
-            ],
-            "bg": "#7a1f1f",
-            "fg": "#ffffff",
-            "title": "Nait soez'n"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/billboards.js (placeholder)"
-      },
-      "tags": [
-        "billboard",
-        "placeholder",
-        "groningen"
-      ]
-    },
-    {
-      "id": "bb-kloeke-kaas",
-      "name": "Kloeke Kaas",
-      "category": "fictional_brand",
-      "weight": 1,
-      "assets": {
-        "billboard": {
-          "placeholder": {
-            "kind": "billboard",
-            "lines": [
-              "Kloeke Kaas",
-              "zo goud as Grunn"
-            ],
-            "bg": "#e0a81c",
-            "fg": "#3a2a05",
-            "accent": "#7a1f1f",
-            "title": "Kloeke Kaas"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/billboards.js (placeholder)"
-      },
-      "tags": [
-        "billboard",
-        "placeholder",
-        "fictief merk"
-      ]
-    },
-    {
-      "id": "ev-zummerfestival",
-      "name": "Grunneger Zummerfestival",
-      "category": "fictional_event",
-      "weight": 1,
-      "assets": {
-        "banner": {
-          "placeholder": {
-            "kind": "banner",
-            "lines": [
-              "Grunneger Zummerfestival",
-              "Drie dagen muziek op de Grote Markt"
-            ],
-            "bg": "#d9562b",
-            "fg": "#ffffff",
-            "accent": "#ffe27a"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/spandoek.js (placeholder)"
-      },
-      "tags": [
-        "spandoek",
-        "evenement",
-        "fictief evenement"
-      ]
-    },
-    {
-      "id": "ev-boekenmarkt",
-      "name": "Boekenmarkt",
-      "category": "fictional_event",
-      "weight": 1,
-      "assets": {
-        "banner": {
-          "placeholder": {
-            "kind": "banner",
-            "lines": [
-              "Grote Boekenmarkt",
-              "Elke zaterdag langs de Vismarkt"
-            ],
-            "bg": "#2f5d3a",
-            "fg": "#fff7e0",
-            "accent": "#f2c230"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/spandoek.js (placeholder)"
-      },
-      "tags": [
-        "spandoek",
-        "evenement",
-        "fictief evenement"
-      ]
-    },
-    {
-      "id": "ev-noorderlicht-loop",
-      "name": "Noorderlicht-loop",
-      "category": "fictional_event",
-      "weight": 1,
-      "assets": {
-        "banner": {
-          "placeholder": {
-            "kind": "banner",
-            "lines": [
-              "Noorderlicht-loop",
-              "Hardlopen door de binnenstad"
-            ],
-            "bg": "#1b2a5a",
-            "fg": "#ffffff",
-            "accent": "#6fe3c1"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/spandoek.js (placeholder)"
-      },
-      "tags": [
-        "spandoek",
-        "evenement",
-        "fictief evenement"
-      ]
-    },
-    {
-      "id": "ev-kerstmarkt",
-      "name": "Wintermarkt Grunn",
-      "category": "fictional_event",
-      "weight": 1,
-      "assets": {
-        "banner": {
-          "placeholder": {
-            "kind": "banner",
-            "lines": [
-              "Wintermarkt Grunn",
-              "Glühwein, kraampjes en gezelligheid"
-            ],
-            "bg": "#7a1f1f",
-            "fg": "#ffffff",
-            "accent": "#f2c230"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/spandoek.js (placeholder)"
-      },
-      "tags": [
-        "spandoek",
-        "evenement",
-        "fictief evenement"
-      ]
-    },
-    {
-      "id": "stoep-dagmenu",
-      "name": "Dagmenu",
-      "slogan": "Soep, hoofdgerecht en toetje voor een tientje",
-      "category": "fictional_horeca",
-      "weight": 1,
-      "assets": {
-        "poster_vertical": {
-          "placeholder": {
-            "kind": "zon",
-            "title": "Café De Hoek",
-            "big": "DAGMENU",
-            "sub": "Soep + hoofd + toetje · € 12,50",
-            "bg": "#2d4a3a",
-            "accent": "#f2c230",
-            "ink": "#fdf6e3"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder, ontwerp in src/lib/stoepbord.js (STOEP_DESIGNS)"
-      },
-      "tags": [
-        "stoepbord",
-        "horeca",
-        "placeholder"
-      ]
-    },
-    {
-      "id": "stoep-koffie-koek",
-      "name": "Koffie + koek",
-      "slogan": "Een bakkie met een plak Grunneger koek",
-      "category": "fictional_horeca",
-      "weight": 1,
-      "assets": {
-        "poster_vertical": {
-          "placeholder": {
-            "kind": "koek",
-            "title": "Moi Koffie",
-            "big": "KOFFIE+KOEK",
-            "sub": "Samen € 4,00 · elke dag",
-            "bg": "#5a3418",
-            "accent": "#e9b36a",
-            "ink": "#fff4e0"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder, ontwerp in src/lib/stoepbord.js (STOEP_DESIGNS)"
-      },
-      "tags": [
-        "stoepbord",
-        "horeca",
-        "placeholder"
-      ]
-    },
-    {
-      "id": "stoep-happy-hour",
-      "name": "Happy hour",
-      "slogan": "Alle tapbieren € 2,50 van vijf tot zeven",
-      "category": "fictional_horeca",
-      "weight": 1,
-      "assets": {
-        "poster_vertical": {
-          "placeholder": {
-            "kind": "zon",
-            "title": "Bruine Kroeg",
-            "big": "HAPPY HOUR",
-            "sub": "17:00–19:00 · bier € 2,50",
-            "bg": "#7a1f1f",
-            "accent": "#ffd23f",
-            "ink": "#ffffff"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder, ontwerp in src/lib/stoepbord.js (STOEP_DESIGNS)"
-      },
-      "tags": [
-        "stoepbord",
-        "horeca",
-        "placeholder"
-      ]
-    },
-    {
-      "id": "pb-kamer",
-      "name": "Kamer te huur",
-      "category": "prikbord",
-      "weight": 1,
-      "slogan": "Zoekt rustige huisgenoot · schriftelijk reageren",
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Kamer te huur",
-            "big": "KAMER",
-            "sub": "Zoekt rustige huisgenoot · schriftelijk reageren",
-            "bg": "#f7efc9",
-            "ink": "#3a2f12",
-            "accent": "#d9822b",
-            "tear": true
-          }
-        },
-        "square": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Kamer te huur",
-            "big": "KAMER",
-            "sub": "Zoekt rustige huisgenoot · schriftelijk reageren",
-            "bg": "#f7efc9",
-            "ink": "#3a2f12",
-            "accent": "#d9822b",
-            "tear": true
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
-      },
-      "tags": [
-        "prikbord",
-        "flyer",
-        "fictief"
-      ]
-    },
-    {
-      "id": "pb-bijles",
-      "name": "Bijles wiskunde",
-      "category": "prikbord",
-      "weight": 1,
-      "slogan": "Wiskunde & statistiek · eerste les gratis",
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Bijles wiskunde",
-            "big": "BIJLES",
-            "sub": "Wiskunde & statistiek · eerste les gratis",
-            "bg": "#d8ecf5",
-            "ink": "#123a55",
-            "accent": "#e0453a",
-            "tear": true
-          }
-        },
-        "square": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Bijles wiskunde",
-            "big": "BIJLES",
-            "sub": "Wiskunde & statistiek · eerste les gratis",
-            "bg": "#d8ecf5",
-            "ink": "#123a55",
-            "accent": "#e0453a",
-            "tear": true
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
-      },
-      "tags": [
-        "prikbord",
-        "flyer",
-        "fictief"
-      ]
-    },
-    {
-      "id": "pb-drummer",
-      "name": "Bandje zoekt drummer",
-      "category": "prikbord",
-      "weight": 1,
-      "slogan": "Gezocht: stokken, geduld en een busje",
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Bandje zoekt drummer",
-            "big": "DRUMMER",
-            "sub": "Gezocht: stokken, geduld en een busje",
-            "bg": "#2a2a33",
-            "ink": "#f2f2e8",
-            "accent": "#f2c230",
-            "tear": false
-          }
-        },
-        "square": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Bandje zoekt drummer",
-            "big": "DRUMMER",
-            "sub": "Gezocht: stokken, geduld en een busje",
-            "bg": "#2a2a33",
-            "ink": "#f2f2e8",
-            "accent": "#f2c230",
-            "tear": false
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
-      },
-      "tags": [
-        "prikbord",
-        "flyer",
-        "fictief"
-      ]
-    },
-    {
-      "id": "pb-kat",
-      "name": "Kat vermist",
-      "category": "prikbord",
-      "weight": 1,
-      "slogan": "Grijs-wit, luistert naar Pieter",
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Kat vermist",
-            "big": "KAT VERMIST",
-            "sub": "Grijs-wit, luistert naar Pieter",
-            "bg": "#fff7f0",
-            "ink": "#6b1d1d",
-            "accent": "#c43b3b",
-            "tear": false
-          }
-        },
-        "square": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Kat vermist",
-            "big": "KAT VERMIST",
-            "sub": "Grijs-wit, luistert naar Pieter",
-            "bg": "#fff7f0",
-            "ink": "#6b1d1d",
-            "accent": "#c43b3b",
-            "tear": false
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
-      },
-      "tags": [
-        "prikbord",
-        "flyer",
-        "fictief"
-      ]
-    },
-    {
-      "id": "pb-yoga",
-      "name": "Yoga in het Noorderplantsoen",
-      "category": "prikbord",
-      "weight": 1,
-      "slogan": "Elke zondag op het gras · neem een mat mee",
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Yoga in het Noorderplantsoen",
-            "big": "YOGA",
-            "sub": "Elke zondag op het gras · neem een mat mee",
-            "bg": "#e3f1dc",
-            "ink": "#1f4a2a",
-            "accent": "#6aa84f",
-            "tear": false
-          }
-        },
-        "square": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Yoga in het Noorderplantsoen",
-            "big": "YOGA",
-            "sub": "Elke zondag op het gras · neem een mat mee",
-            "bg": "#e3f1dc",
-            "ink": "#1f4a2a",
-            "accent": "#6aa84f",
-            "tear": false
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
-      },
-      "tags": [
-        "prikbord",
-        "flyer",
+        "satire",
+        "politiek",
         "fictief"
       ],
-      "valid": {
-        "from": "2026-04-01",
-        "to": "2027-09-30"
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_abri": "ads/ptt/poster_abri.webp",
+        "poster_vertical": "ads/ptt/poster_vertical.webp",
+        "poster_small": {
+          "path": "ads/ptt/poster_small.webp",
+          "slogan": "Stem PTT. Wind mee voor iedereen."
+        },
+        "billboard": {
+          "path": "ads/ptt/billboard.webp",
+          "slogan": "Samen naar wind mee."
+        },
+        "flag": {
+          "path": "ads/ptt/flag.webp",
+          "slogan": "PTT — Partij Tegen Tegenwind"
+        }
       }
     },
     {
-      "id": "pb-fiets",
-      "name": "Fiets gevonden",
-      "category": "prikbord",
+      "id": "ptt-verkiezing",
+      "brand": "ptt",
+      "name": "Partij Tegen Tegenwind",
+      "category": "fictional_politics",
       "weight": 1,
-      "slogan": "Zwart, zonder zadel · bij de Vismarkt",
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Fiets gevonden",
-            "big": "FIETS",
-            "sub": "Zwart, zonder zadel · bij de Vismarkt",
-            "bg": "#fdf2d0",
-            "ink": "#3a3a3a",
-            "accent": "#2d7dd2",
-            "tear": false
-          }
-        },
-        "square": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Fiets gevonden",
-            "big": "FIETS",
-            "sub": "Zwart, zonder zadel · bij de Vismarkt",
-            "bg": "#fdf2d0",
-            "ink": "#3a3a3a",
-            "accent": "#2d7dd2",
-            "tear": false
-          }
-        }
-      },
+      "slogan": "Tegenwind is een keuze.",
+      "placements": [
+        "verkiezingsbord"
+      ],
+      "areas": [
+        "binnenstad",
+        "grote_markt"
+      ],
+      "tags": [
+        "verkiezing",
+        "fictief"
+      ],
       "source": {
         "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
       },
-      "tags": [
-        "prikbord",
-        "flyer",
-        "fictief"
-      ]
+      "assets": {
+        "poster_small": "ads/ptt-verkiezing/poster_small.webp"
+      }
     },
     {
-      "id": "pb-borrel",
-      "name": "Borrel op de Poelestraat",
-      "category": "prikbord",
+      "id": "klinker",
+      "brand": "klinker",
+      "name": "Vrije Klinkerpartij",
+      "category": "fictional_politics",
       "weight": 1,
-      "slogan": "Vrijdag vanaf vijf · iedereen welkom",
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Borrel op de Poelestraat",
-            "big": "BORREL",
-            "sub": "Vrijdag vanaf vijf · iedereen welkom",
-            "bg": "#f4d3e6",
-            "ink": "#4a1740",
-            "accent": "#8e2a78",
-            "tear": false
-          }
-        },
-        "square": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Borrel op de Poelestraat",
-            "big": "BORREL",
-            "sub": "Vrijdag vanaf vijf · iedereen welkom",
-            "bg": "#f4d3e6",
-            "ink": "#4a1740",
-            "accent": "#8e2a78",
-            "tear": false
-          }
-        }
-      },
+      "slogan": "Kinderkopjes blijven.",
+      "placements": [
+        "verkiezingsbord"
+      ],
+      "areas": [],
+      "tags": [
+        "verkiezing",
+        "fictief"
+      ],
       "source": {
         "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
       },
+      "assets": {
+        "poster_small": "ads/klinker/poster_small.webp"
+      }
+    },
+    {
+      "id": "fundament",
+      "brand": "fundament",
+      "name": "Fundament Eerst",
+      "category": "fictional_politics",
+      "weight": 1,
+      "slogan": "Bouwen op bodem.",
+      "placements": [
+        "verkiezingsbord"
+      ],
+      "areas": [],
       "tags": [
+        "verkiezing",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/fundament/poster_small.webp"
+      }
+    },
+    {
+      "id": "bruin",
+      "brand": "bruin",
+      "name": "Bruine Kroeg Behoud",
+      "category": "fictional_politics",
+      "weight": 1,
+      "slogan": "Een biertje blijft bruin.",
+      "placements": [
+        "verkiezingsbord"
+      ],
+      "areas": [],
+      "tags": [
+        "verkiezing",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/bruin/poster_small.webp"
+      }
+    },
+    {
+      "id": "mosterd",
+      "brand": "mosterd",
+      "name": "Mosterdpartij",
+      "category": "fictional_politics",
+      "weight": 1,
+      "slogan": "Een beetje pit.",
+      "placements": [
+        "verkiezingsbord"
+      ],
+      "areas": [],
+      "tags": [
+        "verkiezing",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/mosterd/poster_small.webp"
+      }
+    },
+    {
+      "id": "koek",
+      "brand": "koek",
+      "name": "Partij voor de Koek",
+      "category": "fictional_politics",
+      "weight": 1,
+      "slogan": "Eerlijk delen.",
+      "placements": [
+        "verkiezingsbord"
+      ],
+      "areas": [],
+      "tags": [
+        "verkiezing",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/koek/poster_small.webp"
+      }
+    },
+    {
+      "id": "hoger",
+      "brand": "hoger",
+      "name": "Lijst Hoger",
+      "category": "fictional_politics",
+      "weight": 1,
+      "slogan": "Kijk omhoog.",
+      "placements": [
+        "verkiezingsbord"
+      ],
+      "areas": [],
+      "tags": [
+        "verkiezing",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/hoger/poster_small.webp"
+      }
+    },
+    {
+      "id": "bel",
+      "brand": "bel",
+      "name": "Fietsbel Beweging",
+      "category": "fictional_politics",
+      "weight": 1,
+      "slogan": "Ring! Voorrang voor fietsers.",
+      "placements": [
+        "verkiezingsbord"
+      ],
+      "areas": [],
+      "tags": [
+        "verkiezing",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/bel/poster_small.webp"
+      }
+    },
+    {
+      "id": "kamerkrap",
+      "brand": "kamerkrap",
+      "name": "KamerKrap",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "6 m². € 895. Exclusief raam. Ruimte voor jouw ambities. Niet voor je meubels.",
+      "placements": [
+        "abri",
+        "zuil",
+        "billboard"
+      ],
+      "areas": [
+        "centrum",
+        "studentenbuurten"
+      ],
+      "tags": [
+        "wonen",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_abri": "ads/kamerkrap/poster_abri.webp",
+        "poster_vertical": "ads/kamerkrap/poster_vertical.webp",
+        "billboard": {
+          "path": "ads/kamerkrap/billboard.webp",
+          "slogan": "Klein wonen. Groot betalen."
+        }
+      }
+    },
+    {
+      "id": "kamerkrap-raam",
+      "brand": "kamerkrap",
+      "name": "KamerKrap",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Bezichtiging: max. 1 persoon.",
+      "placements": [
+        "raam"
+      ],
+      "areas": [
+        "centrum",
+        "studentenbuurten"
+      ],
+      "tags": [
+        "wonen",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/kamerkrap-raam/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "eierbal-express",
+      "brand": "eierbal-express",
+      "name": "Eierbal Express",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Rond van buiten. Onverklaarbaar van binnen.",
+      "placements": [
+        "abri",
+        "zuil"
+      ],
+      "areas": [
+        "vismarkt",
+        "horeca"
+      ],
+      "tags": [
+        "eten",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_abri": "ads/eierbal-express/poster_abri.webp",
+        "poster_vertical": "ads/eierbal-express/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "eierbal-express-stoep",
+      "brand": "eierbal-express",
+      "name": "Eierbal Express",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Nu vers. Straks ook.",
+      "placements": [
+        "stoepbord"
+      ],
+      "areas": [
+        "vismarkt",
+        "horeca"
+      ],
+      "tags": [
+        "eten",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/eierbal-express-stoep/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "fiets-m-drin",
+      "brand": "fiets-m-drin",
+      "name": "Fiets 'm D'r In",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Gisteren nog van iemand anders. Vandaag jouw nieuwe tweedehands fiets.",
+      "placements": [
+        "zuil"
+      ],
+      "areas": [
+        "fietsenstallingen"
+      ],
+      "tags": [
+        "fiets",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/fiets-m-drin/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "fiets-m-drin-raam",
+      "brand": "fiets-m-drin",
+      "name": "Fiets 'm D'r In",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Altijd wisselend aanbod.",
+      "placements": [
+        "raam"
+      ],
+      "areas": [
+        "fietsenstallingen"
+      ],
+      "tags": [
+        "fiets",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/fiets-m-drin-raam/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "ome-loeks",
+      "brand": "ome-loeks",
+      "name": "Ome Loeks Verzekeringen",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Ook als 't peerd dood is. Voor wat er nog te redden valt.",
+      "placements": [
+        "abri",
+        "zuil",
+        "billboard"
+      ],
+      "areas": [
+        "centrum",
+        "doorgaande_wegen"
+      ],
+      "tags": [
+        "verzekering",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_abri": "ads/ome-loeks/poster_abri.webp",
+        "poster_vertical": "ads/ome-loeks/poster_vertical.webp",
+        "billboard": {
+          "path": "ads/ome-loeks/billboard.webp",
+          "slogan": "Het kan altijd minder."
+        }
+      }
+    },
+    {
+      "id": "ome-loeks-raam",
+      "brand": "ome-loeks",
+      "name": "Ome Loeks Verzekeringen",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Vraag naar onze peerdenpolis.",
+      "placements": [
+        "raam"
+      ],
+      "areas": [
+        "centrum"
+      ],
+      "tags": [
+        "verzekering",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/ome-loeks-raam/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "grunnfit",
+      "brand": "grunnfit",
+      "name": "GrunnFit",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Tegenwind is onze personal trainer. Buiten trainen, binnen betalen.",
+      "placements": [
+        "abri",
+        "zuil",
+        "spandoek"
+      ],
+      "areas": [
+        "fietsroutes",
+        "winkelstraten"
+      ],
+      "tags": [
+        "sport",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_abri": "ads/grunnfit/poster_abri.webp",
+        "poster_vertical": "ads/grunnfit/poster_vertical.webp",
+        "banner": {
+          "path": "ads/grunnfit/banner.webp",
+          "slogan": "Geen excuses. Wel tegenwind."
+        }
+      }
+    },
+    {
+      "id": "grunnfit-stoep",
+      "brand": "grunnfit",
+      "name": "GrunnFit",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Leg day? Fiets naar huis.",
+      "placements": [
+        "stoepbord"
+      ],
+      "areas": [
+        "fietsroutes",
+        "winkelstraten"
+      ],
+      "tags": [
+        "sport",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/grunnfit-stoep/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "noordelijk-licht",
+      "brand": "noordelijk-licht",
+      "name": "Noordelijk Licht Energie",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Zonuren apart verkrijgbaar. Ook bij bewolking optimistisch.",
+      "placements": [
+        "zuil",
+        "billboard"
+      ],
+      "areas": [
+        "hoofdstraten"
+      ],
+      "tags": [
+        "energie",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/noordelijk-licht/poster_vertical.webp",
+        "billboard": {
+          "path": "ads/noordelijk-licht/billboard.webp",
+          "slogan": "Vandaag geen zon. Wel een rekening."
+        }
+      }
+    },
+    {
+      "id": "eem-pay",
+      "brand": "eem-pay",
+      "name": "EemPay",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Betaal later. Of nooit. Je toekomstige zelf regelt het wel.",
+      "placements": [
+        "abri",
+        "zuil"
+      ],
+      "areas": [
+        "winkelstraten"
+      ],
+      "tags": [
+        "fintech",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_abri": "ads/eem-pay/poster_abri.webp",
+        "poster_vertical": "ads/eem-pay/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "grunn-fm",
+      "brand": "grunn-fm",
+      "name": "Grunn FM 050",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "De enige zender zonder Randstadnieuws. Altijd eem luisteren.",
+      "placements": [
+        "zuil",
+        "vlag"
+      ],
+      "areas": [
+        "hele_stad"
+      ],
+      "tags": [
+        "radio",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/grunn-fm/poster_vertical.webp",
+        "flag": {
+          "path": "ads/grunn-fm/flag.webp",
+          "slogan": "Grunn FM 050"
+        }
+      }
+    },
+    {
+      "id": "gemeente-grunn",
+      "brand": "gemeente-grunn",
+      "name": "Gemeente Grunn",
+      "category": "gemeente",
+      "weight": 1,
+      "slogan": "We zijn bijna klaar. Sinds 1998. Bedankt voor uw geduld.",
+      "placements": [
+        "bouwhek",
+        "vlag"
+      ],
+      "areas": [
+        "bouwplaatsen"
+      ],
+      "tags": [
+        "werkzaamheden",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "banner": "ads/gemeente-grunn/banner.webp",
+        "billboard": "ads/gemeente-grunn/billboard.webp",
+        "flag": {
+          "path": "ads/gemeente-grunn/flag.webp",
+          "slogan": "Gemeente Grunn"
+        }
+      }
+    },
+    {
+      "id": "gemeente-grunn-fietsparkeren",
+      "brand": "gemeente-grunn",
+      "name": "Gemeente Grunn",
+      "category": "gemeente",
+      "weight": 1,
+      "slogan": "Zet uw fiets hier niet neer. Daar ook niet.",
+      "placements": [
+        "bouwhek"
+      ],
+      "areas": [
+        "fietsparkeren",
+        "bouwplaatsen"
+      ],
+      "tags": [
+        "fietsen",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "billboard": "ads/gemeente-grunn-fietsparkeren/billboard.webp"
+      }
+    },
+    {
+      "id": "gemeente-grunn-verkeer",
+      "brand": "gemeente-grunn",
+      "name": "Gemeente Grunn",
+      "category": "gemeente",
+      "weight": 1,
+      "slogan": "Kijk links. Kijk rechts. Er komt sowieso een fietser.",
+      "placements": [
+        "zuil"
+      ],
+      "areas": [
+        "binnenstad"
+      ],
+      "tags": [
+        "verkeer",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/gemeente-grunn-verkeer/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "gemeente-grunn-fietsen",
+      "brand": "gemeente-grunn",
+      "name": "Gemeente Grunn",
+      "category": "gemeente",
+      "weight": 1,
+      "slogan": "Fiets verwijderd? Dan stond hij waarschijnlijk goed.",
+      "placements": [
+        "zuil"
+      ],
+      "areas": [
+        "fietsparkeren"
+      ],
+      "tags": [
+        "fietsen",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/gemeente-grunn-fietsen/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "kei-chaos",
+      "brand": "kei",
+      "name": "KEI Chaos Week",
+      "category": "fictional_event",
+      "weight": 1,
+      "slogan": "Je ouders denken dat je studeert. Welkom in Grunn.",
+      "placements": [
+        "lantaarn",
+        "spandoek",
+        "vlag"
+      ],
+      "areas": [
+        "uitgaansstraten",
+        "poelestraat",
+        "peperstraat",
+        "studentenstraten"
+      ],
+      "tags": [
+        "student",
+        "evenement",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": {
+          "path": "ads/kei-chaos/poster_small.webp",
+          "slogan": "Eerstejaars? Volg een fiets."
+        },
+        "banner": {
+          "path": "ads/kei-chaos/banner.webp",
+          "slogan": "Welkom. Succes morgen."
+        },
+        "flag": {
+          "path": "ads/kei-chaos/flag.webp",
+          "slogan": "KEI Chaos Week"
+        }
+      }
+    },
+    {
+      "id": "kei-chaos-flyer",
+      "brand": "kei",
+      "name": "KEI Chaos Week",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Je ouders denken dat je studeert. KEI Chaos Week. Welkom in Grunn.",
+      "placements": [
+        "prikbord"
+      ],
+      "areas": [
+        "studentenstraten"
+      ],
+      "tags": [
+        "student",
+        "evenement",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/kei-chaos-flyer/poster_small.webp",
+        "square": "ads/kei-chaos-flyer/square.webp"
+      }
+    },
+    {
+      "id": "eierbal-festival",
+      "brand": "eierbal-festival",
+      "name": "Eierbal Festival",
+      "category": "fictional_event",
+      "weight": 1,
+      "slogan": "Het rondste festival van het noorden. Eierbal Festival — Vismarkt.",
+      "placements": [
+        "lantaarn",
+        "spandoek",
+        "vlag"
+      ],
+      "areas": [
+        "vismarkt",
+        "grote_markt"
+      ],
+      "tags": [
+        "evenement",
+        "eten",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": {
+          "path": "ads/eierbal-festival/poster_small.webp",
+          "slogan": "Eem een rondje."
+        },
+        "banner": {
+          "path": "ads/eierbal-festival/banner.webp",
+          "slogan": "Eierbal Festival — toegang gratis, saus extra."
+        },
+        "flag": {
+          "path": "ads/eierbal-festival/flag.webp",
+          "slogan": "Eierbal Festival"
+        }
+      }
+    },
+    {
+      "id": "eierbal-festival-flyer",
+      "brand": "eierbal-festival",
+      "name": "Eierbal Festival",
+      "category": "prikbord",
+      "weight": 1,
+      "valid": {
+        "from": "2026-09-15",
+        "to": "2027-05-31"
+      },
+      "slogan": "Het rondste festival van het noorden. Eierbal Festival — Vismarkt.",
+      "placements": [
+        "prikbord"
+      ],
+      "areas": [
+        "vismarkt"
+      ],
+      "tags": [
+        "evenement",
+        "eten",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/eierbal-festival-flyer/poster_small.webp",
+        "square": "ads/eierbal-festival-flyer/square.webp"
+      }
+    },
+    {
+      "id": "privacy-plus",
+      "brand": "privacy-plus",
+      "name": "Privacy+",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Wij verkopen je gegevens niet. Die zijn al verkocht.",
+      "placements": [
+        "zuil",
+        "billboard"
+      ],
+      "areas": [
+        "winkelstraten",
+        "moderne_gevels"
+      ],
+      "tags": [
+        "tech",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/privacy-plus/poster_vertical.webp",
+        "billboard": {
+          "path": "ads/privacy-plus/billboard.webp",
+          "slogan": "Jouw privacy. Onze groeikans."
+        }
+      }
+    },
+    {
+      "id": "ai-academy",
+      "brand": "ai-academy",
+      "name": "AI Academy 050",
+      "category": "fictional_brand",
+      "weight": 1,
+      "slogan": "Word AI-expert in 45 minuten. Ervaring niet vereist. Intelligentie optioneel.",
+      "placements": [
+        "zuil",
+        "billboard"
+      ],
+      "areas": [
+        "centrum",
+        "moderne_winkelstraten"
+      ],
+      "tags": [
+        "tech",
+        "opleiding",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/ai-academy/poster_vertical.webp",
+        "billboard": {
+          "path": "ads/ai-academy/billboard.webp",
+          "slogan": "Je baan verdwijnt. Je certificaat blijft."
+        }
+      }
+    },
+    {
+      "id": "fiets-vermist-a",
+      "brand": "fiets-vermist",
+      "name": "Fiets Vermist",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Fiets vermist. Zwart. Twee wielen. Laatst gezien: overal.",
+      "placements": [
         "prikbord",
+        "lantaarn"
+      ],
+      "areas": [
+        "prikborden",
+        "fietsenstallingen"
+      ],
+      "tags": [
         "flyer",
+        "running gag",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/fiets-vermist-a/poster_small.webp",
+        "square": "ads/fiets-vermist-a/square.webp"
+      }
+    },
+    {
+      "id": "fiets-vermist-b",
+      "brand": "fiets-vermist",
+      "name": "Fiets Vermist",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Heeft iemand mijn fiets gezien? Ik ook niet.",
+      "placements": [
+        "prikbord",
+        "lantaarn"
+      ],
+      "areas": [
+        "prikborden",
+        "fietsenstallingen"
+      ],
+      "tags": [
+        "flyer",
+        "running gag",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/fiets-vermist-b/poster_small.webp",
+        "square": "ads/fiets-vermist-b/square.webp"
+      }
+    },
+    {
+      "id": "fiets-vermist-c",
+      "brand": "fiets-vermist",
+      "name": "Fiets Vermist",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Beloning: een eierbal.",
+      "placements": [
+        "prikbord",
+        "lantaarn"
+      ],
+      "areas": [
+        "prikborden",
+        "fietsenstallingen"
+      ],
+      "tags": [
+        "flyer",
+        "running gag",
+        "fictief"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/fiets-vermist-c/poster_small.webp",
+        "square": "ads/fiets-vermist-c/square.webp"
+      }
+    },
+    {
+      "id": "oproep-huisgenoot",
+      "brand": "oproep",
+      "name": "Huisgenoot gezocht",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Huisgenoot gezocht. 4 m², € 610, wel gezellig.",
+      "placements": [
+        "prikbord"
+      ],
+      "areas": [
+        "prikborden"
+      ],
+      "tags": [
+        "flyer",
+        "student",
         "fictief"
       ],
       "valid": {
         "from": "2026-09-01",
-        "to": "2027-01-31"
-      }
-    },
-    {
-      "id": "pb-studenten",
-      "name": "Boeken te koop",
-      "category": "prikbord",
-      "weight": 1,
-      "slogan": "Studieboeken uit jaar 1 · prijs onderhandelbaar",
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Boeken te koop",
-            "big": "BOEKEN",
-            "sub": "Studieboeken uit jaar 1 · prijs onderhandelbaar",
-            "bg": "#e9e4f5",
-            "ink": "#2c2352",
-            "accent": "#7a5aa8",
-            "tear": true
-          }
-        },
-        "square": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Boeken te koop",
-            "big": "BOEKEN",
-            "sub": "Studieboeken uit jaar 1 · prijs onderhandelbaar",
-            "bg": "#e9e4f5",
-            "ink": "#2c2352",
-            "accent": "#7a5aa8",
-            "tear": true
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
-      },
-      "tags": [
-        "prikbord",
-        "flyer",
-        "fictief"
-      ],
-      "valid": {
-        "from": "2026-10-01",
-        "to": "2027-02-28"
-      }
-    },
-    {
-      "id": "pb-koor",
-      "name": "Studentenkoor zoekt bassen",
-      "category": "prikbord",
-      "weight": 1,
-      "slogan": "Repetitie op woensdag · geen audities",
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Studentenkoor zoekt bassen",
-            "big": "KOOR",
-            "sub": "Repetitie op woensdag · geen audities",
-            "bg": "#ffe6c8",
-            "ink": "#4a2a0a",
-            "accent": "#d9822b",
-            "tear": false
-          }
-        },
-        "square": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Studentenkoor zoekt bassen",
-            "big": "KOOR",
-            "sub": "Repetitie op woensdag · geen audities",
-            "bg": "#ffe6c8",
-            "ink": "#4a2a0a",
-            "accent": "#d9822b",
-            "tear": false
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
-      },
-      "tags": [
-        "prikbord",
-        "flyer",
-        "fictief"
-      ],
-      "valid": {
-        "from": "2026-08-15",
-        "to": "2027-07-15"
-      }
-    },
-    {
-      "id": "pb-ruil",
-      "name": "Planten ruilen",
-      "category": "prikbord",
-      "weight": 1,
-      "slogan": "Stekjes & zaden ruilen op zaterdag",
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Planten ruilen",
-            "big": "PLANTEN",
-            "sub": "Stekjes & zaden ruilen op zaterdag",
-            "bg": "#dff0e8",
-            "ink": "#17463a",
-            "accent": "#3fa27a",
-            "tear": false
-          }
-        },
-        "square": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Planten ruilen",
-            "big": "PLANTEN",
-            "sub": "Stekjes & zaden ruilen op zaterdag",
-            "bg": "#dff0e8",
-            "ink": "#17463a",
-            "accent": "#3fa27a",
-            "tear": false
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
-      },
-      "tags": [
-        "prikbord",
-        "flyer",
-        "fictief"
-      ],
-      "valid": {
-        "to": "2026-12-20"
-      }
-    },
-    {
-      "id": "pb-open",
-      "name": "Open repetitie",
-      "category": "prikbord",
-      "weight": 1,
-      "slogan": "Luister mee · de deur staat open",
-      "assets": {
-        "poster_small": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Open repetitie",
-            "big": "OPEN REP",
-            "sub": "Luister mee · de deur staat open",
-            "bg": "#ffd9d0",
-            "ink": "#5a1c10",
-            "accent": "#e0653a",
-            "tear": false
-          }
-        },
-        "square": {
-          "placeholder": {
-            "kind": "flyer",
-            "title": "Open repetitie",
-            "big": "OPEN REP",
-            "sub": "Luister mee · de deur staat open",
-            "bg": "#ffd9d0",
-            "ink": "#5a1c10",
-            "accent": "#e0653a",
-            "tear": false
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
-      },
-      "tags": [
-        "prikbord",
-        "flyer",
-        "fictief"
-      ],
-      "valid": {
-        "from": "2027-01-10",
         "to": "2027-06-30"
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/oproep-huisgenoot/poster_small.webp",
+        "square": "ads/oproep-huisgenoot/square.webp"
       }
     },
     {
-      "id": "vlag-grunn",
-      "name": "Grunn",
-      "category": "city_marketing",
+      "id": "oproep-bijles",
+      "brand": "oproep",
+      "name": "Bijles statistiek",
+      "category": "prikbord",
       "weight": 1,
-      "assets": {
-        "flag": {
-          "placeholder": {
-            "kind": "flag",
-            "lines": [
-              "Grunn",
-              "Moi, stad van talent"
-            ],
-            "bg": "#1c4e8c",
-            "fg": "#ffffff",
-            "accent": "#f2c230"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/vlag.js (placeholder)"
-      },
+      "slogan": "Bijles statistiek. Ik snap het ook niet, maar samen wel.",
+      "placements": [
+        "prikbord"
+      ],
+      "areas": [
+        "prikborden"
+      ],
       "tags": [
-        "vlag",
-        "stadsmarketing",
+        "flyer",
+        "student",
         "fictief"
-      ]
-    },
-    {
-      "id": "vlag-festival",
-      "name": "Zummer in de Stad",
-      "category": "fictional_event",
-      "weight": 1,
-      "assets": {
-        "flag": {
-          "placeholder": {
-            "kind": "flag",
-            "lines": [
-              "Zummer in de Stad",
-              "Muziek, theater, terras"
-            ],
-            "bg": "#1f7a4d",
-            "fg": "#ffffff",
-            "accent": "#f2c230"
-          }
-        }
-      },
+      ],
       "source": {
         "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/vlag.js (placeholder)"
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
       },
-      "tags": [
-        "vlag",
-        "evenement",
-        "fictief evenement"
-      ]
+      "assets": {
+        "poster_small": "ads/oproep-bijles/poster_small.webp",
+        "square": "ads/oproep-bijles/square.webp"
+      }
     },
     {
-      "id": "vlag-museum-expo",
-      "name": "Expo Grunneger Kunst",
-      "category": "fictional_event",
+      "id": "oproep-drummer",
+      "brand": "oproep",
+      "name": "Bandje zoekt drummer",
+      "category": "prikbord",
       "weight": 1,
-      "assets": {
-        "flag": {
-          "placeholder": {
-            "kind": "flag",
-            "lines": [
-              "Expo",
-              "Grunneger Kunst"
-            ],
-            "bg": "#2b2b2b",
-            "fg": "#ffffff",
-            "accent": "#e8503a"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/vlag.js (placeholder)"
-      },
+      "slogan": "Bandje zoekt drummer. Wij oefenen in een kelder; de buren weten het al.",
+      "placements": [
+        "prikbord"
+      ],
+      "areas": [
+        "prikborden"
+      ],
       "tags": [
-        "vlag",
-        "museum",
-        "fictief evenement"
-      ]
-    },
-    {
-      "id": "vlag-wintermarkt",
-      "name": "Wintermarkt Grunn",
-      "category": "fictional_event",
-      "weight": 1,
-      "assets": {
-        "flag": {
-          "placeholder": {
-            "kind": "flag",
-            "lines": [
-              "Winter",
-              "Markt in de stad"
-            ],
-            "bg": "#7a1f1f",
-            "fg": "#ffffff",
-            "accent": "#f2c230"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel)",
-        "origin": "getekend op canvas in src/vlag.js (placeholder)"
-      },
-      "tags": [
-        "vlag",
-        "evenement",
-        "fictief evenement"
-      ]
-    },
-    {
-      "id": "raam-uitverkoop",
-      "name": "Uitverkoop",
-      "slogan": "Alles tot 50% korting",
-      "category": "fictional_winkel",
-      "weight": 1,
-      "assets": {
-        "poster_vertical": {
-          "placeholder": {
-            "kind": "zon",
-            "title": "Mode Noord",
-            "big": "UITVERKOOP",
-            "sub": "Alles tot 50% korting",
-            "bg": "#b3202a",
-            "accent": "#ffe14d",
-            "ink": "#ffffff"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder, ontwerp in src/lib/raamposter.js (RAAM_DESIGNS)"
-      },
-      "tags": [
-        "raamposter",
-        "winkel",
-        "placeholder"
-      ]
-    },
-    {
-      "id": "raam-nieuwe-collectie",
-      "name": "Nieuwe collectie",
-      "slogan": "De nieuwe collectie is binnen",
-      "category": "fictional_winkel",
-      "weight": 1,
-      "assets": {
-        "poster_vertical": {
-          "placeholder": {
-            "kind": "zon",
-            "title": "Boetiek Vrouwe",
-            "big": "NIEUWE COLLECTIE",
-            "sub": "Nu in de winkel",
-            "bg": "#2f3a5a",
-            "accent": "#e8c7a0",
-            "ink": "#f7f2ea"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder, ontwerp in src/lib/raamposter.js (RAAM_DESIGNS)"
-      },
-      "tags": [
-        "raamposter",
-        "winkel",
-        "placeholder"
-      ]
-    },
-    {
-      "id": "raam-personeel",
-      "name": "Personeel gezocht",
-      "slogan": "Kom ons team versterken",
-      "category": "fictional_winkel",
-      "weight": 1,
-      "assets": {
-        "poster_vertical": {
-          "placeholder": {
-            "kind": "zon",
-            "title": "Bij ons werken",
-            "big": "PERSONEEL GEZOCHT",
-            "sub": "Vraag naar de eigenaar",
-            "bg": "#1f6f5b",
-            "accent": "#fff3b0",
-            "ink": "#ffffff"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder, ontwerp in src/lib/raamposter.js (RAAM_DESIGNS)"
-      },
-      "tags": [
-        "raamposter",
-        "winkel",
-        "placeholder"
-      ]
-    },
-    {
-      "id": "raam-zondag",
-      "name": "Geopend op zondag",
-      "slogan": "Elke zondag van 12 tot 17 uur open",
-      "category": "fictional_winkel",
-      "weight": 1,
-      "assets": {
-        "poster_vertical": {
-          "placeholder": {
-            "kind": "zon",
-            "title": "Moi, welkom",
-            "big": "ZONDAG OPEN",
-            "sub": "12:00-17:00",
-            "bg": "#6a3d8f",
-            "accent": "#ffd166",
-            "ink": "#ffffff"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder, ontwerp in src/lib/raamposter.js (RAAM_DESIGNS)"
-      },
-      "tags": [
-        "raamposter",
-        "winkel",
-        "placeholder"
-      ]
-    },
-    {
-      "id": "bouw-werk-in-uitvoering",
-      "name": "Werk in uitvoering",
-      "slogan": "Gemeente Grunn werkt aan de stad (fictief)",
-      "category": "fictional_bouw",
-      "weight": 1,
-      "assets": {
-        "banner": {
-          "placeholder": {
-            "kind": "banner",
-            "lines": [
-              "Werk in uitvoering",
-              "Gemeente Grunn — fictief"
-            ],
-            "bg": "#f2c230",
-            "fg": "#1a1a1a",
-            "accent": "#c0392b"
-          }
-        },
-        "billboard": {
-          "placeholder": {
-            "kind": "billboard",
-            "lines": [
-              "Werk in uitvoering",
-              "Gemeente Grunn — fictief"
-            ],
-            "bg": "#f2c230",
-            "fg": "#1a1a1a",
-            "accent": "#c0392b"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder, fictief (geen echte aannemer of opdrachtgever)"
-      },
-      "tags": [
-        "bouw",
+        "flyer",
+        "student",
         "fictief"
-      ]
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_small": "ads/oproep-drummer/poster_small.webp",
+        "square": "ads/oproep-drummer/square.webp"
+      }
     },
     {
-      "id": "bouw-grunn-vastgoed",
-      "name": "Hier bouwt Grunn Vastgoed",
-      "slogan": "Grunn Vastgoed bouwt de buurt van morgen (fictief)",
-      "category": "fictional_bouw",
+      "id": "oproep-bank",
+      "brand": "oproep",
+      "name": "Gratis bank",
+      "category": "prikbord",
       "weight": 1,
-      "assets": {
-        "banner": {
-          "placeholder": {
-            "kind": "banner",
-            "lines": [
-              "Hier bouwt Grunn Vastgoed",
-              "Fictief — geen echte aannemer"
-            ],
-            "bg": "#1c4e8c",
-            "fg": "#ffffff",
-            "accent": "#f2c230"
-          }
-        },
-        "billboard": {
-          "placeholder": {
-            "kind": "billboard",
-            "lines": [
-              "Hier bouwt Grunn Vastgoed",
-              "Fictief — geen echte aannemer"
-            ],
-            "bg": "#1c4e8c",
-            "fg": "#ffffff",
-            "accent": "#f2c230"
-          }
-        }
+      "slogan": "Gratis bank. Zelf ophalen. 4 hoog, geen lift, wel uitzicht.",
+      "placements": [
+        "prikbord"
+      ],
+      "areas": [
+        "prikborden"
+      ],
+      "tags": [
+        "flyer",
+        "student",
+        "fictief"
+      ],
+      "valid": {
+        "to": "2027-03-31"
       },
       "source": {
         "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder, fictief (geen echte aannemer of opdrachtgever)"
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
       },
-      "tags": [
-        "bouw",
-        "fictief"
-      ]
-    },
-    {
-      "id": "bouw-nieuwbouw-24",
-      "name": "Nieuwbouw 24 appartementen",
-      "slogan": "Straks wonen aan de Grunneger stoep (fictief)",
-      "category": "fictional_bouw",
-      "weight": 1,
       "assets": {
-        "banner": {
-          "placeholder": {
-            "kind": "banner",
-            "lines": [
-              "Nieuwbouw 24 appartementen",
-              "Oplevering volgend joar — fictief"
-            ],
-            "bg": "#2f6b4f",
-            "fg": "#ffffff",
-            "accent": "#f4e3a1"
-          }
-        },
-        "billboard": {
-          "placeholder": {
-            "kind": "billboard",
-            "lines": [
-              "Nieuwbouw 24 appartementen",
-              "Oplevering volgend joar — fictief"
-            ],
-            "bg": "#2f6b4f",
-            "fg": "#ffffff",
-            "accent": "#f4e3a1"
-          }
-        }
-      },
-      "source": {
-        "author": "GTA Grunn",
-        "license": "eigen werk (procedureel getekend)",
-        "origin": "canvas-placeholder, fictief (geen echte aannemer of opdrachtgever)"
-      },
-      "tags": [
-        "bouw",
-        "fictief"
-      ]
+        "poster_small": "ads/oproep-bank/poster_small.webp",
+        "square": "ads/oproep-bank/square.webp"
+      }
     }
   ]
 }

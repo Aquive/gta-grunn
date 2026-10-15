@@ -1,6 +1,7 @@
 // Verkiezingsbord (puur): wanneer staat het bord er (verkiezingskalender + `electionWindow`), waar (vaste locaties),
 // hoe zijn de posterplaatsen ingedeeld en welke fictieve partij hangt waar (deterministisch per bord).
 // Ontwerp: docs/gta-grunn-reclame-en-uitingen-systeem.md §2, §11, §13.4.
+import { placementFilter } from './campaigns.js';
 
 /**
  * Verkiezingen vanaf 2026 (datum = stemdag). `sure: true` = vastgestelde datum; anders een aannemelijke datum
@@ -97,6 +98,7 @@ export function toWorld(loc, lx, lz) {
 }
 
 export const bordSurfaceId = (n, slot) => `verkiezing:${n}:${slot}`;
+const onBord = placementFilter('verkiezingsbord');
 
 /**
  * Posters voor alle plaatsen van bord `n` (campagne-assets van formaat poster_small), deterministisch per bord.
@@ -104,5 +106,5 @@ export const bordSurfaceId = (n, slot) => `verkiezing:${n}:${slot}`;
  * @param {{pickFor: Function}} registry CampaignRegistry (lib/campaigns.js)
  */
 export function bordPicks(registry, n, { date = null, seed = 'verkiezing', slots = BORD_SLOTS, filter = null } = {}) {
-  return registry.pickFor(`verkiezing:${n}`, { format: BORD.format, count: slots, seed, date: dateKey(date), filter: (a) => a.category !== 'prikbord' && (!filter || filter(a)) }); // flyers horen op het prikbord
+  return registry.pickFor(`verkiezing:${n}`, { format: BORD.format, count: slots, seed, date: dateKey(date), filter: (a) => onBord(a) && (!filter || filter(a)) }); // alleen placement `verkiezingsbord`
 }

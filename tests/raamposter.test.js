@@ -22,13 +22,17 @@ describe('raamposter: ids en registry', () => {
     expect(s.aspectRatio).toBeCloseTo(2 / 3, 2);
   });
   it('campaigns.json heeft winkelcampagnes en de terugval werkt zonder', () => {
-    expect(raamRegistry(json).assets(RAAM_FORMAT).filter((a) => a.campaign.category === RAAM_CAT_WINKEL).length).toBeGreaterThanOrEqual(3);
+    const real = raamRegistry(json).assets(RAAM_FORMAT);
+    expect(real.length).toBeGreaterThanOrEqual(3); // KamerKrap, Ome Loeks, Fiets 'm D'r In (§18)
+    expect(real.every((a) => a.path && a.campaign.placements.includes('raam'))).toBe(true);
     expect(raamRegistry([]).assets(RAAM_FORMAT).filter((a) => a.campaign.category === RAAM_CAT_WINKEL).length).toBe(4);
   });
-  it('categorie volgt de zaak, deterministisch, met datum', () => {
-    const reg = raamRegistry(json);
+  it('echte campagnes hangen bij elke zaak; de terugval volgt de zaak; deterministisch, met datum', () => {
+    const real = raamRegistry(json);
+    for (const use of ['winkel', 'horeca', null]) expect(pickRaamPoster(real, 3, 0, { use }).campaign.placements).toContain('raam');
+    const reg = raamRegistry([]);
     expect(pickRaamPoster(reg, 3, 0, { use: 'winkel' }).campaign.category).toBe(RAAM_CAT_WINKEL);
-    expect(pickRaamPoster(reg, 3, 0, { use: 'horeca' }).campaign.category).toBe(RAAM_CAT_HORECA);
+    expect(pickRaamPoster(reg, 3, 0, { use: 'horeca' })).toBe(null); // de terugval heeft alleen winkelontwerpen
     expect(pickRaamPoster(reg, 3, 0, { use: null }).campaign.category).not.toBe(RAAM_CAT_HORECA);
     expect(pickRaamPoster(reg, 5, 1, { use: 'winkel', date: '2027-01-01' }).assetId ?? 1).toEqual(pickRaamPoster(reg, 5, 1, { use: 'winkel', date: '2027-01-01' }).assetId ?? 1);
     expect(raamFilter('winkel')({ campaign: { category: RAAM_CAT_HORECA } })).toBe(false);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SPANDOEK_FORMAT, planSpandoeken, cableSegments, wallRails, assignSpandoekAssets, fallbackSpandoekCampaigns } from './lib/spandoek.js';
 import { panelCorners } from './lib/billboards.js';
 import { SOCIETIES } from './lib/students.js';
-import { createCampaignRegistry } from './lib/campaigns.js';
+import { createCampaignRegistry, placementRegistry } from './lib/campaigns.js';
 import { createSurfaceRegistry } from './lib/surfaces.js';
 import { createFootprintIndex } from './lib/facadeLayout.js';
 import { getAdAtlas } from './adAtlas.js';
@@ -87,6 +87,7 @@ export function buildSpandoeken(city, { ads = getAdAtlas() } = {}) {
   group.add(mesh);
   ads.addSource({
     name: 'spandoek', format: SPANDOEK_FORMAT, style: 'spandoek', geo, surfaces,
+    registry: (json) => placementRegistry(json, 'spandoek'),
     quads: quads.map((q) => ({ start: q.start, surfaceId: q.surfaceId ?? undefined })),
     draw: (g, r, a) => drawBanner(g, r, a.placeholder),
     fallback: () => createCampaignRegistry(fallbackSpandoekCampaigns()),

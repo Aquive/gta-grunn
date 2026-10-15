@@ -1,7 +1,7 @@
 // Bouwhek met reclamedoek (reclamesysteem Fase C), puur: vaste bouwplaatsen (rechthoek + hoek), panelen langs de omtrek,
 // welke panelen een doek krijgen (banner 3:1 over twee panelen, billboard 16:9 op één paneel), surface-ids en de keuze.
 // De three.js-bouw staat in src/bouwhek.js.
-import { createCampaignRegistry } from './campaigns.js';
+import { createCampaignRegistry, placementFilter } from './campaigns.js';
 
 export const PANEL_W = 3.5, PANEL_H = 2.0;
 export const BOUW_FORMATS = Object.freeze(['banner', 'billboard']);
@@ -118,11 +118,16 @@ function siteOk(s, site, terraces) {
   return true;
 }
 
-/** Kies per doek deterministisch een asset van het formaat; bouwcampagnes (`fictional_bouw`) gaan voor, anders alles. */
+const onBouwhek = placementFilter('bouwhek');
+
+/**
+ * Kies per doek deterministisch een asset van het formaat. Campagnes met placement `bouwhek` (of, zonder placements, de
+ * categorie `fictional_bouw` van de terugval) gaan voor, anders alles.
+ */
 export function assignBouwhekAssets(registry, cloths, { date = null, filter = null } = {}) {
   const out = new Map();
   for (const c of cloths) {
-    const bouw = (a) => a.campaign?.category === BOUW_CATEGORY && (!filter || filter(a));
+    const bouw = (a) => (Array.isArray(a.campaign?.placements) ? onBouwhek(a) : a.campaign?.category === BOUW_CATEGORY) && (!filter || filter(a));
     let [asset] = registry.pickFor(c.surfaceId, { format: c.format, count: 1, seed: 'bouwhek', date, filter: bouw });
     if (!asset) [asset] = registry.pickFor(c.surfaceId, { format: c.format, count: 1, seed: 'bouwhek', date, filter });
     if (asset) out.set(c.surfaceId, asset);

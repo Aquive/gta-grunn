@@ -59,10 +59,12 @@ describe('surfaces en posters', () => {
     expect(reg.debugList()[0].format).toBe(LP_FORMAT);
     expect(Math.abs(LP_POSTER_W / LP_POSTER_H - FORMATS[LP_FORMAT].aspect)).toBeLessThan(0.01);
   });
-  it('campagnes: PTT heeft een poster_small, registry vult aan tot >= 4', () => {
+  it('campagnes: alleen placement lantaarn (PTT, KEI, Eierbal Festival, Fiets Vermist), >= 4 echte posters', () => {
     const reg = lpRegistry(json);
     expect(reg.assets(LP_FORMAT).length).toBeGreaterThanOrEqual(4);
-    expect(reg.assets(LP_FORMAT).some((a) => a.campaignId === 'ptt' && a.placeholder?.big)).toBe(true);
+    expect(reg.assets(LP_FORMAT).every((a) => a.path && a.campaign.placements.includes('lantaarn'))).toBe(true);
+    expect(reg.assets(LP_FORMAT).some((a) => a.campaignId === 'ptt')).toBe(true);
+    expect(reg.assets(LP_FORMAT).some((a) => a.campaignId === 'ptt-verkiezing')).toBe(false); // die hangt op het verkiezingsbord
   });
   it('posterkeuze: deterministisch, een asset per lantaarn, variatie tussen lantaarns', () => {
     const reg = lpRegistry(json);

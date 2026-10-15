@@ -3,6 +3,7 @@
 // vrijstaand bord op de Vismarkt), layout per bord (deterministisch, scheef en overlappend geprikt) en de keuze van de
 // campagnes (categorie `prikbord`, speldatum: oude flyers verdwijnen). Geen three.js.
 import { hash01 } from './abriPosters.js';
+import { placementFilter } from './campaigns.js';
 
 /** Maten (m) in lokale bordcoördinaten: x langs het bord, y vanaf de grond, z naar voren (z = 0 = muur/achterkant). */
 export const PRIKBORD = Object.freeze({
@@ -72,6 +73,8 @@ export function prikbordLayout(n) {
   return items.map((f, slot) => ({ ...f, z: +(P.zBase + slot * P.zStep).toFixed(4), slot }));
 }
 
+const onPrikbord = placementFilter('prikbord');
+
 /**
  * Asset per flyer (zelfde volgorde als `layout`): een andere prikbordcampagne per flyer (zolang er genoeg actief zijn),
  * deterministisch per bord; `date` (speldatum of 'YYYY-MM-DD') laat flyers buiten hun geldigheidsperiode verdwijnen.
@@ -79,7 +82,7 @@ export function prikbordLayout(n) {
  * @param {{pickFor: Function, assets: Function}} registry CampaignRegistry (lib/campaigns.js)
  */
 export function prikbordPicks(registry, n, layout, { date = null, filter = null } = {}) {
-  const ok = (a) => a?.campaign?.category === PRIKBORD.categorie;
+  const ok = (a) => !!a?.campaign && (Array.isArray(a.campaign.placements) ? onPrikbord(a) : a.campaign.category === PRIKBORD.categorie);
   const order = registry.pickFor(`prikbord:${n}`, { format: 'poster_small', count: layout.length, seed: 'prikbord', date, filter: ok });
   return layout.map((f, i) => {
     const base = order[i];

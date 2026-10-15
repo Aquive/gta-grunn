@@ -67,13 +67,24 @@ export function packAtlas(groups, { maxSize = 4096, pad = 2, scale = 1 } = {}) {
     key: g.key ?? g.format, count: Math.max(1, g.count | 0), ok: g.count > 0,
     aspect: g.aspect ?? FORMATS[g.format]?.aspect, slotW: g.slotW ?? FORMATS[g.format]?.slot[0],
   })).filter((g) => g.ok && g.aspect > 0 && g.slotW > 0);
-  let s = scale, grids, width, height;
-  for (let tries = 0; tries < 16; tries++) {
-    const gs = list.map((g) => ({ g, G: gridLayout(g.count, { aspect: g.aspect, slotW: Math.max(8, Math.round(g.slotW * s)), maxSize: Infinity, pad }) }));
-    ({ grids, width, height } = shelfPack(gs, maxSize));
-    if (width <= maxSize && height <= maxSize) break;
-    s *= Math.min(1, maxSize / width, maxSize / height) * 0.999;
+  const tryScale = (k) => shelfPack(list.map((g) => ({ g, G: gridLayout(g.count, { aspect: g.aspect, slotW: Math.max(8, Math.round(g.slotW * k)), maxSize: Infinity, pad }) })), maxSize);
+  const fits = (r) => r.width <= maxSize && r.height <= maxSize;
+  let s = scale, fail = null, r = tryScale(s);
+  for (let tries = 0; tries < 16 && !fits(r); tries++) {
+    fail = s;
+    s *= Math.min(1, maxSize / r.width, maxSize / r.height) * 0.999;
+    r = tryScale(s);
   }
+  // De verkleiningsstap kan ver doorschieten (plankindeling springt): zoek tussen passend en te groot de grootste schaal die past.
+  if (fail !== null && fits(r)) {
+    let lo = s, hi = fail;
+    for (let k = 0; k < 10; k++) {
+      const mid = (lo + hi) / 2, t = tryScale(mid);
+      if (fits(t)) { lo = mid; r = t; } else hi = mid;
+    }
+    s = lo;
+  }
+  let { grids, width, height } = r;
   width = Math.max(1, width); height = Math.max(1, height);
   const rect = (key, i) => {
     const e = grids.get(key);

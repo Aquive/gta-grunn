@@ -23,7 +23,7 @@ function day(date) {
 }
 
 function world({ date = { y: 2026, m: 10, d: 15 }, fetchJson = async () => json } = {}) {
-  const ads = createAdAtlas({ dom: true, fetchJson, loadImage: async () => null, createCanvas: canvas });
+  const ads = createAdAtlas({ dom: true, fetchJson, loadImage: async (p) => ({ naturalWidth: 512, naturalHeight: 768, src: p }), createCanvas: canvas }); // alle campagnes hebben een webp
   const scene = new THREE.Scene();
   const zuil = buildReclamezuilen({ groundAt: () => 0, ads });
   const lp = buildLantaarnposters(lamps, { groundAt: () => 0, skip: () => false, ads });
@@ -76,7 +76,8 @@ describe('gedeelde reclame-atlas (src/adAtlas.js)', () => {
     const uv = ads.meshes.portrait.geometry.attributes.uv;
     for (let v = 0; v < uv.count; v++) { expect(uv.getX(v)).toBeGreaterThanOrEqual(0); expect(uv.getX(v)).toBeLessThanOrEqual(1); }
     // abri-dienstregeling en verkiezingskopstrook hebben een eigen vak (niet op 0,0)
-    expect(ads.sources.find((s) => s.name === 'verkiezing').entries).toBe(8 + json.campaigns.filter((c) => c.category === 'prikbord').length); // 8 partijen + de flyers (staan wel in de atlas)
+    expect(ads.sources.find((s) => s.name === 'verkiezing').entries).toBe(json.campaigns.filter((c) => c.placements.includes('verkiezingsbord')).length); // alleen placement `verkiezingsbord` in de atlas
+    expect(ads.sources.find((s) => s.name === 'verkiezing').entries).toBe(8);
   });
 
   it('frames: één BatchedMesh; verkiezing op datum, lantaarns voorbij 70 m en bij omrijden weg', () => {
@@ -110,13 +111,15 @@ describe('gedeelde reclame-atlas (src/adAtlas.js)', () => {
   });
 
   it('speldatum: alleen opnieuw kiezen als een campagne een geldigheidsdatum heeft', async () => {
-    const dated = { campaigns: json.campaigns.map((c) => (c.assets.poster_vertical ? { ...c, valid: { from: '2026-10-01', to: '2026-10-20' } } : c)) };
+    const dated = { campaigns: json.campaigns.map((c) => (c.id === 'ptt' ? { ...c, valid: { from: '2026-10-01', to: '2026-10-20' } } : c)) };
     const { ads } = world({ fetchJson: async () => dated, date: { y: 2026, m: 10, d: 15 } });
     await ads.ready;
     expect(ads.assetOf('zuil:0:0')).toBeTruthy();
-    const ptt = ZUIL_SITES.map((s, n) => ads.assetOf(`zuil:${n}:0`)?.campaignId);
+    const faces = () => ZUIL_SITES.flatMap((s, n) => [0, 1, 2].map((f) => ads.assetOf(`zuil:${n}:${f}`)?.campaignId));
+    const ptt = faces();
     ads.setDate({ y: 2026, m: 11, d: 1 }); // PTT niet meer geldig → andere keuze
-    const after = ZUIL_SITES.map((s, n) => ads.assetOf(`zuil:${n}:0`)?.campaignId);
+    const after = faces();
+    expect(after.every(Boolean)).toBe(true);
     expect(ptt).toContain('ptt');
     expect(after).not.toContain('ptt');
   });
@@ -133,10 +136,12 @@ describe('campagnes: datum, slogan', () => {
   });
   it('sloganOf: campagne-slogan, anders uit het ontwerp', () => {
     const reg = createCampaignRegistry(json);
-    expect(sloganOf(reg.assets('poster_vertical')[0])).toMatch(/rugwind/);
-    expect(sloganOf(reg.assets('billboard').find((a) => a.campaignId === 'ptt'))).toBe('Wind mee? Stem tegen.');
-    const own = createCampaignRegistry({ campaigns: [{ ...json.campaigns[0], slogan: 'Eigen slogan' }] });
-    expect(sloganOf(own.assets('poster_small')[0])).toBe('Eigen slogan');
+    expect(sloganOf(reg.assets('poster_vertical').find((a) => a.campaignId === 'ptt'))).toMatch(/wind draait/);
+    expect(sloganOf(reg.assets('billboard').find((a) => a.campaignId === 'ptt'))).toBe('Samen naar wind mee.'); // eigen tekst per formaat
+    const kk = json.campaigns.find((c) => c.id === 'kamerkrap');
+    const own = createCampaignRegistry({ campaigns: [{ ...kk, slogan: 'Eigen slogan' }] });
+    expect(sloganOf(own.assets('poster_abri')[0])).toBe('Eigen slogan');
+    expect(sloganOf(own.assets('billboard')[0])).toBe('Klein wonen. Groot betalen.');
     expect(sloganOf(null)).toBe(null);
   });
 });
@@ -144,7 +149,7 @@ describe('campagnes: datum, slogan', () => {
 describe('bekijkmodus reclame (adItems)', () => {
   it('items met campagnenaam en slogan; abri-types overgeslagen', () => {
     const reg = createCampaignRegistry(json);
-    const asset = reg.assets('poster_vertical')[0];
+    const asset = reg.assets('poster_vertical').find((a) => a.campaignId === 'ptt');
     const surfaces = [
       { id: 'zuil:0:0', type: 'zuil_poster', position: [10, 1.7, 5], normal: [0, 0, 1], width: 0.9, height: 1.35 },
       { id: 'billboard:0', type: 'billboard_free', position: [0, 7, 0], normal: [1, 0, 0], width: 7.2, height: 4.05 },
@@ -154,7 +159,7 @@ describe('bekijkmodus reclame (adItems)', () => {
     expect(items.map((i) => i.id)).toEqual(['reclame:zuil:0:0', 'reclame:billboard:0']);
     const info = items[0].info();
     expect(info.titel).toBe('Partij Tegen Tegenwind');
-    expect(info.omschrijving).toMatch(/rugwind/);
+    expect(info.omschrijving).toMatch(/wind draait/);
     expect(items[0].framing.lookY).toBeCloseTo(1.2);
     expect(items[1].framing.dist).toBeGreaterThanOrEqual(6);
     expect(items[1].info().titel).toBeTruthy(); // zonder asset: label als titel

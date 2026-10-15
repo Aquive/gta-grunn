@@ -93,8 +93,9 @@ describe('bouwhek: keuze', () => {
     expect(a.size).toBe(cloths.length);
     for (const c of cloths) { expect(a.get(c.surfaceId).campaignId).toBe(b.get(c.surfaceId).campaignId); expect(a.get(c.surfaceId).format).toBe(c.format); }
   });
-  it('campaigns.json heeft bouwcampagnes voor banner en billboard', () => {
-    const bouw = json.campaigns.filter((c) => c.category === 'fictional_bouw');
+  it('campaigns.json heeft bouwhekcampagnes (Gemeente Grunn) voor banner en billboard', () => {
+    const bouw = json.campaigns.filter((c) => c.placements?.includes('bouwhek'));
+    expect(bouw.every((c) => c.category === 'gemeente')).toBe(true);
     expect(bouw.length).toBeGreaterThanOrEqual(2);
     expect(bouw.some((c) => c.assets.banner)).toBe(true); expect(bouw.some((c) => c.assets.billboard)).toBe(true);
     for (const c of bouw) expect(c.source.license).toBeTruthy();

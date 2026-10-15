@@ -3,7 +3,7 @@ import { filterAdsBySigns } from './lib/signDedupe.js';
 import { frontAt, MAX_FRONT } from './lib/signFront.js';
 import { SIGN_OFFSET } from './lib/signPlacement.js';
 import { findBlindWalls, hash01, BILLBOARD_FORMAT, wallPanelSize, planBillboards, panelCorners, freeFrameParts, assignBillboardAssets, fallbackBillboardCampaigns } from './lib/billboards.js';
-import { createCampaignRegistry } from './lib/campaigns.js';
+import { createCampaignRegistry, placementRegistry } from './lib/campaigns.js';
 import { createSurfaceRegistry } from './lib/surfaces.js';
 import { getAdAtlas } from './adAtlas.js';
 import { surfaceY, liftY } from './lib/surface.js';
@@ -75,6 +75,7 @@ export function buildWallAds(city, signRects = [], frontIndex = null, { ads = ge
     group.add(mesh);
     ads.addSource({
       name: 'billboard', format: BILLBOARD_FORMAT, style: 'billboard', geo, surfaces,
+      registry: (json) => placementRegistry(json, 'billboard'),
       quads: items.map((it) => ({ start: it.quad, surfaceId: it.surfaceId })),
       draw: (g, r, a) => drawBillboard(g, r, a.placeholder),
       fallback: () => createCampaignRegistry(fallbackBillboardCampaigns()), // geen billboard-assets: de oude muurteksten

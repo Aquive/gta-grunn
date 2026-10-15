@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceY } from './lib/surface.js';
 import { getAdAtlas } from './adAtlas.js';
 import { createSurfaceRegistry } from './lib/surfaces.js';
+import { placementRegistry } from './lib/campaigns.js';
 import { installCellCull, propCullEnabled } from './cellCull.js';
 import { PRIKBORD, PRIKBORD_SITES, prikbordLayout, prikbordPicks, prikbordSurfaceId, toWorldP } from './lib/prikbord.js';
 
@@ -129,6 +130,7 @@ export function createPrikbord({ scene, ads = getAdAtlas() }) {
     geo.userData.lifted = true; // staat al op surfaceY; terrain.js mag niet onderverdelen
     const source = ads.addSource({
       name: `prikbord-${format}`, format, style: 'flyer', geo, surfaces,
+      registry: (json) => placementRegistry(json, 'prikbord'),
       quads: quads.map((q) => ({ start: q.start, surfaceId: q.surfaceId })),
       draw: (g, r, a) => drawFlyer(g, r, a.placeholder ?? { title: a.name, big: a.name, sub: '' }),
       scale: { image: 1.5, placeholder: 1.5 }, fit: 'cover', bg: '#f4f1e8', lit: 0, rough: 0.85, fade: P.fade,
