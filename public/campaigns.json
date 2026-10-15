@@ -54,6 +54,18 @@
             "fg": "#ffffff",
             "accent": "#f2c230"
           }
+        },
+        "flag": {
+          "placeholder": {
+            "kind": "flag",
+            "lines": [
+              "PTT",
+              "Post · Telegraaf · Telefoon"
+            ],
+            "bg": "#e30613",
+            "fg": "#ffffff",
+            "accent": "#003a8f"
+          }
         }
       },
       "source": {
@@ -563,6 +575,126 @@
       },
       "tags": [
         "spandoek",
+        "evenement",
+        "fictief evenement"
+      ]
+    },
+    {
+      "id": "vlag-grunn",
+      "name": "Grunn",
+      "category": "city_marketing",
+      "weight": 1,
+      "assets": {
+        "flag": {
+          "placeholder": {
+            "kind": "flag",
+            "lines": [
+              "Grunn",
+              "Moi, stad van talent"
+            ],
+            "bg": "#1c4e8c",
+            "fg": "#ffffff",
+            "accent": "#f2c230"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/vlag.js (placeholder)"
+      },
+      "tags": [
+        "vlag",
+        "stadsmarketing",
+        "fictief"
+      ]
+    },
+    {
+      "id": "vlag-festival",
+      "name": "Zummer in de Stad",
+      "category": "fictional_event",
+      "weight": 1,
+      "assets": {
+        "flag": {
+          "placeholder": {
+            "kind": "flag",
+            "lines": [
+              "Zummer in de Stad",
+              "Muziek, theater, terras"
+            ],
+            "bg": "#1f7a4d",
+            "fg": "#ffffff",
+            "accent": "#f2c230"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/vlag.js (placeholder)"
+      },
+      "tags": [
+        "vlag",
+        "evenement",
+        "fictief evenement"
+      ]
+    },
+    {
+      "id": "vlag-museum-expo",
+      "name": "Expo Grunneger Kunst",
+      "category": "fictional_event",
+      "weight": 1,
+      "assets": {
+        "flag": {
+          "placeholder": {
+            "kind": "flag",
+            "lines": [
+              "Expo",
+              "Grunneger Kunst"
+            ],
+            "bg": "#2b2b2b",
+            "fg": "#ffffff",
+            "accent": "#e8503a"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/vlag.js (placeholder)"
+      },
+      "tags": [
+        "vlag",
+        "museum",
+        "fictief evenement"
+      ]
+    },
+    {
+      "id": "vlag-wintermarkt",
+      "name": "Wintermarkt Grunn",
+      "category": "fictional_event",
+      "weight": 1,
+      "assets": {
+        "flag": {
+          "placeholder": {
+            "kind": "flag",
+            "lines": [
+              "Winter",
+              "Markt in de stad"
+            ],
+            "bg": "#7a1f1f",
+            "fg": "#ffffff",
+            "accent": "#f2c230"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/vlag.js (placeholder)"
+      },
+      "tags": [
+        "vlag",
         "evenement",
         "fictief evenement"
       ]
