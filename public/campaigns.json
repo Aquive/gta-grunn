@@ -580,6 +580,592 @@
       ]
     },
     {
+      "id": "stoep-dagmenu",
+      "name": "Dagmenu",
+      "slogan": "Soep, hoofdgerecht en toetje voor een tientje",
+      "category": "fictional_horeca",
+      "weight": 1,
+      "assets": {
+        "poster_vertical": {
+          "placeholder": {
+            "kind": "zon",
+            "title": "Café De Hoek",
+            "big": "DAGMENU",
+            "sub": "Soep + hoofd + toetje · € 12,50",
+            "bg": "#2d4a3a",
+            "accent": "#f2c230",
+            "ink": "#fdf6e3"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, ontwerp in src/lib/stoepbord.js (STOEP_DESIGNS)"
+      },
+      "tags": [
+        "stoepbord",
+        "horeca",
+        "placeholder"
+      ]
+    },
+    {
+      "id": "stoep-koffie-koek",
+      "name": "Koffie + koek",
+      "slogan": "Een bakkie met een plak Grunneger koek",
+      "category": "fictional_horeca",
+      "weight": 1,
+      "assets": {
+        "poster_vertical": {
+          "placeholder": {
+            "kind": "koek",
+            "title": "Moi Koffie",
+            "big": "KOFFIE+KOEK",
+            "sub": "Samen € 4,00 · elke dag",
+            "bg": "#5a3418",
+            "accent": "#e9b36a",
+            "ink": "#fff4e0"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, ontwerp in src/lib/stoepbord.js (STOEP_DESIGNS)"
+      },
+      "tags": [
+        "stoepbord",
+        "horeca",
+        "placeholder"
+      ]
+    },
+    {
+      "id": "stoep-happy-hour",
+      "name": "Happy hour",
+      "slogan": "Alle tapbieren € 2,50 van vijf tot zeven",
+      "category": "fictional_horeca",
+      "weight": 1,
+      "assets": {
+        "poster_vertical": {
+          "placeholder": {
+            "kind": "zon",
+            "title": "Bruine Kroeg",
+            "big": "HAPPY HOUR",
+            "sub": "17:00–19:00 · bier € 2,50",
+            "bg": "#7a1f1f",
+            "accent": "#ffd23f",
+            "ink": "#ffffff"
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel getekend)",
+        "origin": "canvas-placeholder, ontwerp in src/lib/stoepbord.js (STOEP_DESIGNS)"
+      },
+      "tags": [
+        "stoepbord",
+        "horeca",
+        "placeholder"
+      ]
+    },
+    {
+      "id": "pb-kamer",
+      "name": "Kamer te huur",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Zoekt rustige huisgenoot · schriftelijk reageren",
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Kamer te huur",
+            "big": "KAMER",
+            "sub": "Zoekt rustige huisgenoot · schriftelijk reageren",
+            "bg": "#f7efc9",
+            "ink": "#3a2f12",
+            "accent": "#d9822b",
+            "tear": true
+          }
+        },
+        "square": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Kamer te huur",
+            "big": "KAMER",
+            "sub": "Zoekt rustige huisgenoot · schriftelijk reageren",
+            "bg": "#f7efc9",
+            "ink": "#3a2f12",
+            "accent": "#d9822b",
+            "tear": true
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+      },
+      "tags": [
+        "prikbord",
+        "flyer",
+        "fictief"
+      ]
+    },
+    {
+      "id": "pb-bijles",
+      "name": "Bijles wiskunde",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Wiskunde & statistiek · eerste les gratis",
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Bijles wiskunde",
+            "big": "BIJLES",
+            "sub": "Wiskunde & statistiek · eerste les gratis",
+            "bg": "#d8ecf5",
+            "ink": "#123a55",
+            "accent": "#e0453a",
+            "tear": true
+          }
+        },
+        "square": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Bijles wiskunde",
+            "big": "BIJLES",
+            "sub": "Wiskunde & statistiek · eerste les gratis",
+            "bg": "#d8ecf5",
+            "ink": "#123a55",
+            "accent": "#e0453a",
+            "tear": true
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+      },
+      "tags": [
+        "prikbord",
+        "flyer",
+        "fictief"
+      ]
+    },
+    {
+      "id": "pb-drummer",
+      "name": "Bandje zoekt drummer",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Gezocht: stokken, geduld en een busje",
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Bandje zoekt drummer",
+            "big": "DRUMMER",
+            "sub": "Gezocht: stokken, geduld en een busje",
+            "bg": "#2a2a33",
+            "ink": "#f2f2e8",
+            "accent": "#f2c230",
+            "tear": false
+          }
+        },
+        "square": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Bandje zoekt drummer",
+            "big": "DRUMMER",
+            "sub": "Gezocht: stokken, geduld en een busje",
+            "bg": "#2a2a33",
+            "ink": "#f2f2e8",
+            "accent": "#f2c230",
+            "tear": false
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+      },
+      "tags": [
+        "prikbord",
+        "flyer",
+        "fictief"
+      ]
+    },
+    {
+      "id": "pb-kat",
+      "name": "Kat vermist",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Grijs-wit, luistert naar Pieter",
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Kat vermist",
+            "big": "KAT VERMIST",
+            "sub": "Grijs-wit, luistert naar Pieter",
+            "bg": "#fff7f0",
+            "ink": "#6b1d1d",
+            "accent": "#c43b3b",
+            "tear": false
+          }
+        },
+        "square": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Kat vermist",
+            "big": "KAT VERMIST",
+            "sub": "Grijs-wit, luistert naar Pieter",
+            "bg": "#fff7f0",
+            "ink": "#6b1d1d",
+            "accent": "#c43b3b",
+            "tear": false
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+      },
+      "tags": [
+        "prikbord",
+        "flyer",
+        "fictief"
+      ]
+    },
+    {
+      "id": "pb-yoga",
+      "name": "Yoga in het Noorderplantsoen",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Elke zondag op het gras · neem een mat mee",
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Yoga in het Noorderplantsoen",
+            "big": "YOGA",
+            "sub": "Elke zondag op het gras · neem een mat mee",
+            "bg": "#e3f1dc",
+            "ink": "#1f4a2a",
+            "accent": "#6aa84f",
+            "tear": false
+          }
+        },
+        "square": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Yoga in het Noorderplantsoen",
+            "big": "YOGA",
+            "sub": "Elke zondag op het gras · neem een mat mee",
+            "bg": "#e3f1dc",
+            "ink": "#1f4a2a",
+            "accent": "#6aa84f",
+            "tear": false
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+      },
+      "tags": [
+        "prikbord",
+        "flyer",
+        "fictief"
+      ],
+      "valid": {
+        "from": "2026-04-01",
+        "to": "2027-09-30"
+      }
+    },
+    {
+      "id": "pb-fiets",
+      "name": "Fiets gevonden",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Zwart, zonder zadel · bij de Vismarkt",
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Fiets gevonden",
+            "big": "FIETS",
+            "sub": "Zwart, zonder zadel · bij de Vismarkt",
+            "bg": "#fdf2d0",
+            "ink": "#3a3a3a",
+            "accent": "#2d7dd2",
+            "tear": false
+          }
+        },
+        "square": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Fiets gevonden",
+            "big": "FIETS",
+            "sub": "Zwart, zonder zadel · bij de Vismarkt",
+            "bg": "#fdf2d0",
+            "ink": "#3a3a3a",
+            "accent": "#2d7dd2",
+            "tear": false
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+      },
+      "tags": [
+        "prikbord",
+        "flyer",
+        "fictief"
+      ]
+    },
+    {
+      "id": "pb-borrel",
+      "name": "Borrel op de Poelestraat",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Vrijdag vanaf vijf · iedereen welkom",
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Borrel op de Poelestraat",
+            "big": "BORREL",
+            "sub": "Vrijdag vanaf vijf · iedereen welkom",
+            "bg": "#f4d3e6",
+            "ink": "#4a1740",
+            "accent": "#8e2a78",
+            "tear": false
+          }
+        },
+        "square": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Borrel op de Poelestraat",
+            "big": "BORREL",
+            "sub": "Vrijdag vanaf vijf · iedereen welkom",
+            "bg": "#f4d3e6",
+            "ink": "#4a1740",
+            "accent": "#8e2a78",
+            "tear": false
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+      },
+      "tags": [
+        "prikbord",
+        "flyer",
+        "fictief"
+      ],
+      "valid": {
+        "from": "2026-09-01",
+        "to": "2027-01-31"
+      }
+    },
+    {
+      "id": "pb-studenten",
+      "name": "Boeken te koop",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Studieboeken uit jaar 1 · prijs onderhandelbaar",
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Boeken te koop",
+            "big": "BOEKEN",
+            "sub": "Studieboeken uit jaar 1 · prijs onderhandelbaar",
+            "bg": "#e9e4f5",
+            "ink": "#2c2352",
+            "accent": "#7a5aa8",
+            "tear": true
+          }
+        },
+        "square": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Boeken te koop",
+            "big": "BOEKEN",
+            "sub": "Studieboeken uit jaar 1 · prijs onderhandelbaar",
+            "bg": "#e9e4f5",
+            "ink": "#2c2352",
+            "accent": "#7a5aa8",
+            "tear": true
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+      },
+      "tags": [
+        "prikbord",
+        "flyer",
+        "fictief"
+      ],
+      "valid": {
+        "from": "2026-10-01",
+        "to": "2027-02-28"
+      }
+    },
+    {
+      "id": "pb-koor",
+      "name": "Studentenkoor zoekt bassen",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Repetitie op woensdag · geen audities",
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Studentenkoor zoekt bassen",
+            "big": "KOOR",
+            "sub": "Repetitie op woensdag · geen audities",
+            "bg": "#ffe6c8",
+            "ink": "#4a2a0a",
+            "accent": "#d9822b",
+            "tear": false
+          }
+        },
+        "square": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Studentenkoor zoekt bassen",
+            "big": "KOOR",
+            "sub": "Repetitie op woensdag · geen audities",
+            "bg": "#ffe6c8",
+            "ink": "#4a2a0a",
+            "accent": "#d9822b",
+            "tear": false
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+      },
+      "tags": [
+        "prikbord",
+        "flyer",
+        "fictief"
+      ],
+      "valid": {
+        "from": "2026-08-15",
+        "to": "2027-07-15"
+      }
+    },
+    {
+      "id": "pb-ruil",
+      "name": "Planten ruilen",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Stekjes & zaden ruilen op zaterdag",
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Planten ruilen",
+            "big": "PLANTEN",
+            "sub": "Stekjes & zaden ruilen op zaterdag",
+            "bg": "#dff0e8",
+            "ink": "#17463a",
+            "accent": "#3fa27a",
+            "tear": false
+          }
+        },
+        "square": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Planten ruilen",
+            "big": "PLANTEN",
+            "sub": "Stekjes & zaden ruilen op zaterdag",
+            "bg": "#dff0e8",
+            "ink": "#17463a",
+            "accent": "#3fa27a",
+            "tear": false
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+      },
+      "tags": [
+        "prikbord",
+        "flyer",
+        "fictief"
+      ],
+      "valid": {
+        "to": "2026-12-20"
+      }
+    },
+    {
+      "id": "pb-open",
+      "name": "Open repetitie",
+      "category": "prikbord",
+      "weight": 1,
+      "slogan": "Luister mee · de deur staat open",
+      "assets": {
+        "poster_small": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Open repetitie",
+            "big": "OPEN REP",
+            "sub": "Luister mee · de deur staat open",
+            "bg": "#ffd9d0",
+            "ink": "#5a1c10",
+            "accent": "#e0653a",
+            "tear": false
+          }
+        },
+        "square": {
+          "placeholder": {
+            "kind": "flyer",
+            "title": "Open repetitie",
+            "big": "OPEN REP",
+            "sub": "Luister mee · de deur staat open",
+            "bg": "#ffd9d0",
+            "ink": "#5a1c10",
+            "accent": "#e0653a",
+            "tear": false
+          }
+        }
+      },
+      "source": {
+        "author": "GTA Grunn",
+        "license": "eigen werk (procedureel)",
+        "origin": "getekend op canvas in src/prikbord.js (placeholder-flyer)"
+      },
+      "tags": [
+        "prikbord",
+        "flyer",
+        "fictief"
+      ],
+      "valid": {
+        "from": "2027-01-10",
+        "to": "2027-06-30"
+      }
+    },
+    {
       "id": "vlag-grunn",
       "name": "Grunn",
       "category": "city_marketing",
