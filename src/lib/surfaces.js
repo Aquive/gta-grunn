@@ -16,7 +16,7 @@ export function defineSurface(s) {
   const aspectRatio = s.aspectRatio ?? (width && height ? width / height : FORMATS[s.format].aspect);
   return {
     id: s.id, type: s.type ?? 'poster', format: s.format, aspectRatio, fit, lit: !!s.lit,
-    width, height, position: s.position ?? null, asset: s.asset ?? null,
+    width, height, position: s.position ?? null, normal: s.normal ?? null, asset: s.asset ?? null,
   };
 }
 

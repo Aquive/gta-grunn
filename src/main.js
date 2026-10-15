@@ -17,7 +17,7 @@ import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
 import { createVehicleSwap } from './vehicles.js';
 import { createInteractions } from './interactions.js';
 import { createFootprintIndex, clearDistance } from './lib/facadeAnchors.js';
-import { abriItems, facadeItems, plateItems, bannerItems, kunstItems, bridgeItems } from './lib/interactSources.js';
+import { abriItems, facadeItems, plateItems, bannerItems, kunstItems, bridgeItems, adItems } from './lib/interactSources.js';
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
 import { createSky, skyEnvironment } from './sky.js';
 import { createDayCycle } from './daycycle.js';
@@ -78,6 +78,7 @@ import { createShopHours } from './shopHours.js';
 import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
 import { buildWallAds } from './billboards.js';
+import { getAdAtlas } from './adAtlas.js';
 import { initLang, t } from './strings.js';
 import { addPhotoFacades } from './photofacades.js';
 import { createExtras, resolveCarKind, chaseFor } from './extras.js';
@@ -300,8 +301,8 @@ async function main() {
   const props = buildProps(city);
   scene.add(props.group);
   lt('props');
-  const zuilen = buildReclamezuilen(); props.group.add(zuilen.group); collisionPolygons.push(...zuilen.collisionPolygons); // reclamezuilen (src/reclamezuil.js, +2 draw calls); in props.group voor liftStatic en cel-culling
-  const lposters = buildLantaarnposters(props.lampSites ?? []); props.group.add(lposters.group); if (props.lamps) { props.lamps.onBreak = lposters.breakLamp; props.lamps.onReset = lposters.reset; } // lantaarnposters (src/lantaarnposter.js, +2 draw calls); volgen de lantaarn-LOD en omrijden
+  const zuilen = buildReclamezuilen(); props.group.add(zuilen.group); collisionPolygons.push(...zuilen.collisionPolygons); // reclamezuilen (src/reclamezuil.js, frame +1 draw call; posters op de gedeelde reclame-atlas); in props.group voor liftStatic en cel-culling
+  const lposters = buildLantaarnposters(props.lampSites ?? []); props.group.add(lposters.group); if (props.lamps) { props.lamps.onBreak = lposters.breakLamp; props.lamps.onReset = lposters.reset; } // lantaarnposters (src/lantaarnposter.js, frame +1 draw call; posters op de gedeelde reclame-atlas); volgen de lantaarn-LOD en omrijden
   props.trees?.bake(renderer)?.then((t) => { if (!t) showFault('boom-impostors (verre bomen blijven echt)'); }); // boom-impostors: 8 aanzichten per model in één atlas (treeImpostor.js)
   lt('treeImpostors');
   collisionPolygons.push(...props.collisionPolygons);
@@ -375,6 +376,12 @@ async function main() {
   const billboards = buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex); // gevel- en vrijstaande billboards (campagnesysteem)
   scene.add(billboards.group);
   lt('wallAds');
+  // gedeelde reclame-atlas (src/adAtlas.js): alle postervlakken (abri, zuil, verkiezingsbord, lantaarn, billboard) in 2 meshes
+  // (`reclame-posters`, `reclame-billboards`) en alle constructies in 1 BatchedMesh (`reclame-frames`); vóór de cel-culling
+  const ads = getAdAtlas();
+  const verkiezing = createVerkiezingsbord({ scene, ads });
+  ads.build(scene);
+  lt('reclame');
   if (propCullEnabled()) globalThis.__propcull = installCellCull(scene, { roots: [props.group, furniture.group, bordenNdw.group, billboards.group], shared: new Set([props.lampMaterial]) }); // culling per cel (cellCull.js)
   lt('propcull');
   const gulls = createSeagulls(city); scene.add(gulls.group);
@@ -440,10 +447,11 @@ async function main() {
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
   if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
-  if (props.abriPosterMaterial) day.registerEmissive(props.abriPosterMaterial, 0.85); // abri-vitrines verlicht
-  day.registerEmissive(billboards.material, 0.85); // billboards verlicht
-  createVerkiezingsbord({ scene, day }); // verkiezingsborden: alleen in de weken rond een stemdag (speldatum), +2 draw calls
-  day.registerEmissive(zuilen.material, 0.85); // reclamezuilen verlicht
+  verkiezing.useDay(day); // verkiezingsborden: alleen in de weken rond een stemdag (speldatum)
+  ads.setDate(day.date); // campagnekeuze op de speldatum; na middernacht opnieuw (alleen als campagnes een datum hebben)
+  day.onDayChange((date) => ads.setDate(date));
+  day.registerEmissive(ads.materials.portrait, 0.85); // abri's en zuilen verlicht (per vlak; verkiezing/lantaarn niet)
+  day.registerEmissive(ads.materials.wide, 0.85); // billboards verlicht
   if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
   for (const [m, on] of landmarkEmissives()) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
   day.registerHeadlights(police); // politie: koplampen/achterlichten gloeien 's nachts
@@ -531,7 +539,18 @@ async function main() {
   if (q.get('debug') === '1') window.__interact = interact;
   if (!inspect && !carFront) { // bekijkbare dingen aanmelden: abri-posters + gevels met info (Wikidata/RCE)
     const groundY = (x, z) => surfaceY(x, z);
-    if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY, () => day.hours, () => gameDayType));
+    if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY, () => day.hours, () => gameDayType, (i, side) => ads.assetOf(ads.abriSurfaceIdOf?.(i, side))));
+    { // reclame (zuil, verkiezingsbord, billboard, lantaarnposter): campagnenaam en slogan; verkiezingsborden alleen als ze er staan
+      let adIds = [];
+      const addAds = () => {
+        for (const id of adIds) interact.registry.remove(id);
+        const list = adItems(ads.surfaces().filter((s) => ads.surfaceVisible(s.id)), groundY, ads.assetOf);
+        adIds = list.map((it) => it.id);
+        interact.registry.addMany(list);
+      };
+      addAds();
+      ads.onChange(addAds);
+    }
     const li = getLandmarkInfo();
     if (li) interact.registry.addMany(facadeItems(city.buildings, li, groundY, footIndex));
     interact.registry.addMany(plateItems(furniture.plates ?? [], groundY));
@@ -668,7 +687,6 @@ async function main() {
     }
     safe('extras', () => extras.update(game.paused ? 0 : dt, now, game.paused));
     safe('lantaarns', () => props.lamps?.update(game.paused ? 0 : dt));
-    safe('lantaarnposters', () => lposters.update(camera.position));
     safe('verkeersborden', () => bordenNdw.update(game.paused ? 0 : dt));
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     let impact = 0;

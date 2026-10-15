@@ -59,6 +59,21 @@ describe('packAtlas', () => {
     const uv = P.uv('banner', 0);
     expect(uv.u0).toBeGreaterThan(0); expect(uv.u1).toBeLessThanOrEqual(1); expect(uv.v1).toBeGreaterThan(uv.v0); expect(uv.v1).toBeLessThan(1);
   });
+  it('eigen key/slotW/aspect: zelfde formaat in twee rasters, vrije kopstrook, planken naast elkaar', () => {
+    const P = packAtlas([
+      { key: 'abri', format: 'poster_abri', count: 2, slotW: 1024 },
+      { key: 'party', format: 'poster_small', count: 8, slotW: 384 },
+      { key: 'lp', format: 'poster_small', count: 8, slotW: 192 },
+      { key: 'band', format: 'poster_small', count: 1, slotW: 1152, aspect: 11 },
+    ]);
+    expect(P.slot('party').w).toBe(384); expect(P.slot('lp').w).toBe(192); // niet verkleind
+    expect(P.slot('band').w / P.slot('band').h).toBeCloseTo(11, 0);
+    const rects = [];
+    for (const [k, n] of [['abri', 2], ['party', 8], ['lp', 8], ['band', 1]]) for (let i = 0; i < n; i++) rects.push(P.rect(k, i));
+    for (const r of rects) { expect(r.x + r.w).toBeLessThanOrEqual(P.width); expect(r.y + r.h).toBeLessThanOrEqual(P.height); }
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) expect(overlap(rects[i], rects[j])).toBe(false);
+    expect(P.width * P.height).toBeLessThan(4096 * 4096 / 2); // planken: niet alles onder elkaar in een hoge strook
+  });
   it('onbekend formaat of index buiten bereik → null', () => {
     const P = packAtlas([{ format: 'square', count: 1 }]);
     expect(P.rect('banner', 0)).toBe(null); expect(P.rect('square', 1)).toBe(null);
