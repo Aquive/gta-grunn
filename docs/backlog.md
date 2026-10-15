@@ -9,7 +9,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] **[G]** Reclamemix (agent `reclame-mix`, Opus): dichtheid omlaag, winkel-eigen uitingen op stoepbord/raam, anti-herhaling §8, mix per `areas`; agent kiest zelf de aanpak.
-- [ ] **[G]** Prullenbakken soms midden op de weg; prullenbakken en sommige palen niet omver te rijden (agent `omrijden`, Sonnet): prullenbak/haltepaal/straatnaambordpaal/kleine verkeersbordpaal krijgen botsing + `createBreakables` zoals lantaarns; plaatsingstoets ook tegen fietspad/voetgangersweg; diagnose-script dat bakken op de rijbaan opsomt met spawn-URL.
+- [ ] **[G]** Prullenbakken soms midden op de weg; prullenbakken en sommige palen niet omver te rijden (agent `omrijden`, Sonnet): prullenbak/haltepaal/straatnaambordpaal/kleine verkeersbordpaal krijgen botsing + `createBreakables` zoals lantaarns; plaatsingstoets ook tegen fietspad/voetgangersweg; diagnose-script dat bakken op de rijbaan opsomt met spawn-URL. Plus: verkeerspaal/bord valt bij botsing dwars door de auto heen (valrichting van de auto af, voet-kanteling raakt motorkap).
 
 ## Licht
 - [ ] Reclame-content (`npm run build:ads` → `public/ads/`, 70 webp 2,6 MB; `campaigns.json` is gegenereerd, niet met de hand bewerken): staande atlas vol (3767×4094, ~85 MB GPU; abri ~754 px, lantaarn ~188 px) → bij meer campagnes verkleinen of derde atlas; oude `public/abri/ptt-tegenwind.webp` ongebruikt maar nog aanwezig (herkomst onbekend, persoon mogelijk herkenbaar) → verwijderen of herkomst vastleggen; eigen keuzes buiten §18: Ome Loeks ook op billboard, GrunnFit spandoek, Gemeente Grunn op zuil i.p.v. abri.
