@@ -8,9 +8,10 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] **[G]** Reclamesysteem Fase C rest: vlaggen `reclame-vlag`, winkelraamposter `reclame-raam`, bouwhek `reclame-bouwhek` (Sonnet, parallel).
 
 ## Licht
+- [ ] Winkelraamposters (381 gevels, 750 posters; `?x=20&z=150&h=0&debug=1`, `__ads.near(20,150,30)`): hangt 6 cm vóór het gevelvlak (ruit is textuur), niet in beeld gezien; deurpositie bij `fc`-panden onbekend (1/3 van de gevel aangenomen → poster kan op een deur); categorie `fictional_winkel` niet uitgesloten op zuil/lantaarn/verkiezingsbord (filterfix in `lib/reclamezuil.js`, `lib/lantaarnposter.js`, `lib/verkiezingsbord.js`).
+- [ ] Bouwhekken (6 plekken aan de randen, 60 panelen; Forum-erf `?x=276&z=30&h=0.3&fresh=1&debug=1`): niet in beeld gezien (gaasdichtheid, kleur, doekhoogte); doek enkelzijdig (binnenkant gespiegeld); geen poort; NPC-botsing via `collisionPolygons` niet apart getest.
 - [ ] Vlaggen (30 masten in 10 rijen, 15 gevelvlaggen; Hoofdstation `?x=-183&z=922&h=3.1&fresh=1&debug=1`, Forum `?x=215&z=52&h=2.5&fresh=1`): niet in beeld gezien (amplitude, hoogte, kleuren); wind vast uit het zuidwesten (weersysteem heeft geen wind); gevelstokken niet getoetst tegen winkelborden/luifels; normalen niet herberekend na wapperen; Firefox-terugval +1 draw call.
 - [ ] Prikborden (11; Academiegebouw `?x=-255.6&z=-26&h=2.9&fresh=1`, Vismarkt `?x=-122&z=236&h=3.9&fresh=1&debug=1`): niet in beeld gezien (hoogte/richting aan gevel, voor deur of raam?); Vismarkt-bord (-124.5, 240.5) kan op een kraam staan; categorie `prikbord` uitgesloten op verkiezingsbord/lantaarn.
 - [ ] Stoepborden (311, `?x=20&z=150&h=0&debug=1`, `&shophours=dicht|open`): maat/hoek/uiterlijk niet in beeld gezien; niet getoetst tegen bomen/fietsenrekken; Firefox zonder multi_draw: frame blijft staan bij dichte zaak; in de worktree had city.json nog geen `oh` (maar 11 borden met tijden) → in de hoofdtree nalopen of de meeste borden nu met openingstijden meegaan.
@@ -82,7 +83,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 
 ## Zwaar
-- [ ] **[G]** Reclame- en uitingensysteem (`docs/gta-grunn-reclame-en-uitingen-systeem.md`): Fase A en B geland (2026-10-13). Rest: Fase C (stoepbord, spandoek, prikbord, vlaggen, winkelraamposter, bouwhek), Fase D (verdeling per buurt, seed, afstand/overlap, cel-culling), Fase E optioneel.
+- [ ] **[G]** Reclame- en uitingensysteem (`docs/gta-grunn-reclame-en-uitingen-systeem.md`): Fase A, B en C geland (2026-10-15; 12 objecttypen, +4 draw calls, 43 campagnes). Rest: Fase D (verdeling per buurt, seed, afstand/overlap, cel-culling), Fase E optioneel.
 - [ ] Fase B-voorbereiding rest (`fix-loadcache-report.md`): verkeersgraaf in `traffic.js` moet bij nieuwe wegen herbouwd; `city.quayDrop` niet per tegel en waterpeil vastgehouden in `surface.js`/`world.js`/`canals.js`/`context.js`; `createSiteIndex`/`createFootprintIndex` in main.js vastgehouden — afnemers moeten via `addTile`-callbacks verversen. Caches zelf: `cityEpoch()`/`invalidateCityCaches()` (`lib/cityVersion.js`).
 - [ ] Echt streamen van tegels (fase B): ontwerp in `fix-streamen-report.md` — `buildings-<tegel>.bin`, randtegels in idle/bij `createTileCuller`, `world.addTile`; Hoogkerk-tegels maar ~9% van de bytes, echte winst vraagt de kern op te knippen. buildings.bin is nu v6 (3,2 MB); decoderen ~10 ms extra op de hoofdthread (kan naar een worker).
 
