@@ -5,14 +5,18 @@ import { createCampaignRegistry, campaignsFor, placementFilter } from './campaig
 import { createSiteIndex } from './abriGround.js';
 import { cityTerraces } from './terrace.js';
 import { hash01 } from './abriPosters.js';
+import { assignShopAds, shopRole, shopTint, isShopAsset } from './shopAds.js';
 
 export const STOEP_FORMAT = 'poster_vertical';
 export const STOEP_CATEGORY = 'fictional_horeca';
 /** A-bord: paneelbreedte, paneelhoogte langs de schuine kant en uitspreiding van de voeten (m); poster 2:3 op elk paneel. */
 export const STOEP_W = 0.6, STOEP_H = 1.0, STOEP_SPREAD = 0.25;
 export const STOEP_POSTER_W = 0.46, STOEP_POSTER_H = 0.69;
-/** Afstand van de gevel tot het midden van het bord (m), minimale onderlinge afstand en aandeel zaken met een bord. */
-export const STOEP_GEVEL_AFSTAND = 0.8, STOEP_MIN_ONDERLING = 4, STOEP_AANDEEL = 1 / 3;
+/** Afstand van de gevel tot het midden van het bord (m) en minimale onderlinge afstand. */
+export const STOEP_GEVEL_AFSTAND = 0.8, STOEP_MIN_ONDERLING = 4;
+/** Aandeel zaken met een bord per soort: horeca vaker (krijtbord met menu), winkels minder; na de plekcontrole ≈ 1 op 8 zaken. */
+export const STOEP_AANDEEL = Object.freeze({ horeca: 0.28, winkel: 0.12 });
+const shareOf = (fraction, use) => (typeof fraction === 'number' ? fraction : fraction?.[use] ?? 0);
 /** Ondergrond (BGT-klasse) waarop een bord mag staan: nooit rijbaan, fietspad of parkeerplaats. */
 export const STOEP_GROND = new Set(['trottoir', 'voetgangers', 'verhard']);
 /** Zaken waar een bord voor staat. */
@@ -44,7 +48,23 @@ export function stoepRegistry(json) {
 /** Alleen campagnes met placement `stoepbord` (de ingebouwde terugval heeft geen placements en mag dus ook). */
 export const stoepFilter = placementFilter('stoepbord');
 
-/** Poster voor bord n (beide zijden dezelfde): deterministisch per bord. */
+/**
+ * Posters voor alle borden (één per bord, beide zijden gelijk): het gros een eigen krijtbord van de zaak, ≈ 18 % (rol
+ * 'campaign') een campagne die bij de zaak past; dezelfde campagne niet binnen 60 m, eigen ontwerp niet binnen 40 m.
+ * @param {{x, z, buildingId, use, role?}[]} plan  planStoepborden
+ * @param {{date?, filter?, areas?: {areasAt, streetAt}}} [opts]
+ * @returns {(object|null)[]} per bord
+ */
+export function assignStoepPosters(registry, plan, { date = null, filter = null, areas = null } = {}) {
+  const cands = registry.candidates(STOEP_FORMAT, { date, filter: (a) => stoepFilter(a) && (!filter || filter(a)) });
+  const sites = plan.map((s, n) => ({ key: `stoepbord:${n}`, x: s.x, z: s.z, use: s.use, role: s.role ?? shopRole(s.buildingId, 'stoep') }));
+  return assignShopAds(sites, cands, { seed: 'stoep', areasAt: areas?.areasAt, streetAt: areas?.streetAt });
+}
+
+/** Tint van het bord (krijtkleur van de zaak) als het een eigen uiting is, anders null (wit). */
+export const stoepTint = (s, asset) => (isShopAsset(asset) ? shopTint(s.buildingId, 'krijt') : null);
+
+/** Poster voor bord n (beide zijden dezelfde): deterministisch per bord, zonder verdeler (oud; tests/terugval). */
 export function pickStoepPoster(registry, n, { date = null, filter = null } = {}) {
   const f = (a) => stoepFilter(a) && (!filter || filter(a));
   return registry.pickFor(`stoepbord:${n}`, { format: STOEP_FORMAT, count: 1, seed: 'stoep', date, filter: f })[0] ?? null;
@@ -64,9 +84,9 @@ export function stoepSpotOk(site, terrace, x, z, rot) {
 }
 
 /**
- * Plan de stoepborden: ~1 op 3 van de panden met `use` winkel/horeca, op de stoep naast het midden van de beste gevel.
+ * Plan de stoepborden: ~1 op 3,5 horecazaken en ~1 op 8 winkels (`STOEP_AANDEEL`), op de stoep naast het midden van de beste gevel.
  * Kandidaatgevel = rand ≥ 3 m met open stoep op 0,8 m; voorkeur voor de gevel die het dichtst bij een weg ligt.
- * @returns {{x, z, rot, buildingId, use, oh}[]} vaste volgorde (op pand-id)
+ * @returns {{x, z, rot, buildingId, use, oh, role}[]} vaste volgorde (op pand-id); role = 'campaign' | 'shop' (lib/shopAds.js)
  */
 export function planStoepborden(city, { site = createSiteIndex(city), terraces = null, fraction = STOEP_AANDEEL } = {}) {
   const t = terraces ?? cityTerraces(city);
@@ -85,7 +105,7 @@ export function planStoepborden(city, { site = createSiteIndex(city), terraces =
     }
     return best;
   };
-  const cands = (city.buildings ?? []).filter((b) => STOEP_USES.has(b.use) && b.footprint?.length > 2 && hash01(`stoep|${b.id}`) < fraction)
+  const cands = (city.buildings ?? []).filter((b) => STOEP_USES.has(b.use) && b.footprint?.length > 2 && hash01(`stoep|${b.id}`) < shareOf(fraction, b.use))
     .sort((a, b) => String(a.id).localeCompare(String(b.id)));
   const out = [];
   for (const b of cands) {
@@ -110,7 +130,7 @@ export function planStoepborden(city, { site = createSiteIndex(city), terraces =
     }
     if (!best) continue;
     if (out.some((o) => Math.hypot(o.x - best.x, o.z - best.z) < STOEP_MIN_ONDERLING)) continue;
-    out.push({ x: Math.round(best.x * 100) / 100, z: Math.round(best.z * 100) / 100, rot: Math.round(best.rot * 1000) / 1000, buildingId: b.id, use: b.use, oh: Number(b.oh) || 0 });
+    out.push({ x: Math.round(best.x * 100) / 100, z: Math.round(best.z * 100) / 100, rot: Math.round(best.rot * 1000) / 1000, buildingId: b.id, use: b.use, oh: Number(b.oh) || 0, role: shopRole(b.id, 'stoep') });
   }
   return out;
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { filterAdsBySigns } from './lib/signDedupe.js';
 import { frontAt, MAX_FRONT } from './lib/signFront.js';
 import { SIGN_OFFSET } from './lib/signPlacement.js';
-import { findBlindWalls, hash01, BILLBOARD_FORMAT, wallPanelSize, planBillboards, panelCorners, freeFrameParts, assignBillboardAssets, fallbackBillboardCampaigns } from './lib/billboards.js';
+import { findBlindWalls, hash01, BILLBOARD_FORMAT, wallPanelSize, planBillboards, panelCorners, freeFrameParts, assignBillboardAssets, fallbackBillboardCampaigns, thinWalls } from './lib/billboards.js';
 import { createCampaignRegistry, placementRegistry } from './lib/campaigns.js';
 import { createSurfaceRegistry } from './lib/surfaces.js';
 import { getAdAtlas } from './adAtlas.js';
@@ -35,10 +35,10 @@ export function buildWallAds(city, signRects = [], frontIndex = null, { ads = ge
   const group = new THREE.Group();
   // gevelbord wint: muurreclames die een gevelbord overlappen vervallen
   const all = findBlindWalls(city.buildings, city.roads).map((w) => ({ ...w, ...wallPanelSize(w) }));
-  const walls = filterAdsBySigns(all, signRects).map((w) => {
+  const walls = thinWalls(filterAdsBySigns(all, signRects).map((w) => {
     const front = frontIndex ? frontAt(frontIndex, { x: w.x, z: w.z, nx: w.nx, nz: w.nz, half: w.w / 2, y0: w.y0, y1: w.y1 }) : 0;
     return { ...w, dist: SIGN_OFFSET + front, front };
-  }).filter((w) => w.front <= MAX_FRONT);
+  }).filter((w) => w.front <= MAX_FRONT)); // ruwweg de helft: de grootste blinde muren, niet te dicht bij elkaar
   const items = planBillboards(walls);
 
   const surfaces = createSurfaceRegistry();
@@ -80,8 +80,8 @@ export function buildWallAds(city, signRects = [], frontIndex = null, { ads = ge
       draw: (g, r, a) => drawBillboard(g, r, a.placeholder),
       fallback: () => createCampaignRegistry(fallbackBillboardCampaigns()), // geen billboard-assets: de oude muurteksten
       scale: { image: 1, placeholder: 0.75 }, fit: surfaces.size ? surfaces.fitFor(BILLBOARD_FORMAT) : 'contain', lit: 1,
-      pick(reg, { date, filter }) {
-        const picks = assignBillboardAssets(reg, items, { date, filter });
+      pick(reg, { date, filter, areas }) {
+        const picks = assignBillboardAssets(reg, items, { date, filter, areas });
         return items.map((it) => picks.get(it.n) ?? null);
       },
     });

@@ -72,7 +72,8 @@ function normalizeCampaign(c, errors) {
   }
   return {
     id, name: str(c.name) ? c.name : id, brand: str(c.brand) ? c.brand : id, slogan: str(c.slogan) ? c.slogan.trim() : null, category: c.category ?? null, weight: Number.isFinite(w) ? Math.max(0, w) : 1,
-    valid, tags: Array.isArray(c.tags) ? c.tags.filter(str) : [], placements, areas: Array.isArray(c.areas) ? c.areas.filter(str) : [], source: campSource, assets,
+    valid, tags: Array.isArray(c.tags) ? c.tags.filter(str) : [], placements, areas: Array.isArray(c.areas) ? c.areas.filter(str) : [],
+    shops: Array.isArray(c.shops) ? c.shops.filter(str) : [], source: campSource, assets,
   };
 }
 
@@ -140,14 +141,19 @@ export function createCampaignRegistry(input = []) {
     }
     return byFormat.get(format);
   };
+  /** Kiesbare assets van `format` (gewicht > 0, geldig op `date`, `filter`): invoer voor de verdeler (lib/adMix.js). */
+  const candidates = (format, { date = null, filter = null } = {}) => {
+    const day = dayKey(date);
+    return assets(format).filter((a) => a.weight > 0 && activeOn(a.campaign, day) && (!filter || filter(a)));
+  };
   return {
     campaigns, errors, assets,
     /** Heeft een campagne een geldigheidsdatum? Alleen dan maakt de speldatum uit voor de keuze. */
     dated: campaigns.some((c) => c.valid && (c.valid.from || c.valid.to)),
     get: (id) => campaigns.find((c) => c.id === id) ?? null,
+    candidates,
     pickFor(key, { format, count = 1, seed = '', date = null, filter = null } = {}) {
-      const day = dayKey(date);
-      const cands = assets(format).filter((a) => a.weight > 0 && activeOn(a.campaign, day) && (!filter || filter(a)));
+      const cands = candidates(format, { date, filter });
       if (!cands.length) return [];
       const out = [];
       for (let k = 0; k < count; k++) {

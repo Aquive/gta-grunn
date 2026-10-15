@@ -8,6 +8,7 @@ import { POSTER_W_M, POSTER_H_M, PLACEHOLDERS } from './lib/abriPosters.js';
 import { getAdAtlas } from './adAtlas.js';
 import { createCampaignRegistry, placeholderCampaigns, placementRegistry } from './lib/campaigns.js';
 import { createSurfaceRegistry, ABRI_SURFACES, abriSurfaceId } from './lib/surfaces.js';
+import { assignCampaigns } from './lib/adMix.js';
 
 const STEEL = '#3b3f44', STEEL_DARK = '#2c2f33', ALU = '#b8bcbf', STRIPE = '#f2f2f2', SIGN_BOARD = '#e8e8e8';
 
@@ -192,6 +193,8 @@ function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcT
 function shade(hex, k) { const c = new THREE.Color(hex); return '#' + (k < 0 ? c.multiplyScalar(1 + k) : c.lerp(new THREE.Color('#ffffff'), k)).getHexString(); }
 
 const FORMAT = 'poster_abri';
+/** Dezelfde campagne niet op twee abri's binnen deze afstand (m). */
+const ABRI_MIN_DIST = 120;
 const INFO_ASSET = Object.freeze({ campaignId: 'info', path: null, placeholder: { title: 'dienstregeling' } });
 
 /**
@@ -239,15 +242,16 @@ export function createPosterAtlas(ads = getAdAtlas()) {
         scale: { image: 2, placeholder: 0.75 }, // zelfde maten als de oude abri-atlas: foto's 1024 px breed, placeholders 384 px
         fit: surfaces.fitFor(FORMAT), lit: 1, rough: 0.32,
         extras: { info: { draw: drawInfo, asset: INFO_ASSET } },
-        pick(reg, { date, filter }) {
-          const picks = new Map();
-          return quads.map((q) => {
-            if (q.slot === 'info') return null;
-            const key = `abri:${ids[q.abri]}`;
-            if (!picks.has(key)) picks.set(key, reg.pickFor(key, { format: FORMAT, count: 2, date, filter }));
-            const [front, back] = picks.get(key);
-            return (q.slot === 'front' ? front : back ?? front) ?? null;
+        pick(reg, { date, filter, areas }) { // verdeler (lib/adMix.js): voor/achter verschillend, zelfde campagne niet binnen 120 m
+          const sites = [], at = [];
+          quads.forEach((q, i) => {
+            if (q.slot === 'info') return;
+            const p = surfaces.get(q.surfaceId)?.position ?? [0, 0, 0];
+            at[i] = sites.length;
+            sites.push({ key: `abri:${ids[q.abri]}:${q.slot}`, x: p[0], z: p[2] });
           });
+          const picks = assignCampaigns(sites, reg.candidates(FORMAT, { date, filter }), { seed: 'abri', minDist: ABRI_MIN_DIST, areasAt: areas?.areasAt, streetAt: areas?.streetAt });
+          return quads.map((q, i) => (q.slot === 'info' ? null : picks[at[i]] ?? null));
         },
       });
     },

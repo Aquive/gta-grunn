@@ -304,6 +304,7 @@ async function main() {
   lt('tufts');
   scene.add(buildLandmarks(city));
   lt('landmarks');
+  getAdAtlas().setAreas(city); // reclamegebieden (lib/adAreas.js: binnenstad, winkel-/uitgaansstraten, hoofdroutes) voor de verdeler (lib/adMix.js)
   const props = buildProps(city);
   scene.add(props.group);
   lt('props');

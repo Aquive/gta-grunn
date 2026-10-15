@@ -8,7 +8,7 @@ import { createSurfaceRegistry } from './lib/surfaces.js';
 import { surfaceY } from './lib/surface.js';
 import {
   ZUIL_SITES, ZUIL_FORMAT, ZUIL_FACES, ZUIL_POSTER_W, ZUIL_POSTER_H, ZUIL_R, ZUIL_POSTER_Y0, ZUIL_HEIGHT,
-  zuilFaces, zuilRing, zuilSurfaceDesc, zuilSurfaceId, zuilRegistry, pickZuilPosters,
+  zuilFaces, zuilRing, zuilSurfaceDesc, zuilSurfaceId, zuilRegistry, assignZuilPosters,
 } from './lib/reclamezuil.js';
 import { drawPlaceholder } from './abri.js';
 
@@ -106,12 +106,9 @@ export function buildReclamezuilen({ sites = ZUIL_SITES, groundAt = surfaceY, ad
       draw: (g, r, a) => drawPlaceholder(g, r, a.placeholder),
       registry: (json) => zuilRegistry(json), // aangevuld met placeholders tot ≥ 4 ontwerpen
       scale: { image: 1, placeholder: 0.75 }, fit: surfaces.fitFor(ZUIL_FORMAT), lit: 1, rough: 0.32,
-      pick(reg, { date, filter }) { // deterministisch per zuil, alleen uit assets in de atlas
-        const picks = new Map();
-        return quads.map((q) => {
-          if (!picks.has(q.n)) picks.set(q.n, pickZuilPosters(reg, q.n, { date, filter }));
-          return picks.get(q.n)[q.face] ?? null;
-        });
+      pick(reg, { date, filter, areas }) { // verdeler over alle zuilen (lib/adMix.js), alleen uit assets in de atlas
+        const picks = assignZuilPosters(reg, sites, { date, filter, areas });
+        return quads.map((q) => picks[q.n]?.[q.face] ?? null);
       },
     });
   }

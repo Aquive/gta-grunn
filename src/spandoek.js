@@ -92,8 +92,8 @@ export function buildSpandoeken(city, { ads = getAdAtlas() } = {}) {
     draw: (g, r, a) => drawBanner(g, r, a.placeholder),
     fallback: () => createCampaignRegistry(fallbackSpandoekCampaigns()),
     scale: { image: 1, placeholder: 1 }, fit: 'contain', lit: 0, rough: 0.9,
-    pick(reg, { date, filter }) { // voor- en achterkant krijgen dezelfde campagne
-      const picks = assignSpandoekAssets(reg, items, { date, filter });
+    pick(reg, { date, filter, areas }) { // voor- en achterkant krijgen dezelfde campagne; verdeler (lib/adMix.js)
+      const picks = assignSpandoekAssets(reg, items, { date, filter, areas });
       return quads.map((q) => picks.get(q.n) ?? null);
     },
   });

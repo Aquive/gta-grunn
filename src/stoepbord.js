@@ -9,7 +9,7 @@ import { createSurfaceRegistry } from './lib/surfaces.js';
 import { surfaceY } from './lib/surface.js';
 import {
   STOEP_FORMAT, STOEP_W, STOEP_H, STOEP_SPREAD, STOEP_POSTER_W, STOEP_POSTER_H,
-  stoepSurfaceId, stoepSurfaceDesc, stoepRegistry, pickStoepPoster, planStoepborden, stoepRing, stoepOpen,
+  stoepSurfaceId, stoepSurfaceDesc, stoepRegistry, assignStoepPosters, stoepTint, planStoepborden, stoepRing, stoepOpen,
 } from './lib/stoepbord.js';
 import { drawPlaceholder } from './abri.js';
 import { shopOpenTexture } from './shopHours.js';
@@ -103,18 +103,18 @@ export function buildStoepborden({ city, plan = planStoepborden(city), groundAt 
   if (geos.length) {
     group.add(posters);
     source = ads.addSource({
-      name: 'stoepbord', format: STOEP_FORMAT, style: 'stoepbord', geo: posters.geometry, surfaces,
+      name: 'stoepbord', format: STOEP_FORMAT, style: 'winkel', // zelfde atlasraster als de raamposters (lib/shopAds.js): beter gepakt
+      geo: posters.geometry, surfaces,
       quads: quads.map((q) => ({ start: q.start, surfaceId: q.surfaceId })),
       draw: (g, r, a) => drawPlaceholder(g, r, a.placeholder),
       registry: (json) => stoepRegistry(json),
-      scale: { image: 1, placeholder: 0.75 }, fit: surfaces.fitFor(STOEP_FORMAT), lit: 0, rough: 0.6, fade: 120,
-      pick(reg, { date, filter }) { // één campagne per bord, beide zijden gelijk
-        const picks = new Map();
-        return quads.map((q) => {
-          if (!picks.has(q.n)) picks.set(q.n, pickStoepPoster(reg, q.n, { date, filter }));
-          return picks.get(q.n);
-        });
+      // klein vlak (0,46 m): halve slot (≈ 190 px), zo past de winkel-eigen set zonder dat de atlas groeit
+      scale: { image: 0.5, placeholder: 0.5 }, fit: surfaces.fitFor(STOEP_FORMAT), lit: 0, rough: 0.6, fade: 120,
+      pick(reg, { date, filter, areas }) { // één uiting per bord, beide zijden gelijk (verdeler + winkel-eigen, lib/shopAds.js)
+        const picks = assignStoepPosters(reg, signs, { date, filter, areas });
+        return quads.map((q) => picks[q.n] ?? null);
       },
+      tint: (i, asset) => stoepTint(signs[quads[i].n], asset), // krijtkleur van de zaak
     });
   }
 
