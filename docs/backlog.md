@@ -8,9 +8,10 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] **[G]** Reclamesysteem Fase C (3 Sonnet-agents): stoepbord `reclame-stoepbord`, spandoek `reclame-spandoek`, prikbord `reclame-prikbord`; daarna vlaggen, winkelraamposter, bouwhek.
+- [ ] **[G]** Reclamesysteem Fase C rest: vlaggen `reclame-vlag`, winkelraamposter `reclame-raam`, bouwhek `reclame-bouwhek` (Sonnet, parallel).
 
 ## Licht
+- [ ] Prikborden (11; Academiegebouw `?x=-255.6&z=-26&h=2.9&fresh=1`, Vismarkt `?x=-122&z=236&h=3.9&fresh=1&debug=1`): niet in beeld gezien (hoogte/richting aan gevel, voor deur of raam?); Vismarkt-bord (-124.5, 240.5) kan op een kraam staan; categorie `prikbord` uitgesloten op verkiezingsbord/lantaarn.
 - [ ] Stoepborden (311, `?x=20&z=150&h=0&debug=1`, `&shophours=dicht|open`): maat/hoek/uiterlijk niet in beeld gezien; niet getoetst tegen bomen/fietsenrekken; Firefox zonder multi_draw: frame blijft staan bij dichte zaak; in de worktree had city.json nog geen `oh` (maar 11 borden met tijden) → in de hoofdtree nalopen of de meeste borden nu met openingstijden meegaan.
 - [ ] Spandoeken (9 straat, 8 gevel; Zwanestraat `?x=-125&z=109&h=2.0&fresh=1&debug=1`, Stadsschouwburg `?x=396&z=-172&h=2.0&fresh=1`): niet in beeld gezien (kabelhoek, doekhoogte 4 m, lettertype); doek hangt zelf niet door (atlas alleen 0/1-UV per vlak); gevelspandoeken niet getoetst tegen winkelborden; Firefox-terugval +1 draw call.
 - [ ] Reclame-atlas (`src/adAtlas.js`, `getAdAtlas()`, meshes `reclame-posters`/`reclame-billboards`/BatchedMesh `reclame-frames`, +4 draw calls): lantaarnpanelen en billboardmasten werpen nu schaduw; zonder WEBGL_multi_draw (Firefox) blijven frames los; nachtverlichting niet bekeken (`?x=52&z=64&h=3.1&time=night&fresh=1`); postermeshes niet per cel gecull'd (~4,4k vertices).
