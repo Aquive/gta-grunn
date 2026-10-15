@@ -8,6 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] **[G]** Campagne-inhoud volgens `docs/gta-grunn-campagnes-contentplan.md` (agent `reclame-content`, Opus): 15 campagnes met gerenderde posters (`scripts/build-ads.mjs`, Playwright → `public/ads/`), generieke agent-campagnes weg.
 
 ## Licht
 - [ ] Winkelraamposters (381 gevels, 750 posters; `?x=20&z=150&h=0&debug=1`, `__ads.near(20,150,30)`): hangt 6 cm vóór het gevelvlak (ruit is textuur), niet in beeld gezien; deurpositie bij `fc`-panden onbekend (1/3 van de gevel aangenomen → poster kan op een deur); categorie `fictional_winkel` niet uitgesloten op zuil/lantaarn/verkiezingsbord (filterfix in `lib/reclamezuil.js`, `lib/lantaarnposter.js`, `lib/verkiezingsbord.js`).
