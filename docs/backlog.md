@@ -8,6 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] Reclame-nawerk (agent `reclame-lantaarncopy`, Sonnet): lantaarncopy uit het plan voor KamerKrap/Eierbal Express/Fiets 'm D'r In/GrunnFit/EemPay (+placement lantaarn), meer winkel-krijtontwerpen, KamerKrap-raamkop vrij van het raam.
 
 ## Licht
 - [ ] Reclamemix (`lib/adMix.js`, `lib/adAreas.js`, `__ads.stats()`; Herestraat `?x=20&z=150&h=0&debug=1`, Folkingestraat `?x=-125&z=400&h=0`, Poelestraat `?x=230&z=118&h=1.6`): met 4 lantaarncampagnes valt de verdeler in de binnenstad soms terug (1 plek met 2 binnen 60 m) → vijfde lantaarncampagne of 30 m tussen posterpalen; PTT is 38% van de lantaarnposters; winkels hebben maar 3 krijtontwerpen ('welkom'/'open' vaak); spandoek-verdeler alleen met unit-tests gezien; niet in beeld beoordeeld.
