@@ -7,7 +7,7 @@
       "brand": "ptt",
       "name": "Partij Tegen Tegenwind",
       "category": "fictional_politics",
-      "weight": 1.5,
+      "weight": 1.8,
       "slogan": "Het is tijd dat de wind draait. Windkracht 3 is genoeg.",
       "placements": [
         "abri",
@@ -252,7 +252,8 @@
       "placements": [
         "abri",
         "zuil",
-        "billboard"
+        "billboard",
+        "lantaarn"
       ],
       "areas": [
         "centrum",
@@ -270,6 +271,10 @@
       "assets": {
         "poster_abri": "ads/kamerkrap/poster_abri.webp",
         "poster_vertical": "ads/kamerkrap/poster_vertical.webp",
+        "poster_small": {
+          "path": "ads/kamerkrap/poster_small.webp",
+          "slogan": "Nu met deur."
+        },
         "billboard": {
           "path": "ads/kamerkrap/billboard.webp",
           "slogan": "Klein wonen. Groot betalen."
@@ -312,7 +317,8 @@
       "slogan": "Rond van buiten. Onverklaarbaar van binnen.",
       "placements": [
         "abri",
-        "zuil"
+        "zuil",
+        "lantaarn"
       ],
       "areas": [
         "vismarkt",
@@ -329,7 +335,11 @@
       },
       "assets": {
         "poster_abri": "ads/eierbal-express/poster_abri.webp",
-        "poster_vertical": "ads/eierbal-express/poster_vertical.webp"
+        "poster_vertical": "ads/eierbal-express/poster_vertical.webp",
+        "poster_small": {
+          "path": "ads/eierbal-express/poster_small.webp",
+          "slogan": "Eem een eierbal."
+        }
       }
     },
     {
@@ -370,7 +380,8 @@
       "weight": 1,
       "slogan": "Gisteren nog van iemand anders. Vandaag jouw nieuwe tweedehands fiets.",
       "placements": [
-        "zuil"
+        "zuil",
+        "lantaarn"
       ],
       "areas": [
         "fietsenstallingen"
@@ -385,7 +396,11 @@
         "license": "CC0"
       },
       "assets": {
-        "poster_vertical": "ads/fiets-m-drin/poster_vertical.webp"
+        "poster_vertical": "ads/fiets-m-drin/poster_vertical.webp",
+        "poster_small": {
+          "path": "ads/fiets-m-drin/poster_small.webp",
+          "slogan": "Fiets nodig? Eem kijken."
+        }
       }
     },
     {
@@ -490,7 +505,8 @@
       "placements": [
         "abri",
         "zuil",
-        "spandoek"
+        "spandoek",
+        "lantaarn"
       ],
       "areas": [
         "fietsroutes",
@@ -508,6 +524,10 @@
       "assets": {
         "poster_abri": "ads/grunnfit/poster_abri.webp",
         "poster_vertical": "ads/grunnfit/poster_vertical.webp",
+        "poster_small": {
+          "path": "ads/grunnfit/poster_small.webp",
+          "slogan": "Leg day? Fiets naar huis."
+        },
         "banner": {
           "path": "ads/grunnfit/banner.webp",
           "slogan": "Geen excuses. Wel tegenwind."
@@ -584,7 +604,8 @@
       "slogan": "Betaal later. Of nooit. Je toekomstige zelf regelt het wel.",
       "placements": [
         "abri",
-        "zuil"
+        "zuil",
+        "lantaarn"
       ],
       "areas": [
         "winkelstraten"
@@ -600,7 +621,11 @@
       },
       "assets": {
         "poster_abri": "ads/eem-pay/poster_abri.webp",
-        "poster_vertical": "ads/eem-pay/poster_vertical.webp"
+        "poster_vertical": "ads/eem-pay/poster_vertical.webp",
+        "poster_small": {
+          "path": "ads/eem-pay/poster_small.webp",
+          "slogan": "Eem scannen."
+        }
       }
     },
     {
@@ -612,7 +637,8 @@
       "slogan": "De enige zender zonder Randstadnieuws. Altijd eem luisteren.",
       "placements": [
         "zuil",
-        "vlag"
+        "vlag",
+        "lantaarn"
       ],
       "areas": [
         "hele_stad"
@@ -628,6 +654,10 @@
       },
       "assets": {
         "poster_vertical": "ads/grunn-fm/poster_vertical.webp",
+        "poster_small": {
+          "path": "ads/grunn-fm/poster_small.webp",
+          "slogan": "Altijd eem luisteren."
+        },
         "flag": {
           "path": "ads/grunn-fm/flag.webp",
           "slogan": "Grunn FM 050"
@@ -1322,7 +1352,7 @@
       "brand": "shop-krijt-open",
       "name": "Open",
       "category": "shop",
-      "weight": 1,
+      "weight": 0.6,
       "slogan": "di–za 10–18 · zo 12–17",
       "placements": [
         "stoepbord"
@@ -1339,6 +1369,262 @@
       },
       "assets": {
         "poster_vertical": "ads/shop-krijt-open/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-korting",
+      "brand": "shop-krijt-korting",
+      "name": "Vandaag -20%",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "–20% · op alles",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "winkel"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-korting/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-nieuw",
+      "brand": "shop-krijt-nieuw",
+      "name": "Nieuwe collectie",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "binnen!",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "winkel"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-nieuw/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-sleutel",
+      "brand": "shop-krijt-sleutel",
+      "name": "Sleutel bijmaken",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "Vraag binnen",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "winkel"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-sleutel/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-repareren",
+      "brand": "shop-krijt-repareren",
+      "name": "Wij repareren ook",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "vraag naar de · mogelijkheden",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "winkel"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-repareren/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-cadeaubon",
+      "brand": "shop-krijt-cadeaubon",
+      "name": "Cadeaubonnen",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "verkrijgbaar · vanaf € 10",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "winkel"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-cadeaubon/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-zondag",
+      "brand": "shop-krijt-zondag",
+      "name": "Zondag open",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "12–17 uur",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-zondag/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-fietsen",
+      "brand": "shop-krijt-fietsen",
+      "name": "Fietsen stallen",
+      "category": "shop",
+      "weight": 0.7,
+      "slogan": "stallen graag · aan de zijkant",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-fietsen/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-soep",
+      "brand": "shop-krijt-soep",
+      "name": "Soep van de dag",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "tomaat · erwten · € 6,50",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "horeca"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-soep/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-terras",
+      "brand": "shop-krijt-terras",
+      "name": "Terras open",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "zolang de zon schijnt",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "horeca"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-terras/poster_vertical.webp"
+      }
+    },
+    {
+      "id": "shop-krijt-lunchtot",
+      "brand": "shop-krijt-lunchtot",
+      "name": "Lunch tot 15:00",
+      "category": "shop",
+      "weight": 1,
+      "slogan": "tot 15:00 uur · daarna borrel",
+      "placements": [
+        "stoepbord"
+      ],
+      "shops": [
+        "horeca"
+      ],
+      "areas": [],
+      "tags": [
+        "winkel-eigen"
+      ],
+      "source": {
+        "author": "GTA Grunn",
+        "origin": "eigen ontwerp GTA Grunn (scripts/build-ads.mjs)",
+        "license": "CC0"
+      },
+      "assets": {
+        "poster_vertical": "ads/shop-krijt-lunchtot/poster_vertical.webp"
       }
     },
     {

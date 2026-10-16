@@ -220,12 +220,32 @@ export const PHOTO = {
       head: { x: 0.06, w: 0.88, y: 0.035, h: 0.15, max: 0.15, color: '#2F4A3A', accentColor: '#5B7F5E' },
       block: { h: 0.18, bg: '#F3EEE3', ink: '#2F4A3A', text: 'sub', font: 'body', logo: { ink: '#2F4A3A' }, logoK: 0.3, textW: 0.46 },
     },
+    // Raamposter: foto 10% naar beneden (freeY) met crème erboven, zodat de kop vrij van het raam in de foto staat.
+    raam: {
+      place: { fx: 0.5, fy: 0.5, px: 0.5, py: 0.6, freeY: true }, bg: '#F3EEE3',
+      veil: { rgb: '250,247,240', stops: [[0, 1], [14, 0.95], [25, 0]] },
+      head: { x: 0.06, w: 0.88, y: 0.03, h: 0.15, max: 0.15, color: '#2F4A3A', accentColor: '#5B7F5E' },
+      block: { h: 0.18, bg: '#F3EEE3', ink: '#2F4A3A', text: 'sub', font: 'body', logo: { ink: '#2F4A3A' }, logoK: 0.3, textW: 0.46 },
+    },
+    // Lantaarnposter: idem, strak op bed en raam.
+    small: {
+      place: { fx: 0.45, fy: 0.5, px: 0.5, py: 0.63, zoom: 1.12, freeY: true }, bg: '#F3EEE3',
+      veil: { rgb: '250,247,240', stops: [[0, 1], [15, 0.95], [27, 0]] },
+      head: { x: 0.07, w: 0.86, y: 0.03, h: 0.17, max: 0.17, color: '#2F4A3A', accentColor: '#5B7F5E' },
+      block: { h: 0.17, bg: '#F3EEE3', ink: '#2F4A3A', logo: { ink: '#2F4A3A' } },
+    },
     wide: {
       place: { fx: 0.46, fy: 0.4, px: 0.27, py: 0.45, zoom: 1.3 },
       panel: 'right', rgb: '243,238,227', solid: '#F3EEE3', edge: 55, headInk: '#2F4A3A', accentColor: '#5B7F5E', subInk: '#2F4A3A',
     },
   },
   'eierbal-express': {
+    small: {
+      place: { fx: 0.5, fy: 0.46, px: 0.5, py: 0.56, zoom: 1.3 },
+      veil: { rgb: '0,0,0', stops: [[0, 0.6], [20, 0.3], [34, 0]] },
+      head: { x: 0.07, w: 0.86, y: 0.035, h: 0.2, max: 0.17, color: '#FFF3DC', accentColor: '#F5B400' },
+      block: { h: 0.17, bg: '#9E1B1B', ink: '#FFF3DC', logo: {} },
+    },
     tall: {
       place: { fx: 0.5, fy: 0.5, px: 0.5, py: 0.55, zoom: 1.12 },
       veil: { rgb: '0,0,0', stops: [[0, 0.55], [22, 0.25], [34, 0]] },
@@ -238,7 +258,7 @@ export const PHOTO = {
 /** Staand met foto (abri/vertical): kop boven, blok onderaan met pay-off + logo. */
 function photoTall(brand, W, H, c, cfg = PHOTO[brand].tall) {
   const b = BRANDS[brand], k = cfg.block, h = cfg.head;
-  let s = photoLayer(brand, 'portrait', W, H, cfg.place);
+  let s = (cfg.bg ? box(0, 0, W, H, '', `background:${cfg.bg}`) : '') + photoLayer(brand, 'portrait', W, H, cfg.place);
   if (cfg.veil) s += grad(W, H, veilCss(cfg.veil));
   s += headFit(b, { x: W * h.x, y: H * h.y, w: W * h.w, h: H * h.h, text: h.text ?? c.head, max: W * h.max, valign: 'center', ...(h.color ? { color: h.color } : {}), ...(h.accentColor ? { accentColor: h.accentColor } : {}) });
   const bandH = H * k.h, y0 = H - bandH, m = W * 0.07;
@@ -256,9 +276,9 @@ function photoTall(brand, W, H, c, cfg = PHOTO[brand].tall) {
 function photoSmall(brand, W, H, c, { name = null, list = null, head = null } = {}) {
   const cfg = PHOTO[brand].small, b = BRANDS[brand], k = cfg.block, h = cfg.head;
   const m = W * 0.07, bandH = H * k.h;
-  let s = photoLayer(brand, 'portrait', W, H, cfg.place);
+  let s = (cfg.bg ? box(0, 0, W, H, '', `background:${cfg.bg}`) : '') + photoLayer(brand, 'portrait', W, H, cfg.place);
   if (cfg.veil) s += grad(W, H, veilCss(cfg.veil));
-  s += headFit(b, { x: W * h.x, y: H * h.y, w: W * h.w, h: H * h.h, text: head ?? h.text ?? c.head, max: W * h.max, valign: 'center' });
+  s += headFit(b, { x: W * h.x, y: H * h.y, w: W * h.w, h: H * h.h, text: head ?? h.text ?? c.head, max: W * h.max, valign: 'center', ...(h.color ? { color: h.color } : {}), ...(h.accentColor ? { accentColor: h.accentColor } : {}) });
   s += box(0, H - bandH, W, bandH, '', `background:${k.bg}`);
   if (name) {
     s += fit({ x: m, y: H - bandH + bandH * 0.12, w: W * 0.58, h: bandH * 0.76, text: name, font: 'Archivo', weight: 800, stretch: '85%', color: k.ink, max: bandH * 0.4, lh: 1.05, valign: 'center' });
@@ -408,14 +428,16 @@ export const DESIGNS = {
     poster_abri: withPhoto('kamerkrap', 'portrait', (W, H, c) => photoTall('kamerkrap', W, H, c), (W, H, c) => hero(W, H, 'kamerkrap', c)),
     poster_vertical: withPhoto('kamerkrap', 'portrait', (W, H, c) => photoTall('kamerkrap', W, H, c), (W, H, c) => hero(W, H, 'kamerkrap', c)),
     billboard: withPhoto('kamerkrap', 'landscape', (W, H, c) => photoWide('kamerkrap', W, H, c), (W, H, c) => wide(W, H, 'kamerkrap', c)),
+    poster_small: withPhoto('kamerkrap', 'portrait', (W, H, c) => photoSmall('kamerkrap', W, H, c), (W, H, c) => hero(W, H, 'kamerkrap', { ...c, artH: 0.5 })),
   },
-  'kamerkrap-raam': { poster_vertical: withPhoto('kamerkrap', 'portrait', (W, H, c) => photoTall('kamerkrap', W, H, c), (W, H, c) => hero(W, H, 'kamerkrap', { ...c, artH: 0.46 })) },
+  'kamerkrap-raam': { poster_vertical: withPhoto('kamerkrap', 'portrait', (W, H, c) => photoTall('kamerkrap', W, H, c, PHOTO.kamerkrap.raam), (W, H, c) => hero(W, H, 'kamerkrap', { ...c, artH: 0.46 })) },
   'eierbal-express': {
     poster_abri: withPhoto('eierbal-express', 'portrait', (W, H, c) => photoTall('eierbal-express', W, H, c), (W, H, c) => hero(W, H, 'eierbal-express', c)),
     poster_vertical: withPhoto('eierbal-express', 'portrait', (W, H, c) => photoTall('eierbal-express', W, H, c), (W, H, c) => hero(W, H, 'eierbal-express', c)),
+    poster_small: withPhoto('eierbal-express', 'portrait', (W, H, c) => photoSmall('eierbal-express', W, H, c), (W, H, c) => hero(W, H, 'eierbal-express', { ...c, artH: 0.55 })),
   },
   'eierbal-express-stoep': { poster_vertical: withPhoto('eierbal-express', 'portrait', (W, H, c) => photoTall('eierbal-express', W, H, c), (W, H, c) => hero(W, H, 'eierbal-express', { ...c, artH: 0.48 })) },
-  'fiets-m-drin': { poster_vertical: (W, H, c) => hero(W, H, 'fiets-m-drin', c) },
+  'fiets-m-drin': { poster_vertical: (W, H, c) => hero(W, H, 'fiets-m-drin', c), poster_small: (W, H, c) => hero(W, H, 'fiets-m-drin', { ...c, artH: 0.46 }) },
   'fiets-m-drin-raam': { poster_vertical: (W, H, c) => hero(W, H, 'fiets-m-drin', { ...c, artH: 0.44 }) },
   'ome-loeks': {
     poster_abri: (W, H, c) => hero(W, H, 'ome-loeks', c),
@@ -426,6 +448,7 @@ export const DESIGNS = {
   grunnfit: {
     poster_abri: (W, H, c) => stack(W, H, 'grunnfit', { ...c, bg: '#0b0b0b', art: gfArt, logoInBand: true }),
     poster_vertical: (W, H, c) => stack(W, H, 'grunnfit', { ...c, bg: '#0b0b0b', art: gfArt, logoInBand: true }),
+    poster_small: (W, H, c) => stack(W, H, 'grunnfit', { ...c, bg: '#0b0b0b', art: gfArt, headH: 0.4, headW: 0.9 }),
     banner: (W, H, c) => banner(W, H, 'grunnfit', { ...c, decor: (w, h) => rainLines(w, h, { c: 'rgba(182,255,0,0.22)', n: 90, seed: 'gfb', len: 0.18 }), art: (x, y, w, h) => svg(x, y, w, h, cyclist.vb, cyclist.svg({ c: '#B6FF00', sw: 5 })) }),
   },
   'grunnfit-stoep': { poster_vertical: (W, H, c) => stack(W, H, 'grunnfit', { ...c, bg: '#0b0b0b', art: gfArt, logoInBand: true }) },
@@ -436,9 +459,11 @@ export const DESIGNS = {
   'eem-pay': {
     poster_abri: (W, H, c) => hero(W, H, 'eem-pay', c),
     poster_vertical: (W, H, c) => hero(W, H, 'eem-pay', c),
+    poster_small: (W, H, c) => hero(W, H, 'eem-pay', { ...c, artH: 0.5 }),
   },
   'grunn-fm': {
     poster_vertical: (W, H, c) => hero(W, H, 'grunn-fm', c),
+    poster_small: (W, H, c) => hero(W, H, 'grunn-fm', { ...c, artH: 0.46 }),
     flag: (W, H) => flag(W, H, 'grunn-fm', { bg: '#13294B', decor: (w, h) => box(0, h * 0.84, w, h * 0.16, '', 'background:#FF6A13') + svg(w * 0.14, h * 0.1, w * 0.72, w * 0.72, '0 0 100 100', `<circle cx="50" cy="50" r="44" fill="#FF6A13"/><text x="50" y="64" font-family="Anton" font-size="40" fill="#fff" text-anchor="middle">050</text>`) + svg(w * 0.08, h * 0.1, w * 0.84, w * 0.72, '0 0 120 100', '<g fill="none" stroke="#FF6A13" stroke-width="3" stroke-linecap="round"><path d="M112 30 A30 30 0 0 1 112 70"/><path d="M8 30 A30 30 0 0 0 8 70"/></g>'), head: 'GRUNN FM', ink: '#fff' }),
   },
   'gemeente-grunn': {
@@ -518,6 +543,13 @@ const doodle = {
   cup: `<g fill="none" stroke="${CHALK}" stroke-width="3" stroke-linecap="round"><path d="M30 20 H66 L62 52 H34 Z"/><path d="M66 26 C78 26 78 42 64 42"/><path d="M40 14 C38 8 44 6 42 2 M52 14 C50 8 56 6 54 2"/></g>`,
   glass: `<g fill="none" stroke="${CHALK}" stroke-width="3" stroke-linecap="round"><path d="M38 8 H62 L58 54 H42 Z"/><path d="M38 16 C44 10 56 10 62 16"/><path d="M62 22 C72 22 72 40 60 40"/></g>`,
   arrow: `<g fill="none" stroke="${CHALK}" stroke-width="3.2" stroke-linecap="round"><path d="M10 40 C30 10 60 50 88 22"/><path d="M76 18 L88 22 L84 34"/></g>`,
+  tag: `<g fill="none" stroke="${CHALK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 28 L46 6 H70 V30 L46 54 Z"/><circle cx="60" cy="18" r="3"/></g>`,
+  key: `<g fill="none" stroke="${CHALK}" stroke-width="3" stroke-linecap="round"><circle cx="30" cy="30" r="12"/><path d="M42 30 H82 M68 30 V42 M78 30 V40"/></g>`,
+  wrench: `<g fill="none" stroke="${CHALK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M28 48 L54 22 C48 12 58 4 68 8 L62 16 L66 22 L74 20 L78 28 C72 36 64 34 60 30 L34 54 Z"/></g>`,
+  gift: `<g fill="none" stroke="${CHALK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="24" width="44" height="30"/><path d="M24 24 H76 V16 H24 Z M50 16 V54 M50 16 C40 2 32 12 42 16 M50 16 C60 2 68 12 58 16"/></g>`,
+  bike: `<g fill="none" stroke="${CHALK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="38" r="13"/><circle cx="70" cy="38" r="13"/><path d="M30 38 L44 20 H62 L70 38 M44 20 L52 38 H30 M62 20 L58 14 H52"/></g>`,
+  soup: `<g fill="none" stroke="${CHALK}" stroke-width="3" stroke-linecap="round"><path d="M24 30 H76 C76 46 66 54 50 54 C34 54 24 46 24 30 Z"/><path d="M38 22 C34 16 42 14 38 8 M50 22 C46 16 54 14 50 8 M62 22 C58 16 66 14 62 8"/></g>`,
+  sun: `<g fill="none" stroke="${CHALK}" stroke-width="3" stroke-linecap="round"><circle cx="50" cy="30" r="12"/><path d="M50 6 V12 M50 48 V54 M26 30 H32 M68 30 H74 M33 13 L37 17 M63 43 L67 47 M67 13 L63 17 M37 43 L33 47"/></g>`,
   stars: `<g fill="${CHALK}"><path d="M20 30 l3 8 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1 z"/><path d="M50 14 l4 10 10 1 -8 7 3 10 -9 -5 -9 5 3 -10 -8 -7 10 -1 z"/><path d="M80 30 l3 8 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1 z"/></g>`,
 };
 const KRIJT = {
@@ -528,6 +560,16 @@ const KRIJT = {
   welkom: { font: 'Playfair Display', weight: 700, italic: true, seed: 35, art: doodle.stars },
   aanbieding: { font: 'Anton', seed: 36, upper: true, art: doodle.arrow },
   open: { font: 'Anton', seed: 37, headH: 0.34, bodyFont: 'Archivo', bodyWeight: 700, bodyStretch: '80%' },
+  korting: { font: 'Anton', seed: 38, upper: true, headH: 0.22, bodyFont: 'Anton', bodyStretch: '90%', art: doodle.tag, rule: 'M2 4 C40 8 60 2 98 6' },
+  nieuw: { font: 'Playfair Display', weight: 800, seed: 39, headH: 0.34, bodyFont: 'Playfair Display', bodyWeight: 400, art: doodle.stars },
+  sleutel: { font: 'Caveat Brush', seed: 40, art: doodle.key, headH: 0.32 },
+  repareren: { font: 'Archivo', weight: 900, stretch: '70%', upper: true, seed: 41, headH: 0.38, bodyFont: 'Caveat Brush', art: doodle.wrench },
+  cadeaubon: { font: 'Playfair Display', weight: 700, italic: true, seed: 42, headH: 0.34, bodyFont: 'Caveat Brush', art: doodle.gift },
+  zondag: { font: 'Anton', seed: 43, headH: 0.24, upper: true, bodyFont: 'Anton', bodyStretch: '85%', rule: 'M2 5 H98' },
+  fietsen: { font: 'Caveat Brush', seed: 44, art: doodle.bike, headH: 0.26 },
+  soep: { font: 'Playfair Display', weight: 800, seed: 45, headH: 0.36, art: doodle.soup },
+  terras: { font: 'Anton', seed: 46, headH: 0.3, art: doodle.sun, bodyFont: 'Caveat Brush' },
+  lunchtot: { font: 'Archivo', weight: 900, stretch: '70%', upper: true, seed: 47, headH: 0.24, bodyFont: 'Archivo', bodyWeight: 700, bodyStretch: '80%', rule: 'M2 5 H98' },
 };
 for (const [k, d] of Object.entries(KRIJT)) DESIGNS[`shop-krijt-${k}`] = { poster_vertical: (W, H, c) => chalkBoard(W, H, { ...d, head: c.head, body: c.body }) };
 

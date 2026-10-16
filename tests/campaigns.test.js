@@ -146,6 +146,15 @@ describe('public/campaigns.json (gegenereerd door scripts/build-ads.mjs)', () =>
     const brands = new Set(r.campaigns.map((c) => c.brand));
     for (const b of ['ptt', 'kamerkrap', 'eierbal-express', 'fiets-m-drin', 'ome-loeks', 'grunnfit', 'noordelijk-licht', 'eem-pay', 'grunn-fm', 'gemeente-grunn', 'kei', 'eierbal-festival', 'privacy-plus', 'ai-academy', 'fiets-vermist']) expect(brands.has(b), b).toBe(true);
   });
+  it('lantaarn: minstens 10 merken, PTT is niet dominant; winkel-krijtborden: minstens 8 passen bij winkels', () => {
+    const lantaarn = campaignsFor(json, 'lantaarn');
+    expect(new Set(lantaarn.map((c) => c.brand)).size).toBeGreaterThanOrEqual(10);
+    for (const c of lantaarn) expect(c.assets.poster_small, c.id).toBeTruthy();
+    const winkelKrijt = campaignsFor(json, 'stoepbord').filter((c) => c.category === 'shop' && (!c.shops?.length || c.shops.includes('winkel')));
+    expect(winkelKrijt.length).toBeGreaterThanOrEqual(8);
+    const horecaKrijt = campaignsFor(json, 'stoepbord').filter((c) => c.category === 'shop' && c.shops?.includes('horeca'));
+    expect(horecaKrijt.length).toBeGreaterThanOrEqual(7);
+  });
   it('§18: abri = PTT, KamerKrap, Eierbal Express, Ome Loeks, GrunnFit, EemPay; bouwhek = Gemeente Grunn', () => {
     expect(new Set(campaignsFor(json, 'abri').map((c) => c.brand))).toEqual(new Set(['ptt', 'kamerkrap', 'eierbal-express', 'ome-loeks', 'grunnfit', 'eem-pay']));
     expect(new Set(campaignsFor(json, 'bouwhek').map((c) => c.brand))).toEqual(new Set(['gemeente-grunn']));
