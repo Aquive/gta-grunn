@@ -14,7 +14,7 @@ const VALID = { huisgenoot: { from: '2026-09-01', to: '2027-06-30' }, bank: { to
 export const CAMPAIGNS = [
   // §3 PTT
   {
-    id: 'ptt', brand: 'ptt', name: 'Partij Tegen Tegenwind', category: 'fictional_politics', weight: 1.5,
+    id: 'ptt', brand: 'ptt', name: 'Partij Tegen Tegenwind', category: 'fictional_politics', weight: 1.8,
     slogan: 'Het is tijd dat de wind draait. Windkracht 3 is genoeg.', placements: ['abri', 'zuil', 'lantaarn', 'billboard', 'vlag'],
     areas: ['binnenstad', 'grote_markt'], tags: ['satire', 'politiek', ...fictief],
     copy: {
@@ -47,11 +47,12 @@ export const CAMPAIGNS = [
   // §4 KamerKrap
   {
     id: 'kamerkrap', brand: 'kamerkrap', name: 'KamerKrap', category: 'fictional_brand', weight: 1,
-    slogan: '6 m². € 895. Exclusief raam. Ruimte voor jouw ambities. Niet voor je meubels.', placements: ['abri', 'zuil', 'billboard'],
+    slogan: '6 m². € 895. Exclusief raam. Ruimte voor jouw ambities. Niet voor je meubels.', placements: ['abri', 'zuil', 'billboard', 'lantaarn'],
     areas: ['centrum', 'studentenbuurten'], tags: ['wonen', ...fictief],
     copy: {
       poster_abri: { head: '6 m². € 895.\n*Exclusief raam.*', sub: 'Ruimte voor jouw ambities.\nNiet voor je meubels.', kicker: 'Nu beschikbaar · Binnenstad' },
       poster_vertical: { head: '6 m². € 895.\n*Exclusief raam.*', sub: 'Ruimte voor jouw ambities.\nNiet voor je meubels.', kicker: 'Nu beschikbaar · Binnenstad' },
+      poster_small: { head: 'NU MET\n*DEUR.*', slogan: 'Nu met deur.' },
       billboard: { head: 'Klein\nwonen.\n*Groot*\n*betalen.*', sub: 'Studio’s vanaf 6 m². Wachtlijst: 9 jaar.', slogan: 'Klein wonen. Groot betalen.' },
     },
   },
@@ -63,10 +64,11 @@ export const CAMPAIGNS = [
   // §5 Eierbal Express
   {
     id: 'eierbal-express', brand: 'eierbal-express', name: 'Eierbal Express', category: 'fictional_brand', weight: 1,
-    slogan: 'Rond van buiten. Onverklaarbaar van binnen.', placements: ['abri', 'zuil'], areas: ['vismarkt', 'horeca'], tags: ['eten', ...fictief],
+    slogan: 'Rond van buiten. Onverklaarbaar van binnen.', placements: ['abri', 'zuil', 'lantaarn'], areas: ['vismarkt', 'horeca'], tags: ['eten', ...fictief],
     copy: {
       poster_abri: { head: 'ROND VAN BUITEN.\n*ONVERKLAARBAAR*\n*VAN BINNEN.*', sub: 'Eierbal Express. Warm, snel, mysterieus.' },
       poster_vertical: { head: 'ROND VAN BUITEN.\n*ONVERKLAARBAAR*\n*VAN BINNEN.*', sub: 'Eierbal Express. Warm, snel, mysterieus.' },
+      poster_small: { head: 'EEM EEN\n*EIERBAL.*', slogan: 'Eem een eierbal.' },
     },
   },
   {
@@ -77,8 +79,11 @@ export const CAMPAIGNS = [
   // §6 Fiets 'm D'r In
   {
     id: 'fiets-m-drin', brand: 'fiets-m-drin', name: "Fiets 'm D'r In", category: 'fictional_brand', weight: 1,
-    slogan: 'Gisteren nog van iemand anders. Vandaag jouw nieuwe tweedehands fiets.', placements: ['zuil'], areas: ['fietsenstallingen'], tags: ['fiets', ...fictief],
-    copy: { poster_vertical: { head: 'GISTEREN NOG\nVAN *IEMAND*\n*ANDERS.*', sub: 'Vandaag jouw nieuwe tweedehands fiets.' } },
+    slogan: 'Gisteren nog van iemand anders. Vandaag jouw nieuwe tweedehands fiets.', placements: ['zuil', 'lantaarn'], areas: ['fietsenstallingen'], tags: ['fiets', ...fictief],
+    copy: {
+      poster_vertical: { head: 'GISTEREN NOG\nVAN *IEMAND*\n*ANDERS.*', sub: 'Vandaag jouw nieuwe tweedehands fiets.' },
+      poster_small: { head: 'FIETS\nNODIG?\nEEM\n*KIJKEN.*', slogan: 'Fiets nodig? Eem kijken.' },
+    },
   },
   {
     id: 'fiets-m-drin-raam', brand: 'fiets-m-drin', name: "Fiets 'm D'r In", category: 'fictional_brand', weight: 1,
@@ -103,10 +108,11 @@ export const CAMPAIGNS = [
   // §8 GrunnFit
   {
     id: 'grunnfit', brand: 'grunnfit', name: 'GrunnFit', category: 'fictional_brand', weight: 1,
-    slogan: 'Tegenwind is onze personal trainer. Buiten trainen, binnen betalen.', placements: ['abri', 'zuil', 'spandoek'], areas: ['fietsroutes', 'winkelstraten'], tags: ['sport', ...fictief],
+    slogan: 'Tegenwind is onze personal trainer. Buiten trainen, binnen betalen.', placements: ['abri', 'zuil', 'spandoek', 'lantaarn'], areas: ['fietsroutes', 'winkelstraten'], tags: ['sport', ...fictief],
     copy: {
       poster_abri: { head: 'TEGENWIND\nIS ONZE\n*PERSONAL*\n*TRAINER.*', band: 'BUITEN TRAINEN, BINNEN BETALEN.' },
       poster_vertical: { head: 'TEGENWIND\nIS ONZE\n*PERSONAL*\n*TRAINER.*', band: 'BUITEN TRAINEN, BINNEN BETALEN.' },
+      poster_small: { head: 'LEG DAY?\n*FIETS NAAR*\n*HUIS.*', slogan: 'Leg day? Fiets naar huis.' },
       banner: { head: 'GEEN EXCUSES.\n*WEL TEGENWIND.*', slogan: 'Geen excuses. Wel tegenwind.' },
     },
   },
@@ -127,18 +133,20 @@ export const CAMPAIGNS = [
   // §10 EemPay
   {
     id: 'eem-pay', brand: 'eem-pay', name: 'EemPay', category: 'fictional_brand', weight: 1,
-    slogan: 'Betaal later. Of nooit. Je toekomstige zelf regelt het wel.', placements: ['abri', 'zuil'], areas: ['winkelstraten'], tags: ['fintech', ...fictief],
+    slogan: 'Betaal later. Of nooit. Je toekomstige zelf regelt het wel.', placements: ['abri', 'zuil', 'lantaarn'], areas: ['winkelstraten'], tags: ['fintech', ...fictief],
     copy: {
       poster_abri: { head: 'Betaal later.\n*Of nooit.*', sub: 'EemPay. Je toekomstige zelf\nregelt het wel.' },
       poster_vertical: { head: 'Betaal later.\n*Of nooit.*', sub: 'EemPay. Je toekomstige zelf\nregelt het wel.' },
+      poster_small: { head: 'EEM\n*SCANNEN.*', slogan: 'Eem scannen.' },
     },
   },
   // §11 Grunn FM 050
   {
     id: 'grunn-fm', brand: 'grunn-fm', name: 'Grunn FM 050', category: 'fictional_brand', weight: 1,
-    slogan: 'De enige zender zonder Randstadnieuws. Altijd eem luisteren.', placements: ['zuil', 'vlag'], areas: ['hele_stad'], tags: ['radio', ...fictief],
+    slogan: 'De enige zender zonder Randstadnieuws. Altijd eem luisteren.', placements: ['zuil', 'vlag', 'lantaarn'], areas: ['hele_stad'], tags: ['radio', ...fictief],
     copy: {
       poster_vertical: { head: 'DE ENIGE ZENDER\nZONDER *RANDSTAD-*\n*NIEUWS.*', sub: 'Grunn FM 050. Altijd eem luisteren.' },
+      poster_small: { head: 'ALTIJD\nEEM\n*LUISTEREN.*', slogan: 'Altijd eem luisteren.' },
       flag: { slogan: 'Grunn FM 050' },
     },
   },
@@ -254,7 +262,17 @@ function SHOP_ITEMS() {
     ['borrel', 'Borrel', ['horeca'], 'Borrel!', 'Bitterballen\nSpeciaalbier van de tap\nvanaf 16 uur'],
     ['welkom', 'Welkom', [], 'Welkom!', 'Kom gerust\nbinnen kijken', 0.6],
     ['aanbieding', 'Aanbieding', ['winkel'], 'Vandaag', '2e artikel\nhalve prijs'],
-    ['open', 'Open', [], 'OPEN', 'di–za 10–18\nzo 12–17'],
+    ['open', 'Open', [], 'OPEN', 'di–za 10–18\nzo 12–17', 0.6],
+    ['korting', 'Vandaag -20%', ['winkel'], 'Vandaag', '–20%\nop alles'],
+    ['nieuw', 'Nieuwe collectie', ['winkel'], 'Nieuwe\ncollectie', 'binnen!'],
+    ['sleutel', 'Sleutel bijmaken', ['winkel'], 'Sleutel\nbijmaken?', 'Vraag binnen'],
+    ['repareren', 'Wij repareren ook', ['winkel'], 'Wij\nrepareren\nook', 'vraag naar de\nmogelijkheden'],
+    ['cadeaubon', 'Cadeaubonnen', ['winkel'], 'Cadeau-\nbonnen', 'verkrijgbaar\nvanaf € 10'],
+    ['zondag', 'Zondag open', [], 'Zondag open', '12–17 uur'],
+    ['fietsen', 'Fietsen stallen', [], 'Fietsen', 'stallen graag\naan de zijkant', 0.7],
+    ['soep', 'Soep van de dag', ['horeca'], 'Soep van\nde dag', 'tomaat · erwten\n€ 6,50'],
+    ['terras', 'Terras open', ['horeca'], 'Terras\nopen', 'zolang de zon schijnt'],
+    ['lunchtot', 'Lunch tot 15:00', ['horeca'], 'Lunch', 'tot 15:00 uur\ndaarna borrel'],
   ].map(([k, name, shops, head, body, weight = 1]) => ({ k: `krijt-${k}`, name, shops, head, body, weight, placement: 'stoepbord' }));
   const raam = [
     ['sale', 'Sale', ['winkel'], 'SALE', 'tot –50%\nop = op'],

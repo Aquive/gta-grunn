@@ -21,6 +21,8 @@ const QUALITY = { billboard: 0.86, banner: 0.88, poster_abri: 0.88, poster_verti
 
 /** WebP-kwaliteit voor ontwerpen met een foto-achtergrond (omvang). */
 const PHOTO_QUALITY = 0.8;
+/** Winkel-eigen uitingen (krijt/papierkorrel) worden in het spel op ≈ 190 px getoond: lage kwaliteit scheelt veel omvang. */
+const SHOP_QUALITY = 0.3;
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));
 const only = typeof args.only === 'string' ? new Set(args.only.split(',')) : null;
@@ -90,7 +92,7 @@ html,body{margin:0;padding:0;background:#fff;-webkit-font-smoothing:antialiased}
       }, { html, W, H });
       await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]));
       const png = await page.screenshot({ type: 'png', clip: { x: 0, y: 0, width: W, height: H } });
-      const webp = Buffer.from(await page.evaluate(([b64, q]) => window.toWebp(b64, q), [png.toString('base64'), (html.includes('data-photo') ? PHOTO_QUALITY : QUALITY[format])]), 'base64');
+      const webp = Buffer.from(await page.evaluate(([b64, q]) => window.toWebp(b64, q), [png.toString('base64'), (html.includes('data-photo') ? PHOTO_QUALITY : c.category === 'shop' ? SHOP_QUALITY : QUALITY[format])]), 'base64');
       await mkdir(join(OUT, c.id), { recursive: true });
       await writeFile(join(OUT, c.id, `${format}.webp`), webp);
       if (pngDir) await writeFile(join(pngDir, `${c.id}__${format}.png`), png);

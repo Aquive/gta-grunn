@@ -37,13 +37,13 @@ export const photoFor = (brand, kind) => registry.get(`${brand}/${kind}`) ?? nul
 /**
  * Plaatsing (px, in het vak W × H) van een foto van sw × sh zo dat hij het vak volledig dekt (cover). Het brandpunt
  * (fx, fy ∈ 0..1 in de foto) komt op (px, py ∈ 0..1 in het vak); `zoom` ≥ 1 vergroot boven de cover-schaal. De
- * foto schuift nooit buiten het vak (geclampt).
+ * foto schuift nooit buiten het vak (geclampt); met `freeY` mag hij verticaal wel verschuiven (de ontwerper vult de rest).
  */
-export function placePhoto(sw, sh, W, H, { fx = 0.5, fy = 0.5, px = 0.5, py = 0.5, zoom = 1 } = {}) {
+export function placePhoto(sw, sh, W, H, { fx = 0.5, fy = 0.5, px = 0.5, py = 0.5, zoom = 1, freeY = false } = {}) {
   const scale = Math.max(W / sw, H / sh) * Math.max(1, zoom);
   const w = sw * scale, h = sh * scale;
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  return { left: clamp(px * W - fx * w, W - w, 0), top: clamp(py * H - fy * h, H - h, 0), width: w, height: h };
+  return { left: clamp(px * W - fx * w, W - w, 0), top: freeY ? py * H - fy * h : clamp(py * H - fy * h, H - h, 0), width: w, height: h };
 }
 
 /** HTML van de achtergrondfoto; leeg als er geen foto is. `data-photo` markeert het ontwerp voor de webp-kwaliteit. */
