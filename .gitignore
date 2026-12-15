@@ -12,3 +12,7 @@ public/photo-facades/
 
 # Abri-posters: alleen de geconverteerde versie (webp/jpg) in git, niet het origineel
 public/abri/ptt-tegenwind.png
+
+# macOS en lokale logs
+.DS_Store
+.superpowers/devserver.log
