@@ -1,7 +1,11 @@
 # GTA Grunn
 
-Browser-GTA in Groningen (three.js): rijd, loop en stap in auto's in de binnenstad, met een corridor via het
-Hoendiep naar Hoogkerk. Straten, panden en monumenten komen uit open data.
+Browser-GTA in Groningen (three.js): rijd, loop en stap in auto's in de binnenstad.
+Straten, panden en monumenten komen uit open data.
+
+> **Proof of concept.** Dit project is een experiment: hoe ver kom je met alleen open data (OpenStreetMap,
+> 3D BAG, PDOK, gemeente Groningen, Wikidata en meer) bij het nabouwen van een herkenbare stad in de browser?
+> Het is geen af spel; verwacht ruwe randen, ontbrekende delen en veranderingen.
 
 ## Draaien
 
@@ -14,8 +18,8 @@ in `package.json` en daarna `npm run build:city`.
 Besturing: WASD/pijltjes, Shift rennen, E in-/uitstappen (ook andere auto's), K grote kaart, R respawn,
 ` of F3 fps-teller, muis slepen = camera.
 
-Handige URL-parameters: `?x=&z=&h=` startpositie (m t.o.v. Grote Markt; station: `?x=-196.5&z=870&h=3.14`,
-Hoogkerk: `?x=-4386.5&z=112.4`), `?time=night`, `?weather=rain`, `?horse=1`, `?photos=1`, `?stats=1`.
+Handige URL-parameters: `?x=&z=&h=` startpositie (m t.o.v. Grote Markt; station: `?x=-196.5&z=870&h=3.14`),
+`?time=night`, `?weather=rain`, `?horse=1`, `?photos=1`, `?stats=1`.
 
 ## Ontwikkelen
 
@@ -47,7 +51,7 @@ zet ze in `.gitignore`.
 |---|---|---|
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | wegen, straatnamen, water, groen, pleinen, bomen, winkels/horeca, gevel- en daktags, bewegwijzering (`destination`, `rcn_ref`, `guidepost`) | ODbL |
 | [3D BAG](https://3dbag.nl/) (TU Delft) | pandvormen, hoogtes en dakvormen | CC BY 4.0 |
-| BAG via [PDOK](https://www.pdok.nl/) (Kadaster) | gebruiksdoel per pand (wonen/winkel/kantoor); BAG-panden Hoogkerk | CC0 |
+| BAG via [PDOK](https://www.pdok.nl/) (Kadaster) | gebruiksdoel per pand (wonen/winkel/kantoor) | CC0 |
 | [AHN4](https://www.ahn.nl/) via PDOK (WCS dtm_05m/dsm_05m) | kadehoogte boven het water, talud of kademuur, brugdekhoogtes (`npm run fetch:ahn`, cache in `.cache/ahn/`) | CC0 |
 | [Bomen gemeente Groningen](https://data.overheid.nl/dataset/2aa46314-58cd-432f-844f-891bd9d38bb2) (WFS maps.groningen.nl) | boompositie, soort, hoogteklasse en monumentale status (`npm run fetch:bomen`, cache in `.cache/bomen/`) | CC BY 4.0 |
 | [Openbare verlichting en parkeervakken](https://data.overheid.nl/dataset/groningen-openbare-verlichting-gemeente-groningen), containers, fonteinen, laadpalen, parkeerautomaten, bruggen en parkeervakken gemeente Groningen (WFS maps.groningen.nl) | lantaarnpalen (alleen soort Lichtmast), ondergrondse afvalcontainers, fonteinen, laadpalen en parkeerautomaten op hun echte plek; bruggen: naam, soort (bascule/draai/ophaal/klap) en doorvaarthoogte voor het infokaartje en het brugmodel (`npm run fetch:gemeente-objecten`, cache in `.cache/gemeente-objecten/`); ook de parkeervakken: type (betaald, vergunning, gehandicapten, elektrisch, laden/lossen, taxi) en soort (langs, haaks, visgraat) voor vakmarkering en auto's in de vakken (`npm run fetch:parkeervakken` → `public/parkeervakken.json`, cache in `.cache/parkeervakken/`) | CC BY 4.0 |
@@ -71,8 +75,8 @@ De bronnenlijst staat ook in het spel (Esc-menu).
 
 ## Licentie
 
-© 2026 Akif Gumussu. De code en eigen assets van GTA Grunn vallen onder
-[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.nl): je mag het
-delen en aanpassen, mits je de oorspronkelijke maker vermeldt (Akif Gumussu, "GTA Grunn",
-met een link naar deze repo) en het niet commercieel gebruikt. Data en assets van derden
-houden hun eigen licentie (zie *Bronnen* hierboven). Volledige tekst: [LICENSE](LICENSE).
+© 2026 Akif Gumussu. GTA Grunn valt onder de [GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.html)
+(AGPL-3.0): je mag het gebruiken, aanpassen en delen, ook commercieel, mits je de copyrightvermelding
+behoudt en je aangepaste versie onder dezelfde licentie met broncode beschikbaar stelt. Dat geldt ook als je
+het alleen online laat draaien. Data en assets van derden houden hun eigen licentie (zie *Bronnen* hierboven).
+Volledige tekst: [LICENSE](LICENSE).
