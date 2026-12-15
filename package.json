@@ -70,7 +70,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "CC-BY-NC-4.0",
   "type": "module",
   "dependencies": {
     "three": "^0.186.1"

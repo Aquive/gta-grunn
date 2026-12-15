@@ -68,3 +68,11 @@ zet ze in `.gitignore`.
 | Eigen ontwerp (`scripts/build-ads.mjs`, `scripts/ads/`) | alle reclameposters, merken en partijen (fictief) in `public/ads/` en `public/campaigns.json` | CC0 |
 
 De bronnenlijst staat ook in het spel (Esc-menu).
+
+## Licentie
+
+© 2026 Akif Gumussu. De code en eigen assets van GTA Grunn vallen onder
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.nl): je mag het
+delen en aanpassen, mits je de oorspronkelijke maker vermeldt (Akif Gumussu, "GTA Grunn",
+met een link naar deze repo) en het niet commercieel gebruikt. Data en assets van derden
+houden hun eigen licentie (zie *Bronnen* hierboven). Volledige tekst: [LICENSE](LICENSE).
