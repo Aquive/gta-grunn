@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { GPU_ARGS } from '/Users/akif/boxes/other-projects/gta-grun/scripts/lib/browserArgs.mjs';
+import { GPU_ARGS } from '../../scripts/lib/browserArgs.mjs';
 import {writeFileSync} from 'fs';
 const b = await chromium.launch({ args: GPU_ARGS });
 const p = await b.newPage({ viewport: { width: 800, height: 450 } });
@@ -15,6 +15,6 @@ const r = await p.evaluate(()=>{
    propKeys: Object.keys(c.props||{}).slice(0,5), props0: Array.isArray(c.props)?c.props[0]:null,
   };
 });
-writeFileSync('/private/tmp/claude-501/s/probe2.json', JSON.stringify(r));
+writeFileSync(new URL('probe2.json', import.meta.url), JSON.stringify(r));
 console.log(r.blds.length, r.roads.length, r.propKeys, JSON.stringify(r.props0), JSON.stringify(r.trees));
 await b.close();

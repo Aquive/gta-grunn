@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { GPU_ARGS } from '/Users/akif/boxes/other-projects/gta-grun/scripts/lib/browserArgs.mjs';
+import { GPU_ARGS } from '../../scripts/lib/browserArgs.mjs';
 const b = await chromium.launch({ args: GPU_ARGS });
 const p = await b.newPage({ viewport: { width: 800, height: 450 } });
 await p.goto('http://localhost:5204/?debug=1', { timeout: 180000 });

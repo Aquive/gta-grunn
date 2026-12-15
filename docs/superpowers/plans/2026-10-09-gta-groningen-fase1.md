@@ -67,7 +67,7 @@ scripts/screenshots.mjs       Playwright-screenshots
 - [ ] **Step 1: npm-project aanmaken en dependencies installeren**
 
 ```bash
-cd /Users/akif/boxes/other-projects/gta-grun
+cd gta-grun
 npm init -y >/dev/null
 npm pkg set type=module
 npm pkg set scripts.dev="vite" scripts.build="vite build" scripts.preview="vite preview" scripts.test="vitest run" scripts.build:city="node scripts/build-city.mjs" scripts.screenshots="node scripts/screenshots.mjs"

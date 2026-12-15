@@ -3,9 +3,7 @@
 # screenshots.mjs-conflicten = beide houden. Gebruik: .superpowers/merge-wt.sh <naam> "<omschrijving>"
 set -u
 N=$1; MSG=$2; T=$(mktemp -d)
-MSGFULL="merge: $MSG (wt/$N)
-
-Claude-Session: https://claude.ai/code/session_01Sfwi6jocc7hzKis4enA2AS"
+MSGFULL="merge: $MSG (wt/$N)"
 git checkout -- public/changelog.json 2>/dev/null
 OVER=$(comm -12 <(git diff --name-only fase1...wt/$N | sort) <(git diff --name-only | sort))
 for f in $OVER; do mkdir -p "$T/$(dirname $f)"; cp "$f" "$T/$f.wip"; git show HEAD:"$f" > "$T/$f.base"; git checkout -- "$f"; done
