@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
-import { tileBbox, tileTouchesPolygon, parseBbox, normalizeRecord, request, fetchTile, collect, missingIds, coverageStats, ACCEPTANCE_IDS, TokenError } from '../src/lib/mapillaryFetch.js';
+import { tileBbox, tileCount, tileTouchesPolygon, parseBbox, normalizeRecord, request, fetchTile, collect, missingIds, coverageStats, ACCEPTANCE_IDS, TokenError } from '../src/lib/mapillaryFetch.js';
 import { DIEPENRING, inDiepenring, diepenringLonLat } from '../src/lib/diepenring.js';
 import { project } from '../src/lib/coords.js';
 
@@ -20,6 +20,9 @@ describe('tileBbox', () => {
     const t = tileBbox({ minLon: 0, minLat: 0, maxLon: 0.003, maxLat: 0.001 }, 0.002);
     expect(t).toHaveLength(2);
     expect(t[1].maxLon).toBeCloseTo(0.003);
+  });
+  it('telt een groot raster zonder tegelobjecten te maken', () => {
+    expect(tileCount({ minLon: 1, minLat: 2, maxLon: 3, maxLat: 4 }, 0.0005)).toBe(16_000_000);
   });
   it('weigert ongeldige bbox', () => {
     expect(() => parseBbox('1,2,3')).toThrow();
@@ -90,6 +93,11 @@ describe('fetchTile / collect', () => {
     expect(s.panoPct).toBe(20);
     expect(s.creators).toBe(5);
     expect(s.from).toBe('2020-04-11');
+  });
+
+  it('neemt quality_score mee als het een geldig getal is', () => {
+    expect(normalizeRecord({ id: 1, quality_score: 0.73 }).quality_score).toBe(0.73);
+    expect(normalizeRecord({ id: 2, quality_score: null }).quality_score).toBeNull();
   });
 });
 

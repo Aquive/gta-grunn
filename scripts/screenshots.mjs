@@ -172,6 +172,15 @@ const spots = [
   // Echte gevelfoto's uit Mapillary (taak 47): telkens met (na) en zonder (voor, ?photos=0); data lokaal, niet in git
   ...[['grotemarkt', '?cam=166,136&from=e&d=13&y=4'], ['vismarkt', '?cam=-30,212&from=nw&d=26&y=7'], ['oude-ebbinge', '?cam=-5,-227&from=sw&d=7&y=2.5'], ['herestraat', '?cam=160,492&from=w&d=11&y=3']]
     .flatMap(([n, q]) => [{ name: `foto-${n}`, query: q, wait: 2500 }, { name: `foto-${n}-voor`, query: `${q}&photos=0`, wait: 1000 }]),
+  // Automatische Mapillary-reviewset: vaste voor/na-camera's voor de tien-gebouwenproef.
+  ...[
+    ['review-roling', '?cam=-128,26&from=ne&d=15&y=7&ly=8'],
+    ['review-calmershuis', '?cam=-136.5,10.7&from=ne&d=14&y=6&ly=7'],
+    ['review-dudok', '?cam=-34.4,-334.7&from=nw&d=13&y=4&ly=2.7'],
+  ].flatMap(([n, q]) => [
+    { name: `${n}-foto`, query: `${q}&photos=1&photoSet=gebouwen-test-10`, wait: 2500, click: '#whatsnew-panel .wn-title' },
+    { name: `${n}-generator`, query: `${q}&photos=0`, wait: 1000, click: '#whatsnew-panel .wn-title' },
+  ]),
   // Poeleplein: terrasblok in het midden, terrassen langs de gevels (lib/terrace.js); avond met gloeiende heaters
   { name: 'poeleplein-terras', query: '?cam=292,116&from=e&d=28&y=7&ly=1', click: '#whatsnew-panel .wn-title' },
   { name: 'poeleplein-terras-avond', query: '?cam=290,117&from=w&d=30&y=4&ly=1&time=evening', click: '#whatsnew-panel .wn-title' },
@@ -196,7 +205,11 @@ async function waitForServer(timeoutMs = 15000) {
   throw new Error('dev-server startte niet binnen 15 s');
 }
 
-const server = spawn('npx', ['vite', '--port', PORT, '--strictPort'], { stdio: 'ignore' });
+// Previewmodus gebruikt de reeds gebouwde dist/ zonder duizenden file-watchers (handig bij grote gegenereerde caches).
+const serverArgs = process.env.SCREENSHOT_PREVIEW === '1'
+  ? ['vite', 'preview', '--port', PORT, '--strictPort']
+  : ['vite', '--port', PORT, '--strictPort'];
+const server = spawn('npx', serverArgs, { stdio: 'ignore' });
 let browser;
 try {
   await waitForServer();

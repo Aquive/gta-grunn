@@ -5,6 +5,7 @@ import { createCamera } from './photoCamera.js';
 export const META_FIELDS = [
   'id', 'geometry', 'computed_geometry', 'computed_compass_angle', 'computed_rotation', 'computed_altitude', 'camera_parameters',
   'camera_type', 'width', 'height', 'captured_at', 'sequence', 'creator', 'is_pano',
+  'quality_score',
 ].join(',');
 
 export const CAMERA_HEIGHT = { car: 2.0, walk: 1.6 };
@@ -19,6 +20,7 @@ export function metaRecord(raw) {
     id: String(raw.id), x, z, alt: raw.computed_altitude ?? null, rot: raw.computed_rotation, cp,
     type: raw.camera_type ?? 'perspective', w: raw.width, h: raw.height, t: raw.captured_at ?? null,
     seq: raw.sequence ?? null, creator: raw.creator?.username ?? raw.creator?.id ?? null, pano: !!raw.is_pano,
+    quality: Number.isFinite(raw.quality_score) && raw.quality_score > 0 ? raw.quality_score : null,
   };
 }
 

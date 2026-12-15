@@ -4,6 +4,7 @@ import { pointInPolygon, segmentsIntersect } from './polygon.js';
 export const FIELDS = [
   'id', 'geometry', 'computed_geometry', 'compass_angle', 'computed_compass_angle', 'captured_at', 'is_pano',
   'camera_type', 'creator', 'sequence', 'thumb_1024_url', 'thumb_2048_url', 'thumb_original_url',
+  'quality_score',
 ].join(',');
 export const API = 'https://graph.mapillary.com/images';
 export const PAGE_LIMIT = 2000;
@@ -31,6 +32,14 @@ export const bboxOfLonLat = (ring) => ({
   minLon: Math.min(...ring.map((p) => p[0])), maxLon: Math.max(...ring.map((p) => p[0])),
   minLat: Math.min(...ring.map((p) => p[1])), maxLat: Math.max(...ring.map((p) => p[1])),
 });
+
+/** Aantal rastertegels zonder eerst (mogelijk miljoenen) tegelobjecten te alloceren. */
+export function tileCount(b, step = 0.002) {
+  const eps = 1e-9;
+  const cols = Math.max(0, Math.ceil((b.maxLon - b.minLon - eps) / step));
+  const rows = Math.max(0, Math.ceil((b.maxLat - b.minLat - eps) / step));
+  return cols * rows;
+}
 
 /** Raakt de tegel de polygoon (ring van [lon,lat])? */
 export function tileTouchesPolygon(t, ring) {
@@ -68,6 +77,7 @@ export function normalizeRecord(raw) {
     thumb_1024_url: raw.thumb_1024_url ?? null,
     thumb_2048_url: raw.thumb_2048_url ?? null,
     thumb_original_url: raw.thumb_original_url ?? null,
+    quality_score: Number.isFinite(raw.quality_score) ? raw.quality_score : null,
     lon: g?.coordinates?.[0] ?? null,
     lat: g?.coordinates?.[1] ?? null,
     license: LICENSE,
@@ -133,6 +143,12 @@ export async function fetchTile(tile, opts, depth = 0) {
  * 0,0005 gaf 4991 voor hetzelfde gebied; bij 0,002 misten de 5 acceptatiebeelden). Daarom is de standaardtegel 0,0005.
  * Verzamel alle tegels, ontdubbel op id, filter optioneel op polygoon (ring van [lon,lat]). */
 export async function collect({ bbox, polygon = null, step = 0.0005, opts, onTile = () => {}, maxTiles = 1500, concurrency = 4 }) {
+  const estimated = tileCount(bbox, step);
+  // Zonder polygoon is dit exact. Met polygoon mag de precieze filtering nog reduceren, maar een bbox die ordes
+  // groter is dan de limiet wordt vooraf geweigerd om geheugenuitputting door tileBbox te voorkomen.
+  if ((!polygon && estimated > maxTiles) || (polygon && estimated > maxTiles * 10)) {
+    throw new Error(`Te groot gebied: circa ${estimated} tegels (max ${maxTiles}). Verklein de bbox of geef --max-tiles.`);
+  }
   let tiles = tileBbox(bbox, step);
   if (polygon) tiles = tiles.filter((t) => tileTouchesPolygon(t, polygon));
   if (tiles.length > maxTiles) throw new Error(`Te groot gebied: ${tiles.length} tegels (max ${maxTiles}). Verklein de bbox of geef --max-tiles.`);

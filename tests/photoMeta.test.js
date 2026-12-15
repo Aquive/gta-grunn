@@ -9,8 +9,8 @@ const raw = (id, seq, t, lonOff, alt) => ({
 
 describe('metaRecord', () => {
   it('neemt pose en intrinsics over', () => {
-    const r = metaRecord(raw(1, 's', 0, 0, 1));
-    expect(r).toMatchObject({ id: '1', seq: 's', w: 4000, creator: 'u', pano: false });
+    const r = metaRecord({ ...raw(1, 's', 0, 0, 1), quality_score: 0.81 });
+    expect(r).toMatchObject({ id: '1', seq: 's', w: 4000, creator: 'u', pano: false, quality: 0.81 });
     expect(r.x).toBeCloseTo(0); expect(r.z).toBeCloseTo(0);
   });
   it('null zonder rotatie of camera_parameters', () => {

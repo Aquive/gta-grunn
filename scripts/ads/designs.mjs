@@ -250,7 +250,7 @@ export const PHOTO = {
       place: { fx: 0.5, fy: 0.5, px: 0.5, py: 0.55, zoom: 1.12 },
       veil: { rgb: '0,0,0', stops: [[0, 0.55], [22, 0.25], [34, 0]] },
       head: { x: 0.06, w: 0.88, y: 0.035, h: 0.24, max: 0.17, color: '#FFF3DC', accentColor: '#F5B400' },
-      block: { h: 0.16, bg: '#F5B400', ink: '#9B1C1C', text: 'sub', font: 'body', logo: { ink: '#9B1C1C' }, logoK: 0.55, textW: 0.46 },
+      block: { h: 0.16, bg: '#9B1C1C', ink: '#FFF3DC', text: 'sub', font: 'body', logo: { ink: '#FFF3DC' }, logoK: 0.55, textW: 0.46 },
     },
   },
 };

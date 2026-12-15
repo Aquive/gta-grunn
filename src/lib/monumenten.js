@@ -19,7 +19,7 @@ const FRONT_RE = /\bvoorgevel\b/i;
 /** "voormalige trapgevel", "tegen de trapgevel van nr 5": niet de gevel van dit pand. */
 const NOT_THIS_RE = /\b(?:voormalige?|vroegere?)\s+\w*(?:gevel|top)\b|\bvroeger\s+\w+\s+door\s+(?:een|de)\s+\w*(?:gevel|top)\b|\b(?:tegen|naast|van)\s+(?:de|het)\s+\w*(?:gevel|top)\s+van\s+(?:nr|nummer|het\s+buurpand)\b/gi;
 const MATERIAL_TABLE = [
-  ['zandsteen', /\bzandsteen(?:en)?\b|\bbentheimer\b/i],
+  ['zandsteen', /\bzandsteen\b|\bzandstenen\b|\bbentheimer\b/i],
   ['pleister', /\bgepleisterd|\bpleister|\bstuc(?:werk|omlijsting)?\b|\bgestucte?\b/i],
   ['natuursteen', /\bnatuursteen|\bnatuurstenen|\bhardsteen|\bhardstenen|\bmergel/i],
 ];

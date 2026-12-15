@@ -1,6 +1,7 @@
 // Automatische fotogevels uit Mapillary (taak 47): metadata -> straatgevels -> beeldselectie -> download -> projectie,
 // uitlijning, maskers, fusie -> kwaliteitspoort -> atlassen + index in public/photo-facades/ (gitignored).
-//   node scripts/photo-facades.mjs --area pilot|diepenring [--stage all|meta|select|download|build] [--limit n] [--debug n]
+//   node scripts/photo-facades.mjs --area pilot|diepenring [--stage all|meta|select|download|build] [--limit n]
+//     [--buildings BAG-ID,BAG-ID] [--output map] [--run naam] [--debug n]
 // Token alleen uit MAPILLARY_ACCESS_TOKEN / .env.local (zie mapillary-fetch.mjs); nooit gelogd. Alle netwerkdata in .cache/mapillary/.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,12 +34,45 @@ const AREAS = {
 };
 
 function args(argv) {
-  const a = { area: 'pilot', stage: 'all', limit: Infinity, debug: 0 };
+  const a = { area: 'pilot', stage: 'all', limit: Infinity, debug: 0, buildings: [], output: null, run: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i].replace(/^--/, '');
-    a[k] = ['limit', 'debug'].includes(k) ? Number(argv[++i]) : argv[++i];
+    const value = argv[++i];
+    if (value == null) throw new Error(`Waarde ontbreekt voor --${k}`);
+    if (['limit', 'debug'].includes(k)) a[k] = Number(value);
+    else if (k === 'buildings') a.buildings = value.split(',').map((id) => id.trim()).filter(Boolean);
+    else if (['area', 'stage', 'output', 'run'].includes(k)) a[k] = value;
+    else throw new Error(`Onbekende optie --${k}`);
   }
   return a;
+}
+
+export function filterBuildings(sel, ids) {
+  if (!ids?.length) return sel;
+  const wanted = new Set(ids.map(String));
+  return { ...sel, facades: sel.facades.filter((f) => wanted.has(String(f.id))) };
+}
+
+export function applyQualityScores(sel, recs, scores, { minimum = 0.35, maximumAngle = 40 } = {}) {
+  const byId = new Map(recs.map((r) => [String(r.id), r]));
+  for (const [id, quality] of scores) {
+    const rec = byId.get(String(id));
+    if (rec) rec.quality = Number.isFinite(quality) && quality > 0 ? quality : null;
+  }
+  return {
+    ...sel,
+    facades: sel.facades.map((f) => ({
+      ...f,
+      picks: f.picks
+        .map((p) => {
+          const quality = byId.get(String(p.id))?.quality ?? null;
+          const qualityWeight = quality == null ? 1 : 0.5 + quality * 0.5;
+          return { ...p, quality, score: p.score * qualityWeight };
+        })
+        .filter((p) => (p.quality == null || p.quality >= minimum) && (!Number.isFinite(p.angle) || p.angle <= maximumAngle))
+        .sort((a, b) => b.score - a.score || String(a.id).localeCompare(String(b.id))),
+    })),
+  };
 }
 
 export function inArea(area, x, z, margin = 0) {
@@ -177,6 +211,28 @@ function stageSelect(area, recs, city, positions) {
   return result;
 }
 
+// Quality score is nieuwere Mapillary-metadata. Bestaande tegelcaches missen dit veld; verrijk daarom alleen de
+// daadwerkelijk geselecteerde beelden. Zo blijft een kleine gebouwenpilot snel en wordt de volledige cache herbruikbaar.
+async function stageQuality(sel, recs) {
+  const file = path.join(CACHE, 'quality-scores.json');
+  let saved = {};
+  if (fs.existsSync(file)) {
+    try { saved = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { saved = {}; }
+  }
+  const ids = [...new Set(sel.facades.flatMap((f) => f.picks.map((p) => String(p.id))))].sort();
+  const missing = ids.filter((id) => !Object.hasOwn(saved, id));
+  await pool(missing, 3, async (id) => {
+    const body = await api(`https://graph.mapillary.com/${id}?fields=quality_score`);
+    saved[id] = Number.isFinite(body.quality_score) ? body.quality_score : null;
+  });
+  if (missing.length) fs.writeFileSync(file, JSON.stringify(saved));
+  const scores = new Map(ids.map((id) => [id, saved[id]]));
+  const enriched = applyQualityScores(sel, recs, scores);
+  const rejected = sel.facades.reduce((n, f, i) => n + f.picks.length - enriched.facades[i].picks.length, 0);
+  console.log(`quality: ${ids.length} beelden, ${missing.length} nieuw opgevraagd, ${rejected} op kwaliteit/kijkhoek afgewezen`);
+  return enriched;
+}
+
 // ---------- 3. downloads: thumbs + detecties ----------
 async function stageDownload(area, sel) {
   const ids = [...new Set(sel.facades.flatMap((f) => f.picks.map((p) => p.id)))].sort();
@@ -230,20 +286,33 @@ function stageDebug(area, sel, recs, n) {
 }
 
 async function main() {
-  const a = args(process.argv.slice(2));
+  let a;
+  try { a = args(process.argv.slice(2)); }
+  catch (e) { console.error(e.message); process.exit(1); }
   if (!AREAS[a.area]) { console.error(`Onbekend gebied ${a.area}`); process.exit(1); }
   const { city, positions } = loadCity();
   const metaFile = path.join(CACHE, `meta-${a.area}.json`), selFile = path.join(CACHE, `select-${a.area}.json`);
   try {
-    const recs = ['all', 'meta'].includes(a.stage) || !fs.existsSync(metaFile) ? await stageMeta(a.area) : JSON.parse(fs.readFileSync(metaFile, 'utf8'));
+    const recs = a.stage === 'meta' || !fs.existsSync(metaFile) ? await stageMeta(a.area) : JSON.parse(fs.readFileSync(metaFile, 'utf8'));
     if (a.stage === 'meta') return;
-    const sel = ['all', 'meta', 'select'].includes(a.stage) || !fs.existsSync(selFile) ? stageSelect(a.area, recs, city, positions) : JSON.parse(fs.readFileSync(selFile, 'utf8'));
+    let sel = a.stage === 'select' || !fs.existsSync(selFile) ? stageSelect(a.area, recs, city, positions) : JSON.parse(fs.readFileSync(selFile, 'utf8'));
     if (a.stage === 'select') return;
+    if (a.buildings.length) {
+      const known = new Set(city.buildings.map((b) => String(b.id)));
+      const unknown = a.buildings.filter((id) => !known.has(id));
+      if (unknown.length) throw new Error(`Onbekende BAG-id: ${unknown.join(', ')}`);
+      sel = filterBuildings(sel, a.buildings);
+      if (!sel.facades.length) throw new Error('Geen straatgevels gevonden voor de gekozen gebouwen.');
+    }
+    sel = await stageQuality(sel, recs);
     if (['all', 'download'].includes(a.stage)) await stageDownload(a.area, sel);
     if (a.debug) stageDebug(a.area, sel, recs, a.debug);
     if (['all', 'build'].includes(a.stage)) {
       const { buildPhotoFacades } = await import('./photo-facades-build.mjs');
-      await buildPhotoFacades({ area: a.area, sel, recs, city, positions, out: OUT, limit: a.limit });
+      const run = a.run ?? (a.buildings.length ? `${a.area}-review` : a.area);
+      const out = a.output ? path.resolve(ROOT, a.output) : a.buildings.length ? path.join(CACHE, 'review', run) : OUT;
+      await buildPhotoFacades({ area: a.area, run, sel, recs, city, positions, out, limit: a.limit });
+      console.log(`review: ${path.relative(ROOT, out)}`);
     }
   } catch (e) {
     console.error(`\n${e instanceof TokenError ? 'Tokenfout' : 'Fout'}: ${scrub(e.stack ?? e.message)}`);

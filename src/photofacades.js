@@ -7,7 +7,11 @@ import { appendMapillaryCredits } from './credits.js';
 
 const KEY = 'gta-grun.photos';
 const OFFSET = 0.08; // m voor de muur: geen z-fighting, en vóór de generatordeuren (0,02 m)
-const BASE = 'photo-facades/';
+
+export function photoFacadeBase(search = '') {
+  const set = new URLSearchParams(search).get('photoSet');
+  return set && /^[a-z0-9_-]+$/i.test(set) ? `photo-facades/sets/${set}/` : 'photo-facades/';
+}
 
 /** Quads per atlas -> BufferGeometry (positie, normaal, uv). */
 export function photoGeometry(facades) {
@@ -31,10 +35,12 @@ export function photoGeometry(facades) {
 }
 
 export async function addPhotoFacades(scene, menu) {
-  if (new URLSearchParams(location.search).get('photos') === '0') return null;
+  const params = new URLSearchParams(location.search);
+  if (params.get('photos') === '0') return null;
+  const base = photoFacadeBase(location.search);
   let idx;
   try {
-    const res = await fetch(`${BASE}index.json`);
+    const res = await fetch(`${base}index.json`);
     if (!res.ok) return null;
     idx = decodeIndex(await res.json());
   } catch { return null; } // geen data (of SPA-fallback): generatorgevels blijven
@@ -44,7 +50,7 @@ export async function addPhotoFacades(scene, menu) {
   idx.atlases.forEach((file, ai) => {
     const list = idx.facades.filter((f) => f.atlas === ai);
     if (!list.length) return;
-    const tex = loader.load(BASE + file);
+    const tex = loader.load(base + file);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     const mat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
@@ -54,7 +60,7 @@ export async function addPhotoFacades(scene, menu) {
     group.add(mesh);
   });
   scene.add(group);
-  let on = new URLSearchParams(location.search).get('photos') === '1';
+  let on = params.get('photos') === '1';
   try { on ||= localStorage.getItem(KEY) === '1'; } catch { /* geen opslag */ }
   group.visible = on;
   if (menu) {
@@ -66,6 +72,6 @@ export async function addPhotoFacades(scene, menu) {
     const label = () => { b.textContent = `Echte gevelfoto’s: ${group.visible ? 'aan' : 'uit'}`; };
     label();
   }
-  appendMapillaryCredits(document.querySelector('#menu .credits'), { creators: idx.creators, facades: idx.facades.length, images: idx.images.length, logo: `${BASE}mapillary-logo.svg` });
+  appendMapillaryCredits(document.querySelector('#menu .credits'), { creators: idx.creators, facades: idx.facades.length, images: idx.images.length, logo: 'mapillary-logo.svg' });
   return group;
 }

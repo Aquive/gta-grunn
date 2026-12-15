@@ -15,11 +15,13 @@ import { rowCoverage, qualityGate, removeSky } from '../src/lib/photoQuality.js'
 import { fitScale } from '../src/lib/atlasPack.js';
 import { encodeIndex } from '../src/lib/photoIndex.js';
 import { recencyWeight } from '../src/lib/photoSelect.js';
+import { contentGate, contentMetrics } from '../src/lib/photoContent.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const CACHE = path.join(ROOT, '.cache/mapillary');
 const PPM = 40, LOW = 8, ATLAS = 2048, MAX_ATLASES = 12, FADE = 0.8, MIN_PAIR_R = Number(process.env.PHOTO_MIN_PAIR_R ?? 0.3), ANCHOR_GAIN = Number(process.env.PHOTO_ANCHOR_GAIN ?? 1.3);
 const REFINE = process.env.PHOTO_REFINE !== '0';
+const ALLOW_PARTIAL = process.env.PHOTO_ALLOW_PARTIAL === '1';
 const DEG = Math.PI / 180;
 
 // ---------- beelden (LRU) ----------
@@ -103,6 +105,20 @@ function fillHoles(rgb, count, W, H) {
       for (let y = 0; y < H; y++) { const i = y * W + x; if (filled[i]) last = i; else if (last >= 0) { rgb.copyWithin(i * 3, last * 3, last * 3 + 3); filled[i] = 2; } }
     }
   }
+}
+
+/**
+ * Publiceer geen los fotovlak op een verder procedureel complex pand. Voor een eenvoudig rijpand met één
+ * straatgevel verandert niets; bij meerdere straatgevels moet minstens `minimum` van de totale gevellengte
+ * door goedgekeurde foto's worden gedragen.
+ */
+export function enforceBuildingCoverage(accepted, streetFacades, { minimum = 0.6 } = {}) {
+  const total = new Map(), covered = new Map();
+  for (const f of streetFacades) total.set(String(f.id), (total.get(String(f.id)) ?? 0) + Math.max(0, f.len ?? 0));
+  for (const a of accepted) covered.set(String(a.f.id), (covered.get(String(a.f.id)) ?? 0) + Math.max(0, a.f.len ?? 0));
+  const rejectedIds = new Set();
+  for (const [id, length] of covered) if (length / Math.max(1e-9, total.get(id) ?? length) < minimum) rejectedIds.add(id);
+  return { accepted: accepted.filter((a) => !rejectedIds.has(String(a.f.id))), rejectedIds };
 }
 
 // ---------- één gevel ----------
@@ -189,6 +205,10 @@ export function processFacade(f, recById, heights, index, trees, gateOpts = unde
   const gate = qualityGate({ rows, y0, y1, pxPerM, axis, consistency, sources: contributing.length }, gateOpts);
   const meta = { key: f.key, sky, anchorShift, dropped: N - layers.length, W, H, ppm, pxPerM, axis, consistency, n: contributing.length, coverage: gate.coverage, refine: layers.map((l) => ({ id: l.p.id, rot: l.refine.rot, gain: l.refine.gain, shift: [l.shift.dx, l.shift.dy, Math.round(l.shift.r * 100) / 100] })) };
   if (!gate.ok) return { ok: false, reason: gate.reason, meta, fused, W, H };
+  // Een gedeeltelijke uitsnede kan technisch goed gedekt zijn, maar levert in het spel vaak een zichtbare
+  // horizontale las met de procedurele bovenbouw op. Automatische productieruns vallen daarom standaard terug
+  // op de generator; PHOTO_ALLOW_PARTIAL=1 blijft beschikbaar voor handmatige review-experimenten.
+  if (gate.mode === 'partial' && !ALLOW_PARTIAL) return { ok: false, reason: 'automatisch-geen-partial', meta, fused, W, H };
   // uitsnede tot top (partial), gaten vullen, alfa-overgang bovenaan bij partial
   const topRows = Math.round((y1 - gate.top) * ppm);
   const H2 = H - topRows;
@@ -200,8 +220,12 @@ export function processFacade(f, recById, heights, index, trees, gateOpts = unde
     const a = fadeRows && y < fadeRows ? Math.round((255 * (y + 0.5)) / fadeRows) : 255;
     for (let x = 0; x < W; x++) { const i = y * W + x; rgba[i * 4] = rgb[i * 3]; rgba[i * 4 + 1] = rgb[i * 3 + 1]; rgba[i * 4 + 2] = rgb[i * 3 + 2]; rgba[i * 4 + 3] = a; }
   }
+  const content = contentMetrics(rgba, W, H2);
+  const semantic = contentGate(content);
+  const contentMeta = { ...meta, content };
+  if (!semantic.ok) return { ok: false, reason: semantic.reason, meta: contentMeta, fused, W, H };
   const q = Math.max(0, Math.min(1, 0.4 * gate.coverage + 0.3 * Math.min(1, pxPerM / 60) + 0.3 * Math.min(1, (consistency ?? axis * 2))));
-  return { ok: true, mode: gate.mode, top: gate.top, fade: fadeRows / ppm, rgba, valid: count, ppm, W, H: H2, q, sources: contributing.map((L) => L.id), meta };
+  return { ok: true, mode: gate.mode, top: gate.top, fade: fadeRows / ppm, rgba, valid: count, ppm, W, H: H2, q, sources: contributing.map((L) => L.id), meta: contentMeta };
 }
 
 /** Verklein rgb + count (geldig) naar schaal s -> grijs + valid. */
@@ -257,12 +281,12 @@ function resizeRGBA(src, W, H, w, h) {
 }
 
 // ---------- hoofdroutine ----------
-export async function buildPhotoFacades({ area, sel, recs, city, out, limit = Infinity }) {
+export async function buildPhotoFacades({ area, run = area, sel, recs, city, out, limit = Infinity }) {
   const recById = new Map(recs.map((r) => [r.id, r]));
   const index = createFootprintIndex(city.buildings);
   const trees = createTreeIndex(city.props.filter((p) => p.kind === 'tree'));
-  const fdir = path.join(CACHE, 'facades', area); fs.mkdirSync(fdir, { recursive: true });
-  const prev = path.join(CACHE, 'fused', area); fs.rmSync(prev, { recursive: true, force: true }); fs.mkdirSync(prev, { recursive: true });
+  const fdir = path.join(CACHE, 'facades', run); fs.mkdirSync(fdir, { recursive: true });
+  const prev = path.join(CACHE, 'fused', run); fs.rmSync(prev, { recursive: true, force: true }); fs.mkdirSync(prev, { recursive: true });
   // ruimtelijke volgorde (beeldcache-locaiteit), deterministisch
   const list = sel.facades.filter((f) => f.picks.length).sort((a, b) => Math.floor(a.mid[1] / 60) - Math.floor(b.mid[1] / 60) || a.mid[0] - b.mid[0] || a.key.localeCompare(b.key)).slice(0, limit);
   const reasons = {}, accepted = [], metas = [];
@@ -283,6 +307,20 @@ export async function buildPhotoFacades({ area, sel, recs, city, out, limit = In
     if (k % 10 === 0 || k === list.length - 1) process.stdout.write(`\rbouw: ${k + 1}/${list.length}, ${accepted.length} goedgekeurd, ${((Date.now() - t0) / 1000).toFixed(0)} s   `);
   }
   console.log();
+  const complete = enforceBuildingCoverage(accepted, sel.facades);
+  if (complete.rejectedIds.size) {
+    for (const a of accepted.filter((item) => complete.rejectedIds.has(String(item.f.id)))) {
+      const reason = 'onvolledig-pand';
+      reasons[reason] = (reasons[reason] ?? 0) + 1;
+      const m = metas.find((item) => item.key === a.f.key);
+      if (m) { m.ok = false; m.reason = reason; m.mode = null; }
+      const from = path.join(prev, `ok-${a.f.key.replace(':', '_')}.png`);
+      const to = path.join(prev, `x-${reason}-${a.f.key.replace(':', '_')}.png`);
+      if (fs.existsSync(from)) fs.renameSync(from, to);
+    }
+    accepted.length = 0;
+    accepted.push(...complete.accepted);
+  }
   // atlassen
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
   const rects = accepted.map((a) => ({ key: a.f.key, w: a.W, h: a.H }));
@@ -307,7 +345,7 @@ export async function buildPhotoFacades({ area, sel, recs, city, out, limit = In
   const names = [];
   let bytes = 0;
   atlases.forEach((A, i) => {
-    const png = path.join(CACHE, `atlas-${area}-${i}.png`);
+    const png = path.join(CACHE, `atlas-${run}-${i}.png`);
     fs.writeFileSync(png, encodePng(A, ATLAS, ATLAS));
     const name = `atlas-${i}.webp`;
     try {
@@ -323,16 +361,47 @@ export async function buildPhotoFacades({ area, sel, recs, city, out, limit = In
   const idx = encodeIndex({ size: ATLAS, atlases: names, facades, images });
   fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(idx));
   const qs = facades.map((f) => f.q).sort((a, b) => a - b);
+  const buildingById = new Map(city.buildings.map((b) => [String(b.id), b]));
+  const metaByKey = new Map(metas.map((m) => [m.key, m]));
+  const results = sel.facades.map((f) => {
+    const m = metaByKey.get(f.key);
+    const b = buildingById.get(String(f.id));
+    const previewFile = m ? path.join(prev, `${m.ok ? 'ok' : `x-${m.reason}`}-${f.key.replace(':', '_')}.png`) : null;
+    return {
+      key: f.key, id: String(f.id), name: b?.name ?? null, address: b?.address ?? null,
+      midpoint: f.mid, candidates: f.cands ?? f.picks.length, selectedImages: f.picks.length,
+      accepted: m?.ok ?? false, mode: m?.mode ?? null, reason: m?.ok ? null : m?.reason ?? (f.picks.length ? 'niet-verwerkt' : 'geen-kandidaat'),
+      preview: previewFile && fs.existsSync(previewFile) ? path.relative(ROOT, previewFile) : null,
+    };
+  });
   const report = {
-    area, streetFacades: sel.facades.length, withCandidates: list.length, accepted: facades.length,
+    area, run, output: path.relative(ROOT, out), previewDirectory: path.relative(ROOT, prev),
+    buildings: [...new Set(sel.facades.map((f) => String(f.id)))].map((id) => ({ id, name: buildingById.get(id)?.name ?? null, address: buildingById.get(id)?.address ?? null })),
+    streetFacades: sel.facades.length, withCandidates: list.length, accepted: facades.length,
     full: facades.filter((f) => f.mode === 'full').length, partial: facades.filter((f) => f.mode === 'partial').length,
     pct: Math.round((1000 * facades.length) / Math.max(1, sel.facades.length)) / 10, reasons, atlases: names.length, atlasScale: Math.round(fit.scale * 1000) / 1000,
     atlasBytes: bytes, indexBytes: fs.statSync(path.join(out, 'index.json')).size, images: images.size, creators: idx.creators.length,
     quality: qs.length ? { min: qs[0], p25: qs[Math.floor(qs.length / 4)], median: qs[Math.floor(qs.length / 2)], p75: qs[Math.floor((3 * qs.length) / 4)], max: qs.at(-1) } : null,
+    results,
   };
-  fs.writeFileSync(path.join(CACHE, `report-${area}.json`), JSON.stringify({ report, metas }, null, 1));
+  fs.writeFileSync(path.join(CACHE, `report-${run}.json`), JSON.stringify({ report, metas }, null, 1));
+  writeReview(path.join(out, 'review.html'), report);
   console.log(JSON.stringify(report, null, 1));
   return report;
+}
+
+function writeReview(file, report) {
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const root = path.dirname(file);
+  const cards = report.results.filter((r) => r.preview).map((r) => {
+    const image = path.relative(root, path.join(ROOT, r.preview)).split(path.sep).join('/');
+    const status = r.accepted ? 'goedgekeurd' : `afgekeurd: ${r.reason}`;
+    return `<article class="${r.accepted ? 'ok' : 'no'}"><img src="${esc(image)}" alt="${esc(r.name ?? r.id)}"><div><b>${esc(r.name ?? r.id)}</b><br><code>${esc(r.key)}</code><br>${esc(status)} · ${r.selectedImages} beelden</div></article>`;
+  }).join('\n');
+  const html = `<!doctype html><meta charset="utf-8"><title>Fotogevel-review ${esc(report.run)}</title>
+<style>body{font:15px system-ui;margin:24px;background:#161719;color:#eee}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}article{background:#25272b;border:2px solid #555;border-radius:8px;overflow:hidden}article.ok{border-color:#47a96b}article.no{border-color:#b65e5e}img{display:block;width:100%;height:300px;object-fit:contain;background:#0d0e10}div{padding:12px}code{font-size:12px;color:#bbb}</style>
+<h1>Fotogevel-audit</h1><p>${report.buildings.map((b) => esc(b.name ?? b.id)).join(' · ')}</p><p>${report.accepted} van ${report.withCandidates} verwerkte gevelvlakken automatisch goedgekeurd. Afwijzingen vallen zonder handwerk terug op de procedurele gevel; dit overzicht is alleen voor audit en fijnafstemming.</p><main>${cards || '<p>Geen previews beschikbaar.</p>'}</main>`;
+  fs.writeFileSync(file, html);
 }
 
 function writePreview(file, fused, W, H) {
