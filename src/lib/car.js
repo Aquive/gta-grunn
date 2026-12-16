@@ -7,11 +7,19 @@ export const TUNING = {
   maxReverse: 8,
   maxSteer: 0.61,    // 35°
   steerSpeed: 6,     // hoe snel steer naar input gaat (per s)
+  steerPaceLow: 0.4, // × tempo van insturen bij stilstand: rustig in de stad
+  steerPaceHigh: 1.9, // × idem vanaf 100 km/u: vlotter, want de uitslag is daar klein
+  steerReturn: 12,   // hoe snel steer terugveert bij loslaten of omslaan (per s)
+  maxLat: 15,        // m/s² (≈1,5 g, arcade): zijwaartse grip, begrenst de stuurhoek bij snelheid
+  holdLat: 2,        // × maxLat bij vasthouden: een tik is een kleine correctie, inhouden haalt de bocht
+  holdDelay: 0.15,   // s: korter indrukken telt als tik
+  holdRamp: 0.5,     // s: opbouw van maxLat naar holdLat × maxLat (bij tempo 1)
+  handbrakeLat: 1.6, // × maxLat met handrem: scherper insturen voor drifts
   wheelbase: 2.6,
   grip: 6,           // afbouw laterale snelheid (per s)
   handbrakeGrip: 1.5,
   driftGain: 0.15,   // zijwaartse snelheid per stuurhoek (naar buiten)
-  driftIdle: 0.3,    // fractie van driftGain zonder handrem
+  driftIdle: 0.05,   // fractie van driftGain zonder handrem (bijna geen zijslip in gewone bochten)
   length: 4.2,
   width: 1.9,
   mass: 1150,       // kg, informatief
@@ -37,7 +45,7 @@ export const CAR_TUNING = {
 export const tuningFor = (kind) => CAR_TUNING[kind] ?? TUNING;
 
 export function createCar(spawn) {
-  return { x: spawn.x, z: spawn.z, heading: spawn.heading ?? 0, speed: 0, lateral: 0, steer: 0, prevX: spawn.x, prevZ: spawn.z, prevHeading: spawn.heading ?? 0 };
+  return { x: spawn.x, z: spawn.z, heading: spawn.heading ?? 0, speed: 0, lateral: 0, steer: 0, steerHold: 0, prevX: spawn.x, prevZ: spawn.z, prevHeading: spawn.heading ?? 0 };
 }
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -58,9 +66,21 @@ export function stepCar(car, input, dt, T = TUNING) {
   if (Math.abs(car.speed) < 0.02 && throttle === 0) car.speed = 0;
   car.speed = clamp(car.speed, -T.maxReverse, T.maxSpeed);
 
-  // sturen (minder uitslag bij hoge snelheid)
-  const target = clamp(input.steer ?? 0, -1, 1) * T.maxSteer / (1 + Math.abs(car.speed) / 20);
-  car.steer += (target - car.steer) * clamp(T.steerSpeed * dt, 0, 1);
+  const v = Math.abs(car.speed);
+  const steer = clamp(input.steer ?? 0, -1, 1);
+  const pace = T.steerPaceLow + (T.steerPaceHigh - T.steerPaceLow) * Math.min(v / TUNING.maxSpeed, 1);
+
+  // hoe lang (s, met teken) er al naar dezelfde kant wordt gestuurd; loslaten of omslaan begint opnieuw
+  car.steerHold = steer === 0 ? 0 : (steer * car.steerHold > 0 ? car.steerHold : 0) + Math.sign(steer) * dt;
+  // × |steer|: een half uitgeslagen stick doseert zelf al en krijgt minder extra
+  const hold = clamp((Math.abs(car.steerHold) - T.holdDelay) * pace / T.holdRamp, 0, 1) * Math.abs(steer);
+
+  // zijwaartse versnelling in een bocht = v²·tan(stuurhoek)/wielbasis; hieruit volgt de grootste hoek die de grip toelaat
+  const lat = T.maxLat * (T.grip / TUNING.grip) * (1 + (T.holdLat - 1) * hold) * (input.handbrake ? T.handbrakeLat : 1);
+  const gripSteer = Math.atan(lat * T.wheelbase / Math.max(v * v, 1e-3));
+  const target = steer * Math.min(T.maxSteer, gripSteer);
+  const returning = Math.abs(target) < Math.abs(car.steer) || target * car.steer < 0;
+  car.steer += (target - car.steer) * clamp((returning ? T.steerReturn : T.steerSpeed * pace) * dt, 0, 1);
   if (Math.abs(car.speed) > 0.01) {
     car.heading += (car.speed / T.wheelbase) * Math.tan(car.steer) * dt;
   }
