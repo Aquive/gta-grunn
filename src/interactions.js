@@ -48,7 +48,7 @@ export function createInteractions({ camera, onFoot, vehicles, clearance = null 
   const kbd = el('kbd'); kbd.textContent = 'E';
   const promptText = el('span');
   prompt.append(kbd, promptText);
-  let promptShown = '', hudHidden = false, playerHidden = false;
+  let promptShown = '', hudHidden = false, playerHidden = false, baseFov = BASE_FOV;
 
   const tmpCam = new THREE.PerspectiveCamera();
   const q = new THREE.Quaternion(), p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), q0 = new THREE.Quaternion();
@@ -108,7 +108,9 @@ export function createInteractions({ camera, onFoot, vehicles, clearance = null 
       return true;
     },
     /** Na de volgcamera: overneem- of terugvloeiende bekijkcamera, HUD, vignet, kaartje. */
-    applyCamera(dt) {
+    applyCamera(dt, fov = BASE_FOV) {
+      // geleidelijk: een botsing of respawn zet de snelheid in één stap op 0
+      baseFov = Math.abs(fov - baseFov) < 0.01 ? fov : baseFov + (fov - baseFov) * (1 - Math.exp(-4 * dt));
       const wgt = view.update(dt);
       const engaged = view.engaged;
       vignette.style.opacity = String(wgt * 0.9);
@@ -117,14 +119,14 @@ export function createInteractions({ camera, onFoot, vehicles, clearance = null 
       if (wantHidden !== hudHidden) { hudHidden = wantHidden; for (const e of hideEls()) e.style.visibility = wantHidden ? 'hidden' : ''; }
       const wantPlayerHidden = engaged && wgt > 0.85;
       if (wantPlayerHidden !== playerHidden) { playerHidden = wantPlayerHidden; onFoot.group.visible = wantPlayerHidden ? false : onFoot.active; }
-      if (!engaged) { if (camera.fov !== BASE_FOV) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); } return; }
+      if (!engaged) { if (camera.fov !== baseFov) { camera.fov = baseFov; camera.updateProjectionMatrix(); } return; }
       const pose = framingPose(view.item, view.zoom, view.from, clearance);
       p0.copy(camera.position); q0.copy(camera.quaternion);
       p1.set(...pose.pos);
       tmpCam.position.copy(p1); tmpCam.lookAt(...pose.look); q.copy(tmpCam.quaternion);
       camera.position.lerpVectors(p0, p1, wgt);
       camera.quaternion.slerpQuaternions(q0, q, wgt);
-      camera.fov = BASE_FOV + (pose.fov - BASE_FOV) * wgt;
+      camera.fov = baseFov + (pose.fov - baseFov) * wgt;
       camera.updateProjectionMatrix();
     },
   };
