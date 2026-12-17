@@ -1,0 +1,96 @@
+{
+ "v": 1,
+ "straat": "Grote Markt",
+ "bron": "Afgeleid uit Mapillary-straatbeelden (CC BY-SA 4.0), Wikimedia Commons-foto's (CC BY/BY-SA), RCE-monumentenregister, OSM en BAG: alleen feiten (kleur, klasse, aantallen, maten, tekst), geen beeldmateriaal. Bronnenindex: docs/straatref/grote-markt.md",
+ "panden": {
+  "0014100010916217": {
+   "adres": "Grote Markt 34a", "materiaal": "pleister", "kleur": "#e4d5b9", "kozijn": "donker", "stijl": "S03", "lagen": 3, "assen": 2, "raam": "recht",
+   "pui": "modern", "top": "lijst", "luifel": { "kleur": "#4a4d52", "type": "luifel" },
+   "reclame": { "tekst": "HOEK", "bg": "#c8202a", "fg": "#ffffff", "vorm": "uithang", "kind": "fast_food" },
+   "maten": { "breedte": 4.3, "goot": 13.9, "bron": "BAG" },
+   "details": ["afgeronde hoek met consoles onder de kroonlijst", "zwarte pui met snackautomaten over de hele breedte", "rode verticale HOEK-borden aan beide zijden"],
+   "bronnen": ["mapillary:314089176899531", "mapillary:4734737566552605", "commons:57605394", "bag"], "est": []
+  },
+  "0014100010941759": {
+   "adres": "Grote Markt 35", "materiaal": "baksteen", "kleur": "#c8a764", "kozijn": "donker", "stijl": "S06", "lagen": 3, "raam": "recht",
+   "pui": "kantoor", "top": "plat", "luifel": null,
+   "reclame": { "tekst": "Grand Theatre", "fg": "#f2e6c8", "vorm": "letters", "kind": "theatre" },
+   "maten": { "breedte": 15.3, "goot": 17.8, "bron": "BAG" },
+   "details": ["gele baksteen, verspringende vlakken en lisenen (Amsterdamse School/Art Deco, 1929)", "brede portiek met trap onder een bakstenen balkon", "groot staand glas-in-loodvenster midden op de verdieping", "sprongsgewijze gevelbeeindiging", "neonreclamebalk Grand Theatre op driekwart hoogte"],
+   "bronnen": ["rce:485626", "bag"], "est": ["kleur", "kozijn"]
+  },
+  "0014100010913536": {
+   "adres": "Grote Markt 36", "materiaal": "baksteen", "kleur": "#6b3a2c", "kozijn": "creme", "stijl": "S02", "lagen": 3, "assen": 3, "raam": "recht",
+   "pui": "horeca", "top": "klok",
+   "maten": { "breedte": 7.5, "goot": 14.0, "bron": "BAG" },
+   "details": ["klokvormige bekroning met jaartal 1730", "donkerbruine baksteen met okergele kozijnen", "brede terrasoverkapping met parasols ervoor"],
+   "bronnen": ["mapillary:133734702124660", "mapillary:475892973633114", "rce:18468", "rce:18469", "bag", "osm"], "est": ["assen"]
+  },
+  "0014100010906600": {
+   "adres": "Grote Markt 37", "materiaal": "baksteen", "kleur": "#8a4433", "kozijn": "wit", "stijl": "S03", "lagen": 3, "assen": 3, "raam": "recht",
+   "pui": "horeca", "top": "lijst", "luifel": { "kleur": "#f1eee6", "type": "zonnescherm" },
+   "maten": { "breedte": 6.6, "goot": 9.5, "bron": "BAG" },
+   "details": ["later verhoogde tweede verdieping met rechte kroonlijst", "wit zonnescherm boven de pui"],
+   "bronnen": ["mapillary:5901637266520741", "mapillary:133734702124660", "rce:18470", "bag", "osm"], "est": []
+  },
+  "0014100010913535": {
+   "adres": "Grote Markt 38", "materiaal": "pleister", "kleur": "#a9282c", "accent": "#f3efe6", "kozijn": "wit", "stijl": "S02", "lagen": 3, "assen": 2, "raam": "recht",
+   "pui": "horeca", "top": "hals", "luifel": null,
+   "reclame": { "tekst": "Hoppe", "fg": "#c3252c", "vorm": "letters", "kind": "bar" },
+   "maten": { "breedte": 4.8, "goot": 11.2, "bron": "BAG" },
+   "details": ["rood geschilderde halsgevel met witte klauwstukken en omlijsting", "witte 19e-eeuwse pui met groene Heineken-letters en rode Hoppe-letters", "smeedijzeren lantaarns naast de pui"],
+   "bronnen": ["mapillary:181998830459490", "mapillary:469833187658534", "rce:18471", "bag", "osm"], "est": []
+  },
+  "0014100010923283": {
+   "adres": "Grote Markt 39", "materiaal": "baksteen", "kleur": "#7b3d2d", "accent": "#f0ece2", "kozijn": "wit", "stijl": "S03", "lagen": 3, "assen": 4, "raam": "recht",
+   "pui": "horeca", "top": "lijst", "luifel": null,
+   "reclame": { "tekst": "De Drie Gezusters", "fg": "#2c64b5", "vorm": "letters", "kind": "pub" },
+   "maten": { "breedte": 9.5, "goot": 15.4, "bron": "BAG" },
+   "details": ["witte kroonlijst met dakkapel en twee schoorstenen", "grote roedevensters in de pui", "blauwe schrijfletters Drie Gezusters boven de pui"],
+   "bronnen": ["mapillary:161097709211577", "mapillary:469931414088442", "mapillary:4218113631574101", "bag", "osm"], "est": ["assen"]
+  },
+  "0014100010920588": {
+   "adres": "Grote Markt 40", "materiaal": "pleister", "kleur": "#e6dbc2", "kozijn": "donker", "stijl": "S04", "lagen": 3, "assen": 3, "raam": "recht",
+   "pui": "etalage", "top": "lijst", "luifel": null,
+   "maten": { "breedte": 7.4, "goot": 12.9, "bron": "BAG" },
+   "details": ["roomkleurig gepleisterd hoekpand Gelkingestraat, kroonlijsten", "donkerrood-bruine houten 19e-eeuwse pui met rondboogvensters en roedes", "casinovlaggen aan de gevel"],
+   "bronnen": ["mapillary:474753903632509", "mapillary:473849880366247", "mapillary:4218113631574101", "rce:18473", "bag"], "est": ["assen"]
+  },
+  "0014100010937334": {
+   "adres": "Grote Markt 45", "materiaal": "baksteen", "kleur": "#9a5a3d", "kozijn": "donker", "stijl": "S03", "lagen": 3, "assen": 3, "raam": "recht",
+   "pui": "modern", "top": "lijst", "luifel": null,
+   "reclame": { "tekst": "VIC", "bg": "#75747a", "fg": "#ffffff", "vorm": "plat" },
+   "maten": { "breedte": 5.4, "goot": 13.2, "bron": "BAG" },
+   "details": ["grijs geschilderde pui en kroonlijst, ingang onder een glazen boog", "dakkapel boven de lijst"],
+   "bronnen": ["commons:56998061", "bag", "osm"], "est": []
+  },
+  "0014100010930335": {
+   "adres": "Grote Markt 46a", "materiaal": "pleister", "kleur": "#ece6d9", "kozijn": "donker", "stijl": "S04", "lagen": 3, "raam": "recht",
+   "pui": "modern", "top": "lijst",
+   "maten": { "breedte": 5.2, "goot": 10.9, "bron": "BAG" },
+   "details": ["wit gepleisterd met geprofileerde lijsten, rolluik in de pui (2017)"],
+   "bronnen": ["commons:56998061", "bag"], "est": ["lagen", "top"]
+  },
+  "0014100010934654": {
+   "adres": "Grote Markt 48", "materiaal": "baksteen", "kleur": "#4f3631", "kozijn": "wit", "stijl": "S02", "lagen": 2, "raam": "recht",
+   "pui": "etalage", "top": "hals",
+   "maten": { "breedte": 6.9, "goot": 15.1, "bron": "BAG" },
+   "details": ["lage halsgevel met klauwstukken en tympaan, jaartal 1669", "oeil-de-boeuf in de top", "donker paarsbruine baksteen"],
+   "bronnen": ["commons:56998346", "rce:18475", "bag"], "est": ["lagen", "pui"]
+  },
+  "0014100010913494": {
+   "adres": "Grote Markt 49", "materiaal": "pleister", "kleur": "#eceae6", "kozijn": "wit", "stijl": "S04", "lagen": 3, "assen": 3, "raam": "segment",
+   "pui": "modern", "top": "lijst",
+   "maten": { "breedte": 7.7, "goot": 14.3, "bron": "BAG" },
+   "details": ["witte gevel met neogotische spitsboogvensters en stucornament", "glas-in-lood bovenlichten met ruitpatroon op de eerste verdieping"],
+   "bronnen": ["commons:56998346", "bag"], "est": []
+  },
+  "0014100010955938": {
+   "adres": "Grote Markt 50a", "materiaal": "baksteen", "kleur": "#c6a75c", "kozijn": "wit", "stijl": "S05", "lagen": 4, "raam": "rond",
+   "pui": "etalage", "top": "orn",
+   "maten": { "breedte": 4.8, "goot": 15.9, "bron": "BAG" },
+   "details": ["gele baksteen met rode speklagen, rondboogvenster bovenin (1903)"],
+   "bronnen": ["commons:56998346", "bag"], "est": ["lagen", "top", "pui"]
+  }
+ }
+}

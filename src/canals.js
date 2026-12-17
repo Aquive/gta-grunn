@@ -12,7 +12,7 @@ import { createWaterLevel } from './lib/waterLevel.js';
 import { createSurfaceIndex } from './lib/surface.js';
 import { createWaterIndex } from './lib/rampGround.js';
 import { buildHouseboats } from './houseboats.js';
-import { groupKind, movableBridgeParts, railingParts } from './lib/bridgeModels.js';
+import { groupKind, movableBridgeParts, railingParts, splitAlong } from './lib/bridgeModels.js';
 import { museumSolids } from './landmarks-south.js';
 
 // Gracht ligt verdiept (waterpeil uit lib/waterLevel.js, standaard WATER ≈ −2,0 m; met AHN 1,5–3 m onder de kade):
@@ -223,7 +223,11 @@ function polygonIndex(polys, cell = 32) {
 const TALUD_MAX_LIFT = 1.2;
 const TALL_WALL = 1.5; // kademuur hoger dan dit boven het water: valhek bovenop (rails-mesh, geen extra draw call)
 
-export function buildCanals(city) {
+/**
+ * opts.movable (standaard true): val/draaideel, slagboomarmen en knipperlampen van de beweegbare bruggen niet in de
+ * statische mesh maar als `movable` teruggeven (src/bridgeOpen.js laat ze bewegen); false = alles statisch (`?brugopen=0`).
+ */
+export function buildCanals(city, { movable = true } = {}) {
   const group = new THREE.Group();
   const bridges = city.bridges ?? [];
   const waters = city.water ?? [];
@@ -369,6 +373,7 @@ export function buildCanals(city) {
   const seen = new Set();
   // beweegbare bruggen met een soort uit de gemeentelaag (basculebrug/draaibrug): eigen model per groep (lib/bridgeModels.js)
   const modelOf = new Map(); // stukindex → model van zijn groep
+  const movables = []; // beweegbare delen per brug (opts.movable)
   for (const g of supports) {
     const kind = g.fallback ? null : groupKind(g, bridges);
     if (!kind) continue;
@@ -386,6 +391,12 @@ export function buildCanals(city) {
     stats.movableModels = (stats.movableModels ?? 0) + 1;
     stats.bridgeHouses = (stats.bridgeHouses ?? 0) + model.collision.length;
     misc.push(...partGeos(model.boxes, model.cyls));
+    if (movable) {
+      // botsing die pas meedoet als de brug opengaat (broken = uit, lib/collision.js): slagbomen en de randen van het gat
+      const off = (r) => { r.broken = true; collisionPolygons.push(r); return r; };
+      model.dyn = { name, kind, model, leafParts: [...model.leaf], barrierPolys: model.barrierRects.map(off), gapPolys: model.moving.gapRects.map(off) };
+      movables.push(model.dyn);
+    } else misc.push(...partGeos([...model.leaf, ...model.armBoxes]));
     collisionPolygons.push(...model.collision);
     for (const i of g.members) modelOf.set(i, model);
     model.group = g;
@@ -395,13 +406,19 @@ export function buildCanals(city) {
     const along = [Math.cos(br.rot), Math.sin(br.rot)], side = [-Math.sin(br.rot), Math.cos(br.rot)];
     const at = (a, s) => [br.x + along[0] * a + side[0] * s, br.z + along[1] * a + side[1] * s];
     const L = br.length, off = br.width / 2 + 0.1;
+    const model = modelOf.get(bi), dyn = model?.dyn;
     if (br.deck) {
       const [dx, dz] = at(0, 0);
-      misc.push(prep(box(L, 0.2, br.width, dx, DECK - 0.1 + H, dz, -br.rot), { color: '#3a3a3c' })); // bovenkant DECK: niet in het rijbaanvlak
+      const deck = { w: L, h: 0.2, d: br.width, x: dx, y: DECK - 0.1 + H, z: dz, rot: br.rot, color: '#3a3a3c' }; // bovenkant DECK: niet in het rijbaanvlak
+      // beweegbaar deel: de stalen dekplaat van het model vervangt het dek daar
+      misc.push(...partGeos(dyn ? splitAlong([deck], model.group, dyn.model.moving.range).fixed : [deck]));
     }
-    const model = modelOf.get(bi);
     // beweegbare brug met model: stalen hekwerk met spijlen in de brugkleur op dezelfde lijnen (zelfde botsing)
-    if (model) misc.push(...partGeos(railingParts(br, () => RAIL_BASE_Y + H, model.pal)));
+    if (model) {
+      const parts = railingParts(br, () => RAIL_BASE_Y + H, model.pal);
+      if (dyn) { const sp = splitAlong(parts, model.group, dyn.model.moving.range); misc.push(...partGeos(sp.fixed)); dyn.leafParts.push(...sp.moving); }
+      else misc.push(...partGeos(parts));
+    }
     for (const s of [1, -1]) {
       const [rx, rz] = at(0, s * off);
       collisionPolygons.push(rectRing(rx, rz, br.rot, L, 0.15));
@@ -457,7 +474,9 @@ export function buildCanals(city) {
     if (g.fallback) continue;
     const H = field.ramps[g.members[0]]?.H ?? 0, rot = g.rot, sm = (g.s0 + g.s1) / 2;
     const slabTop = SLAB_Y0 + H; // onderkant van de plaat
-    wall.push(worldUv(prep(box(g.slab.len, SLAB_TOP - SLAB_Y0, g.width + 0.4, g.slab.x, (SLAB_TOP + SLAB_Y0) / 2 + H, g.slab.z, -rot), { uv: true })));
+    const slab = { w: g.slab.len, h: SLAB_TOP - SLAB_Y0, d: g.width + 0.4, x: g.slab.x, y: (SLAB_TOP + SLAB_Y0) / 2 + H, z: g.slab.z, rot };
+    const dyn = modelOf.get(g.members[0])?.dyn; // beweegbaar deel: geen baksteen, de stalen dekplaat draait mee
+    for (const b of dyn ? splitAlong([slab], g, dyn.model.moving.range).fixed : [slab]) wall.push(worldUv(prep(box(b.w, b.h, b.d, b.x, b.y, b.z, -b.rot), { uv: true })));
     for (const sh of g.shores) {
       // van de kademuur (land) 0,8 m het water in; box: x = langs de brug, z = dwars
       const ac = sh.a - sh.dir * 0.2, [cx, cz] = g.at(ac);
@@ -507,7 +526,10 @@ export function buildCanals(city) {
     group.add(m);
   }
   group.userData.stats = stats;
+  // beweegbare delen: één geometrie per brug (wereldcoördinaten, vertexkleur), src/bridgeOpen.js zet ze in een BatchedMesh
+  for (const d of movables) d.leafGeo = mergeGeometries(partGeos(d.leafParts), false);
+  stats.movable = movables.length;
   templates.clear(); // sjablonen alleen tijdens het bouwen
-  return { group, collisionPolygons, stats, houseboatGlow: hbs.glow, bridgeGlow: vertex };
+  return { group, collisionPolygons, stats, houseboatGlow: hbs.glow, bridgeGlow: vertex, movable: movables };
 }
 

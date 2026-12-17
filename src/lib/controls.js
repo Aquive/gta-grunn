@@ -22,6 +22,7 @@ export const CONTROL_GROUPS = [
     { keys: 'E', text: 'ctl.enter', code: 'KeyE' },
     { keys: 'E', text: 'ctl.inspect' }, // zelfde toets als in-/uitstappen (KeyE, src/input.js): bewust zonder eigen code (test: geen dubbele codes),
     { keys: 'R', text: 'ctl.respawn', code: 'KeyR' },
+    { keys: 'V', text: 'ctl.unstuck', code: 'KeyV' },
   ] },
   { id: 'map', items: [
     { keys: 'K', text: 'ctl.map', code: 'KeyK' },

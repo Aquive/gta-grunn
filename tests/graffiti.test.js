@@ -4,6 +4,7 @@ import { graffitiSpots, isNarrowRoad, hash32, fencePanels, fenceCollision, fence
 import { pointInPolygon } from '../src/lib/polygon.js';
 import { project } from '../src/lib/coords.js';
 import { decodeBuildings } from '../src/lib/bag.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const sq = (id, x0, z0, x1, z1, extra = {}) => ({ id, footprint: [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]], ...extra });
 const lane = { id: 1, group: 'pedestrian', kind: 'footway', width: 3, points: [[-50, 0], [2600, 0]] };
@@ -70,7 +71,7 @@ describe('braakliggend terrein bij het Forum', () => {
     expect(FORUM_SITE.polygon[0][0]).toBeCloseTo(p.x, 0);
     expect(FORUM_SITE.polygon[0][1]).toBeCloseTo(p.z, 0);
   });
-  const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
+  const city = unpackCity(JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8')));
   const panels = fencePanels(FORUM_SITE.polygon, { buildings: city.buildings.filter((b) => !b.landmark), roads: city.roads });
   it('schutting heeft panelen en wijst met de voorkant naar buiten', () => {
     expect(panels.length).toBeGreaterThan(15);
@@ -115,7 +116,7 @@ describe('braakliggend terrein bij het Forum', () => {
 });
 
 describe('echte stad', () => {
-  const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
+  const city = unpackCity(JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8')));
   it('geeft een bescheiden aantal graffiti, geen landmarks', () => {
     const buf = readFileSync(new URL('../public/buildings.bin', import.meta.url));
     const positions = decodeBuildings(new Int16Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)), city.buildings);

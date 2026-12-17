@@ -58,9 +58,10 @@ zet ze in `.gitignore`.
 | [Wikidata](https://www.wikidata.org/) (SPARQL query.wikidata.org) | herkenbare namen, omschrijving, bouwjaar, architect, Commons-bestandsnaam en Wikipedia-titel van bezienswaardigheden; kaartlabels en infokaartjes (`npm run fetch:wikidata` → `public/wikidata.json`, cache in `.cache/wikidata/`) | CC0 |
 | BGT via PDOK (Kadaster) | grondvlakken: verharding, groen, water (in ontwikkeling) | CC0 |
 | PDOK Luchtfoto RGB ([Beeldmateriaal Nederland](https://www.beeldmateriaal.nl/)) | gevel- en dakkleuren | CC BY 4.0 |
+| [Gemeente Groningen, gemeentelijke monumenten](https://data.overheid.nl/organisatie/data-groningen-nl) (WFS maps.groningen.nl, laag `Monumenten_gemeente_Groningen`) | gemeentelijke monumenten (codes G en GL): adres/naam en bouwstijl, gekoppeld aan BAG-panden (`spikes/gemeentelijke-monumenten`) | CC BY 4.0 |
 | [Rijksdienst voor het Cultureel Erfgoed](https://monumentenregister.cultureelerfgoed.nl/) | rijksmonumenten en hun omschrijving | open data (CC0) |
-| [Wikimedia Commons](https://commons.wikimedia.org/) | referentiefoto's van landmarks | per foto (CC BY / BY-SA) |
-| [Mapillary](https://www.mapillary.com/) | straatbeelden: gevelkleur/-materiaal; optionele fotogevels (lokaal, niet in git) | CC BY-SA 4.0 |
+| [Wikimedia Commons](https://commons.wikimedia.org/) | referentiefoto's van landmarks; straatreferentie: gevelfeiten per pand afgeleid uit foto's (bronnen per foto in `docs/straatref/<straat>.md`, geen beeld in het spel) | per foto (CC BY / BY-SA) |
+| [Mapillary](https://www.mapillary.com/) | straatbeelden: gevelkleur/-materiaal; straatreferentie-specs (`public/straatref/`, alleen afgeleide feiten); optionele fotogevels (lokaal, niet in git) | CC BY-SA 4.0 |
 | [Poly Haven](https://polyhaven.com/) | texturen baksteen, pleister, dakpannen, kinderkopjes | CC0 |
 | [OpenOV / OVapi](https://openov.nl/) GTFS | lijnnummer + bestemming op de bussen en haltenamen op de abri's (`npm run fetch:gtfs`, cache in `.cache/gtfs/`, resultaat `public/gtfs.json`) | CC0 |
 | [Waterschap Noorderzijlvest](https://www.noorderzijlvest.nl/) en [Hunze en Aa's](https://www.hunzeenaas.nl/) | boezem- en streefpeilen (Eemsboezem NAP +0,55 m, Electraboezem −0,93 m) uit de peilbesluiten, voor het waterpeil langs de kades (`src/lib/ahn.js`, `waterLevel.js`) | open publicaties van de waterschappen; gebruik met bronvermelding |

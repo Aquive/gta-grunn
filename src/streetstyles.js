@@ -80,7 +80,8 @@ export function buildStreetStyles(city) {
 
   for (const b of city.buildings) {
     if (b.landmark) continue;
-    for (const s of streetSides(b.footprint, city.roads, 'Herestraat')) {
+    // panden met een straatreferentie-spec (b.sr) krijgen hun pui uit de gevelgenerator en hun luifel uit de spec
+    for (const s of b.sr ? [] : streetSides(b.footprint, city.roads, 'Herestraat')) {
       const mx = (s.ax + s.bx) / 2, mz = (s.az + s.bz) / 2;
       if (s.len - 0.6 < 1) continue;
       add('glass', new THREE.PlaneGeometry(s.len - 0.6, 3.2), frame(s, mx, 1.7, mz, 0.05));

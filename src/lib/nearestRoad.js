@@ -18,7 +18,7 @@ export function createRoadIndex(roads, cellSize = 50, unnamed = null) {
   for (const r of roads) {
     if (!r.name && !unnamed) continue;
     for (let i = 0; i < r.points.length - 1; i++) {
-      const seg = { name: r.name ?? unnamed, a: r.points[i], b: r.points[i + 1], points: r.points, width: r.width };
+      const seg = { name: r.name ?? unnamed, a: r.points[i], b: r.points[i + 1], points: r.points, width: r.width, oneway: !!r.oneway };
       const minX = Math.min(seg.a[0], seg.b[0]), maxX = Math.max(seg.a[0], seg.b[0]);
       const minZ = Math.min(seg.a[1], seg.b[1]), maxZ = Math.max(seg.a[1], seg.b[1]);
       for (let cx = Math.floor(minX / cellSize); cx <= Math.floor(maxX / cellSize); cx++) {
@@ -71,7 +71,7 @@ export function nearestRoadSegment(index, x, z, maxDist = 12) {
   const len2 = dx * dx + dz * dz;
   const t = len2 ? Math.max(0, Math.min(1, ((x - best.a[0]) * dx + (z - best.a[1]) * dz) / len2)) : 0;
   const rot = segmentHeading(best.a, best.b);
-  return { name: best.name, a: best.a, b: best.b, points: best.points, width: best.width, point: [best.a[0] + t * dx, best.a[1] + t * dz], dist: bestD, rot };
+  return { name: best.name, a: best.a, b: best.b, points: best.points, width: best.width, oneway: best.oneway, point: [best.a[0] + t * dx, best.a[1] + t * dz], dist: bestD, rot };
 }
 
 /** Alle straatnamen met een segment binnen maxDist van (x, z). */

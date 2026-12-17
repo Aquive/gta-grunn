@@ -13,6 +13,7 @@ import { centroid } from '../src/lib/polygon.js';
 import { createRoadIndex, nearestRoadSegment } from '../src/lib/nearestRoad.js';
 import { matchImagesToFacade, pickBestImages } from '../src/lib/mapillaryMatch.js';
 import { estimateFacadeCorners } from '../src/lib/homography.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, '.cache/mapillary');
@@ -22,7 +23,7 @@ const pandId = String(a.pand ?? '0014100010938867'); // standaard: Goudkantoor
 const dataFile = path.resolve(ROOT, a.data ?? 'data/mapillary/groningen-0.0005.json');
 const FOV = Number(a.fov ?? 70), CAMH = Number(a.camh ?? 2.3), MINLEN = Number(a['facade-min'] ?? 6);
 
-const city = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/city.json'), 'utf8'));
+const city = unpackCity(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/city.json'), 'utf8')));
 const b = city.buildings.find((x) => String(x.id) === pandId);
 if (!b) { console.error(`Pand ${pandId} niet gevonden`); process.exit(1); }
 const roadIndex = createRoadIndex(city.roads);

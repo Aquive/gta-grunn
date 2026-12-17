@@ -119,7 +119,7 @@ describe('onderdelen', () => {
   it('gevelplaat schaalt met de lengte van het beweegbare deel en zit buiten de plaat', () => {
     const g = groupOf(mk({ bt: 'd' }));
     const m = movableBridgeParts(g, 'draai', opts());
-    const l = m.layout, fascia = m.boxes.filter((b) => b.color === m.pal.steel && b.d === 0.07);
+    const l = m.layout, fascia = m.leaf.filter((b) => b.color === m.pal.steel && b.d === 0.07);
     expect(fascia).toHaveLength(2);
     for (const f of fascia) {
       expect(f.w).toBeCloseTo(l.deck[1] - l.deck[0] - 0.08, 5);

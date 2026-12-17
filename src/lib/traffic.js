@@ -16,6 +16,7 @@ import { BUS_FRONT_DOOR } from './busDims.js';
 import { boardingPlan } from './busBoarding.js';
 import { junctionNodes, clearStop } from './busStopClear.js';
 import { approachesFromRight, mustStopForSignal, turnIndicator } from './trafficSignals.js';
+import { gateAhead } from './bridgeOpenings.js';
 
 export const SPEC = {
   car: { speed: 8, accel: 2.5, length: 4.2, width: 1.8 },
@@ -475,6 +476,14 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
 
   // Extra obstakels (cirkels {x, z, r}) die auto's en fietsers in hun volgafstand meenemen; setObstacles(fn) ververst ze per stap.
   let obstacles = [], obstacleFn = null;
+  // Wachtlijnen (open brug, lib/bridgeOpenings.js gateAhead): remmen tot 2 m ervoor, zonder 'spook'-uitweg; setHolds(fn).
+  let holds = [], holdFn = null;
+  function holdAhead(a) {
+    let d = Infinity;
+    const fx = Math.sin(a.heading), fz = -Math.cos(a.heading);
+    for (let i = 0; i < holds.length; i++) { const g = gateAhead(holds[i], a.x, a.z, fx, fz, 90); if (g < d) d = g; }
+    return d - lenOf(a) / 2;
+  }
   // Scratch voor gapAhead: geen objecten of closures per stap.
   let gap = Infinity, byAgent = false, byBus = false;
   function lookAt(a, fx, fz, ox, oz, len, wid, isAgent) {
@@ -569,6 +578,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   let simulationTime = 0, lastRef = null, budgetT = 0, budget = Infinity, lifeAcc = 0, lifeWait = 0;
   function step(dt, player = null) {
     obstacles = obstacleFn ? obstacleFn() : obstacles;
+    holds = holdFn ? holdFn() : holds;
     simulationTime += dt; stepNo++;
     if (!player0) {
       player0 = { x: player?.x ?? 0, z: player?.z ?? 0, heading: player?.heading ?? 0 };
@@ -687,6 +697,16 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
           if (yieldSpeed < vmax) { vmax = yieldSpeed; a.braking = true; }
         }
       }
+      // open brug: vóór de slagboom wachten; de hele rij erachter wacht mee (geen spookdoorgang na 8 s)
+      let held = false;
+      if (holds.length) {
+        const h = holdAhead(a);
+        if (h < 90) {
+          held = true;
+          const v = Math.sqrt(Math.max(0, 4 * (h - 2)));
+          if (v < vmax) { vmax = v; a.braking = true; }
+        }
+      }
       gapAhead(a, player);
       if (gap < a.style.minGap + a.speed * a.style.headway) {
         a.braking = true;
@@ -695,7 +715,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       } else if (a.speed > vmax) { a.braking = true; a.speed = Math.max(vmax, a.speed - BRAKE * dt); }
       else a.speed = Math.min(vmax, a.speed + s.accel * a.style.accel * dt);
       // vastgelopen op een andere agent (kruispunt): even 'spook' worden
-      if (a.speed < 0.05 && byAgent && a.dwell <= 0) { a.wait += dt; if (a.wait > (byBus ? 40 : 8)) { // achter een bus langer wachten (halte, kruispunt) dan achter een auto
+      if (a.speed < 0.05 && byAgent && a.dwell <= 0 && !held) { a.wait += dt; if (a.wait > (byBus ? 40 : 8)) { // achter een bus langer wachten (halte, kruispunt) dan achter een auto
          a.wait = 0; a.ghost = 3; } } else a.wait = 0;
 
       a.t += a.speed * dt;
@@ -838,7 +858,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return agents.filter((a) => a.kind === 'car' && !a.removed && Math.abs(a.x - x) <= r && Math.abs(a.z - z) <= r && Math.hypot(a.x - x, a.z - z) <= r);
   }
 
-  return { agents, routes, step, nearbyRects, setObstacles(fn) { obstacleFn = fn; }, removeAgent, setDensity, setLifeDensity, setBusFrequencies, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
+  return { agents, routes, step, nearbyRects, setObstacles(fn) { obstacleFn = fn; }, setHolds(fn) { holdFn = fn; }, removeAgent, setDensity, setLifeDensity, setBusFrequencies, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
 }
 
 /** Ligt het bushokje (`shelter`) aan de rechterkant van de rijstrook (deur kant stoep)? Hokjes aan de overkant horen bij de andere richting. */

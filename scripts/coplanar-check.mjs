@@ -8,9 +8,10 @@ import { decodeGround } from '../src/lib/bgt.js';
 import { findCoplanarOverlaps } from '../src/lib/coplanar.js';
 import { buildingMeshes, computeBuildingFixes, applyBuildingFixes } from '../src/lib/buildingOverlap.js';
 import { groundOverlapReport } from '../src/lib/groundClip.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const arg = (a) => process.argv.includes(a);
-const city = JSON.parse(fs.readFileSync('public/city.json', 'utf8'));
+const city = unpackCity(JSON.parse(fs.readFileSync('public/city.json', 'utf8')));
 const raw = fs.readFileSync('public/buildings.bin');
 const load = () => decodeBuildings(new Int16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2), city.buildings);
 
