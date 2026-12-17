@@ -78,6 +78,7 @@ export function createTufts(groundMask) {
   mesh.frustumCulled = false; // alles ligt binnen RADIUS van de camera
   mesh.receiveShadow = true;
   mesh.name = 'grasplukjes';
+  mesh.userData.shadowLod = true; // schuift mee met de camera: geen reden om de statische schaduwkaart te hertekenen (shadowCache.js)
   mesh.setColorAt(0, new THREE.Color('#6c9a47')); // instanceColor vóór de eerste compilatie
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   const c = new THREE.Color();

@@ -151,7 +151,7 @@ export function cullInstancesByCell(mesh, { cell = 160 } = {}) {
   const filters = mesh.userData.matrixFilters?.slice();
   mesh.setMatrixAt = function (i, m) {
     if (filters?.length) { _fm.copy(m); for (const f of filters) f(_fm); m = _fm; }
-    m.toArray(M, pos[i] * 16); dirtyM = true; return this;
+    m.toArray(M, pos[i] * 16); dirtyM = true; mesh.userData.contentVersion = (mesh.userData.contentVersion ?? 0) + 1; return this; // contentVersion: schaduwcache (inhoud, niet de celvolgorde)
   };
   mesh.getMatrixAt = function (i, m) { return m.fromArray(M, pos[i] * 16); };
   mesh.setColorAt = function (i, c) {

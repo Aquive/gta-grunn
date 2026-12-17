@@ -21,12 +21,12 @@ export const NORMAL_BIAS_M = 0.04; // m bij hoge zon (≥ 30°)
  * @param {number} elev  elevatie van de lichtrichting (rad, > 0)
  * @param {number} distance  afstand lichtbron–schaduwdoel (m)
  * @param {number} mapSize  schaduwkaart (texels)
+ * @param {number} [R]  grond rond het doel (m); standaard GROUND_R (schaduwcache: iets groter, dynamische kaart: kleiner)
  * @returns {{left:number,right:number,top:number,bottom:number,near:number,far:number,biasM:number,bias:number,normalBias:number,texelGround:number}}
  *   `bias` = genormaliseerd (positief; teken zet de aanroeper, zie depth.shadowBiasFor)
  */
-export function shadowFrustum(elev, distance, mapSize = 2048) {
+export function shadowFrustum(elev, distance, mapSize = 2048, R = GROUND_R) {
   const s = Math.max(0.02, Math.sin(elev)), c = Math.cos(elev);
-  const R = GROUND_R;
   const bottom = -(R * s + 3); // 3 m speling voor grond onder het doel (grachten)
   const top = R * s + RECEIVER_H * c;
   const reach = Math.min(CASTER_H / s, MAX_REACH);
