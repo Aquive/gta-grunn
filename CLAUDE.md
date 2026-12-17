@@ -38,6 +38,7 @@ Geef bij elke agent het model altijd expliciet op (anders erft hij het dure sess
 - Browsers draaien op de echte GPU (Metal, ~60 fps): `GPU_ARGS` uit `scripts/lib/browserArgs.mjs` in elk Playwright-script; nooit SwiftShader (2 fps, 4× trager) tenzij `GL=swiftshader` nodig is.
 - Tijdens het werk alleen de eigen testbestanden: `npx vitest run tests/<x>.test.js`.
 - Volledige suite één keer vóór opleveren/mergen: `npx vitest run --maxWorkers=4 --testTimeout=120000`.
+- Spawnlink-regressie: `npm run verify:spawnlinks -- --url http://localhost:5173 [--filter tekst] [--limit N] [--shots]` speelt alle spawn-URL's uit `docs/` en de agentrapporten headless af (in gebouw/water/onder de grond, > 15 m verplaatst, consolefouten) → `.superpowers/spawnlinks-report.md`, exitcode ≠ 0 bij FAIL. Traag (~10-25 s per URL): draai met `--filter`/`--limit` of apart, niet bij elke wijziging.
 - Screenshots alleen aan het eind (hooguit één extra verbeterronde). Titelscherm wegklikken: klik + toets `w`. Helper: `node .superpowers/shot1.mjs "<query>" <out.png>`.
 - Dev-servers en browsers meteen stoppen als ze niet meer nodig zijn.
 - Meet draw calls met `?stats=1`; nieuwe features streven naar +≤4 draw calls (instancing/merging).

@@ -16,3 +16,5 @@ public/abri/ptt-tegenwind.png
 # macOS en lokale logs
 .DS_Store
 .superpowers/devserver.log
+.superpowers/spawnlinks-report.md
+.superpowers/spawnlinks-shots/
