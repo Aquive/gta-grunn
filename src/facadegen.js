@@ -6,7 +6,7 @@ import { floorHeight, bayTarget } from './lib/facadeClass.js';
 import { facesStreet } from './lib/streetWall.js';
 import { TEXTURES, loadPhoto, neutralPhoto, tilePhoto, facadeOf, farmLookOf, registerLitMaterial, WINDOW_UNIFORMS, WINDOW_TINT_GLSL, WINDOW_GATE_GLSL } from './materials.js';
 import { photoLayout, groundWithPhoto, frameHex, scaleCode } from './lib/facadeStyleData.js';
-import { specLayout } from './lib/streetRef.js';
+import { specLayout, planeOnEdge } from './lib/streetRef.js';
 import { SHOP_UNIFORMS, SHOP_SLOTS, CLOSED_GLOW, OPEN_GLOW } from './shopHours.js';
 
 /**
@@ -627,6 +627,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
     // gemeten stijl (facade-styles.json): aswijdte, verdiepingshoogte, winkelpui, kozijnkleur, steenschaal
     const ph = photoLayout(bld.ps);
     const sl = specLayout(bld.sr); // straatreferentie: vaste raamassen/verdiepingen op de straatgevel
+    const onFront = (pl) => !bld.srEdge || planeOnEdge(pl.mid, [pl.nx, pl.nz], bld.srEdge); // straatgevel uit de spec (straatref.js)
     const g = cls.g >= 0 ? groundWithPhoto(cls.g, cls.style, ph.shop) : cls.g;
     const farm = farmLookOf(bld);
     const fHex = frameHex(bld.ps) ?? farm?.frame ?? null;
@@ -638,9 +639,9 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
       let gType; // landmark zonder fc (cls.g = −1): geen beganegrondmodule, alleen ramen
       if (inner || farm?.blank) gType = G_BLANK; // schuren en stallen: dichte wand, geen ramen
       else if (footprints && insideOther(footprints, bld, [pl.mid[0] + pl.nx * 0.6, pl.mid[1] + pl.nz * 0.6])) gType = G_BLANK;
-      else if (g >= 0 && streets && facesStreet(streets, pl.mid, [pl.nx, pl.nz])) gType = g;
+      else if (g >= 0 && streets && facesStreet(streets, pl.mid, [pl.nx, pl.nz])) gType = bld.sr?.hoek === 'voor' && !onFront(pl) ? G_SIDE : g;
       else gType = G_SIDE;
-      const street = g >= 0 && gType === g;
+      const street = g >= 0 && gType === g && onFront(pl); // spec-assen/-lagen alleen op de straatgevel (hoekpanden: niet de zijgevel)
       const L = { gType, ...layoutPlane(pl, { style: cls.style, gType: gType < 6 ? gType : 0, id: bld.id, bayW: ph.bayW, floorH: ph.floorH, bays: street ? sl.bays : null, floors: street ? sl.floors : null }) };
       const door = gType === G_BLANK && !inner ? doors?.[pi] : null;
       if (gType === G_BLANK) L.doorBay = 0; // doorBay heeft op blinde vlakken geen betekenis; 1 = er zit een schuurdeur in

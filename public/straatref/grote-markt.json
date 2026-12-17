@@ -4,12 +4,13 @@
  "bron": "Afgeleid uit Mapillary-straatbeelden (CC BY-SA 4.0), Wikimedia Commons-foto's (CC BY/BY-SA), RCE-monumentenregister, OSM en BAG: alleen feiten (kleur, klasse, aantallen, maten, tekst), geen beeldmateriaal. Bronnenindex: docs/straatref/grote-markt.md",
  "panden": {
   "0014100010916217": {
+   "puibekleding": {"kleur": "#1c1d1f", "materiaal": "aluminium"}, "hoek": "beide",
    "adres": "Grote Markt 34a", "materiaal": "pleister", "kleur": "#e4d5b9", "kozijn": "donker", "stijl": "S03", "lagen": 3, "assen": 2, "raam": "recht",
    "pui": "modern", "top": "lijst", "luifel": { "kleur": "#4a4d52", "type": "luifel" },
    "reclame": { "tekst": "HOEK", "bg": "#c8202a", "fg": "#ffffff", "vorm": "uithang", "kind": "fast_food" },
    "maten": { "breedte": 4.3, "goot": 13.9, "bron": "BAG" },
    "details": ["afgeronde hoek met consoles onder de kroonlijst", "zwarte pui met snackautomaten over de hele breedte", "rode verticale HOEK-borden aan beide zijden"],
-   "bronnen": ["mapillary:314089176899531", "mapillary:4734737566552605", "commons:57605394", "bag"], "est": []
+   "bronnen": ["mapillary:314089176899531", "mapillary:4734737566552605", "commons:57605394", "bag"], "est": ["puibekleding"]
   },
   "0014100010941759": {
    "adres": "Grote Markt 35", "puivorm": "portiek", "portiek": {"breedte": 4.2, "diepte": 0.8}, "balkon": {"laag": 1, "pos": "midden", "breedte": 4.6, "diepte": 0.9, "kleur": "#b7a37a", "hek": "#8a7a55"}, "materiaal": "baksteen", "kleur": "#c8a764", "kozijn": "donker", "stijl": "S06", "lagen": 3, "raam": "recht",
@@ -34,9 +35,10 @@
    "bronnen": ["mapillary:5901637266520741", "mapillary:133734702124660", "rce:18470", "bag", "osm"], "est": []
   },
   "0014100010913535": {
+   "puibekleding": {"kleur": "#eeeae0", "materiaal": "hout"},
    "adres": "Grote Markt 38", "materiaal": "pleister", "kleur": "#a9282c", "accent": "#f3efe6", "kozijn": "wit", "stijl": "S02", "lagen": 3, "assen": 2, "raam": "recht",
    "pui": "horeca", "top": "hals", "luifel": null,
-   "reclame": { "tekst": "Hoppe", "fg": "#c3252c", "vorm": "letters", "kind": "bar" },
+   "reclame": [{ "tekst": "Hoppe", "fg": "#c3252c", "vorm": "letters", "kind": "bar" }, {"tekst": "Heineken", "fg": "#1f7a3a", "vorm": "letters"}],
    "maten": { "breedte": 4.8, "goot": 11.2, "bron": "BAG" },
    "details": ["rood geschilderde halsgevel met witte klauwstukken en omlijsting", "witte 19e-eeuwse pui met groene Heineken-letters en rode Hoppe-letters", "smeedijzeren lantaarns naast de pui"],
    "bronnen": ["mapillary:181998830459490", "mapillary:469833187658534", "rce:18471", "bag", "osm"], "est": []
@@ -50,6 +52,7 @@
    "bronnen": ["mapillary:161097709211577", "mapillary:469931414088442", "mapillary:4218113631574101", "bag", "osm"], "est": ["assen"]
   },
   "0014100010920588": {
+   "puibekleding": {"kleur": "#4a231b", "materiaal": "hout"},
    "adres": "Grote Markt 40", "materiaal": "pleister", "kleur": "#e6dbc2", "kozijn": "donker", "stijl": "S04", "lagen": 3, "assen": 3, "raam": "recht",
    "pui": "etalage", "top": "lijst", "luifel": null,
    "maten": { "breedte": 7.4, "goot": 12.9, "bron": "BAG" },
@@ -57,12 +60,13 @@
    "bronnen": ["mapillary:474753903632509", "mapillary:473849880366247", "mapillary:4218113631574101", "rce:18473", "bag"], "est": ["assen"]
   },
   "0014100010937334": {
+   "puibekleding": {"kleur": "#7c7f82", "materiaal": "hout"},
    "adres": "Grote Markt 45", "materiaal": "baksteen", "kleur": "#9a5a3d", "kozijn": "donker", "stijl": "S03", "lagen": 3, "assen": 3, "raam": "recht",
    "pui": "modern", "top": "lijst", "luifel": null,
    "reclame": { "tekst": "VIC", "bg": "#75747a", "fg": "#ffffff", "vorm": "plat" },
    "maten": { "breedte": 5.4, "goot": 13.2, "bron": "BAG" },
    "details": ["grijs geschilderde pui en kroonlijst, ingang onder een glazen boog", "dakkapel boven de lijst"],
-   "bronnen": ["commons:56998061", "bag", "osm"], "est": []
+   "bronnen": ["commons:56998061", "bag", "osm"], "est": ["puibekleding"]
   },
   "0014100010930335": {
    "adres": "Grote Markt 46a", "materiaal": "pleister", "kleur": "#ece6d9", "kozijn": "donker", "stijl": "S04", "lagen": 3, "raam": "recht",

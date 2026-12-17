@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { placeSign, SIGN_Y, SIGN_OFFSET } from './lib/signPlacement.js';
+import { placeSign, placeSignOnEdge, SIGN_Y, SIGN_OFFSET } from './lib/signPlacement.js';
 import { resolveStyle, signSize, applyCase, unit } from './lib/brandStyles.js';
 import { measureEm, drawSignsAtlas } from './lib/signDraw.js';
 import { drawInWorker, deferredCanvasTexture } from './atlasClient.js';
@@ -7,7 +7,7 @@ import { dedupeSigns, signRect } from './lib/signDedupe.js';
 import { wallSegments, bulgeSegments, createSegmentIndex, liftSign } from './lib/signFront.js';
 import { streetSides } from './streetstyles.js';
 import { cellFor, createShelfPacker } from './lib/signAtlas.js';
-import { signStyleWithSpec } from './lib/streetRef.js';
+import { signStyleWithSpec, posFraction } from './lib/streetRef.js';
 
 const ATLAS_W = 2048, ATLAS_H = 4096;
 export const MAX_SIGNS = 640;
@@ -96,7 +96,7 @@ export function buildSigns(city, positions = null) {
   }
   const frontIndex = createSegmentIndex(obstacles);
   for (const [i, poi] of pois.entries()) {
-    const s = placeSign(poi, city.buildings, roads);
+    const s = poi.srEdge ? placeSignOnEdge(poi, poi.srEdge) : placeSign(poi, city.buildings, roads); // spec: straat- of zijgevel
     if (!s) { stats.skipped++; continue; }
     const style = signStyleWithSpec(resolveStyle(poi.name, poi.kind, s.bouwjaar), poi.sr); // straatreferentie: kleuren/vorm uit het beeld
     const text = applyCase(poi.name, style.caps);
@@ -104,8 +104,12 @@ export function buildSigns(city, positions = null) {
     const blade = style.mount === 'blade';
     // zijdelings verschoven uithangbord (deterministisch), binnen de gevel
     const room = Math.max(0, s.edgeLen / 2 - 0.6);
-    const alongPref = blade ? (unit(poi.name, 'bladepos') * 2 - 1) * Math.min(room, 2.5) : 0;
-    const yc = Math.max(SIGN_Y, FLAT_BOTTOM + h / 2);
+    // spec-positie (links/midden/rechts gezien vanaf de straat) gaat voor; een tweede spec-bord zonder positie: uithangbord aan de rand
+    const specPos = poi.sr?.pos ?? (poi.srExtra && blade ? 'links' : null);
+    const alongPref = specPos != null && poi.srEdge ? (posFraction(specPos, poi.srEdge) - 0.5) * s.edgeLen
+      : blade ? (unit(poi.name, 'bladepos') * 2 - 1) * Math.min(room, 2.5) : 0;
+    // tweede plat spec-bord van een pand (gevelletters boven de puinaam): een rij hoger
+    const yc = Math.max(SIGN_Y, FLAT_BOTTOM + h / 2) + (poi.srExtra && !blade ? h + 0.25 : 0);
     const y1 = blade ? BLADE_TOP : yc + h / 2, y0 = blade ? BLADE_TOP - h : yc - h / 2;
     // vóór het voorste muurvlak (erker, vooruitspringend buurpand): schuif langs de gevel of zet het bord naar voren
     const fit = liftSign(frontIndex, { x: s.mx, z: s.mz, nx: s.nx, nz: s.nz, tx: s.tx, tz: s.tz }, { w: w0, y0, y1, edgeLen: s.edgeLen, alongPref, blade });
@@ -117,8 +121,11 @@ export function buildSigns(city, positions = null) {
     if (fit.along !== alongPref) stats.shifted++;
     cands.push({ ...s, cx, cz, id: i, poi, style, text, w, h, blade, along: fit.along, y0, y1, brand: !!style.brand });
   }
-  const kept = dedupeSigns(cands);
+  // extra spec-borden van één pand (gevelletters + uithangbord, zijgevel) mogen naast elkaar: buiten de ontdubbeling
+  const extra = cands.filter((c) => c.poi.srExtra || c.poi.srDup);
+  const kept = [...dedupeSigns(cands.filter((c) => !(c.poi.srExtra || c.poi.srDup))), ...extra];
   stats.deduped = cands.length - kept.length;
+  stats.specExtra = extra.length;
   group.userData.rects = kept.map(signRect);
   group.userData.frontIndex = frontIndex; // voor muurreclames (billboards.js)
   stats.liftHist = { '0': 0, '<=0.1': 0, '<=0.2': 0 };
@@ -154,7 +161,7 @@ export function buildSigns(city, positions = null) {
       for (const d of [BLADE_GAP + 0.08, BLADE_GAP + w - 0.08]) B.bar(at3(d, yb), at3(d, y1 - 0.01), 0.02, ironUV);
       B.upright(ax + s.nx * 0.01, az + s.nz * 0.01, s.nx, s.nz, 0.06, y1 - Math.min(0.65, h * 0.8), yb + 0.08, ironUV);
     } else {
-      const yc = Math.max(SIGN_Y, FLAT_BOTTOM + h / 2);
+      const yc = (c.y0 + c.y1) / 2;
       B.upright(c.cx + s.tx * off, c.cz + s.tz * off, s.nx, s.nz, w / 2, yc - h / 2, yc + h / 2, uvr);
     }
   }

@@ -328,7 +328,7 @@ export function buildFacadeDetails(city, positions = new Float32Array(0)) {
       counts.schoorsteen += c.length;
       details.push(...c);
     }
-    const e = streetEdge(b.footprint, roadIndex);
+    const e = b.srEdge ?? streetEdge(b.footprint, roadIndex); // straatreferentie: de straatgevel aan de eigen straat (hoekpanden)
     if (!e) continue;
     const f = facePlane(runVerts(positions, b.wallStart, b.wallCount), e);
     if (!f) continue;
@@ -339,11 +339,13 @@ export function buildFacadeDetails(city, positions = new Float32Array(0)) {
     const kind = gableKind(b);
     // top − goot > breedte: hoger bouwdeel naast de zijde, geen eigen puntgevel → geen geveltop
     // lijst uit de classificatie op een puntgevel (nok loodrecht op de straat) zou als richel halverwege hangen: overslaan
-    const ledge = kind === 'lijst' && fc && !MONUMENT_KIND[b.monument?.type] && f.top - f.eave >= 2;
-    if (kind && !ledge && e.length >= 3 && (e.length <= 14 || kind === 'lijst') && f.top - f.eave <= Math.max(2, e.length * 1.1)) {
+    const ledge = kind === 'lijst' && fc && !MONUMENT_KIND[b.monument?.type] && f.top - f.eave >= 2 && !b.sr?.top;
+    // straatreferentie: een gezien geveltop gaat voor de BAG-regel; bij een hoger bouwdeel boven de zijde komt de top op de goot
+    const f2 = b.sr?.top && kind && f.top - f.eave > Math.max(2, e.length * 1.1) ? { ...f, top: f.eave } : f;
+    if (kind && !ledge && e.length >= 3 && (e.length <= 14 || kind === 'lijst') && f2.top - f2.eave <= Math.max(2, e.length * 1.1)) {
       const at = [e.mid[0] + e.n[0] * (f.out - GABLE_THICKNESS / 2), e.mid[1] + e.n[1] * (f.out - GABLE_THICKNESS / 2)];
-      const g = kind === 'trap' ? stepGable(e, f, stepCount(b.id), at) : kind === 'klok' ? bellGable(e, f, at)
-        : kind === 'hals' ? neckGable(e, f, at) : kind === 'lijst' ? cornice(e, f, at) : kind === 'orn' ? ornamentGable(e, f, at) : pointGable(e, f, at);
+      const g = kind === 'trap' ? stepGable(e, f2, stepCount(b.id), at) : kind === 'klok' ? bellGable(e, f2, at)
+        : kind === 'hals' ? neckGable(e, f2, at) : kind === 'lijst' ? cornice(e, f2, at) : kind === 'orn' ? ornamentGable(e, f2, at) : pointGable(e, f2, at);
       // monumentmateriaal, anders de gevelkleur; een lijst uit de classificatie in de lijstkleur van de stijl (natuursteen/roomwit)
       // lijst: gemeten lichte accentkleur (facade-styles.json) gaat voor de stijlkleur
       const hex = MATERIAL_COLORS[b.monument?.materiaal] ?? ((kind === 'lijst' && (accentHex(b.ps) ?? LIJST_COLORS[fc?.facade_style])) || facadeHex(b));

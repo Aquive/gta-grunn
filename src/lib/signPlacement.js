@@ -145,3 +145,17 @@ export function placeSign(poi, buildings, roads) {
     buildingId: best.id, inside: pointInPolygon(p, fp),
   };
 }
+
+/**
+ * Bord op een gegeven gevelzijde (straatreferentie: `poi.srEdge` = straat- of zijgevel uit de spec), zelfde vorm als
+ * placeSign. edge = {a, b, length, u, n, mid} (streetEdge, n naar buiten).
+ */
+export function placeSignOnEdge(poi, edge, { id = poi.specOf ?? null, bouwjaar = poi.srBouwjaar ?? null } = {}) {
+  const [mx, mz] = edge.mid ?? [(edge.a[0] + edge.b[0]) / 2, (edge.a[1] + edge.b[1]) / 2];
+  const [nx, nz] = edge.n, [tx, tz] = edge.u;
+  return {
+    cx: mx + nx * SIGN_OFFSET, cz: mz + nz * SIGN_OFFSET, mx, mz, nx, nz, tx, tz,
+    width: signWidth([...poi.name].length, edge.length),
+    edgeLen: edge.length, bouwjaar, buildingId: id, inside: true,
+  };
+}

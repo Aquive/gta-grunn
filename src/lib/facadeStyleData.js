@@ -73,7 +73,7 @@ export function warmBrick(hex, { minC = 9 } = {}) {
 
 /** Kozijnkleur per klasse (sRGB-hex); 'colour' (grijs/onduidelijk) houdt de stijlkleur van de atlas. */
 export const FRAME_COLORS = { white: '#f2efe8', cream: '#e8dec4', green: '#2f4a3a', dark: '#2b2c2f', brown: '#5a3b2a' };
-export function frameHex(ps) { return (ps && ps.c >= 0.3 && FRAME_COLORS[ps.f]) || null; }
+export function frameHex(ps) { return (ps && ps.c >= 0.3 && (FRAME_COLORS[ps.f] ?? (/^#[0-9a-f]{6}$/i.test(ps.f ?? '') ? ps.f : null))) || null; } // straatref: ook '#rrggbb'
 
 /** Lijst-/accentkleur voor kroonlijsten: alleen een lichte accentkleur (wit/crème/natuursteen) telt. */
 export function accentHex(ps) {
