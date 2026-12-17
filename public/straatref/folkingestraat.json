@@ -1,0 +1,2315 @@
+{
+ "v": 1,
+ "straat": "Folkingestraat",
+ "bron": "BAG/OSM/RCE + Mapillary (CC BY-SA 4.0) en Wikimedia Commons: alleen afgeleide feiten",
+ "panden": {
+  "0014100010955971": {
+   "adres": "Vismarkt 56",
+   "materiaal": "baksteen",
+   "kleur": "#8a4a38",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 4,
+   "assen": 5,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 18,
+    "goot": 13.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Pronk",
+    "kind": "cafe"
+   },
+   "details": [
+    "hoekpand Vismarkt/Folkingestraat, rode baksteen met witte kozijnen en zwarte luiken",
+    "café Pronk op de begane grond"
+   ],
+   "bronnen": [
+    "mapillary:2967043456953020",
+    "mapillary:514216876273851",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010930357": {
+   "adres": "Akerkhof 4, 4-1, 4-2, 4a, 6a",
+   "materiaal": "pleister",
+   "kleur": "#dcc9a0",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 4,
+   "assen": 4,
+   "pui": "horeca",
+   "top": "lijst",
+   "luifel": {
+    "kleur": "#e8962a",
+    "streep": "#f4ead0",
+    "type": "zonnescherm"
+   },
+   "maten": {
+    "breedte": 18.9,
+    "goot": 13.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Huis De Beurs",
+    "kind": "cafe"
+   },
+   "details": [
+    "crème-gele gevel met oranje-wit gestreepte zonneschermen en terras (Huis De Beurs)"
+   ],
+   "bronnen": [
+    "mapillary:508165313564954",
+    "mapillary:495211351919538",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010927698": {
+   "adres": "Folkingestraat 3, 3a",
+   "materiaal": "baksteen",
+   "kleur": "#7a4234",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 2,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 4.4,
+    "goot": 6,
+    "bron": "BAG"
+   },
+   "details": [
+    "klein laag pand naast Huis De Beurs"
+   ],
+   "bronnen": [
+    "mapillary:479532563258326",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010944521": {
+   "adres": "Vismarkt 56",
+   "materiaal": "baksteen",
+   "kleur": "#86463a",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 2,
+   "assen": 4,
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 15.4,
+    "goot": 10.3,
+    "bron": "BAG"
+   },
+   "details": [
+    "diep onderkelderd pand, vier traveeën, verdieping en lage zolder, zadeldak met voorschild (RCE 18726)"
+   ],
+   "bronnen": [
+    "mapillary:223320822540209",
+    "rce:18726",
+    "bag"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010910974": {
+   "adres": "Folkingestraat 5, 5a",
+   "materiaal": "pleister",
+   "kleur": "#d9d4c8",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 9.3,
+    "goot": 9.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Lily & Rose",
+    "kind": "gift"
+   },
+   "details": [
+    "witte houten pilasters en geprofileerde lijsten om de etalage, grijs-zwarte plint, donkergroene deur"
+   ],
+   "bronnen": [
+    "mapillary:2949117335410191",
+    "mapillary:315823786734172",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010906587": {
+   "adres": "Folkingestraat 7, 7a",
+   "materiaal": "pleister",
+   "kleur": "#a9b0ba",
+   "kozijn": "creme",
+   "stijl": "S03",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "woon",
+   "top": "lijst",
+   "accent": "#e6dcc0",
+   "maten": {
+    "breedte": 5.6,
+    "goot": 9.6,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Your Fashion Finds",
+    "kind": "gift"
+   },
+   "details": [
+    "blauwgrijs gepleisterd pand met crème omlijste deur (RCE 18451)"
+   ],
+   "bronnen": [
+    "mapillary:159839379410310",
+    "rce:18451",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010905388": {
+   "adres": "Folkingestraat 2-aa",
+   "materiaal": "baksteen",
+   "kleur": "#7e4637",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 1,
+   "assen": 2,
+   "pui": "pakhuis",
+   "top": "plat",
+   "maten": {
+    "breedte": 7.5,
+    "goot": 5.1,
+    "bron": "BAG"
+   },
+   "details": [
+    "laag bakstenen blok (schuur/pakhuis) met aflopend dak"
+   ],
+   "bronnen": [
+    "mapillary:881518805730678",
+    "mapillary:4654499854576861",
+    "bag"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010955978": {
+   "adres": "Folkingestraat 9, 9a, 9b, 9c; Praediniussingel 8; Aweg 2b; Akerkhof 10-15",
+   "materiaal": "baksteen",
+   "kleur": "#8f4a3a",
+   "kozijn": "wit",
+   "stijl": "S08",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "plat",
+   "accent": "#e8e0d0",
+   "maten": {
+    "breedte": 10,
+    "goot": 13.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Willem Tredgett",
+    "kind": "jewelry"
+   },
+   "details": [
+    "hoekpand met rode baksteen, ruitpatroon in de plint en grote glazen pui, donkere natuurstenen plint"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010946343": {
+   "adres": "Haddingedwarsstraat 10; Folkingestraat 10a, 10b, 10d, 10f, 10g, 10h, 10k, 10m, 12, 12a",
+   "materiaal": "baksteen",
+   "kleur": "#85796a",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 7.1,
+    "goot": 11.9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Simsalabim",
+    "kind": "clothes"
+   },
+   "balkon": {
+    "laag": 2,
+    "pos": "midden",
+    "breedte": 1.6,
+    "diepte": 0.4,
+    "kleur": "#d9833a",
+    "hek": "#3a3a3a"
+   },
+   "details": [
+    "modern: grijsbruine baksteen met oranje raampanelen, donkerblauwe geglazuurde plint (Haddingedwarsstraat)"
+   ],
+   "bronnen": [
+    "mapillary:1022366421851527",
+    "mapillary:143677954404381",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "assen",
+    "top",
+    "balkon"
+   ]
+  },
+  "0014100010934682": {
+   "adres": "Folkingestraat 11, 11a",
+   "materiaal": "baksteen",
+   "kleur": "#7a4234",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 2,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.7,
+    "goot": 7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "De Jurkenwinkel",
+    "kind": "clothes"
+   },
+   "details": [],
+   "bronnen": [
+    "mapillary:493296241863954",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010937341": {
+   "adres": "Folkingestraat 9-aa, 13, 13a, 13b",
+   "materiaal": "pleister",
+   "kleur": "#e8e2d4",
+   "kozijn": "donker",
+   "stijl": "S03",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.3,
+    "goot": 8.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "XO",
+    "kind": "restaurant"
+   },
+   "details": [
+    "wit gepleisterd pand met zwarte pui (XO)"
+   ],
+   "bronnen": [
+    "mapillary:937022880428324",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010948946": {
+   "adres": "Folkingestraat 15a, 15b, 15c, 15d, 15e",
+   "materiaal": "baksteen",
+   "kleur": "#793f33",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.2,
+    "goot": 10.5,
+    "bron": "BAG"
+   },
+   "details": [
+    "baksteen met witte kozijnen, donkergroene deur"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010930345": {
+   "adres": "Folkingestraat 12b, 12c",
+   "materiaal": "glas",
+   "kleur": "#4a4440",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 3,
+   "assen": 4,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 13.7,
+    "goot": 9.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Heksenketel",
+    "kind": "clothes"
+   },
+   "details": [
+    "brede donkere moderne glazen pui"
+   ],
+   "bronnen": [
+    "mapillary:496948431655374",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010927694": {
+   "adres": "Folkingestraat 15",
+   "materiaal": "baksteen",
+   "kleur": "#7d4535",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 5.3,
+    "goot": 10.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "my",
+    "fg": "#e070b0",
+    "bg": "#15110f",
+    "vorm": "uithang"
+   },
+   "details": [
+    "baksteen met witte kozijnen en segmentbogen, zwarte pui met rolluik, zwart uithangbord met roze \"my\""
+   ],
+   "bronnen": [
+    "mapillary:929048621249628",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010955982": {
+   "adres": "Folkingestraat 14, 14a",
+   "materiaal": "pleister",
+   "kleur": "#e6d890",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5,
+    "goot": 8.5,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "de Wijde Wereld",
+    "kind": "books"
+   },
+   "details": [
+    "gele gepleisterde gevel met gele dubbele deur"
+   ],
+   "bronnen": [
+    "mapillary:156575836421566",
+    "mapillary:311310363928358",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010934681": {
+   "adres": "Folkingestraat 17, 17a, 17b, 17c",
+   "materiaal": "baksteen",
+   "kleur": "#6e3a2e",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.6,
+    "goot": 10.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Folk Concept Store",
+    "kind": "gift"
+   },
+   "details": [],
+   "bronnen": [
+    "mapillary:156575836421566",
+    "mapillary:292992552505019",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010944522": {
+   "adres": "Folkingestraat 16, 16a, 16b",
+   "materiaal": "baksteen",
+   "kleur": "#c4a15a",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "plat",
+   "accent": "#e8e0cc",
+   "luifel": null,
+   "maten": {
+    "breedte": 6.1,
+    "goot": 10.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Belluci",
+    "kind": "clothes"
+   },
+   "erker": {
+    "laag": 1,
+    "pos": "links",
+    "breedte": 2.6,
+    "diepte": 0.6,
+    "kleur": "#c4a15a"
+   },
+   "details": [
+    "geel-bruine baksteen (1939) met zwart-wit gebandeerde pilaster naast de pui en erker op de eerste verdieping"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "assen",
+    "top",
+    "erker"
+   ]
+  },
+  "0014100010916236": {
+   "adres": "Folkingestraat 19, 19a",
+   "materiaal": "pleister",
+   "kleur": "#e6dfcf",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 4.7,
+    "goot": 8.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "El Maida",
+    "kind": "restaurant"
+   },
+   "details": [],
+   "bronnen": [
+    "mapillary:171134034928091",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010937339": {
+   "adres": "Folkingestraat 18, 18a",
+   "materiaal": "pleister",
+   "kleur": "#ece6d8",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 2,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 5.8,
+    "goot": 4.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Just in Beer",
+    "fg": "#e8d9a8",
+    "bg": "#26241f",
+    "vorm": "uithang"
+   },
+   "details": [
+    "wit gepleisterd pand met grote etalage, uithangbord Just in Beer"
+   ],
+   "bronnen": [
+    "mapillary:419639779654124",
+    "mapillary:324406392374310",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010920577": {
+   "adres": "Folkingestraat 21, 21a",
+   "materiaal": "pleister",
+   "kleur": "#d9c488",
+   "kozijn": "creme",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "accent": "#efe3b8",
+   "maten": {
+    "breedte": 4.6,
+    "goot": 7.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "LE SOUK",
+    "fg": "#6b5a32",
+    "bg": "#d9c488",
+    "vorm": "letters"
+   },
+   "details": [
+    "gele natuursteen/pleister-gevel met rondboogdeur en rolluik, letters LE SOUK in de steen"
+   ],
+   "bronnen": [
+    "mapillary:963222594451610",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010913527": {
+   "adres": "Folkingestraat 20, 20a",
+   "materiaal": "pleister",
+   "kleur": "#e9e1cc",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 2,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 6.2,
+    "goot": 5.5,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Antiquariaat ISIS",
+    "kind": "books"
+   },
+   "details": [
+    "crème pand met ISIS-vlag"
+   ],
+   "bronnen": [
+    "mapillary:246619500543965",
+    "mapillary:254420539799092",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010906588": {
+   "adres": "Folkingestraat 23, 23a",
+   "materiaal": "hout",
+   "kleur": "#2c3036",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "accent": "#b89a50",
+   "luifel": null,
+   "maten": {
+    "breedte": 5.7,
+    "goot": 3.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Albert Hoogeveen",
+    "kind": "books"
+   },
+   "details": [
+    "zwart geschilderde houten gevel met gouden ornament, witte kozijnen, Rode Kruis-spandoek"
+   ],
+   "bronnen": [
+    "mapillary:325685415794340",
+    "mapillary:369375814504934",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010944523": {
+   "adres": "Folkingestraat 22, 22a; Haddingestraat 17f",
+   "materiaal": "hout",
+   "kleur": "#252a30",
+   "kozijn": "donker",
+   "stijl": "S06",
+   "lagen": 2,
+   "assen": 3,
+   "pui": "horeca",
+   "top": "plat",
+   "luifel": null,
+   "maten": {
+    "breedte": 5.8,
+    "goot": 7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "HET KADOCAFÉ",
+    "fg": "#f2f2f2",
+    "bg": "#1f2328",
+    "vorm": "letters"
+   },
+   "details": [
+    "zwart gevelbord met witte letters, rolluikpui van hout/glas"
+   ],
+   "bronnen": [
+    "mapillary:956694985147028",
+    "mapillary:3628637653908776",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010955981": {
+   "adres": "Folkingedwarsstraat 13, 13-1; Folkingestraat 25",
+   "materiaal": "pleister",
+   "kleur": "#f0ece4",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 4.4,
+    "goot": 10.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "De Zwarte Raaf",
+    "kind": "hairdresser"
+   },
+   "details": [
+    "wit gepleisterd hoekpand Folkingedwarsstraat, grote etalage en witte deur"
+   ],
+   "bronnen": [
+    "mapillary:494942874958451",
+    "mapillary:394990411548991",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010948949": {
+   "adres": "Folkingestraat 27, 27a",
+   "materiaal": "baksteen",
+   "kleur": "#6a3a30",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 4.1,
+    "goot": 10,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Elan",
+    "kind": "jewelry"
+   },
+   "details": [
+    "donkerrode baksteen met hoge witte vensters, groene deur; ELAN-vlag"
+   ],
+   "bronnen": [
+    "mapillary:169128791791734",
+    "mapillary:179206117439870",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010927701": {
+   "adres": "Folkingestraat 24, 24a",
+   "materiaal": "baksteen",
+   "kleur": "#7a4a3a",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.1,
+    "goot": 8.5,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "T Voor Thee",
+    "kind": "cafe"
+   },
+   "details": [],
+   "bronnen": [
+    "mapillary:525034858513074",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010930346": {
+   "adres": "Folkingestraat 26, 26a",
+   "materiaal": "pleister",
+   "kleur": "#efe9de",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 2,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 4.3,
+    "goot": 3.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Zumo",
+    "kind": "clothes"
+   },
+   "details": [
+    "laag pand naast het Confetti-complex"
+   ],
+   "bronnen": [
+    "mapillary:309247337434406",
+    "mapillary:919196088624455",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010948950": {
+   "adres": "Folkingestraat 29, 29a",
+   "materiaal": "baksteen",
+   "kleur": "#7a4034",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.1,
+    "goot": 10.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Nust",
+    "kind": "clothes"
+   },
+   "details": [
+    "baksteen met witte pilasters en witte kozijnen; Nust-vlag"
+   ],
+   "bronnen": [
+    "mapillary:137107218459601",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010931888": {
+   "adres": "Folkingestraat 31; Folkingedwarsstraat 5",
+   "materiaal": "pleister",
+   "kleur": "#ece8dd",
+   "kozijn": "wit",
+   "stijl": "S08",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "plat",
+   "luifel": {
+    "kleur": "#d9d4c4",
+    "type": "zonnescherm"
+   },
+   "maten": {
+    "breedte": 6.5,
+    "goot": 12.6,
+    "bron": "BAG"
+   },
+   "details": [
+    "arcade met witte kolommen met groen-turquoise voet, zonnescherm; bovengevel bruinrode baksteen met erkers"
+   ],
+   "bronnen": [
+    "mapillary:371545764285720",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010937340": {
+   "adres": "Folkingestraat 30, 30a, 30b, 30c, 30d, 30e, 32; Schoolholm 8a-2",
+   "materiaal": "baksteen",
+   "kleur": "#b5663c",
+   "kozijn": "wit",
+   "stijl": "S08",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "plat",
+   "accent": "#f0c010",
+   "maten": {
+    "breedte": 5.9,
+    "goot": 11.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "confetti",
+    "fg": "#ffffff",
+    "bg": "#d6226a",
+    "vorm": "uithang"
+   },
+   "balkon": {
+    "laag": 2,
+    "pos": "midden",
+    "breedte": 3,
+    "diepte": 0.4,
+    "kleur": "#e8e4da",
+    "hek": "#555555"
+   },
+   "puivorm": "zijdeur",
+   "details": [
+    "oranjebruine baksteen (1986) met gele lijst boven de etalages, roze uithangbord confetti, smalle zijdeur"
+   ],
+   "bronnen": [
+    "mapillary:491782908632285",
+    "mapillary:317695153101239",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "assen",
+    "top",
+    "balkon"
+   ]
+  },
+  "0014100010946118": {
+   "adres": "Folkingestraat 33; Folkingedwarsstraat 6c",
+   "materiaal": "baksteen",
+   "kleur": "#8a8a8a",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 4.1,
+    "goot": 9.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "zwart-wit geblokte tegelgevel (kleur niet in schema uit te drukken)"
+   ],
+   "bronnen": [
+    "mapillary:969470427126770",
+    "mapillary:1155491928189629",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010926615": {
+   "adres": "Folkingestraat 34, 34a, 34b, 34c; Nieuwstad 33b",
+   "materiaal": "baksteen",
+   "kleur": "#7c3f33",
+   "kozijn": "donker",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.5,
+    "goot": 9.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "DE BARBIER",
+    "fg": "#f0f0f0",
+    "bg": "#0d0d0d",
+    "vorm": "letters"
+   },
+   "erker": {
+    "laag": 1,
+    "pos": "rechts",
+    "breedte": 2.2,
+    "diepte": 0.6,
+    "kleur": "#7c3f33"
+   },
+   "details": [
+    "zwart gepolijste pui met witte letters, bovengevel bruinrode baksteen met erkers"
+   ],
+   "bronnen": [
+    "mapillary:371741550902291",
+    "mapillary:855430731727485",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "erker"
+   ]
+  },
+  "0014100010931889": {
+   "adres": "Folkingestraat 35, 35a; Folkingedwarsstraat 6, 6a, 6b",
+   "materiaal": "hout",
+   "kleur": "#b27a3e",
+   "kozijn": "bruin",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 5.9,
+    "goot": 10.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Heerlijk Chocolade",
+    "kind": "chocolate"
+   },
+   "details": [
+    "honingkleurige houten pui met bovengevel van hout, houten deur"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010944533": {
+   "adres": "Folkingestraat 37, 37a, 37b, 37c, 37d, 37e, 37f",
+   "materiaal": "baksteen",
+   "kleur": "#7a3e32",
+   "kozijn": "wit",
+   "stijl": "S08",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 5.3,
+    "goot": 12.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Beans & Grapes",
+    "kind": "wine"
+   },
+   "details": [
+    "moderne bruinrode baksteen (1995), Beans & Grapes"
+   ],
+   "bronnen": [
+    "mapillary:214340313547095",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010930348": {
+   "adres": "Folkingestraat 36, 36a, 36b, 36c, 36d",
+   "materiaal": "baksteen",
+   "kleur": "#5e3128",
+   "kozijn": "donker",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.1,
+    "goot": 10.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "J&Z",
+    "fg": "#f0d040",
+    "bg": "#2a2220",
+    "vorm": "letters"
+   },
+   "details": [
+    "donkere baksteen en donkere houten pui; gele J&Z-vlag en -letters"
+   ],
+   "bronnen": [
+    "mapillary:214340313547095",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010941737": {
+   "adres": "Folkingestraat 39",
+   "materiaal": "pleister",
+   "kleur": "#d9d6cf",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 4,
+   "assen": 2,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 4.6,
+    "goot": 12.5,
+    "bron": "BAG"
+   },
+   "details": [
+    "moderne witgrijze gevel (1996) met zwarte kozijnen"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010927695": {
+   "adres": "Folkingestraat 38, 38a",
+   "materiaal": "baksteen",
+   "kleur": "#6b3a2f",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "horeca",
+   "top": "lijst",
+   "luifel": {
+    "kleur": "#2c2c2c",
+    "type": "zonnescherm"
+   },
+   "maten": {
+    "breedte": 6.9,
+    "goot": 12,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Mechoui",
+    "kind": "restaurant"
+   },
+   "details": [
+    "bruine baksteen, donker zonnescherm, terras (Mechoui)"
+   ],
+   "bronnen": [
+    "mapillary:240740387821741",
+    "mapillary:5484747728264277",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010920536": {
+   "adres": "Folkingestraat 41, 41a",
+   "materiaal": "pleister",
+   "kleur": "#efe9de",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 4.5,
+    "goot": 7.6,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "goodz for fashion",
+    "fg": "#f2f2f2",
+    "bg": "#1a1a1a",
+    "vorm": "letters"
+   },
+   "details": [
+    "wit gepleisterd pand met zwarte pui en witte letters"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010930349": {
+   "adres": "Folkingestraat 40, 40a",
+   "materiaal": "baksteen",
+   "kleur": "#6d3b30",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5,
+    "goot": 11,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Marvari",
+    "kind": "clothes"
+   },
+   "details": [
+    "donkere baksteen met witte kozijnen, terrasbord oranje"
+   ],
+   "bronnen": [
+    "mapillary:1346721605786540",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010934646": {
+   "adres": "Folkingestraat 43, 43a",
+   "materiaal": "pleister",
+   "kleur": "#f0ede6",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 3.7,
+    "goot": 8.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Lian Tea",
+    "kind": "cafe"
+   },
+   "details": [
+    "witte gevel (Lash & Brow bar)"
+   ],
+   "bronnen": [
+    "mapillary:137923271601548",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010937342": {
+   "adres": "Folkingestraat 42, 42a, 42b, 42c, 42d",
+   "materiaal": "pleister",
+   "kleur": "#e0a840",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "plat",
+   "luifel": {
+    "kleur": "#4a4a4a",
+    "type": "zonnescherm"
+   },
+   "maten": {
+    "breedte": 5.3,
+    "goot": 9.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Naud",
+    "kind": "restaurant"
+   },
+   "details": [
+    "oranjegele gevel met grijs zonnescherm"
+   ],
+   "bronnen": [
+    "mapillary:891825555088415",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010934655": {
+   "adres": "Folkingestraat 45, 45a",
+   "materiaal": "baksteen",
+   "kleur": "#6b3a30",
+   "kozijn": "creme",
+   "stijl": "S06",
+   "lagen": 4,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.5,
+    "goot": 10.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "De Regenboog",
+    "kind": "gift"
+   },
+   "details": [
+    "donkere baksteen met gele kozijnen/balkonhekken en regenboogvlag"
+   ],
+   "bronnen": [
+    "mapillary:1158974107882549",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010944524": {
+   "adres": "Folkingestraat 44, 44a",
+   "materiaal": "baksteen",
+   "kleur": "#6c382e",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.6,
+    "goot": 10.9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "J&Z HandMade Woonaccessoires",
+    "kind": "furniture"
+   },
+   "erker": {
+    "laag": 1,
+    "pos": "links",
+    "breedte": 2.2,
+    "diepte": 0.6,
+    "kleur": "#6c382e"
+   },
+   "details": [
+    "donkerrode baksteen met erker op de eerste verdieping en bloemen aan de gevel"
+   ],
+   "bronnen": [
+    "mapillary:158713352783959",
+    "mapillary:755102701843939",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "assen",
+    "top",
+    "erker"
+   ]
+  },
+  "0014100010917775": {
+   "adres": "Folkingestraat 47, 47a-1, 47b-1, 47b-2, 47c-1, 47c-2, 47d-1, 47d-2, 47e-1, 47e-2",
+   "materiaal": "baksteen",
+   "kleur": "#6b3a30",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 4,
+   "assen": 2,
+   "pui": "modern",
+   "top": "plat",
+   "accent": "#e07a2a",
+   "maten": {
+    "breedte": 6.3,
+    "goot": 14.5,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Toscana",
+    "fg": "#ffffff",
+    "bg": "#e07a2a",
+    "vorm": "plat"
+   },
+   "balkon": {
+    "laag": 2,
+    "pos": "midden",
+    "breedte": 2,
+    "diepte": 0.5,
+    "kleur": "#e8c020",
+    "hek": "#e8c020"
+   },
+   "details": [
+    "bruine baksteen met oranje portaal rond de ingang; gele balkons op de verdiepingen"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "balkon"
+   ]
+  },
+  "0014100010913499": {
+   "adres": "Folkingestraat 46, 46-2, 46a, 46b",
+   "materiaal": "pleister",
+   "kleur": "#ebe5d6",
+   "kozijn": "donker",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 4.9,
+    "goot": 9.6,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Bistro Boys",
+    "kind": "restaurant"
+   },
+   "details": [
+    "wit geschilderd pand met zwart-groene kozijnen en pui (Bistro Boys)"
+   ],
+   "bronnen": [
+    "mapillary:474464180555478",
+    "mapillary:306909220878462",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010906554": {
+   "adres": "Folkingestraat 49, 49a",
+   "materiaal": "baksteen",
+   "kleur": "#6e3b31",
+   "kozijn": "creme",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.4,
+    "goot": 9.9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Al Aseel",
+    "kind": "restaurant"
+   },
+   "details": [
+    "bruine baksteen met gele kozijnen"
+   ],
+   "bronnen": [
+    "mapillary:320993579440012",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010951638": {
+   "adres": "Folkingestraat 51, 51a, 51b, 51d",
+   "materiaal": "baksteen",
+   "kleur": "#6a372d",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 4,
+    "goot": 9.5,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Tafelgoud",
+    "kind": "houseware"
+   },
+   "details": [
+    "donkerrode baksteen, zwart stalen etalage met roedeverdeling, ronde logo-uithang Tafelgoud"
+   ],
+   "bronnen": [
+    "mapillary:399711477666701",
+    "mapillary:311014703731634",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010923291": {
+   "adres": "Folkingestraat 48, 48a, 52c",
+   "materiaal": "baksteen",
+   "kleur": "#6e5a50",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 1,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "plat",
+   "maten": {
+    "breedte": 4.5,
+    "goot": 3.7,
+    "bron": "BAG"
+   },
+   "details": [
+    "laag pand op het hoekje; niet gezien"
+   ],
+   "bronnen": [
+    "mapillary:320993579440012",
+    "mapillary:490301768845644",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010937343": {
+   "adres": "Folkingestraat 53, 53a; Nieuwstad 33d",
+   "materiaal": "pleister",
+   "kleur": "#e29a50",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": {
+    "kleur": "#3d7a4a",
+    "type": "luifel"
+   },
+   "maten": {
+    "breedte": 4.2,
+    "goot": 5.9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Delta Sexshop",
+    "fg": "#ffffff",
+    "bg": "#c42020",
+    "vorm": "plat"
+   },
+   "details": [
+    "oranje gepleisterd pand met groene luifel en rood bord"
+   ],
+   "bronnen": [
+    "mapillary:223221602902051",
+    "mapillary:1032908253907646",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010916237": {
+   "adres": "Folkingestraat 50, 50a",
+   "materiaal": "baksteen",
+   "kleur": "#6a362c",
+   "kozijn": "donker",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 4.5,
+    "goot": 9.9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "KLINKHAMER ANTIEK & CURIOSA",
+    "fg": "#1a1a1a",
+    "bg": "#f5f1e6",
+    "vorm": "plat"
+   },
+   "details": [
+    "zwarte pui met wit fries met zwarte letters, grote ronde/gele uitstalling"
+   ],
+   "bronnen": [
+    "mapillary:399711477666701",
+    "mapillary:479514253283568",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010909233": {
+   "adres": "Folkingestraat 55, 55a; Nieuwstad 33c",
+   "materiaal": "pleister",
+   "kleur": "#f3f1ea",
+   "kozijn": "wit",
+   "stijl": "S08",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "plat",
+   "maten": {
+    "breedte": 4,
+    "goot": 3.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Beauties",
+    "fg": "#222222",
+    "bg": "#f3f1ea",
+    "vorm": "letters"
+   },
+   "details": [
+    "witte gevel met pilasters en grote glazen pui; steigers in 2020"
+   ],
+   "bronnen": [
+    "mapillary:177807400801583",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010958784": {
+   "adres": "Folkingestraat 52, 52a, 52b, 52d",
+   "materiaal": "baksteen",
+   "kleur": "#6a372d",
+   "kozijn": "donker",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.6,
+    "goot": 8.6,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "mooi",
+    "fg": "#555555",
+    "bg": "#e8e4dc",
+    "vorm": "uithang"
+   },
+   "details": [
+    "zwarte houten pui met wit uithangbord mooi"
+   ],
+   "bronnen": [
+    "mapillary:487258492335572",
+    "mapillary:298014145208089",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010955953": {
+   "adres": "Folkingestraat 57, 57a",
+   "materiaal": "baksteen",
+   "kleur": "#6a372d",
+   "kozijn": "donker",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 4.9,
+    "goot": 9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "DE BOERGONDIËR",
+    "fg": "#e8e0c8",
+    "bg": "#1c1c1c",
+    "vorm": "letters"
+   },
+   "details": [
+    "bruine baksteen met zwarte pui, gele deur en Groningen-vlag"
+   ],
+   "bronnen": [
+    "mapillary:771723030202104",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010913498": {
+   "adres": "Folkingestraat 54",
+   "materiaal": "pleister",
+   "kleur": "#e8e0cf",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": {
+    "kleur": "#1f7a5a",
+    "streep": "#f2efe6",
+    "type": "zonnescherm"
+   },
+   "maten": {
+    "breedte": 4.4,
+    "goot": 9.9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Ariola",
+    "kind": "deli"
+   },
+   "details": [
+    "crème gevel met groen-wit gestreept zonnescherm (Ariola)"
+   ],
+   "bronnen": [
+    "mapillary:376034093767090",
+    "mapillary:324611445715136",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010948929": {
+   "adres": "Folkingestraat 56, 56a",
+   "materiaal": "pleister",
+   "kleur": "#e2d8c6",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": {
+    "kleur": "#d03a6a",
+    "streep": "#f4eded",
+    "type": "zonnescherm"
+   },
+   "maten": {
+    "breedte": 4.6,
+    "goot": 10.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Kapsoones 1",
+    "kind": "hairdresser"
+   },
+   "details": [
+    "roze-wit gestreept zonnescherm (Kapsoones 1)"
+   ],
+   "bronnen": [
+    "mapillary:495240324956631",
+    "mapillary:134501925387774",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010946791": {
+   "adres": "Folkingestraat 59a, 61",
+   "materiaal": "baksteen",
+   "kleur": "#8a4636",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "accent": "#e0d6c0",
+   "maten": {
+    "breedte": 9.6,
+    "goot": 9.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Bonne Saucisse",
+    "fg": "#d4b46a",
+    "bg": "#3a2418",
+    "vorm": "letters"
+   },
+   "details": [
+    "hoekpand Nieuwstad: rode baksteen, witte kozijnen, donkerbruine houten pui met gouden letters"
+   ],
+   "bronnen": [
+    "mapillary:311161230412211",
+    "mapillary:3977060145708427",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010934666": {
+   "adres": "Nieuwstad 21, 23",
+   "materiaal": "pleister",
+   "kleur": "#e2d6b8",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 4,
+   "raam": "rond",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 7.2,
+    "goot": 7.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "crème pand met twee boogramen op de begane grond (hoek Nieuwstad)"
+   ],
+   "bronnen": [
+    "mapillary:469256544307747",
+    "mapillary:1168901590290858",
+    "bag"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010906569": {
+   "adres": "Nieuwstad 30, 30-10, 30-11, 30-9, 30a, 30b, 30c, 30d, 30e, 30f, 30g, 30h, 30k, 30m",
+   "materiaal": "baksteen",
+   "kleur": "#5f3228",
+   "kozijn": "creme",
+   "stijl": "S05",
+   "lagen": 4,
+   "assen": 5,
+   "pui": "woon",
+   "top": "orn",
+   "maten": {
+    "breedte": 13,
+    "goot": 13,
+    "bron": "BAG"
+   },
+   "details": [
+    "donkerbruine baksteen met gouden koepeltorentjes (synagogecomplex)"
+   ],
+   "bronnen": [
+    "mapillary:2930450773949924",
+    "rce:485955",
+    "bag"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010926628": {
+   "adres": "Folkingestraat 63, 63a, 63b, 63c; Nieuwstad 34a",
+   "materiaal": "baksteen",
+   "kleur": "#8a4a3a",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 5,
+   "pui": "horeca",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 14.7,
+    "goot": 9.6,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Frietwinkel",
+    "kind": "fast_food"
+   },
+   "details": [
+    "rode baksteen met brede witte kozijnen, groen logo (Frietwinkel)"
+   ],
+   "bronnen": [
+    "mapillary:317495083327671",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010919544": {
+   "adres": "Folkingestraat 65",
+   "materiaal": "pleister",
+   "kleur": "#e8dfc8",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 2,
+   "assen": 3,
+   "raam": "rond",
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 9.6,
+    "goot": 6.1,
+    "bron": "BAG"
+   },
+   "details": [
+    "crème pand met rondboogvenster beneden"
+   ],
+   "bronnen": [
+    "mapillary:856877501849803",
+    "mapillary:2694208490877135",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010948933": {
+   "adres": "Gedempte Zuiderdiep 87, 87a",
+   "materiaal": "baksteen",
+   "kleur": "#7a4234",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 9,
+    "goot": 9.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Doppio Espresso",
+    "kind": "cafe"
+   },
+   "details": [
+    "niet op beeld, hoek Gedempte Zuiderdiep"
+   ],
+   "bronnen": [
+    "mapillary:2261168400681772",
+    "mapillary:221373739394302",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010937344": {
+   "adres": "Folkingestraat 60, 62",
+   "materiaal": "baksteen",
+   "kleur": "#6a3a30",
+   "kozijn": "creme",
+   "stijl": "S05",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "woon",
+   "top": "orn",
+   "accent": "#d8c9a0",
+   "maten": {
+    "breedte": 9,
+    "goot": 14.5,
+    "bron": "BAG"
+   },
+   "details": [
+    "Synagoge (1906): bruine baksteen met crème banden, gouden koepels, rood hek (RCE 18452)"
+   ],
+   "bronnen": [
+    "mapillary:1220193355087053",
+    "mapillary:514683899954987",
+    "rce:18452",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010955964": {
+   "adres": "Gedempte Zuiderdiep 83, 85",
+   "materiaal": "baksteen",
+   "kleur": "#7a4234",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.4,
+    "goot": 9.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "De IJscobar",
+    "kind": "ice_cream"
+   },
+   "details": [
+    "niet op beeld"
+   ],
+   "bronnen": [
+    "mapillary:318690576315543",
+    "mapillary:155077233286899",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  }
+ }
+}
