@@ -733,7 +733,7 @@ async function main() {
       if (!caught && !onFoot.active) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
       if (safe('spookrijden', () => wrongWay.step(FIXED_DT, onFoot.active ? null : car), false)) {
         ui.flash('Je rijdt tegen het verkeer in!', 2000);
-        if (police.state.nearest < WRONG_WAY.copRadius) police.incident(1); // politie in de buurt ziet het
+        if (police.nearest < WRONG_WAY.copRadius) police.incident(1); // politie in de buurt ziet het
       }
       if (safe('voetgangersstraat', () => pedZone.step(FIXED_DT, onFoot.active ? null : car), false)) {
         ui.flash('Je rijdt door een voetgangersgebied!', 2000);
