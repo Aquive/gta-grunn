@@ -6,7 +6,7 @@ import path from 'node:path';
 import { rdToWgs, ROOT, fetchChecked, writeResult, runMain } from '../gemeente-objecten/utils.mjs';
 import { project } from '../../src/lib/coords.js';
 import { pointInPolygon } from '../../src/lib/polygon.js';
-import { isGemeentelijkMonument, matchMonumentBuildings, monumentIdList } from '../../src/lib/gemeentelijkeMonumenten.js';
+import { isGemeentelijkMonument, matchMonumentBuildings, monumentIdList, monumentNaam } from '../../src/lib/gemeentelijkeMonumenten.js';
 
 const WFS = 'https://maps.groningen.nl/geoserver/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=geo-data:Monumenten_gemeente_Groningen&srsName=EPSG:28992&outputFormat=application/json';
 const CACHE = path.join(ROOT, '.cache/gemeente-monumenten/ruw.json');
@@ -47,7 +47,10 @@ async function main() {
     voorbeelden: [...matched.entries()].slice(0, 8).map(([id, p]) => ({ id, naam: p.mon_objectnaam, code: p.beschermingscode, stijl: p.bouwstijl })),
   };
   const ids = monumentIdList(matched, city.buildings);
-  if (process.argv.includes('--write')) fs.writeFileSync(path.join(ROOT, 'public/gemeentelijke-monumenten.json'), JSON.stringify({ bron: 'Gemeente Groningen, Monumenten_gemeente_Groningen (CC BY 4.0), codes G+GL', ids }));
+  if (process.argv.includes('--write')) {
+    const info = Object.fromEntries(ids.map((id) => { const p = matched.get(id); return [id, [monumentNaam(p), p.bouwstijl ?? '']]; }));
+    fs.writeFileSync(path.join(ROOT, 'public/gemeentelijke-monumenten.json'), JSON.stringify({ bron: 'Gemeente Groningen, Monumenten_gemeente_Groningen (CC BY 4.0), codes G+GL', ids, info }));
+  }
   result.idsZonderRijks = ids.length;
   writeResult('gemeentelijke-monumenten', result);
 }
