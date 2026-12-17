@@ -12,6 +12,10 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Spoorviaducten optillen — agent `viaduct` (Opus).
 - [ ] Bruggen open laten gaan — agent `brugopen` (Opus).
 - [ ] Spawnlink-regressie — agent `spawnlinks` (Sonnet).
+- [ ] Straatref: Herestraat afmaken + Hoppe + erkers/balkons/portieken in generator — agent `straatref2` (Sonnet).
+- [ ] Straatref: Oude Ebbingestraat (+ Folkingestraat) — agent `ebbinge` (Sonnet).
+- [ ] city.json onder 4 MB-grens — agent `cityjson` (Sonnet).
+- [ ] Kunstwerken afmaken — agent `kunst` (Sonnet).
 
 ## Licht
 - [ ] Reclamemix (`lib/adMix.js`, `lib/adAreas.js`, `__ads.stats()`; Herestraat `?x=20&z=150&h=0&debug=1`, Folkingestraat `?x=-125&z=400&h=0`, Poelestraat `?x=230&z=118&h=1.6`): 10 lantaarnmerken, PTT 17%; Fiets Vermist maar 6× op lantaarns (gewicht gedeeld over 3 flyers → gewicht 2?); `shop`-webp's op kwaliteit 0,3 (zacht van dichtbij) om `public/ads/` op 4,2 MB te houden; PTT-gewicht 1,8 geldt ook voor abri/billboard/zuil; spandoek-verdeler alleen met unit-tests gezien; niet in beeld beoordeeld.
