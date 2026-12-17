@@ -104,8 +104,10 @@ export const MOON_AZ_SHIFT = Math.PI * 0.15;
  * zonneschijf en de maan op de hemelkoepel. y < 0 = onder de horizon.
  */
 export function skyDirs(hours, sunDay = null) {
+  const sun = dirOf(sunDay ? sunDay.sun(hours) : sunPosition(hours));
+  if (sunDay?.moon) return { sun, moon: dirOf(sunDay.moon(hours)) }; // echte maan (lib/lucht.js moonAt)
   const moon = moonPosition(sunDay ? sunDay.ref(hours) : hours);
-  return { sun: dirOf(sunDay ? sunDay.sun(hours) : sunPosition(hours)), moon: dirOf({ az: moon.az + MOON_AZ_SHIFT, elev: moon.elev }) };
+  return { sun, moon: dirOf({ az: moon.az + MOON_AZ_SHIFT, elev: moon.elev }) };
 }
 
 const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -127,15 +129,16 @@ export function moonWeight(h) {
  * van de schaduw (0..1: dooft uit als de zon onder ~3,5° zakt, maanschaduw 's nachts). Tijd wordt op SUN_STEP_HOURS
  * afgerond en de elevatie begrensd op MIN_LIGHT_ELEV, zodat schaduwen stabiel blijven.
  * `sunDay` (lib/sun.js createSunDay): echte zonnestand voor de speldatum; zonder = vaste referentiedag (6:00-21:00).
+ * Met `sunDay.moon(h)` ({az, elev}, lib/lucht.js moonAt) volgt het nachtlicht de echte maan.
  */
 export function lightState(hours, sunDay = null, distance = SUN_DISTANCE) {
   const hq = Math.floor(wrapHours(hours) / SUN_STEP_HOURS) * SUN_STEP_HOURS;
   const href = sunDay ? sunDay.ref(hq) : hq;
   const sun = sunDay ? sunDay.sun(hq) : sunPosition(hq);
   const sunDir = dirOf({ az: sun.az, elev: Math.max(MIN_LIGHT_ELEV, sun.elev) });
-  const moon = moonPosition(href);
-  const moonDir = dirOf({ az: moon.az + MOON_AZ_SHIFT, elev: Math.max(MIN_LIGHT_ELEV, moon.elev) });
-  const w = moonWeight(href);
+  const moon = sunDay?.moon ? sunDay.moon(hq) : moonPosition(href); // sunDay.moon: echte maanstand (?lucht)
+  const moonDir = dirOf({ az: moon.az + (sunDay?.moon ? 0 : MOON_AZ_SHIFT), elev: Math.max(MIN_LIGHT_ELEV, moon.elev) });
+  const w = sunDay?.moonWeight ? sunDay.moonWeight(sun.elev) : moonWeight(href); // ?lucht: op de zonhoogte
   const v = sunDir.map((c, i) => c + (moonDir[i] - c) * w);
   const len = Math.hypot(...v);
   const offset = v.map((c) => (c / len) * distance);
@@ -145,6 +148,8 @@ export function lightState(hours, sunDay = null, distance = SUN_DISTANCE) {
     elev: Math.asin(v[1] / len),
     sunElev: sun.elev,
     shadow: (1 - w) * sunVis + w,
+    /** aandeel maan in de lichtrichting (0 dag .. 1 nacht) */
+    moon: w,
     /** directe zon zonder zon aan de hemel (na ondergang, vóór de maan): gedimd */
     direct: (1 - w) * (0.3 + 0.7 * sunVis) + w,
     /**
