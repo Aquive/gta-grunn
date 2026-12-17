@@ -140,6 +140,7 @@ export function createOnFootSystem({ car, grid, carMesh = null }) {
     const candidates = exitCandidates(car).slice(0, 2);
     const index = candidates.findIndex((pose) => {
       const probe = createWalker(pose);
+      probe.surfY = car.surfY; // op een viaductdek: geen botsing met pijlers eronder (lib/collision.js inBand)
       return !findCollision(grid, probe);
     });
     if (index < 0) return { changed: false, message: 'Geen ruimte naast de auto' };

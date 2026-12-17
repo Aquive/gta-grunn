@@ -6,6 +6,7 @@ import { quayEdges, quayPieces } from './lib/bridges.js';
 import { pointInPolygon, distToSegment, bboxOf } from './lib/polygon.js';
 import { wallPieces, dedupeWallPieces, bankKinds, alongEdge, stairSpot, TALUD_W, hash01 } from './lib/quays.js';
 import { createLiftField, deckDistance } from './lib/ramps.js';
+import { railViaductsFor } from './lib/railViaducts.js';
 import { bridgeSupports } from './lib/abutments.js';
 import { createWaterLevel } from './lib/waterLevel.js';
 import { createSurfaceIndex } from './lib/surface.js';
@@ -230,7 +231,7 @@ export function buildCanals(city) {
   const wall = [], coping = [], rails = [], misc = [], cut = [];
   // zelfde velden als lib/surface.js (initSurface), hier uit de city zelf: buildCanals is ook los testbaar
   // met de wegen: onderdoorgangen uitgesneden; liftLow = de oever onder een dek ligt op maaiveld, zoals het pad ernaast
-  const field = createLiftField(bridges, { roads: city.roads }), lift = field.liftLow;
+  const field = createLiftField(bridges, { roads: city.roads, viaducts: railViaductsFor(city) }), lift = field.liftLow;
   const level = createWaterLevel(city.quayDrop);
   const top = (x, z) => GROUND + lift(x, z);
   const foot = (x, z) => level(x, z) - WALL_FOOT;

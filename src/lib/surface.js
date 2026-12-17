@@ -1,6 +1,7 @@
 import { GROUND, GREEN, PLAZA, CYCLE, PED, ROAD, DECK, LAYER_Y } from '../layers.js';
 import { bboxOf, polygonTester } from './polygon.js';
 import { createLiftField } from './ramps.js';
+import { railViaductsFor } from './railViaducts.js';
 import { createWaterLevel } from './waterLevel.js';
 import { rampHeight, rampBounds } from './inritten.js';
 
@@ -135,7 +136,7 @@ let waterLevel = createWaterLevel();
  * laagindex. Tot dan geeft `surfaceY` GROUND, `liftY` 0 en `waterY` het standaardpeil.
  */
 export function initSurface(city) {
-  liftField = createLiftField(city.bridges ?? [], { roads: city.roads });
+  liftField = createLiftField(city.bridges ?? [], { roads: city.roads, viaducts: railViaductsFor(city) });
   waterLevel = createWaterLevel(city.quayDrop);
   current = createSurfaceIndex(city, liftField.lift, liftField);
   return current;
@@ -160,6 +161,8 @@ export const inSleuf = (x, z) => liftField.inSleuf(x, z);
 export const liftLowY = (x, z) => liftField.liftLow(x, z);
 /** Hoogte van het oprit-veld (m boven de vlakke stad) op (x, z); 0 buiten de opritten. */
 export const liftY = (x, z) => liftField.lift(x, z);
+/** Hoogte van het spoor boven maaiveld (lib/railViaducts.js): op een spoordek het dek, onder een wegviaduct maaiveld. */
+export const railLiftY = (x, z) => (liftField.railLift ? liftField.railLift(x, z) : liftField.lift(x, z));
 /** Het oprit-veld zelf ({ lift, touches, zones, ramps }), voor onderverdelen en de grondlap. */
 export const getLiftField = () => liftField;
 /** Waterpeil (m, negatief) op (x, z): glad veld uit AHN-kadehoogtes, anders −DEFAULT_DROP. */

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { STEEL } from './layers.js';
-import { liftY } from './lib/surface.js';
+import { railLiftY } from './lib/surface.js';
 import { trackRoutes } from './lib/trainTrack.js';
 import { planTrains, activeTrains, trainHead, carPoses, STOCK } from './lib/trainRun.js';
 
@@ -9,7 +9,7 @@ import { planTrains, activeTrains, trainHead, carPoses, STOCK } from './lib/trai
 // Drie InstancedMeshes voor alle treinen samen: kop (cabine met neus), rijtuig en de korte GTW-aandrijfmodule
 // (+3 draw calls, +3 in de schaduwpass). Lak per instantie (iColA = kast, iColB = band/deuren); de vertexkleur is een
 // mengverhouding (r = A, g = B, b = vast grijs), aGlow = ramen en koplampen die 's nachts gloeien (day.registerEmissive).
-// Hoogte: spoorstaaf (STEEL) + het oprit-veld (liftY), dezelfde hoogte als de spoormesh in rails.js (liftStatic).
+// Hoogte: spoorstaaf (STEEL) + het oprit-veld voor spoor (railLiftY), dezelfde hoogte als de spoormesh in rails.js (liftStatic, userData.liftRail).
 
 const L0 = 20; // m: lengte waarop kop- en rijtuiggeometrie gebouwd zijn (instantie schaalt z naar de echte bak)
 const W = 2.9, HW = W / 2, Y0 = 1.0, YROOF = 3.75;
@@ -130,7 +130,7 @@ function trainMaterial() {
 }
 
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(0, 0, 0, 'YXZ'), tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3();
-const railY = (x, z) => STEEL + liftY(x, z);
+const railY = (x, z) => STEEL + railLiftY(x, z); // spoorviaducten: op een spoordek het dek, onder een wegviaduct maaiveld
 
 /**
  * @param {object} city (railways)

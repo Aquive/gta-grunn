@@ -116,6 +116,8 @@ import { inrittenFor } from './lib/inritten.js';
 import { rampPaving, groundPavingMaterialFor } from './ground.js';
 import { inDiepenring } from './lib/diepenring.js';
 import { createLiftField } from './lib/ramps.js';
+import { railViaductsFor } from './lib/railViaducts.js';
+import { buildViaducts } from './viaducts.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
 import { lodCamera } from './lib/lodFade.js';
@@ -246,7 +248,7 @@ async function main() {
   lt('applyPaving');
   // Eén bron per oppervlak: BGT-materiaal per vlak (straatprofielen), OSM-stroken alleen nog waar geen BGT ligt (lib/groundSurface.js)
   if (city.ground.length) {
-    const lf = createLiftField(city.bridges ?? [], { roads: city.roads }); // zelfde veld als initSurface (onderdoorgangen)
+    const lf = createLiftField(city.bridges ?? [], { roads: city.roads, viaducts: railViaductsFor(city) }); // zelfde veld als initSurface (onderdoorgangen, spoorviaducten)
     const { index, replaced } = applyGroundProfiles(city, { lifted: (x, z) => lf.lift(x, z) > 0.03 }) // rand van een lift (< 3 cm) is bijna coplanair met de BGT: BGT tekent;
     city.groundCover = { at: index.at, replaced }; // voor trottoirbanden en markering (roadDetails.js)
     // afgeschuinde inritten/oversteken: verlaagde band + hellingen (lib/inritten.js, puur; surface.js en roadDetails.js lezen city.inrit)
@@ -383,6 +385,7 @@ async function main() {
   if (rampGround) world.add(rampGround);
   const underDecks = buildUnderpassDecks(new THREE.MeshLambertMaterial({ color: '#9a968e' })); // dekplaat boven onderdoorgangen (+1 draw call)
   if (underDecks) world.add(underDecks);
+  const viaducts = buildViaducts(city); world.add(viaducts.group); collisionPolygons.push(...viaducts.collisionPolygons); // spoorviaducten: landhoofden, pijlers, borstweringen, keermuren (+1 draw call, lib/railViaducts.js)
   lt('rampGround');
   const billboards = buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex); // gevel- en vrijstaande billboards (campagnesysteem)
   scene.add(billboards.group);
@@ -760,6 +763,7 @@ async function main() {
     safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)
     safe('voetgangers-mesh', () => peds.update(acc / FIXED_DT)); safe('politie-mesh', () => police.update(acc / FIXED_DT, now));
     if (onFoot.active) footY = surfaceY(pose.x, pose.z, footY ?? undefined); else footY = carFoot.y; // yHint: onder een dek blijven
+    car.surfY = carFoot.y; if (onFoot.active) onFoot.actor.surfY = footY; // hoogteband van botsvlakken (spoorviaducten, lib/collision.js inBand)
     const view = { ...pose, speed: actor.speed, y: footY }; // y: camera volgt de oprit
     if (inspect) {
       // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid

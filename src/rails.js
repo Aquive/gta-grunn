@@ -50,7 +50,7 @@ export function buildRailways(city) {
     g.deleteAttribute('uv');
     return g.index ? g.toNonIndexed() : g;
   }), new THREE.MeshLambertMaterial({ color: '#c9c9c4' }));
-  for (const m of [ballast, steel, plat]) if (m) group.add(m);
+  for (const m of [ballast, steel, plat]) if (m) { m.userData.liftRail = true; group.add(m); } // terrain.js: railLift (spoorviaducten)
   if (plat) plat.castShadow = true;
   return { group, collisionPolygons: platforms.map((p) => p.polygon) };
 }
