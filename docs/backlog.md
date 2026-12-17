@@ -11,10 +11,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] **[G]** Leuven-proces overnemen (handgemaakt model per pand: kit → script per pand → GLB, bronnenbestand, controleshots tegen referentiefoto, itereren tot ~1-op-1); pilot De Drie Gezusters (Grote Markt) — agent `gezusters` (Opus). In JS i.p.v. Blender (Blender niet geïnstalleerd).
 - [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
   - post-processing AO + bloom + AgX + verscherping — agent `post` (Opus);
-  - ramen met diepte/kozijn/gordijnen/kamers in de shader + gevelmaterialen met normal maps (geen vlakke kleur) — agent `ramen` (Opus);
   - water met spiegelreflectie en lichtstrepen — agent `water` (Opus);
   - bestrating met reliëf en patronen — agent `bestrating` (Opus);
-  - terrassen, parasols, smeedijzeren luifels — agent `terras` (Sonnet);
   - fysische lucht, maan, IBL-omgevingsbelichting — agent `lucht` (Opus).
 
 
@@ -85,6 +83,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Ramen (`?ramen=0`): etalages en glas overdag wat licht/wasig → afstemmen na `post`; Grote Markt-pleinwandatlas heeft nog geen normal maps/shaderramen; 3D-glas van gevel3d ontbreekt bij sommige ramen (rondboog boven Dunkin', Herestraat) — shader vult nu op, maar oorzaak in `facade3dKit` uitzoeken; kamer-effect achter 3D-kozijnen (voorstel in `fix-ramen-report.md`).
+- [ ] Terras vervolg (`src/terraceFurniture.js`, `?terras=0`): geen zittende gasten (VAT heeft geen zitpose → zit-clip bakken); geen LOD op afstand; parasoldoek niet doorschijnend; merkkleur = palet i.p.v. OSM/reclamekleur; Poelestraat zelf geen terrassen; geen per-zaak indeling zoals leuven.site.
 - [ ] gevel3d (`src/lib/facade3dKit.js`, `?gevel3d=0`, `HERO_PANDEN` GM36–39): +2 draw calls, 384k driehoeken stadsbreed; effect bescheiden (lijsten/lisenen, kozijnen); masker bit 32 in `aMod.z` moet door `ramen` worden opgepakt; eenmalige 950 ms-hik in een shot (laden?) nakijken.
 - [ ] Straatref Brugstraat (29, 22 gezien) + Guldenstraat (15): labels door elkaar rond Brugstraat 24/Roka; loophoogte/bovenaanzicht niet gedaan; schema mist arcade-bouwkit, tweekleurig metselwerk, blokgevel over meerdere BAG-panden. Steentilstraat niet gedaan: `straatref.mjs` vindt hem niet binnen zijn Diepenring-polygoon (klopt dat? de straat ligt grotendeels binnen de ring) — script laten kunnen selecteren buiten/op de ring.
 - [ ] Straatref Poelestraat (45) + Peperstraat (24): weinig beelden (alleen Mapillary 2018); onzekere koppelingen (Blokes/Brouwerij, Gusto/Twister, 14, 28, erker 39, Peperstraat 21/25); +1 draw call met specs (niet uitgezocht); schema mist tweekleurig/plint, tegelpatroon, afgeronde hoektravee, poort/steegdoorgang; spawnafstand 10 m in `straatref.mjs` valt in smalle straten in de overkant (agent corrigeerde handmatig naar 3,5–5 m: script aanpassen).

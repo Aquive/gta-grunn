@@ -137,6 +137,11 @@ describe('awningQuads (bouwkit)', () => {
   it('vaste luifel ligt vlak op 2,9 m', () => {
     const q = awningQuads(edge, { kleur: '#333333', type: 'luifel', breedte: 4 });
     expect(q[0].pos.filter((_, i) => i % 3 === 1).every((y) => y === 2.9)).toBe(true);
+    expect(q.length).toBeGreaterThan(20); // dak + rand + vakwerk (frame, roeden) + letters
+    expect(q.some((d) => d.color === '#26262a')).toBe(true);
+    const xs = q.flatMap((d) => [d.pos[0], d.pos[3], d.pos[6], d.pos[9]]);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(1 - 1e-6);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(5 + 1e-6);
   });
 });
 
