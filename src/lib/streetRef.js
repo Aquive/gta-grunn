@@ -10,7 +10,7 @@
  *   'auto' = de dichtstbijzijnde benoemde weg (Grote Markt: het plein heeft eigen wanden). `voorzijde` per pand gaat voor.
  * Spec (alles optioneel behalve wat je wilt overschrijven; onbekende sleutels zijn een fout):
  *   adres        'Herestraat 27'
- *   materiaal    baksteen | pleister | natuursteen | hout | glas
+ *   materiaal    baksteen | pleister | natuursteen | hout | glas | geverfd (geschilderde baksteen) | beton
  *   kleur        '#rrggbb' muurkleur zoals overdag bedoeld
  *   accent       '#rrggbb' lijst/banden (lichte natuursteen/pleister)
  *   kozijn       wit | creme | groen | donker | bruin | geel | rood | blauw | '#rrggbb'
@@ -44,7 +44,7 @@ import { streetEdge, streetEdges, STREET_MAX_DIST } from './streetEdge.js';
 
 export const SPEC_VERSION = 1;
 
-export const MATERIALS = { baksteen: 'brick', pleister: 'plaster', natuursteen: 'stone', hout: 'wood', glas: 'glass' };
+export const MATERIALS = { baksteen: 'brick', pleister: 'plaster', natuursteen: 'stone', hout: 'wood', glas: 'glass', geverfd: 'painted', beton: 'concrete' };
 export const FRAMES = { wit: 'white', creme: 'cream', groen: 'green', donker: 'dark', bruin: 'brown', geel: '#d9b13b', rood: '#8e2a22', blauw: '#2c4a6e' }; // waarde: facadeStyleData-naam of hex
 export const PUI_GROUND = { woon: 'G01', etalage: 'G02', modern: 'G03', horeca: 'G04', kantoor: 'G05', pakhuis: 'G06' };
 export const TOPS = { trap: 'trapgevel', klok: 'klokgevel', hals: 'klokgevel', punt: 'tuitgevel', lijst: 'lijstgevel', orn: 'ornamentale_topgevel', plat: 'moderne_rechte_gevel' };
