@@ -111,4 +111,5 @@ Welke bron waarvoor, wat nog nuttig is en wat leeg bleek: `docs/databronnen-stat
 - Worktree `.superpowers/new-wt.sh <naam>`; landen `.superpowers/land.sh <naam> "<omschrijving>"`.
 - Stadsdata opnieuw na wijziging bouwscripts: `node scripts/build-city.mjs`.
 - Smoke: `node .superpowers/smoke.mjs http://localhost:5173/ "" "?time=night"`.
+- Spawnlinks: `npm run verify:spawnlinks` (`scripts/verify-spawnlinks.mjs`; pure parser `scripts/lib/spawnlinks.mjs`, test `tests/spawnlinks.test.js`) haalt alle `?x=&z=`-URL's uit `docs/**/*.md`, CLAUDE.md en `.superpowers/sdd/**/*.md`, ontdubbelt op afgeronde x/z + overige parameters, speelt ze af met `?debug=1&fresh=1` en leest `window.__game` (`onFoot.actor`/`car`, `camera`, `city`) + `createSiteIndex` (gebouw/water) + `surfaceY/baseY`. Opties `--url --filter --limit --max-dev --shots --no-reports`.
 - Wielmaten per carrosserie (radius, wielbasis, track, bodemvrijheid): `WHEEL_SPEC`/`wheelFootprint` in `src/lib/carModels.js` voedt mesh, verkeer, geparkeerd, politie en speler; koplamp-lichtvlek volgt het wegdek via `src/lib/beamDrape.js` (instance-attribuut `drape`, vertex-shader in `traffic.js`).
