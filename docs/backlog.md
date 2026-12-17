@@ -12,6 +12,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Spawnlink-regressie — agent `spawnlinks` (Sonnet).
 - [ ] Straatref: Herestraat afmaken + Hoppe + erkers/balkons/portieken in generator — agent `straatref2` (Sonnet).
 
+- [ ] Straatref Folkingestraat — agent `folkinge` (Sonnet).
+- [ ] Straatref Vismarkt + Zwanestraat — agent `vismarkt` (Sonnet).
+- [ ] Bruggen-open vervolg (zweven, lantaarns mee, alle voetgangers wachten) — agent `brugfix` (Sonnet).
+- [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
+
 ## Licht
 - [ ] Reclamemix (`lib/adMix.js`, `lib/adAreas.js`, `__ads.stats()`; Herestraat `?x=20&z=150&h=0&debug=1`, Folkingestraat `?x=-125&z=400&h=0`, Poelestraat `?x=230&z=118&h=1.6`): 10 lantaarnmerken, PTT 17%; Fiets Vermist maar 6× op lantaarns (gewicht gedeeld over 3 flyers → gewicht 2?); `shop`-webp's op kwaliteit 0,3 (zacht van dichtbij) om `public/ads/` op 4,2 MB te houden; PTT-gewicht 1,8 geldt ook voor abri/billboard/zuil; spandoek-verdeler alleen met unit-tests gezien; niet in beeld beoordeeld.
 - [ ] Omrijden (`lib/roadsideSite.js`, `poly.onBreak`/`dispatchBreak`): val niet in beeld gezien (`?x=379.3&z=-201.2&h=0` NDW-bord, `?x=-187.4&z=30.8&h=0` bak); auto houdt 85% snelheid en kan over een liggende paal rijden; 7 bakken op voetpad bewust laten staan; haltepalen niet op rijbaan getoetst (GTFS komt pas in het spel); banken nog niet op BGT-rijbaan getoetst.
