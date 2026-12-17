@@ -11,7 +11,7 @@ if echo "$CHG" | grep -qE '^(scripts/|src/lib/|data/)'; then
   node scripts/build-city.mjs | tail -1
   git status --short public/ | grep -v changelog && echo "LET OP: gebakken output gewijzigd (niet gecommit)"
 fi
-npx vitest run --maxWorkers=6 --testTimeout=120000 2>&1 | grep -E "Test Files|Tests |FAIL" || true
+npx vitest run --maxWorkers=3 --testTimeout=120000 2>&1 | grep -E "Test Files|Tests |FAIL" || true
 if echo "$CHG" | grep -qE '^(src/|index.html|public/)'; then
   P=5199; (npx vite --port $P --strictPort >/dev/null 2>&1 &); for i in $(seq 1 30); do curl -s localhost:$P >/dev/null && break; sleep 0.5; done
   node .superpowers/smoke.mjs http://localhost:$P/ "" "?time=night" 2>&1 | tail -2

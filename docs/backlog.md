@@ -8,12 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] **[G]** Leuven-proces overnemen (handgemaakt model per pand: kit → script per pand → GLB, bronnenbestand, controleshots tegen referentiefoto, itereren tot ~1-op-1); pilot De Drie Gezusters (Grote Markt) — agent `gezusters` (Opus). In JS i.p.v. Blender (Blender niet geïnstalleerd).
 - [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
-  - post-processing AO + bloom + AgX + verscherping — agent `post` (Opus);
-  - water met spiegelreflectie en lichtstrepen — agent `water` (Opus);
-  - bestrating met reliëf en patronen — agent `bestrating` (Opus);
-  - fysische lucht, maan, IBL-omgevingsbelichting — agent `lucht` (Opus).
 
 
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
@@ -83,6 +78,13 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Draw calls na Leuven-ronde: Grote Markt 224, avond-overzicht 260 (was ~140–195). Post +4/+6, gezusters +3, gevel3d +2, terras +2, water-reflectiepass. Meten en terugdringen.
+- [ ] Post (`?post=`): standaardkwaliteit staat op hoog; Folkingestraat 's nachts op hoog zonder dynRes 21–25 fps → default naar `standaard` overwegen; donkere strepen in grote etalageruiten (transparant glas vs AO).
+- [ ] Lucht (`?lucht=0`): lantaarns verlichten de grond niet; bomen 's avonds te donker (groen volgt oude lichtstand); `ADAPT.max` op 1 zetten als post auto-exposure krijgt.
+- [ ] Water (`?water=0`): GPU +4–6 ms (Diepenring 8,9→14,5); tweede shadervariant per materiaal verlengt laadtijd; drempel lichtstrepen onder AgX nakijken; kademuren crème/wit vlak (bestond al).
+- [ ] Bestrating (`?bestrating=0`): regen en kinderkopjes-in-rijen (Martinikerkhof) niet visueel gecontroleerd; rijen in Groningen vaak dwars i.p.v. in de lengte.
+- [ ] Drie Gezusters (`?panden=0`, `docs/panden.md`): GLB 2,86 MB (letters 13,5k driehoeken, niet geïndexeerd/gekwantiseerd); pose frontaal standpunt en Hotel de Doelen geschat; generator-terrassen staan vóór de panden; gietijzeren stoelen te lichtgrijs.
+- [ ] [G?] Volgende handgemaakte panden via het Leuven-proces (Grote Markt-wanden, Vismarkt): kiezen na beoordeling Drie Gezusters.
 - [ ] Ramen (`?ramen=0`): etalages en glas overdag wat licht/wasig → afstemmen na `post`; Grote Markt-pleinwandatlas heeft nog geen normal maps/shaderramen; 3D-glas van gevel3d ontbreekt bij sommige ramen (rondboog boven Dunkin', Herestraat) — shader vult nu op, maar oorzaak in `facade3dKit` uitzoeken; kamer-effect achter 3D-kozijnen (voorstel in `fix-ramen-report.md`).
 - [ ] Terras vervolg (`src/terraceFurniture.js`, `?terras=0`): geen zittende gasten (VAT heeft geen zitpose → zit-clip bakken); geen LOD op afstand; parasoldoek niet doorschijnend; merkkleur = palet i.p.v. OSM/reclamekleur; Poelestraat zelf geen terrassen; geen per-zaak indeling zoals leuven.site.
 - [ ] gevel3d (`src/lib/facade3dKit.js`, `?gevel3d=0`, `HERO_PANDEN` GM36–39): +2 draw calls, 384k driehoeken stadsbreed; effect bescheiden (lijsten/lisenen, kozijnen); masker bit 32 in `aMod.z` moet door `ramen` worden opgepakt; eenmalige 950 ms-hik in een shot (laden?) nakijken.
