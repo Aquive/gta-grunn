@@ -62,7 +62,7 @@ zet ze in `.gitignore`.
 | [Rijksdienst voor het Cultureel Erfgoed](https://monumentenregister.cultureelerfgoed.nl/) | rijksmonumenten en hun omschrijving | open data (CC0) |
 | [Wikimedia Commons](https://commons.wikimedia.org/) | referentiefoto's van landmarks; straatreferentie: gevelfeiten per pand afgeleid uit foto's (bronnen per foto in `docs/straatref/<straat>.md`, geen beeld in het spel) | per foto (CC BY / BY-SA) |
 | [Mapillary](https://www.mapillary.com/) | straatbeelden: gevelkleur/-materiaal; straatreferentie-specs (`public/straatref/`, alleen afgeleide feiten); optionele fotogevels (lokaal, niet in git) | CC BY-SA 4.0 |
-| [leuven.site](https://github.com/bart6114/leuven.site) | opzet 3D-gevelkit (`src/lib/facade3dKit.js`: pane/box/rod/lijsten) | MIT, Copyright (c) 2026 Living Boston contributors |
+| [leuven.site](https://github.com/bart6114/leuven.site) | opzet 3D-gevelkit (`src/lib/facade3dKit.js`: pane/box/rod/lijsten); spiegelreflectie + lichtstrepen in het water (`src/waterReflection.js`, `src/waterMaterial.js`) | MIT, Copyright (c) 2026 Living Boston contributors |
 | [Poly Haven](https://polyhaven.com/) | texturen baksteen, pleister, dakpannen, kinderkopjes | CC0 |
 | [OpenOV / OVapi](https://openov.nl/) GTFS | lijnnummer + bestemming op de bussen en haltenamen op de abri's (`npm run fetch:gtfs`, cache in `.cache/gtfs/`, resultaat `public/gtfs.json`) | CC0 |
 | [Waterschap Noorderzijlvest](https://www.noorderzijlvest.nl/) en [Hunze en Aa's](https://www.hunzeenaas.nl/) | boezem- en streefpeilen (Eemsboezem NAP +0,55 m, Electraboezem −0,93 m) uit de peilbesluiten, voor het waterpeil langs de kades (`src/lib/ahn.js`, `waterLevel.js`) | open publicaties van de waterschappen; gebruik met bronvermelding |

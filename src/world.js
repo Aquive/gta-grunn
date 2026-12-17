@@ -20,6 +20,8 @@ import { addPlinthColors } from './roofs.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
 import { createWaterLevel } from './lib/waterLevel.js';
+import { waterMode } from './lib/waterReflection.js';
+import { patchWaterMaterial, buildShoreTexture } from './waterMaterial.js';
 import { liftTriangles } from './lib/liftGeometry.js';
 import { applyBuildingFixes } from './lib/buildingOverlap.js';
 import { BUILDING_FIXES } from './lib/buildingOverlapFixes.js';
@@ -453,6 +455,12 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   }
   if (waterMesh) waterMesh.renderOrder = RO_SUNKEN;
   addIf(group, waterMesh);
+  // nieuw grachtwater (src/waterMaterial.js: golven, oeverkaart, spiegelreflectie; ?water=0 = oud)
+  if (waterMesh && waterMode(globalThis.location?.search ?? '') !== 'off') {
+    patchWaterMaterial(waterMat);
+    buildShoreTexture(city.water, city.buildings.filter((bl) => bl.landmark === 'museum').map((bl) => bl.footprint));
+    group.userData.water = { material: waterMat, positions: waterMesh.geometry.attributes.position.array };
+  }
 
   const cutGeos = [];
   for (const w of city.water) {
