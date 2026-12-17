@@ -8,7 +8,7 @@ x = oost, z = zuid, y = omhoog. `main.js` laadt alles en draait de framelus (`fr
 
 | Onderwerp | Bestanden |
 |---|---|
-| Stadsdata bouwen | `scripts/build-city.mjs` (→ `public/city.json`, tegels `city-w0..w4.json`, `buildings.bin`, `ground.bin`), `src/lib/osm.js`, `bgt.js`, `bag.js`, `cityTiles.js`, `tiles.js` |
+| Stadsdata bouwen | `scripts/build-city.mjs` (→ `public/city.json`, tegels `city-w0..w4.json`, `buildings.bin`, `ground.bin`), `src/lib/osm.js`, `bgt.js`, `bag.js`, `cityTiles.js`, `tiles.js`, `cityPack.js` (**`buildings` staan verpakt in city.json en city-<tegel>.json**: `fp` = footprint in delta-decimeters, `wallStart`/`innerWallStart`/`roofStart` weggelaten als ze op het vorige blok aansluiten, vlag `buildingsPacked:1`; `loadCityTiles`/`mergeCityTiles` pakken uit. Wie het bestand rauw leest (test/script) moet `unpackCity(JSON.parse(…))` doen. Budget in build-city: `MAX_JSON` 4 MB = alleen een vangnet, city.json is ~3,1 MB) |
 | Grondhoogte | `src/lib/surface.js` (`surfaceY`, `footprintY`, `baseY`) — altijd gebruiken voor alles dat op de grond staat |
 | Diepte / z-fighting | `src/layers.js` (laagstapel), `src/depth.js` (reversed depth + polygonOffset) |
 | Coplanaire overlap (z-fighting-bewaker) | `src/lib/coplanar.js` (detector), `src/lib/groundClip.js` (BGT-overlap wegsnijden in `scripts/bgt-ground.mjs`), `src/lib/buildingOverlap.js` + gegenereerde `buildingOverlapFixes.js` (dubbel pand, 2 cm schuif); rapport: `node scripts/coplanar-check.mjs [--write] [--fail]` |

@@ -8,6 +8,7 @@
  * zet ze bij het laden weer aaneen (elk item krijgt `tile = id`). Pure functies.
  */
 import { invalidateCityCaches } from './cityVersion.js';
+import { unpackCity } from './cityPack.js';
 
 export const TILE_WIDTH = 800;
 export const CORE_MARGIN = 150;
@@ -69,8 +70,10 @@ export function splitCity(city, prefix = 'city-') {
  * de bestaande lijsten) en verhoogt de stadsversie (lib/cityVersion.js), zodat load-caches opnieuw rekenen.
  */
 export function mergeCityTiles(city, docs) {
+  unpackCity(city);
   if (docs.length) invalidateCityCaches();
   for (const doc of docs) {
+    unpackCity(doc);
     for (const key of TILED_KEYS) {
       if (!doc[key]) continue;
       for (const it of doc[key]) it.tile = doc.id;

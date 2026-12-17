@@ -6,6 +6,7 @@ import {
 } from '../src/lib/bouwhek.js';
 import { createCampaignRegistry } from '../src/lib/campaigns.js';
 import { createSiteIndex } from '../src/lib/abriGround.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const json = JSON.parse(readFileSync(new URL('../public/campaigns.json', import.meta.url), 'utf8'));
 const rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
@@ -77,7 +78,7 @@ describe('bouwhek: plan', () => {
   });
   it.skipIf(!existsSync(new URL('../public/ground.bin', import.meta.url)))('alle vaste plekken staan op BGT-verharding zonder gebouw', async () => {
     const { decodeGround, assignGroundTiles } = await import('../src/lib/bgt.js');
-    const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
+    const city = unpackCity(JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8')));
     const b = readFileSync(new URL('../public/ground.bin', import.meta.url));
     city.ground = assignGroundTiles(decodeGround(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), city.core);
     const { sites } = planBouwhekken({ site: createSiteIndex(city) });

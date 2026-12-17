@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildFurniture } from '../src/furniture.js';
 import { createGrid, findCollision } from '../src/lib/collision.js';
 import { createCar } from '../src/lib/car.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const city = {
   roads: [{ name: 'Teststraat', group: 'road', width: 6, points: [[-50, 0], [50, 0]] }],
@@ -65,7 +66,7 @@ describe('plaatsing (fixronde 1)', () => {
   });
   it('alle straatnamen van de echte stad krijgen een bordje', async () => {
     const { readFileSync } = await import('node:fs');
-    const real = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
+    const real = unpackCity(JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8')));
     const { plateNames } = buildFurniture(real);
     for (const n of ['Waagplein', 'Langestraat', 'Winkelstraat', 'Herestraat']) expect(plateNames).toContain(n);
   });

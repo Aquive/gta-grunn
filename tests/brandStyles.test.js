@@ -6,6 +6,7 @@ import {
 } from '../src/lib/brandStyles.js';
 import { cellFor, createShelfPacker } from '../src/lib/signAtlas.js';
 import { placeSign } from '../src/lib/signPlacement.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const HEX = /^#[0-9a-f]{6}$/;
 const brandOf = (n) => matchBrand(n)?.name ?? null;
@@ -56,7 +57,7 @@ describe('matchBrand', () => {
   });
   it('minstens 40 merken, en de ketens uit city.json worden herkend', () => {
     expect(BRANDS.length).toBeGreaterThanOrEqual(40);
-    const pois = JSON.parse(fs.readFileSync(new URL('../public/city.json', import.meta.url))).pois;
+    const pois = unpackCity(JSON.parse(fs.readFileSync(new URL('../public/city.json', import.meta.url)))).pois;
     const names = new Set(pois.map((p) => p.name));
     for (const n of ['Albert Heijn', 'Jumbo', 'HEMA', 'Kruidvat', 'Etos', 'Gall & Gall', 'JD Sports', 'Omoda', 'Holland & Barrett',
       'Sissy-Boy', 'Bagels & Beans', 'Simon Lévelt', 'Søstrene Grene', 'ABN AMRO', 'La Place', 'Flying Tiger Copenhagen', 'Hoppe', 'Normal']) {
@@ -77,7 +78,7 @@ describe('matchBrand', () => {
 });
 
 // veel namen voor statistiek en geldigheid
-const pois = JSON.parse(fs.readFileSync(new URL('../public/city.json', import.meta.url))).pois;
+const pois = unpackCity(JSON.parse(fs.readFileSync(new URL('../public/city.json', import.meta.url)))).pois;
 const synthetic = Array.from({ length: 2000 }, (_, i) => `Zaak ${i} ${['de Gouden', 'Het Witte', 'Bij', 'Van'][i % 4]} ${['Leeuw', 'Paard', 'Jan', 'Os'][(i >> 2) % 4]}`);
 const KINDS = ['shop', 'cafe', 'bar', 'pub', 'restaurant', 'fast_food', 'bank', 'pharmacy', 'cinema', 'theatre', 'onbekend'];
 
@@ -203,7 +204,7 @@ describe('signAtlas', () => {
     expect(createShelfPacker(64, 32).alloc(64, 48)).toBeNull();
   });
   it('alle borden van city.json passen in de atlas van 2048×4096 (geschatte tekstbreedte, 20 % marge)', () => {
-    const city = JSON.parse(fs.readFileSync(new URL('../public/city.json', import.meta.url)));
+    const city = unpackCity(JSON.parse(fs.readFileSync(new URL('../public/city.json', import.meta.url))));
     const roads = city.roads.filter((r) => r.group === 'road' || r.group === 'pedestrian');
     const pk = createShelfPacker(2048, Math.floor(4096 * 0.8));
     pk.alloc(32, 32);

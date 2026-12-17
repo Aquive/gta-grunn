@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { buildMuseum, mergeSouth, museumSolids } from '../src/landmarks-south.js';
 import { bboxOf, pointInPolygon } from '../src/lib/polygon.js';
 import { createSurfaceIndex } from '../src/lib/surface.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
-const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
+const city = unpackCity(JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8')));
 const ring = city.buildings.find((b) => b.landmark === 'museum').footprint;
 const group = buildMuseum(city);
 group.updateMatrixWorld(true);

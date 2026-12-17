@@ -1,4 +1,5 @@
 import { mergeCityTiles, activeTiles } from './lib/cityTiles.js';
+import { unpackCity } from './lib/cityPack.js';
 import { clampToRing, ringEdgeBrake } from './lib/playArea.js';
 import { edgeBrake } from './lib/edgeLine.js';
 
@@ -9,7 +10,7 @@ import { edgeBrake } from './lib/edgeLine.js';
 
 /** city.json + alle city-<tegel>.json (parallel) → één city; zonder `tiles` ongewijzigd. */
 export async function loadCityTiles(city, base = './') {
-  if (!city.tiles?.length) return city;
+  if (!city.tiles?.length) return unpackCity(city);
   const docs = await Promise.all(city.tiles.map(async (t) => {
     const res = await fetch(base + t.file);
     if (!res.ok) throw new Error(`${t.file}: HTTP ${res.status}`);
