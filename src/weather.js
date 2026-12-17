@@ -33,7 +33,7 @@ export function createWeather(scene, roadMaterials = [], { rain = false } = {}) 
     if (mine && scene.userData.dayMode === mine) scene.userData.dayMode = lastBase;
     const base = lastBase ?? scene.userData.dayMode;
     if (base && scene.fog) {
-      scene.background?.set?.(base.fog); scene.fog.color.set(base.fog);
+      if (!scene.userData.lucht) { scene.background?.set?.(base.fog); scene.fog.color.set(base.fog); }
       scene.fog.near = base.fogNear; scene.fog.far = base.fogFar;
     }
     for (const e of wet) e.mat.color.copy(e.base);
@@ -50,6 +50,7 @@ export function createWeather(scene, roadMaterials = [], { rain = false } = {}) 
       const target = on ? 1 : 0;
       const prev = w;
       w = w < target ? Math.min(target, w + dt / FADE) : Math.max(target, w - dt / FADE);
+      scene.userData.rain = w; // ?lucht: daycycle/skyLucht maken er een gesloten wolkendek van (lib/lucht.js)
       if (w === 0) { if (prev > 0) restore(); points.visible = false; return; }
       let base = scene.userData.dayMode;
       if (base === mine) base = lastBase; else lastBase = base; // daycycle schreef een nieuwe basis
@@ -58,7 +59,7 @@ export function createWeather(scene, roadMaterials = [], { rain = false } = {}) 
       mine = { ...base, skyTop: look.skyTop, skyHorizon: look.skyHorizon, fog: look.fog, cloud: look.cloud, cloudOpacity: look.cloudOpacity, clear: 1 - w }; // clear: sterren/zon/maan weg achter de regenwolken
       scene.userData.dayMode = mine;
       if (scene.fog) {
-        scene.fog.color.set(look.fog); scene.background?.set?.(look.fog);
+        if (!scene.userData.lucht) { scene.fog.color.set(look.fog); scene.background?.set?.(look.fog); } // lucht: mistkleur komt uit de atmosfeer (daycycle)
         scene.fog.near = look.fogNear; scene.fog.far = look.fogFar;
       }
       for (const e of wet) { tint.copy(e.base).multiply(wetMul.set(...wetFactor(w))); e.mat.color.copy(tint); }
