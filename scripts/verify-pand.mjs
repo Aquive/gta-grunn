@@ -1,3 +1,5 @@
+// Proces naar leuven.site (github.com/bart6114/leuven.site: één bake-script per pand → GLB, plaatsing, foto-vergelijking);
+// MIT-licentie, Copyright (c) 2026 Living Boston contributors. Zie docs/panden.md.
 // Vergelijkingsbeelden voor een gebakken pand (docs/panden.md): per referentiestandpunt uit docs/panden/<pand>.md
 // een shot in het spel vanaf hetzelfde standpunt, naast de foto en als 50 %-overlay in
 // .cache/panden/<pand>/vergelijk-<n>.png (gitignored: de foto's mogen niet in git).
@@ -65,31 +67,36 @@ if (!points.length) { console.error(`geen standpunten in docs/panden/${pand}.md`
 const outDir = path.join(ROOT, '.cache/panden', pand);
 fs.mkdirSync(outDir, { recursive: true });
 
+const poses = points.map((p) => {
+  if (p.src.startsWith('mapillary:')) return mapillaryPose(p.src.slice(10), p);
+  if (p.src.startsWith('foto:')) {
+    const photo = path.join(ROOT, '.cache', p.src.slice(5));
+    const dim = execFileSync('magick', ['identify', '-format', '%w %h', photo]).toString().split(' ').map(Number);
+    return { campos: p.campos, look: p.look, up: p.up ?? null, fov: Number(p.fov) || 50, photo, aspect: dim[0] / dim[1] };
+  }
+  throw new Error(`onbekende bron ${p.src}`);
+});
+const W = 1024, H = 768; // alle standpunten in 4:3 (de foto wordt naar dezelfde maat geschaald)
+const camQ = (pose) => `?campos=${pose.campos}&look=${pose.look}${pose.up ? `&up=${pose.up}` : ''}&fov=${pose.fov}`;
+const time = opt('time', '14:00');
 const browser = await chromium.launch({ args: GPU_ARGS });
 try {
-  for (const p of points) {
-    let pose;
-    if (p.src.startsWith('mapillary:')) pose = mapillaryPose(p.src.slice(10), p);
-    else if (p.src.startsWith('foto:')) {
-      const photo = path.join(ROOT, '.cache', p.src.slice(5));
-      const dim = execFileSync('magick', ['identify', '-format', '%w %h', photo]).toString().split(' ').map(Number);
-      pose = { campos: p.campos, look: p.look, up: p.up ?? null, fov: Number(p.fov) || 50, photo, aspect: dim[0] / dim[1] };
-    } else throw new Error(`onbekende bron ${p.src}`);
-    const W = 1024, H = Math.round(W / pose.aspect);
-    const hour = pose.t ? new Date(pose.t).toLocaleString('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit', hour12: false }) : '14:00';
-    const q = `?campos=${pose.campos}&look=${pose.look}${pose.up ? `&up=${pose.up}` : ''}&fov=${pose.fov}&time=${p.time ?? hour}&clock=0&date=2026-06-23&fresh=1${extra}`;
-    const page = await browser.newPage({ viewport: { width: W, height: H } });
-    page.on('pageerror', (e) => console.warn('  pagina-fout:', e.message));
-    await page.goto(URL0 + q, { timeout: 240000 });
-    await page.waitForFunction(() => globalThis.__loadTimes && globalThis.__loadTimes.some((t) => t.name === 'rest'), null, { timeout: 240000 }).catch(() => console.warn('  laden niet bevestigd'));
-    await page.waitForTimeout(4000);
-    await page.evaluate(() => { // alleen het beeld: overlays (fps, wat-is-nieuw, meldingen) weg
-      for (const e of document.body.querySelectorAll('*')) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas') && getComputedStyle(e).position === 'fixed') e.style.display = 'none';
-    });
-    await page.waitForTimeout(300);
+  // één keer laden (≈ 1–2 min), daarna per standpunt alleen de camera verzetten (window.__setCamPose, alleen dev)
+  const page = await browser.newPage({ viewport: { width: W, height: H } });
+  page.on('pageerror', (e) => console.warn('  pagina-fout:', e.message));
+  await page.goto(URL0 + camQ(poses[0]) + `&time=${time}&clock=0&date=2026-06-23&fresh=1${extra}`, { timeout: 300000 });
+  await page.waitForFunction(() => globalThis.__loadTimes?.some((t) => t.name === 'rest'), null, { timeout: 300000 }).catch(() => console.warn('  laden niet bevestigd'));
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => { // alleen het beeld: overlays (fps, wat-is-nieuw, meldingen) weg
+    const st = document.createElement('style'); st.textContent = 'body > *:not(#app) { visibility: hidden !important }'; document.head.appendChild(st);
+    for (const e of document.body.querySelectorAll('*')) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas') && getComputedStyle(e).position === 'fixed') e.style.display = 'none';
+  });
+  for (const [i, p] of points.entries()) {
+    const pose = poses[i];
+    await page.evaluate((q) => globalThis.__setCamPose?.(q), camQ(pose));
+    await page.waitForTimeout(2500); // schaduwcache en LOD's volgen de camera
     const shot = path.join(outDir, `spel-${p.n}.png`);
     await page.screenshot({ path: shot });
-    await page.close();
     const out = path.join(outDir, `vergelijk-${p.n}.png`);
     const lab = (t) => ['-gravity', 'NorthWest', '-fill', 'yellow', '-undercolor', '#0008', '-font', FONT, '-pointsize', '22', '-annotate', '+8+8', t];
     execFileSync('magick', [
@@ -98,6 +105,7 @@ try {
       '(', pose.photo, '-resize', `${W}x${H}!`, shot, '-compose', 'blend', '-define', 'compose:args=50', '-composite', ...lab('overlay 50%'), ')',
       '+append', out,
     ]);
-    console.log(`${p.n}: ${path.relative(ROOT, out)}  ${q}`);
+    console.log(`${p.n}: ${path.relative(ROOT, out)}  ${camQ(pose)}`);
   }
+  await page.close();
 } finally { await browser.close(); }

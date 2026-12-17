@@ -510,7 +510,8 @@ async function main() {
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
   let inspect = null;
   const carFront = q.get('cam') === 'car'; // ?cam=car: camera 7 m voor de auto, auto en HUD zichtbaar
-  const camPose = parseCamPose(location.search); // ?campos=x,h,z&look=x,h,z&fov= (scripts/verify-pand.mjs)
+  let camPose = parseCamPose(location.search); // ?campos=x,h,z&look=x,h,z&fov= (scripts/verify-pand.mjs)
+  if (import.meta.env.DEV && camPose) globalThis.__setCamPose = (search) => { camPose = parseCamPose(search) ?? camPose; }; // verify-pand: ander standpunt zonder herladen
   if (camPose && !q.has('cam')) { inspect = { x: camPose.pos[0], z: camPose.pos[2] }; onFoot.group.visible = false; }
   if (q.has('cam') && !carFront) {
     const v = q.get('cam');

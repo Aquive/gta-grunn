@@ -2,7 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createKit, polygonNormal, steppedProfile, hexRgb, MATERIALS } from '../scripts/bake/kit.mjs';
+import { createKit, polygonNormal, steppedProfile, hexRgb, MATERIALS, gableOutline } from '../scripts/bake/kit.mjs';
+import { ShapeUtils } from 'three';
 import { parseTtf, contourPath, BAKE_FONTS } from '../scripts/bake/ttf.mjs';
 import { writeGlb, readGlb } from '../src/lib/glb.js';
 
@@ -119,4 +120,20 @@ describe('TrueType', () => {
     expect(cmds[1]).toEqual(['Q', 1, 1, 1.5, 1]);
     expect(cmds[2]).toEqual(['Q', 2, 1, 3, 0]);
   });
+});
+
+describe('geveltoppen', () => {
+  for (const kind of ['klok', 'hals', 'trap']) {
+    it(`${kind}: tegen de klok in, binnen de breedte, top op de gevraagde hoogte, bruikbaar als plaat`, () => {
+      const o = gableOutline(kind, { x0: 0, x1: 7, y0: 12, top: 17, neck: 3 });
+      expect(ShapeUtils.area(o.map(([x, y]) => ({ x, y })))).toBeGreaterThan(0);
+      expect(Math.max(...o.map((p) => p[1]))).toBeCloseTo(17, 5);
+      expect(Math.min(...o.map((p) => p[1]))).toBeCloseTo(12, 5);
+      for (const [x] of o) { expect(x).toBeGreaterThanOrEqual(-1e-9); expect(x).toBeLessThanOrEqual(7 + 1e-9); }
+      const k = createKit();
+      k.node('t').mat('baksteen').slab(o, 0, 0.14, '804030');
+      const prim = k.build().nodes[0].prims[0];
+      expect(windingDisagrees(prim)).toBe(0);
+    });
+  }
 });

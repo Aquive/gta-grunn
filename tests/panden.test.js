@@ -6,6 +6,7 @@ import path from 'node:path';
 import { parsePlacements, markPanden, edgePlacement, partMatrix, applyMatrix, normalFromBearing, bearingFromNormal } from '../src/lib/panden.js';
 import { parseCamPose, applyCamPose, poseFromOpenSfm } from '../src/lib/camPose.js';
 import { readGlb } from '../src/lib/glb.js';
+import { HERO_PANDEN } from '../src/lib/facade3d.js';
 
 const sq = [[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]]; // pand 10 × 8 m, straat aan de noordkant (z < 0)
 
@@ -101,5 +102,10 @@ describe('rooktest: public/models', () => {
         expect(maxX, `${d.knoop} past (± 1 m) binnen de gevelbreedte`).toBeLessThan(d.breedte / 2 + 1.0);
       }
     }
+  });
+  it.skipIf(!fs.existsSync(file))('elk HERO_PANDEN-pand (geen generieke 3D-gevel) heeft een gebakken model', () => {
+    const placements = parsePlacements(JSON.parse(fs.readFileSync(file, 'utf8')));
+    const built = new Set(placements.flatMap((p) => p.delen.map((d) => d.bag)));
+    for (const id of HERO_PANDEN) expect(built.has(id), `BAG ${id}`).toBe(true);
   });
 });

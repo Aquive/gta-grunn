@@ -1,5 +1,5 @@
 // Bouwkit voor gebakken panden (docs/panden.md). Werkwijze en ideeën overgenomen van leuven.site
-// (cities/leuven/bake/blender_mesh.py + shop_elevation.py, © Bart Smeets, MIT-licentie):
+// (github.com/bart6114/leuven.site, cities/leuven/bake/*.py; MIT-licentie, Copyright (c) 2026 Living Boston contributors):
 // kleine primitieven in meters, vertexkleur per vlak, één mesh per materiaalgroep, één script per pand.
 // Hier in JS i.p.v. Blender: puur (alleen three voor driehoeksverdeling en tekstextrusie), getest in tests/bakeKit.test.js.
 //
@@ -265,7 +265,7 @@ export function createKit() {
    * y = basislijn, z = achterkant; `size` = kapitaalhoogte-schaal (em), `depth` = dikte; `width` = maximale breedte
    * (schaalt alleen omlaag); `slant` = schuinte (x per y).
    */
-  function sign(text, x, y, z, { font, size = 0.5, depth = 0.04, colour = 'ffffff', align = 'center', width = null, fit = null, slant = 0, tracking = 0, curveSegments = 4 } = {}) {
+  function sign(text, x, y, z, { font, size = 0.5, depth = 0.04, colour = 'ffffff', align = 'center', width = null, fit = null, slant = 0, tracking = 0, curveSegments = 2 } = {}) {
     if (!font) throw new Error('sign: font ontbreekt');
     const k = size / font.unitsPerEm;
     let pen = 0, prevG = null;
@@ -301,7 +301,7 @@ export function createKit() {
         pts.push([x0 + gx * s + px + py * slant, y + py, z + pz]);
         nrm.push([nor[i], nor[i + 1], nor[i + 2]]);
       }
-      for (let i = 0; i < pts.length; i += 3) tris.push([i, i + 1, i + 2]);
+      for (let i = 0; i < pts.length; i += 3) if (nrm[i][2] > -0.5) tris.push([i, i + 1, i + 2]); // achterkant ligt tegen de muur
       pushTris(pts, nrm, rgb, tris);
       geo.dispose();
     }
@@ -391,7 +391,7 @@ export function gableOutline(kind, { x0, x1, y0, top, neck = (x1 - x0) / 2, wais
     pts.push([xc - h, top], [xc + h, top]);
     for (let i = steps - 1; i >= 0; i--) pts.push([x1 - (i + 1) * dx, y0 + (i + 1) * dy], [x1 - i * dx, y0 + (i + 1) * dy]);
     pts.push([x1, y0]);
-    return dedupe(pts.reverse()).reverse();
+    return dedupe(pts.reverse()); // links omhoog en rechts omlaag = met de klok mee, dus omdraaien
   }
   if (kind === 'hals') {
     const yc = top - cap, pts = [[xc - h, y0], [xc + h, y0], [xc + h, yc]];

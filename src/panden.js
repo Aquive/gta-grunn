@@ -41,6 +41,33 @@ export function markPandenInCity(city, data) {
 const BUCKET = { glas: 'glas', neon: 'neon' };
 const bucketOf = (m) => BUCKET[m] ?? 'steen';
 const emissives = [];
+
+// procedureel oppervlak in de shader (geen textures): 1 = baksteen in halfsteens verband met voeg, 2 = leien/pannen
+const PATTERN = { baksteen: 1, dak: 2 };
+const PATTERN_GLSL = /* glsl */ `
+float panHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+vec3 panPattern(vec3 col, vec2 f, float kind) {
+  if (kind < 0.5) return col;
+  vec2 cell = kind < 1.5 ? vec2(0.235, 0.068) : vec2(0.32, 0.22);
+  vec2 b = f / cell;
+  float row = floor(b.y);
+  b.x += 0.5 * mod(row, 2.0);
+  vec2 id = floor(b), g = fract(b);
+  float fw = max(length(fwidth(b)), 1e-4);
+  float aa = clamp(1.4 - fw * 1.4, 0.0, 1.0); // ver weg (< ~1 px per steen): gemiddelde kleur, geen moiré
+  float h = panHash(id + kind * 17.0);
+  if (kind < 1.5) {
+    vec2 e = min(g, 1.0 - g) * cell;
+    float m = 1.0 - smoothstep(0.004, 0.0085, min(e.x, e.y));
+    vec3 brick = col * (0.9 + 0.2 * h);
+    vec3 mortar = mix(col, vec3(0.42, 0.40, 0.37), 0.5);
+    return mix(mix(col, mortar, 0.08), mix(brick, mortar, m), aa); // voeg weegt ook ver weg een beetje mee
+  }
+  float edge = smoothstep(0.0, 0.18, g.y) * (1.0 - 0.35 * smoothstep(0.9, 1.0, g.y));
+  float slit = 1.0 - (1.0 - smoothstep(0.0, 0.04, min(g.x, 1.0 - g.x))) * 0.5;
+  return mix(col, col * (0.75 + 0.3 * h) * mix(0.7, 1.0, edge) * slit, aa);
+}
+`;
 /** [materiaal, intensiteit 's nachts] voor daycycle.registerEmissive (main.js). */
 export const pandenEmissives = () => emissives;
 
@@ -76,9 +103,10 @@ export function buildPanden(data, { groundAt = footprintY } = {}) {
   }
   const steen = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   steen.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aRM;\nvarying vec2 vRM;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = aRM;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRM;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRM;\nattribute vec2 aFac;\nvarying vec3 vRM;\nvarying vec2 vFac;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = aRM; vFac = aFac;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRM;\nvarying vec2 vFac;\n' + PATTERN_GLSL)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = panPattern(diffuseColor.rgb, vFac, vRM.z);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRM.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;');
   };
@@ -89,7 +117,7 @@ export function buildPanden(data, { groundAt = footprintY } = {}) {
   const neon = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });
   neon.onBeforeCompile = (s) => {
     // neon brandt ook overdag een beetje; 's nachts (emissiveIntensity via daycycle) fel, in de eigen kleur
-    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = vColor.rgb * (0.45 + emissiveIntensity);');
+    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = vColor.rgb * (0.45 + emissive.r); // emissive = wit × emissiveIntensity (daycycle)');
   };
   neon.customProgramCacheKey = () => 'panden-neon';
   emissives.push([neon, 1.8]);
@@ -108,7 +136,7 @@ export function buildPanden(data, { groundAt = footprintY } = {}) {
   return group;
 }
 
-function newAcc() { return { pos: [], nor: [], col: [], rm: [], idx: [] }; }
+function newAcc() { return { pos: [], nor: [], col: [], rm: [], fac: [], idx: [] }; }
 
 function appendPrim(a, prim, m, mat) {
   const base = a.pos.length / 3, P = prim.positions, N = prim.normals, C = prim.colors;
@@ -119,7 +147,10 @@ function appendPrim(a, prim, m, mat) {
     a.nor.push(m[0] * u + m[4] * v + m[8] * w, m[1] * u + m[5] * v + m[9] * w, m[2] * u + m[6] * v + m[10] * w);
     const j = (i / 3) * 3;
     if (C) a.col.push(LIN[C[j]], LIN[C[j + 1]], LIN[C[j + 2]]); else a.col.push(0.8, 0.8, 0.8);
-    a.rm.push(mat.roughness ?? 0.9, mat.metalness ?? 0);
+    a.rm.push(mat.roughness ?? 0.9, mat.metalness ?? 0, PATTERN[mat.name] ?? 0);
+    // vlakcoördinaat voor het patroon: het modelvlak dat het best bij de normaal past (gevel x/y, zijkant z/y, dak x/z)
+    const ax = Math.abs(u), ay = Math.abs(v), az = Math.abs(w);
+    a.fac.push(az >= ax && az >= ay ? x : ax >= ay ? z : x, az >= ay || ax >= ay ? y : z);
   }
   for (let i = 0; i < prim.indices.length; i++) a.idx.push(base + prim.indices[i]);
 }
@@ -130,7 +161,8 @@ function toGeometry(a) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(a.pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(a.nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(a.col, 3));
-  g.setAttribute('aRM', new THREE.Float32BufferAttribute(a.rm, 2));
+  g.setAttribute('aRM', new THREE.Float32BufferAttribute(a.rm, 3));
+  g.setAttribute('aFac', new THREE.Float32BufferAttribute(a.fac, 2));
   g.setIndex(a.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(a.idx, 1) : new THREE.Uint16BufferAttribute(a.idx, 1));
   g.computeBoundingSphere();
   g.computeBoundingBox();
