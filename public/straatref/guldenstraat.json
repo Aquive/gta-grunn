@@ -1,0 +1,586 @@
+{
+ "v": 1,
+ "straat": "Guldenstraat",
+ "bron": "BAG/OSM/RCE + Mapillary (CC BY-SA 4.0) en Wikimedia Commons: alleen afgeleide feiten",
+ "panden": {
+  "0014100010948887": {
+   "adres": "Guldenstraat 30, 32, 34, 36, 36a, 38, 40, 42",
+   "materiaal": "pleister",
+   "kleur": "#4a4d52",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 2,
+   "assen": 3,
+   "pui": "modern",
+   "top": "plat",
+   "luifel": null,
+   "puibekleding": {
+    "kleur": "#2c2f33",
+    "materiaal": "aluminium"
+   },
+   "maten": {
+    "breedte": 15.6,
+    "goot": 6.6,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "9 To Nine",
+    "kind": "grocery"
+   },
+   "details": [
+    "laag donkergrijs winkelpand met brede etalage (Boekenvoordeel, rood-oranje bord), grijze deur rechts"
+   ],
+   "bronnen": [
+    "mapillary:1094027537675304",
+    "mapillary:306563004454168",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010955928": {
+   "adres": "Guldenstraat 20, 22; Vismarkt 7-aa; Westerkade 13d; Zwanestraat 19-1",
+   "materiaal": "pleister",
+   "kleur": "#8a8d92",
+   "kozijn": "donker",
+   "stijl": "S07",
+   "lagen": 4,
+   "assen": 5,
+   "pui": "modern",
+   "top": "plat",
+   "luifel": null,
+   "puibekleding": {
+    "kleur": "#2c2f33",
+    "materiaal": "aluminium"
+   },
+   "maten": {
+    "breedte": 15.6,
+    "goot": 12.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "TK Maxx",
+    "kind": "department_store"
+   },
+   "details": [
+    "grijs naoorlogs blok met blauwe glasstroken, wit balkonhek op de eerste verdieping (TK Maxx / Jeans Centre met groene neonletters)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kleur",
+    "stijl",
+    "assen",
+    "top",
+    "lagen"
+   ]
+  },
+  "0014100010953150": {
+   "adres": "Guldenstraat 12; Vismarkt 7-12, 7-14, 7-15, 7-16, 7-17, 7-18",
+   "materiaal": "pleister",
+   "kleur": "#9a9690",
+   "kozijn": "donker",
+   "stijl": "S07",
+   "lagen": 4,
+   "assen": 4,
+   "pui": "modern",
+   "top": "plat",
+   "luifel": null,
+   "maten": {
+    "breedte": 10.4,
+    "goot": 14.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Kenji",
+    "kind": "toys"
+   },
+   "details": [
+    "grijs-beige naoorlogs kantoor/winkel, horizontale raamstroken aan de westkant (Rabobank-gebouw ernaast)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010934629": {
+   "adres": "Guldenstraat 8",
+   "materiaal": "pleister",
+   "kleur": "#8d8a85",
+   "kozijn": "donker",
+   "stijl": "S07",
+   "lagen": 4,
+   "assen": 4,
+   "pui": "modern",
+   "top": "plat",
+   "luifel": null,
+   "puibekleding": {
+    "kleur": "#2a2c30",
+    "materiaal": "aluminium"
+   },
+   "reclame": {
+    "tekst": "ICI PARIS XL",
+    "bg": "#161616",
+    "fg": "#ffffff",
+    "vorm": "plat",
+    "kind": "perfumery"
+   },
+   "maten": {
+    "breedte": 10.1,
+    "goot": 14.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "donkere zwarte pui met ICI PARIS XL-bord, bovengevel grijs met raamstroken"
+   ],
+   "bronnen": [
+    "mapillary:866422450576094",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kleur",
+    "assen",
+    "top",
+    "lagen"
+   ]
+  },
+  "0014100010927630": {
+   "adres": "Guldenstraat 6",
+   "materiaal": "baksteen",
+   "kleur": "#7a4638",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 4,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 3.8,
+    "goot": 13,
+    "bron": "BAG"
+   },
+   "details": [
+    "smal roodbruin pand tussen de grijze blokken"
+   ],
+   "bronnen": [
+    "mapillary:843036096334666",
+    "mapillary:294365522411458",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010927608": {
+   "adres": "Guldenstraat 15",
+   "materiaal": "baksteen",
+   "kleur": "#9c5c3e",
+   "accent": "#c9b9a0",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 5,
+   "assen": 2,
+   "pui": "modern",
+   "top": "lijst",
+   "luifel": null,
+   "puibekleding": {
+    "kleur": "#c9c0b0",
+    "materiaal": "natuursteen"
+   },
+   "maten": {
+    "breedte": 5.7,
+    "goot": 16.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Idenza",
+    "kind": "shoes"
+   },
+   "details": [
+    "oostwand: oranjebruine baksteenblok met stenen penanten en hoge boogpuien (Idenza)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kleur",
+    "assen",
+    "top",
+    "stijl"
+   ]
+  },
+  "0014100010906527": {
+   "adres": "Guldenstraat 4, 4a, 4b; Vismarkt 7-1, 7-3",
+   "materiaal": "baksteen",
+   "kleur": "#7a4a3c",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "horeca",
+   "top": "lijst",
+   "luifel": {
+    "kleur": "#d8d2c0",
+    "type": "zonnescherm"
+   },
+   "reclame": {
+    "tekst": "Kipperij",
+    "bg": "#c8281e",
+    "fg": "#ffffff",
+    "vorm": "plat",
+    "kind": "fast_food"
+   },
+   "maten": {
+    "breedte": 6.9,
+    "goot": 13,
+    "bron": "BAG"
+   },
+   "details": [
+    "hoek Vismarkt, baksteen met lichte zonneschermen"
+   ],
+   "bronnen": [
+    "mapillary:176083914416768",
+    "mapillary:224640829000591",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kleur",
+    "stijl",
+    "assen",
+    "top",
+    "luifel"
+   ]
+  },
+  "0014100010955913": {
+   "adres": "Guldenstraat 13",
+   "materiaal": "baksteen",
+   "kleur": "#a05e40",
+   "accent": "#c9b9a0",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 5,
+   "assen": 2,
+   "pui": "modern",
+   "top": "trap",
+   "luifel": null,
+   "puibekleding": {
+    "kleur": "#c9c0b0",
+    "materiaal": "natuursteen"
+   },
+   "maten": {
+    "breedte": 5.8,
+    "goot": 16.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Omoda",
+    "kind": "shoes"
+   },
+   "details": [
+    "oostwand, trapgevel-silhouet zichtbaar in de rij"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kleur",
+    "assen",
+    "top",
+    "stijl"
+   ]
+  },
+  "0014100010941686": {
+   "adres": "Guldenstraat 2",
+   "materiaal": "pleister",
+   "kleur": "#c8b48c",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "raam": "segment",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": null,
+   "reclame": {
+    "tekst": "Sissy-Boy",
+    "bg": "#f4f0e8",
+    "fg": "#161616",
+    "vorm": "plat",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 7.7,
+    "goot": 13.5,
+    "bron": "BAG"
+   },
+   "details": [
+    "beige pleistergevel met segmentbogen aan het Vismarktplein (gemeentelijk monument)"
+   ],
+   "bronnen": [
+    "mapillary:478504433416418",
+    "mapillary:224640829000591",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kleur",
+    "assen",
+    "top",
+    "lagen"
+   ]
+  },
+  "0014100010955912": {
+   "adres": "Guldenstraat 11",
+   "materiaal": "baksteen",
+   "kleur": "#98583c",
+   "accent": "#c9b9a0",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 5,
+   "assen": 2,
+   "pui": "modern",
+   "top": "trap",
+   "luifel": null,
+   "puibekleding": {
+    "kleur": "#c9c0b0",
+    "materiaal": "natuursteen"
+   },
+   "maten": {
+    "breedte": 5.8,
+    "goot": 16.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "oostwand, grote boogvensters"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "kleur",
+    "assen",
+    "top",
+    "stijl"
+   ]
+  },
+  "0014100010941664": {
+   "adres": "Guldenstraat 9",
+   "materiaal": "baksteen",
+   "kleur": "#a2603f",
+   "accent": "#c9b9a0",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 5,
+   "assen": 2,
+   "pui": "modern",
+   "top": "lijst",
+   "luifel": null,
+   "puibekleding": {
+    "kleur": "#c9c0b0",
+    "materiaal": "natuursteen"
+   },
+   "maten": {
+    "breedte": 5.9,
+    "goot": 16.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "oostwand (Weekday-pui met turquoise kozijn gezien in de rij)"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "kleur",
+    "assen",
+    "top",
+    "stijl"
+   ]
+  },
+  "0014100010913452": {
+   "adres": "Guldenstraat (order 12)",
+   "materiaal": "baksteen",
+   "kleur": "#9a5a3c",
+   "accent": "#c9b9a0",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 5,
+   "assen": 2,
+   "pui": "modern",
+   "top": "trap",
+   "luifel": null,
+   "puibekleding": {
+    "kleur": "#c9c0b0",
+    "materiaal": "natuursteen"
+   },
+   "maten": {
+    "breedte": 5.7,
+    "goot": 16.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "oostwand"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "kleur",
+    "assen",
+    "top",
+    "stijl"
+   ]
+  },
+  "0014100010955911": {
+   "adres": "Guldenstraat 5",
+   "materiaal": "baksteen",
+   "kleur": "#98583c",
+   "accent": "#c9b9a0",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 5,
+   "assen": 2,
+   "pui": "modern",
+   "top": "lijst",
+   "luifel": null,
+   "puibekleding": {
+    "kleur": "#c9c0b0",
+    "materiaal": "natuursteen"
+   },
+   "reclame": {
+    "tekst": "Specsavers",
+    "bg": "#1d8a3a",
+    "fg": "#ffffff",
+    "vorm": "plat",
+    "kind": "optician"
+   },
+   "maten": {
+    "breedte": 5.9,
+    "goot": 17,
+    "bron": "BAG"
+   },
+   "details": [
+    "oostwand, hoge boogpui"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kleur",
+    "assen",
+    "top",
+    "stijl"
+   ]
+  },
+  "0014100010934601": {
+   "adres": "Guldenstraat 3",
+   "materiaal": "baksteen",
+   "kleur": "#a05e40",
+   "accent": "#c9b9a0",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "lagen": 5,
+   "assen": 2,
+   "pui": "modern",
+   "top": "trap",
+   "luifel": null,
+   "puibekleding": {
+    "kleur": "#c9c0b0",
+    "materiaal": "natuursteen"
+   },
+   "reclame": {
+    "tekst": "ECCO",
+    "bg": "#1c1c1e",
+    "fg": "#ffffff",
+    "vorm": "plat",
+    "kind": "shoes"
+   },
+   "maten": {
+    "breedte": 5.8,
+    "goot": 17.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "oostwand, brede natuursteen penant en hoge glazen pui met Ecco-bord"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kleur",
+    "assen",
+    "stijl"
+   ]
+  },
+  "0014100010906511": {
+   "adres": "Guldenstraat 1",
+   "materiaal": "baksteen",
+   "kleur": "#5a3a2e",
+   "accent": "#b8734a",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 5,
+   "assen": 3,
+   "pui": "modern",
+   "top": "plat",
+   "luifel": null,
+   "puibekleding": {
+    "kleur": "#8a8f94",
+    "materiaal": "aluminium"
+   },
+   "maten": {
+    "breedte": 5.9,
+    "goot": 18.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Lovisa",
+    "kind": "jewelry"
+   },
+   "details": [
+    "grote donkerbruine baksteenblok aan Tussen beide Markten met witte kozijnen in rijen en koperkleurige kroonlijst"
+   ],
+   "bronnen": [
+    "mapillary:563960004594504",
+    "mapillary:138100534973480",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "assen",
+    "top",
+    "lagen"
+   ]
+  }
+ }
+}
