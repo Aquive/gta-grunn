@@ -9,12 +9,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 
-- [ ] Spoorviaducten optillen — agent `viaduct` (Opus).
 - [ ] Spawnlink-regressie — agent `spawnlinks` (Sonnet).
 - [ ] Straatref: Herestraat afmaken + Hoppe + erkers/balkons/portieken in generator — agent `straatref2` (Sonnet).
-- [ ] Straatref: Oude Ebbingestraat (+ Folkingestraat) — agent `ebbinge` (Sonnet).
-- [ ] city.json onder 4 MB-grens — agent `cityjson` (Sonnet).
-- [ ] Kunstwerken afmaken — agent `kunst` (Sonnet).
 
 ## Licht
 - [ ] Reclamemix (`lib/adMix.js`, `lib/adAreas.js`, `__ads.stats()`; Herestraat `?x=20&z=150&h=0&debug=1`, Folkingestraat `?x=-125&z=400&h=0`, Poelestraat `?x=230&z=118&h=1.6`): 10 lantaarnmerken, PTT 17%; Fiets Vermist maar 6× op lantaarns (gewicht gedeeld over 3 flyers → gewicht 2?); `shop`-webp's op kwaliteit 0,3 (zacht van dichtbij) om `public/ads/` op 4,2 MB te houden; PTT-gewicht 1,8 geldt ook voor abri/billboard/zuil; spandoek-verdeler alleen met unit-tests gezien; niet in beeld beoordeeld.
@@ -81,16 +77,17 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Spoorviaducten (`lib/railViaducts.js`): parkeerstraatjes (layer −1) onder het Emmaviaduct liggen nu in de dijk; Paterswoldseweg na laatste fix niet bekeken; Hereweg 5,3 m i.p.v. echt 2,9 m (spel heeft geen ingraving). Na volgende `build:city` kunnen kades/bruggen rond de 20 nieuwe AHN-tegels veranderen: nakijken.
+- [ ] Kunstwerken: wandpanelen niet in beeld bekeken; Peerd/Veulen/Joris na wijziging alleen los bekeken; Joris-oriëntatie tegen de Martinikerk waarschijnlijk fout; Sint-Joris-identificatie (Wenckebach 1959) niet geverifieerd. Denkstertje bewust weggelaten (270 m buiten playArea).
+- [ ] Straatref Oude Ebbingestraat (56 panden, ~25 gezien): alleen Plato in het spel bekeken; trapgevels komen er niet door (BAG-gevelregel); schema mist puikleur/-materiaal, erkers/balkons/ronde torens, 2e reclame, straatzijde hoekpanden; Myphone-poi hoort bij buurpand nr. 91. Volgende: Folkingestraat (~35 min per straat van 56 panden).
+- [ ] city.json nu 3,14 MB (cityPack: delta-dm footprints); grens is alleen `MAX_JSON` in build-city; `__loadTimes` in browser niet gemeten.
 - [ ] Bruggen open (`lib/bridgeOpenings.js`, `?brugopen=0|nu`): AI-auto/voetganger op het val zweeft bij openen; lantaarns/borden op het val gaan niet mee; scheepvaartseinen blijven rood, geen schip; crowd/studenten/jongens wachten niet; met `?clock=0` geen geplande opening.
 - [ ] **[G]** Straatref vervolg (`docs/straatref.md`, `scripts/straatref.mjs`, specs `public/straatref/`, `?straatref=0` = uit): Herestraat 14/92 panden, voetgangersdeel GM–Gedempte Zuiderdiep heeft 0 Mapillary-beelden (kleuren geschat uit RCE-teksten, `est`); Commons gaf 429. Hoppe (GM38) rode gevel grotendeels blind zonder horecapui, halsgevel niet bekeken. Erkers/balkons/portieken uit `details` nog niet in de generator; puien-bouwkit alleen luifels. Daarna: volgende straten (Oude Ebbinge, Folkinge, Zwanestraat, Vismarkt) in plakken van ~15 min.
-- [ ] `city.json` 3,94 MB van de 4 MB-grens (na gemeentelijke monumenten): ruimte maken (buildings compacter of naar aparte tegel) vóór de volgende datatoevoeging.
 - [ ] Schaduwcache (`src/shadowCache.js`, `?shadowcache=0`, `__shadowcache`): hertekening kost ~3 ms (bij 100 km/u ~1,4×/s, merkbaar als hapering?); nieuwe bewegende werpers moeten `shadowCache.addDynamic(group)`; wind-/LOD-schaduw bevriest tot hertekening; autoschaduw ~80% van vroegere sterkte; dynamische kaart is VSM + grondproxy (+1 call).
 - [ ] Dynres (`lib/dynRes.js`, `?dynres=0|0.7`): klimt blind bij vsync-60 fps (leunt op terugval-wachttijd); drempels geschat, niet zonder belasting gemeten.
 - [ ] Vastzitten (toets V, `lib/unstuck.js`): "onder de grond" niet apart gedetecteerd; geen touch/gamepad; te voet niet in browser getest.
 - [ ] Gemeentelijke monumenten (714 panden, ruimtelijke koppeling ≥60% overlap): geen type-/materiaaleffect (laag heeft geen omschrijving); `stijl` als gevelhint nog niet gebruikt in straatref.
-- [ ] Spoorviaducten: Emmaviaduct (x −363, z 980), Herebrug/Hereweg (x 318, z 955) en Paterswoldseweg (x −658, z 994) liggen in het spel vlak — trein rijdt over het wegdek; spoor als viaduct/brug optillen of weg eronder verlagen.
 - [ ] Bronnen-ideeën (nog niet gespiked, beschikbaarheid/licentie eerst checken): AHN-puntenwolk voor boomhoogte/kroonbreedte per gemeenteboom; CBS wijk-/buurtcijfers voor drukte per buurt; NDW/gemeente parkeergarage-bezetting; Panoramax (open straatbeelden, alternatief voor Mapillary); KNMI-weer (historisch per speldatum).
-- [ ] Kunstwerken: Het Denkstertje buiten `playArea` (x≈-590, z≈1309); Aletta Jacobs, Meeuw, Veulen, Wuivend Riet en wandpanelen niet in beeld bekeken; Peerd-hals stijf; botsvlakken Rabenhaupt/Riet grof; Sint-Joris en de draak nog generiek.
 - [ ] Openingstijden (`?shophours=open|dicht`, `OPEN_GLOW` 1,5 / `CLOSED_GLOW` 0,04): eindhelderheid niet in beeld bekeken; 1356 panden met tijden, meeste zijn standaardtijden per soort (gok); woonramen boven gesloten winkels volgen nog de raamklok; terrassen leeg buiten openingstijd en drukte bij open horeca niet gedaan. `city.json` 3,87 MB van 4 MB.
 - [ ] Belijning ligt rond (-3590, 480) tot 16 cm naast de rijbaan (lange markeringsdriehoek over een hoogteknik; `?x=-3590&z=485`). Raster-knippen: wegen/belijning/water bewust op vierdelen gelaten (raster maakt ze groter of onnauwkeuriger). Nog naamloos: 15-instance meshes in `traffic.js`, kinderen `building-details`, verkeerslichtlampen `furniture.js`.
 - [ ] Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`; OSM-`destination` alleen buiten speelgebied); fietsarm-afstanden geschat; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
