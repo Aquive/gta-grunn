@@ -853,12 +853,28 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     lifeWait = changes > 0 ? 0 : LIFE_RECHECK;
   }
 
+  /**
+   * Zet alles waar inside(x, z) voor geldt netjes weg (open brug: wie nog op het val staat): opnieuw geplaatst buiten
+   * beeld, lukt dat niet dan slaapt de agent tot het leven hem weer wakker maakt. → aantal verplaatst.
+   */
+  function evict(inside) {
+    let n = 0;
+    const ref = player0 ?? { x: 0, z: 0 };
+    for (const a of agents) {
+      if (a.removed || a.pinned || !inside(a.x, a.z)) continue;
+      n++;
+      if (relocate(a, ref)) continue;
+      a.removed = true; a.dormant = true; a.speed = 0; a.wakeT = 0; syncCount(a); lifeDirty = true;
+    }
+    return n;
+  }
+
   /** Auto-agents (geen bus/fiets) binnen r m van (x, z), niet verwijderd. */
   function carsNear(x, z, r = 6) {
     return agents.filter((a) => a.kind === 'car' && !a.removed && Math.abs(a.x - x) <= r && Math.abs(a.z - z) <= r && Math.hypot(a.x - x, a.z - z) <= r);
   }
 
-  return { agents, routes, step, nearbyRects, setObstacles(fn) { obstacleFn = fn; }, setHolds(fn) { holdFn = fn; }, removeAgent, setDensity, setLifeDensity, setBusFrequencies, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
+  return { agents, routes, step, nearbyRects, setObstacles(fn) { obstacleFn = fn; }, setHolds(fn) { holdFn = fn; }, removeAgent, evict, setDensity, setLifeDensity, setBusFrequencies, carsNear, edgeCount, get placed() { return player0 !== null; }, get time() { return simulationTime; } };
 }
 
 /** Ligt het bushokje (`shelter`) aan de rechterkant van de rijstrook (deur kant stoep)? Hokjes aan de overkant horen bij de andere richting. */

@@ -320,7 +320,9 @@ async function main() {
   scene.add(buildLandmarks(city));
   lt('landmarks');
   getAdAtlas().setAreas(city); // reclamegebieden (lib/adAreas.js: binnenstad, winkel-/uitgaansstraten, hoofdroutes) voor de verdeler (lib/adMix.js)
-  const props = buildProps(city);
+  const brugMode = brugOpenMode(location.search); // ?brugopen=0 = alles statisch, =nu = dichtstbijzijnde brug meteen open
+  const canals = buildCanals(city, { movable: brugMode !== 'off' }); // vóór de props: leuninglampen op een val draaien mee (props skipRail)
+  const props = buildProps(city, { skipRail: (x, z) => canals.movable?.some((d) => d.model?.moving?.inLeaf(x, z)) });
   scene.add(props.group);
   lt('props');
   const zuilen = buildReclamezuilen(); props.group.add(zuilen.group); collisionPolygons.push(...zuilen.collisionPolygons); // reclamezuilen (src/reclamezuil.js, frame +1 draw call; posters op de gedeelde reclame-atlas); in props.group voor liftStatic en cel-culling
@@ -349,10 +351,14 @@ async function main() {
   lt('buildingDetails');
   scene.add(buildStreetStyles(city));
   lt('streetStyles');
-  const brugMode = brugOpenMode(location.search); // ?brugopen=0 = alles statisch, =nu = dichtstbijzijnde brug meteen open
-  const canals = buildCanals(city, { movable: brugMode !== 'off' }); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
+  scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const clockHps = parseClock(location.search).hoursPerSecond;
-  const brugOpen = createBridgeOpen(canals.movable, { mode: brugMode, hps: () => clockHps }); scene.add(brugOpen.group); // bruggen gaan open (src/bridgeOpen.js, +1 draw call)
+  const brugOpen = createBridgeOpen(canals.movable, {
+    mode: brugMode, hps: () => clockHps,
+    rail: props.railMoved, railGeometry: props.railMoved?.length ? props.deckLampGeometry() : null, railMaterial: props.railMoved?.length ? props.getLampMaterial() : null, // leuninglampen draaien mee met het val
+    traffic: () => traffic.agents, walkers: () => peds.sim.peds, // wie nog op het val staat: de brug laat hen eerst uitrijden/-lopen
+    evict: (inside) => { traffic.evict(inside); peds.sim.evict(inside); }, // en wie er dan nog staat, wordt netjes weggezet
+  }); scene.add(brugOpen.group); // bruggen gaan open (src/bridgeOpen.js, +1 draw call)
   lt('canals');
   const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
   lt('railways');
@@ -434,7 +440,7 @@ async function main() {
     const hs = horse.sim?.state, horseCircles = () => (hs ? rectCircles(hs.x + Math.sin(hs.heading) * HORSE.rectForward, hs.z - Math.cos(hs.heading) * HORSE.rectForward, hs.heading, HORSE.length, HORSE.width) : []);
     traffic.setObstacles(() => bikeCircles.concat(horseCircles()));
     peds.setBlockers(terraceCircles(market.terraces).concat(bikeCircles), horseCircles);
-    traffic.setHolds(brugOpen.holds); peds.sim.setGates(brugOpen.gates); // open brug: wachten vóór de slagboom
+    traffic.setHolds(brugOpen.holds); peds.sim.setGates(brugOpen.gates); peds.crowd.setGates(brugOpen.gates); // open brug: wachten vóór de slagboom
   }
   lt('wrongWay+horse');
   precompile();

@@ -109,7 +109,8 @@ export function signAtlas(stops, rows = SIGN_ROWS) {
  * Straatobjecten uit city.props: InstancedMeshes (≤ 10 draw calls) + 3 BatchedMeshes voor de bomen.
  * @returns {{group: THREE.Group, collisionPolygons: number[][][], counts: Record<string, number>}}
  */
-export function buildProps(city) {
+export function buildProps(city, { skipRail = null } = {}) {
+  const railMoved = []; // leuninglampen op een beweegbaar val: draaien mee met het val (src/bridgeOpen.js), niet in gevelverlichting
   let lampMaterial = null, lampControl = null, posterAtlas = null;
   const group = new THREE.Group();
   group.name = 'props';
@@ -254,7 +255,11 @@ export function buildProps(city) {
   // plafondlampen onder die dekken; in dezelfde mesh, dus geen extra draw call.
   const railLamps = [], ceilLamps = [];
   {
-    for (const br of city.bridges ?? []) if (isLargeBridge(br)) railLamps.push(...bridgeLamps(br));
+    for (const br of city.bridges ?? []) if (isLargeBridge(br)) {
+      for (const l of bridgeLamps(br)) {
+        if (skipRail?.(l.x, l.z)) railMoved.push({ x: l.x, y: surfaceY(l.x, l.z), z: l.z, rot: l.rot }); else railLamps.push(l);
+      }
+    }
     const field = getLiftField(), decks = field.underpasses?.decks;
     if (decks?.length) {
       const u = underpassLamps(decks, field.lift, field.liftLow);
@@ -411,6 +416,7 @@ export function buildProps(city) {
     lampSites: lamps, // zelfde indexen als lamps.breakLamp (lantaarnposter.js)
     trees: treeControl, // update(camPos, tijd): LOD-wissel + wind
     lampMaterial, // voor dag/nacht: emissive aan bij nacht
+    railMoved, getLampMaterial, deckLampGeometry, // leuninglampen op een val (x, y, z, rot): src/bridgeOpen.js tekent ze mee met het val
     abriViews, // {stops, placements} voor interactables
     abriPosterMaterial: posterAtlas?.material ?? null, // reclamevitrines lichten 's nachts op
     treeStats,
