@@ -6,6 +6,7 @@ import { bboxOf, pointInPolygon } from './polygon.js';
 import { mulberry32 } from './traffic.js';
 import { createNearPool, boxOfPoints } from './nearPool.js';
 import { createBlockerIndex, pushOut } from './obstacles.js';
+import { crossesGate } from './bridgeOpenings.js';
 
 // p.pace: snelheidsfactor per voetganger (standaard 1; src/crowd.js zet die per persona, ouderen ~0,75)
 export const PED = { count: 120, speed: 1.3, radius: 0.22, stopDist: 3, hotWeight: 3, cooldown: 3, hitSpeed: 1.5 };
@@ -122,6 +123,14 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
   // Obstakels: statische cirkels (terrasmeubilair, bierfiets) in een raster + dynamische (paard) uit een functie.
   let blockIndex = null, dynamicFn = null, dynamic = null;
   const PO = { x: 0, z: 0, hit: false }, toward = [0, 0];
+  // Wachtlijnen (open brug): wie de lijn in de inrijrichting zou oversteken blijft staan (setGates(fn) → [gate]).
+  let gateFn = null, gates = null;
+  function setGates(fn) { gateFn = fn; }
+  function blockedByGate(x0, z0, x1, z1) {
+    if (!gates || !gates.length) return false;
+    for (let i = 0; i < gates.length; i++) if (crossesGate(gates[i], x0, z0, x1, z1)) return true;
+    return false;
+  }
   function setBlockers(circles = [], dyn = null) { blockIndex = circles.length ? createBlockerIndex(circles) : null; dynamicFn = dyn; dynamic = null; }
   const pt = [0, 0];
   function pointInArea(a) {
@@ -179,6 +188,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
     }
     const ref = player ?? ref0;
     dynamic = dynamicFn ? dynamicFn() : null;
+    gates = gateFn ? gateFn() : null;
     const budget = budgetAt(ref);
     let hits = 0;
     const k = 1 - Math.exp(-dt * 1.5);
@@ -221,9 +231,10 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
       if (a.type === 'line') {
         if (!p.stopped) { p.ox -= p.ox * k; p.oz -= p.oz * k; } // duw-offset veert pas terug als de speler weg is
         if (!p.stopped) {
-          const rem = p.tt - p.t;
+          const rem = p.tt - p.t, t0 = p.t, x0 = p.x, z0 = p.z;
           const s = PED.speed * p.pace * dt;
           if (Math.abs(rem) <= s) { p.t = p.tt; newTarget(p); } else p.t += rem > 0 ? s : -s;
+          if (gates && gates.length) { place(p); if (blockedByGate(x0, z0, p.x, p.z)) { p.t = t0; p.stopped = true; } }
         }
         const dir = p.tt >= p.t ? 1 : -1;
         place(p);
@@ -234,6 +245,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
         const d = Math.sqrt(dx * dx + dz * dz), s = PED.speed * p.pace * dt;
         if (d <= s) { p.x = p.tx; p.z = p.tz; newTarget(p); }
         else { const x0 = p.x, z0 = p.z; p.x += (dx / d) * s; p.z += (dz / d) * s; p.heading = Math.atan2(dx, -dz);
+          if (blockedByGate(x0, z0, p.x, p.z)) { p.x = x0; p.z = z0; p.stopped = true; }
           if (blockIndex || dynamic) { // langs het obstakel schuiven; zit er geen doorkomen aan: stap terug en ander doel
             toward[0] = p.tx; toward[1] = p.tz;
             if (pushOut(p.x, p.z, PED.radius, blockIndex, dynamic, toward, PO).hit) {
@@ -248,5 +260,5 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
   }
 
   if (ref0) for (const p of peds) if (!relocate(p, ref0, 6, PED_RESPAWN[1])) relocate(p, ref0, 6, Infinity);
-  return { peds, step, setBlockers, set density(f) { density = Math.min(1, Math.max(0, f)); }, get density() { return density; }, get placed() { return ref0 !== null; } };
+  return { peds, step, setBlockers, setGates, set density(f) { density = Math.min(1, Math.max(0, f)); }, get density() { return density; }, get placed() { return ref0 !== null; } };
 }

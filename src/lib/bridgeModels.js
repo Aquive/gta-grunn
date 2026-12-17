@@ -1,6 +1,7 @@
 // Herkenbare modellen voor beweegbare bruggen (pure functies, geen three). Datagedreven: de soort komt uit de
 // gemeentelaag (br.bt, lib/gemeenteBruggen.js: 'b' = basculebrug, 'd' = draaibrug), de maat uit de brugroep van
-// lib/abutments.js (bridgeSupports: as, breedte s0..s1, oevers). Alles statisch (brug dicht, weg open).
+// lib/abutments.js (bridgeSupports: as, breedte s0..s1, oevers). `boxes` is statisch; `leaf` (val/draaideel), de
+// slagboomarmen en knipperlampen bewegen in src/bridgeOpen.js (schema: lib/bridgeOpenings.js).
 //
 //  basculebrug  klapdeel over de vaargeul met naden in het dek (scharnier, punt, val), stalen gevelplaat en liggers
 //               onder het klapdeel, basculekelder aan de scharnierkant, brugwachtershuisje op de kade, slagboom
@@ -29,6 +30,10 @@ export const SEAM = '#151617', LAMP_RED = '#c4211b', LAMP_BOX = '#1b1c1e', CONCR
 export const GLOW_RED = '#ff2a1c', GLOW_WARM = '#ffd27a';
 /** Verkeerslichten staan uit zolang de brug dicht is voor de scheepvaart (weg open); zet op true voor rood-rood. */
 export const ROAD_LIGHTS_ON = false;
+/** Stalen dekplaat van het val/draaideel (zichtbaar als het open staat). */
+export const LEAF_DECK = '#3d3f42';
+/** Lengte van een slagboomarm (m). */
+export const ARM_LEN = 4;
 export const WOOD = '#4a3b2c', GLASS = '#2a3440', BARRIER_RED = '#c8261f', BARRIER_WHITE = '#f2f2ee', POST_GREY = '#7d8084';
 
 /** Vast palet per brugnaam (deterministisch, zelfde naam = zelfde kleur voor alle stukken). */
@@ -154,11 +159,21 @@ export function movableBridgeParts(g, kind, opts) {
     for (const s of [e0 - 0.04, e1 + 0.04]) put(a, s, 0.06, fasciaTop - fasciaBot + 0.02, 0.1, (fasciaTop + fasciaBot) / 2, SEAM);
   }
 
-  // beweegbaar deel: stalen gevelplaat aan beide zijden (steekt 0,3 m onder de plaat uit) en twee langsliggers eronder
+  // beweegbaar deel (val / draaideel, eigen lijst `leaf`: draait mee, src/bridgeOpen.js): stalen gevelplaat aan beide
+  // zijden (steekt 0,3 m onder de plaat uit), twee langsliggers eronder en de stalen dekplaat zelf (bovenkant 3 cm onder
+  // de laagste rijbaan/stoep erop: dicht ligt de gewone weg erover, open zie je het staal)
   const [m0, m1] = kind === 'bascule' ? [layout.hinge, layout.tip] : layout.deck;
   const ml = m1 - m0, mm = (m0 + m1) / 2;
-  for (const s of [e0 - 0.035, e1 + 0.035]) put(mm, s, ml - 0.08, fasciaTop - fasciaBot, 0.07, (fasciaTop + fasciaBot) / 2, pal.steel);
-  for (const s of [g.s0 + 0.6, g.s1 - 0.6]) put(mm, s, ml - 0.2, 0.45, 0.3, slabBot - 0.225, pal.steel);
+  const leaf = [];
+  const putLeaf = (a, s, w, h, d, yMid, color) => { const [x, z] = g.at(a, s); leaf.push({ w, h, d, x, y: yMid, z, rot, color }); };
+  for (const s of [e0 - 0.035, e1 + 0.035]) putLeaf(mm, s, ml - 0.08, fasciaTop - fasciaBot, 0.07, (fasciaTop + fasciaBot) / 2, pal.steel);
+  for (const s of [g.s0 + 0.6, g.s1 - 0.6]) putLeaf(mm, s, ml - 0.2, 0.45, 0.3, slabBot - 0.225, pal.steel);
+  let topMin = Infinity, topMax = -Infinity;
+  for (let a = m0 + 0.2; a <= m1 - 0.2 + 1e-9; a += Math.max(0.5, (ml - 0.4) / 12)) {
+    for (let k = 0; k <= 6; k++) { const [x, z] = g.at(a, e0 + 0.3 + (k * (e1 - e0 - 0.6)) / 6), t = deckTop(x, z); topMin = Math.min(topMin, t); topMax = Math.max(topMax, t); }
+  }
+  const leafTop = Math.max(slabBot + 0.2, topMin - 0.03);
+  putLeaf(mm, sm, ml - 0.06, leafTop - slabBot, e1 - e0, (leafTop + slabBot) / 2, LEAF_DECK);
 
   if (kind === 'bascule') {
     // val: stalen platen achter het scharnier (alleen de naden, zie hierboven); basculekelder: betonnen bak van onder
@@ -201,16 +216,25 @@ export function movableBridgeParts(g, kind, opts) {
   }
 
   // wegverkeer: per kant een paal rechts van de rijrichting met rood-rood verkeerslicht en een slagboom (omhoog)
+  const arms = [], armBoxes = [], lights = [], gates = [], barrierRects = [];
+  const rectAcross = (a, b0, b1, t) => { const r = [[a - t / 2, b0], [a + t / 2, b0], [a + t / 2, b1], [a - t / 2, b1]].map(([u, v]) => g.at(u, v)); return [...r, r[0]]; };
   layout.ends.forEach((a, i) => {
     const sd = i === 0 ? 1 : -1, face = i === 0 ? -1 : 1; // kant 0: verkeer rijdt naar +a, rechts = +s
     const s = sd > 0 ? e1 + 0.3 : e0 - 0.3, [x, z] = g.at(a, s), y = groundAt(x, z);
     put(a, s, 0.12, 3.0, 0.12, y + 1.5, POST_GREY);
     put(a + face * 0.1, s, 0.14, 0.34, 0.62, y + 2.7, LAMP_BOX);
     for (const ds of [-0.15, 0.15]) put(a + face * 0.19, s + ds, 0.05, 0.17, 0.17, y + 2.7, ROAD_LIGHTS_ON ? GLOW_RED : LAMP_RED);
-    // slagboom: kast met de arm rechtop (gestreept rood/wit)
+    // knipperende lampen (src/bridgeOpen.js): net vóór de vaste lampkappen
+    for (const ds of [-0.15, 0.15]) { const [lx, lz] = g.at(a + face * 0.215, s + ds); lights.push({ x: lx, y: y + 2.7, z: lz, rot }); }
+    // slagboom: kast met de arm rechtop (gestreept rood/wit); de arm draait om de as langs de brug naar de rijbaan
     const ba = a - face * 0.6;
     put(ba, s, 0.4, 1.0, 0.4, y + 0.5, BARRIER_WHITE);
-    for (let k = 0; k < 8; k++) put(ba, s, 0.1, 0.5, 0.1, y + 1.0 + 0.25 + k * 0.5, k % 2 ? BARRIER_WHITE : BARRIER_RED);
+    { const [px, pz] = g.at(ba, s); arms.push({ x: px, y: y + 1.0, z: pz, rot, fall: -sd, len: ARM_LEN }); }
+    for (let k = 0; k < 8; k++) { const [x2, z2] = g.at(ba, s); armBoxes.push({ w: 0.1, h: 0.5, d: 0.1, x: x2, y: y + 1.0 + 0.25 + k * 0.5, z: z2, rot, color: k % 2 ? BARRIER_WHITE : BARRIER_RED }); }
+    // wachtlijn voor verkeer en voetgangers (bij de slagboom, inrijrichting de brug op) en botsing over de hele breedte
+    const [gx, gz] = g.at(a, sm), dir = i === 0 ? 1 : -1;
+    gates.push({ x: gx, z: gz, dx: Math.cos(rot) * dir, dz: Math.sin(rot) * dir, w: (e1 - e0) / 2 + 1.2 });
+    barrierRects.push(rectAcross(a, e0 - 0.6, e1 + 0.6, 0.3));
   });
 
   // brugwachtershuisje (bascule): op de kade naast het scharnier, niet in het water, niet op een pand of de rijbaan
@@ -236,6 +260,54 @@ export function movableBridgeParts(g, kind, opts) {
     }
   }
 
-  return { boxes, cyls, collision, layout, pal, skipPiers: true };
+  // beweging: bascule draait om de dwarsas door het scharnier (punt omhoog), draaibrug om de verticale as van de pijler
+  const pivotA = kind === 'bascule' ? m0 : layout.pier, [pvx, pvz] = g.at(pivotA, sm), ax = axisOf(g);
+  const moving = {
+    kind, range: [m0, m1], axis: kind === 'bascule' ? 'side' : 'up', rot,
+    pivot: { x: pvx, y: kind === 'bascule' ? leafTop - 0.35 : leafTop, z: pvz },
+    // dieptesnede als het deel open is: verbergt de gewone rijbaan/stoep erboven (niet bij de draaipijler: daar ligt het
+    // draaideel zelf); in as-coördinaten
+    // gesloten doos (boven + zijkanten tot onder de plaat): ook de zijkanten van stoepbanden en grondranden vallen weg
+    cutY: topMax + 0.25, cutBot: slabBot - 0.3,
+    cuts: kind === 'bascule' ? [[m0 + 0.02, m1 - 0.02, e0 - 0.3, e1 + 0.3]]
+      : [[m0 + 0.02, layout.pier - width / 2 - 0.3, e0 - 0.3, e1 + 0.3], [layout.pier + width / 2 + 0.3, m1 - 0.02, e0 - 0.3, e1 + 0.3]],
+    gapRects: [rectAcross(m0 - 0.2, e0 - 0.2, e1 + 0.2, 0.3), rectAcross(m1 + 0.2, e0 - 0.2, e1 + 0.2, 0.3)],
+    inLeaf: (x, z) => { const u = ax.toA(x, z), v = ax.toS(x, z); return u > m0 - 0.4 && u < m1 + 0.4 && v > e0 - 0.6 && v < e1 + 0.6; },
+    // waar de speler heen moet als hij erop staat: vóór de dichtstbijzijnde slagboom, midden op de weg, met de rug naar
+    // de brug (heading: voorwaarts = (sin h, −cos h))
+    escape: (x, z) => { const i = ax.toA(x, z) < (m0 + m1) / 2 ? 0 : 1, a = layout.ends[i] + (i === 0 ? -3 : 3), [ex, ez] = g.at(a, sm); return { x: ex, z: ez, heading: i === 0 ? rot - Math.PI / 2 : rot + Math.PI / 2 }; },
+  };
+  return { boxes, cyls, collision, layout, pal, skipPiers: true, leaf, arms, armBoxes, lights, gates, barrierRects, moving, center: g.at(mm, sm) };
+}
+
+/** As-coördinaten van een groep: a langs de as, s dwars (zelfde als g.at). */
+export function axisOf(g) {
+  const [ox, oz] = g.at(0, 0), c = Math.cos(g.rot), s = Math.sin(g.rot);
+  return { toA: (x, z) => (x - ox) * c + (z - oz) * s, toS: (x, z) => -(x - ox) * s + (z - oz) * c };
+}
+
+/**
+ * Verdeelt onderdelen (box-vorm zoals hierboven) over vast en beweegbaar: alles met het midden in [m0, m1] langs de as
+ * beweegt; lange delen (w > 1 m, liggend langs hun rot: handregel, dek, plaat) worden op m0/m1 geknipt.
+ */
+export function splitAlong(parts, g, [m0, m1]) {
+  const ax = axisOf(g), fixed = [], moving = [];
+  for (const b of parts) {
+    const ac = ax.toA(b.x, b.z);
+    if (!(b.w > 1)) { (ac > m0 && ac < m1 ? moving : fixed).push(b); continue; }
+    const k = Math.cos(b.rot - g.rot);
+    if (Math.abs(k) < 0.5) { (ac > m0 && ac < m1 ? moving : fixed).push(b); continue; }
+    const lo = ac - (Math.abs(k) * b.w) / 2, hi = ac + (Math.abs(k) * b.w) / 2;
+    if (hi <= m0 || lo >= m1) { fixed.push(b); continue; }
+    const piece = (p, q, out) => {
+      if (q - p < 0.02) return;
+      const uc = ((p + q) / 2 - ac) / k, dx = Math.cos(b.rot) * uc, dz = Math.sin(b.rot) * uc;
+      out.push({ ...b, w: (q - p) / Math.abs(k), x: b.x + dx, z: b.z + dz });
+    };
+    piece(lo, Math.min(hi, m0), fixed);
+    piece(Math.max(lo, m0), Math.min(hi, m1), moving);
+    piece(Math.max(lo, m1), hi, fixed);
+  }
+  return { fixed, moving };
 }
 
