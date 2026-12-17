@@ -68,16 +68,17 @@ export function buildUnderpassDecks(material) {
     const dx = d.b[0] - d.a[0], dz = d.b[1] - d.a[1], len = Math.hypot(dx, dz);
     if (len < 0.5) continue;
     const ux = dx / len, uz = dz / len;
+    const deckTop = d.rail && field.railLift ? field.railLift : field.lift; // spoordek (lib/railViaducts.js): het spoor ligt erop
     // alleen het stuk waar de grond eronder lager ligt dan het dek (de uitsnede), per meter bemonsterd
     let t0 = null, t1 = null;
     for (let t = 0; t <= len; t += 0.5) {
       const x = d.a[0] + ux * t, z = d.a[1] + uz * t;
-      if (field.lift(x, z) - field.liftLow(x, z) > 0.3) { if (t0 === null) t0 = t; t1 = t; }
+      if (deckTop(x, z) - field.liftLow(x, z) > 0.3) { if (t0 === null) t0 = t; t1 = t; }
     }
     if (t0 === null) continue;
     t0 = Math.max(0, t0 - 1); t1 = Math.min(len, t1 + 1);
     const mx = d.a[0] + ux * (t0 + t1) / 2, mz = d.a[1] + uz * (t0 + t1) / 2;
-    const top = GROUND + field.lift(mx, mz) - 0.02;
+    const top = GROUND + deckTop(mx, mz) - 0.02;
     const g = new THREE.BoxGeometry(t1 - t0, DECK_SLAB, d.hw * 2);
     g.rotateY(-Math.atan2(uz, ux));
     g.translate(mx, top - DECK_SLAB / 2, mz);
@@ -196,7 +197,8 @@ function liftMesh(mesh, field, maxEdge) {
     attrs[name] = { array: a.array, itemSize: a.itemSize, normalized: a.normalized, ctor: a.array.constructor };
   }
   // onderdoorgangen (world.js zet userData.liftLow): onder het dek blijft de strook op maaiveld
-  const res = liftTriangles(pos.array, attrs, mesh.userData.liftLow && field.liftLow ? field.liftLow : field.lift, field.touches, maxEdge, field.deckEdge ? { test: field.deckEdge, edge: DECK_EDGE_CELL } : null, { grid: !!mesh.userData.liftGrid });
+  const fn = mesh.userData.liftRail && field.railLift ? field.railLift : mesh.userData.liftLow && field.liftLow ? field.liftLow : field.lift; // spoor: lib/railViaducts.js
+  const res = liftTriangles(pos.array, attrs, fn, field.touches, maxEdge, field.deckEdge ? { test: field.deckEdge, edge: DECK_EDGE_CELL } : null, { grid: !!mesh.userData.liftGrid });
   if (!res.changed) return 0;
   const swap = (name, array) => {
     const a = target.attributes[name];

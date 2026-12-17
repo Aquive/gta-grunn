@@ -73,9 +73,21 @@ export function pointBlocked(grid, x, z, margin = 0.25) {
 }
 function inside(x, z, poly) { PB[0] = x; PB[1] = z; return pointInPolygon(PB, poly); }
 
+/**
+ * Hoogteband van een polygoon (spoorviaducten, lib/railViaducts.js): `maxY` = alleen voor wie lager is (pijler onder
+ * een dek), `minY` = alleen voor wie hoger is (borstwering op het dek). `actor.surfY` = hoogte van het oppervlak waar
+ * de speler/auto nu op staat (main.js); zonder banden of zonder surfY botst alles zoals voorheen.
+ */
+export function inBand(poly, actor) {
+  if (poly.maxY === undefined && poly.minY === undefined) return true;
+  const y = actor.surfY ?? 0;
+  return !(poly.maxY !== undefined && y > poly.maxY) && !(poly.minY !== undefined && y < poly.minY);
+}
+
 export function findCollision(grid, car) {
   const corners = carCorners(car);
   for (const poly of queryGrid(grid, corners)) {
+    if (!inBand(poly, car)) continue;
     if (rectIntersectsPolygon(corners, poly)) return poly;
   }
   return null;
@@ -372,6 +384,7 @@ export function resolveCollisions(car, grid, rectsA = null, rectsB = null) {
     stuck = false;
     for (let i = 0; i < list.length; i++) {
       const poly = list[i];
+      if (!inBand(poly, car)) continue;
       if (!rectIntersectsPolygon(cur, poly)) continue;
       if (poly.breakable && T.length >= 2 && !poly.broken) { // alleen voertuigen breken palen
         const v = Math.hypot(car.speed, car.lateral);
