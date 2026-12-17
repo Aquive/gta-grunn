@@ -136,6 +136,8 @@ import { loadCityTiles, playEdgeBrake, clampToPlay, createTileCuller } from './h
 import { buildCountryside } from './countryside.js';
 import { createTufts } from './tufts.js';
 import { createLoadTimer } from './lib/loadTiming.js';
+import { loadPanden, markPandenInCity, buildPanden, pandenEmissives } from './panden.js'; // gebakken panden (docs/panden.md)
+import { parseCamPose, applyCamPose } from './lib/camPose.js';
 
 const FIXED_DT = 1 / 60;
 const rideSmooth = createRideSmoother();
@@ -212,7 +214,7 @@ async function main() {
   const graffitiP = startGraffitiAtlas(); // graffiti-atlas in een worker (OffscreenCanvas): geen raster in het laadframe
   // treinschema station Groningen (npm run fetch:trains → public/trains.json); ?trains=0 = geen treinen
   const trainsP = new URLSearchParams(location.search).get('trains') === '0' ? Promise.resolve(null) : fetch('./trains.json').then((r) => (r.ok ? r.json() : null), () => null);
-  const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles(), streetRefsP = loadStreetRefs();
+  const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles(), streetRefsP = loadStreetRefs(), pandenP = loadPanden();
   // BGT-grondlaag (npm run fetch:bgt + build:city); ?bgt=0 = oude OSM-ondergrond. Ontbreekt → leeg.
   const groundP = new URLSearchParams(location.search).get('bgt') === '0' ? Promise.resolve(null) : fetch('./ground.bin').then((r) => (r.ok ? r.arrayBuffer() : null), () => null);
   bldP.catch(() => {}); // fout wordt hieronder gemeld; voorkomt unhandled rejection als city.json eerst faalt
@@ -252,6 +254,7 @@ async function main() {
   }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   globalThis.__straatref = applyStreetRefsToCity(city, await streetRefsP); // straatreferentie-specs (docs/straatref.md) gaan voor de fotometing
+  const pandenData = await pandenP; globalThis.__panden = markPandenInCity(city, pandenData); // gebakken panden: generatordetails wijken (docs/panden.md)
   lt('data');
   await paintLoading(24, 'Stadsgegevens verwerken');
   lt('paint24');
@@ -357,6 +360,7 @@ async function main() {
   const buildingDetails = buildBuildingDetails(city); scene.add(buildingDetails);
   lt('buildingDetails');
   scene.add(buildStreetStyles(city));
+  { const g = buildPanden(pandenData); scene.add(g); Object.assign(globalThis.__panden, g.userData.stats); } // gebakken panden (src/panden.js, +3 draw calls)
   lt('streetStyles');
   scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const clockHps = parseClock(location.search).hoursPerSecond;
@@ -502,7 +506,7 @@ async function main() {
   day.registerEmissive(ads.materials.portrait, 0.85); // abri's en zuilen verlicht (per vlak; verkiezing/lantaarn niet)
   day.registerEmissive(ads.materials.wide, 0.85); // billboards verlicht
   if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
-  for (const [m, on] of landmarkEmissives()) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
+  for (const [m, on] of [...landmarkEmissives(), ...pandenEmissives()]) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
   day.registerHeadlights(police); // politie: koplampen/achterlichten gloeien 's nachts
   day.registerHeadlights(trafficMeshes); // koplampen + lichtvlek van het verkeer 's avonds
   lt('emissives');
@@ -513,6 +517,9 @@ async function main() {
   // Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen.
   let inspect = null;
   const carFront = q.get('cam') === 'car'; // ?cam=car: camera 7 m voor de auto, auto en HUD zichtbaar
+  let camPose = parseCamPose(location.search); // ?campos=x,h,z&look=x,h,z&fov= (scripts/verify-pand.mjs)
+  if (import.meta.env.DEV && camPose) globalThis.__setCamPose = (search) => { camPose = parseCamPose(search) ?? camPose; }; // verify-pand: ander standpunt zonder herladen
+  if (camPose && !q.has('cam')) { inspect = { x: camPose.pos[0], z: camPose.pos[2] }; onFoot.group.visible = false; }
   if (q.has('cam') && !carFront) {
     const v = q.get('cam');
     const m = v.split(',').map(Number);
@@ -835,7 +842,8 @@ async function main() {
     if (onFoot.active) footY = surfaceY(pose.x, pose.z, footY ?? undefined); else footY = carFoot.y; // yHint: onder een dek blijven
     car.surfY = carFoot.y; if (onFoot.active) onFoot.actor.surfY = footY; // hoogteband van botsvlakken (spoorviaducten, lib/collision.js inBand)
     const view = { ...pose, speed: actor.speed, y: footY }; // y: camera volgt de oprit
-    if (inspect) {
+    if (inspect && camPose) applyCamPose(camera, camPose, surfaceY);
+    else if (inspect) {
       // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid
       // optioneel &from=n|ne|e|se|s|sw|w|nw (standaard sw) voor als het zuidwesten door een ander gebouw geblokkeerd is
       const dirs = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0], nw: [-1, -1] };

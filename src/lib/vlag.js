@@ -92,7 +92,7 @@ export function nearestFreeEdge(b, x, z, index, { minLen = 3, margin = 0.8 } = {
 export function planWallFlags(buildings, pois, { index = createFootprintIndex(buildings), startN = 0, ratio = WALL_FLAG.ratio, max = WALL_FLAG.max, spacing = WALL_FLAG.spacing } = {}) {
   const cands = [];
   for (const p of pois ?? []) {
-    if (!WALL_FLAG_KINDS.includes(p.kind) || Math.hypot(p.x, p.z) > WALL_FLAG.maxRadius) continue;
+    if (p.pand3d || !WALL_FLAG_KINDS.includes(p.kind) || Math.hypot(p.x, p.z) > WALL_FLAG.maxRadius) continue;
     const h = hash01(`vlag|${Math.round(p.x * 10)}|${Math.round(p.z * 10)}`);
     if (h >= 1 / ratio) continue;
     cands.push({ p, h });

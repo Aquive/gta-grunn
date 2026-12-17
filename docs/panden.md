@@ -1,0 +1,98 @@
+# Gebakken panden (leuven.site-proces)
+
+Herkenbare panden bouwen we niet met de generator, maar met de hand als script dat een GLB maakt. Het proces komt van
+[leuven.site](https://github.com/bart6114/leuven.site) (MIT, Copyright (c) 2026 Living Boston contributors):
+
+- per pand één bake-script dat het pand bouwt uit kleine primitieven in meters (doos, staaf, venster, lijst, letters);
+- het script schrijft een GLB met een handvol materiaalgroepen;
+- het pand wordt geplaatst op de echte gevellijn;
+- daarna vergelijk je het in rondes met foto's.
+
+Wij doen hetzelfde in JS, zonder Blender. De kit is puur en getest.
+
+Pilot: **De Drie Gezusters, Grote Markt 36–39** (`docs/panden/drie-gezusters.md`).
+
+## Onderdelen
+
+| Wat | Waar |
+|---|---|
+| Bouwkit (puur, getest) | `scripts/bake/kit.mjs`: `box block rod turned slab ledge ledgeAlong arch roundTop pane sign at mirror`, `gableOutline('klok'\|'hals'\|'trap')`, profielen `steppedProfile/curveProfile/rectProfile` |
+| Letters | `scripts/bake/ttf.mjs`: eigen TrueType-lezer (cmap, glyf, kern). Fonts staan in `BAKE_FONTS` en worden gedownload naar `.cache/fonts/` (OFL) |
+| Pand-script | `scripts/bake/<pand>.mjs` → `public/models/<pand>.glb` plus een regel in `public/models/placements.json` |
+| Gevellijn uit BAG | `scripts/bake/pandData.mjs`: `gevel(bagId, a, b)` pakt de footprinthoeken die het dichtst bij a/b liggen, zodat een getrapte BAG-gevel één rechte lijn wordt. Het model schuift naar buiten tot vóór de BAG-schil (minstens 12 cm) |
+| GLB lezen/schrijven | `src/lib/glb.js`: posities, normalen, sRGB-vertexkleur en materialen met ruwheid/metaal |
+| Loader | `src/panden.js` + `src/lib/panden.js`. Alle panden samen = 3 meshes (`steen`, `glas`, `neon`), dus +3 draw calls. Statische schaduw (geen `addDynamic`). Hoogte via `footprintY`, 0,4 m vóór de gevel. Baksteen en dak krijgen een procedureel voeg- of leipatroon in de shader |
+| Generator wijkt | `markPanden` zet `b.pand3d` / `poi.pand3d`, waardoor gevel-details, winkelborden, graffiti, billboards, raamposters en vlaggen deze panden overslaan. `HERO_PANDEN` (`src/lib/facade3d.js`) houdt de generieke 3D-gevel weg; een test eist dat elk HERO-pand een model heeft |
+| Vergelijken | `scripts/verify-pand.mjs <pand>` → `.cache/panden/<pand>/vergelijk-<n>.png` (foto \| spel \| 50%-overlay) |
+| Uit | `?panden=0` |
+| Camerapose | `?campos=x,h,z&look=x,h,z&up=&fov=` (h = hoogte boven `surfaceY`; speler verborgen) |
+
+## Werkwijze per pand
+
+1. **BAG-id en gevellijn.** Zoek het pand in `public/city.json`. Vul `gevel(id, linkerhoek, rechterhoek)` met ruwe
+   coördinaten; de functie zoekt zelf de footprinthoeken. Lees de breedte af en controleer de hoogtes (muur, nok) uit
+   buildings.bin of 3D BAG.
+2. **Referenties** verzamel je in `.cache/panden/<pand>/ref/` (gitignored). Referenties gaan **nooit** in git en
+   **nooit** in het spel. Gebruik geen Google Street View. Bruikbare bronnen:
+   - Mapillary (`.cache/mapillary/meta-*.json` + `img/`; levert ook de camerapose);
+   - Wikimedia Commons (licentie per foto);
+   - de RCE-monumentomschrijving;
+   - een luchtfoto.
+3. **Standpunten** zet je in `docs/panden/<pand>.md`, in een ```` ```standpunten ```` blok. Twee vormen:
+   - `<n> mapillary:<id> [h= dx= dz= yaw= pitch=]`: pose uit OpenSfM, met correcties;
+   - `<n> foto:<pad onder .cache> campos=x,h,z look=x,h,z fov=`.
+4. **Maten.** Schaal een frontale foto op een bekende breedte (BAG); een raster helpt bij het aflezen. Leg in het
+   script vast: assen, raamhoogtes, lijsten en topgevel. Noteer bij elke maat in een comment waar die vandaan komt.
+5. **Script.** Werk per knoop, dus per gevelvlak: `k.node('<pand>-voor')`. Volgorde:
+   - muurplaat met gaten (`slab` + `holes`);
+   - kozijnen (`pane`);
+   - lijsten (`ledge` met profiel);
+   - topgevel (`gableOutline`);
+   - pui;
+   - letters (`sign`);
+   - dakelementen.
+
+   Kleuren neem je per vlak uit de foto. `k.mat(...)` bepaalt ruwheid, emmer en patroon.
+6. **Bakken:** `node scripts/bake/<pand>.mjs`. De uitvoer meldt het aantal driehoeken en de kB per materiaal.
+7. **Vergelijken:** `.superpowers/browserlock.sh node scripts/verify-pand.mjs <pand>`.
+   - Vite moet draaien (standaard `http://localhost:5254/`, anders `--url`). De browserlock zorgt dat er over alle
+     agents heen maar één headless browser tegelijk draait.
+   - Het spel laadt één keer. Daarna wordt per standpunt alleen de camera omgezet (`__setCamPose`, alleen dev), en
+     overlays en speler zijn verborgen. Drie standpunten duren ≈ 2¼ min; de eerste versie deed ≈ 9 min.
+   - Een nulmeting maak je met `--extra "&panden=0"`.
+8. **Rondes.** Een ronde is: vergelijking bekijken → verschillen opsommen → script aanpassen → opnieuw bakken →
+   opnieuw vergelijken. Bewaar per ronde een kopie in `.cache/panden/<pand>/ronde<n>/`. Stop als het verschil
+   vooral zit in dingen buiten het pand (terrassen, parasols, mensen).
+9. **Afronden.**
+   - Zet het pand in `HERO_PANDEN` als het een spec-pand is.
+   - Draai `npx vitest run tests/bakeKit.test.js tests/panden.test.js`.
+   - Noteer de kosten: driehoeken, kB en draw calls (`?stats=1`).
+   - Vul de bronnen aan in `docs/panden/<pand>.md`.
+
+## Tijd per pand (pilot)
+
+| Stap | De Drie Gezusters (5 gevels en een zijgevel) |
+|---|---|
+| Infrastructuur (kit, GLB, loader, verify) | eenmalig; het grootste deel van de pilot |
+| Referenties en maten | ~20 min per gevel |
+| Eerste script per gevel | ~20–30 min (GM39 met kroonlijst en fronton het langst) |
+| Ronde (bakken, verify, kijken, fixen) | ~5–8 min, waarvan verify ≈ 2¼ min |
+
+Schatting voor een volgend pand van gemiddelde rijkdom: **≈ 1 uur** (referenties 15 min, script 30 min, 3 rondes 15 min).
+
+## Kosten (pilot)
+
+- **Draw calls:** +3 voor alle panden samen. Een nieuw pand kost geen extra call zolang het de materialen uit
+  `MATERIALS` gebruikt.
+- **De Drie Gezusters:** ~32k driehoeken en ~2,8 MB GLB. De letters zijn het zwaarst (neon ~13,5k); ze worden zonder
+  achterkant en met 2 krommesegmenten gebakken.
+
+## Valkuilen
+
+- **Shader-uniforms:** `MeshStandardMaterial` heeft in de fragmentshader geen `emissiveIntensity`; die zit al in
+  `emissive`. Bij een compileerfout verdwijnt de mesh zonder melding in beeld: zoek in de console naar
+  `VALIDATE_STATUS false`.
+- **De BAG-schil prikt door het model:** de schilgevel ligt niet overal op de rechte gevellijn. Daarom schuift het
+  model minstens 12 cm naar buiten.
+- **TrueType-glyphs** lopen met de klok mee: `toShapes(false)`.
+- **Getrapte BAG-gevels:** gebruik nooit de eerste footprint-edge, altijd `gevel()`.

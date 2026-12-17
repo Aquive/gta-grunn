@@ -46,6 +46,7 @@ Geef bij elke agent het model altijd expliciet op (anders erft hij het dure sess
 ## Snel itereren
 - **`docs/map.md`** is de kaart van de code (wat staat waar, URL-parameters, valkuilen): geef hem mee in elke agentbrief; bij nieuwe systemen bijwerken.
 - **Meldtoets F8** (alleen dev): de gebruiker meldt in het spel; er komt een regel met spawn-URL en foto (`.superpowers/notes/`) in de *Inbox* van `docs/backlog.md`. Inbox bij elke beurt indelen in Licht/Middel/Zwaar.
+- **Gebakken panden** (leuven.site-proces, script → GLB → fotovergelijking): werkwijze en kosten in `docs/panden.md`.
 - **Herladen = verder waar je was** (dev, `sessionStorage`); `?fresh=1` of `?x=&z=` gaat voor.
 - **Licht werk doet de hoofdsessie zelf** in de hoofdtree (één bestand, kleine fix, constante): geen agent, geen worktree. Alleen eigen bestanden stagen (`git add <bestand>`; nooit `-a`/`-A`).
 - Agents krijgen kleine, afgebakende taken (doel ≤ ~15 min); grote klussen opknippen in plakken die elk los te landen zijn.
