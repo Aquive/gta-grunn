@@ -8,15 +8,10 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [ ] **[G]** Werkwijze leuven.site: per straat in het centrum beeldreferentie bekijken en panden daarnaar namaken. Pilot met Mapillary (open, al in `.cache/mapillary`) op Grote Markt + Herestraat (gebruiker): agent `straatref` (Opus). Google Street View via browserautomatisering: eerst licentie/ToS-vraag (zie Vragen).
-- [ ] **[G]** Vaste schaduwkaart (idee leuven.site): statische schaduw alleen hertekenen bij verandering, bewegende werpers apart — agent `schaduwcache` (Opus).
 
 - [ ] Spoorviaducten optillen — agent `viaduct` (Opus).
 - [ ] Bruggen open laten gaan — agent `brugopen` (Opus).
-- [ ] Gemeentelijke monumenten koppelen — agent `monumenten` (Sonnet).
-- [ ] "Loop vast"-uitweg — agent `vastzitten` (Sonnet).
 - [ ] Spawnlink-regressie — agent `spawnlinks` (Sonnet).
-- [ ] Dynamische resolutie in kleine stappen — agent `dynres` (Sonnet).
 
 ## Licht
 - [ ] Reclamemix (`lib/adMix.js`, `lib/adAreas.js`, `__ads.stats()`; Herestraat `?x=20&z=150&h=0&debug=1`, Folkingestraat `?x=-125&z=400&h=0`, Poelestraat `?x=230&z=118&h=1.6`): 10 lantaarnmerken, PTT 17%; Fiets Vermist maar 6× op lantaarns (gewicht gedeeld over 3 flyers → gewicht 2?); `shop`-webp's op kwaliteit 0,3 (zacht van dichtbij) om `public/ads/` op 4,2 MB te houden; PTT-gewicht 1,8 geldt ook voor abri/billboard/zuil; spandoek-verdeler alleen met unit-tests gezien; niet in beeld beoordeeld.
@@ -83,6 +78,12 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] **[G]** Straatref vervolg (`docs/straatref.md`, `scripts/straatref.mjs`, specs `public/straatref/`, `?straatref=0` = uit): Herestraat 14/92 panden, voetgangersdeel GM–Gedempte Zuiderdiep heeft 0 Mapillary-beelden (kleuren geschat uit RCE-teksten, `est`); Commons gaf 429. Hoppe (GM38) rode gevel grotendeels blind zonder horecapui, halsgevel niet bekeken. Erkers/balkons/portieken uit `details` nog niet in de generator; puien-bouwkit alleen luifels. Daarna: volgende straten (Oude Ebbinge, Folkinge, Zwanestraat, Vismarkt) in plakken van ~15 min.
+- [ ] `city.json` 3,94 MB van de 4 MB-grens (na gemeentelijke monumenten): ruimte maken (buildings compacter of naar aparte tegel) vóór de volgende datatoevoeging.
+- [ ] Schaduwcache (`src/shadowCache.js`, `?shadowcache=0`, `__shadowcache`): hertekening kost ~3 ms (bij 100 km/u ~1,4×/s, merkbaar als hapering?); nieuwe bewegende werpers moeten `shadowCache.addDynamic(group)`; wind-/LOD-schaduw bevriest tot hertekening; autoschaduw ~80% van vroegere sterkte; dynamische kaart is VSM + grondproxy (+1 call).
+- [ ] Dynres (`lib/dynRes.js`, `?dynres=0|0.7`): klimt blind bij vsync-60 fps (leunt op terugval-wachttijd); drempels geschat, niet zonder belasting gemeten.
+- [ ] Vastzitten (toets V, `lib/unstuck.js`): "onder de grond" niet apart gedetecteerd; geen touch/gamepad; te voet niet in browser getest.
+- [ ] Gemeentelijke monumenten (714 panden, ruimtelijke koppeling ≥60% overlap): geen type-/materiaaleffect (laag heeft geen omschrijving); `stijl` als gevelhint nog niet gebruikt in straatref.
 - [ ] Spoorviaducten: Emmaviaduct (x −363, z 980), Herebrug/Hereweg (x 318, z 955) en Paterswoldseweg (x −658, z 994) liggen in het spel vlak — trein rijdt over het wegdek; spoor als viaduct/brug optillen of weg eronder verlagen.
 - [ ] Bruggen open laten gaan (eigen schema, NDW heeft geen binnenstadsdata — `spikes/ndw-brugopeningen/`): basculebruggen klappen open, slagbomen dicht, rode lichten, wachtend verkeer; deterministisch schema overdag buiten de spits, 4–6 min per opening. Animatieontwerp in `fix-brugopen-report.md`.
 - [ ] Bronnen-ideeën (nog niet gespiked, beschikbaarheid/licentie eerst checken): AHN-puntenwolk voor boomhoogte/kroonbreedte per gemeenteboom; CBS wijk-/buurtcijfers voor drukte per buurt; NDW/gemeente parkeergarage-bezetting; Panoramax (open straatbeelden, alternatief voor Mapillary); KNMI-weer (historisch per speldatum).
@@ -93,7 +94,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Laadtijd: Klaar nu ~4,9 s (load ~5); rest `signs` ~110 ms is plaatsing/dedupe/tekstmeten; gevelatlassen in worker teruggedraaid (randpixels); worker-raster niet gegarandeerd bit-deterministisch op andere GPU's; webfonts in `brandStyles` zouden in de worker ontbreken; `STREET_PROFILES` blijft live. `__loadTimes`, `__bordAtlas` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 - [ ] Spawnlink-regressie (idee leuven.site `verify-saved-links`): alle spawn-URL's uit docs/rapporten verzamelen, headless afspelen en controleren dat de speler op loopbaar oppervlak staat en niets in de weg zit.
-- [ ] Ideeën uit leuven.site (MIT, three.js, 2026-12): interne resolutie in kleine stappen verlagen vóór een kwaliteitstrede zakt; ansichtkaart-toets (P, screenshot met kader); "loop vast"-uitweg (terugzetten op dichtstbijzijnde stoep); stations-/haltevertrekborden uit GTFS-dienstregeling (statisch, geen server nodig).
+- [ ] Ideeën uit leuven.site (MIT, three.js, 2026-12): ansichtkaart-toets (P, screenshot met kader); stations-/haltevertrekborden uit GTFS-dienstregeling (statisch, geen server nodig).
 
 ## Zwaar
 - [ ] **[G]** Reclame- en uitingensysteem (`docs/gta-grunn-reclame-en-uitingen-systeem.md`): Fase A, B en C geland (2026-10-15; 12 objecttypen, +4 draw calls, 43 campagnes). Fase D grotendeels gedaan via reclamemix (verdeler, gebieden, anti-herhaling); rest: cel-culling postermeshes, Fase E optioneel (stickers, voertuigreclame, digitale schermen).
