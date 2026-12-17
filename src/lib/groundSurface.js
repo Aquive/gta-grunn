@@ -40,7 +40,8 @@ export const SURFACE_MATERIALS = Object.freeze({
   betonsteen: { pave: 'baksteen', color: '#8f8a82' },     // warmgrijze betonstraatstenen (buiten de binnenstad)
   tegel: { pave: 'tegel', color: '#978f85' },             // warmgrijze stoeptegels 30 × 30 (buiten de binnenstad)
   grind: { pave: 'korrel', color: '#968a73' },            // halfverharding: grind/zand (buiten de binnenstad)
-  kinderkopjes: { pave: 'cobble', color: '#ffffff' },     // alleen waar het echt kinderkopjes zijn
+  kinderkopjes: { pave: 'cobble', color: '#ffffff' },     // alleen waar het echt kinderkopjes zijn (rijen langs de straat)
+  kinderkopjesWaaier: { pave: 'waaier', color: '#ffffff' }, // kinderkopjes in boogverband (pleinen: Vismarkt)
   winkel: { pave: 'winkel', color: '#ffffff' },           // gele winkelklinker met blauwgrijze banden
   visgraat: { pave: 'visgraat', color: '#ffffff' },       // Grote Markt: bruinrode/grijsrode klinkers
 });
@@ -69,7 +70,7 @@ export const isRaised = (it) => it?.layer === 'SIDEWALK';
 
 const COBBLE_OSM = new Set(['sett', 'cobblestone', 'unhewn_cobblestone']);
 /** Materialen van straten en pleinen op één niveau (geen trottoirband ertussen). */
-const FLAT_MATS = new Set(['winkel', 'visgraat', 'kinderkopjes']);
+const FLAT_MATS = new Set(['winkel', 'visgraat', 'kinderkopjes', 'kinderkopjesWaaier']);
 
 /** Rijbaan/parkeervlak met open verharding → materiaal uit het fysiek voorkomen (binnenstad: geen betonstenen). */
 function carriageFromSurf(surf, centre = false) {

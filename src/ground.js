@@ -11,10 +11,11 @@ import * as THREE from 'three';
 import { GREEN, LAYER_Y, layerMaterial } from './layers.js';
 import { groundBuffers } from './lib/groundMesh.js';
 import { GROUND_SLOTS, groupMaterial, groundVariant, slotColor, grassKind } from './groundMaterials.js';
-import { SURFACE_MATERIALS, isPavedRamp } from './lib/groundSurface.js';
+import { SURFACE_MATERIALS, isPavedRamp, CARRIAGE } from './lib/groundSurface.js';
 import { rampTris } from './lib/inritten.js';
 import { BAKSTEEN_MEAN, TEGEL, KORREL } from './lib/paving.js';
-import { groundPavingMaterial, PAVE_KIND } from './groundPaving.js';
+import { groundPavingMaterial, PAVE_KIND, BESTRATING } from './groundPaving.js';
+import { encodePave } from './lib/pavingRelief.js';
 import { tintRatio } from './materials.js';
 
 /** Hoogte (m) van een grondvlak: de laag uit applyGroundProfiles (it.layer), anders GREEN. */
@@ -56,7 +57,7 @@ function addRampBuffers(buffers, ramps) {
   if (!paved.length) return;
   const pos = [], col = [], kind = [], uv = [];
   for (const r of paved) {
-    const m = SURFACE_MATERIALS[r.mat], c = groundColor('trottoir', '', { mat: r.mat }), k = PAVE_KIND[m.pave], f = r.frame;
+    const m = SURFACE_MATERIALS[r.mat], c = groundColor('trottoir', '', { mat: r.mat }), k = paveValue(m.pave, true), f = r.frame;
     for (const t of rampTris(r)) {
       const [p, q, w] = t.p; // omhoog gericht (materiaal is FrontSide), zelfde test als groundMesh.js
       const up = (q[2] - p[2]) * (w[0] - p[0]) - (q[0] - p[0]) * (w[2] - p[2]) > 0;
@@ -91,10 +92,19 @@ export function groundColor(cls, surf, it) {
   return [c.r, c.g, c.b];
 }
 
+/**
+ * aPave-waarde van een bestratingstype: PAVE_KIND (+ 0,25 voor rustige vlakken, lib/pavingRelief.js encodePave). Met
+ * bestrating=0 wordt het boogverband gewone kinderkopjes (de oude shader kent het niet).
+ */
+export function paveValue(pave, quiet = false) {
+  const k = PAVE_KIND[pave === 'waaier' && !BESTRATING ? 'cobble' : pave];
+  return BESTRATING ? encodePave(k, quiet) : k;
+}
+
 /** Per-vertexgetal: grassoort ('effen') of bestratingstype ('bestrat'; zonder materiaal: kinderkopjes, oude klasse). */
 function kindOf(cls, it) {
   const key = groundKey(cls, it);
-  if (key === 'bestrat') return PAVE_KIND[(it?.mat && SURFACE_MATERIALS[it.mat]?.pave) || 'cobble'];
+  if (key === 'bestrat') return paveValue((it?.mat && SURFACE_MATERIALS[it.mat]?.pave) || 'cobble', !CARRIAGE.has(cls) && cls !== 'parkeren');
   return grassKind(cls);
 }
 
@@ -137,7 +147,7 @@ export function buildGround(items, { lift = false, name = 'bgt', ramps = [] } = 
  * { kind (aPave), color (lineaire tint) }.
  */
 export function rampPaving(inRing) {
-  const of = (mat) => ({ kind: PAVE_KIND[SURFACE_MATERIALS[mat].pave], color: groundColor('trottoir', '', { mat }) });
+  const of = (mat) => ({ kind: paveValue(SURFACE_MATERIALS[mat].pave, true), color: groundColor('trottoir', '', { mat }) });
   const inside = of('baksteen'), outside = of('tegel');
   return (x, z) => (inRing(x, z) ? inside : outside);
 }

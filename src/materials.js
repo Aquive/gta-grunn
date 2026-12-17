@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { assignFacades, facadeChoice, roofChoice, WALL_MATERIAL_COLORS, FACADE_PALETTES, ROOF_PALETTES } from './lib/facadePalette.js';
 import { classifyFarms, farmLook } from './lib/farms.js';
 import { paintWinkel, paintVisgraat, paintKeper, paintBaksteen, paintTegel, paintKorrel } from './lib/paving.js';
+import { paintKoppen, paintWaaier } from './lib/pavingRelief.js';
 import {
   WINDOW_ON_START, WINDOW_ON_SPREAD, WINDOW_ON_JITTER, WINDOW_OFF_START, WINDOW_OFF_SPREAD, WINDOW_STAY_FRACTION, WINDOW_FADE,
 } from './lib/dayclock.js';
@@ -634,7 +635,9 @@ export function pavingTextures() {
     return t;
   };
   const p = pavingPainted ?? {};
-  pavingTex = { winkel: make(p.winkel ?? paintWinkel()), visgraat: make(p.visgraat ?? paintVisgraat()), keper: make(p.keper ?? paintKeper()), baksteen: make(p.baksteen ?? paintBaksteen()), tegel: make(p.tegel ?? paintTegel()), korrel: make(p.korrel ?? paintKorrel()) };
+  pavingTex = { winkel: make(p.winkel ?? paintWinkel()), visgraat: make(p.visgraat ?? paintVisgraat()), keper: make(p.keper ?? paintKeper()), baksteen: make(p.baksteen ?? paintBaksteen()), tegel: make(p.tegel ?? paintTegel()), korrel: make(p.korrel ?? paintKorrel()) ,
+    // kinderkopjes met reliëf (lib/pavingRelief.js; alleen bestrating=1): rijen en boogverband
+    koppen: make(p.koppen ?? paintKoppen()), waaier: make(p.waaier ?? paintWaaier()) };
   pavingPainted = null;
   return pavingTex;
 }
