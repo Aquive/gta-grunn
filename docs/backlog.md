@@ -9,8 +9,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 
-- [ ] Spawnlink-regressie — agent `spawnlinks` (Sonnet).
-- [ ] Straatref generator: puikleur/-materiaal, trapgevels (BAG-gevelregel), hoekpanden, 2e reclame, ronde torens — agent `straatref3` (Opus).
 
 - [ ] Straatref Oosterstraat — agent `oosterstraat` (Sonnet).
 - [ ] Straatref Poelestraat + Peperstraat — agent `poelestraat` (Sonnet).
@@ -82,6 +80,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Spawnlinks (`npm run verify:spawnlinks`, ~13 s/URL; rapport `fix-spawnlinks-report.md`): 28 van 262 FAIL — buiten speelgebied (`?x=-1762&z=-170`, `?x=-1697&z=-76`, `?x=-4191&z=834`), verouderd (`?x=52&z=64`, `?x=-743&z=125`), in gebouw (`?x=0&z=30` ×4, `?x=-300&z=330`), in water (6×). Docs-URL's bijwerken of spawnlogica laten uitwijken. (Framelus-crash `police.state.nearest` bij spookrijden is gefixt.)
+- [ ] Straatref generator vervolg: arcade, geblokte tegelgevel, mansarde-/schilddak; Zaal-toren niet van boven bekeken; Vismarkt 22 data `lagen: 2` (beeld 4?); kandidaten nieuwe velden voor Folkinge/Vismarkt/Zwanestraat-data in `fix-straatref3-report.md`.
 - [ ] Straatref Vismarkt (34, ~17 gezien) + Zwanestraat (44, 4 gezien; maar 7 Mapillary-beelden): Mapillary-labels Vismarkt door elkaar (marktkramen); BAG-hoogte wijkt af bij Vismarkt 22 en 32; loophoogte/bovenaanzicht niet gecontroleerd. Zwanestraat: betere beelden zoeken (Panoramax?).
 - [ ] Bruggen open rest: geen schip door de opening (scheepvaartseinen blijven rood); verkeerslichtsignaal op de Eendrachtsbrug blijft staan bij openen; `buildCanals` staat nu vóór `buildProps` (volgorde-afhankelijkheden nakijken); auto die blijft staan wordt na 20 s buiten beeld weggezet.
 - [ ] Straatref Folkingestraat (63 panden, 47 gezien): Mapillary-labels door elkaar (mogelijk verwisselde panden); zuidwaartse controle en bovenaanzicht niet gelukt (spawn `x=-120&z=418` tegen gevel); `?x=-110&z=440&h=-2.76` noordwaarts ok.
@@ -100,7 +100,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`; OSM-`destination` alleen buiten speelgebied); fietsarm-afstanden geschat; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
 - [ ] Laadtijd: Klaar nu ~4,9 s (load ~5); rest `signs` ~110 ms is plaatsing/dedupe/tekstmeten; gevelatlassen in worker teruggedraaid (randpixels); worker-raster niet gegarandeerd bit-deterministisch op andere GPU's; webfonts in `brandStyles` zouden in de worker ontbreken; `STREET_PROFILES` blijft live. `__loadTimes`, `__bordAtlas` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
-- [ ] Spawnlink-regressie (idee leuven.site `verify-saved-links`): alle spawn-URL's uit docs/rapporten verzamelen, headless afspelen en controleren dat de speler op loopbaar oppervlak staat en niets in de weg zit.
 - [ ] Ideeën uit leuven.site (MIT, three.js, 2026-12): ansichtkaart-toets (P, screenshot met kader); stations-/haltevertrekborden uit GTFS-dienstregeling (statisch, geen server nodig).
 
 ## Zwaar
