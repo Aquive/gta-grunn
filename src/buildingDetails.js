@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { signedArea2 } from './lib/polygon.js';
+import { createRoadIndex } from './lib/nearestRoad.js';
+import { streetEdge } from './lib/streetEdge.js';
+import { awningQuads } from './lib/streetRef.js';
 
 const SHOP_KINDS = new Set(['shop', 'cafe', 'restaurant', 'bar', 'pub', 'fast_food']);
 const AWNING_COLORS = ['#9e2f2f', '#285f73', '#d4a62a', '#35654b', '#ded7c8'];
@@ -11,6 +14,22 @@ function coloured(geometry, colour) {
   const colors = new Float32Array(g.attributes.position.count * 3);
   for (let i = 0; i < colors.length; i += 3) { colors[i] = c.r; colors[i + 1] = c.g; colors[i + 2] = c.b; }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return g;
+}
+
+/** Quads uit awningQuads → dubbelzijdige, niet-geïndexeerde geometrie met vertexkleur (past in de luifel-merge). */
+function quadsGeometry(quads) {
+  const pos = [], col = [], c = new THREE.Color();
+  for (const { pos: p, color } of quads) {
+    c.set(color);
+    const v = (i) => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
+    for (const tri of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) for (const i of tri) { pos.push(...v(i)); col.push(c.r, c.g, c.b); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
   return g;
 }
 
@@ -88,7 +107,7 @@ export function buildBuildingDetails(city) {
   const awnings = [], used = new Set();
   (city.pois ?? []).filter((poi) => SHOP_KINDS.has(poi.kind)).forEach((poi, i) => {
     const side = nearestFacadeSide(index, poi.x, poi.z);
-    if (!side) return;
+    if (!side || side.building.sr) return; // straatreferentie: de spec bepaalt de luifel (hieronder)
     const key = `${side.building.id}:${Math.round(side.x)}:${Math.round(side.z)}`;
     if (used.has(key)) return;
     used.add(key);
@@ -102,6 +121,16 @@ export function buildBuildingDetails(city) {
     matrix.setPosition(side.x + side.nx * 0.48, 2.75, side.z + side.nz * 0.48);
     awnings.push(coloured(geometry, AWNING_COLORS[i % AWNING_COLORS.length]).applyMatrix4(matrix));
   });
+  // Straatreferentie (lib/streetRef.js): zonnescherm/luifel uit de spec langs de straatgevel, kleur uit het beeld
+  const roadIndex = createRoadIndex(city.roads ?? []);
+  for (const building of buildings) {
+    const l = building.sr?.luifel;
+    if (!l) continue;
+    const e = streetEdge(building.footprint, roadIndex);
+    if (!e) continue;
+    const quads = awningQuads(e, l);
+    if (quads.length) awnings.push(quadsGeometry(quads));
+  }
   if (awnings.length) {
     const mesh = new THREE.Mesh(mergeGeometries(awnings), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05 }));
     mesh.castShadow = true;

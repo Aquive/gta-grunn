@@ -3,11 +3,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createRoadIndex } from './lib/nearestRoad.js';
 import { signedArea2 } from './lib/polygon.js';
 import { streetEdge, STREET_MAX_DIST } from './lib/streetEdge.js';
+import { specGable } from './lib/streetRef.js';
 
 export { streetEdge, STREET_MAX_DIST };
 import { facadeHex } from './materials.js';
 import { MONUMENT_MATERIAL_COLORS } from './lib/facadePalette.js';
-import { selectGroteMarktBuildings } from './facades-grotemarkt.js';
+import { selectGroteMarktBuildings, styleFor } from './facades-grotemarkt.js';
 import { pullTowardCamera } from './depth.js';
 import { decodeFc } from './lib/facadeClass.js';
 import { accentHex } from './lib/facadeStyleData.js';
@@ -50,6 +51,8 @@ export const HIJSBALK_COLOR = '#3b2a20';
  * zonder fc de bouwjaar-heuristiek: 'trap' (< 1700), 'klok' (1700–1800, 40 %) of null.
  */
 export function gableKind(b) {
+  const fromSpec = specGable(b.sr); // straatreferentie (gezien op beeld) gaat voor alles
+  if (fromSpec !== undefined) return fromSpec;
   const fromMonument = MONUMENT_KIND[b.monument?.type];
   if (fromMonument) return fromMonument;
   const fc = decodeFc(b.fc);
@@ -317,7 +320,8 @@ export function buildFacadeDetails(city, positions = new Float32Array(0)) {
   const details = [], gables = [];
   const counts = { trap: 0, klok: 0, hals: 0, lijst: 0, punt: 0, orn: 0, hijsbalk: 0, anker: 0, schoorsteen: 0, dakkapel: 0, deur: 0 };
   for (const b of city.buildings) {
-    if (b.landmark || b.source !== 'bag' || skip.has(b.id) || !b.footprint || b.footprint.length < 4) continue;
+    // Grote Markt-panden: alleen als een spec ze naar de generator stuurt (plein: 'gen') krijgen ze geveldetails
+    if (b.landmark || b.source !== 'bag' || (skip.has(b.id) && !(b.sr && styleFor(skip.get(b.id), b) === null)) || !b.footprint || b.footprint.length < 4) continue;
     const roof = runVerts(positions, b.roofStart, b.roofCount);
     if (isSlanted(b)) {
       const c = chimneys(roof, b.id);

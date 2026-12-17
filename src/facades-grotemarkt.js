@@ -100,6 +100,8 @@ export function styleFor(entry, building) {
   if (!entry) return null;
   if (building?.landmark === 'stadhuis') return 'stadhuis';
   if (building?.landmark) return null;
+  // straatreferentie (lib/streetRef.js): 'gen' = gevelgenerator met de spec, anders de gekozen pleinwandstijl
+  if (building?.sr?.plein) return building.sr.plein === 'gen' ? null : building.sr.plein;
   if (entry.name && NAMED_STYLES[entry.name]) return NAMED_STYLES[entry.name];
   // historische panden (o.a. de zuidzijde, 1225-1929) houden hun bouwperiode-gevel
   if (Number.isFinite(building?.bouwjaar) && building.bouwjaar < 1940) return null;

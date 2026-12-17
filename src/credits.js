@@ -16,6 +16,7 @@ const STATIC_CREDITS = [
   { name: 'Wikidata', text: 'Namen, omschrijvingen, bouwjaar en architect van bezienswaardigheden: Wikidata, CC0 (afbeeldingen blijven per foto op Wikimedia Commons)', url: 'https://www.wikidata.org/' },
   { name: 'RCE', text: 'Rijksmonumenten: Rijksdienst voor het Cultureel Erfgoed (monumentenregister), open data', url: 'https://monumentenregister.cultureelerfgoed.nl/' },
   { name: 'Mapillary', text: 'Gevelstijlen (kleur, materiaal, ramen; public/facade-styles.json) afgeleid uit straatbeelden van Mapillary-bijdragers, CC BY-SA 4.0; bewerkt', url: 'https://www.mapillary.com/' },
+  { name: 'Straatreferentie', text: 'Gevelfeiten per pand op de Grote Markt en de Herestraat (public/straatref/: kleur, materiaal, raamassen, pui, geveltop, luifel, gevelreclame) afgeleid uit Mapillary-straatbeelden (CC BY-SA 4.0), Wikimedia Commons-foto’s (CC BY/BY-SA, per foto vermeld in docs/straatref/), RCE-monumentomschrijvingen en OSM; geen beeldmateriaal in het spel', url: 'https://commons.wikimedia.org/' },
   { name: 'Poly Haven', text: 'Texturen en HDRI’s: Poly Haven, CC0', url: 'https://polyhaven.com/' },
   { name: 'OpenOV / OVapi', text: 'Buslijnen, bestemmingen en haltenamen: GTFS-dienstregeling van OpenOV/OVapi, CC0', url: 'https://openov.nl/' },
   { name: 'RDW Open Data', text: 'Kleurverdeling van het Nederlandse personenautopark (lakkleuren van rijdende en geparkeerde auto’s): RDW Open Data, Gekentekende voertuigen, CC0', url: 'https://opendata.rdw.nl/' },

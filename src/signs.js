@@ -7,6 +7,7 @@ import { dedupeSigns, signRect } from './lib/signDedupe.js';
 import { wallSegments, bulgeSegments, createSegmentIndex, liftSign } from './lib/signFront.js';
 import { streetSides } from './streetstyles.js';
 import { cellFor, createShelfPacker } from './lib/signAtlas.js';
+import { signStyleWithSpec } from './lib/streetRef.js';
 
 const ATLAS_W = 2048, ATLAS_H = 4096;
 export const MAX_SIGNS = 640;
@@ -97,7 +98,7 @@ export function buildSigns(city, positions = null) {
   for (const [i, poi] of pois.entries()) {
     const s = placeSign(poi, city.buildings, roads);
     if (!s) { stats.skipped++; continue; }
-    const style = resolveStyle(poi.name, poi.kind, s.bouwjaar);
+    const style = signStyleWithSpec(resolveStyle(poi.name, poi.kind, s.bouwjaar), poi.sr); // straatreferentie: kleuren/vorm uit het beeld
     const text = applyCase(poi.name, style.caps);
     const { w: w0, h } = signSize(style, measureEm(g, text, style), s.edgeLen);
     const blade = style.mount === 'blade';
