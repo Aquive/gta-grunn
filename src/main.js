@@ -110,8 +110,9 @@ import { createStudents } from './students.js';
 import { rectCircles, terraceCircles } from './lib/obstacles.js';
 import { HORSE } from './lib/horse.js';
 import { createRedLight } from './redLight.js';
-import { initSurface, footprintPose, footprintY, surfaceY, baseY } from './lib/surface.js';
+import { initSurface, footprintPose, footprintY, surfaceY, baseY, liftY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
+import { createUnstuck } from './unstuck.js';
 import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, buildUnderpassDecks, liftStatic, liftBuildings } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
@@ -576,6 +577,7 @@ async function main() {
   addPhotoFacades(scene, menu); // echte gevelfoto's (taak 47), ?photos=0 schakelt uit
   lt('menu+photos');
   const footIndex = createFootprintIndex(city.buildings);
+  const unstuck = createUnstuck({ city, grid, site: createSiteIndex(city), roadAt: carriagewayTest(baseY), liftY });
   const interact = createInteractions({ camera, onFoot, vehicles, clearance: (x, z, dx, dz, max) => clearDistance(footIndex, x, z, dx, dz, max) });
   if (q.get('debug') === '1') window.__interact = interact;
   if (!inspect && !carFront) { // bekijkbare dingen aanmelden: abri-posters + gevels met info (Wikidata/RCE)
@@ -708,6 +710,13 @@ async function main() {
       chase.snap(); walkChase.snap();
     };
     if (input.consumeRespawn() && !game.paused) respawnCar();
+    if (input.consumeUnstuck() && !game.paused && !inspect && !freecam.active && !bigmap.isOpen && !menu.isOpen && !clOpen()) {
+      if (unstuck.activate(onFoot.active ? onFoot.actor : car, onFoot.active)) {
+        const a = onFoot.active ? onFoot.actor : car;
+        prev = { x: a.x, z: a.z, heading: a.heading }; footY = null; acc = 0;
+        chase.snap(); walkChase.snap();
+      } else ui.flash('Geen vrije plek in de buurt', 1500);
+    }
     const inp0 = input.read(), inp = interact.viewing ? { throttle: 0, steer: 0, handbrake: false, run: false } : inp0; // bekijken: speler staat stil
     if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
       // E is contextueel: bekijkmodus (aan/uit) of, bij een auto binnen bereik / niets te bekijken, het bestaande in-/uitstappen
@@ -770,6 +779,10 @@ async function main() {
       if (!onFoot.active) playEdgeBrake(car, city, FIXED_DT); // zacht afremmen tegen de rijgrens (alleen rijdend); de klem hieronder blijft de harde grens
       clampToPlay(actor, city); // speelgebied-polygoon (binnenstad + Hoendiep + Hoogkerk)
       acc -= FIXED_DT;
+    }
+    if (!game.paused && !inspect) {
+      const ua = onFoot.actor;
+      safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z }));
     }
     const actor = onFoot.actor;
     const pose = interpolatePose(prev, actor, acc / FIXED_DT);
