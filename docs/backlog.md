@@ -75,7 +75,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Middel
 - [ ] Spoorviaducten: Emmaviaduct (x −363, z 980), Herebrug/Hereweg (x 318, z 955) en Paterswoldseweg (x −658, z 994) liggen in het spel vlak — trein rijdt over het wegdek; spoor als viaduct/brug optillen of weg eronder verlagen.
-- [ ] Gemeentelijke monumenten in het spel: lijst klaar (`public/gemeentelijke-monumenten.json`, 739 panden, `lib/gemeentelijkeMonumenten.js`, CC BY 4.0) — koppelen in build-city/monumentlogica (`b.monument ??= {gemeentelijk:true}`) zodra de WIP van de andere sessie in `monumenten.js`/`photofacades.js` geland is; dan credits + README. Polygonen soms blokbreed (te ruime koppeling).
 - [ ] Bruggen open laten gaan (eigen schema, NDW heeft geen binnenstadsdata — `spikes/ndw-brugopeningen/`): basculebruggen klappen open, slagbomen dicht, rode lichten, wachtend verkeer; deterministisch schema overdag buiten de spits, 4–6 min per opening. Animatieontwerp in `fix-brugopen-report.md`.
 - [ ] Bronnen-ideeën (nog niet gespiked, beschikbaarheid/licentie eerst checken): AHN-puntenwolk voor boomhoogte/kroonbreedte per gemeenteboom; CBS wijk-/buurtcijfers voor drukte per buurt; NDW/gemeente parkeergarage-bezetting; Panoramax (open straatbeelden, alternatief voor Mapillary); KNMI-weer (historisch per speldatum).
 - [ ] Kunstwerken: Het Denkstertje buiten `playArea` (x≈-590, z≈1309); Aletta Jacobs, Meeuw, Veulen, Wuivend Riet en wandpanelen niet in beeld bekeken; Peerd-hals stijf; botsvlakken Rabenhaupt/Riet grof; Sint-Joris en de draak nog generiek.

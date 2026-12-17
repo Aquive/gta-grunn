@@ -11,9 +11,10 @@ export function monumentList(city) {
   }));
 }
 
-/** "Rijksmonument · <naam> · <bouwjaar>"; ontbrekende delen vervallen. */
+/** "Rijksmonument · <naam> · <bouwjaar>" (of "Gemeentelijk monument · …"); ontbrekende delen vervallen. */
 export function monumentText(b) {
-  return ['Rijksmonument', b.monument?.naam, Number.isFinite(b.bouwjaar) ? b.bouwjaar : null, 'bron: RCE'].filter((v) => v != null && v !== '').join(' · ');
+  const gem = !!b.monument?.gemeentelijk;
+  return [gem ? 'Gemeentelijk monument' : 'Rijksmonument', b.monument?.naam, Number.isFinite(b.bouwjaar) ? b.bouwjaar : null, gem ? 'bron: gemeente Groningen' : 'bron: RCE'].filter((v) => v != null && v !== '').join(' · ');
 }
 
 /** Afstand van (x, z) tot het pand (0 erin). */
