@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { PRIKBORD, PRIKBORD_SITES, prikbordLayout, prikbordSurfaceId, prikbordPicks, toWorldP } from '../src/lib/prikbord.js';
 import { createCampaignRegistry } from '../src/lib/campaigns.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const json = JSON.parse(readFileSync(new URL('../public/campaigns.json', import.meta.url), 'utf8'));
 const reg = createCampaignRegistry(json);
-const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
+const city = unpackCity(JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8')));
 
 describe('prikbord: plekken', () => {
   it('heeft 10-12 plekken met unieke namen en n', () => {

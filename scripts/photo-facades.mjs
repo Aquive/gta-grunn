@@ -21,6 +21,7 @@ import { streetFacades, segmentEaveHeight, segmentWallOffset } from '../src/lib/
 import { facadeMetrics, selectTopK, recencyWeight } from '../src/lib/photoSelect.js';
 import { projectToPixel } from '../src/lib/photoCamera.js';
 import { facadePoint } from '../src/lib/photoProject.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CACHE = path.join(ROOT, '.cache/mapillary');
@@ -150,7 +151,7 @@ async function stageMeta(area) {
 
 // ---------- 2. straatgevels + selectie ----------
 export function loadCity() {
-  const city = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/city.json'), 'utf8'));
+  const city = unpackCity(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/city.json'), 'utf8')));
   const buf = fs.readFileSync(path.join(ROOT, 'public/buildings.bin'));
   const raw = new Int16Array(buf.buffer, buf.byteOffset, buf.byteLength / 2);
   // buildings.bin v5: Int16 relatief t.o.v. b.o; decoderen naar meters

@@ -7,6 +7,7 @@
 // twee oppervlakken: `lift` (dek, standaard) en `liftLow` (eronder).
 
 import { segmentsIntersect } from './polygon.js';
+import { viaductProfile, viaductUnderpasses } from './railViaducts.js';
 
 /** Maximale helling van een oprit (5 %, onder de ~6 % die nog vloeiend berijdbaar is). */
 export const RAMP_GRADE = 0.05;
@@ -250,6 +251,35 @@ export function findUnderpasses(roads = [], rawLift = () => 0) {
   return { corridors, decks, roads: ids };
 }
 
+/**
+ * Wegen (OSM, niet zelf een brug/hogere laag) die onder een viaductdek door een uitsparing van de spoorviaducten lopen
+ * (lib/railViaducts.js): hun id's, zodat world.js ze op maaiveld tekent (liftLow) i.p.v. op het dek.
+ */
+export function viaductUnderRoads(roads, { corridors, decks }) {
+  const ids = new Set(), hard = corridors.filter((c) => !c.ground);
+  const inSeg = (it, x, z, pad = 0) => {
+    const dx = it.b[0] - it.a[0], dz = it.b[1] - it.a[1], l2 = dx * dx + dz * dz;
+    let t = l2 > 0 ? ((x - it.a[0]) * dx + (z - it.a[1]) * dz) / l2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    return Math.hypot(x - it.a[0] - dx * t, z - it.a[1] - dz * t) <= it.hw + pad;
+  };
+  for (const r of roads) {
+    if (r.group !== 'road' && r.group !== 'pedestrian' && r.group !== 'cycleway') continue;
+    if (r.bridge || (r.layer ?? 0) > 0) continue;
+    const pts = r.points ?? [];
+    let hit = false;
+    for (let i = 0; i < pts.length - 1 && !hit; i++) {
+      const a = pts[i], b = pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+      for (let k = 0; k <= n && !hit; k++) {
+        const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n;
+        hit = hard.some((c) => inSeg(c, x, z)) && decks.some((d) => inSeg(d, x, z));
+      }
+    }
+    if (hit) ids.add(r.id);
+  }
+  return ids;
+}
+
 /** Lijnstuk-index: (x, z) → items binnen `reach(it)` m van hun lijnstuk (vaste cellen). */
 function segIndex(items, reach) {
   const cells = new Map();
@@ -283,7 +313,7 @@ function itemDist(it, x, z) {
  * - twoLevel: ligt (x, z) zowel op een dek als in een onderdoorgang (twee oppervlakken)?
  * - underAlong: rijdt/loopt iets met koers `heading` (0 = −z, rechtsom) langs een onderdoorgang op (x, z)?
  */
-export function createLiftField(bridges = [], { roads = null } = {}) {
+export function createLiftField(bridges = [], { roads = null, viaducts = [] } = {}) {
   const H = deckHeights(bridges);
   // c/s/hl/hw: cos/sin en halve maten van het dek vooraf (zelfde rekensom als deckDistance, maar niet per aanroep)
   const ramps = bridges.map((br, i) => ({ br, H: H[i], R: rampLength(H[i]), k: lateralFactor(H[i]), c: Math.cos(br.rot), s: Math.sin(br.rot), hl: br.length / 2, hw: br.width / 2 + DECK_MARGIN }));
@@ -304,13 +334,26 @@ export function createLiftField(bridges = [], { roads = null } = {}) {
       }
     }
   }
-  function rawLift(x, z) {
+  // spoorviaducten (lib/railViaducts.js): hartlijn met hoogteprofiel, zelfde cellen; `prof` i.p.v. een dekrechthoek
+  for (const v of viaducts) {
+    const prof = viaductProfile(v), z = prof.zone;
+    const r = { prof, H: prof.H, zone: z, viaduct: v };
+    zones.push(z);
+    for (let cx = Math.floor(z.minX / CELL); cx <= Math.floor(z.maxX / CELL); cx++) {
+      for (let cz = Math.floor(z.minZ / CELL); cz <= Math.floor(z.maxZ / CELL); cz++) {
+        const k = key(cx, cz), list = cells.get(k);
+        if (list) list.push(r); else cells.set(k, [r]);
+      }
+    }
+  }
+  function rawLift(x, z, bridgesOnly = false) {
     const list = cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
     if (!list) return 0;
     let best = 0;
     for (let i = 0; i < list.length; i++) {
       const r = list[i];
       if (r.H <= best) continue;
+      if (r.prof) { if (bridgesOnly) continue; const v = r.prof.lift(x, z); if (v > best) best = v; continue; }
       const px = x - r.br.x, pz = z - r.br.z;
       const a = Math.abs(px * r.c + pz * r.s) - r.hl, b = Math.abs(-px * r.s + pz * r.c) - r.hw;
       const v = rampProfile(Math.hypot(Math.max(a, 0), Math.max(b, 0) * r.k), r.H, r.R); // = deckDistance(x, z, r.br, r.k)
@@ -318,23 +361,42 @@ export function createLiftField(bridges = [], { roads = null } = {}) {
     }
     return best;
   }
-  const under = roads && zones.length ? findUnderpasses(roads, rawLift) : { corridors: [], decks: [], roads: new Set() };
-  const maxH = Math.max(0, ...H);
-  const corrAt = segIndex(under.corridors, (c) => c.hw + maxH / UNDER_WALL);
-  const deckAt = segIndex(under.decks, (d) => d.hw);
+  // OSM-onderdoorgangen alleen onder de brugopritten: de spoorviaducten hebben hun eigen uitsparingen (tabel), anders
+  // snijden de parkeerstraatjes (layer −1) onder het Emmaviaduct de oprit kapot
+  const under = roads && zones.length ? findUnderpasses(roads, (x, z) => rawLift(x, z, true)) : { corridors: [], decks: [], roads: new Set() };
+  if (viaducts.length) { // vaste uitsparingen en dekken van de spoorviaducten (eigen wandhelling `wall`)
+    const vu = viaductUnderpasses(viaducts);
+    under.corridors.push(...vu.corridors);
+    under.decks.push(...vu.decks);
+    // wegen in een uitsparing onder een viaductdek (Paterswoldseweg) worden op maaiveld getekend (world.js liftLow)
+    for (const id of viaductUnderRoads(roads ?? [], vu)) under.roads.add(id);
+  }
+  const maxH = Math.max(0, ...H, ...viaducts.map((v) => Math.max(...v.line.map((p) => p[2]))));
+  const corrAt = segIndex(under.corridors, (c) => c.hw + maxH / (c.wall ?? UNDER_WALL));
+  // spoordekken (lib/railViaducts.js, Paterswoldseweg) dragen alleen het spoor: voor de grond, de wegen en wie loopt of
+  // rijdt zijn ze 'doorzichtig' (lift = de uitsparing eronder); railLift legt het spoor erop
+  const deckAt = segIndex(under.decks.filter((d) => !d.rail), (d) => d.hw);
+  const railDecks = under.decks.filter((d) => d.rail);
+  const railDeckAt = railDecks.length ? segIndex(railDecks, (d) => d.hw) : () => null;
   /** Uitsnede: hoogte van het talud langs de dichtstbijzijnde onderdoorgang (Infinity buiten bereik). */
   function cut(x, z) {
     const list = corrAt(x, z);
     if (!list) return Infinity;
     let m = Infinity;
     for (let i = 0; i < list.length; i++) {
-      const c = list[i], v = (itemDist(c, x, z) - c.hw) * UNDER_WALL;
+      const c = list[i], v = (itemDist(c, x, z) - c.hw) * (c.wall ?? UNDER_WALL);
       if (v < m) m = v;
     }
     return m < 0 ? 0 : m;
   }
   function onDeck(x, z) {
     const list = deckAt(x, z);
+    if (!list) return false;
+    for (let i = 0; i < list.length; i++) if (itemDist(list[i], x, z) <= list[i].hw) return true;
+    return false;
+  }
+  function onRailDeck(x, z) {
+    const list = railDeckAt(x, z);
     if (!list) return false;
     for (let i = 0; i < list.length; i++) if (itemDist(list[i], x, z) <= list[i].hw) return true;
     return false;
@@ -350,6 +412,13 @@ export function createLiftField(bridges = [], { roads = null } = {}) {
     const b = rawLift(x, z);
     if (!hasUnder || b <= 0) return b;
     return Math.min(b, cut(x, z));
+  }
+  /**
+   * Hoogte van het spoor: op een spoordek (Paterswoldseweg) het dek (het opritveld zonder uitsparing), anders het lage
+   * oppervlak (onder een wegviaduct blijft het spoor op maaiveld). Buiten de onderdoorgangen gelijk aan lift.
+   */
+  function railLift(x, z) {
+    return onRailDeck(x, z) ? rawLift(x, z) : liftLow(x, z);
   }
   function twoLevel(x, z) {
     if (!hasUnder) return false;
@@ -382,6 +451,7 @@ export function createLiftField(bridges = [], { roads = null } = {}) {
     if (!hasUnder || !under.decks.length) return false;
     const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, r = Math.hypot(maxX - minX, maxZ - minZ) / 2 + 0.05;
     for (const d of under.decks) {
+      if (d.rail) continue; // spoordek: de grond loopt eronder door
       if (Math.abs(itemDist(d, cx, cz) - d.hw) > r) continue;
       if (r > 3 || cut(cx, cz) - r < rawLift(cx, cz)) return true;
     }
@@ -401,7 +471,7 @@ export function createLiftField(bridges = [], { roads = null } = {}) {
     }
     return false;
   }
-  return { lift, liftLow, twoLevel, inSleuf, underAlong, deckEdge, rawLift, zones, ramps, touches, underpasses: under };
+  return { lift, liftLow, railLift, twoLevel, inSleuf, underAlong, deckEdge, rawLift, zones, ramps, touches, underpasses: under, viaducts };
 }
 
 /** Grootste helling (dy/ds) langs een rechte lijn a→b, bemonsterd per `step` m. */

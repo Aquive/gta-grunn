@@ -10,6 +10,8 @@ import { landmarkEmissives } from './landmarks-grotemarkt.js';
 import { buildFacadeDetails } from './facades.js';
 import { buildStreetStyles } from './streetstyles.js';
 import { buildCanals } from './canals.js';
+import { createBridgeOpen } from './bridgeOpen.js';
+import { brugOpenMode } from './lib/bridgeOpenings.js';
 import { buildRailways } from './rails.js';
 import { createTrains } from './trains.js';
 import { createInput } from './input.js';
@@ -121,6 +123,8 @@ import { inrittenFor } from './lib/inritten.js';
 import { rampPaving, groundPavingMaterialFor } from './ground.js';
 import { inDiepenring } from './lib/diepenring.js';
 import { createLiftField } from './lib/ramps.js';
+import { railViaductsFor } from './lib/railViaducts.js';
+import { buildViaducts } from './viaducts.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
 import { lodCamera } from './lib/lodFade.js';
@@ -252,7 +256,7 @@ async function main() {
   lt('applyPaving');
   // Eén bron per oppervlak: BGT-materiaal per vlak (straatprofielen), OSM-stroken alleen nog waar geen BGT ligt (lib/groundSurface.js)
   if (city.ground.length) {
-    const lf = createLiftField(city.bridges ?? [], { roads: city.roads }); // zelfde veld als initSurface (onderdoorgangen)
+    const lf = createLiftField(city.bridges ?? [], { roads: city.roads, viaducts: railViaductsFor(city) }); // zelfde veld als initSurface (onderdoorgangen, spoorviaducten)
     const { index, replaced } = applyGroundProfiles(city, { lifted: (x, z) => lf.lift(x, z) > 0.03 }) // rand van een lift (< 3 cm) is bijna coplanair met de BGT: BGT tekent;
     city.groundCover = { at: index.at, replaced }; // voor trottoirbanden en markering (roadDetails.js)
     // afgeschuinde inritten/oversteken: verlaagde band + hellingen (lib/inritten.js, puur; surface.js en roadDetails.js lezen city.inrit)
@@ -345,7 +349,10 @@ async function main() {
   lt('buildingDetails');
   scene.add(buildStreetStyles(city));
   lt('streetStyles');
-  const canals = buildCanals(city); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
+  const brugMode = brugOpenMode(location.search); // ?brugopen=0 = alles statisch, =nu = dichtstbijzijnde brug meteen open
+  const canals = buildCanals(city, { movable: brugMode !== 'off' }); scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
+  const clockHps = parseClock(location.search).hoursPerSecond;
+  const brugOpen = createBridgeOpen(canals.movable, { mode: brugMode, hps: () => clockHps }); scene.add(brugOpen.group); // bruggen gaan open (src/bridgeOpen.js, +1 draw call)
   lt('canals');
   const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
   lt('railways');
@@ -393,6 +400,7 @@ async function main() {
   if (rampGround) world.add(rampGround);
   const underDecks = buildUnderpassDecks(new THREE.MeshLambertMaterial({ color: '#9a968e' })); // dekplaat boven onderdoorgangen (+1 draw call)
   if (underDecks) world.add(underDecks);
+  const viaducts = buildViaducts(city); world.add(viaducts.group); collisionPolygons.push(...viaducts.collisionPolygons); // spoorviaducten: landhoofden, pijlers, borstweringen, keermuren (+1 draw call, lib/railViaducts.js)
   lt('rampGround');
   const billboards = buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex); // gevel- en vrijstaande billboards (campagnesysteem)
   scene.add(billboards.group);
@@ -426,6 +434,7 @@ async function main() {
     const hs = horse.sim?.state, horseCircles = () => (hs ? rectCircles(hs.x + Math.sin(hs.heading) * HORSE.rectForward, hs.z - Math.cos(hs.heading) * HORSE.rectForward, hs.heading, HORSE.length, HORSE.width) : []);
     traffic.setObstacles(() => bikeCircles.concat(horseCircles()));
     peds.setBlockers(terraceCircles(market.terraces).concat(bikeCircles), horseCircles);
+    traffic.setHolds(brugOpen.holds); peds.sim.setGates(brugOpen.gates); // open brug: wachten vóór de slagboom
   }
   lt('wrongWay+horse');
   precompile();
@@ -469,7 +478,7 @@ async function main() {
   }
   const shopHours = createShopHours(city); // openingstijden → etalageverlichting (shopHours.js), eens per speltijd-minuut
   lt('vehicles+sky+day');
-  if (q.get('debug') === '1') window.__game = { trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, get camera() { return camera; } };
+  if (q.get('debug') === '1') window.__game = { brugOpen, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, get camera() { return camera; } };
   if (resume && !q.has('time')) day.hours = resume.hours;
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
   if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
@@ -797,6 +806,7 @@ async function main() {
     safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)
     safe('voetgangers-mesh', () => peds.update(acc / FIXED_DT)); safe('politie-mesh', () => police.update(acc / FIXED_DT, now));
     if (onFoot.active) footY = surfaceY(pose.x, pose.z, footY ?? undefined); else footY = carFoot.y; // yHint: onder een dek blijven
+    car.surfY = carFoot.y; if (onFoot.active) onFoot.actor.surfY = footY; // hoogteband van botsvlakken (spoorviaducten, lib/collision.js inBand)
     const view = { ...pose, speed: actor.speed, y: footY }; // y: camera volgt de oprit
     if (inspect) {
       // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid
@@ -844,7 +854,19 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
-    sky.update(dt); day.update(dt); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt));
+    sky.update(dt); day.update(dt);
+    safe('bruggen-open', () => {
+      brugOpen.update({ hours: day.hours, date: day.date, now, player: onFoot.actor });
+      const actor = onFoot.actor, k = brugOpen.kick(actor); // op het val terwijl het opengaat: netjes vóór de slagboom zetten
+      if (k) {
+        actor.x = actor.prevX = k.x; actor.z = actor.prevZ = k.z; actor.heading = actor.prevHeading = k.heading;
+        if ('speed' in actor) actor.speed = 0;
+        if ('lateral' in actor) actor.lateral = 0;
+        prev = { x: k.x, z: k.z, heading: k.heading }; acc = 0;
+        chase.snap(); walkChase.snap();
+        ui.flash(t('bridgeOpening'), 1800);
+      }
+    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)

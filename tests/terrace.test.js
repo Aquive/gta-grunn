@@ -5,6 +5,7 @@ import {
   SET_SIZE, PARASOL_R, BISTRO_W, BISTRO_D, PATH_GAP, ROAD_GAP, WALL_GAP, HORECA,
 } from '../src/lib/terrace.js';
 import { pointInPolygon, bboxOf, distToSegment } from '../src/lib/polygon.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 // Synthetisch horecaplein: 60 x 24 m, gevels noord (z = 0) en zuid (z = 24), looppaden op z = 6 en z = 19.
 const plaza = [[0, 0], [60, 0], [60, 24], [0, 24], [0, 0]];
@@ -118,7 +119,7 @@ describe('terras: plazaTerraces', () => {
 });
 
 describe('terras: echt Poeleplein (city.json)', () => {
-  const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
+  const city = unpackCity(JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8')));
   const pl = city.plazas.find((p) => p.name === 'Poeleplein');
   it('terraceInputs: horeca-ankers en splitsing rijbaan/voetpad', () => {
     const inp = terraceInputs(city);

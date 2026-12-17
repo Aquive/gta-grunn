@@ -24,13 +24,14 @@ import { pointInPolygon, distToSegment, bboxOf } from '../src/lib/polygon.js';
 import { SURFACE_COLORS, GROUND_SLOTS } from '../src/groundMaterials.js';
 import { area2 } from '../src/lib/bgt.js';
 import { inDiepenring } from '../src/lib/diepenring.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const args = process.argv.slice(2);
 const streetArg = args.includes('--street') ? args[args.indexOf('--street') + 1] : null;
 const inventory = args.includes('--inventory');
 
 function loadCity() {
-  const city = JSON.parse(readFileSync('public/city.json', 'utf8'));
+  const city = unpackCity(JSON.parse(readFileSync('public/city.json', 'utf8')));
   for (const t of city.tiles ?? []) {
     const doc = JSON.parse(readFileSync(`public/${t.file}`, 'utf8'));
     for (const k of ['roads', 'plazas', 'green', 'water', 'buildings']) city[k] = [...(city[k] ?? []), ...(doc[k] ?? [])];

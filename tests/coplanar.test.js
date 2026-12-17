@@ -4,6 +4,7 @@ import { findCoplanarOverlaps, triangleOverlapArea } from '../src/lib/coplanar.j
 import { clipGroundOverlaps, groundOverlapReport, subtractTriangle } from '../src/lib/groundClip.js';
 import { duplicateBuildingIds, applyBuildingFixes, computeBuildingFixes, buildingMeshes, NUDGE } from '../src/lib/buildingOverlap.js';
 import { decodeBuildings } from '../src/lib/bag.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 // vloerdriehoek (y = h) met normaal omhoog
 const floor = (h, ...p) => new Float32Array([p[0], h, p[1], p[4], h, p[5], p[2], h, p[3]]);
@@ -104,7 +105,7 @@ describe('buildingOverlap', () => {
 const haveData = fs.existsSync('public/city.json') && fs.existsSync('public/buildings.bin');
 describe.skipIf(!haveData)('echte gebouwen', () => {
   it('geen coplanaire, overlappende wanden of daken meer (na de fixes)', async () => {
-    const city = JSON.parse(fs.readFileSync('public/city.json', 'utf8'));
+    const city = unpackCity(JSON.parse(fs.readFileSync('public/city.json', 'utf8')));
     const raw = fs.readFileSync('public/buildings.bin');
     const pos = decodeBuildings(new Int16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2), city.buildings);
     const { BUILDING_FIXES } = await import('../src/lib/buildingOverlapFixes.js');

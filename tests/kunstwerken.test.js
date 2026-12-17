@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseOsmXml, extractProps } from '../src/lib/osm.js';
 import { ORIGIN } from '../src/lib/coords.js';
-import { artworkFromTags, parseYear, artistFromDesc, enrichArtworks, placeArtworks, artShape, artMaterial, isPeerd } from '../src/lib/kunstwerken.js';
+import { artworkFromTags, parseYear, artistFromDesc, enrichArtworks, placeArtworks, artShape, artMaterial, isPeerd, artScale, artCollision, signatureShape } from '../src/lib/kunstwerken.js';
 import { createPlacer } from '../src/lib/placement.js';
 import { artInfo } from '../src/lib/kunstItems.js';
 import { artGeometry, ART_COLOURS } from '../src/lib/kunstModels.js';
@@ -237,5 +237,47 @@ describe('mozaïek en muurschildering tegen de gevel', () => {
     expect(k.items).toHaveLength(2);
     expect(k.collisionPolygons).toHaveLength(1);
     expect(k.group.children.length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('Sint-Joris, botsvlakken en paardenhals', () => {
+  it('Sint-Joris en de draak: eigen vorm, patina, ongeschaald', () => {
+    const a = { type: 'sculpture', name: 'Sint-Joris en de draak', qid: 'Q2037101', sz: 9 };
+    expect(artShape(a)).toBe('joris');
+    expect(artMaterial(a)).toBe('koper');
+    expect(artScale('joris', a)).toBe(1);
+    expect(signatureShape({ qid: 'Q2037101' })).toBe('joris');
+    const g = artGeometry('joris', { sokkel: ART_COLOURS.sokkel, beeld: ART_COLOURS.koper });
+    g.computeBoundingBox();
+    expect(g.boundingBox.min.y).toBeGreaterThanOrEqual(0);
+    expect(g.boundingBox.max.y).toBeGreaterThan(3.5);   // blok 1,3 + Joris ~2,5
+    expect(g.boundingBox.max.x - g.boundingBox.min.x).toBeGreaterThan(4.5);
+  });
+  it('botsvlak volgt de voet van het beeld (en de schaal van het riet)', () => {
+    expect(artCollision('rabenhaupt')).toEqual([0.65, 0.65, 0, 0]);
+    expect(artScale('riet', { sz: 6 })).toBeCloseTo(1.714, 2);
+    expect(artCollision('riet', 0, artScale('riet', { sz: 6 }))[0]).toBeCloseTo(1.2, 1);
+    expect(artCollision('riet', 0, 1)[0]).toBeCloseTo(0.7, 5);
+    expect(artCollision('peerd')[2]).toBeCloseTo(0.35, 5); // plint ligt verschoven
+  });
+  it('botsvlak past binnen het beeld: voet van elke vorm ≥ botsvlak − 5 cm', () => {
+    for (const [shape, v] of [['rabenhaupt', 0], ['peerd', 0], ['joris', 0], ['riet', 0], ['veulen', 0], ['aletta', 0], ['meeuw', 0], ['statue', 0], ['sculpture', 0], ['sculpture', 0.4], ['sculpture', 0.7]]) {
+      const g = artGeometry(shape, { sokkel: ART_COLOURS.sokkel, beeld: ART_COLOURS.brons }, v);
+      g.computeBoundingBox();
+      const [hx, hz, ox, oz] = artCollision(shape, v, 1);
+      const bb = g.boundingBox;
+      expect(ox - hx).toBeGreaterThanOrEqual(bb.min.x - 0.15);
+      expect(ox + hx).toBeLessThanOrEqual(bb.max.x + 0.15);
+      expect(oz - hz).toBeGreaterThanOrEqual(bb.min.z - 0.15);
+      expect(oz + hz).toBeLessThanOrEqual(bb.max.z + 0.15);
+    }
+  });
+  it('Peerd: de hals is gebogen (niet één rechte lijn) en loopt omhoog', async () => {
+    const { neckPoints } = await import('../src/lib/kunstModels.js');
+    const p = neckPoints(8);
+    expect(p[8][1]).toBeGreaterThan(p[0][1] + 0.5);
+    const mid = p[4], a = p[0], b = p[8];
+    const lineY = (a[1] + b[1]) / 2;
+    expect(mid[1] - lineY).toBeGreaterThan(0.1); // buigt boven de rechte lijn uit (boog)
   });
 });

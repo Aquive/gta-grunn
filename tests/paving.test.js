@@ -5,6 +5,7 @@ import {
   winkelCell, paintWinkel, WINKEL, WINKEL_METERS, herringboneCell, visgraatSample, paintVisgraat, VISGRAAT, VISGRAAT_METERS,
   WINKEL_PED_WIDTH, hexToRgb, widenable, createFacadeRay, fitStreetWidth, PAVE_WIDTH_MAX,
 } from '../src/lib/paving.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const inside = () => true, outside = () => false;
 const road = (o) => ({ group: 'road', kind: 'residential', width: 6, points: [[0, 0], [10, 0]], access: 'all', surface: 'paving_stones', ...o });
@@ -35,7 +36,7 @@ describe('straatclassificatie', () => {
     expect(pavingForPlaza({ name: 'Vismarkt', polygon: sq }, inside)).toBeNull();
   });
   it('echte city.json: Herestraat/Zwanestraat/Folkingestraat winkel, Grote Markt visgraat, buiten de ring niets', () => {
-    const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url)));
+    const city = unpackCity(JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url))));
     const stats = applyPaving(city);
     const by = (n) => new Set(city.roads.filter((r) => r.name === n).map((r) => r.paving ?? null));
     for (const n of ['Zwanestraat', 'Folkingestraat', 'Poelestraat', 'Oosterstraat']) expect(by(n)).toEqual(new Set(['winkel']));

@@ -20,6 +20,7 @@ import { projectToPixel } from '../src/lib/photoCamera.js';
 import { createFootprintIndex, rayBlocked } from '../src/lib/photoVisibility.js';
 import { project } from '../src/lib/coords.js';
 import { toPhotoRecord } from '../src/lib/commonsLicense.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MCACHE = path.join(ROOT, '.cache/mapillary');
@@ -232,7 +233,7 @@ function writeDoc(out, spec, byId, commonsById) {
 
 async function main() {
   const a = args(process.argv.slice(2));
-  const city = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/city.json'), 'utf8'));
+  const city = unpackCity(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/city.json'), 'utf8')));
   const sel = JSON.parse(fs.readFileSync(path.join(MCACHE, 'select-diepenring.json'), 'utf8'));
   const roadIndex = createRoadIndex((city.roads ?? []).filter((r) => r.group !== 'rail'));
   const forced = new Map();
