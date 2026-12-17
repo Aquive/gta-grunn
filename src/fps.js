@@ -3,7 +3,7 @@ import { createFpsMeter } from './lib/fpsMeter.js';
 const KEY = 'gta-grun.fps';
 
 /** FPS-teller linksboven: fps, traagste frame en draw calls. Toets ` (backquote) of F3 schakelt; ?fps=1/0 forceert. */
-export function createFpsCounter(renderer) {
+export function createFpsCounter(renderer, getScale = () => 1) {
   const meter = createFpsMeter(500);
   const el = document.createElement('div');
   el.id = 'fps';
@@ -30,7 +30,7 @@ export function createFpsCounter(renderer) {
       if (!meter.tick(now) || !visible) return;
       const { fps, worstMs } = meter.value;
       el.style.color = fps >= 55 ? '#7dff9a' : fps >= 30 ? '#ffd666' : '#ff7a7a';
-      el.textContent = `${fps.toFixed(0)} fps · traagst ${worstMs.toFixed(0)} ms · ${renderer.info.render.calls} calls`;
+      el.textContent = `${fps.toFixed(0)} fps · traagst ${worstMs.toFixed(0)} ms · ${renderer.info.render.calls} calls${getScale() < 1 ? ` · res ${(getScale() * 100).toFixed(0)}%` : ''}`;
     },
   };
 }
