@@ -11,7 +11,7 @@ export function createMissionUi() {
   const driftEl = document.getElementById('drift');
   const frameEl = document.getElementById('photo-frame');
   const hsEl = document.getElementById('highscores');
-  let resultTimer = 0, driftTimer = 0;
+  let resultTimer = 0, driftTimer = 0, title = '';
   return {
     flashDrift(text, ms = 1500) {
       driftEl.textContent = text; driftEl.style.display = 'block';
@@ -33,9 +33,13 @@ export function createMissionUi() {
       }
     },
     setScore(n) { scoreEl.textContent = t('score', { n: fmtScore(n) }); },
-    show(name) { root.style.display = 'block'; street.textContent = name; },
+    show(name) { root.style.display = 'block'; title = street.textContent = name; street.style.color = ''; },
     hide() { root.style.display = 'none'; },
-    update(distM, elapsedS) { info.textContent = `${t('mission.distance', { m: Math.round(distM) })} · ${fmtTime(elapsedS)}`; },
+    /** hint (optioneel) staat groot en geel op de plek van de opdracht. */
+    update(distM, elapsedS, hint = '') {
+      street.textContent = hint || title; street.style.color = hint ? '#ffcc00' : '';
+      info.textContent = `${t('mission.distance', { m: Math.round(distM) })} · ${fmtTime(elapsedS)}`;
+    },
     flash(text, ms = 2500) {
       resultEl.textContent = text; resultEl.style.display = 'block';
       clearTimeout(resultTimer);

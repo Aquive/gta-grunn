@@ -149,13 +149,23 @@ export function quayEdges(w) {
   return out;
 }
 
-/** Ligt punt p binnen de rechthoek van brug br (lengte langs de weg, breedte + marge dwars)? */
-export function onBridge(p, br, margin = 0.5) {
+/**
+ * Ligt punt p binnen de rechthoek van brug br? margin = speling rondom; extraLength = extra speling alleen voorbij
+ * de brugeinden (langs de weg).
+ */
+export function onBridge(p, br, margin = 0.5, extraLength = 0) {
   const dx = p[0] - br.x, dz = p[1] - br.z;
   const c = Math.cos(br.rot), s = Math.sin(br.rot);
   const along = dx * c + dz * s, across = -dx * s + dz * c;
-  return Math.abs(along) <= br.length / 2 + margin && Math.abs(across) <= br.width / 2 + 1 + margin;
+  return Math.abs(along) <= br.length / 2 + margin + extraLength && Math.abs(across) <= br.width / 2 + 1 + margin;
 }
+
+/**
+ * Brug-gat in de kade: op een brug, of op een smalle pijler tussen twee brugdelen (H.N. Werkmanbrug), die anders
+ * kade en hek dwars over het pad krijgt. Alleen daar 0,5 m extra lengte: een gewoon brugeinde houdt zijn hek.
+ */
+export const inBridgeGap = (p, bridges) =>
+  bridges.some((br) => onBridge(p, br)) || bridges.filter((br) => onBridge(p, br, 0.5, 0.5)).length >= 2;
 
 /** Knip kadestrook in stukken van max `piece` m en laat de stukken weg die op een brug liggen. */
 export function quayPieces(edge, bridges, piece = 2) {
@@ -167,7 +177,7 @@ export function quayPieces(edge, bridges, piece = 2) {
   for (let i = 0; i < n; i++) {
     const t0 = i / n, t1 = (i + 1) / n, tm = (t0 + t1) / 2;
     const m = [edge.a[0] + (edge.b[0] - edge.a[0]) * tm, edge.a[1] + (edge.b[1] - edge.a[1]) * tm];
-    if (near.some((br) => onBridge(m, br))) continue;
+    if (inBridgeGap(m, near)) continue;
     res.push({ ...edge,
       a: [edge.a[0] + (edge.b[0] - edge.a[0]) * t0, edge.a[1] + (edge.b[1] - edge.a[1]) * t0],
       b: [edge.a[0] + (edge.b[0] - edge.a[0]) * t1, edge.a[1] + (edge.b[1] - edge.a[1]) * t1] });

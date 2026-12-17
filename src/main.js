@@ -40,9 +40,9 @@ import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
 import { loadLandmarkInfo } from './lib/landmarkInfo.js';
 import { createMonumentSign } from './monumentSign.js';
-import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
+import { LANDMARK_SPOT, RING_RADIUS, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
 import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
-import { createArrow } from './arrow.js';
+import { createArrow, createTargetMarker } from './arrow.js';
 import { loadResume, saveResume, resumeState, wantsResume, resumeDate } from './lib/devResume.js';
 import { createDevNotes } from './devNotes.js';
 import { applyPlaceFixes } from './lib/placeFixes.js';
@@ -344,7 +344,7 @@ async function main() {
   precompile();
   await paintLoading(58, 'Straten en gebouwen bouwen');
   lt('paint58');
-  const arrow = createArrow(); scene.add(arrow.mesh);
+  const arrow = createArrow(), targetMarker = createTargetMarker(); scene.add(arrow.mesh, targetMarker.mesh);
   const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city)); // rijgrens + contextring (async) + tegel-culling
   lt('edge+context');
   const roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions });
@@ -589,12 +589,8 @@ async function main() {
   try { score = Number(localStorage.getItem(SCORE_KEY)) || 0; } catch { /* geen storage */ }
   ui.setScore(score);
   let mission = null, pathLen = 0, prevHit = false, nextMissionAt = null, started = false;
-  const landmarkList = [...new Set(city.buildings.map((bd) => bd.landmark).filter(Boolean))]
-    .map((id) => ({ id, c: landmarkCentre(city, id) })).filter((l) => l.c && LANDMARK_NAMES[l.id])
-    .map((l) => ({
-      id: l.id, name: LANDMARK_NAMES[l.id], x: l.c.x, z: l.c.z,
-      wallDist: Math.min(Infinity, ...city.buildings.filter((bd) => bd.landmark === l.id).map((bd) => wallDistance(bd.footprint, [l.c.x, l.c.z]))),
-    }));
+  const landmarkList = Object.entries(LANDMARK_SPOT).filter(([id]) => city.buildings.some((bd) => bd.landmark === id))
+    .map(([id, [x, z]]) => ({ id, name: LANDMARK_NAMES[id], x, z }));
   let missionIndex = 0, streak = 0, driftAcc = 0;
   const today = () => new Date().toISOString().slice(0, 10);
   function addScore(n) {
@@ -733,7 +729,7 @@ async function main() {
       if (!caught && !onFoot.active) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
       if (safe('spookrijden', () => wrongWay.step(FIXED_DT, onFoot.active ? null : car), false)) {
         ui.flash('Je rijdt tegen het verkeer in!', 2000);
-        if (police.state.nearest < WRONG_WAY.copRadius) police.incident(1); // politie in de buurt ziet het
+        if (police.nearest < WRONG_WAY.copRadius) police.incident(1); // politie in de buurt ziet het
       }
       if (safe('voetgangersstraat', () => pedZone.step(FIXED_DT, onFoot.active ? null : car), false)) {
         ui.flash('Je rijdt door een voetgangersgebied!', 2000);
@@ -786,8 +782,10 @@ async function main() {
       hud.update(view);
       monumentSign.update(view);
       bigmap.update(view, mission?.target.point); freecam.update(dt);
-      if (mission) arrow.update({ ...pose, y: view.y + (onFoot.active ? 2.1 : carTop() + 0.6) }, mission.target.point, now / 1000); // boven dak/hoofd, ook op hoge grond
-      else arrow.update(pose, null);
+      const inRing = mission && distanceTo(mission, actor) <= RING_RADIUS;
+      if (mission && !inRing) arrow.update({ ...pose, y: view.y + (onFoot.active ? 2.1 : carTop() + 0.6) }, mission.target.point, now / 1000); // boven dak/hoofd, ook op hoge grond
+      else arrow.update(pose, null); // geen missie, of al in de ring
+      targetMarker.update(mission?.target, now / 1000);
       edge.update(pose, now);
       if (mission) {
         if (isArrived(mission, { street: hud.currentStreet, x: actor.x, z: actor.z, speed: actor.speed }, now)) {
@@ -800,7 +798,7 @@ async function main() {
           ui.flash(missionResultText(pts, r.avgKmh, mult));
           mission = null; ui.hide(); ui.setPhoto(0); hud.setTarget(null);
           nextMissionAt = now + 2500;
-        } else { ui.update(distanceTo(mission, actor), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
+        } else { ui.update(distanceTo(mission, actor), (now - mission.startedAt) / 1000, inRing && mission.kind === 'photo' ? t('mission.hold') : ''); ui.setPhoto(photoProgress(mission, now)); }
       }
       audio.update(car, { collision: !onFoot.active && impact > 0, impact, handbrake: !onFoot.active && inp.handbrake, throttle: onFoot.active ? 0 : inp.throttle, siren: game.paused ? 0 : police.siren });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
