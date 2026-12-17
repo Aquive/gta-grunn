@@ -62,13 +62,14 @@ export function enrichArtworks(props, items) {
 /** Het Peerd van Ome Loeks (eigen silhouet): op Wikidata-nummer of naam. */
 export const isPeerd = (a) => a.qid === PEERD_QID || /peerd van ome loeks/i.test(a.name ?? '');
 
-/** Beelden met een eigen silhouet: naam of Wikidata-nummer → vorm (Aletta Jacobs, Carl von Rabenhaupt, Meeuw, Veulen, Wuivend Riet). */
+/** Beelden met een eigen silhouet: naam of Wikidata-nummer → vorm (Aletta Jacobs, Carl von Rabenhaupt, Meeuw, Veulen, Wuivend Riet, Sint-Joris). */
 const SIGNATURE = [
   ['aletta', /aletta jacobs/i, null],
   ['rabenhaupt', /rabenhaupt/i, null],
   ['meeuw', /^meeuw$/i, 'Q83969202'],
   ['veulen', /^veulen$/i, 'Q2326399'],
   ['riet', /wuivend riet/i, null],
+  ['joris', /sint[- ]joris/i, 'Q2037101'],
 ];
 export function signatureShape(a) {
   for (const [shape, re, q] of SIGNATURE) if (re.test(a.name ?? '') || (q && a.qid === q)) return shape;
@@ -83,7 +84,7 @@ export function artShape(a) {
   return a.type === 'mosaic' || a.type === 'mural' ? 'plate' : a.type;
 }
 
-/** Materiaalkleur: 'brons' | 'steen' | 'cortenstaal' (uit OSM `material`, anders volgens soort). */
+/** Materiaalkleur: 'brons' | 'steen' | 'cortenstaal' | 'koper' (patina) (uit OSM `material`, anders volgens soort). */
 export function artMaterial(a) {
   const m = String(a.material ?? '').toLowerCase();
   if (/bronze|brons|messing|brass|copper/.test(m)) return 'brons';
@@ -91,6 +92,7 @@ export function artMaterial(a) {
   if (/steel|iron|metal|glass/.test(m)) return 'cortenstaal';
   const sig = signatureShape(a);
   if (sig === 'riet') return 'cortenstaal';
+  if (sig === 'joris') return 'koper'; // bronzen Joris met groene patina
   if (sig || isPeerd(a)) return 'brons';
   return a.type === 'statue' || a.type === 'bust' ? 'brons' : a.type === 'installation' ? 'cortenstaal' : 'steen';
 }
@@ -125,4 +127,30 @@ export function placeArtworks(list, placer) {
     out.push({ ...a, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, rot: Math.round(rot * 100) / 100 });
   }
   return out;
+}
+
+/** Schaal van een kunstwerk: abstracte beelden en het riet volgen de OSM-`sz` (0,8..1,8 × ), de rest 1. */
+export function artScale(shape, a) {
+  return a.sz && (shape === 'sculpture' || shape === 'riet') ? Math.min(1.8, Math.max(0.8, a.sz / 3.5)) : 1;
+}
+
+/**
+ * Botsvlak (lokaal, voor de rotatie) naar de werkelijke voet van het beeld: [halve breedte x, halve diepte z, middelpunt x, middelpunt z].
+ * Maten uit lib/kunstModels.js; abstracte beelden per variant (0..2) en geschaald met `k`.
+ */
+export function artCollision(shape, variant = 0, k = 1) {
+  const v = Math.floor(variant * 3);
+  switch (shape) {
+    case 'rabenhaupt': return [0.65, 0.65, 0, 0];           // plint 1,3 × 1,3
+    case 'peerd': return [1.0, 2.0, 0.35, 0.3];             // plint 2 × 4, verschoven naar de man toe
+    case 'joris': return [2.4, 0.7, 0, 0];                  // blok 4,8 × 1,4
+    case 'riet': return [0.7 * k, 0.7 * k, 0, 0];           // voet 1,4 × 1,4 (met schaal)
+    case 'veulen': return [0.55, 0.9, 0, 0];
+    case 'aletta': return [0.38, 0.38, 0, 0];
+    case 'meeuw': case 'bust': return [0.35, 0.35, 0, 0];
+    case 'statue': return [0.48, 0.48, 0, 0];
+    case 'plate': return [1.5, 0.3, 0, 0];
+    case 'installation': return [1.3, 0.3, 0, 0];
+    default: return v === 1 ? [0.62 * k, 0.62 * k, 0, 0] : [0.55 * k, 0.55 * k, 0, 0]; // sculpture: ring / voet
+  }
 }
