@@ -1,0 +1,1500 @@
+{
+ "v": 1,
+ "straat": "Poelestraat",
+ "bron": "BAG/OSM/RCE + Mapillary (CC BY-SA 4.0): alleen afgeleide feiten",
+ "panden": {
+  "0014100010934619": {
+   "adres": "Poelestraat 54, 56a",
+   "materiaal": "pleister",
+   "kleur": "#d6ccb4",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.8,
+    "goot": 9.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "RCE 18667: woonhuis met verdieping onder zadeldak met voorschild, omlijste ingang, zesruitsvensters, kroonlijst met bloklijst"
+   ],
+   "bronnen": [
+    "rce:18667",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010913564": {
+   "adres": "Poelestraat 49, 49a, 51",
+   "materiaal": "baksteen",
+   "kleur": "#563830",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "pui": "horeca",
+   "top": "plat",
+   "maten": {
+    "breedte": 7.4,
+    "goot": 10.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Capadocië",
+    "kind": "fast_food"
+   },
+   "details": [
+    "geschat uit bouwjaar 1915, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010944425": {
+   "adres": "Poelestraat 50, 50a, 52",
+   "materiaal": "pleister",
+   "kleur": "#d8cfb8",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 11.4,
+    "goot": 9.9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "We Love Hair Groningen",
+    "kind": "hairdresser"
+   },
+   "details": [
+    "geschat uit bouwjaar 1650, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010917974": {
+   "adres": "Poelestraat 47, 47a",
+   "materiaal": "baksteen",
+   "kleur": "#664031",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.4,
+    "goot": 10.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Avondwinkel Saraff",
+    "kind": "convenience"
+   },
+   "details": [
+    "geschat uit bouwjaar 1400, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010923270": {
+   "adres": "Poelestraat 45, 45-1, 45-11, 45-12, 45-13, 45-14, 45-15, 45-16, 45-17, 45-18, 45-19, 45-2, 45-3, 45-4, 45-6, 45-7, 45a, 45b",
+   "materiaal": "baksteen",
+   "kleur": "#664031",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.2,
+    "goot": 9.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Blitzz",
+    "kind": "tattoo"
+   },
+   "details": [
+    "geschat uit bouwjaar 1650, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010934620": {
+   "adres": "Gedempte Kattendiep 17b; Poelestraat 48, 48a, 48b, 48c, 48d, 48e, 48f, 48g, 48h, 48k, 48m, 48n, 48p, 48r, 48s, 48t",
+   "materiaal": "baksteen",
+   "kleur": "#7a4a3a",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 13.2,
+    "goot": 14.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "De Pizzabakkers",
+    "kind": "restaurant"
+   },
+   "details": [
+    "geschat uit bouwjaar 1650, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010958769": {
+   "adres": "Poelestraat 43, 43a, 45-5",
+   "materiaal": "baksteen",
+   "kleur": "#563830",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "pui": "woon",
+   "top": "plat",
+   "maten": {
+    "breedte": 6.5,
+    "goot": 3.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "geschat uit bouwjaar 1915, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010958701": {
+   "adres": "Poelestraat 44, 44a",
+   "materiaal": "baksteen",
+   "kleur": "#7a4a3a",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.5,
+    "goot": 6.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "geschat uit bouwjaar 1650, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010941775": {
+   "adres": "Poelestraat 39c, 41a",
+   "materiaal": "baksteen",
+   "kleur": "#8a4a38",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.7,
+    "goot": 12,
+    "bron": "BAG"
+   },
+   "details": [
+    "geschat uit bouwjaar 1850, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010958768": {
+   "adres": "Achter de Muur 10-30; Poelestraat 39, 39a, 39b, 39b-1",
+   "materiaal": "baksteen",
+   "kleur": "#7a4a3a",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.1,
+    "goot": 6.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "5 Smaken",
+    "kind": "restaurant"
+   },
+   "details": [
+    "geschat uit bouwjaar 1650, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010933685": {
+   "adres": "Poelestraat 40, 40a; Schoolstraat 1b",
+   "materiaal": "pleister",
+   "kleur": "#e0d8c2",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 16.5,
+    "goot": 10.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Fette Fietsen",
+    "kind": "bicycle"
+   },
+   "details": [
+    "geschat uit bouwjaar 1863, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010941774": {
+   "adres": "Achter de Muur 2, 4; Poelestraat 37",
+   "materiaal": "baksteen",
+   "kleur": "#7a4a3a",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 12,
+    "goot": 12,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Bess",
+    "kind": "clothes"
+   },
+   "details": [
+    "RCE 454134",
+    "geschat uit bouwjaar 1500, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "rce:454134",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010906523": {
+   "adres": "Poelestraat 38-1; Schoolstraat 1, 1a, 3",
+   "materiaal": "pleister",
+   "kleur": "#cbc2a8",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 8.5,
+    "goot": 11.5,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Bouwman Curiosa",
+    "kind": "antiques"
+   },
+   "details": [
+    "geschat uit bouwjaar 1650, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010946346": {
+   "adres": "Poelestraat 35, 35a, 35b",
+   "materiaal": "baksteen",
+   "kleur": "#563830",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "pui": "horeca",
+   "top": "plat",
+   "maten": {
+    "breedte": 7.7,
+    "goot": 12.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Stadtlander",
+    "kind": "cafe"
+   },
+   "details": [
+    "geschat uit bouwjaar 1915, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010953134": {
+   "adres": "Schoolstraat 2a, 2b",
+   "materiaal": "pleister",
+   "kleur": "#d9bb62",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "woon",
+   "top": "lijst",
+   "voorzijde": "Schoolstraat",
+   "maten": {
+    "breedte": 9.2,
+    "goot": 12.6,
+    "bron": "BAG"
+   },
+   "details": [
+    "RCE 486313: hoekpand Schoolstraat, geheel gepleisterd met schijnvoegen, rondgezette vensters met stuc kuiven, kroonlijst met rijke consoles; gele gevel op Mapillary-beeld (koppeling onzeker)"
+   ],
+   "bronnen": [
+    "rce:486313",
+    "bag",
+    "mapillary:214096043476096"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010909217": {
+   "adres": "Poelestraat 33, 33a-1, 33a-10, 33a-11, 33a-12, 33a-13, 33a-2, 33a-3, 33a-5, 33a-6, 33a-7, 33a-8, 33a-9",
+   "materiaal": "pleister",
+   "kleur": "#8c808a",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "horeca",
+   "top": "lijst",
+   "accent": "#e3d9c0",
+   "raam": "rond",
+   "puivorm": "groot",
+   "luifel": {
+    "kleur": "#1c1a1a",
+    "type": "luifel"
+   },
+   "maten": {
+    "breedte": 8.4,
+    "goot": 13.6,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "The Blokes",
+    "kind": "restaurant",
+    "bg": "#1b1b1b",
+    "fg": "#e8e0d0",
+    "vorm": "plat"
+   },
+   "details": [
+    "grijs-lila gevel met witte boogvensters met goudkleurige sierlijsten, zwarte horecapui met terras en Heineken-parasols (Mapillary-labels lopen door elkaar: koppeling aan Blokes via zichtbaar opschrift)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm",
+    "mapillary:230523362182091",
+    "mapillary:493085155148546"
+   ],
+   "est": [
+    "kozijn",
+    "stijl"
+   ]
+  },
+  "0014100010913559": {
+   "adres": "Poelestraat 31, 31a, 31b, 31c, 31d, 31e, 31f, 31g, 31h",
+   "materiaal": "baksteen",
+   "kleur": "#6b3a30",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.6,
+    "goot": 12.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Gusto",
+    "kind": "pub"
+   },
+   "details": [
+    "donkerrode baksteen met witte vensters naast The Blokes (koppeling onzeker)"
+   ],
+   "bronnen": [
+    "mapillary:493085155148546",
+    "bag",
+    "osm",
+    "mapillary:230523362182091"
+   ],
+   "est": [
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010916153": {
+   "adres": "Poelestraat 38, 38b, 38b-1, 38b-2, 38c, 38c-1, 38c-2, 38d, 38e, 38f, 38g",
+   "materiaal": "baksteen",
+   "kleur": "#7a4034",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "modern",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.8,
+    "goot": 13.5,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Turkse bakkerij en levensmiddelen",
+    "kind": "convenience"
+   },
+   "details": [
+    "noordwand bij Schoolstraat; kleur geschat"
+   ],
+   "bronnen": [
+    "mapillary:484445919471286",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010956005": {
+   "adres": "Poelestraat 29",
+   "materiaal": "baksteen",
+   "kleur": "#6d3d30",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "pui": "horeca",
+   "top": "lijst",
+   "accent": "#d6cdb5",
+   "maten": {
+    "breedte": 6.1,
+    "goot": 6.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Twister",
+    "kind": "bar"
+   },
+   "details": [
+    "RCE 18664: onderkelderd pand, kroonlijst met vier grote gesneden consoles en tympaan met arend, natuurstenen kantblokken"
+   ],
+   "bronnen": [
+    "mapillary:230523362182091",
+    "rce:18664",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010920520": {
+   "adres": "Nieuwe Markt 23",
+   "materiaal": "baksteen",
+   "kleur": "#664031",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 7.8,
+    "goot": 11.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "geschat uit bouwjaar 1500, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "mapillary:484445919471286",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010937319": {
+   "adres": "Poelestraat 27, 27a",
+   "materiaal": "baksteen",
+   "kleur": "#563830",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "pui": "horeca",
+   "top": "plat",
+   "maten": {
+    "breedte": 6,
+    "goot": 9.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "De Brouwerij",
+    "kind": "bar"
+   },
+   "details": [
+    "geschat uit bouwjaar 1915, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "mapillary:230523362182091",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010930263": {
+   "adres": "Poelestraat 34",
+   "materiaal": "baksteen",
+   "kleur": "#6a3328",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "horeca",
+   "top": "lijst",
+   "lagen": 3,
+   "luifel": {
+    "kleur": "#8a6a2a",
+    "type": "luifel"
+   },
+   "maten": {
+    "breedte": 5.3,
+    "goot": 10.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Time-Out",
+    "kind": "cafe"
+   },
+   "details": [
+    "donkerrode baksteen, rood bord boven de pui met gele luifel op de eerste verdieping (Time-Out)"
+   ],
+   "bronnen": [
+    "mapillary:214096043476096",
+    "mapillary:484445919471286",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010956004": {
+   "materiaal": "pleister",
+   "kleur": "#d8cfb8",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.9,
+    "goot": 10.2,
+    "bron": "BAG"
+   },
+   "details": [
+    "geschat uit bouwjaar 1550, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "mapillary:230523362182091",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010934632": {
+   "adres": "Nieuwe Markt 9",
+   "materiaal": "pleister",
+   "kleur": "#efece4",
+   "kozijn": "donker",
+   "stijl": "S03",
+   "pui": "horeca",
+   "top": "lijst",
+   "lagen": 4,
+   "assen": 4,
+   "puivorm": "groot",
+   "luifel": {
+    "kleur": "#b8403a",
+    "streep": "#f2eee6",
+    "type": "zonnescherm"
+   },
+   "maten": {
+    "breedte": 8.8,
+    "goot": 11.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Blue Bananas",
+    "kind": "restaurant"
+   },
+   "details": [
+    "wit gepleisterd pand, rood-wit gestreepte zonneschermen boven de ramen, grote grijze luifel en terras op de begane grond (zichtbaar opschrift het Concerthuis; OSM: Blue Bananas)"
+   ],
+   "bronnen": [
+    "mapillary:484445919471286",
+    "mapillary:2861324880773367",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010925594": {
+   "adres": "Poelestraat 28, 28a",
+   "materiaal": "pleister",
+   "kleur": "#cfc8b4",
+   "kozijn": "donker",
+   "stijl": "S03",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 3.8,
+    "goot": 10.2,
+    "bron": "BAG"
+   },
+   "details": [
+    "lager grijs-crème pand links van het Concerthuis met donkere pui"
+   ],
+   "bronnen": [
+    "mapillary:484445919471286",
+    "mapillary:2861324880773367",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010916214": {
+   "adres": "Poelestraat 23, 23a, 23b, 23c, 23d, 23e, 23f",
+   "materiaal": "baksteen",
+   "kleur": "#93503c",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 9.4,
+    "goot": 11.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "City Vintage",
+    "kind": "antiques"
+   },
+   "details": [
+    "geschat uit bouwjaar 1877, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010938855": {
+   "adres": "Poelestraat 26a, 28-2; Nieuwe Markt 15c, 15d, 15e, 15f",
+   "materiaal": "pleister",
+   "kleur": "#d8d0bc",
+   "kozijn": "donker",
+   "stijl": "S03",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 4.6,
+    "goot": 10.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "crème pand met donkere pui aan de Nieuwe Markt-zijde"
+   ],
+   "bronnen": [
+    "mapillary:335882401224404",
+    "mapillary:2861324880773367",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010956012": {
+   "adres": "Poelestraat 21",
+   "materiaal": "pleister",
+   "kleur": "#cbc2a8",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 8,
+    "goot": 9.1,
+    "bron": "BAG"
+   },
+   "details": [
+    "geschat uit bouwjaar 1450, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010920519": {
+   "adres": "Poelestraat 24, 24a, 24b, 24c, 24d, 24f, 24g; Bloemstraat 10b",
+   "materiaal": "natuursteen",
+   "kleur": "#d6c78a",
+   "kozijn": "donker",
+   "stijl": "S08",
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 6,
+    "goot": 10.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "groot geel-beige geglazuurd tegelpand met brede verticale glaspartijen (jaren 60-70); koppeling aan dit pand onzeker"
+   ],
+   "bronnen": [
+    "mapillary:479832816672189",
+    "mapillary:218163613117825",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010930327": {
+   "adres": "Poelestraat 19, 19a",
+   "materiaal": "pleister",
+   "kleur": "#d8d0b8",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 4,
+    "goot": 10.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Foto Sipkes",
+    "kind": "photo"
+   },
+   "details": [
+    "fotozaak (Sipkes): rood reclamebord met lichtkast boven de etalage, rood-groen uithangbord"
+   ],
+   "bronnen": [
+    "bag",
+    "osm",
+    "mapillary:335882401224404"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010930264": {
+   "adres": "Poelestraat 22",
+   "materiaal": "baksteen",
+   "kleur": "#6a4034",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "pui": "horeca",
+   "top": "plat",
+   "maten": {
+    "breedte": 5.7,
+    "goot": 10.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Bar Players",
+    "kind": "pub"
+   },
+   "details": [
+    "geschat uit bouwjaar 1915, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010948883": {
+   "adres": "Poelestraat 20",
+   "materiaal": "pleister",
+   "kleur": "#ece6d6",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "pui": "horeca",
+   "top": "lijst",
+   "accent": "#1f6a52",
+   "lagen": 3,
+   "luifel": {
+    "kleur": "#2c5f9a",
+    "type": "luifel"
+   },
+   "maten": {
+    "breedte": 6.7,
+    "goot": 11.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Klein Amsterdam",
+    "kind": "pub"
+   },
+   "details": [
+    "wit pand met brede witte kozijnen, blauwe luifel boven de pui, groene tegelband in de gevel (Klein Amsterdam)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm",
+    "mapillary:218163613117825"
+   ],
+   "est": [
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010923269": {
+   "adres": "Poelestraat 17, 17a",
+   "materiaal": "baksteen",
+   "kleur": "#7a4a3a",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.1,
+    "goot": 8.7,
+    "bron": "BAG"
+   },
+   "details": [
+    "RCE 486156",
+    "geschat uit bouwjaar 1600, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "rce:486156",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010923268": {
+   "adres": "Poelestraat 15",
+   "materiaal": "baksteen",
+   "kleur": "#6e4034",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "horeca",
+   "top": "lijst",
+   "lagen": 3,
+   "puibekleding": {
+    "kleur": "#4a2a22",
+    "materiaal": "hout"
+   },
+   "maten": {
+    "breedte": 6.6,
+    "goot": 10.5,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "'t Golden Fust",
+    "kind": "bar",
+    "bg": "#5c1a24",
+    "fg": "#d9b24a",
+    "vorm": "plat"
+   },
+   "details": [
+    "donkerbruine houten pui met crème omlijsting, dubbele deuren met roedes, gouden letters op wijnrood bord, tonnen voor de deur"
+   ],
+   "bronnen": [
+    "mapillary:1433145853693173",
+    "bag",
+    "osm",
+    "mapillary:479832816672189"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010941761": {
+   "adres": "Poelestraat 13, 13a",
+   "materiaal": "pleister",
+   "kleur": "#ddd0a4",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 7.4,
+    "goot": 10.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Jack's Casino",
+    "kind": "casino"
+   },
+   "details": [
+    "crème-gele gevel naast 't Golden Fust (koppeling onzeker)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm",
+    "mapillary:1433145853693173"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010948888": {
+   "adres": "Poelestraat 18, 22a",
+   "materiaal": "natuursteen",
+   "kleur": "#d9cfae",
+   "kozijn": "donker",
+   "stijl": "S07",
+   "pui": "modern",
+   "top": "plat",
+   "lagen": 3,
+   "maten": {
+    "breedte": 9.4,
+    "goot": 11.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Minna Foodclub",
+    "kind": "restaurant"
+   },
+   "details": [
+    "crème-beige gevel met grote donker omlijste ramen over de hele hoogte (voormalig Vapiano-pand, nu Minna Foodclub)"
+   ],
+   "bronnen": [
+    "mapillary:1126819687782619",
+    "bag",
+    "osm",
+    "mapillary:1433145853693173"
+   ],
+   "est": [
+    "materiaal",
+    "top"
+   ]
+  },
+  "0014100010941760": {
+   "adres": "Poelestraat 9-1, 11",
+   "materiaal": "baksteen",
+   "kleur": "#7a3a2c",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "horeca",
+   "top": "lijst",
+   "accent": "#d8c9a8",
+   "lagen": 3,
+   "assen": 3,
+   "maten": {
+    "breedte": 6.1,
+    "goot": 10,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Oblomov",
+    "kind": "pub",
+    "bg": "#1d1d1d",
+    "fg": "#e8e0c8",
+    "vorm": "letters"
+   },
+   "details": [
+    "RCE 486150 (1890): roodbruine baksteen, drie T-vensters met segmentbogen, rijk versierde pilasters van kunstzandsteen, mezzanine met zuiltjes, moderne pui"
+   ],
+   "bronnen": [
+    "rce:486150",
+    "bag",
+    "osm"
+   ],
+   "est": []
+  },
+  "0014100010920518": {
+   "adres": "Poelestraat 14, 14a",
+   "materiaal": "baksteen",
+   "kleur": "#84483a",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 8.3,
+    "goot": 12.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Wolter Wolthers",
+    "kind": "nightclub"
+   },
+   "details": [
+    "RCE 18666: blokvormig hoekpand, kroonlijst met gesneden consoles, hoog schilddak met twee hoekschoorstenen, 12-ruitsvensters"
+   ],
+   "bronnen": [
+    "rce:18666",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010906615": {
+   "adres": "Poelestraat 9, 9a",
+   "materiaal": "pleister",
+   "kleur": "#ece4d0",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "etalage",
+   "top": "lijst",
+   "lagen": 3,
+   "maten": {
+    "breedte": 5.8,
+    "goot": 9.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Day & Night Shop",
+    "kind": "convenience"
+   },
+   "details": [
+    "wit-crème gepleisterd pand met etalage (steiger/ladders op het beeld)"
+   ],
+   "bronnen": [
+    "mapillary:301328374832521",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010932094": {
+   "adres": "Poelestraat 7, 7a",
+   "materiaal": "pleister",
+   "kleur": "#e6d9a8",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "pui": "etalage",
+   "top": "lijst",
+   "erker": {
+    "laag": 1,
+    "hoogte": 2,
+    "pos": "midden",
+    "kleur": "#e6d9a8"
+   },
+   "maten": {
+    "breedte": 6.8,
+    "goot": 14.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "James Bonsack",
+    "kind": "tobacco"
+   },
+   "details": [
+    "hoog crème-geel pand met erker op de verdiepingen (koppeling aan dit pand onzeker, erker geschat)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm",
+    "mapillary:301328374832521"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "top",
+    "erker"
+   ]
+  },
+  "0014100010934708": {
+   "adres": "Poelestraat 5, 5a",
+   "materiaal": "baksteen",
+   "kleur": "#93503c",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 7,
+    "goot": 15,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Delishy",
+    "kind": "restaurant"
+   },
+   "details": [
+    "geschat uit bouwjaar 1903, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010934706": {
+   "adres": "Poelestraat 1; Oosterstraat 2",
+   "materiaal": "baksteen",
+   "kleur": "#7a3f33",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "etalage",
+   "top": "lijst",
+   "lagen": 4,
+   "maten": {
+    "breedte": 5.5,
+    "goot": 13.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Pearle",
+    "kind": "optician",
+    "bg": "#2aa7a0",
+    "fg": "#ffffff",
+    "vorm": "plat"
+   },
+   "details": [
+    "hoge roodbruine baksteengevel aan de Grote Markt-kant, turquoise Pearle-bord boven de etalage"
+   ],
+   "bronnen": [
+    "mapillary:305196691193025",
+    "bag",
+    "osm",
+    "mapillary:323720205932605",
+    "mapillary:801443857162593"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010927634": {
+   "adres": "Poelestraat 10, 10a, 10b, 12, 12a; Nieuwe Markt 7m, 7p",
+   "materiaal": "pleister",
+   "kleur": "#e6e0cc",
+   "kozijn": "donker",
+   "stijl": "S06",
+   "pui": "horeca",
+   "top": "plat",
+   "puivorm": "groot",
+   "balkon": {
+    "laag": 1,
+    "pos": "links",
+    "breedte": 1.6,
+    "diepte": 0.5,
+    "kleur": "#d8d2c0"
+   },
+   "maten": {
+    "breedte": 5.8,
+    "goot": 11.7,
+    "bron": "BAG"
+   },
+   "details": [
+    "RCE 486170: hotel Hofmann 1935 (Feberwee), Nieuw-Zakelijk, afgeronde hoektravee met brede boogvormige glaspui, doorlopende betonstroken, balkon boven de entree; op het beeld wit/crème (RCE: gele baksteen)"
+   ],
+   "bronnen": [
+    "mapillary:323720205932605",
+    "mapillary:801443857162593",
+    "rce:486170",
+    "bag"
+   ],
+   "est": [
+    "stijl",
+    "balkon"
+   ]
+  },
+  "0014100010934707": {
+   "adres": "Poelestraat 3, 3a",
+   "materiaal": "baksteen",
+   "kleur": "#6b3a30",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "pui": "horeca",
+   "top": "lijst",
+   "luifel": {
+    "kleur": "#1e1e20",
+    "type": "luifel"
+   },
+   "maten": {
+    "breedte": 8.6,
+    "goot": 15.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Döner Time",
+    "kind": "fast_food"
+   },
+   "details": [
+    "donkerrode baksteen met zwarte luifel; op het beeld hangt een Domino's-uithangbord (OSM: Döner Time)"
+   ],
+   "bronnen": [
+    "mapillary:305196691193025",
+    "bag",
+    "osm",
+    "mapillary:323720205932605",
+    "mapillary:801443857162593"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010958687": {
+   "adres": "Poelestraat 8, 8a; Naberstraat 31",
+   "materiaal": "pleister",
+   "kleur": "#d8d6d0",
+   "kozijn": "donker",
+   "stijl": "S07",
+   "pui": "modern",
+   "top": "plat",
+   "lagen": 3,
+   "puibekleding": {
+    "kleur": "#a8a8a4",
+    "materiaal": "natuursteen"
+   },
+   "maten": {
+    "breedte": 5.3,
+    "goot": 9.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "StadsGarderobe",
+    "kind": "cloakroom",
+    "bg": "#3a3a3c",
+    "fg": "#ff7a1a",
+    "vorm": "letters"
+   },
+   "details": [
+    "lichtgrijs gevelplaatwerk met donkere banden, moderne glazen pui met witte/oranje letters; bovenste verdieping bruinrode baksteen; zandstenen topgevel aan de Nieuwe Markt-kant (RCE 18665)"
+   ],
+   "bronnen": [
+    "mapillary:683767382323876",
+    "mapillary:1215882922539970",
+    "rce:18665",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "top"
+   ]
+  }
+ }
+}

@@ -1,0 +1,795 @@
+{
+ "v": 1,
+ "straat": "Peperstraat",
+ "bron": "BAG/OSM/RCE + Mapillary (CC BY-SA 4.0): alleen afgeleide feiten",
+ "panden": {
+  "0014100010941771": {
+   "adres": "Peperstraat 2",
+   "materiaal": "pleister",
+   "kleur": "#eae6da",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 7.7,
+    "goot": 8.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "wit gepleisterd pand aan het begin van de steeg, grote gele roldeur ernaast"
+   ],
+   "bronnen": [
+    "mapillary:298411785102145",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010923266": {
+   "adres": "Peperstraat 7, 7a, 7b",
+   "materiaal": "baksteen",
+   "kleur": "#7a3a30",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "pui": "horeca",
+   "top": "lijst",
+   "lagen": 3,
+   "maten": {
+    "breedte": 8.8,
+    "goot": 10.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Het Feest",
+    "kind": "bar",
+    "bg": "#8e1f1f",
+    "fg": "#f2e6c0",
+    "vorm": "letters"
+   },
+   "details": [
+    "rode baksteen met grote boogramen met witte roeden, rode dubbele deur met witte panelen en rood uithangbord"
+   ],
+   "bronnen": [
+    "mapillary:298411785102145",
+    "bag",
+    "osm",
+    "mapillary:1951299588379701"
+   ],
+   "est": [
+    "top"
+   ]
+  },
+  "0014100010916215": {
+   "adres": "Peperstraat 9, 9a, 9b, 9c",
+   "materiaal": "baksteen",
+   "kleur": "#26262a",
+   "kozijn": "donker",
+   "stijl": "S04",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.8,
+    "goot": 9.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Chupitos",
+    "kind": "cafe"
+   },
+   "details": [
+    "zwart geschilderde gevel en zwarte horecapui met lantaarn, Heineken-bord"
+   ],
+   "bronnen": [
+    "mapillary:1951299588379701",
+    "bag",
+    "osm",
+    "mapillary:908438439947958",
+    "mapillary:906937093489795"
+   ],
+   "est": [
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010927725": {
+   "adres": "Peperstraat 4",
+   "materiaal": "pleister",
+   "kleur": "#efece4",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 13.5,
+    "goot": 9.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Shooters",
+    "kind": "bar",
+    "bg": "#1f5a35",
+    "fg": "#ffffff",
+    "vorm": "uithang"
+   },
+   "details": [
+    "wit geschilderd pand met rond groen uithangbord, witte dubbele deuren"
+   ],
+   "bronnen": [
+    "bag",
+    "osm",
+    "mapillary:906937093489795",
+    "mapillary:1364990990550719"
+   ],
+   "est": [
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010906612": {
+   "adres": "Peperstraat 11",
+   "materiaal": "pleister",
+   "kleur": "#ece7da",
+   "kozijn": "geel",
+   "stijl": "S03",
+   "pui": "horeca",
+   "top": "lijst",
+   "accent": "#e8d88a",
+   "lagen": 3,
+   "assen": 3,
+   "puibekleding": {
+    "kleur": "#1c2540",
+    "materiaal": "pleister"
+   },
+   "maten": {
+    "breedte": 8.3,
+    "goot": 9.2,
+    "bron": "BAG"
+   },
+   "details": [
+    "RCE 18657: 18e-eeuwse kroonlijst met gesneden consoles, omlijste ingang, zesruitsvensters; witte gevel met gele raamomlijstingen, donkerblauwe plint, rond Warsteiner-bord"
+   ],
+   "bronnen": [
+    "mapillary:908438439947958",
+    "mapillary:906937093489795",
+    "rce:18657",
+    "bag",
+    "mapillary:1364990990550719"
+   ],
+   "est": [
+    "pui"
+   ]
+  },
+  "0014100010909214": {
+   "adres": "Peperstraat 8, 8a",
+   "materiaal": "pleister",
+   "kleur": "#ece6d8",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "horeca",
+   "top": "lijst",
+   "accent": "#e8a020",
+   "luifel": {
+    "kleur": "#7a1f1c",
+    "type": "luifel"
+   },
+   "puibekleding": {
+    "kleur": "#e8a020",
+    "materiaal": "pleister"
+   },
+   "maten": {
+    "breedte": 6.9,
+    "goot": 10.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Caïro grillroom",
+    "kind": "restaurant"
+   },
+   "details": [
+    "grillroom: oranje-gele pui met rode deur en lijsten, wijnrode luifel, zwarte plint; bovengevel wit"
+   ],
+   "bronnen": [
+    "bag",
+    "osm",
+    "mapillary:1364990990550719",
+    "mapillary:2675930595986876"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010906533": {
+   "adres": "Peperstraat 15",
+   "materiaal": "pleister",
+   "kleur": "#d9d2c0",
+   "kozijn": "creme",
+   "stijl": "S03",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.9,
+    "goot": 8.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Donovan's",
+    "kind": "nightclub"
+   },
+   "details": [
+    "RCE 18659: zadeldak met voorschild, forse geblokte kroonlijst, omlijste ingang, zesruitsvensters (kleur geschat; zwarte poort ernaast)"
+   ],
+   "bronnen": [
+    "mapillary:1364990990550719",
+    "mapillary:2675930595986876",
+    "rce:18659",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010909215": {
+   "adres": "Peperstraat 10, 10a, 10b",
+   "materiaal": "baksteen",
+   "kleur": "#5e3a30",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "pui": "horeca",
+   "top": "plat",
+   "maten": {
+    "breedte": 7.2,
+    "goot": 11,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Karaokebar Sing Along",
+    "kind": "bar"
+   },
+   "details": [
+    "geschat uit bouwjaar 1915, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010909219": {
+   "adres": "Peperstraat 17; Papengang 52, 58a, 62, 64",
+   "materiaal": "baksteen",
+   "kleur": "#6a4034",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "pui": "horeca",
+   "top": "plat",
+   "maten": {
+    "breedte": 12.8,
+    "goot": 10.6,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Club Bordeaux",
+    "kind": "nightclub"
+   },
+   "details": [
+    "geschat uit bouwjaar 1940, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010906613": {
+   "adres": "Peperstraat 8-2, 12, 12a, 12b, 12c, 12d, 12e, 12f; Poelestraat 35-10, 35-11, 35-13, 35-14, 35-15, 35-16, 35-17, 35-18, 35-19, 35-20, 35-21, 35-22, 35-23, 35-24, 35-25, 35-26, 35-27, 35-28, 35-29, 35-8, 35-9",
+   "materiaal": "baksteen",
+   "kleur": "#563830",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "pui": "horeca",
+   "top": "plat",
+   "maten": {
+    "breedte": 7.6,
+    "goot": 15.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "'t Pakhuis",
+    "kind": "bar"
+   },
+   "details": [
+    "geschat uit bouwjaar 1915, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010956008": {
+   "adres": "Peperstraat 19",
+   "materiaal": "pleister",
+   "kleur": "#d8cfb8",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.9,
+    "goot": 12.1,
+    "bron": "BAG"
+   },
+   "details": [
+    "RCE 18660",
+    "geschat uit bouwjaar 1550, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "rce:18660",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010932660": {
+   "adres": "Peperstraat 14; Poelestraat 35-3b4, 35-3c4, 35-3c5, 35-3c6, 35-3d4, 35-3e4, 35-3e5, 35-3e6",
+   "materiaal": "pleister",
+   "kleur": "#d8cfb8",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 7.1,
+    "goot": 11.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "RCE 18658",
+    "geschat uit bouwjaar 1450, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "rce:18658",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010909216": {
+   "adres": "Peperstraat 21",
+   "materiaal": "pleister",
+   "kleur": "#cbc2a8",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.6,
+    "goot": 10.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "A.S.V. Dizkartes",
+    "kind": "social_centre"
+   },
+   "details": [
+    "RCE 18662",
+    "geschat uit bouwjaar 1600, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "rce:18662",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010934704": {
+   "adres": "Peperstraat 23",
+   "materiaal": "baksteen",
+   "kleur": "#563830",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "pui": "horeca",
+   "top": "plat",
+   "maten": {
+    "breedte": 6.5,
+    "goot": 12.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Bites & Beats",
+    "kind": "bar"
+   },
+   "details": [
+    "geschat uit bouwjaar 1915, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010913565": {
+   "adres": "Peperstraat 16, 16a, 16b, 16c, 16d; Poelestraat 35-3d2, 35-3d3, 35-3e3, 35-4d, 35-4e",
+   "materiaal": "baksteen",
+   "kleur": "#6a4034",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "pui": "horeca",
+   "top": "plat",
+   "maten": {
+    "breedte": 11.2,
+    "goot": 7.5,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Streetlife",
+    "kind": "pub"
+   },
+   "details": [
+    "geschat uit bouwjaar 1910, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010923267": {
+   "adres": "Peperstraat 18, 18a, 18b, 18c",
+   "materiaal": "baksteen",
+   "kleur": "#7f4636",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 8.2,
+    "goot": 9.1,
+    "bron": "BAG"
+   },
+   "details": [
+    "geschat uit bouwjaar 1880, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010941772": {
+   "adres": "Peperstraat 25, 25a",
+   "materiaal": "pleister",
+   "kleur": "#d8cdb0",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.3,
+    "goot": 9.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Dorst!?",
+    "kind": "bar"
+   },
+   "details": [
+    "geschat uit bouwjaar 1875, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010913561": {
+   "adres": "Peperstraat 27",
+   "materiaal": "pleister",
+   "kleur": "#d9d0b6",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 7,
+    "goot": 9.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Pitchers Bar",
+    "kind": "nightclub"
+   },
+   "details": [
+    "RCE 18663",
+    "geschat uit bouwjaar 1750, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "rce:18663",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010956007": {
+   "adres": "Peperstraat 20",
+   "materiaal": "pleister",
+   "kleur": "#e2ddd0",
+   "kozijn": "donker",
+   "stijl": "S02",
+   "pui": "woon",
+   "top": "trap",
+   "maten": {
+    "breedte": 8.7,
+    "goot": 9.6,
+    "bron": "BAG"
+   },
+   "details": [
+    "RCE H 1416: Pepergasthuis, gepleisterde topgevel aan de Peperstraat, ingangspoortje 1640 (rode baksteen met zandstenen sierwerk, houten boogdeur) met bekroning 1743",
+    "RCE 18661"
+   ],
+   "bronnen": [
+    "rce:18661",
+    "bag",
+    "mapillary:928079971259203",
+    "mapillary:1607948659396688"
+   ],
+   "est": [
+    "kleur",
+    "kozijn",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010906611": {
+   "adres": "Peperstraat 29, 29a, 29b, 29c, 29d",
+   "materiaal": "baksteen",
+   "kleur": "#5a2a2c",
+   "kozijn": "donker",
+   "stijl": "S05",
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 8.3,
+    "goot": 13.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Copas",
+    "kind": "nightclub"
+   },
+   "details": [
+    "donkerrode hoge baksteengevel met affiches (Copas)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm",
+    "mapillary:928079971259203",
+    "mapillary:1607948659396688"
+   ],
+   "est": [
+    "kleur",
+    "kozijn",
+    "stijl",
+    "top"
+   ]
+  },
+  "0014100010913562": {
+   "adres": "Peperstraat 31, 31a",
+   "materiaal": "pleister",
+   "kleur": "#ece8de",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "pui": "horeca",
+   "top": "lijst",
+   "accent": "#3fb6b0",
+   "lagen": 3,
+   "puibekleding": {
+    "kleur": "#1c2f5a",
+    "materiaal": "pleister"
+   },
+   "maten": {
+    "breedte": 9.2,
+    "goot": 9.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Sunny Beach",
+    "kind": "bar",
+    "bg": "#1b4f8a",
+    "fg": "#ffffff",
+    "vorm": "plat"
+   },
+   "details": [
+    "wit pand met turquoise band, donkerblauwe plint en hoge boogramen, affiche en uithangbord Sunny Beach"
+   ],
+   "bronnen": [
+    "bag",
+    "osm",
+    "mapillary:928079971259203",
+    "mapillary:1607948659396688"
+   ],
+   "est": [
+    "stijl",
+    "top",
+    "lagen"
+   ]
+  },
+  "0014100010916213": {
+   "adres": "Peperstraat 33, 35, 35-1, 35a, 35b, 35c, 35d",
+   "materiaal": "pleister",
+   "kleur": "#e0d8c2",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 13.1,
+    "goot": 11.2,
+    "bron": "BAG"
+   },
+   "details": [
+    "geschat uit bouwjaar 1899, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010951589": {
+   "adres": "Peperstraat 22-1, 22-10, 22-11, 22-12, 22-13, 22-14, 22-15, 22-16, 22-17, 22-18, 22-19, 22-2, 22-20, 22-21, 22-22, 22-23, 22-24, 22-25, 22-26, 22-27, 22-28, 22-29, 22-3, 22-4, 22-5, 22-6, 22-7, 22-8, 22-9; Poelestraat 39d",
+   "materiaal": "pleister",
+   "kleur": "#e6e2d8",
+   "kozijn": "donker",
+   "stijl": "S02",
+   "pui": "pakhuis",
+   "top": "plat",
+   "maten": {
+    "breedte": 36.5,
+    "goot": 9.3,
+    "bron": "BAG"
+   },
+   "details": [
+    "lange gepleisterde bijgebouwen van het Pepergasthuis, rood pannendak, groot vierkant raam met donkere stijlen"
+   ],
+   "bronnen": [
+    "mapillary:928079971259203",
+    "mapillary:1607948659396688",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010948968": {
+   "adres": "Kleine Peperstraat 12-aa, 14; Peperstraat 37, 39, 39a",
+   "materiaal": "pleister",
+   "kleur": "#d6cfbf",
+   "kozijn": "donker",
+   "stijl": "S07",
+   "pui": "etalage",
+   "top": "plat",
+   "maten": {
+    "breedte": 9.1,
+    "goot": 6.2,
+    "bron": "BAG"
+   },
+   "details": [
+    "geschat uit bouwjaar 1954, OSM-soort en BAG-maten (geen beeld bekeken)"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "pui",
+    "top"
+   ]
+  }
+ }
+}
