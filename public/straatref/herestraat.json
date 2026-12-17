@@ -1,0 +1,101 @@
+{
+ "v": 1,
+ "straat": "Herestraat",
+ "bron": "Afgeleid uit Mapillary-straatbeelden (CC BY-SA 4.0), Wikimedia Commons-foto's (CC BY/BY-SA), RCE-monumentenregister (omschrijvingen), OSM en BAG: alleen feiten, geen beeldmateriaal. Het voetgangersdeel Grote Markt-Gedempte Zuiderdiep heeft (nog) geen Mapillary-dekking: daar komen de feiten uit het RCE-register en zijn kleuren geschat (est). Bronnenindex: docs/straatref/herestraat.md",
+ "panden": {
+  "0014100010916228": {
+   "adres": "Herestraat 1", "materiaal": "pleister", "kleur": "#e8e0cc", "kozijn": "wit", "stijl": "S03", "lagen": 3, "assen": 5, "raam": "recht",
+   "pui": "etalage", "top": "lijst", "luifel": null,
+   "maten": { "breedte": 14.8, "goot": 16.1, "bron": "BAG" },
+   "details": ["classicistisch fourniturenmagazijn (1865), rijk stucwerk, gebosseerde hoeken", "4,5 m hoge houten winkelpui (1891) met portiek in het midden", "erker met balustrade op de eerste verdieping", "uitkragende bakgoot op consoles, houten balustrade erboven"],
+   "bronnen": ["rce:485759", "bag", "osm"], "est": ["kleur", "kozijn"]
+  },
+  "0014100010958780": {
+   "adres": "Herestraat 5-7", "pui": "etalage", "kozijn": "bruin",
+   "maten": { "breedte": 3.2, "goot": 17.3, "bron": "BAG" },
+   "details": ["mahoniehouten winkelpui (1912, J.L. van Wissen) met gebogen etalageruiten en messing roeden", "naambalk in beschilderd glas: zwart met gouden letters", "hoek met de doorgang Koude Gat naar de Vismarkt"],
+   "bronnen": ["rce:485767", "bag", "osm"], "est": []
+  },
+  "0014100010906544": {
+   "adres": "Herestraat 13", "materiaal": "baksteen", "kleur": "#7a3d2c", "accent": "#d8cfba", "stijl": "S01", "top": "punt", "pui": "modern",
+   "maten": { "breedte": 5.6, "goot": 10.2, "bron": "BAG" },
+   "details": ["vroeg-17e-eeuwse gevel, afgeknotte top", "natuurstenen banden en ontlastingsbogen boven de vensters"],
+   "bronnen": ["rce:18497", "bag", "osm"], "est": ["kleur", "accent", "pui"]
+  },
+  "0014100010955946": {
+   "adres": "Herestraat 26", "materiaal": "pleister", "kleur": "#e9e1cf", "kozijn": "wit", "stijl": "S04", "lagen": 3, "assen": 3, "raam": "recht",
+   "pui": "modern", "top": "lijst",
+   "maten": { "breedte": 6.4, "goot": 8.9, "bron": "BAG" },
+   "details": ["eclectische lijstgevel, voormalig Café Suisse (1893, P.M.A. Huurman)", "segmentvormig balkon met smeedijzeren hek voor de middentravee", "Serliana-omlijsting, putti in het tympaan, kroonlijst met bakgoot"],
+   "bronnen": ["rce:485779", "bag", "osm"], "est": ["kleur", "materiaal", "kozijn"]
+  },
+  "0014100010955947": {
+   "adres": "Herestraat 28", "materiaal": "baksteen", "kleur": "#874431", "accent": "#d8cfba", "kozijn": "wit", "stijl": "S02", "lagen": 2, "top": "lijst", "pui": "modern",
+   "maten": { "breedte": 4.2, "goot": 10.9, "bron": "BAG" },
+   "details": ["gootlijst met gebeeldhouwde consoles, natuurstenen banden, festoenen onder de vensters (1649)", "vormt een geheel met nr. 30"],
+   "bronnen": ["rce:18498", "bag", "osm"], "est": ["kleur", "kozijn", "lagen", "pui"]
+  },
+  "0014100010927660": {
+   "adres": "Herestraat 30", "materiaal": "baksteen", "kleur": "#874431", "accent": "#d8cfba", "kozijn": "wit", "stijl": "S02", "lagen": 2, "top": "lijst", "pui": "modern",
+   "maten": { "breedte": 4.8, "goot": 10.8, "bron": "BAG" },
+   "details": ["tweelingpand van nr. 28: gootlijst met consoles, natuurstenen banden, festoenen 1649"],
+   "bronnen": ["rce:18499", "bag", "osm"], "est": ["kleur", "kozijn", "lagen", "pui"]
+  },
+  "0014100010939702": {
+   "adres": "Herestraat 52", "materiaal": "pleister", "kleur": "#e6dfcf", "kozijn": "wit", "stijl": "S04", "lagen": 4, "assen": 7, "raam": "recht",
+   "pui": "modern", "top": "lijst",
+   "maten": { "breedte": 14.6, "goot": 12.8, "bron": "BAG" },
+   "details": ["voormalig hotel (1892, P.M.A. Huurman), symmetrische gestucte gevel met schijnvoegen", "risalerende 2e en 6e travee met balkondeuren", "kroonlijst met consoles en een forse balustrade/attiek"],
+   "bronnen": ["rce:485785", "bag", "osm"], "est": ["kleur", "kozijn"]
+  },
+  "0014100010946982": {
+   "adres": "Herestraat 56", "materiaal": "baksteen", "kleur": "#7e3f2d", "stijl": "S01", "top": "punt", "pui": "modern",
+   "maten": { "breedte": 7.6, "goot": 12.9, "bron": "BAG" },
+   "details": ["hoge topgevel met blokken langs de hijsluiken, trijshuisje in de top, gevelsteen 1557"],
+   "bronnen": ["rce:18459", "bag", "osm"], "est": ["kleur", "pui"]
+  },
+  "0014100010958781": {
+   "adres": "Herestraat 69", "materiaal": "baksteen", "kleur": "#93402f", "kozijn": "wit", "stijl": "S03", "lagen": 3, "assen": 5, "raam": "recht",
+   "pui": "etalage", "top": "lijst",
+   "maten": { "breedte": 10.7, "goot": 12.3, "bron": "BAG" },
+   "details": ["vroeg-19e-eeuwse lijstgevel van rode baksteen, zesruitsvensters met strekken", "houten winkelpui (1914/1924, G. Nijhuis) met hardstenen latei en gebogen roedes in de bovenlichten", "kroonlijst met tandlijst en houten bakgoot; hoek Kleine Pelsterstraat"],
+   "bronnen": ["rce:485773", "bag", "osm"], "est": ["kleur"]
+  },
+  "0014100010927692": {
+   "adres": "Herestraat 80", "materiaal": "pleister", "kleur": "#8f8d88", "kozijn": "wit", "stijl": "S07", "lagen": 4, "assen": 1, "raam": "recht",
+   "pui": "modern", "top": "plat", "luifel": null,
+   "maten": { "breedte": 4.5, "goot": 12.3, "bron": "BAG" },
+   "details": ["wederopbouwhoekpand Gedempte Zuiderdiep (1960): grijze tegelgevel met bruine houten borstweringen", "brede liggende vensters met witte kozijnen, uitkragende verdiepingen"],
+   "bronnen": ["mapillary:757092198309298", "mapillary:474201163656175", "mapillary:521450132554274", "bag", "osm"], "est": []
+  },
+  "0014100010920574": {
+   "adres": "Herestraat 82", "materiaal": "baksteen", "kleur": "#7a2f2b", "kozijn": "creme", "stijl": "S04", "lagen": 3, "assen": 2, "raam": "recht",
+   "pui": "modern", "top": "orn", "luifel": null,
+   "maten": { "breedte": 4.5, "goot": 13.4, "bron": "BAG" },
+   "details": ["smal donkerrood pand met okerkleurige vensteromlijstingen met stucornament", "kroonlijst op consoles met dakkapel met oeil-de-boeuf"],
+   "bronnen": ["commons:23935239", "mapillary:521450132554274", "mapillary:2578613582439613", "bag", "osm"], "est": []
+  },
+  "0014100010927693": {
+   "adres": "Herestraat 84", "materiaal": "baksteen", "kleur": "#6e4a38", "accent": "#f1eee7", "kozijn": "wit", "stijl": "S03", "lagen": 3, "assen": 3, "raam": "recht",
+   "pui": "modern", "top": "lijst", "luifel": null,
+   "maten": { "breedte": 3.8, "goot": 7.3, "bron": "BAG" },
+   "details": ["bruine baksteen, witte kroonlijst, schoorsteen op de nok", "grijze plaatband boven de pui"],
+   "bronnen": ["commons:57178806", "mapillary:908558469986710", "bag", "osm"], "est": []
+  },
+  "0014100010906557": {
+   "adres": "Herestraat 88", "materiaal": "baksteen", "kleur": "#b0563b", "kozijn": "wit", "stijl": "S03", "lagen": 3, "raam": "recht",
+   "top": "lijst",
+   "maten": { "breedte": 7.5, "goot": 10.0, "bron": "BAG" },
+   "details": ["herenhuis met verdieping en lage zolderverdieping, oranjerode baksteen, rechte kroonlijst"],
+   "bronnen": ["rce:18501", "mapillary:229568662271106", "mapillary:888718961709874", "bag"], "est": ["kozijn"]
+  },
+  "0014100010951581": {
+   "adres": "Herestraat 111", "materiaal": "baksteen", "kleur": "#7a4232", "kozijn": "wit", "stijl": "S05", "lagen": 3, "assen": 3, "raam": "recht",
+   "pui": "horeca", "top": "trap", "luifel": null,
+   "reclame": { "tekst": "Satehuis", "fg": "#e9b934", "vorm": "letters", "kind": "restaurant" },
+   "maten": { "breedte": 8.4, "goot": 9.7, "bron": "BAG" },
+   "details": ["trapgevel in het midden boven een tweelaagse erker met balkon", "pui donkerrood geschilderd, gele schrijfletters Satehuis"],
+   "bronnen": ["commons:56833819", "bag", "osm"], "est": []
+  }
+ }
+}
