@@ -611,7 +611,9 @@ if (gType < 6.5 && nBays > 0.5) {
 if (vWMask > 1.5 || (vWMask > 0.5 && cell < 5.5)) cell = -1.0;
 // gevel3d (GEVEL3D_FLAG in aMod.z): 3D-kozijnen en -lijsten boven de pui binnen GEVEL3D_FAR; daar geen shaderramen
 // (muurmateriaal blijft). Iets binnen de grens (−10 m): liever even dubbel (3D-glas ligt 2 cm vóór de muur) dan een gat.
-if (mod(floor(flags / ${GEVEL3D_FLAG}.0), 2.0) > 0.5 && cell < 5.5 && length(vWPos.xz - cameraPosition.xz) < ${GEVEL3D_FAR - 10}.0) cell = -1.0;
+// Binnen die 3D-kozijnen blijft wel shaderglas met kamer staan (geen atlaskozijn, geen negge): ontbreekt of mist het
+// 3D-glas, dan is het raam nooit hol; staat het er wel, dan dekt het (2 cm voor de muur) dit glas af.
+float fgG3 = mod(floor(flags / ${GEVEL3D_FLAG}.0), 2.0) > 0.5 && cell >= 0.0 && cell < 5.5 && length(vWPos.xz - cameraPosition.xz) < ${GEVEL3D_FAR - 10}.0 ? 1.0 : 0.0;
 // schaduw/vuil onder de kroonlijst
 if (gType < 6.5 && nBays > 0.5 && vWMask < 1.5) wallCol *= 1.0 - 0.13 * smoothstep(cornBot - 0.7, cornBot, y) * step(y, cornBot);
 #endif
@@ -640,7 +642,7 @@ if (cell >= 0.0) {
   vec2 lcS = lc, paneM = vec2(0.0), halfM = vec2(1.0);
   if (wk >= 0.0) {
     paneM = (lc - wr.xy) * cellM; halfM = wr.zw * cellM;
-    if (wk < 0.5) {
+    if (wk < 0.5 && fgG3 < 0.5) {
       // negge: kozijn en glas liggen REVEAL_DEPTH achter het muurvlak; schuift met de kijkhoek
       vec2 p1 = paneM - fgSight * ${REVEAL_DEPTH.toFixed(3)} * fgNearW;
       vec2 over = abs(p1) - halfM;
@@ -678,13 +680,19 @@ if (cell >= 0.0) {
   vec3 fgRefl = mix(fgOpp, vec3(0.17, 0.22, 0.28), smoothstep(0.12, 0.6, fgR.y + paneM.y * 0.06));
   if (wk >= 0.0) {
     fgGlass = clamp(1.0 - abs(det.a - ${(GLASS_ALPHA / 255).toFixed(4)}) / 0.035, 0.0, 1.0);
+    if (fgG3 > 0.5) { // 3D-kozijn: hele raamvorm uit de atlas (kozijn + glas, ook de boog) wordt glas
+      fgGlass = step(0.5, det.a);
+      glowRG = wk > 0.5 && wk < 1.5 ? vec2(0.0, fgGlass) : vec2(fgGlass, 0.0);
+    }
     if (fgGlass > 0.0) {
       float id = fract(wh * 13.17 + wr.x * 7.71 + wr.y * 3.37);
       bool shop = wk > 0.5 && wk < 1.5;
       vec3 inside = shop ? vec3(0.14, 0.13, 0.12) : vec3(0.075, 0.072, 0.066);
       float lit = 1.0;
       if (fgNearW > 0.001) {
-        vec3 room = shop ? fsShop(paneM, halfM, fgSight, id, gType > 2.5 && gType < 3.5 ? 1.0 : 0.0, lit) : fsRoom(paneM, halfM, fgSight, id, lit);
+        vec3 room = shop ? fsShop(paneM, halfM, fgSight, id, gType > 2.5 && gType < 3.5 ? 1.0 : 0.0, lit)
+          : wk > 1.5 ? vec3(0.06, 0.052, 0.045) * (0.8 + 0.4 * smoothstep(-halfM.y, halfM.y, paneM.y - fgSight.y * 1.5)) // deur/bovenlicht: donkere gang
+          : fsRoom(paneM, halfM, fgSight, id, lit);
         inside = mix(inside, room, fgNearW);
         lit = mix(1.0, clamp(lit, 0.25, 2.2), fgNearW);
       }
@@ -697,6 +705,7 @@ if (cell >= 0.0) {
     if (fgReveal > 0.5) { det = vec4(0.0); glowRG = vec2(0.0); fgGlass = 0.0; }
     fgGlassEmit *= fgGlass;
   }
+  if (fgG3 > 0.5) { det = vec4(0.0); if (wk < 0.0) glowRG = vec2(0.0); } // lijsten, dorpels, ankers: die tekent gevel3d
   // ver weg: per verdieping een band glas (gemiddelde raambedekking van de cel), geen losse ramen meer (geen moiré)
   if (fgFarW > 0.0 && wc.y > 0.5) {
     vec4 r0 = uWins[int(wc.x + 0.5)];
