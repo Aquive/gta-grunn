@@ -71,8 +71,9 @@ export function wallPlanes(t) {
  *   aswijdte en verdiepingshoogte (facade-styles.json); zonder: stijlstandaard
  * @returns {{nBays, bayW, gH, fH, floors, cornH, doorBay, shift}}
  */
-export function layoutPlane(plane, { style, gType, id, bayW: bayM = null, floorH: floorM = null }) {
-  const nBays = plane.len < 1.6 ? 0 : Math.max(1, Math.round(plane.len / (bayM ?? bayTarget(style))));
+export function layoutPlane(plane, { style, gType, id, bayW: bayM = null, floorH: floorM = null, bays = null, floors: floorsN = null }) {
+  // bays/floors: vaste aantallen uit een straatreferentie-spec (lib/streetRef.js) gaan voor de maten
+  const nBays = plane.len < 1.6 ? 0 : bays ? Math.max(1, Math.min(bays, Math.floor(plane.len / 0.9))) : Math.max(1, Math.round(plane.len / (bayM ?? bayTarget(style))));
   const bayW = nBays ? plane.len / nBays : plane.len;
   const cornH = CORNICE_HEIGHT[style] ?? 0.5;
   const varF = floorM ? 1 : 1 + 0.08 * (2 * hash01(id, 'laag') - 1); // verdiepingshoogte ±8 %
@@ -82,7 +83,7 @@ export function layoutPlane(plane, { style, gType, id, bayW: bayM = null, floorH
   gH = Math.min(gH, Math.max(1.5, plane.eave - cornH));
   const fHt = (floorM ?? floorHeight(style)) * varF;
   const avail = plane.eave - cornH - gH;
-  const floors = avail < 1.8 ? 0 : Math.max(1, Math.round(avail / fHt));
+  const floors = avail < 1.8 ? 0 : floorsN != null ? Math.max(0, Math.min(floorsN, Math.floor(avail / 2.2))) : Math.max(1, Math.round(avail / fHt));
   const fH = floors ? avail / floors : fHt;
   let doorBay = 0;
   if (nBays > 1) {
