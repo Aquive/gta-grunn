@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS = { quality: 'hoog', muted: false };
 export function mergeSettings(stored) {
   const s = { ...DEFAULT_SETTINGS };
   if (stored && typeof stored === 'object') {
-    if (stored.quality === 'hoog' || stored.quality === 'laag') s.quality = stored.quality;
+    if (stored.quality === 'hoog' || stored.quality === 'standaard' || stored.quality === 'laag') s.quality = stored.quality;
     if (typeof stored.muted === 'boolean') s.muted = stored.muted;
   }
   return s;

@@ -32,7 +32,7 @@ export function findBlindWalls(buildings, roads, { chance = AD_CHANCE } = {}) {
     return false;
   };
   buildings.forEach((b, bi) => {
-    if (b.landmark || !(b.height > MIN_HEIGHT) || b.footprint.length < 4) return;
+    if (b.landmark || b.pand3d || !(b.height > MIN_HEIGHT) || b.footprint.length < 4) return;
     const ring = b.footprint;
     const ccw = signedArea2(ring) > 0;
     for (let i = 0; i < ring.length - 1; i++) {

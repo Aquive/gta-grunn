@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bboxOf, pointInPolygon, distToSegment } from './lib/polygon.js';
 import { cityTerraces, SET_SIZE, PARASOL_R, BISTRO_W, BISTRO_D } from './lib/terrace.js';
 import { groundY as surfaceY } from './lib/surface.js';
+import * as furniture from './terraceFurniture.js';
+import { styleOf, SET_STYLES } from './terraceFurniture.js';
 
 export const STALL_W = 4;
 export const STALL_D = 2;
@@ -285,13 +287,20 @@ export function buildMarket(city) {
   for (const pl of all.planters ?? []) collisionPolygons.push(stallRect(pl.x, pl.z, pl.rot, 1.6, 0.5));
   for (const h of all.heaters ?? []) collisionPolygons.push(stallRect(h.x, h.z, 0, 0.5, 0.5));
   let glowMaterial = null;
+  // ?terras=0 = oud gedrag (één set-mesh, simpele meubels); anders SET_STYLES stijlen (+2 draw calls) met meer detail (terraceFurniture.js)
+  const detailed = typeof location === 'undefined' || new URLSearchParams(location.search).get('terras') !== '0';
   if (all.sets.length) {
     const setMat = tintedMaterial();
-    const m = instanced(terraceSetGeometry(), setMat, all.sets.map((s) => at(s.x, surfaceY(s.x, s.z), s.z, s.rot)),
-      all.sets.map((s) => new THREE.Color(PARASOL_COLORS[s.tint % PARASOL_COLORS.length])), 'terrassets');
-    group.add(m);
+    const mk = (list, geo, name) => {
+      if (!list.length) return;
+      group.add(instanced(geo, setMat, list.map((s) => at(s.x, surfaceY(s.x, s.z), s.z, s.rot)),
+        list.map((s) => new THREE.Color(PARASOL_COLORS[s.tint % PARASOL_COLORS.length])), name));
+    };
+    if (detailed) {
+      for (let st = 0; st < SET_STYLES; st++) mk(all.sets.filter((s) => styleOf(s.tint) === st), furniture.terraceSetGeometry(st, SET_SIZE), `terrassets-${st}`);
+    } else mk(all.sets, terraceSetGeometryLegacy(), 'terrassets');
   }
-  const decor = terraceDecorGeometry(all, surfaceY);
+  const decor = (detailed ? furniture.terraceDecorGeometry : terraceDecorGeometryLegacy)(all, surfaceY);
   if (decor) {
     glowMaterial = glowingMaterial();
     const dm = new THREE.Mesh(decor, glowMaterial);
@@ -312,7 +321,7 @@ export function buildMarket(city) {
 }
 
 /** Parasoldoeken op de horecapleinen: crème, bordeaux, antraciet, flessengroen, marine. */
-export const PARASOL_COLORS = ['#efe4c6', '#8e2626', '#3a3a3c', '#2c6440', '#283c66'];
+export const PARASOL_COLORS = furniture.PARASOL_COLORS;
 
 /** Geometrie-onderdeel met vertexkleur en extra attribuut `tint` (1 = krijgt de instantiekleur) of `glow` (1 = gloeit 's avonds). */
 function piece(geo, color, extra = {}) {
@@ -341,7 +350,7 @@ function chairParts(r, a, color = '#2d2a26', seat = '#9c7444') {
 }
 
 /** Terrasset (lokaal, voetpunt 0): parasol (doek getint per instantie), vierkante tafel, vier stoelen. */
-export function terraceSetGeometry() {
+export function terraceSetGeometryLegacy() {
   const parts = [
     pcyl(0.035, 0.035, 2.45, 0, 1.225, 0, '#d8d8d4', 6),
     piece(new THREE.ConeGeometry(PARASOL_R, 0.45, 8, 1, true).translate(0, 2.55, 0), '#ffffff', { tint: 1 }),
@@ -359,7 +368,7 @@ function placeParts(parts, x, y, z, rot, out) {
 }
 
 /** Alle losse terrasdelen in wereldcoördinaten samengevoegd: bistrotafels, windschermen, plantenbakken, heaters. */
-export function terraceDecorGeometry({ bistros = [], screens = [], planters = [], heaters = [] }, yAt) {
+export function terraceDecorGeometryLegacy({ bistros = [], screens = [], planters = [], heaters = [] }, yAt) {
   if (typeof yAt !== 'function') throw new Error('terraceDecorGeometry: yAt (grondhoogte, surfaceY) is verplicht');
   const out = [];
   for (const b of bistros) {

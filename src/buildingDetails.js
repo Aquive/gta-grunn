@@ -81,7 +81,7 @@ export function nearestFacadeSide(index, x, z, maxDistance = 12) {
 export function buildBuildingDetails(city) {
   const group = new THREE.Group();
   group.name = 'building-details';
-  const buildings = (city.buildings ?? []).filter((b) => !b.landmark && b.footprint?.length > 3);
+  const buildings = (city.buildings ?? []).filter((b) => !b.landmark && !b.pand3d && b.footprint?.length > 3); // pand3d: gebakken model (src/panden.js)
 
   // Eén regenpijp per circa zeven panden; samengevoegd tot één draw call.
   const pipes = [];
@@ -107,7 +107,7 @@ export function buildBuildingDetails(city) {
   // Luifels bij echte OSM-winkels en horeca; gededupliceerd per gevelvak.
   const index = buildingGrid(buildings);
   const awnings = [], used = new Set();
-  (city.pois ?? []).filter((poi) => SHOP_KINDS.has(poi.kind)).forEach((poi, i) => {
+  (city.pois ?? []).filter((poi) => SHOP_KINDS.has(poi.kind) && !poi.pand3d).forEach((poi, i) => {
     const side = nearestFacadeSide(index, poi.x, poi.z);
     if (!side || side.building.sr) return; // straatreferentie: de spec bepaalt de luifel (hieronder)
     const key = `${side.building.id}:${Math.round(side.x)}:${Math.round(side.z)}`;

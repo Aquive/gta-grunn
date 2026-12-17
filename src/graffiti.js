@@ -197,7 +197,7 @@ export function buildGraffiti(city, positions = null, atlasBitmap = null) {
   group.name = 'graffiti';
   const collisionPolygons = [];
   const walls = graffitiSpots(city, { positions, scale: 1 });
-  const buildings = city.buildings.filter((b) => !b.landmark);
+  const buildings = city.buildings.filter((b) => !b.landmark && !b.pand3d);
   const panels = fencePanels(FORUM_SITE.polygon, { buildings, roads: city.roads });
   const onFence = fenceGraffiti(panels);
   const all = [...walls, ...onFence.sort((a, b) => a.layer - b.layer)]; // lagen op volgorde: bovenste laatst getekend

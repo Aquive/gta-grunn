@@ -96,6 +96,7 @@ export function buildSigns(city, positions = null) {
   }
   const frontIndex = createSegmentIndex(obstacles);
   for (const [i, poi] of pois.entries()) {
+    if (poi.pand3d) continue; // gebakken pand (src/panden.js): letters zitten in het model
     const s = poi.srEdge ? placeSignOnEdge(poi, poi.srEdge) : placeSign(poi, city.buildings, roads); // spec: straat- of zijgevel
     if (!s) { stats.skipped++; continue; }
     const style = signStyleWithSpec(resolveStyle(poi.name, poi.kind, s.bouwjaar), poi.sr); // straatreferentie: kleuren/vorm uit het beeld

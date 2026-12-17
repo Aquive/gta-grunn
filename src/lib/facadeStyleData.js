@@ -46,7 +46,7 @@ export function calibrateWall(hex, { gainL = 1.12, liftL = 4, gainC = 1.2, coolC
 }
 
 /** Muurbucket in de generator: alleen echte baksteen krijgt de voegentextuur; de rest is glad (pleister-bucket). */
-export const BUCKET = { brick: 'brick', plaster: 'plaster', stone: 'plaster', wood: 'plaster', glass: 'plaster' };
+export const BUCKET = { brick: 'brick', plaster: 'plaster', stone: 'plaster', wood: 'plaster', glass: 'plaster', painted: 'plaster', concrete: 'plaster' };
 
 /** Gevelkeuze (zoals facadePalette.facadeChoice) uit het fotorecord, of null bij te weinig kleurzekerheid. */
 export function photoFacadeChoice(ps) {

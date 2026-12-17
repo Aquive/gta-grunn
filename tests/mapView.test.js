@@ -35,5 +35,6 @@ describe('mapView', () => {
     expect(mergeSettings(null)).toEqual({ quality: 'hoog', muted: false });
     expect(mergeSettings({ quality: 'laag', muted: true, x: 1 })).toEqual({ quality: 'laag', muted: true });
     expect(mergeSettings({ quality: 'ultra', muted: 'ja' })).toEqual({ quality: 'hoog', muted: false });
+    expect(mergeSettings({ quality: 'standaard' }).quality).toBe('standaard');
   });
 });

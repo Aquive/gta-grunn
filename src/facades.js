@@ -321,7 +321,7 @@ export function buildFacadeDetails(city, positions = new Float32Array(0)) {
   const counts = { trap: 0, klok: 0, hals: 0, lijst: 0, punt: 0, orn: 0, hijsbalk: 0, anker: 0, schoorsteen: 0, dakkapel: 0, deur: 0 };
   for (const b of city.buildings) {
     // Grote Markt-panden: alleen als een spec ze naar de generator stuurt (plein: 'gen') krijgen ze geveldetails
-    if (b.landmark || b.source !== 'bag' || (skip.has(b.id) && !(b.sr && styleFor(skip.get(b.id), b) === null)) || !b.footprint || b.footprint.length < 4) continue;
+    if (b.landmark || b.pand3d || b.source !== 'bag' || (skip.has(b.id) && !(b.sr && styleFor(skip.get(b.id), b) === null)) || !b.footprint || b.footprint.length < 4) continue;
     const roof = runVerts(positions, b.roofStart, b.roofCount);
     if (isSlanted(b)) {
       const c = chimneys(roof, b.id);

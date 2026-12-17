@@ -1,0 +1,52 @@
+import { describe, it, expect } from 'vitest';
+import { parsePostParam, postConfig, postSizes, linearDepthReversed, postStrengths, postPassCount, nextQuality, POST_LEVELS } from '../src/lib/post.js';
+
+describe('post: niveaus en URL', () => {
+  it('volgt de kwaliteit zonder ?post', () => {
+    expect(postConfig('hoog', parsePostParam(null))).toEqual(POST_LEVELS.hoog);
+    expect(postConfig('standaard', parsePostParam(''))).toEqual({ ao: true, bloom: false, agx: true, cas: true, msaa: 0 });
+    expect(postConfig('laag', null)).toBeNull();
+    expect(postConfig('onbekend', null)).toEqual(POST_LEVELS.hoog);
+  });
+  it('?post=0 is de oude directe render, ook op hoog', () => {
+    expect(postConfig('hoog', parsePostParam('0'))).toBeNull();
+    expect(postConfig('hoog', parsePostParam('off'))).toBeNull();
+  });
+  it('?post=<lijst> zet alleen de genoemde stappen aan, ook op laag', () => {
+    expect(postConfig('laag', parsePostParam('ao,cas'))).toEqual({ ao: true, bloom: false, agx: false, cas: true, msaa: 0 });
+    expect(parsePostParam('ao,bloom,agx,cas,msaa')).toEqual(POST_LEVELS.hoog);
+    expect(parsePostParam('onzin')).toEqual({ off: true });
+    expect(parsePostParam('standaard')).toEqual(POST_LEVELS.standaard);
+  });
+  it('kwaliteit loopt rond: hoog → standaard → laag → hoog', () => {
+    expect(nextQuality('hoog')).toBe('standaard');
+    expect(nextQuality('standaard')).toBe('laag');
+    expect(nextQuality('laag')).toBe('hoog');
+  });
+  it('telt de volledige-schermpasses (begroting ≤ 6)', () => {
+    expect(postPassCount(null)).toBe(0);
+    expect(postPassCount(POST_LEVELS.standaard)).toBe(4);
+    expect(postPassCount(POST_LEVELS.hoog)).toBe(6);
+  });
+});
+
+describe('post: maten en diepte', () => {
+  it('canvas op volle basisratio, scène op dynRes-schaal', () => {
+    expect(postSizes(1280, 720, 2, 1)).toEqual({ ow: 2560, oh: 1440, w: 2560, h: 1440 });
+    expect(postSizes(1280, 720, 2, 0.7)).toEqual({ ow: 2560, oh: 1440, w: 1792, h: 1008 });
+    expect(postSizes(0, 0, 1, 0.01)).toEqual({ ow: 1, oh: 1, w: 1, h: 1 });
+  });
+  it('omgekeerde diepte: 1 = near, 0 = far', () => {
+    expect(linearDepthReversed(1, 1, 1500)).toBeCloseTo(1);
+    expect(linearDepthReversed(0, 1, 1500)).toBeCloseTo(1500);
+    // klopt met three's reversed projectie: d = near·(far − z)/(z·(far − near))
+    const z = 37, d = (1 * (1500 - z)) / (z * (1500 - 1));
+    expect(linearDepthReversed(d, 1, 1500)).toBeCloseTo(z, 6);
+  });
+  it('AO zwakker en bloom sterker bij nacht', () => {
+    const day = postStrengths(0), night = postStrengths(1);
+    expect(night.ao).toBeLessThan(day.ao);
+    expect(night.bloom).toBeGreaterThan(day.bloom * 5);
+    expect(postStrengths(7).ao).toBe(night.ao);
+  });
+});
