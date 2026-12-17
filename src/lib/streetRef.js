@@ -54,7 +54,8 @@ const RAAM = ['recht', 'segment', 'rond'];
 export const PUIVORMEN = ['portiek', 'zijdeur', 'groot'];
 const POS_NAMEN = ['links', 'midden', 'rechts'];
 const FRAME_HEX = { wit: '#ece8de', creme: '#e0d6bc', groen: '#2f5a45', donker: '#2c2f33', bruin: '#5a3d2b', geel: '#d9b13b', rood: '#8e2a22', blauw: '#2c4a6e' };
-const frameOf = (k) => FRAME_HEX[k] ?? (HEX.test(k ?? '') ? k : null);
+/** Kozijnkleur uit de spec (naam of hex) → '#rrggbb' of null. */
+export const frameOf = (k) => FRAME_HEX[k] ?? (HEX.test(k ?? '') ? k : null);
 const HEX = /^#[0-9a-f]{6}$/i;
 export const PUI_MATERIALEN = ['natuursteen', 'hout', 'aluminium', 'tegel', 'pleister', 'baksteen'];
 export const COMPASS = ['N', 'NO', 'O', 'ZO', 'Z', 'ZW', 'W', 'NW'];

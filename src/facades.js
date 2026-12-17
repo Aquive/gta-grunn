@@ -342,7 +342,7 @@ export function buildFacadeDetails(city, positions = new Float32Array(0)) {
     const ledge = kind === 'lijst' && fc && !MONUMENT_KIND[b.monument?.type] && f.top - f.eave >= 2 && !b.sr?.top;
     // straatreferentie: een gezien geveltop gaat voor de BAG-regel; bij een hoger bouwdeel boven de zijde komt de top op de goot
     const f2 = b.sr?.top && kind && f.top - f.eave > Math.max(2, e.length * 1.1) ? { ...f, top: f.eave } : f;
-    if (kind && !ledge && e.length >= 3 && (e.length <= 14 || kind === 'lijst') && f2.top - f2.eave <= Math.max(2, e.length * 1.1)) {
+    if (kind && !ledge && !b.g3d?.gable && e.length >= 3 && (e.length <= 14 || kind === 'lijst') && f2.top - f2.eave <= Math.max(2, e.length * 1.1)) {
       const at = [e.mid[0] + e.n[0] * (f.out - GABLE_THICKNESS / 2), e.mid[1] + e.n[1] * (f.out - GABLE_THICKNESS / 2)];
       const g = kind === 'trap' ? stepGable(e, f2, stepCount(b.id), at) : kind === 'klok' ? bellGable(e, f2, at)
         : kind === 'hals' ? neckGable(e, f2, at) : kind === 'lijst' ? cornice(e, f2, at) : kind === 'orn' ? ornamentGable(e, f2, at) : pointGable(e, f2, at);

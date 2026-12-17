@@ -5,6 +5,7 @@ import { createRoadIndex } from './lib/nearestRoad.js';
 import { streetEdge } from './lib/streetEdge.js';
 import { awningQuads, specDetailQuads, cornerOf } from './lib/streetRef.js';
 import { surfaceY } from './lib/surface.js';
+import { buildFacade3dMeshes } from './facade3d.js';
 
 const SHOP_KINDS = new Set(['shop', 'cafe', 'restaurant', 'bar', 'pub', 'fast_food']);
 const AWNING_COLORS = ['#9e2f2f', '#285f73', '#d4a62a', '#35654b', '#ded7c8'];
@@ -155,6 +156,12 @@ export function buildBuildingDetails(city) {
     mesh.castShadow = true;
     group.add(mesh);
   }
+
+  // 3D-gevels van de spec-panden (facade3d.js): reliëf + glas, per cel gebatcht door cellCull (+2 draw calls)
+  const g3 = buildFacade3dMeshes(city);
+  for (const m of g3.meshes) group.add(m);
+  group.userData.gevel3d = g3.stats;
+  globalThis.__gevel3d = g3.stats;
 
   group.userData.counts = { pipes: pipes.length, awnings: awnings.length };
   group.userData.kit = kit; // panden met erker/balkon/portiek/puivorm uit de straatreferentie;

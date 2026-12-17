@@ -60,8 +60,33 @@ Wat de generator overneemt (allemaal +0 draw calls, in bestaande merges):
 - **kozijn** ook `geel | rood | blauw | '#rrggbb'`; `balkon.hek` kleur, `true` of `false` (geen hek).
 - **lagen** gaat voor een lage BAG-goot: de begane grond krimpt tot 2,4 m en verdiepingen tot 1,9 m voordat er een laag
   afvalt (`layoutPlane`; bv. Vismarkt 32).
-- Niet overgenomen (alleen informatief): `raam` (volgt uit de stijl), `details`, `maten` (BAG-maten staan al in de geometrie).
+- Niet overgenomen (alleen informatief, behalve in de 3D-gevel hierboven): `raam` (volgt uit de stijl), `details`, `maten` (BAG-maten staan al in de geometrie).
   Nog niet in het schema: arcade, geblokte tegelgevel, dakvorm (mansarde/schilddak: dak komt uit 3D BAG).
+
+## 3D-gevels (gevel3d)
+
+Elk spec-pand (behalve landmarks en `HERO_PANDEN` in `lib/facade3d.js`, nu het Drie Gezusters-complex GM36–39 dat met
+de hand wordt nagebouwd) krijgt een 3D-voorgevel bovenop de shadergevel (`src/facade3d.js`, kit `lib/facade3dKit.js`).
+Wat per spec-veld gebeurt:
+
+- **stijl** → raamtype en sierwerk: S01 kruiskozijn 2×2 + ontlastingsboog; S02 schuifvenster 3×4 roedes, latei met
+  kroonlijstje, omlijsting, hoekpilasters, festoenen; S03 hoog 2×3, natuurstenen dorpel, strek (baksteen) of kuif
+  (pleister), kroonlijst met consoles; S04 T-raam met bovenlicht en segmentboog + sluitsteen, cordonlijsten,
+  pilasters of blokhoeken (pleister); S05 boogvenster met 5-delig bovenlicht; S06 liggend raam, donkere dorpel,
+  rollagen, lisenen; S07 betonraster (stijlen + vloerbanden); S08 dunne donkere kozijnen, geen roedes.
+- **lagen/assen** → de indeling van de shader (raam per raamas en verdieping exact op de shadercel).
+- **raam** `segment`/`rond` → boog; details met `spitsboog`/`neogot` → spitsboog.
+- **kozijn** → kozijnkleur; **kleur/accent/materiaal** → muur, lijsten (accent, anders natuursteen of lichtere pleister).
+- **top** → 3D-topgevel (trap met pinakels, klok/hals met klauwstukken en krullen, punt, orn) met afdeklijst en
+  bekroning, zolderraam of oeil-de-boeuf; `lijst` → geprofileerde kroonlijst (+ consoles), `plat` → daktrim/lijst.
+- **pui** (etalage/horeca/modern/kantoor, zonder `puibekleding`/`puivorm`) → penanten met neut aan beide kanten + puilijst.
+- **erker/toren** → geen 3D-raam achter de erker/toren.
+- **details**-trefwoorden: console, pilaster, lisene, festoen/guirlande/stucornament, jaartal/cartouche/gevelsteen,
+  oeil, hoekblok/geblokt, speklag (rode banden), klauwstuk/krul.
+- Grote Markt: kleine tabel `OVERRIDES` (per BAG-id extra pilasters/lisenen/festoenen/cartouche/speklagen).
+
+Kosten: +2 draw calls (reliëf + glas, per 160 m-cel gebatcht), stadsbreed 447 panden ≈ 0,4 M driehoeken
+(Grote Markt + Herestraat ≈ 93 k), bouwtijd ≈ 0,25 s. Voorbij 120 m valt het reliëf per pand weg. `?gevel3d=0` = uit.
 
 ## Een straat doen (plakken van ~15 min)
 
