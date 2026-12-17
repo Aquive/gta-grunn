@@ -1,0 +1,1960 @@
+{
+ "v": 1,
+ "straat": "Oude Ebbingestraat",
+ "bron": "Afgeleid uit Mapillary-straatbeelden (CC BY-SA 4.0), Wikimedia Commons-foto's (CC BY/BY-SA), RCE-monumentenregister, OSM en BAG: alleen feiten (kleur, klasse, aantallen, maten, tekst), geen beeldmateriaal. Bronnenindex: docs/straatref/oude-ebbingestraat.md",
+ "panden": {
+  "0014100010910765": {
+   "adres": "Oude Ebbingestraat 91",
+   "materiaal": "baksteen",
+   "kleur": "#9a4b36",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "lagen": 3,
+   "assen": 4,
+   "raam": "recht",
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": {
+    "kleur": "#e8962a",
+    "type": "zonnescherm"
+   },
+   "maten": {
+    "breedte": 8.2,
+    "goot": 12.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Makelaardij Hypotheken Verzekeringen",
+    "fg": "#f2e6c8",
+    "vorm": "letters",
+    "kind": "office"
+   },
+   "details": [
+    "vier traveeën, hoge achtruitsvensters op de verdieping, lage zoldervensters onder de lijst",
+    "zadeldak met voorschild",
+    "stoep met trap en deur rechts, oranje zonneschermen voor de etalageramen",
+    "OSM-poi Myphone hoort bij het buurpand ernaast, niet bij dit hoekpand"
+   ],
+   "bronnen": [
+    "commons:11694698",
+    "mapillary:1086936425135424",
+    "mapillary:813745722874760",
+    "rce:18643",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "raam"
+   ]
+  },
+  "0014100010927587": {
+   "adres": "Spilsluizen 2a; Oude Ebbingestraat 86",
+   "materiaal": "baksteen",
+   "kleur": "#4a372f",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "plat",
+   "luifel": null,
+   "maten": {
+    "breedte": 3.9,
+    "goot": 10.9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Barista Cafe",
+    "kind": "cafe"
+   },
+   "details": [
+    "Amsterdamse School-hoekpand (1929) met ronde hoektoren boven het dak en leesbare ZAAL-letters",
+    "erkers op de hoek, brede winkelpui met houten kozijnen"
+   ],
+   "bronnen": [
+    "commons:56999650",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "assen"
+   ]
+  },
+  "0014100010930265": {
+   "adres": "Oude Ebbingestraat 84, 84a",
+   "materiaal": "baksteen",
+   "kleur": "#4a372f",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 4,
+   "assen": 5,
+   "pui": "etalage",
+   "top": "plat",
+   "luifel": null,
+   "maten": {
+    "breedte": 8.2,
+    "goot": 11.5,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Zaal Leatherwear",
+    "kind": "clothes"
+   },
+   "details": [
+    "zelfde hoekcomplex als Spilsluizen 2a: donkerbruine baksteen, erkers, etalage met roldicht",
+    "ZAAL leer/suède-letters op de hoektoren (zie buurpand)"
+   ],
+   "bronnen": [
+    "commons:56999650",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "assen"
+   ]
+  },
+  "0014100010958797": {
+   "adres": "Turfsingel 1a; Oude Ebbingestraat 89, 89a, 89b, 89c, 89d",
+   "materiaal": "baksteen",
+   "kleur": "#7a4234",
+   "kozijn": "donker",
+   "stijl": "S04",
+   "lagen": 2,
+   "assen": 3,
+   "pui": "horeca",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 5.8,
+    "goot": 6.4,
+    "bron": "BAG"
+   },
+   "details": [
+    "laag hoekpand aan de Turfsingel met donkere natuurstenen plint en grote ruiten (Food Market)"
+   ],
+   "bronnen": [
+    "mapillary:813745722874760",
+    "mapillary:949961365776804",
+    "bag"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "luifel"
+   ]
+  },
+  "0014100010927593": {
+   "adres": "Oude Ebbingestraat 87, 87a, 87b",
+   "materiaal": "baksteen",
+   "kleur": "#7a4a36",
+   "kozijn": "wit",
+   "stijl": "S08",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "modern",
+   "top": "plat",
+   "luifel": null,
+   "maten": {
+    "breedte": 5.5,
+    "goot": 12.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Nightshop",
+    "kind": "convenience"
+   },
+   "details": [
+    "bruine naoorlogse baksteen met gele erkerpanelen, Nightshop op de begane grond"
+   ],
+   "bronnen": [
+    "mapillary:949961365776804",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "luifel"
+   ]
+  },
+  "0014100010906486": {
+   "adres": "Oude Ebbingestraat 82, 82a",
+   "materiaal": "baksteen",
+   "kleur": "#6a4234",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 2,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "plat",
+   "maten": {
+    "breedte": 7.9,
+    "goot": 6.8,
+    "bron": "BAG"
+   },
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010934588": {
+   "adres": "Oude Ebbingestraat 85, 85a, 85b",
+   "materiaal": "baksteen",
+   "kleur": "#6e4a3a",
+   "kozijn": "wit",
+   "stijl": "S08",
+   "lagen": 1,
+   "assen": 2,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 5.9,
+    "goot": 4.5,
+    "bron": "BAG"
+   },
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010923212": {
+   "adres": "Oude Ebbingestraat 78, 78a, 78a-1, 78b, 78c, 80",
+   "materiaal": "baksteen",
+   "kleur": "#8a4a38",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 4,
+   "pui": "etalage",
+   "top": "trap",
+   "maten": {
+    "breedte": 10.2,
+    "goot": 12.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Lulu Patisserie",
+    "kind": "pastry"
+   },
+   "bronnen": [
+    "mapillary:589095218745199",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010934587": {
+   "adres": "Oude Ebbingestraat 83, 83a",
+   "materiaal": "baksteen",
+   "kleur": "#6a4234",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "plat",
+   "maten": {
+    "breedte": 4.9,
+    "goot": 9.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Smoke",
+    "kind": "tobacco"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010948857": {
+   "adres": "Oude Ebbingestraat 81, 81a, 81b",
+   "materiaal": "baksteen",
+   "kleur": "#6a4234",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "plat",
+   "maten": {
+    "breedte": 5.2,
+    "goot": 11.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Vincent van Ellen",
+    "kind": "bicycle"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010920478": {
+   "adres": "Hardewikerstraat 1; Oude Ebbingestraat 76",
+   "materiaal": "baksteen",
+   "kleur": "#a0604a",
+   "accent": "#f1ead9",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 5.1,
+    "goot": 12.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Riets lingerie",
+    "kind": "clothes"
+   },
+   "details": [
+    "hoekpand Hardewikerstraat met witte sierlijsten en kroonlijst",
+    "houten etalage met donkerbruine kozijnen"
+   ],
+   "bronnen": [
+    "mapillary:589095218745199",
+    "mapillary:1177135316090209",
+    "mapillary:367948701319280",
+    "bag",
+    "osm"
+   ],
+   "est": []
+  },
+  "0014100010923209": {
+   "adres": "Oude Ebbingestraat 77, 79, 79a, 79b, 79c, 79d",
+   "materiaal": "baksteen",
+   "kleur": "#6a4234",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "plat",
+   "maten": {
+    "breedte": 4.5,
+    "goot": 10.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Hercules",
+    "kind": "bicycle"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010913459": {
+   "adres": "Oude Ebbingestraat 75",
+   "materiaal": "baksteen",
+   "kleur": "#6b4535",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 4,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "plat",
+   "luifel": {
+    "kleur": "#1d1d1f",
+    "type": "zonnescherm"
+   },
+   "maten": {
+    "breedte": 5.4,
+    "goot": 15.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Guikema",
+    "fg": "#1d1d1f",
+    "bg": "#e3d6a8",
+    "vorm": "plat",
+    "kind": "shoes"
+   },
+   "details": [
+    "crèmegele geribbelde pui met zwarte letters, zwart zonnescherm",
+    "donkere bovengevel"
+   ],
+   "bronnen": [
+    "commons:55725454",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010941642": {
+   "adres": "Hardewikerstraat 2-6, 2-9, 2a, 2b, 2c, 2d; Oude Ebbingestraat 72",
+   "materiaal": "baksteen",
+   "kleur": "#8a4838",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "lagen": 3,
+   "assen": 5,
+   "pui": "modern",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 5.2,
+    "goot": 8.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Chocolate Company",
+    "kind": "cafe"
+   },
+   "details": [
+    "hoekpand met rondbooglijst; in 2018 een donkerblauwe Halfords-band, nu Chocolate Company (OSM)"
+   ],
+   "bronnen": [
+    "mapillary:1177135316090209",
+    "mapillary:589095218745199",
+    "mapillary:938339143666608",
+    "mapillary:318480752996020",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "assen",
+    "luifel"
+   ]
+  },
+  "0014100010948858": {
+   "adres": "Hardewikerstraat 2-12; Oude Ebbingestraat 70, 70a, 70b",
+   "materiaal": "baksteen",
+   "kleur": "#8a4a38",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "trap",
+   "maten": {
+    "breedte": 4.4,
+    "goot": 10.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Ozan",
+    "kind": "fast_food"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010941643": {
+   "adres": "Oude Ebbingestraat 68",
+   "materiaal": "baksteen",
+   "kleur": "#8a4a38",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "trap",
+   "maten": {
+    "breedte": 4,
+    "goot": 9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Nedgame",
+    "kind": "video_games"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010913460": {
+   "adres": "Oude Ebbingestraat 71, 71a, 71b, 71c",
+   "materiaal": "baksteen",
+   "kleur": "#8f4e3a",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 4,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.9,
+    "goot": 15.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "LUI",
+    "kind": "cafe"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010941670": {
+   "adres": "Oude Ebbingestraat 73, 73a, 73b, 73c; Hofstraat 1, 3b",
+   "materiaal": "pleister",
+   "kleur": "#e6e3da",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.5,
+    "goot": 12.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Reha",
+    "kind": "tailor"
+   },
+   "details": [
+    "wit gepleisterd hoekpand aan de Hofstraat met rode kozijnaccenten, bami/snack op de begane grond"
+   ],
+   "bronnen": [
+    "commons:55725454",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010927594": {
+   "adres": "Hardewikerstraat 4a; Oude Ebbingestraat 66a; Kleine Butjesstraat 11b",
+   "materiaal": "baksteen",
+   "kleur": "#5e3a2e",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "plat",
+   "maten": {
+    "breedte": 6.3,
+    "goot": 10.3,
+    "bron": "BAG"
+   },
+   "details": [
+    "donkerbruine gevelwand"
+   ],
+   "bronnen": [
+    "mapillary:306694254416422",
+    "bag"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010920497": {
+   "adres": "Oude Ebbingestraat 69a",
+   "materiaal": "baksteen",
+   "kleur": "#8f4e3a",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.3,
+    "goot": 15.3,
+    "bron": "BAG"
+   },
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010941671": {
+   "adres": "Oude Ebbingestraat 67, 67a; Hofstraat 3-3",
+   "materiaal": "baksteen",
+   "kleur": "#7a5a45",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 6.5,
+    "goot": 10.9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Vakkledinghuis",
+    "kind": "clothes"
+   },
+   "bronnen": [
+    "mapillary:306694254416422",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010911457": {
+   "adres": "Oude Ebbingestraat 64, 64-1; Kleine Butjesstraat 11a",
+   "materiaal": "baksteen",
+   "kleur": "#8a4a38",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.5,
+    "goot": 9,
+    "bron": "BAG"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010909159": {
+   "adres": "Oude Ebbingestraat 65, 65a",
+   "materiaal": "pleister",
+   "kleur": "#e5dfcf",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.5,
+    "goot": 9.2,
+    "bron": "BAG"
+   },
+   "details": [
+    "crème pand met houten erker, gele Schoenen Reus-vlaggen (2012)"
+   ],
+   "bronnen": [
+    "mapillary:815437865749449",
+    "mapillary:865106964041484",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010923210": {
+   "adres": "Oude Ebbingestraat 63; Hofstraat 3-4, 3-5",
+   "materiaal": "baksteen",
+   "kleur": "#6a4234",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "plat",
+   "maten": {
+    "breedte": 5.2,
+    "goot": 11.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Foto Argenta",
+    "kind": "photo"
+   },
+   "bronnen": [
+    "mapillary:815437865749449",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010932605": {
+   "adres": "Oude Ebbingestraat 62",
+   "materiaal": "baksteen",
+   "kleur": "#6a4234",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "plat",
+   "maten": {
+    "breedte": 5.6,
+    "goot": 9.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "The Tee Company",
+    "kind": "clothes"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010906492": {
+   "adres": "Oude Ebbingestraat 60",
+   "materiaal": "baksteen",
+   "kleur": "#8a4a38",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 2,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.7,
+    "goot": 7.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Okaphone",
+    "kind": "radiotechnics"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010938849": {
+   "adres": "Oude Ebbingestraat 61-3, 61-3a, 61-3b, 61-4",
+   "materiaal": "baksteen",
+   "kleur": "#6a3a2e",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 4,
+   "pui": "modern",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 8.5,
+    "goot": 10.6,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "De Hoofdzaak",
+    "kind": "hairdresser"
+   },
+   "details": [
+    "onderdeel van het Ebbinghuis: donkerrood-bruine baksteen met witte kozijnen, zwart natuurstenen pui"
+   ],
+   "bronnen": [
+    "mapillary:815437865749449",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "luifel"
+   ]
+  },
+  "0014100010923211": {
+   "adres": "Oude Ebbingestraat 58a, 58b, 58c",
+   "materiaal": "baksteen",
+   "kleur": "#8c5a45",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 2,
+   "assen": 2,
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 4.8,
+    "goot": 7.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "laag baksteenpand naast de Handyman-trapgevel"
+   ],
+   "bronnen": [
+    "commons:28195877",
+    "bag"
+   ],
+   "est": [
+    "kleur",
+    "kozijn",
+    "stijl",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010946287": {
+   "adres": "Oude Ebbingestraat 61, 61-2a, 61-2b, 61-2c; Hofstraat 11-2",
+   "materiaal": "baksteen",
+   "kleur": "#6a3a2e",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 6,
+   "pui": "modern",
+   "top": "lijst",
+   "luifel": null,
+   "maten": {
+    "breedte": 3.6,
+    "goot": 10.4,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Telefoonstore",
+    "kind": "mobile_phone"
+   },
+   "details": [
+    "EBBINGEHUIS (1935): lange donkerrood-bruine bakstenen gevel met witte kozijnen, dakkapellen in een pannendak",
+    "zwart natuurstenen pui met glazen etalages, ingesprongen deuren"
+   ],
+   "bronnen": [
+    "mapillary:99073",
+    "mapillary:815437865749449",
+    "mapillary:296735602099073",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "assen"
+   ]
+  },
+  "0014100010958707": {
+   "materiaal": "pleister",
+   "kleur": "#d8cdb8",
+   "kozijn": "donker",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.8,
+    "goot": 8.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "wit/crème gevel met donkerbruine houten erker boven de pui"
+   ],
+   "bronnen": [
+    "commons:28195877",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010906493": {
+   "adres": "Oude Ebbingestraat 54, 54a; Butjesstraat 3a, 3b",
+   "materiaal": "baksteen",
+   "kleur": "#c7a45a",
+   "accent": "#e8dcc0",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 4,
+   "assen": 3,
+   "raam": "segment",
+   "pui": "modern",
+   "top": "trap",
+   "luifel": null,
+   "maten": {
+    "breedte": 5.6,
+    "goot": 15.7,
+    "bron": "BAG"
+   },
+   "details": [
+    "neorenaissance (1900, G. Nijhuis): gele baksteen met rode speklagen, trapgevel met klauwstukken en pilasters",
+    "in de top nissen met reliëfs van de twee Johannessen; vensters met schelpvullingen",
+    "begane grond nu donkere TrainMore-pui, vroeger Handyman"
+   ],
+   "bronnen": [
+    "mapillary:865106964041484",
+    "commons:28195877",
+    "rce:18642",
+    "rce:486093",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "pui",
+    "luifel",
+    "raam"
+   ]
+  },
+  "0014100010946082": {
+   "adres": "Oude Ebbingestraat 61-1, 61-1a, 61-1b, 61-2, 61a, 61b",
+   "materiaal": "baksteen",
+   "kleur": "#6a4234",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 5,
+   "pui": "horeca",
+   "top": "plat",
+   "maten": {
+    "breedte": 11.1,
+    "goot": 10.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Subway",
+    "kind": "fast_food"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010948872": {
+   "adres": "Oude Ebbingestraat 59, 59a, 59b, 59c, 59d",
+   "materiaal": "baksteen",
+   "kleur": "#8f4e3a",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.8,
+    "goot": 10.9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Baerends & Kolkena",
+    "kind": "jewelry"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010934607": {
+   "adres": "Oude Ebbingestraat 57, 57a",
+   "materiaal": "baksteen",
+   "kleur": "#8f4e3a",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.6,
+    "goot": 11.6,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Kattencafé OP Z'N KOP",
+    "kind": "cafe"
+   },
+   "bronnen": [
+    "mapillary:155034649923058",
+    "mapillary:284478333130198",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010927612": {
+   "adres": "Oude Ebbingestraat 55, 55a, 55b",
+   "materiaal": "baksteen",
+   "kleur": "#8f4e3a",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.9,
+    "goot": 11.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "30ML",
+    "kind": "cafe"
+   },
+   "bronnen": [
+    "mapillary:284478333130198",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010906499": {
+   "adres": "Oude Ebbingestraat 48, 48a; Butjesstraat 2f, 2p",
+   "materiaal": "baksteen",
+   "kleur": "#8a4a38",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "trap",
+   "maten": {
+    "breedte": 5.1,
+    "goot": 9.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Seven Seas Candy Store",
+    "kind": "confectionery"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010941672": {
+   "adres": "Oude Ebbingestraat 53, 53a",
+   "materiaal": "pleister",
+   "kleur": "#cfc6b5",
+   "accent": "#8a8a7a",
+   "kozijn": "donker",
+   "stijl": "S05",
+   "lagen": 4,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "punt",
+   "luifel": {
+    "kleur": "#e8d31e",
+    "streep": "#c92b2b",
+    "type": "zonnescherm"
+   },
+   "maten": {
+    "breedte": 4.9,
+    "goot": 13.3,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Godert Walter",
+    "kind": "books"
+   },
+   "details": [
+    "Art Nouveau-gevel: lichte baksteen met grijze natuursteen, ronde vensters met houten erker in olijfgroen",
+    "trapvormige gevelspits met klein dakraam",
+    "gekleurd Mondriaan-zonnescherm (Godert Walter)"
+   ],
+   "bronnen": [
+    "rce:486077",
+    "mapillary:284478333130198",
+    "mapillary:1363171494067329",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "accent",
+    "assen",
+    "pui"
+   ]
+  },
+  "0014100010906500": {
+   "adres": "Oude Ebbingestraat 46",
+   "materiaal": "pleister",
+   "kleur": "#e0d6bf",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "lagen": 3,
+   "assen": 6,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 13.5,
+    "goot": 10,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Smaakaron",
+    "kind": "pastry"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010927613": {
+   "adres": "Oude Ebbingestraat 51, 51a",
+   "materiaal": "baksteen",
+   "kleur": "#a97f6a",
+   "kozijn": "donker",
+   "stijl": "S05",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "orn",
+   "luifel": null,
+   "maten": {
+    "breedte": 4.9,
+    "goot": 12.9,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Dance Pointe",
+    "kind": "clothes"
+   },
+   "details": [
+    "middenpand van het Art Nouveau-ensemble: rode baksteen met houten kozijnen in donkerrood, etalage met glas-in-lood bovenlicht"
+   ],
+   "bronnen": [
+    "rce:486077",
+    "mapillary:284478333130198",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "assen",
+    "pui",
+    "luifel"
+   ]
+  },
+  "0014100010941658": {
+   "adres": "Oude Ebbingestraat 46a, 46b, 46c, 46d, 46e, 46f, 46g, 46h",
+   "materiaal": "baksteen",
+   "kleur": "#8f4e3a",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 15,
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 35.1,
+    "goot": 11.4,
+    "bron": "BAG"
+   },
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010955918": {
+   "adres": "Oude Ebbingestraat 49, 49-1, 49-2, 49a",
+   "materiaal": "baksteen",
+   "kleur": "#b7826e",
+   "accent": "#c9c4b8",
+   "kozijn": "donker",
+   "stijl": "S05",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "orn",
+   "luifel": null,
+   "maten": {
+    "breedte": 4.9,
+    "goot": 12.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Used Products",
+    "fg": "#f2a21f",
+    "bg": "#111111",
+    "vorm": "plat",
+    "kind": "second_hand"
+   },
+   "details": [
+    "Art Nouveau (1905, G. Gisius): rood/roze baksteen, balkons met smeedwerk, boogvenster en gekleurde tegels onder de dakrand",
+    "zwart marmeren pui met oranje UsedProducts-letters"
+   ],
+   "bronnen": [
+    "mapillary:284478333130198",
+    "commons:28195877",
+    "mapillary:3990858974362576",
+    "rce:486077",
+    "bag",
+    "osm"
+   ],
+   "est": []
+  },
+  "0014100010920498": {
+   "adres": "Oude Ebbingestraat 47",
+   "materiaal": "baksteen",
+   "kleur": "#7a3f35",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "horeca",
+   "top": "lijst",
+   "luifel": {
+    "kleur": "#1c7a55",
+    "type": "zonnescherm"
+   },
+   "maten": {
+    "breedte": 7.5,
+    "goot": 12,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "De Drie Uiltjes",
+    "kind": "pub"
+   },
+   "details": [
+    "bruinrode baksteen met rondboogvensters, groen zonnescherm over het terras"
+   ],
+   "bronnen": [
+    "mapillary:284478333130198",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010906501": {
+   "adres": "Weeshuisgang 3d, 3e, 3f; Oude Ebbingestraat 44",
+   "materiaal": "baksteen",
+   "kleur": "#8f4e3a",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 1,
+   "assen": 14,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 33.3,
+    "goot": 3.7,
+    "bron": "BAG"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010906502": {
+   "adres": "Oude Ebbingestraat 42",
+   "materiaal": "baksteen",
+   "kleur": "#8a4a38",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "trap",
+   "maten": {
+    "breedte": 6,
+    "goot": 9.1,
+    "bron": "BAG"
+   },
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010913461": {
+   "adres": "Oude Ebbingestraat 45, 45-1, 45a, 45b, 45c, 45d",
+   "materiaal": "baksteen",
+   "kleur": "#8a5a46",
+   "accent": "#c9c4b8",
+   "kozijn": "creme",
+   "stijl": "S05",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "woon",
+   "top": "punt",
+   "luifel": null,
+   "maten": {
+    "breedte": 7.4,
+    "goot": 13,
+    "bron": "BAG"
+   },
+   "details": [
+    "Art Nouveau (1904, A.Th. van Elmpt): rode baksteen op souterrain, hoge stoep, houten voordeur",
+    "rondboogvensters met gordijnen, topgevel met dakkapel"
+   ],
+   "bronnen": [
+    "commons:28195673",
+    "commons:28195672",
+    "mapillary:963713157732753",
+    "rce:486071",
+    "bag"
+   ],
+   "est": [
+    "accent",
+    "lagen",
+    "assen",
+    "luifel"
+   ]
+  },
+  "0014100010913444": {
+   "adres": "Weeshuisgang 5a, 5d; Oude Ebbingestraat 40, 40a",
+   "materiaal": "baksteen",
+   "kleur": "#7a5a45",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "woon",
+   "top": "plat",
+   "maten": {
+    "breedte": 7,
+    "goot": 9.7,
+    "bron": "BAG"
+   },
+   "bronnen": [
+    "mapillary:963713157732753",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010920499": {
+   "adres": "Oude Ebbingestraat 43a",
+   "materiaal": "baksteen",
+   "kleur": "#8a5a46",
+   "kozijn": "creme",
+   "stijl": "S04",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 6.9,
+    "goot": 15.3,
+    "bron": "BAG"
+   },
+   "details": [
+    "bruine baksteen, stoep met trap, houten voordeur"
+   ],
+   "bronnen": [
+    "commons:28195673",
+    "commons:28195672",
+    "mapillary:759457231405083",
+    "bag"
+   ],
+   "est": [
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010913445": {
+   "adres": "Weeshuisgang 5, 5b, 5c, 5e; Oude Ebbingestraat 38a, 38b",
+   "materiaal": "baksteen",
+   "kleur": "#7a5a45",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 7,
+    "goot": 9.5,
+    "bron": "BAG"
+   },
+   "bronnen": [
+    "mapillary:759457231405083",
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010923190": {
+   "adres": "Oude Ebbingestraat 41, 41a; Jacobijnerstraat 2-4",
+   "materiaal": "baksteen",
+   "kleur": "#b5442a",
+   "accent": "#f1ead9",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 4,
+   "assen": 5,
+   "raam": "recht",
+   "pui": "kantoor",
+   "top": "trap",
+   "luifel": {
+    "kleur": "#e8e2d0",
+    "type": "zonnescherm"
+   },
+   "maten": {
+    "breedte": 5.6,
+    "goot": 14.7,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "PLATO",
+    "fg": "#e8e2a0",
+    "bg": "#17171a",
+    "vorm": "letters",
+    "kind": "music"
+   },
+   "details": [
+    "neo-maniëristisch dubbelpand (1892, P.M.A. Huurman): rode baksteen met witte speklagen en rijke natuursteenornamenten, twee trapgevels met dakkapel",
+    "zwart marmeren kader om de winkelpui (jaren 50) met gouden PLATO-letters op het bovenlicht",
+    "hoekterras met crème zonneschermen aan de Jacobijnerstraat"
+   ],
+   "bronnen": [
+    "commons:28195667",
+    "commons:28195666",
+    "commons:28195665",
+    "commons:28195620",
+    "commons:28195619",
+    "commons:11696113",
+    "mapillary:136705251714143",
+    "rce:486061",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "raam"
+   ]
+  },
+  "0014100010917791": {
+   "adres": "Oude Ebbingestraat 34, 34a, 34b, 34c, 36, 36a, 36b",
+   "materiaal": "baksteen",
+   "kleur": "#7a5a45",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 8.1,
+    "goot": 9.2,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Swapfiets",
+    "kind": "rental"
+   },
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010955903": {
+   "adres": "Oude Ebbingestraat 32, 32-1",
+   "materiaal": "baksteen",
+   "kleur": "#8a4838",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 4,
+   "assen": 6,
+   "pui": "modern",
+   "top": "plat",
+   "luifel": {
+    "kleur": "#f2c82e",
+    "type": "luifel"
+   },
+   "maten": {
+    "breedte": 15.6,
+    "goot": 13.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Mara",
+    "kind": "hairdresser"
+   },
+   "details": [
+    "gele luifel boven Trekpleister/Mara-pui, wederopbouw-blok"
+   ],
+   "bronnen": [
+    "mapillary:960171231434846",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010941659": {
+   "adres": "Oude Ebbingestraat 30, 30a, 30b, 30c",
+   "materiaal": "baksteen",
+   "kleur": "#7a5a45",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 4,
+   "assen": 4,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 10.3,
+    "goot": 14,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Van Os",
+    "kind": "bag"
+   },
+   "bronnen": [
+    "mapillary:229261242301570",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010913446": {
+   "adres": "Oude Ebbingestraat 28, 28a",
+   "materiaal": "baksteen",
+   "kleur": "#5a3c32",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 2,
+   "assen": 4,
+   "pui": "modern",
+   "top": "plat",
+   "luifel": {
+    "kleur": "#f2c82e",
+    "type": "luifel"
+   },
+   "maten": {
+    "breedte": 8.8,
+    "goot": 6.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Zeeman",
+    "kind": "clothes"
+   },
+   "details": [
+    "laag donker winkelpand met gele Zeeman-luifel"
+   ],
+   "bronnen": [
+    "mapillary:938768770212304",
+    "mapillary:969933303825502",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010941660": {
+   "adres": "Oude Ebbingestraat 26, 26a, 26b",
+   "materiaal": "baksteen",
+   "kleur": "#7a5a45",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 6.5,
+    "goot": 12.8,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Holland & Barrett",
+    "kind": "health_food"
+   },
+   "bronnen": [
+    "mapillary:296429255308513",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010934596": {
+   "adres": "Oude Ebbingestraat 22, 22a, 24",
+   "materiaal": "baksteen",
+   "kleur": "#7a5a45",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "modern",
+   "top": "plat",
+   "maten": {
+    "breedte": 6.5,
+    "goot": 12.1,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Gall & Gall",
+    "kind": "alcohol"
+   },
+   "bronnen": [
+    "mapillary:263235202150834",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010941661": {
+   "adres": "Oude Ebbingestraat 20; Rodeweeshuisstraat 5",
+   "materiaal": "baksteen",
+   "kleur": "#6a4234",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 4,
+   "assen": 5,
+   "pui": "modern",
+   "top": "plat",
+   "luifel": {
+    "kleur": "#e8e8e8",
+    "type": "luifel"
+   },
+   "maten": {
+    "breedte": 7,
+    "goot": 12.6,
+    "bron": "BAG"
+   },
+   "reclame": {
+    "tekst": "Hans Anders",
+    "kind": "optician"
+   },
+   "details": [
+    "hoekpand Rodeweeshuisstraat: bruine baksteen met grote raampartijen en witbetonnen luifel over de winkelpui",
+    "Hans Anders-letters (rood-wit) op de luifel"
+   ],
+   "bronnen": [
+    "commons:63308969",
+    "commons:57210614",
+    "mapillary:499001644484868",
+    "mapillary:752869812049119",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen"
+   ]
+  }
+ }
+}
