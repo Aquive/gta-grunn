@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import {
   validateSpec, validateFile, decodeStreetRefs, applyStreetRefs, fcWithSpec, psWithSpec, specLayout, specGable,
-  signPoisWithSpecs, signStyleWithSpec, awningQuads,
+  signPoisWithSpecs, signStyleWithSpec, awningQuads, specDetailQuads, posFraction, detailFloors,
 } from '../src/lib/streetRef.js';
 import { decodeFc } from '../src/lib/facadeClass.js';
 import { photoFacadeChoice, photoLayout, frameHex } from '../src/lib/facadeStyleData.js';
@@ -137,5 +137,49 @@ describe('awningQuads (bouwkit)', () => {
   it('vaste luifel ligt vlak op 2,9 m', () => {
     const q = awningQuads(edge, { kleur: '#333333', type: 'luifel', breedte: 4 });
     expect(q[0].pos.filter((_, i) => i % 3 === 1).every((y) => y === 2.9)).toBe(true);
+  });
+});
+
+describe('bouwkit: erkers, balkons, portieken, puivormen', () => {
+  const edge = { a: [10, 20], u: [1, 0], n: [0, -1], length: 8 }; // gevel loopt naar +x, buiten is −z
+  const ys = (q) => q.flatMap((d) => d.pos.filter((_, i) => i % 3 === 1));
+  const zs = (q) => q.flatMap((d) => d.pos.filter((_, i) => i % 3 === 2));
+  it('valideert de nieuwe velden', () => {
+    expect(validateSpec({ erker: { laag: 1, hoogte: 2, pos: 'midden', breedte: 3 }, balkon: [{ laag: 2, pos: 0.3 }], portiek: { breedte: 2 }, puivorm: 'groot' })).toEqual([]);
+    const e = validateSpec({ erker: { laag: 0, pos: 'boven', foo: 1 }, balkon: [], portiek: 3, puivorm: 'tent' });
+    for (const k of ['erker.laag', 'erker.pos', 'erker.foo', 'balkon', 'portiek', 'puivorm']) expect(e.some((m) => m.includes(`.${k}:`))).toBe(true);
+  });
+  it('links/rechts volgt de kijkrichting van de straat', () => {
+    // n = −z → kijker kijkt naar +z, rechts = −x?  right = (nz, −nx) = (−1, 0): u (+x) is dus links
+    expect(posFraction('links', edge)).toBeCloseTo(0.82, 2);
+    expect(posFraction('rechts', edge)).toBeCloseTo(0.18, 2);
+    expect(posFraction('midden', edge)).toBe(0.5);
+    expect(posFraction(0.3, { ...edge, u: [-1, 0] })).toBeCloseTo(0.3, 5);
+    expect(posFraction(0.3, edge)).toBeCloseTo(0.7, 5);
+  });
+  it('erker: dozen voor de gevel op verdieping 1, binnen de gevelbreedte', () => {
+    const q = specDetailQuads(edge, { lagen: 3, erker: { laag: 1, breedte: 2.5, diepte: 0.7 } }, { height: 11 });
+    expect(q.length).toBeGreaterThan(8);
+    const { gH } = detailFloors({ lagen: 3 }, 11);
+    expect(Math.min(...ys(q))).toBeGreaterThanOrEqual(gH);
+    expect(Math.max(...zs(q))).toBeLessThanOrEqual(20 + 1e-6); // naar buiten = −z: niet achter de gevel
+    expect(Math.min(...zs(q))).toBeLessThan(20 - 0.69);
+    const xs = q.flatMap((d) => d.pos.filter((_, i) => i % 3 === 0));
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(10); expect(Math.max(...xs)).toBeLessThanOrEqual(18);
+  });
+  it('maakt niets bij te smalle gevel of zonder velden; grond-offset telt mee', () => {
+    expect(specDetailQuads({ ...edge, length: 1 }, { erker: {} }, {})).toEqual([]);
+    expect(specDetailQuads(edge, { kleur: '#aaaaaa' }, {})).toEqual([]);
+    const a = specDetailQuads(edge, { portiek: {} }, { ground: 0 }), b = specDetailQuads(edge, { portiek: {} }, { ground: 0.5 });
+    expect(Math.min(...ys(b))).toBeCloseTo(Math.min(...ys(a)) + 0.5);
+  });
+  it('puivormen: portiek, zijdeur en groot geven geometrie op begane grond; balkon heeft hek en plaat', () => {
+    for (const puivorm of ['portiek', 'zijdeur', 'groot']) {
+      const q = specDetailQuads(edge, { puivorm }, { id: 'x' });
+      expect(q.length, puivorm).toBeGreaterThan(3);
+      expect(Math.max(...ys(q)), puivorm).toBeLessThan(4);
+    }
+    const b = specDetailQuads(edge, { balkon: { laag: 1, hek: '#112233', kleur: '#445566' } }, { height: 11 });
+    expect(new Set(b.map((d) => d.color))).toEqual(new Set(['#112233', '#445566']));
   });
 });

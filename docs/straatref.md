@@ -6,7 +6,7 @@ overnemen. **Geen Google Street View** (voorwaarden). Bronnen: Mapillary (CC BY-
 foto CC BY/BY-SA), RCE-monumentenregister, gemeentelijke monumenten, OSM (`name`, `shop`, `addr:*`), BAG/3D BAG,
 AHN, luchtfoto's. **Beelden komen nooit in het spel en nooit in git**: alleen afgeleide feiten in de spec.
 
-Pilot: Grote Markt (12 panden) en Herestraat (14 panden). Per straat in plakken van ~15 min (zie onder).
+Pilot: Grote Markt (12 panden) en Herestraat (nu alle 92 panden: 14 met beeld/RCE, 78 geschat, zie onder). Per straat in plakken van ~15 min (zie onder).
 
 ## Onderdelen
 
@@ -30,8 +30,16 @@ Wat de generator overneemt (allemaal +0 draw calls, in bestaande merges):
   één (`signPoisWithSpecs`), bordstijl via `signStyleWithSpec` in `signs.js`;
 - **plein** (alleen Grote Markt): `gen` haalt een pleinwandpand naar de generator, of kies een wandstijl;
   historische panden (< 1940) liepen al via de generator en krijgen met een spec ook hun geveltop.
-- Niet overgenomen (alleen informatief, voor een volgende ronde): `raam`, `details`, `maten` (BAG-maten staan al
-  in de geometrie), erkers/balkons/portieken, specifieke puivormen.
+- **erker / balkon / portiek / puivorm** → bouwkit `specDetailQuads` (`lib/streetRef.js`), getekend in `buildingDetails.js`
+  in dezelfde vertexkleur-merge als de luifels (+0 draw calls; gemeten Grote Markt 167 vs 169 en Herestraat 181 vs 181
+  met/zonder `?straatref=0`). Velden: `erker {laag, hoogte, pos, breedte, diepte, kleur}`, `balkon {laag, pos, breedte,
+  diepte, kleur(plaat), hek}` (beide ook als lijst ≤ 3), `portiek {pos, breedte, diepte, kleur}`, `puivorm`
+  = `portiek` (pilasters + latei + donkere deurnis + opstap) | `zijdeur` (smalle deur aan een gevelkant met luifeltje)
+  | `groot` (horeca: plint + groot glas met stijlen over de pui). `laag` 1 = eerste verdieping; `pos` = links/midden/rechts
+  **gezien vanaf de straat** of een fractie 0..1; hoogtes volgen uit BAG-goot en `lagen` (`detailFloors`), grond uit
+  `surfaceY`. De kit is nog schematisch (dozen + quads, geen eigen textuur); erker/portiek-vlakken staan 1–3 cm voor
+  de shader-gevel (geen z-fight gezien, wel letten op bij `?dynres`).
+- Niet overgenomen (alleen informatief): `raam` (volgt uit de stijl), `details`, `maten` (BAG-maten staan al in de geometrie).
 
 ## Een straat doen (plakken van ~15 min)
 
@@ -68,7 +76,23 @@ en de RCE-omschrijvingen (in `index.json`, veld `rce`) als bron, en kleuren in `
 - [ ] `?straatref=0` voor de vergelijking met de generieke gevel; `?stats=1`: draw calls gelijk (spec = +0);
 - [ ] console zonder `straatref`-waarschuwingen (ongeldige specs worden overgeslagen en gemeld).
 
+## Panden zonder beeld: geschatte specs (voetgangers-Herestraat)
+
+Voor straten zonder Mapillary (en met maar enkele Commons-foto's) is de spec een **schatting uit data**: BAG-bouwjaar,
+gevelclassificatie `b.fc` (stijl, top), gemeentelijk monument (`b.monument.stijl` → S04 eclecticisme, S05 art nouveau,
+S06 art deco/Delftse School), RCE-tekst en OSM-winkelsoort (horeca/modern/etalage). Kleur en kozijn komen uit een
+palet per periode (< 1700 donkerbruine baksteen, 1700–1910 rood of gepleisterd roomwit, 1910–1940 donkere baksteen,
+na 1945 grijs/beige/donker) met een vaste variatie per pand-id. Alles zo bepaald staat in `est`, en `lagen`/`assen`
+blijven weg (de generator kiest die uit de BAG-hoogte). Overschrijf per pand zodra er een beeld is (Commons-zoeken
+gaf tijdens dit werk steeds `cirrussearch-too-busy`; geosearch werkt wel en staat in `commons.json`). Een
+generatorscript staat niet in git: de specs zelf zijn de bron.
+
 ## Valkuilen
+
+- **Blinde gevel met geveltop (Hoppe, GM38):** `wallPlanes` knipte de gevel op `Δd` van `p·n`; 0,5° normaalruis in de
+  driehoeken langs de topgevel geeft op 100–400 m van de oorsprong al > 0,35 m verschil, dus drie stukken van 1,2–2,3 m
+  (< 1,6 m = geen raamassen). Opgelost door op de hoekpuntafstand tot het vlak te vergelijken. Zie je een gevel met
+  een top die grotendeels blind is: controleer eerst `wallPlanes` voor dat pand.
 
 - De pandnummers (`order`) gelden per index-run; de spec gebruikt altijd het **BAG-id**.
 - `labelsInImage` projecteert het gevelmidden op 3 m met de Mapillary-camerapose: bij schuine beelden liggen

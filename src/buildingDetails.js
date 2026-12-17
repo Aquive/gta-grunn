@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { signedArea2 } from './lib/polygon.js';
 import { createRoadIndex } from './lib/nearestRoad.js';
 import { streetEdge } from './lib/streetEdge.js';
-import { awningQuads } from './lib/streetRef.js';
+import { awningQuads, specDetailQuads } from './lib/streetRef.js';
+import { surfaceY } from './lib/surface.js';
 
 const SHOP_KINDS = new Set(['shop', 'cafe', 'restaurant', 'bar', 'pub', 'fast_food']);
 const AWNING_COLORS = ['#9e2f2f', '#285f73', '#d4a62a', '#35654b', '#ded7c8'];
@@ -131,6 +132,17 @@ export function buildBuildingDetails(city) {
     const quads = awningQuads(e, l);
     if (quads.length) awnings.push(quadsGeometry(quads));
   }
+  // Erkers, balkons, portieken en puivormen uit de spec: zelfde vertexkleur-merge als de luifels (+0 draw calls)
+  let kit = 0;
+  for (const building of buildings) {
+    const sr = building.sr;
+    if (!sr || !(sr.erker || sr.balkon || sr.portiek || sr.puivorm)) continue;
+    const e = streetEdge(building.footprint, roadIndex);
+    if (!e) continue;
+    const ground = surfaceY(e.mid[0] + e.n[0] * 0.8, e.mid[1] + e.n[1] * 0.8);
+    const quads = specDetailQuads(e, sr, { ground: Number.isFinite(ground) ? ground : 0, height: building.height, id: String(building.id) });
+    if (quads.length) { awnings.push(quadsGeometry(quads)); kit++; }
+  }
   if (awnings.length) {
     const mesh = new THREE.Mesh(mergeGeometries(awnings), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05 }));
     mesh.castShadow = true;
@@ -138,5 +150,6 @@ export function buildBuildingDetails(city) {
   }
 
   group.userData.counts = { pipes: pipes.length, awnings: awnings.length };
+  group.userData.kit = kit; // panden met erker/balkon/portiek/puivorm uit de straatreferentie;
   return group;
 }
