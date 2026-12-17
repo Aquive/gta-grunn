@@ -96,6 +96,34 @@ function xf(parts, [x, y, z] = [0, 0, 0], k = 1) {
   return parts.map((g) => g.applyMatrix4(m));
 }
 
+/** Cilinder tussen twee punten (taps: r0 bij a, r1 bij b). */
+function between(a, bb, r0, r1, colour, seg = 10) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...bb), d = B.clone().sub(A), len = d.length();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  const e = new THREE.Euler().setFromQuaternion(q);
+  return cyl(r1, r0, len, seg, colour, A.clone().add(B).multiplyScalar(0.5).toArray(), [e.x, e.y, e.z]);
+}
+
+/** Gebogen paardenhals: kwadratische kromme van schoft naar nek, dikke voet, slanke kop, manen langs de bovenlijn. */
+export function neckPoints(n = 6) {
+  const P0 = [0, 1.45, 0.62], C = [0, 2.2, 0.72], P1 = [0, 2.1, 1.22], out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = 1 - t;
+    out.push([0, u * u * P0[1] + 2 * u * t * C[1] + t * t * P1[1], u * u * P0[2] + 2 * u * t * C[2] + t * t * P1[2]]);
+  }
+  return out;
+}
+function neck(b) {
+  const N = 8, pts = neckPoints(N), out = [];
+  const rad = (i) => 0.27 - 0.13 * (i / N);
+  for (let i = 0; i < N; i++) {
+    out.push(between(pts[i], pts[i + 1], rad(i), rad(i + 1), b, 12));
+    out.push(ball(rad(i + 1) * 0.97, b, pts[i + 1]));
+    if (i > 0 && i < N - 1) out.push(between([0, pts[i][1] + rad(i) * 0.8, pts[i][2] - 0.05], [0, pts[i + 1][1] + rad(i + 1) * 0.8, pts[i + 1][2] - 0.05], 0.045, 0.045, b, 5)); // manen
+  }
+  return out;
+}
+
 /** Zacht gemodelleerd paard (voeten op y = 0, kijkt naar +z, ca. 2,4 m hoog): ellipsoïde romp, taps toelopende poten met knieën, boogvormige hals. */
 function horseParts(b) {
   const out = [];
@@ -109,12 +137,11 @@ function horseParts(b) {
     out.push(cyl(0.06, 0.07, 0.3, 10, b, [x, 0.16, z]));
     out.push(cyl(0.085, 0.09, 0.07, 10, b, [x, 0.035, z]));                        // hoef
   }
-  out.push(cyl(0.15, 0.27, 0.9, 10, b, [0, 1.8, 1.0], [0.7, 0, 0]));               // hals
-  out.push(ball(0.19, b, [0, 2.15, 1.28], [0, 0, 0], [0.9, 1, 1.3]));              // schedel
-  out.push(ball(0.12, b, [0, 2.0, 1.62], [0.6, 0, 0], [0.85, 1.35, 0.95]));        // neus
-  out.push(cyl(0.008, 0.045, 0.16, 6, b, [-0.08, 2.36, 1.2], [0, 0, -0.1]), cyl(0.008, 0.045, 0.16, 6, b, [0.08, 2.36, 1.2], [0, 0, 0.1]));
-  out.push(box(0.05, 0.16, 0.7, b, [0, 2.0, 0.84], [0.7, 0, 0]));                  // manen
-  out.push(cyl(0.06, 0.025, 0.85, 8, b, [0, 1.0, -1.15], [-0.35, 0, 0]));          // staart
+  out.push(...neck(b));                                                            // gebogen hals
+  out.push(ball(0.13, b, [0, 1.97, 1.44], [2.2, 0, 0], [0.85, 2.1, 1.0]));          // kop (langwerpig, neus omlaag)
+  out.push(ball(0.085, b, [0, 1.77, 1.62], [2.2, 0, 0], [0.9, 1.2, 0.9]));          // neus
+  out.push(cyl(0.008, 0.04, 0.15, 6, b, [-0.07, 2.27, 1.27], [0, 0, -0.12]), cyl(0.008, 0.04, 0.15, 6, b, [0.07, 2.27, 1.27], [0, 0, 0.12]));
+  out.push(cyl(0.06, 0.025, 0.85, 8, b, [0, 0.98, -1.08], [-0.22, 0, 0]));          // staart
   return out;
 }
 
@@ -129,7 +156,7 @@ export function peerdGeometry(c) {
 
 /** Veulen (Wladimir de Vries): klein paardje op een lage plint, kop wat omlaag. */
 export function veulenGeometry(c) {
-  return merge([box(1.1, 0.2, 1.8, c.sokkel, [0, 0.1, 0]), ...xf(horseParts(c.beeld), [0, 0.2, 0], 0.55)]);
+  return merge([box(1.1, 0.2, 1.8, c.sokkel, [0, 0.1, 0]), ...xf(horseParts(c.beeld), [0, 0.2, 0], 0.6)]);
 }
 
 /** Aletta Jacobs: borstbeeld van een vrouw met opgestoken haar (knot), hoge kraag en brede schouders op een hoge zuil. */
@@ -172,8 +199,9 @@ export function meeuwGeometry(c) {
     ball(0.3, m, [0, 1.35, 0], [0, 0, 0], [0.7, 0.65, 1.35]),                // romp
     ball(0.12, m, [0, 1.72, 0.3], [0, 0, 0], [0.85, 1.0, 1.0]),              // kop
     cyl(0.008, 0.045, 0.22, 7, m, [0, 1.7, 0.5], [Math.PI / 2 + 0.2, 0, 0]),  // snavel
-    box(0.04, 0.12, 0.7, m, [-0.22, 1.42, -0.15], [0, 0.12, -0.15]), box(0.04, 0.12, 0.7, m, [0.22, 1.42, -0.15], [0, -0.12, 0.15]), // vleugels
-    box(0.18, 0.04, 0.4, m, [0, 1.3, -0.62], [0.2, 0, 0]),                   // staart
+    ball(0.2, m, [-0.2, 1.38, -0.12], [0.08, 0.1, 0.15], [0.22, 0.6, 1.6]), ball(0.2, m, [0.2, 1.38, -0.12], [0.08, -0.1, -0.15], [0.22, 0.6, 1.6]), // vleugels langs de romp
+    ball(0.15, m, [0, 1.34, -0.52], [0.15, 0, 0], [0.7, 0.2, 1.9]),         // staart
+    between([0, 1.48, 0.12], [0, 1.68, 0.28], 0.12, 0.075, m, 8),          // hals
   ]);
 }
 
@@ -189,6 +217,27 @@ export function rietGeometry(c) {
   return merge(out);
 }
 
+/**
+ * Sint-Joris en de draak (Oswald Wenckebach, 1959, Martinikerkhof): oorlogsmonument, geen ruiter. Een lage, lange
+ * natuurstenen blok (met reliëf van de draak in de voorkant, de 1940-1945-jaartallen) met een hoge, gebogen bronzen
+ * Joris (patina) in een lange mantel, het hoofd gebogen, een zwaard met de punt naar beneden. Voorkant = +z.
+ */
+export function jorisGeometry(c) {
+  const m = c.beeld, h0 = 1.25, k = 2.5 / 1.75, fx = 1.5;
+  const relief = '#86827a';
+  const out = [box(4.7, h0, 1.3, c.sokkel, [0, h0 / 2, 0]), box(4.8, 0.08, 1.4, c.sokkel, [0, h0 + 0.04, 0])];
+  out.push(box(4.0, 0.42, 0.07, relief, [-0.2, 0.62, 0.66]), box(1.1, 0.22, 0.07, relief, [-1.9, 0.62, 0.66]));  // draak: lijf en staart
+  out.push(ball(0.2, relief, [1.5, 0.68, 0.68], [0, 0, 0], [1.6, 1, 0.3]));                                    // kop van de draak
+  for (const x of [-1.2, -0.5, 0.2, 0.9]) out.push(box(0.12, 0.3, 0.08, relief, [x, 0.9, 0.665], [0, 0, 0.35]));  // rugpennen
+  const y0 = h0 + 0.08;
+  out.push(...person(m, [fx, y0, 0], { h: 2.5 }));
+  out.push(cyl(0.25, 0.37, 1.75, 10, m, [fx, y0 + 1.25, -0.04]));                                              // lange mantel
+  out.push(ball(0.3, m, [fx, y0 + 2.0, -0.02], [0, 0, 0], [1.05, 0.5, 0.75]));                                  // schouders, capuchon
+  out.push(ball(0.14 * k, m, [fx, y0 + 2.2, 0.1], [0, 0, 0], [0.8, 0.95, 0.9]));                               // gebogen hoofd
+  out.push(between([fx + 0.2, y0 + 1.15, 0.12], [fx - 0.8, y0 + 0.02, 0.5], 0.025, 0.012, m, 6));              // zwaard, punt omlaag
+  return merge(out);
+}
+
 /** Kies de geometrie bij een vormfamilie ('peerd' | 'statue' | 'bust' | 'sculpture' | 'installation' | 'plate'). */
 export function artGeometry(shape, colours, seed = 0) {
   const c = { sokkel: colours.sokkel, beeld: colours.beeld };
@@ -198,6 +247,7 @@ export function artGeometry(shape, colours, seed = 0) {
     case 'rabenhaupt': return rabenhauptGeometry(c);
     case 'meeuw': return meeuwGeometry(c);
     case 'veulen': return veulenGeometry(c);
+    case 'joris': return jorisGeometry(c);
     case 'riet': return rietGeometry(c);
     case 'wallplate': return plateGeometry(c, seed, true);
     case 'statue': return statueGeometry(c);
