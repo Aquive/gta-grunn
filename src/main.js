@@ -81,6 +81,8 @@ import { flowWeightsFor } from './lib/ndwIntensity.js';
 import { createTrafficMeshes } from './traffic.js';
 import { taxiOptions } from './lib/taxi.js';
 import { createWeather } from './weather.js';
+import { createWaterReflection } from './waterReflection.js';
+import { waterMode } from './lib/waterReflection.js';
 import { parseDateParam, formatDate, addDays } from './lib/sun.js';
 import { dayTypeOf, weekdayLife } from './lib/dayType.js';
 import { createShopHours } from './shopHours.js';
@@ -510,6 +512,18 @@ async function main() {
   day.registerHeadlights(police); // politie: koplampen/achterlichten gloeien 's nachts
   day.registerHeadlights(trafficMeshes); // koplampen + lichtvlek van het verkeer 's avonds
   lt('emissives');
+  // spiegelreflectie in het grachtwater (src/waterReflection.js; ?water=0 oud, ?water=sky alleen lucht, ?waterres=0.35)
+  const waterInfo = world.userData.water, wMode = waterMode(location.search);
+  const waterRefl = waterInfo && wMode !== 'off' ? createWaterReflection({
+    renderer, scene, sun, weather, material: waterInfo.material, positions: waterInfo.positions, mode: wMode,
+    scale: Math.min(1, Math.max(0.15, +(q.get('waterres') ?? 0.5) || 0.5)), far: +(q.get('waterfar') ?? 450) || 450,
+  }) : null;
+  if (waterRefl) {
+    waterRefl.exclude(getPeople().group, gulls.group, weather.points, tufts?.mesh);
+    window.__water = waterRefl.stats;
+    waterRefl.precompile(warmCam);
+  }
+  lt('water');
   precompile();
   await paintLoading(90, 'Speler en omgeving voorbereiden');
   lt('paint90');
@@ -593,6 +607,7 @@ async function main() {
     const pc = postConfig(qv, postParam);
     post.configure(pc, postSizes(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), dyn.scale));
     renderer.shadowMap.enabled = !low;
+    waterRefl?.setLow(low); // laag: oud water, geen spiegelpass
     dyn.low = low; dyn.apply(); // pixelratio: laag = 1, anders basis × dynamische schaal (lib/dynRes.js)
     sun.castShadow = !low;
         scene.traverse((o) => { if (o.isLineSegments) o.visible = !low; if (o.material) o.material.needsUpdate = true; });
@@ -919,6 +934,7 @@ async function main() {
     safe('mensen', () => getPeople().update(camera, acc / FIXED_DT, now)); // voetgangers + fietsers (VAT-figuren, LOD op cameraafstand)
     if (shadowCache) safe('schaduwcache', () => shadowCache.update(fx, fz)); // na alle mesh-updates: wijzigingen in de stad nog dit frame in de kaart
     gpuTimer?.begin();
+    if (waterRefl) { if (perf) perf.time('water', () => waterRefl.update(camera, dt)); else waterRefl.update(camera, dt); }
     if (perf) perf.time('render', draw); else draw();
     gpuTimer?.end(); gpuTimer?.poll();
     if (freecam.consumeShot()) {
