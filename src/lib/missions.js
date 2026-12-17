@@ -1,5 +1,4 @@
 import { t, getLang } from '../strings.js';
-import { distToSegment } from './polygon.js';
 import { missionPoints } from '../score.js';
 // Pure missielogica: doelstraat kiezen, aankomst detecteren, punten berekenen.
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -45,13 +44,6 @@ export function pickTarget(roads, car, rng = Math.random, { minDist = 150, maxDi
   return candidates[Math.min(candidates.length - 1, Math.floor(rng() * candidates.length))];
 }
 
-/** Afstand van punt tot dichtstbijzijnde rand van een footprint-ring. */
-export function wallDistance(ring, point) {
-  let best = Infinity;
-  for (let i = 1; i < ring.length; i++) best = Math.min(best, distToSegment(point, ring[i - 1], ring[i]));
-  return best;
-}
-
 export const MISSION_KINDS = ['street', 'deliver', 'photo'];
 /** Deterministisch afwisselen: rij-naar-straat, bezorg, foto. */
 export const kindFor = (index) => MISSION_KINDS[((index % 3) + 3) % 3];
@@ -61,6 +53,21 @@ export const LANDMARK_NAMES = {
   forum: 'het Forum', stadhuis: 'het Stadhuis', korenbeurs: 'de Korenbeurs',
   nieuwekerk: 'de Nieuwe Kerk', martinikerk: 'de Martinikerk',
   station: 'het Hoofdstation', museum: 'het Groninger Museum', oosterpoort: 'De Oosterpoort',
+};
+
+/** In het spel uitgekozen plekken [x, z] voor de aankomstring; elk gebouw uit LANDMARK_NAMES heeft er een. */
+export const LANDMARK_SPOT = {
+  martinitoren: [99, 7.1],
+  martinikerk: [99, 7.1], // bewust dezelfde plek als de toren
+  forum: [232.3, 74.7],
+  korenbeurs: [-173.9, 280.4],
+  aakerk: [-317.8, 335.1],
+  academiegebouw: [-219.1, 30.3],
+  nieuwekerk: [-297.1, -426.8],
+  station: [-171.8, 876.4],
+  museum: [-48.6, 791.2], // in de passage: ~8 m breed, dus de ring loopt aan de zijkanten de muur in
+  oosterpoort: [611.4, 554.9],
+  stadhuis: [59, 87],
 };
 
 export function missionText(kind, name) {
@@ -75,7 +82,9 @@ export function missionResultText(pts, avgKmh, mult = 1, lang = getLang()) {
   return `${well}${t('mission.result', { pts, kmh: avgKmh }, lang)}${mult > 1 ? ` · ${t('combo', { mult }, lang)}` : ''}`;
 }
 
-/** landmarks: [{id, name, x, z}] -> {name, point, kind} of null. */
+export const RING_RADIUS = 6; // m: de gele ring; bij bezorgen en foto's ook precies het aankomstgebied
+
+/** landmarks: [{id, name, x, z}] (x, z = LANDMARK_SPOT) -> {name, point, kind, radius} of null. */
 export function pickLandmarkTarget(landmarks, car, kind, rng = Math.random, { minDist = 60, maxDist = 900 } = {}) {
   const c = landmarks
     .map((l) => ({ l, d: Math.hypot(l.x - car.x, l.z - car.z) }))
@@ -83,8 +92,7 @@ export function pickLandmarkTarget(landmarks, car, kind, rng = Math.random, { mi
     .sort((a, b) => (a.l.id < b.l.id ? -1 : 1));
   if (!c.length) return null;
   const { l } = c[Math.min(c.length - 1, Math.floor(rng() * c.length))];
-  const base = kind === 'photo' ? 10 : 15;
-  return { name: l.name, point: [l.x, l.z], kind, id: l.id, radius: Math.max(base, (l.wallDist || 0) + 4) };
+  return { name: l.name, point: [l.x, l.z], kind, id: l.id, radius: RING_RADIUS };
 }
 
 export function createMission(target, now, startPos = null, kind = target.kind || 'street') {
