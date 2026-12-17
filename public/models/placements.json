@@ -1,0 +1,35 @@
+{
+ "v": 1,
+ "panden": [
+  {
+   "naam": "drie-gezusters",
+   "glb": "drie-gezusters.glb",
+   "bron": "docs/panden/drie-gezusters.md",
+   "bag": [
+    "0014100010923283"
+   ],
+   "delen": [
+    {
+     "knoop": "gm39-voor",
+     "bag": "0014100010923283",
+     "anker": [
+      100.05,
+      125
+     ],
+     "richting": 339.09,
+     "breedte": 9.527
+    },
+    {
+     "knoop": "gm39-zij",
+     "bag": "0014100010923283",
+     "anker": [
+      97.8,
+      133.4
+     ],
+     "richting": 251.82,
+     "breedte": 14.104
+    }
+   ]
+  }
+ ]
+}

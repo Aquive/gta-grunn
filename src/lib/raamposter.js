@@ -80,7 +80,7 @@ export function pickRaamPoster(registry, n, k, { use = null, date = null, filter
  * @returns {{x, z, nx, nz, buildingId, use, role, count, posters: {x, z}[]}[]} vaste volgorde (op pand-id); n = index in de lijst
  */
 export function planRaamposters(city, { fraction = RAAM_AANDEEL, roadIndex = createRoadIndex(city.roads ?? []) } = {}) {
-  const cands = (city.buildings ?? []).filter((b) => RAAM_USES.has(b.use) && b.footprint?.length > 3 && hash01(`raam|${b.id}`) < fraction)
+  const cands = (city.buildings ?? []).filter((b) => RAAM_USES.has(b.use) && !b.pand3d && b.footprint?.length > 3 && hash01(`raam|${b.id}`) < fraction)
     .sort((a, b) => String(a.id).localeCompare(String(b.id)));
   const out = [];
   for (const b of cands) {
