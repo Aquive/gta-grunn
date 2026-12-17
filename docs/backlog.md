@@ -12,7 +12,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Spawnlink-regressie — agent `spawnlinks` (Sonnet).
 - [ ] Straatref generator: puikleur/-materiaal, trapgevels (BAG-gevelregel), hoekpanden, 2e reclame, ronde torens — agent `straatref3` (Opus).
 
-- [ ] Straatref Vismarkt + Zwanestraat — agent `vismarkt` (Sonnet).
+- [ ] Straatref Oosterstraat — agent `oosterstraat` (Sonnet).
+- [ ] Straatref Poelestraat + Peperstraat — agent `poelestraat` (Sonnet).
+- [ ] Straatref Brugstraat + Guldenstraat + Steentilstraat — agent `brugstraat` (Sonnet).
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
@@ -80,6 +82,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Straatref Vismarkt (34, ~17 gezien) + Zwanestraat (44, 4 gezien; maar 7 Mapillary-beelden): Mapillary-labels Vismarkt door elkaar (marktkramen); BAG-hoogte wijkt af bij Vismarkt 22 en 32; loophoogte/bovenaanzicht niet gecontroleerd. Zwanestraat: betere beelden zoeken (Panoramax?).
 - [ ] Bruggen open rest: geen schip door de opening (scheepvaartseinen blijven rood); verkeerslichtsignaal op de Eendrachtsbrug blijft staan bij openen; `buildCanals` staat nu vóór `buildProps` (volgorde-afhankelijkheden nakijken); auto die blijft staan wordt na 20 s buiten beeld weggezet.
 - [ ] Straatref Folkingestraat (63 panden, 47 gezien): Mapillary-labels door elkaar (mogelijk verwisselde panden); zuidwaartse controle en bovenaanzicht niet gelukt (spawn `x=-120&z=418` tegen gevel); `?x=-110&z=440&h=-2.76` noordwaarts ok.
 - [ ] Spoorviaducten (`lib/railViaducts.js`): parkeerstraatjes (layer −1) onder het Emmaviaduct liggen nu in de dijk; Paterswoldseweg na laatste fix niet bekeken; Hereweg 5,3 m i.p.v. echt 2,9 m (spel heeft geen ingraving). Na volgende `build:city` kunnen kades/bruggen rond de 20 nieuwe AHN-tegels veranderen: nakijken.
