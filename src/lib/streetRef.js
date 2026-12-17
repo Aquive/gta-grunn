@@ -352,6 +352,23 @@ export function awningQuads(edge, l, { inset = 0.3 } = {}) {
     const y = 2.9, d = 1.0;
     out.push(quad(P(t0, 0.02, y), P(t1, 0.02, y), P(t1, d, y), P(t0, d, y), l.kleur)); // bovenkant
     out.push(quad(P(t0, d, y), P(t1, d, y), P(t1, d, y - 0.12), P(t0, d, y - 0.12), l.kleur)); // voorrand
+    // smeedijzeren vakwerk (cf. leuven.site): frame rond het dak, tussenroeden per ~1 m, hangstangen naar de gevel en losse letters
+    const iron = '#26262a', bw = 0.04, panes = Math.max(1, Math.round(w));
+    const bar = (a, b, o0, o1, y0, y1) => boxQuads(edge, a, b, o0, o1, y0, y1, iron);
+    out.push(...bar(t0, t1, d - bw, d, y + 0.002, y + 0.05));   // voorbalk
+    out.push(...bar(t0, t0 + bw, 0.02, d, y + 0.002, y + 0.05)); // zijbalken
+    out.push(...bar(t1 - bw, t1, 0.02, d, y + 0.002, y + 0.05));
+    for (let i = 1; i < panes; i++) { const c = t0 + (w * i) / panes; out.push(...bar(c - bw / 2, c + bw / 2, 0.02, d, y + 0.002, y + 0.045)); }
+    out.push(...bar(t0, t1, d / 2 - bw / 2, d / 2 + bw / 2, y + 0.002, y + 0.045)); // dwarsroede
+    for (const t of [t0 + 0.08, t1 - 0.08]) { // hangstang schuin naar boven tegen de gevel
+      out.push(quad(P(t - 0.015, d - 0.05, y), P(t + 0.015, d - 0.05, y), P(t + 0.015, 0.03, y + 0.7), P(t - 0.015, 0.03, y + 0.7), iron));
+    }
+    const letters = Math.min(14, Math.floor((w - 0.4) / 0.26));
+    const lw = 0.17, lt0 = t0 + (w - letters * 0.26) / 2;
+    for (let i = 0; i < letters; i++) { // losse letters op de voorrand (afwisselend hoog en laag, zoals een naambord)
+      const a = lt0 + i * 0.26, h = i % 3 === 1 ? 0.2 : 0.26;
+      out.push(panelQuad(edge, a, a + lw, d + 0.01, y - 0.06 - h, y - 0.06, '#e9e2cf'));
+    }
     return out;
   }
   const yTop = 2.6, yLow = 2.25, d = 1.1, n = l.streep ? Math.max(2, Math.round(w / 0.45)) : 1;
