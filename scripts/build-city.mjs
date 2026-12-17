@@ -32,6 +32,8 @@ import { buildGemeenteObjecten } from '../src/lib/gemeenteObjectenBuild.js';
 import { matchBridges } from '../src/lib/gemeenteBruggen.js';
 import { buildVerkeersborden, bikeContraLines } from '../src/lib/verkeersborden.js';
 import { filterTrees } from '../src/lib/trees.js';
+import { packCity, unpackCity } from '../src/lib/cityPack.js';
+import assert from 'node:assert'; // los (deepEqual): -0 en 0 zijn gelijk in JSON
 import { buildHoogkerk, addHoogkerkRoofColors } from './hoogkerk-city.mjs';
 import { writeGround } from './bgt-ground.mjs';
 import { extractHouseboats, movableBridgeLines, markMovable } from '../src/lib/osmWaterside.js';
@@ -45,7 +47,18 @@ const OUT = 'public/city.json';
 const BAG_CACHE = '.cache/bag';
 const BIN = 'public/buildings.bin';
 const VBO_CACHE = '.cache/bag-vbo';
-const MAX_JSON = 4e6; // budget per JSON-bestand (city.json en elke city-<tegel>.json)
+// Budget per JSON-bestand (city.json en elke city-<tegel>.json): alleen een vangnet in deze build; geen harde grens in
+// test/smoke/hosting. city.json is sinds het verpakken van `buildings` (lib/cityPack.js) ~3,1 MB.
+const MAX_JSON = 4e6;
+
+/** Verpak `buildings` (lib/cityPack.js) en controleer dat uitpakken exact het origineel geeft. */
+function packChecked(doc) {
+  const packed = packCity(doc);
+  const back = unpackCity(JSON.parse(JSON.stringify(packed)));
+  const { buildingsPacked: _a, ...orig } = doc;
+  try { assert.deepEqual(back.buildings, orig.buildings); } catch (e) { throw new Error(`cityPack-rondreis wijkt af: ${e.message.slice(0, 200)}`); }
+  return packed;
+}
 
 /** OSM-naam → landmark-id; landmarks.js kent dezelfde ids. */
 const LANDMARKS = {
@@ -355,10 +368,10 @@ async function main() {
     console.log(`kunstwerken: ${city.props.filter((p) => p.kind === 'kunst').length} (${enrichArtworks(city.props, wd)} aangevuld uit Wikidata)`);
   }
   const { core: coreCity, tiles } = splitCity(city);
-  const json = JSON.stringify(coreCity);
+  const json = JSON.stringify(packChecked(coreCity));
   await mkdir('public', { recursive: true });
   for (const [id, doc] of tiles) {
-    const file = `public/city-${id}.json`, text = JSON.stringify({ id, ...doc });
+    const file = `public/city-${id}.json`, text = JSON.stringify(packChecked({ id, ...doc }));
     if (text.length > MAX_JSON) throw new Error(`${file} ${(text.length / 1e6).toFixed(2)} MB > budget`);
     await writeFile(`${file}.tmp`, text);
     await rename(`${file}.tmp`, file);

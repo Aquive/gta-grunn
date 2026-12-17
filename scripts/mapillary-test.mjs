@@ -10,6 +10,7 @@ import { createRoadIndex } from '../src/lib/nearestRoad.js';
 import { unproject, matchImagesToFacade, streetFacade } from '../src/lib/mapillaryMatch.js';
 import { collect } from '../src/lib/mapillaryFetch.js';
 import { loadToken } from './mapillary-fetch.mjs';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, '.cache/mapillary');
@@ -34,7 +35,7 @@ Zonder token geeft graph.mapillary.com: {"error":{"message":"Invalid OAuth 2.0 A
 }
 
 const FIELDS = 'id,captured_at,compass_angle,computed_compass_angle,geometry,computed_geometry,is_pano,camera_type,creator,thumb_1024_url,thumb_2048_url,sequence';
-const city = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/city.json'), 'utf8'));
+const city = unpackCity(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/city.json'), 'utf8')));
 fs.mkdirSync(CACHE, { recursive: true });
 
 // ---- API-laag: 5 req/s, 20 s timeout, 3 retries bij 429/5xx, JSON-cache (sleutel zonder token)

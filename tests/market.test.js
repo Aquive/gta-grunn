@@ -6,6 +6,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { cityTerraces } from '../src/lib/terrace.js';
 import { pointInPolygon, bboxOf, distToSegment } from '../src/lib/polygon.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const sq = [[0, 0], [100, 0], [100, 60], [0, 60], [0, 0]];
 // lang diagonaal plein (30 graden), ca. 120 x 36 m
@@ -118,7 +119,7 @@ describe('market placement', () => {
 });
 
 describe('Grote Markt: echte kaart', () => {
-  const city = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
+  const city = unpackCity(JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8')));
   const gm = city.plazas.find((p) => p.name === 'Grote Markt');
   const obstacles = createObstacles(city);
   const stalls = placeStalls(gm.polygon, { obstacles, axis: [0, 1], blocks: 2, region: GROTE_MARKT_REGION, clearance: GROTE_MARKT_CLEARANCE, maxStalls: GROTE_MARKT_MAX });

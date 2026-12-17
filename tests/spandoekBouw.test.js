@@ -3,8 +3,9 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { buildSpandoeken } from '../src/spandoek.js';
 import { createAdAtlas } from '../src/adAtlas.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
-const city = JSON.parse(readFileSync('public/city.json', 'utf8'));
+const city = unpackCity(JSON.parse(readFileSync('public/city.json', 'utf8')));
 
 describe('spandoek bouw', () => {
   const ads = createAdAtlas({ dom: false });

@@ -2,6 +2,7 @@ import { readFile, writeFile, rename } from 'node:fs/promises';
 import jpeg from 'jpeg-js';
 import { BBOX, ORIGIN } from '../src/lib/coords.js';
 import { averageFootprintColor, makeAerialSampler, aerialTiles, toHex } from '../src/lib/aerial.js';
+import { packCity, unpackCity } from '../src/lib/cityPack.js';
 import { tileFile } from './fetch-aerial.mjs';
 
 const CITY = 'public/city.json';
@@ -44,8 +45,8 @@ export async function addRoofColors(buildings, { skip = process.argv.includes('-
 
 // Zelfstandig: `node scripts/roof-colors.mjs` zet roofColor in het bestaande public/city.json (zonder BAG-herbouw).
 if (process.argv[1]?.endsWith('roof-colors.mjs')) {
-  const city = JSON.parse(await readFile(CITY, 'utf8'));
+  const city = unpackCity(JSON.parse(await readFile(CITY, 'utf8')));
   await addRoofColors(city.buildings, { hadColors: true });
-  await writeFile(`${CITY}.tmp`, JSON.stringify(city));
+  await writeFile(`${CITY}.tmp`, JSON.stringify(packCity(city)));
   await rename(`${CITY}.tmp`, CITY);
 }

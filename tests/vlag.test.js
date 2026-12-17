@@ -10,8 +10,9 @@ import { createCampaignRegistry } from '../src/lib/campaigns.js';
 import { FORMATS } from '../src/lib/adAtlas.js';
 import { buildVlaggen } from '../src/vlag.js';
 import { createAdAtlas } from '../src/adAtlas.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
-const city = JSON.parse(readFileSync('public/city.json', 'utf8'));
+const city = unpackCity(JSON.parse(readFileSync('public/city.json', 'utf8')));
 const campaigns = JSON.parse(readFileSync('public/campaigns.json', 'utf8'));
 const index = createFootprintIndex(city.buildings);
 const items = planVlaggen(city, { index });

@@ -8,9 +8,10 @@ import { createInteractables } from '../src/lib/interactables.js';
 import { createFootprintIndex, clearDistance } from '../src/lib/facadeAnchors.js';
 import { framingPose, framingForHeight, fovForHeight, MIN_DIST } from '../src/lib/viewMode.js';
 import { abriItems, facadeItems, plateItems, bannerItems } from '../src/lib/interactSources.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const read = (f) => readFileSync(new URL(`../public/${f}`, import.meta.url));
-const city = JSON.parse(read('city.json'));
+const city = unpackCity(JSON.parse(read('city.json')));
 mergeCityTiles(city, city.tiles.map((t) => JSON.parse(read(t.file))));
 city.ground = decodeGround(read('ground.bin'));
 const index = createFootprintIndex(city.buildings);

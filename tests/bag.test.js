@@ -4,6 +4,7 @@ import { parseBagFeature, triangulateSurface, packBuildings, BUILDINGS_FORMAT, v
   encodeBuildingsV6, expandV6, isBuildingsV6, buildingsLength } from '../src/lib/bag.js';
 import { localFrame } from '../src/lib/rd.js';
 import { ORIGIN } from '../src/lib/coords.js';
+import { unpackCity } from '../src/lib/cityPack.js';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/bag-pand.json', import.meta.url), 'utf8'));
 const transform = fixture.transform ?? fixture.metadata.transform;
@@ -286,9 +287,9 @@ describe('buildings.bin v6: gecomprimeerd, verliesvrij t.o.v. v5', () => {
   const haveData = existsSync('public/buildings.bin') && existsSync('public/city.json');
   it.skipIf(!haveData)('echte stadsdata: v6 ⇄ v5 roundtrip (alle tegels)', () => {
     const file = readFileSync('public/buildings.bin');
-    const city = JSON.parse(readFileSync('public/city.json', 'utf8'));
+    const city = unpackCity(JSON.parse(readFileSync('public/city.json', 'utf8')));
     const all = [...city.buildings];
-    for (const t of city.tiles ?? []) all.push(...JSON.parse(readFileSync(`public/${t.file}`, 'utf8')).buildings);
+    for (const t of city.tiles ?? []) all.push(...unpackCity(JSON.parse(readFileSync(`public/${t.file}`, 'utf8'))).buildings);
     let int16 = new Int16Array(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
     if (isBuildingsV6(int16)) int16 = expandV6(new Uint8Array(int16.buffer), BUILDINGS_FORMAT.scale, false);
     const v = encodeBuildingsV6(int16, all);
