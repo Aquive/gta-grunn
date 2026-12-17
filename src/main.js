@@ -871,7 +871,7 @@ async function main() {
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
     safe('pollen', () => tufts?.update(camera.position.x, camera.position.z));
-    // Schaduwcamera rond de auto: met de cache springt het doel per ~20 m (src/shadowCache.js), anders een 2 m-raster
+    // Schaduwcamera rond de auto: met de cache springt het doel per ~85 m, vooruit in de rijrichting (src/shadowCache.js), anders een 2 m-raster
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
     if (!shadowCache) {
       const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;
