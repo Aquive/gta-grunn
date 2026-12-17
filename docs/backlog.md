@@ -10,7 +10,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 - [ ] Spoorviaducten optillen — agent `viaduct` (Opus).
-- [ ] Bruggen open laten gaan — agent `brugopen` (Opus).
 - [ ] Spawnlink-regressie — agent `spawnlinks` (Sonnet).
 - [ ] Straatref: Herestraat afmaken + Hoppe + erkers/balkons/portieken in generator — agent `straatref2` (Sonnet).
 - [ ] Straatref: Oude Ebbingestraat (+ Folkingestraat) — agent `ebbinge` (Sonnet).
@@ -82,6 +81,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Bruggen open (`lib/bridgeOpenings.js`, `?brugopen=0|nu`): AI-auto/voetganger op het val zweeft bij openen; lantaarns/borden op het val gaan niet mee; scheepvaartseinen blijven rood, geen schip; crowd/studenten/jongens wachten niet; met `?clock=0` geen geplande opening.
 - [ ] **[G]** Straatref vervolg (`docs/straatref.md`, `scripts/straatref.mjs`, specs `public/straatref/`, `?straatref=0` = uit): Herestraat 14/92 panden, voetgangersdeel GM–Gedempte Zuiderdiep heeft 0 Mapillary-beelden (kleuren geschat uit RCE-teksten, `est`); Commons gaf 429. Hoppe (GM38) rode gevel grotendeels blind zonder horecapui, halsgevel niet bekeken. Erkers/balkons/portieken uit `details` nog niet in de generator; puien-bouwkit alleen luifels. Daarna: volgende straten (Oude Ebbinge, Folkinge, Zwanestraat, Vismarkt) in plakken van ~15 min.
 - [ ] `city.json` 3,94 MB van de 4 MB-grens (na gemeentelijke monumenten): ruimte maken (buildings compacter of naar aparte tegel) vóór de volgende datatoevoeging.
 - [ ] Schaduwcache (`src/shadowCache.js`, `?shadowcache=0`, `__shadowcache`): hertekening kost ~3 ms (bij 100 km/u ~1,4×/s, merkbaar als hapering?); nieuwe bewegende werpers moeten `shadowCache.addDynamic(group)`; wind-/LOD-schaduw bevriest tot hertekening; autoschaduw ~80% van vroegere sterkte; dynamische kaart is VSM + grondproxy (+1 call).
@@ -89,7 +89,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Vastzitten (toets V, `lib/unstuck.js`): "onder de grond" niet apart gedetecteerd; geen touch/gamepad; te voet niet in browser getest.
 - [ ] Gemeentelijke monumenten (714 panden, ruimtelijke koppeling ≥60% overlap): geen type-/materiaaleffect (laag heeft geen omschrijving); `stijl` als gevelhint nog niet gebruikt in straatref.
 - [ ] Spoorviaducten: Emmaviaduct (x −363, z 980), Herebrug/Hereweg (x 318, z 955) en Paterswoldseweg (x −658, z 994) liggen in het spel vlak — trein rijdt over het wegdek; spoor als viaduct/brug optillen of weg eronder verlagen.
-- [ ] Bruggen open laten gaan (eigen schema, NDW heeft geen binnenstadsdata — `spikes/ndw-brugopeningen/`): basculebruggen klappen open, slagbomen dicht, rode lichten, wachtend verkeer; deterministisch schema overdag buiten de spits, 4–6 min per opening. Animatieontwerp in `fix-brugopen-report.md`.
 - [ ] Bronnen-ideeën (nog niet gespiked, beschikbaarheid/licentie eerst checken): AHN-puntenwolk voor boomhoogte/kroonbreedte per gemeenteboom; CBS wijk-/buurtcijfers voor drukte per buurt; NDW/gemeente parkeergarage-bezetting; Panoramax (open straatbeelden, alternatief voor Mapillary); KNMI-weer (historisch per speldatum).
 - [ ] Kunstwerken: Het Denkstertje buiten `playArea` (x≈-590, z≈1309); Aletta Jacobs, Meeuw, Veulen, Wuivend Riet en wandpanelen niet in beeld bekeken; Peerd-hals stijf; botsvlakken Rabenhaupt/Riet grof; Sint-Joris en de draak nog generiek.
 - [ ] Openingstijden (`?shophours=open|dicht`, `OPEN_GLOW` 1,5 / `CLOSED_GLOW` 0,04): eindhelderheid niet in beeld bekeken; 1356 panden met tijden, meeste zijn standaardtijden per soort (gok); woonramen boven gesloten winkels volgen nog de raamklok; terrassen leeg buiten openingstijd en drukte bij open horeca niet gedaan. `city.json` 3,87 MB van 4 MB.
