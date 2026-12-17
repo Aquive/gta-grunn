@@ -112,6 +112,45 @@ export function phaseAt(e, total) {
   return { phase, leaf, barrier, lights, hold: lights, leafOut: e >= warn && e < tClear, blocked: barrier > 0.3 };
 }
 
+/** Het val wacht op het moment HOLD_E (knipperen, slagbomen nog omhoog) tot de brug leeg is, hooguit CLEAR_MAX s. */
+export const HOLD_E = 3, CLEAR_MAX = 20;
+
+/**
+ * Een lopende opening, op echte tijd: begint op `sec - e` (e = al verstreken echte seconden), duurt `total` echte
+ * seconden (+ wachttijd `delay`). Zo maakt een opening zich ook af als de speltijd stilstaat (?clock=0).
+ */
+export const newRun = (sec, e, total, key) => ({ t0: sec - e, total, delay: 0, key });
+
+/**
+ * Verstreken echte seconden van de opening op `sec`. Vanaf HOLD_E blijft hij staan zolang `occupied()` (auto's,
+ * fietsers of voetgangers op het val) waar is, hooguit CLEAR_MAX s: eerst laten uitrijden, dan pas slagbomen dicht.
+ * `occupied` wordt alleen aangeroepen als de opening in dat venster zit.
+ */
+export function runElapsed(run, sec, occupied = () => false) {
+  let e = sec - run.t0 - run.delay;
+  if (e >= HOLD_E && !run.released && run.delay < CLEAR_MAX) {
+    if (occupied()) { run.delay = Math.min(CLEAR_MAX, sec - run.t0 - HOLD_E); e = sec - run.t0 - run.delay; }
+    else run.released = true; // leeg: de slagbomen gaan dicht, niet meer wachten
+  }
+  return e;
+}
+
+/** Is de opening afgelopen op e echte seconden? */
+export const runDone = (run, e) => !(e < Math.max(run.total, PHASE_S.warn + PHASE_S.raise + PHASE_S.lower + PHASE_S.clear + 5));
+
+/**
+ * Begint er nu een geplande opening? Alleen als de speltijd loopt (rate > 0: stilstaande tijd = niets nieuws) en de
+ * opening niet al gedaan is (doneKey). → nieuwe run of null.
+ */
+export function scheduledRun(list, hours, rate, sec, dayKeyText, doneKey) {
+  if (!(rate > 0)) return null;
+  const o = openingAt(list, hours);
+  if (!o) return null;
+  const key = `${dayKeyText}|${o.start.toFixed(4)}`;
+  if (key === doneKey) return null;
+  return newRun(sec, (hours - o.start) / rate, (o.end - o.start) / rate, key);
+}
+
 /** Knipperlicht rood-rood: lamp k (0/1) brandt om en om, ~1,25 Hz per lamp. */
 export const blinkOn = (k, seconds) => (Math.floor(seconds * 2.5) + k) % 2 === 0;
 

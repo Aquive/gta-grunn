@@ -8,6 +8,7 @@ import { partBit } from './lib/people.js';
 import { pointBlocked } from './lib/collision.js';
 import { distToPlayer, PED } from './lib/pedestrians.js';
 import { pickFreeSlot, slotCandidates, fleeTarget } from './lib/crowd.js';
+import { crossesGate } from './lib/bridgeOpenings.js';
 import { createCrowdPropsMesh, PROP_KIND, advanceWheelPhase, signedAlong } from './crowdProps.js';
 
 // Groepjes bij de voetgangers: elke voetganger uit de simulatie is een 'leider' met een persona (lib/crowd.js):
@@ -76,7 +77,14 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
     let root = people.group; while (root.parent) root = root.parent;
     night = nightOf(root.userData?.dayMode);
   }
+  // Wachtlijnen (open brug, lib/bridgeOpenings.js crossesGate): volgers en hond blijven voor de slagboom, net als hun leider
+  let gateFn = null, gates = null;
+  const guard = (f) => {
+    if (!gates) return;
+    for (let i = 0; i < gates.length; i++) if (crossesGate(gates[i], f.prevX, f.prevZ, f.x, f.z)) { f.x = f.prevX; f.z = f.prevZ; return; }
+  };
   function step(dt, player = null, grid = null) {
+    gates = gateFn ? gateFn() : null;
     t += dt;
     let hits = 0;
     curGrid = grid;
@@ -107,6 +115,7 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
           followStep(f, tx, tz, p.heading, dt);
           if (near && blocked(f.x, f.z) && !blocked(f.prevX, f.prevZ)) { f.x = f.prevX; f.z = f.prevZ; }
         }
+        guard(f);
         f.speed = p.speed;
       });
       const pr = st.prop;
@@ -132,6 +141,7 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
         pr.x = q.x; pr.z = q.z; pr.heading = q.heading;
         if (snap) { pr.prevX = pr.x; pr.prevZ = pr.z; pr.prevHeading = pr.heading; }
       }
+      if (st.persona.prop === 'dog') guard(pr);
       pr.scale = sc;
     }
     return hits;
@@ -207,7 +217,7 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
   }
   people.addUpdater(draw);
 
-  const api = { step, followers, state, props, onBark: null, get night() { return night; } };
+  const api = { step, setGates(fn) { gateFn = fn; }, followers, state, props, onBark: null, get night() { return night; } };
   return api;
 }
 
