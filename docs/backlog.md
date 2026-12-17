@@ -10,7 +10,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Lopend
 
 
-- [ ] Straatref Poelestraat + Peperstraat — agent `poelestraat` (Sonnet).
 - [ ] Straatref Brugstraat + Guldenstraat + Steentilstraat — agent `brugstraat` (Sonnet).
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
@@ -79,6 +78,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Straatref Poelestraat (45) + Peperstraat (24): weinig beelden (alleen Mapillary 2018); onzekere koppelingen (Blokes/Brouwerij, Gusto/Twister, 14, 28, erker 39, Peperstraat 21/25); +1 draw call met specs (niet uitgezocht); schema mist tweekleurig/plint, tegelpatroon, afgeronde hoektravee, poort/steegdoorgang; spawnafstand 10 m in `straatref.mjs` valt in smalle straten in de overkant (agent corrigeerde handmatig naar 3,5–5 m: script aanpassen).
 - [ ] Straatref Oosterstraat (52 panden, 29 deels gezien): koppeling pand↔foto bij 6–8 panden onzeker (labels door elkaar); `--commons` hangt op time-out; niet elk pand afzonderlijk bekeken.
 - [ ] Spawnlinks (`npm run verify:spawnlinks`, ~13 s/URL; rapport `fix-spawnlinks-report.md`): 28 van 262 FAIL — buiten speelgebied (`?x=-1762&z=-170`, `?x=-1697&z=-76`, `?x=-4191&z=834`), verouderd (`?x=52&z=64`, `?x=-743&z=125`), in gebouw (`?x=0&z=30` ×4, `?x=-300&z=330`), in water (6×). Docs-URL's bijwerken of spawnlogica laten uitwijken. (Framelus-crash `police.state.nearest` bij spookrijden is gefixt.)
 - [ ] Straatref generator vervolg: arcade, geblokte tegelgevel, mansarde-/schilddak; Zaal-toren niet van boven bekeken; Vismarkt 22 data `lagen: 2` (beeld 4?); kandidaten nieuwe velden voor Folkinge/Vismarkt/Zwanestraat-data in `fix-straatref3-report.md`.
