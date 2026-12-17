@@ -4,6 +4,11 @@ import { parseDateParam, createSunDay, addDays } from './lib/sun.js';
 import { seasonAt } from './lib/season.js';
 import { shadowFrustum } from './lib/shadowFrustum.js';
 import { WINDOW_UNIFORMS, VEG_UNIFORMS, SEASON_UNIFORMS } from './materials.js';
+import { luchtOn, skyLight, moonAt, moonStrength, cloudCoverFor, cloudThickness, NIGHT, moonWeightAtSun, siderealRad, gameMs } from './lib/lucht.js';
+
+/** Versterking zonder tonemapping tot de sky er een zet (skyLucht.js LDR_GAIN). */
+const LUCHT_GAIN_DEFAULT = 0.55;
+const toHex = (c) => '#' + c.map((v) => Math.round(Math.min(1, Math.max(0, v)) ** (1 / 2.2) * 255).toString(16).padStart(2, '0')).join('');
 
 export const MODE_NAMES = ['day', 'evening', 'night'];
 
@@ -110,7 +115,10 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
   const { hemi, ambient, sun, carMesh } = lights;
   const clock = parseClock(search);
   let date = parseDateParam(search);
-  let sunDay = createSunDay(date);
+  const lucht = luchtOn(search); // fysische lucht (lib/lucht.js, skyLucht.js); ?lucht=0 = MODES-licht
+  const withMoon = (sd) => (lucht ? { ...sd, moon: (h) => moonAt(sd.date, h), moonWeight: moonWeightAtSun } : sd);
+  let sunDay = withMoon(createSunDay(date));
+  let cover = cloudCoverFor(date, search), appliedRain = 0, appliedGain = NaN;
   const biasSign = Math.sign(sun.shadow?.bias || -1); // teken volgt diepte-/schaduwtype (depth.shadowBiasFor)
   let season = seasonAt(date);
   const dayListeners = [];
@@ -129,15 +137,44 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
   const headlights = []; // verkeer e.d. met setLights(level)
   const ramp = (m, on) => on * (m.lit / MODES.night.lit);
 
+  /**
+   * ?lucht: licht uit de atmosfeer (lib/lucht.js skyLight) i.p.v. de MODES-kleuren: zon door de atmosfeer, maan
+   * (echte stand, fase), hemel- en grondlicht alleen via de omgevingsmap (scene.environment, skyLucht.js; hemi en
+   * ambient op 0: geen dubbele belichting), stadslicht met de zonsondergang. Schrijft scene.userData.lucht.
+   */
+  function luchtLight(m, light, dirs) {
+    const sunPos = sunDay.sun(hours), mo = sunDay.moon(hours);
+    const rain = scene.userData.rain ?? 0;
+    appliedRain = rain;
+    const gain = scene.userData.luchtGain ?? LUCHT_GAIN_DEFAULT;
+    appliedGain = gain;
+    const moonK = moonStrength(mo.elev * 180 / Math.PI, mo.illum, cloudThickness(cover, rain));
+    const sky = skyLight(sunPos.elev, cover, rain, moonK);
+    const w = light.moon ?? 0;
+    const c = sky.sun.map((v, j) => v + NIGHT.moonLight[j] * moonK * w * sky.adapt);
+    const I = Math.max(c[0], c[1], c[2], 1e-6);
+    scene.userData.lucht = {
+      sunDir: dirs.sun, moonDir: dirs.moon, moonIllum: mo.illum, moonPhase: mo.phase, cover, sky, day: sky.day,
+      lst: siderealRad(gameMs(date, hours)), light: { color: c.map((v) => v / I), intensity: I }, gain,
+    };
+    return {
+      ...m, fog: toHex(sky.fog.map((v) => v * gain)), lit: MODES.night.lit * sky.lamps, head: sky.lamps,
+      stars: sky.night, env: gain, sunColor: toHex(c.map((v) => v / I)), sunIntensity: I * gain,
+      hemiIntensity: 0, ambientIntensity: 0,
+    };
+  }
+
   function apply(m) {
     const light = lightState(hours, sunDay);
     const off = light.offset;
     m = { ...m, sunOffset: off };
+    const dirs = skyDirs(hours, sunDay);
+    if (lucht) m = luchtLight(m, light, dirs);
     current = m;
     appliedAt = hours;
     scene.userData.dayMode = m;
     scene.userData.dayHours = hours;
-    scene.userData.skyDirs = skyDirs(hours, sunDay);
+    scene.userData.skyDirs = dirs;
     scene.userData.light = light;
     WINDOW_UNIFORMS.uHour.value = sunDay.ref(hours); // ramen gaan aan met de schemering, niet op de klok
     const key = off.join();
@@ -147,16 +184,25 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
     scene.background?.set?.(m.fog);
     scene.fog.color.set(m.fog);
     scene.fog.near = m.fogNear; scene.fog.far = m.fogFar;
-    const sky = 1 - LOW_SUN_SKY * light.lowSun; // lage zon: minder hemellicht, anders verdwijnen de lange schaduwen
+    if (lucht && scene.fog.color.setRGB) { // HDR-mistkleur (lineair, kan > 1 bij laagstaande zon)
+      const f = scene.userData.lucht.sky.fog, g = scene.userData.lucht.gain;
+      scene.fog.color.setRGB(f[0] * g, f[1] * g, f[2] * g);
+      scene.background?.setRGB?.(f[0] * g, f[1] * g, f[2] * g);
+    }
+    const sky = lucht ? 1 : 1 - LOW_SUN_SKY * light.lowSun; // lage zon: minder hemellicht, anders verdwijnen de lange schaduwen (lucht: zit al in de atmosfeer)
     hemi.color.set(m.hemiSky); hemi.groundColor.set(m.hemiGround); hemi.intensity = m.hemiIntensity * sky;
     ambient.intensity = m.ambientIntensity * sky;
-    sun.color.set(m.sunColor); sun.intensity = m.sunIntensity * light.direct * (1 + LOW_SUN_SUN * light.lowSun);
+    sun.color.set(m.sunColor); sun.intensity = lucht ? m.sunIntensity : m.sunIntensity * light.direct * (1 + LOW_SUN_SUN * light.lowSun);
     sun.userData.offset?.set(off[0], off[1], off[2]);
     scene.environmentIntensity = m.env;
     for (const mat of materials) mat.emissiveIntensity = m.lit;
     for (const e of emissives) e.material.emissiveIntensity = ramp(m, e.on);
     carMesh?.setLights(m.head);
     for (const h of headlights) h.setLights(m.head);
+  }
+  /** Regen of tonemapping (gain) veranderde sinds de laatste stand. */
+  function luchtStale() {
+    return Math.abs((scene.userData.rain ?? 0) - appliedRain) > 0.03 || (scene.userData.luchtGain ?? LUCHT_GAIN_DEFAULT) !== appliedGain;
   }
   apply(current);
 
@@ -196,7 +242,11 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
       const next = list.find((t) => t > at + 1e-6) ?? list[0];
       skip(wrapHours(next - at));
     },
+    /** Bewolkingsgraad 0..1 (?lucht; standaard per speldatum, `?wolken=`). */
+    get cover() { return cover; },
+    set cover(v) { cover = Math.min(1, Math.max(0, v)); apply(modeFor(hours)); },
     update(dt) {
+      if (lucht && clock.hoursPerSecond === 0 && pending <= 1e-9 && luchtStale()) apply(modeFor(hours)); // stilstaande klok: regen/tonemapping toch volgen
       let adv = clock.hoursPerSecond * dt;
       if (pending > 1e-9) {
         const step = Math.min(pending, SKIP_SPEED * dt);
@@ -206,11 +256,12 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
       const raw = hours + adv, days = Math.floor(raw / 24); // voorbij 24:00: de speldatum schuift door
       hours = wrapHours(raw);
       if (days > 0) {
-        date = addDays(date, days); sunDay = createSunDay(date); applyDate();
+        date = addDays(date, days); sunDay = withMoon(createSunDay(date)); cover = cloudCoverFor(date, search); applyDate();
         for (const cb of dayListeners) cb(date);
       }
       const d = Math.abs(hours - appliedAt);
       if (d >= APPLY_STEP || 24 - d < APPLY_STEP || adv >= APPLY_STEP) apply(modeFor(hours));
+      else if (lucht && luchtStale()) apply(modeFor(hours));
     },
   };
 }

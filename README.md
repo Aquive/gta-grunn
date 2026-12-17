@@ -62,6 +62,8 @@ zet ze in `.gitignore`.
 | [Rijksdienst voor het Cultureel Erfgoed](https://monumentenregister.cultureelerfgoed.nl/) | rijksmonumenten en hun omschrijving | open data (CC0) |
 | [Wikimedia Commons](https://commons.wikimedia.org/) | referentiefoto's van landmarks; straatreferentie: gevelfeiten per pand afgeleid uit foto's (bronnen per foto in `docs/straatref/<straat>.md`, geen beeld in het spel) | per foto (CC BY / BY-SA) |
 | [Mapillary](https://www.mapillary.com/) | straatbeelden: gevelkleur/-materiaal; straatreferentie-specs (`public/straatref/`, alleen afgeleide feiten); optionele fotogevels (lokaal, niet in git) | CC BY-SA 4.0 |
+| [leuven.site](https://github.com/bart6114/leuven.site) | opzet 3D-gevelkit (`src/lib/facade3dKit.js`: pane/box/rod/lijsten); maanefemeride, bewolking, wolkendek en stadslicht van de lucht (`src/lib/lucht.js`, `src/skyLucht.js`) | MIT, Copyright (c) 2026 Living Boston contributors |
+| [Poly Haven](https://polyhaven.com/) | texturen baksteen, pleister, dakpannen, kinderkopjes | CC0 |
 | [Poly Haven](https://polyhaven.com/) | texturen baksteen, pleister, dakpannen, kinderkopjes; normal maps baksteen en pleister (`public/textures/*_nor_gl.jpg`) | CC0 |
 | [leuven.site](https://github.com/bart6114/leuven.site) (bart6114) | ideeën en shadercode voor de gevelramen (`src/lib/facadeShader.js`: kamer achter het glas, negge/dorpel/latei, verre ramen als glasbanden) | MIT |
 | [leuven.site](https://github.com/bart6114/leuven.site) | opzet 3D-gevelkit (`src/lib/facade3dKit.js`: pane/box/rod/lijsten; terrasopzet en luifel met vakwerk: `src/terraceFurniture.js`) | MIT, Copyright (c) 2026 Living Boston contributors |
