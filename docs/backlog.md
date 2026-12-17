@@ -8,6 +8,15 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] **[G]** Werkwijze leuven.site: per straat in het centrum beeldreferentie bekijken en panden daarnaar namaken. Pilot met Mapillary (open, al in `.cache/mapillary`) op Grote Markt + Herestraat (gebruiker): agent `straatref` (Opus). Google Street View via browserautomatisering: eerst licentie/ToS-vraag (zie Vragen).
+- [ ] **[G]** Vaste schaduwkaart (idee leuven.site): statische schaduw alleen hertekenen bij verandering, bewegende werpers apart — agent `schaduwcache` (Opus).
+
+- [ ] Spoorviaducten optillen — agent `viaduct` (Opus).
+- [ ] Bruggen open laten gaan — agent `brugopen` (Opus).
+- [ ] Gemeentelijke monumenten koppelen — agent `monumenten` (Sonnet).
+- [ ] "Loop vast"-uitweg — agent `vastzitten` (Sonnet).
+- [ ] Spawnlink-regressie — agent `spawnlinks` (Sonnet).
+- [ ] Dynamische resolutie in kleine stappen — agent `dynres` (Sonnet).
 
 ## Licht
 - [ ] Reclamemix (`lib/adMix.js`, `lib/adAreas.js`, `__ads.stats()`; Herestraat `?x=20&z=150&h=0&debug=1`, Folkingestraat `?x=-125&z=400&h=0`, Poelestraat `?x=230&z=118&h=1.6`): 10 lantaarnmerken, PTT 17%; Fiets Vermist maar 6× op lantaarns (gewicht gedeeld over 3 flyers → gewicht 2?); `shop`-webp's op kwaliteit 0,3 (zacht van dichtbij) om `public/ads/` op 4,2 MB te houden; PTT-gewicht 1,8 geldt ook voor abri/billboard/zuil; spandoek-verdeler alleen met unit-tests gezien; niet in beeld beoordeeld.
@@ -84,13 +93,18 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Weginrichting rest: wegwijzerbestemmingen, -wegnummers en pijlrichtingen zijn geschat (`MANUAL_CAR`; OSM-`destination` alleen buiten speelgebied); fietsarm-afstanden geschat; Emmaviaduct-pijlen en knooppuntpaal (`?x=-51&z=762&h=0`) niet bekeken.
 - [ ] Laadtijd: Klaar nu ~4,9 s (load ~5); rest `signs` ~110 ms is plaatsing/dedupe/tekstmeten; gevelatlassen in worker teruggedraaid (randpixels); worker-raster niet gegarandeerd bit-deterministisch op andere GPU's; webfonts in `brandStyles` zouden in de worker ontbreken; `STREET_PROFILES` blijft live. `__loadTimes`, `__bordAtlas` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
+- [ ] Spawnlink-regressie (idee leuven.site `verify-saved-links`): alle spawn-URL's uit docs/rapporten verzamelen, headless afspelen en controleren dat de speler op loopbaar oppervlak staat en niets in de weg zit.
+- [ ] Ideeën uit leuven.site (MIT, three.js, 2026-12): interne resolutie in kleine stappen verlagen vóór een kwaliteitstrede zakt; ansichtkaart-toets (P, screenshot met kader); "loop vast"-uitweg (terugzetten op dichtstbijzijnde stoep); stations-/haltevertrekborden uit GTFS-dienstregeling (statisch, geen server nodig).
 
 ## Zwaar
 - [ ] **[G]** Reclame- en uitingensysteem (`docs/gta-grunn-reclame-en-uitingen-systeem.md`): Fase A, B en C geland (2026-10-15; 12 objecttypen, +4 draw calls, 43 campagnes). Fase D grotendeels gedaan via reclamemix (verdeler, gebieden, anti-herhaling); rest: cel-culling postermeshes, Fase E optioneel (stickers, voertuigreclame, digitale schermen).
 - [ ] Fase B-voorbereiding rest (`fix-loadcache-report.md`): verkeersgraaf in `traffic.js` moet bij nieuwe wegen herbouwd; `city.quayDrop` niet per tegel en waterpeil vastgehouden in `surface.js`/`world.js`/`canals.js`/`context.js`; `createSiteIndex`/`createFootprintIndex` in main.js vastgehouden — afnemers moeten via `addTile`-callbacks verversen. Caches zelf: `cityEpoch()`/`invalidateCityCaches()` (`lib/cityVersion.js`).
 - [ ] Echt streamen van tegels (fase B): ontwerp in `fix-streamen-report.md` — `buildings-<tegel>.bin`, randtegels in idle/bij `createTileCuller`, `world.addTile`; Hoogkerk-tegels maar ~9% van de bytes, echte winst vraagt de kern op te knippen. buildings.bin is nu v6 (3,2 MB); decoderen ~10 ms extra op de hoofdthread (kan naar een worker).
 
+- [ ] Ideeën uit leuven.site, vragen een server (wij zijn statisch op GitHub Pages): multiplayer + chat over WebSockets; live feeds (weer, OV-vertragingen) via eigen adapterserver met cache.
+
 ## Vragen aan de gebruiker
+- Google Street View massaal laten bekijken door een browser-agent (zoals leuven.site) botst waarschijnlijk met de Google-voorwaarden (geen scraping, geen content afleiden uit Maps-beelden). Akkoord om bij Mapillary/Panoramax te blijven, of wil je Street View alleen handmatig als referentie?
 - Treinen in echte tijd (aanrijden ~1 min, ≥25 s stilstand, ~55 van 544 ritten/werkdag, ~6 tegelijk): akkoord?
 - Bruggen: echte kleuren en scharnierkant per brug (nu zelf gekozen)?
 - Warenmarkt: staan er sinds 2022 nog kramen op de Grote Markt, of alleen Vismarkt/A-Kerkhof?
