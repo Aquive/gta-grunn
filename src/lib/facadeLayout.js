@@ -35,7 +35,14 @@ export function wallPlanes(t) {
     const nx = cx / h, nz = cz / h;
     const d = t[o] * nx + t[o + 2] * nz;
     let p = -1; // eerste passende vlak (zoals findIndex, zonder closure per driehoek)
-    for (let k = 0; k < planes.length; k++) { const q = planes[k]; if (q.nx * nx + q.nz * nz > 0.996 && Math.abs(q.d - d) < 0.35) { p = k; break; } }
+    // Afstand van de hoekpunten tot het bestaande vlak, niet het verschil van d = p·n: een kleine normaalruis (0,5°) in
+    // de dakrand-driehoeken geeft op 100–400 m van de oorsprong al > 0,35 m verschil in d en knipte de gevel van o.a.
+    // Grote Markt 38 (Hoppe) in drie stukken van < 1,6 m = blinde wand.
+    for (let k = 0; k < planes.length; k++) {
+      const q = planes[k];
+      if (q.nx * nx + q.nz * nz <= 0.996) continue;
+      if (Math.abs(q.nx * t[o] + q.nz * t[o + 2] - q.d) < 0.35 && Math.abs(q.nx * t[o + 3] + q.nz * t[o + 5] - q.d) < 0.35 && Math.abs(q.nx * t[o + 6] + q.nz * t[o + 8] - q.d) < 0.35) { p = k; break; }
+    }
     if (p < 0) { p = planes.length; planes.push({ nx, nz, dx: nz, dz: -nx, d, verts: [] }); }
     tri[i] = p;
     for (let k = 0; k < 9; k += 3) planes[p].verts.push(t[o + k], t[o + k + 1], t[o + k + 2]);

@@ -12,6 +12,14 @@ function gabled([ax, az], [bx, bz], eave, ridge) {
 }
 
 describe('wallPlanes', () => {
+  it('kleine normaalruis op grote afstand van de oorsprong knipt de gevel niet (Hoppe, Grote Markt 38)', () => {
+    // dezelfde 4,8 m brede gevel op x ≈ 107, z ≈ 123 als drie driehoeken met 0,5° verschillende normalen (dakrand)
+    const wall = (x0, x1, z0, z1, y1) => [x0, 0, z0, x1, 0, z1, x1, y1, z1, x0, 0, z0, x1, y1, z1, x0, y1, z0];
+    const t = [...wall(104.6, 106.0, 123.4, 123.35, 11.3), ...wall(106.0, 107.2, 123.35, 123.27, 13.1), ...wall(107.2, 109.4, 123.27, 123.1, 9.7)];
+    const { planes } = wallPlanes(new Float32Array(t));
+    expect(planes.length).toBe(1);
+    expect(planes[0].len).toBeGreaterThan(4.7);
+  });
   it('groepeert driehoeken per vlak en meet lengte, goot en top', () => {
     // doos 8 × 12 m: vier muren
     const t = [...gabled([0, 0], [8, 0], 9, 13), ...quad([8, 0], [8, 12], 9), ...quad([8, 12], [0, 12], 9), ...quad([0, 12], [0, 0], 9)];

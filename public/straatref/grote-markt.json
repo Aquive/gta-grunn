@@ -12,7 +12,7 @@
    "bronnen": ["mapillary:314089176899531", "mapillary:4734737566552605", "commons:57605394", "bag"], "est": []
   },
   "0014100010941759": {
-   "adres": "Grote Markt 35", "materiaal": "baksteen", "kleur": "#c8a764", "kozijn": "donker", "stijl": "S06", "lagen": 3, "raam": "recht",
+   "adres": "Grote Markt 35", "puivorm": "portiek", "portiek": {"breedte": 4.2, "diepte": 0.8}, "balkon": {"laag": 1, "pos": "midden", "breedte": 4.6, "diepte": 0.9, "kleur": "#b7a37a", "hek": "#8a7a55"}, "materiaal": "baksteen", "kleur": "#c8a764", "kozijn": "donker", "stijl": "S06", "lagen": 3, "raam": "recht",
    "pui": "kantoor", "top": "plat", "luifel": null,
    "reclame": { "tekst": "Grand Theatre", "fg": "#f2e6c8", "vorm": "letters", "kind": "theatre" },
    "maten": { "breedte": 15.3, "goot": 17.8, "bron": "BAG" },

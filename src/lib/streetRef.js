@@ -22,7 +22,11 @@
  *   reclame      null | { tekst, bg?: '#rrggbb', fg?: '#rrggbb', vorm?: 'plat' | 'letters' | 'uithang', kind?: OSM-soort }
  *   maten        { breedte?: m, goot?: m, nok?: m, bron: 'BAG' | 'AHN' | 'beeld' }
  *   plein        (alleen Grote Markt) 'gen' = gevelgenerator met deze spec | goudkantoor | noordwand | oostwand | zuidwand
- *   details      [korte tekst]   (informatief: voor de volgende ronde)
+ *   erker        { laag?: 1.. (verdieping, 1 = eerste), hoogte?: 1..3 lagen, pos?: links|midden|rechts|0..1, breedte?: m, diepte?: m, kleur? } (of lijst, ≤ 3)
+ *   balkon       { laag?, pos?, breedte?, diepte?, kleur? (plaat), hek? } (of lijst, ≤ 3)
+ *   portiek      { pos?, breedte?, diepte?, kleur? }  ingangsportiek met pilasters op de begane grond
+ *   puivorm      portiek | zijdeur | groot   (etalage met portiek of zijdeur; horecapui met grote ramen)
+ *   details      [korte tekst]   (informatief)
  *   bronnen      ['mapillary:<id>', 'commons:<pageid>', 'rce:<nr>', 'osm', 'bag']
  *   est          [veldnamen die geschat zijn i.p.v. gezien]
  */
@@ -36,12 +40,27 @@ export const TOPS = { trap: 'trapgevel', klok: 'klokgevel', hals: 'klokgevel', p
 export const STYLES = ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07', 'S08'];
 export const PLEIN = ['gen', 'goudkantoor', 'noordwand', 'oostwand', 'zuidwand'];
 const RAAM = ['recht', 'segment', 'rond'];
+export const PUIVORMEN = ['portiek', 'zijdeur', 'groot'];
+const POS_NAMEN = ['links', 'midden', 'rechts'];
+const FRAME_HEX = { wit: '#ece8de', creme: '#e0d6bc', groen: '#2f5a45', donker: '#2c2f33', bruin: '#5a3d2b' };
 const HEX = /^#[0-9a-f]{6}$/i;
-const KEYS = new Set(['adres', 'materiaal', 'kleur', 'accent', 'kozijn', 'stijl', 'lagen', 'assen', 'raam', 'pui', 'top', 'luifel', 'reclame', 'maten', 'plein', 'details', 'bronnen', 'est']);
+const KEYS = new Set(['adres', 'materiaal', 'kleur', 'accent', 'kozijn', 'stijl', 'lagen', 'assen', 'raam', 'pui', 'top', 'luifel', 'reclame', 'maten', 'plein', 'erker', 'balkon', 'portiek', 'puivorm', 'details', 'bronnen', 'est']);
 const SOURCE = /^(mapillary:\d+|commons:\d+|rce:\d+|osm|bag|ahn|luchtfoto|website:.+)$/;
 
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const isNum = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+
+function validateDetail(o, k, bad, { laag = false }) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return bad(k, 'object');
+  const ok = new Set(['pos', 'breedte', 'diepte', 'kleur', ...(laag ? ['laag', 'hoogte', 'hek'] : [])]);
+  for (const x of Object.keys(o)) if (!ok.has(x)) bad(`${k}.${x}`, 'onbekende sleutel');
+  if (o.pos != null && !POS_NAMEN.includes(o.pos) && !isNum(o.pos, 0, 1)) bad(`${k}.pos`, 'links|midden|rechts of 0..1');
+  if (o.breedte != null && !isNum(o.breedte, 0.8, 8)) bad(`${k}.breedte`, 'meters 0,8..8');
+  if (o.diepte != null && !isNum(o.diepte, 0.2, 1.6)) bad(`${k}.diepte`, 'meters 0,2..1,6');
+  if (o.laag != null && !isInt(o.laag, 1, 11)) bad(`${k}.laag`, 'geheel getal 1..11');
+  if (o.hoogte != null && !isInt(o.hoogte, 1, 3)) bad(`${k}.hoogte`, '1..3');
+  for (const x of ['kleur', 'hek']) if (o[x] != null && !HEX.test(o[x])) bad(`${k}.${x}`, '#rrggbb');
+}
 
 /** Fouten in één spec (lege lijst = geldig). */
 export function validateSpec(s, where = 'spec') {
@@ -85,6 +104,14 @@ export function validateSpec(s, where = 'spec') {
       if (!['BAG', 'AHN', 'beeld'].includes(m.bron)) bad('maten.bron', 'BAG|AHN|beeld');
     }
   }
+  for (const k of ['erker', 'balkon']) {
+    if (s[k] == null) continue;
+    const list = Array.isArray(s[k]) ? s[k] : [s[k]];
+    if (list.length < 1 || list.length > 3) bad(k, '1..3 stuks');
+    list.forEach((o) => validateDetail(o, k, bad, { laag: true }));
+  }
+  if (s.portiek != null) validateDetail(s.portiek, 'portiek', bad, {});
+  if (s.puivorm != null && !PUIVORMEN.includes(s.puivorm)) bad('puivorm', PUIVORMEN.join('|'));
   if (s.details != null && !(Array.isArray(s.details) && s.details.every((d) => typeof d === 'string'))) bad('details', 'lijst tekst');
   if (s.bronnen != null && !(Array.isArray(s.bronnen) && s.bronnen.every((d) => SOURCE.test(d)))) bad('bronnen', 'mapillary:<id>|commons:<pageid>|rce:<nr>|osm|bag|ahn|luchtfoto|website:<url>');
   if (s.est != null && !(Array.isArray(s.est) && s.est.every((k) => KEYS.has(k)))) bad('est', 'lijst veldnamen van de spec');
@@ -246,3 +273,126 @@ export function awningQuads(edge, l, { inset = 0.3 } = {}) {
   }
   return out;
 }
+
+
+// ---- erkers, balkons, portieken en puivormen (3D-bouwkit, alles in de vertexkleur-merge van buildingDetails.js) ----
+
+const GROUND_H = 3.8; // nominale begane grond (zie facadeLayout SHOP_GROUND)
+const CORNICE = 0.9;
+
+/** Positie langs de gevel als fractie vanaf het beginpunt a, gezien vanaf de straat (links/rechts) → t van de edge. */
+export function posFraction(pos, edge, fallback = 0.5) {
+  const f = typeof pos === 'number' ? pos : pos === 'links' ? 0.18 : pos === 'rechts' ? 0.82 : fallback;
+  const right = [edge.n[1], -edge.n[0]]; // rechts van een kijker die naar de gevel kijkt
+  return edge.u[0] * right[0] + edge.u[1] * right[1] >= 0 ? f : 1 - f;
+}
+
+/** Doos als 5 quads (zonder achterkant) in het gevelraam: t0..t1 langs de gevel, out0..out1 vanaf de gevel, y0..y1. */
+function boxQuads(edge, t0, t1, out0, out1, y0, y1, color) {
+  const P = (t, o, y) => [edge.a[0] + edge.u[0] * t + edge.n[0] * o, y, edge.a[1] + edge.u[1] * t + edge.n[1] * o];
+  const q = (a, b, c, d) => ({ pos: [...a, ...b, ...c, ...d], color });
+  return [
+    q(P(t0, out1, y0), P(t1, out1, y0), P(t1, out1, y1), P(t0, out1, y1)), // voorkant
+    q(P(t0, out0, y0), P(t0, out1, y0), P(t0, out1, y1), P(t0, out0, y1)), // zijkant
+    q(P(t1, out0, y0), P(t1, out1, y0), P(t1, out1, y1), P(t1, out0, y1)),
+    q(P(t0, out0, y1), P(t1, out0, y1), P(t1, out1, y1), P(t0, out1, y1)), // bovenkant
+    q(P(t0, out0, y0), P(t1, out0, y0), P(t1, out1, y0), P(t0, out1, y0)), // onderkant
+  ];
+}
+
+/** Plat vlak tegen de gevel (uit = afstand tot de gevel). */
+function panelQuad(edge, t0, t1, out, y0, y1, color) {
+  const P = (t, y) => [edge.a[0] + edge.u[0] * t + edge.n[0] * out, y, edge.a[1] + edge.u[1] * t + edge.n[1] * out];
+  return { pos: [...P(t0, y0), ...P(t1, y0), ...P(t1, y1), ...P(t0, y1)], color };
+}
+
+/** Verdiepingsindeling voor de bouwkit: begane grond, verdiepingshoogte, aantal lagen. */
+export function detailFloors(sr, height) {
+  const h = sr?.maten?.goot ?? height ?? 10;
+  const gH = Math.min(GROUND_H, Math.max(2.6, h * 0.4));
+  const lagen = sr?.lagen ?? Math.max(2, Math.round((h - CORNICE - gH) / 3.1) + 1);
+  const fH = (h - CORNICE - gH) / Math.max(1, lagen - 1);
+  return { gH, fH, lagen, h };
+}
+
+const list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+
+/**
+ * Bouwkit voor erkers, balkons, portieken en puivormen langs de straatgevel: [{pos: number[12], color}] (4 hoeken per
+ * quad, in wereldmeters, absolute y = `ground` + hoogte). `edge` zoals awningQuads. Puur en deterministisch.
+ * @param {{ground?: number, height?: number, id?: string}} o
+ */
+export function specDetailQuads(edge, sr, { ground = 0, height = 10, id = '' } = {}) {
+  if (!sr) return [];
+  const out = [];
+  const L = edge.length;
+  const { gH, fH } = detailFloors(sr, height);
+  const frame = FRAME_HEX[sr.kozijn] ?? '#e6e0d2';
+  const wall = sr.accent ?? sr.kleur ?? '#a89c88';
+  const fits = (w) => Math.min(w, L - 0.8);
+  const span = (pos, w, fb) => { const c = Math.min(Math.max(posFraction(pos, edge, fb) * L, w / 2 + 0.3), L - w / 2 - 0.3); return [c - w / 2, c + w / 2]; };
+
+  for (const e of list(sr.erker).slice(0, 3)) {
+    const w = fits(e.breedte ?? Math.min(3, L * 0.45)), d = e.diepte ?? 0.7, k = e.laag ?? 1, n = e.hoogte ?? 1;
+    if (!(w > 0.8)) continue;
+    const [t0, t1] = span(e.pos, w, 0.5);
+    const y0 = ground + gH + (k - 1) * fH + 0.25, y1 = ground + gH + (k - 1 + n) * fH - 0.35;
+    if (y1 - y0 < 1) continue;
+    const col = e.kleur ?? wall;
+    out.push(...boxQuads(edge, t0, t1, 0, d, y0, y1, col));
+    out.push(...boxQuads(edge, t0 - 0.06, t1 + 0.06, 0, d + 0.1, y1, y1 + 0.14, '#5b6166')); // daklijst/lood
+    // beglazing: donker glas in drie vakken met kozijnstijlen
+    const m = 0.18, gl = '#26323d';
+    const parts = Math.max(2, Math.round((t1 - t0) / 0.9));
+    for (let i = 0; i < parts; i++) {
+      const a = t0 + m + ((t1 - t0 - 2 * m) * i) / parts, b = t0 + m + ((t1 - t0 - 2 * m) * (i + 1)) / parts;
+      out.push(panelQuad(edge, a + 0.03, b - 0.03, d + 0.015, y0 + 0.25, y1 - 0.2, gl));
+    }
+    for (let i = 0; i <= parts; i++) { const t = t0 + m + ((t1 - t0 - 2 * m) * i) / parts; out.push(panelQuad(edge, t - 0.035, t + 0.035, d + 0.025, y0 + 0.2, y1 - 0.15, frame)); }
+  }
+
+  for (const bl of list(sr.balkon).slice(0, 3)) {
+    const w = fits(bl.breedte ?? Math.min(2.4, L * 0.4)), d = bl.diepte ?? 0.8, k = bl.laag ?? 1;
+    if (!(w > 0.8)) continue;
+    const [t0, t1] = span(bl.pos, w, 0.5);
+    const y = ground + gH + (k - 1) * fH;
+    out.push(...boxQuads(edge, t0, t1, 0, d, y - 0.12, y + 0.04, bl.kleur ?? '#9b958a')); // plaat
+    const hek = bl.hek ?? '#1f2327', top = y + 1.0;
+    out.push(...boxQuads(edge, t0, t1, d - 0.05, d, top - 0.05, top, hek)); // leuning voor
+    out.push(...boxQuads(edge, t0, t0 + 0.05, 0, d, top - 0.05, top, hek), ...boxQuads(edge, t1 - 0.05, t1, 0, d, top - 0.05, top, hek)); // zij-leuningen
+    const bars = Math.max(3, Math.round(w / 0.28));
+    for (let i = 0; i <= bars; i++) { const t = t0 + ((t1 - t0 - 0.03) * i) / bars; out.push(panelQuad(edge, t, t + 0.03, d - 0.02, y + 0.04, top - 0.05, hek)); }
+  }
+
+  const form = sr.puivorm;
+  const por = sr.portiek ?? (form === 'portiek' ? {} : null);
+  if (por) {
+    const w = fits(por.breedte ?? 2.2), d = por.diepte ?? 0.5;
+    if (w > 1) {
+      const [t0, t1] = span(por.pos, w, 0.5);
+      const c = por.kleur ?? sr.accent ?? '#cfc7b6', pil = 0.32, top = ground + gH - 0.25;
+      out.push(...boxQuads(edge, t0, t0 + pil, 0, d, ground, top, c), ...boxQuads(edge, t1 - pil, t1, 0, d, ground, top, c)); // pilasters
+      out.push(...boxQuads(edge, t0 - 0.05, t1 + 0.05, 0, d + 0.08, top - 0.45, top, c)); // latei/fries
+      out.push(panelQuad(edge, t0 + pil, t1 - pil, 0.03, ground, top - 0.45, '#201b18')); // diepe, donkere deurnis
+      out.push(...boxQuads(edge, t0 + pil, t1 - pil, 0, d + 0.25, ground, ground + 0.14, '#a8a398')); // opstap
+    }
+  } else if (form === 'zijdeur') {
+    const side = L > 6 ? 0.75 : 0.7;
+    const c = posFraction(hash(id) < 0.5 ? 'links' : 'rechts', edge) < 0.5 ? side : L - side, w = 1.0;
+    out.push(...boxQuads(edge, c - w / 2 - 0.1, c + w / 2 + 0.1, 0, 0.1, ground, ground + 2.3, frame)); // kozijn
+    out.push(panelQuad(edge, c - w / 2, c + w / 2, 0.115, ground, ground + 2.2, '#2a2420')); // deur
+    out.push(...boxQuads(edge, c - w / 2 - 0.2, c + w / 2 + 0.2, 0, 0.45, ground + 2.4, ground + 2.5, '#5b6166')); // luifeltje
+  } else if (form === 'groot') {
+    const x0 = 0.5, x1 = L - 0.5;
+    if (x1 - x0 > 2) {
+      out.push(...boxQuads(edge, x0 - 0.06, x1 + 0.06, 0, 0.08, ground + 0.25, ground + 0.8, frame)); // plint
+      out.push(panelQuad(edge, x0, x1, 0.095, ground + 0.8, ground + gH - 0.7, '#223039')); // groot glas
+      const n = Math.max(1, Math.round((x1 - x0) / 1.8));
+      for (let i = 0; i <= n; i++) { const t = x0 + ((x1 - x0) * i) / n; out.push(panelQuad(edge, t - 0.04, t + 0.04, 0.1, ground + 0.8, ground + gH - 0.7, frame)); }
+      out.push(...boxQuads(edge, x0 - 0.06, x1 + 0.06, 0, 0.08, ground + gH - 0.7, ground + gH - 0.55, frame));
+    }
+  }
+  return out;
+}
+
+function hash(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; }
