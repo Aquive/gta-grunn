@@ -1,9 +1,12 @@
 // Schaduwcache van de zon (three-kant; pure logica in lib/shadowCache.js, ontwerp: fix-schaduwcache-report.md).
 //
-// 1. Statische kaart (de bestaande zon, 2048², VSM): `shadow.autoUpdate = false`; opnieuw getekend als het doel meer
-//    dan RECENTRE_M verspringt, de zon (frustum/richting/bias) verandert, de stad verandert (zichtbaarheid of
-//    instances van schaduwmeshes, tegels, impostor-bake, geparkeerde auto in/uit) of de kwaliteit wisselt. De
-//    bewegende werpers zijn in die pass verborgen.
+// 1. Statische kaart (de bestaande zon, 2560², VSM, zelfde texeldichtheid als 2048² met ±262 m): `shadow.autoUpdate =
+//    false`; opnieuw getekend als de speler meer dan RECENTRE_M (85 m) van het midden is (het nieuwe midden ligt dan
+//    vooruit in de rijrichting), de zon verandert (kleine stappen gebundeld, hoogstens ZON_DELAY_MS uitgesteld; tot
+//    dan blijven lichtrichting en schaduwcamera op de getekende stand), de stad verandert (zichtbaarheid of instances
+//    van schaduwmeshes, tegels, impostor-bake, geparkeerde auto in/uit) of de kwaliteit wisselt. De bewegende
+//    werpers zijn in die pass verborgen. Een statisch object dat een paar frames achter elkaar verandert (vallende
+//    lantaarn, brugval) gaat tijdelijk naar de dynamische laag (createMotionTracker): 2 hertekeningen per val.
 // 2. Dynamische kaart: tweede DirectionalLight (intensiteit 0, zelfde richting) met een kaart van DYN_MAP² rond de
 //    speler, elk frame, met alléén de bewegende werpers. De shaderpatch (lights_fragment_begin) neemt voor de zon
 //    min(statisch, dynamisch) en slaat de lus van de hulpzon over. Buiten ±DYN_R dooft de dynamische schaduw uit.
@@ -11,10 +14,11 @@
 // BatchedMesh-culling met de schaduwcamera en cellCull gewoon blijven werken.
 
 import * as THREE from 'three';
-import { shadowFrustum, GROUND_R } from './lib/shadowFrustum.js';
+import { shadowFrustum } from './lib/shadowFrustum.js';
 import {
   nextCentre, shadowParamsKey, redrawDecision, dynRadius, patchLightsChunk, patchShadowParsChunk, proxyMapping,
-  STATIC_PAD, DYN_R, DYN_MAP, DYN_FADE, PROXY_K,
+  trackVelocity, lightAngleDeg, zonDue, createMotionTracker, recordRedraw, staticMapSize, staticRadius, recentreFor,
+  DYN_R, DYN_MAP, DYN_FADE, PROXY_K,
 } from './lib/shadowCache.js';
 
 let chunksPatched = false;
@@ -35,7 +39,10 @@ const REBUILD_FRAMES = 30; // lijst van statische schaduwmeshes opnieuw opbouwen
  */
 export function installShadowCache(renderer, scene, sun) {
   patchChunks();
-  sun.userData.groundR = GROUND_R + STATIC_PAD;
+  const mapSize = staticMapSize();
+  sun.shadow.mapSize.set(mapSize, mapSize);
+  sun.userData.groundR = staticRadius(mapSize); // daycycle.applySunShadow → shadowFrustum(..., R)
+  const recentre = recentreFor(mapSize);
   sun.shadow.autoUpdate = false;
   sun.shadow.needsUpdate = true;
 
@@ -47,7 +54,9 @@ export function installShadowCache(renderer, scene, sun) {
   dyn.shadow.autoUpdate = true;
   scene.add(dyn, dyn.target); // ná de zon: three sorteert stabiel, de zon blijft index 0
 
-  const dynamic = new Set(); // wortels van bewegende werpers
+  const dynamic = new Set(); // wortels van bewegende werpers (addDynamic)
+  const autoDyn = new Set(); // statische schaduwmeshes die nu bewegen (createMotionTracker), tijdelijk dynamisch
+  const movers = createMotionTracker();
   const reversed = !!renderer.capabilities?.reversedDepthBuffer;
   const proxy = createGroundProxy(reversed);
   scene.add(proxy); // alleen zichtbaar tijdens de dynamische pass
@@ -55,14 +64,30 @@ export function installShadowCache(renderer, scene, sun) {
   const stats = {
     enabled: true, redraws: 0, frames: 0, lastReason: null, reasons: {}, staticCalls: 0, staticMs: 0,
     dynCalls: 0, dynMs: 0, watched: 0, centre: null, lastChanged: null, changed: {},
+    // fix-schaduwhik: duur per reden ({n, ms, max}; CPU-ms van de pass), laatste hertekeningen, kaartmaat/venster,
+    // snelheid/voorsprong, uitgestelde lichtstap, objecten die nu tijdelijk dynamisch zijn
+    byReason: {}, recent: [], mapSize, recentre, lead: null, zonPending: 0, moving: [], movedToDyn: 0,
   };
 
   let centre = null, paramsKey = '', moved = false, forced = null, enabledKey = '';
+  let vel = null, lastT = 0;
+  // lichtstap uitstellen: `applied` = stand van de laatste hertekening (lichtrichting, frustum, bias), `pendingP` = nieuwere
+  // stand van daycycle die nog wacht; tot de volgende hertekening zet update() de zon terug op `applied`
+  let applied = null, pendingP = null, pendingSince = 0, writtenKey = '';
+  const snapParams = () => { const c = sun.shadow.camera, o = sun.userData.offset ?? sun.position;
+    return { off: { x: o.x, y: o.y, z: o.z }, left: c.left, right: c.right, top: c.top, bottom: c.bottom, near: c.near, far: c.far,
+      bias: sun.shadow.bias, normalBias: sun.shadow.normalBias }; };
+  const writeParams = (p) => { const c = sun.shadow.camera;
+    if (c.left !== p.left || c.right !== p.right || c.top !== p.top || c.bottom !== p.bottom || c.near !== p.near || c.far !== p.far) {
+      c.left = p.left; c.right = p.right; c.top = p.top; c.bottom = p.bottom; c.near = p.near; c.far = p.far; c.updateProjectionMatrix();
+    }
+    sun.shadow.bias = p.bias; sun.shadow.normalBias = p.normalBias; };
+  const liveKey = () => shadowParamsKey(sun.userData.offset ?? sun.position, sun.shadow.camera, sun.shadow.bias, sun.shadow.normalBias, sun.shadow.mapSize.x);
   let dirtyReason = 'start';
   const invalidate = (reason = 'extern') => { forced ??= reason; };
 
   // --- inhoud van de stad: zichtbaarheid + instances van statische schaduwmeshes ---
-  let watched = [], frame = 0, contentKey = 0, rebuildKey = '';
+  let watched = [], frame = 0, rebuildKey = '';
   const underDynamic = (o) => { for (let x = o; x; x = x.parent) if (dynamic.has(x)) return true; return false; };
   const underLod = (o) => { for (let x = o.parent; x; x = x.parent) if (x.isLOD) return true; return false; }; // THREE.LOD wisselt op cameraafstand
   function rebuild() {
@@ -77,16 +102,19 @@ export function installShadowCache(renderer, scene, sun) {
     return list.map((o) => o.id).join(',');
   }
   const effVisible = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true; };
-  let prevV = new Float64Array(0);
+  let prevV = new Float64Array(0), prevIds = '';
+  const changedNow = new Set();
   function contentHash() {
     let h = 0;
-    if (prevV.length !== watched.length) prevV = new Float64Array(watched.length).fill(NaN);
+    changedNow.clear();
+    const ids = rebuildKey;
+    if (prevV.length !== watched.length || ids !== prevIds) { prevV = new Float64Array(watched.length).fill(NaN); prevIds = ids; } // nieuwe lijst: alleen opnieuw vullen
     for (let i = 0; i < watched.length; i++) {
       const o = watched[i];
       let v = effVisible(o) ? 1 : 2;
       if (o.isInstancedMesh) v += o.userData.cellCull ? (o.userData.contentVersion ?? 0) * 7 : o.instanceMatrix.version * 7 + o.count * 131;
       else if (o.isBatchedMesh) v += (o._matricesTexture?.version ?? 0) * 7;
-      if (v !== prevV[i]) { if (prevV[i] === prevV[i]) stats.lastChanged = o.name || o.parent?.name || o.type; prevV[i] = v; }
+      if (v !== prevV[i]) { if (prevV[i] === prevV[i]) { stats.lastChanged = o.name || o.parent?.name || o.type; changedNow.add(o); } prevV[i] = v; }
       h = (Math.imul(h, 31) + v) | 0;
     }
     return h;
@@ -94,15 +122,15 @@ export function installShadowCache(renderer, scene, sun) {
 
   // --- verbergen per pass ---
   const hidden = [], was = [];
-  const hide = (list) => { hidden.length = 0; for (const o of list) { hidden.push(o); was.push(o.visible); o.visible = false; } };
+  const hide = (...lists) => { hidden.length = 0; was.length = 0; for (const list of lists) for (const o of list) { hidden.push(o); was.push(o.visible); o.visible = false; } };
   const restore = () => { for (let i = 0; i < hidden.length; i++) hidden[i].visible = was[i]; hidden.length = 0; was.length = 0; };
   // dynamische pass: alles verbergen behalve de takken naar de bewegende werpers
   const staticSiblings = [];
   function computeStaticSiblings() {
     staticSiblings.length = 0;
     const anc = new Set([scene]);
-    for (const r of dynamic) for (let x = r.parent; x; x = x.parent) anc.add(x);
-    for (const a of anc) for (const c of a.children) if (!anc.has(c) && !dynamic.has(c) && !c.isLight) staticSiblings.push(c);
+    for (const set of [dynamic, autoDyn]) for (const r of set) for (let x = r.parent; x; x = x.parent) anc.add(x);
+    for (const a of anc) for (const c of a.children) if (!anc.has(c) && !dynamic.has(c) && !autoDyn.has(c) && !c.isLight) staticSiblings.push(c);
   }
 
   const sm = renderer.shadowMap;
@@ -117,13 +145,15 @@ export function installShadowCache(renderer, scene, sun) {
     const on = (sun.shadow.intensity ?? 1) > 0;
     if (on && (dirtyReason || !sun.shadow.map)) {
       const c0 = info.calls, t0 = performance.now();
-      hide(dynamic);
+      hide(dynamic, autoDyn);
       sun.shadow.needsUpdate = true;
       try { render(sunOnly, sc, camera); } finally { restore(); }
       stats.staticCalls = info.calls - c0; stats.staticMs = performance.now() - t0;
       stats.redraws++;
       const r = dirtyReason ?? 'start';
       stats.lastReason = r; stats.reasons[r] = (stats.reasons[r] ?? 0) + 1;
+      recordRedraw(stats, r, stats.staticMs, stats.staticCalls);
+      staticCam = camInfo(sun.shadow.camera); // grondproxy: stand van deze hertekening
       dirtyReason = null;
     }
     if (on && lights.includes(dyn) && dynamic.size) {
@@ -139,13 +169,14 @@ export function installShadowCache(renderer, scene, sun) {
 
   // grondproxy: uniforms uit beide schaduwcamera's (statisch = stand van de laatste hertekening)
   const camInfo = (cam) => ({ pos: [cam.matrixWorld.elements[12], cam.matrixWorld.elements[13], cam.matrixWorld.elements[14]],
-    left: cam.left, right: cam.right, top: cam.top, bottom: cam.bottom, near: cam.near, far: cam.far });
+    left: cam.left, right: cam.right, top: cam.top, bottom: cam.bottom, near: cam.near, far: cam.far, axes: cam.matrixWorld.elements.slice(0, 12) });
+  let staticCam = null;
   function updateProxy() {
     const tex = sun.shadow.map?.texture;
-    if (!tex) return false;
+    if (!tex || !staticCam) return false;
     dyn.shadow.updateMatrices(dyn); // dezelfde stand die de pass zo meteen gebruikt
-    const e = sun.shadow.camera.matrixWorld.elements;
-    const m = proxyMapping(camInfo(sun.shadow.camera), camInfo(dyn.shadow.camera), [e[0], e[1], e[2]], [e[4], e[5], e[6]], [-e[8], -e[9], -e[10]], reversed);
+    const e = staticCam.axes;
+    const m = proxyMapping(staticCam, camInfo(dyn.shadow.camera), [e[0], e[1], e[2]], [e[4], e[5], e[6]], [-e[8], -e[9], -e[10]], reversed);
     const u = proxy.customDepthMaterial.uniforms;
     u.uStatic.value = tex; u.uScale.value.set(m.scale[0], m.scale[1]); u.uOffset.value.set(m.offset[0], m.offset[1]);
     u.uA.value = m.a; u.uB.value = m.b; u.uRes.value.set(DYN_MAP, DYN_MAP);
@@ -153,8 +184,7 @@ export function installShadowCache(renderer, scene, sun) {
   }
 
   // dynamische frustum uit de lichtstand (elev, afstand) van de zon
-  function applyDynFrustum() {
-    const off = sun.userData.offset ?? sun.position;
+  function applyDynFrustum(off) {
     const dist = Math.hypot(off.x, off.y, off.z);
     const elev = Math.atan2(off.y, Math.hypot(off.x, off.z));
     const f = shadowFrustum(elev, dist, DYN_MAP, DYN_R);
@@ -171,7 +201,9 @@ export function installShadowCache(renderer, scene, sun) {
   return {
     sun, dyn, stats,
     /** Bewegende werper (wortel); staat niet in de statische kaart. */
-    addDynamic(obj) { if (obj) { dynamic.add(obj); rebuildKey = ''; } },
+    addDynamic(obj) { if (obj) { dynamic.add(obj); autoDyn.delete(obj); rebuildKey = ''; } },
+    /** Werper weer statisch (ligt stil): één hertekening met het object erin. */
+    removeDynamic(obj) { if (obj && dynamic.delete(obj)) { rebuildKey = ''; invalidate('stil'); } },
     invalidate,
     /**
      * Elk frame vóór renderer.render: zon en hulpzon op hun plek, beslissen of de statische kaart opnieuw moet.
@@ -180,39 +212,55 @@ export function installShadowCache(renderer, scene, sun) {
      */
     update(x, z) {
       stats.frames++;
-      const off = sun.userData.offset ?? sun.position;
-      // a) doel
-      const n = nextCentre(centre, x, z);
+      const now = performance.now();
+      // a) doel: snelheid → voorsprong in de rijrichting
+      vel = trackVelocity(vel, x, z, lastT ? (now - lastT) / 1000 : 0);
+      lastT = now;
+      const n = nextCentre(centre, x, z, { vx: vel.vx, vz: vel.vz, recentre });
       moved = n.moved;
-      if (moved) centre = { x: n.x, z: n.z };
+      if (moved) { centre = { x: n.x, z: n.z }; stats.lead = [+(n.x - x).toFixed(1), +(n.z - z).toFixed(1)]; }
       stats.centre = centre;
-      sun.target.position.set(centre.x, 0, centre.z);
-      sun.position.set(centre.x + off.x, off.y, centre.z + off.z);
-      sun.target.updateMatrixWorld();
-      // b) zon (frustum/richting/bias): daycycle.applySunShadow
-      const sc = sun.shadow.camera;
-      const key = shadowParamsKey(off, sc, sun.shadow.bias, sun.shadow.normalBias, sun.shadow.mapSize.x);
-      const paramsChanged = key !== paramsKey;
-      if (paramsChanged) { paramsKey = key; applyDynFrustum(); }
+      // b) zon (frustum/richting/bias, daycycle.applySunShadow): nieuwe stand onthouden, nog niet per se tekenen
+      const lk = liveKey();
+      if (lk !== writtenKey) { pendingP = snapParams(); pendingSince ||= now; }
       // c) stad
       if (++frame % REBUILD_FRAMES === 1 || !rebuildKey) {
         const k = rebuild();
         if (k !== rebuildKey) { if (rebuildKey) forced ??= 'stad'; rebuildKey = k; }
       }
-      const h = contentHash();
-      const contentChanged = h !== contentKey;
-      contentKey = h;
+      contentHash(); // vult changedNow (objecten waarvan zichtbaarheid of instances veranderden)
       // d) kwaliteit/schaduwtype
       const ek = `${renderer.shadowMap.enabled}|${sun.castShadow}|${renderer.shadowMap.type}`;
       const enabledChanged = ek !== enabledKey;
       enabledKey = ek;
       dyn.castShadow = sun.castShadow;
-      const d = redrawDecision({ dirty: forced, moved, paramsChanged, contentChanged, enabledChanged });
+      // lichtstap meteen bij een grote stap of de eerste keer, anders hooguit ZON_DELAY_MS later of met een andere hertekening mee
+      const other = !!forced || moved || enabledChanged;
+      const zonNow = !!pendingP && (!applied || zonDue(now - pendingSince, lightAngleDeg(applied.off, pendingP.off)));
+      // bewegende objecten (vallende lantaarn e.d.) tijdelijk in de dynamische laag
+      const mv = movers.step(changedNow, other || zonNow);
+      for (const o of mv.start) { autoDyn.add(o); stats.movedToDyn++; }
+      for (const o of mv.stop) autoDyn.delete(o);
+      if (mv.start.length || mv.stop.length) stats.moving = [...autoDyn].map((o) => o.name || o.type);
+      if (mv.reason) stats.changed[stats.lastChanged] = (stats.changed[stats.lastChanged] ?? 0) + 1;
+      if (pendingP && (zonNow || other || mv.reason)) { applied = pendingP; pendingP = null; pendingSince = 0; }
+      // zon en schaduwcamera op de getekende stand: sun.position bepaalt lichtrichting én schaduwmatrix (cellCull zet die elk frame)
+      const ap = applied ?? snapParams();
+      writeParams(ap);
+      writtenKey = liveKey();
+      stats.zonPending = pendingP ? Math.round(now - pendingSince) : 0;
+      const pk = shadowParamsKey(ap.off, sun.shadow.camera, ap.bias, ap.normalBias, sun.shadow.mapSize.x);
+      const paramsChanged = pk !== paramsKey;
+      if (paramsChanged) { paramsKey = pk; applyDynFrustum(ap.off); }
+      sun.target.position.set(centre.x, 0, centre.z);
+      sun.position.set(centre.x + ap.off.x, ap.off.y, centre.z + ap.off.z);
+      sun.target.updateMatrixWorld();
+      const d = redrawDecision({ dirty: forced, moved, paramsChanged, enabledChanged, motion: mv.reason });
       forced = null;
-      if (d.redraw) { dirtyReason ??= d.reason; if (d.reason === 'stad') stats.changed[stats.lastChanged] = (stats.changed[stats.lastChanged] ?? 0) + 1; }
+      if (d.redraw) dirtyReason ??= d.reason;
       // hulpzon: rond de speler, zelfde richting en sterkte
       dyn.target.position.set(x, 0, z);
-      dyn.position.set(x + off.x, off.y, z + off.z);
+      dyn.position.set(x + ap.off.x, ap.off.y, z + ap.off.z);
       dyn.target.updateMatrixWorld();
       dyn.shadow.intensity = sun.shadow.intensity;
     },
