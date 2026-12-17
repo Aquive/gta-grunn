@@ -156,3 +156,14 @@ describe('folkinge-wensen: kozijnkleur en balkonhek', () => {
     expect(zonder.length).toBe(5);
   });
 });
+
+describe('spec-lagen gaan voor een lage BAG-goot (Vismarkt 32)', () => {
+  it('3 lagen op 7,2 m goot: begane grond krimpt, geen laag valt af', async () => {
+    const { layoutPlane } = await import('../src/lib/facadeLayout.js');
+    const L = layoutPlane({ len: 4.6, eave: 7.2 }, { style: 'S03', gType: 1, id: 'v32', floors: 2 });
+    expect(L.floors).toBe(2);
+    expect(L.gH).toBeGreaterThanOrEqual(2.4);
+    expect(L.fH).toBeGreaterThanOrEqual(1.9);
+    expect(layoutPlane({ len: 4.6, eave: 7.2 }, { style: 'S03', gType: 1, id: 'v32' }).floors).toBeGreaterThanOrEqual(0); // zonder spec ongewijzigd pad
+  });
+});

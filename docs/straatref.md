@@ -39,7 +39,29 @@ Wat de generator overneemt (allemaal +0 draw calls, in bestaande merges):
   **gezien vanaf de straat** of een fractie 0..1; hoogtes volgen uit BAG-goot en `lagen` (`detailFloors`), grond uit
   `surfaceY`. De kit is nog schematisch (dozen + quads, geen eigen textuur); erker/portiek-vlakken staan 1–3 cm voor
   de shader-gevel (geen z-fight gezien, wel letten op bij `?dynres`).
+- **straatgevel/hoekpanden** (straatref3): elk spec-pand krijgt één keer in `src/straatref.js` `b.srEdge` (straatgevel) en
+  `b.srSide` (aansluitende gevel aan een andere straat, alleen hoekpanden) via `specEdges`. Standaard is de straatgevel de
+  zijde aan de weg met de naam `straat` van het bestand (BAG-stukjes ≤ 0,3 m uit de lijn worden samengevoegd; < 3 m = terug
+  naar de gewone keuze); `voorzijde` (straatnaam of N/NO/O/ZO/Z/ZW/W/NW) gaat voor; bestandsveld `zijde: 'auto'` = oude
+  keuze (dichtstbijzijnde benoemde weg). Geveltop, luifel, bouwkit, reclame en de spec-assen/-lagen gebruiken die zijde.
+  `hoek: 'voor'` = alleen de voorzijde krijgt de winkelpui (facadegen), `'beide'` = ook de zijgevel puibekleding en het
+  eerste reclame-item. Zonder `hoek` blijft het oude gedrag (pui op elke straatzijde).
+- **top** gaat voor de BAG-gevelregel: komt de spec-top niet door de `top − goot`-regel (hoger bouwdeel boven de zijde),
+  dan staat hij op de goot; Oude Ebbingestraat 54 (trapgevel) kwam er eerder niet door omdat de Butjesstraat-zijde
+  (17,9 m) als straatgevel gold.
+- **puibekleding** `{kleur, materiaal}` (natuursteen | hout | aluminium | tegel | pleister | baksteen): kader om de pui
+  (zijstijlen, fries, plint/borstwering; hout/aluminium ook stijlen over het glas) in de bouwkit-merge, los van de
+  gevelkleur; kleurt ook `puivorm: groot`.
+- **reclame** mag een lijst zijn (≤ 3): item 1 als voorheen, volgende items worden extra borden (plat: een rij hoger,
+  uithangbord: aan de rand) en vallen buiten de ontdubbeling; per item `pos` (links/midden/rechts/0..1) en `zijde: 'zij'`.
+- **toren** `{pos: hoek|links|midden|rechts|0..1, van (laag, 0 = grond), boven (m boven de goot), straal, dak: spits|koepel|plat, kleur, dakkleur}`:
+  achthoekige hoek-/erkertoren met ramen per laag (`hoek` = de hoek naar `b.srSide`, anders rechts); quads in de
+  bouwkit-merge (+0 draw calls). Koepeltorentjes op het dak: `van` = bovenste laag, `dak: 'koepel'`.
+- **kozijn** ook `geel | rood | blauw | '#rrggbb'`; `balkon.hek` kleur, `true` of `false` (geen hek).
+- **lagen** gaat voor een lage BAG-goot: de begane grond krimpt tot 2,4 m en verdiepingen tot 1,9 m voordat er een laag
+  afvalt (`layoutPlane`; bv. Vismarkt 32).
 - Niet overgenomen (alleen informatief): `raam` (volgt uit de stijl), `details`, `maten` (BAG-maten staan al in de geometrie).
+  Nog niet in het schema: arcade, geblokte tegelgevel, dakvorm (mansarde/schilddak: dak komt uit 3D BAG).
 
 ## Een straat doen (plakken van ~15 min)
 
@@ -100,6 +122,6 @@ generatorscript staat niet in git: de specs zelf zijn de bron.
 - Commons-geotags zijn soms het onderwerp en soms de camera: `near` in `index.json` is alleen een hint.
 - Commons-zoekacties kunnen tijdelijk 429/`too-busy` geven: het script bewaart `commons.json`; zonder `--commons`
   gebruikt het die opnieuw.
-- `top` werkt alleen als de 3D BAG-gevel ruimte heeft (`facades.js`: top − goot ≤ max(2, 1,1 × breedte), gevel ≤ 14 m
-  behalve `lijst`); een spec-trapgevel op een plat BAG-dak komt er dus (nog) niet.
+- `top` op een gevel > 14 m breed (behalve `lijst`) komt er niet; bij een hoger bouwdeel staat een spec-top op de goot.
+  Verschijnt een top niet: controleer eerst of `b.srEdge` de goede zijde is (hoekpand? zet `voorzijde`).
 - De Herestraat-puien van `streetstyles.js` (zwarte glasplaat + luifel) vervallen voor spec-panden.
