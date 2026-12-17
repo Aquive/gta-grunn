@@ -8,6 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] **[G]** Leuven-proces overnemen (handgemaakt model per pand: kit → script per pand → GLB, bronnenbestand, controleshots tegen referentiefoto, itereren tot ~1-op-1); pilot De Drie Gezusters (Grote Markt) — agent `gezusters` (Opus). In JS i.p.v. Blender (Blender niet geïnstalleerd).
 - [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
   - post-processing AO + bloom + AgX + verscherping — agent `post` (Opus);
   - ramen met diepte/kozijn/gordijnen/kamers in de shader + gevelmaterialen met normal maps (geen vlakke kleur) — agent `ramen` (Opus);
