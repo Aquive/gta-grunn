@@ -72,3 +72,4 @@ Gebruik `.superpowers/land.sh`. Handmatig (bij conflicten):
 - `public/photo-facades/`, `data/` en `.cache/` blijven gitignored (licentie/omvang).
 - Elke nieuwe bron toevoegen aan `src/credits.js` én de bronnentabel in `README.md`.
 - Referentiefoto's van de gebruiker (Street View e.d.) alleen als kleur-/vormreferentie, nooit in het spel.
+- Nagemaakte panden/puien: per pand bron (link, opnamedatum, kijkrichting), spawn-URL en wat *gezien* vs *geschat* is vastleggen (`docs/straatref/`); alleen afgeleide feiten in de repo, geen beeld.

@@ -3,6 +3,7 @@ import { buildSigns } from './signs.js';
 import { buildGraffiti, startGraffitiAtlas } from './graffiti.js';
 import { buildWorld, loadBuildings } from './world.js';
 import { decodeStyles, applyFacadeStyles } from './lib/facadeStyleData.js';
+import { loadStreetRefs, applyStreetRefsToCity } from './straatref.js';
 import { validateBuildings, decodeBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { landmarkEmissives } from './landmarks-grotemarkt.js';
@@ -104,6 +105,7 @@ import { setupDepth } from './depth.js';
 import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
+import { createDynRes, effectiveRatio } from './lib/dynRes.js';
 import { createStudents } from './students.js';
 import { rectCircles, terraceCircles } from './lib/obstacles.js';
 import { HORSE } from './lib/horse.js';
@@ -202,7 +204,7 @@ async function main() {
   const graffitiP = startGraffitiAtlas(); // graffiti-atlas in een worker (OffscreenCanvas): geen raster in het laadframe
   // treinschema station Groningen (npm run fetch:trains → public/trains.json); ?trains=0 = geen treinen
   const trainsP = new URLSearchParams(location.search).get('trains') === '0' ? Promise.resolve(null) : fetch('./trains.json').then((r) => (r.ok ? r.json() : null), () => null);
-  const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles();
+  const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles(), streetRefsP = loadStreetRefs();
   // BGT-grondlaag (npm run fetch:bgt + build:city); ?bgt=0 = oude OSM-ondergrond. Ontbreekt → leeg.
   const groundP = new URLSearchParams(location.search).get('bgt') === '0' ? Promise.resolve(null) : fetch('./ground.bin').then((r) => (r.ok ? r.arrayBuffer() : null), () => null);
   bldP.catch(() => {}); // fout wordt hieronder gemeld; voorkomt unhandled rejection als city.json eerst faalt
@@ -241,6 +243,7 @@ async function main() {
       gtfsStops: gtfs && labels[i].stopIdx ? gtfsStopsOnRoute(r.points, labels[i].stopIdx, gtfs.stops) : [] }));
   }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
+  globalThis.__straatref = applyStreetRefsToCity(city, await streetRefsP); // straatreferentie-specs (docs/straatref.md) gaan voor de fotometing
   lt('data');
   await paintLoading(24, 'Stadsgegevens verwerken');
   lt('paint24');
@@ -528,11 +531,26 @@ async function main() {
   let escHadChangelog = false;
   addEventListener('keydown', (e) => { if (e.code === 'Escape') escHadChangelog = clOpen(); }); // vóór changelog's eigen Esc-handler
   const changelog = createChangelog(game);
+  // dynamische resolutie: ?dynres=0 uit, ?dynres=<schaal> vast (A/B), anders regelaar (alleen kwaliteit hoog)
+  const dynParam = new URLSearchParams(location.search).get('dynres');
+  const dynFixed = dynParam != null && dynParam !== '' && +dynParam > 0 ? Math.min(1, Math.max(0.3, +dynParam)) : null;
+  const dyn = {
+    low: false, off: dynParam === '0', ctl: createDynRes(dynFixed != null ? { initial: dynFixed } : {}),
+    scale: dynFixed ?? 1, prev: 0,
+    ratio() { return this.low ? 1 : effectiveRatio(Math.min(devicePixelRatio, 2), this.scale); },
+    apply() { renderer.setPixelRatio(this.ratio()); renderer.setSize(innerWidth, innerHeight); },
+    // per frame: frametijd aan de regelaar; wijziging = setPixelRatio + setSize (hooguit ~1×/s)
+    tick(now) {
+      const ms = this.prev ? now - this.prev : 0; this.prev = now;
+      if (this.low || this.off || dynFixed != null || !ms || game.paused) return;
+      const s = this.ctl.push(now, ms);
+      if (s != null) { this.scale = s; this.apply(); }
+    },
+  };
   const setQuality = (qv) => {
     const low = qv === 'laag';
     renderer.shadowMap.enabled = !low;
-    renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2));
-    renderer.setSize(innerWidth, innerHeight);
+    dyn.low = low; dyn.apply(); // pixelratio: laag = 1, anders basis × dynamische schaal (lib/dynRes.js)
     sun.castShadow = !low;
         scene.traverse((o) => { if (o.isLineSegments) o.visible = !low; if (o.material) o.material.needsUpdate = true; });
   };
@@ -637,7 +655,7 @@ async function main() {
   let lastResumeSave = 0;
   const statsEl = q.get('stats') === '1' ? document.getElementById('help') : null; // dev-only
   let lastStats = 0;
-  const fpsCounter = createFpsCounter(renderer);
+  const fpsCounter = createFpsCounter(renderer, () => dyn.low ? 1 : dyn.scale);
   let last = performance.now(), acc = 0;
   let prev = { x: car.x, z: car.z, heading: car.heading };
   if (resume?.foot) { vehicles.interact(); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // dev: te voet verder
@@ -660,7 +678,7 @@ async function main() {
   // ?perf=1 (dev): CPU-ms per subsysteem → window.__perf.report(); &perfgpu=1 ook GPU-ms (timer query; op Metal onbetrouwbaar en de uitleesaanroep remt zelf)
   const perf = q.get('perf') === '1' ? createFramePerf() : null;
   const gpuTimer = perf && q.get('perfgpu') === '1' ? createGpuTimer(renderer.getContext(), (ms) => perf.gpu(ms)) : null;
-  if (perf) window.__perf = { report: () => ({ ...perf.report(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, gpuTimer: !!gpuTimer }), reset: () => perf.reset() };
+  if (perf) window.__perf = { report: () => ({ ...perf.report(), dynScale: dyn.scale, pixelRatio: renderer.getPixelRatio(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, gpuTimer: !!gpuTimer }), reset: () => perf.reset() };
   const safe = perf ? perf.wrapGuard(guard) : guard;
   let footY = null; // voethoogte te voet (yHint voor surfaceY: onder een dek blijven)
   const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => renderer.render(scene, camera)); // na een mislukte frame toch tekenen: geen bevroren beeld
@@ -834,9 +852,12 @@ async function main() {
     if (perf) perf.time('render', () => renderer.render(scene, camera)); else renderer.render(scene, camera);
     gpuTimer?.end(); gpuTimer?.poll();
     if (freecam.consumeShot()) {
+      if (dyn.scale < 1) { renderer.setPixelRatio(effectiveRatio(Math.min(devicePixelRatio, 2), 1)); renderer.setSize(innerWidth, innerHeight); renderer.render(scene, camera); } // schermafbeelding altijd op volle resolutie
       const nm = `gta-grunn-${Math.round(camera.position.x)}-${Math.round(camera.position.z)}.png`;
       renderer.domElement.toBlob((bl) => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = nm; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+      if (dyn.scale < 1) dyn.apply();
     }
+    dyn.tick(now);
     devNotes?.afterRender();
     if (import.meta.env.DEV && !inspect && now - lastResumeSave > 1000) { lastResumeSave = now; saveResume(sessionStorage, devState()); }
     if (statsEl && now - lastStats > 1000) {

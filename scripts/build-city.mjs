@@ -13,6 +13,7 @@ import { extractPois } from '../src/lib/pois.js';
 import { median, centroid } from '../src/lib/polygon.js';
 import { findBridges } from '../src/lib/bridges.js';
 import { linkMonuments } from '../src/lib/monumenten.js';
+import { linkGemeentelijkeMonumenten } from '../src/lib/gemeentelijkeMonumenten.js';
 import { parseBagFeature, packBuildings, BUILDINGS_FORMAT, decodeBuildings, encodeBuildingsV6 } from '../src/lib/bag.js';
 import { classifyBuilding, encodeFc, roofShape } from '../src/lib/facadeClass.js';
 import { streetEdge } from '../src/lib/streetEdge.js';
@@ -263,6 +264,12 @@ async function main() {
   const monuments = [...((await access(monFile).then(() => true, () => false)) ? JSON.parse(await readFile(monFile, 'utf8')) : []), ...hk.monuments];
   const monLinked = linkMonuments(meta, monuments);
   console.log(`rijksmonumenten: ${monuments.length} in register, ${monLinked} gekoppeld aan BAG-panden, ${meta.filter((m) => m.monument?.type).length} met geveltype`);
+  {
+    // gemeentelijke monumenten (G+GL): lijst uit spikes/gemeentelijke-monumenten (--write); rijksmonumenten houden hun eigen record
+    const gmFile = 'public/gemeentelijke-monumenten.json';
+    const gm = await access(gmFile).then(() => true, () => false) ? JSON.parse(await readFile(gmFile, 'utf8')) : null;
+    console.log(`gemeentelijke monumenten: ${gm ? `${gm.ids.length} in lijst, ${linkGemeentelijkeMonumenten(meta, gm)} gekoppeld` : 'geen lijst'}`);
+  }
   console.log(`VCP-overrides toegepast op ${applyVcpOverrides(city.roads)} wegen`);
   console.log(`VCP-afslagverboden: ${applyVcpTurnOverrides(city.roads, city.turnRestrictions)}; OSM-afslagverboden: ${city.turnRestrictions.length} (${city.stats.turnRestrictionsSkipped} overgeslagen)`);
   addFacadeClasses(meta, city.roads, bin);

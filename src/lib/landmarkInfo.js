@@ -41,6 +41,12 @@ export function itemInfo(it) {
 function monumentInfo(b) {
   const naam = b.monument?.naam;
   if (!naam) return null;
+  if (b.monument.gemeentelijk) {
+    return {
+      titel: naam, omschrijving: ['Gemeentelijk monument', b.monument.stijl].filter(Boolean).join(' · '), bouwjaar: b.bouwjaar ?? null, architect: null, rijksmonument: null,
+      categorie: 'gebouw', qid: null, afbeelding: null, wikipedia: null, bron: 'Gemeente Groningen (monumentenlaag)', licentie: 'CC BY 4.0',
+    };
+  }
   return {
     titel: naam, omschrijving: 'Rijksmonument', bouwjaar: b.bouwjaar ?? null, architect: null, rijksmonument: b.monument.nr,
     categorie: 'gebouw', qid: null, afbeelding: null, wikipedia: null, bron: 'Rijksmonumentenregister (RCE)', licentie: 'open data',
@@ -61,7 +67,7 @@ export function snapBuilding(it, cand) {
   for (const { b, box } of cand) {
     const d = distToBox(it.x, it.z, box);
     if (d > SNAP_RADIUS) continue;
-    const bw = [...words(b.name), ...words(b.monument?.naam)];
+    const bw = [...words(b.name), ...words(b.monument?.gemeentelijk ? '' : b.monument?.naam)];
     if (bw.some((w) => iw.has(w)) && d < byNameD) { byName = b; byNameD = d; }
     const area = (box.maxX - box.minX) * (box.maxZ - box.minZ);
     if (SNAP_BIG.has(it.c) && d <= SNAP_BIG_RADIUS && area >= SNAP_BIG_AREA) bigs.push({ b, d, area });
