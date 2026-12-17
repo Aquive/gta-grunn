@@ -89,8 +89,10 @@ export function layoutPlane(plane, { style, gType, id, bayW: bayM = null, floorH
   let gH = (shop ? Math.max(GROUND_HEIGHT[style] ?? 3.6, SHOP_GROUND) : GROUND_HEIGHT[style] ?? 3.6) * varG;
   gH = Math.min(gH, Math.max(1.5, plane.eave - cornH));
   const fHt = (floorM ?? floorHeight(style)) * varF;
+  // spec-lagen gaan voor een lage BAG-goot: begane grond krimpt tot 2,4 m en verdiepingen tot 1,9 m voordat er een laag afvalt
+  if (floorsN > 0 && (plane.eave - cornH - gH) / floorsN < 2.4) gH = Math.min(gH, Math.max(2.4, plane.eave - cornH - floorsN * 2.4));
   const avail = plane.eave - cornH - gH;
-  const floors = avail < 1.8 ? 0 : floorsN != null ? Math.max(0, Math.min(floorsN, Math.floor(avail / 2.2))) : Math.max(1, Math.round(avail / fHt));
+  const floors = avail < 1.8 ? 0 : floorsN != null ? Math.max(0, Math.min(floorsN, Math.floor(avail / 1.9))) : Math.max(1, Math.round(avail / fHt));
   const fH = floors ? avail / floors : fHt;
   let doorBay = 0;
   if (nBays > 1) {

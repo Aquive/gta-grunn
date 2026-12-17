@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { signedArea2 } from './lib/polygon.js';
 import { createRoadIndex } from './lib/nearestRoad.js';
 import { streetEdge } from './lib/streetEdge.js';
-import { awningQuads, specDetailQuads } from './lib/streetRef.js';
+import { awningQuads, specDetailQuads, cornerOf } from './lib/streetRef.js';
 import { surfaceY } from './lib/surface.js';
 
 const SHOP_KINDS = new Set(['shop', 'cafe', 'restaurant', 'bar', 'pub', 'fast_food']);
@@ -127,7 +127,7 @@ export function buildBuildingDetails(city) {
   for (const building of buildings) {
     const l = building.sr?.luifel;
     if (!l) continue;
-    const e = streetEdge(building.footprint, roadIndex);
+    const e = building.srEdge ?? streetEdge(building.footprint, roadIndex);
     if (!e) continue;
     const quads = awningQuads(e, l);
     if (quads.length) awnings.push(quadsGeometry(quads));
@@ -136,11 +136,18 @@ export function buildBuildingDetails(city) {
   let kit = 0;
   for (const building of buildings) {
     const sr = building.sr;
-    if (!sr || !(sr.erker || sr.balkon || sr.portiek || sr.puivorm)) continue;
-    const e = streetEdge(building.footprint, roadIndex);
+    if (!sr || !(sr.erker || sr.balkon || sr.portiek || sr.puivorm || sr.puibekleding || sr.toren)) continue;
+    const e = building.srEdge ?? streetEdge(building.footprint, roadIndex);
     if (!e) continue;
     const ground = surfaceY(e.mid[0] + e.n[0] * 0.8, e.mid[1] + e.n[1] * 0.8);
-    const quads = specDetailQuads(e, sr, { ground: Number.isFinite(ground) ? ground : 0, height: building.height, id: String(building.id) });
+    const opts = { ground: Number.isFinite(ground) ? ground : 0, height: building.height, id: String(building.id), cornerT: cornerOf(e, building.srSide) };
+    const quads = specDetailQuads(e, sr, opts);
+    // hoekpand met pui aan beide straten: puibekleding ook op de zijgevel
+    const zij = sr.hoek === 'beide' && building.srSide ? building.srSide : null;
+    if (zij) {
+      const gz = surfaceY(zij.mid[0] + zij.n[0] * 0.8, zij.mid[1] + zij.n[1] * 0.8);
+      quads.push(...specDetailQuads(zij, sr, { ...opts, ground: Number.isFinite(gz) ? gz : opts.ground, side: true }));
+    }
     if (quads.length) { awnings.push(quadsGeometry(quads)); kit++; }
   }
   if (awnings.length) {
