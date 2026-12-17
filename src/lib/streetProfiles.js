@@ -23,8 +23,8 @@ export const STREET_PROFILES = Object.freeze({
   Herestraat: { stoep: 'winkel', vlak: true },
   Folkingestraat: { rijbaan: 'winkel', stoep: 'winkel', vlak: true },
   Zwanestraat: { rijbaan: 'winkel', stoep: 'winkel', vlak: true },
-  // Vismarkt: kinderkopjes op het plein (Mapillary 2024), klinkerrijbaan.
-  Vismarkt: { rijbaan: 'rijklinker', stoep: 'kinderkopjes', vlak: true },
+  // Vismarkt: kinderkopjes op het plein (Mapillary 2024), in boogverband (bestrating=1), klinkerrijbaan.
+  Vismarkt: { rijbaan: 'rijklinker', stoep: 'kinderkopjesWaaier', vlak: true },
   // A-Kerkhof (rond de Der Aa-kerk) en Munnekeholm: rustig geel-bruin baksteen ook op de rijbaan, geen bruinrode
   // rijklinker (gebruiker 2026-10-10: "ineens rode klinkers"); het A-Kerkhof ligt op één niveau.
   // Straatbeeld/ter plaatse: het A-Kerkhof ligt vol gebakken klinkers in keperverband (OSM zegt ten onrechte paving_stones);
