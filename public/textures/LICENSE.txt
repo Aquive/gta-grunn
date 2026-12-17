@@ -12,3 +12,8 @@ roof_tiles_14.jpg         https://polyhaven.com/a/roof_tiles_14
                           https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_tiles_14/roof_tiles_14_diff_1k.jpg
 plastered_wall_04.jpg     https://polyhaven.com/a/plastered_wall_04
                           https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_04/plastered_wall_04_diff_1k.jpg
+
+Normal maps (OpenGL-conventie, 1k nor_gl-JPG verkleind naar 512 x 512, zelfde uv als de diffuse):
+brick_wall_02_nor_gl.jpg      https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_02/brick_wall_02_nor_gl_1k.jpg
+brick_4_nor_gl.jpg            https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_4/brick_4_nor_gl_1k.jpg
+plastered_wall_04_nor_gl.jpg  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_wall_04/plastered_wall_04_nor_gl_1k.jpg
