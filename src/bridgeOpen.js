@@ -8,7 +8,7 @@
 // voetgangers (sim.setGates), en wie op het val staat als het opengaat wordt vóór de slagboom gezet (kick).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { openingsOn, openingAt, phaseAt, blinkOn, CLOSED, LEAF_ANGLE, SWING_ANGLE, OPEN_REAL, hash01 } from './lib/bridgeOpenings.js';
+import { openingsOn, phaseAt, blinkOn, CLOSED, LEAF_ANGLE, SWING_ANGLE, OPEN_REAL, hash01, newRun, runElapsed, runDone, scheduledRun } from './lib/bridgeOpenings.js';
 import { BARRIER_RED, BARRIER_WHITE, GLOW_RED, ARM_LEN } from './lib/bridgeModels.js';
 
 const RO_CUT = -3; // = world.js: na water/kades (RO_SUNKEN), vóór de grond
@@ -42,13 +42,16 @@ function cutGeometry(dyn) {
   return parts.length ? mergeGeometries(parts, false) : null;
 }
 
-const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _t = new THREE.Matrix4(), _v = new THREE.Vector3();
+const _t2 = new THREE.Matrix4(), _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _t = new THREE.Matrix4(), _v = new THREE.Vector3();
 
 /**
  * @param {object[]} movable  canals.movable (per brug { name, kind, model, leafGeo, barrierPolys, gapPolys })
- * @param {{ mode: 'off'|'now'|'schedule', hps: () => number }} opts  hps = speluren per echte seconde
+ * @param {{ mode: 'off'|'now'|'schedule', hps: () => number, rail?: {x,y,z,rot}[], railGeometry?, railMaterial?, traffic?: () => object[], walkers?: () => object[], evict?: (inside) => void }} opts
+ *   hps = speluren per echte seconde; rail = leuninglampen die op een val staan (props.railMoved) met geometrie/materiaal;
+ *   traffic/walkers = lijsten met {x, z, removed?, hidden?} (wie er nog op het val staat, laat de brug eerst leeglopen);
+ *   evict(inside) zet wie dan nog op het val staat netjes weg.
  */
-export function createBridgeOpen(movable = [], { mode = 'schedule', hps = () => 1 / 60 } = {}) {
+export function createBridgeOpen(movable = [], { mode = 'schedule', hps = () => 1 / 60, rail = [], railGeometry = null, railMaterial = null, traffic = null, walkers = null, evict = null } = {}) {
   const group = new THREE.Group();
   group.name = 'bruggen-open';
   const bridges = movable.filter((d) => d.leafGeo);
@@ -72,6 +75,10 @@ export function createBridgeOpen(movable = [], { mode = 'schedule', hps = () => 
   const armId = mesh.addGeometry(arm), lampId = mesh.addGeometry(lamp);
   group.add(mesh);
 
+  // leuninglampen op een val: één InstancedMesh (≤ ~6 instances, +1 draw call alleen als er zulke lampen zijn), draait met het val mee
+  const railMesh = rail.length && railGeometry && railMaterial ? new THREE.InstancedMesh(railGeometry, railMaterial, rail.length) : null;
+  if (railMesh) { railMesh.name = 'brug-leuninglampen'; railMesh.frustumCulled = false; railMesh.userData.noLift = true; group.add(railMesh); }
+  let railNext = 0;
   const states = bridges.map((d, bi) => {
     const m = d.model, mv = m.moving;
     const leaf = mesh.addInstance(mesh.addGeometry(d.leafGeo));
@@ -90,7 +97,8 @@ export function createBridgeOpen(movable = [], { mode = 'schedule', hps = () => 
       group.add(cut);
     }
     const [cx, cz] = m.center;
-    return { d, bi, id: `${d.name || 'brug'}#${bi}`, leaf, arms, lights, cut, cx, cz, state: CLOSED, mv, last: null, dayKey: '', list: [] };
+    const myRail = railMesh ? rail.filter((r) => mv.inLeaf(r.x, r.z)).map((r) => ({ ...r, slot: railNext++ })) : [];
+    return { d, bi, id: `${d.name || 'brug'}#${bi}`, leaf, arms, lights, cut, cx, cz, state: CLOSED, mv, dayKey: '', list: [], run: null, doneKey: null, rail: myRail };
   });
 
   function pose(s, st) {
@@ -101,6 +109,10 @@ export function createBridgeOpen(movable = [], { mode = 'schedule', hps = () => 
     _r.makeRotationAxis(_v, ang);
     _m.makeTranslation(mv.pivot.x, mv.pivot.y, mv.pivot.z).multiply(_r).multiply(_t.makeTranslation(-mv.pivot.x, -mv.pivot.y, -mv.pivot.z));
     mesh.setMatrixAt(s.leaf, _m);
+    if (railMesh && s.rail.length) { // leuninglampen mee met het val (zelfde matrix als het val)
+      for (const r of s.rail) railMesh.setMatrixAt(r.slot, _t2.makeRotationY(-r.rot).setPosition(r.x, r.y, r.z).premultiply(_m));
+      railMesh.instanceMatrix.needsUpdate = true;
+    }
     // armen: om de as langs de brug, naar de rijbaan (fall = −1/+1 dwars)
     for (const a of s.arms) {
       _v.set(Math.cos(a.rot), 0, Math.sin(a.rot));
@@ -115,32 +127,47 @@ export function createBridgeOpen(movable = [], { mode = 'schedule', hps = () => 
   for (const s of states) pose(s, CLOSED);
 
   // ?brugopen=nu: de dichtstbijzijnde brug gaat meteen open; daarna steeds opnieuw (15 s pauze), weer de dichtstbijzijnde
-  let forced = null, forcedWait = 0;
+  let forcedWait = 0, forcing = null;
   const FORCE_TOTAL = OPEN_REAL[0];
 
+  /** Staat er een auto, fiets, bus of voetganger (geen speler) op het val? */
+  function occupied(s) {
+    const inside = s.mv.inLeaf;
+    for (const list of [traffic?.(), walkers?.()]) {
+      if (!list) continue;
+      for (let i = 0; i < list.length; i++) { const a = list[i]; if (!a.removed && !a.hidden && !a.dormant && inside(a.x, a.z)) return true; }
+    }
+    return false;
+  }
+
   /**
+   * De opening loopt op echte tijd (zie lib/bridgeOpenings.js newRun): het schema (speldatum en -tijd) bepaalt alleen
+   * wanneer er een begint, dus een stilstaande klok (?clock=0) start niets nieuws maar maakt een lopende opening af.
    * @param {{ hours: number, date: {y,m,d}|null, now: number (ms), player: {x,z}|null }} t
    */
   function update({ hours, date, now, player }) {
     const sec = now / 1000, rate = hps();
-    if (mode === 'now' && player) {
-      if (!forced && sec >= forcedWait) {
-        let best = null, bd = Infinity;
-        for (const s of states) { const dd = Math.hypot(s.cx - player.x, s.cz - player.z); if (dd < bd) { bd = dd; best = s; } }
-        forced = { s: best, t0: sec };
-      }
+    if (mode === 'now' && player && !forcing && sec >= forcedWait) {
+      let best = null, bd = Infinity;
+      for (const s of states) { const dd = Math.hypot(s.cx - player.x, s.cz - player.z); if (dd < bd) { bd = dd; best = s; } }
+      if (best && !best.run) { best.run = newRun(sec, 0, FORCE_TOTAL, 'forced'); forcing = best; }
     }
     for (const s of states) {
-      let st = CLOSED;
-      if (forced?.s === s) {
-        st = phaseAt(sec - forced.t0, FORCE_TOTAL);
-        if (st === CLOSED && sec - forced.t0 > 1) { forced = null; forcedWait = sec + 15; }
-      } else if (mode === 'schedule' && date && rate > 0) {
+      if (!s.run && mode === 'schedule' && date && rate > 0) {
         const key = `${date.y}-${date.m}-${date.d}|${rate}`;
         if (key !== s.dayKey) { s.dayKey = key; s.list = openingsOn(s.id, date, { hps: rate }); }
-        const o = openingAt(s.list, hours);
-        if (o) st = phaseAt((hours - o.start) / rate, (o.end - o.start) / rate);
+        s.run = scheduledRun(s.list, hours, rate, sec, key, s.doneKey);
       }
+      let st = CLOSED;
+      if (s.run) {
+        const e = runElapsed(s.run, sec, () => occupied(s));
+        if (runDone(s.run, e)) {
+          s.doneKey = s.run.key; s.run = null;
+          if (forcing === s) { forcing = null; forcedWait = sec + 15; }
+        } else st = phaseAt(e, s.run.total);
+      }
+      // het val gaat open: wie er dan nog op staat (stuk file, omkerende voetganger) netjes wegzetten
+      if (st.leafOut && !s.state.leafOut && evict) evict(s.mv.inLeaf);
       // lampen knipperen om en om (elke frame), de rest alleen als er iets verandert
       if (st.lights || s.state.lights) for (const l of s.lights) mesh.setVisibleAt(l.id, st.lights && blinkOn(l.k, sec + hash01(s.id) * 0.4));
       if (st !== s.state && !(st === CLOSED && s.state === CLOSED)) pose(s, st);
@@ -166,7 +193,7 @@ export function createBridgeOpen(movable = [], { mode = 'schedule', hps = () => 
   }
 
   /** dev: brug i meteen open (window.__brug.open(i)), toestand per brug. */
-  function openNow(i = 0, now = performance.now()) { forced = { s: states[i] ?? states[0], t0: now / 1000 }; }
+  function openNow(i = 0, now = performance.now()) { const s = states[i] ?? states[0]; s.run = newRun(now / 1000, 0, FORCE_TOTAL, 'forced'); }
 
-  return { group, mesh, update, holds, gates: holds, kick, openNow, states };
+  return { group, mesh, railMesh, update, holds, gates: holds, kick, openNow, states };
 }

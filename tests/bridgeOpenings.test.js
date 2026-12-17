@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   openingsOn, openingAt, openingHours, phaseAt, crossesGate, gateAhead, brugOpenMode, blinkOn, seasonOf,
+  newRun, runElapsed, runDone, scheduledRun, HOLD_E, CLEAR_MAX,
   PHASE_S, OPEN_REAL, OPEN_MINUTES, WINDOWS, CLOSED,
 } from '../src/lib/bridgeOpenings.js';
 import { bridgeSupports } from '../src/lib/abutments.js';
@@ -188,5 +189,52 @@ describe('buildCanals: beweegbaar', () => {
     expect(drive()).toBeNull();
     for (const p of d.barrierPolys) p.broken = false;
     expect(drive()).not.toBeNull();
+  });
+});
+
+describe('lopende opening op echte tijd', () => {
+  it('wacht rond HOLD_E zolang er iets op het val staat, hooguit CLEAR_MAX s', () => {
+    const run = newRun(100, 0, 90, 'k');
+    expect(runElapsed(run, 101, () => true)).toBeCloseTo(1);
+    expect(runElapsed(run, 105, () => true)).toBeCloseTo(HOLD_E); // bezet: blijft staan
+    expect(runElapsed(run, 120, () => true)).toBeCloseTo(HOLD_E);
+    expect(runElapsed(run, 121, () => false)).toBeCloseTo(HOLD_E + 1); // leeg: loopt weer door
+    expect(phaseAt(HOLD_E, 90).blocked).toBe(false); // slagbomen nog omhoog tijdens het wachten
+    expect(phaseAt(HOLD_E, 90).hold).toBe(true); // nieuw verkeer wacht wel
+  });
+  it('wacht niet langer dan CLEAR_MAX', () => {
+    const run = newRun(0, 0, 90, 'k');
+    let e = 0;
+    for (let t = 0; t <= CLEAR_MAX + 12; t += 0.25) e = runElapsed(run, t, () => true); // per frame
+    expect(run.delay).toBe(CLEAR_MAX);
+    expect(e).toBeGreaterThan(HOLD_E + 8);
+  });
+  it('vraagt alleen naar bezetting in het wachtvenster', () => {
+    const run = newRun(0, 0, 90, 'k'), occ = vi.fn(() => false);
+    runElapsed(run, 1, occ);
+    expect(occ).not.toHaveBeenCalled(); // nog voor HOLD_E
+    runElapsed(run, 4, occ); runElapsed(run, 20, occ);
+    expect(occ).toHaveBeenCalledTimes(1); // leeg → klaar met wachten
+  });
+  it('maakt zich af en is dan klaar', () => {
+    const run = newRun(10, 0, 80, 'k');
+    expect(runDone(run, 79)).toBe(false);
+    expect(runDone(run, 80)).toBe(true);
+    expect(phaseAt(80, 80)).toBe(CLOSED);
+  });
+  it('geplande opening begint alleen als de speltijd loopt en niet twee keer', () => {
+    const list = [{ start: 10, end: 10.5 }];
+    expect(scheduledRun(list, 10.1, 0, 5, 'd', null)).toBeNull(); // klok stil: niets nieuws
+    const r = scheduledRun(list, 10.1, 1 / 60, 5, 'd', null);
+    expect(r.t0).toBeCloseTo(5 - 0.1 * 60); // 6 echte seconden eerder begonnen
+    expect(r.total).toBeCloseTo(0.5 * 60);
+    expect(scheduledRun(list, 10.2, 1 / 60, 9, 'd', r.key)).toBeNull(); // al gedaan
+    expect(scheduledRun(list, 9, 1 / 60, 5, 'd', null)).toBeNull(); // buiten een opening
+  });
+  it('een opening loopt door als de klok stilvalt', () => {
+    const run = scheduledRun([{ start: 10, end: 11 }], 10.1, 1 / 60, 0, 'd', null);
+    const e = runElapsed(run, 20); // echte tijd, de speltijd doet er niet meer toe
+    expect(runDone(run, e)).toBe(false);
+    expect(runDone(run, runElapsed(run, 1000))).toBe(true);
   });
 });
