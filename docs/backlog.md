@@ -8,6 +8,10 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
+  - post-processing AO + bloom + AgX + verscherping — agent `post` (Opus);
+  - ramen met diepte/kozijn/gordijnen/kamers in de shader + gevelmaterialen met normal maps (geen vlakke kleur) — agent `ramen` (Opus);
+  - 3D-gevelkit (lijsten, kroonlijst, pilasters, topgevels, sierwerk) voor spec-panden, start Grote Markt + Herestraat — agent `gevel3d` (Opus).
 
 
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
