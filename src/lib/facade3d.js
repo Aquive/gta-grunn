@@ -1,0 +1,304 @@
+/**
+ * Spec → 3D-voorgevel (puur). Per straatref-pand (docs/straatref.md) een reliëf op de bestaande shadergevel: lijst per
+ * verdieping en kroonlijst, ramen als 3D-kozijnen met roedes volgens de stijl, stijl-afhankelijke pilasters,
+ * blokhoeken en sierwerk, en een 3D-topgevel volgens `top`. Het muurvlak zelf blijft van facadegen (shader).
+ *
+ * De ramen liggen precies op de indeling van de shader (layoutPlane van facadegen: raamassen, verdiepingen, cel-maat
+ * per stijl), zodat ze samenvallen met het shaderraam dat `ramen` op deze vlakken wegmaskeert (aMod.z bit 32, zie
+ * GEVEL3D_FLAG). Bouwstenen: lib/facade3dKit.js. three-kant: src/facade3d.js.
+ */
+import {
+  createMesh3, box, ledge, profileAt, pane, sill, lintel, surround, pilaster, quoins, consoleAt, festoon, cartouche,
+  oculus, gable, rods, archPoints, shade, lum, hexInt,
+} from './facade3dKit.js';
+import { bayTarget, floorHeight, hash01 } from './facadeClass.js';
+import { CORNICE_HEIGHT } from './facadeLayout.js';
+import { frameOf } from './streetRef.js';
+
+/** Bit in aMod.z (facadegen-vlakvlaggen) op muurvlakken waar facade3d echte ramen tekent: de shader laat daar binnen
+ *  GEVEL3D_FAR zijn eigen verdiepings- en zolderramen weg (begane grond blijft van de shader). */
+export const GEVEL3D_FLAG = 32;
+/** Voorbij deze afstand (m, camera ↔ pandmidden, xz) valt het reliëf weg en neemt de shader het weer over. */
+export const GEVEL3D_FAR = 120;
+
+/**
+ * Handgemaakte panden (eigen model, leuven.site-proces: script per pand → GLB): geen generieke 3D-gevel.
+ * De Drie Gezusters-complex (Grote Markt 36–39, incl. Hoppe op 38) wordt door `gezusters` nagebouwd.
+ */
+export const HERO_PANDEN = new Set([
+  '0014100010913536', // Grote Markt 36
+  '0014100010906600', // Grote Markt 37
+  '0014100010913535', // Grote Markt 38 (Hoppe)
+  '0014100010923283', // Grote Markt 39 (De Drie Gezusters)
+]);
+
+/**
+ * Kleine override-tabel voor panden met een rijk RCE-/beeldverhaal (alleen Grote Markt): extra sierwerk bovenop wat
+ * stijl en details al geven. Sleutels: pilasters, lisenen, quoins, festoons, cartouche, consoles, pointed, bands
+ * (kleur speklagen), oculus.
+ */
+export const OVERRIDES = {
+  '0014100010941759': { lisenen: true, bands: null }, // GM35 Grand Theatre: gele baksteen, lisenen (Amsterdamse School)
+  '0014100010934654': { cartouche: true, oculus: true }, // GM48: halsgevel 1669, oeil-de-boeuf, jaartal
+  '0014100010913494': { pointed: true, festoons: true }, // GM49: neogotische spitsboogvensters, stucornament
+  '0014100010955938': { bands: '#a2412f', cartouche: true }, // GM50a: gele baksteen met rode speklagen (1903)
+  '0014100010920588': { quoins: true, festoons: true, consoles: true }, // GM40: roomkleurig gepleisterd, kroonlijsten
+  '0014100010930335': { consoles: true, festoons: true }, // GM46a: geprofileerde lijsten
+  '0014100010916217': { consoles: true }, // GM34a: consoles onder de kroonlijst
+  '0014100010937334': { consoles: true }, // GM45: kroonlijst
+};
+
+/** Doet dit pand mee? (spec, geen landmark, niet handgemaakt) */
+export function wants3d(b) {
+  return !!(b?.sr && !b.landmark && !HERO_PANDEN.has(String(b.id)));
+}
+
+/**
+ * Venster per stijl in de nominale cel (breedte bayTarget, hoogte floorHeight), zelfde maten als STYLE_WINDOW in
+ * facadegen.js (houd die twee gelijk). w/h/y in meters; `fill` = raam vult de cel op marge m (S07/S08).
+ */
+export const STYLE_WINDOW = {
+  S01: { w: 1.05, h: 1.7, y: 0.85, fw: 0.09, cols: 2, rows: 2, bar: 0.06, tallF: 1.1 },
+  S02: { w: 1.2, h: 2.05, y: 0.7, fw: 0.09, cols: 3, rows: 4, bar: 0.035, tallF: 1.08 },
+  S03: { w: 1.45, h: 2.45, y: 0.55, fw: 0.12, cols: 2, rows: 3, bar: 0.045, tallF: 1.08 },
+  S04: { w: 1.25, h: 2.3, y: 0.65, fw: 0.1, cols: 2, rows: 1, bar: 0.05, rise: 0.22, transom: 0.55, tCols: 2, tallF: 1.08 },
+  S05: { w: 1.45, h: 1.95, y: 0.6, fw: 0.1, cols: 2, rows: 1, bar: 0.04, rise: 0.35, transom: 0.5, tCols: 5, tallF: 1.08 },
+  S06: { w: 1.9, h: 1.7, y: 0.85, fw: 0.08, cols: 2, rows: 1, bar: 0.04, transom: 0.45, tCols: 4, tallF: 1 },
+  S07: { fill: 0.3, h: 1.5, y: 0.95, fw: 0.06, cols: 2, rows: 1, bar: 0.05, transom: 0.35, tCols: 2, tallF: 1 },
+  S08: { fill: 0.2, hFromTop: 0.55, y: 0.35, fw: 0.06, cols: 2, rows: 1, bar: 0.05, tallF: 1 },
+};
+/** Variant (bel-etage) per stijl zoals facadegen SPEC: 1 = hogere ramen op de eerste verdieping, 2 = erker (S06). */
+const VARIANT = { S03: 1, S04: 1, S06: 2 };
+const FRAME_DEFAULT = { S01: '#ece4d0', S02: '#ece4d0', S03: '#efe7d2', S04: '#f4f1ea', S05: '#f1ece0', S06: '#f4f1ea', S07: '#a8acaf', S08: '#3a3e43' };
+const STONE = '#d8cfba';
+
+/** Trefwoorden uit `details` (+ override) → extra sierwerk. */
+export function detailFlags(sr, id = '') {
+  const t = (sr?.details ?? []).join(' ').toLowerCase();
+  const has = (...w) => w.some((x) => t.includes(x));
+  const f = {
+    consoles: has('console', 'klossen'), pilasters: has('pilaster'), lisenen: has('lisene'),
+    festoons: has('festoen', 'guirlande', 'slinger', 'stucornament'), cartouche: has('jaartal', 'cartouche', 'gevelsteen', 'wapen'),
+    oculus: has('oeil', 'ovaal venster', 'rond venster'), quoins: has('hoekblok', 'geblokt', 'blokken'),
+    bands: has('speklag') ? '#a2412f' : null, pointed: has('spitsboog', 'neogot'), krullen: has('klauwstuk', 'krul', 'voluut'),
+  };
+  const o = OVERRIDES[String(id)];
+  if (o) for (const [k, v] of Object.entries(o)) f[k] = v;
+  return f;
+}
+
+/** Geveltop uit de spec → facades.js-vorm ('trap'|'klok'|'hals'|'punt'|'orn'|'lijst'|null). */
+export function topKind(sr, fallback = null) {
+  if (!sr?.top) return fallback;
+  return sr.top === 'plat' ? null : sr.top;
+}
+
+/**
+ * Plaats en maat van de topgevel (zelfde regels als facades.js buildFacadeDetails/stepGable/bellGable/…):
+ * null = geen top. { kind, y0 (voet), H, w, pointed }.
+ */
+export function gablePlacement(kind, len, eave, top, fromSpec = true) {
+  if (!kind || len < 3 || (len > 14 && kind !== 'lijst')) return null;
+  const lim = Math.max(2, len * 1.1);
+  let t = top;
+  if (fromSpec && t - eave > lim) t = eave; // hoger bouwdeel boven de zijde: top op de goot
+  if (t - eave > lim) return null;
+  const pointed = t - eave >= 2, rise = t - eave;
+  const y0 = pointed ? eave : t;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const H = kind === 'trap' ? (pointed ? rise + 0.6 : clamp(len * 0.45, 2, 4))
+    : kind === 'klok' || kind === 'hals' ? (pointed ? rise + 0.8 : clamp(len * 0.6, 2.5, 5))
+      : kind === 'punt' ? (pointed ? rise + 0.8 : clamp(len * 0.5, 2, 4)) : kind === 'orn' ? 2.2 : 0;
+  return { kind, y0, H, w: len, pointed };
+}
+
+/**
+ * Facadegen-aanhaakpunt (addFacadeAttributes): vastleggen van het straatvlak van een spec-pand, zodat facade3d precies
+ * op de shaderindeling tekent en facades.js weet of facade3d de topgevel overneemt.
+ * @param {object} b  pand; @param {object} pl  wallPlanes-vlak; @param {object} L  layoutPlane-uitvoer
+ * @returns {object} b.g3d = { plane, L, style, load, gable: bool }
+ */
+export function recordFront(b, pl, L, style, load) {
+  const prev = b.g3d;
+  if (prev && prev.plane.len >= pl.len) return prev; // langste straatvlak wint
+  const plane = { dx: pl.dx, dz: pl.dz, nx: pl.nx, nz: pl.nz, d: pl.d, u0: pl.u0, len: pl.len, eave: pl.eave, top: pl.top, mid: [...pl.mid] };
+  const gable = !!gablePlacement(topKind(b.sr), pl.len, pl.eave, pl.top, !!b.sr?.top);
+  b.g3d = { plane, L: { nBays: L.nBays, bayW: L.bayW, gH: L.gH, fH: L.fH, floors: L.floors, cornH: L.cornH, doorBay: L.doorBay, shift: L.shift }, style, load: !!load, gable };
+  return b.g3d;
+}
+
+/**
+ * Raamrechthoeken op het straatvlak volgens de shaderindeling. L = layoutPlane-uitvoer {nBays, bayW, gH, fH, floors,
+ * doorBay, shift}. Geeft [{bay, fl, cx, y0, w, h, win}] (cx langs het vlak vanaf u0).
+ */
+export function windowRects(style, L) {
+  const S = STYLE_WINDOW[style] ?? STYLE_WINDOW.S03;
+  const W = bayTarget(style), Hn = floorHeight(style), out = [];
+  if (!(L?.nBays > 0) || !(L.floors > 0)) return out;
+  const sx = L.bayW / W, cellH = Math.min(L.fH, Hn), off = Math.max(L.fH - Hn, 0) * 0.5, sy = cellH / Hn;
+  const variant = VARIANT[style] ?? 0;
+  for (let fl = 1; fl <= L.floors; fl++) {
+    const base = L.gH + (fl - 1) * L.fH + off;
+    for (let bay = 0; bay < L.nBays; bay++) {
+      const cx = (bay + 0.5 + L.shift) * L.bayW;
+      if (cx < 0.3 || cx > L.nBays * L.bayW - 0.3) continue;
+      let win = S, w, h, y;
+      if (variant === 2 && bay === L.doorBay && fl <= 2 && L.nBays > 2) { // S06-erker (shadercel): breed raam met bovenlicht
+        win = { ...S, cols: 3, transom: 0.45, tCols: 6, fw: 0.07 };
+        w = W - 0.74; h = 1.75; y = 0.85;
+      } else if (S.fill != null) {
+        w = W - 2 * S.fill; y = S.y; h = S.h ?? Hn - S.hFromTop - S.y;
+      } else {
+        const tall = variant === 1 && fl === 1 ? S.tallF : 1;
+        w = S.w; h = S.h * tall; y = S.y;
+      }
+      out.push({ bay, fl, cx, y0: base + y * sy, w: w * sx, h: h * sy, win });
+    }
+  }
+  return out;
+}
+
+/**
+ * De 3D-voorgevel van één pand in het lokale vlak (x = 0..len langs het vlak, y = wereldhoogte, z naar buiten).
+ * @param {object} f  { sr, id, style, len, eave, top, L (layoutPlane), load, wallHex, gable (facades.js-vorm of null),
+ *   blocked: [{x0, x1, fl}] (erker/toren: geen raam vanaf verdieping fl in dat x-bereik) }
+ * @returns {{relief, glass, windows: number, gable: string|null}}  Mesh3's (lib/facade3dKit.js)
+ */
+export function buildFacade3d(f) {
+  const { sr = {}, id = '', style = 'S03', len, eave, L } = f;
+  const relief = createMesh3(), glass = createMesh3();
+  const res = { relief, glass, windows: 0, gable: null };
+  if (!(len > 1.5) || !(eave > 2.5) || !L) return res;
+  const fl = detailFlags(sr, id);
+  const plaster = sr.materiaal === 'pleister';
+  const wall = sr.kleur ?? f.wallHex ?? '#a8604a';
+  const frame = frameOf(sr.kozijn) ?? FRAME_DEFAULT[style] ?? '#ece8de';
+  const n = Number(style.slice(1)) || 3;
+  // natuursteen/stuc voor lijsten en dorpels; pleister = lichtere tint van de muur, Amsterdamse School = donkere baksteen
+  const stone = sr.accent ?? (plaster ? hexInt(shade(wall, lum(wall) > 0.75 ? -0.06 : 0.18)) : n <= 5 ? STONE : n === 6 ? shade(wall, -0.22) : n === 7 ? '#cfcac0' : '#5a5d61');
+  const brickDark = shade(wall, -0.25);
+  const cornH = CORNICE_HEIGHT[style] ?? 0.5;
+  const cornBot = eave - cornH;
+  const h = (s) => hash01(id, s);
+  const ornate = n === 2 || n === 4 ? h('g3d-orn') < 0.55 || fl.festoons : fl.festoons;
+
+  // --- topgevel / kroonlijst --------------------------------------------------------------------------------------
+  const kind = f.gable === undefined ? topKind(sr) : f.gable;
+  const gp = gablePlacement(kind, len, eave, f.top ?? eave, !!sr.top);
+  const cornice = (y, hgt, d, withConsoles) => {
+    ledge(relief, -0.08, len + 0.08, profileAt('kroon', y, hgt, d), stone);
+    if (withConsoles && L.nBays > 0) for (let k = 0; k <= L.nBays; k++) {
+      const x = Math.min(len - 0.12, Math.max(0.12, (k + L.shift) * L.bayW));
+      consoleAt(relief, x, y + hgt * 0.12, Math.min(0.55, hgt * 1.1), d * 0.75, stone);
+    }
+  };
+  const corniceD = { S01: 0.2, S02: 0.35, S03: 0.48, S04: 0.45, S05: 0.32, S06: 0.18, S07: 0.08, S08: 0.06 }[style] ?? 0.3;
+  if (gp && kind !== 'lijst') {
+    res.gable = kind;
+    if (gp.pointed || n <= 5) ledge(relief, -0.06, len + 0.06, profileAt('cordon', gp.y0 - 0.16, 0.2, 0.16), stone); // voetlijst
+    const H0 = gable(relief, kind, len / 2, gp.y0, kind === 'orn' ? Math.min(5, Math.max(2.4, len * 0.45)) : len, gp.H, wall, plaster ? stone : sr.accent ?? STONE,
+      { steps: Math.max(3, Math.min(6, Math.round(len / 1.5))), krullen: true });
+    const zf = 0.06, shift = (M, i0) => { for (let k = i0 + 2; k < M.p.length; k += 3) M.p[k] += zf; };
+    const r0 = relief.p.length, g0 = glass.p.length;
+    if (fl.oculus || (kind === 'hals' && gp.H < 3.4)) oculus(relief, glass, len / 2, gp.y0 + gp.H * 0.42, Math.min(0.42, gp.H * 0.14), frame, stone);
+    else if (gp.H > 2.2) {
+      const aw = Math.min(0.95, len * 0.16), ah = Math.min(1.25, gp.H * 0.36);
+      glass.seed = h('zolder');
+      pane(relief, glass, len / 2, gp.y0 + 0.55, aw, ah, { frame, fw: 0.07, fd: 0.07, cols: 2, rows: n <= 2 ? 2 : 1, bar: 0.04, rise: n === 4 || n === 5 ? 0.2 : 0 });
+      sill(relief, len / 2, gp.y0 + 0.55, aw, stone);
+    }
+    if (fl.cartouche && gp.H > 2.6) cartouche(relief, len / 2, Math.min(H0 - 0.6, gp.y0 + gp.H * 0.75), 0.36, 0.26, stone, wall);
+    shift(relief, r0); shift(glass, g0);
+  } else if (gp && kind === 'lijst') {
+    res.gable = 'lijst';
+    cornice(gp.pointed ? eave - 0.05 : Math.max(cornBot, (f.top ?? eave) - cornH), Math.max(0.45, cornH + 0.1), Math.max(corniceD, 0.3), fl.consoles || n === 3 || n === 4);
+  } else if (n >= 7) {
+    box(relief, -0.05, len + 0.05, eave - 0.28, eave + 0.04, 0, corniceD + 0.04, stone); // daktrim
+  } else {
+    cornice(cornBot, Math.max(0.35, cornH), corniceD, fl.consoles);
+  }
+
+  // --- puilijst en verdiepingslijsten ------------------------------------------------------------------------------
+  if (L.gH > 2 && L.gH < eave - 1) {
+    if (n >= 7) box(relief, -0.02, len + 0.02, L.gH - 0.05, L.gH + 0.22, 0, 0.1, stone);
+    else ledge(relief, -0.04, len + 0.04, profileAt('cordon', L.gH - 0.08, 0.26, 0.17), stone);
+  }
+  for (let k = 1; k < L.floors; k++) {
+    const y = L.gH + k * L.fH;
+    if (n === 2 || n === 4 || n === 5) ledge(relief, 0, len, profileAt('cordon', y - 0.1, 0.18, 0.1), stone);
+    else if (n === 7) box(relief, 0, len, y - 0.18, y + 0.14, 0, 0.07, stone);
+    else if (n === 8) box(relief, 0, len, y - 0.06, y + 0.06, 0, 0.04, stone);
+    else if (n === 3 && plaster) ledge(relief, 0, len, profileAt('band', y - 0.06, 0.12, 0.05), stone);
+    else ledge(relief, 0, len, profileAt('band', y - 0.07, 0.14, 0.05), n === 6 ? brickDark : n === 1 ? brickDark : stone); // S01/S03/S06: rollaag/band
+  }
+  // pui: penanten aan beide kanten (schaduwrand op ooghoogte), tenzij de spec al een puikader of puivorm heeft
+  if (L.gH > 2.2 && !sr.puibekleding && !sr.puivorm && ['etalage', 'horeca', 'modern', 'kantoor'].includes(sr.pui)) {
+    const pc = plaster ? shade(wall, -0.06) : n >= 7 ? stone : shade(wall, -0.08), pw = Math.min(0.42, len * 0.07);
+    for (const x of [0.04, len - 0.04 - pw]) {
+      box(relief, x, x + pw, 0, L.gH - 0.08, 0, 0.1, pc, 'FLRT');
+      box(relief, x - 0.03, x + pw + 0.03, 0, 0.4, 0, 0.14, shade(pc, -0.12)); // neut
+    }
+  }
+  if (fl.bands) for (let y = L.gH + 0.9; y < cornBot - 0.3; y += 0.9) box(relief, 0, len, y, y + 0.16, 0, 0.012, fl.bands); // speklagen
+
+  // --- hoeken: pilasters, lisenen, blokhoeken -----------------------------------------------------------------------
+  const yTop = gp && kind !== 'lijst' ? eave - 0.2 : cornBot;
+  const y0Corner = L.gH > 2 ? L.gH + 0.12 : 0.3;
+  if (fl.quoins || (n === 4 && plaster && h('g3d-q') < 0.5)) {
+    quoins(relief, 0.02, 1, y0Corner, yTop, shade(stone, 0.06));
+    quoins(relief, len - 0.02, -1, y0Corner, yTop, shade(stone, 0.06));
+  } else if (fl.pilasters || ((n === 2 || n === 4) && len >= 4.5)) {
+    const pw = Math.min(0.45, len * 0.06);
+    pilaster(relief, pw / 2 + 0.03, pw, y0Corner, yTop, stone, 0.09);
+    pilaster(relief, len - pw / 2 - 0.03, pw, y0Corner, yTop, stone, 0.09);
+  }
+  if ((fl.lisenen || (n === 6 && len > 7 && h('g3d-lis') < 0.6)) && L.nBays > 1) {
+    for (let k = 0; k <= L.nBays; k++) {
+      const x = Math.min(len - 0.15, Math.max(0.15, (k + L.shift) * L.bayW));
+      box(relief, x - 0.13, x + 0.13, y0Corner, yTop, 0, 0.09, n === 6 ? shade(wall, -0.12) : stone, 'FLRT');
+    }
+  }
+  if (n === 7 && L.nBays > 0) { // betonraster: stijlen op de asgrenzen (shader: 0,18 m)
+    for (let k = 0; k <= L.nBays; k++) {
+      const x = Math.min(len - 0.1, Math.max(0.1, (k + L.shift) * L.bayW));
+      box(relief, x - 0.1, x + 0.1, L.gH, cornBot, 0, 0.12, stone, 'FLR');
+    }
+  }
+
+  // --- ramen ------------------------------------------------------------------------------------------------------
+  const rise0 = sr.raam === 'rond' ? 'half' : sr.raam === 'segment' ? 0.25 : null;
+  if (!f.load) {
+    for (const r of windowRects(style, L)) {
+      if ((f.blocked ?? []).some((b) => r.fl >= b.fl && r.cx + r.w / 2 > b.x0 && r.cx - r.w / 2 < b.x1)) continue;
+      const S = r.win;
+      const rise = fl.pointed ? r.w * 0.75 : rise0 === 'half' ? r.w / 2 : rise0 != null ? r.w * rise0 : S.rise ? S.rise * (r.w / (S.w ?? r.w)) : 0;
+      glass.seed = h(`raam:${r.bay}:${r.fl}`);
+      const sx = r.w / (S.w ?? r.w);
+      if (n === 2 || (n === 4 && plaster) || n === 5 && plaster) surround(relief, r.cx, r.y0, r.w, r.h, stone, 0.12, 0.05);
+      // negge: donkere schaduwrand rond het kozijn (leest als diepte, het muurvlak is plat)
+      if (!rise) box(relief, r.cx - r.w / 2 - 0.07, r.cx + r.w / 2 + 0.07, r.y0 - 0.02, r.y0 + r.h + 0.05, 0, 0.01, shade(wall, -0.55), 'F');
+      pane(relief, glass, r.cx, r.y0, r.w, r.h, {
+        frame, fw: S.fw * Math.min(1.2, Math.max(0.8, sx)), fd: n >= 8 ? 0.05 : 0.08, cols: S.cols, rows: S.rows, bar: S.bar,
+        transom: S.transom ?? 0, tCols: S.tCols ?? 0, rise, pointed: !!fl.pointed,
+      });
+      // dorpel
+      if (n === 6) sill(relief, r.cx, r.y0, r.w, '#6b6660', 0.16, 0.1);
+      else if (n !== 1 && n !== 8) sill(relief, r.cx, r.y0, r.w, stone);
+      // latei/boog
+      const top = r.y0 + r.h;
+      if (n === 1) rods(relief, archPoints(r.cx, top + 0.02, r.w / 2 + 0.15, 0.22, false, 6), 0.18, 0, 0.03, brickDark);
+      else if (n === 2) lintel(relief, r.cx, top + 0.02, r.w, stone, 'kuif');
+      else if (n === 3) lintel(relief, r.cx, top + 0.01, r.w, plaster ? stone : brickDark, plaster ? 'kuif' : 'strek');
+      else if ((n === 4 || n === 5) && rise > 0.05 && !fl.pointed) lintel(relief, r.cx, top + 0.08, r.w, stone, 'boog', rise);
+      else if (n === 4) lintel(relief, r.cx, top + 0.02, r.w, stone, 'steen');
+      else if (n === 6) ledge(relief, r.cx - r.w / 2 - 0.12, r.cx + r.w / 2 + 0.12, profileAt('band', top + 0.02, 0.22, 0.04), brickDark);
+      // sierwerk: festoen onder de ramen van de eerste verdieping (classicistisch/eclectisch)
+      if (ornate && r.fl === 1 && (n === 2 || n === 4 || fl.festoons) && r.y0 - L.gH > 0.75) festoon(relief, r.cx - r.w * 0.38, r.cx + r.w * 0.38, r.y0 - 0.22, stone, 0.18);
+      res.windows++;
+    }
+  }
+  // cartouche boven het middelste raam als er geen topgevel is om hem in te zetten
+  if (fl.cartouche && !(gp && kind !== 'lijst') && L.floors > 0) cartouche(relief, len / 2, cornBot - 0.45, 0.34, 0.24, stone, wall);
+  return res;
+}
+

@@ -8,6 +8,8 @@ import { TEXTURES, loadPhoto, neutralPhoto, tilePhoto, facadeOf, farmLookOf, reg
 import { photoLayout, groundWithPhoto, frameHex, scaleCode } from './lib/facadeStyleData.js';
 import { specLayout, planeOnEdge } from './lib/streetRef.js';
 import { SHOP_UNIFORMS, SHOP_SLOTS, CLOSED_GLOW, OPEN_GLOW } from './shopHours.js';
+import { gevel3dFor } from './facade3d.js';
+import { recordFront, GEVEL3D_FLAG, GEVEL3D_FAR } from './lib/facade3d.js';
 import { FACADE_SHADER_GLSL, GLASS_ALPHA, REVEAL_DEPTH, WIN_KIND, MAX_WINDOWS, packWindowTable, wallMaterialCode, windowMaskOf, encodeOpen } from './lib/facadeShader.js';
 
 /**
@@ -607,6 +609,9 @@ if (gType < 6.5 && nBays > 0.5) {
 #ifdef FG_RAMEN
 // masker van de 3D-gevels (gevel3d): 1 = geen shaderramen boven de begane grond, 2 = nergens op deze gevel
 if (vWMask > 1.5 || (vWMask > 0.5 && cell < 5.5)) cell = -1.0;
+// gevel3d (GEVEL3D_FLAG in aMod.z): 3D-kozijnen en -lijsten boven de pui binnen GEVEL3D_FAR; daar geen shaderramen
+// (muurmateriaal blijft). Iets binnen de grens (−10 m): liever even dubbel (3D-glas ligt 2 cm vóór de muur) dan een gat.
+if (mod(floor(flags / ${GEVEL3D_FLAG}.0), 2.0) > 0.5 && cell < 5.5 && length(vWPos.xz - cameraPosition.xz) < ${GEVEL3D_FAR - 10}.0) cell = -1.0;
 // schaduw/vuil onder de kroonlijst
 if (gType < 6.5 && nBays > 0.5 && vWMask < 1.5) wallCol *= 1.0 - 0.13 * smoothstep(cornBot - 0.7, cornBot, y) * step(y, cornBot);
 #endif
@@ -857,8 +862,10 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
       const door = gType === G_BLANK && !inner ? doors?.[pi] : null;
       if (gType === G_BLANK) L.doorBay = 0; // doorBay heeft op blinde vlakken geen betekenis; 1 = er zit een schuurdeur in
       if (door) { L.doorBay = 1; L.bayW = door.c; L.nBays = door.w; L.shift = door.h; L.door = true; }
+      if (street && !inner && gevel3dFor(bld)) recordFront(bld, pl, L, cls.style, cls.load); // 3D-gevel (facade3d.js)
       return L;
     });
+    const g3Plane = bld.g3d && !bld.g3d.load && !inner ? planes.findIndex((pl) => pl.u0 === bld.g3d.plane.u0 && pl.d === bld.g3d.plane.d) : -1; // shaderramen weg (GEVEL3D_FLAG)
     const ntri = count / 9;
     for (let i = 0; i < ntri; i++) {
       const p = tri[i], pl = planes[p], L = lays[p];
@@ -868,7 +875,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
         aWall[v * 2] = t[o] * pl.dx + t[o + 2] * pl.dz - pl.u0;
         aWall[v * 2 + 1] = t[o + 1];
         aLay[v * 4] = L.gH; aLay[v * 4 + 1] = L.fH; aLay[v * 4 + 2] = pl.eave; aLay[v * 4 + 3] = L.bayW;
-        aMod[v * 4] = L.gType; aMod[v * 4 + 1] = L.doorBay; aMod[v * 4 + 2] = flags; aMod[v * 4 + 3] = seed; aOpen[v] = L.open;
+        aMod[v * 4] = L.gType; aMod[v * 4 + 1] = L.doorBay; aMod[v * 4 + 2] = p === g3Plane ? flags | GEVEL3D_FLAG : flags; aMod[v * 4 + 3] = seed; aOpen[v] = L.open;
         aFrame.set(L.door ? doorRgba : frame, v * 4);
         aBays[v * 2] = L.nBays; aBays[v * 2 + 1] = L.shift;
       }
