@@ -108,6 +108,9 @@ import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
 import { createDynRes, effectiveRatio } from './lib/dynRes.js';
+import { createPost } from './post.js';
+import { parsePostParam, postConfig, postSizes } from './lib/post.js';
+import { loadSettings } from './menu.js';
 import { createStudents } from './students.js';
 import { rectCircles, terraceCircles } from './lib/obstacles.js';
 import { HORSE } from './lib/horse.js';
@@ -270,7 +273,11 @@ async function main() {
   lt('initSurface');
 
   // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).
-  const renderer = new THREE.WebGLRenderer({ antialias: true, reversedDepthBuffer: true });
+  // post-processing (src/post.js): ?post=0 = oude directe render, ?post=ao,bloom,agx,cas[,msaa] = losse stappen; anders per kwaliteit.
+  // Met post tekent de scène in een eigen (MSAA-)doel; het canvas zelf heeft dan geen MSAA nodig.
+  const postParam = parsePostParam(new URLSearchParams(location.search).get('post'));
+  const renderer = new THREE.WebGLRenderer({ antialias: !postConfig(loadSettings().quality, postParam), reversedDepthBuffer: true });
+  renderer.info.autoReset = false; // meerdere render()-aanroepen per frame (post): telling per frame in frameStep
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
@@ -561,7 +568,14 @@ async function main() {
     low: false, off: dynParam === '0', ctl: createDynRes(dynFixed != null ? { initial: dynFixed } : {}),
     scale: dynFixed ?? 1, prev: 0,
     ratio() { return this.low ? 1 : effectiveRatio(Math.min(devicePixelRatio, 2), this.scale); },
-    apply() { renderer.setPixelRatio(this.ratio()); renderer.setSize(innerWidth, innerHeight); },
+    // met post: canvas op volle basisratio, alleen de scène (intern doel) op dynRes-schaal; CAS schaalt op (src/post.js)
+    apply(scale = this.scale) {
+      const base = Math.min(devicePixelRatio, 2);
+      if (post.config) {
+        renderer.setPixelRatio(base); renderer.setSize(innerWidth, innerHeight);
+        post.configure(post.config, postSizes(innerWidth, innerHeight, base, scale));
+      } else { renderer.setPixelRatio(this.low ? 1 : effectiveRatio(base, scale)); renderer.setSize(innerWidth, innerHeight); }
+    },
     // per frame: frametijd aan de regelaar; wijziging = setPixelRatio + setSize (hooguit ~1×/s)
     tick(now) {
       const ms = this.prev ? now - this.prev : 0; this.prev = now;
@@ -570,8 +584,14 @@ async function main() {
       if (s != null) { this.scale = s; this.apply(); }
     },
   };
+  const post = createPost(renderer);
+  const postNight = () => nightOf(scene.userData.dayMode);
+  const draw = () => post.render(scene, camera, { night: postNight(), time: performance.now() / 1000, fog: scene.fog });
+  if (q.get('debug') === '1' || import.meta.env.DEV) window.__post = post;
   const setQuality = (qv) => {
     const low = qv === 'laag';
+    const pc = postConfig(qv, postParam);
+    post.configure(pc, postSizes(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), dyn.scale));
     renderer.shadowMap.enabled = !low;
     dyn.low = low; dyn.apply(); // pixelratio: laag = 1, anders basis × dynamische schaal (lib/dynRes.js)
     sun.castShadow = !low;
@@ -666,7 +686,7 @@ async function main() {
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
+    dyn.apply(); // canvas + interne post-doelen
   });
 
   // fps: statische BatchedMeshes (bomen, geparkeerde auto's) met celgewijze culling; platte bovenlagen niet in de VSM-schaduwpass
@@ -705,10 +725,11 @@ async function main() {
   if (perf) window.__perf = { report: () => ({ ...perf.report(), dynScale: dyn.scale, pixelRatio: renderer.getPixelRatio(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, gpuTimer: !!gpuTimer }), reset: () => perf.reset() };
   const safe = perf ? perf.wrapGuard(guard) : guard;
   let footY = null; // voethoogte te voet (yHint voor surfaceY: onder een dek blijven)
-  const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => renderer.render(scene, camera)); // na een mislukte frame toch tekenen: geen bevroren beeld
+  const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
   let lodTick = 0;
   function frameStep(now) {
     perf?.begin();
+    renderer.info.reset(); // autoReset staat uit (post): calls/triangles per hele frame
     const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // eerste rAF-tijdstempel kan vóór performance.now() liggen
     acc += dt;
     last = now;
@@ -898,10 +919,10 @@ async function main() {
     safe('mensen', () => getPeople().update(camera, acc / FIXED_DT, now)); // voetgangers + fietsers (VAT-figuren, LOD op cameraafstand)
     if (shadowCache) safe('schaduwcache', () => shadowCache.update(fx, fz)); // na alle mesh-updates: wijzigingen in de stad nog dit frame in de kaart
     gpuTimer?.begin();
-    if (perf) perf.time('render', () => renderer.render(scene, camera)); else renderer.render(scene, camera);
+    if (perf) perf.time('render', draw); else draw();
     gpuTimer?.end(); gpuTimer?.poll();
     if (freecam.consumeShot()) {
-      if (dyn.scale < 1) { renderer.setPixelRatio(effectiveRatio(Math.min(devicePixelRatio, 2), 1)); renderer.setSize(innerWidth, innerHeight); renderer.render(scene, camera); } // schermafbeelding altijd op volle resolutie
+      if (dyn.scale < 1) { dyn.apply(1); draw(); } // schermafbeelding altijd op volle resolutie (met post)
       const nm = `gta-grunn-${Math.round(camera.position.x)}-${Math.round(camera.position.z)}.png`;
       renderer.domElement.toBlob((bl) => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = nm; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
       if (dyn.scale < 1) dyn.apply();

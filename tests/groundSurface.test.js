@@ -58,7 +58,7 @@ describe('klasse → materiaal (vaste set)', () => {
   });
   it('binnenstad: uitzonderingen alleen via het straatprofiel (Grote Markt visgraat, Vismarkt kinderkopjes, winkelstraten)', () => {
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: profileFor('Grote Markt') })).toBe('visgraat');
-    expect(materialFor('voetgangers', { surf: 'sierbestrating', centre: true, profile: profileFor('Vismarkt') })).toBe('kinderkopjes');
+    expect(materialFor('voetgangers', { surf: 'sierbestrating', centre: true, profile: profileFor('Vismarkt') })).toBe('kinderkopjesWaaier');
     expect(materialFor('voetgangers', { surf: 'sierbestrating', centre: true, profile: profileFor('Folkingestraat') })).toBe('winkel');
     expect(materialFor('voetgangers', { surf: 'sierbestrating', centre: true, shop: true })).toBe('winkel');
     // visgraat komt nergens anders vandaan dan het profiel
@@ -109,7 +109,7 @@ describe('overridetabel per straat', () => {
     expect(materialFor('trottoir', { surf: 'gebakken klinkers', profile: profileFor('Herestraat') })).toBe('winkel');
     expect(materialFor('asfalt', { surf: 'asfalt', profile: profileFor('Herestraat') })).toBe('asfalt'); // busstuk blijft asfalt
     expect(materialFor('rijklinker', { surf: 'gebakken klinkers', profile: profileFor('Grote Markt') })).toBe('visgraat');
-    expect(materialFor('trottoir', { surf: 'open verharding', profile: profileFor('Vismarkt') })).toBe('kinderkopjes');
+    expect(materialFor('trottoir', { surf: 'open verharding', profile: profileFor('Vismarkt') })).toBe('kinderkopjesWaaier');
   });
 });
 

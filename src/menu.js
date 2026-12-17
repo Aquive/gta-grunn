@@ -2,6 +2,7 @@ import { mergeSettings } from './lib/mapView.js';
 import { getLang, setLang, nextLang, stripLangParam, t } from './strings.js';
 import { createCredits } from './credits.js';
 import { fillControls } from './helpOverlay.js';
+import { nextQuality } from './lib/post.js';
 
 const KEY = 'gta-grun.settings';
 
@@ -31,7 +32,7 @@ export function createMenu(game, { audio, setQuality, respawn }) {
   const bResume = btn(() => api.close());
   const bHelp = btn(() => { help.hidden = !help.hidden; if (!help.hidden) fillHelp(); });
   const bSound = btn(() => api.setMuted(audio.toggleMute()));
-  const bQual = btn(() => { settings.quality = settings.quality === 'hoog' ? 'laag' : 'hoog'; setQuality(settings.quality); save(); render(); });
+  const bQual = btn(() => { settings.quality = nextQuality(settings.quality); /* hoog → standaard → laag (lib/post.js) */ setQuality(settings.quality); save(); render(); });
   const bLang = btn(() => { setLang(nextLang(getLang())); history.replaceState(null, '', stripLangParam(location.href)); location.reload(); }); // ?lang weg, anders wint de URL
   const bResp = btn(() => { api.close(); respawn?.(); });
   const credits = createCredits();

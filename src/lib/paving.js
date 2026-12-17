@@ -232,6 +232,34 @@ export function hexToRgb(hex) {
 }
 const clamp255 = (v) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
 
+// --- reliëf (alfakanaal = hoogte) ------------------------------------------------------------------------------------
+// Elke steentextuur draagt in alfa de hoogte: 0 = diepste voeg, 255 = bovenkant van de hoogste steen. groundPaving.js
+// maakt daar (bestrating=1) normalen, holtes (AO), parallax en waterplasjes van; de hoogte in meters per textuur staat
+// in PAVE_RELIEF (lib/pavingRelief.js). De korreltextuur houdt in alfa haar scheurmasker (hoogte = grijswaarde).
+
+/**
+ * Afstand (px, Manhattan per as) tot de dichtstbijzijnde voeg/andere steen: 0 = voeg, 1 = randpixel, …, r + 1 = binnenin.
+ * `idAt(x, y)` = steen-id (≥ 0) of −1 voor een voeg.
+ */
+export function edgeDistance(idAt, x, y, r = 2) {
+  const c = idAt(x, y);
+  if (c < 0) return 0;
+  for (let k = 1; k <= r; k++) if (idAt(x + k, y) !== c || idAt(x - k, y) !== c || idAt(x, y + k) !== c || idAt(x, y - k) !== c) return k;
+  return r + 1;
+}
+
+/**
+ * Hoogte (0–1) van een steenpixel op afstand d (px) van de voeg: voeg = `joint` (zandvoeg iets onder de steen), afgeronde
+ * rand over `bevel` px (kwart sinus), bovenkant `top` (0–1, per steen iets anders: ongelijk liggende stenen).
+ */
+export function stoneHeight(d, { joint = 0.3, bevel = 2, top = 1 } = {}) {
+  if (d <= 0) return joint;
+  const t = Math.min(1, d / bevel);
+  return joint + (top - joint) * Math.sin(t * Math.PI / 2);
+}
+/** Bovenkant per steen (hash 0–1): 0,86–1 (klinkers liggen nooit precies vlak). */
+const topOf = (h) => 0.86 + 0.14 * h;
+
 /**
  * Kleur van één steen uit een palet [{hex, w}] met lichtheidsvariatie ±jitter en een kleine warm/koel-verschuiving.
  * `r` is een hash in [0,1) per steen. Geeft [r, g, b] (0–255, sRGB).
@@ -303,10 +331,12 @@ export function paintWinkel(W = WINKEL) {
   const data = new Uint8Array(width * height * 4);
   const joint = hexToRgb(W.joint), speck = hexToRgb(W.speck);
   const cache = new Map();
+  const idAt = (x, y) => { const c = winkelCell(x, y, W); return c.kind === 'joint' ? -1 : (c.kind === 'band' ? 1e6 : 0) + c.key[0] * 1000 + c.key[1]; };
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const c = winkelCell(x, y, W);
-      let r, g, b;
+      let r, g, b, a = 0.3;
+      if (c.kind !== 'joint') a = stoneHeight(edgeDistance(idAt, x, y), { top: topOf(hash01(c.key[0], c.key[1], 91)) });
       if (c.kind === 'joint') {
         const n = 1 + 0.08 * (hash3(x, y, 7) - 0.5);
         r = joint[0] * n; g = joint[1] * n; b = joint[2] * n;
@@ -319,7 +349,7 @@ export function paintWinkel(W = WINKEL) {
         if (!band && hash3(x, y, 9) < 0.022) { r = r * 0.35 + speck[0] * 0.65; g = g * 0.35 + speck[1] * 0.65; b = b * 0.35 + speck[2] * 0.65; } // donkere spikkels
       }
       const i = (y * width + x) * 4;
-      data[i] = clamp255(r); data[i + 1] = clamp255(g); data[i + 2] = clamp255(b); data[i + 3] = 255;
+      data[i] = clamp255(r); data[i + 1] = clamp255(g); data[i + 2] = clamp255(b); data[i + 3] = clamp255(a * 255);
     }
   }
   return { data, width, height, meters: WINKEL_METERS };
@@ -386,8 +416,9 @@ export function paintVisgraat(V = VISGRAAT) {
   const G = Math.ceil(S / q);
   const table = new Float32Array(G * G * 3).fill(-1);
   const inv = 1 / (2 * k), nn = ss * ss;
-  const out = [0, 0, 0];
-  // één sample: kleur in out, geeft de afstand (eenheden W) tot de dichtstbijzijnde steen-/voegrand terug
+  const out = [0, 0, 0, 0];
+  const bevel = 0.22; // afgeronde rand: 0,22 W (≈ 1,2 cm visgraat, 2,2 cm keper)
+  // één sample: kleur in out (out[3] = hoogte 0–1), geeft de afstand (eenheden W) tot de dichtstbijzijnde steen-/voegrand terug
   const sample = (sx, sy) => {
     const hx = (sx - sy) * inv, hy = (sx + sy) * inv;
     let along, across, cx, cy;
@@ -398,28 +429,30 @@ export function paintVisgraat(V = VISGRAAT) {
       let av = (hy - fx - 1) % n2; if (av < 0) av += n2;
       along = av; across = hx - fx; cx = fx + 0.5; cy = hy - av + n / 2;
     }
-    if (across < J || along < J) { out[0] = joint[0]; out[1] = joint[1]; out[2] = joint[2]; return 0; }
+    if (across < J || along < J) { out[0] = joint[0]; out[1] = joint[1]; out[2] = joint[2]; out[3] = 0.3; return 0; }
     let ks = Math.round(k * (cx + cy)) % S, kt = Math.round(k * (cy - cx)) % S;
     if (ks < 0) ks += S; if (kt < 0) kt += S;
     const t = (Math.round(ks / q) * G + Math.round(kt / q)) * 3;
     if (table[t] < 0) { const c = stoneColor(V.palette, hash01(ks, kt, 21), 0.06); table[t] = c[0]; table[t + 1] = c[1]; table[t + 2] = c[2]; }
     out[0] = table[t]; out[1] = table[t + 1]; out[2] = table[t + 2];
-    return Math.min(across - J, 1 - across, along - J, n - along);
+    const d = Math.min(across - J, 1 - across, along - J, n - along);
+    out[3] = stoneHeight(d, { bevel, top: topOf(hash01(ks, kt, 99)) });
+    return d;
   };
   const safe = 0.75 * Math.SQRT2 * inv; // > halve pixeldiagonaal in eenheden W: pixel ligt helemaal in één steen
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
-      let r, g, b;
-      if (sample(x + 0.5, y + 0.5) > safe) { r = out[0]; g = out[1]; b = out[2]; } else {
-        r = 0; g = 0; b = 0;
+      let r, g, b, a;
+      if (sample(x + 0.5, y + 0.5) > safe) { r = out[0]; g = out[1]; b = out[2]; a = out[3]; } else {
+        r = 0; g = 0; b = 0; a = 0;
         for (let j = 0; j < ss; j++) {
-          for (let i = 0; i < ss; i++) { sample(x + (i + 0.5) / ss, y + (j + 0.5) / ss); r += out[0]; g += out[1]; b += out[2]; }
+          for (let i = 0; i < ss; i++) { sample(x + (i + 0.5) / ss, y + (j + 0.5) / ss); r += out[0]; g += out[1]; b += out[2]; a += out[3]; }
         }
-        r /= nn; g /= nn; b /= nn;
+        r /= nn; g /= nn; b /= nn; a /= nn;
       }
       const grain = 1 + 0.06 * (hash3(x, y, 13) - 0.5);
       const o = (y * S + x) * 4;
-      data[o] = clamp255(r * grain); data[o + 1] = clamp255(g * grain); data[o + 2] = clamp255(b * grain); data[o + 3] = 255;
+      data[o] = clamp255(r * grain); data[o + 1] = clamp255(g * grain); data[o + 2] = clamp255(b * grain); data[o + 3] = clamp255(a * 255);
     }
   }
   const m = V.size * (Math.SQRT2 * V.W) / V.pxPerDiag;
@@ -492,10 +525,12 @@ export function paintBaksteen(B = BAKSTEEN) {
   const data = new Uint8Array(width * height * 4);
   const joint = hexToRgb(B.joint);
   const cache = new Map();
+  const idAt = (x, y) => { const c = baksteenCell(x, y, B); return c.kind === 'joint' ? -1 : c.key[0] * 1000 + c.key[1]; };
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const c = baksteenCell(x, y, B);
-      let r, g, b;
+      let r, g, b, a = 0.3;
+      if (c.kind !== 'joint') a = stoneHeight(edgeDistance(idAt, x, y), { top: topOf(hash01(c.key[0], c.key[1], 93)) });
       if (c.kind === 'joint') {
         const n = 1 + 0.08 * (hash3(x, y, 17) - 0.5);
         r = joint[0] * n; g = joint[1] * n; b = joint[2] * n;
@@ -507,7 +542,7 @@ export function paintBaksteen(B = BAKSTEEN) {
         r = col[0] * n; g = col[1] * n; b = col[2] * n;
       }
       const i = (y * width + x) * 4;
-      data[i] = clamp255(r); data[i + 1] = clamp255(g); data[i + 2] = clamp255(b); data[i + 3] = 255;
+      data[i] = clamp255(r); data[i + 1] = clamp255(g); data[i + 2] = clamp255(b); data[i + 3] = clamp255(a * 255);
     }
   }
   return { data, width, height, meters: BAKSTEEN_METERS };
@@ -531,10 +566,15 @@ export function paintTegel(T = TEGEL) {
   const cache = new Map();
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
-      let r, g, b;
+      let r, g, b, a = 0.35;
       if (x % T.tile === T.tile - 1 || y % T.tile === T.tile - 1) {
         r = joint[0]; g = joint[1]; b = joint[2];
       } else {
+        // afgeschuinde rand (2 px = 1 cm) en een licht scheve tegel (verzakt aan één kant)
+        const lx = x % T.tile, ly = y % T.tile, ti = Math.floor(x / T.tile), tj = Math.floor(y / T.tile);
+        const d = Math.min(lx + 1, ly + 1, T.tile - 1 - lx, T.tile - 1 - ly);
+        const tx = hash01(ti, tj, 95) - 0.5, ty = hash01(ti, tj, 96) - 0.5, u = lx / (T.tile - 2) - 0.5, v = ly / (T.tile - 2) - 0.5;
+        a = stoneHeight(d, { joint: 0.35, bevel: 2, top: 0.9 + 0.08 * hash01(ti, tj, 97) + 0.1 * (tx * u + ty * v) });
         const id = Math.floor(x / T.tile) * 100 + Math.floor(y / T.tile);
         let col = cache.get(id);
         if (!col) { col = stoneColor(T.palette, hash01(Math.floor(x / T.tile), Math.floor(y / T.tile), 41), T.jitter); cache.set(id, col); }
@@ -542,7 +582,7 @@ export function paintTegel(T = TEGEL) {
         r = col[0] * n; g = col[1] * n; b = col[2] * n;
       }
       const i = (y * S + x) * 4;
-      data[i] = clamp255(r); data[i + 1] = clamp255(g); data[i + 2] = clamp255(b); data[i + 3] = 255;
+      data[i] = clamp255(r); data[i + 1] = clamp255(g); data[i + 2] = clamp255(b); data[i + 3] = clamp255(a * 255);
     }
   }
   return { data, width: S, height: S, meters: TEGEL_METERS };

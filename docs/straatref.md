@@ -21,6 +21,9 @@ Pilot: Grote Markt (12 panden) en Herestraat (nu alle 92 panden: 14 met beeld/RC
 Wat de generator overneemt (allemaal +0 draw calls, in bestaande merges):
 
 - **kleur/materiaal/accent/kozijn** → `b.ps` → `facadePalette.photoFacadeChoice`, `frameHex`, `accentHex` (lijstkleur);
+  `materiaal` kiest ook de muurtextuur in de shader (`lib/facadeShader.js` `wallMaterialCode`): baksteen, pleister (stuc met
+  korrel, vlekken, regenstrepen), natuursteen (blokken in verband), hout (rabat), `beton` (bekisting) en `geverfd`
+  (geschilderde baksteen: pandkleur over het baksteenreliëf). Een gepleisterde/geschilderde gevel met zichtbare stenen = `geverfd`.
 - **stijl S01–S08** (raamtype, kroonlijst) en **pui** (woon/etalage/modern/horeca/kantoor/pakhuis → G01–G06) → `b.fc` → `facadegen.js`;
 - **lagen** en **assen** → vaste aantallen op de straatgevel (`layoutPlane` `bays`/`floors`);
 - **top** (trap/klok/hals/punt/lijst/orn/plat) → `facades.js gableKind` (spec gaat voor monument en classificatie);

@@ -9,7 +9,14 @@ import { photoLayout, groundWithPhoto, frameHex, scaleCode } from './lib/facadeS
 import { specLayout, planeOnEdge } from './lib/streetRef.js';
 import { SHOP_UNIFORMS, SHOP_SLOTS, CLOSED_GLOW, OPEN_GLOW } from './shopHours.js';
 import { gevel3dFor } from './facade3d.js';
-import { recordFront, GEVEL3D_FLAG } from './lib/facade3d.js';
+import { recordFront, GEVEL3D_FLAG, GEVEL3D_FAR } from './lib/facade3d.js';
+import { FACADE_SHADER_GLSL, GLASS_ALPHA, REVEAL_DEPTH, WIN_KIND, MAX_WINDOWS, packWindowTable, wallMaterialCode, windowMaskOf, encodeOpen } from './lib/facadeShader.js';
+
+/**
+ * Shaderramen en gevelmaterialen (lib/facadeShader.js): negge met parallax, kamer/etalage achter het glas, verre
+ * glasbanden, baksteen/pleister/natuursteen/hout/beton/geschilderde baksteen met normal maps. `?ramen=0` = oud gedrag.
+ */
+export const RAMEN = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('ramen') === '0');
 
 /**
  * Modulaire gevelgenerator (taak 45, docs/references/gevelreferenties.md §7.4). Per stijl S01–S08 één materiaal met
@@ -50,13 +57,17 @@ const SPEC = {
  * Tekenhulp in meters (y omhoog) binnen cel `i`; mode 'color' tekent details, 'glow' het nachtmasker
  * (R = raam dat soms brandt, G = etalage die altijd brandt; al het andere zwart).
  */
-function painter(g, mode, scale) {
+function painter(g, mode, scale, records = null) {
   const glow = mode === 'glow';
-  let W = 1, H = 1;
+  const flat = RAMEN && !glow; // shaderramen: glas als effen vlak met alfa GLASS_ALPHA (de shader tekent het glas)
+  let W = 1, H = 1, cellI = 0, inWindow = false;
+  const rec = (x, y, w, h, kind) => records?.push({ cell: cellI, x, y, w, h, W, H, kind });
   const p = {
     glow,
+    /** Venster met negge: de buitenmaat van het kozijn; glas erin telt niet apart. */
+    window(x, y, w, h, fn) { rec(x, y, w, h, WIN_KIND.window); inWindow = true; fn(); inWindow = false; },
     cell(i, w, h, fn) {
-      W = w; H = h;
+      W = w; H = h; cellI = i;
       const col = i % COLS, row = Math.floor(i / COLS);
       g.save();
       g.setTransform((CW * scale) / W, 0, 0, -(CH * scale) / H, col * CW * scale, (row + 1) * CH * scale);
@@ -69,8 +80,17 @@ function painter(g, mode, scale) {
     shade(x, y, w, h, a = 0.3) { if (glow) return; g.fillStyle = `rgba(28,14,10,${a})`; g.fillRect(x, y, w, h); },
     light(x, y, w, h, a = 0.25) { if (glow) return; g.fillStyle = `rgba(255,250,238,${a})`; g.fillRect(x, y, w, h); },
     path(build, color) { g.beginPath(); build(g); g.fillStyle = glow ? '#000' : color; g.fill(); },
-    glass(x, y, w, h, { shop = false, curtain = false, tint = null } = {}) {
+    glass(x, y, w, h, { shop = false, curtain = false, tint = null, clipped = false } = {}) {
       if (glow) { g.fillStyle = shop ? '#00ff00' : '#ff0000'; g.fillRect(x, y, w, h); return; }
+      if (flat) {
+        if (!inWindow && !clipped) rec(x, y, w, h, shop ? WIN_KIND.shop : WIN_KIND.pane);
+        g.save();
+        if (!clipped) { g.beginPath(); g.rect(x, y, w, h); g.clip(); }
+        g.globalCompositeOperation = 'copy'; // glas vervangt wat eronder ligt (kozijnvlak): alfa blijft precies de markering
+        g.fillStyle = `rgba(31,40,48,${(GLASS_ALPHA / 255).toFixed(4)})`; g.fillRect(x, y, w, h);
+        g.restore();
+        return;
+      }
       const gr = g.createLinearGradient(0, y + h, 0, y);
       gr.addColorStop(0, tint ?? '#3e4b57'); gr.addColorStop(0.5, '#1f2830'); gr.addColorStop(1, '#10161c');
       g.fillStyle = gr; g.fillRect(x, y, w, h);
@@ -79,7 +99,7 @@ function painter(g, mode, scale) {
       if (curtain) { g.fillStyle = 'rgba(236,231,220,0.16)'; g.fillRect(x, y, w, h * 0.6); g.fillStyle = 'rgba(200,195,185,0.12)'; for (let k = x + 0.08; k < x + w; k += 0.14) g.fillRect(k, y, 0.025, h * 0.62); }
     },
     /** Glas met aangepast pad (boog), met clip voor roedes. */
-    glassPath(build, opts) { g.save(); g.beginPath(); build(g); g.clip(); p.glass(-50, -50, 200, 200, opts); g.restore(); },
+    glassPath(build, opts) { g.save(); g.beginPath(); build(g); g.clip(); p.glass(-50, -50, 200, 200, { ...opts, clipped: true }); g.restore(); },
     clip(build, fn) { g.save(); g.beginPath(); build(g); g.clip(); fn(); g.restore(); },
   };
   return p;
@@ -99,6 +119,9 @@ const archPath = (x, y, w, h, rise) => (g) => {
 function windowAt(p, x, y, w, h, o = {}) {
   const { frame = CREAM, fw = 0.1, cols = 1, rows = 1, bar = 0.04, rise = 0, transom = 0, tCols = 0, sill = STONE, curtain = false, shop = false, tint = null } = o;
   if (sill) p.rect(x - 0.06, y - 0.08, w + 0.12, 0.09, sill);
+  p.window(x, y, w, h, () => windowBody(p, x, y, w, h, { frame, fw, cols, rows, bar, rise, transom, tCols, curtain, shop, tint }));
+}
+function windowBody(p, x, y, w, h, { frame, fw, cols, rows, bar, rise, transom, tCols, curtain, shop, tint }) {
   p.path(archPath(x, y, w, h, rise), frame);
   const gx = x + fw, gy = y + fw, gw = w - 2 * fw, gh = h - 2 * fw;
   const glassPath = archPath(gx, gy, gw, gh, rise > 0 ? Math.max(0.01, rise - fw * 0.3) : 0);
@@ -379,13 +402,14 @@ function cellSize(style, i) {
   return [W, floorHeight(style)];
 }
 
-function drawAtlas(style, mode) {
+/** Atlas van een stijl; `records` (alleen 'color') krijgt de raamrechthoeken per cel voor de shader. */
+function drawAtlas(style, mode, records = null) {
   const scale = mode === 'glow' ? GLOW_SCALE : 1;
   const c = document.createElement('canvas');
   c.width = COLS * CW * scale; c.height = ROWS * CH * scale;
   const g = c.getContext('2d');
   if (mode === 'glow') { g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); }
-  const p = painter(g, mode, scale);
+  const p = painter(g, mode, scale, records);
   const cells = [...upperCells(style), ...groundCells(style)];
   cells.forEach((fn, i) => { const [W, H] = cellSize(style, i); p.cell(i, W, H, fn); });
   return c;
@@ -429,6 +453,26 @@ function wallPhoto(key, grey) {
   return out;
 }
 
+const normalTex = new Map();
+/**
+ * Normal map (Poly Haven nor_gl, public/textures/<id>_nor_gl.jpg, zelfde uv als de foto); vlak (128,128,255) tot hij
+ * geladen is of als het bestand ontbreekt.
+ */
+function wallNormal(key) {
+  if (normalTex.has(key)) return normalTex.get(key);
+  const c = document.createElement('canvas');
+  c.width = c.height = 512; // zelfde maat als de normal map: three alloceert de textuur één keer (texStorage)
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgb(128,128,255)'; g.fillRect(0, 0, 512, 512);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.anisotropy = 4;
+  loadPhoto(`${TEXTURES[key].id}_nor_gl`).then((img) => { if (img && img.naturalWidth === 512 && img.naturalHeight === 512) { tex.image = img; tex.needsUpdate = true; } });
+  normalTex.set(key, tex);
+  return tex;
+}
+
 // --- materiaal --------------------------------------------------------------------------------------------------
 
 const VERT_DECL = `
@@ -439,17 +483,34 @@ attribute vec2 aBays;
 attribute vec4 aFrame;
 attribute float aOpen;
 varying float vOpen;
+varying float vMat;
+varying float vWMask;
+varying vec3 vWPos;
+varying vec3 vWN;
 varying vec4 vFrame;
 varying vec2 vWall;
 varying vec4 vLay;
 varying vec4 vMod;
 varying vec2 vBays;`;
 
+// aOpen: bits 0–9 openingstijden, 10–12 muurmateriaal, 13–14 raammasker (lib/facadeShader.js encodeOpen)
+const VERT_MAIN = `
+vWall = aWall; vLay = aLay; vMod = aMod; vBays = aBays; vFrame = vec4(pow(aFrame.rgb, vec3(2.2)), aFrame.a);
+vOpen = mod(aOpen, 1024.0);
+float fgHi = floor(aOpen / 1024.0);
+vMat = mod(fgHi, 8.0); vWMask = floor(fgHi / 8.0);
+vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vWN = mat3(modelMatrix) * normal;`;
+
 const FRAG_DECL = `
 uniform sampler2D uAtlas;
 uniform sampler2D uGlow;
 uniform sampler2D uBrick;
 uniform sampler2D uPlaster;
+uniform sampler2D uBrickN;
+uniform sampler2D uPlasterN;
+uniform vec2 uWinCells[${COLS * ROWS}];
+uniform vec4 uWins[${MAX_WINDOWS}];
 uniform vec2 uPhotoSize;
 uniform float uCornH;
 uniform float uAtticH;
@@ -458,6 +519,10 @@ uniform float uVariant;
 uniform float uFloorH;
 uniform sampler2D uShopOpen;
 varying float vOpen;
+varying float vMat;
+varying float vWMask;
+varying vec3 vWPos;
+varying vec3 vWN;
 varying vec2 vWall;
 varying vec4 vLay;
 varying vec4 vMod;
@@ -470,6 +535,9 @@ float fgHash(vec3 p) { p = floor(p + 0.5); p = fract(p * vec3(0.1031, 0.1030, 0.
  * Celkeuze per fragment. Zones: begane grond (y < gH) → G-cel (deurcel op de deur-as), lijst (goot − lijsthoogte … goot),
  * verdiepingen ertussen (bel-etage/erker als variant), zolderraam midden in de geveltop. Derivaten vóór de takken
  * (textureGrad), zodat de mip-keuze aan celranden klopt.
+ * FG_RAMEN: muurmateriaal uit fsWall (normal map → fgNT), per cel de raamtabel (uWinCells/uWins): in een venster
+ * schuift de atlas met de kijkhoek (negge, REVEAL_DEPTH), glas (atlas-alfa GLASS_ALPHA) wordt kamer/etalage +
+ * reflectie, ver weg banden glas.
  */
 const FRAG_COLOR = `
 vec2 wm = vWall;
@@ -477,11 +545,26 @@ float flags = floor(vMod.z + 0.5);
 // steenschaal uit de fotometing (bits 2–3): 0 normaal, 1 fijn, 2 grof
 float scCode = mod(floor(flags / 4.0), 4.0);
 float brickScale = scCode > 1.5 ? 1.3 : scCode > 0.5 ? 0.8 : 1.0;
-vec3 brick = texture2D(uBrick, wm / (uPhotoSize.x * brickScale)).rgb;
+vec2 bUv = wm / (uPhotoSize.x * brickScale);
+vec3 brick = texture2D(uBrick, bUv).rgb;
 vec3 plaster = texture2D(uPlaster, wm / uPhotoSize.y).rgb;
 float isPlaster = mod(flags, 2.0);
 float isLoad = mod(floor(flags / 2.0), 2.0);
+#ifdef FG_RAMEN
+vec3 fgNw = vec3(vWN.x, 0.0, vWN.z);
+fgNw = dot(fgNw, fgNw) > 1e-6 ? normalize(fgNw) : vec3(0.0, 0.0, 1.0);
+vec3 fgT = vec3(fgNw.z, 0.0, -fgNw.x); // langs de muur, zelfde richting als aWall.x (wallPlanes: dx = nz, dz = -nx)
+vec3 fgV = normalize(cameraPosition - vWPos);
+float fgFacing = clamp(dot(fgV, fgNw), 0.08, 1.0);
+vec2 fgSight = clamp(vec2(dot(fgV, fgT), fgV.y) / fgFacing, -4.0, 4.0); // laterale verschuiving per meter diepte
+float fgPx = max(length(dFdx(wm)), length(dFdy(wm))); // meters per pixel
+float fgNearW = fsNear(fgPx), fgFarW = fsFar(fgPx);
+float fgFine = 1.0 - smoothstep(0.015, 0.08, fgPx);
+vec3 fgNT = vec3(0.0, 0.0, 1.0);
+vec3 wallCol = fsWall(floor(vMat + 0.5), wm, vMod.w, fgFine, brick, texture2D(uBrickN, bUv).xyz * 2.0 - 1.0, plaster, texture2D(uPlasterN, wm / uPhotoSize.y).xyz * 2.0 - 1.0, fgNT);
+#else
 vec3 wallCol = mix(brick, plaster, isPlaster);
+#endif
 #if defined( USE_COLOR )
 wallCol *= vColor.rgb;
 #endif
@@ -523,25 +606,139 @@ if (gType < 6.5 && nBays > 0.5) {
     if (ax >= 0.0 && ax < 1.0) { sy = 1.0 / uAtticH; cont = vec2(ax, (y - eave) * sy); cell = 5.0; }
   }
 }
+#ifdef FG_RAMEN
+// masker van de 3D-gevels (gevel3d): 1 = geen shaderramen boven de begane grond, 2 = nergens op deze gevel
+if (vWMask > 1.5 || (vWMask > 0.5 && cell < 5.5)) cell = -1.0;
+// gevel3d (GEVEL3D_FLAG in aMod.z): 3D-kozijnen en -lijsten boven de pui binnen GEVEL3D_FAR; daar geen shaderramen
+// (muurmateriaal blijft). Iets binnen de grens (−10 m): liever even dubbel (3D-glas ligt 2 cm vóór de muur) dan een gat.
+// Binnen die 3D-kozijnen blijft wel shaderglas met kamer staan (geen atlaskozijn, geen negge): ontbreekt of mist het
+// 3D-glas, dan is het raam nooit hol; staat het er wel, dan dekt het (2 cm voor de muur) dit glas af.
+float fgG3 = mod(floor(flags / ${GEVEL3D_FLAG}.0), 2.0) > 0.5 && cell >= 0.0 && cell < 5.5 && length(vWPos.xz - cameraPosition.xz) < ${GEVEL3D_FAR - 10}.0 ? 1.0 : 0.0;
+// schaduw/vuil onder de kroonlijst
+if (gType < 6.5 && nBays > 0.5 && vWMask < 1.5) wallCol *= 1.0 - 0.13 * smoothstep(cornBot - 0.7, cornBot, y) * step(y, cornBot);
+#endif
+float wh = fgHash(vec3(bay, fl, vMod.w));
 vec4 det = vec4(0.0);
 vec2 glowRG = vec2(0.0);
+#ifdef FG_RAMEN
+float fgGlass = 0.0, fgReveal = 0.0, fgRevealShade = 1.0, fgRoomLit = 1.0;
+vec3 fgGlassCol = vec3(0.0), fgGlassEmit = vec3(0.0);
+// daglicht binnen: het interieur wordt niet door de zon op de gevel belicht, maar komt als eigen licht (emissive) mee
+float fgDay = max(0.04, smoothstep(5.5, 8.0, uHour) * (1.0 - smoothstep(18.0, 21.0, uHour)));
+#endif
 if (cell >= 0.0) {
   vec2 lc = clamp(fract(cont), 0.003, 0.997);
+#ifdef FG_RAMEN
+  vec2 cellM = vec2(bayW, 1.0 / sy);
+  vec2 wc = uWinCells[int(cell + 0.5)];
+  float wk = -1.0; vec4 wr = vec4(0.0);
+  for (int k = 0; k < 8; k++) {
+    if (float(k) >= wc.y) break;
+    vec4 r = uWins[int(wc.x + 0.5) + k];
+    float kind = floor(r.x / 10.0);
+    vec2 c = vec2(r.x - kind * 10.0, r.y);
+    if (abs(lc.x - c.x) < r.z && abs(lc.y - c.y) < r.w) { wk = kind; wr = vec4(c, r.zw); break; }
+  }
+  vec2 lcS = lc, paneM = vec2(0.0), halfM = vec2(1.0);
+  if (wk >= 0.0) {
+    paneM = (lc - wr.xy) * cellM; halfM = wr.zw * cellM;
+    if (wk < 0.5 && fgG3 < 0.5) {
+      // negge: kozijn en glas liggen REVEAL_DEPTH achter het muurvlak; schuift met de kijkhoek
+      vec2 p1 = paneM - fgSight * ${REVEAL_DEPTH.toFixed(3)} * fgNearW;
+      vec2 over = abs(p1) - halfM;
+      if (max(over.x, over.y) > 0.0) {
+        fgReveal = 1.0;
+        fgRevealShade = over.y > over.x ? (p1.y > 0.0 ? 0.45 : 0.92) : 0.70; // latei-onderkant donker, dorpel licht, dagkanten half
+      }
+      paneM = clamp(p1, -halfM, halfM);
+      lcS = wr.xy + paneM / cellM;
+    }
+  } else if (wc.y > 0.5 && fgFine > 0.0) {
+    // vuil onder het raam van deze cel: strepen van de dorpel naar beneden (lichte gevels)
+    vec4 r0 = uWins[int(wc.x + 0.5)];
+    float k0 = floor(r0.x / 10.0);
+    vec2 c0 = vec2(r0.x - k0 * 10.0, r0.y);
+    float below = ((c0.y - r0.w) - lc.y) * cellM.y;
+    if (k0 < 0.5 && below > 0.0 && abs(lc.x - c0.x) < r0.z * 1.05) {
+      float streak = exp(-below * 1.4) * (0.35 + 0.65 * fsNoise(vec2(lc.x * cellM.x * 9.0, vMod.w)));
+      wallCol *= 1.0 - 0.2 * streak * fgFine * smoothstep(0.12, 0.45, fsLum(wallCol));
+    }
+  }
+  lc = lcS;
+#endif
   float col = mod(cell, ${COLS}.0), row = floor(cell / ${COLS}.0);
   vec2 auv = vec2((col + lc.x) / ${COLS}.0, 1.0 - (row + 1.0 - lc.y) / ${ROWS}.0);
   vec2 gx = vec2(dX.x / ${COLS}.0, dX.y * sy / ${ROWS}.0), gy = vec2(dY.x / ${COLS}.0, dY.y * sy / ${ROWS}.0);
   det = textureGrad(uAtlas, auv, gx, gy);
   glowRG = textureGrad(uGlow, auv, gx, gy).rg;
+#ifdef FG_RAMEN
+  // glas en reflectie: dezelfde reflectie dichtbij (kamer) en ver (banden), zodat er niets verspringt
+  vec3 fgR = reflect(-fgV, fgNw);
+  float fgFres = 0.08 + 0.40 * pow(1.0 - fgFacing, 3.5);
+  // spiegeling: laag = gevels aan de overkant (donker, met wat ruis langs de straat), hoog = lucht
+  vec3 fgOpp = vec3(0.075, 0.068, 0.062) * (0.75 + 0.5 * fsNoise(vec2(dot(fgR, fgT) * 6.0 + wm.x * 0.15, fgR.y * 9.0)));
+  vec3 fgRefl = mix(fgOpp, vec3(0.17, 0.22, 0.28), smoothstep(0.12, 0.6, fgR.y + paneM.y * 0.06));
+  if (wk >= 0.0) {
+    fgGlass = clamp(1.0 - abs(det.a - ${(GLASS_ALPHA / 255).toFixed(4)}) / 0.035, 0.0, 1.0);
+    if (fgG3 > 0.5) { // 3D-kozijn: hele raamvorm uit de atlas (kozijn + glas, ook de boog) wordt glas
+      fgGlass = step(0.5, det.a);
+      glowRG = wk > 0.5 && wk < 1.5 ? vec2(0.0, fgGlass) : vec2(fgGlass, 0.0);
+    }
+    if (fgGlass > 0.0) {
+      float id = fract(wh * 13.17 + wr.x * 7.71 + wr.y * 3.37);
+      bool shop = wk > 0.5 && wk < 1.5;
+      vec3 inside = shop ? vec3(0.14, 0.13, 0.12) : vec3(0.075, 0.072, 0.066);
+      float lit = 1.0;
+      if (fgNearW > 0.001) {
+        vec3 room = shop ? fsShop(paneM, halfM, fgSight, id, gType > 2.5 && gType < 3.5 ? 1.0 : 0.0, lit)
+          : wk > 1.5 ? vec3(0.06, 0.052, 0.045) * (0.8 + 0.4 * smoothstep(-halfM.y, halfM.y, paneM.y - fgSight.y * 1.5)) // deur/bovenlicht: donkere gang
+          : fsRoom(paneM, halfM, fgSight, id, lit);
+        inside = mix(inside, room, fgNearW);
+        lit = mix(1.0, clamp(lit, 0.25, 2.2), fgNearW);
+      }
+      float head = 1.0 - 0.4 * smoothstep(halfM.y - 0.14, halfM.y - 0.01, paneM.y) * fgNearW * (shop ? 0.4 : 1.0); // schaduw onder de latei
+      float fr = shop ? max(fgFres, 0.2) : fgFres;
+      fgGlassCol = fgRefl * (0.85 + 0.3 * id) * fr * head; // albedo: alleen de spiegeling (belicht als gevel)
+      fgGlassEmit = inside * (1.0 - fr) * head * fgDay * (shop ? 0.75 : 0.6);
+      fgRoomLit = mix(1.0, lit, fgGlass);
+    }
+    if (fgReveal > 0.5) { det = vec4(0.0); glowRG = vec2(0.0); fgGlass = 0.0; }
+    fgGlassEmit *= fgGlass;
+  }
+  if (fgG3 > 0.5) { det = vec4(0.0); if (wk < 0.0) glowRG = vec2(0.0); } // lijsten, dorpels, ankers: die tekent gevel3d
+  // ver weg: per verdieping een band glas (gemiddelde raambedekking van de cel), geen losse ramen meer (geen moiré)
+  if (fgFarW > 0.0 && wc.y > 0.5) {
+    vec4 r0 = uWins[int(wc.x + 0.5)];
+    float k0 = floor(r0.x / 10.0);
+    float cy0 = r0.y;
+    float aaY = max((abs(dX.y) + abs(dY.y)) * sy * 0.75, 0.002); // derivaten van vóór de takken
+    float inBand = 1.0 - smoothstep(r0.w - aaY, r0.w + aaY, abs(fract(cont.y) - cy0));
+    float cover = min(1.0, 2.0 * r0.z) * 0.92;
+    vec3 farIn = k0 > 0.5 && k0 < 1.5 ? vec3(0.14, 0.13, 0.12) : vec3(0.075, 0.072, 0.066);
+    vec3 fAvg = vFrame.a > 0.5 ? vFrame.rgb : vec3(0.70, 0.67, 0.60);
+    vec4 band = vec4(mix(fAvg, mix(farIn, fgRefl, fgFres), 0.8), inBand * cover);
+    det = mix(det, band, fgFarW);
+    fgGlass *= 1.0 - fgFarW;
+    fgGlassEmit *= 1.0 - fgFarW;
+    fgReveal *= step(fgFarW, 0.5);
+  }
+#endif
 }
-float wh = fgHash(vec3(bay, fl, vMod.w));
 // gemeten kozijnkleur: lichte, kleurloze atlaspixels (kozijnen, roedes, lijsten) krijgen de kozijnkleur met hun eigen helderheid
 if (vFrame.a > 0.5) {
   float mnD = min(det.r, min(det.g, det.b)), mxD = max(det.r, max(det.g, det.b));
   float isFrame = step(0.55, mnD) * step(mxD - mnD, 0.3) * step(0.9, det.a);
   det.rgb = mix(det.rgb, vFrame.rgb * (mxD / 0.85), isFrame);
 }
+#ifndef FG_RAMEN
 det.rgb *= 1.0 + (wh - 0.5) * 0.35 * clamp(glowRG.r + glowRG.g, 0.0, 1.0); // ruiten verschillen per raam
+#endif
 diffuseColor.rgb = mix(wallCol, det.rgb, det.a);
+#ifdef FG_RAMEN
+diffuseColor.rgb = mix(diffuseColor.rgb, fgGlassCol, fgGlass);
+if (fgReveal > 0.5) diffuseColor.rgb = wallCol * fgRevealShade;
+fgNT = normalize(mix(fgNT, vec3(0.0, 0.0, 1.0), clamp(max(det.a, fgReveal), 0.0, 1.0))); // kozijnen, glas en dagkant zonder steenreliëf
+#endif
 // schuurdeur (blinde farm-wand met vMod.y = 1): midden vLay.w, breedte vBays.x, hoogte vBays.y; dubbele deur met planken, schoor en lijst
 if (gType > 6.5 && vMod.y > 0.5) {
   float dw = vBays.x, dh = vBays.y;
@@ -563,20 +760,43 @@ float wGate = windowGate(uHour, vMod.w / 255.0, wh, fgHash(vec3(bay + 13.0, fl, 
 float shopLit = vOpen > 0.5 ? mix(${CLOSED_GLOW.toFixed(2)}, ${OPEN_GLOW.toFixed(2)}, texture2D(uShopOpen, vec2((vOpen + 0.5) / ${SHOP_SLOTS}.0, 0.5)).r) : wGate;
 // woonramen elk een eigen lichtkleur (windowTint), winkelpuien blijven warm
 vec3 fgGlow = glowRG.r * step(fgHash(vec3(bay + 7.0, fl, vMod.w)), 0.3) * windowTint(fgHash(vec3(bay + 41.0, fl, vMod.w + 9.0))) * wGate + glowRG.g * 0.7 * shopLit;
+#ifdef FG_RAMEN
+fgGlow *= fgRoomLit; // de kamer/etalage achter het glas tekent mee in het nachtlicht (gordijnen lichter, diepte donkerder)
+#endif
 `;
 
+/** Normaal uit fsWall (muurvlak-ruimte) naar view space; na normal_fragment_maps (Lambert kent geen eigen tangent). */
+const FRAG_NORMAL = `#include <normal_fragment_maps>
+#ifdef FG_RAMEN
+{
+  vec3 fgTV = normalize((viewMatrix * vec4(fgT, 0.0)).xyz);
+  vec3 fgBV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  normal = normalize(normal * fgNT.z + fgTV * fgNT.x + fgBV * fgNT.y);
+}
+#endif`;
+
 let mats = null;
+/** Raamtabellen per stijl (uit de kleuratlas), ook voor tests/debug: window.__ramen. */
+export const windowTables = new Map();
 /** Lazy (canvas): één materiaal per stijl, volgorde = STYLES. */
 export function getFacadeMaterials() {
   if (mats) return mats;
   const brick = { brickRed: wallPhoto('brickRed', BRICK_GREY), brickBrown: wallPhoto('brickBrown', BRICK_GREY) };
   const plaster = wallPhoto('plaster', PLASTER_GREY);
+  const normals = RAMEN ? { brickRed: wallNormal('brickRed'), brickBrown: wallNormal('brickBrown'), plaster: wallNormal('plaster') } : null;
   mats = STYLES.map((style) => {
-    const atlas = canvasTexture(drawAtlas(style, 'color'));
+    const records = [];
+    const atlas = canvasTexture(drawAtlas(style, 'color', records));
     const glow = canvasTexture(drawAtlas(style, 'glow'), false);
+    const table = packWindowTable(records, COLS * ROWS);
+    windowTables.set(style, table);
     const b = brick[SPEC[style].photo];
+    const cellsV = Array.from({ length: COLS * ROWS }, (_, i) => new THREE.Vector2(table.cells[i * 2], table.cells[i * 2 + 1]));
+    const winsV = Array.from({ length: MAX_WINDOWS }, (_, i) => new THREE.Vector4(...table.wins.subarray(i * 4, i * 4 + 4)));
     const uniforms = {
       uAtlas: { value: atlas }, uGlow: { value: glow }, uBrick: { value: b.tex }, uPlaster: { value: plaster.tex },
+      uBrickN: { value: normals?.[SPEC[style].photo] ?? null }, uPlasterN: { value: normals?.plaster ?? null },
+      uWinCells: { value: cellsV }, uWins: { value: winsV },
       uPhotoSize: { value: new THREE.Vector2(b.size, plaster.size) }, uCornH: { value: CORNICE_HEIGHT[style] },
       uAtticH: { value: ATTIC_H }, uHour: WINDOW_UNIFORMS.uHour, ...SHOP_UNIFORMS, uVariant: { value: SPEC[style].variant }, uFloorH: { value: floorHeight(style) },
     };
@@ -586,13 +806,14 @@ export function getFacadeMaterials() {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>${VERT_DECL}`)
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall; vLay = aLay; vMod = aMod; vBays = aBays; vFrame = vec4(pow(aFrame.rgb, vec3(2.2)), aFrame.a); vOpen = aOpen;');
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}${FRAG_DECL}`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>${VERT_MAIN}`);
+      shader.fragmentShader = (RAMEN ? '#define FG_RAMEN\n' : '') + shader.fragmentShader
+        .replace('#include <common>', `#include <common>${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}${FRAG_DECL}${RAMEN ? FACADE_SHADER_GLSL : ''}`)
         .replace('#include <color_fragment>', FRAG_COLOR)
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= fgGlow;');
+        .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance *= fgGlow;${RAMEN ? '\ntotalEmissiveRadiance += fgGlassEmit;' : ''}`);
     };
-    m.customProgramCacheKey = () => 'gevelgenerator-v7';
+    m.customProgramCacheKey = () => `gevelgenerator-v8-${RAMEN ? 'ramen' : 'oud'}`;
     registerLitMaterial(m);
     return m;
   });
@@ -635,6 +856,8 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
     const fHex = frameHex(bld.ps) ?? farm?.frame ?? null;
     const frame = fHex ? [parseInt(fHex.slice(1, 3), 16), parseInt(fHex.slice(3, 5), 16), parseInt(fHex.slice(5, 7), 16), 255] : [0, 0, 0, 0];
     const flags = plaster | (cls.load ? 2 : 0) | (scaleCode(bld.ps) << 2) | (farm?.role === 'loods' ? 16 : 0);
+    const mat = wallMaterialCode(facadeOf(bld), bld.ps, bld.material); // muurmateriaal (lib/facadeShader.js)
+    const wMask = inner ? 0 : windowMaskOf(bld); // 3D-gevel (gevel3d): geen shaderramen op de straatgevel
     const doors = farm?.doorHex && !inner ? barnDoors(bld.id, farm.role, planes) : null; // schuurdeuren (alleen op gevels, shader tekent ze)
     const doorRgba = farm?.doorHex ? [parseInt(farm.doorHex.slice(1, 3), 16), parseInt(farm.doorHex.slice(3, 5), 16), parseInt(farm.doorHex.slice(5, 7), 16), 255] : null;
     const lays = planes.map((pl, pi) => {
@@ -644,7 +867,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
       else if (g >= 0 && streets && facesStreet(streets, pl.mid, [pl.nx, pl.nz])) gType = bld.sr?.hoek === 'voor' && !onFront(pl) ? G_SIDE : g;
       else gType = G_SIDE;
       const street = g >= 0 && gType === g && onFront(pl); // spec-assen/-lagen alleen op de straatgevel (hoekpanden: niet de zijgevel)
-      const L = { gType, ...layoutPlane(pl, { style: cls.style, gType: gType < 6 ? gType : 0, id: bld.id, bayW: ph.bayW, floorH: ph.floorH, bays: street ? sl.bays : null, floors: street ? sl.floors : null }) };
+      const L = { gType, open: encodeOpen(open, mat, wMask && onFront(pl) ? wMask : 0), ...layoutPlane(pl, { style: cls.style, gType: gType < 6 ? gType : 0, id: bld.id, bayW: ph.bayW, floorH: ph.floorH, bays: street ? sl.bays : null, floors: street ? sl.floors : null }) };
       const door = gType === G_BLANK && !inner ? doors?.[pi] : null;
       if (gType === G_BLANK) L.doorBay = 0; // doorBay heeft op blinde vlakken geen betekenis; 1 = er zit een schuurdeur in
       if (door) { L.doorBay = 1; L.bayW = door.c; L.nBays = door.w; L.shift = door.h; L.door = true; }
@@ -657,11 +880,11 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
       const p = tri[i], pl = planes[p], L = lays[p];
       for (let k = 0; k < 3; k++) {
         const v = off / 3 + i * 3 + k, o = i * 9 + k * 3;
-        if (p < 0) { aMod[v * 4] = G_BLANK; continue; }
+        if (p < 0) { aMod[v * 4] = G_BLANK; aMod[v * 4 + 2] = flags; aOpen[v] = encodeOpen(open, mat, 0); continue; }
         aWall[v * 2] = t[o] * pl.dx + t[o + 2] * pl.dz - pl.u0;
         aWall[v * 2 + 1] = t[o + 1];
         aLay[v * 4] = L.gH; aLay[v * 4 + 1] = L.fH; aLay[v * 4 + 2] = pl.eave; aLay[v * 4 + 3] = L.bayW;
-        aMod[v * 4] = L.gType; aMod[v * 4 + 1] = L.doorBay; aMod[v * 4 + 2] = p === g3Plane ? flags | GEVEL3D_FLAG : flags; aMod[v * 4 + 3] = seed; aOpen[v] = open;
+        aMod[v * 4] = L.gType; aMod[v * 4 + 1] = L.doorBay; aMod[v * 4 + 2] = p === g3Plane ? flags | GEVEL3D_FLAG : flags; aMod[v * 4 + 3] = seed; aOpen[v] = L.open;
         aFrame.set(L.door ? doorRgba : frame, v * 4);
         aBays[v * 2] = L.nBays; aBays[v * 2 + 1] = L.shift;
       }
