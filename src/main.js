@@ -25,6 +25,8 @@ import { createGuard, guardedLoop } from './lib/guard.js';
 import { createFramePerf, createGpuTimer } from './lib/framePerf.js';
 import { fastBatchedCull } from './batchedCull.js';
 import { skipInShadowPass, SHADOW_PASS_SKIP } from './shadowPass.js';
+import { installShadowCache } from './shadowCache.js';
+import { shadowCacheEnabled } from './lib/shadowCache.js';
 import { installCellCull, propCullEnabled } from './cellCull.js';
 import { fpsOpt } from './lib/fpsOpt.js';
 import { formatClock, pedestrianDensity, trafficDensity, bikeDensity, busDensity, parseClock } from './lib/dayclock.js';
@@ -283,6 +285,9 @@ async function main() {
   scene.add(sun, sun.target);
   setupDepth(renderer, sun);
   const SUN_OFFSET = sun.userData.offset = sun.position.clone(); // daycycle past dit aan
+  // schaduwcache (src/shadowCache.js): statische kaart alleen hertekenen als nodig + kleine kaart voor bewegende werpers; ?shadowcache=0 = uit
+  const shadowCache = shadowCacheEnabled() ? installShadowCache(renderer, scene, sun) : null;
+  if (shadowCache) globalThis.__shadowcache = Object.assign(shadowCache.stats, { invalidate: shadowCache.invalidate });
   const SNAP = 2;
   // Shaders voorcompileren terwijl de stad nog gebouwd wordt: renderer.compile maakt de programma's aan zonder op de
   // GPU te wachten (de driver compileert parallel), zodat het eerste frame niet op de compilatie blokkeert. De
@@ -314,7 +319,7 @@ async function main() {
   const stoepborden = buildStoepborden({ city }); props.group.add(stoepborden.group); collisionPolygons.push(...stoepborden.collisionPolygons); // stoepborden (src/stoepbord.js): A-bord op de stoep vóór winkel/horeca, alleen als de zaak open is; frame/posters op de gedeelde reclame-atlas
   const raamposters = buildRaamposters({ city }); props.group.add(raamposters.group); // winkelraamposters (src/raamposter.js): poster in de etalageruit, ~1 op 3 winkel/horeca; posters op de gedeelde reclame-atlas
   const lposters = buildLantaarnposters(props.lampSites ?? []); props.group.add(lposters.group); if (props.lamps) { props.lamps.onBreak = lposters.breakLamp; props.lamps.onReset = lposters.reset; } // lantaarnposters (src/lantaarnposter.js, frame +1 draw call; posters op de gedeelde reclame-atlas); volgen de lantaarn-LOD en omrijden
-  props.trees?.bake(renderer)?.then((t) => { if (!t) showFault('boom-impostors (verre bomen blijven echt)'); }); // boom-impostors: 8 aanzichten per model in één atlas (treeImpostor.js)
+  props.trees?.bake(renderer)?.then((t) => { if (!t) showFault('boom-impostors (verre bomen blijven echt)'); shadowCache?.invalidate('impostors'); }); // boom-impostors: 8 aanzichten per model in één atlas (treeImpostor.js)
   lt('treeImpostors');
   collisionPolygons.push(...props.collisionPolygons);
   const graffiti = buildGraffiti(city, positions, await graffitiP); scene.add(graffiti.group); collisionPolygons.push(...graffiti.collisionPolygons);
@@ -369,6 +374,7 @@ async function main() {
   const roadDetailsGroup = buildRoadDetails(city).group; scene.add(roadDetailsGroup);
   lt('roadDetails');
   const parked = buildParkedCars(city, collisionPolygons, createCarMesh, carriagewayTest(baseY)); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
+  if (shadowCache) for (const k of ['remove', 'add']) { const f = parked[k]; parked[k] = (...a) => { shadowCache.invalidate('geparkeerd'); return f(...a); }; } // instance weg/erbij: statische schaduw opnieuw
   lt('parked');
   // Brugopritten (terrain.js): statische grondobjecten op het hoogteveld leggen, grondlap over de opritten (+1 draw call).
   // Wat al op surfaceY/footprintY staat (verkeer, voetgangers, geparkeerde auto's, terrassen) loopt vanzelf mee.
@@ -406,11 +412,11 @@ async function main() {
   const grid = createGrid(collisionPolygons, 50);
   lt('grid');
   peds.setGrid(grid);
-  const police = createPoliceSystem(city, grid); scene.add(police.group);
+  const police = createPoliceSystem(city, grid); scene.add(police.group); shadowCache?.addDynamic(police.group);
   lt('police');
   const wrongWay = createWrongWayWatch(city.roads);
   const pedZone = createPedZoneWatch(city.roads);
-  const horse = createHorse(city, { police }); scene.add(horse.group); // Haflinger in de Kerkstraat (Hoogkerk); botst via police.nearbyRects
+  const horse = createHorse(city, { police }); scene.add(horse.group); shadowCache?.addDynamic(horse.group); // Haflinger in de Kerkstraat (Hoogkerk); botst via police.nearbyRects
   { // obstakels: verkeer remt voor paard en bierfiets, voetgangers lopen om terrassen, bierfiets en paard heen (lib/obstacles.js)
     const bikeCircles = students.beerbikes.flatMap((b) => rectCircles(b.x, b.z, b.heading, b.len, b.wid));
     const hs = horse.sim?.state, horseCircles = () => (hs ? rectCircles(hs.x + Math.sin(hs.heading) * HORSE.rectForward, hs.z - Math.cos(hs.heading) * HORSE.rectForward, hs.heading, HORSE.length, HORSE.width) : []);
@@ -438,9 +444,9 @@ async function main() {
   const car = createCar(spawn);
   car.tuning = tuning;
   const carMesh = createSwappableCarMesh(carKind);
-  scene.add(carMesh.group);
+  scene.add(carMesh.group); shadowCache?.addDynamic(carMesh.group);
   const onFoot = createOnFootSystem({ car, grid, carMesh });
-  scene.add(onFoot.group);
+  scene.add(onFoot.group); shadowCache?.addDynamic(onFoot.group);
   lt('car+onFoot');
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
   const sky = createSky(scene, renderer, skyEnv); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials(), searchWithDate);
@@ -450,7 +456,7 @@ async function main() {
     const sched = await trainsP;
     if (sched) {
       trains = createTrains(city, sched, { rate: parseClock(searchWithDate).hoursPerSecond * 60 || 1 });
-      scene.add(trains.group);
+      scene.add(trains.group); shadowCache?.addDynamic(trains.group);
       const setTrainDay = (date) => trains.setDayTypes(dayTypeOf(date), dayTypeOf(addDays(date, -1)));
       setTrainDay(day.date);
       day.onDayChange(setTrainDay); // na middernacht: dagtype van vandaag, nachtritten uit het schema van gisteren
@@ -812,15 +818,18 @@ async function main() {
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
     safe('pollen', () => tufts?.update(camera.position.x, camera.position.z));
-    // Schaduwcamera op een 2 m-raster rond de auto: randen kruipen niet
+    // Schaduwcamera rond de auto: met de cache springt het doel per ~20 m (src/shadowCache.js), anders een 2 m-raster
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
-    const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;
-    sun.target.position.set(sx, 0, sz);
-    sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
-    sun.target.updateMatrixWorld();
+    if (!shadowCache) {
+      const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;
+      sun.target.position.set(sx, 0, sz);
+      sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
+      sun.target.updateMatrixWorld();
+    }
     safe('bomen', () => props.trees?.update(camera.position, now / 1000)); // boom-LOD (vertakt < 120 m) + wind
     safe('verkeer-mesh', () => trafficMeshes.update(acc / FIXED_DT, now / 1000, fpsOpt() ? camera.position : null, camera)); // na de camera-update: culling per instance met de camerastand van dit frame (lib/trafficCull.js, ?trafficcull=0 = uit)
     safe('mensen', () => getPeople().update(camera, acc / FIXED_DT, now)); // voetgangers + fietsers (VAT-figuren, LOD op cameraafstand)
+    if (shadowCache) safe('schaduwcache', () => shadowCache.update(fx, fz)); // na alle mesh-updates: wijzigingen in de stad nog dit frame in de kaart
     gpuTimer?.begin();
     if (perf) perf.time('render', () => renderer.render(scene, camera)); else renderer.render(scene, camera);
     gpuTimer?.end(); gpuTimer?.poll();

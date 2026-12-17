@@ -96,7 +96,7 @@ const APPLY_STEP = 0.004; // speluren; pas stand opnieuw toe bij zoveel tijdsver
 function applySunShadow(sun, light, biasSign) {
   const sh = sun.shadow;
   if (!sh?.camera) return;
-  const f = shadowFrustum(light.elev, Math.hypot(...light.offset), sh.mapSize?.x ?? 2048);
+  const f = shadowFrustum(light.elev, Math.hypot(...light.offset), sh.mapSize?.x ?? 2048, sun.userData?.groundR); // groundR: schaduwcache (src/shadowCache.js)
   const cam = sh.camera;
   cam.left = f.left; cam.right = f.right; cam.top = f.top; cam.bottom = f.bottom;
   cam.near = f.near; cam.far = f.far;
