@@ -1,0 +1,2114 @@
+{
+ "v": 1,
+ "straat": "Oosterstraat",
+ "bron": "BAG/OSM/RCE + Mapillary (CC BY-SA 4.0) en Wikimedia Commons: alleen afgeleide feiten",
+ "panden": {
+  "0014100010906603": {
+   "adres": "Oosterstraat 1b, 1c, 1d, 1e, 3",
+   "materiaal": "pleister",
+   "kleur": "#d8cdb4",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 4,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "puibekleding": {
+    "kleur": "#5a3320",
+    "materiaal": "hout"
+   },
+   "reclame": {
+    "tekst": "Gustatio",
+    "kind": "restaurant"
+   },
+   "maten": {
+    "breedte": 6.3,
+    "goot": 14.6,
+    "bron": "BAG"
+   },
+   "details": [
+    "hoekpand bij de Grote Markt: crème gepleisterde gevel op donkerbruine houten pui met lantaarn en terras"
+   ],
+   "bronnen": [
+    "mapillary:478739549870101",
+    "mapillary:3143712649102906",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010916216": {
+   "adres": "Oosterstraat 5",
+   "materiaal": "pleister",
+   "kleur": "#e6e0d2",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 4,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "puibekleding": {
+    "kleur": "#c8281e",
+    "materiaal": "hout"
+   },
+   "reclame": {
+    "tekst": "Hasret",
+    "bg": "#c8281e",
+    "fg": "#ffffff",
+    "vorm": "plat",
+    "kind": "fast_food"
+   },
+   "maten": {
+    "breedte": 5.2,
+    "goot": 14,
+    "bron": "BAG"
+   },
+   "details": [
+    "wit gepleisterd pand met rode pui en rood uithangbord Hasret"
+   ],
+   "bronnen": [
+    "mapillary:4194744620594616",
+    "mapillary:2809950975999914",
+    "mapillary:759835874691973",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010904126": {
+   "adres": "Oosterstraat 7, 7a",
+   "materiaal": "pleister",
+   "kleur": "#e3dcc8",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 4,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "puibekleding": {
+    "kleur": "#8a8d92",
+    "materiaal": "aluminium"
+   },
+   "reclame": {
+    "tekst": "King Döner 050",
+    "bg": "#2a4f8a",
+    "fg": "#ffffff",
+    "vorm": "plat",
+    "kind": "fast_food"
+   },
+   "maten": {
+    "breedte": 5.8,
+    "goot": 12.2,
+    "bron": "BAG"
+   },
+   "details": [
+    "crème pand met grijs rolluik en blauw bord King Döner 050"
+   ],
+   "bronnen": [
+    "mapillary:759835874691973",
+    "mapillary:4219941271396856",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010934706": {
+   "adres": "Poelestraat 1, 3a; Oosterstraat 2",
+   "materiaal": "baksteen",
+   "kleur": "#5b3328",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 4,
+   "assen": 5,
+   "pui": "modern",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Pearle",
+    "bg": "#19a08c",
+    "fg": "#ffffff",
+    "vorm": "plat",
+    "kind": "optician"
+   },
+   "maten": {
+    "breedte": 17.2,
+    "goot": 13.4,
+    "bron": "BAG"
+   },
+   "voorzijde": "Oosterstraat",
+   "hoek": "voor",
+   "details": [
+    "hoek Poelestraat; donkerrode baksteen met witte spitsboognissen op de eerste verdieping; Pearle-bord turquoise"
+   ],
+   "bronnen": [
+    "mapillary:478739549870101",
+    "mapillary:4194744620594616",
+    "mapillary:2809950975999914",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010920604": {
+   "adres": "Oosterstraat 6",
+   "materiaal": "baksteen",
+   "kleur": "#6a3b2e",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Optiek Magnifiek",
+    "kind": "optician"
+   },
+   "maten": {
+    "breedte": 6,
+    "goot": 10.4,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM Optiek Magnifiek"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010944499": {
+   "adres": "Oosterstraat 8",
+   "materiaal": "baksteen",
+   "kleur": "#744235",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Hartendief",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 8.3,
+    "goot": 9.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM Hartendief"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010944565": {
+   "adres": "Oosterstraat 9, 9b, 11, 11a",
+   "materiaal": "pleister",
+   "kleur": "#e8e2d2",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "horeca",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Kuro by Konbu",
+    "kind": "restaurant"
+   },
+   "maten": {
+    "breedte": 9.4,
+    "goot": 11.1,
+    "bron": "BAG"
+   },
+   "details": [
+    "witgepleisterde voorgevel onder rechte kroonlijst (RCE 18600), deuromlijsting met pilasters op bladconsoles"
+   ],
+   "bronnen": [
+    "mapillary:792928648032168",
+    "mapillary:135760938598251",
+    "rce:18600",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "lagen",
+    "assen",
+    "pui",
+    "reclame"
+   ]
+  },
+  "0014100010944500": {
+   "adres": "Oosterstraat 10, 10a",
+   "materiaal": "baksteen",
+   "kleur": "#7d4032",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Konbu Streetfood",
+    "kind": "fast_food"
+   },
+   "maten": {
+    "breedte": 5.9,
+    "goot": 9,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM Konbu Streetfood"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010958770": {
+   "adres": "Oosterstraat 7-aa, 13, 13a, 15",
+   "materiaal": "baksteen",
+   "kleur": "#5a3a30",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 4,
+   "assen": 5,
+   "pui": "etalage",
+   "top": "lijst",
+   "puivorm": "portiek",
+   "portiek": {
+    "pos": "links",
+    "breedte": 2.8,
+    "diepte": 0.5,
+    "kleur": "#8f8a80"
+   },
+   "reclame": {
+    "tekst": "pipoos",
+    "bg": "#d6232a",
+    "fg": "#ffffff",
+    "vorm": "plat",
+    "kind": "craft"
+   },
+   "maten": {
+    "breedte": 16.5,
+    "goot": 14.4,
+    "bron": "BAG"
+   },
+   "details": [
+    "donkerbruine baksteen met natuurstenen rondboogportaal (links), pipoos-bord rood",
+    "gevelvlag Oost"
+   ],
+   "bronnen": [
+    "mapillary:297029758568514",
+    "mapillary:138645304970788",
+    "mapillary:959634324781868",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "portiek"
+   ]
+  },
+  "0014100010958771": {
+   "adres": "Oosterstraat 12, 12-1, 12a, 12b",
+   "materiaal": "baksteen",
+   "kleur": "#6a3b2e",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Vintage Island",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 7,
+    "goot": 9.1,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM Vintage Island"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010951590": {
+   "adres": "Oosterstraat 14, 14a",
+   "materiaal": "baksteen",
+   "kleur": "#62372b",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 2,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "The Smooth Brothers",
+    "kind": "cafe"
+   },
+   "maten": {
+    "breedte": 4.8,
+    "goot": 7.3,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM The Smooth Brothers"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010920593": {
+   "adres": "Oosterstraat 16, 16a",
+   "materiaal": "baksteen",
+   "kleur": "#744235",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 2,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Oddity",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 5.2,
+    "goot": 6.3,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM Oddity"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010913537": {
+   "adres": "Oosterstraat 17",
+   "materiaal": "baksteen",
+   "kleur": "#62372b",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 5.9,
+    "goot": 11.6,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010906602": {
+   "adres": "Oosterstraat 18, 18a",
+   "materiaal": "pleister",
+   "kleur": "#e6d9a8",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Kinki",
+    "kind": "hairdresser"
+   },
+   "maten": {
+    "breedte": 5.2,
+    "goot": 8.5,
+    "bron": "BAG"
+   },
+   "details": [
+    "crème-gele gevel met grote etalageruit; gemeentelijk monument"
+   ],
+   "bronnen": [
+    "mapillary:568098894158455",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010938879": {
+   "adres": "Oosterstraat 19, 19a-1, 19a-10, 19a-11, 19a-12, 19a-13, 19a-14, 19a-15, 19a-16, 19a-17, 19a-18, 19a-19, 19a-2, 19a-20, 19a-21, 19a-22, 19a-3, 19a-4, 19a-5, 19a-6, 19a-7, 19a-8, 19a-9",
+   "materiaal": "pleister",
+   "kleur": "#b8b4ac",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "modern",
+   "top": "orn",
+   "reclame": {
+    "tekst": "Mamamini Kledingboetiek",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 5.8,
+    "goot": 14,
+    "bron": "BAG"
+   },
+   "details": [
+    "Art Nouveau 1906 (Van Elmpt): brede getoogde eerste verdieping tussen hardstenen halfzuilen, witte verblendsteen tweede laag, geveltop met tympaan (RCE 485994)"
+   ],
+   "bronnen": [
+    "mapillary:1211918059262139",
+    "mapillary:2910618739221921",
+    "rce:485994",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "assen",
+    "pui",
+    "reclame"
+   ]
+  },
+  "0014100010937322": {
+   "adres": "Oosterstraat 20, 20a",
+   "materiaal": "baksteen",
+   "kleur": "#7c4332",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "modern",
+   "top": "lijst",
+   "puibekleding": {
+    "kleur": "#1c1c1e",
+    "materiaal": "aluminium"
+   },
+   "reclame": {
+    "tekst": "Tijdloos",
+    "kind": "beauty"
+   },
+   "maten": {
+    "breedte": 5.5,
+    "goot": 10.1,
+    "bron": "BAG"
+   },
+   "details": [
+    "rode baksteen boven zwarte pui"
+   ],
+   "bronnen": [
+    "mapillary:1206687656449815",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "reclame",
+    "puibekleding"
+   ]
+  },
+  "0014100010958772": {
+   "adres": "Oosterstraat 21, 21a",
+   "materiaal": "baksteen",
+   "kleur": "#6a3b2e",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 4.6,
+    "goot": 9.6,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010913546": {
+   "adres": "Oosterstraat 22",
+   "materiaal": "pleister",
+   "kleur": "#e0d8c6",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "'t Oortje",
+    "kind": "jewelry"
+   },
+   "maten": {
+    "breedte": 5.9,
+    "goot": 11.3,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM 't Oortje"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010927718": {
+   "adres": "Oosterstraat 23, 23a, 23b, 23c, 23d, 23e",
+   "materiaal": "baksteen",
+   "kleur": "#8a3f32",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "puivorm": "portiek",
+   "puibekleding": {
+    "kleur": "#6a4a2a",
+    "materiaal": "hout"
+   },
+   "reclame": {
+    "tekst": "Mary Jane",
+    "kind": "shoes"
+   },
+   "maten": {
+    "breedte": 4.6,
+    "goot": 12,
+    "bron": "BAG"
+   },
+   "details": [
+    "rode baksteen lijstgevel c.1860, houten kroonlijst, zwarte golfpan; art-deco pui 1928 met teak omlijsting, zwart marmeren plint en diep portiek (RCE 486002)"
+   ],
+   "bronnen": [
+    "mapillary:1014595959074552",
+    "rce:486002",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "lagen",
+    "assen",
+    "reclame",
+    "puivorm"
+   ]
+  },
+  "0014100010932315": {
+   "adres": "Oosterstraat 25, 25a",
+   "materiaal": "pleister",
+   "kleur": "#e4dfd2",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 4,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Appel & Ei",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 6.5,
+    "goot": 12.7,
+    "bron": "BAG"
+   },
+   "details": [
+    "wit pand met grote glazen pui"
+   ],
+   "bronnen": [
+    "mapillary:910490856184381",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010937320": {
+   "adres": "Oosterstraat 24, 24-1, 24a, 24b, 24c, 24d, 24e, 24f, 24g, 24h, 24k, 24m, 24n",
+   "materiaal": "baksteen",
+   "kleur": "#7d4032",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 4,
+   "assen": 5,
+   "pui": "horeca",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Het zusje van André Dokter",
+    "kind": "restaurant"
+   },
+   "maten": {
+    "breedte": 11.4,
+    "goot": 14.1,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM Het zusje van André Dokter"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100022189679": {
+   "adres": "Oosterstraat 26, 26a, 26b, 26c; Poelestraat 35-12",
+   "materiaal": "baksteen",
+   "kleur": "#744235",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "KokoToko",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 5.4,
+    "goot": 8.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM KokoToko"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010955994": {
+   "adres": "Oosterstraat 27, 27-1, 27a, 27b, 27c",
+   "materiaal": "baksteen",
+   "kleur": "#7d3f30",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "puibekleding": {
+    "kleur": "#e8dcb8",
+    "materiaal": "hout"
+   },
+   "reclame": {
+    "tekst": "Betties",
+    "bg": "#1a1a1a",
+    "fg": "#ffffff",
+    "vorm": "plat",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 9.2,
+    "goot": 11.5,
+    "bron": "BAG"
+   },
+   "details": [
+    "vier traveeën, kroonlijst met rococo-consoles (RCE 18601), crème houten pui met veel ruitjes"
+   ],
+   "bronnen": [
+    "mapillary:856263712502049",
+    "mapillary:2628814510748928",
+    "rce:18601",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010930328": {
+   "adres": "Oosterstraat 28, 28a",
+   "materiaal": "baksteen",
+   "kleur": "#744235",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Las Sabrozas",
+    "kind": "restaurant"
+   },
+   "maten": {
+    "breedte": 5.5,
+    "goot": 10.2,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM Las Sabrozas"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010910978": {
+   "adres": "Oosterstraat 30",
+   "materiaal": "baksteen",
+   "kleur": "#744235",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 4,
+   "pui": "horeca",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "La Cubanita",
+    "kind": "restaurant"
+   },
+   "maten": {
+    "breedte": 9,
+    "goot": 10.6,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM La Cubanita"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010923271": {
+   "adres": "Oosterstraat 29, 29a, 29b",
+   "materiaal": "baksteen",
+   "kleur": "#7d3f30",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 4,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Betties Creative Casuals",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 8.9,
+    "goot": 10.4,
+    "bron": "BAG"
+   },
+   "details": [
+    "RCE 18601/18602: vier traveeën, kroonlijst met rococo-consoles"
+   ],
+   "bronnen": [
+    "mapillary:856263712502049",
+    "rce:18601",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "lagen",
+    "assen",
+    "pui",
+    "reclame"
+   ]
+  },
+  "0014100010913533": {
+   "adres": "Oosterstraat 33",
+   "materiaal": "baksteen",
+   "kleur": "#6a3a2e",
+   "kozijn": "#c8a040",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "woon",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "PJ's Hostel & Kitchen"
+   },
+   "maten": {
+    "breedte": 8.1,
+    "goot": 11.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "donkere baksteen met okergele kozijnen, kroonlijst met consoles Lodewijk XV (RCE 18603), stoep met balies"
+   ],
+   "bronnen": [
+    "mapillary:765809774122494",
+    "mapillary:521851002317622",
+    "mapillary:2982094968781814",
+    "rce:18603",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "lagen",
+    "assen",
+    "pui",
+    "reclame"
+   ]
+  },
+  "0014100010904368": {
+   "adres": "Oosterstraat 35, 35a",
+   "materiaal": "baksteen",
+   "kleur": "#6e4636",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "erker": {
+    "laag": 1,
+    "pos": "midden",
+    "breedte": 3.6,
+    "diepte": 0.6,
+    "kleur": "#26282b"
+   },
+   "reclame": {
+    "tekst": "ViVi Atelier",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 5.6,
+    "goot": 12.6,
+    "bron": "BAG"
+   },
+   "details": [
+    "wit-zwarte pui met zwart beklede uitbouw boven de etalage"
+   ],
+   "bronnen": [
+    "mapillary:155347196543878",
+    "mapillary:2982094968781814",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "reclame",
+    "erker"
+   ]
+  },
+  "0014100010946665": {
+   "adres": "Oosterstraat 36c, 36e, 38",
+   "materiaal": "pleister",
+   "kleur": "#e0d8c6",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Vrind",
+    "kind": "optician"
+   },
+   "maten": {
+    "breedte": 6.8,
+    "goot": 9.6,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM Vrind"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010932589": {
+   "adres": "Oosterstraat 37, 37a",
+   "materiaal": "baksteen",
+   "kleur": "#6a3a2e",
+   "kozijn": "wit",
+   "stijl": "S06",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Vegter's Eierballen"
+   },
+   "maten": {
+    "breedte": 5,
+    "goot": 10.3,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM Vegter's Eierballen"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010946666": {
+   "adres": "Oosterstraat 40, 40a",
+   "materiaal": "baksteen",
+   "kleur": "#62372b",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 2,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Olijfboom Greek Canteen",
+    "kind": "restaurant"
+   },
+   "maten": {
+    "breedte": 5.2,
+    "goot": 8.5,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM Olijfboom Greek Canteen"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010953817": {
+   "adres": "Oosterstraat 39, 39a, 39b, 39c, 39d",
+   "materiaal": "baksteen",
+   "kleur": "#5a3430",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "luifel": {
+    "kleur": "#1c1c1e",
+    "type": "luifel"
+   },
+   "puibekleding": {
+    "kleur": "#1c1c1e",
+    "materiaal": "hout"
+   },
+   "reclame": {
+    "tekst": "Vive la Vie",
+    "bg": "#111111",
+    "fg": "#f0e6d0",
+    "vorm": "plat",
+    "kind": "restaurant"
+   },
+   "maten": {
+    "breedte": 5.8,
+    "goot": 10.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "zwarte houten pui met zwart schermluifeltje, donkere baksteen erboven"
+   ],
+   "bronnen": [
+    "mapillary:948787330350098",
+    "mapillary:473534920614461",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010918292": {
+   "adres": "Oosterstraat 42",
+   "materiaal": "baksteen",
+   "kleur": "#6a3b2e",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "O'42",
+    "kind": "furniture"
+   },
+   "maten": {
+    "breedte": 6.5,
+    "goot": 14.3,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG, OSM O'42"
+   ],
+   "bronnen": [
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010953818": {
+   "adres": "Oosterstraat 41, 41a, 41b; Gelkingestraat 46f, 46g, 46h",
+   "materiaal": "pleister",
+   "kleur": "#3a3c40",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 2,
+   "assen": 3,
+   "pui": "modern",
+   "top": "lijst",
+   "puibekleding": {
+    "kleur": "#e8c020",
+    "materiaal": "aluminium"
+   },
+   "reclame": {
+    "tekst": "ReShare Store",
+    "bg": "#3a3c40",
+    "fg": "#f5f5f0",
+    "vorm": "plat",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 7.4,
+    "goot": 6.4,
+    "bron": "BAG"
+   },
+   "voorzijde": "Oosterstraat",
+   "hoek": "voor",
+   "details": [
+    "hoek Gelkingestraat; donkergrijs laag pand met gele boogomlijsting rond de ingang"
+   ],
+   "bronnen": [
+    "mapillary:3949068235179430",
+    "mapillary:536804857482224",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010953685": {
+   "adres": "Oosterstraat 44",
+   "materiaal": "baksteen",
+   "kleur": "#7a3a2c",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "woon",
+   "top": "lijst",
+   "puivorm": "portiek",
+   "portiek": {
+    "pos": "midden",
+    "breedte": 2.2,
+    "diepte": 0.9,
+    "kleur": "#7a746a"
+   },
+   "reclame": {
+    "tekst": "Vera",
+    "bg": "#1d5fb4",
+    "fg": "#ffffff",
+    "vorm": "uithang",
+    "kind": "music_venue"
+   },
+   "maten": {
+    "breedte": 10.2,
+    "goot": 10.4,
+    "bron": "BAG"
+   },
+   "details": [
+    "drie traveeën met bordes en ingangsomlijsting (RCE 18608), zwart smeedijzeren hek; rond blauw uithangbord Vera"
+   ],
+   "bronnen": [
+    "mapillary:1218050865318119",
+    "mapillary:259703189271032",
+    "rce:18608",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "portiek"
+   ]
+  },
+  "0014100010918410": {
+   "adres": "Oosterstraat 43, 43a",
+   "materiaal": "baksteen",
+   "kleur": "#7a4636",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "kantoor",
+   "top": "lijst",
+   "puibekleding": {
+    "kleur": "#1a1a1a",
+    "materiaal": "aluminium"
+   },
+   "reclame": {
+    "tekst": "MF Horeca",
+    "bg": "#1a1a1a",
+    "fg": "#d52b2b",
+    "vorm": "plat"
+   },
+   "maten": {
+    "breedte": 7.2,
+    "goot": 9.6,
+    "bron": "BAG"
+   },
+   "details": [
+    "zwarte pui met rood MF-schild, rode baksteen erboven"
+   ],
+   "bronnen": [
+    "mapillary:1123837948095709",
+    "mapillary:5606650516075751",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010918411": {
+   "adres": "Oosterstraat 45, 45a, 45b",
+   "materiaal": "baksteen",
+   "kleur": "#62372b",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "lijst",
+   "maten": {
+    "breedte": 7,
+    "goot": 12.5,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010953819": {
+   "adres": "Oosterstraat 47",
+   "materiaal": "baksteen",
+   "kleur": "#6b3b30",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Bourgondisch Broodhuys",
+    "kind": "bakery"
+   },
+   "maten": {
+    "breedte": 4.9,
+    "goot": 9.6,
+    "bron": "BAG"
+   },
+   "details": [
+    "smal rood-bruin pand met dakkapel en witte dubbele glazen deuren"
+   ],
+   "bronnen": [
+    "mapillary:503603890787285",
+    "mapillary:154207613334975",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010925014": {
+   "adres": "Oosterstraat 46, 46a, 46b, 46c, 46d, 46e, 48, 48-1, 48-2, 50, 50a, 50b, 50c, 50d, 50e",
+   "materiaal": "pleister",
+   "kleur": "#e9e6df",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 4,
+   "assen": 5,
+   "pui": "modern",
+   "top": "plat",
+   "balkon": [
+    {
+     "laag": 2,
+     "pos": "links",
+     "breedte": 3,
+     "diepte": 0.9,
+     "hek": "#222222"
+    },
+    {
+     "laag": 3,
+     "pos": "rechts",
+     "breedte": 3,
+     "diepte": 0.9,
+     "hek": "#222222"
+    }
+   ],
+   "puibekleding": {
+    "kleur": "#f6c800",
+    "materiaal": "aluminium"
+   },
+   "reclame": {
+    "tekst": "ANWB",
+    "bg": "#ffd200",
+    "fg": "#1a1a1a",
+    "vorm": "plat",
+    "kind": "outdoor"
+   },
+   "maten": {
+    "breedte": 19.3,
+    "goot": 12.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "wederopbouwblok met witte gevel, glazen erkers/balkons met zwart hek en gele winkelband"
+   ],
+   "bronnen": [
+    "mapillary:259703189271032",
+    "mapillary:503603890787285",
+    "mapillary:154207613334975",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "puibekleding",
+    "balkon"
+   ]
+  },
+  "0014100010932590": {
+   "adres": "Oosterstraat 49",
+   "materiaal": "baksteen",
+   "kleur": "#5e382c",
+   "kozijn": "wit",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": {
+    "kleur": "#7a1f2a",
+    "type": "zonnescherm"
+   },
+   "reclame": {
+    "tekst": "Scheich",
+    "bg": "#3a2218",
+    "fg": "#d8b25a",
+    "vorm": "letters",
+    "kind": "jewelry"
+   },
+   "maten": {
+    "breedte": 4.8,
+    "goot": 9.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "bruine baksteen met dakkapel, bordeauxrode luifel en gouden schrijfletters Scheich"
+   ],
+   "bronnen": [
+    "mapillary:883360812242357",
+    "mapillary:2893265410891225",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010953820": {
+   "adres": "Oosterstraat 51",
+   "materiaal": "pleister",
+   "kleur": "#ece9e0",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 2,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "hals",
+   "puibekleding": {
+    "kleur": "#2b3a2e",
+    "materiaal": "hout"
+   },
+   "reclame": {
+    "tekst": "H. Witting & Zn",
+    "bg": "#2b3a2e",
+    "fg": "#d8b25a",
+    "vorm": "letters",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 9.2,
+    "goot": 7.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "wit geschilderde halsgevel (1778, top verloren, RCE 18604), donkergroene houten pui met gouden letters en bruine deur"
+   ],
+   "bronnen": [
+    "mapillary:238556074709997",
+    "mapillary:1185058075250499",
+    "rce:18604",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen"
+   ]
+  },
+  "0014100010955993": {
+   "adres": "Oosterstraat 52, 52a, 52b, 52c, 52d",
+   "materiaal": "pleister",
+   "kleur": "#bdb7aa",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 2,
+   "assen": 4,
+   "pui": "woon",
+   "top": "lijst",
+   "maten": {
+    "breedte": 8.9,
+    "goot": 5,
+    "bron": "BAG"
+   },
+   "details": [
+    "niet op beeld gezien: geschat uit bouwjaar/BAG"
+   ],
+   "bronnen": [
+    "bag"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010944563": {
+   "adres": "Oosterstraat 53; Heresingel 22h",
+   "materiaal": "pleister",
+   "kleur": "#e0d4b0",
+   "kozijn": "#c9a24a",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 4,
+   "pui": "horeca",
+   "top": "lijst",
+   "luifel": null,
+   "reclame": {
+    "tekst": "Hotel Schimmelpenninck Huys",
+    "bg": "#2a1a14",
+    "fg": "#d8b25a",
+    "vorm": "letters",
+    "kind": "hotel"
+   },
+   "maten": {
+    "breedte": 10.6,
+    "goot": 11.6,
+    "bron": "BAG"
+   },
+   "voorzijde": "Oosterstraat",
+   "details": [
+    "crèmegele gevel met okergele lijsten en kozijnen; rood Hotel-uithangbord, terras met wijnvaten; hoek Heresingel"
+   ],
+   "bronnen": [
+    "mapillary:821740931805985",
+    "mapillary:188588079795119",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "stijl",
+    "lagen",
+    "assen",
+    "top"
+   ]
+  },
+  "0014100010912500": {
+   "adres": "Kleine Peperstraat 2, 2a, 4, 6, 8a; Oosterstraat 54",
+   "materiaal": "baksteen",
+   "kleur": "#8a4a3a",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 4,
+   "assen": 3,
+   "pui": "modern",
+   "top": "plat",
+   "reclame": {
+    "tekst": "Bien",
+    "bg": "#f2efe8",
+    "fg": "#222222",
+    "vorm": "letters",
+    "kind": "clothes"
+   },
+   "maten": {
+    "breedte": 8.5,
+    "goot": 13.4,
+    "bron": "BAG"
+   },
+   "voorzijde": "Oosterstraat",
+   "hoek": "voor",
+   "details": [
+    "hoek Kleine Peperstraat; rode baksteen wederopbouw"
+   ],
+   "bronnen": [
+    "mapillary:1403159536718728",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010916224": {
+   "adres": "Carolieweg 33, 33a, 33b, 33c",
+   "materiaal": "baksteen",
+   "kleur": "#b8563b",
+   "accent": "#f0ece0",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 4,
+   "pui": "etalage",
+   "top": "plat",
+   "reclame": {
+    "tekst": "Bagels & Beans",
+    "kind": "fast_food"
+   },
+   "maten": {
+    "breedte": 7.5,
+    "goot": 11.9,
+    "bron": "BAG"
+   },
+   "voorzijde": "Oosterstraat",
+   "hoek": "voor",
+   "details": [
+    "Art Nouveau/Sezession 1906-07 (Van Elmpt): oranje-rode verblendsteen begane grond, witte verblendsteen bovenlaag, vijf pilasters, balustrade op het plat dak (RCE 485487); op de beelden in de steigers"
+   ],
+   "bronnen": [
+    "mapillary:288076766357980",
+    "mapillary:657449581894176",
+    "rce:485487",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "lagen",
+    "assen",
+    "pui",
+    "reclame"
+   ]
+  },
+  "0014100010923335": {
+   "adres": "Oosterstraat 56, 56a",
+   "materiaal": "pleister",
+   "kleur": "#bdb7aa",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 4,
+   "assen": 5,
+   "pui": "modern",
+   "top": "plat",
+   "balkon": {
+    "laag": 2,
+    "pos": "links",
+    "breedte": 2.5,
+    "diepte": 0.9,
+    "kleur": "#b7c9a0"
+   },
+   "reclame": {
+    "tekst": "Happy Italy",
+    "bg": "#b3262c",
+    "fg": "#ffffff",
+    "vorm": "plat",
+    "kind": "restaurant"
+   },
+   "maten": {
+    "breedte": 15.1,
+    "goot": 14.8,
+    "bron": "BAG"
+   },
+   "details": [
+    "grijs-beige wederopbouwblok met balkons met lichtgroene platen"
+   ],
+   "bronnen": [
+    "mapillary:1403159536718728",
+    "mapillary:591155342287027",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "balkon"
+   ]
+  },
+  "0014100010941758": {
+   "adres": "Oosterstraat 57, 57a, 57b, 57c, 57d, 57e",
+   "materiaal": "baksteen",
+   "kleur": "#7a3f33",
+   "accent": "#e8e2d2",
+   "kozijn": "wit",
+   "stijl": "S04",
+   "lagen": 3,
+   "assen": 4,
+   "pui": "horeca",
+   "top": "lijst",
+   "puibekleding": {
+    "kleur": "#1f1f1f",
+    "materiaal": "natuursteen"
+   },
+   "reclame": {
+    "tekst": "Brownies&downieS",
+    "bg": "#2a1a14",
+    "fg": "#f3e4c0",
+    "vorm": "plat",
+    "kind": "restaurant"
+   },
+   "maten": {
+    "breedte": 9.6,
+    "goot": 11.1,
+    "bron": "BAG"
+   },
+   "details": [
+    "roodbruine baksteen met witte stuclijsten, risaliet van twee middentraveeën, kroonlijst met acanthusfries; pui 1937 van gepolijst syeniet met bronzen omlijsting (RCE 486014)"
+   ],
+   "bronnen": [
+    "mapillary:174874261250238",
+    "mapillary:290694116121325",
+    "rce:486014",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "lagen",
+    "assen",
+    "reclame"
+   ]
+  },
+  "0014100010951591": {
+   "adres": "Oosterstraat 59, 59a",
+   "materiaal": "pleister",
+   "kleur": "#e6e0cc",
+   "kozijn": "wit",
+   "stijl": "S05",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "etalage",
+   "top": "plat",
+   "puivorm": "portiek",
+   "reclame": {
+    "tekst": "Slijterij Groningen",
+    "kind": "alcohol"
+   },
+   "maten": {
+    "breedte": 7,
+    "goot": 12,
+    "bron": "BAG"
+   },
+   "details": [
+    "Art Nouveau-stucgevel 1909 (Van Elmpt), bolvormige hoekpenanten, plat dak; houten pui met twee diepe portieken (RCE 486023)"
+   ],
+   "bronnen": [
+    "mapillary:3950543568354569",
+    "mapillary:473475453762975",
+    "rce:486023",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "materiaal",
+    "kleur",
+    "kozijn",
+    "lagen",
+    "assen",
+    "reclame"
+   ]
+  },
+  "0014100010934692": {
+   "adres": "Oosterstraat 61",
+   "materiaal": "pleister",
+   "kleur": "#ece7da",
+   "kozijn": "wit",
+   "stijl": "S01",
+   "lagen": 2,
+   "assen": 2,
+   "pui": "etalage",
+   "top": "lijst",
+   "luifel": {
+    "kleur": "#7a1e2c",
+    "type": "zonnescherm"
+   },
+   "reclame": {
+    "tekst": "Kaaswinkel van der Leij",
+    "bg": "#7a1e2c",
+    "fg": "#ffffff",
+    "vorm": "plat",
+    "kind": "cheese"
+   },
+   "maten": {
+    "breedte": 5.1,
+    "goot": 7.7,
+    "bron": "BAG"
+   },
+   "details": [
+    "wit pand met bordeauxrood zonnescherm en kaasetalage, wijnvat voor de deur"
+   ],
+   "bronnen": [
+    "mapillary:123773699747469",
+    "mapillary:514721189656301",
+    "mapillary:908634866371895",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top"
+   ]
+  },
+  "0014100010923274": {
+   "adres": "Oosterstraat 58-110",
+   "materiaal": "pleister",
+   "kleur": "#cfcac0",
+   "kozijn": "wit",
+   "stijl": "S07",
+   "lagen": 4,
+   "assen": 8,
+   "pui": "modern",
+   "top": "plat",
+   "balkon": [
+    {
+     "laag": 2,
+     "pos": "links",
+     "breedte": 3,
+     "diepte": 0.9,
+     "kleur": "#9cb58a",
+     "hek": "#2c2c2c"
+    },
+    {
+     "laag": 3,
+     "pos": "rechts",
+     "breedte": 3,
+     "diepte": 0.9,
+     "kleur": "#9cb58a",
+     "hek": "#2c2c2c"
+    }
+   ],
+   "reclame": {
+    "tekst": "JUMBO",
+    "bg": "#ffc800",
+    "fg": "#1a1a1a",
+    "vorm": "plat",
+    "kind": "supermarket"
+   },
+   "maten": {
+    "breedte": 32.4,
+    "goot": 14.9,
+    "bron": "BAG"
+   },
+   "details": [
+    "wederopbouwblok met Jumbo op de begane grond en balkons met lichtgroene platen op de verdiepingen"
+   ],
+   "bronnen": [
+    "mapillary:908634866371895",
+    "mapillary:3992158834212820",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "pui",
+    "top",
+    "balkon"
+   ]
+  },
+  "0014100010927710": {
+   "adres": "Oosterstraat 65, 65a, 65b, 65c",
+   "materiaal": "pleister",
+   "kleur": "#e8dfc0",
+   "kozijn": "wit",
+   "stijl": "S03",
+   "lagen": 3,
+   "assen": 2,
+   "pui": "horeca",
+   "top": "lijst",
+   "reclame": {
+    "tekst": "Bar Pacific",
+    "kind": "bar"
+   },
+   "maten": {
+    "breedte": 4.5,
+    "goot": 11.4,
+    "bron": "BAG"
+   },
+   "details": [
+    "crème gepleisterd pand met horecapui (Pacific Ocean Pub), terras met schermen"
+   ],
+   "bronnen": [
+    "mapillary:240990064461870",
+    "mapillary:321864619296279",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "kozijn",
+    "stijl",
+    "lagen",
+    "assen",
+    "top",
+    "reclame"
+   ]
+  },
+  "0014100010925281": {
+   "adres": "Oosterstraat 67, 67a, 67b, 67c, 67d, 67e",
+   "materiaal": "baksteen",
+   "kleur": "#7a3d30",
+   "kozijn": "donker",
+   "stijl": "S02",
+   "lagen": 3,
+   "assen": 3,
+   "pui": "horeca",
+   "top": "lijst",
+   "puibekleding": {
+    "kleur": "#14201a",
+    "materiaal": "hout"
+   },
+   "reclame": {
+    "tekst": "O'Malley's",
+    "bg": "#14201a",
+    "fg": "#d8b25a",
+    "vorm": "letters",
+    "kind": "bar"
+   },
+   "maten": {
+    "breedte": 6.3,
+    "goot": 10.6,
+    "bron": "BAG"
+   },
+   "voorzijde": "Oosterstraat",
+   "details": [
+    "hoekpand Burchtstraat: rode baksteen met zwarte kozijnen, kroonlijst met rococo-consoles (RCE 18606), donkergroen-zwarte pui met stoep en trap"
+   ],
+   "bronnen": [
+    "mapillary:1875092659309660",
+    "mapillary:2311109685690539",
+    "rce:18606",
+    "bag",
+    "osm"
+   ],
+   "est": [
+    "lagen",
+    "assen"
+   ]
+  }
+ }
+}
