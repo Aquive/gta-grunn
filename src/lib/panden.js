@@ -112,7 +112,23 @@ export function markPanden(city, placements) {
   for (const poi of city.pois ?? []) {
     for (const b of marked) if (b.footprint && insideRing([poi.x, poi.z], b.footprint)) { poi.pand3d = b.pand3d; break; }
   }
+  // vrijstaand pand (paviljoen in een park): een poi net buiten de footprint (≤ 2,5 m) en in geen enkel ander pand hoort
+  // er ook bij (anders hangt de generator er een winkelbord aan)
+  const near = (poi, fp) => fp.some((p, i) => { const q = fp[(i + 1) % fp.length]; return segDist(poi.x, poi.z, p, q) <= 2.5; });
+  for (const poi of city.pois ?? []) {
+    if (poi.pand3d) continue;
+    const b = marked.find((m) => m.footprint && near(poi, m.footprint));
+    if (!b) continue;
+    const inOther = (city.buildings ?? []).some((o) => o.footprint && Math.abs((o.footprint[0]?.[0] ?? 1e9) - poi.x) < 150 && Math.abs(o.footprint[0][1] - poi.z) < 150 && insideRing([poi.x, poi.z], o.footprint));
+    if (!inOther) poi.pand3d = b.pand3d;
+  }
   return n;
+}
+
+function segDist(x, z, a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)) : 0;
+  return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z);
 }
 
 /** Kamer achter het glas: soort ruit (src/panden.js, fsRoom/fsShop uit lib/facadeShader.js). */

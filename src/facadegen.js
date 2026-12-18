@@ -9,8 +9,13 @@ import { photoLayout, groundWithPhoto, frameHex, scaleCode } from './lib/facadeS
 import { specLayout, planeOnEdge } from './lib/streetRef.js';
 import { SHOP_UNIFORMS, SHOP_SLOTS, CLOSED_GLOW, OPEN_GLOW } from './shopHours.js';
 import { gevel3dFor } from './facade3d.js';
+import { shopInteriorOf } from './shopInterior.js';
+import { packGround } from './lib/shopInterior.js';
+
+/** Etalagegloed 's nachts als een kleding-/schoenen-/sieradenzaak dicht is (de rest: CLOSED_GLOW, leeg: 0). */
+const CLOSED_GLOW_ETALAGE = 0.3;
 import { recordFront, GEVEL3D_FLAG, GEVEL3D_FAR } from './lib/facade3d.js';
-import { FACADE_SHADER_GLSL, GLASS_ALPHA, REVEAL_DEPTH, WIN_KIND, MAX_WINDOWS, packWindowTable, wallMaterialCode, windowMaskOf, encodeOpen } from './lib/facadeShader.js';
+import { FACADE_SHADER_GLSL, SHOP_KIND_GLSL, GLASS_ALPHA, REVEAL_DEPTH, WIN_KIND, MAX_WINDOWS, packWindowTable, wallMaterialCode, windowMaskOf, encodeOpen } from './lib/facadeShader.js';
 
 /**
  * Shaderramen en gevelmaterialen (lib/facadeShader.js): negge met parallax, kamer/etalage achter het glas, verre
@@ -568,7 +573,9 @@ vec3 wallCol = mix(brick, plaster, isPlaster);
 #if defined( USE_COLOR )
 wallCol *= vColor.rgb;
 #endif
-float gType = floor(vMod.x + 0.5);
+float gType = mod(floor(vMod.x + 0.5), 8.0);
+float shopKind = floor(floor(vMod.x + 0.5) / 8.0); // interieurtype (lib/shopInterior.js), 0 = mix
+float shopSeed = vMod.w / 255.0;
 float nBays = vBays.x;
 float bayW = max(vLay.w, 0.01);
 float bu = wm.x / bayW - vBays.y;
@@ -690,7 +697,7 @@ if (cell >= 0.0) {
       vec3 inside = shop ? vec3(0.14, 0.13, 0.12) : vec3(0.075, 0.072, 0.066);
       float lit = 1.0;
       if (fgNearW > 0.001) {
-        vec3 room = shop ? fsShop(paneM, halfM, fgSight, id, gType > 2.5 && gType < 3.5 ? 1.0 : 0.0, lit)
+        vec3 room = shop ? fsShop(paneM, halfM, fgSight, id, shopKind, shopSeed, lit)
           : wk > 1.5 ? vec3(0.06, 0.052, 0.045) * (0.8 + 0.4 * smoothstep(-halfM.y, halfM.y, paneM.y - fgSight.y * 1.5)) // deur/bovenlicht: donkere gang
           : fsRoom(paneM, halfM, fgSight, id, lit);
         inside = mix(inside, room, fgNearW);
@@ -757,9 +764,13 @@ if (gType > 6.5 && vMod.y > 0.5) {
 // raamverlichting per pand/raam in de tijd (gedeelde windowGate uit materials.js): aan 19:15–20:15, na 0:30 gaan veel ramen uit
 float wGate = windowGate(uHour, vMod.w / 255.0, wh, fgHash(vec3(bay + 13.0, fl, vMod.w + 3.0)), fgHash(vec3(bay + 29.0, fl, vMod.w + 5.0)));
 // etalage: pand met openingstijden (vOpen = index in uShopOpen) brandt als hij open is en heeft anders alleen een zwak nachtlampje; zonder tijden de raamklok
-float shopLit = vOpen > 0.5 ? mix(${CLOSED_GLOW.toFixed(2)}, ${OPEN_GLOW.toFixed(2)}, texture2D(uShopOpen, vec2((vOpen + 0.5) / ${SHOP_SLOTS}.0, 0.5)).r) : wGate;
+// dicht: kleding/schoenen/sieraden laten de etalage nog wat branden, super/elektro alleen noodverlichting, leeg = donker
+float shopKindR = fsShopKind(shopKind, shopSeed);
+float shopClosed = shopKindR < 1.5 || (shopKindR > 3.5 && shopKindR < 4.5) ? ${CLOSED_GLOW_ETALAGE.toFixed(2)} : ${CLOSED_GLOW.toFixed(2)};
+float shopLit = vOpen > 0.5 ? mix(shopClosed, ${OPEN_GLOW.toFixed(2)}, texture2D(uShopOpen, vec2((vOpen + 0.5) / ${SHOP_SLOTS}.0, 0.5)).r) : wGate;
+if (shopKindR > 7.5) shopLit = 0.0;
 // woonramen elk een eigen lichtkleur (windowTint), winkelpuien blijven warm
-vec3 fgGlow = glowRG.r * step(fgHash(vec3(bay + 7.0, fl, vMod.w)), 0.3) * windowTint(fgHash(vec3(bay + 41.0, fl, vMod.w + 9.0))) * wGate + glowRG.g * 0.7 * shopLit;
+vec3 fgGlow = glowRG.r * step(fgHash(vec3(bay + 7.0, fl, vMod.w)), 0.3) * windowTint(fgHash(vec3(bay + 41.0, fl, vMod.w + 9.0))) * wGate + glowRG.g * 0.7 * shopLit * fsShopTint(shopKind, shopSeed); // lichtkleur per soort zaak
 #ifdef FG_RAMEN
 fgGlow *= fgRoomLit; // de kamer/etalage achter het glas tekent mee in het nachtlicht (gordijnen lichter, diepte donkerder)
 #endif
@@ -808,12 +819,12 @@ export function getFacadeMaterials() {
         .replace('#include <common>', `#include <common>${VERT_DECL}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>${VERT_MAIN}`);
       shader.fragmentShader = (RAMEN ? '#define FG_RAMEN\n' : '') + shader.fragmentShader
-        .replace('#include <common>', `#include <common>${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}${FRAG_DECL}${RAMEN ? FACADE_SHADER_GLSL : ''}`)
+        .replace('#include <common>', `#include <common>${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}${FRAG_DECL}${RAMEN ? FACADE_SHADER_GLSL : SHOP_KIND_GLSL}`)
         .replace('#include <color_fragment>', FRAG_COLOR)
         .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance *= fgGlow;${RAMEN ? '\ntotalEmissiveRadiance += fgGlassEmit;' : ''}`);
     };
-    m.customProgramCacheKey = () => `gevelgenerator-v8-${RAMEN ? 'ramen' : 'oud'}`;
+    m.customProgramCacheKey = () => `gevelgenerator-v9-${RAMEN ? 'ramen' : 'oud'}`;
     registerLitMaterial(m);
     return m;
   });
@@ -869,6 +880,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
       const street = g >= 0 && gType === g && onFront(pl); // spec-assen/-lagen alleen op de straatgevel (hoekpanden: niet de zijgevel)
       const L = { gType, open: encodeOpen(open, mat, wMask && onFront(pl) ? wMask : 0), ...layoutPlane(pl, { style: cls.style, gType: gType < 6 ? gType : 0, id: bld.id, bayW: ph.bayW, floorH: ph.floorH, bays: street ? sl.bays : null, floors: street ? sl.floors : null }) };
       const door = gType === G_BLANK && !inner ? doors?.[pi] : null;
+      L.mod = gType >= 0 && gType <= 5 ? packGround(gType, shopInteriorOf(bld, gType)) : gType; // interieur van de etalage (lib/shopInterior.js)
       if (gType === G_BLANK) L.doorBay = 0; // doorBay heeft op blinde vlakken geen betekenis; 1 = er zit een schuurdeur in
       if (door) { L.doorBay = 1; L.bayW = door.c; L.nBays = door.w; L.shift = door.h; L.door = true; }
       if (street && !inner && gevel3dFor(bld)) recordFront(bld, pl, L, cls.style, cls.load); // 3D-gevel (facade3d.js)
@@ -884,7 +896,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
         aWall[v * 2] = t[o] * pl.dx + t[o + 2] * pl.dz - pl.u0;
         aWall[v * 2 + 1] = t[o + 1];
         aLay[v * 4] = L.gH; aLay[v * 4 + 1] = L.fH; aLay[v * 4 + 2] = pl.eave; aLay[v * 4 + 3] = L.bayW;
-        aMod[v * 4] = L.gType; aMod[v * 4 + 1] = L.doorBay; aMod[v * 4 + 2] = p === g3Plane ? flags | GEVEL3D_FLAG : flags; aMod[v * 4 + 3] = seed; aOpen[v] = L.open;
+        aMod[v * 4] = L.mod; aMod[v * 4 + 1] = L.doorBay; aMod[v * 4 + 2] = p === g3Plane ? flags | GEVEL3D_FLAG : flags; aMod[v * 4 + 3] = seed; aOpen[v] = L.open;
         aFrame.set(L.door ? doorRgba : frame, v * 4);
         aBays[v * 2] = L.nBays; aBays[v * 2 + 1] = L.shift;
       }

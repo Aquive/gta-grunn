@@ -4,6 +4,7 @@ import { buildGraffiti, startGraffitiAtlas } from './graffiti.js';
 import { buildWorld, loadBuildings } from './world.js';
 import { decodeStyles, applyFacadeStyles } from './lib/facadeStyleData.js';
 import { loadStreetRefs, applyStreetRefsToCity } from './straatref.js';
+import { loadShopInteriors, setShopInteriors, shopInteriorOf } from './shopInterior.js';
 import { validateBuildings, decodeBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { landmarkEmissives } from './landmarks-grotemarkt.js';
@@ -88,6 +89,7 @@ import { dayTypeOf, weekdayLife } from './lib/dayType.js';
 import { createShopHours } from './shopHours.js';
 import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
+import { buildPlantsoen } from './plantsoen.js';
 import { buildWallAds } from './billboards.js';
 import { buildSpandoeken } from './spandoek.js';
 import { buildBouwhek } from './bouwhek.js';
@@ -129,6 +131,8 @@ import { rampPaving, groundPavingMaterialFor } from './ground.js';
 import { inDiepenring } from './lib/diepenring.js';
 import { createLiftField } from './lib/ramps.js';
 import { railViaductsFor } from './lib/railViaducts.js';
+import { plantsoenEnabled } from './lib/plantsoen.js';
+import { decodeTerrain } from './lib/plantsoenTerrain.js';
 import { buildViaducts } from './viaducts.js';
 import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
@@ -220,9 +224,11 @@ async function main() {
   const graffitiP = startGraffitiAtlas(); // graffiti-atlas in een worker (OffscreenCanvas): geen raster in het laadframe
   // treinschema station Groningen (npm run fetch:trains → public/trains.json); ?trains=0 = geen treinen
   const trainsP = new URLSearchParams(location.search).get('trains') === '0' ? Promise.resolve(null) : fetch('./trains.json').then((r) => (r.ok ? r.json() : null), () => null);
-  const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles(), streetRefsP = loadStreetRefs(), pandenP = loadPanden();
+  const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles(), streetRefsP = loadStreetRefs(), pandenP = loadPanden(), interiorsP = loadShopInteriors();
   // BGT-grondlaag (npm run fetch:bgt + build:city); ?bgt=0 = oude OSM-ondergrond. Ontbreekt → leeg.
   const groundP = new URLSearchParams(location.search).get('bgt') === '0' ? Promise.resolve(null) : fetch('./ground.bin').then((r) => (r.ok ? r.arrayBuffer() : null), () => null);
+  // glooiend maaiveld Noorderplantsoen (AHN4, build-city → lib/plantsoenTerrain.js); ?plantsoen=0 = vlak (oud gedrag)
+  const terrainP = plantsoenEnabled(location.search) ? fetch('./plantsoen-terrain.bin').then((r) => (r.ok ? r.arrayBuffer() : null), () => null) : Promise.resolve(null);
   bldP.catch(() => {}); // fout wordt hieronder gemeld; voorkomt unhandled rejection als city.json eerst faalt
   let city, positions;
   try { city = await cityP; }
@@ -230,6 +236,7 @@ async function main() {
   await loadLandmarkInfo(city); // Wikidata-namen en infokaartjes (optioneel; ontbreekt het bestand dan leeg)
   city.parkingBays = await loadParkingBays();
   const groundBuf = await groundP;
+  city.parkTerrain = decodeTerrain(await terrainP); // null = vlak
   city.ground = groundBuf ? assignGroundTiles(decodeGround(groundBuf), city.core) : [];
   try { positions = decodeBuildings(await bldP, city.buildings); validateBuildings(city, positions.length); } // v5 of v6 (gecomprimeerd)
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
@@ -260,6 +267,7 @@ async function main() {
   }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   globalThis.__straatref = applyStreetRefsToCity(city, await streetRefsP); // straatreferentie-specs (docs/straatref.md) gaan voor de fotometing
+  setShopInteriors(await interiorsP); // etalage-interieur per soort zaak (lib/shopInterior.js), vóór gevels en panden
   const pandenData = await pandenP; globalThis.__panden = markPandenInCity(city, pandenData, positions); // gebakken panden: generatordetails wijken, schil onder het model (docs/panden.md)
   city.pandBotsing = botsingPolygons(pandenData.placements); // bordes/trappen van gebakken panden buiten de footprint (world.js)
   city.pandBotsingVervangt = botsingVervangt(pandenData.placements); // Forum: eigen botsvlak i.p.v. de (afwijkende) footprint
@@ -270,7 +278,7 @@ async function main() {
   lt('applyPaving');
   // Eén bron per oppervlak: BGT-materiaal per vlak (straatprofielen), OSM-stroken alleen nog waar geen BGT ligt (lib/groundSurface.js)
   if (city.ground.length) {
-    const lf = createLiftField(city.bridges ?? [], { roads: city.roads, viaducts: railViaductsFor(city) }); // zelfde veld als initSurface (onderdoorgangen, spoorviaducten)
+    const lf = createLiftField(city.bridges ?? [], { roads: city.roads, viaducts: railViaductsFor(city) }); // zelfde veld als initSurface (onderdoorgangen, spoorviaducten), zonder parkmaaiveld: daar tekent de BGT gewoon (opgetild)
     const { index, replaced } = applyGroundProfiles(city, { lifted: (x, z) => lf.lift(x, z) > 0.03 }) // rand van een lift (< 3 cm) is bijna coplanair met de BGT: BGT tekent;
     city.groundCover = { at: index.at, replaced }; // voor trottoirbanden en markering (roadDetails.js)
     // afgeschuinde inritten/oversteken: verlaagde band + hellingen (lib/inritten.js, puur; surface.js en roadDetails.js lezen city.inrit)
@@ -376,7 +384,7 @@ async function main() {
   const buildingDetails = buildBuildingDetails(city); scene.add(buildingDetails);
   lt('buildingDetails');
   scene.add(buildStreetStyles(city));
-  { const g = buildPanden(pandenData); scene.add(g); Object.assign(globalThis.__panden, g.userData.stats); } // gebakken panden (src/panden.js, +3 draw calls)
+  { const byId = new Map(city.buildings.map((b) => [String(b.id), b])); const g = buildPanden(pandenData, { interiorOf: (id) => shopInteriorOf(byId.get(id) ?? { id }) }); scene.add(g); Object.assign(globalThis.__panden, g.userData.stats); } // gebakken panden (src/panden.js, +3 draw calls)
   lt('streetStyles');
   scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const clockHps = parseClock(location.search).hoursPerSecond;
@@ -454,6 +462,9 @@ async function main() {
   lt('propcull');
   const gulls = createSeagulls(city); scene.add(gulls.group);
   lt('gulls');
+  const plantsoen = plantsoenEnabled(location.search) ? buildPlantsoen(city) : null; // Noorderplantsoen: struiken, rozen, riet, watervogels
+  if (plantsoen) scene.add(plantsoen.group);
+  lt('plantsoen');
   const grid = createGrid(collisionPolygons, 50);
   lt('grid');
   peds.setGrid(grid);
@@ -955,7 +966,7 @@ async function main() {
         chase.snap(); walkChase.snap();
         ui.flash(t('bridgeOpening'), 1800);
       }
-    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt));
+    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)

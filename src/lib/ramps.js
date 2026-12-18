@@ -313,7 +313,7 @@ function itemDist(it, x, z) {
  * - twoLevel: ligt (x, z) zowel op een dek als in een onderdoorgang (twee oppervlakken)?
  * - underAlong: rijdt/loopt iets met koers `heading` (0 = −z, rechtsom) langs een onderdoorgang op (x, z)?
  */
-export function createLiftField(bridges = [], { roads = null, viaducts = [] } = {}) {
+export function createLiftField(bridges = [], { roads = null, viaducts = [], terrain = null } = {}) {
   const H = deckHeights(bridges);
   // c/s/hl/hw: cos/sin en halve maten van het dek vooraf (zelfde rekensom als deckDistance, maar niet per aanroep)
   const ramps = bridges.map((br, i) => ({ br, H: H[i], R: rampLength(H[i]), k: lateralFactor(H[i]), c: Math.cos(br.rot), s: Math.sin(br.rot), hl: br.length / 2, hw: br.width / 2 + DECK_MARGIN }));
@@ -344,6 +344,26 @@ export function createLiftField(bridges = [], { roads = null, viaducts = [] } = 
         const k = key(cx, cz), list = cells.get(k);
         if (list) list.push(r); else cells.set(k, [r]);
       }
+    }
+  }
+  // glooiend maaiveld (lib/plantsoenTerrain.js terrainProfile: Noorderplantsoen): per cel van CELL m waar het raster
+  // > 0 is één item met de cel als zone (geen omhullende van het hele park: anders wordt alles daarbinnen onderverdeeld)
+  if (terrain) {
+    const { x0, z0, cell: tc, nx, nz, h } = terrain.grid;
+    const hit = new Set();
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      if (h[j * nx + i] <= 0) continue;
+      const x = x0 + i * tc, z = z0 + j * tc;
+      for (let cx = Math.floor((x - tc) / CELL); cx <= Math.floor((x + tc) / CELL); cx++) {
+        for (let cz = Math.floor((z - tc) / CELL); cz <= Math.floor((z + tc) / CELL); cz++) hit.add(key(cx, cz));
+      }
+    }
+    for (const k of hit) {
+      const cx = Math.floor(k / 65536) - 32768, cz = k - (cx + 32768) * 65536 - 32768;
+      const z = { minX: cx * CELL, maxX: (cx + 1) * CELL, minZ: cz * CELL, maxZ: (cz + 1) * CELL, terrain: true };
+      zones.push(z);
+      const r = { prof: terrain, H: terrain.H, zone: z, terrain: true }, list = cells.get(k);
+      if (list) list.push(r); else cells.set(k, [r]);
     }
   }
   function rawLift(x, z, bridgesOnly = false) {
