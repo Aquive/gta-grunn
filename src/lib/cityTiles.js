@@ -1,7 +1,8 @@
 /**
  * Tegels van de uitbreiding (Hoendiep-corridor, Hoogkerk). De binnenstad (`city.core` + een strook van
  * CORE_MARGIN m ten westen ervan) is één kerntegel en blijft altijd actief; ten westen daarvan stroken van
- * TILE_WIDTH m: w0 (Westerhaven/Aweg) … w4 (dorpskern Hoogkerk, x ≈ −4130..−4650).
+ * TILE_WIDTH m: w0 (Westerhaven/Aweg) … w4 (dorpskern Hoogkerk, x ≈ −4130..−4650); ten zuiden ervan stroken s0 … s4
+ * (Paterswoldseweg → Hoornseplas, z ≈ 1210..5210).
  *
  * Bestanden: public/city.json = kern + index `tiles: [{id, file, bounds}]`; public/city-<id>.json = de items van
  * die tegel per sleutel (TILED_KEYS). Zo blijft elk bestand ruim onder het budget van 4 MB; mergeCityTiles
@@ -14,14 +15,34 @@ export const TILE_WIDTH = 800;
 export const CORE_MARGIN = 150;
 export const TILED_KEYS = ['roads', 'buildings', 'water', 'green', 'plazas', 'props', 'pois', 'bridges', 'markings', 'rural'];
 
-/** Tegel-id voor een punt: null in de kern, anders 'w<k>'. */
-export function tileOf(x, core) {
+/** Bitnummer van de eerste zuidtegel (s0) in masker/activiteitsbits (context.js); w<k> = bit k. */
+export const SOUTH_FIRST_BIT = 12;
+/**
+ * Zuidtegels alleen ten westen van core.minX + SOUTH_MAX_DX (de Paterswoldseweg-corridor ligt bij x < −380): lange
+ * kernwegen die zuidelijk uitsteken (Hereweg, x ≈ 480) blijven in de kern, zoals vóór de corridor.
+ */
+export const SOUTH_MAX_DX = 400;
+
+/**
+ * Tegel-id voor een punt: null in de kern, 's<k>' ten zuiden van de kern (Paterswoldseweg-corridor: stroken van
+ * TILE_WIDTH m vanaf core.maxZ + CORE_MARGIN, voor x < core.minX + SOUTH_MAX_DX), anders 'w<k>' ten westen ervan. Zonder z (oude aanroep)
+ * alleen de westtegels.
+ */
+export function tileOf(x, core, z = -Infinity) {
+  const z0 = core.maxZ + CORE_MARGIN;
+  if (z > z0 && x < core.minX + SOUTH_MAX_DX) return `s${Math.floor((z - z0) / TILE_WIDTH)}`;
   const x0 = core.minX - CORE_MARGIN;
   if (x >= x0) return null;
   return `w${Math.floor((x0 - x) / TILE_WIDTH)}`;
 }
 
-/** x-bereik van tegel `id` (z onbegrensd). */
+/** Bitnummer van tegel `id` (w<k> → k, s<k> → SOUTH_FIRST_BIT + k). */
+export function tileBit(id) {
+  const k = Number(id.slice(1));
+  return id[0] === 's' ? SOUTH_FIRST_BIT + k : k;
+}
+
+/** x-bereik van westtegel `id` (z onbegrensd). */
 export function tileXRange(id, core) {
   const k = Number(id.slice(1)), x0 = core.minX - CORE_MARGIN;
   return { minX: x0 - (k + 1) * TILE_WIDTH, maxX: x0 - k * TILE_WIDTH };
@@ -51,7 +72,7 @@ export function splitCity(city, prefix = 'city-') {
     core[key] = [];
     for (const it of city[key]) {
       const [x, z] = itemPoint(it);
-      const id = tileOf(x, city.core);
+      const id = tileOf(x, city.core, z);
       if (!id) { core[key].push(it); continue; }
       if (!tiles.has(id)) { tiles.set(id, {}); bb.set(id, { minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity }); }
       (tiles.get(id)[key] ??= []).push(it);
@@ -59,7 +80,7 @@ export function splitCity(city, prefix = 'city-') {
       b.minX = Math.min(b.minX, x); b.maxX = Math.max(b.maxX, x); b.minZ = Math.min(b.minZ, z); b.maxZ = Math.max(b.maxZ, z);
     }
   }
-  const ids = [...tiles.keys()].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  const ids = [...tiles.keys()].sort((a, b) => tileBit(a) - tileBit(b));
   const r = (v) => Math.round(v);
   core.tiles = ids.map((id) => { const b = bb.get(id); return { id, file: `${prefix}${id}.json`, bounds: { minX: r(b.minX), minZ: r(b.minZ), maxX: r(b.maxX), maxZ: r(b.maxZ) } }; });
   return { core, tiles: new Map(ids.map((id) => [id, tiles.get(id)])) };

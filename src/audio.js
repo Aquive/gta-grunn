@@ -4,6 +4,7 @@
 // ambience: brown noise -> lowpass 400 -> gain 0.03 -> master; bike bells + gulls as one-shots
 // crash / carillon: one-shots created on demand -> master
 // master gain (mute 0/1) -> destination
+import { TerraceSound } from './terraceSound.js';
 import { engineFrequency, engineGain, skidGain, collisionGain, carillonGain, noteFrequency, MELODY, hourStrikes, shouldCrash, CARILLON_RADIUS } from './lib/audioMath.js';
 
 const TC = 0.05; // setTargetAtTime time constant
@@ -261,6 +262,19 @@ export function createAudio(opts = {}) {
     }
   }
 
+  // Terrasgeroezemoes (leuven.site terraceSound): ear {x,y,z}, forward {x,z} kijkrichting, diners = [{x,y,z}], wall(x1,z1,x2,z2).
+  let terraceSound = null;
+  function terrace(ear, forward, diners, hour, wall, enabled = true) {
+    if (!ctx || ctx.state !== 'running') return;
+    const L = ctx.listener;
+    if (L.positionX) {
+      L.positionX.value = ear.x; L.positionY.value = ear.y; L.positionZ.value = ear.z;
+      L.forwardX.value = forward.x; L.forwardY.value = 0; L.forwardZ.value = forward.z;
+      L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0;
+    }
+    (terraceSound ??= new TerraceSound()).update(ctx, master, ear, diners, hour, wall, enabled);
+  }
+
   function toggleMute() {
     muted = !muted;
     if (ctx) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.02);
@@ -270,5 +284,5 @@ export function createAudio(opts = {}) {
   /** WebAudio-context en master-gain (null zolang het geluid niet gestart is); voor src/dierenSound.js. */
   const context = () => (ctx ? { ctx, master } : null);
 
-  return { start, update, siren, hoof, bark, hey, toggleMute, context, getState: () => (ctx ? ctx.state : 'off') };
+  return { start, update, siren, hoof, bark, terrace, hey, toggleMute, context, getState: () => (ctx ? ctx.state : 'off') };
 }
