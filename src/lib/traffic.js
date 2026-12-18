@@ -18,6 +18,7 @@ import { boardingPlan } from './busBoarding.js';
 import { junctionNodes, clearStop } from './busStopClear.js';
 import { approachesFromRight, mustStopForSignal, turnIndicator } from './trafficSignals.js';
 import { gateAhead } from './bridgeOpenings.js';
+import { isVan, isCourier, VAN_DIMS, VAN_DWELL, COURIER_DWELL, SHOP_COOLDOWN, SHOP_RADIUS } from './bezorgers.js';
 
 export const SPEC = {
   car: { speed: 8, accel: 2.5, length: 4.2, width: 1.8 },
@@ -109,7 +110,7 @@ export function agentRing(a, ring = newRing(5)) {
  *   totaal aantal auto's (cars/autobudget) verandert niet, alleen de verdeling. Zonder: gelijk aan weight 1 overal.
  * @param {{cars?, bikes?, buses?: {points, stops?}[], stops?: ([x,z]|{x,z})[], rng?, center?: {x,z,heading?}|null}} opts
  */
-export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops = [], signals = [], rng = mulberry32(40), center = { x: 0, z: 0 }, taxiStands = [], pinTaxi = null, classDensity = true, flowWeights = null } = {}) {
+export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops = [], signals = [], rng = mulberry32(40), center = { x: 0, z: 0 }, taxiStands = [], shops = [], bezorgers = false, pinTaxi = null, classDensity = true, flowWeights = null } = {}) {
   const { edges, out } = graph;
   const roadAt = graph.roadAt ?? null; // BGT-rijbaantest (roadGraph.js): bochtpaden en buslijnen blijven binnen de rijbaan
   const wOf = flowWeights ? (e) => flowWeights[e] : () => 1;
@@ -161,6 +162,22 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       for (const st of taxiStands) {
         const pr = projectOnto(e.points, e.cum, [st.x, st.z]);
         if (pr.d < bd && pr.t > 3 && pr.t < e.length - 3) { bd = pr.d; standAt[i] = pr.t; }
+      }
+    });
+  }
+
+  // Winkels (BAG-panden met winkelfunctie): per kant de positie t van de dichtstbijzijnde winkel binnen SHOP_RADIUS m, voor
+  // bezorgbusjes (auto-kanten) en fietskoeriers (fietskanten); zelfde methode als de taxistandplaatsen.
+  const shopAtCar = new Float64Array(edges.length).fill(-1), shopAtBike = new Float64Array(edges.length).fill(-1);
+  if (shops.length) {
+    edges.forEach((e, i) => {
+      if (e.length < 8) return;
+      const car = core.car[i], bike = allowed.bike(e);
+      if (!car && !bike) return;
+      let bd = SHOP_RADIUS;
+      for (const st of shops) {
+        const pr = projectOnto(e.points, e.cum, [st.x, st.z]);
+        if (pr.d < bd && pr.t > 3 && pr.t < e.length - 3) { bd = pr.d; if (car) shopAtCar[i] = pr.t; if (bike) shopAtBike[i] = pr.t; }
       }
     });
   }
@@ -239,12 +256,13 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
   // center: null → plaatsen bij de eerste step(), rond de speler
   let player0 = center ? { x: center.x, z: center.z, heading: center.heading ?? 0 } : null;
   let id = 0;
-  const make = (kind) => { const myId = id++; return { id: myId, kind, taxi: kind === 'car' && isTaxi(myId), x: 0, z: 0, heading: 0, speed: 0, edge: -1, t: 0, target: -1, route: -1,
+  const make = (kind) => { const myId = id++; return { id: myId, kind, taxi: kind === 'car' && isTaxi(myId), van: bezorgers && kind === 'car' && !isTaxi(myId) && isVan(myId), courier: bezorgers && kind === 'bike' && isCourier(myId), x: 0, z: 0, heading: 0, speed: 0, edge: -1, t: 0, target: -1, route: -1,
     prevX: 0, prevZ: 0, prevHeading: 0, stun: 0, lat: 0, ox: 0, oz: 0, wait: 0, ghost: 0, dwell: 0, dwellTotal: 0, board: 0, alight: 0, nextStop: 0, retry: 0, pendingShift: 0,
     cntEdge: -1, pe: -1, layover: 0, excursion: 0, standT: -1, standCool: 0, standVisits: 0, pinned: false, indicator: 0, braking: false, removed: false, ...look(kind, myId) }; };
   /** Carrosserie (maten) en rijstijl per agent, deterministisch op id (lib/carModels.js). */
   function look(kind, myId) {
     if (kind !== 'car') return { style: FIXED_STYLE };
+    if (bezorgers && !isTaxi(myId) && isVan(myId)) return { model: 'transporter', len: VAN_DIMS.length, wid: VAN_DIMS.width, style: drivingStyle(myId, 'mpv') }; // bezorgbusje (lib/bezorgers.js)
     const model = carModelFor(myId, isTaxi(myId));
     return { model, len: MODEL_DIMS[model].length, wid: MODEL_DIMS[model].width, style: drivingStyle(myId, model) };
   }
@@ -302,11 +320,12 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     return cands;
   }
 
-  /** Taxi op een nieuwe kant: af en toe (om de andere keer) stoppen bij een standplaats op deze kant. */
+  /** Taxi op een nieuwe kant: af en toe (om de andere keer) stoppen bij een standplaats op deze kant; bezorgbusje/koerier: bij een winkel. */
   function enterStand(a) {
     a.standT = -1;
-    if (!a.taxi || a.standCool > 0 || standAt[a.edge] < 0) return;
-    if ((a.id + a.standVisits++) % 2 === 0) a.standT = standAt[a.edge];
+    const at = a.taxi ? standAt : a.van ? shopAtCar : a.courier ? shopAtBike : null;
+    if (!at || a.standCool > 0 || at[a.edge] < 0) return;
+    if ((a.id + a.standVisits++) % 2 === 0) a.standT = at[a.edge];
   }
 
   const P = { x: 0, z: 0, dx: 0, dz: 0 }; // scratch: pointAlong-resultaat
@@ -663,20 +682,20 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       else if (Math.hypot(a.x - ref.x, a.z - ref.z) > DESPAWN) { if (relocate(a, ref)) continue; a.retry = 0.5; }
       const s = SPEC[a.kind];
       if (a.stun > 0) { a.stun -= dt; a.speed = 0; if (a.knock) { const o = stepKnock(a, dt); a.ox += o.mx; a.oz += o.mz; } place(a); continue; }
-      if (a.taxi && a.dwell > 0) a.lat += (KERB - a.lat) * k; // aan de stoeprand
+      if ((a.taxi || a.van || a.courier) && a.dwell > 0) a.lat += (KERB - a.lat) * k; // aan de stoeprand
       else a.lat -= a.lat * k * 0.3;
       if (a.ghost > 0) a.ghost -= dt;
 
       let vmax = s.speed * a.style.speed;
       a.braking = false;
       a.indicator = 0;
-      if (a.taxi) {
+      if (a.taxi || a.van || a.courier) {
         if (a.standCool > 0) a.standCool -= dt;
         if (a.dwell > 0) { a.dwell -= dt; vmax = 0; }
         else if (a.standT >= 0) {
           const d = a.standT - a.t;
           if (d < -2) a.standT = -1;
-          else if (d < 0.5) { vmax = 0; if (a.speed < 0.5) { a.dwell = TAXI_DWELL; a.standT = -1; a.standCool = TAXI_COOLDOWN; } }
+          else if (d < 0.5) { vmax = 0; if (a.speed < 0.5) { a.dwell = a.taxi ? TAXI_DWELL : a.van ? VAN_DWELL : COURIER_DWELL; a.standT = -1; a.standCool = a.taxi ? TAXI_COOLDOWN : SHOP_COOLDOWN; } }
           else vmax = Math.min(vmax, Math.sqrt(2 * 2 * d));
         }
       }
@@ -753,7 +772,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
           a.pe = arc ? prevEdge : -1;
           a.edge = a.target; syncCount(a);
           a.target = chooseNext(a, a.edge, prevEdge);
-          if (a.taxi) enterStand(a);
+          if (a.taxi || a.van || a.courier) enterStand(a);
         }
       }
       a.ox -= a.ox * k * 1.5; a.oz -= a.oz * k * 1.5;

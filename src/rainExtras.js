@@ -84,7 +84,7 @@ export function createRainExtras({ scene, weather, traffic = null, car = null, o
     let v = adapters.get(a);
     if (!v) {
       const bus = a.kind === 'bus';
-      const kind = bus ? 'bus' : trafficCarKind(a.id, a.taxi);
+      const kind = bus ? 'bus' : trafficCarKind(a.id, a.taxi, a.van);
       const wf = wheelFootprint(kind);
       const an = bus ? { front: 6, rear: 6, lampX: 1.0, lampY: 0.75, tailY: 0.9, width: 2.55 } : anchorsOf(kind);
       v = { x: 0, z: 0, y: 0, gy: 0, heading: 0, hl: wf.hl, hw: wf.hw, nose: an.front - 0.05, rear: an.rear - 0.05, lampX: an.lampX, lampY: an.lampY, tailX: an.width / 2 - 0.25, tailY: an.tailY ?? 0.8, braking: false, visible: true };

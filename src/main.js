@@ -90,6 +90,7 @@ import { createTraffic, CAR_SPACING } from './lib/traffic.js';
 import { flowWeightsFor } from './lib/ndwIntensity.js';
 import { createTrafficMeshes } from './traffic.js';
 import { taxiOptions } from './lib/taxi.js';
+import { bezorgerOptions } from './lib/bezorgers.js';
 import { createWeather } from './weather.js';
 import { createRainExtras } from './rainExtras.js';
 import { parseWeer, weatherForDate } from './lib/rain.js';
@@ -440,7 +441,7 @@ async function main() {
   const roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions });
   const flow = flowWeightsFor(roadGraph, city.roads, await loadNdwIntensity(), CAR_SPACING); // NDW-ijking van de drukte per weg
   if (new URLSearchParams(location.search).get('debug') === '1') console.info('[ndw] gekoppeld', flow?.matched.length ?? 0, 'meetpunten,', flow?.inherited ?? 0, 'kanten geërfd');
-  const traffic = createTraffic(roadGraph, { flowWeights: flow?.weights ?? null, cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
+  const traffic = createTraffic(roadGraph, { flowWeights: flow?.weights ?? null, cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search), ...bezorgerOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   lt('traffic');
   { // GTFS-haltes zonder bushokje: haltepaal aan de stoeprand, binnen het speelgebied, met naambord (+2 draw calls)
     const gtfs = await gtfsP;

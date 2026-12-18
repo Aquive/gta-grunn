@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'bezorgers', title: 'Bezorgbusjes en fietskoeriers', date: '2026-12-18',
+    text: 'Tussen het verkeer rijden bezorgbusjes in bedrijfskleuren en fietskoeriers met een grote tas; ze stoppen even aan de stoeprand bij een winkel. Met ?bezorgers=0 is alles weer gewoon verkeer.',
+    walk: [70, 80, 0.65],
+  },
+  {
     id: 'ov', title: 'Meerijden met de bus en reizigers op het perron', date: '2026-12-18',
     text: 'Loop naar een stilstaande stadsbus bij een halte en druk E om in te stappen: je zit rechts voorin, kijkt rond met A en D en krijgt de halteomroep met de echte haltenamen. Bij een halte stap je met E weer uit; \'s nachts rijdt de nachtbus. Bij het Hoofdstation stappen reizigers uit en in.',
     walk: [210.9, 695.9, 0],

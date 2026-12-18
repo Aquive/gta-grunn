@@ -12,6 +12,10 @@ import { lodCarGeometries } from './lib/carLod.js';
 import { vehiclesV2 } from './lib/vehicleLook.js';
 import { createBusGeometriesV1, createBusWheelGeometryV1 } from './bus-mesh-v1.js';
 import { carModelFor, carPaint, wheelFootprint } from './lib/carModels.js';
+import { vanPaint } from './lib/bezorgers.js';
+
+// Verkeerscarrosserieën: personenauto's + het bezorgbusje ('transporter', ook bij de politie): zelfde BatchedMesh, geen extra draw calls.
+const TRAFFIC_KINDS = [...PASSENGER_CAR_KINDS, 'transporter'];
 import { beamDrape } from './lib/beamDrape.js';
 import { footprintPose, surfaceY } from './lib/surface.js';
 import { getPeople } from './people.js';
@@ -36,14 +40,14 @@ export function carColor(id, model = carModelFor(id)) {
 }
 
 /** Carrosserie per verkeersagent; taxi's (a.taxi) krijgen de taxi-carrosserie, alle andere het NL-wagenpark. */
-export function trafficCarKind(id, taxi = false) {
-  return carModelFor(id, taxi);
+export function trafficCarKind(id, taxi = false, van = false) {
+  return van ? 'transporter' : carModelFor(id, taxi); // bezorgbusje (lib/bezorgers.js): zelfde batch, extra geometrie
 }
 
 /** Model en lak van een verkeersagent (voor de overdracht naar de speler). */
 export function agentLook(a) {
-  const kind = trafficCarKind(a.id, a.taxi);
-  return { kind, color: a.taxi ? taxiColor(a.id) : carColor(a.id, kind) };
+  const kind = trafficCarKind(a.id, a.taxi, a.van);
+  return { kind, color: a.taxi ? taxiColor(a.id) : a.van ? vanPaint(a.id) : carColor(a.id, kind) };
 }
 
 /** Voor- en achterkant (bumper) en daktop van een carrosserie, uit de samengevoegde geometrie. */
@@ -186,7 +190,7 @@ export function headlampColor(level, out = new THREE.Color()) {
 const WHEELS = { bike: [0.8, 0.05] };
 const wheelsOf = (a) => {
   if (a.kind === 'bike') return WHEELS.bike;
-  const w = wheelFootprint(a.kind === 'bus' ? 'bus' : trafficCarKind(a.id, a.taxi));
+  const w = wheelFootprint(a.kind === 'bus' ? 'bus' : trafficCarKind(a.id, a.taxi, a.van));
   return [w.hl, w.hw];
 };
 
@@ -219,15 +223,15 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const busG = vehiclesV2() ? createBusGeometries() : createBusGeometriesV1(), busM = createBusMaterials(traffic.routes.map((r) => r.label ?? { ref: r.ref ?? '', dest: '' }));
 
   // Auto's: alle carrosserieën in één BatchedMesh per onderdeel (three cullt per auto); voorbij 75 m de verre carrosserie.
-  const kindOf = cars.map((a) => trafficCarKind(a.id, a.taxi));
-  const batches = createCarBatches(carMeshFactory, PASSENGER_CAR_KINDS, cars.length,
+  const kindOf = cars.map((a) => trafficCarKind(a.id, a.taxi, a.van));
+  const batches = createCarBatches(carMeshFactory, TRAFFIC_KINDS, cars.length,
     carBatchMaterials(), null, cullOn);
   const instance = batches.map(({ mesh, ids }) => cars.map((a, i) => mesh.addInstance(ids[kindOf[i]])));
   const carLod = new Uint8Array(cars.length);
   const color = new THREE.Color();
   cars.forEach((a, i) => batches[0].mesh.setColorAt(instance[0][i], color.set(agentLook(a).color)));
   for (const { mesh } of batches) group.add(mesh);
-  const anchors = Object.fromEntries(PASSENGER_CAR_KINDS.map((k) => [k, anchorsOf(k)]));
+  const anchors = Object.fromEntries(TRAFFIC_KINDS.map((k) => [k, anchorsOf(k)]));
 
   const busSets = ['body', 'glass', 'livery', 'display', 'lights'].map((k) => make(busG[k], busM[k], buses, 1, busO));
   // displaytegel per bus: routenummer = rij in de display-atlas (bus-mesh.js); per frame in de compacte volgorde
@@ -291,14 +295,14 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   beams.m.geometry.setAttribute('drape', drapeAttr);
   const drapeTmp = [0, 0, 0, 0];
   let drapeFrame = 0;
-  const beamLocal = beamAgents.map((a) => new THREE.Matrix4().makeTranslation(0, 0.04, -(a.kind === 'bus' ? BUS.hl + 0.05 : anchorsOf(trafficCarKind(a.id, a.taxi)).front + 0.05)));
+  const beamLocal = beamAgents.map((a) => new THREE.Matrix4().makeTranslation(0, 0.04, -(a.kind === 'bus' ? BUS.hl + 0.05 : anchorsOf(trafficCarKind(a.id, a.taxi, a.van)).front + 0.05)));
   let head = 0;
   // Kentekens en taxi-opbouw: één atlas-textuur, licht zelflichtend zodat letters en daklicht leesbaar blijven.
   // Gele platen: één mesh voor alle carrosserieën; de plaat ligt op z = ±1 en de instance-matrix schaalt z naar de bumper.
   const plateTex = createPlateTexture();
   const plateMat = new THREE.MeshStandardMaterial({ map: plateTex, emissiveMap: plateTex, emissive: '#ffffff', emissiveIntensity: 0.25, roughness: 0.5 });
   const plateSet = make(plateGeometry(1), plateMat, plain, 1, plainO);
-  plateSet.local = plain.map((a) => { const an = anchors[trafficCarKind(a.id)]; return new THREE.Matrix4().makeTranslation(0, an.plateDy, 0).multiply(new THREE.Matrix4().makeScale(1, 1, an.rear + 0.012)); });
+  plateSet.local = plain.map((a) => { const an = anchors[trafficCarKind(a.id, false, a.van)]; return new THREE.Matrix4().makeTranslation(0, an.plateDy, 0).multiply(new THREE.Matrix4().makeScale(1, 1, an.rear + 0.012)); });
   const taxiCg = batches[0].geos.taxi;
   const taxiExt = extentOf({ body: taxiCg.body, detail: taxiCg.detail });
   const taxiSet = make(taxiGeometry({ plateZ: anchors.taxi.rear + 0.012, signTop: taxiExt.top }), plateMat, taxis, 1, taxiO);
@@ -307,7 +311,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   bikes.forEach((a, i) => bikeSets[0].m.setColorAt(i, bikeColors[i]));
 
   // Lokale matrices van de 4 lichtjes per carrosserie.
-  const signalLocal = Object.fromEntries(PASSENGER_CAR_KINDS.map((k) => {
+  const signalLocal = Object.fromEntries(TRAFFIC_KINDS.map((k) => {
     const an = anchors[k];
     const at = (x, w, h) => new THREE.Matrix4().makeTranslation(x, an.tailY, an.rear + 0.02).multiply(new THREE.Matrix4().makeScale(w, h, 0.03));
     const lamp = (x) => new THREE.Matrix4().makeTranslation(x, an.lampY, -an.front - 0.01).multiply(new THREE.Matrix4().makeScale(0.3, 0.085, 0.03));
@@ -482,7 +486,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
         // wegdek volgen: elke 3e frame per auto (de hoogtes veranderen traag) en meteen als de vlek weer in beeld komt;
         // vlek begint 0,05 m voor de bumper
         if ((drapeFrame + i) % 3 === 0 || drapeSeen[i] < drapeFrame - 1) {
-          const front = (a.kind === 'bus' ? BUS.hl : anchorsOf(trafficCarKind(a.id, a.taxi)).front) + 0.05;
+          const front = (a.kind === 'bus' ? BUS.hl : anchorsOf(trafficCarKind(a.id, a.taxi, a.van)).front) + 0.05;
           const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
           beamDrape(surfaceY, x, z, a.heading, a.gy ?? 0, a.gp ?? 0, front, BEAM_LENGTH, drapeTmp);
           drapeStore.set(drapeTmp, i * 4);
