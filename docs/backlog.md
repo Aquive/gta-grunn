@@ -8,8 +8,8 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [G] **Iconen met voorrang** (Leuven-proces, Opus, na het lopende blok): Forum (loopt). (Martinitoren + Martinikerk en Der Aa-kerk geland.)
-- [G] Na het Forum: **Noorderplantsoen** uitbreiden en mooi maken (Opus): speelgebied, paden, wallen, vijver/gracht, rozentuin, oude bomen, Kiosk/theehuis + Noorderzon-podium gebakken, leven; `?plantsoen=0`; brief `scratchpad/brief-noorderplantsoen.md`.
+- [G] **Iconen met voorrang** (Leuven-proces, Opus, na het lopende blok): Martinitoren + Martinikerk, Der Aa-kerk en Forum (ronde 1) geland; Forum ronde 2 (diagonale glasbanden, natuursteen met voegen, overhelling) na het Noorderplantsoen.
+- [G] **Noorderplantsoen** (loopt) uitbreiden en mooi maken (Opus): speelgebied, paden, wallen, vijver/gracht, rozentuin, oude bomen, Kiosk/theehuis + Noorderzon-podium gebakken, leven; `?plantsoen=0`; brief `scratchpad/brief-noorderplantsoen.md`.
 - [G] Daarna: **corridor Paterswoldseweg → Hoornse Meer** (één weg, buffer ~60–90 m, zoals de Hoendiep-corridor; strand/ligweide/paviljoen; Opus); brief `scratchpad/brief-paterswolde.md`.
 - [G] Daarna (Sonnet, 1 agent): **UI mooier en volledig via toetsen** (één stijl, help H toont álle toetsen uit `lib/controls.js` + test, contextuele toetshints, klikbare minimap → grote kaart met zoom/pan, waypoint en zoeken, pauzemenu met instellingen); brief `scratchpad/brief-ui.md`.
 - [G] Daarna: **Verken-menu** (tegels met spelbeeld per plek/activiteit, zoeken NL/EN, teleport; naar leuven.site `web/src/game/discover.ts`, MIT) en **ansichtkaarten** (fotowandelingen langs uitzichtpunten, kaart maken + stempelboek in localStorage; naar `web/src/game/postcards.ts`). Wandelingen langs gebakken panden (Grote Markt → Vismarkt → A-kerk, Diepenring).
