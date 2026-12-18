@@ -108,3 +108,67 @@ export function markPanden(city, placements) {
   }
   return n;
 }
+
+/** Kamer achter het glas: soort ruit (src/panden.js, fsRoom/fsShop uit lib/facadeShader.js). */
+export const PANE_KIND = { room: 0, shop: 1, door: 2 };
+
+/**
+ * Ruiten in een glas-primitive (modelruimte: x rechts, y omhoog met 0 = stoep, z naar buiten): samenhangende stukken
+ * glas (gedeelde vertices) = één ruit. Per vertex: [u, v, halfU, halfV] = positie t.o.v. het ruitmidden in het
+ * glasvlak (u langs de gevel = omhoog × normaal, v omhoog) en de halve ruitmaat (m); per ruit het midden (model),
+ * de soort (PANE_KIND: winkelpui/deur alleen op de begane grond) en het aantal vertices.
+ * Zo vindt de shader de kamer zonder extra attributen in het GLB.
+ */
+export function glassPanes(positions, normals, indices) {
+  const n = positions.length / 3;
+  const parent = new Int32Array(n).map((_, i) => i);
+  const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  for (let t = 0; t < indices.length; t += 3) {
+    const a = find(indices[t]), b = find(indices[t + 1]), c = find(indices[t + 2]);
+    parent[b] = a; parent[find(c)] = a;
+  }
+  const groups = new Map();
+  for (let i = 0; i < n; i++) {
+    const r = find(i);
+    let g = groups.get(r);
+    if (!g) { g = { verts: [], nx: 0, ny: 0, nz: 0 }; groups.set(r, g); }
+    g.verts.push(i);
+    g.nx += normals[i * 3]; g.ny += normals[i * 3 + 1]; g.nz += normals[i * 3 + 2];
+  }
+  const pane = new Float32Array(n * 4);
+  const panes = [];
+  for (const g of groups.values()) {
+    // u = omhoog × normaal (horizontaal langs het glas), v = normaal × u; liggend glas: u = x
+    let rx = g.nz, rz = -g.nx;
+    const rl = Math.hypot(rx, rz);
+    if (rl < 1e-3 * Math.hypot(g.nx, g.ny, g.nz) || rl === 0) { rx = 1; rz = 0; } else { rx /= rl; rz /= rl; }
+    const nl = Math.hypot(g.nx, g.ny, g.nz) || 1, nx = g.nx / nl, ny = g.ny / nl, nz = g.nz / nl;
+    const ux = ny * rz, uy = nz * rx - nx * rz, uz = -ny * rx; // n × r
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity, y0 = Infinity;
+    for (const i of g.verts) {
+      const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
+      const u = x * rx + z * rz, v = x * ux + y * uy + z * uz;
+      if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; if (y < y0) y0 = y;
+    }
+    const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, hu = Math.max((u1 - u0) / 2, 0.01), hv = Math.max((v1 - v0) / 2, 0.01);
+    let cx = 0, cy = 0, cz = 0;
+    for (const i of g.verts) {
+      const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
+      pane.set([x * rx + z * rz - cu, x * ux + y * uy + z * uz - cv, hu, hv], i * 4);
+      cx += x; cy += y; cz += z;
+    }
+    const k = g.verts.length;
+    const vertical = Math.abs(ny) < 0.5;
+    const kind = !vertical || y0 > 1.3 ? PANE_KIND.room : hu * 2 > 1.25 && hv * 2 > 1.3 ? PANE_KIND.shop : y0 < 0.6 ? PANE_KIND.door : PANE_KIND.room;
+    panes.push({ centre: [cx / k, cy / k, cz / k], half: [hu, hv], kind, verts: g.verts });
+  }
+  return { pane, panes };
+}
+
+/** Vast getal 0..1 per wereldpunt (afgerond op 5 cm): kamer, gordijn en nachtlicht per raam. */
+export function paneHash(x, y, z) {
+  let h = Math.imul(Math.round(x * 20) | 0, 73856093) ^ Math.imul(Math.round(y * 20) | 0, 19349663) ^ Math.imul(Math.round(z * 20) | 0, 83492791);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
