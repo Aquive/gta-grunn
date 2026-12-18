@@ -24,39 +24,39 @@ const store = {
 const fmtDate = (iso) => (iso ? formatDateNl({ y: +iso.slice(0, 4), m: +iso.slice(5, 7), d: +iso.slice(8, 10) }) : t('verken.noDate'));
 
 const CSS = `
-#verken{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62);font-family:system-ui,sans-serif;color:#fff}
+#verken{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(6,12,20,.62);backdrop-filter:blur(3px);font-family:var(--gg-body);color:#fff}
 #verken[hidden]{display:none!important}
-#verken .vk{box-sizing:border-box;display:flex;flex-direction:column;width:min(860px,96vw);height:min(720px,92vh);border:3px solid #f5c400;border-radius:10px;background:#0b0e12f2;box-shadow:0 6px 0 #000}
+#verken .vk{box-sizing:border-box;display:flex;flex-direction:column;width:min(860px,96vw);height:min(720px,92vh);border:0;border-top:4px solid transparent;border-image:var(--gg-flag) 1;border-radius:0 0 14px 14px;background:var(--gg-panel-strong);box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden}
 #verken .vk-head{display:flex;align-items:center;gap:14px;padding:14px 18px 8px}
-#verken h2{margin:0;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#f5c400;text-shadow:0 2px 0 #000;font-size:22px}
-#verken .vk-count{font-size:13px;font-weight:800;letter-spacing:.06em;color:#0b0e12;background:#f5c400;border-radius:12px;padding:2px 10px}
+#verken h2{margin:0;font:700 26px var(--gg-display);letter-spacing:.01em;color:var(--gg-text)}
+#verken .vk-count{font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--gg-ink);background:var(--gg-gold);border-radius:12px;padding:2px 10px}
 #verken .vk-x{margin-left:auto;width:40px;height:40px;font:700 20px system-ui;color:#fff;background:none;border:2px solid #fff4;border-radius:8px;cursor:pointer}
-#verken .vk-tabs{display:flex;gap:4px;padding:0 18px;border-bottom:2px solid #f5c40055}
-#verken .vk-tab{font:800 14px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#fffb;background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px 8px;cursor:pointer;margin-bottom:-2px}
-#verken .vk-tab[aria-selected=true]{color:#f5c400;border-bottom-color:#f5c400}
+#verken .vk-tabs{display:flex;gap:4px;padding:0 18px;border-bottom:2px solid var(--gg-line)}
+#verken .vk-tab{font:700 15px var(--gg-display);letter-spacing:.02em;color:var(--gg-mute);background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px 8px;cursor:pointer;margin-bottom:-2px}
+#verken .vk-tab[aria-selected=true]{color:var(--gg-text);border-bottom-color:var(--gg-gold)}
 #verken .vk-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 18px 6px}
-#verken .vk-search{flex:1 1 220px;min-width:160px;font:15px system-ui;color:#fff;background:#151a20;border:2px solid #fff3;border-radius:8px;padding:8px 10px;outline:none}
-#verken .vk-search:focus{border-color:#f5c400}
-#verken .vk-chip{font:700 12px system-ui;color:#fffc;background:#151a20;border:1px solid #fff3;border-radius:14px;padding:5px 10px;cursor:pointer;min-height:30px}
-#verken .vk-chip[aria-pressed=true]{color:#0b0e12;background:#f5c400;border-color:#f5c400}
+#verken .vk-search{flex:1 1 220px;min-width:160px;font:15px system-ui;color:#fff;background:var(--gg-raise);border:2px solid #fff3;border-radius:8px;padding:8px 10px;outline:none}
+#verken .vk-search:focus{border-color:var(--gg-gold)}
+#verken .vk-chip{font:700 12px system-ui;color:#fffc;background:var(--gg-raise);border:1px solid #fff3;border-radius:14px;padding:5px 10px;cursor:pointer;min-height:30px}
+#verken .vk-chip[aria-pressed=true]{color:var(--gg-ink);background:var(--gg-gold);border-color:var(--gg-gold)}
 #verken .vk-list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 12px 8px}
 #verken .vk-item{display:grid;grid-template-columns:40px 1fr auto;gap:4px 12px;align-items:center;padding:9px 10px;border-radius:8px;border:2px solid transparent;cursor:pointer}
 #verken .vk-item:hover{background:#ffffff0a}
-#verken .vk-item.sel{border-color:#f5c400;background:#f5c4000f}
-#verken .vk-ico{grid-row:span 2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:900 16px system-ui;color:#0b0e12;border:2px solid #000;box-shadow:0 2px 0 #000}
+#verken .vk-item.sel{border-color:var(--gg-gold);background:rgba(242,194,48,.08)}
+#verken .vk-ico{grid-row:span 2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:900 16px system-ui;color:var(--gg-ink);border:2px solid var(--gg-ink)}
 #verken .vk-name{font-weight:800;font-size:16px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-#verken .vk-meta{font-size:12px;font-weight:700;color:#f5c400cc;letter-spacing:.04em}
-#verken .vk-ok{font-size:11px;font-weight:800;color:#0b0e12;background:#5fbf6a;border-radius:9px;padding:1px 7px}
+#verken .vk-meta{font-size:12px;font-weight:700;color:var(--gg-gold);letter-spacing:.04em}
+#verken .vk-ok{font-size:11px;font-weight:800;color:var(--gg-ink);background:var(--gg-ok);border-radius:9px;padding:1px 7px}
 #verken .vk-text{grid-column:2;font-size:13px;line-height:1.4;color:#fffc}
 #verken .vk-acts{grid-row:1/span 2;grid-column:3;display:flex;gap:6px;align-items:center}
-#verken .vk-btn{font:800 13px system-ui;color:#0b0e12;background:#f5c400;border:2px solid #000;border-radius:7px;padding:8px 12px;cursor:pointer;box-shadow:0 2px 0 #000;min-height:38px;white-space:nowrap}
-#verken .vk-btn.alt{color:#fff;background:#26313b;border-color:#fff3}
+#verken .vk-btn{font:800 13px system-ui;color:var(--gg-ink);background:var(--gg-gold);border:0;border-radius:8px;padding:8px 12px;cursor:pointer;box-shadow:inset 0 -3px 0 var(--gg-gold-deep);min-height:38px;white-space:nowrap}
+#verken .vk-btn.alt{color:var(--gg-text);background:var(--gg-raise-hi);box-shadow:none}
 #verken .vk-btn:active{transform:translateY(1px);box-shadow:none}
 #verken .vk-foot{padding:8px 18px 12px;font-size:12px;color:#fff9;border-top:1px solid #fff2}
 #verken .vk-empty{padding:30px;text-align:center;color:#fff9}
 #verken .vk-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;padding:6px 6px 12px}
-#verken .vk-card{background:#151a20;border-radius:8px;padding:8px;border:2px solid transparent}
-#verken .vk-card.sel{border-color:#f5c400}
+#verken .vk-card{background:var(--gg-raise);border-radius:8px;padding:8px;border:2px solid transparent}
+#verken .vk-card.sel{border-color:var(--gg-gold)}
 #verken .vk-card img{width:100%;display:block;border-radius:4px}
 #verken .vk-card .vk-meta{margin:6px 0}
 #verken .vk-preview{padding:6px;text-align:center}

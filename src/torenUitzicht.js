@@ -96,9 +96,9 @@ function signs(tu) {
 /** Zwart scherm met tredenteller. */
 function climbOverlay() {
   const el = document.createElement('div');
-  Object.assign(el.style, { position: 'fixed', inset: '0', background: '#000', opacity: '0', pointerEvents: 'none', zIndex: '40', transition: 'opacity 0.45s', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', color: '#e8e2d4', font: '600 22px system-ui, sans-serif', letterSpacing: '0.04em' });
+  Object.assign(el.style, { position: 'fixed', inset: '0', background: '#000', opacity: '0', pointerEvents: 'none', zIndex: '40', transition: 'opacity 0.45s', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', color: 'var(--gg-text, #e8e2d4)', font: '600 22px var(--gg-display, system-ui), sans-serif', letterSpacing: '0.02em', background: 'radial-gradient(circle at 50% 45%, #18293d, #05090e 70%)' });
   const t1 = document.createElement('div'), t2 = document.createElement('div');
-  t2.style.cssText = 'font-size:64px;margin-top:10px;font-variant-numeric:tabular-nums';
+  t2.style.cssText = 'font-size:72px;font-weight:700;margin-top:10px;font-variant-numeric:tabular-nums;color:var(--gg-gold,#f2c230)';
   el.append(t1, t2);
   document.body.appendChild(el);
   return { el, t1, t2 };

@@ -92,14 +92,14 @@ export function createGlijden({ scene, city, floor, base, footValid, classAt = (
   // ---- liftknoppen (touch) en hoogtemeter, naar gliderLift.ts liftControls en de 'glide-rate'-meter van street.ts
   const pointers = new Map();
   const panel = doc.createElement('div');
-  panel.style.cssText = 'position:fixed;right:14px;bottom:120px;z-index:31;display:none;flex-direction:column;gap:8px;align-items:flex-end;font:600 13px system-ui,sans-serif;color:#fff';
+  panel.style.cssText = 'position:fixed;right:14px;bottom:120px;z-index:31;display:none;flex-direction:column;gap:8px;align-items:flex-end;font:600 13px var(--gg-body,system-ui),sans-serif;color:var(--gg-text,#fff)';
   const gauge = doc.createElement('div');
-  gauge.style.cssText = 'padding:6px 10px;border-radius:8px;background:rgba(10,14,18,.72);text-align:right;white-space:pre;line-height:1.35;pointer-events:none';
+  gauge.style.cssText = 'padding:6px 10px;border-radius:8px;background:var(--gg-panel,rgba(10,14,18,.72));text-align:right;font-variant-numeric:tabular-nums;white-space:pre;line-height:1.35;pointer-events:none';
   const control = (label, key, direction) => {
     const b = doc.createElement('button');
     b.textContent = `${label} `;
     const k = doc.createElement('kbd'); k.textContent = key; b.append(k);
-    b.style.cssText = 'min-width:112px;padding:8px 12px;border:2px solid #f5c400;border-radius:8px;background:rgba(11,14,18,.8);color:#fff;font:700 14px system-ui,sans-serif;touch-action:none';
+    b.style.cssText = 'min-width:112px;padding:8px 12px;border:2px solid var(--gg-gold,#f5c400);border-radius:999px;background:var(--gg-panel-strong,rgba(11,14,18,.8));color:var(--gg-text,#fff);font:700 14px var(--gg-body,system-ui),sans-serif;touch-action:none';
     b.onpointerdown = (e) => { if (e.button !== 0) return; e.preventDefault(); pointers.set(e.pointerId, direction); b.setPointerCapture(e.pointerId); };
     b.onpointerup = b.onpointercancel = b.onlostpointercapture = (e) => pointers.delete(e.pointerId);
     b.oncontextmenu = (e) => e.preventDefault();
@@ -113,8 +113,8 @@ export function createGlijden({ scene, city, floor, base, footValid, classAt = (
     if (!enabled) pointers.clear();
     const climb = enabled && (space || [...pointers.values()].includes(1));
     const descend = enabled && !climb && (shift || [...pointers.values()].includes(-1));
-    upBtn.style.background = climb ? '#f5c400' : 'rgba(11,14,18,.8)';
-    downBtn.style.background = descend ? '#f5c400' : 'rgba(11,14,18,.8)';
+    upBtn.style.background = climb ? 'var(--gg-gold,#f5c400)' : ''; upBtn.style.color = climb ? 'var(--gg-ink,#111)' : '';
+    downBtn.style.background = descend ? 'var(--gg-gold,#f5c400)' : ''; downBtn.style.color = descend ? 'var(--gg-ink,#111)' : '';
     return { climb, descend };
   }
 

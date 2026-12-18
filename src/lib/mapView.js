@@ -34,13 +34,16 @@ export function polylineLength(points) {
   return s;
 }
 
-export const DEFAULT_SETTINGS = { quality: 'hoog', muted: false };
+// minimap: 'draai' = kaart draait mee (rijrichting boven), 'noord' = noord boven; hints = contexttoetsen in de HUD
+export const DEFAULT_SETTINGS = { quality: 'hoog', muted: false, minimap: 'draai', hints: true };
 /** Voegt opgeslagen instellingen samen met defaults; ongeldige waarden vallen terug. */
 export function mergeSettings(stored) {
   const s = { ...DEFAULT_SETTINGS };
   if (stored && typeof stored === 'object') {
     if (stored.quality === 'hoog' || stored.quality === 'standaard' || stored.quality === 'laag') s.quality = stored.quality;
     if (typeof stored.muted === 'boolean') s.muted = stored.muted;
+    if (stored.minimap === 'draai' || stored.minimap === 'noord') s.minimap = stored.minimap;
+    if (typeof stored.hints === 'boolean') s.hints = stored.hints;
   }
   return s;
 }
