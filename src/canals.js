@@ -7,7 +7,7 @@ import { pointInPolygon, distToSegment, bboxOf } from './lib/polygon.js';
 import { wallPieces, dedupeWallPieces, bankKinds, alongEdge, stairSpot, TALUD_W, hash01 } from './lib/quays.js';
 import { createLiftField, deckDistance } from './lib/ramps.js';
 import { railViaductsFor } from './lib/railViaducts.js';
-import { parkTerrainFor } from './lib/plantsoen.js';
+import { parkTerrainFor, parkGrassBank } from './lib/plantsoen.js';
 import { bridgeSupports } from './lib/abutments.js';
 import { createWaterLevel } from './lib/waterLevel.js';
 import { createSurfaceIndex } from './lib/surface.js';
@@ -267,7 +267,7 @@ export function buildCanals(city, { movable = true } = {}) {
 
   // --- kademuren, taluds en kadedetails ---
   // eerst alle stukken van alle wateren, dan ontdubbelen: overlappende waterpolygonen geven anders dubbele muren (z-fighting)
-  const kindsOf = new Map(waters.map((w) => [w, bankKinds(w, quayEdges(w), { inGreen, nearPaved, inBuilding })]));
+  const kindsOf = new Map(waters.map((w) => [w, bankKinds(w, quayEdges(w), { inGreen, nearPaved, inBuilding, grassBank: (x) => x.park && parkGrassBank(x.polygon) })]));
   const pieces = dedupeWallPieces(waters.flatMap((w) => wallPieces(w, waters, bridges, 2, kindsOf.get(w), ([x, z]) => wetIndex.inWater(x, z))));
   const piecesOf = new Map(waters.map((w) => [w, []])); // per water, in de oorspronkelijke volgorde
   for (const q of pieces) piecesOf.get(q.w)?.push(q);
