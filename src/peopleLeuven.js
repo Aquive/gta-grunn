@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { courierRiderLook } from './lib/bezorgers.js';
 import { boneLayout, leuvenLook, packRGB, riderBits, riderClip, riderLook, RIDER_PARTS, PED_PARTS } from './lib/peopleLeuven.js';
 import { figureClip, hexToLinear, pickVariant } from './lib/people.js';
 
@@ -278,7 +279,7 @@ export function createLeuvenBackend(group) {
     /** Variant per figuur: voetgangers het gewone (pickVariant) + Leuven-kleding, fietsers riderLook. */
     variant(id, kind) {
       if (kind === 'rider') {
-        const r = riderLook(id);
+        const r = courierRiderLook(riderLook(id), id);
         return { rider: r, scale: 1, bits: riderBits(r), frame: packRGB(r.frameRGB.map((c) => c ** (1 / 2.2))), bag: packRGB(r.bagRGB.map((c) => c ** (1 / 2.2))), coat: packRGB(r.coatRGB.map((c) => c ** (1 / 2.2))), id };
       }
       return pickVariant(id);

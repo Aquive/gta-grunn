@@ -19,6 +19,8 @@ import { STYLES, bandOffset, groteMarktMaterial, edgeBox, buildingSeed } from '.
 import { stadhuisBordesPolygon } from './landmarks-grotemarkt.js';
 import { museumSolids } from './landmarks-south.js';
 import { addPlinthColors } from './roofs.js';
+import { roofReliefNormals } from './lib/roofRelief.js';
+import { DAKEN, DAKHOEK } from './lib/metselwerk.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
 import { createWaterLevel } from './lib/waterLevel.js';
@@ -106,6 +108,8 @@ function roofGeometries(positions, entries) {
     const geo = sliceGeometry(b.arr, [[0, b.n]], 1);
     if (!geo) return null;
     geo.setAttribute('color', new THREE.BufferAttribute(b.col.slice(0, b.n), 3));
+    // dakreliëf-normalen (lib/roofRelief.js → roofNormals van leuven.site): bijna-gelijke facetten glad, nok scherp
+    if (DAKEN) geo.setAttribute('normal', new THREE.BufferAttribute(roofReliefNormals(geo.attributes.position.array, { crease: DAKHOEK }), 3));
     if (i === 0) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(b.uv), 2));
     return geo;
   });

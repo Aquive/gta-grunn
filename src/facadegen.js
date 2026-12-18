@@ -1,4 +1,5 @@
 import { PANE_RAIN_PARS, paneRainChunk, paneRainUniforms } from './windowRain.js';
+import { METSEL, METSELWERK_GLSL, AGE } from './lib/metselwerk.js';
 import * as THREE from 'three';
 import { STYLES, styleFromYear, decodeFc, hash01 } from './lib/facadeClass.js';
 import { barnDoors } from './lib/farms.js';
@@ -568,6 +569,14 @@ float fgNearW = fsNear(fgPx), fgFarW = fsFar(fgPx);
 float fgFine = 1.0 - smoothstep(0.015, 0.08, fgPx);
 vec3 fgNT = vec3(0.0, 0.0, 1.0);
 vec3 wallCol = fsWall(floor(vMat + 0.5), wm, vMod.w, fgFine, brick, texture2D(uBrickN, bUv).xyz * 2.0 - 1.0, plaster, texture2D(uPlasterN, wm / uPhotoSize.y).xyz * 2.0 - 1.0, fgNT);
+#ifdef FG_METSEL
+{ // metselwerk/natuursteen naar leuven.site (lib/metselwerk.js): natuursteen verweert (vlekken, voet, spikkels), de rest krijgt korrel
+  vec2 mwFw = fwidth(wm);
+  float mwD = mwDetail(mwFw), mwG = mwGrain(wm, mwFw), mwMat = floor(vMat + 0.5);
+  if (mwMat > 1.5 && mwMat < 2.5) wallCol = mwWeather(wallCol, wm, wm.y, ${AGE.gevel}, mwD);
+  else if (mwMat < 5.5) wallCol *= mwG;
+}
+#endif
 #else
 vec3 wallCol = mix(brick, plaster, isPlaster);
 #endif
@@ -819,8 +828,8 @@ export function getFacadeMaterials() {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>${VERT_DECL}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>${VERT_MAIN}`);
-      shader.fragmentShader = (RAMEN ? '#define FG_RAMEN\n' : '') + shader.fragmentShader
-        .replace('#include <common>', `#include <common>${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}${FRAG_DECL}${RAMEN ? FACADE_SHADER_GLSL : SHOP_KIND_GLSL}`)
+      shader.fragmentShader = (RAMEN ? '#define FG_RAMEN\n' : '') + (RAMEN && METSEL ? '#define FG_METSEL\n' : '') + shader.fragmentShader
+        .replace('#include <common>', `#include <common>${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}${FRAG_DECL}${RAMEN ? FACADE_SHADER_GLSL : SHOP_KIND_GLSL}${RAMEN && METSEL ? METSELWERK_GLSL : ''}`)
         .replace('#include <color_fragment>', FRAG_COLOR)
         .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance *= fgGlow;${RAMEN ? '\ntotalEmissiveRadiance += fgGlassEmit;' : ''}`);
@@ -830,7 +839,7 @@ export function getFacadeMaterials() {
           .replace('#include <opaque_fragment>', `if (fgGlass > 0.5) ${paneRainChunk('vWall')}\n#include <opaque_fragment>`);
       }
     };
-    m.customProgramCacheKey = () => `gevelgenerator-v10-${RAMEN ? 'ramen' : 'oud'}`;
+    m.customProgramCacheKey = () => `gevelgenerator-v11-${RAMEN ? 'ramen' : 'oud'}${METSEL ? '-metsel' : ''}`;
     registerLitMaterial(m);
     return m;
   });

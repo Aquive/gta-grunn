@@ -8,6 +8,26 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'minigames', title: 'Minigames: friet inpakken en koffie zetten', date: '2026-12-18',
+    text: 'Loop naar een snackbar en druk E: je krijgt een bon met snack (kroket, eierbal, frikandel), friet en saus, onthoudt hem en pakt hem in; ook een stamgast die één ding wijzigt. In een café zet je met E koffie: kies de maling en stop bij 36 gram.',
+    walk: [-8.3, 70.8, 0.65],
+  },
+  {
+    id: 'kerstmarkt', title: 'Winterstad: kerstmarkt, reuzenrad en ijsbaan op de Grote Markt', date: '2026-12-18',
+    text: 'Van 27 november tot en met 3 januari staat er een kerstmarkt op de Grote Markt: houten kramen en tenten met glühwein, oliebollen en Groninger koek, een draaiend reuzenrad, een lichttunnel met de Groninger skyline, dennen vol lichtjes en een ijsbaan. De gewone marktkramen wijken. Met de parameter kerstmarkt=1 staat hij altijd, met kerstmarkt=0 uit.',
+    walk: [121, 78, 0],
+  },
+  {
+    id: 'daken', title: 'Daken en metselwerk met meer reliëf', date: '2026-12-18',
+    text: 'Natuursteen op de nagebouwde panden (zoals het Goudkantoor) heeft nu steenlagen, verwering en vuil aan de voet; platte daken hebben vlekken in plaats van één effen kleur en dakvlakken die bijna gelijk lopen vangen het licht zachter, terwijl de nok scherp blijft.',
+    walk: [-22.5, 84.1, 0], view: { pos: [-22.5, 1.7, 84.1], look: [-16.8, 6, 96.9], fov: 60 },
+  },
+  {
+    id: 'bezorgers', title: 'Bezorgbusjes en fietskoeriers', date: '2026-12-18',
+    text: 'Tussen het verkeer rijden bezorgbusjes in bedrijfskleuren en fietskoeriers met een grote tas; ze stoppen even aan de stoeprand bij een winkel.',
+    walk: [70, 80, 0.65],
+  },
+  {
     id: 'bewegen', title: 'Springen, tokkelbaan, gamepad en AZERTY', date: '2026-12-18',
     text: 'Spring met Spatie (ook op het longboard). In de speeltuin van het Noorderplantsoen staat een tokkelbaan: klim via de ladder met E en zoef naar de overkant. Gamepad werkt nu ook te voet, touch heeft een betere stick met rennen, en bij een AZERTY-toetsenbord zie je ZQSD in de hulp (H).',
     walk: [-616.3, -645, 1.2],

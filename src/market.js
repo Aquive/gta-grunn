@@ -345,7 +345,9 @@ export function buildMarket(city) {
       touch: () => { dm.geometry.attributes.position.needsUpdate = true; dm.geometry.computeBoundingSphere(); } }));
   } else decorPolys.forEach((p, i) => markSoft(p, decorMass[i] ?? MASS.terras));
   let open = true;
-  const closedOff = () => { if (!open) for (const p of stallPolys) p.broken = true; }; // reset/tidy zetten broken terug: dichte kramen blijven uit
+  const hidden = new Set(); // kramen die een evenement (Winterstad, src/kerstmarkt.js) tijdelijk van het plein haalt
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  const closedOff = () => { for (let i = 0; i < stallPolys.length; i++) if (!open || hidden.has(i)) stallPolys[i].broken = true; }; // reset/tidy zetten broken terug: dichte kramen blijven uit
   const fall = { step: (dt) => { for (const f of falls) f.step(dt); }, reset: () => { for (const f of falls) f.reset(); closedOff(); }, tidy: (x, z) => { for (const f of falls) f.tidy?.(x, z); closedOff(); } };
   const setOpen = (v) => {
     if (v === open) return;
@@ -353,7 +355,16 @@ export function buildMarket(city) {
     for (const m of stallMeshes) m.visible = v;
     for (const p of stallPolys) p.broken = !v;
   };
-  return { group, collisionPolygons, stalls, terraces: all, glowMaterial, setOpen, fall, get open() { return open; } };
+  /** Kramen met middelpunt in `rect` {minX,maxX,minZ,maxZ} weghalen (hide) of terugzetten; botsing volgt. */
+  const hideStallsIn = (rect, hide) => {
+    stalls.forEach((st, i) => {
+      if (st.x < rect.minX || st.x > rect.maxX || st.z < rect.minZ || st.z > rect.maxZ || hidden.has(i) === hide) return;
+      if (hide) hidden.add(i); else hidden.delete(i);
+      for (const m of stallMeshes) { m.setMatrixAt(i, hide ? zero : stallM[i]); m.instanceMatrix.needsUpdate = true; }
+      stallPolys[i].broken = hide || !open;
+    });
+  };
+  return { group, collisionPolygons, stalls, terraces: all, glowMaterial, setOpen, hideStallsIn, fall, get open() { return open; } };
 }
 
 /** Parasoldoeken op de horecapleinen: crème, bordeaux, antraciet, flessengroen, marine. */
