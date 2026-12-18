@@ -4,7 +4,7 @@
 // bordjes), alleen binnen 160 m van de toren; daarbuiten 0.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { galleryCamera, CORE, RAIL, RAIL_H, FENCE_H, GALLERY_H, STAIR_DOOR, DOOR_W, DOOR_H, UW, SIGN_TARGETS, signPlacements, fmtDist } from './lib/torenUitzicht.js';
+import { galleryCamera, NEAR_GALLERY, CORE, RAIL, RAIL_H, FENCE_H, GALLERY_H, STAIR_DOOR, DOOR_W, DOOR_H, UW, SIGN_TARGETS, signPlacements, fmtDist } from './lib/torenUitzicht.js';
 import { project } from './lib/coords.js';
 
 const C = { iron: '#1f2224', door: '#4a3424', frame: '#2b2a28', portal: '#3b2a1e', sign: '#f3efe4' };
@@ -173,6 +173,14 @@ export function createTorenUitzicht3D(scene, tu, { dom = document.body, viewMode
     mode = on;
   };
 
+  // Op de omloop staat de camera < 1 m van de pinakels op de balustrade: met het globale near = 1 m werd zo'n spits
+  // schuin afgesneden en zweefde als een los grijs 'L'-stuk in beeld. Daarom daar een korte near (zie NEAR_GALLERY).
+  let nearBefore = null;
+  const nearPlane = (on, camera) => {
+    if (on && nearBefore === null) { nearBefore = camera.near; camera.near = Math.min(camera.near, NEAR_GALLERY); camera.updateProjectionMatrix(); }
+    else if (!on && nearBefore !== null) { camera.near = nearBefore; nearBefore = null; camera.updateProjectionMatrix(); }
+  };
+
   return {
     group, signs: sg.list,
     get towerMode() { return mode; },
@@ -184,6 +192,7 @@ export function createTorenUitzicht3D(scene, tu, { dom = document.body, viewMode
       if (vis !== group.visible) group.visible = vis;
       onTop = tu.onGallery(p.x, p.z, p.y);
       if (viewMode) towerMode(onTop, camera);
+      nearPlane(onTop, camera);
       if (!onTop) wantZoom = false;
       const target = wantZoom ? 1 : 0;
       zoomK += (target - zoomK) * Math.min(1, dt * 7);
