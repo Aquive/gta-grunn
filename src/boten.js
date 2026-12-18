@@ -6,6 +6,7 @@
 // Gebruik in main.js: createBoten(city, { brugOpen }) → { group, update, step, interact, prompt, driving, footY, … }.
 import * as THREE from 'three';
 import { createWaterIndex } from './lib/rampGround.js';
+import { RO_SUNKEN } from './layers.js';
 import { waterY, surfaceY } from './lib/surface.js';
 import { ROUTE, BERTHS, LANES } from './lib/boatRouteData.js';
 import { createFleet, projectOnLoop, NEED_OPEN } from './lib/boatFleet.js';
@@ -92,6 +93,7 @@ export function createBoten(city, { brugOpen = null, mode = 'on' } = {}) {
   mesh.frustumCulled = false; // bewegende instances: de omhullende bol wordt niet ververst (CLAUDE.md)
   mesh.castShadow = true; mesh.receiveShadow = false;
   mesh.userData.noLift = mesh.userData.lifted = true;
+  mesh.renderOrder = RO_SUNKEN; // zoals de woonboten: onder straatniveau, anders tekent het water eroverheen
   const gid = { tour: geo.tour.map((g) => mesh.addGeometry(g)), launch: mesh.addGeometry(geo.launch), hull: mesh.addGeometry(geo.hull), seat: mesh.addGeometry(geo.seat), rower: mesh.addGeometry(geo.rower), limb: mesh.addGeometry(geo.limb), oar: mesh.addGeometry(geo.oar) };
   const tourId = tour.map((b) => mesh.addInstance(gid.tour[b.style]));
   const launchId = mesh.addInstance(gid.launch);
@@ -113,7 +115,7 @@ export function createBoten(city, { brugOpen = null, mode = 'on' } = {}) {
   const ringGeo = new THREE.RingGeometry(0.7, 1, 20).rotateX(-Math.PI / 2);
   const ringMat = new THREE.MeshBasicMaterial({ color: '#eefaf6', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
   const rings = new THREE.InstancedMesh(ringGeo, ringMat, FOAM_CAP + lanes.length * 12);
-  rings.name = 'boten-schuim'; rings.frustumCulled = false; rings.count = 0; rings.userData.noLift = rings.userData.lifted = true; rings.renderOrder = 2;
+  rings.name = 'boten-schuim'; rings.frustumCulled = false; rings.count = 0; rings.userData.noLift = rings.userData.lifted = true; rings.renderOrder = RO_SUNKEN + 1;
   group.add(rings);
   const dummy = new THREE.Object3D();
 
