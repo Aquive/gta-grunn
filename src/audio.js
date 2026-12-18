@@ -109,6 +109,28 @@ export function createAudio(opts = {}) {
     o.start(t0); v.start(t0); o.stop(t0 + 0.55); v.stop(t0 + 0.55);
   }
 
+  /** Korte 'hé!'-roep (aangereden voetganger/fietser): zaagtand door twee formanten, toon even omhoog en weer omlaag. */
+  let lastHey = -1;
+  function hey() {
+    if (!ctx || ctx.state !== 'running') return;
+    const t0 = ctx.currentTime;
+    if (t0 - lastHey < 0.6) return;
+    lastHey = t0;
+    const f0 = rnd(190, 300), o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t0);
+    o.frequency.linearRampToValueAtTime(f0 * 1.35, t0 + 0.08);
+    o.frequency.exponentialRampToValueAtTime(f0 * 0.8, t0 + 0.28);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.09, t0 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
+    const p = ctx.createStereoPanner(); p.pan.value = rnd(-0.5, 0.5);
+    const fs = [[700, 6], [1200, 8]].map(([fr, qv]) => { const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = fr; b.Q.value = qv; o.connect(b); b.connect(g); return b; }); // 'é'
+    g.connect(p); p.connect(master);
+    o.onended = () => { o.disconnect(); for (const b of fs) b.disconnect(); g.disconnect(); p.disconnect(); };
+    o.start(t0); o.stop(t0 + 0.32);
+  }
+
   function crash(impact) {
     const t0 = ctx.currentTime, gain = collisionGain(impact);
     if (!shouldCrash(impact, t0, lastCrash)) return;
@@ -244,5 +266,5 @@ export function createAudio(opts = {}) {
     return muted;
   }
 
-  return { start, update, siren, hoof, bark, toggleMute, getState: () => (ctx ? ctx.state : 'off') };
+  return { start, update, siren, hoof, bark, hey, toggleMute, getState: () => (ctx ? ctx.state : 'off') };
 }

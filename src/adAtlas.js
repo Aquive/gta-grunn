@@ -166,6 +166,10 @@ export function createAdAtlas({ fetchJson = defaultFetch, loadImage = defaultLoa
       name: f.name,
       setVisible(on) { f.vis.fill(on ? 1 : 0); syncFrames(); },
       setInstanceVisible(i, on) { f.vis[i] = on ? 1 : 0; syncFrames(); },
+      /** Matrix van exemplaar i (omrijden: kantelen, instanceFall.js); ook vóór build. */
+      getMatrixAt(i, m) { return m.copy(f.matrices[i]); },
+      setMatrixAt(i, m) { f.matrices[i].copy(m); if (frames && f.ids) frames.setMatrixAt(f.ids[i], m); },
+      userData: {},
       get batched() { return !!frames; },
     };
   }

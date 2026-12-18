@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createInteractables, pickTarget, chooseContext, angleTo } from '../src/lib/interactables.js';
-import { createViewState, framingPose, zoomAfterWheel, ZOOM_MIN, ZOOM_MAX, VIEW_BLEND_S } from '../src/lib/viewMode.js';
+import { createViewState, framingPose, zoomAfterWheel, ZOOM_MIN, ZOOM_MAX, VIEW_BLEND_S, BASE_FOV, SPEED_FOV, drivingFov } from '../src/lib/viewMode.js';
 import { facadeAnchors, createFootprintIndex } from '../src/lib/facadeAnchors.js';
 import { abriItems, facadeItems, abriWorld } from '../src/lib/interactSources.js';
 
@@ -95,6 +95,12 @@ describe('chooseContext: auto vs. bekijken', () => {
 });
 
 describe('viewMode', () => {
+  it('rijbeeldhoek: normaal bij stilstand, breder met snelheid (ook achteruit), begrensd', () => {
+    expect(drivingFov(0)).toBe(BASE_FOV);
+    expect(drivingFov(14)).toBeCloseTo(BASE_FOV + SPEED_FOV / 4);
+    expect(drivingFov(-8)).toBe(drivingFov(8));
+    expect(drivingFov(40)).toBe(BASE_FOV + SPEED_FOV);
+  });
   it('framing recht voor het object langs de normaal, zoom binnen grenzen', () => {
     const item = { x: 10, y: 1, z: 20, nx: 0, nz: 1, framing: { dist: 2, height: 1.5, lookY: 1, fov: 50 } };
     const p = framingPose(item, 1);

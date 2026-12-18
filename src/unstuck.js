@@ -42,8 +42,9 @@ export function createUnstuck({ city, grid, site, roadAt, liftY, doc = typeof do
   return {
     get tipVisible() { return shown; },
     /** Per frame (niet gepauzeerd). `footBadOverride` voor tests. */
-    update(dt, { onFoot, wantsMove, x, z }) {
-      const bad = onFoot ? footBad(x, z) : (site.inBuilding(x, z) || wet(x, z));
+    update(dt, { onFoot, wantsMove, x, z, ok = false }) {
+      // ok: geldige plek ondanks een footprint (binnen in het Forum of op het dak, lib/forumBinnen.js)
+      const bad = ok ? false : onFoot ? footBad(x, z) : (site.inBuilding(x, z) || wet(x, z));
       last = { onFoot, x, z };
       setShown(det.update(dt, { x, z, wantsMove, bad }));
     },

@@ -2,6 +2,7 @@
 // (willekeurig punt in de polygoon → ander punt). Stoppen als de speler binnen 3 m is; geraakt = geen
 // botsschade, maar step() telt de nieuwe aanrijdingen (voor −50 punten, missie- en wanted-telling).
 import { cumulative, pointAlong } from './roadGraph.js';
+import { startKnock, stepKnock, knockDirection, dodgeStep } from './knockdown.js';
 import { bboxOf, pointInPolygon } from './polygon.js';
 import { mulberry32 } from './traffic.js';
 import { createNearPool, boxOfPoints } from './nearPool.js';
@@ -184,7 +185,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
         if (d < lo || d > hi) continue;
         p.area = ai; p.x = x; p.z = z;
       }
-      p.ox = p.oz = 0; p.cooldown = 0; p.speed = PED.speed * p.pace;
+      p.ox = p.oz = 0; p.cooldown = 0; p.knock = null; p.tip = 0; p.clip = null; p.speed = PED.speed * p.pace;
       newTarget(p);
       place(p);
       p.prevX = p.x; p.prevZ = p.z; p.prevHeading = p.heading;
@@ -222,14 +223,30 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
       if (p.cooldown > 0) p.cooldown -= dt;
       const a = areas[p.area];
 
-      // speler: aanrijding (binnen de straal) of stoppen (binnen 3 m)
+      // aangereden (lib/knockdown.js): ligt even, schuift uit, staat weer op; loopt in die tijd niet
+      if (p.knock) {
+        const o = stepKnock(p, dt);
+        if (a.type === 'line') { p.ox += o.mx; p.oz += o.mz; place(p); } else { p.x += o.mx; p.z += o.mz; }
+        if (blockIndex && pushOut(p.x, p.z, PED.radius, blockIndex, null, null, PO).hit) { if (a.type === 'line') { p.ox += PO.x - p.x; p.oz += PO.z - p.z; } p.x = PO.x; p.z = PO.z; } // niet de gevel in
+        p.stopped = true; p.speed = 0; p.clip = p.knock ? 'idle' : null;
+        continue;
+      }
+      // speler: aanrijding (binnen de straal), opzij springen (auto komt eraan) of stoppen (binnen 3 m)
       p.stopped = false;
       if (p.hold > 0) { p.hold -= dt; p.stopped = true; } // schrikt (volger aangereden): blijft even staan
+      if (player && Math.abs(p.x - player.x) < 12 && Math.abs(p.z - player.z) < 12) {
+        const dg = dodgeStep(p.x, p.z, player, PLAYER.width / 2, dt);
+        if (dg) { if (a.type === 'line') { p.ox += dg.x; p.oz += dg.z; } else { p.x += dg.x; p.z += dg.z; } p.stopped = true; }
+      }
       if (player && Math.abs(p.x - player.x) < 8 && Math.abs(p.z - player.z) < 8) {
         const d = distToPlayer(p.x, p.z, player);
         if (d < PED.radius) {
-          // alleen een aanrijding als de speler echt rijdt (> 1,5 m/s); stilstaan/kruipen duwt alleen opzij
-          if (p.cooldown <= 0 && Math.abs(player.speed ?? 0) > PED.hitSpeed) { hits++; p.cooldown = PED.cooldown; }
+          // alleen een aanrijding als de speler echt rijdt (> 1,5 m/s): omver (lib/knockdown.js); stilstaan/kruipen duwt alleen opzij
+          if (p.cooldown <= 0 && Math.abs(player.speed ?? 0) > PED.hitSpeed) {
+            hits++; p.cooldown = PED.cooldown;
+            const kd = knockDirection(player, p.x, p.z);
+            startKnock(p, kd.x, kd.z, player.speed);
+          }
           // opzij geduwd, naar de dichtstbijzijnde zijkant van de auto
           const rx = Math.cos(player.heading), rz = Math.sin(player.heading);
           const side = (p.x - player.x) * rx + (p.z - player.z) * rz >= 0 ? 1 : -1;

@@ -3,6 +3,10 @@
 export const VIEW_BLEND_S = 0.6;
 export const ZOOM_MIN = 0.55, ZOOM_MAX = 1.9;
 export const BASE_FOV = 60;
+export const SPEED_FOV = 18; // graden extra bij 100 km/u (28 m/s): gevoel van snelheid
+
+/** Beeldhoek tijdens het rijden; kwadratisch, zodat de stad op lage snelheid vrijwel gelijk in beeld blijft. */
+export const drivingFov = (speed) => BASE_FOV + SPEED_FOV * Math.min(Math.abs(speed) / 28, 1) ** 2;
 
 const smooth = (t) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
 export const clampZoom = (z) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
