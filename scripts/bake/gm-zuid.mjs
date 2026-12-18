@@ -44,8 +44,8 @@ const gA = gevel('0014100010913458', [54, 28.8], [74.1, 22.2]);
   k.mat('natuursteen');
   for (let i = 0; i <= NP; i++) {
     const u = Math.min(Math.max(i * step, 0.4), W - 0.4);
-    k.block(X(u) - 0.3, 0, ZU - 0.75, X(u) + 0.3, G0 - 0.3, ZU - 0.05, C.trav);
-    k.block(X(u) - 0.36, 0, ZU - 0.81, X(u) + 0.36, 0.25, ZU + 0.01, C.travShade);
+    // ronde zuil met vloeiende normalen (platte zijvlakken gaven vlekkerige VSM-zelfschaduw); voet en kapiteel iets breder
+    k.turned(X(u), 0, ZU - 0.4, [[0, 0], [0, 0.36], [0.25, 0.36], [0.25, 0.3], [G0 - 0.5, 0.3], [G0 - 0.5, 0.36], [G0 - 0.3, 0.36], [G0 - 0.3, 0]], C.trav, { n: 16 });
   }
   // fries/onderkant bovenbouw (travertijn, door alle verdiepingen)
   k.block(X(-0.1), G0 - 0.3, 0, X(W + 0.1), G0 + 0.55, ZU + 0.15, C.trav);
