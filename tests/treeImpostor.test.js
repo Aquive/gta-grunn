@@ -7,10 +7,10 @@ import { TREE_TYPE_NAMES } from '../src/lib/treeTypes.js';
 import { TREE_VARIANTS } from '../src/lib/treeGen.js';
 
 describe('atlasLayout', () => {
-  it('alle soorten × varianten × 8 aanzichten passen binnen ~8 MB GPU', () => {
+  it('alle soorten × varianten × 8 aanzichten passen binnen ~10 MB GPU', () => { // 15 soorten (treurwilg/beuk/rodebeuk, Noorderplantsoen): 9,4 MB
     const L = atlasLayout(TREE_TYPE_NAMES.length * TREE_VARIANTS);
     expect(L.cols * L.rows).toBeGreaterThanOrEqual(TREE_TYPE_NAMES.length * TREE_VARIANTS * IMPOSTOR_VIEWS);
-    expect(L.bytes).toBeLessThan(8 * 1024 * 1024);
+    expect(L.bytes).toBeLessThan(10 * 1024 * 1024);
   });
   it('mipketen ≈ 4/3 van niveau 0', () => {
     expect(atlasBytes(256, 256) / (256 * 256 * 4)).toBeCloseTo(4 / 3, 2);
