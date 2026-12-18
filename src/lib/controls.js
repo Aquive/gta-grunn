@@ -12,6 +12,7 @@ export const CONTROL_GROUPS = [
     { keys: 'Spatie', text: 'ctl.handbrake', code: 'Space' },
     { keys: 'N', text: 'ctl.mission', code: 'KeyN' },
     { keys: 'G', text: 'ctl.race', code: 'KeyG' },
+    { keys: 'W A S D · Shift', text: 'ctl.boat.drive' }, // zelfde toetsen als lopen/rijden (geen eigen code: test op dubbele codes)
   ] },
   { id: 'camera', items: [
     { keys: 'Klik + sleep', text: 'ctl.drag' },
@@ -20,6 +21,7 @@ export const CONTROL_GROUPS = [
   ] },
   { id: 'interact', items: [
     { keys: 'E', text: 'ctl.enter', code: 'KeyE' },
+    { keys: 'E', text: 'ctl.boat' }, // idem: bij een steiger bootje nemen, aan boord aanleggen
     { keys: 'E', text: 'ctl.inspect' }, // zelfde toets als in-/uitstappen (KeyE, src/input.js): bewust zonder eigen code (test: geen dubbele codes),
     { keys: 'R', text: 'ctl.respawn', code: 'KeyR' },
     { keys: 'U', text: 'ctl.unstuck', code: 'KeyU' },
@@ -55,7 +57,7 @@ export const CONTROL_GROUPS = [
 
 export const URL_PARAMS = [
   ['?x=&z=&h=', 'ctl.url.spawn'], ['?time=night|evening|21:30', 'ctl.url.time'], ['?weer=regen|buien|droog', 'ctl.url.rain'],
-  ['?stats=1', 'ctl.url.stats'], ['?fps=1', 'ctl.url.fps'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'],
+  ['?stats=1', 'ctl.url.stats'], ['?fps=1', 'ctl.url.fps'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'], ['?boten=0', 'ctl.url.boten'], ['?boat=1', 'ctl.url.boat'],
 ];
 
 /** Groepen met de dev-only regels eruit (tenzij dev). */

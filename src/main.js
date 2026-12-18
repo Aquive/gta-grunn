@@ -13,6 +13,7 @@ import { buildFacadeDetails } from './facades.js';
 import { buildStreetStyles } from './streetstyles.js';
 import { buildCanals } from './canals.js';
 import { createBridgeOpen } from './bridgeOpen.js';
+import { createBoten } from './boten.js';
 import { brugOpenMode } from './lib/bridgeOpenings.js';
 import { buildRailways } from './rails.js';
 import { createTrains } from './trains.js';
@@ -557,6 +558,8 @@ async function main() {
   const terrasDir = new THREE.Vector3(); let terrasTick = 0;
   const onFoot = createOnFootSystem({ car, grid, carMesh });
   scene.add(onFoot.group); shadowCache?.addDynamic(onFoot.group);
+  const boten = createBoten(city, { brugOpen, mode: new URLSearchParams(location.search).get('boten') === '0' ? 'off' : 'on' }); // rondvaartboten, roeiers en het bootje van de speler (src/boten.js, +2 draw calls; ?boten=0 uit)
+  scene.add(boten.group); shadowCache?.addDynamic(boten.group);
   lt('car+onFoot');
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
   const sky = createSky(scene, renderer, skyEnv); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials(), searchWithDate);
@@ -575,7 +578,7 @@ async function main() {
   }
   const shopHours = createShopHours(city); // openingstijden → etalageverlichting (shopHours.js), eens per speltijd-minuut
   lt('vehicles+sky+day');
-  if (q.get('debug') === '1') window.__game = { brugOpen, police, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, weather, get rainExtras() { return rainExtras; }, get camera() { return camera; } };
+  if (q.get('debug') === '1') window.__game = { boten, brugOpen, police, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, weather, get rainExtras() { return rainExtras; }, get camera() { return camera; } };
   if (resume && !q.has('time')) day.hours = resume.hours;
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
   if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
@@ -809,6 +812,8 @@ async function main() {
   let last = performance.now(), acc = 0;
   let prev = { x: car.x, z: car.z, heading: car.heading };
   if (resume?.foot || forumSpawn) { vehicles.interact(); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // dev: te voet verder
+  interact.setExtra(() => (onFoot.active && !onFoot.busy ? boten.prompt(onFoot.actor) : null)); // E bij de steiger: bootje nemen; aan boord: aanleggen
+  if (q.get('boat') === '1' && !boten.driving) { const st = boten.vessel.step; onFoot.placeOnFoot({ x: st.x, z: st.z, heading: -st.yaw }); boten.embark(onFoot.actor); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // ?boat=1: meteen aan boord
   const forumInt = forumB ? createForumInterior(scene, forumB) : null; // binnenmesh: alleen zichtbaar als je binnen bent
   if (forumB && q.get('debug') === '1') window.__forum = { fb: forumB, int: forumInt, footY: () => footY, walker: () => onFoot.actor, onFoot: () => onFoot.active };
   const torenFx = toren ? createTorenUitzicht3D(scene, toren, { dom: renderer.domElement, viewMode: q.get('torenzicht') !== '0' }) : null; // hekwerk, deuren, bordjes, overgang, verrekijker
@@ -915,8 +920,9 @@ async function main() {
       const lift = !walk.empty && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy ? walk.action(onFoot.actor.x, onFoot.actor.z, footY) : null;
       if (lift?.climb && torenFx) torenFx.climb(lift, placeWalker, (msg) => ui.flash(msg, 2000)); // Martinitoren: zwart scherm met tredenteller
       else if (lift) { placeWalker(lift.to); ui.flash(lift.flash ?? (lift.up ? 'Dakterras van het Forum, 45 m' : 'Begane grond'), 1500); }
-      const launched = !lift && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && glijden.tryLaunch(onFoot.actor, footY); // startplek: paragliden
-      const viewed = lift || launched || glijden.flying ? true : interact.handleE();
+      const boatAct = !lift && onFoot.active && !onFoot.busy && !interact.viewing && !glijden.active && boten.interact(onFoot.actor, (m) => ui.flash(m, 1400)); // boot nemen / aanleggen (E bij een steiger)
+      const launched = !lift && !boatAct && !boten.driving && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && glijden.tryLaunch(onFoot.actor, footY); // startplek: paragliden
+      const viewed = lift || boatAct || launched || glijden.flying ? true : interact.handleE();
       const result = viewed ? null : vehicles.interact();
       if (result) ui.flash(result.message, 1200);
       if (result?.changed) {
@@ -950,7 +956,9 @@ async function main() {
       const actor = onFoot.actor;
       prev = { x: actor.x, z: actor.z, heading: actor.heading };
       let hit;
-      if (onFoot.active) {
+      if (onFoot.active && boten.driving) {
+        boten.step(inp, FIXED_DT, actor); // aan boord: het bootje bepaalt de plek van de speler
+      } else if (onFoot.active) {
         hit = glijden.active && !onFoot.busy
           ? glijden.step(inp, FIXED_DT, onFoot.walker, () => resolveCollisions(onFoot.walker, grid, traffic.nearbyRects(actor), police.nearbyRects(actor)))
           : onFoot.step(inp, FIXED_DT, traffic.nearbyRects(actor), police.nearbyRects(actor));
@@ -993,6 +1001,7 @@ async function main() {
       const ua = onFoot.actor;
       safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z, ok: glijden.flying || (onFoot.active && walk.ok(ua.x, ua.z, footY)) }));
     }
+    safe('boten', () => boten.update(game.paused ? 0 : dt, { camera: camera.position, actor: onFoot.actor, onFootActive: onFoot.active, paused: game.paused })); // rondvaart, roeiers, bootje (src/boten.js)
     const actor = onFoot.actor;
     const pose = interpolatePose(prev, actor, acc / FIXED_DT);
     const carPose = onFoot.active ? car : pose;
@@ -1006,7 +1015,8 @@ async function main() {
     else if (onFoot.active) { // voethoogte vóór de figuur: in het Forum de vloer/roltrap/het dak (lib/forumBinnen.js), anders surfaceY
       const fy = walk.footY(pose.x, pose.z, footY, dt);
       if (fy !== null) pose.footY = fy;
-      footY = fy ?? surfaceY(pose.x, pose.z, footY ?? undefined); // yHint: onder een dek blijven
+      footY = fy ?? (boten.driving ? boten.footY : null) ?? surfaceY(pose.x, pose.z, footY ?? undefined); // yHint: onder een dek blijven; aan boord het dek van het bootje
+      if (boten.driving && boten.footY != null) pose.footY = boten.footY;
     } else footY = null;
     if (onFoot.active) glijden.beforeCharacter(onFoot.walker);
     onFoot.update(pose, dt);
@@ -1077,7 +1087,7 @@ async function main() {
     sky.update(dt); day.update(dt);
     safe('bruggen-open', () => {
       brugOpen.update({ hours: day.hours, date: day.date, now, player: onFoot.actor });
-      const actor = onFoot.actor, k = brugOpen.kick(actor); // op het val terwijl het opengaat: netjes vóór de slagboom zetten
+      const actor = onFoot.actor, k = boten.driving ? null : brugOpen.kick(actor); // (aan boord onder een open brug door: geen kick) // op het val terwijl het opengaat: netjes vóór de slagboom zetten
       if (k) {
         actor.x = actor.prevX = k.x; actor.z = actor.prevZ = k.z; actor.heading = actor.prevHeading = k.heading;
         if ('speed' in actor) actor.speed = 0;

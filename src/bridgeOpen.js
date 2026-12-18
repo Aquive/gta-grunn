@@ -8,7 +8,7 @@
 // voetgangers (sim.setGates), en wie op het val staat als het opengaat wordt vóór de slagboom gezet (kick).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { openingsOn, phaseAt, blinkOn, CLOSED, LEAF_ANGLE, SWING_ANGLE, OPEN_REAL, hash01, newRun, runElapsed, runDone, scheduledRun } from './lib/bridgeOpenings.js';
+import { openingsOn, phaseAt, openLeft, blinkOn, CLOSED, LEAF_ANGLE, SWING_ANGLE, OPEN_REAL, hash01, newRun, runElapsed, runDone, scheduledRun } from './lib/bridgeOpenings.js';
 import { BARRIER_RED, BARRIER_WHITE, GLOW_RED, ARM_LEN } from './lib/bridgeModels.js';
 
 const RO_CUT = -3; // = world.js: na water/kades (RO_SUNKEN), vóór de grond
@@ -55,7 +55,7 @@ export function createBridgeOpen(movable = [], { mode = 'schedule', hps = () => 
   const group = new THREE.Group();
   group.name = 'bruggen-open';
   const bridges = movable.filter((d) => d.leafGeo);
-  if (!bridges.length) return { group, update() {}, holds: () => [], gates: () => [], kick: () => null, states: [] };
+  if (!bridges.length) return { group, update() {}, holds: () => [], gates: () => [], kick: () => null, request() {}, states: [] };
 
   // --- BatchedMesh: vallen (eigen geometrie per brug), armen en lampen (gedeelde geometrie) ---
   const arm = armGeometry();
@@ -159,12 +159,13 @@ export function createBridgeOpen(movable = [], { mode = 'schedule', hps = () => 
         s.run = scheduledRun(s.list, hours, rate, sec, key, s.doneKey);
       }
       let st = CLOSED;
+      s.left = 0; // echte seconden dat het val nog open ligt (voor rondvaartboten)
       if (s.run) {
         const e = runElapsed(s.run, sec, () => occupied(s));
         if (runDone(s.run, e)) {
           s.doneKey = s.run.key; s.run = null;
           if (forcing === s) { forcing = null; forcedWait = sec + 15; }
-        } else st = phaseAt(e, s.run.total);
+        } else { st = phaseAt(e, s.run.total); s.left = openLeft(e, s.run.total); }
       }
       // het val gaat open: wie er dan nog op staat (stuk file, omkerende voetganger) netjes wegzetten
       if (st.leafOut && !s.state.leafOut && evict) evict(s.mv.inLeaf);
@@ -195,5 +196,8 @@ export function createBridgeOpen(movable = [], { mode = 'schedule', hps = () => 
   /** dev: brug i meteen open (window.__brug.open(i)), toestand per brug. */
   function openNow(i = 0, now = performance.now()) { const s = states[i] ?? states[0]; s.run = newRun(now / 1000, 0, FORCE_TOTAL, 'forced'); }
 
-  return { group, mesh, railMesh, update, holds, gates: holds, kick, openNow, states };
+  /** Een rondvaartboot vraagt de brugwachter om open te gaan (alleen als de brug niet al bezig is). */
+  function request(i, now = performance.now()) { const s = states[i]; if (s && !s.run) s.run = newRun(now / 1000, 0, OPEN_REAL[0], 'boot'); }
+
+  return { group, mesh, railMesh, update, holds, gates: holds, kick, openNow, request, states };
 }
