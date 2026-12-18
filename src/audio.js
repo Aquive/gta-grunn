@@ -4,6 +4,7 @@
 // ambience: brown noise -> lowpass 400 -> gain 0.03 -> master; bike bells + gulls as one-shots
 // crash / carillon: one-shots created on demand -> master
 // master gain (mute 0/1) -> destination
+import { TerraceSound } from './terraceSound.js';
 import { engineFrequency, engineGain, skidGain, collisionGain, carillonGain, noteFrequency, MELODY, hourStrikes, shouldCrash, CARILLON_RADIUS } from './lib/audioMath.js';
 
 const TC = 0.05; // setTargetAtTime time constant
@@ -107,6 +108,28 @@ export function createAudio(opts = {}) {
     o.connect(g); g.connect(p); p.connect(master);
     o.onended = () => { v.disconnect(); vd.disconnect(); o.disconnect(); g.disconnect(); p.disconnect(); };
     o.start(t0); v.start(t0); o.stop(t0 + 0.55); v.stop(t0 + 0.55);
+  }
+
+  /** Korte 'hé!'-roep (aangereden voetganger/fietser): zaagtand door twee formanten, toon even omhoog en weer omlaag. */
+  let lastHey = -1;
+  function hey() {
+    if (!ctx || ctx.state !== 'running') return;
+    const t0 = ctx.currentTime;
+    if (t0 - lastHey < 0.6) return;
+    lastHey = t0;
+    const f0 = rnd(190, 300), o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t0);
+    o.frequency.linearRampToValueAtTime(f0 * 1.35, t0 + 0.08);
+    o.frequency.exponentialRampToValueAtTime(f0 * 0.8, t0 + 0.28);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.09, t0 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
+    const p = ctx.createStereoPanner(); p.pan.value = rnd(-0.5, 0.5);
+    const fs = [[700, 6], [1200, 8]].map(([fr, qv]) => { const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = fr; b.Q.value = qv; o.connect(b); b.connect(g); return b; }); // 'é'
+    g.connect(p); p.connect(master);
+    o.onended = () => { o.disconnect(); for (const b of fs) b.disconnect(); g.disconnect(); p.disconnect(); };
+    o.start(t0); o.stop(t0 + 0.32);
   }
 
   function crash(impact) {
@@ -238,11 +261,24 @@ export function createAudio(opts = {}) {
     }
   }
 
+  // Terrasgeroezemoes (leuven.site terraceSound): ear {x,y,z}, forward {x,z} kijkrichting, diners = [{x,y,z}], wall(x1,z1,x2,z2).
+  let terraceSound = null;
+  function terrace(ear, forward, diners, hour, wall, enabled = true) {
+    if (!ctx || ctx.state !== 'running') return;
+    const L = ctx.listener;
+    if (L.positionX) {
+      L.positionX.value = ear.x; L.positionY.value = ear.y; L.positionZ.value = ear.z;
+      L.forwardX.value = forward.x; L.forwardY.value = 0; L.forwardZ.value = forward.z;
+      L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0;
+    }
+    (terraceSound ??= new TerraceSound()).update(ctx, master, ear, diners, hour, wall, enabled);
+  }
+
   function toggleMute() {
     muted = !muted;
     if (ctx) master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.02);
     return muted;
   }
 
-  return { start, update, siren, hoof, bark, toggleMute, getState: () => (ctx ? ctx.state : 'off') };
+  return { start, update, siren, hoof, bark, terrace, hey, toggleMute, getState: () => (ctx ? ctx.state : 'off') };
 }

@@ -313,13 +313,14 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
 
   const busLamp = [-1, 1].map((sx) => new THREE.Matrix4().makeTranslation(sx * (BUS.hw - 0.3), 0.75, -BUS.hl - 0.01).multiply(new THREE.Matrix4().makeScale(0.34, 0.14, 0.03)));
   const mat = new THREE.Matrix4(), tmp = new THREE.Matrix4(), tilt = new THREE.Matrix4(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
-  const frustum = new THREE.Frustum(), projView = new THREE.Matrix4();
+  const frustum = new THREE.Frustum(), projView = new THREE.Matrix4(), tipAxis = new THREE.Vector3();
   const pose = (a, alpha) => {
     const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
     const h = a.prevHeading + wrapAngle(a.heading - a.prevHeading) * alpha;
     mat.makeRotationY(-h);
     if (a.gp) mat.multiply(tilt.makeRotationX(a.gp)); // op een brugoprit: neus mee omhoog/omlaag
     if (a.gr) mat.multiply(tilt.makeRotationZ(a.gr)); // half op de verhoogde stoep: dwars gekanteld
+    if (a.tip > 0) mat.premultiply(tilt.makeRotationAxis(tipAxis.set(a.tipZ ?? 0, 0, -(a.tipX ?? 1)), a.tip)); // fiets omver (lib/knockdown.js)
     mat.setPosition(x, a.gy ?? 0, z);
     return mat;
   };

@@ -17,6 +17,7 @@
     "build:changelog": "node scripts/build-changelog.mjs",
     "build:city": "node scripts/build-city.mjs",
     "build:ads": "node scripts/build-ads.mjs",
+    "build:winkelbinnen": "node scripts/build-winkelbinnen.mjs",
     "build:context": "node scripts/build-context.mjs",
     "build:ground": "node scripts/bgt-ground.mjs",
     "fetch:context": "node scripts/fetch-context.mjs",
