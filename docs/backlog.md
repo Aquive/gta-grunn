@@ -8,7 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [G] **Iconen met voorrang** (Leuven-proces, Opus, na het lopende blok): Der Aa-kerk (loopt), Forum. (Martinitoren + Martinikerk geland.)
+- [G] **Iconen met voorrang** (Leuven-proces, Opus, na het lopende blok): Forum (loopt). (Martinitoren + Martinikerk en Der Aa-kerk geland.)
 - [G] Na het Forum: **Noorderplantsoen** uitbreiden en mooi maken (Opus): speelgebied, paden, wallen, vijver/gracht, rozentuin, oude bomen, Kiosk/theehuis + Noorderzon-podium gebakken, leven; `?plantsoen=0`; brief `scratchpad/brief-noorderplantsoen.md`.
 - [G] Daarna: **corridor Paterswoldseweg → Hoornse Meer** (één weg, buffer ~60–90 m, zoals de Hoendiep-corridor; strand/ligweide/paviljoen; Opus); brief `scratchpad/brief-paterswolde.md`.
 - [G] Daarna (Sonnet, 1 agent): **UI mooier en volledig via toetsen** (één stijl, help H toont álle toetsen uit `lib/controls.js` + test, contextuele toetshints, klikbare minimap → grote kaart met zoom/pan, waypoint en zoeken, pauzemenu met instellingen); brief `scratchpad/brief-ui.md`.
@@ -85,6 +85,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Baksteen leest in de spelzon roze (A-kerk-rapport): belichting/kleurgrading baksteen nakijken (lucht + AgX).
 - [ ] Martinitoren: steen bij tegenlicht lichter/egaler dan op foto's; AHN-bron in credits/README noemt alleen kades.
 - [ ] Vismarkt 52–56: bankdak lager dan foto, raamritme De Beurs/52-voorbouw geschat, schrijnwerk zwaar (12,7k driehoeken); De Beurs alleen noord/oost gebakken.
 - [ ] Kiosk/toiletopgang GM (0014100010946489): geen foto gevonden, hekwerk geschat; krantenkiosk-glas oogt donker. AO-normaal is globaal gewijzigd (`src/post.js`, ±3 px raster): elders nakijken.
