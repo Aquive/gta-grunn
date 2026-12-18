@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'geluid', title: 'Voetstappen, verkeer en water te horen', date: '2026-12-18',
+    text: 'Je voetstappen klinken anders op tegels, klinkers, asfalt, gras en paadjes; passerende voetgangers, auto’s, bussen en fietsen zijn hoorbaar, bij de grachten klinkt water en bij regen ruist de stad. In het menu (Esc) staan volumeknoppen voor Effecten en Omgeving; M dempt alles.',
+    walk: [70, 80, 0.65],
+  },
+  {
     id: 'wind', title: 'Wind, wapperende doeken en avondlicht', date: '2026-12-18',
     text: 'Een stadswind uit het zuidwesten (harder bij buien, J) laat marktluifels, zonneschermen, parasols en de vlaggetjes en lampions van het festival wapperen; vlaggen en spandoeken volgen de windkracht. Roeken cirkelen om de Martinitoren en de lage zon is een tikje warmer.',
     walk: [70, 80, 0.65],
