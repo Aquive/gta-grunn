@@ -10,6 +10,14 @@ export function trafficSignalState(timeSeconds, heading = 0) {
   return 'red';
 }
 
+/** Resterende roodtijd als fractie (1 = net rood, → 0 vlak voor groen); 0 buiten rood. Voor de wachttijdvoorspeller. */
+export function signalRedLeft(timeSeconds, heading = 0) {
+  const eastWest = Math.abs(Math.sin(heading)) > Math.abs(Math.cos(heading));
+  const phase = eastWest ? 0 : SIGNAL_CYCLE / 2;
+  const t = ((timeSeconds + phase) % SIGNAL_CYCLE + SIGNAL_CYCLE) % SIGNAL_CYCLE;
+  return t < 11.5 ? 0 : (SIGNAL_CYCLE - t) / (SIGNAL_CYCLE - 11.5);
+}
+
 export const mustStopForSignal = (timeSeconds, heading) => trafficSignalState(timeSeconds, heading) !== 'green';
 
 export function turnIndicator(currentHeading, nextHeading, distanceToJunction, range = 24) {

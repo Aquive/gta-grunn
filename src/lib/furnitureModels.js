@@ -3,15 +3,19 @@
 // Gebruikt door props.js (lantaarns) en furniture.js (banken, prullenbak). Lokaal: +x = armrichting (lantaarns), +z = zitrichting (banken).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { lampGlowColour } from './lampTypes.js';
 
 /** Kleur van het gloeiende deel van een lantaarn: r = 1 exact; de shader zet emissive alleen aan waar vertexkleur.r ≥ 0.99. */
 export const GLOW_COLOUR = '#ffffff';
 const GLOW = '#ffffff';
+/** Gloeiende vertexkleur per lichttype (r = 1; g/b = kleurtemperatuur, lib/lampTypes.js). */
+const glow = (type) => { const [r, g, b] = lampGlowColour(type); return new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace); };
+const GLOW_CLASSIC = glow('classic'), GLOW_MODERN = glow('modern'), GLOW_HIGHWAY = glow('highway'), GLOW_GEVEL = glow('gevel');
 
 function paint(geo, colour) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   g.deleteAttribute('uv');
-  const c = new THREE.Color(colour), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  const c = colour?.isColor ? colour : new THREE.Color(colour), n = g.attributes.position.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return g;
@@ -72,7 +76,7 @@ export function classicLampGeometry() {
     lathe([[0.07, 0], [0.07, 1.4], [0.062, 1.43], [0.05, 1.46]], black, 10), // onderhul Ø 14 cm met overgangsrand
     paint(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 10, 1, true).translate(0, 2.55, 0), black), // mast Ø 10 cm (zonder deksels: ze zitten in de hul en de kraag)
     lathe([[0.0, 3.6], [0.175, 3.6], [0.175, 3.68], [0.0, 3.68]], black, 12), // kraag Ø 35 cm
-    paint(new THREE.CylinderGeometry(0.125, 0.125, 0.55, 10, 1, true).translate(0, 3.955, 0), GLOW), // glas
+    paint(new THREE.CylinderGeometry(0.125, 0.125, 0.55, 10, 1, true).translate(0, 3.955, 0), GLOW_CLASSIC), // glas
     rod(0.4), rod(2.5), rod(4.6),
     lathe([[0.0, 4.27], [0.5, 4.27], [0.5, 4.29], [0.12, 4.4], [0.0, 4.41]], cap, 14), // schijfkap Ø 1 m
     cyl(0.04, 0.05, 0.05, 0, 4.43, 0, black, 8), // dopje
@@ -86,7 +90,7 @@ export function classicLampFarGeometry() {
   return merge([
     paint(new THREE.CylinderGeometry(0.06, 0.06, 3.6, 5, 1, true).translate(0, 1.8, 0), black), // mast (hul en mast in één)
     lathe([[0.0, 3.6], [0.175, 3.6], [0.175, 3.68], [0.0, 3.68]], black, 6), // kraag
-    paint(new THREE.CylinderGeometry(0.125, 0.125, 0.55, 6, 1, true).translate(0, 3.955, 0), GLOW), // glas
+    paint(new THREE.CylinderGeometry(0.125, 0.125, 0.55, 6, 1, true).translate(0, 3.955, 0), GLOW_CLASSIC), // glas
     lathe([[0.0, 4.27], [0.5, 4.27], [0.12, 4.4], [0.0, 4.41]], cap, 8), // schijfkap
   ].map(dropDegenerate));
 }
@@ -102,7 +106,7 @@ export function modernLampGeometry() {
     tube([0.35, 5.88, 0], [1.0, 5.97, 0], 0.032, steel, 8),
     box(1.0, 0.1, 0.34, 1.2, 5.95, 0, housing), // armatuur: behuizing
     box(0.26, 0.05, 0.3, 0.64, 5.97, 0, dark), // aansluitstuk
-    box(0.9, 0.012, 0.26, 1.2, 5.895, 0, GLOW), // lichtvlak aan de onderkant
+    box(0.9, 0.012, 0.26, 1.2, 5.895, 0, GLOW_MODERN), // lichtvlak aan de onderkant
   ]);
 }
 
@@ -118,7 +122,7 @@ export function highwayLampGeometry() {
     tube([1.1, 9.1, 0], [2.0, 9.12, 0], 0.036, steel, 8),
     box(1.25, 0.12, 0.44, 2.2, 9.1, 0, housing),
     box(0.3, 0.06, 0.38, 1.5, 9.12, 0, dark),
-    box(1.12, 0.014, 0.34, 2.2, 9.035, 0, GLOW),
+    box(1.12, 0.014, 0.34, 2.2, 9.035, 0, GLOW_HIGHWAY),
   ]);
 }
 
@@ -129,7 +133,7 @@ export function modernLampFarGeometry() {
     paint(new THREE.CylinderGeometry(0.06, 0.1, 5.6, 5, 1, true).translate(0, 2.9, 0), steel),
     box(0.75, 0.06, 0.08, 0.3, 5.9, 0, steel), // gebogen arm als rechte balk
     box(1.0, 0.1, 0.34, 1.2, 5.95, 0, housing),
-    box(0.9, 0.012, 0.26, 1.2, 5.895, 0, GLOW),
+    box(0.9, 0.012, 0.26, 1.2, 5.895, 0, GLOW_MODERN),
   ]);
 }
 
@@ -140,7 +144,7 @@ export function highwayLampFarGeometry() {
     paint(new THREE.CylinderGeometry(0.075, 0.12, 8.5, 5, 1, true).translate(0, 4.3, 0), steel),
     tube([0, 8.4, 0], [2.0, 9.12, 0], 0.045, steel, 4),
     box(1.25, 0.12, 0.44, 2.2, 9.1, 0, housing),
-    box(1.12, 0.014, 0.34, 2.2, 9.035, 0, GLOW),
+    box(1.12, 0.014, 0.34, 2.2, 9.035, 0, GLOW_HIGHWAY),
   ]);
 }
 
@@ -157,7 +161,7 @@ export function wallLampGeometry() {
     box(0.04, 0.26, 0.12, 0.02, 0, 0, FIXTURE), // plaat
     tube([0.03, 0.05, 0], [0.3, 0.12, 0], 0.018, FIXTURE, 6), // arm
     cyl(0.1, 0.07, 0.04, 0.3, 0.14, 0, FIXTURE, 10), // kap
-    paint(new THREE.CylinderGeometry(0.085, 0.07, 0.28, 10, 1, true).translate(0.3, -0.04, 0), GLOW), // glas
+    paint(new THREE.CylinderGeometry(0.085, 0.07, 0.28, 10, 1, true).translate(0.3, -0.04, 0), GLOW_GEVEL), // glas
     cyl(0.07, 0.07, 0.03, 0.3, -0.19, 0, FIXTURE, 10), // onderkant
   ]);
 }
@@ -167,7 +171,7 @@ export function spanLampGeometry() {
   return merge([
     tube([0, 0, 0], [0, -0.38, 0], 0.012, CABLE, 4), // ophanging
     lathe([[0.0, -0.36], [0.07, -0.36], [0.3, -0.5], [0.3, -0.53], [0.0, -0.53]], FIXTURE, 12), // kap/armatuurhuis
-    paint(new THREE.CircleGeometry(0.26, 12).rotateX(Math.PI / 2).translate(0, -0.535, 0), GLOW), // lichtvlak onderaan
+    paint(new THREE.CircleGeometry(0.26, 12).rotateX(Math.PI / 2).translate(0, -0.535, 0), GLOW_GEVEL), // lichtvlak onderaan
   ]);
 }
 
@@ -189,7 +193,7 @@ export function deckLampGeometry() {
     cyl(0.1, 0.1, 0.06, 0, 0.03, 0, FIXTURE, 8), // voetplaat
     tube([0, 3.4, 0], [0.7, 3.6, 0], 0.025, FIXTURE, 6), // arm
     cyl(0.17, 0.09, 0.07, 0.7, 3.64, 0, FIXTURE, 10), // kap
-    paint(new THREE.CylinderGeometry(0.15, 0.1, 0.12, 10).translate(0.7, 3.54, 0), GLOW), // lichtkamer
+    paint(new THREE.CylinderGeometry(0.15, 0.1, 0.12, 10).translate(0.7, 3.54, 0), GLOW_GEVEL), // lichtkamer
   ]);
 }
 
@@ -197,7 +201,7 @@ export function deckLampGeometry() {
 export function ceilingLampGeometry() {
   return merge([
     box(0.5, 0.06, 0.2, 0, -0.03, 0, FIXTURE),
-    box(0.46, 0.05, 0.16, 0, -0.085, 0, GLOW),
+    box(0.46, 0.05, 0.16, 0, -0.085, 0, GLOW_HIGHWAY),
   ]);
 }
 
