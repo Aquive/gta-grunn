@@ -36,7 +36,9 @@ describe('buildFurniture', () => {
   });
   it('bakken en bordpalen zijn omrijdbaar: onBreak laat ze omvallen, reset zet ze terug', () => {
     const b = f.collisionPolygons.filter((p) => p.breakable);
-    expect(b.length).toBe(1 + 2 + 1); // bak, twee bordpalen, straatnaampaal
+    expect(b.length).toBe(f.collisionPolygons.length); // omrijden (lib/softHit.js): alles omrijdbaar, ook bank en verkeerslicht
+    expect(b.length).toBe(1 + 2 + 1 + 2); // bak, twee bordpalen, straatnaampaal + bank en verkeerslicht
+    expect(b.every((p) => p.mass > 0)).toBe(true);
     for (const p of b) { expect(typeof p.onBreak).toBe('function'); p.onBreak(1, 0); p.broken = true; }
     f.step(1);
     f.reset();

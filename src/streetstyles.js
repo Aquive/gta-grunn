@@ -72,6 +72,9 @@ const toNonIndexed = (geo) => {
   return g;
 };
 
+/** Maten van de zwarte Herestraat-luifel (m): hoogte van het midden van de plaat, dikte, diepte. */
+export const HERESTRAAT_AWNING = { y: 3.4, thick: 0.1, depth: 1.2 };
+
 /** Herestraat-puien (winkelpui + luifel) en Waagstraat-erkers (halve cilinders met zandsteenbanden) per BAG-pand. */
 export function buildStreetStyles(city) {
   const group = new THREE.Group();
@@ -85,7 +88,7 @@ export function buildStreetStyles(city) {
       const mx = (s.ax + s.bx) / 2, mz = (s.az + s.bz) / 2;
       if (s.len - 0.6 < 1) continue;
       add('glass', new THREE.PlaneGeometry(s.len - 0.6, 3.2), frame(s, mx, 1.7, mz, 0.05));
-      add('awning', new THREE.BoxGeometry(s.len - 0.4, 0.1, 1.2), frame(s, mx, 3.4, mz, 0.6));
+      add('awning', new THREE.BoxGeometry(s.len - 0.4, HERESTRAAT_AWNING.thick, HERESTRAAT_AWNING.depth), frame(s, mx, HERESTRAAT_AWNING.y, mz, HERESTRAAT_AWNING.depth / 2));
     }
     for (const s of streetSides(b.footprint, city.roads, 'Waagstraat', { maxDist: 8, minLen: 5 })) {
       const h = Math.max(4, b.height ?? 9);

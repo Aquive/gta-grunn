@@ -1,4 +1,4 @@
-// "Vast? Druk op V": koppelt de pure logica (lib/unstuck.js) aan de wereld: tip in beeld, teleport + korte fade.
+// "Vast? Druk op U" (was V; V = Verken-menu): koppelt de pure logica (lib/unstuck.js) aan de wereld: tip in beeld, teleport + korte fade.
 import { createStuckDetector, unstuckTarget, laneHeading } from './lib/unstuck.js';
 import { nearestRoadSegment, createRoadIndex } from './lib/nearestRoad.js';
 import { pointBlocked } from './lib/collision.js';

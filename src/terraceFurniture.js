@@ -144,7 +144,18 @@ export function terraceSetGeometry(style = 0, setSize = 2.0) {
 }
 
 function place(parts, x, y, z, rot, out) {
+  (out.items ??= []).push([out.length, parts.length, x, y, z]); // per terrasdeel: welke geometrieën (omrijden, market.js)
   for (const g of parts) { g.rotateY(rot); g.translate(x, y, z); out.push(g); }
+}
+
+/** Samengevoegd + per deel (in plaatsingsvolgorde) het hoekpuntbereik en voetpunt: geometry.userData.itemRanges = [[start, count, [x,y,z]]]. */
+export function mergeWithRanges(out) {
+  if (!out.length) return null;
+  const geo = mergeGeometries(out);
+  const starts = []; let v = 0;
+  for (const g of out) { starts.push(v); v += g.attributes.position.count; }
+  geo.userData.itemRanges = (out.items ?? []).map(([k, n, x, y, z]) => [starts[k], (k + n < out.length ? starts[k + n] : v) - starts[k], [x, y, z]]);
+  return geo;
 }
 
 const hashN = (i) => { let h = Math.imul(i + 1, 2654435761) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
@@ -197,5 +208,5 @@ export function terraceDecorGeometry({ bistros = [], screens = [], planters = []
       pcyl(0.1, 0.1, 0.5, 0.0, 0.33, 0, '#2e2e2e', 8),               // gasfleshuls onderaan
     ], h.x, yAt(h.x, h.z), h.z, 0, out);
   }
-  return out.length ? mergeGeometries(out) : null;
+  return mergeWithRanges(out);
 }
