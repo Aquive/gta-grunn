@@ -6,8 +6,7 @@
 // ?panden=0 = uit.
 import * as THREE from 'three';
 import { readGlb } from './lib/glb.js';
-import { parsePlacements, markPanden, fitShells, partMatrix, bearingFromNormal, normalFromBearing } from './lib/panden.js';
-import { parsePlacements, markPanden, partMatrix, bearingFromNormal, normalFromBearing, glassPanes, paneHash } from './lib/panden.js';
+import { parsePlacements, markPanden, fitShells, partMatrix, bearingFromNormal, normalFromBearing, glassPanes, paneHash } from './lib/panden.js';
 import { FACADE_SHADER_GLSL } from './lib/facadeShader.js';
 import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, WINDOW_TINT_GLSL } from './materials.js';
 import { footprintY } from './lib/surface.js';
