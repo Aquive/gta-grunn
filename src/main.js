@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildSigns } from './signs.js';
+import { modelSegments, nearPois } from './signObstacles.js';
 import { buildGraffiti, startGraffitiAtlas } from './graffiti.js';
 import { buildWorld, loadBuildings } from './world.js';
 import { decodeStyles, applyFacadeStyles } from './lib/facadeStyleData.js';
@@ -349,7 +350,7 @@ async function main() {
   collisionPolygons.push(...props.collisionPolygons);
   const graffiti = buildGraffiti(city, positions, await graffitiP); scene.add(graffiti.group); collisionPolygons.push(...graffiti.collisionPolygons);
   lt('graffiti');
-  const signsGroup = buildSigns(city, positions);
+  const signsGroup = buildSigns(city, positions, { extraWalls: modelSegments(pandenData.placements, pandenData.glbs, { near: nearPois(city) }) }); // uitsteeksels van gebakken panden vóór buurborden (signObstacles.js)
   scene.add(signsGroup);
   lt('signs');
   const furniture = buildFurniture(city); scene.add(furniture.group); collisionPolygons.push(...furniture.collisionPolygons);

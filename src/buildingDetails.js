@@ -78,10 +78,35 @@ export function nearestFacadeSide(index, x, z, maxDistance = 12) {
   return best;
 }
 
+/** Panden die generatordetails (luifels, regenpijpen) krijgen; pand3d = gebakken model (src/panden.js). */
+export function detailBuildings(city) {
+  return (city.buildings ?? []).filter((b) => !b.landmark && !b.pand3d && b.footprint?.length > 3);
+}
+
+/** Maten van de generieke luifel bij een OSM-winkel (m): hoogte van het midden van de plaat, dikte, diepte. */
+export const GENERIC_AWNING = { y: 2.75, thick: 0.12, depth: 0.95 };
+
+/**
+ * Plan van de generieke luifels: per winkel/horeca-POI het dichtstbijzijnde gevelvak (niet bij spec- of gebakken panden),
+ * één per gevelvak. -> [{side (nearestFacadeSide), width, i}]. Gedeeld door de bouw en door de bordvrije zone (signObstacles.js).
+ */
+export function genericAwningPlan(city, buildings) {
+  const index = buildingGrid(buildings), used = new Set(), out = [];
+  (city.pois ?? []).filter((poi) => SHOP_KINDS.has(poi.kind) && !poi.pand3d).forEach((poi, i) => {
+    const side = nearestFacadeSide(index, poi.x, poi.z);
+    if (!side || side.building.sr) return; // straatreferentie: de spec bepaalt de luifel
+    const key = `${side.building.id}:${Math.round(side.x)}:${Math.round(side.z)}`;
+    if (used.has(key)) return;
+    used.add(key);
+    out.push({ side, width: Math.min(3.4, Math.max(1.4, side.len * 0.42)), i });
+  });
+  return out;
+}
+
 export function buildBuildingDetails(city) {
   const group = new THREE.Group();
   group.name = 'building-details';
-  const buildings = (city.buildings ?? []).filter((b) => !b.landmark && !b.pand3d && b.footprint?.length > 3); // pand3d: gebakken model (src/panden.js)
+  const buildings = detailBuildings(city);
 
   // Eén regenpijp per circa zeven panden; samengevoegd tot één draw call.
   const pipes = [];
@@ -104,25 +129,18 @@ export function buildBuildingDetails(city) {
     group.add(mesh);
   }
 
-  // Luifels bij echte OSM-winkels en horeca; gededupliceerd per gevelvak.
-  const index = buildingGrid(buildings);
-  const awnings = [], used = new Set();
-  (city.pois ?? []).filter((poi) => SHOP_KINDS.has(poi.kind) && !poi.pand3d).forEach((poi, i) => {
-    const side = nearestFacadeSide(index, poi.x, poi.z);
-    if (!side || side.building.sr) return; // straatreferentie: de spec bepaalt de luifel (hieronder)
-    const key = `${side.building.id}:${Math.round(side.x)}:${Math.round(side.z)}`;
-    if (used.has(key)) return;
-    used.add(key);
-    const width = Math.min(3.4, Math.max(1.4, side.len * 0.42));
-    const geometry = new THREE.BoxGeometry(width, 0.12, 0.95);
+  // Luifels bij echte OSM-winkels en horeca; gededupliceerd per gevelvak (plan: genericAwningPlan, ook voor de bordvrije zone).
+  const awnings = [];
+  for (const { side, width, i } of genericAwningPlan(city, buildings)) {
+    const geometry = new THREE.BoxGeometry(width, GENERIC_AWNING.thick, GENERIC_AWNING.depth);
     const matrix = new THREE.Matrix4().makeBasis(
       new THREE.Vector3(side.ux, 0, side.uz),
       new THREE.Vector3(0, 1, 0),
       new THREE.Vector3(side.nx, 0, side.nz),
     );
-    matrix.setPosition(side.x + side.nx * 0.48, 2.75, side.z + side.nz * 0.48);
+    matrix.setPosition(side.x + side.nx * GENERIC_AWNING.depth / 2, GENERIC_AWNING.y, side.z + side.nz * GENERIC_AWNING.depth / 2);
     awnings.push(coloured(geometry, AWNING_COLORS[i % AWNING_COLORS.length]).applyMatrix4(matrix));
-  });
+  }
   // Straatreferentie (lib/streetRef.js): zonnescherm/luifel uit de spec langs de straatgevel, kleur uit het beeld
   const roadIndex = createRoadIndex(city.roads ?? []);
   for (const building of buildings) {
