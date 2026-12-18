@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'bezorgers', title: 'Bezorgbusjes en fietskoeriers', date: '2026-12-18',
+    text: 'Tussen het verkeer rijden bezorgbusjes in bedrijfskleuren en fietskoeriers met een grote tas; ze stoppen even aan de stoeprand bij een winkel. Met ?bezorgers=0 is alles weer gewoon verkeer.',
+    walk: [70, 80, 0.65],
+  },
+  {
     id: 'bewegen', title: 'Springen, tokkelbaan, gamepad en AZERTY', date: '2026-12-18',
     text: 'Spring met Spatie (ook op het longboard). In de speeltuin van het Noorderplantsoen staat een tokkelbaan: klim via de ladder met E en zoef naar de overkant. Gamepad werkt nu ook te voet, touch heeft een betere stick met rennen, en bij een AZERTY-toetsenbord zie je ZQSD in de hulp (H).',
     walk: [-616.3, -645, 1.2],
