@@ -46,7 +46,7 @@ export const firs = [
 /** Feesttenten (doek) i.p.v. houten kramen op deze rijen (d-waarden uit het origineel). */
 export const tentAt = (d) => d === -34 || d === -21 || d === 18 || d === -51;
 /** Groningse etiketten per kraamsoort (volgorde = modellen Waren0..5 uit Kerstmarkt.glb). */
-export const STALL_TITLES = ['Oliebollen', 'Glühwein', 'Groninger koek', 'Chocomel', 'Kaarsen', 'Kerstballen'];
+export const STALL_TITLES = ['Oliebollen', 'Glühwein', 'Groninger koek', 'Chocolademelk', 'Kaarsen', 'Kerstballen'];
 
 // --- Rad ------------------------------------------------------------------------------------------------------------
 export const step = (Math.PI * 2) / wheel.seats;

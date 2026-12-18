@@ -139,17 +139,19 @@ function labelQuad(row, w, h, m, atlasH) {
 }
 
 /** Positie/normaal/kleur als Float32 (itemSize 3): zo voegen alle onderdelen samen. */
-function plain(src) {
+function plain(src, node) {
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', src.attributes.position.clone());
-  if (src.attributes.normal) g.setAttribute('normal', src.attributes.normal.clone());
-  else { g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(src.attributes.position.count * 3), 3)); }
+  const n0 = src.attributes.position.count, f32 = (a) => { const o = new Float32Array(n0 * 3); for (let i = 0; i < n0; i++) { o[i * 3] = a.getX(i); o[i * 3 + 1] = a.getY(i); o[i * 3 + 2] = a.getZ(i); } return new THREE.BufferAttribute(o, 3); }; // quantized (int16/int8 genormaliseerd) → Float32
+  g.setAttribute('position', f32(src.attributes.position));
+  if (src.attributes.normal) g.setAttribute('normal', f32(src.attributes.normal));
+  else g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n0 * 3), 3));
   const n = src.attributes.position.count, col = new Float32Array(n * 3), c = src.attributes.color;
   for (let i = 0; i < n; i++) { col[i * 3] = c ? c.getX(i) : 1; col[i * 3 + 1] = c ? c.getY(i) : 1; col[i * 3 + 2] = c ? c.getZ(i) : 1; }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   if (src.index) g.setIndex(src.index.clone());
   else g.setIndex([...Array(n).keys()]);
   if (!src.attributes.normal) g.computeVertexNormals();
+  if (node) { node.updateMatrix(); g.applyMatrix4(node.matrix); } // KHR_mesh_quantization: de knoop herstelt schaal en verschuiving
   return g;
 }
 
@@ -196,7 +198,7 @@ function buildMarket(source, layout, ground) {
     }
   }
   function addStatic(key, matrix, size = 1) {
-    const g = plain(model(key).geometry);
+    const g = plain(model(key).geometry, model(key));
     g.applyMatrix4(matrix);
     statics.push(g);
     addBulbs(key, matrix, size);
@@ -235,7 +237,7 @@ function buildMarket(source, layout, ground) {
 
   // Bewegend: rad, wieken en gondels in één BatchedMesh.
   const keys = ['Reuzenrad', 'Wieken', 'Gondel'];
-  const geos = keys.map((k) => plain(model(k).geometry));
+  const geos = keys.map((k) => plain(model(k).geometry, model(k)));
   const maxV = geos.reduce((a, g) => a + g.attributes.position.count, 0), maxI = geos.reduce((a, g) => a + g.index.count, 0);
   const batch = new THREE.BatchedMesh(2 + wheel.seats, maxV, maxI, material);
   batch.name = 'kerstmarkt-rad';
