@@ -22,6 +22,27 @@ Kerk: baksteen, schip met vijf dwarse zadeldaken (topgevels noord en zuid), hoog
 | Koor | lichtbeuk goot 26,5, nok 34,5 m; omgang goot 12,8 → 18,5 m | AHN4 DSM, Commons 117975842 |
 | Noordkapel / zuidaanbouw | nok 20 m / ~10 m | AHN4 DSM |
 
+## Bezoekers: beklimmen en uitzicht (eerste trans)
+
+In het spel: `src/lib/torenUitzicht.js` (puur, `tests/torenUitzicht.test.js`) + `src/torenUitzicht.js` (hekwerk, deuren,
+bordjes, overgang, verrekijker); koppeling in `main.js` via `lib/walkables.js` (samen met het Forum). `?toren=0` = uit.
+
+| Wat | Waarde | Gezien / geschat | Bron |
+|---|---|---|---|
+| Bezoekersomloop | eerste trans, **39 m** (alleen deze is open; de andere transen zijn dicht) | gezien (tekst) | gemeente Groningen, *Boek Martinitoren* (plan centrale entree, z.d., binnenstadvoorjou.groningen.nl/media/1/Martinikerk/BOEK-MARTINITOREN-v12-gecomprimeerd.pdf, geraadpleegd 2026-12-18): "Op de eerste trans, op 39 meter hoogte, stap je naar buiten"; VisitGroningen: "walk around the tower at a height of 39 metres"; nl.wikipedia: "3 transen, waarvan één toegankelijk voor publiek" |
+| In het model | bovenkant kroonlijst geleding 2 = **40,0 m** boven de stoep (AHN4-dakrand); omloop tussen muur geleding 3 (hu 6,5 / hv 6,7) en balustrade (7,6–7,85 / 7,9–8,15) | gebouwd | `scripts/bake/martinitoren.mjs` `tierTop(t1)`; bake ongewijzigd (plateau en balustrade bestonden al) |
+| Treden | hint "± 260" (en.wikipedia: wenteltrap van 260 treden); gemeente noemt 311 tot boven, VisitGroningen "nearly 300" | bronnen verschillen | zie links |
+| Ingang | in het **torenportaal aan de westzijde (Grote Markt)**, achter een draaihek naar de wenteltrap; de doorgang onder de toren is sinds 2001 met hekken dicht | gezien (tekst), plek in het portaal geschat | Boek Martinitoren ("De ingang naar de toren is afgeschermd door een streng hekwerk", "het huidige, strenge draaihek ... naar de wenteltrap"); nl.wikipedia |
+| Kaartjes | Groninger Store / VVV in het Forum (begane grond), munt voor het draaihek | gezien (tekst) | visitgroningen.nl, kidsproof.nl |
+| Hekwerk op de omloop | sinds de valongelukken; in het spel 2,3 m boven de vloer, spijlen h.o.h. 0,16 m | bestaan gezien (tekst), vorm en hoogte geschat | nl.wikipedia ("hekwerk geplaatst op de eerste torenomgang") |
+| Trapdeur boven | westkant onder de zuidelijke zijnis van geleding 3 | geschat | — |
+
+Spawn: deur `?x=102.4&z=6.1&h=1.23` (portaal, E = beklimmen), omloop `?toren=omloop` (E bij de trapdeur = naar beneden).
+Verrekijker: **Z** of **rechtermuis** ingedrukt houden op de omloop (fov 60 → 14, muis op/neer = kijkhoek).
+Uitzicht: op de omloop wijkt de mist (×1,7 / ×1,8, overdag 595–1980 m) en gaat `camera.far` naar 2200 m (`?torenzicht=0` = zonder);
+gemeten 60 fps (vsync), 185–285 draw calls boven (beneden op de Grote Markt ~190–300). Geen cel- of afstandscull die vanaf
+hoogte iets weghaalt (`cellCull` = alleen frustum, bomen via impostors).
+
 ## Kosten
 
 44 740 driehoeken, 2 353 kB GLB (natuursteen 33 168, schrijnwerk 5 374, ijzer 1 863, baksteen 4 059, dak 276).
