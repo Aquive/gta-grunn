@@ -9,6 +9,7 @@ import { terraceLanternGeometry } from './terraceLanterns.js';
 import { createFallGroup, createVertexTilt } from './lib/breakable.js';
 import { createInstanceFall } from './instanceFall.js';
 import { MASS, markSoft } from './lib/softHit.js';
+import { windSway } from './wind.js';
 
 export const STALL_W = 4;
 export const STALL_D = 2;
@@ -184,7 +185,8 @@ function canopyMaterial() {
       .replace('#include <map_fragment>', 'float stripeK = texture2D( map, vMapUv ).r;')
       .replace('#include <color_fragment>', '#ifdef USE_COLOR\n diffuseColor.rgb *= mix( vec3( 1.0 ), vColor.rgb, stripeK );\n#endif');
   };
-  return mat;
+  mat.customProgramCacheKey = () => 'markt-luifel';
+  return windSway(mat, 'canopy'); // wapperende voorrand en schortje (wind.js, ?wind=0 = stil)
 }
 
 function instanced(geo, mat, matrices, colors, name = '') {
@@ -448,7 +450,7 @@ function tintedMaterial() {
       .replace('#include <color_vertex>', 'vColor = vec4( 1.0 );\n#ifdef USE_COLOR\n vColor.rgb *= color;\n#endif\n#ifdef USE_INSTANCING_COLOR\n vColor.rgb *= mix( vec3( 1.0 ), instanceColor.rgb, tint );\n#endif');
   };
   mat.customProgramCacheKey = () => 'terrace-tint';
-  return mat;
+  return windSway(mat, 'parasol'); // parasols wiegen mee met de wind (wind.js)
 }
 
 /** Vertexkleuren + emissive alleen waar glow = 1 (brandkop van de heaters); intensiteit volgt de dagcyclus. */
