@@ -293,7 +293,7 @@ export const WINKEL = Object.freeze({
     { hex: '#957656', w: 0.17 },
     { hex: '#b8996f', w: 0.07 },
   ],
-  band: [{ hex: '#7887a3', w: 0.6 }, { hex: '#6e7b92', w: 0.4 }], // ~#798aa9, iets minder verzadigd (hemellicht kleurt al blauw)
+  band: [{ hex: '#8189a0', w: 0.6 }, { hex: '#757d90', w: 0.4 }], // grijzer dan voorheen (#7887a3): de banden op de foto's (Folkingestraat, Zwanestraat, Guldenstraat) zijn grijs met een zweem blauw; hemellicht kleurt al blauw
   joint: '#5d503d',
   speck: '#3e3428',
 });
