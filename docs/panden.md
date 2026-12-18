@@ -31,6 +31,8 @@ Ook: **Vismarkt 34 (Van Gend & Loos), 36, 38 en 40/Haddingestraat 2** (`docs/pan
 
 Ook: **Vismarkt 26, 28 (Hock Sieng), 30 en 32** (`docs/panden/vismarkt-26-32.md`, `scripts/bake/vismarkt-26-32.mjs`; vier voorgevels, eclectische pleistergevel 1870, boogvensters met vergulde kuiven, tuitgevel met pinakel; pleisterwerk als `schrijnwerk` zodat de natuursteen-shader er geen steenlagen op tekent; ~10,7k driehoeken, 720 kB).
 
+Ook: **Vismarkt 12 (backWERK), 14 (WAAR), 16 (Flying Tiger), 20 (hoek Pelsterstraat, voor- en zijgevel), 22/24 en Tussen beide Markten 6** (`docs/panden/vismarkt-12-24.md`, `scripts/bake/vismarkt-12-24.mjs`; zeven gevelknopen op zes BAG-panden; BAG 'Vismarkt 12-14' (0014100010924785) is alleen de smalle gevel van 14, backWERK staat op 0014100010953142; neogotische tuitgevel met erker, mansarde met hoekkeper; ~28k driehoeken, 1,8 MB).
+
 ## Onderdelen
 
 | Wat | Waar |
