@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  materialFor, yardCentre, allowedPair, plainFill, layerOf, SURFACE_MATERIALS, applyGroundProfiles, isRaised, createRoadCrossing, betweenCarriageways, fillStripItems, markable, kerbCarriage, kerbSide, roleOf,
+  materialFor, touchesAsphalt, yardCentre, allowedPair, plainFill, layerOf, SURFACE_MATERIALS, applyGroundProfiles, isRaised, createRoadCrossing, betweenCarriageways, fillStripItems, markable, kerbCarriage, kerbSide, roleOf,
 } from '../src/lib/groundSurface.js';
 import { STREET_PROFILES, profileFor } from '../src/lib/streetProfiles.js';
 import { createGroundIndex, uncoveredRuns, coveredFraction, groundKerbs } from '../src/lib/groundCover.js';
@@ -105,7 +105,7 @@ describe('overridetabel per straat', () => {
   it('profiel wint van de BGT', () => {
     expect(materialFor('rijklinker', { surf: 'gebakken klinkers', profile: profileFor('Oosterstraat') })).toBe('asfalt'); // rijbaan-override
     expect(materialFor('asfalt', { surf: 'asfalt', profile: profileFor('Oosterstraat') })).toBe('asfalt');
-    expect(materialFor('trottoir', { surf: 'tegels', profile: profileFor('Oosterstraat') })).toBe('baksteen');
+    expect(materialFor('trottoir', { surf: 'tegels', profile: profileFor('Oosterstraat') })).toBe('klinkerWarm');
     expect(materialFor('trottoir', { surf: 'gebakken klinkers', profile: profileFor('Herestraat') })).toBe('winkel');
     expect(materialFor('asfalt', { surf: 'asfalt', profile: profileFor('Herestraat') })).toBe('asfalt'); // busstuk blijft asfalt
     expect(materialFor('rijklinker', { surf: 'gebakken klinkers', profile: profileFor('Grote Markt') })).toBe('visgraat');
@@ -169,7 +169,7 @@ describe('applyGroundProfiles (synthetische stad)', () => {
     expect(asf.street).toBe('Oosterstraat');
     expect(asf.mat).toBe('asfalt');
     expect(asf.layer).toBe('ROAD');
-    expect(t1.mat).toBe('baksteen'); expect(t2.mat).toBe('baksteen'); expect(vh.mat).toBe('baksteen'); // profiel Oosterstraat
+    expect(t1.mat).toBe('klinkerWarm'); expect(t2.mat).toBe('klinkerWarm'); expect(vh.mat).toBe('klinkerWarm'); // profiel Oosterstraat
     expect(t1.layer).toBe('SIDEWALK'); // verhoogde stoep langs de straat
     expect(pl.layer).toBe('PED'); // in een plein: op één niveau
     expect(asf.frame[0]).toBeCloseTo(1); expect(asf.frame[1]).toBeCloseTo(0);
@@ -267,14 +267,14 @@ describe('echte data (public/ground.bin + city.json)', () => {
   applyPaving(city);
   const { stats } = applyGroundProfiles(city);
   const mats = (name, cls) => new Set(city.ground.filter((g) => g.street === name && (!cls || cls.includes(g.cls))).map((g) => g.mat));
-  it('Oosterstraat: asfaltrijbaan, bakstenen stoepen', () => {
+  it('Oosterstraat: asfaltrijbaan, roodbruine klinkerstoepen', () => {
     expect(mats('Oosterstraat', ['asfalt'])).toEqual(new Set(['asfalt']));
-    expect(mats('Oosterstraat', ['trottoir'])).toEqual(new Set(['baksteen']));
+    expect(mats('Oosterstraat', ['trottoir'])).toEqual(new Set(['klinkerWarm']));
   });
   it('Brugstraat klinkers, Herestraat winkelklinker, Grote Markt visgraat', () => {
     expect(mats('Brugstraat', ['rijklinker'])).toEqual(new Set(['rijklinker']));
-    expect(mats('Herestraat', ['trottoir'])).toEqual(new Set(['winkel']));
-    expect(mats('Grote Markt', ['trottoir', 'rijklinker'])).toEqual(new Set(['visgraat']));
+    expect(mats('Herestraat', ['trottoir'])).toEqual(new Set(['winkel', 'klinkerWarm'])); // baksteen alleen langs het asfaltstuk (stoepLangsAsfalt)
+    expect(mats('Grote Markt', ['trottoir'])).toEqual(new Set(['visgraat']));
   });
   it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
     const crosses = createRoadCrossing(city.roads);
@@ -411,5 +411,50 @@ describe('keienstraten, keperverband, erf en randstraten', () => {
     // v = (p − o)·n met n = (−dz, dx): het midden van het vlak (z = 3) moet v = 0 geven
     const v = (3 - oz) * dx - (50 - ox) * dz;
     expect(Math.abs(v)).toBeLessThan(1e-6);
+  });
+});
+
+describe('straatdek per straat (docs/straatdek.md)', () => {
+  it('elk profielmateriaal (rijbaan, stoep, fietspad, erf, stoepLangsAsfalt) staat in de vaste set', () => {
+    for (const [n, p] of Object.entries(STREET_PROFILES)) for (const k of ['rijbaan', 'stoep', 'fietspad', 'erf', 'stoepLangsAsfalt']) if (p[k]) expect(p[k] in SURFACE_MATERIALS, `${n}.${k}`).toBe(true);
+  });
+  it('nieuwe straatdekmaterialen hebben een bekende textuursoort en een geldige hex-kleur', () => {
+    for (const k of ['klinkerOranje', 'klinkerWarm', 'klinkerBruin', 'klinkerDonker', 'klinkerRoodroze', 'keperTaupe']) {
+      const m = SURFACE_MATERIALS[k];
+      expect(['baksteen', 'keper']).toContain(m.pave);
+      expect(m.color).toMatch(/^#[0-9a-f]{6}$/);
+      // geen te verzadigde of roze kleur: kanaalverschil max ~0,45 van het licht, rood niet extreem boven groen
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(m.color.slice(i, i + 2), 16));
+      expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(0x60);
+      expect(r - g).toBeLessThan(0x40);
+    }
+  });
+  it('profielen: Poelestraat, Peperstraat, Guldenstraat en Waagplein krijgen eigen straatdek op één niveau', () => {
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: profileFor('Poelestraat') })).toBe('klinkerBruin');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Poelestraat') })).toBe('klinkerBruin');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Peperstraat') })).toBe('klinkerDonker');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Guldenstraat') })).toBe('keperTaupe');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Guldenstraat') })).toBe('keperTaupe');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Vismarkt') })).toBe('klinkerOranje');
+    for (const n of ['Poelestraat', 'Peperstraat', 'Guldenstraat', 'Waagplein']) expect(profileFor(n).vlak, n).toBe(true);
+  });
+  it('erf in het profiel (Waagplein) gaat voor de willekeurige erfkeuze; zonder profiel blijft die gelden', () => {
+    for (const seed of [0, 0.5, 0.9]) expect(materialFor('erf', { centre: true, seed, profile: profileFor('Waagplein') })).toBe('klinkerRoodroze');
+    expect(materialFor('erf', { centre: true, seed: 0.1 })).toBeNull();
+  });
+  it('stoepLangsAsfalt: alleen een stoep die aan asfalt grenst krijgt het tweede materiaal (Herestraat)', () => {
+    const p = profileFor('Herestraat');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: p })).toBe('winkel');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: p, alongAsphalt: true })).toBe('klinkerWarm');
+    expect(materialFor('voetgangers', { surf: 'x', centre: true, profile: profileFor('Oosterstraat'), alongAsphalt: true })).toBe('klinkerWarm'); // geen stoepLangsAsfalt: gewoon het stoepmateriaal
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Oude Ebbingestraat') })).toBe('klinkerWarm');
+  });
+  it('touchesAsphalt: aansluitende rand, afstand en bbox', () => {
+    const asphalt = [{ ring: rect(0, 0, 10, 4), box: { minX: 0, maxX: 10, minZ: 0, maxZ: 4 } }];
+    expect(touchesAsphalt(rect(0, 4, 10, 7), asphalt)).toBe(true); // deelt de rand
+    expect(touchesAsphalt(rect(0, 4.4, 10, 7), asphalt)).toBe(true); // binnen 0,6 m
+    expect(touchesAsphalt(rect(0, 6, 10, 9), asphalt)).toBe(false);
+    expect(touchesAsphalt(rect(50, 50, 60, 55), asphalt)).toBe(false);
+    expect(touchesAsphalt(rect(0, 4, 10, 7), [])).toBe(false);
   });
 });

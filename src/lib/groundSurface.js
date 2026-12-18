@@ -44,6 +44,13 @@ export const SURFACE_MATERIALS = Object.freeze({
   kinderkopjesWaaier: { pave: 'waaier', color: '#ffffff' }, // kinderkopjes in boogverband (pleinen: Vismarkt)
   winkel: { pave: 'winkel', color: '#ffffff' },           // gele winkelklinker met blauwgrijze banden
   visgraat: { pave: 'visgraat', color: '#ffffff' },       // Grote Markt: bruinrode/grijsrode klinkers
+  // Straatdek per straat (docs/straatdek.md): zelfde texturen, doelkleur uit foto's (Mapillary 2018-2024)
+  klinkerOranje: { pave: 'baksteen', color: '#a67858' },  // Vismarkt: oranje-bruine klinkers in strekverband
+  klinkerWarm: { pave: 'baksteen', color: '#a37c5f' },    // Oosterstraat, Oude Ebbingestraat, Herestraat-zuid: roodbruin-oranje stoepklinker (roder dan de geel-bruine baksteen)
+  klinkerBruin: { pave: 'baksteen', color: '#8c6e58' },   // Poelestraat: bruin-beige klinkers, strekverband
+  klinkerDonker: { pave: 'baksteen', color: '#6f645b' },  // Peperstraat: donkerbruin-grijs, verweerd
+  klinkerRoodroze: { pave: 'baksteen', color: '#8f665a' }, // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken
+  keperTaupe: { pave: 'keper', color: '#90827a' },        // Guldenstraat: lichte taupe visgraat, rijbaan en stoep op één niveau
 });
 
 /** Randhelling (lib/inritten.js) met een bestratingsmateriaal? Die gaat in de bestratingsmesh (textuur, ground.js), de rest in de bandenmesh (roadDetails.js). */
@@ -106,7 +113,7 @@ export const YARD_CLASSES = new Set(['erf', 'halfverhard']);
  * (OSM): `cobble` = kinderkopjes (surface=sett/cobblestone; alleen buiten de binnenstad, daarbinnen beslist het
  * profiel), `shop` = winkelstraat (voetgangersgebied in de binnenstad), `centre` = binnen de diepenring.
  */
-export function materialFor(cls, { surf = '', profile = null, cobble = false, shop = false, centre = false, seed = null } = {}) {
+export function materialFor(cls, { surf = '', profile = null, cobble = false, shop = false, centre = false, seed = null, alongAsphalt = false } = {}) {
   if (CARRIAGE.has(cls)) {
     if (profile?.rijbaan) return profile.rijbaan;
     if (cls === 'asfalt') return 'asfalt';
@@ -124,15 +131,35 @@ export function materialFor(cls, { surf = '', profile = null, cobble = false, sh
     return carriageFromSurf(surf, centre);
   }
   if (SIDE_CLASSES.has(cls)) {
+    if (alongAsphalt && profile?.stoepLangsAsfalt) return profile.stoepLangsAsfalt;
     if (profile?.stoep) return profile.stoep;
     if (shop) return 'winkel';
     return sideFromSurf(surf, centre);
   }
   if (YARD_CLASSES.has(cls)) {
+    if (profile?.erf) return profile.erf;
     if (centre) return cls === 'erf' && seed !== null ? yardCentre(seed) : 'baksteen';
     return cls === 'erf' ? 'tegel' : 'grind';
   }
   return null;
+}
+
+/**
+ * Grenst dit (stoep)vlak aan een van de asfaltvlakken? `ring` = buitenring van het vlak, `asphalt` = [{ ring, box }]
+ * (box = bboxOf(ring)). Een hoekpunt van het vlak dat binnen `tol` m van een rand van een asfaltring ligt telt als
+ * grens (BGT-vlakken sluiten op elkaar aan). Voor straatprofielen met `stoepLangsAsfalt`: een winkelstraat die verderop
+ * een asfaltrijbaan met verhoogde stoep heeft (Herestraat-zuid).
+ */
+export function touchesAsphalt(ring, asphalt, tol = 0.6) {
+  for (const [x, z] of ring) {
+    for (const a of asphalt) {
+      const b = a.box;
+      if (x < b.minX - tol || x > b.maxX + tol || z < b.minZ - tol || z > b.maxZ + tol) continue;
+      const r = a.ring;
+      for (let i = 0; i + 1 < r.length; i++) if (distToSegment([x, z], r[i], r[i + 1]) <= tol) return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -367,13 +394,24 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
   }
   // pas 2: materiaal
   const perStreet = new Map(); // straat → [{ group, mat, area, it }] (stoep en rijbaan/parkeervlak)
+  // straatprofiel met `stoepLangsAsfalt`: asfaltvlakken van die straat (voor touchesAsphalt)
+  const asphaltOf = new Map();
+  for (const it of items) {
+    if (it.cls !== 'asfalt' || !it.street || !profileFor(it.street)?.stoepLangsAsfalt) continue;
+    let l = asphaltOf.get(it.street);
+    if (!l) asphaltOf.set(it.street, (l = []));
+    l.push({ ring: it.rings[0], box: bboxOf(it.rings[0]) });
+  }
+  const alongRoad = new Set(); // stoepvlakken die aan asfalt grenzen: eigen materiaal, verhoogd, buiten de twee-materialenregel
   for (const it of items) {
     const profile = profileFor(it.street);
     if (profile) stats.profiled++;
     const surf = it.street ? dominant.get(`${it.street}|${roleOf(it.cls)}`) ?? it.surf : it.surf;
-    it.mat = materialFor(it.cls, { surf: surf ?? '', profile, ...ctx.get(it) });
+    const along = !!profile?.stoepLangsAsfalt && SIDE_CLASSES.has(it.cls) && touchesAsphalt(it.rings[0], asphaltOf.get(it.street) ?? []);
+    if (along) alongRoad.add(it);
+    it.mat = materialFor(it.cls, { surf: surf ?? '', profile, ...ctx.get(it), alongAsphalt: along });
     const group = SIDE_CLASSES.has(it.cls) ? 'stoep' : CARRIAGE.has(it.cls) || it.cls === PARKING ? 'rijbaan' : null;
-    if (group && it.street && it.mat) {
+    if (group && it.street && it.mat && !along) {
       let l = perStreet.get(it.street);
       if (!l) perStreet.set(it.street, (l = []));
       l.push({ group, mat: it.mat, area: ringArea(it.rings[0]), it });
@@ -387,7 +425,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
   }
   for (const it of items) {
     const profile = profileFor(it.street);
-    it.flat = FLAT_MATS.has(it.mat) || (!!profile?.vlak && it.mat !== 'asfalt');
+    it.flat = !alongRoad.has(it) && (FLAT_MATS.has(it.mat) || (!!profile?.vlak && it.mat !== 'asfalt'));
     if (it.mat && SURFACE_MATERIALS[it.mat]?.across && it.frame) it.frame = [-it.frame[1], it.frame[0], it.frame[2], it.frame[3]];
     if (it.mat === 'asfalt' && CARRIAGE.has(it.cls) && it.frame) centreFrame(it);
   }
