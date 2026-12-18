@@ -1,5 +1,6 @@
 import { PANE_RAIN_PARS, paneRainChunk, paneRainUniforms } from './windowRain.js';
 import * as THREE from 'three';
+import { DAKEN, METSELWERK_GLSL } from './lib/metselwerk.js';
 import { assignFacades, facadeChoice, roofChoice, WALL_MATERIAL_COLORS, FACADE_PALETTES, ROOF_PALETTES } from './lib/facadePalette.js';
 import { classifyFarms, farmLook } from './lib/farms.js';
 import { paintWinkel, paintVisgraat, paintKeper, paintBaksteen, paintTegel, paintKorrel } from './lib/paving.js';
@@ -441,8 +442,23 @@ const extraLit = new Set();
 export function registerLitMaterial(m) { extraLit.add(m); }
 /** Alleen materialen die echt gemaakt zijn (de periode-/pleistergevels zijn sinds taak 45 vervangen door facadegen). */
 export function getLitMaterials() { return [...getBuildingMaterials(), ...(eraMats ?? []), ...(plasterMat ? [plasterMat] : []), ...extraLit]; }
+/**
+ * Effen daken (schuin effen, plat): vlekken en korrel naar limestone.ts/masonry.ts (leuven.site, lib/metselwerk.js
+ * mwRoof) in het dakvlak (wereld-xz), zodat bitumen/grind/zink niet als één vlakke kleur oogt. ?daken=0 = uit.
+ */
+function roofGrain(m) {
+  if (!DAKEN) return m;
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRoofW;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvRoofW = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vRoofW;\n${METSELWERK_GLSL}`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mwRoof(diffuseColor.rgb, vRoofW, fwidth(vRoofW));');
+  };
+  m.customProgramCacheKey = () => 'dak-vlekken';
+  return m;
+}
 export function getRoofMaterials() {
-  if (!roofMats) roofMats = ROOF_COLORS.map(() => new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true }));
+  if (!roofMats) roofMats = ROOF_COLORS.map(() => roofGrain(new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true })));
   return roofMats;
 }
 /** Dakpannen-foto, neutraal grijs (ROOF_TILE_BASE; kleur per pand via roofTint), 1 tegel = 2 m (uv metrisch langs het dakvlak). */

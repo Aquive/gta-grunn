@@ -1,7 +1,8 @@
-// Touch-overlay: links virtuele joystick (sturen), rechts knoppen gas en rem. Alleen bij touch-apparaten.
+// Touch-overlay: links de bewegingsstick (leuven.site moveStick: vooruit/zijwaarts, rand = rennen), rechts gas, rem en spring. Alleen bij touch-apparaten.
+import { moveStick as createMoveStick } from './lib/moveStick.js';
 export function createTouch(input) {
   if (typeof navigator === 'undefined' || !(navigator.maxTouchPoints > 0)) return null;
-  const state = { steer: 0, throttle: 0, gas: false, brake: false };
+  const state = { gas: false, brake: false };
   const root = document.createElement('div');
   root.id = 'touch';
   root.style.cssText = 'position:fixed;inset:0;z-index:7;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none';
@@ -12,29 +13,13 @@ export function createTouch(input) {
     root.append(e);
     return e;
   };
-  const R = 60; // joystickstraal
-  const base = mk(`left:24px;bottom:24px;width:${R * 2}px;height:${R * 2}px;`);
-  const stick = document.createElement('div');
-  stick.style.cssText = 'width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.5);pointer-events:none';
-  base.append(stick);
-  const gas = mk('right:24px;bottom:104px;width:64px;height:64px;', 'GAS');
-  const brake = mk('right:104px;bottom:40px;width:64px;height:64px;', 'REM');
-  const eBtn = mk('right:16px;top:72px;width:44px;height:44px;', 'E');
-  const menuBtn = mk('right:16px;top:16px;width:44px;height:44px;', '☰');
-  const vBtn = mk('right:16px;top:128px;width:44px;height:44px;', 'V'); // Verken-menu (src/verken.js)
-
-  let joyId = null;
-  const moveStick = (e) => {
-    const r = base.getBoundingClientRect();
-    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    const d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / R);
-    state.steer = Math.max(-1, Math.min(1, (dx / d) * k));
-    stick.style.transform = `translate(${(dx / d) * k * R * 0.6}px, ${(dy / d) * k * R * 0.6}px)`;
-  };
-  base.addEventListener('pointerdown', (e) => { joyId = e.pointerId; base.setPointerCapture(e.pointerId); moveStick(e); e.preventDefault(); });
-  base.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) moveStick(e); });
-  const endJoy = (e) => { if (e.pointerId !== joyId) return; joyId = null; state.steer = 0; stick.style.transform = ''; };
-  base.addEventListener('pointerup', endJoy); base.addEventListener('pointercancel', endJoy);
+  const pad = createMoveStick(null);
+  root.append(pad.element);
+  const jumpBtn = mk('right:104px;bottom:112px;width:56px;height:56px;', 'SPRING'); // Spatie: springen / stijgen
+  jumpBtn.style.fontSize = '11px';
+  jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); jumpBtn.style.background = 'rgba(245,196,0,.5)'; jumpBtn.setPointerCapture(e.pointerId); });
+  const jumpUp = () => { window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' })); jumpBtn.style.background = 'rgba(255,255,255,.22)'; };
+  jumpBtn.addEventListener('pointerup', jumpUp); jumpBtn.addEventListener('pointercancel', jumpUp);
 
   const hold = (el, key) => {
     el.addEventListener('pointerdown', (e) => { state[key] = true; el.setPointerCapture(e.pointerId); el.style.background = 'rgba(245,196,0,.5)'; e.preventDefault(); });
@@ -53,6 +38,6 @@ export function createTouch(input) {
   const scale = () => { if (hud) hud.style.zoom = innerWidth < 700 ? '1.25' : ''; };
   scale(); addEventListener('resize', scale);
 
-  input.addSource(() => ({ steer: state.steer, throttle: (state.gas ? 1 : 0) - (state.brake ? 1 : 0) }));
+  input.addSource(() => ({ steer: pad.state.strafe, throttle: Math.max(-1, Math.min(1, pad.state.forward + (state.gas ? 1 : 0) - (state.brake ? 1 : 0))), run: pad.state.sprint }));
   return { root, state };
 }

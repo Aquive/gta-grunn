@@ -11,7 +11,7 @@ describe('mapGamepad', () => {
   it('knoppen en assen', () => {
     const b = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
     b[7] = { pressed: true, value: 0.8 }; b[6] = { pressed: true, value: 0.2 };
-    b[0] = { pressed: true, value: 1 }; b[3] = { pressed: true, value: 1 }; b[9] = { pressed: true, value: 1 };
+    b[2] = { pressed: true, value: 1 }; b[3] = { pressed: true, value: 1 }; b[9] = { pressed: true, value: 1 };
     const m = mapGamepad([0.5, 0], b);
     expect(m.throttle).toBeCloseTo(0.6);
     expect(m.steer).toBeCloseTo(0.4118, 3);
