@@ -178,6 +178,37 @@
    ]
   },
   {
+   "naam": "gm-zuid",
+   "glb": "gm-zuid.glb",
+   "bron": "docs/panden/gm-zuid.md",
+   "bag": [
+    "0014100010913458",
+    "0014100010941669"
+   ],
+   "delen": [
+    {
+     "knoop": "abn-voor",
+     "bag": "0014100010913458",
+     "anker": [
+      64.08743645329609,
+      25.614011016856306
+     ],
+     "richting": 161.82,
+     "breedte": 21.156
+    },
+    {
+     "knoop": "baksteen-voor",
+     "bag": "0014100010941669",
+     "anker": [
+      79.88764996600275,
+      20.413940686587324
+     ],
+     "richting": 161.71,
+     "breedte": 12.112
+    }
+   ]
+  },
+  {
    "naam": "goudkantoor",
    "glb": "goudkantoor.glb",
    "bron": "docs/panden/goudkantoor.md",
@@ -310,6 +341,26 @@
    ]
   },
   {
+   "naam": "korenbeurs",
+   "glb": "korenbeurs.glb",
+   "bron": "docs/panden/korenbeurs.md",
+   "bag": [
+    "101"
+   ],
+   "delen": [
+    {
+     "knoop": "korenbeurs",
+     "bag": "101",
+     "anker": [
+      -181.51106948818114,
+      285.167551633072
+     ],
+     "richting": 65.5,
+     "breedte": 26.2
+    }
+   ]
+  },
+  {
    "naam": "stadhuis",
    "glb": "stadhuis.glb",
    "bron": "docs/panden/stadhuis.md",
@@ -386,37 +437,6 @@
        ]
       ]
      ]
-    }
-   ]
-  },
-  {
-   "naam": "gm-zuid",
-   "glb": "gm-zuid.glb",
-   "bron": "docs/panden/gm-zuid.md",
-   "bag": [
-    "0014100010913458",
-    "0014100010941669"
-   ],
-   "delen": [
-    {
-     "knoop": "abn-voor",
-     "bag": "0014100010913458",
-     "anker": [
-      64.08743645329609,
-      25.614011016856306
-     ],
-     "richting": 161.82,
-     "breedte": 21.156
-    },
-    {
-     "knoop": "baksteen-voor",
-     "bag": "0014100010941669",
-     "anker": [
-      79.88764996600275,
-      20.413940686587324
-     ],
-     "richting": 161.71,
-     "breedte": 12.112
     }
    ]
   }
