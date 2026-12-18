@@ -31,7 +31,7 @@ export function createUnstuck({ city, grid, site, roadAt, liftY, doc = typeof do
 
   let tip = null, fade = null, shown = false, last = null;
   if (doc) {
-    tip = doc.createElement('div');
+    tip = doc.createElement('div'); tip.id = 'unstuck-tip';
     tip.style.cssText = 'position:fixed;left:50%;bottom:14%;transform:translateX(-50%);padding:8px 16px;border-radius:8px;background:rgba(20,22,26,.78);color:#fff;font:600 15px system-ui,sans-serif;pointer-events:none;display:none;z-index:30;letter-spacing:.02em';
     fade = doc.createElement('div');
     fade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity .18s ease-in';

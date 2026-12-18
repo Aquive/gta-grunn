@@ -42,7 +42,7 @@ export function createExtras({ scene, city, car, input, menu, carKind, inspect, 
     shared = { x: car.x, z: car.z };
     try { history.replaceState(null, '', linkUrl()); } catch { /* sandbox */ }
   }, 1000);
-  const toast = document.createElement('div');
+  const toast = document.createElement('div'); toast.id = 'gg-toast';
   toast.style.cssText = 'position:fixed;top:30%;left:50%;transform:translateX(-50%);padding:8px 18px;background:#000b;color:#fff;font:700 20px system-ui;border-radius:6px;display:none;z-index:30;max-width:90vw;word-break:break-all';
   document.body.append(toast);
   let toastT = 0;

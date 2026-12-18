@@ -8,15 +8,15 @@ import { createWalkTipState, firstVisit, walkTipText, flightTipText, WALK_TIP_NA
 import { locationLink, copyLocation } from './lib/locationLink.js';
 
 const css = `
-#tips{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:26;max-width:min(92vw,440px);padding:10px 38px 10px 14px;border-radius:10px;background:rgba(20,22,26,.86);color:#fff;font:15px/1.35 system-ui,sans-serif;border-left:4px solid #f2c230;display:flex;gap:10px;align-items:center}
+#tips{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:26;max-width:min(92vw,440px);padding:10px 38px 10px 14px;border-radius:10px;background:var(--gg-panel-strong);color:var(--gg-text);font:15px/1.35 var(--gg-body);border-left:4px solid var(--gg-gold);box-shadow:var(--gg-shadow);display:flex;gap:10px;align-items:center}
 #tips[hidden],#voortgang[hidden]{display:none}
-#tips strong{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#f2c230}
-#tips button{background:#f2c230;color:#111;border:0;border-radius:6px;padding:5px 10px;font:700 13px system-ui;cursor:pointer}
+#tips strong{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gg-gold)}
+#tips button{background:var(--gg-gold);color:var(--gg-ink);border:0;border-radius:6px;padding:5px 10px;font:700 13px system-ui;cursor:pointer}
 #tips .x{position:absolute;right:6px;top:4px;background:none;color:#fff;font-size:18px;padding:0 6px}
-#voortgang{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
-#voortgang .box{background:#1b1e23;color:#fff;border-radius:12px;padding:18px 20px;width:min(92vw,380px);font:15px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px}
-#voortgang select,#voortgang button{font:inherit;padding:7px 10px;border-radius:6px;border:1px solid #555;background:#2a2e35;color:#fff;cursor:pointer}
-#voortgang button.danger{background:#a33;border-color:#c55}
+#voortgang{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(6,12,20,.62)}
+#voortgang .box{background:var(--gg-panel-strong);color:var(--gg-text);border-radius:0 0 14px 14px;border-top:4px solid transparent;border-image:var(--gg-flag) 1;padding:18px 20px;width:min(92vw,380px);font:15px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;gap:10px}
+#voortgang select,#voortgang button{font:inherit;padding:7px 10px;border-radius:6px;border:1px solid var(--gg-line);background:var(--gg-raise);color:var(--gg-text);cursor:pointer}
+#voortgang button.danger{background:var(--gg-red);border-color:var(--gg-red)}
 `;
 
 export function createBewaren({ menu, game, flash, dragOrbit, getActor, getPlace, inPlay, enabled = true, storage = () => localStorage }) {
