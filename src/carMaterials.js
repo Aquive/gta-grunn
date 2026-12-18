@@ -12,7 +12,9 @@ function glassAware(mat) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
 #ifdef USE_COLOR
  { float gl = (vColor.b > vColor.r * 2.2 && vColor.b < 0.03) ? 1.0 : 0.0;
-   roughnessFactor = mix(roughnessFactor, 0.04, gl); metalnessFactor = mix(metalnessFactor, 0.15, gl); }
+   roughnessFactor = mix(roughnessFactor, 0.04, gl); metalnessFactor = mix(metalnessFactor, 0.15, gl);
+   float sh = (vColor.r + vColor.g + vColor.b) < 0.001 ? 1.0 : 0.0; // contactschaduw (zwart): mat, geen spiegeling
+   roughnessFactor = mix(roughnessFactor, 1.0, sh); metalnessFactor = mix(metalnessFactor, 0.0, sh); }
 #endif`);
   };
   mat.customProgramCacheKey = () => 'auto-detail-glas';

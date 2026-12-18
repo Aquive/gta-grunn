@@ -305,6 +305,7 @@ function createPassengerCar(kind, opts = {}) {
     glass: v2 ? new THREE.MeshStandardMaterial({ color: GLASS_V2, metalness: 0.15, roughness: 0.04, envMapIntensity: 1.6 })
       : new THREE.MeshStandardMaterial({ color: '#1a2633', metalness: 0.6, roughness: 0.15 }),
     reflector: new THREE.MeshStandardMaterial({ color: '#d9dde0', metalness: 0.9, roughness: 0.12 }),
+    shade: new THREE.MeshBasicMaterial({ color: '#000000' }),
     rubber: new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.9 }),
     rim: new THREE.MeshStandardMaterial({ color: p.darkRims ? '#3a3d42' : '#c3c7cc', metalness: 0.6, roughness: 0.35 }),
     trim: new THREE.MeshStandardMaterial({ color: '#232428', roughness: 0.75 }),
@@ -357,10 +358,10 @@ function createPassengerCar(kind, opts = {}) {
     const top = p.R + p.R + 0.07 - 0.01;
     wells.push(boxGeo(W - 0.36, top - p.clear, 2 * (p.R + 0.07) - 0.06, 0, (top + p.clear) / 2, az));
   }
-  // contactschaduw (nieuw uiterlijk): donker vlak onder de bodem, in dezelfde mesh als de wielkasten (geen extra draw call)
-  if (v2) wells.push(new THREE.PlaneGeometry(W - 0.12, L - 0.3).rotateX(-Math.PI / 2).translate(0, 0.025, 0));
   for (const g of wells) { g.deleteAttribute('uv'); }
   add(mergeGeometries(wells.map((g) => (g.index ? g.toNonIndexed() : g))), mat.well);
+  // contactschaduw (nieuw uiterlijk): mat zwart vlak onder de bodem, binnen de omtrek (carPart 'shade': politie slaat hem over)
+  if (v2) add(new THREE.PlaneGeometry(W - 0.34, L - 0.9).rotateX(-Math.PI / 2).translate(0, 0.025, 0), mat.shade, 'shade');
 
   // Neus: koplampen, grille/luchthapper (EV: dichte neus met lichtbalk).
   const lampY = p.nose - 0.12;

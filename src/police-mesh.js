@@ -56,7 +56,7 @@ export function createPoliceBodyGeometry(kind, bar = 'full') {
   const car = createCarMesh(kind);
   car.group.updateMatrixWorld(true);
   const parts = [];
-  car.group.traverse((o) => { if (o.isMesh) parts.push(bakeMesh(o, kindIndex, kind, p)); });
+  car.group.traverse((o) => { if (o.isMesh && o.userData.carPart !== 'shade') parts.push(bakeMesh(o, kindIndex, kind, p)); }); // geen contactschaduw (zou in de glanzende politielak spiegelen)
   const lamps = lampLayout(p, bar), roof = lamps.find((l) => l.part === 'roof');
   const bw = BAR_WIDTH[bar];
   parts.push(plainBox(bw + 0.04, 0.07, roof.size[2] + 0.06, 0, p.H + 0.035, roof.pos[2], '#202226', kindIndex, kind, p)); // voet van de balk

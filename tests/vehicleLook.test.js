@@ -18,12 +18,11 @@ describe('voertuigen-uiterlijk', () => {
     expect(rim.boundingBox.max.y).toBeLessThan(0.33);
     expect(rim.boundingBox.max.x).toBeLessThan(0.13);
   });
-  it('speler-auto: hooguit 2 meshes extra (lampunits samengevoegd, schaduw bij de wielkasten)', () => {
-    const count = (v) => { let n = 0; v.group.traverse((o) => { if (o.isMesh) n++; }); return n; };
+  it('auto: één mat zwarte contactschaduw onder de bodem (carPart shade)', () => {
     const { group } = createCarMesh('hatchback');
-    let low = 0; group.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); if (o.geometry.boundingBox.max.y < 0.05) low++; } });
-    expect(low).toBe(0); // het schaduwvlak zit in de wielkastenmesh (die is hoger)
-    expect(count(createCarMesh('hatchback'))).toBeLessThan(80);
+    const shade = []; group.traverse((o) => { if (o.isMesh && o.userData.carPart === 'shade') shade.push(o); });
+    expect(shade.length).toBe(1);
+    expect(shade[0].material.isMeshBasicMaterial).toBe(true);
   });
   it('oude bus (A/B) bouwt nog', () => expect(Object.keys(createBusGeometriesV1())).toEqual(['body', 'glass', 'livery', 'display', 'lights']));
 });
