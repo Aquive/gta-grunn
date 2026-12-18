@@ -8,6 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
+- [G] Grote Markt verder met het Leuven-proces: `gm-west` (GM 34a–35, Sonnet), `gm-oost1` (GM 40–46a, Sonnet), `gm-oost2` (GM 48–50a, Sonnet), `stadhuis` (Stadhuis + Goudkantoor, Opus). Daarna: Oost- en Zuidwand, Vismarkt.
 - [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
 
 
@@ -84,7 +85,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Water (`?water=0`): GPU +4–6 ms (Diepenring 8,9→14,5); tweede shadervariant per materiaal verlengt laadtijd; drempel lichtstrepen onder AgX nakijken; kademuren crème/wit vlak (bestond al).
 - [ ] Bestrating (`?bestrating=0`): regen en kinderkopjes-in-rijen (Martinikerkhof) niet visueel gecontroleerd; rijen in Groningen vaak dwars i.p.v. in de lengte.
 - [ ] Drie Gezusters (`?panden=0`, `docs/panden.md`): GLB 2,86 MB (letters 13,5k driehoeken, niet geïndexeerd/gekwantiseerd); pose frontaal standpunt en Hotel de Doelen geschat; generator-terrassen staan vóór de panden; gietijzeren stoelen te lichtgrijs.
-- [ ] [G?] Volgende handgemaakte panden via het Leuven-proces (Grote Markt-wanden, Vismarkt): kiezen na beoordeling Drie Gezusters.
 - [ ] Ramen (`?ramen=0`): etalages en glas overdag wat licht/wasig → afstemmen na `post`; Grote Markt-pleinwandatlas heeft nog geen normal maps/shaderramen; 3D-glas van gevel3d ontbreekt bij sommige ramen (rondboog boven Dunkin', Herestraat) — shader vult nu op, maar oorzaak in `facade3dKit` uitzoeken; kamer-effect achter 3D-kozijnen (voorstel in `fix-ramen-report.md`).
 - [ ] Terras vervolg (`src/terraceFurniture.js`, `?terras=0`): geen zittende gasten (VAT heeft geen zitpose → zit-clip bakken); geen LOD op afstand; parasoldoek niet doorschijnend; merkkleur = palet i.p.v. OSM/reclamekleur; Poelestraat zelf geen terrassen; geen per-zaak indeling zoals leuven.site.
 - [ ] gevel3d (`src/lib/facade3dKit.js`, `?gevel3d=0`, `HERO_PANDEN` GM36–39): +2 draw calls, 384k driehoeken stadsbreed; effect bescheiden (lijsten/lisenen, kozijnen); masker bit 32 in `aMod.z` moet door `ramen` worden opgepakt; eenmalige 950 ms-hik in een shot (laden?) nakijken.
