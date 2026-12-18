@@ -6,10 +6,11 @@
 // ?panden=0 = uit.
 import * as THREE from 'three';
 import { readGlb } from './lib/glb.js';
-import { parsePlacements, markPanden, fitShells, partMatrix, bearingFromNormal, normalFromBearing, glassPanes, paneHash } from './lib/panden.js';
+import { parsePlacements, markPanden, fitShells, partMatrix, bearingFromNormal, normalFromBearing, glassPanes, paneHash, PANE_KIND } from './lib/panden.js';
 import { FACADE_SHADER_GLSL } from './lib/facadeShader.js';
 import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, WINDOW_TINT_GLSL } from './materials.js';
 import { footprintY } from './lib/surface.js';
+import { packPane, seedOf } from './lib/shopInterior.js';
 
 export const pandenEnabled = (search = globalThis.location?.search ?? '') => new URLSearchParams(search).get('panden') !== '0';
 
@@ -134,14 +135,18 @@ float pnFacing = clamp(dot(pnV, pnN), 0.08, 1.0);
 vec2 pnSight = clamp(vec2(dot(pnV, pnT), pnV.y) / pnFacing, -4.0, 4.0);
 float pnNear = fsNear(max(length(fwidth(vPane.xy)), 1e-5)); // ver weg geen kamer (gordijnplooien zouden flikkeren)
 float pnId = vWin.x;
-bool pnShop = vWin.y > 0.5 && vWin.y < 1.5;
+float pnWinY = floor(vWin.y + 0.5); // soort ruit (PANE_KIND) + 4 × interieurtype + 64 × pandzaad (lib/shopInterior.js packPane)
+float pnKind = mod(pnWinY, 4.0);
+float pnShopKind = mod(floor(pnWinY / 4.0), 16.0);
+bool pnShop = pnKind > 0.5 && pnKind < 1.5;
+float pnSeed = floor(pnWinY / 64.0) / 255.0; // per pand één stijl
 vec2 pnP = vPane.xy, pnH = vPane.zw;
 float pnLit = 1.0;
 vec3 pnIn = pnShop ? vec3(0.14, 0.13, 0.12) : vec3(0.075, 0.072, 0.066);
 if (pnNear > 0.001) {
   float lit = 1.0;
-  vec3 room = vWin.y > 1.5 ? vec3(0.06, 0.052, 0.045) * (0.8 + 0.4 * smoothstep(-pnH.y, pnH.y, pnP.y - pnSight.y * 1.5)) // deur: donkere gang
-    : pnShop ? fsShop(pnP, pnH, pnSight, pnId, step(0.5, fract(pnId * 5.3)), lit)
+  vec3 room = pnKind > 1.5 ? vec3(0.06, 0.052, 0.045) * (0.8 + 0.4 * smoothstep(-pnH.y, pnH.y, pnP.y - pnSight.y * 1.5)) // deur: donkere gang
+    : pnShop ? fsShop(pnP, pnH, pnSight, pnId, pnShopKind, pnSeed, lit)
     : fsRoom(pnP, pnH, pnSight, pnId, lit);
   pnIn = mix(pnIn, room, pnNear);
   pnLit = mix(1.0, clamp(lit, 0.25, 2.2), pnNear);
@@ -156,8 +161,8 @@ normal = normalize(normal + (viewMatrix * vec4(pnT * (pnId - 0.5) * 0.05 + vec3(
 const GLASS_EMISSIVE = /* glsl */ `
 {
   float pnGate = windowGate(uHour, fract(pnId * 3.71), fract(pnId * 7.13), fract(pnId * 11.3), fract(pnId * 13.7));
-  float pnOn = pnShop ? 1.0 : step(fract(pnId * 17.31), 0.45) * pnGate;
-  vec3 pnTint = pnShop ? vec3(1.0) : windowTint(fract(pnId * 23.9));
+  float pnOn = pnShop ? (pnShopKind > 7.5 ? 0.0 : 1.0) : step(fract(pnId * 17.31), 0.45) * pnGate; // leeg pand: donker
+  vec3 pnTint = pnShop ? fsShopTint(pnShopKind, pnSeed) : windowTint(fract(pnId * 23.9));
   float pnDay = max(0.04, smoothstep(5.5, 8.0, uHour) * (1.0 - smoothstep(18.0, 21.0, uHour)));
   totalEmissiveRadiance = (emissive * pnOn * pnTint * pnLit + pnIn * pnDay * (pnShop ? 0.45 : 0.35)) * (1.0 - pnF) * pnHead;
 }
@@ -180,7 +185,7 @@ const LIN = new Float32Array(256).map((_, i) => srgbToLinear(i / 255));
  * Alle delen plaatsen en per emmer samenvoegen. `groundAt(x, z, heading, hl, hw)` = grondhoogte langs de gevel
  * (standaard footprintY, 0,4 m voor de gevel op de stoep).
  */
-export function buildPanden(data, { groundAt = footprintY } = {}) {
+export function buildPanden(data, { groundAt = footprintY, interiorOf = () => 0 } = {}) {
   const group = new THREE.Group();
   group.name = 'panden';
   const acc = { steen: newAcc(), glas: newAcc(), neon: newAcc() };
@@ -197,7 +202,7 @@ export function buildPanden(data, { groundAt = footprintY } = {}) {
       const m = partMatrix(deel, y0);
       for (const prim of node.prims) {
         const mat = matByName.get(prim.material) ?? { roughness: 0.9, metalness: 0 };
-        appendPrim(acc[bucketOf(prim.material)], prim, m, mat, bucketOf(prim.material) === 'glas');
+        appendPrim(acc[bucketOf(prim.material)], prim, m, mat, bucketOf(prim.material) === 'glas', interiorOf(String(deel.bag ?? p.bag[0] ?? '')), seedOf(String(deel.bag ?? p.bag[0] ?? p.naam)));
         stats.tris += prim.indices.length / 3;
       }
       stats.delen++;
@@ -251,9 +256,9 @@ export function buildPanden(data, { groundAt = footprintY } = {}) {
 
 function newAcc() { return { pos: [], nor: [], col: [], rm: [], fac: [], pane: [], win: [], idx: [] }; }
 
-function appendPrim(a, prim, m, mat, glass = false) {
+function appendPrim(a, prim, m, mat, glass = false, interior = 0, seed = 0) {
   const base = a.pos.length / 3, P = prim.positions, N = prim.normals, C = prim.colors;
-  if (glass) appendPanes(a, prim, m);
+  if (glass) appendPanes(a, prim, m, interior, seed);
   for (let i = 0; i < P.length; i += 3) {
     const x = P[i], y = P[i + 1], z = P[i + 2];
     a.pos.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
@@ -271,7 +276,7 @@ function appendPrim(a, prim, m, mat, glass = false) {
 }
 
 /** Glas: per vertex de plek in de ruit (aPane) en per ruit een vast getal + soort (aWin), voor de kamer in de shader. */
-function appendPanes(a, prim, m) {
+function appendPanes(a, prim, m, interior = 0, seed = 0) {
   const { pane, panes } = glassPanes(prim.positions, prim.normals, prim.indices);
   const base = a.pane.length / 4;
   for (let i = 0; i < pane.length; i++) a.pane.push(pane[i]);
@@ -279,7 +284,8 @@ function appendPanes(a, prim, m) {
   for (const p of panes) {
     const [x, y, z] = p.centre;
     const id = paneHash(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
-    for (const v of p.verts) { win[v * 2] = id; win[v * 2 + 1] = p.kind; }
+    const kind = p.kind === PANE_KIND.shop ? packPane(p.kind, interior, seed) : p.kind; // etalage: + interieurtype
+    for (const v of p.verts) { win[v * 2] = id; win[v * 2 + 1] = kind; }
   }
   for (let i = 0; i < win.length; i++) a.win.push(win[i]);
   if (a.pane.length / 4 !== base + pane.length / 4) throw new Error('aPane loopt uit de pas');
