@@ -56,7 +56,7 @@ export function createPoliceBodyGeometry(kind, bar = 'full') {
   const car = createCarMesh(kind);
   car.group.updateMatrixWorld(true);
   const parts = [];
-  car.group.traverse((o) => { if (o.isMesh) parts.push(bakeMesh(o, kindIndex, kind, p)); });
+  car.group.traverse((o) => { if (o.isMesh && o.userData.carPart !== 'shade') parts.push(bakeMesh(o, kindIndex, kind, p)); }); // geen contactschaduw (zou in de glanzende politielak spiegelen)
   const lamps = lampLayout(p, bar), roof = lamps.find((l) => l.part === 'roof');
   const bw = BAR_WIDTH[bar];
   parts.push(plainBox(bw + 0.04, 0.07, roof.size[2] + 0.06, 0, p.H + 0.035, roof.pos[2], '#202226', kindIndex, kind, p)); // voet van de balk
@@ -95,15 +95,16 @@ export function drawPoliceAtlas(ctx) {
           ctx.fillRect(Math.min(xa, xb), Y(yb), Math.abs(xb - xa), Y(ya) - Y(yb));
         }
       });
-      ctx.fillStyle = COLORS.blue; ctx.fillRect(rx, Y(0.51), rw, Y(0.46) - Y(0.51)); // blauwe band
-      ctx.fillStyle = COLORS.red; ctx.fillRect(rx, Y(0.545), rw, Y(0.51) - Y(0.545)); // rode streep
-      // embleem bij de voordeur, daarachter een groot POLITIE (hoogte 0,58..0,92 van de flank)
-      const ez = -p.L / 2 + p.hood + 0.4, ex = X(ez), ey = Y(0.75);
-      drawEmblem(ctx, ex, ey, Math.abs(Y(0.58) - Y(0.92)) * 0.5);
+      // rood-wit-blauwe streep boven de blokken (dun, over de hele flank)
+      ctx.fillStyle = COLORS.blue; ctx.fillRect(rx, Y(0.495), rw, Y(0.46) - Y(0.495));
+      ctx.fillStyle = COLORS.white; ctx.fillRect(rx, Y(0.515), rw, Y(0.495) - Y(0.515));
+      ctx.fillStyle = COLORS.red; ctx.fillRect(rx, Y(0.55), rw, Y(0.515) - Y(0.55));
+      // groot POLITIE in blauwe letters over voor- en achterdeur (hoogte 0,58..0,92 van de flank); géén embleem
+      const ez = -p.L / 2 + p.hood + 0.2, ey = Y(0.74);
       ctx.fillStyle = COLORS.blue; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-      const fs = Math.round(Math.abs(Y(0.58) - Y(0.92)) * 1.25);
-      ctx.font = `bold ${fs}px Arial, Helvetica, sans-serif`;
-      ctx.fillText('POLITIE', X(ez + 1.5), ey, Math.abs(X(ez + 2.5) - X(ez + 0.5)));
+      const fs = Math.round(Math.abs(Y(0.6) - Y(0.9)) * 1.3);
+      ctx.font = `900 ${fs}px "Arial Black", Arial, Helvetica, sans-serif`;
+      ctx.fillText('POLITIE', X(ez + 1.25), ey, Math.abs(X(ez + 2.6) - X(ez - 0.1)));
     }
     // achterkant
     { const [rx, ry, rw, rh] = RECTS.rear; const Y = (y) => y0 + ry + rh * (1 - y / span);
@@ -115,8 +116,9 @@ export function drawPoliceAtlas(ctx) {
           ctx.fillRect(rx + i * rw / 6, Y(yb), rw / 6 + 0.5, Y(ya) - Y(yb));
         }
       });
-      ctx.fillStyle = COLORS.blue; ctx.fillRect(rx, Y(0.74), rw, Y(0.68) - Y(0.74));
-      ctx.fillStyle = COLORS.red; ctx.fillRect(rx, Y(0.77), rw, Y(0.74) - Y(0.77));
+      ctx.fillStyle = COLORS.blue; ctx.fillRect(rx, Y(0.715), rw, Y(0.68) - Y(0.715));
+      ctx.fillStyle = COLORS.white; ctx.fillRect(rx, Y(0.735), rw, Y(0.715) - Y(0.735));
+      ctx.fillStyle = COLORS.red; ctx.fillRect(rx, Y(0.77), rw, Y(0.735) - Y(0.77));
       ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
       ctx.font = `bold ${Math.round((Y(0.78) - Y(0.96)) * -0.9)}px Arial, Helvetica, sans-serif`;
       ctx.fillText('POLITIE', rx + rw / 2, Y(0.87), rw * 0.8); void bw; }
@@ -132,26 +134,12 @@ export function drawPoliceAtlas(ctx) {
   });
 }
 
-/** Generiek embleem: blauwe cirkel, gele vijfpuntster met een vlammetje (geen kopie van het officiële logo). */
-function drawEmblem(ctx, cx, cy, r) {
-  ctx.fillStyle = COLORS.blueDark; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = COLORS.yellow; ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.38 : r * 0.82;
-    i ? ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-  }
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle = COLORS.white; ctx.beginPath(); // vlam
-  ctx.moveTo(cx, cy - r * 0.28); ctx.quadraticCurveTo(cx + r * 0.22, cy + r * 0.05, cx, cy + r * 0.3);
-  ctx.quadraticCurveTo(cx - r * 0.22, cy + r * 0.05, cx, cy - r * 0.28); ctx.fill();
-}
-
 /** Materiaal met de striping-atlas (alleen in de browser: canvas-textuur). Eén materiaal voor alle carrosserieën. */
 export function createPoliceMaterial() {
   const c = document.createElement('canvas'); c.width = ATLAS.w; c.height = ATLAS.h;
   drawPoliceAtlas(c.getContext('2d'));
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  return new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.42, metalness: 0.2 });
+  return new THREE.MeshPhysicalMaterial({ map: tex, vertexColors: true, roughness: 0.32, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.08 }); // glanzende witte lak met blanke laklaag (spiegelt scene.environment)
 }
 
 /** Koplamp-/achterlicht-instanties van één eenheid: [{tail:boolean, matrix}] in autoruimte. */

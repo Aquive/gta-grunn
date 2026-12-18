@@ -557,11 +557,12 @@ async function main() {
   }
   const shopHours = createShopHours(city); // openingstijden → etalageverlichting (shopHours.js), eens per speltijd-minuut
   lt('vehicles+sky+day');
-  if (q.get('debug') === '1') window.__game = { brugOpen, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, get camera() { return camera; } };
+  if (q.get('debug') === '1') window.__game = { brugOpen, police, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, get camera() { return camera; } };
   if (resume && !q.has('time')) day.hours = resume.hours;
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
   if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
+  if (props.abriGlowMaterial) day.registerEmissive(props.abriGlowMaterial, 1.0); // abri: lichtstrook, dakrand en DRIS-scherm 's nachts
   if (plantsoen?.lightMaterial) day.registerEmissive(plantsoen.lightMaterial, plantsoen.lightOn); // parklantaarns, lichtsnoeren, festival ('s avonds)
   verkiezing.useDay(day); // verkiezingsborden: alleen in de weken rond een stemdag (speldatum)
   ads.setDate(day.date); // campagnekeuze op de speldatum; na middernacht opnieuw (alleen als campagnes een datum hebben)

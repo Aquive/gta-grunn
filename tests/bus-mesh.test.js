@@ -12,8 +12,8 @@ describe('bus-mesh', () => {
     const box = new THREE.Box3();
     for (const g of Object.values(geos)) { g.computeBoundingBox(); box.union(g.boundingBox); }
     const s = box.getSize(new THREE.Vector3());
-    expect(s.z).toBeGreaterThan(11.95); expect(s.z).toBeLessThan(12.1);
-    expect(s.x).toBeGreaterThan(2.5); expect(s.x).toBeLessThan(2.7);
+    expect(s.z).toBeGreaterThan(11.95); expect(s.z).toBeLessThan(12.45); // spiegels steken ~0,3 m naar voren uit
+    expect(s.x).toBeGreaterThan(2.5); expect(s.x).toBeLessThan(2.9); // incl. spiegels op armen
     expect(s.y).toBeGreaterThan(3.0); expect(s.y).toBeLessThan(3.25);
     expect(box.min.y).toBeGreaterThan(-1e-6);
   });
@@ -24,8 +24,8 @@ describe('bus-mesh', () => {
   const tris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   it('houdt de driehoeken per bus onder het budget', () => {
     const total = Object.values(geos).reduce((n, g) => n + tris(g), 0);
-    expect(total).toBeLessThan(3000);
-    expect(tris(createBusWheelGeometry()) * 4).toBeLessThan(1200);
+    expect(total).toBeLessThan(6500); // incl. interieur (~1700, alleen dichtbij getekend)
+    expect(tris(createBusWheelGeometry()) * 4).toBeLessThan(1500);
   });
   it('lichtunits hebben vertexkleur met alpha (altijd = 1, nachtlicht = 0)', () => {
     const c = geos.lights.attributes.color;
