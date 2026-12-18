@@ -13,6 +13,16 @@ export const VERBETERINGEN = [
     walk: [210.9, 695.9, 0],
   },
   {
+    id: 'fietsen', title: 'Zelf fietsen', date: '2026-12-18',
+    text: 'Pak een fiets uit het rek (E), trap met W, stuur met A en D, bel met X, stap af met E. Rij je te hard ergens tegenaan, dan val je.',
+    walk: [-296.5, 303.6, 3.1],
+  },
+  {
+    id: 'geluid', title: 'Voetstappen, verkeer en water te horen', date: '2026-12-18',
+    text: 'Je voetstappen klinken anders op tegels, klinkers, asfalt, gras en paadjes; passerende voetgangers, auto’s, bussen en fietsen zijn hoorbaar, bij de grachten klinkt water en bij regen ruist de stad. In het menu (Esc) staan volumeknoppen voor Effecten en Omgeving; M dempt alles.',
+    walk: [70, 80, 0.65],
+  },
+  {
     id: 'boten', title: 'Boten op de grachten', date: '2026-12-18',
     text: 'Rondvaartboten varen de Diepenring rond en wachten voor open bruggen, roeiers trainen op breed water en bij het Hoofdstation neem je zelf het elektrische bootje (E) en leg je aan bij een steiger.',
     walk: [-177.8, 836.8, 3.2], view: { pos: [-190, 5, 818], look: [-168, 0.5, 834], fov: 60 },

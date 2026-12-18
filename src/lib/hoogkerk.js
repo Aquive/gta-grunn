@@ -1,5 +1,6 @@
 import { plantsoenShapes } from './plantsoen.js';
 import { pwShapes } from './paterswolde.js';
+import { zeeheldenShapes } from './zeehelden.js';
 /**
  * Uitbreiding richting Hoogkerk: de corridor langs het Hoendiep en de dorpskern rond de Kerkstraat.
  * Alle geometrie in WGS84 (lon, lat), afgeleid uit OSM (opgehaald 2026-10-09 via Overpass):
@@ -68,6 +69,7 @@ export function playShapes(project, BBOX) {
     { ...rect(HK_KERN), id: 'hoogkerk' },
     ...plantsoenShapes(),
     ...pwShapes(),
+    ...zeeheldenShapes(),
   ];
 }
 

@@ -111,7 +111,8 @@ function createFallbackCharacterMesh() {
 export function createOnFootSystem({ car, grid, carMesh = null }) {
   const walker = createWalker(car);
   const mesh = createRiggedCharacter(createFallbackCharacterMesh());
-  let active = false, transition = null;
+  let active = false, transition = null, riding = false;
+  const idleWalker = { speed: 0, steer: 0, tuning: walker.tuning }; // op de fiets (src/rideBike.js): staande houding, geen loopanimatie
 
   const closeDoors = () => {
     carMesh?.setDoor?.('left', 0);
@@ -158,6 +159,8 @@ export function createOnFootSystem({ car, grid, carMesh = null }) {
     walker,
     get active() { return active; },
     get busy() { return !!transition; },
+    set riding(v) { riding = !!v; },
+    get riding() { return riding; },
     get actor() { return active ? walker : car; },
     toggle,
     /** Verken-menu (src/verken.js): direct te voet op (x, z) neerzetten; de auto blijft staan waar hij stond. */
@@ -197,7 +200,7 @@ export function createOnFootSystem({ car, grid, carMesh = null }) {
         }
         return;
       }
-      mesh.update(walker, pose, dt);
+      mesh.update(riding ? idleWalker : walker, pose, dt);
     },
     playAction(name, options) { return mesh.playOnce(name, options); },
     respawn() { active = false; transition = null; walker.speed = 0; mesh.group.visible = false; closeDoors(); },

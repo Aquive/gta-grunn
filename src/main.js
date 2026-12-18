@@ -20,6 +20,7 @@ import { createTrains } from './trains.js';
 import { createOv } from './ov.js'; // meerijden in de bus (E), halteomroep, reizigers op het perron (?ov=0 = uit)
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
+import { createGeluid, geluidEnabled } from './geluid.js';
 import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
 import { createVehicleSwap } from './vehicles.js';
 import { createInteractions } from './interactions.js';
@@ -137,6 +138,7 @@ import { createRedLight } from './redLight.js';
 import { initSurface, footprintPose, footprintY, surfaceY, baseY, liftY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
 import { createUnstuck } from './unstuck.js';
+import { createBikeRide, ridingEnabled } from './rideBike.js';
 import { createGlijden } from './glijden.js'; // paragliden + longboard zoals in leuven.site (MIT)
 import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, buildUnderpassDecks, liftStatic, liftBuildings } from './terrain.js';
@@ -643,6 +645,8 @@ async function main() {
   hud.setTraffic(traffic.agents.filter((a) => a.kind === 'bus'));
   const dierenOn = dierenEnabled(location.search); // ?dieren=0 = oude toestand (oud carillon op een vaste timer, geen duiven/eenden/vlinders)
   const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren'), carillon: !dierenOn });
+  const ride = ridingEnabled() ? createBikeRide({ scene, props, onFoot, grid, floor: surfaceY, audio, flash: (m) => ui.flash(m, 1800), peds, carNear: () => onFoot.active && Math.hypot(onFoot.actor.x - car.x, onFoot.actor.z - car.z) <= 3, invalidateShadows: () => shadowCache?.invalidate('fiets'), shadowCache }) : null; // zelf fietsen (src/rideBike.js, uit leuven.site)
+  if (window.__game) window.__game.ride = ride;
   const dieren = dierenOn ? createDieren({ city, nav: { positionOpen: (p) => !pointBlocked(grid, p.x, p.z, 0.4) }, audio, tower: landmarkCentre(city, 'martinitoren'), church: landmarkCentre(city, 'martinikerk'), search: location.search }) : null;
   if (dieren) scene.add(dieren.group);
   peds.crowd.onBark = (g, pan, pitch) => audio.bark(g, pan, pitch); // hondenblaf (src/crowd.js)
@@ -877,6 +881,9 @@ async function main() {
     flash: (s) => ui.flash(s, 2600),
   });
   menu.addButton('verken.menuButton', () => { menu.close(); verken.open(); });
+  // Stadsgeluid (leuven.site, MIT; src/geluid.js): voetstappen per BGT-ondergrond, verkeersruis, water, regen; ?geluid=0 = uit
+  const geluid = geluidEnabled(location.search) ? createGeluid({ audio, site: siteIdx, traffic, peds, surfaceY: (x, z) => surfaceY(x, z) }) : null;
+  if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
   bigmap.setPois?.(() => verken.mapPois(), (id) => verken.go(id, 'walk'));
   hud.setPois?.(() => verken.mapPois());
   if (q.get('debug') === '1') window.__verken = verken;
@@ -920,21 +927,25 @@ async function main() {
     if (forumSpawn && onFoot.active && !onFoot.busy) { placeWalker(forumSpawn); forumSpawn = null; }
     const inp0 = input.read(), inp = interact.viewing || torenFx?.busy || ov.riding ? { throttle: 0, steer: 0, handbrake: false, run: false } : inp0; // bekijken: speler staat stil
     if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
-      // E is contextueel: bekijkmodus (aan/uit) of, bij een auto binnen bereik / niets te bekijken, het bestaande in-/uitstappen
-      const lift = !walk.empty && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy ? walk.action(onFoot.actor.x, onFoot.actor.z, footY) : null;
-      if (lift?.climb && torenFx) torenFx.climb(lift, placeWalker, (msg) => ui.flash(msg, 2000)); // Martinitoren: zwart scherm met tredenteller
-      else if (lift) { placeWalker(lift.to); ui.flash(lift.flash ?? (lift.up ? 'Dakterras van het Forum, 45 m' : 'Begane grond'), 1500); }
-      const boatAct = !lift && onFoot.active && !onFoot.busy && !interact.viewing && !glijden.active && boten.interact(onFoot.actor, (m) => ui.flash(m, 1400)); // boot nemen / aanleggen (E bij een steiger)
-      const launched = !lift && !boatAct && !boten.driving && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && glijden.tryLaunch(onFoot.actor, footY); // startplek: paragliden
-      const rode = !lift && !boatAct && !launched && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !boten.driving && ov.tryUse(onFoot.actor); // bus: instappen / uitstappen bij een halte
-      const viewed = lift || boatAct || launched || rode || glijden.flying ? true : interact.handleE();
-      const result = viewed ? null : vehicles.interact();
-      if (result) ui.flash(result.message, 1200);
-      if (result?.changed) {
-        const actor = onFoot.actor;
-        prev = { x: actor.x, z: actor.z, heading: actor.heading };
-        acc = 0;
-        chase.snap(); walkChase.snap();
+      const bikeMsg = ride && (ride.active || !interact.viewing) ? ride.interact() : null; // fiets pakken/afstappen/opstappen (src/rideBike.js) gaat voor
+      if (bikeMsg) ui.flash(bikeMsg, 2200);
+      else {
+        // E is contextueel: bekijkmodus (aan/uit) of, bij een auto binnen bereik / niets te bekijken, het bestaande in-/uitstappen
+        const lift = !walk.empty && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy ? walk.action(onFoot.actor.x, onFoot.actor.z, footY) : null;
+        if (lift?.climb && torenFx) torenFx.climb(lift, placeWalker, (msg) => ui.flash(msg, 2000)); // Martinitoren: zwart scherm met tredenteller
+        else if (lift) { placeWalker(lift.to); ui.flash(lift.flash ?? (lift.up ? 'Dakterras van het Forum, 45 m' : 'Begane grond'), 1500); }
+        const boatAct = !lift && onFoot.active && !onFoot.busy && !interact.viewing && !glijden.active && boten.interact(onFoot.actor, (m) => ui.flash(m, 1400)); // boot nemen / aanleggen (E bij een steiger)
+        const launched = !lift && !boatAct && !boten.driving && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && glijden.tryLaunch(onFoot.actor, footY); // startplek: paragliden
+        const rode = !lift && !boatAct && !launched && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !boten.driving && ov.tryUse(onFoot.actor); // bus: instappen / uitstappen bij een halte
+        const viewed = lift || boatAct || launched || rode || glijden.flying ? true : interact.handleE();
+        const result = viewed ? null : vehicles.interact();
+        if (result) ui.flash(result.message, 1200);
+        if (result?.changed) {
+          const actor = onFoot.actor;
+          prev = { x: actor.x, z: actor.z, heading: actor.heading };
+          acc = 0;
+          chase.snap(); walkChase.snap();
+          }
       }
     }
     if (input.consumeBoard() && !game.paused && !inspect && !freecam.active && !bigmap.isOpen && !clOpen() && onFoot.active && !onFoot.busy) {
@@ -956,6 +967,7 @@ async function main() {
       if ((tidyAt -= d) <= 0) { tidyAt = 2; const a = onFoot.actor; for (const f of [furniture, props, haltePaalen, softSets]) f?.tidy?.(a.x, a.z); } // buiten beeld weer rechtop
     });
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
+    if (input.consumeBell() && ride?.riding && !game.paused) ride.bell(now / 1000);
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
       const actor = onFoot.actor;
@@ -965,7 +977,8 @@ async function main() {
       else if (onFoot.active && boten.driving) {
         boten.step(inp, FIXED_DT, actor); // aan boord: het bootje bepaalt de plek van de speler
       } else if (onFoot.active) {
-        hit = glijden.active && !onFoot.busy
+        hit = ride?.active ? ride.step(inp, FIXED_DT, traffic.nearbyRects(actor))
+          : glijden.active && !onFoot.busy
           ? glijden.step(inp, FIXED_DT, onFoot.walker, () => resolveCollisions(onFoot.walker, grid, traffic.nearbyRects(actor), police.nearbyRects(actor)))
           : onFoot.step(inp, FIXED_DT, traffic.nearbyRects(actor), police.nearbyRects(actor));
       } else {
@@ -980,7 +993,7 @@ async function main() {
         pathLen += Math.hypot(actor.x - actor.prevX, actor.z - actor.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }
       }
-      const pedHits = safe('voetgangers', () => peds.step(FIXED_DT, onFoot.active ? null : car), 0) + safe('jongens', () => boys.step(FIXED_DT, onFoot.active ? null : car), 0);
+      const pedHits = safe('voetgangers', () => peds.step(FIXED_DT, onFoot.active ? (ride?.riding ? ride.walker : null) : car), 0) + safe('jongens', () => boys.step(FIXED_DT, onFoot.active ? null : car), 0);
       safe('rosse-buurt', () => redLight.step(FIXED_DT));
       if (takeKnocks()) audio.hey?.(); // aangereden voetganger/fietser: 'hé!' (lib/knockdown.js)
       if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
@@ -1026,6 +1039,7 @@ async function main() {
     } else footY = null;
     if (onFoot.active) glijden.beforeCharacter(onFoot.walker);
     onFoot.update(pose, dt);
+    safe('fiets', () => ride?.update(pose, dt));
     if (onFoot.active) safe('glijden', () => glijden.afterCharacter(onFoot.group, onFoot.walker, pose, dt, acc / FIXED_DT));
     safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)
     safe('voetgangers-mesh', () => peds.update(acc / FIXED_DT)); safe('politie-mesh', () => police.update(acc / FIXED_DT, now));
@@ -1085,6 +1099,7 @@ async function main() {
         const dir = camera.getWorldDirection(terrasDir);
         audio.terrace(camera.position, { x: dir.x, z: dir.z }, terrasDiners, day.hours, () => false, !game.paused);
       }
+      if (geluid) safe('geluid', () => geluid.update({ camera, dt, paused: game.paused, onFoot: onFoot.active, x: onFoot.actor.x, z: onFoot.actor.z, speed: onFoot.actor.speed, flying: glijden.flying, rain: scene.userData.rain ?? 0 }));
       audio.update(car, { collision: !onFoot.active && impact > 0, impact, handbrake: !onFoot.active && inp.handbrake, throttle: onFoot.active ? 0 : inp.throttle, siren: game.paused ? 0 : police.siren });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
         audioOn = !audioOn;
