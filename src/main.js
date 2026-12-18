@@ -146,6 +146,9 @@ import { loadPanden, markPandenInCity, buildPanden, pandenEmissives } from './pa
 import { botsingPolygons, botsingVervangt } from './lib/panden.js';
 import { createForumBinnen, forumBaseY, forumBinnenEnabled } from './lib/forumBinnen.js'; // Forum van binnen (docs/panden/forum.md)
 import { createForumInterior } from './forumBinnen.js';
+import { createTorenUitzicht, torenEnabled } from './lib/torenUitzicht.js'; // Martinitoren beklimmen (docs/panden/martinitoren.md)
+import { createTorenUitzicht3D } from './torenUitzicht.js';
+import { combineWalkables } from './lib/walkables.js';
 import { pointInPolygon } from './lib/polygon.js';
 import { parseCamPose, applyCamPose } from './lib/camPose.js';
 
@@ -295,6 +298,14 @@ async function main() {
     if (ring) ring.open = forumB.open; // binnen of op een verdieping botst de buitenring niet (lib/collision.js inBand)
     city.pandBotsing.push(...forumB.colliders());
   }
+  // Martinitoren beklimmen (lib/torenUitzicht.js): ingang in het torenportaal, omloop op de eerste trans; ?toren=0 = uit
+  const torenDeel = torenEnabled() ? pandenData.placements?.find((p) => p.naam === 'martinitoren')?.delen?.[0] : null;
+  const toren = torenDeel ? createTorenUitzicht(torenDeel, forumBaseY(torenDeel, footprintY)) : null;
+  if (toren) {
+    for (const b of city.buildings) if ((b.landmark === 'martinitoren' || b.landmark === 'martinikerk') && b.footprint) b.footprint.open = toren.open; // omloop ligt binnen de footprint
+    city.pandBotsing.push(...toren.colliders());
+  }
+  const walk = combineWalkables([forumB, toren]); // betreedbare panden samen (lib/walkables.js)
 
   // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).
   // post-processing (src/post.js): ?post=0 = oude directe render, ?post=ao,bloom,agx,cas[,msaa] = losse stappen; anders per kwaliteit.
@@ -501,6 +512,10 @@ async function main() {
   let forumSpawn = forumB && (forumB.inside(spawn.x, spawn.z) || q.has('fy'))
     ? { x: spawn.x, z: spawn.z, heading: spawn.heading, y: forumB.y0 + (Number(q.get('fy')) || 0) } : null;
   if (forumSpawn) Object.assign(spawn, forumB.outsideSpot());
+  if (toren && q.get('toren') === 'omloop') { // ?toren=omloop: te voet op de eerste trans, auto voor het portaal
+    forumSpawn = { ...toren.gallerySpot(), heading: q.has('h') ? spawn.heading : Math.atan2(-toren.U[0], toren.U[1]) };
+    const [ex, ez] = toren.toWorld(-16, -5); Object.assign(spawn, { x: ex, z: ez }); // auto op de Grote Markt, niet vóór het portaal
+  }
   const carKind = resolveCarKind(q), tuning = tuningFor(carKind);
   const car = createCar(spawn);
   car.tuning = tuning;
@@ -749,13 +764,15 @@ async function main() {
   if (resume?.foot || forumSpawn) { vehicles.interact(); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // dev: te voet verder
   const forumInt = forumB ? createForumInterior(scene, forumB) : null; // binnenmesh: alleen zichtbaar als je binnen bent
   if (forumB && q.get('debug') === '1') window.__forum = { fb: forumB, int: forumInt, footY: () => footY, walker: () => onFoot.actor, onFoot: () => onFoot.active };
-  if (forumB) interact.setExtra(() => (onFoot.active && !onFoot.busy ? forumB.liftAction(onFoot.actor.x, onFoot.actor.z, footY)?.label ?? null : null));
+  const torenFx = toren ? createTorenUitzicht3D(scene, toren, { dom: renderer.domElement, viewMode: q.get('torenzicht') !== '0' }) : null; // hekwerk, deuren, bordjes, overgang, verrekijker
+  if (toren && q.get('debug') === '1') window.__toren = { tu: toren, fx: torenFx, footY: () => footY, walker: () => onFoot.actor };
+  if (!walk.empty) interact.setExtra(() => (onFoot.active && !onFoot.busy && !torenFx?.busy ? walk.action(onFoot.actor.x, onFoot.actor.z, footY)?.label ?? null : null));
   /** Te voet naar (x, z) op hoogte y (lift, Forum-spawn). */
   const placeWalker = (to) => {
     const w = onFoot.actor;
     Object.assign(w, { x: to.x, z: to.z, prevX: to.x, prevZ: to.z, speed: 0 });
     if (to.heading !== undefined) Object.assign(w, { heading: to.heading, prevHeading: to.heading });
-    footY = forumB.floorY(to.x, to.z, to.y) ?? to.y; w.surfY = footY;
+    footY = walk.floorY(to.x, to.z, to.y) ?? to.y; w.surfY = footY;
     prev = { x: w.x, z: w.z, heading: w.heading }; acc = 0; walkChase.snap();
   };
   // Straatleven volgt de klok: iets minder voetgangers en verkeer 's nachts (stappen van 0,05 tegen onnodig herplaatsen)
@@ -816,11 +833,12 @@ async function main() {
       } else ui.flash('Geen vrije plek in de buurt', 1500);
     }
     if (forumSpawn && onFoot.active && !onFoot.busy) { placeWalker(forumSpawn); forumSpawn = null; }
-    const inp0 = input.read(), inp = interact.viewing ? { throttle: 0, steer: 0, handbrake: false, run: false } : inp0; // bekijken: speler staat stil
+    const inp0 = input.read(), inp = interact.viewing || torenFx?.busy ? { throttle: 0, steer: 0, handbrake: false, run: false } : inp0; // bekijken: speler staat stil
     if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
       // E is contextueel: bekijkmodus (aan/uit) of, bij een auto binnen bereik / niets te bekijken, het bestaande in-/uitstappen
-      const lift = forumB && onFoot.active && !onFoot.busy && !interact.viewing ? forumB.liftAction(onFoot.actor.x, onFoot.actor.z, footY) : null;
-      if (lift) { placeWalker(lift.to); ui.flash(lift.up ? 'Dakterras van het Forum, 45 m' : 'Begane grond', 1500); }
+      const lift = !walk.empty && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy ? walk.action(onFoot.actor.x, onFoot.actor.z, footY) : null;
+      if (lift?.climb && torenFx) torenFx.climb(lift, placeWalker, (msg) => ui.flash(msg, 2000)); // Martinitoren: zwart scherm met tredenteller
+      else if (lift) { placeWalker(lift.to); ui.flash(lift.flash ?? (lift.up ? 'Dakterras van het Forum, 45 m' : 'Begane grond'), 1500); }
       const viewed = lift ? true : interact.handleE();
       const result = viewed ? null : vehicles.interact();
       if (result) ui.flash(result.message, 1200);
@@ -883,7 +901,7 @@ async function main() {
     }
     if (!game.paused && !inspect) {
       const ua = onFoot.actor;
-      safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z, ok: !!forumB && onFoot.active && (forumB.inside(ua.x, ua.z) || forumB.onRoof(ua.x, ua.z, footY)) }));
+      safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z, ok: onFoot.active && walk.ok(ua.x, ua.z, footY) }));
     }
     const actor = onFoot.actor;
     const pose = interpolatePose(prev, actor, acc / FIXED_DT);
@@ -895,7 +913,7 @@ async function main() {
     carMesh.group.rotation.set(carFoot.pitch, -carPose.heading, carFoot.roll, 'YXZ'); // oprit: kantelt mee; half op de stoep: rolt
     carMesh.update(car, onFoot.active ? 0 : dt);
     if (onFoot.active) { // voethoogte vóór de figuur: in het Forum de vloer/roltrap/het dak (lib/forumBinnen.js), anders surfaceY
-      const fy = forumB?.footY(pose.x, pose.z, footY, dt) ?? null;
+      const fy = walk.footY(pose.x, pose.z, footY, dt);
       if (fy !== null) pose.footY = fy;
       footY = fy ?? surfaceY(pose.x, pose.z, footY ?? undefined); // yHint: onder een dek blijven
     } else footY = null;
@@ -922,8 +940,9 @@ async function main() {
     } else {
       dragOrbit.update(dt);
       if (!freecam.active) (onFoot.active ? walkChase : chase).update(view, dt, dragOrbit);
-      if (forumB && onFoot.active && !freecam.active && forumB.clampCamera(camera.position, pose.x, pose.z, footY)) camera.lookAt(pose.x, footY + 1.55, pose.z); // binnen: niet door gevel of plafond
+      if (onFoot.active && !freecam.active && walk.clampCamera(camera.position, pose.x, pose.z, footY)) camera.lookAt(pose.x, footY + 1.55, pose.z); // binnen: niet door gevel of plafond; toren: niet in de kern
       interact.applyCamera(dt); // bekijkmodus: camera vloeit naar de framing (en terug)
+      if (torenFx && !freecam.active) safe('toren-uitzicht', () => torenFx.update({ x: pose.x, z: pose.z, y: footY, heading: pose.heading, viewing: interact.viewing }, camera, dt)); // verrekijker na de bekijkcamera
       interact.update(!game.paused && !menu.isOpen && !bigmap.isOpen && !freecam.active && !clOpen());
       if (carFront) {
         camera.position.set(pose.x + Math.sin(pose.heading) * 7, 2.5, pose.z - Math.cos(pose.heading) * 7);
