@@ -6,7 +6,7 @@
  * strook van de Nassaulaan/Reitdiep (zuidwest) over de Kruissingel tot de Kerklaan/Moesstraat (noordoost).
  */
 import { terrainProfile } from './plantsoenTerrain.js';
-import { pointInPolygon, distToSegment } from './polygon.js';
+import { pointInPolygon, distToSegment, centroid } from './polygon.js';
 
 /**
  * Buitenrand van het park: OSM way 222442513 (leisure=park, Noorderplantsoen, ODbL), Douglas-Peucker 1,5 m.
@@ -54,6 +54,19 @@ export function parkTerrainFor(city) {
 /** ?plantsoen=0 = oud gedrag (geen heuvels, geen parkaankleding); de speelgebied-uitbreiding zelf blijft. */
 export function plantsoenEnabled(search = '') {
   return new URLSearchParams(search).get('plantsoen') !== '0';
+}
+
+/** Midden van de grote vijver (OSM way 94069924; lage betonrand van 1911, Mulock Houwer). */
+export const VIJVER_CENTER = [-738, -482];
+
+/**
+ * Oever als grasoever (talud) tot aan het water, ook naast een pad? Ja voor de Plantsoengracht (de oude
+ * singelgracht: gras en riet tot aan het water); nee voor de grote vijver (betonrand).
+ */
+export function parkGrassBank(poly) {
+  if (!poly?.length) return false;
+  const [x, z] = centroid(poly);
+  return Math.hypot(x - VIJVER_CENTER[0], z - VIJVER_CENTER[1]) > 60;
 }
 
 /** Waterpeil van de parkvijvers en de Plantsoengracht: m onder het maaiveld (lage betonrand, Commons-foto's). */
