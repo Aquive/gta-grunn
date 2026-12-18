@@ -159,7 +159,9 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     edges.forEach((e, i) => {
       if (!core.taxi[i] || e.length < 8) return;
       let bd = TAXI_STAND_RADIUS;
+      const box = polylineBox(e.points);
       for (const st of taxiStands) {
+        if (!nearBox(box, st.x, st.z, bd)) continue; // verder dan bd langs x of z: pr.d < bd kan niet (exact gelijk, alleen sneller)
         const pr = projectOnto(e.points, e.cum, [st.x, st.z]);
         if (pr.d < bd && pr.t > 3 && pr.t < e.length - 3) { bd = pr.d; standAt[i] = pr.t; }
       }
@@ -175,7 +177,9 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       const car = core.car[i], bike = allowed.bike(e);
       if (!car && !bike) return;
       let bd = SHOP_RADIUS;
+      const box = polylineBox(e.points);
       for (const st of shops) {
+        if (!nearBox(box, st.x, st.z, bd)) continue; // zie de standplaatsen: alle panden × alle kanten kostte ~1 s bij het laden
         const pr = projectOnto(e.points, e.cum, [st.x, st.z]);
         if (pr.d < bd && pr.t > 3 && pr.t < e.length - 3) { bd = pr.d; if (car) shopAtCar[i] = pr.t; if (bike) shopAtBike[i] = pr.t; }
       }
@@ -243,9 +247,13 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     let points = offsetPolyline(base, offs);
     if (roadAt) points = roundCorners(points, roadAt);
     const cum = cumulative(points);
-    const proj = (list, radius) => list.map((p) => projectOnto(points, cum, Array.isArray(p) ? p : [p.x, p.z])).filter((s) => s.d <= radius).map((s) => s.t);
+    // near = buiten de bbox van de route + radius kan een halte nooit binnen radius liggen: overslaan geeft exact dezelfde haltes,
+    // maar scheelt ~1 s bij het laden (alle haltes van de stad × alle routes × alle punten, gemeten in fix-lv-streaming)
+    const box = polylineBox(points);
+    const near = (p, radius) => nearBox(box, Array.isArray(p) ? p[0] : p.x, Array.isArray(p) ? p[1] : p.z, radius);
+    const proj = (list, radius) => list.filter((p) => near(p, radius)).map((p) => projectOnto(points, cum, Array.isArray(p) ? p : [p.x, p.z])).filter((s) => s.d <= radius).map((s) => s.t);
     // OSM-/abri-haltes langs de route en de GTFS-haltes van de lijn (eigen richting, dus de goede straatkant); haltes < 15 m na elkaar tellen als één
-    const stopAt = [...proj([...(r.stops ?? []), ...stops].filter((p) => !p.shelter || onRightOf(points, p)), STOP_RADIUS), ...proj(r.gtfsStops ?? [], GTFS_STOP_RADIUS)]
+    const stopAt = [...proj([...(r.stops ?? []), ...stops].filter((p) => near(p, STOP_RADIUS) && (!p.shelter || onRightOf(points, p))), STOP_RADIUS), ...proj(r.gtfsStops ?? [], GTFS_STOP_RADIUS)]
       .sort((a, b) => a - b).filter((t, i, all) => i === 0 || t - all[i - 1] >= 15)
       .map((t) => clearStop(points, cum, Math.max(0, t - BUS_FRONT_DOOR), junctions)).sort((a, b) => a - b); // niet op een kruispuntvlak (lib/busStopClear.js); bus-t = midden van de bus: de voordeur (BUS_FRONT_DOOR m voor het midden) komt bij het hokje/de paal te staan
     const count = Math.max(1, r.count ?? 1), length = cum.at(-1);
@@ -917,10 +925,28 @@ function onRightOf(points, p) {
   return side >= -0.5; // positief = rechts (offsetPolyline: rechts = (-dz, dx))
 }
 
-function projectOnto(points, cum, [px, pz]) {
+/** Omhullende rechthoek van een polylijn [[x, z], …]. */
+export function polylineBox(points) {
+  let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+    if (p[1] < minZ) minZ = p[1]; if (p[1] > maxZ) maxZ = p[1];
+  }
+  return { minX, minZ, maxX, maxZ };
+}
+
+/** Kan (x, z) binnen `radius` van iets in `box` liggen? false = zeker niet (verder dan radius langs x of z). */
+export function nearBox(box, x, z, radius) {
+  return x >= box.minX - radius && x <= box.maxX + radius && z >= box.minZ - radius && z <= box.maxZ + radius;
+}
+
+export function projectOnto(points, cum, p) {
+  const px = p[0], pz = p[1];
   let best = { d: Infinity, t: 0 };
   for (let i = 0; i + 1 < points.length; i++) {
-    const [ax, az] = points[i], [bx, bz] = points[i + 1];
+    const a = points[i], b = points[i + 1];
+    const ax = a[0], az = a[1], bx = b[0], bz = b[1];
     const dx = bx - ax, dz = bz - az;
     const l2 = dx * dx + dz * dz;
     const f = l2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2)) : 0;
