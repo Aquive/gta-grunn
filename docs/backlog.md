@@ -8,7 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [G] Grote Markt verder met het Leuven-proces: `gm-oostwand` (Oostwand), `gm-nazorg` (GM46a leien, GM49 dak, stucvlekken, kiosken), `gm-zuid2` (rest Zuidwand + vlekken op ABN-zuilen), `korenbeurs` (Korenbeurs + buren Vismarkt) — allen Sonnet. Geland: Drie Gezusters, GM34a–35, GM40/42/45/46a/47, GM48–50a, ABN AMRO + rond-balkonpand, Stadhuis, Goudkantoor, pandmat, pandschil.
+- [G] Grote Markt verder met het Leuven-proces: `gm-nazorg` (GM46a leien, GM49 dak, stucvlekken, kiosken), `korenbeurs` (Korenbeurs + buren Vismarkt). Geland: rondom (noord, oost, zuid, Stadhuis, Goudkantoor); niet gebakken: GM41/43/44 (geen foto's).
 - [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
 
 
@@ -80,6 +80,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Oostwand (Merckt, blok 2020) en zijgevels Smoke-blok grotendeels geschat (geen foto's van de marktgevel); generator-schil oranje op oost/noord van Smoke → placements `wandKleur` toevoegen; verify-poses Mapillary (SfM) vaak scheef → handmatige poses/Commons-foto's; `gevel()` schuift korte gevel bij concave footprint 9 m uit (helper in gm-smoke.mjs, nog niet in kit).
 - [ ] Gebakken Stadhuis 1,98 MB en Goudkantoor 1,73 MB GLB (32k/27k driehoeken): kwantiseren/indexeren (ook Drie Gezusters 2,86 MB); Goudkantoor-ornamenten nog grof; botsing bordes in spel niet getest.
 - [ ] Gebakken panden (pandmat): muren op 15–30 m ogen vlakker sinds de moiréfilter; verlichte ramen 's nachts vrij egaal oranje.
 - [ ] GM34a bocht in foto langer dan BAG (6 ramen op ~11 m vs 9,9 m); GM35 op foto smaller dan BAG 18,58 m (straatref 15,3 m) — BAG aangehouden.
