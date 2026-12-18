@@ -77,6 +77,20 @@ vec3 mwLimestone(vec3 col, vec2 side, float y, float ageK, float detail) {
   }
   return col;
 }
+// Pleister (GTA Grunn, gebakken panden): glad stucwerk zonder voegen. Zachte vlekken van ~1–3 m (verfwerk, vocht),
+// flauwe verticale regenstrepen, milde voetvervuiling en een heel fijne korrel dichtbij. Alle variatie blijft binnen
+// ~±6 % zodat een witte gevel wit blijft; de grove vlekken hebben geen pixelgrens (geen moiré), korrel en strepen
+// faden uit met detail.
+vec3 mwPlaster(vec3 col, vec2 side, float y, float ageK, float detail) {
+  float mott = mwStain(side * vec2(.42, .31)) * .55 + mwStain(side * vec2(1.1, .9) + 5.) * .3 + mwStain(side * 2.7 + 11.) * .15;
+  col *= mix(vec3(.94, .945, .955), vec3(1.035, 1.03, 1.02), smoothstep(.25, .75, mott));
+  float streak = mwStain(vec2(side.x * 3.1, side.y * .12 + 3.)) * detail;
+  col *= 1. - .045 * smoothstep(.55, .95, streak);
+  float age = 1. - smoothstep(.05, 1.4, y + .8 * (mott - .5));
+  col *= mix(vec3(1.), vec3(.78, .79, .75), age * ageK);
+  col *= 1. + detail * .03 * (mwSeed(floor(side * 90.)) - .5);
+  return col;
+}
 `;
 
 // --- JS-tweelingen (zelfde rekenwerk als de GLSL, voor tests) ------------------------------------------------------
@@ -105,4 +119,14 @@ export function mwWeather(sx, sy, y, ageK, detail = 1) {
   const w = smoothstep(0.18, 0.85, weather);
   const speck = 1 + detail * 0.23 * (mwSeed(Math.floor(sx * 44), Math.floor(sy * 44)) - 0.5);
   return [[0.85, 1.17, 0.46], [0.89, 1.14, 0.51], [0.95, 1.12, 0.42]].map(([lo, hi, dirt]) => mix(lo, hi, w) * mix(1, dirt, age * ageK) * speck);
+}
+/** Kleurfactor [r, g, b] van mwPlaster voor een wit vlak (zelfde rekenwerk als de GLSL). */
+export function mwPlaster(sx, sy, y, ageK, detail = 1) {
+  const mott = mwStain(sx * 0.42, sy * 0.31) * 0.55 + mwStain(sx * 1.1 + 5, sy * 0.9 + 5) * 0.3 + mwStain(sx * 2.7 + 11, sy * 2.7 + 11) * 0.15;
+  const m = smoothstep(0.25, 0.75, mott);
+  const streak = mwStain(sx * 3.1, sy * 0.12 + 3) * detail;
+  const s = 1 - 0.045 * smoothstep(0.55, 0.95, streak);
+  const age = 1 - smoothstep(0.05, 1.4, y + 0.8 * (mott - 0.5));
+  const grain = 1 + detail * 0.03 * (mwSeed(Math.floor(sx * 90), Math.floor(sy * 90)) - 0.5);
+  return [[0.94, 1.035, 0.78], [0.945, 1.03, 0.79], [0.955, 1.02, 0.75]].map(([lo, hi, dirt]) => mix(lo, hi, m) * s * mix(1, dirt, age * ageK) * grain);
 }

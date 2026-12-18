@@ -179,6 +179,7 @@ describe('spec → 3D-gevel', () => {
     expect(wants3d({ id: '1', sr: {}, landmark: 'x' })).toBe(false);
     expect(wants3d({ id: '1', sr: {} })).toBe(true);
     expect(wants3d({ id: '1' })).toBe(false);
+    expect(wants3d({ id: '1', sr: {}, pand3d: 'vismarkt-26-32' })).toBe(false); // gebakken model: geen reliëf op de schil
   });
   it('recordFront: langste straatvlak wint, topgevelkeuze vast', () => {
     const b = { id: '1', sr: { top: 'trap' } };

@@ -17,3 +17,5 @@ Gebakken model volgens `docs/panden.md`; script `scripts/bake/gm-oost1.mjs` → 
 ## Standpunten
 
 Zie `grote-markt-oost1.md` (standpunt 3, rechts in beeld). Spawn: `http://localhost:5173/?x=43&z=142&h=2.76`.
+
+**Materiaal:** al het wit/crème pleisterwerk (muur, hoekblokken, lijsten) is `pleister` (override in `placements.json` op `gm46a-voor`, in `gm-oost1.mjs` `mat('pleister')`).

@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { readGlb } from './lib/glb.js';
 import { windowRain } from './windowRain.js';
-import { parsePlacements, markPanden, fitShells, partMatrix, bearingFromNormal, normalFromBearing, glassPanes, paneHash, PANE_KIND } from './lib/panden.js';
+import { parsePlacements, markPanden, fitShells, partMatrix, bearingFromNormal, normalFromBearing, glassPanes, paneHash, PANE_KIND, PAND_MATERIALS, materialRemap } from './lib/panden.js';
 import { FACADE_SHADER_GLSL } from './lib/facadeShader.js';
 import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, WINDOW_TINT_GLSL } from './materials.js';
 import { footprintY } from './lib/surface.js';
@@ -54,8 +54,10 @@ const bucketOf = (m) => BUCKET[m] ?? 'steen';
 const emissives = [];
 
 // procedureel oppervlak in de shader (geen textures): 1 = baksteen in halfsteens verband met voeg, 2 = leien/pannen,
-// 3 = grote natuursteenplaten (Forum) in lagen met verspringende stootvoegen, per plaat een eigen tint
-const PATTERN = { baksteen: 1, dak: 2, steenplaat: 3, ...(METSEL ? { natuursteen: 4 } : {}) }; // 4: natuursteen (lib/metselwerk.js mwLimestone, ?metsel=0 = vlak zoals eerst)
+// 3 = grote natuursteenplaten (Forum) in lagen met verspringende stootvoegen, per plaat een eigen tint,
+// 4 = natuursteen (lib/metselwerk.js mwLimestone), 5 = pleister (mwPlaster: glad, licht vlekkerig, geen voegen);
+// ?metsel=0 = natuursteen en pleister vlak zoals eerst
+export const PATTERN = { baksteen: 1, dak: 2, steenplaat: 3, ...(METSEL ? { natuursteen: 4, pleister: 5 } : {}) };
 /** Patroonmaten (m): steen + voeg, halve voegbreedte, dakpan/lei, natuursteenplaat; gemiddelde helderheid van het dakpatroon. */
 export const PAN_CELL = { baksteen: [0.235, 0.068], dak: [0.32, 0.22], steenplaat: [1.2, 0.6] };
 export const PLAAT_JOINT = 0.006; // halve voeg van de natuursteenplaten: open voeg 12 mm
@@ -179,14 +181,15 @@ const GLASS_REFLECT = /* glsl */ `
 `;
 // Metselwerk en natuursteen naar leuven.site (lib/metselwerk.js; masonry.ts, limestone.ts): baksteen krijgt de korrel,
 // natuursteen (lijsten, plinten, omlijstingen) lagen, toon per blok, verwering en vervuiling aan de voet (vFac.y = m
-// boven de voet van het model). Afgeleiden vóór de takken.
+// boven de voet van het model); pleister glad met zachte vlekken, zonder voegen. Afgeleiden vóór de takken.
 const METSEL_STEEN = /* glsl */ `
 {
   vec2 mwFw = fwidth(vFac);
   float mwD = mwDetail(mwFw), mwG = mwGrain(vFac, mwFw);
   // vFac.y is alleen op staande vlakken de hoogte; liggende vlakken (vFac = x/z) geen voetvervuiling
   float mwUp = abs(dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
-  if (vRM.z > 3.5) diffuseColor.rgb = mwLimestone(diffuseColor.rgb, vFac, vFac.y, ${AGE.pand} * (1.0 - smoothstep(0.5, 0.8, mwUp)), mwD);
+  if (vRM.z > 4.5) diffuseColor.rgb = mwPlaster(diffuseColor.rgb, vFac, vFac.y, ${AGE.pand} * (1.0 - smoothstep(0.5, 0.8, mwUp)), mwD); // 5 = pleister
+  else if (vRM.z > 3.5) diffuseColor.rgb = mwLimestone(diffuseColor.rgb, vFac, vFac.y, ${AGE.pand} * (1.0 - smoothstep(0.5, 0.8, mwUp)), mwD);
   else if (vRM.z > 0.5 && vRM.z < 1.5) diffuseColor.rgb *= mwG;
 }
 `;
@@ -207,8 +210,9 @@ export function buildPanden(data, { groundAt = footprintY, interiorOf = () => 0 
   const stats = { delen: 0, tris: 0, missing: [] };
   for (const p of data.placements) {
     const glb = data.glbs.get(p.glb);
-    const matByName = new Map(glb.materials.map((m) => [m.name, m]));
+    const matByName = new Map([...Object.entries(PAND_MATERIALS).map(([name, m]) => [name, { name, ...m }]), ...glb.materials.map((m) => [m.name, m])]);
     for (const deel of p.delen) {
+      const remap = materialRemap(deel.materiaal, (msg) => console.warn('[panden]', p.naam, msg)); // placements: materiaal-override
       const node = glb.nodes.find((n) => n.name === deel.knoop);
       if (!node) { stats.missing.push(`${p.naam}:${deel.knoop}`); continue; }
       const [nx, nz] = normalFromBearing(deel.richting);
@@ -217,7 +221,8 @@ export function buildPanden(data, { groundAt = footprintY, interiorOf = () => 0 
       const m = partMatrix(deel, y0);
       for (const prim of node.prims) {
         const mat = matByName.get(prim.material) ?? { roughness: 0.9, metalness: 0 };
-        appendPrim(acc[bucketOf(prim.material)], prim, m, mat, bucketOf(prim.material) === 'glas', interiorOf(String(deel.bag ?? p.bag[0] ?? '')), seedOf(String(deel.bag ?? p.bag[0] ?? p.naam)));
+        const matOf = remap && ((r, g, b) => matByName.get(remap(prim.material, r, g, b)) ?? mat);
+        appendPrim(acc[bucketOf(prim.material)], prim, m, mat, bucketOf(prim.material) === 'glas', interiorOf(String(deel.bag ?? p.bag[0] ?? '')), seedOf(String(deel.bag ?? p.bag[0] ?? p.naam)), matOf);
         stats.tris += prim.indices.length / 3;
       }
       stats.delen++;
@@ -272,7 +277,8 @@ export function buildPanden(data, { groundAt = footprintY, interiorOf = () => 0 
 
 function newAcc() { return { pos: [], nor: [], col: [], rm: [], fac: [], pane: [], win: [], idx: [] }; }
 
-function appendPrim(a, prim, m, mat, glass = false, interior = 0, seed = 0) {
+/** matOf (optioneel, materiaal-override): vertexkleur (sRGB 0..255) → materiaal van die vertex. */
+function appendPrim(a, prim, m, mat, glass = false, interior = 0, seed = 0, matOf = null) {
   const base = a.pos.length / 3, P = prim.positions, N = prim.normals, C = prim.colors;
   if (glass) appendPanes(a, prim, m, interior, seed);
   for (let i = 0; i < P.length; i += 3) {
@@ -283,7 +289,8 @@ function appendPrim(a, prim, m, mat, glass = false, interior = 0, seed = 0) {
     const j = (i / 3) * 3;
     if (C) a.col.push(LIN[C[j]], LIN[C[j + 1]], LIN[C[j + 2]]); else a.col.push(0.8, 0.8, 0.8);
     if (glass) continue;
-    a.rm.push(mat.roughness ?? 0.9, mat.metalness ?? 0, PATTERN[mat.name] ?? 0);
+    const vm = matOf && C ? matOf(C[j], C[j + 1], C[j + 2]) : mat;
+    a.rm.push(vm.roughness ?? 0.9, vm.metalness ?? 0, PATTERN[vm.name] ?? 0);
     // vlakcoördinaat voor het patroon: het modelvlak dat het best bij de normaal past (gevel x/y, zijkant z/y, dak x/z)
     const ax = Math.abs(u), ay = Math.abs(v), az = Math.abs(w);
     a.fac.push(az >= ax && az >= ay ? x : ax >= ay ? z : x, az >= ay || ax >= ay ? y : z);

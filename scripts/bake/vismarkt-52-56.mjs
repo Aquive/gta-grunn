@@ -277,7 +277,7 @@ function beursWall(W, pitch, { corner = 'l', sign = false } = {}) {
     w.add(x, 8.0, 10.4, 1.2, { colour: C.white, frame: 0.06, cols: 2, rows: 4, transom: 9.6, top: { cols: 2, rows: 1 }, glass: '3c4650' });
     gaps.push(x);
   }
-  k.mat('natuursteen').slab(rect(-W / 2, 0, W / 2, HW), 0, WALL, C.plaster, { holes: w.holes });
+  k.mat('pleister').slab(rect(-W / 2, 0, W / 2, HW), 0, WALL, C.plaster, { holes: w.holes });
   w.draw();
   k.mat('natuursteen');
   // omlijstingen, lijsten en sokkel
@@ -287,7 +287,8 @@ function beursWall(W, pitch, { corner = 'l', sign = false } = {}) {
   }
   k.ledge(-W / 2 - 0.02, W / 2 + 0.02, 3.55, steppedProfile([[0.1, 0.1], [0.2, 0.18]]), C.trim);
   k.ledge(-W / 2 - 0.02, W / 2 + 0.02, 7.55, steppedProfile([[0.08, 0.1], [0.16, 0.1]]), C.trim);
-  k.block(-W / 2, 0, 0, W / 2, 0.45, WALL + 0.06, C.plasterShade);
+  k.mat('pleister').block(-W / 2, 0, 0, W / 2, 0.45, WALL + 0.06, C.plasterShade);
+  k.mat('natuursteen');
   k.ledge(-W / 2 - 0.03, W / 2 + 0.03, HW, steppedProfile([[0.25, 0.12], [0.4, 0.12], [0.5, 0.2], [0.55, 0.24]]), C.trim);
   for (const s of [-1, 1]) k.block(s < 0 ? -W / 2 : W / 2 - 0.3, 0, 0, s < 0 ? -W / 2 + 0.3 : W / 2, HW, WALL + 0.06, C.trim);
   // balkonhekjes (smeedijzer) voor de ramen van de eerste verdieping
@@ -297,8 +298,8 @@ function beursWall(W, pitch, { corner = 'l', sign = false } = {}) {
     for (const sx of [-0.75, -0.4, 0, 0.4, 0.75]) k.rod([x + sx, 4.45, 0.42], [x + sx, 5.4, 0.42], 0.01, C.iron, { n: 4, caps: false });
     k.rod([x - 0.75, 4.45, 0.42], [x + 0.75, 4.45, 0.42], 0.016, C.iron, { n: 4, caps: false });
   }
-  // gestreepte zonneschermen (oranje/crème) boven de begane grond
-  k.mat('natuursteen');
+  // gestreepte zonneschermen (oranje/crème) boven de begane grond: doek, geen steen
+  k.mat('schrijnwerk');
   for (let i = 0; i < n; i++) {
     if (i === 1) continue;
     const x = X(u0 + i * pitch), hw = pitch / 2 - 0.02;
@@ -308,6 +309,7 @@ function beursWall(W, pitch, { corner = 'l', sign = false } = {}) {
       k.add([[a, 2.95, 1.1], [b, 2.95, 1.1], [b, 2.8, 1.1], [a, 2.8, 1.1]], [[0, 1, 2, 3]], s % 2 ? C.awnCream : C.orange);
     }
   }
+  k.mat('natuursteen');
   if (sign) {
     k.sign('RESTAURANT', X(W * 0.62), 7.75, WALL + 0.04, { font: archivo, fit: 2.9, depth: 0.03, colour: C.blue, curveSegments: 1 });
     k.sign('DE', X(2.3), 7.05, WALL + 0.02, { font: lobster, size: 0.5, depth: 0.03, colour: C.blue, curveSegments: 1 });

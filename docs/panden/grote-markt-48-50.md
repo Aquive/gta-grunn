@@ -49,3 +49,5 @@ Mapillary is geprobeerd (4 beelden uit 2024 bij de markt), maar die kijken over 
 - Het BAG-dak van GM49 (schil) is hoger en steiler dan het lage schilddak in de foto; het blijft boven de kroonlijst uitsteken.
 - Glas leest in het spel donkerder dan de lucht-weerspiegeling in de foto's.
 - De gevels GM47 (rode halsgevel) en GM50a-rechts zijn niet gebakken.
+
+**Materiaal:** het witte pleister- en stucwerk van GM49 is `pleister`; plint en Telfort-letters blijven `natuursteen` (override in `placements.json` op `gm49-voor`, in het script `mat('pleister')`).

@@ -7,18 +7,15 @@
 // z = naar buiten (de straat in; 0 = gevellijn van de BAG-footprint). Kleuren als 'rrggbb' (sRGB).
 import { Shape, ShapePath, ShapeUtils, ExtrudeGeometry, Vector2 } from 'three';
 import { contourPath } from './ttf.mjs';
+import { PAND_MATERIALS } from '../../src/lib/panden.js';
 
-/** Materiaalgroepen (GLB-materialen); de loader (src/panden.js) voegt ze samen tot 3 tekenemmers. */
-export const MATERIALS = {
-  baksteen: { roughness: 0.92, metalness: 0 },
-  natuursteen: { roughness: 0.8, metalness: 0 },
-  schrijnwerk: { roughness: 0.6, metalness: 0 },
-  glas: { roughness: 0.06, metalness: 0.0 },
-  ijzer: { roughness: 0.45, metalness: 0.7 },
-  dak: { roughness: 0.75, metalness: 0.05 },
-  neon: { roughness: 0.4, metalness: 0, emissive: [1, 1, 1] },
-  steenplaat: { roughness: 0.82, metalness: 0 }, // grote natuursteenplaten (Forum); patroon in src/panden.js
-};
+/**
+ * Materiaalgroepen (GLB-materialen); de loader (src/panden.js) voegt ze samen tot 3 tekenemmers. Eén tabel met de
+ * loader (src/lib/panden.js PAND_MATERIALS). Kies per vlak: `baksteen`, `natuursteen` (echte steen: lijsten, plinten,
+ * omlijstingen; krijgt steenlagen met voeg), `pleister` (gepleisterd/gestuct of glad geschilderd: geen voegen),
+ * `schrijnwerk` (hout, kozijnen, luifels), `ijzer`, `dak`, `glas`, `neon`, `steenplaat`.
+ */
+export const MATERIALS = PAND_MATERIALS;
 
 export function hexRgb(hex) {
   const h = hex.replace('#', '');

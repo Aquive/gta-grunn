@@ -144,13 +144,13 @@ const g40z = gevel('0014100010920588', [89.2, 129.2], [95, 146.5]);
   const holes = [];
   for (const u of bays) for (const [y0, y1] of rows) { const [a, b] = sx(u - ww / 2, u + ww / 2); holes.push(rect(a, y0, b, y1)); }
   const [a0, a1] = sx(0, L);
-  k.mat('natuursteen').slab(rect(a0, PL, a1, TOP), 0, WALL, C.plaster, { holes });
-  k.slab(rect(a0, -0.4, a1, PL), 0, WALL + 0.05, C.plinth);
+  k.mat('pleister').slab(rect(a0, PL, a1, TOP), 0, WALL, C.plaster, { holes });
+  k.mat('natuursteen').slab(rect(a0, -0.4, a1, PL), 0, WALL + 0.05, C.plinth);
   for (const u of bays) {
     const [a, b] = sx(u - ww / 2, u + ww / 2);
     for (const [ri, [y0, y1]] of rows.entries()) {
       k.pane((a + b) / 2, y0, y1, ww, { cols: 2, rows: ri === 0 ? 5 : ri === 1 ? 5 : 3, colour: '2a2a2c', frame: 0.07, glass: ri === 0 ? '1b1d1f' : '262b2e' });
-      k.mat('natuursteen');
+      k.mat('pleister');
       k.block(a - 0.14, y0 - 0.1, 0, a, y1 + 0.14, WALL + 0.04, C.frame);
       k.block(b, y0 - 0.1, 0, b + 0.14, y1 + 0.14, WALL + 0.04, C.frame);
       k.block(a - 0.14, y1, 0, b + 0.14, y1 + 0.14, WALL + 0.05, C.frame);
@@ -160,9 +160,10 @@ const g40z = gevel('0014100010920588', [89.2, 129.2], [95, 146.5]);
     const [ka, kb] = sx(u - 0.35, u + 0.35);
     k.mat('ijzer').block(ka, 0.35, WALL + 0.04, kb, 1.0, WALL + 0.07, '131415');
   }
-  k.mat('natuursteen');
+  k.mat('pleister');
   k.ledge(a0, a1, 6.1, steppedProfile([[0.12, 0.1], [0.18, 0.08]]), C.plaster); // waterlijst boven de pui-hoogte
-  k.ledge(a0, a1, PL - 0.06, steppedProfile([[0.18, 0.06]]), '3a3c3e'); // plintlijst
+  k.mat('natuursteen').ledge(a0, a1, PL - 0.06, steppedProfile([[0.18, 0.06]]), '3a3c3e'); // plintlijst
+  k.mat('pleister');
   for (let uc = 0.1; uc < L - 0.1; uc += 0.22) { const [a, b] = sx(uc, uc + 0.11); k.block(a, TOP, 0.08, b, TOP + 0.13, 0.22, C.shade); } // tandlijst
   k.ledge(a0 - (cornerLeft ? 0 : 0), a1, TOP + 0.13, steppedProfile([[0.3, 0.05], [0.4, 0.1], [0.48, 0.07], [0.5, 0.08]]), C.plaster);
   // vlaggen van het casino aan de gevel
@@ -242,17 +243,17 @@ const g46 = gevel('0014100010930335', [44.5, 151.9], [49.3, 150]);
   const row1 = [5.0, 6.9], row2 = [7.75, 9.35];
   const holes = [];
   for (const u of bays) for (const [y0, y1] of [row1, row2]) holes.push(rect(X(u - ww / 2), y0, X(u + ww / 2), y1));
-  k.mat('natuursteen').slab(rect(X(0), -0.4, X(W), 4.7), 0, WALL, C.plaster);
+  k.mat('pleister').slab(rect(X(0), -0.4, X(W), 4.7), 0, WALL, C.plaster);
   k.slab(rect(X(0), 4.7, X(W), 9.85), 0, WALL, C.plaster, { holes });
   for (const u of bays) for (const [ri, [y0, y1]] of [row1, row2].entries()) {
     k.pane(X(u), y0, y1, ww, { cols: 1, rows: 2, rail: (y0 + y1) / 2 + 0.2, colour: C.frame, frame: 0.07, glass: '9aa3a8' });
-    k.mat('natuursteen');
+    k.mat('pleister');
     k.block(X(u - ww / 2 - 0.1), y0 - 0.12, 0, X(u + ww / 2 + 0.1), y0, WALL + 0.06, C.shade);
     k.block(X(u - ww / 2 - 0.08), y1, 0, X(u + ww / 2 + 0.08), y1 + 0.16, WALL + 0.05, C.shade);
     if (ri === 0) k.ledge(X(u - ww / 2 - 0.2), X(u + ww / 2 + 0.2), y1 + 0.16, steppedProfile([[0.1, 0.07], [0.16, 0.06]]), C.shade);
   }
   // hoekblokken (bossage) links en rechts
-  k.mat('natuursteen');
+  k.mat('pleister');
   for (let y = 4.7, i = 0; y < 9.8; y += 0.42, i++) for (const [u0, u1] of [[0, 0.3], [W - 0.3, W]]) k.block(X(u0), y, 0, X(u1), y + 0.36, WALL + (i % 2 ? 0.03 : 0.05), i % 2 ? C.shade : C.plaster);
   // gootlijst, waterlijst tussen de verdiepingen
   k.ledge(X(-0.03), X(W + 0.03), 7.45, steppedProfile([[0.12, 0.08], [0.18, 0.08]]), C.shade);

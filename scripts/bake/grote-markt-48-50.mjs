@@ -101,13 +101,13 @@ const g49 = gevel('0014100010913494', [34.6, 156.8], [27.7, 160.3]);
   holes.push(rect(X(2.0), 0.3, X(7.2), 2.9)); // etalage
   holes.push(rect(X(1.0), 5.6, X(7.0), 8.75)); // glas-in-loodvenster
   for (const u of winU) holes.push(pointed(X(u), pwin.yb, pwin.ys, pwin.w));
-  k.mat('natuursteen').slab(rect(X(0), -0.3, X(W), 13.65), 0, WALL, C.plaster, { holes });
+  k.mat('pleister').slab(rect(X(0), -0.3, X(W), 13.65), 0, WALL, C.plaster, { holes });
   // pui: deur (matglas), etalage, reclameplaat, pilasters, plint
   k.mat('natuursteen').block(X(0), -0.4, 0, X(W), 0.25, WALL + 0.05, C.stoneDark);
   k.pane(X(1.1), 0.25, 2.8, 0.81, { cols: 1, rows: 1, colour: C.white, frame: 0.07, z: 0.05, glass: '8a929a' });
   k.pane(X(4.6), 0.3, 2.9, 5.2, { cols: 4, rows: 1, colour: 'e6e6e2', frame: 0.08, z: 0.05, glass: '56452f' });
   k.mat('schrijnwerk').block(X(pw), 2.9, 0, X(W - 0.35), 5.25, WALL + 0.07, 'e4e4ec'); // witte reclameplaat
-  k.mat('natuursteen');
+  k.mat('pleister');
   for (const [u0, u1] of [[0, pw], [W - 0.35, W]]) {
     k.block(X(u0), -0.1, 0, X(u1), 5.5, WALL + 0.12, C.plaster);
     k.block(X(u0 - 0.03), -0.1, 0, X(u1 + 0.03), 0.3, WALL + 0.15, C.plasterShade);
@@ -119,7 +119,7 @@ const g49 = gevel('0014100010913494', [34.6, 156.8], [27.7, 160.3]);
   k.mat('natuursteen').sign('Telfort', X(4.5), 3.98, WALL + 0.1, { font: archivo, fit: 1.2, depth: 0.012, colour: 'f6f4ff' });
   k.mat('neon').block(X(0.05), 3.3, WALL + 0.12, X(0.4), 4.35, WALL + 0.4, C.purple); // uithangbord
   // eerste verdieping: pilasters, groot venster met lijst en achthoekige roeden
-  k.mat('natuursteen');
+  k.mat('pleister');
   for (const [u0, u1] of [[0.0, pw], [W - pw, W]]) k.block(X(u0), 5.5, 0, X(u1), 9.7, WALL + 0.12, C.plaster);
   k.ledge(X(0.85), X(W - 0.85), 8.95, steppedProfile([[0.12, 0.06], [0.2, 0.1]]), C.plaster); // lijst boven het venster
   k.block(X(0.85), 5.3, 0, X(1.0), 8.95, WALL + 0.1, C.plaster); k.block(X(W - 1.0), 5.3, 0, X(W - 0.85), 8.95, WALL + 0.1, C.plaster);
@@ -133,7 +133,7 @@ const g49 = gevel('0014100010913494', [34.6, 156.8], [27.7, 160.3]);
     }
   }
   // tussenlijst en tweede verdieping: spitsboogvensters met kruisbloem
-  k.mat('natuursteen');
+  k.mat('pleister');
   k.ledge(X(-0.02), X(W + 0.02), 9.7, steppedProfile([[0.12, 0.06], [0.24, 0.09]]), C.plaster);
   for (const u of winU) {
     const x = X(u);
@@ -143,14 +143,14 @@ const g49 = gevel('0014100010913494', [34.6, 156.8], [27.7, 160.3]);
     k.block(x - 0.025, pwin.yb + 0.1, 0.03, x + 0.025, 12.1, 0.08, C.white); // middenstijl
     k.block(x - pwin.w / 2, 11.0, 0.03, x + pwin.w / 2, 11.07, 0.08, C.white); // kalf
     // sierlijst (waterlijst) langs de spitsboog en kruisbloem op de top
-    k.mat('natuursteen').slab(pointed(x, pwin.yb - 0.05, pwin.ys, pwin.w + 0.55), WALL - 0.01, WALL + 0.1, 'f6f3ec', { holes: [pointed(x, pwin.yb - 0.05, pwin.ys, pwin.w + 0.22)] });
-    k.mat('natuursteen').slab(ellipse(x, 12.85, 0.22, 0.19, 8), WALL - 0.01, WALL + 0.07, C.plasterShade);
+    k.mat('pleister').slab(pointed(x, pwin.yb - 0.05, pwin.ys, pwin.w + 0.55), WALL - 0.01, WALL + 0.1, 'f6f3ec', { holes: [pointed(x, pwin.yb - 0.05, pwin.ys, pwin.w + 0.22)] });
+    k.mat('pleister').slab(ellipse(x, 12.85, 0.22, 0.19, 8), WALL - 0.01, WALL + 0.07, C.plasterShade);
     k.block(x - 0.03, 12.55, WALL - 0.01, x + 0.03, 13.05, WALL + 0.07, C.plasterShade);
     k.block(x - 0.2, 12.8, WALL - 0.01, x + 0.2, 12.86, WALL + 0.07, C.plasterShade);
     k.block(X(u - 0.85), 9.8, 0, X(u + 0.85), 9.95, WALL + 0.06, C.plaster); // dorpel
   }
   // bladfries (geschat): drie sierstukken, rechthoekig kader aan weerszijden
-  k.mat('natuursteen').ledge(X(0.1), X(W - 0.1), 13.0, steppedProfile([[0.06, 0.05], [0.1, 0.05]]), C.plaster);
+  k.mat('pleister').ledge(X(0.1), X(W - 0.1), 13.0, steppedProfile([[0.06, 0.05], [0.1, 0.05]]), C.plaster);
   for (const u of [winU[0], winU[1], winU[2]]) k.slab(ellipse(X(u), 13.35, 0.45, 0.13, 12), WALL, WALL + 0.04, C.plasterShade);
   for (const u of [(winU[0] + winU[1]) / 2, (winU[1] + winU[2]) / 2]) k.slab(ellipse(X(u), 13.35, 0.3, 0.1, 10), WALL, WALL + 0.04, C.plasterShade);
   // kroonlijst
