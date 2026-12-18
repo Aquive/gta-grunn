@@ -897,6 +897,84 @@
    ]
   },
   {
+   "naam": "noorderplantsoen",
+   "glb": "noorderplantsoen.glb",
+   "bron": "docs/panden/noorderplantsoen.md",
+   "dakKleur": "#6d6b67",
+   "bag": [
+    "0014100010959647"
+   ],
+   "delen": [
+    {
+     "knoop": "plantsoen-paviljoen",
+     "bag": "0014100010959647",
+     "anker": [
+      -725.134140353589,
+      -578.8189473480819
+     ],
+     "richting": 7.59,
+     "breedte": 12.53,
+     "schil": {
+      "hoogte": 0.02,
+      "helling": 0
+     }
+    },
+    {
+     "knoop": "plantsoen-muziekkoepel",
+     "anker": [
+      -720.55,
+      -651.6
+     ],
+     "richting": 299.45,
+     "breedte": 9.31,
+     "botsing": [
+      [
+       [
+        -4.44,
+        0.9
+       ],
+       [
+        -4.57,
+        -6.35
+       ],
+       [
+        -2.87,
+        -6.36
+       ],
+       [
+        -2.17,
+        -6.76
+       ],
+       [
+        -0.58,
+        -7.11
+       ],
+       [
+        0.72,
+        -7.01
+       ],
+       [
+        1.92,
+        -6.67
+       ],
+       [
+        2.76,
+        -6.38
+       ],
+       [
+        4.29,
+        -6.55
+       ],
+       [
+        4.48,
+        0.9
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
    "naam": "vismarkt-42-50",
    "glb": "vismarkt-42-50.glb",
    "bron": "docs/panden/vismarkt-42-50.md",
@@ -946,6 +1024,59 @@
      ],
      "richting": 334.29,
      "breedte": 5.993
+    }
+   ]
+  },
+  {
+   "naam": "vismarkt-34-40",
+   "glb": "vismarkt-34-40.glb",
+   "bron": "docs/panden/vismarkt-34-40.md",
+   "bag": [
+    "0014100010923287",
+    "0014100010946352",
+    "0014100010948905",
+    "0014100010941698"
+   ],
+   "delen": [
+    {
+     "knoop": "vm34-voor",
+     "bag": "0014100010923287",
+     "anker": [
+      -77.9643647934577,
+      251.02671197869896
+     ],
+     "richting": 323.64,
+     "breedte": 8.94
+    },
+    {
+     "knoop": "vm36-voor",
+     "bag": "0014100010946352",
+     "anker": [
+      -84.70432308317328,
+      255.44299998768903
+     ],
+     "richting": 333.08,
+     "breedte": 7.29
+    },
+    {
+     "knoop": "vm38-voor",
+     "bag": "0014100010948905",
+     "anker": [
+      -89.65853856291979,
+      258.0452467821435
+     ],
+     "richting": 330.8,
+     "breedte": 3.895
+    },
+    {
+     "knoop": "vm40-voor",
+     "bag": "0014100010941698",
+     "anker": [
+      -95.35258426966291,
+      260.9421348314607
+     ],
+     "richting": 334.01,
+     "breedte": 8.9
     }
    ]
   }

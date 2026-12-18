@@ -16,13 +16,17 @@ export const TREE_TYPES = {
   wilg:     { weight: 0, shape: 'round', height: [6.5, 9],  crownR: 2.5, trunkR: 0.28, trunkFrac: 0.32, leaf: ['#86a35f', '#92ae69', '#7a9955'], bark: '#5e5446' },
   els:      { weight: 0, shape: 'ovoid', height: [7, 10],   crownR: 1.8, trunkR: 0.2,  trunkFrac: 0.32, leaf: ['#3f672d', '#497236', '#365a27'], bark: '#4c4338' },
   fruit:    { weight: 0, shape: 'round', height: [4, 6],    crownR: 1.7, trunkR: 0.14, trunkFrac: 0.36, leaf: ['#79a850', '#86b45a', '#6c9c46'], bark: '#5a4a3c' },
+  // Noorderplantsoen (lib/plantsoen.js parkTrees): treurwilg aan het water, (rode) beuken in de bosschages
+  treurwilg: { weight: 0, shape: 'weeping', height: [9, 12], crownR: 3.4, trunkR: 0.34, trunkFrac: 0.2, leaf: ['#9cb662', '#a8c06c', '#8fab58'], bark: '#5e5446' },
+  beuk:     { weight: 0, shape: 'dome',  height: [14, 20],  crownR: 3.4, trunkR: 0.38, trunkFrac: 0.26, leaf: ['#4f7f31', '#5a8a38', '#46742b'], bark: '#8a8780' },
+  rodebeuk: { weight: 0, shape: 'dome',  height: [14, 19],  crownR: 3.5, trunkR: 0.4,  trunkFrac: 0.24, leaf: ['#4a2a2e', '#573338', '#3f2427'], bark: '#7f7c75' },
 };
 export const TREE_TYPE_NAMES = Object.keys(TREE_TYPES);
 
 export const GENUS = {
   tilia: 'linde', ulmus: 'iep', platanus: 'plataan', aesculus: 'kastanje', acer: 'esdoorn', betula: 'berk',
   fraxinus: 'es', robinia: 'es', gleditsia: 'es', styphnolobium: 'es', ailanthus: 'es', pterocarya: 'es',
-  quercus: 'eik', fagus: 'eik', castanea: 'kastanje', juglans: 'kastanje',
+  quercus: 'eik', fagus: 'beuk', treurwilg: 'treurwilg', beuk: 'beuk', rodebeuk: 'rodebeuk', castanea: 'kastanje', juglans: 'kastanje',
   populus: 'populier', salix: 'wilg', alnus: 'els', corylus: 'fruit',
   prunus: 'fruit', malus: 'fruit', pyrus: 'fruit', crataegus: 'fruit', sorbus: 'fruit', amelanchier: 'fruit',
   cornus: 'fruit', laburnum: 'fruit', magnolia: 'fruit', cercis: 'fruit', paulownia: 'fruit', parrotia: 'fruit',

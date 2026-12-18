@@ -246,22 +246,33 @@ export function geometryPolygons(geom) {
   return [];
 }
 
-/** Een punt binnen de ring (zwaartepunt als dat erin ligt, anders midden van de eerste binnenstrook op halve hoogte). */
-export function interiorPoint(ring) {
+/**
+ * Een punt binnen de ring (zwaartepunt als dat erin ligt, anders midden van de breedste binnenstrook op halve hoogte).
+ * Met `holes`: buiten de gaten (een ringvormig perk rond een vijver heeft zijn zwaartepunt in de vijver).
+ */
+export function interiorPoint(ring, holes = []) {
   let sx = 0, sz = 0;
   for (const [x, z] of ring) { sx += x; sz += z; }
   const c = [sx / ring.length, sz / ring.length];
-  if (pointInPolygon(c, ring)) return c;
+  if (pointInPolygon(c, ring) && !holes.some((h) => pointInPolygon(c, h))) return c;
   let minZ = Infinity, maxZ = -Infinity;
   for (const [, z] of ring) { minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
-  const zm = (minZ + maxZ) / 2 + 1e-4;
-  const xs = [];
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [ax, az] = ring[j], [bx, bz] = ring[i];
-    if ((az > zm) !== (bz > zm)) xs.push(ax + ((zm - az) / (bz - az)) * (bx - ax));
+  let best = null, bw = -1;
+  for (const f of holes.length ? [0.5, 0.25, 0.75, 0.1, 0.9] : [0.5]) {
+    const zm = minZ + (maxZ - minZ) * f + 1e-4;
+    const xs = [];
+    for (const r of [ring, ...holes]) {
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+        const [ax, az] = r[j], [bx, bz] = r[i];
+        if ((az > zm) !== (bz > zm)) xs.push(ax + ((zm - az) / (bz - az)) * (bx - ax));
+      }
+    }
+    xs.sort((a, b) => a - b);
+    if (!holes.length) return xs.length >= 2 ? [(xs[0] + xs[1]) / 2, zm] : c; // zoals vroeger: eerste binnenstrook
+    for (let k = 0; k + 1 < xs.length; k += 2) if (xs[k + 1] - xs[k] > bw) { bw = xs[k + 1] - xs[k]; best = [(xs[k] + xs[k + 1]) / 2, zm]; }
+    if (!holes.length) break;
   }
-  xs.sort((a, b) => a - b);
-  return xs.length >= 2 ? [(xs[0] + xs[1]) / 2, zm] : c;
+  return best ?? c;
 }
 
 const bboxRing = (ring) => {
@@ -320,7 +331,7 @@ export function groundFromFeatures(entries, { toLocal, ring = null, water = [], 
     const rings = prepareRings(local, { ...simplify, simplify: false });
     if (!rings) { stats.tiny++; continue; }
     if (!nearRing(rings[0])) { stats.outside++; continue; }
-    const ip = interiorPoint(rings[0]);
+    const ip = interiorPoint(rings[0], rings.slice(1));
     if (raised) {
       if (!wet(ip)) { stats.skipped++; continue; } // viaduct e.d. boven land: niet als grond
       stats.bridgeDecks++;

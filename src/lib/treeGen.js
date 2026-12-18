@@ -49,6 +49,9 @@ export const TREE_FORMS = {
   els: { profile: 'ovoid', leader: true, limbs: 7, limbAngle: 0.8, up: [0, 0.25, 0.12, 0.05], droop: 0, curve: 0.18, kink: 0.04, kids: [0, 4, 3], leafCell: 0, leafSize: 0.7, leafDensity: 2, lobes: 0.1, limbSpan: [0.2, 0.9] },
   fruit: { profile: 'round', leader: false, limbs: 5, limbAngle: 0.8, up: [0, 0.2, 0.1, 0], droop: 0.05, curve: 0.25, kink: 0.15, kids: [0, 4, 3], leafCell: 1, leafSize: 0.6, leafDensity: 2, lobes: 0.1, limbSpan: [0.6, 1] },
   berk: { profile: 'slim', leader: true, limbs: 9, limbAngle: 1.05, up: [0, 0.12, 0, 0], droop: 0.35, curve: 0.22, kink: 0.04, kids: [0, 3, 2], leafCell: 1, leafSize: 0.55, leafDensity: 2, lobes: 0.1, limbSpan: [0.1, 0.85], hanging: true },
+  treurwilg: { profile: 'weeping', leader: false, limbs: 6, limbAngle: 1.0, up: [0, 0.2, 0, -0.1], droop: 0.25, curve: 0.3, kink: 0.12, kids: [0, 3, 3], leafCell: 2, leafSize: 1.05, leafDensity: 2, lobes: 0.1, limbSpan: [0.75, 1], hanging: true },
+  beuk: { profile: 'dome', leader: false, limbs: 7, limbAngle: 0.9, up: [0, 0.15, 0.08, 0], droop: 0.08, curve: 0.25, kink: 0.15, kids: [0, 4, 3], leafCell: 0, leafSize: 0.95, leafDensity: 2, lobes: 0.14, limbSpan: [0.55, 1] },
+  rodebeuk: { profile: 'dome', leader: false, limbs: 7, limbAngle: 0.9, up: [0, 0.15, 0.08, 0], droop: 0.08, curve: 0.25, kink: 0.15, kids: [0, 4, 3], leafCell: 0, leafSize: 0.95, leafDensity: 2, lobes: 0.14, limbSpan: [0.55, 1] },
 };
 
 /** Kroonprofiel: straal (fractie van crownR) op relatieve kroonhoogte u ∈ [0, 1]; 0 buiten. */
@@ -62,6 +65,7 @@ export function crownProfile(profile, u) {
     case 'dome': return ell(0.36, 0.55, 0.64);
     case 'round': return ell(0.5, 0.65, 0.5);
     case 'slim': return ell(0.3, 0.45, 0.7) * (1 - 0.25 * u);
+    case 'weeping': return u < 0.55 ? 0.55 + 0.45 * Math.sin((u / 0.55) * Math.PI / 2) : ell(0.55, 1, 0.45); // treurwilg: breed tot laag
     default: return ell(0.5, 0.5, 0.5);
   }
 }
