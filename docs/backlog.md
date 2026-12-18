@@ -113,6 +113,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Vismarkt 24: BAG-schil achter het pand vormt een te hoge spits; pleister op noordwestgevels oogt groenig in de schaduw (`fix-vm-12-24-report.md`).
+- [ ] Straatref-spec Vismarkt 12-24 verschoven t.o.v. BAG (12 = 0014100010953142, 20 = 0014100010933687, 22/24 = 0014100010938882): spec bijwerken.
 - [ ] Vismarkt 46: straatref zegt bruine baksteen, model heeft witte pleister; 42/44 en 46 mogelijk verwisseld (`docs/panden/vismarkt-42-50.md`).
 - [ ] GM39-zijgevel waarschijnlijk pleister (niet gezien); andere zonneschermen/luifels die als natuursteen gebakken zijn hebben steenlagen.
 - [ ] Schil wordt nu teruggeduwd bij grote uitstekken (Goudkantoor 21 cm, Vismarkt 54 22 cm, GM-toilet 38 cm): nalopen.
