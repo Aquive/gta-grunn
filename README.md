@@ -89,4 +89,13 @@ De bronnenlijst staat ook in het spel (Esc-menu).
 (AGPL-3.0): je mag het gebruiken, aanpassen en delen, ook commercieel, mits je de copyrightvermelding
 behoudt en je aangepaste versie onder dezelfde licentie met broncode beschikbaar stelt. Dat geldt ook als je
 het alleen online laat draaien. Data en assets van derden houden hun eigen licentie (zie *Bronnen* hierboven).
+
+**Afgeleide data (CC BY-SA 4.0).** Wat uit straatbeelden en foto's is afgeleid, valt onder
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Dat zijn de gevelfeiten in `public/straatref/` en
+`public/facade-styles.json`, de nagebouwde panden in `public/models/` (`*.glb`, `placements.json`) en de
+bronnenindexen in `docs/straatref/` en `docs/panden/`.
+
+De naamsvermelding hoort bij de bijdragers van Mapillary en de makers van de Wikimedia Commons-foto's; per pand staat
+dat in `docs/panden/<pand>.md` en per straat in `docs/straatref/<straat>.md`. Wie deze data hergebruikt, deelt het
+resultaat onder dezelfde licentie. De beelden zelf zitten niet in deze repository.
 Volledige tekst: [LICENSE](LICENSE).

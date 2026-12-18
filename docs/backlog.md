@@ -8,12 +8,18 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [G] **Iconen met voorrang** (Leuven-proces, Opus, na het lopende blok): Forum (loopt). (Martinitoren + Martinikerk en Der Aa-kerk geland.)
-- [G] Na het Forum: **Noorderplantsoen** uitbreiden en mooi maken (Opus): speelgebied, paden, wallen, vijver/gracht, rozentuin, oude bomen, Kiosk/theehuis + Noorderzon-podium gebakken, leven; `?plantsoen=0`; brief `scratchpad/brief-noorderplantsoen.md`.
+- [G] **Iconen met voorrang** (Leuven-proces, Opus, na het lopende blok): Martinitoren + Martinikerk, Der Aa-kerk en Forum (ronde 1) geland; Forum ronde 2 (diagonale glasbanden, natuursteen met voegen, overhelling) na het Noorderplantsoen.
+- [G] **Noorderplantsoen** (loopt) uitbreiden en mooi maken (Opus): speelgebied, paden, wallen, vijver/gracht, rozentuin, oude bomen, Kiosk/theehuis + Noorderzon-podium gebakken, leven; `?plantsoen=0`; brief `scratchpad/brief-noorderplantsoen.md`.
+- [G] Eerst: **prioritering op belangrijkheid** (monument, zichtbaarheid, drukte, foto's) → **straten op belangrijkheid, elke straat helemaal af** (plakken van ~6 buren in straatvolgorde), `docs/panden-prioriteit.md`; vervangt de straatvolgorde van de binnenstad-wachtrij (Sonnet); brief `scratchpad/brief-prioriteit.md`.
+- [G] **Straatdek per straat** (textuur/kleur/materiaal uit foto's + BGT via `streetProfiles.js`): eerst pleinen en winkelstraten (agent `straatdek`, Sonnet), daarna standaard onderdeel van elke straat in de binnenstad-wachtrij (plak 1).
+- [G] **Balk voor/door gevelborden** (Herestraat, hele stad): structurele vrije zone rond borden (agent `bordbalk`, Sonnet, loopt).
+- [G] **Winkelinterieurs per soort zaak** (kleding, super, boeken, horeca, leeg…) uit OSM `shop=*`, ook gebakken panden, +0 draw calls (agent `winkelbinnen`, Opus, loopt).
+- [G] **Forum betreedbaar**: atrium met kriskras-roltrappen, verdieping(en), dakterras via lift; lichte binnenmodus, `?forumbinnen=0` (Opus); brief `scratchpad/brief-forum-binnen.md`.
 - [G] Daarna: **corridor Paterswoldseweg → Hoornse Meer** (één weg, buffer ~60–90 m, zoals de Hoendiep-corridor; strand/ligweide/paviljoen; Opus); brief `scratchpad/brief-paterswolde.md`.
-- [G] Daarna (Sonnet, 1 agent): **UI mooier en volledig via toetsen** (één stijl, help H toont álle toetsen uit `lib/controls.js` + test, contextuele toetshints, klikbare minimap → grote kaart met zoom/pan, waypoint en zoeken, pauzemenu met instellingen); brief `scratchpad/brief-ui.md`.
+- [G] Daarna: **Hoendiep-stadskant**: Van Heemskerckstraat + kades (Hoendiep/Westerhaven/Eendrachtskade) richting Hoofdstation in het speelgebied (Opus); brief `scratchpad/brief-hoendiep.md`.
+- [G] Daarna (Sonnet): **UI mooier en volledig via toetsen** (één stijl, help H toont álle toetsen uit `lib/controls.js` + test, contextuele toetshints, klikbare minimap → grote kaart met zoom/pan, waypoint en zoeken, pauzemenu met instellingen); brief `scratchpad/brief-ui.md`.
 - [G] Daarna: **Verken-menu** (tegels met spelbeeld per plek/activiteit, zoeken NL/EN, teleport; naar leuven.site `web/src/game/discover.ts`, MIT) en **ansichtkaarten** (fotowandelingen langs uitzichtpunten, kaart maken + stempelboek in localStorage; naar `web/src/game/postcards.ts`). Wandelingen langs gebakken panden (Grote Markt → Vismarkt → A-kerk, Diepenring).
-- [G] Vismarkt doorlopend met het Leuven-proces, **1 agent tegelijk**, blokken op volgorde (vm-54-56 geland): vm-42-50, vm-34-40, vm-26-32, vm-12-24, vm-1-17, vm-21-31, vm-33-41. Daarna **de hele binnenstad**: 138 straten met foto's, 275 plakken van ~6 panden (winkelstraten eerst: Herestraat, Oude Ebbingestraat, Folkingestraat, Zwanestraat, Oosterstraat, Poelestraat, Peperstraat, Brugstraat, Guldenstraat, …). Panden zonder foto (~2100 van 3305) houden de straatref/generator.
+- [G] Vismarkt doorlopend met het Leuven-proces, **tot 4 agents tegelijk** (zware stappen via browserlock, 1 tegelijk; speelgebied-uitbreidingen na elkaar), blokken op volgorde (vm-54-56 geland): vm-42-50, vm-34-40, vm-26-32, vm-12-24, vm-1-17, vm-21-31, vm-33-41. Daarna **de hele binnenstad**: 138 straten met foto's, 275 plakken van ~6 panden (winkelstraten eerst: Herestraat, Oude Ebbingestraat, Folkingestraat, Zwanestraat, Oosterstraat, Poelestraat, Peperstraat, Brugstraat, Guldenstraat, …). Panden zonder foto (~2100 van 3305) houden de straatref/generator.
 - [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
 
 
@@ -141,7 +147,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - Bruggen: echte kleuren en scharnierkant per brug (nu zelf gekozen)?
 - Warenmarkt: staan er sinds 2022 nog kramen op de Grote Markt, of alleen Vismarkt/A-Kerkhof?
 - Meer fps overdag kan alleen met zichtbaar verschil: zachtere/goedkopere schaduw (VSM 3,4 ms), pixelratio 2→1,5 (3,5 ms) of MSAA uit. Welke mag?
-- Mapillary-licentie (CC BY-SA): mogen afgeleide gevelkleuren/foto's mee in de publieke versie?
 - Publiceren op GitHub Pages: repo en toestemming om te pushen.
 - Ondertitel "Stad in de steigers" op het titelscherm vervangen?
 - Busbaanmarkering: rood asfalt / "BUS" op de weg?
