@@ -78,7 +78,7 @@ describe('generateTree', () => {
       expect(t.leaves.length).toBeLessThan(400);
       const ty = TREE_TYPES[t.type];
       for (const l of t.leaves) {
-        expect(l.c[1]).toBeGreaterThan(t.trunkTop * 0.5);
+        expect(l.c[1]).toBeGreaterThan(t.type === 'treurwilg' ? 0.6 : t.trunkTop * 0.5); // treurwilg: twijgen hangen tot vlak boven de grond
         expect(l.c[1]).toBeLessThan(t.height * 1.3);
         expect(Math.hypot(l.c[0], l.c[2])).toBeLessThan(ty.crownR * 2.2);
         expect(Math.abs(Math.hypot(...l.n) - 1)).toBeLessThan(1e-6);

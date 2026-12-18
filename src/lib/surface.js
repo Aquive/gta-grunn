@@ -2,6 +2,7 @@ import { GROUND, GREEN, PLAZA, CYCLE, PED, ROAD, DECK, LAYER_Y } from '../layers
 import { bboxOf, polygonTester } from './polygon.js';
 import { createLiftField } from './ramps.js';
 import { railViaductsFor } from './railViaducts.js';
+import { parkTerrainFor } from './plantsoen.js';
 import { createWaterLevel } from './waterLevel.js';
 import { rampHeight, rampBounds } from './inritten.js';
 
@@ -136,7 +137,7 @@ let waterLevel = createWaterLevel();
  * laagindex. Tot dan geeft `surfaceY` GROUND, `liftY` 0 en `waterY` het standaardpeil.
  */
 export function initSurface(city) {
-  liftField = createLiftField(city.bridges ?? [], { roads: city.roads, viaducts: railViaductsFor(city) });
+  liftField = createLiftField(city.bridges ?? [], { roads: city.roads, viaducts: railViaductsFor(city), terrain: parkTerrainFor(city) });
   waterLevel = createWaterLevel(city.quayDrop);
   current = createSurfaceIndex(city, liftField.lift, liftField);
   return current;

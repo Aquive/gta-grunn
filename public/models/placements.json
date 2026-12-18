@@ -895,6 +895,84 @@
      "botsingVervangt": true
     }
    ]
+  },
+  {
+   "naam": "noorderplantsoen",
+   "glb": "noorderplantsoen.glb",
+   "bron": "docs/panden/noorderplantsoen.md",
+   "dakKleur": "#6d6b67",
+   "bag": [
+    "0014100010959647"
+   ],
+   "delen": [
+    {
+     "knoop": "plantsoen-paviljoen",
+     "bag": "0014100010959647",
+     "anker": [
+      -725.134140353589,
+      -578.8189473480819
+     ],
+     "richting": 7.59,
+     "breedte": 12.53,
+     "schil": {
+      "hoogte": 0.02,
+      "helling": 0
+     }
+    },
+    {
+     "knoop": "plantsoen-muziekkoepel",
+     "anker": [
+      -720.55,
+      -651.6
+     ],
+     "richting": 299.45,
+     "breedte": 9.31,
+     "botsing": [
+      [
+       [
+        -4.44,
+        0.9
+       ],
+       [
+        -4.57,
+        -6.35
+       ],
+       [
+        -2.87,
+        -6.36
+       ],
+       [
+        -2.17,
+        -6.76
+       ],
+       [
+        -0.58,
+        -7.11
+       ],
+       [
+        0.72,
+        -7.01
+       ],
+       [
+        1.92,
+        -6.67
+       ],
+       [
+        2.76,
+        -6.38
+       ],
+       [
+        4.29,
+        -6.55
+       ],
+       [
+        4.48,
+        0.9
+       ]
+      ]
+     ]
+    }
+   ]
   }
  ]
 }

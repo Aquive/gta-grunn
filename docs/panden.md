@@ -19,6 +19,8 @@ Ook: **Stadhuis** (`docs/panden/stadhuis.md`, `scripts/bake/stadhuis.mjs`; landm
 
 Ook: **Groninger Forum** (`docs/panden/forum.md`, `scripts/bake/forum.mjs`; volume = 3D BAG LoD2.2 (`forum-3dbag.json`), twee landmark-footprints, eigen botsvlak dat de OSM-footprint vervangt (`botsingVervangt`), ~4,7k driehoeken).
 
+Ook: **Paviljoen en Muziekkoepel, Noorderplantsoen** (`docs/panden/noorderplantsoen.md`, `scripts/bake/noorderplantsoen.mjs`; vrijstaand, het model volgt de footprint (plattegrond → modelstelsel), koepel zonder BAG met eigen botsvlak; `breedte` = volle modelbreedte).
+
 Ook: **Korenbeurs** (`docs/panden/korenbeurs.md`, `scripts/bake/korenbeurs.mjs`; landmark-footprint 101, portiekblok plus hal met lichtbeuk; zonder BAG-schil).
 
 Ook: **Vismarkt 52, 54 (bank), 56 (Pronk) en De Beurs** (`docs/panden/vismarkt-52-56.md`, `scripts/bake/vismarkt-52-56.mjs`; zes gevelknopen, bank met eigen schilddak, ~30k driehoeken, 2,1 MB).

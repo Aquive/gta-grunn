@@ -24,9 +24,10 @@ import { GROUND } from './layers.js';
  */
 export function buildRampGround(city, material, { paving = null } = {}) {
   const field = getLiftField();
-  if (!field.zones.length) return null;
+  const zones = field.zones.filter((z) => !z.terrain); // glooiend parkmaaiveld: daar tilt liftStatic de echte grond op
+  if (!zones.length) return null;
   // liftLow: de lap volgt de onderdoorgangen ook onder het dek (geen prop grond tot dekhoogte in de doorgang)
-  const pos = rampGroundTriangles(field.zones, field.liftLow ?? field.lift, createWaterIndex(city.water ?? []), { cell: 2, y0: GROUND });
+  const pos = rampGroundTriangles(zones, field.liftLow ?? field.lift, createWaterIndex(city.water ?? []), { cell: 2, y0: GROUND });
   if (!pos.length) return null;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
