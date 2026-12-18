@@ -104,6 +104,9 @@ export function buildGroundMask(city, res = 2) {
   const cover = new Uint8Array(n);
   const water = new Uint8Array(n);
   for (const g of city.green ?? []) if (g.polygon?.length > 3) fillPolygon(grid, g.polygon, (k) => { cover[k] = COVER.green + greenKindIndex(g.kind); });
+  // ruig gras (Noorderplantsoen: rond boomstammen en langs het parkwater, lib/plantsoenDecor.js roughPatches): meer plukjes en bloemen
+  const rough = COVER.green + greenKindIndex('meadow');
+  for (const p of city.roughGreen ?? []) if (p?.length > 2) fillPolygon(grid, p, (k) => { cover[k] = rough; });
   for (const wt of city.water ?? []) if (wt.polygon?.length > 3) fillPolygon(grid, wt.polygon, (k) => { water[k] = 1; });
   const lineWater = new Float32Array(n).fill(REACH);
   for (const wt of city.water ?? []) {

@@ -37,12 +37,18 @@ import { packCity, unpackCity } from '../src/lib/cityPack.js';
 import assert from 'node:assert'; // los (deepEqual): -0 en 0 zijn gelijk in JSON
 import { buildHoogkerk, addHoogkerkRoofColors } from './hoogkerk-city.mjs';
 import { writeGround } from './bgt-ground.mjs';
+import { decodeGround } from '../src/lib/bgt.js';
+import { createSiteIndex } from '../src/lib/abriGround.js';
+import { placeAbris } from '../src/lib/abriPlacement.js';
+import { validateAbris } from '../src/lib/abriCheck.js';
 import { extractHouseboats, movableBridgeLines, markMovable } from '../src/lib/osmWaterside.js';
 import { calibrate } from '../src/lib/ahn.js';
 import { inWater } from '../src/lib/bridges.js';
 import { cachedSampler } from './ahn-cache.mjs';
 import { buildParkTerrain, encodeTerrain } from '../src/lib/plantsoenTerrain.js';
 import { PARK_POLY, isParkWater, vijverSamples, parkTrees } from '../src/lib/plantsoen.js';
+import { PW_CACHE, isPlasWater, PLAS_DROP } from '../src/lib/paterswolde.js';
+import { quayEdges } from '../src/lib/bridges.js';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
 const CACHE = '.cache/osm';
@@ -173,6 +179,12 @@ async function loadGebruiksdoel() {
   return check.ok ? { byPand: groupByPand(rows) } : { byPand: null, reason: check.reason };
 }
 
+/** Rijen uit twee WFS-caches samenvoegen; dubbelen (zelfde lon/lat) één keer. */
+function withRows(a, b) {
+  const seen = new Set(a.map((r) => `${r.lon},${r.lat}`));
+  return [...a, ...b.filter((r) => !seen.has(`${r.lon},${r.lat}`))];
+}
+
 async function main() {
   const xmls = [];
   for (const [i, bbox] of osmTiles().entries()) xmls.push(await fetchTile(bbox, i));
@@ -191,7 +203,8 @@ async function main() {
   const hk = await buildHoogkerk({ ring, core, coreBagIds: bag.ids });
   // Bomen gemeente Groningen (npm run fetch:bomen, CC BY 4.0): primaire bron voor boompositie, soort en hoogte; zonder cache OSM-bomen.
   const gemFile = '.cache/bomen/bomen.json';
-  const gemRows = (await access(gemFile).then(() => true, () => false)) ? JSON.parse(await readFile(gemFile, 'utf8')).trees : [];
+  const gemRows = withRows((await access(gemFile).then(() => true, () => false)) ? JSON.parse(await readFile(gemFile, 'utf8')).trees : [],
+    (await access(PW_CACHE.bomen).then(() => true, () => false)) ? JSON.parse(await readFile(PW_CACHE.bomen, 'utf8')).trees : []);
   const gemTrees = gemRows.map((r) => treeFromRow(r, project, (x, z) => insideRing(ring, x, z))).filter(Boolean);
   if (!gemRows.length) console.warn('LET OP: geen gemeentebomen (.cache/bomen/bomen.json); draai npm run fetch:bomen. Alleen OSM-bomen.');
   let nextId = Math.max(0, ...[city.roads, city.buildings, city.water, city.green, city.plazas].flat().map((o) => (typeof o.id === 'number' ? o.id : 0))) + 1;
@@ -258,7 +271,11 @@ async function main() {
   {
     const objFile = '.cache/gemeente-objecten/objecten.json';
     if (await access(objFile).then(() => true, () => false)) {
-      const { props, stats } = buildGemeenteObjecten(JSON.parse(await readFile(objFile, 'utf8')).layers, city, project, (x, z) => insideRing(ring, x, z));
+      const layers = JSON.parse(await readFile(objFile, 'utf8')).layers;
+      if (await access(PW_CACHE.objecten).then(() => true, () => false)) { // Paterswoldseweg-corridor (eigen cache, overlap ontdubbeld)
+        for (const [k, rows] of Object.entries(JSON.parse(await readFile(PW_CACHE.objecten, 'utf8')).layers)) layers[k] = withRows(layers[k] ?? [], rows);
+      }
+      const { props, stats } = buildGemeenteObjecten(layers, city, project, (x, z) => insideRing(ring, x, z));
       city.props = props;
       console.log(`gemeente-objecten: ${JSON.stringify(stats)}`);
     } else console.warn('LET OP: geen gemeente-objecten (.cache/gemeente-objecten/objecten.json); draai npm run fetch:gemeente-objecten. Alleen OSM-lantaarns.');
@@ -376,16 +393,24 @@ async function main() {
         city.quayDrop = [...city.quayDrop.filter(([x, z]) => !near(x, z)), ...park.flatMap((w) => vijverSamples(w.polygon))];
         console.log(`Noorderplantsoen: ${park.length} parkwateren op vijverpeil`);
       }
+      { // Hoornseplas: recreatieplas met zandstrand, laag peil zonder kade (lib/paterswolde.js); `plas` = geen riet/vogels van het plantsoen
+        const plas = city.water.filter((w) => w.polygon && isPlasWater(w.polygon));
+        for (const w of plas) { w.park = 1; w.plas = 1; w.banks = 't'.repeat(quayEdges(w).length); } // zandige oever: overal talud
+        const near = (x, z) => plas.some((w) => pointInPolygon([x, z], w.polygon) || w.polygon.some((p, i) => distToSegment([x, z], p, w.polygon[(i + 1) % w.polygon.length]) < 15));
+        city.quayDrop = [...city.quayDrop.filter(([x, z]) => !near(x, z)), ...plas.flatMap((w) => vijverSamples(w.polygon, 10, PLAS_DROP))];
+        console.log(`Hoornseplas: ${plas.length} waterdelen op plaspeil (${PLAS_DROP} m onder het strand)`);
+      }
     } else console.warn('LET OP: geen AHN-cache in .cache/ahn (node scripts/fetch-ahn.mjs); kades en bruggen op heuristische standaardhoogtes.');
   }
   // Speelgebied: polygoon i.p.v. rechthoek; bounds = bbox ervan (kaart/grond), core = de oude binnenstad-rechthoek.
   city.playArea = ring;
-  { // Buslijnen: alle rijdende GTFS-lijnen (beide richtingen) uit de OSM-routerelaties, geknipt op het speelgebied
+  { // Buslijnen: alle rijdende GTFS-lijnen (beide richtingen) uit de OSM-routerelaties, geknipt op het speelgebied;
+    // lijn 9 (Zernike – Martini Ziekenhuis – Eelde) rijdt over de hele Paterswoldseweg-corridor
     let gtfs = null;
     try { gtfs = JSON.parse(await readFile('public/gtfs.json', 'utf8')); } catch { /* geen GTFS: oude keuze */ }
     const toXZ = (n) => { const { x, z } = project(n.lat, n.lon); return [x, z]; };
     const data = mergeTiles([merged, hk.osmData]);
-    city.busRoutes = buildBusRoutes(data, toXZ, { bounds: city.bounds, ring, ...(gtfs ? { lines: (([top, rest]) => [...top, '075', '315', '163', ...rest])([gtfsBusLines(gtfs).slice(0, 10), gtfsBusLines(gtfs).slice(10)]), max: 28 } : {}) });
+    city.busRoutes = buildBusRoutes(data, toXZ, { bounds: city.bounds, ring, ...(gtfs ? { lines: (([top, rest]) => [...top, '075', '315', '163', '9', ...rest])([gtfsBusLines(gtfs).slice(0, 10), gtfsBusLines(gtfs).slice(10)]), max: 30 } : {}) });
     console.log(`buslijnen: ${city.busRoutes.length} routes (${[...new Set(city.busRoutes.map((r) => r.ref))].join(', ')})`);
   }
   const kerk = project(HK_CHURCH.lat, HK_CHURCH.lon);
@@ -395,6 +420,24 @@ async function main() {
   city.bounds = { minX: Math.floor(rb.minX), maxX: Math.ceil(rb.maxX), minZ: Math.floor(rb.minZ), maxZ: Math.ceil(rb.maxZ) };
   // BGT-grondlaag (npm run fetch:bgt) → public/ground.bin; zonder cache een leeg bestand
   await writeGround(city);
+  { // haltes waar geen bushokje past (BGT: fietspad/parkeervak op de plek, geen vrije stoep binnen 15 m): weglaten i.p.v.
+    // een hokje op het fietspad (eisen in lib/abriCheck.js, tests/abriCity.test.js). Treft nieuwe haltes uit een
+    // verse GTFS (Noorderplantsoen, Paterswoldseweg); de bestaande stad had er 0.
+    const ground = decodeGround(await readFile('public/ground.bin'));
+    if (ground.length) {
+      const stops = city.props.filter((p) => p.kind === 'busstop');
+      const view = { ...city, ground };
+      const site = createSiteIndex(view);
+      const pls = placeAbris(stops, view, site);
+      const res = validateAbris(stops, pls, pls.map((p) => p.ref), site);
+      const bad = new Set([...Object.values(res.violations).flat().map((e) => e.i), ...res.fallbacks.map((e) => e.i)]);
+      if (bad.size) {
+        const drop = new Set([...bad].map((i) => stops[i]));
+        city.props = city.props.filter((p) => !drop.has(p));
+        console.log(`haltes zonder passende abri-plek weggelaten: ${[...drop].map((p) => `${p.name} (${Math.round(p.x)}, ${Math.round(p.z)})`).join(', ')}`);
+      }
+    }
+  }
   { // glooiend maaiveld Noorderplantsoen (AHN4-DTM, lib/plantsoenTerrain.js) → public/plantsoen-terrain.bin; zonder AHN vlak
     const dtm = cachedSampler('dtm_05m');
     if (Number.isFinite(dtm(-716, -660))) {

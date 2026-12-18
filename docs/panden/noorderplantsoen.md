@@ -50,4 +50,22 @@ Spawn: `?campos=-707,2.0,-641&look=-718,3.0,-650&fov=60`.
   - `plantsoen-bloemen`: het rozenperk en de vaste planten rond de vijver;
   - `plantsoen-riet`: rietkragen langs het parkwater;
   - `plantsoen-vogels`: eenden en twee zwanen op de vijver, die alleen zwemmen als de camera in de buurt is.
-- **Rozentuin:** de BGT heeft alleen een rozenperk van 7 m² (struikrozen bij −820, −620). Wikipedia en web noemen geen rozentuin. Er is dus geen grote rozentuin gemaakt (open punt).
+- **Rozentuin:** de BGT heeft alleen een rozenperk van 7 m² (struikrozen bij −820, −620). Wikipedia en web noemen geen rozentuin (opnieuw gezocht in ronde 2: niets). Zie ronde 2.
+
+## Ronde 2: mooier en levendiger (`lib/plantsoenDecor.js`, `src/festival.js`, `src/plantsoenLife.js`)
+
+| Onderdeel | Wat | Gezien / geschat |
+|---|---|---|
+| Rozentuin | buxusrandjes langs de formele BGT-perken rond de vijver (≤ 90 m) en het rozenperk, met stamrozen (stam + bol met rozen) om de 2,6 m in de perken | geschat: de formele perken rond de architectonische vijver (Mulock Houwer, 1911) zijn als rozentuin uitgewerkt; geen bron voor een aparte rozentuin |
+| Parklantaarns | om de 26 m langs elk parkpad, afwisselend links/rechts, niet binnen 16 m van een gemeentelantaarn; slanke grijze mast met kleine kap, warm licht 's avonds; omrijdbaar | **gezien**: mastvorm op Commons-foto Leliesingel/Noorderplantsoen (2011); plekken geschat (de gemeentedata stopt bij z ≈ −623) |
+| Terras Paviljoen | tafelsets (4 stoelen, deels parasol) op het BGT-erf naast het Paviljoen | geschat (plek = BGT-erf; meubels generiek) |
+| Grachtrand | de Plantsoengracht heeft nu overal een grasoever (talud) tot aan het water, ook naast een pad (`parkGrassBank`, `lib/quays.js`); de vijver houdt de lage betonrand | vijver: gezien (Commons, betonrand 1911); gracht: geschat |
+| Gras | ruig gras (meer plukjes en bloemetjes) rond de boomstammen en in een strook van 3 m langs het parkwater (`city.roughGreen` → `lib/groundMask.js`); olifantenpaadjes waar twee paden een hoek van 25–75° maken; vertrapt gras bij de festivaltafels en voor de kramen (`plantsoen-paadjes`) | geschat |
+| Leven | groepjes op de gazons (staand; geen zit- of lighouding in het VAT-systeem), joggers over het ringpad rond de vijver, wandelaars op de parkpaden; overdag meer dan 's nachts (`parkCrowd`) | geschat |
+| Festival | zie `docs/panden/noorderplantsoen-festival.md` | geschat |
+
+Niet gedaan, met reden:
+- **Bruggetjes over de Plantsoengracht:** OSM heeft in het park geen brug-ways en geen paden die aan beide oevers doodlopen; een verzonnen brug zou de herkenbaarheid schaden. Alleen de (tijdelijke) houten festival-loopbrug over de vijver.
+- **Toegangspoorten/hekken:** geen bron gevonden voor poorten of hekken bij de parkingangen; alleen de festivalbogen.
+
+Draw calls ronde 2: `plantsoen-objecten` (BatchedMesh, alles: lantaarns, terras, rozentuin, festival), `plantsoen-lichtvlekken` (alleen 's avonds) en `plantsoen-paadjes` = +3.
