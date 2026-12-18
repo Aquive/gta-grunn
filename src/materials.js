@@ -1,3 +1,4 @@
+import { PANE_RAIN_PARS, paneRainChunk, paneRainUniforms } from './windowRain.js';
 import * as THREE from 'three';
 import { assignFacades, facadeChoice, roofChoice, WALL_MATERIAL_COLORS, FACADE_PALETTES, ROOF_PALETTES } from './lib/facadePalette.js';
 import { classifyFarms, farmLook } from './lib/farms.js';
@@ -343,11 +344,13 @@ function eraFacadeTexture(base, photo, style, grey) {
 export const PUI_HEIGHT = 3.4;
 function withPui(mat) {
   mat.onBeforeCompile = (shader) => {
+    paneRainUniforms(shader.uniforms); // regen: druppelsporen op het etalageglas (src/windowRain.js, leuven.site)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aShop;\nvarying float vShop;\nvarying vec2 vWallM;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvShop = aShop;\nvWallM = uv;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vShop;\nvarying vec2 vWallM;')
+      .replace('#include <common>', `#include <common>\nvarying float vShop;\nvarying vec2 vWallM;\n${PANE_RAIN_PARS}`)
+      .replace('#include <opaque_fragment>', `if (puiGlass > 0.5) ${paneRainChunk('vWallM')}\n#include <opaque_fragment>`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 // pui: geen raamverlichting van de bovenverdiepingen; 's nachts gloeit het etalageglas (emissive = daycycle-intensiteit)
 if (puiGlass >= 0.0) {

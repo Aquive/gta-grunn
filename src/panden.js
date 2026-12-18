@@ -6,6 +6,7 @@
 // ?panden=0 = uit.
 import * as THREE from 'three';
 import { readGlb } from './lib/glb.js';
+import { windowRain } from './windowRain.js';
 import { parsePlacements, markPanden, fitShells, partMatrix, bearingFromNormal, normalFromBearing, glassPanes, paneHash, PANE_KIND } from './lib/panden.js';
 import { FACADE_SHADER_GLSL } from './lib/facadeShader.js';
 import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, WINDOW_TINT_GLSL } from './materials.js';
@@ -230,6 +231,7 @@ export function buildPanden(data, { groundAt = footprintY, interiorOf = () => 0 
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${GLASS_REFLECT}`);
   };
   glas.customProgramCacheKey = () => 'panden-glas';
+  windowRain(glas, 'vPWPos', 'vPN'); // regen: druppelsporen op de ruiten (src/windowRain.js, leuven.site)
   emissives.length = 0;
   emissives.push([glas, 0.55]);
   const neon = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });

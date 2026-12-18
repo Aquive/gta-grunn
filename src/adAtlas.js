@@ -17,6 +17,7 @@ import { attachAdsDebug } from './lib/adsDebug.js';
 import { createAreaIndex } from './lib/adAreas.js';
 import { mixStats, mixKey } from './lib/adMix.js';
 import { hasMultiDraw } from './instancedBatch.js';
+import { WIND_GAIN } from './wind.js';
 
 const BG = '#202326';
 export const AD_MESH_NAMES = Object.freeze({ portrait: 'reclame-posters', wide: 'reclame-billboards', frames: 'reclame-frames' });
@@ -27,10 +28,11 @@ const AD_TIME = { value: 0 }; // seconden, voor de wapper-animatie (attribuut `a
 function patchMaterial(m, standard) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.adTime = AD_TIME;
+    sh.uniforms.adGust = WIND_GAIN; // vlaggen en spandoeken wapperen sterker bij meer wind (wind.js; 1 = oud gedrag)
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 adCtl;\nattribute vec2 adPos;\nattribute vec2 adWave;\nuniform float adTime;\nvarying vec2 vAd;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 adCtl;\nattribute vec2 adPos;\nattribute vec2 adWave;\nuniform float adTime;\nuniform float adGust;\nvarying vec2 vAd;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-	if (adWave.y > 0.0) { float ph = adTime * 4.0 - adWave.x * 5.0 + adPos.x * 0.9 + adPos.y * 0.7; transformed += normal * (sin(ph) + 0.35 * sin(ph * 2.3 + 1.7)) * adWave.x * adWave.y; }`)
+	if (adWave.y > 0.0) { float ph = adTime * 4.0 - adWave.x * 5.0 + adPos.x * 0.9 + adPos.y * 0.7; transformed += normal * (sin(ph) + 0.35 * sin(ph * 2.3 + 1.7)) * adWave.x * adWave.y * adGust; }`)
       .replace('#include <project_vertex>', `#include <project_vertex>
 	vAd = adCtl.xy;
 	if (adCtl.w < 0.5 || (adCtl.z > 0.0 && distance(adPos, cameraPosition.xz) > adCtl.z)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`);
@@ -39,7 +41,7 @@ function patchMaterial(m, standard) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= vAd.x;');
     if (standard) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = vAd.y;');
   };
-  m.customProgramCacheKey = () => `adAtlas-wave-${standard ? 'std' : 'lambert'}`;
+  m.customProgramCacheKey = () => `adAtlas-wave-${standard ? 'std' : 'lambert'}-gust`;
   return m;
 }
 

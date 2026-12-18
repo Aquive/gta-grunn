@@ -346,7 +346,7 @@ export function awningQuads(edge, l, { inset = 0.3 } = {}) {
   if (!(w > 0.6)) return [];
   const t0 = (edge.length - w) / 2, t1 = t0 + w;
   const P = (t, out, y) => [edge.a[0] + edge.u[0] * t + edge.n[0] * out, y, edge.a[1] + edge.u[1] * t + edge.n[1] * out];
-  const quad = (p0, p1, p2, p3, color) => ({ pos: [...p0, ...p1, ...p2, ...p3], color });
+  const quad = (p0, p1, p2, p3, color, sway = null) => (sway ? { pos: [...p0, ...p1, ...p2, ...p3], color, sway } : { pos: [...p0, ...p1, ...p2, ...p3], color }); // sway: wapper-gewicht per hoek (wind.js), alleen op doek
   const out = [];
   if (l.type === 'luifel') {
     const y = 2.9, d = 1.0;
@@ -374,8 +374,8 @@ export function awningQuads(edge, l, { inset = 0.3 } = {}) {
   const yTop = 2.6, yLow = 2.25, d = 1.1, n = l.streep ? Math.max(2, Math.round(w / 0.45)) : 1;
   for (let i = 0; i < n; i++) {
     const a = t0 + (w * i) / n, b = t0 + (w * (i + 1)) / n, c = l.streep && i % 2 ? l.streep : l.kleur;
-    out.push(quad(P(a, 0.02, yTop), P(b, 0.02, yTop), P(b, d, yLow), P(a, d, yLow), c)); // doek
-    out.push(quad(P(a, d, yLow), P(b, d, yLow), P(b, d, yLow - 0.25), P(a, d, yLow - 0.25), c)); // valletje
+    out.push(quad(P(a, 0.02, yTop), P(b, 0.02, yTop), P(b, d, yLow), P(a, d, yLow), c, [0, 0, 1, 1])); // doek: vast aan de gevel, vrije voorrand
+    out.push(quad(P(a, d, yLow), P(b, d, yLow), P(b, d, yLow - 0.25), P(a, d, yLow - 0.25), c, [1, 1, 1.15, 1.15])); // valletje
   }
   return out;
 }

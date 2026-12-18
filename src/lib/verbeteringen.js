@@ -13,6 +13,21 @@ export const VERBETERINGEN = [
     walk: [-177.8, 836.8, 3.2], view: { pos: [-190, 5, 818], look: [-168, 0.5, 834], fov: 60 },
   },
   {
+    id: 'wind', title: 'Wind, wapperende doeken en avondlicht', date: '2026-12-18',
+    text: 'Een stadswind uit het zuidwesten (harder bij buien, J) laat marktluifels, zonneschermen, parasols en de vlaggetjes en lampions van het festival wapperen; vlaggen en spandoeken volgen de windkracht. Roeken cirkelen om de Martinitoren en de lage zon is een tikje warmer.',
+    walk: [70, 80, 0.65],
+  },
+  {
+    id: 'regen', title: 'Regen en natte stad', date: '2026-12-18',
+    text: 'Buien en regendagen volgens de speldatum (J wisselt droog, buien, regen): glimmende straten met koplampstrepen en plassen, druppels op de ruiten, opspattend water achter auto’s, druppels van luifels en paraplu’s.',
+    walk: [70, 70, 0.65],
+  },
+  {
+    id: 'dieren', title: 'Duiven, eenden, vlinders en carillon', date: '2026-12-18',
+    text: 'Duiven op de Grote Markt die opvliegen als je dichtbij komt, eendengezinnen in de Diepenring, vlinders in het Noorderplantsoen en het carillon van de Martinitoren op het kwartier.',
+    walk: [76, 95, 0], view: { pos: [76, 1.3, 95], look: [72, 0.3, 91], fov: 55 },
+  },
+  {
     id: 'winkelbinnen', title: 'Winkelinterieurs per soort zaak', date: '2026-12-18',
     text: 'Achter de etalages een interieur dat past bij de zaak (kleding, supermarkt, boeken, horeca, bank of leeg), ook in de nagebouwde panden.',
     walk: [20, 150, 0],
