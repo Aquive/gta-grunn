@@ -599,7 +599,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     }
 
     // Aanrijding met de speler: stilstand 2 s en 0,3 m opzij (pas in de volgende stap, zodat de botsing nu nog raak is).
-    if (player) {
+    if (player && !player.passenger) { // passagier (src/ov.js): zit in een bus, geen aanrijding met zijn eigen voertuig
       const pc = cornersInto(playerRing, player.x, player.z, player.heading, PLAYER.length, PLAYER.width);
       for (let i = 0; i < agents.length; i++) {
         const a = agents[i];
