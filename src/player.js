@@ -160,6 +160,14 @@ export function createOnFootSystem({ car, grid, carMesh = null }) {
     get busy() { return !!transition; },
     get actor() { return active ? walker : car; },
     toggle,
+    /** Verken-menu (src/verken.js): direct te voet op (x, z) neerzetten; de auto blijft staan waar hij stond. */
+    placeOnFoot({ x, z, heading = 0 }) {
+      transition = null; closeDoors();
+      Object.assign(walker, createWalker({ x, z, heading }));
+      walker.speed = 0; walker.steer = 0; walker.y = walker.lean = 0;
+      car.speed = 0; car.lateral = 0; car.steer = 0;
+      active = true; mesh.group.visible = true;
+    },
     step(input, dt, dynamicA = null, dynamicB = null) {
       if (!active || transition) return null;
       stepWalker(walker, input, dt);
