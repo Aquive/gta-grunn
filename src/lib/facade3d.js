@@ -42,6 +42,9 @@ export const HERO_PANDEN = new Set([
   '0014100010941669', // bakstenen pand met rond balkon (gm-zuid)
   '0014100010906543', // Grote Markt 47 (rode halsgevel 1669)
   '0014100010923282', // Grote Markt 42 (Café Hooghoudt)
+  '0014100022188032', // Mutua Fides / Hooghoudt (gm-oostwand)
+  '0014100022192356', // blok 2020 naast Mutua Fides (gm-oostwand)
+  '0014100022191743', // Merckt (gm-oostwand)
   '0014100010938867', // Goudkantoor, Waagplein 1 (scripts/bake/goudkantoor.mjs)
 ]);
 
