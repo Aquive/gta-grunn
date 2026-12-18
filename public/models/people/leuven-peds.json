@@ -1,0 +1,183 @@
+{
+ "source": "leuven.site@7978403e Survivor.glb",
+ "bones": 58,
+ "frames": 156,
+ "layout": {
+  "width": 174,
+  "height": 156
+ },
+ "clips": {
+  "walk": {
+   "start": 0,
+   "frames": 32
+  },
+  "idle": {
+   "start": 32,
+   "frames": 36
+  },
+  "push": {
+   "start": 68,
+   "frames": 32
+  },
+  "hold": {
+   "start": 100,
+   "frames": 32
+  },
+  "drink": {
+   "start": 132,
+   "frames": 24
+  }
+ },
+ "cycle": {
+  "walk": 1.53,
+  "push": 1.53,
+  "hold": 1.53
+ },
+ "idleSeconds": 9,
+ "height": 1.813,
+ "pivots": {
+  "head": [
+   -0.0007180193687297515,
+   2.945411498987296,
+   0.041796422341952445
+  ],
+  "headBone": 33,
+  "hip": [
+   -0.0007510119494570319,
+   1.8557415055612767,
+   -0.06250945801885556
+  ],
+  "hipBone": 49
+ },
+ "atlas": {
+  "file": "leuven-peds.webp",
+  "width": 2048,
+  "height": 1024,
+  "rects": {
+   "head0": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "head1": [
+    512,
+    0,
+    512,
+    512
+   ],
+   "head2": [
+    0,
+    512,
+    512,
+    512
+   ],
+   "head3": [
+    512,
+    512,
+    512,
+    512
+   ],
+   "coat": [
+    1024,
+    0,
+    1024,
+    512
+   ],
+   "hands": [
+    1024,
+    512,
+    512,
+    512
+   ],
+   "pants": [
+    1536,
+    512,
+    256,
+    256
+   ],
+   "shoes": [
+    1792,
+    512,
+    256,
+    256
+   ],
+   "hair": [
+    1536,
+    768,
+    256,
+    256
+   ],
+   "eyes": [
+    1792,
+    768,
+    128,
+    128
+   ],
+   "white": [
+    1952,
+    960,
+    64,
+    64
+   ]
+  },
+  "pantsMean": 0.433
+ },
+ "buffers": {
+  "bones": {
+   "offset": 0,
+   "length": 108576,
+   "type": "Float32"
+  },
+  "position": {
+   "offset": 434304,
+   "length": 29664,
+   "type": "Float32"
+  },
+  "normal": {
+   "offset": 552960,
+   "length": 39552,
+   "type": "Int8"
+  },
+  "uv": {
+   "offset": 592512,
+   "length": 19776,
+   "type": "Float32"
+  },
+  "skinIndex": {
+   "offset": 671616,
+   "length": 39552,
+   "type": "Uint8"
+  },
+  "skinWeight": {
+   "offset": 711168,
+   "length": 39552,
+   "type": "Uint8"
+  },
+  "part": {
+   "offset": 750720,
+   "length": 9888,
+   "type": "Uint8"
+  },
+  "head": {
+   "offset": 760608,
+   "length": 9888,
+   "type": "Uint8"
+  },
+  "index0": {
+   "offset": 770496,
+   "length": 44637,
+   "type": "Uint16"
+  },
+  "index1": {
+   "offset": 859772,
+   "length": 10536,
+   "type": "Uint16"
+  }
+ },
+ "vertexCount": 9888,
+ "triangles": {
+  "lod0": 14879,
+  "lod1": 3512
+ }
+}

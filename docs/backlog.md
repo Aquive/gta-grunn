@@ -110,6 +110,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- Mensen (Leuven-figuren, wt/mensen): Groningse kleding-variatie (studenten, regenjassen, fietstassen) en regenkleding-hook (met `lv-regen`) nog niet uitgewerkt; voetgangerbudget is nu prioriteitsgebaseerd (festival = -1), eventueel eigen afstandsbudget.
 - [ ] Baksteen leest in de spelzon roze (A-kerk-rapport): belichting/kleurgrading baksteen nakijken (lucht + AgX).
 - [ ] Martinitoren: steen bij tegenlicht lichter/egaler dan op foto's; AHN-bron in credits/README noemt alleen kades.
 - [ ] Vismarkt 52–56: bankdak lager dan foto, raamritme De Beurs/52-voorbouw geschat, schrijnwerk zwaar (12,7k driehoeken); De Beurs alleen noord/oost gebakken.

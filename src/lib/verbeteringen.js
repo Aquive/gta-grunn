@@ -13,6 +13,11 @@ export const VERBETERINGEN = [
     walk: [70, 70, 0.65],
   },
   {
+    id: 'dieren', title: 'Duiven, eenden, vlinders en carillon', date: '2026-12-18',
+    text: 'Duiven op de Grote Markt die opvliegen als je dichtbij komt, eendengezinnen in de Diepenring, vlinders in het Noorderplantsoen en het carillon van de Martinitoren op het kwartier.',
+    walk: [76, 95, 0], view: { pos: [76, 1.3, 95], look: [72, 0.3, 91], fov: 55 },
+  },
+  {
     id: 'winkelbinnen', title: 'Winkelinterieurs per soort zaak', date: '2026-12-18',
     text: 'Achter de etalages een interieur dat past bij de zaak (kleding, supermarkt, boeken, horeca, bank of leeg), ook in de nagebouwde panden.',
     walk: [20, 150, 0],
