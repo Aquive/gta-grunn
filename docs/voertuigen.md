@@ -19,7 +19,7 @@ Nederlandse straatbeeld. Als kandidaat-referentie zijn alleen de bestandsnamen g
 | Abri | bestaand model (antraciet frame, glazen dak, vitrine) uit de eerdere referentiefoto | zandstraalband 1,36–1,56 m, lichtstrook onder de dakvoorrand, DRIS-kast onder het dak met LED-regels (**geen echte tijden**: de tijden staan in de dienstregelingkaart, `lib/departures.js`), prullenbak links |
 | Fietsen | basisfiets = port van leuven.site `display_bicycle.py` (MIT; maten en onderdelen van hen, niet door ons nagemeten) | omafiets/herenfiets/transportfiets/barrel met krat/moederfiets met zitje en mand/bakfiets; verdeling 34/22/16/12/11/5 %; framekleuren; nietjes per twee fietsen; etagerek bij stallingen ≥ 200 plekken |
 | Politie | striping-wens van de gebruiker | Battenburg blauw/geel, rood-wit-blauwe streep, POLITIE in blauwe letters op de flanken, achterkant en motorkap; **het embleem is weggehaald** (niet namaken) |
-| Auto's | – | clearcoat-lak, getinte gladde ruiten, velgen met 5 dubbele spaken, koplampbehuizing met reflectoren, reflectorstrip en achteruitrijlicht, contactschaduw onder de bodem |
+| Auto's | – | clearcoat-lak, getinte gladde ruiten, velgen met 5 spaken, koplampbehuizing met reflectoren, reflectorstrip en achteruitrijlicht, contactschaduw onder de bodem |
 
 ## Techniek (draw calls)
 

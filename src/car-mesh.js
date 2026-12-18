@@ -114,27 +114,23 @@ function createBigVehicle(kind) {
 const GLASS_V2 = '#0b1218';
 
 /**
- * Velg met vijf dubbele spaken (langs de x-as, beide zijden): velgrand (open cilinder), spaken en naaf (lichtmetaal), plus
+ * Velg met vijf spaken (langs de x-as, beide zijden): velgrand (open cilinder), spaken en naaf (lichtmetaal), plus
  * een donkere schotel erachter (zie je tussen de spaken door). Eén keer per carrosserie gebouwd.
  */
 export function spokeRimGeometry(R) {
   const parts = [], rr = R * 0.64, w = 0.2;
-  const barrel = new THREE.CylinderGeometry(rr, rr, w, 14, 1, true); barrel.rotateZ(Math.PI / 2); parts.push(barrel);
-  const lip = new THREE.TorusGeometry(rr - 0.01, 0.014, 3, 14); for (const s of [-1, 1]) parts.push(lip.clone().rotateY(Math.PI / 2).translate(s * (w / 2 + 0.002), 0, 0));
+  const barrel = new THREE.CylinderGeometry(rr, rr, w, 12, 1, true); barrel.rotateZ(Math.PI / 2); parts.push(barrel);
   for (const s of [-1, 1]) {
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2;
-      for (const off of [-0.09, 0.09]) { // dubbele spaak: twee armen in een smalle V
-        const b = new THREE.BoxGeometry(0.03, rr * 0.86, 0.026);
-        b.translate(0, rr * 0.47, 0); b.rotateX(a + off); b.translate(s * (w / 2 + 0.004), 0, 0);
-        parts.push(b);
-      }
+    for (let k = 0; k < 5; k++) { // vijf spaken per kant (elke kant kan de buitenkant zijn)
+      const b = new THREE.BoxGeometry(0.03, rr * 0.86, 0.05);
+      b.translate(0, rr * 0.47, 0); b.rotateX((k / 5) * Math.PI * 2); b.translate(s * (w / 2 + 0.004), 0, 0);
+      parts.push(b);
     }
-    parts.push(new THREE.CylinderGeometry(rr * 0.22, rr * 0.25, 0.03, 8).rotateZ(Math.PI / 2).translate(s * (w / 2 + 0.006), 0, 0)); // naaf
+    parts.push(new THREE.CylinderGeometry(rr * 0.22, rr * 0.25, 0.03, 6).rotateZ(Math.PI / 2).translate(s * (w / 2 + 0.006), 0, 0)); // naaf
   }
   for (const g of parts) for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);
   const rim = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
-  const dish = new THREE.CylinderGeometry(rr * 0.97, rr * 0.97, w - 0.02, 12); dish.rotateZ(Math.PI / 2);
+  const dish = new THREE.CylinderGeometry(rr * 0.97, rr * 0.97, w - 0.02, 10); dish.rotateZ(Math.PI / 2);
   return { rim, dish };
 }
 
