@@ -13,6 +13,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [G] Eerst: **prioritering op belangrijkheid** (monument, zichtbaarheid, drukte, foto's) → **straten op belangrijkheid, elke straat helemaal af** (plakken van ~6 buren in straatvolgorde), `docs/panden-prioriteit.md`; vervangt de straatvolgorde van de binnenstad-wachtrij (Sonnet); brief `scratchpad/brief-prioriteit.md`.
 - [G] **Straatdek per straat** (textuur/kleur/materiaal uit foto's + BGT via `streetProfiles.js`): eerst pleinen en winkelstraten (agent `straatdek`, Sonnet), daarna standaard onderdeel van elke straat in de binnenstad-wachtrij (plak 1).
 - [G] **Balk voor/door gevelborden** (Herestraat, hele stad): structurele vrije zone rond borden (agent `bordbalk`, Sonnet, loopt).
+- [G] **Alles omver kunnen rijden**: alleen gebouwen en auto's/bussen blokkeren; meubilair, verkeerslichten, kramen, bomen, voetgangers en fietsers geven mee (agent `omrijden`, Opus, loopt).
 - [G] **Winkelinterieurs per soort zaak** (kleding, super, boeken, horeca, leeg…) uit OSM `shop=*`, ook gebakken panden, +0 draw calls (agent `winkelbinnen`, Opus, loopt).
 - [G] **Forum betreedbaar**: atrium met kriskras-roltrappen, verdieping(en), dakterras via lift; lichte binnenmodus, `?forumbinnen=0` (Opus); brief `scratchpad/brief-forum-binnen.md`.
 - [ ] Noorderplantsoen restpunten: rozentuin, bruggetjes/poorten, terras Paviljoen, zit-pose, joggers, lage bakstenen grachtrand; 2 bushaltes 'Noorderplantsoen' ontbreken tot `npm run fetch:gtfs` + build:city (gebruiker; plugin blokkeerde agent).
