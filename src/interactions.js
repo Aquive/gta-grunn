@@ -49,7 +49,7 @@ export function createInteractions({ camera, onFoot, vehicles, clearance = null 
   const promptText = el('span');
   prompt.append(kbd, promptText);
   let promptShown = '', hudHidden = false, playerHidden = false, baseFov = BASE_FOV;
-  let extra = null; // extra contextactie met eigen prompt (Forum-lift), gaat voor; de actie zelf handelt main.js af
+  const extras = []; // extra contextacties met eigen prompt (Forum-lift, boot nemen), gaan voor; de actie zelf handelt main.js af
 
   const tmpCam = new THREE.PerspectiveCamera();
   const q = new THREE.Quaternion(), p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), q0 = new THREE.Quaternion();
@@ -90,10 +90,10 @@ export function createInteractions({ camera, onFoot, vehicles, clearance = null 
     /** Per frame (na de speler-simulatie). `enabled` = geen menu/kaart/pauze/inspectie. */
     update(enabled) {
       if (view.engaged) { setPrompt(''); return; }
-      setPrompt(enabled ? (extra?.() ?? context().prompt ?? '') : '');
+      setPrompt(enabled ? (extras.reduce((r, fn) => r ?? fn(), null) ?? context().prompt ?? '') : '');
     },
     /** fn() → prompttekst of null: een extra E-actie (bv. de lift in het Forum) die vóór bekijken/instappen gaat. */
-    setExtra(fn) { extra = fn; },
+    setExtra(fn) { extras.push(fn); },
     /** E ingedrukt: true als de bekijkmodus het afhandelt (dan niet instappen). */
     handleE() {
       if (view.engaged) { if (view.active) view.exit(); return true; }

@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'boten', title: 'Boten op de grachten', date: '2026-12-18',
+    text: 'Rondvaartboten varen de Diepenring rond en wachten voor open bruggen, roeiers trainen op breed water en bij het Hoofdstation neem je zelf het elektrische bootje (E) en leg je aan bij een steiger.',
+    walk: [-177.8, 836.8, 3.2], view: { pos: [-190, 5, 818], look: [-168, 0.5, 834], fov: 60 },
+  },
+  {
     id: 'winkelbinnen', title: 'Winkelinterieurs per soort zaak', date: '2026-12-18',
     text: 'Achter de etalages een interieur dat past bij de zaak (kleding, supermarkt, boeken, horeca, bank of leeg), ook in de nagebouwde panden.',
     walk: [20, 150, 0],
