@@ -15,7 +15,7 @@ import { LAMP_GEOMETRIES, LAMP_FAR_GEOMETRIES, wallLampGeometry, spanLampGeometr
 import { stopId } from './lib/abriPosters.js';
 import { boardLayout } from './lib/stopBoard.js';
 import { vehiclesV2 } from './lib/vehicleLook.js';
-import { BIKE_VARIANTS, BIKE_WHEELS, BIKE_PAINTS, bikeVariantFor, encodeBikeColor, bikeVariantShader, bikeFrameGeometry, bikeFarGeometry, bikeWheelGeometry, spokeTextureData } from './lib/bikeModels.js';
+import { BIKE_VARIANTS, BIKE_PAINTS, bikeVariantFor, encodeBikeColor, bikeVariantShader, bikeFrameGeometry, bikeFarGeometry } from './lib/bikeModels.js';
 import { ABRI_FOOTPRINT, abriFrameMaterial, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, abriSignQuads, createPosterAtlas } from './abri.js';
 
 const OLD_BIKE_COLOURS = ['#1a1a1a', '#2a4f9c', '#b02a2a', '#2f7d3a', '#ececec', '#8a8f94'];
@@ -153,11 +153,12 @@ export function buildProps(city, { skipRail = null } = {}) {
     group.add(...treeControl.meshes);
   }
 
-  // Fietsenrekken: n = ceil(capacity/2) fietsen in een rij langs rot; fietsen staan dwars erop. Hollandse fietsen in varianten
-  // (lib/bikeModels.js: omafiets, heren, transport, barrel met krat, moederfiets, bakfiets; masker in de instancekleur), per
-  // twee fietsen een nietje, bij grote stallingen (capaciteit ≥ ETAGE_CAP) een etagerek met een tweede laag. Frames en
-  // nietjes in `fiets-frames` (instances 0..nBikes-1 = fietsen, daarna de rekken), wielen 2k/2k+1 in `fiets-wielen`
-  // (spakentextuur). Voorbij BIKE_LOD_DIST een grove fiets (`fiets-frames-ver`, +1 draw call) en geen wielen.
+  // Fietsenrekken: n = ceil(capacity/2) fietsen in een rij langs rot; fietsen staan dwars erop. Nieuw uiterlijk: de fiets
+  // uit leuven.site (MIT, port in lib/bikeModels.js, wielen met spaken inbegrepen) in Groningse varianten (omafiets, heren,
+  // transport, barrel met krat, moederfiets, bakfiets; masker in de instancekleur), per twee fietsen een nietje, bij grote
+  // stallingen (capaciteit ≥ ETAGE_CAP) een etagerek met een tweede laag. Alles in `fiets-frames` (instances
+  // 0..nBikes-1 = fietsen, daarna de rekken); voorbij BIKE_LOD_DIST de grove fiets `fiets-frames-ver`. Geen aparte
+  // wielenmesh meer: zelfde aantal draw calls als het oude frames + wielen. `?voertuigen=0` = oude fietsen.
   const racks = bikes.map((b) => ({ b, n: Math.min(MAX_BIKES_PER_RACK, Math.ceil((b.capacity ?? 10) / 2)) }));
   const nBikes = racks.reduce((a, r) => a + r.n, 0);
   if (nBikes && !vehiclesV2()) { // oud uiterlijk (A/B: ?voertuigen=0)
@@ -188,21 +189,13 @@ export function buildProps(city, { skipRail = null } = {}) {
     const frameMat = bikeVariantShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), 'fiets-rek');
     const frames = instanced(bikeFrameGeometry(), frameMat, nBikes + nRacks);
     frames.customDepthMaterial = bikeVariantShader(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'fiets-rek-diepte');
-    const spokes = spokeTextureData();
-    const spokeMap = new THREE.DataTexture(spokes.data, spokes.size, spokes.size);
-    spokeMap.generateMipmaps = true; spokeMap.minFilter = THREE.LinearMipmapLinearFilter; spokeMap.magFilter = THREE.LinearFilter; spokeMap.needsUpdate = true;
-    const wheelMat = bikeVariantShader(new THREE.MeshStandardMaterial({ vertexColors: true, map: spokeMap, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.3 }), 'fiets-wiel');
-    const wheels = instanced(bikeWheelGeometry(), wheelMat, nBikes * 2, false); // de dunne wielen werpen geen eigen schaduw
-    frames.name = 'fiets-frames'; wheels.name = 'fiets-wielen';
+    frames.name = 'fiets-frames';
     const farFrames = instanced(bikeFarGeometry(), frameMat, nBikes + nRacks, false);
     farFrames.name = 'fiets-frames-ver'; farFrames.count = 0;
     farFrames.userData.noLift = farFrames.userData.lifted = true; // volgt de matrices van de nabije mesh (cellCull)
-    const farWheels = instanced(bikeWheelGeometry(), wheelMat, nBikes * 2, false); // nooit getekend: wielen vallen ver weg
-    farWheels.visible = false; farWheels.count = 0; farWheels.userData.noLift = farWheels.userData.lifted = true;
     frames.userData.lodFar = { mesh: farFrames, dist: BIKE_LOD_DIST };
-    wheels.userData.lodFar = { mesh: farWheels, dist: BIKE_LOD_DIST };
     const col = new THREE.Color();
-    const RX = new THREE.Matrix4(), WS = new THREE.Matrix4();
+    const RX = new THREE.Matrix4();
     let k = 0, h = nBikes;
     racks.forEach(({ b, n }, ri) => {
       const rot = b.rot ?? 0, etage = (b.capacity ?? 0) >= ETAGE_CAP;
@@ -221,8 +214,6 @@ export function buildProps(city, { skipRail = null } = {}) {
         frames.setMatrixAt(k, bb);
         col.set(BIKE_PAINTS[Math.floor(rnd(5) * BIKE_PAINTS.length)]);
         frames.setColorAt(k, encodeBikeColor(col, BIKE_VARIANTS[variant]));
-        const ws = BIKE_WHEELS[variant] ?? BIKE_WHEELS.default;
-        ws.forEach((w, wi) => wheels.setMatrixAt(2 * k + wi, M.multiplyMatrices(bb, WS.makeTranslation(0, w.r, w.z).scale(V.set(w.r, w.r, w.r)))));
         k++;
         if (j % 2 === 0) { // rek tussen dit paar fietsen (nietje) of een etagemodule
           const mid = along + (j + 1 < n ? BIKE_SPACING / 2 : 0);
@@ -233,7 +224,7 @@ export function buildProps(city, { skipRail = null } = {}) {
         }
       }
     });
-    group.add(frames, wheels, farFrames);
+    group.add(frames, farFrames);
   }
 
   // Lantaarns (gemeente-posities, build-city): drie modellen (lib/furnitureModels.js: mast, arm en armatuur in één geometrie met

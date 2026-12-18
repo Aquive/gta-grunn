@@ -186,6 +186,10 @@ function interior(hw, hl, doors) {
         P(paint(new THREE.SphereGeometry(0.11, 6, 4).translate(x, y + 0.73, z), SKIN[(k * 3 + 1) % SKIN.length]));
     P(box(0.2, 0.08, 0.22, x, y + 0.82, z + 0.02, HAIR[(k * 7) % HAIR.length]));
   };
+  for (const z of [doors[0] + 0.85, doors[1] - 0.85]) {                                   // OV-chipkaartpaal bij de deuren
+    P(paint(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 5).translate(0.62, 0.95, z), '#8d949a'));
+    P(box(0.16, 0.24, 0.1, 0.62, 1.5, z, '#c9cdd0')); P(box(0.12, 0.1, 0.012, 0.62, 1.54, z - 0.056, '#1c2a3a'));
+  }
   person(-0.62, 0.92, -5.0, 4);                                                           // chauffeur
   const taken = [1, 2, 4, 7, 9, 11, 14, 16, 18];
   taken.forEach((k, j) => { const st = seatsAt[k]; if (st) person(st[0] * (hw - 0.5) + (j % 2 ? 0.2 : -0.2), 0.86 + raised(st[1]), st[1] + 0.02, j); });

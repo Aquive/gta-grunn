@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { BIKE_PARTS, BIKE_VARIANTS, bikeVariantFor, encodeBikeColor, decodeBikeColor, partVisible, bikeFrameGeometry, bikeFarGeometry, bikeWheelGeometry, spokeTextureData } from '../src/lib/bikeModels.js';
+import { BIKE_PARTS, BIKE_VARIANTS, bikeVariantFor, encodeBikeColor, decodeBikeColor, partVisible, bikeFrameGeometry, bikeFarGeometry } from '../src/lib/bikeModels.js';
 
 describe('bikeModels', () => {
   it('kleur-masker heen en terug', () => {
@@ -26,7 +26,7 @@ describe('bikeModels', () => {
     expect(seen.size).toBeGreaterThanOrEqual(5);
   });
   it('geometrieën hebben kleur (rgba), bpart en uv; ware maat', () => {
-    for (const g of [bikeFrameGeometry(), bikeFarGeometry(), bikeWheelGeometry()]) {
+    for (const g of [bikeFrameGeometry(), bikeFarGeometry()]) {
       expect(g.attributes.color.itemSize).toBe(4);
       expect(g.attributes.bpart).toBeTruthy();
       expect(g.attributes.uv).toBeTruthy();
@@ -35,19 +35,11 @@ describe('bikeModels', () => {
     g.computeBoundingBox();
     expect(g.boundingBox.max.y).toBeGreaterThan(0.95);
     expect(g.boundingBox.max.y).toBeLessThan(1.2);
-    expect(g.attributes.position.count / 3).toBeLessThan(1400); // driehoeken per fiets binnen budget
+    expect(g.attributes.position.count / 3).toBeLessThan(4000); // driehoeken per fiets (incl. spaken) binnen budget
   });
-  it('rijdende fiets: platte variant zonder bpart, rgb', () => {
-    const g = bikeFrameGeometry({ parts: ['base', 'top', 'fork'], plain: true, scale: 0.75 });
-    expect(g.attributes.bpart).toBeUndefined();
-    expect(g.attributes.color.itemSize).toBe(3);
-  });
-  it('spakentextuur: dekkende hoek, transparant buiten de velg', () => {
-    const { data, size } = spokeTextureData(64);
-    expect(data[3]).toBe(255);
-    const i = ((size - 1) * size + (size - 1)) * 4; // hoek rechtsonder buiten de cirkel
-    expect(data[i + 3]).toBe(0);
-    let opaque = 0; for (let k = 3; k < data.length; k += 4) if (data[k]) opaque++;
-    expect(opaque / (size * size)).toBeLessThan(0.5);
+  it('Leuvense fiets: wielen r 0,317 op ±0,517 m, voorkant -z', () => {
+    const g = bikeFrameGeometry({ parts: ['fork'] }); g.computeBoundingBox();
+    expect(g.boundingBox.min.z).toBeLessThan(-0.517 - 0.3);
+    expect(g.boundingBox.max.z).toBeLessThan(0);
   });
 });

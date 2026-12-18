@@ -9,7 +9,6 @@ import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js'
 import { taxiColor } from './lib/taxi.js';
 import { PASSENGER_CAR_KINDS, carProfile } from './car-mesh.js';
 import { lodCarGeometries } from './lib/carLod.js';
-import { bikeFrameGeometry, bikeWheelGeometry } from './lib/bikeModels.js';
 import { vehiclesV2 } from './lib/vehicleLook.js';
 import { createBusGeometriesV1, createBusWheelGeometryV1 } from './bus-mesh-v1.js';
 import { carModelFor, carPaint, wheelFootprint } from './lib/carModels.js';
@@ -85,27 +84,10 @@ export function carGeometries(carMeshFactory, kind = 'hatchback') {
 }
 
 /**
- * Stadsfiets op de maat van de Kenney-figuren (korte benen, lange armen, zie scripts/bake-people.mjs): het Hollandse
- * fietsmodel uit lib/bikeModels.js (heren- of damesframe met spatborden, kettingkast, drager, lamp) verkleind tot zadel
- * ~0,62 m, stuur opgetrokken tot ~0,82 m, wielen r 0,22 m op ±0,44 m. Lak wit (instancekleur = framekleur).
+ * Stadsfiets op de maat van de Kenney-figuren (korte benen, zie scripts/bake-people.mjs): zadel boven op 0,6 m,
+ * handvatten 0,82 m, trapas 0,35 m, wielen r 0,25 m. Frame wit (instance-kleur = framekleur), zadel/stuur/drager donker.
  */
 function bikeGeometries() {
-  if (!vehiclesV2()) return bikeGeometriesV1();
-  const S = [0.62, 0.62, 0.78], RAISE = 0.27; // schaal x/y/z; stuur omhoog (m, op ware maat)
-  const frame = bikeFrameGeometry({ parts: ['base', 'low', 'fork'], plain: true });
-  const pos = frame.attributes.position;
-  for (let i = 0; i < pos.count; i++) { // stuur, handvatten en bel omhoog: de stuurpen rekt mee
-    if (pos.getY(i) > 0.95 && pos.getZ(i) < -0.05) pos.setY(i, pos.getY(i) + RAISE);
-  }
-  frame.scale(...S);
-  const r = 0.35 * S[1];
-  const wheel = (z) => bikeWheelGeometry({ textured: false, plain: true }).scale(r, r, r).translate(0, r, z * S[2]);
-  const wheels = mergeGeometries([wheel(-0.56), wheel(0.56)]);
-  return { frame, wheels };
-}
-
-/** Oude fiets (A/B: ?voertuigen=0). */
-function bikeGeometriesV1() {
   // buis in het yz-vlak van (y1, z1) naar (y2, z2)
   const tube = (y1, z1, y2, z2, w = 0.035, color = '#ffffff', x = 0) => {
     const dy = y2 - y1, dz = z2 - z1, len = Math.hypot(dy, dz);
