@@ -143,6 +143,11 @@ describe('bikeRideGeometries', () => {
     expect(Math.abs(wheel.boundingBox.max.z + wheel.boundingBox.min.z)).toBeLessThan(0.03);
     expect(wheel.attributes.bpart.array.every((v) => v === 1)).toBe(true); // onderdeel 'base': altijd zichtbaar
     const total = bikeFrameGeometry().attributes.position.count;
-    expect(frame.attributes.position.count + 2 * wheel.attributes.position.count).toBe(total);
+    // de eigen fiets heeft een extra linkercrank + -trapper (bspin 1 met x < 0, bspin 3; lib/bikeSeat.js)
+    const p = frame.attributes.position, spin = frame.attributes.bspin;
+    let extra = 0;
+    for (let i = 0; i < p.count; i++) if (spin.getX(i) === 3 || (spin.getX(i) === 1 && p.getX(i) < -0.06)) extra++;
+    expect(extra).toBeGreaterThan(0);
+    expect(frame.attributes.position.count - extra + 2 * wheel.attributes.position.count).toBe(total);
   });
 });

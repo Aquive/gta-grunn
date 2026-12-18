@@ -1,6 +1,6 @@
 // Overgenomen uit leuven.site (MIT, Copyright (c) 2026 Living Boston contributors), web/src/game/paraglider.ts, aangepast voor GTA Grunn
 // (TS → JS; model Parapente.glb uit cities/leuven/static/game/ via modelFile hieronder (pedestrian.ts in Leuven);
-// receiveStreetSun → schaduw aan; de piloot is het Kenney-personage, zijn houding zet src/riderPose.js).
+// receiveStreetSun → schaduw aan; de piloot is het spelerfiguur (survivor of Kenney), zijn houding zet src/riderPose.js).
 import * as T from 'three';
 import { brakeTarget } from './lib/wingMotion.js';
 
@@ -127,7 +127,7 @@ export function paraglider(scene) {
     },
     /**
      * pilot: het object dat de piloot draagt (onFoot.group). Leuven draait de piloot met `reverse` omdat hun personage
-     * naar +Z kijkt; het Kenney-model in onFoot.group kijkt al naar −Z, dus hier zonder die halve slag.
+     * naar +Z kijkt; het spelerfiguur in onFoot.group kijkt al naar −Z, dus hier zonder die halve slag.
      */
     update(pilot, x, y, z, yaw, wing) {
       this.prepare();

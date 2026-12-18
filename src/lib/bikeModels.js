@@ -11,6 +11,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // InstancedMesh (+0 draw calls) en de variant volgt vanzelf de celvolgorde van cellCull.js.
 // Vertexkleur heeft 4 kanalen: alpha 1 = lak (× framekleur), alpha 0 = vaste kleur. Voorkant = -z. Puur (geen DOM).
 
+/** Bewegende delen van de eigen fiets (attribuut `bspin`, alleen in bikeRideGeometries; bikeRideShader). */
+export const SPIN = { none: 0, crank: 1, pedalR: 2, pedalL: 3, steer: 4 };
+
 /** Onderdelen (bit = id − 1). */
 export const BIKE_PARTS = {
   base: 1,      // achterbouw, zadel, stuur, spatbord achter, kettingkast, drager, standaard
@@ -101,10 +104,11 @@ const lvBox = (x, y, z, w, h, d, roll = 0) => new THREE.BoxGeometry(w, h, d).rot
  * Onderdelen als lijst {geo, color, paint, part}. De Leuvense fiets wordt in zijn eigen assen gebouwd en daarna een
  * kwartslag gedraaid (+x → -z); de Groningse toevoegingen staan direct in fietsruimte (-z = voor).
  */
-function bikeParts() {
+function bikeParts({ ride = false } = {}) {
   const P = BIKE_PARTS, out = [];
   let wheel = null; // 'rear' | 'front' tijdens het bouwen van een wiel (tyre/velg/spaken/naaf, niet het spatbord): voor bikeRideGeometries
-  const add = (part, geo, color = '#ffffff', paint = 1) => out.push({ geo, color, paint, part: P[part], wheel });
+  let spin = SPIN.none; // bewegend deel op de eigen fiets (bikeRideShader): crank, pedaal, stuur
+  const add = (part, geo, color = '#ffffff', paint = 1) => out.push({ geo, color, paint, part: P[part], wheel, spin: part === 'fork' && !wheel ? SPIN.steer : spin });
   const lv = (part, geo, color = '#ffffff', paint = 1) => add(part, geo.rotateY(Math.PI / 2), color, paint);
   const tube = (part, a, b, r = 0.018, color = null) => lv(part, lvRod([...a, 0], [...b, 0], r), color ?? '#ffffff', color ? 0 : 1);
   const rear = [-0.517, 0.337], front = [0.517, 0.337], saddle = [-0.18, 0.804], axle = [-0.069, 0.284], neck = [0.323, 0.799];
@@ -123,17 +127,27 @@ function bikeParts() {
   }
   // frame (lak): achterdriehoek, onderbuis, voorvork + balhoofd; bovenbuis heren ('top') of laag instappen ('low')
   for (const [a, b] of [[rear, axle], [axle, saddle], [saddle, rear], [axle, [0.38, 0.677]]]) tube('base', a, b);
-  tube('fork', front, [0.378, 0.651]); tube('base', [0.378, 0.651], neck);
+  tube('fork', front, [0.378, 0.651]); tube('base', [0.378, 0.651], neck); // vork (draait mee: 'fork' = SPIN.steer), balhoofd
   tube('top', saddle, neck); tube('low', [-0.101, 0.431], neck);
   tube('bak', [0.378, 0.651], [0.42, 0.45]); // bakfiets: korte vorkstomp naar het lange frame
   tube('base', saddle, [-0.212, 0.931], 0.017, LV.steel);                               // zadelpen
   lv('base', lvOval(-0.195, 0.923, 0, 0.137, 0.043, 0.092), LV.saddle, 0);              // zadel
+  spin = SPIN.steer;
   tube('base', neck, [0.29, 0.996], 0.016, LV.steel);                                   // stuurpen
   lv('base', lvRod([0.29, 0.996, -0.236], [0.29, 0.996, 0.236], 0.017), LV.steel, 0);   // stuur
   for (const side of [-1, 1]) lv('base', lvRod([0.29, 0.996, side * 0.232], [0.185, 1.027, side * 0.243], 0.024), LV.black, 0); // handvatten
+  spin = SPIN.crank;
   lv('base', lvRod([-0.069, 0.284, 0.025], [-0.069, 0.284, 0.071], 0.085, 10), LV.steel, 0); // kettingblad
   lv('base', lvRod([-0.069, 0.284, 0.081], [0.029, 0.173, 0.081], 0.019), LV.dark, 0);   // crank
+  spin = SPIN.pedalR;
   lv('base', lvBox(0.036, 0.168, 0.129, 0.099, 0.031, 0.118), LV.black, 0);             // trapper
+  if (ride) { // eigen fiets: ook de linkercrank en -trapper (een halve slag verder), anders zie je maar één pedaal draaien
+    spin = SPIN.crank;
+    lv('base', lvRod([-0.069, 0.284, -0.081], [-0.167, 0.395, -0.081], 0.019), LV.dark, 0);
+    spin = SPIN.pedalL;
+    lv('base', lvBox(-0.174, 0.4, -0.129, 0.099, 0.031, 0.118), LV.black, 0);
+  }
+  spin = SPIN.none;
   lv('base', lvRod([-0.125, 0.27, -0.018], [-0.18, 0, -0.177], 0.013), LV.dark, 0);      // standaard
   lv('base', lvBox(-0.48, 0.739, 0, 0.475, 0.032, 0.147), LV.black, 0);                 // drager
   tube('base', rear, [-0.686, 0.741], 0.011, LV.dark);                                  // dragerpoot
@@ -154,8 +168,10 @@ function bikeParts() {
   add('childSeat', boxGeo(0.3, 0.38, 0.05, 0, 0.98, 0.61), '#2b2d30', 0);
   for (const x of [-0.14, 0.14]) add('childSeat', boxGeo(0.03, 0.18, 0.28, x, 0.89, 0.47), '#2b2d30', 0);
   // rieten mand voor het stuur
+  spin = SPIN.steer; // de mand hangt aan het stuur
   add('basket', new THREE.CylinderGeometry(0.17, 0.13, 0.2, 10, 1, true).scale(1, 1, 0.8).translate(0, 0.86, -0.44), '#8a6a3c', 0);
   add('basket', new THREE.CircleGeometry(0.13, 10).rotateX(-Math.PI / 2).scale(1, 1, 0.8).translate(0, 0.76, -0.44), '#6e5230', 0);
+  spin = SPIN.none;
   // bakfiets: lang frame, houten bak met bankje, klein voorwiel onder de bak
   add('bak', tubeGeo([0, 0.3, 0.07], [0, 0.26, -1.38], 0.022));
   const BAK = '#a77a47', BAK_D = '#6d4c2a';
@@ -195,11 +211,50 @@ export function bikeFrameGeometry({ parts = null } = {}) {
  */
 export const BIKE_WHEEL = { y: 0.337, z: 0.517, radius: 0.341 };
 export function bikeRideGeometries() {
-  const all = bikeParts();
-  const frame = mergeGeometries(all.filter((p) => !p.wheel).map((p) => finish(p.geo, p.color, p.paint, p.part)));
-  const wheel = mergeGeometries(all.filter((p) => p.wheel === 'rear').map((p) => finish(p.geo, p.color, p.paint, BIKE_PARTS.base)));
+  const all = bikeParts({ ride: true });
+  const spun = (p, part = p.part, spin = p.spin) => {
+    const g = finish(p.geo, p.color, p.paint, part);
+    g.setAttribute('bspin', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(spin), 1));
+    return g;
+  };
+  const frame = mergeGeometries(all.filter((p) => !p.wheel).map((p) => spun(p)));
+  const wheel = mergeGeometries(all.filter((p) => p.wheel === 'rear').map((p) => spun(p, BIKE_PARTS.base, SPIN.none)));
   wheel.translate(0, -BIKE_WHEEL.y, -BIKE_WHEEL.z);
   return { frame, wheel };
+}
+
+/**
+ * Eigen fiets: bikeVariantShader + de bewegende delen (`bspin`) in de vertexshader, +0 draw calls. `uniforms` (gedeeld
+ * tussen kleur- en dieptemateriaal): uCrank (draaihoek om de trapas-as x, lib/bikeSeat.js crankRotation), uSteerMat
+ * (Matrix3 om de balhoofdas, steerMatrix) en uSteerPivot (BIKE_FIT.steerPivot). De pedalen draaien mee rond de trapas
+ * maar blijven horizontaal.
+ */
+export function bikeRideUniforms() {
+  return { uCrank: { value: 0 }, uSteerMat: { value: new THREE.Matrix3() }, uSteerPivot: { value: new THREE.Vector3(0, 0.651, -0.378) } };
+}
+const RIDE_BB = 'vec2(0.284, 0.069)', RIDE_PEDAL = 'vec2(-0.116, -0.105)'; // trapas (y, z) en rechterpedaal t.o.v. de trapas
+export function bikeRideShader(mat, key, uniforms) {
+  bikeVariantShader(mat, key);
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev.call(mat, sh, r);
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute float bspin;
+uniform float uCrank;
+uniform mat3 uSteerMat;
+uniform vec3 uSteerPivot;
+mat2 crankRot() { float c = cos(uCrank), s = sin(uCrank); return mat2(c, s, -s, c); }`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+ if (bspin > 0.5 && bspin < 1.5) objectNormal.yz = crankRot() * objectNormal.yz;
+ else if (bspin > 3.5) objectNormal = uSteerMat * objectNormal;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+ if (bspin > 0.5 && bspin < 1.5) transformed.yz = ${RIDE_BB} + crankRot() * (transformed.yz - ${RIDE_BB});
+ else if (bspin > 1.5 && bspin < 3.5) { vec2 pc = bspin < 2.5 ? ${RIDE_PEDAL} : -${RIDE_PEDAL}; transformed.yz += crankRot() * pc - pc; }
+ else if (bspin > 3.5) transformed = uSteerPivot + uSteerMat * (transformed - uSteerPivot);`);
+  };
+  return mat;
 }
 
 /** Verre fiets (> LOD-afstand): frame als drie balkjes + twee zeskante wielringen; bak, nietje en etagerek grof. */
