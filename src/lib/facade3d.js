@@ -53,6 +53,7 @@ export const HERO_PANDEN = new Set([
   '0014100010955971', // Vismarkt 56, Pronk (vismarkt-52-56)
   '0014100010930357', // De Beurs, Akerkhof 4 (vismarkt-52-56)
   '0014100010923287', '0014100010946352', '0014100010948905', '0014100010941698', // Vismarkt 34, 36, 38, 40 (scripts/bake/vismarkt-34-40.mjs)
+  '0014100010944528', '0014100010923296', '0014100010923295', '0014100010930355', // Vismarkt 26, 28, 30, 32 (scripts/bake/vismarkt-26-32.mjs)
 ]);
 
 /**
