@@ -1,20 +1,13 @@
 import * as THREE from 'three';
-import { placeSign, placeSignOnEdge, SIGN_Y, SIGN_OFFSET } from './lib/signPlacement.js';
-import { resolveStyle, signSize, applyCase, unit } from './lib/brandStyles.js';
 import { measureEm, drawSignsAtlas } from './lib/signDraw.js';
 import { drawInWorker, deferredCanvasTexture } from './atlasClient.js';
-import { dedupeSigns, signRect } from './lib/signDedupe.js';
-import { wallSegments, bulgeSegments, createSegmentIndex, liftSign } from './lib/signFront.js';
-import { streetSides } from './streetstyles.js';
+import { planSigns, signRect, BLADE_GAP, BAK_MIN } from './signPlan.js';
+import { SIGN_OFFSET } from './lib/signPlacement.js';
 import { cellFor, createShelfPacker } from './lib/signAtlas.js';
-import { signStyleWithSpec, posFraction } from './lib/streetRef.js';
 
 const ATLAS_W = 2048, ATLAS_H = 4096;
 export const MAX_SIGNS = 640;
 const IRON = '#1b1b1b';
-const BLADE_TOP = 4.55; // bovenkant uithangbord (m): onderkant blijft boven de luifels (3,45 m)
-const FLAT_BOTTOM = 3.5; // onderkant plat bord: boven pui en luifel
-const BLADE_GAP = 0.3; // afstand gevel → bord
 const IRON_W = 0.045; // dikte smeedijzeren armpje
 
 /** Geometrie-buffers met quads; elke quad krijgt een UV-rechthoek [u0,v0,u1,v1]. */
@@ -61,12 +54,10 @@ function createBuffers() {
  * krijgt een dubbelzijdig uithangbord aan een smeedijzeren armpje.
  * @returns {THREE.Group & {userData: {placed: number, skipped: number, capped: number, blades: number, brands: number}}}
  */
-export function buildSigns(city, positions = null) {
+export function buildSigns(city, positions = null, { extraWalls = null } = {}) {
   const group = new THREE.Group();
   group.name = 'signs';
-  const pois = city.pois ?? [];
-  const roads = (city.roads ?? []).filter((r) => r.group === 'road' || r.group === 'pedestrian');
-  const stats = { placed: 0, skipped: 0, capped: 0, blades: 0, brands: 0, blocked: 0, lifted: 0, shifted: 0 };
+  const stats = { placed: 0, capped: 0, blades: 0, brands: 0 };
   group.userData = stats;
 
   // meten op een klein canvas (zelfde fontmetrics); het atlas zelf wordt in een worker getekend (atlasWorker.js), terugval: hoofdthread
@@ -80,57 +71,11 @@ export function buildSigns(city, positions = null) {
     const iu = (iron.x + 16) / ATLAS_W, iv = 1 - (iron.y + 16) / ATLAS_H;
   const ironUV = [iu, iv, iu, iv];
 
-  // fase 1: plaatsing, maat en verticale band per bord; fase 2: dubbele borden op één gevelvlak ontdubbelen
-  const cands = [];
-  const obstacles = positions ? wallSegments(positions, city.buildings, 1) : [];
-  for (const b of city.buildings) { // Waagstraat-erkers (streetstyles.js): halve cilinders r 1,6 + banden r 1,75
-    if (b.landmark) continue;
-    for (const side of streetSides(b.footprint, city.roads, 'Waagstraat', { maxDist: 8, minLen: 5 })) {
-      const h = Math.max(4, b.height ?? 9), n = Math.max(1, Math.round(side.len / 8));
-      const ux = (side.bx - side.ax) / side.len, uz = (side.bz - side.az) / side.len;
-      for (let k = 0; k < n; k++) {
-        const t = ((k + 0.5) / n) * side.len;
-        obstacles.push(...bulgeSegments(side.ax + ux * t, side.az + uz * t, side.nx, side.nz, 1.75, 0.5, h - 0.5));
-      }
-    }
-  }
-  const frontIndex = createSegmentIndex(obstacles);
-  for (const [i, poi] of pois.entries()) {
-    if (poi.pand3d) continue; // gebakken pand (src/panden.js): letters zitten in het model
-    const s = poi.srEdge ? placeSignOnEdge(poi, poi.srEdge) : placeSign(poi, city.buildings, roads); // spec: straat- of zijgevel
-    if (!s) { stats.skipped++; continue; }
-    const style = signStyleWithSpec(resolveStyle(poi.name, poi.kind, s.bouwjaar), poi.sr); // straatreferentie: kleuren/vorm uit het beeld
-    const text = applyCase(poi.name, style.caps);
-    const { w: w0, h } = signSize(style, measureEm(g, text, style), s.edgeLen);
-    const blade = style.mount === 'blade';
-    // zijdelings verschoven uithangbord (deterministisch), binnen de gevel
-    const room = Math.max(0, s.edgeLen / 2 - 0.6);
-    // spec-positie (links/midden/rechts gezien vanaf de straat) gaat voor; een tweede spec-bord zonder positie: uithangbord aan de rand
-    const specPos = poi.sr?.pos ?? (poi.srExtra && blade ? 'links' : null);
-    const alongPref = specPos != null && poi.srEdge ? (posFraction(specPos, poi.srEdge) - 0.5) * s.edgeLen
-      : blade ? (unit(poi.name, 'bladepos') * 2 - 1) * Math.min(room, 2.5) : 0;
-    // tweede plat spec-bord van een pand (gevelletters boven de puinaam): een rij hoger
-    const yc = Math.max(SIGN_Y, FLAT_BOTTOM + h / 2) + (poi.srExtra && !blade ? h + 0.25 : 0);
-    const y1 = blade ? BLADE_TOP : yc + h / 2, y0 = blade ? BLADE_TOP - h : yc - h / 2;
-    // vóór het voorste muurvlak (erker, vooruitspringend buurpand): schuif langs de gevel of zet het bord naar voren
-    const fit = liftSign(frontIndex, { x: s.mx, z: s.mz, nx: s.nx, nz: s.nz, tx: s.tx, tz: s.tz }, { w: w0, y0, y1, edgeLen: s.edgeLen, alongPref, blade });
-    if (!fit) { stats.blocked++; continue; }
-    const dist = (blade ? 0.05 : SIGN_OFFSET) + fit.lift; // uithangbord: muurplaat tegen de gevel
-    const w = fit.w; // evt. versmald naast een uitsteeksel
-    const cx = s.mx + s.nx * dist, cz = s.mz + s.nz * dist;
-    if (fit.lift > 0) stats.lifted++;
-    if (fit.along !== alongPref) stats.shifted++;
-    cands.push({ ...s, cx, cz, id: i, poi, style, text, w, h, blade, along: fit.along, y0, y1, brand: !!style.brand });
-  }
-  // extra spec-borden van één pand (gevelletters + uithangbord, zijgevel) mogen naast elkaar: buiten de ontdubbeling
-  const extra = cands.filter((c) => c.poi.srExtra || c.poi.srDup);
-  const kept = [...dedupeSigns(cands.filter((c) => !(c.poi.srExtra || c.poi.srDup))), ...extra];
-  stats.deduped = cands.length - kept.length;
-  stats.specExtra = extra.length;
+  // fase 1+2: plaatsing, maat, verticale band, bordvrije zone en ontdubbeling (signPlan.js)
+  const { kept, frontIndex, stats: plan } = planSigns(city, positions, { measure: (text, style) => measureEm(g, text, style), extraWalls, clear: new URLSearchParams(globalThis.location?.search ?? '').get('bordzone') !== '0' });
+  Object.assign(stats, plan);
   group.userData.rects = kept.map(signRect);
   group.userData.frontIndex = frontIndex; // voor muurreclames (billboards.js)
-  stats.liftHist = { '0': 0, '<=0.1': 0, '<=0.2': 0 };
-  for (const c of kept) { const l = (c.cx - c.mx) * c.nx + (c.cz - c.mz) * c.nz - (c.blade ? 0.05 : SIGN_OFFSET); stats.liftHist[l < 0.005 ? '0' : l <= 0.105 ? '<=0.1' : '<=0.2']++; }
 
   const B = createBuffers();
   for (const c of kept) {
@@ -148,8 +93,8 @@ export function buildSigns(city, positions = null) {
     if (c.blade) {
       stats.blades++;
       const ax = c.cx + s.tx * off, az = c.cz + s.tz * off;
-      const y1 = BLADE_TOP;
-      const y0 = y1 - h;
+      const y1 = c.y1; // uit planSigns: boven de luifels (BLADE_TOP of hoger)
+      const y0 = c.y0;
       const mid = BLADE_GAP + w / 2, t = 0.018;
       const bx = ax + s.nx * mid, bz = az + s.nz * mid;
       B.upright(bx + s.tx * t, bz + s.tz * t, s.tx, s.tz, w / 2, y0, y1, uvr);
@@ -164,6 +109,15 @@ export function buildSigns(city, positions = null) {
     } else {
       const yc = (c.y0 + c.y1) / 2;
       B.upright(c.cx + s.tx * off, c.cz + s.tz * off, s.nx, s.nz, w / 2, yc - h / 2, yc + h / 2, uvr);
+      if (c.lift > BAK_MIN) { // bord vóór een lijst/erker/portiek: zichtbare bordbak (zwart ijzer) van de gevel tot het bord
+        const dist = SIGN_OFFSET + c.lift, y0 = yc - h / 2, y1 = yc + h / 2;
+        const P = (u, d, y) => [c.mx + s.tx * (off + u) + s.nx * d, y, c.mz + s.tz * (off + u) + s.nz * d];
+        const d0 = 0.02, d1 = dist - 0.01, hw = w / 2 - 0.02;
+        B.quad([P(-hw, d0, y1), P(hw, d0, y1), P(hw, d1, y1), P(-hw, d1, y1)], ironUV, true); // boven
+        B.quad([P(-hw, d0, y0), P(hw, d0, y0), P(hw, d1, y0), P(-hw, d1, y0)], ironUV, true); // onder
+        B.quad([P(-hw, d0, y0), P(-hw, d1, y0), P(-hw, d1, y1), P(-hw, d0, y1)], ironUV, true); // links
+        B.quad([P(hw, d0, y0), P(hw, d1, y0), P(hw, d1, y1), P(hw, d0, y1)], ironUV, true); // rechts
+      }
     }
   }
   if (!stats.placed) return group;

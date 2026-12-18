@@ -80,6 +80,7 @@ function inside(x, z, poly) { PB[0] = x; PB[1] = z; return pointInPolygon(PB, po
  * de speler/auto nu op staat (main.js); zonder banden of zonder surfY botst alles zoals voorheen.
  */
 export function inBand(poly, actor) {
+  if (poly.open !== undefined && poly.open(actor)) return false; // open(actor): botsvlak geldt niet (Forum: binnen of op een verdieping, lib/forumBinnen.js)
   if (poly.maxY === undefined && poly.minY === undefined) return true;
   const y = actor.surfY ?? 0;
   return !(poly.maxY !== undefined && y > poly.maxY) && !(poly.minY !== undefined && y < poly.minY);
