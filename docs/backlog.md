@@ -18,6 +18,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Donkere AO-vlekken/vegen rond gevelranden en ramen (zichtbaar in F8-foto's 14:24, o.a. pleisterwerk), post.js AO te sterk op lichte gevels?
 - [ ] Winkelinterieurs restpunten: kleding van dichtbij 'barcode'; dichte kledingzaken 's nachts te fel (0,3 → 0,2?); `public/winkelbinnen.json` handmatig herbouwen (`npm run build:winkelbinnen`) bij nieuwe BAG-ids (evt. in land.sh).
 - [ ] Vismarkt 34-40: zijgevel 40 Haddingestraat, uithangborden/vlaggen, baksteen iets te fel rood.
+- [ ] Forum binnen ronde 2: atrium nog kaal (balie, café, zitjes, boeken/expo, mensen), kriskras-roltrappen prominenter, deuropening uitsnijden in het gebakken glas (nu loop je door het glas), plattegrond geschat.
+- [ ] Missiepijl te voet: vanuit lage camera lijkt hij een zwevende plank vóór etalages (F8 14:24) → te voet lager/kleiner of alleen tonen als doel > 30 m, of als grondpijl/HUD-kompas.
 - [G] **Alles omver kunnen rijden**: alleen gebouwen en auto's/bussen blokkeren; meubilair, verkeerslichten, kramen, bomen, voetgangers en fietsers geven mee (agent `omrijden`, Opus, loopt).
 - [G] **Winkelinterieurs per soort zaak** (kleding, super, boeken, horeca, leeg…) uit OSM `shop=*`, ook gebakken panden, +0 draw calls (agent `winkelbinnen`, Opus, loopt).
 - [G] **Forum betreedbaar**: atrium met kriskras-roltrappen, verdieping(en), dakterras via lift; lichte binnenmodus, `?forumbinnen=0` (Opus); brief `scratchpad/brief-forum-binnen.md`.
