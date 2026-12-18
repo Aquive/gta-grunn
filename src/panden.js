@@ -11,6 +11,7 @@ import { parsePlacements, markPanden, fitShells, partMatrix, bearingFromNormal, 
 import { FACADE_SHADER_GLSL } from './lib/facadeShader.js';
 import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, WINDOW_TINT_GLSL } from './materials.js';
 import { footprintY } from './lib/surface.js';
+import { METSEL, METSELWERK_GLSL, AGE } from './lib/metselwerk.js';
 import { packPane, seedOf } from './lib/shopInterior.js';
 
 export const pandenEnabled = (search = globalThis.location?.search ?? '') => new URLSearchParams(search).get('panden') !== '0';
@@ -54,7 +55,7 @@ const emissives = [];
 
 // procedureel oppervlak in de shader (geen textures): 1 = baksteen in halfsteens verband met voeg, 2 = leien/pannen,
 // 3 = grote natuursteenplaten (Forum) in lagen met verspringende stootvoegen, per plaat een eigen tint
-const PATTERN = { baksteen: 1, dak: 2, steenplaat: 3 };
+const PATTERN = { baksteen: 1, dak: 2, steenplaat: 3, ...(METSEL ? { natuursteen: 4 } : {}) }; // 4: natuursteen (lib/metselwerk.js mwLimestone, ?metsel=0 = vlak zoals eerst)
 /** Patroonmaten (m): steen + voeg, halve voegbreedte, dakpan/lei, natuursteenplaat; gemiddelde helderheid van het dakpatroon. */
 export const PAN_CELL = { baksteen: [0.235, 0.068], dak: [0.32, 0.22], steenplaat: [1.2, 0.6] };
 export const PLAAT_JOINT = 0.006; // halve voeg van de natuursteenplaten: open voeg 12 mm
@@ -83,7 +84,7 @@ vec3 panPattern(vec3 col, vec2 f, float kind) {
   vec2 cell = kind < 1.5 ? vec2(${PAN_CELL.baksteen[0]}, ${PAN_CELL.baksteen[1]}) : vec2(${PAN_CELL.dak[0]}, ${PAN_CELL.dak[1]});
   vec2 b = f / cell;
   vec2 fw = fwidth(b); // cellen per pixel, vóór de verspringing en vóór elke tak
-  if (kind < 0.5) return col;
+  if (kind < 0.5 || kind > 3.5) return col; // 4 = natuursteen: na panPattern (METSEL_STEEN)
   if (kind > 2.5) { // natuursteenplaten: zelfde box-filter als de baksteen, stootvoegen per laag willekeurig verspringend
     vec2 pc = vec2(${PAN_CELL.steenplaat[0]}, ${PAN_CELL.steenplaat[1]});
     vec2 pb = f / pc;
@@ -176,6 +177,19 @@ const GLASS_REFLECT = /* glsl */ `
   radiance *= mix(pnOpp, vec3(1.0), pnSky);
 }
 `;
+// Metselwerk en natuursteen naar leuven.site (lib/metselwerk.js; masonry.ts, limestone.ts): baksteen krijgt de korrel,
+// natuursteen (lijsten, plinten, omlijstingen) lagen, toon per blok, verwering en vervuiling aan de voet (vFac.y = m
+// boven de voet van het model). Afgeleiden vóór de takken.
+const METSEL_STEEN = /* glsl */ `
+{
+  vec2 mwFw = fwidth(vFac);
+  float mwD = mwDetail(mwFw), mwG = mwGrain(vFac, mwFw);
+  // vFac.y is alleen op staande vlakken de hoogte; liggende vlakken (vFac = x/z) geen voetvervuiling
+  float mwUp = abs(dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
+  if (vRM.z > 3.5) diffuseColor.rgb = mwLimestone(diffuseColor.rgb, vFac, vFac.y, ${AGE.pand} * (1.0 - smoothstep(0.5, 0.8, mwUp)), mwD);
+  else if (vRM.z > 0.5 && vRM.z < 1.5) diffuseColor.rgb *= mwG;
+}
+`;
 /** [materiaal, intensiteit 's nachts] voor daycycle.registerEmissive (main.js). */
 export const pandenEmissives = () => emissives;
 
@@ -213,12 +227,12 @@ export function buildPanden(data, { groundAt = footprintY, interiorOf = () => 0 
   steen.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRM;\nattribute vec2 aFac;\nvarying vec3 vRM;\nvarying vec2 vFac;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = aRM; vFac = aFac;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRM;\nvarying vec2 vFac;\n' + PATTERN_GLSL)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = panPattern(diffuseColor.rgb, vFac, vRM.z);')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRM;\nvarying vec2 vFac;\n' + PATTERN_GLSL + (METSEL ? METSELWERK_GLSL : ''))
+      .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = panPattern(diffuseColor.rgb, vFac, vRM.z);${METSEL ? METSEL_STEEN : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRM.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;');
   };
-  steen.customProgramCacheKey = () => 'panden-steen';
+  steen.customProgramCacheKey = () => `panden-steen${METSEL ? '-metsel' : ''}`;
   const glas = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0, envMapIntensity: 2.4, emissive: new THREE.Color('#ffb46a'), emissiveIntensity: 0 });
   glas.onBeforeCompile = (s) => {
     s.uniforms.uHour = WINDOW_UNIFORMS.uHour;

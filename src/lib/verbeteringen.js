@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'daken', title: 'Daken en metselwerk met meer reliëf', date: '2026-12-18',
+    text: 'Natuursteen op de nagebouwde panden (zoals het Goudkantoor) heeft nu steenlagen, verwering en vuil aan de voet; platte daken hebben vlekken in plaats van één effen kleur en dakvlakken die bijna gelijk lopen vangen het licht zachter, terwijl de nok scherp blijft.',
+    walk: [-22.5, 84.1, 0], view: { pos: [-22.5, 1.7, 84.1], look: [-16.8, 6, 96.9], fov: 60 },
+  },
+  {
     id: 'geluid', title: 'Voetstappen, verkeer en water te horen', date: '2026-12-18',
     text: 'Je voetstappen klinken anders op tegels, klinkers, asfalt, gras en paadjes; passerende voetgangers, auto’s, bussen en fietsen zijn hoorbaar, bij de grachten klinkt water en bij regen ruist de stad. In het menu (Esc) staan volumeknoppen voor Effecten en Omgeving; M dempt alles.',
     walk: [70, 80, 0.65],
