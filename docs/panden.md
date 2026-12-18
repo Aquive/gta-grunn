@@ -15,7 +15,7 @@ Oostwand: **Mutua Fides, blok 2020 en Merckt** (`docs/panden/gm-oostwand.md`, `s
 Wederopbouwwand: **ABN AMRO en bakstenen pand met rond balkon** (`docs/panden/gm-zuid.md`, `scripts/bake/gm-zuid.mjs`).
 Blok met Smoke/Fujiyama (Grote Markt, wederopbouwwand): `docs/panden/gm-smoke.md`, `scripts/bake/gm-smoke.mjs` (vier gevels, ~12k driehoeken, 801 kB).
 Daarna: **Grote Markt 35 (Grand Theatre) en 34a (hoek)** (`docs/panden/gm-west.md`, `scripts/bake/gm-west.mjs`).
-Ook: **Stadhuis** (`docs/panden/stadhuis.md`, `scripts/bake/stadhuis.mjs`; landmark-footprint, eigen botsvlak voor bordes en trappen) en **Goudkantoor** (`docs/panden/goudkantoor.md`, `scripts/bake/goudkantoor.mjs`; vier gevels).
+Ook: **Stadhuis** (`docs/panden/stadhuis.md`, `scripts/bake/stadhuis.mjs`; landmark-footprint, eigen botsvlak voor bordes en trappen) en **Goudkantoor** (`docs/panden/goudkantoor.md`, `scripts/bake/goudkantoor.mjs`; vier gevels). **Martinitoren + Martinikerk** (`docs/panden/martinitoren.md`, `scripts/bake/martinitoren.mjs`; één knoop op twee landmark-footprints, hoogtes uit AHN4).
 
 Ook: **Korenbeurs** (`docs/panden/korenbeurs.md`, `scripts/bake/korenbeurs.mjs`; landmark-footprint 101, portiekblok plus hal met lichtbeuk; zonder BAG-schil).
 

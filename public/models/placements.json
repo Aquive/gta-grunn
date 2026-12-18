@@ -668,6 +668,27 @@
      "breedte": 18.927
     }
    ]
+  },
+  {
+   "naam": "martinitoren",
+   "glb": "martinitoren.glb",
+   "bron": "docs/panden/martinitoren.md",
+   "bag": [
+    "5103",
+    "5104"
+   ],
+   "delen": [
+    {
+     "knoop": "martini",
+     "bag": "5103",
+     "anker": [
+      106.19,
+      4.772
+     ],
+     "richting": 250.76,
+     "breedte": 46.4
+    }
+   ]
   }
  ]
 }
