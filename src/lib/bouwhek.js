@@ -17,7 +17,7 @@ export const bouwhekSurfaceId = (n, k) => `bouwhek:${n}:${k}`;
  * lange as in het xz-vlak (rad), w × d in meter. Gekozen met een scan van public/city.json + ground.bin (marge 1,2 m rondom).
  */
 export const BOUWHEK_SITES = Object.freeze([
-  { id: 'forum-erf', name: 'Erf bij het Forum', x: 276, z: 30, a: 0, w: 10, d: 6 },
+  { id: 'forum-erf', name: 'Erf bij het Forum', x: 268, z: 29, a: -0.379, w: 10, d: 6 }, // langs de noordgevel van het gebakken Forum (3D BAG)
   { id: 'noorderplantsoen-west', name: 'Erf Hoogkerk-zijde', x: -153, z: 618, a: 1.309, w: 10, d: 6 },
   { id: 'oost-hoek', name: 'Hoekperceel oost', x: 480, z: -9, a: 1.047, w: 10, d: 6 },
   { id: 'oosterpoort-erf', name: 'Erf Oosterpoort-zuid', x: 621, z: 561, a: 2.618, w: 10, d: 6 },

@@ -323,6 +323,14 @@ export function fitShells(city, positions, placements, glbs) {
 }
 
 /**
+ * Namen van panden waarvan het eigen botsvlak (deel.botsing met `botsingVervangt: true`) de footprint vervangt, omdat
+ * de footprint meters naast het model ligt (Forum: OSM-footprint ≠ 3D BAG-volume). world.js laat die footprints weg.
+ */
+export function botsingVervangt(placements) {
+  return new Set((placements ?? []).filter((p) => (p.delen ?? []).some((d) => d.botsingVervangt === true && Array.isArray(d.botsing))).map((p) => p.naam));
+}
+
+/**
  * Extra botsvlakken van gebakken panden (deel.botsing, modelcoördinaten [x, z]) als gesloten wereldringen [[x, z], ...].
  * Voor delen die buiten de footprint steken (world.js voegt ze toe aan de collisionPolygons).
  */

@@ -542,7 +542,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   let museumDone = false;
   for (const bld of city.buildings) {
     if (bld.landmark === 'museum') { if (!museumDone) { museumDone = true; collisionPolygons.push(...museumSolids(city)); } } // blokken van het model: passage vrij, niets mist
-    else collisionPolygons.push(bld.footprint);
+    else if (!(withGround && bld.pand3d && city.pandBotsingVervangt?.has(bld.pand3d))) collisionPolygons.push(bld.footprint); // Forum: botsvlak uit placements
     if (bld.landmark) continue; // landmarks.js plaatst deze
     if (dupBuildings.has(bld.id)) continue; // exact dubbel pand
     if (bld.source === 'bag') {
