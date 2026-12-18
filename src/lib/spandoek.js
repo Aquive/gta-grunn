@@ -97,7 +97,7 @@ export function planSpandoeken(buildings, { street = STREET_SPANDOEKEN, wall = W
   }
   for (const s of wall) {
     const b = checkWallSite(s, buildings, index);
-    if (!b || near(s.x, s.z)) continue;
+    if (!b || b.pand3d || near(s.x, s.z)) continue; // pand3d: gebakken model, eigen gevel (Forum: gevel ligt niet op de footprint)
     const w = WALL_W, h = w / SPANDOEK_ASPECT, y0 = Math.min((b.height ?? 10) - h - 0.8, 3.4);
     if (y0 < 2.2) continue; // te laag pand
     push({ kind: 'wall', id: s.id, x: s.x, z: s.z, nx: s.nx, nz: s.nz, w, h, y0, dist: WALL_DIST, building: b.id });

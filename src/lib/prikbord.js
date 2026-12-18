@@ -26,8 +26,7 @@ export const PRIKBORD_SITES = Object.freeze([
   { name: 'Academiegebouw (zuidgevel)', x: -244.3, z: -61.5, facing: 0.34, mount: 'wall' },
   { name: 'Universiteitsbibliotheek', x: -222.3, z: 86.8, facing: 0.4, mount: 'wall' },
   { name: 'Harmoniecomplex', x: -380.5, z: 38.4, facing: 0.41, mount: 'wall' },
-  { name: 'Forum (noord)', x: 271.8, z: 37.1, facing: 2.99, mount: 'wall' },
-  { name: 'Forum (west)', x: 225.9, z: 43.3, facing: -2.77, mount: 'wall' },
+  { name: 'Forum (noord)', x: 273.02, z: 32.49, facing: -2.76, mount: 'wall' }, // gevel van het gebakken model (3D BAG, scripts/bake/forum.mjs)
   { name: 'De Oosterpoort', x: 620.7, z: 637.6, facing: -0.82, mount: 'wall' },
   { name: 'Stadsschouwburg', x: 380.1, z: -183.3, facing: -2.59, mount: 'wall' },
   { name: 'Jumbo (Handelshuis)', x: -12.9, z: 26.8, facing: -1.22, mount: 'wall' },
