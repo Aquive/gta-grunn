@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBreakables } from './lib/breakable.js';
+import { createSiteIndex } from './lib/abriGround.js';
+import { clearAround } from './lib/roadsideSite.js';
 import { placeAbris, abriRing, busStopProps } from './lib/abriPlacement.js';
 import { withoutAbriProps } from './lib/propKeepouts.js';
 import { treeKeepouts } from './lib/treeKeepouts.js';
@@ -127,7 +129,10 @@ export function buildProps(city, { skipRail = null } = {}) {
     };
     return lampMaterial;
   };
-  const containers = by('container'), chargers = by('charger'), fountains = by('fountain'), meters = by('pmeter');
+  // Gemeentepunten die op de BGT-rijbaan/het fietspad vallen (OSM-wegbreedte te ruim geschat): naar de dichtstbijzijnde vrije plek of weg.
+  const roadSite = props.some((p) => p.kind === 'container' || p.kind === 'charger' || p.kind === 'pmeter') ? createSiteIndex(city) : null;
+  const offRoad = (list) => list.map((o) => { const q = clearAround(roadSite, o.x, o.z); return q && (q[0] !== o.x || q[1] !== o.z) ? { ...o, x: q[0], z: q[1] } : q && o; }).filter(Boolean);
+  const containers = offRoad(by('container')), chargers = offRoad(by('charger')), fountains = by('fountain'), meters = offRoad(by('pmeter'));
 
   // Bomen: opgeschoond (geen bomen op rijbaan/in gebouw/water, geen dubbelen), 6 soorten met elk TREE_VARIANTS vertakte
   // modellen (src/treeModels.js): drie BatchedMeshes (schors, blad, verre kroon) voor alle bomen samen.
