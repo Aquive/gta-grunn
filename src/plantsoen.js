@@ -241,7 +241,7 @@ export function buildPlantsoen(city) {
   globalThis.__plantsoen = stats;
   return {
     group, stats, collisionPolygons: extra.collisionPolygons, lightMaterial: extra.lightMaterial, lightOn: extra.lightOn,
-    step: extra.step, reset: extra.reset,
+    fall: extra.fall, // omrijdbare set (step/reset/tidy) voor main.js softSets
     update(dt, camera, hours = 12) { update(dt, camera); extra.update(dt, camera, hours); },
   };
 }
@@ -338,8 +338,7 @@ function buildRound2(city, group, stats) {
   stats.leven = life.stats;
   const [cx, cz] = plan?.center ?? VIJVER_HINT;
   return {
-    collisionPolygons: objects.collisionPolygons, lightMaterial: objects.lightMaterial, lightOn: objects.lightOn,
-    step: objects.step, reset: objects.reset,
+    collisionPolygons: objects.collisionPolygons, lightMaterial: objects.lightMaterial, lightOn: objects.lightOn, fall: objects.fall,
     update(dt, camera, hours) { objects.update(); life.update(dt, hours, camera, cx, cz); },
   };
 }

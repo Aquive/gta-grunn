@@ -5,14 +5,15 @@
  *
  * Draw calls: alles in één BatchedMesh `plantsoen-objecten` (één materiaal, vertexkleur + tekstatlas + aGlow voor
  * het avondlicht) + `plantsoen-lichtvlekken` (additieve lichtvlekken op de grond, alleen 's avonds) = +2.
- * Omrijdbaar (lib/breakable.js, poly.breakable): lantaarns, prullenbakken, tafels, terrassets, kramen, bars.
- * Vast (botsvlak): foodtrucks (auto's), spiegeltent, tenten, podium, kassa. Bogen en snoeren hebben geen botsvlak.
+ * Omrijdbaar (lib/breakable.js + lib/softHit.js `mass`): lantaarns, prullenbakken, tafels, terrassets, kramen, bars;
+ * de kassa geeft mee met een schok. Vast (botsvlak zonder massa): foodtrucks (auto's), spiegeltent, tenten, podium. Bogen en snoeren hebben geen botsvlak.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceY } from './lib/surface.js';
 import { createWaterLevel } from './lib/waterLevel.js';
 import { createFallGroup } from './lib/breakable.js';
+import { markSoft, MASS } from './lib/softHit.js';
 import { layerMaterial } from './layers.js';
 import { FESTIVAL_NAME, STALL_SIZE, sagAt } from './lib/festival.js';
 import { hash2 } from './lib/plantsoen.js';
@@ -404,9 +405,9 @@ export function buildParkObjects(city, { plan = null, lanterns = [], terrace = [
   const collisionPolygons = [];
   const level = createWaterLevel(city.quayDrop);
   const items = []; // {geo, x, y, z, rot, breakable?: poly}
-  const add = (geo, x, z, rot = 0, { y = null, poly = null, solid = null } = {}) => {
+  const add = (geo, x, z, rot = 0, { y = null, poly = null, solid = null, mass = 0 } = {}) => {
     items.push({ geo, x, z, rot, y: y ?? surfaceY(x, z), poly });
-    if (poly) collisionPolygons.push(poly);
+    if (poly) collisionPolygons.push(markSoft(poly, mass || MASS.paal)); // zacht: valt om, blokkeert geen voertuig (lib/softHit.js)
     if (solid) collisionPolygons.push(solid);
   };
   /** Laagste grond onder een voetafdruk (tenten op een flauwe helling zakken in plaats van te zweven). */
@@ -414,8 +415,8 @@ export function buildParkObjects(city, { plan = null, lanterns = [], terrace = [
 
   const shared = { lantern: lanternGeo(), bin: binGeo(), t2: tableGeo(2), t3: tableGeo(3), terrasP: terraceGeo(true), terras: terraceGeo(false) };
   for (const g of statics) add(part(g, null), 0, 0, 0, { y: 0 }); // vaste geometrie in wereldcoördinaten (vertexkleur blijft)
-  for (const l of lanterns) add(shared.lantern, l.x, l.z, l.rot, { poly: rect(l.x, l.z, 0.18, 0.18, 0) });
-  for (const t of terrace) add(t.parasol ? shared.terrasP : shared.terras, t.x, t.z, t.rot, { poly: rect(t.x, t.z, 0.8, 0.8, t.rot) });
+  for (const l of lanterns) add(shared.lantern, l.x, l.z, l.rot, { poly: rect(l.x, l.z, 0.18, 0.18, 0), mass: MASS.lantaarn });
+  for (const t of terrace) add(t.parasol ? shared.terrasP : shared.terras, t.x, t.z, t.rot, { poly: rect(t.x, t.z, 0.8, 0.8, t.rot), mass: MASS.terras });
 
   const glowSpots = []; // [x, y, z, r, kleur]
   const halos = []; // [x, y, z, grootte, kleur]: gloed om lampjes ('s avonds, naar de camera gedraaid)
@@ -428,7 +429,7 @@ export function buildParkObjects(city, { plan = null, lanterns = [], terrace = [
       const geo = s.kind === 'truck' ? truckGeo(s, atlas) : s.kind === 'bar' ? barGeo(s, atlas) : kraamGeo(s, atlas);
       const ring = rect(s.x, s.z, hw, hd, s.rot);
       if (s.kind === 'truck') add(geo, s.x, s.z, s.rot, { y: lowY(s.x, s.z, hw), solid: ring }); // auto: blijft staan
-      else add(geo, s.x, s.z, s.rot, { y: lowY(s.x, s.z, hw), poly: ring });
+      else add(geo, s.x, s.z, s.rot, { y: lowY(s.x, s.z, hw), poly: ring, mass: MASS.kraam });
       glowSpots.push([s.x + Math.sin(s.rot) * (hd + 1.4), surfaceY(s.x, s.z), s.z + Math.cos(s.rot) * (hd + 1.4), 3.6, '#ffc070']);
       for (const lx of [-hw * 0.6, 0, hw * 0.6]) halos.push([s.x + Math.cos(s.rot) * lx + Math.sin(s.rot) * (hd + 0.3), lowY(s.x, s.z, hw) + 2.35, s.z - Math.sin(s.rot) * lx + Math.cos(s.rot) * (hd + 0.3), 0.35, '#ffcf8a']);
     }
@@ -436,17 +437,18 @@ export function buildParkObjects(city, { plan = null, lanterns = [], terrace = [
     for (const b of plan.big) {
       const geo = b.kind === 'spiegeltent' ? spiegeltentGeo(b, atlas) : b.kind === 'tent' ? tentGeo(b, atlas) : b.kind === 'podium' ? podiumGeo(b, atlas) : kassaGeo(b, atlas);
       const y = lowY(b.x, b.z, b.r * 0.8) - 0.05;
-      const solid = b.kind === 'podium' ? rect(b.x, b.z, 4, 2.75, b.rot) : b.kind === 'kassa' ? rect(b.x, b.z, 1.5, 1.1, b.rot) : circle(b.x, b.z, b.r);
+      // tenten en podium staan vast (als een gebouw); de kassa is een houten keet: de auto gaat er met een schok doorheen
+      const solid = b.kind === 'podium' ? rect(b.x, b.z, 4, 2.75, b.rot) : b.kind === 'kassa' ? markSoft(rect(b.x, b.z, 1.5, 1.1, b.rot), MASS.kiosk, { shock: true }) : circle(b.x, b.z, b.r);
       add(geo, b.x, b.z, b.rot, { y, solid });
       const front = b.kind === 'kassa' ? 1.8 : b.kind === 'podium' ? 5 : b.r + 1.5;
       glowSpots.push([b.x + Math.sin(b.rot) * front, surfaceY(b.x, b.z), b.z + Math.cos(b.rot) * front, b.kind === 'podium' ? 7 : 4.5, b.kind === 'podium' ? '#d89aff' : '#ffc070']);
     }
     stats.tenten = plan.big.length;
     for (const t of plan.tables) {
-      add(t.n === 3 ? shared.t3 : shared.t2, t.x, t.z, t.rot, { y: lowY(t.x, t.z, 2.5), poly: rect(t.x, t.z, 2.9, t.n * 1.2, t.rot) });
+      add(t.n === 3 ? shared.t3 : shared.t2, t.x, t.z, t.rot, { y: lowY(t.x, t.z, 2.5), poly: rect(t.x, t.z, 2.9, t.n * 1.2, t.rot), mass: MASS.bank });
     }
     stats.tafels = plan.tables.length;
-    for (const b of plan.bins) add(shared.bin, b.x, b.z, 0, { poly: rect(b.x, b.z, 0.3, 0.3, 0) });
+    for (const b of plan.bins) add(shared.bin, b.x, b.z, 0, { poly: rect(b.x, b.z, 0.3, 0.3, 0), mass: MASS.prullenbak });
     stats.bakken = plan.bins.length;
     // snoeren tussen bomen: één geometrie (statisch)
     const parts = plan.strings.map((l) => stringGeo(l, surfaceY(l.a[0], l.a[1]) + l.h, surfaceY(l.b[0], l.b[1]) + l.h + 0.2 * (hash2(l.b[0], l.b[1], 3) - 0.5), halos));
@@ -464,7 +466,7 @@ export function buildParkObjects(city, { plan = null, lanterns = [], terrace = [
     }
     for (const a of arches) add(archGeo(a.w, atlas), a.x, a.z, a.rot, { y: lowY(a.x, a.z, a.w / 2) });
   }
-  if (!items.length) return { group, collisionPolygons, lightMaterial: null, step() {}, reset() {}, update() {}, stats };
+  if (!items.length) return { group, collisionPolygons, lightMaterial: null, fall: null, step() {}, reset() {}, update() {}, stats };
 
   // --- één BatchedMesh ---
   const geos = [...new Set(items.map((i) => i.geo))];
@@ -531,5 +533,5 @@ gl_Position = projectionMatrix * mvPosition;`);
     glowMat.opacity = 0.5 * k;
     glowMesh.visible = k > 0.02;
   }
-  return { group, collisionPolygons, lightMaterial: mat, lightOn: LIGHT_ON, step: (dt) => fall.step(dt), reset: () => fall.reset(), update, stats };
+  return { group, collisionPolygons, lightMaterial: mat, lightOn: LIGHT_ON, fall, step: (dt) => fall.step(dt), reset: () => fall.reset(), update, stats };
 }

@@ -89,7 +89,7 @@ export function frontAt(index, { x, z, nx, nz, half, y0, y1 }, tol = 0.06) {
  * uitsteeksel) of null als overal geblokkeerd.
  * `base` = {x,z,nx,nz,tx,tz}: midden van de footprint-zijde.
  */
-export function liftSign(index, base, { w, y0, y1, edgeLen, alongPref = 0, blade = false }) {
+export function liftSign(index, base, { w, y0, y1, edgeLen, alongPref = 0, blade = false, maxFront = MAX_FRONT }) {
   for (const k of blade ? [1] : SHRINK) {
     const wk = w * k;
     if (k < 1 && wk < MIN_SHRUNK_W) break;
@@ -103,7 +103,7 @@ export function liftSign(index, base, { w, y0, y1, edgeLen, alongPref = 0, blade
       if (tried.has(along)) continue;
       tried.add(along);
       const front = frontAt(index, { x: base.x + base.tx * along, z: base.z + base.tz * along, nx: base.nx, nz: base.nz, half, y0, y1 });
-      if (front <= MAX_FRONT) return { along, lift: front, front, w: wk };
+      if (front <= maxFront) return { along, lift: front, front, w: wk };
     }
   }
   return null;
