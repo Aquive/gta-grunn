@@ -45,6 +45,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Bewegen (lv-bewegen): `riderPose` (harnas/board) werkt alleen met het Kenney-skelet; de standaardfiguur (survivor.glb) heeft andere botten (armupL/handL/ikhandL, legupL…), daar werkt alleen de arm-IK voor de tokkelbaan (`hang`). Paraglider-harnas en longboard-stand voor survivor nog doen; ook kijken of de tokkelbaantoren/-palen een botsvlak moeten krijgen (spawn `?x=-616.3&z=-645&h=1.2`, E).
+- [ ] Klimmen over lage muurtjes/hekken: leuven.site heeft hiervoor geen logica (`traversal.ts` is hun looproutegrid); botsingspolygonen hebben geen hoogte. Nodig: hoogte per muurtje/hek (BGT/OSM `barrier`), dan sprong + klimstap in `src/bewegen.js`.
 - [ ] Zelf varen: speler-figuur staat vóór de console, half buiten de boot (camera-/zitoffset in `src/boten.js`); spawn `?x=-177.8&z=836.8&h=0`, E bij steiger.
 - [ ] Grasstrook vóór het Stadhuis waar op foto's bestrating ligt.
 - [ ] Reclamemix (`lib/adMix.js`, `lib/adAreas.js`, `__ads.stats()`; Herestraat `?x=20&z=150&h=0&debug=1`, Folkingestraat `?x=-125&z=400&h=0`, Poelestraat `?x=230&z=118&h=1.6`): 10 lantaarnmerken, PTT 17%; Fiets Vermist maar 6× op lantaarns (gewicht gedeeld over 3 flyers → gewicht 2?); `shop`-webp's op kwaliteit 0,3 (zacht van dichtbij) om `public/ads/` op 4,2 MB te houden; PTT-gewicht 1,8 geldt ook voor abri/billboard/zuil; spandoek-verdeler alleen met unit-tests gezien; niet in beeld beoordeeld.
@@ -111,6 +113,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Hoendiep: waterspiegeling langs het Hoendiep kost 166 van 430 draw calls bij de Van Heemskerckstraat (`?x=-1180&z=714&h=1.2`); reflectie goedkoper/LOD.
+- [ ] Hoendiep/Paterswoldseweg-noord: 19 panden zonder gebruiksdoel, 13 zonder dakkleur (z > 845).
+- [ ] Zelf fietsen: rijder staat rechtop (geen zit-/trap-pose), voorwiel/vork/pedalen draaien niet; valcamera = gewone camera (`src/rideBike.js`, `?x=-297&z=305&h=3`).
+- [ ] Geluid: regenruis niet gedempt onder een dak; geen rolgeluid voor longboard/fiets.
+- [ ] [G] Parkeervakken-ophaalscript: contactgegevens in de clientnaam; besluit gebruiker (generieke naam of laten staan).
 - Mensen (Leuven-figuren, wt/mensen): Groningse kleding-variatie (studenten, regenjassen, fietstassen) en regenkleding-hook (met `lv-regen`) nog niet uitgewerkt; voetgangerbudget is nu prioriteitsgebaseerd (festival = -1), eventueel eigen afstandsbudget.
 - [ ] Baksteen leest in de spelzon roze (A-kerk-rapport): belichting/kleurgrading baksteen nakijken (lucht + AgX).
 - [ ] Martinitoren: steen bij tegenlicht lichter/egaler dan op foto's; AHN-bron in credits/README noemt alleen kades.

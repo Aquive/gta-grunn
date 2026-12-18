@@ -1,19 +1,23 @@
 import { mapGamepad, strongest } from './lib/gamepad.js';
+import { gamepad as createPad } from './lib/gamepadEdges.js'; // leuven.site gamepad.ts: knoprandjes + stickherschaling
+import { detectLayout } from './lib/keyboardLayout.js';
 
 export function createInput(target = window) {
   const down = new Set();
-  let race = false, share = false, interact = false, gpRespawn = false, gpPause = false;
+  let race = false, share = false, interact = false;
+  const pad = createPad(), layout = detectLayout();
   const sources = []; // extra invoerbronnen (touch): () => {steer, throttle, handbrake}
   let respawn = false, skip = false, mute = false, changelog = false, dayCycle = false, map = false, photo = false, menu = false, highscores = false, help = false;
-  let weather = false, unstuck = false, verken = false, board = false;
+  let weather = false, unstuck = false, verken = false, board = false, bell = false;
   target.addEventListener('keydown', (e) => {
     down.add(e.code);
     if (e.code === 'KeyJ' && !e.repeat) weather = true;
     if (e.code === 'KeyR') respawn = true;
     if (e.code === 'KeyU' && !e.repeat) unstuck = true; // was V; V = Verken-menu
     if (e.code === 'KeyV' && !e.repeat) verken = true;
+    if (e.code === 'KeyX' && !e.repeat) bell = true; // fietsbel (src/rideBike.js)
     if (e.code === 'KeyN') skip = true;
-    if (e.code === 'KeyM' && !e.repeat) mute = true;
+    if ((e.code === 'KeyM' || (layout.azerty && e.code === 'Semicolon')) && !e.repeat) mute = true; // AZERTY: M staat op Semicolon
     if (e.code === 'KeyT' && !e.repeat) dayCycle = true;
     if (e.code === 'KeyC' && !e.repeat) changelog = true;
     if (e.code === 'KeyK' && !e.repeat) map = true;
@@ -36,19 +40,27 @@ export function createInput(target = window) {
       let steer = (any('KeyD', 'ArrowRight') ? 1 : 0) - (any('KeyA', 'ArrowLeft') ? 1 : 0);
       let handbrake = any('Space');
       const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : [];
-      for (const pad of pads) {
-        if (!pad) continue;
-        const g = mapGamepad(pad.axes, pad.buttons);
+      for (const p of pads) {
+        if (!p) continue;
+        const g = mapGamepad(p.axes, p.buttons);
         throttle = strongest(throttle, g.throttle); steer = strongest(steer, g.steer); handbrake = handbrake || g.handbrake;
-        if (g.respawn && !gpRespawn) respawn = true;
-        if (g.pause && !gpPause) menu = true;
-        gpRespawn = g.respawn; gpPause = g.pause;
+      }
+      const e = pad.poll(); // knoprandjes: A = E, B = F, Y = R, Start = Esc, Select = K; linkerstick vooruit/achteruit; LB = Shift
+      let padRun = false;
+      if (e) {
+        throttle = strongest(throttle, e.forward);
+        if (e.interact) interact = true;
+        if (e.secondary) board = true;
+        if (e.camera) respawn = true;
+        if (e.menu) menu = true;
+        if (e.map) map = true;
+        padRun = e.sprint;
       }
       for (const src of sources) {
         const t = src();
-        throttle = strongest(throttle, t.throttle); steer = strongest(steer, t.steer); handbrake = handbrake || !!t.handbrake;
+        throttle = strongest(throttle, t.throttle); steer = strongest(steer, t.steer); handbrake = handbrake || !!t.handbrake; padRun = padRun || !!t.run;
       }
-      return { throttle, steer, handbrake, run: any('ShiftLeft', 'ShiftRight') };
+      return { throttle, steer, handbrake, run: padRun || any('ShiftLeft', 'ShiftRight') };
     },
     consumeWeather() { const r = weather; weather = false; return r; },
     addSource(fn) { sources.push(fn); },
@@ -67,6 +79,7 @@ export function createInput(target = window) {
     consumeBoard() { const r = board; board = false; return r; },
     consumeVerken() { const r = verken; verken = false; return r; },
     consumeUnstuck() { const r = unstuck; unstuck = false; return r; },
+    consumeBell() { const r = bell; bell = false; return r; },
     consumeRespawn() { const r = respawn; respawn = false; return r; },
   };
 }

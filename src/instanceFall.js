@@ -11,7 +11,7 @@ const _m = new THREE.Matrix4(), _f = new THREE.Matrix4(), _r = new THREE.Matrix4
 const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 
 /** Matrix zonder de lift-filters van `mesh` (terrain.js liftInstances / cellCull). */
-function unfilter(mesh, m) {
+export function unfilter(mesh, m) {
   const fl = mesh.userData?.matrixFilters;
   if (!fl?.length) return m;
   _f.copy(m);

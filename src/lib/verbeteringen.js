@@ -13,6 +13,31 @@ export const VERBETERINGEN = [
     walk: [-22.5, 84.1, 0], view: { pos: [-22.5, 1.7, 84.1], look: [-16.8, 6, 96.9], fov: 60 },
   },
   {
+    id: 'bezorgers', title: 'Bezorgbusjes en fietskoeriers', date: '2026-12-18',
+    text: 'Tussen het verkeer rijden bezorgbusjes in bedrijfskleuren en fietskoeriers met een grote tas; ze stoppen even aan de stoeprand bij een winkel.',
+    walk: [70, 80, 0.65],
+  },
+  {
+    id: 'bewegen', title: 'Springen, tokkelbaan, gamepad en AZERTY', date: '2026-12-18',
+    text: 'Spring met Spatie (ook op het longboard). In de speeltuin van het Noorderplantsoen staat een tokkelbaan: klim via de ladder met E en zoef naar de overkant. Gamepad werkt nu ook te voet, touch heeft een betere stick met rennen, en bij een AZERTY-toetsenbord zie je ZQSD in de hulp (H).',
+    walk: [-616.3, -645, 1.2],
+  },
+  {
+    id: 'navigatie', title: 'Gouden route, wandelroutes en deel-link', date: '2026-12-18',
+    text: 'In het Verken-menu (V) kies je Route (of Ctrl+Enter) en een gouden lijn leidt je te voet naar de plek, met afstand en "Linksaf over 27 m" onderin en op de kaart; X stopt. Tabblad Wandelroutes loopt langs meerdere plekken. L kopieert een link naar je plek (ook te voet, met tijd); je laatste plek wordt onthouden. Eerste keer: korte looptips.',
+    walk: [70, 70, 0.65],
+  },
+  {
+    id: 'ov', title: 'Meerijden met de bus en reizigers op het perron', date: '2026-12-18',
+    text: 'Loop naar een stilstaande stadsbus bij een halte en druk E om in te stappen: je zit rechts voorin, kijkt rond met A en D en krijgt de halteomroep met de echte haltenamen. Bij een halte stap je met E weer uit; \'s nachts rijdt de nachtbus. Bij het Hoofdstation stappen reizigers uit en in.',
+    walk: [210.9, 695.9, 0],
+  },
+  {
+    id: 'fietsen', title: 'Zelf fietsen', date: '2026-12-18',
+    text: 'Pak een fiets uit het rek (E), trap met W, stuur met A en D, bel met X, stap af met E. Rij je te hard ergens tegenaan, dan val je.',
+    walk: [-296.5, 303.6, 3.1],
+  },
+  {
     id: 'geluid', title: 'Voetstappen, verkeer en water te horen', date: '2026-12-18',
     text: 'Je voetstappen klinken anders op tegels, klinkers, asfalt, gras en paadjes; passerende voetgangers, auto’s, bussen en fietsen zijn hoorbaar, bij de grachten klinkt water en bij regen ruist de stad. In het menu (Esc) staan volumeknoppen voor Effecten en Omgeving; M dempt alles.',
     walk: [70, 80, 0.65],

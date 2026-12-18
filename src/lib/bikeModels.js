@@ -103,20 +103,23 @@ const lvBox = (x, y, z, w, h, d, roll = 0) => new THREE.BoxGeometry(w, h, d).rot
  */
 function bikeParts() {
   const P = BIKE_PARTS, out = [];
-  const add = (part, geo, color = '#ffffff', paint = 1) => out.push({ geo, color, paint, part: P[part] });
+  let wheel = null; // 'rear' | 'front' tijdens het bouwen van een wiel (tyre/velg/spaken/naaf, niet het spatbord): voor bikeRideGeometries
+  const add = (part, geo, color = '#ffffff', paint = 1) => out.push({ geo, color, paint, part: P[part], wheel });
   const lv = (part, geo, color = '#ffffff', paint = 1) => add(part, geo.rotateY(Math.PI / 2), color, paint);
   const tube = (part, a, b, r = 0.018, color = null) => lv(part, lvRod([...a, 0], [...b, 0], r), color ?? '#ffffff', color ? 0 : 1);
   const rear = [-0.517, 0.337], front = [0.517, 0.337], saddle = [-0.18, 0.804], axle = [-0.069, 0.284], neck = [0.323, 0.799];
   // wielen: band, velg, spatbord (stuk ring), 12 spaken, naaf; voorwiel hoort bij 'fork' (bakfiets heeft een eigen voorwiel)
   for (const [[cx, y], part] of [[rear, 'base'], [front, 'fork']]) {
+    wheel = part === 'base' ? 'rear' : 'front';
     lv(part, lvRing(cx, y, 0, 0.317, 0.024, 0, Math.PI * 2, 14), LV.tyre, 0);
     lv(part, lvRing(cx, y, 0, 0.291, 0.009, 0, Math.PI * 2, 12), LV.steel, 0);
-    lv(part, lvRing(cx, y, 0, 0.359, 0.012, 0.213 * Math.PI, 0.889 * Math.PI, 6));        // spatbord (lak)
     for (let k = 0; k < 12; k++) {
       const a = (k * Math.PI) / 6;
       lv(part, lvRod([cx, y, 0], [cx + 0.289 * Math.cos(a), y + 0.289 * Math.sin(a), 0], 0.0047, 3), LV.zinc, 0);
     }
     lv(part, lvRod([cx, y, -0.043], [cx, y, 0.043], 0.033, 6), LV.steel, 0);
+    wheel = null;
+    lv(part, lvRing(cx, y, 0, 0.359, 0.012, 0.213 * Math.PI, 0.889 * Math.PI, 6));        // spatbord (lak)
   }
   // frame (lak): achterdriehoek, onderbuis, voorvork + balhoofd; bovenbuis heren ('top') of laag instappen ('low')
   for (const [a, b] of [[rear, axle], [axle, saddle], [saddle, rear], [axle, [0.38, 0.677]]]) tube('base', a, b);
@@ -183,6 +186,20 @@ function bikeParts() {
 export function bikeFrameGeometry({ parts = null } = {}) {
   const ids = parts ? new Set(parts.map((p) => BIKE_PARTS[p])) : null;
   return mergeGeometries(bikeParts().filter((p) => !ids || ids.has(p.part)).map((p) => finish(p.geo, p.color, p.paint, p.part)));
+}
+
+/**
+ * De fiets voor de speler (src/rideBike.js): `frame` zonder de twee wielen en één `wheel` (band, velg, spaken, naaf; middelpunt
+ * op de oorsprong, as = x) om twee keer te draaien. Zelfde onderdeelnummers/vertexkleuren als bikeFrameGeometry. Het voorwiel
+ * staat op z = -0,517 (voor), het achterwiel op z = +0,517, beide op hoogte 0,337.
+ */
+export const BIKE_WHEEL = { y: 0.337, z: 0.517, radius: 0.341 };
+export function bikeRideGeometries() {
+  const all = bikeParts();
+  const frame = mergeGeometries(all.filter((p) => !p.wheel).map((p) => finish(p.geo, p.color, p.paint, p.part)));
+  const wheel = mergeGeometries(all.filter((p) => p.wheel === 'rear').map((p) => finish(p.geo, p.color, p.paint, BIKE_PARTS.base)));
+  wheel.translate(0, -BIKE_WHEEL.y, -BIKE_WHEEL.z);
+  return { frame, wheel };
 }
 
 /** Verre fiets (> LOD-afstand): frame als drie balkjes + twee zeskante wielringen; bak, nietje en etagerek grof. */
