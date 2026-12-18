@@ -1,5 +1,7 @@
 import { visibleGroups, URL_PARAMS } from './lib/controls.js';
 import { t } from './strings.js';
+import { relabel } from './lib/keyboardLayout.js';
+import { detectLayout } from './lib/keyboardLayout.js';
 
 /** Vult een tabel met alle besturingsgroepen (kopregels + toets/uitleg) en optioneel de URL-parameters. */
 export function fillControls(table, { dev = false, urls = true } = {}) {
@@ -9,7 +11,7 @@ export function fillControls(table, { dev = false, urls = true } = {}) {
     head(t(`ctl.group.${g.id}`));
     for (const it of g.items) {
       const tr = table.insertRow();
-      const kc = tr.insertCell(); kc.className = 'k'; kc.textContent = it.keys;
+      const kc = tr.insertCell(); kc.className = 'k'; kc.textContent = relabel(it.keys, detectLayout().azerty); // AZERTY: ZQSD
       tr.insertCell().textContent = t(it.text);
     }
   }
