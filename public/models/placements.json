@@ -127,56 +127,6 @@
    ]
   },
   {
-   "naam": "gm-smoke",
-   "glb": "gm-smoke.glb",
-   "bron": "docs/panden/gm-smoke.md",
-   "bag": [
-    "0014100010924962"
-   ],
-   "delen": [
-    {
-     "knoop": "smoke-s",
-     "bag": "0014100010924962",
-     "anker": [
-      51.03794733192202,
-      29.913841995766063
-     ],
-     "richting": 161.57,
-     "breedte": 6.325
-    },
-    {
-     "knoop": "smoke-w",
-     "bag": "0014100010924962",
-     "anker": [
-      46.13754247397561,
-      26.14187248309419
-     ],
-     "richting": 249.58,
-     "breedte": 10.03
-    },
-    {
-     "knoop": "smoke-z2",
-     "bag": "0014100010924962",
-     "anker": [
-      42.442719439311034,
-      22.312138528191475
-     ],
-     "richting": 159.15,
-     "breedte": 4.494
-    },
-    {
-     "knoop": "smoke-w2",
-     "bag": "0014100010924962",
-     "anker": [
-      36.83731495286271,
-      13.891256274088516
-     ],
-     "richting": 249.89,
-     "breedte": 19.488
-    }
-   ]
-  },
-  {
    "naam": "gm-west",
    "glb": "gm-west.glb",
    "bron": "docs/panden/gm-west.md",
@@ -391,6 +341,26 @@
    ]
   },
   {
+   "naam": "korenbeurs",
+   "glb": "korenbeurs.glb",
+   "bron": "docs/panden/korenbeurs.md",
+   "bag": [
+    "101"
+   ],
+   "delen": [
+    {
+     "knoop": "korenbeurs",
+     "bag": "101",
+     "anker": [
+      -181.51106948818114,
+      285.167551633072
+     ],
+     "richting": 65.5,
+     "breedte": 26.2
+    }
+   ]
+  },
+  {
    "naam": "stadhuis",
    "glb": "stadhuis.glb",
    "bron": "docs/panden/stadhuis.md",
@@ -467,6 +437,56 @@
        ]
       ]
      ]
+    }
+   ]
+  },
+  {
+   "naam": "gm-smoke",
+   "glb": "gm-smoke.glb",
+   "bron": "docs/panden/gm-smoke.md",
+   "bag": [
+    "0014100010924962"
+   ],
+   "delen": [
+    {
+     "knoop": "smoke-s",
+     "bag": "0014100010924962",
+     "anker": [
+      51.03794733192202,
+      29.913841995766063
+     ],
+     "richting": 161.57,
+     "breedte": 6.325
+    },
+    {
+     "knoop": "smoke-w",
+     "bag": "0014100010924962",
+     "anker": [
+      46.13754247397561,
+      26.14187248309419
+     ],
+     "richting": 249.58,
+     "breedte": 10.03
+    },
+    {
+     "knoop": "smoke-z2",
+     "bag": "0014100010924962",
+     "anker": [
+      42.442719439311034,
+      22.312138528191475
+     ],
+     "richting": 159.15,
+     "breedte": 4.494
+    },
+    {
+     "knoop": "smoke-w2",
+     "bag": "0014100010924962",
+     "anker": [
+      36.83731495286271,
+      13.891256274088516
+     ],
+     "richting": 249.89,
+     "breedte": 19.488
     }
    ]
   },
