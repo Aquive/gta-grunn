@@ -8,7 +8,6 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [G] Grote Markt verder met het Leuven-proces: `gm-nazorg` (GM46a leien, GM49 dak, stucvlekken, kiosken), `korenbeurs` (Korenbeurs + buren Vismarkt). Geland: rondom (noord, oost, zuid, Stadhuis, Goudkantoor); niet gebakken: GM41/43/44 (geen foto's).
 - [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
 
 
@@ -80,6 +79,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] [G?] Vervolg Leuven-proces: Vismarkt-buren van de Korenbeurs (BAG-kandidaten in `fix-korenbeurs-report.md`), daarna Vismarkt rondom. Hooguit 2–3 agents tegelijk.
+- [ ] Kiosk/toiletopgang GM (0014100010946489): geen foto gevonden, hekwerk geschat; krantenkiosk-glas oogt donker. AO-normaal is globaal gewijzigd (`src/post.js`, ±3 px raster): elders nakijken.
 - [ ] Oostwand (Merckt, blok 2020) en zijgevels Smoke-blok grotendeels geschat (geen foto's van de marktgevel); generator-schil oranje op oost/noord van Smoke → placements `wandKleur` toevoegen; verify-poses Mapillary (SfM) vaak scheef → handmatige poses/Commons-foto's; `gevel()` schuift korte gevel bij concave footprint 9 m uit (helper in gm-smoke.mjs, nog niet in kit).
 - [ ] Gebakken Stadhuis 1,98 MB en Goudkantoor 1,73 MB GLB (32k/27k driehoeken): kwantiseren/indexeren (ook Drie Gezusters 2,86 MB); Goudkantoor-ornamenten nog grof; botsing bordes in spel niet getest.
 - [ ] Gebakken panden (pandmat): muren op 15–30 m ogen vlakker sinds de moiréfilter; verlichte ramen 's nachts vrij egaal oranje.
