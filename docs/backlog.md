@@ -45,6 +45,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Zelf varen: speler-figuur staat vóór de console, half buiten de boot (camera-/zitoffset in `src/boten.js`); spawn `?x=-177.8&z=836.8&h=0`, E bij steiger.
 - [ ] Grasstrook vóór het Stadhuis waar op foto's bestrating ligt.
 - [ ] Reclamemix (`lib/adMix.js`, `lib/adAreas.js`, `__ads.stats()`; Herestraat `?x=20&z=150&h=0&debug=1`, Folkingestraat `?x=-125&z=400&h=0`, Poelestraat `?x=230&z=118&h=1.6`): 10 lantaarnmerken, PTT 17%; Fiets Vermist maar 6× op lantaarns (gewicht gedeeld over 3 flyers → gewicht 2?); `shop`-webp's op kwaliteit 0,3 (zacht van dichtbij) om `public/ads/` op 4,2 MB te houden; PTT-gewicht 1,8 geldt ook voor abri/billboard/zuil; spandoek-verdeler alleen met unit-tests gezien; niet in beeld beoordeeld.
 - [ ] Omrijden (`lib/roadsideSite.js`, `poly.onBreak`/`dispatchBreak`): val niet in beeld gezien (`?x=379.3&z=-201.2&h=0` NDW-bord, `?x=-187.4&z=30.8&h=0` bak); auto houdt 85% snelheid en kan over een liggende paal rijden; 7 bakken op voetpad bewust laten staan; haltepalen niet op rijbaan getoetst (GTFS komt pas in het spel); banken nog niet op BGT-rijbaan getoetst.
@@ -110,6 +111,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- Mensen (Leuven-figuren, wt/mensen): Groningse kleding-variatie (studenten, regenjassen, fietstassen) en regenkleding-hook (met `lv-regen`) nog niet uitgewerkt; voetgangerbudget is nu prioriteitsgebaseerd (festival = -1), eventueel eigen afstandsbudget.
 - [ ] Baksteen leest in de spelzon roze (A-kerk-rapport): belichting/kleurgrading baksteen nakijken (lucht + AgX).
 - [ ] Martinitoren: steen bij tegenlicht lichter/egaler dan op foto's; AHN-bron in credits/README noemt alleen kades.
 - [ ] Vismarkt 52–56: bankdak lager dan foto, raamritme De Beurs/52-voorbouw geschat, schrijnwerk zwaar (12,7k driehoeken); De Beurs alleen noord/oost gebakken.

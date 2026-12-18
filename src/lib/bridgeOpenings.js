@@ -112,6 +112,17 @@ export function phaseAt(e, total) {
   return { phase, leaf, barrier, lights, hold: lights, leafOut: e >= warn && e < tClear, blocked: barrier > 0.3 };
 }
 
+/**
+ * Hoeveel echte seconden blijft het val nog (vrijwel) helemaal open, gemeten op e na de start? 0 als het val niet open
+ * ligt. Rondvaartboten varen alleen onder een open brug door als er nog genoeg tijd is (src/lib/boatFleet.js).
+ */
+export function openLeft(e, total) {
+  const { warn, raise, lower, clear } = PHASE_S;
+  total = Math.max(total, warn + raise + lower + clear + 5);
+  if (!(e >= warn + raise * 0.9 && e < total)) return 0;
+  return Math.max(0, total - clear - lower - e);
+}
+
 /** Het val wacht op het moment HOLD_E (knipperen, slagbomen nog omhoog) tot de brug leeg is, hooguit CLEAR_MAX s. */
 export const HOLD_E = 3, CLEAR_MAX = 20;
 
