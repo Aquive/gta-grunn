@@ -11,6 +11,7 @@ Herkenbare panden bouwen we niet met de generator, maar met de hand als script d
 Wij doen hetzelfde in JS, zonder Blender. De kit is puur en getest.
 
 Pilot: **De Drie Gezusters, Grote Markt 36–39** (`docs/panden/drie-gezusters.md`).
+Oostwand: **Mutua Fides, blok 2020 en Merckt** (`docs/panden/gm-oostwand.md`, `scripts/bake/gm-oostwand.mjs`).
 Daarna: **Grote Markt 35 (Grand Theatre) en 34a (hoek)** (`docs/panden/gm-west.md`, `scripts/bake/gm-west.mjs`).
 
 ## Onderdelen
