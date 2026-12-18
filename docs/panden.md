@@ -23,6 +23,8 @@ Ook: **Korenbeurs** (`docs/panden/korenbeurs.md`, `scripts/bake/korenbeurs.mjs`;
 
 Ook: **Vismarkt 52, 54 (bank), 56 (Pronk) en De Beurs** (`docs/panden/vismarkt-52-56.md`, `scripts/bake/vismarkt-52-56.mjs`; zes gevelknopen, bank met eigen schilddak, ~30k driehoeken, 2,1 MB).
 
+Ook: **Vismarkt 42/44, 46, 48 en 50** (`docs/panden/vismarkt-42-50.md`, `scripts/bake/vismarkt-42-50.mjs`; vier voorgevels, ~5k driehoeken, 385 kB).
+
 ## Onderdelen
 
 | Wat | Waar |
