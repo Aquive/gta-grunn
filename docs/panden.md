@@ -26,6 +26,7 @@ Daarna: **Grote Markt 35 (Grand Theatre) en 34a (hoek)** (`docs/panden/gm-west.m
 | Loader | `src/panden.js` + `src/lib/panden.js`. Alle panden samen = 3 meshes (`steen`, `glas`, `neon`), dus +3 draw calls. Statische schaduw (geen `addDynamic`). Hoogte via `footprintY`, 0,4 m vóór de gevel. Baksteen en dak krijgen een procedureel voeg- of leipatroon in de shader (box-gefilterde voegen, onder ~4 px per steen de gemiddelde kleur: geen moiré). Glas krijgt een kamer/etalage/gang achter elke ruit (`fsRoom`/`fsShop`); de ruiten (`glassPanes`, `src/lib/panden.js`) worden bij het laden uit de samenhangende glasdriehoeken afgeleid, het GLB blijft gelijk. 's Nachts brandt een deel via `windowGate` |
 | Generator wijkt | `markPanden` zet `b.pand3d` / `poi.pand3d`, waardoor gevel-details, winkelborden, graffiti, billboards, raamposters en vlaggen deze panden overslaan. `HERO_PANDEN` (`src/lib/facade3d.js`) houdt de generieke 3D-gevel weg; een test eist dat elk HERO-pand een model heeft |
 | Vergelijken | `scripts/verify-pand.mjs <pand>` → `.cache/panden/<pand>/vergelijk-<n>.png` (foto \| spel \| 50%-overlay) |
+| Schil onder het model | `fitShells` (`src/lib/panden.js`, vóór `buildWorld`): de BAG-schil (muren, binnenmuren, dak) van elk gemarkeerd pand gaat per hoekpunt omlaag tot onder een schuin vlak per gevel: op de gevellijn de bovenkant van de gevelplaat (`modelProfile`: hoogste punt met z ≥ −0,5), naar achteren `SCHIL_HELLING` (0,25 m/m). Heeft het model een dakvlak van ≥ 2 m diep, dan tot de achterkant van dat dak de helling van het modeldak en daarachter weer 0,25 vanaf de top. Het laagste vlak telt; de schil blijft dicht (gedeelde hoekpunten) en geen driehoek komt boven een vlak. Het schildak krijgt de gemiddelde kleur van materiaal `dak` (eigen knopen, anders het hele model). Overschrijven in placements (additief): per deel `schil: { hoogte, helling }` of `schil: false`, per pand `dakKleur: '#rrggbb'`. Vergelijken: `?schil=0` |
 | Uit | `?panden=0` |
 | Camerapose | `?campos=x,h,z&look=x,h,z&up=&fov=` (h = hoogte boven `surfaceY`; speler verborgen) |
 
@@ -95,7 +96,9 @@ Schatting voor een volgend pand van gemiddelde rijkdom: **≈ 1 uur** (referenti
   `emissive`. Bij een compileerfout verdwijnt de mesh zonder melding in beeld: zoek in de console naar
   `VALIDATE_STATUS false`.
 - **De BAG-schil prikt door het model:** de schilgevel ligt niet overal op de rechte gevellijn. Daarom schuift het
-  model minstens 12 cm naar buiten.
+  model minstens 12 cm naar buiten. Boven het model zorgt `fitShells` ervoor dat de schil eronder blijft; maak dus
+  geen extra dakvlakken in het model alleen om de schil af te dekken (zo'n vlak zonder zijwangen staat na het
+  verlagen los in beeld, zie GM46a).
 - **TrueType-glyphs** lopen met de klok mee: `toShapes(false)`.
 - **Getrapte BAG-gevels:** gebruik nooit de eerste footprint-edge, altijd `gevel()`.
 - **Fotoverhouding:** `verify-pand` schaalt elke foto naar 4:3. Vierkante of staande foto's eerst met grijze zijbanden op 4:3 brengen (`magick f.jpg -resize x1800 -background '#808080' -gravity center -extent 2400x1800 f-43.jpg`). Architectuurfoto's zijn vaak perspectiefgecorrigeerd: gebruik dan een verre, smalle camera (`fov` 30–45) en een hogere camerahoogte, anders klopt de verticale verdeling niet.
