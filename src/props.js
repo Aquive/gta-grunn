@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createBreakables } from './lib/breakable.js';
+import { createBreakables, createFallGroup } from './lib/breakable.js';
+import { createInstanceFall, createInstanceWobble } from './instanceFall.js';
+import { MASS, markSoft } from './lib/softHit.js';
 import { placeAbris, abriRing, busStopProps } from './lib/abriPlacement.js';
 import { withoutAbriProps } from './lib/propKeepouts.js';
 import { treeKeepouts } from './lib/treeKeepouts.js';
@@ -15,6 +17,8 @@ import { LAMP_GEOMETRIES, LAMP_FAR_GEOMETRIES, wallLampGeometry, spanLampGeometr
 import { stopId } from './lib/abriPosters.js';
 import { boardLayout } from './lib/stopBoard.js';
 import { ABRI_FOOTPRINT, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, abriSignQuads, createPosterAtlas } from './abri.js';
+
+const SMALL_TREE = 7; // m: lagere bomen knakken bij een aanrijding, hogere laten de auto er met een schok door
 
 const BIKE_COLOURS = ['#1a1a1a', '#2a4f9c', '#b02a2a', '#2f7d3a', '#ececec', '#8a8f94'];
 const MAX_BIKES_PER_RACK = 30;
@@ -115,6 +119,7 @@ export function buildProps(city, { skipRail = null } = {}) {
   const group = new THREE.Group();
   group.name = 'props';
   const collisionPolygons = [];
+  const falls = []; // omrijdbare sets (instanceFall.js / lib/breakable.js): step(dt)/reset()
   const props = city.props ?? [];
   const by = (kind) => props.filter((p) => p.kind === kind);
   const trees = snapTreesToPits(by('tree'), city.ground), bikes = by('bikes'), lamps = withoutAbriProps(by('lamp'), city), stops = busStopProps(city);
@@ -138,15 +143,30 @@ export function buildProps(city, { skipRail = null } = {}) {
   let treeControl = null;
   if (keptTrees.length) {
     const gap = nearestSpacing(keptTrees);
+    const treePolys = [];
     const items = keptTrees.map((t, i) => {
       const v = treeVariant(t, gap[i]);
-      collisionPolygons.push([[t.x - 0.4, t.z - 0.4], [t.x + 0.4, t.z - 0.4], [t.x + 0.4, t.z + 0.4], [t.x - 0.4, t.z + 0.4], [t.x - 0.4, t.z - 0.4]]);
+      treePolys.push([[t.x - 0.4, t.z - 0.4], [t.x + 0.4, t.z - 0.4], [t.x + 0.4, t.z + 0.4], [t.x - 0.4, t.z + 0.4], [t.x - 0.4, t.z - 0.4]]);
       return { x: t.x, z: t.z, ...v };
     });
     for (const name of TREE_TYPE_NAMES) treeStats.types[name] = items.filter((t) => t.type === name).length;
     treeControl = buildTreeBatches(items);
     treeStats.models = treeControl.stats;
     group.add(...treeControl.meshes);
+    // Omrijden (lib/softHit.js): jonge/kleine bomen (< SMALL_TREE m) knakken en vallen om; grote bomen blijven staan,
+    // de auto gaat erdoorheen met een schok (flink afremmen, camera schudt) en de boom zwiept na.
+    const small = [], smallPolys = [], big = [];
+    items.forEach((t, i) => {
+      const inst = treeControl.instancesAt(t.x, t.z), poly = treePolys[i];
+      collisionPolygons.push(poly);
+      if (!inst) { markSoft(poly, MASS.boomGroot, { shock: true, kind: 'boom' }); return; }
+      if (t.height < SMALL_TREE) { small.push(inst); smallPolys.push(markSoft(poly, MASS.boomJong, { kind: 'boom-jong' })); }
+      else { const k = big.length; big.push(inst); markSoft(poly, MASS.boomGroot, { shock: true, kind: 'boom' }).onShock = (dx, dz) => treeWobble.kick(k, dx, dz); }
+    });
+    if (small.length) falls.push(createInstanceFall({ parts: small, polys: smallPolys, mass: MASS.boomJong, maxAngle: 0.8 }));
+    const treeWobble = createInstanceWobble({ parts: big });
+    falls.push({ step: treeWobble.step, reset: treeWobble.reset });
+    treeStats.omrijden = { knakken: small.length, schok: big.length };
   }
 
   // Fietsenrekken: n = ceil(capacity/2) fietsen in een rij langs rot; fietsen staan dwars erop.
@@ -158,6 +178,7 @@ export function buildProps(city, { skipRail = null } = {}) {
     frames.name = 'fiets-frames'; wheels.name = 'fiets-wielen';
     const col = new THREE.Color();
     let k = 0;
+    const bikeParts = [], bikePolys = [];
     racks.forEach(({ b, n }) => {
       const rot = b.rot ?? 0;
       const rb = base(b.x, baseY(b.x, b.z), b.z, rot); // lokale z = rijrichting, x = dwars
@@ -170,9 +191,16 @@ export function buildProps(city, { skipRail = null } = {}) {
         frames.setColorAt(k, col.set(BIKE_COLOURS[(k * 5 + Math.floor(Math.abs(b.x))) % 6]));
         wheels.setMatrixAt(2 * k, part(bb, 0, 0.36, -0.6));
         wheels.setMatrixAt(2 * k + 1, part(bb, 0, 0.36, 0.6));
+        // omrijdbaar: elke fiets valt los om (0,5 × 1,7 m dwars op de rij)
+        const e = bikeBase.elements, cx = e[12], cz = e[14], ux = Math.cos(rot), uz = -Math.sin(rot); // lokale x (fietsas) in wereld-xz
+        const ax = ux * 0.85, az = uz * 0.85, bx = -uz * 0.2, bz = ux * 0.2;
+        bikePolys.push([[cx - ax - bx, cz - az - bz], [cx + ax - bx, cz + az - bz], [cx + ax + bx, cz + az + bz], [cx - ax + bx, cz - az + bz], [cx - ax - bx, cz - az - bz]]);
+        bikeParts.push([[frames, k], [wheels, 2 * k], [wheels, 2 * k + 1]]);
         k++;
       }
     });
+    collisionPolygons.push(...bikePolys);
+    falls.push(createInstanceFall({ parts: bikeParts, polys: bikePolys, mass: MASS.fiets, drop: bikeParts.map(() => 0.55) }));
     group.add(frames, wheels);
   }
 
@@ -215,7 +243,7 @@ export function buildProps(city, { skipRail = null } = {}) {
       place(i);
       meshes[styleOf[i]].setColorAt(slot[i], white);
       const poly = [[l.x - 0.2, l.z - 0.2], [l.x + 0.2, l.z - 0.2], [l.x + 0.2, l.z + 0.2], [l.x - 0.2, l.z + 0.2], [l.x - 0.2, l.z - 0.2]];
-      poly.breakable = true; poly.lampIndex = i; poly.onBreak = (dx, dz) => lampControl.breakLamp(i, dx, dz);
+      poly.breakable = true; poly.mass = MASS.lantaarn; poly.lampIndex = i; poly.onBreak = (dx, dz) => lampControl.breakLamp(i, dx, dz);
       collisionPolygons.push(poly);
     });
     const touch = () => { for (const m of meshes) m.instanceMatrix.needsUpdate = true; };
@@ -298,8 +326,10 @@ export function buildProps(city, { skipRail = null } = {}) {
     containers.forEach((o, i) => {
       mesh.setMatrixAt(i, M.makeTranslation(o.x, baseY(o.x, o.z), o.z));
       mesh.setColorAt(i, c.set(CONTAINER_COLOURS[o.frac] ?? CONTAINER_COLOURS.rest));
-      collisionPolygons.push(sq(o.x, o.z, 0.5));
     });
+    const polys = containers.map((o) => sq(o.x, o.z, 0.5));
+    collisionPolygons.push(...polys);
+    falls.push(createInstanceFall({ parts: containers.map((_, i) => [[mesh, i]]), polys, mass: MASS.container, maxAngle: 0.3 })); // zuil van een ondergrondse container: zakt scheef
     mesh.name = 'containers';
     group.add(mesh);
   }
@@ -313,8 +343,8 @@ export function buildProps(city, { skipRail = null } = {}) {
     const mesh = instanced(mergeGeometries([body, panel]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 }), chargers.length);
     chargers.forEach((o, i) => {
       mesh.setMatrixAt(i, base(o.x, baseY(o.x, o.z), o.z, o.rot ?? 0));
-      collisionPolygons.push(sq(o.x, o.z, 0.25));
     });
+    { const polys = chargers.map((o) => sq(o.x, o.z, 0.25)); collisionPolygons.push(...polys); falls.push(createInstanceFall({ parts: chargers.map((_, i) => [[mesh, i]]), polys, mass: MASS.laadpaal })); }
     mesh.name = 'laadpalen';
     group.add(mesh);
   }
@@ -329,8 +359,8 @@ export function buildProps(city, { skipRail = null } = {}) {
     const mesh = instanced(mergeGeometries(parts.map(([g]) => g)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.35 }), meters.length);
     meters.forEach((o, i) => {
       mesh.setMatrixAt(i, base(o.x, baseY(o.x, o.z), o.z, o.rot ?? 0));
-      collisionPolygons.push(sq(o.x, o.z, 0.2));
     });
+    { const polys = meters.map((o) => sq(o.x, o.z, 0.2)); collisionPolygons.push(...polys); falls.push(createInstanceFall({ parts: meters.map((_, i) => [[mesh, i]]), polys, mass: MASS.automaat })); }
     mesh.name = 'parkeerautomaten';
     group.add(mesh);
   }
@@ -347,7 +377,7 @@ export function buildProps(city, { skipRail = null } = {}) {
       mesh.setMatrixAt(i, M.makeTranslation(o.x, baseY(o.x, o.z), o.z));
       const ring = [];
       for (let k = 0; k <= 12; k++) ring.push([o.x + Math.cos(k / 12 * Math.PI * 2) * 1.4, o.z + Math.sin(k / 12 * Math.PI * 2) * 1.4]);
-      collisionPolygons.push(ring);
+      collisionPolygons.push(markSoft(ring, MASS.fontein, { shock: true, kind: 'fontein' })); // erdoor met een schok (lib/softHit.js)
     });
     mesh.name = 'fonteinen';
     group.add(mesh);
@@ -367,7 +397,7 @@ export function buildProps(city, { skipRail = null } = {}) {
     abriViews = { stops, placements }; // voor de bekijkmodus (interactables)
     const atlas = signAtlas(stops);
     posterAtlas = createPosterAtlas();
-    const signGeos = [], posterGeos = [], posterQuads = [];
+    const signGeos = [], posterGeos = [], posterQuads = [], abriPolys = [];
     let vtx = 0;
     stops.forEach((s, i) => {
       const pl = placements[i];
@@ -375,7 +405,7 @@ export function buildProps(city, { skipRail = null } = {}) {
       const b = base(ax, groundY(ax, az), az, face).clone();
       frame.setMatrixAt(i, b);
       glass.setMatrixAt(i, b);
-      collisionPolygons.push(abriRing(pl, ABRI_FOOTPRINT));
+      abriPolys.push(abriRing(pl, ABRI_FOOTPRINT));
       for (const q of abriPosterQuads()) {
         q.geo.applyMatrix4(b);
         posterQuads.push({ abri: i, slot: q.slot, start: vtx, uv0: Array.from(q.geo.attributes.uv.array) });
@@ -394,6 +424,13 @@ export function buildProps(city, { skipRail = null } = {}) {
       }
     });
     group.add(frame, glass);
+    // omrijden: het glas 'breekt' (verdwijnt), het frame blijft staan zonder botsing; reset zet het glas terug
+    collisionPolygons.push(...abriPolys);
+    const glassM = stops.map(() => null), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+    falls.push(createFallGroup(stops.length, { polys: abriPolys, mass: MASS.abri, place: (i, angle = 0) => {
+      if (angle) { if (!glassM[i]) { glassM[i] = glass.getMatrixAt(i, new THREE.Matrix4()); glass.setMatrixAt(i, ZERO); } }
+      else if (glassM[i]) { const m = glassM[i]; glassM[i] = null; const e = m.elements, f = new THREE.Matrix4().copy(m); for (const fl of glass.userData.matrixFilters ?? []) fl(f); e[13] -= f.elements[13] - e[13]; glass.setMatrixAt(i, m); }
+    }, touch: () => { glass.instanceMatrix.needsUpdate = true; } }));
     const posters = new THREE.Mesh(mergeGeometries(posterGeos), posterAtlas.material);
     posters.name = 'abri-posters';
     posters.frustumCulled = false;
@@ -412,6 +449,11 @@ export function buildProps(city, { skipRail = null } = {}) {
   return {
     group,
     collisionPolygons,
+    /** Omgereden fietsen, banken, containers, abriglas: per frame en bij respawn. */
+    step: (dt) => { for (const f of falls) f.step(dt); },
+    reset: () => { for (const f of falls) f.reset(); },
+    /** Omgereden objecten ver van (x,z) en lang genoeg liggend weer rechtop (lib/breakable.js tidy). */
+    tidy: (x, z) => { for (const f of falls) f.tidy?.(x, z); },
     lamps: lampControl,
     lampSites: lamps, // zelfde indexen als lamps.breakLamp (lantaarnposter.js)
     trees: treeControl, // update(camPos, tijd): LOD-wissel + wind

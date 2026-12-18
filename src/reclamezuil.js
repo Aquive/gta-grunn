@@ -11,6 +11,8 @@ import {
   zuilFaces, zuilRing, zuilSurfaceDesc, zuilSurfaceId, zuilRegistry, assignZuilPosters,
 } from './lib/reclamezuil.js';
 import { drawPlaceholder } from './abri.js';
+import { createInstanceFall } from './instanceFall.js';
+import { MASS } from './lib/softHit.js';
 
 const DARK = '#25282c', MID = '#3b3f44', LIGHT = '#d9dcde';
 
@@ -92,15 +94,16 @@ export function buildReclamezuilen({ sites = ZUIL_SITES, groundAt = surfaceY, ad
   });
   frame.instanceMatrix.needsUpdate = true;
   group.add(frame);
-  ads.addFrames({ name: 'zuil', geometry: frame.geometry, matrices, rough: 0.5, metal: 0.5 }); // → `reclame-frames`
+  const framesH = ads.addFrames({ name: 'zuil', geometry: frame.geometry, matrices, rough: 0.5, metal: 0.5 }); // → `reclame-frames`
 
   const posters = new THREE.Mesh(geos.length ? mergeGeometries(geos) : new THREE.BufferGeometry(), material);
   posters.name = 'reclamezuil-posters';
   posters.frustumCulled = false;
   posters.geometry.userData.lifted = true; // per-vertexoffsets (quads.start): terrain.js mag niet onderverdelen of optillen
+  let source = null;
   if (geos.length) {
     group.add(posters);
-    ads.addSource({
+    source = ads.addSource({
       name: 'zuil', format: ZUIL_FORMAT, style: 'poster', geo: posters.geometry, surfaces,
       quads: quads.map((q) => ({ start: q.start, surfaceId: q.surfaceId })),
       draw: (g, r, a) => drawPlaceholder(g, r, a.placeholder),
@@ -113,5 +116,11 @@ export function buildReclamezuilen({ sites = ZUIL_SITES, groundAt = surfaceY, ad
     });
   }
 
-  return { group, material, surfaces, collisionPolygons, sites };
+  // omrijden: de zuil zakt scheef (zwaar, 400 kg), de posters scheuren eraf; reset zet ze terug
+  const fall = sites.length ? createInstanceFall({
+    parts: sites.map((_, n) => [[framesH, n], [frame, n]]), polys: collisionPolygons, mass: MASS.zuil, maxAngle: 0.3,
+    onFall: (n, down) => quads.forEach((q, i) => { if (q.n === n) source?.setQuadVisible(i, !down); }),
+  }) : null;
+
+  return { group, material, surfaces, collisionPolygons, sites, fall };
 }

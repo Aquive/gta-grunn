@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { MASS } from '../src/lib/softHit.js';
 import { buildProps } from '../src/props.js';
 import { createGrid, findCollision, resolveCollisions, takeBroken } from '../src/lib/collision.js';
 import { createCar } from '../src/lib/car.js';
@@ -24,13 +25,14 @@ describe('buildProps', () => {
   it('gebruikt hoogstens 16 meshes (draw calls)', () => {
     expect(p.group.children.length).toBeLessThanOrEqual(16);
   });
-  it('bomen, bushaltes en lantaarns botsen, fietsenrekken niet', () => {
-    // 2 bomen + 1 lantaarn + 2 abri's (geen statische bus meer)
-    expect(p.collisionPolygons).toHaveLength(2 + 1 + 2);
+  it('bomen, bushaltes, lantaarns en rekfietsen hebben een botsvlak; allemaal zacht (omrijden, lib/softHit.js)', () => {
+    // 2 bomen + 1 lantaarn + 2 abri's (geen statische bus meer) + 40 rekfietsen
+    expect(p.collisionPolygons).toHaveLength(2 + 1 + 2 + 40);
+    expect(p.collisionPolygons.every((q) => q.mass > 0)).toBe(true); // niets blokkeert een voertuig
     const grid = createGrid(p.collisionPolygons, 50);
     const car = (x, z) => ({ ...createCar({ x, z, heading: 0 }), x, z });
     expect(findCollision(grid, car(10, 10))).not.toBeNull(); // boom
-    expect(findCollision(grid, car(0, 5))).toBeNull(); // fietsenrek
+    expect(findCollision(grid, car(0, 5))?.mass).toBe(MASS.fiets); // fietsenrek
     expect(findCollision(grid, car(-5, 5))).not.toBeNull(); // lantaarn (staand)
   });
   it('is deterministisch', () => {
@@ -49,13 +51,14 @@ describe('buildProps', () => {
 });
 
 describe('omrijdbare lantaarns', () => {
-  it('valt om bij hoge snelheid en verdwijnt uit de botsing; langzaam blijft staan', () => {
+  it('valt om bij snelheid en verdwijnt uit de botsing; stapvoets blijft hij staan (maar blokkeert niet)', () => {
     const p = buildProps(city);
     const grid = createGrid(p.collisionPolygons, 50);
-    const slow = { ...createCar({ x: -5, z: 8, heading: 0 }), speed: 2 }; // noord (-z) naar de paal op z=5
+    const slow = { ...createCar({ x: -5, z: 8, heading: 0 }), speed: 0.5 }; // noord (-z) naar de paal op z=5, stapvoets
     slow.z = 7.2; slow.prevZ = 7.2;
     resolveCollisions(slow, grid);
     expect(p.lamps.isBroken(0)).toBe(false);
+    expect(slow.z).toBe(7.2); // blokkeert niet (omrijden): de auto wordt niet teruggeduwd
     expect(takeBroken()).toHaveLength(0);
     const fast = { ...createCar({ x: -5, z: 7.2, heading: 0 }), speed: 9 };
     fast.prevZ = 8;

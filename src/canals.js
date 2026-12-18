@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MASS, markSoft } from './lib/softHit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ROAD, GROUND, GREEN, WATER, RO_SUNKEN, DECK, BRIDGE_SLAB, PLAZA, CYCLE, PED, SIDEWALK } from './layers.js';
 import { quayTexture, QUAY_COLOR, GREEN_COLOR } from './materials.js';
@@ -361,7 +362,7 @@ export function buildCanals(city, { movable = true } = {}) {
         const len = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
         const rot = Math.atan2(p.b[1] - p.a[1], p.b[0] - p.a[0]);
         const mx = (p.a[0] + p.b[0]) / 2, mz = (p.a[1] + p.b[1]) / 2;
-        collisionPolygons.push(rectRing(mx + p.nx * (shift + COPING_W / 2), mz + p.nz * (shift + COPING_W / 2), rot, len, COPING_W));
+        collisionPolygons.push(markSoft(rectRing(mx + p.nx * (shift + COPING_W / 2), mz + p.nz * (shift + COPING_W / 2), rot, len, COPING_W), MASS.kade, { kind: 'kade' })); // omrijden: je mag het water in (lib/softHit.js)
       }
     });
   }
@@ -422,7 +423,7 @@ export function buildCanals(city, { movable = true } = {}) {
     }
     for (const s of [1, -1]) {
       const [rx, rz] = at(0, s * off);
-      collisionPolygons.push(rectRing(rx, rz, br.rot, L, 0.15));
+      collisionPolygons.push(markSoft(rectRing(rx, rz, br.rot, L, 0.15), MASS.leuning, { kind: 'brugleuning' })); // omrijden: door de leuning het water in (geen eigen breekanimatie)
       if (model) continue;
       for (let a = -L / 2; a <= L / 2 + 0.01; a += 1.5) {
         const [x, z] = at(a, s * off);

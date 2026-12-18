@@ -75,6 +75,8 @@ import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
 import { createGrid, resolveCollisions, lastImpact, takeBroken } from './lib/collision.js';
 import { dispatchBreak } from './lib/breakable.js';
+import { shakeFor, shakeDecay } from './lib/softHit.js';
+import { takeKnocks } from './lib/knockdown.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic, CAR_SPACING } from './lib/traffic.js';
 import { flowWeightsFor } from './lib/ndwIntensity.js';
@@ -330,6 +332,7 @@ async function main() {
 
   await pavingP; // meestal al klaar; anders schildert pavingTextures() zelf
   lt('pavingWait');
+  const softSets = (() => { const list = []; return { add(f) { if (f) list.push(f); }, step(d) { for (const f of list) f.step(d); }, reset() { for (const f of list) f.reset(); }, tidy(x, z) { for (const f of list) f.tidy?.(x, z); } }; })();
   const { group: world, collisionPolygons } = buildWorld(city, positions);
   scene.add(world);
   lt('buildWorld');
@@ -452,6 +455,8 @@ async function main() {
   const plantsoen = plantsoenEnabled(location.search) ? buildPlantsoen(city) : null; // Noorderplantsoen: struiken, rozen, riet, watervogels
   if (plantsoen) scene.add(plantsoen.group);
   lt('plantsoen');
+  // omrijdbare sets van overige bronnen (zuilen, stoepborden, markt, bouwhek, ...): step/reset/tidy (lib/softHit.js)
+  softSets.add(zuilen.fall); softSets.add(stoepborden.fall); softSets.add(market.fall); softSets.add(bouwhek.fall); softSets.add(graffiti.fall); softSets.add(redLight.fall); softSets.add(canals.fall);
   const grid = createGrid(collisionPolygons, 50);
   lt('grid');
   peds.setGrid(grid);
@@ -626,6 +631,8 @@ async function main() {
   };
 
   let respawnCar = () => {};
+  let tidyAt = 0, shadowRedoAt = -1; // omrijden: statische schaduw opnieuw zodra een omgereden object ligt
+  let shake = 0; const shakeOff = new THREE.Vector3(); // camera-schok bij omrijden (lib/softHit.js)
   // dakhoogte van de huidige auto (per model één keer gemeten), voor de missiepijl
   const roofCache = new Map(), roofBox = new THREE.Box3();
   const carTop = () => {
@@ -773,7 +780,7 @@ async function main() {
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
     if (game.paused) acc = 0;
     respawnCar = () => {
-      props.lamps?.reset(); bordenNdw.reset(); furniture.reset(); haltePaalen?.reset();
+      props.lamps?.reset(); props.reset(); bordenNdw.reset(); furniture.reset(); haltePaalen?.reset(); softSets.reset();
       onFoot.respawn();
       Object.assign(car, createCar(spawn));
       prev = { x: car.x, z: car.z, heading: car.heading };
@@ -808,7 +815,11 @@ async function main() {
     safe('extras', () => extras.update(game.paused ? 0 : dt, now, game.paused));
     safe('lantaarns', () => props.lamps?.update(game.paused ? 0 : dt));
     safe('verkeersborden', () => bordenNdw.update(game.paused ? 0 : dt));
-    safe('meubilair-vallen', () => { furniture.step(game.paused ? 0 : dt); haltePaalen?.step(game.paused ? 0 : dt); });
+    safe('meubilair-vallen', () => {
+      const d = game.paused ? 0 : dt; furniture.step(d); props.step(d); haltePaalen?.step(d); softSets.step(d);
+      if (shadowRedoAt > 0 && (shadowRedoAt -= d) <= 0) { shadowRedoAt = -1; shadowCache?.invalidate('omrijden'); }
+      if ((tidyAt -= d) <= 0) { tidyAt = 2; const a = onFoot.actor; for (const f of [furniture, props, haltePaalen, softSets]) f?.tidy?.(a.x, a.z); } // buiten beeld weer rechtop
+    });
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
@@ -824,13 +835,14 @@ async function main() {
       safe('verkeer', () => traffic.step(FIXED_DT, actor));
       const caught = safe('politie', () => police.step(FIXED_DT, actor), false);
       if (hit) impact = Math.max(impact, lastImpact());
-      for (const b of takeBroken()) { dispatchBreak(b.poly, b.dx, b.dz); impact = Math.max(impact, lastImpact(), 3); }
+      for (const b of takeBroken()) { if (!b.shock) { dispatchBreak(b.poly, b.dx, b.dz); shadowRedoAt = 0.8; } else b.poly.onShock?.(b.dx, b.dz); impact = Math.max(impact, b.impact ?? 0); shake = Math.max(shake, shakeFor(b.impact)); } // omrijden (lib/softHit.js): klap + camera-schok
       if (mission) {
         pathLen += Math.hypot(actor.x - actor.prevX, actor.z - actor.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }
       }
       const pedHits = safe('voetgangers', () => peds.step(FIXED_DT, onFoot.active ? null : car), 0) + safe('jongens', () => boys.step(FIXED_DT, onFoot.active ? null : car), 0);
       safe('rosse-buurt', () => redLight.step(FIXED_DT));
+      if (takeKnocks()) audio.hey?.(); // aangereden voetganger/fietser: 'hé!' (lib/knockdown.js)
       if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
       if (!caught && !onFoot.active) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
       if (safe('spookrijden', () => wrongWay.step(FIXED_DT, onFoot.active ? null : car), false)) {
@@ -884,7 +896,10 @@ async function main() {
       camera.lookAt(inspect.x, Number(q.get('ly')) || Math.min(20, camY / 2), inspect.z); // &ly=<kijkhoogte m>
     } else {
       dragOrbit.update(dt);
+      camera.position.sub(shakeOff); shakeOff.set(0, 0, 0); // schok van vorige frame eraf vóór de volgcamera
       if (!freecam.active) (onFoot.active ? walkChase : chase).update(view, dt, dragOrbit);
+      shake = shakeDecay(shake, dt);
+      if (shake > 0.005 && !freecam.active && !inspect) { shakeOff.set((Math.random() - 0.5) * 2 * shake, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * 2 * shake); camera.position.add(shakeOff); }
       interact.applyCamera(dt); // bekijkmodus: camera vloeit naar de framing (en terug)
       interact.update(!game.paused && !menu.isOpen && !bigmap.isOpen && !freecam.active && !clOpen());
       if (carFront) {

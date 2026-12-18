@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { ATLAS_W, ATLAS_H, rng, cellRect, drawGraffitiAtlas } from './graffitiAtlas.js';
+import { createFallGroup, createVertexTilt } from './lib/breakable.js';
+import { MASS } from './lib/softHit.js';
 import { graffitiSpots, FORUM_SITE, fencePanels, fenceCollision, fenceGraffiti, weedPoints, hash32, unit01, ccwRing, FENCE_HEIGHT, FENCE_THICK } from './lib/graffiti.js';
 
 const SITE_Y = 0.13; // boven wegen (0,12) en plein (0,08), onder markeringen (0,14)
@@ -227,5 +229,50 @@ export function buildGraffiti(city, positions = null, atlasBitmap = null) {
   group.add(weeds);
 
   collisionPolygons.push(...fenceCollision(panels));
-  return { group, collisionPolygons, counts: { walls: walls.length, fence: onFence.length, panels: panels.length } };
+  const fall = panels.length ? fenceFall(panels, collisionPolygons, fence, decals, walls.length, onFence) : null;
+  return { group, collisionPolygons, fall, counts: { walls: walls.length, fence: onFence.length, panels: panels.length } };
+}
+
+/**
+ * Omrijden (lib/softHit.js): een schuttingpaneel klapt om (naar de kant waar de auto heen rijdt), met de graffiti waarvan
+ * het midden op dat paneel ligt. Hoekpunten in de samengevoegde meshes kantelen om de voet van het paneel (createVertexTilt).
+ */
+function fenceFall(panels, polys, fence, decals, decalStart, onFence) {
+  const FENCE_VERTS = 32; // per paneel: 3 vlakken + paal (5 vlakken) à 4 hoekpunten (fenceGeometry)
+  const fPos = fence.geometry.attributes.position, dPos = decals.geometry.attributes.position;
+  const fTilt = createVertexTilt(fPos.array), dTilt = createVertexTilt(dPos.array);
+  const decalsOf = panels.map(() => []);
+  onFence.forEach((g, k) => { // dichtstbijzijnde paneel (afstand tot het voetsegment)
+    let best = -1, bd = Infinity;
+    panels.forEach((p, i) => {
+      const ex = p.bx - p.ax, ez = p.bz - p.az, l2 = ex * ex + ez * ez || 1;
+      const t = Math.max(0, Math.min(1, ((g.x - p.ax) * ex + (g.z - p.az) * ez) / l2));
+      const d = Math.hypot(p.ax + ex * t - g.x, p.az + ez * t - g.z);
+      if (d < bd) { bd = d; best = i; }
+    });
+    if (best >= 0) decalsOf[best].push(decalStart + k);
+  });
+  const ready = new Uint8Array(panels.length);
+  const ok = () => fPos.count === panels.length * FENCE_VERTS && dPos.count === (decalStart + onFence.length) * 4; // niet onderverdeeld (terrain.js)
+  const prep = (i) => {
+    if (ready[i] || !ok()) return;
+    ready[i] = 1;
+    const p = panels[i], mx = (p.ax + p.bx) / 2, mz = (p.az + p.bz) / 2;
+    let y = Infinity;
+    for (let k = i * FENCE_VERTS; k < (i + 1) * FENCE_VERTS; k++) y = Math.min(y, fPos.getY(k));
+    fTilt.add(i, i * FENCE_VERTS, FENCE_VERTS, [mx, y, mz]);
+    decalsOf[i].forEach((d, j) => dTilt.add(i * 1000 + j, d * 4, 4, [mx, y, mz]));
+  };
+  return createFallGroup(panels.length, {
+    polys, mass: MASS.hek,
+    place: (i, angle = 0, dir = null) => {
+      prep(i);
+      if (!ready[i]) return;
+      if (angle) {
+        const p = panels[i], s = dir.x * p.nx + dir.z * p.nz >= 0 ? 1 : -1, d = { x: p.nx * s, z: p.nz * s }; // dwars op het paneel
+        fTilt.apply(i, angle, d); decalsOf[i].forEach((_, j) => dTilt.apply(i * 1000 + j, angle, d));
+      } else { fTilt.restore(i); decalsOf[i].forEach((_, j) => dTilt.restore(i * 1000 + j)); }
+    },
+    touch: () => { fPos.needsUpdate = true; dPos.needsUpdate = true; fence.geometry.computeBoundingSphere(); },
+  });
 }

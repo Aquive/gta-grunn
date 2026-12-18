@@ -1,6 +1,7 @@
 import { rectIntersectsPolygon, bboxOf, pointInPolygon, segmentsIntersect } from './polygon.js';
 import { carCorners, TUNING } from './car.js';
-import { canBreak, fallDirectionFrom, SPEED_KEEP } from './breakable.js';
+import { fallDirectionFrom } from './breakable.js';
+import { softHit, MASS } from './softHit.js';
 
 const key = (cx, cz) => `${cx},${cz}`;
 const nkey = (cx, cz) => (cx + 32768) * 65536 + (cz + 32768); // numeriek: geen string per opvraag
@@ -328,17 +329,21 @@ function satRect(ring, car) {
   return true;
 }
 
-function overlapsStatic(grid, corners) {
+function overlapsStatic(grid, corners, vehicle = false) {
   const list = gatherStatic(grid, corners);
-  for (let i = 0; i < list.length; i++) if (rectIntersectsPolygon(corners, list[i])) return true;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    if (vehicle && (p.mass > 0 || p.breakable)) continue; // zacht: telt niet voor een voertuig
+    if (rectIntersectsPolygon(corners, p)) return true;
+  }
   return false;
 }
 
 /** Terug naar de vorige pose (de oude methode) als die vrij is; laatste redmiddel. */
-function revert(car, grid, T) {
+function revert(car, grid, T, vehicle = false) {
   if (car.prevX === undefined) return;
   cornersInto(prv, car.prevX, car.prevZ, car.prevHeading ?? car.heading, T);
-  if (grid && overlapsStatic(grid, prv)) return;
+  if (grid && overlapsStatic(grid, prv, vehicle)) return;
   car.x = car.prevX; car.z = car.prevZ; car.heading = car.prevHeading ?? car.heading;
   const v = Math.hypot(car.speed, car.lateral);
   if (v > STEP.impact) STEP.impact = v;
@@ -375,6 +380,8 @@ export function resolveCollisions(car, grid, rectsA = null, rectsB = null) {
   const T = car.tuning ?? TUNING;
   STEP.impact = 0; STEP.turn = 0;
   let first = null, stuck = false;
+  const vehicle = T.length >= 2;
+  STEP_NO++;
   for (let it = 0; it < MAX_ITER; it++) {
     let any = false;
     cornersInto(cur, car.x, car.z, car.heading, T);
@@ -386,16 +393,9 @@ export function resolveCollisions(car, grid, rectsA = null, rectsB = null) {
       const poly = list[i];
       if (!inBand(poly, car)) continue;
       if (!rectIntersectsPolygon(cur, poly)) continue;
-      if (poly.breakable && T.length >= 2 && !poly.broken) { // alleen voertuigen breken palen
-        const v = Math.hypot(car.speed, car.lateral);
-        if (canBreak(v)) {
-          poly.broken = true;
-          const pc = polyCentre(poly), d = fallDirectionFrom(car, pc[0], pc[1]);
-          BROKEN.push({ poly, dx: d.x, dz: d.z });
-          car.speed *= SPEED_KEEP; car.lateral *= SPEED_KEEP;
-          if (v * 0.6 > STEP.impact) STEP.impact = v * 0.6; // klap
-          continue;
-        }
+      if (vehicle && (poly.mass > 0 || poly.breakable)) { // zacht (lib/softHit.js): geeft mee, blokkeert een voertuig nooit
+        if (it === 0) softContact(poly, car);
+        continue;
       }
       any = true; first ??= poly;
       if (!contact(poly, car, T)) { stuck = true; continue; }
@@ -426,7 +426,30 @@ export function resolveCollisions(car, grid, rectsA = null, rectsB = null) {
   // Na de rondes nog in een statisch object (of geen bruikbaar contact): terug naar de vrije vorige pose.
   if (grid) {
     cornersInto(cur, car.x, car.z, car.heading, T);
-    if (overlapsStatic(grid, cur)) revert(car, grid, T);
+    if (overlapsStatic(grid, cur, vehicle)) revert(car, grid, T, vehicle);
   }
   return first;
+}
+
+/**
+ * Voertuig raakt een zacht object: omvallen (poly.onBreak via takeBroken) of, bij een schok-object (grote boom),
+ * één keer per doorrijden flink afremmen. Snelheidsverlies naar massa (lib/softHit.js).
+ */
+let STEP_NO = 0;
+function softContact(poly, car) {
+  const fresh = poly.seenStep !== STEP_NO - 1 && poly.seenStep !== STEP_NO;
+  poly.seenStep = STEP_NO;
+  const v = Math.hypot(car.speed, car.lateral);
+  const r = softHit(poly.mass > 0 ? poly : { mass: MASS.lantaarn, broken: poly.broken, breakable: true }, v, fresh);
+  if (!r.fall && r.keep === 1) return;
+  car.speed *= r.keep; car.lateral *= r.keep;
+  if (r.impact > STEP.impact) STEP.impact = r.impact;
+  if (r.fall) {
+    poly.broken = true;
+    const pc = polyCentre(poly), d = fallDirectionFrom(car, pc[0], pc[1]);
+    BROKEN.push({ poly, dx: d.x, dz: d.z, impact: r.impact });
+  } else if (poly.shock) {
+    const pc = polyCentre(poly), d = fallDirectionFrom(car, pc[0], pc[1]);
+    BROKEN.push({ poly, dx: d.x, dz: d.z, impact: r.impact, shock: true });
+  }
 }
