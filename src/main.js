@@ -146,6 +146,7 @@ import { carriagewayTest } from './lib/carriageway.js';
 import { createUnstuck } from './unstuck.js';
 import { createBikeRide, ridingEnabled } from './rideBike.js';
 import { createGlijden } from './glijden.js'; // paragliden + longboard zoals in leuven.site (MIT)
+import { createMinigames } from './minigames.js'; // friet inpakken bij een snackbar, koffie zetten in een café (leuven.site, MIT; ?minigames=0 = uit)
 import { createBewegen } from './bewegen.js'; // springen + tokkelbaan (leuven.site, MIT; ?bewegen=0 = uit)
 import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, buildUnderpassDecks, liftStatic, liftBuildings } from './terrain.js';
@@ -778,6 +779,8 @@ async function main() {
   if (q.get('debug') === '1') window.__glijden = glijden;
   const bewegen = createBewegen({ scene, floor: (x, z) => surfaceY(x, z), flash: (m, ms) => ui.flash(m, ms), enabled: q.get('bewegen') !== '0' }); // Spatie = springen; E bij de toren = tokkelbaan
   if (q.get('debug') === '1') window.__bewegen = bewegen;
+  const minigames = createMinigames({ pois: city.pois, game, flash: (m, ms) => ui.flash(m, ms), enabled: q.get('minigames') !== '0' }); // E bij een snackbar/café
+  if (q.get('debug') === '1') window.__minigames = minigames;
   const SCORE_KEY = 'gta-grun-score';
   let score = 0;
   try { score = Number(localStorage.getItem(SCORE_KEY)) || 0; } catch { /* geen storage */ }
@@ -839,7 +842,7 @@ async function main() {
   const ov = createOv({ scene, camera, traffic, gtfs: await gtfsP, trains, city, audio, onFoot, flash: (m, ms) => ui.flash(m, ms), open: (x, z) => !pointBlocked(grid, x, z, 0.3) }); // openbaar vervoer (src/ov.js): bus als passagier, perronreizigers
   const trainRate = parseClock(searchWithDate).hoursPerSecond * 60 || 1;
   if (q.get('debug') === '1') window.__ov = ov;
-  interact.setExtra(() => (onFoot.active && !onFoot.busy && !torenFx?.busy ? ((!walk.empty ? walk.action(onFoot.actor.x, onFoot.actor.z, footY)?.label : null) ?? bewegen.zip?.hint(onFoot.actor) ?? glijden.hint(onFoot.actor, footY) ?? ov.hint(onFoot.actor) ?? boten.prompt(onFoot.actor)) : null)); // lift/klim, anders paragliden, anders de bus, anders de steiger
+  interact.setExtra(() => (onFoot.active && !onFoot.busy && !torenFx?.busy ? ((!walk.empty ? walk.action(onFoot.actor.x, onFoot.actor.z, footY)?.label : null) ?? bewegen.zip?.hint(onFoot.actor) ?? glijden.hint(onFoot.actor, footY) ?? ov.hint(onFoot.actor) ?? boten.prompt(onFoot.actor) ?? minigames.hint(onFoot.actor)) : null)); // lift/klim, anders paragliden, anders de bus, anders de steiger
   /** Te voet naar (x, z) op hoogte y (lift, Forum-spawn). */
   const placeWalker = (to) => {
     const w = onFoot.actor;
@@ -959,7 +962,8 @@ async function main() {
         const launched = !lift && !boatAct && !boten.driving && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && glijden.tryLaunch(onFoot.actor, footY); // startplek: paragliden
         const zipped = !lift && !boatAct && !launched && !boten.driving && !glijden.active && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !!bewegen.zip?.tryMount(onFoot.actor, footY); // tokkelbaan (Noorderplantsoen)
         const rode = !zipped && !lift && !boatAct && !launched && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !boten.driving && ov.tryUse(onFoot.actor); // bus: instappen / uitstappen bij een halte
-        const viewed = lift || boatAct || launched || zipped || rode || bewegen.zipping || glijden.flying ? true : interact.handleE();
+        const played = !zipped && !lift && !boatAct && !launched && !rode && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !boten.driving && !glijden.active && minigames.tryUse(onFoot.actor); // snackbar/café: minigame
+        const viewed = lift || boatAct || launched || zipped || rode || played || bewegen.zipping || glijden.flying ? true : interact.handleE();
         const result = viewed ? null : vehicles.interact();
         if (result) ui.flash(result.message, 1200);
         if (result?.changed) {

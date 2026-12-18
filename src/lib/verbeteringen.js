@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'minigames', title: 'Minigames: friet inpakken en koffie zetten', date: '2026-12-18',
+    text: 'Loop naar een snackbar en druk E: je krijgt een bon met snack (kroket, eierbal, frikandel), friet en saus, onthoudt hem en pakt hem in; ook een stamgast die één ding wijzigt. In een café zet je met E koffie: kies de maling en stop bij 36 gram.',
+    walk: [-8.3, 70.8, 0.65],
+  },
+  {
     id: 'kerstmarkt', title: 'Winterstad: kerstmarkt, reuzenrad en ijsbaan op de Grote Markt', date: '2026-12-18',
     text: 'Van 27 november tot en met 3 januari staat er een kerstmarkt op de Grote Markt: houten kramen en tenten met glühwein, oliebollen en Groninger koek, een draaiend reuzenrad, een lichttunnel met de Groninger skyline, dennen vol lichtjes en een ijsbaan. De gewone marktkramen wijken. Met de parameter kerstmarkt=1 staat hij altijd, met kerstmarkt=0 uit.',
     walk: [121, 78, 0],
