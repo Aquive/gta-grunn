@@ -82,6 +82,7 @@ import { stopBoard } from './lib/stopBoard.js';
 import { createSiteIndex } from './lib/abriGround.js';
 import { createHaltePalen } from './haltepaal.js';
 import { buildMarket } from './market.js';
+import { createKerstmarkt } from './kerstmarkt.js'; // Winterstad op de Grote Markt (leuven.site kerstmarkt, MIT); ?kerstmarkt=1|0
 import { marketStandsAt } from './lib/marketSchedule.js';
 import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
@@ -419,6 +420,7 @@ async function main() {
   lt('verkeersborden');
   globalThis.__bordAtlas = { signs: signsGroup.children[0]?.material.map ?? null, borden: bordenNdw.atlas?.texture ?? null }; // dev/test: pixelvergelijking van de borden-atlassen
   const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
+  const kerstmarkt = createKerstmarkt({ scene, city, floor: (x, z) => surfaceY(x, z), collisionPolygons }); // kramen/rad/tunnel/ijsbaan van 27 nov t/m 3 jan; botsing staat uit tot de markt actief is
   lt('market');
   const facadeDetails = buildFacadeDetails(city, positions); scene.add(facadeDetails);
   lt('facadeDetails');
@@ -855,6 +857,7 @@ async function main() {
     hud.setClock(formatClock(day.hours));
     if (shopHours.update(day.date, day.hours, gameDayType)) stoepborden.setOpen(); // stoepborden weg als de zaak dicht is
     market.setOpen(marketStandsAt(day.date, day.hours)); // kramen alleen di/vr/za (opbouw 6:00 - afbouw 18:30)
+    market.hideStallsIn(kerstmarkt.zone, kerstmarkt.active); // Winterstad haalt de gewone kramen van de Grote Markt weg
     const wl = weekdayLife(gameDayType, day.hours); // za/zo (en feestdagen): rustiger ochtend, zondag stiller (lib/dayType.js)
     traffic.setLifeDensity({ bike: bikeDensity(day.hours) * wl.bike, bus: busDensity(day.hours) });
     const n = Math.round(nightOf(scene.userData.dayMode) * 20), key = n * 100 + Math.round(wl.ped * 20);
@@ -1147,7 +1150,7 @@ async function main() {
         chase.snap(); walkChase.snap();
         ui.flash(t('bridgeOpening'), 1800);
       }
-    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('wind', () => wind.update(game.paused ? 0 : dt, windReduced)); if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode))); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours)); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused }));
+    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('wind', () => wind.update(game.paused ? 0 : dt, windReduced)); if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode))); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours)); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('kerstmarkt', () => kerstmarkt.update({ date: day.date, hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, night: nightOf(scene.userData.dayMode), paused: game.paused })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused }));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)

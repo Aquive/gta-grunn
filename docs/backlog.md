@@ -113,6 +113,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Kerstmarkt: +4 M driehoeken op de Grote Markt (Kerstmarkt.glb 2,8 MB, staat standaard aan in dec); LOD/versimpeling op afstand; draw-callteller schommelt 204→330 met markt (nagaan).
+- Kerstmarkt (agent lv-kerstmarkt, 2026-12-18): meerijden in het reuzenrad (gondel-camera, `cutaway` uit het origineel) en schaatsen op de ijsbaan zijn niet overgenomen; WinterWelVaart (historische boten + markt Hoge/Lage der A, 11-13 dec) niet nagebouwd; Leuvense plattegrond is 1:1 op de Grote Markt gelegd (ligging door zoekscript), een echte Winterstad-opstelling (foto/straatref) kan beter; kraamlabels (Oliebollen enz.) zijn geschat; Kerstmarkt.glb is 2,8 MB (gequantiseerd, KHR_mesh_quantization).
 - [ ] Hoendiep: waterspiegeling langs het Hoendiep kost 166 van 430 draw calls bij de Van Heemskerckstraat (`?x=-1180&z=714&h=1.2`); reflectie goedkoper/LOD.
 - [ ] Hoendiep/Paterswoldseweg-noord: 19 panden zonder gebruiksdoel, 13 zonder dakkleur (z > 845).
 - [ ] Zelf fietsen: rijder staat rechtop (geen zit-/trap-pose), voorwiel/vork/pedalen draaien niet; valcamera = gewone camera (`src/rideBike.js`, `?x=-297&z=305&h=3`).
