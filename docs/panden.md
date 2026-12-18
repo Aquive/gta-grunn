@@ -19,6 +19,8 @@ Ook: **Stadhuis** (`docs/panden/stadhuis.md`, `scripts/bake/stadhuis.mjs`; landm
 
 Ook: **Korenbeurs** (`docs/panden/korenbeurs.md`, `scripts/bake/korenbeurs.mjs`; landmark-footprint 101, portiekblok plus hal met lichtbeuk; zonder BAG-schil).
 
+Ook: **Vismarkt 52, 54 (bank), 56 (Pronk) en De Beurs** (`docs/panden/vismarkt-52-56.md`, `scripts/bake/vismarkt-52-56.mjs`; zes gevelknopen, bank met eigen schilddak, ~30k driehoeken, 2,1 MB).
+
 ## Onderdelen
 
 | Wat | Waar |
