@@ -9,7 +9,7 @@
 export const VERBETERINGEN = [
   {
     id: 'bezorgers', title: 'Bezorgbusjes en fietskoeriers', date: '2026-12-18',
-    text: 'Tussen het verkeer rijden bezorgbusjes in bedrijfskleuren en fietskoeriers met een grote tas; ze stoppen even aan de stoeprand bij een winkel. Met ?bezorgers=0 is alles weer gewoon verkeer.',
+    text: 'Tussen het verkeer rijden bezorgbusjes in bedrijfskleuren en fietskoeriers met een grote tas; ze stoppen even aan de stoeprand bij een winkel.',
     walk: [70, 80, 0.65],
   },
   {
