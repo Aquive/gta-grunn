@@ -8,7 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [G] Vismarkt doorlopend met het Leuven-proces, **1 agent tegelijk**, blokken op volgorde: vm-54-56 (loopt), vm-42-50, vm-34-40, vm-26-32, vm-12-24, vm-1-17, vm-21-31, vm-33-41.
+- [G] Vismarkt doorlopend met het Leuven-proces, **1 agent tegelijk**, blokken op volgorde: vm-54-56 (loopt), vm-42-50, vm-34-40, vm-26-32, vm-12-24, vm-1-17, vm-21-31, vm-33-41. Daarna **de hele binnenstad**: 138 straten met foto's, 275 plakken van ~6 panden (winkelstraten eerst: Herestraat, Oude Ebbingestraat, Folkingestraat, Zwanestraat, Oosterstraat, Poelestraat, Peperstraat, Brugstraat, Guldenstraat, …). Panden zonder foto (~2100 van 3305) houden de straatref/generator.
 - [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
 
 
