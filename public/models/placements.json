@@ -127,6 +127,56 @@
    ]
   },
   {
+   "naam": "gm-smoke",
+   "glb": "gm-smoke.glb",
+   "bron": "docs/panden/gm-smoke.md",
+   "bag": [
+    "0014100010924962"
+   ],
+   "delen": [
+    {
+     "knoop": "smoke-s",
+     "bag": "0014100010924962",
+     "anker": [
+      51.03794733192202,
+      29.913841995766063
+     ],
+     "richting": 161.57,
+     "breedte": 6.325
+    },
+    {
+     "knoop": "smoke-w",
+     "bag": "0014100010924962",
+     "anker": [
+      46.13754247397561,
+      26.14187248309419
+     ],
+     "richting": 249.58,
+     "breedte": 10.03
+    },
+    {
+     "knoop": "smoke-z2",
+     "bag": "0014100010924962",
+     "anker": [
+      42.442719439311034,
+      22.312138528191475
+     ],
+     "richting": 159.15,
+     "breedte": 4.494
+    },
+    {
+     "knoop": "smoke-w2",
+     "bag": "0014100010924962",
+     "anker": [
+      36.83731495286271,
+      13.891256274088516
+     ],
+     "richting": 249.89,
+     "breedte": 19.488
+    }
+   ]
+  },
+  {
    "naam": "gm-west",
    "glb": "gm-west.glb",
    "bron": "docs/panden/gm-west.md",
@@ -174,6 +224,37 @@
      ],
      "richting": 12.09,
      "breedte": 4.295
+    }
+   ]
+  },
+  {
+   "naam": "gm-zuid",
+   "glb": "gm-zuid.glb",
+   "bron": "docs/panden/gm-zuid.md",
+   "bag": [
+    "0014100010913458",
+    "0014100010941669"
+   ],
+   "delen": [
+    {
+     "knoop": "abn-voor",
+     "bag": "0014100010913458",
+     "anker": [
+      64.08743645329609,
+      25.614011016856306
+     ],
+     "richting": 161.82,
+     "breedte": 21.156
+    },
+    {
+     "knoop": "baksteen-voor",
+     "bag": "0014100010941669",
+     "anker": [
+      79.88764996600275,
+      20.413940686587324
+     ],
+     "richting": 161.71,
+     "breedte": 12.112
     }
    ]
   },
@@ -386,37 +467,6 @@
        ]
       ]
      ]
-    }
-   ]
-  },
-  {
-   "naam": "gm-zuid",
-   "glb": "gm-zuid.glb",
-   "bron": "docs/panden/gm-zuid.md",
-   "bag": [
-    "0014100010913458",
-    "0014100010941669"
-   ],
-   "delen": [
-    {
-     "knoop": "abn-voor",
-     "bag": "0014100010913458",
-     "anker": [
-      64.08743645329609,
-      25.614011016856306
-     ],
-     "richting": 161.82,
-     "breedte": 21.156
-    },
-    {
-     "knoop": "baksteen-voor",
-     "bag": "0014100010941669",
-     "anker": [
-      79.88764996600275,
-      20.413940686587324
-     ],
-     "richting": 161.71,
-     "breedte": 12.112
     }
    ]
   }
