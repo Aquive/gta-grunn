@@ -113,6 +113,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Hoendiep: waterspiegeling langs het Hoendiep kost 166 van 430 draw calls bij de Van Heemskerckstraat (`?x=-1180&z=714&h=1.2`); reflectie goedkoper/LOD.
+- [ ] Hoendiep/Paterswoldseweg-noord: 19 panden zonder gebruiksdoel, 13 zonder dakkleur (z > 845).
+- [ ] Zelf fietsen: rijder staat rechtop (geen zit-/trap-pose), voorwiel/vork/pedalen draaien niet; valcamera = gewone camera (`src/rideBike.js`, `?x=-297&z=305&h=3`).
+- [ ] Geluid: regenruis niet gedempt onder een dak; geen rolgeluid voor longboard/fiets.
+- [ ] [G] Parkeervakken-ophaalscript: contactgegevens in de clientnaam; besluit gebruiker (generieke naam of laten staan).
 - Mensen (Leuven-figuren, wt/mensen): Groningse kleding-variatie (studenten, regenjassen, fietstassen) en regenkleding-hook (met `lv-regen`) nog niet uitgewerkt; voetgangerbudget is nu prioriteitsgebaseerd (festival = -1), eventueel eigen afstandsbudget.
 - [ ] Baksteen leest in de spelzon roze (A-kerk-rapport): belichting/kleurgrading baksteen nakijken (lucht + AgX).
 - [ ] Martinitoren: steen bij tegenlicht lichter/egaler dan op foto's; AHN-bron in credits/README noemt alleen kades.

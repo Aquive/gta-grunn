@@ -13,6 +13,21 @@ export const VERBETERINGEN = [
     walk: [-616.3, -645, 1.2],
   },
   {
+    id: 'navigatie', title: 'Gouden route, wandelroutes en deel-link', date: '2026-12-18',
+    text: 'In het Verken-menu (V) kies je Route (of Ctrl+Enter) en een gouden lijn leidt je te voet naar de plek, met afstand en "Linksaf over 27 m" onderin en op de kaart; X stopt. Tabblad Wandelroutes loopt langs meerdere plekken. L kopieert een link naar je plek (ook te voet, met tijd); je laatste plek wordt onthouden. Eerste keer: korte looptips.',
+    walk: [70, 70, 0.65],
+  },
+  {
+    id: 'ov', title: 'Meerijden met de bus en reizigers op het perron', date: '2026-12-18',
+    text: 'Loop naar een stilstaande stadsbus bij een halte en druk E om in te stappen: je zit rechts voorin, kijkt rond met A en D en krijgt de halteomroep met de echte haltenamen. Bij een halte stap je met E weer uit; \'s nachts rijdt de nachtbus. Bij het Hoofdstation stappen reizigers uit en in.',
+    walk: [210.9, 695.9, 0],
+  },
+  {
+    id: 'fietsen', title: 'Zelf fietsen', date: '2026-12-18',
+    text: 'Pak een fiets uit het rek (E), trap met W, stuur met A en D, bel met X, stap af met E. Rij je te hard ergens tegenaan, dan val je.',
+    walk: [-296.5, 303.6, 3.1],
+  },
+  {
     id: 'geluid', title: 'Voetstappen, verkeer en water te horen', date: '2026-12-18',
     text: 'Je voetstappen klinken anders op tegels, klinkers, asfalt, gras en paadjes; passerende voetgangers, auto’s, bussen en fietsen zijn hoorbaar, bij de grachten klinkt water en bij regen ruist de stad. In het menu (Esc) staan volumeknoppen voor Effecten en Omgeving; M dempt alles.',
     walk: [70, 80, 0.65],
