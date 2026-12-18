@@ -11,6 +11,7 @@ Herkenbare panden bouwen we niet met de generator, maar met de hand als script d
 Wij doen hetzelfde in JS, zonder Blender. De kit is puur en getest.
 
 Pilot: **De Drie Gezusters, Grote Markt 36–39** (`docs/panden/drie-gezusters.md`).
+Daarna: **Grote Markt 35 (Grand Theatre) en 34a (hoek)** (`docs/panden/gm-west.md`, `scripts/bake/gm-west.mjs`).
 
 ## Onderdelen
 
@@ -96,3 +97,5 @@ Schatting voor een volgend pand van gemiddelde rijkdom: **≈ 1 uur** (referenti
   model minstens 12 cm naar buiten.
 - **TrueType-glyphs** lopen met de klok mee: `toShapes(false)`.
 - **Getrapte BAG-gevels:** gebruik nooit de eerste footprint-edge, altijd `gevel()`.
+- **Fotoverhouding:** `verify-pand` schaalt elke foto naar 4:3. Vierkante of staande foto's eerst met grijze zijbanden op 4:3 brengen (`magick f.jpg -resize x1800 -background '#808080' -gravity center -extent 2400x1800 f-43.jpg`). Architectuurfoto's zijn vaak perspectiefgecorrigeerd: gebruik dan een verre, smalle camera (`fov` 30–45) en een hogere camerahoogte, anders klopt de verticale verdeling niet.
+- **Camera in obstakels:** een standpunt dat in een straatbord of terras valt geeft rare beelden; schuif een paar meter.
