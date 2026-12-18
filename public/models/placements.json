@@ -689,6 +689,26 @@
      "breedte": 46.4
     }
    ]
+  },
+  {
+   "naam": "aakerk",
+   "glb": "aakerk.glb",
+   "bron": "docs/panden/aakerk.md",
+   "bag": [
+    "102"
+   ],
+   "delen": [
+    {
+     "knoop": "aakerk",
+     "bag": "102",
+     "anker": [
+      -305.341,
+      335.184
+     ],
+     "richting": 252.5,
+     "breedte": 38.6
+    }
+   ]
   }
  ]
 }
