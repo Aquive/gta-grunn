@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { carBatchMaterials } from './carMaterials.js';
 import { createBatchedMesh } from './instancedBatch.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
@@ -8,6 +9,9 @@ import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js'
 import { taxiColor } from './lib/taxi.js';
 import { PASSENGER_CAR_KINDS, carProfile } from './car-mesh.js';
 import { lodCarGeometries } from './lib/carLod.js';
+import { bikeFrameGeometry, bikeWheelGeometry } from './lib/bikeModels.js';
+import { vehiclesV2 } from './lib/vehicleLook.js';
+import { createBusGeometriesV1, createBusWheelGeometryV1 } from './bus-mesh-v1.js';
 import { carModelFor, carPaint, wheelFootprint } from './lib/carModels.js';
 import { beamDrape } from './lib/beamDrape.js';
 import { footprintPose, surfaceY } from './lib/surface.js';
@@ -81,10 +85,27 @@ export function carGeometries(carMeshFactory, kind = 'hatchback') {
 }
 
 /**
- * Stadsfiets op de maat van de Kenney-figuren (korte benen, zie scripts/bake-people.mjs): zadel boven op 0,6 m,
- * handvatten 0,82 m, trapas 0,35 m, wielen r 0,25 m. Frame wit (instance-kleur = framekleur), zadel/stuur/drager donker.
+ * Stadsfiets op de maat van de Kenney-figuren (korte benen, lange armen, zie scripts/bake-people.mjs): het Hollandse
+ * fietsmodel uit lib/bikeModels.js (heren- of damesframe met spatborden, kettingkast, drager, lamp) verkleind tot zadel
+ * ~0,62 m, stuur opgetrokken tot ~0,82 m, wielen r 0,22 m op ±0,44 m. Lak wit (instancekleur = framekleur).
  */
 function bikeGeometries() {
+  if (!vehiclesV2()) return bikeGeometriesV1();
+  const S = [0.62, 0.62, 0.78], RAISE = 0.27; // schaal x/y/z; stuur omhoog (m, op ware maat)
+  const frame = bikeFrameGeometry({ parts: ['base', 'low', 'fork'], plain: true });
+  const pos = frame.attributes.position;
+  for (let i = 0; i < pos.count; i++) { // stuur, handvatten en bel omhoog: de stuurpen rekt mee
+    if (pos.getY(i) > 0.95 && pos.getZ(i) < -0.05) pos.setY(i, pos.getY(i) + RAISE);
+  }
+  frame.scale(...S);
+  const r = 0.35 * S[1];
+  const wheel = (z) => bikeWheelGeometry({ textured: false, plain: true }).scale(r, r, r).translate(0, r, z * S[2]);
+  const wheels = mergeGeometries([wheel(-0.56), wheel(0.56)]);
+  return { frame, wheels };
+}
+
+/** Oude fiets (A/B: ?voertuigen=0). */
+function bikeGeometriesV1() {
   // buis in het yz-vlak van (y1, z1) naar (y2, z2)
   const tube = (y1, z1, y2, z2, w = 0.035, color = '#ffffff', x = 0) => {
     const dy = y2 - y1, dz = z2 - z1, len = Math.hypot(dy, dz);
@@ -213,12 +234,12 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     return { m, list, ord };
   };
   const bg = bikeGeometries();
-  const busG = createBusGeometries(), busM = createBusMaterials(traffic.routes.map((r) => r.label ?? { ref: r.ref ?? '', dest: '' }));
+  const busG = vehiclesV2() ? createBusGeometries() : createBusGeometriesV1(), busM = createBusMaterials(traffic.routes.map((r) => r.label ?? { ref: r.ref ?? '', dest: '' }));
 
   // Auto's: alle carrosserieën in één BatchedMesh per onderdeel (three cullt per auto); voorbij 75 m de verre carrosserie.
   const kindOf = cars.map((a) => trafficCarKind(a.id, a.taxi));
   const batches = createCarBatches(carMeshFactory, PASSENGER_CAR_KINDS, cars.length,
-    [vc({ metalness: 0.35, roughness: 0.4 }), vc({ metalness: 0.4, roughness: 0.35 }), vc({ roughness: 0.9 })], null, cullOn);
+    carBatchMaterials(), null, cullOn);
   const instance = batches.map(({ mesh, ids }) => cars.map((a, i) => mesh.addInstance(ids[kindOf[i]])));
   const carLod = new Uint8Array(cars.length);
   const color = new THREE.Color();
@@ -235,7 +256,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   for (const k of ['body', 'glass', 'lights']) busG[k].setAttribute('aDoor', doorAttr); // deurstand per bus (bus-mesh.js busDoorShader)
   const passengers = createBusPassengers(buses);
   // wielen: eigen InstancedMesh (4 per bus), draaien met de gereden afstand
-  const busWheels = make(createBusWheelGeometry(), busM.body, buses, 4);
+  const busWheels = make(vehiclesV2() ? createBusWheelGeometry() : createBusWheelGeometryV1(), busM.body, buses, 4);
   const wheelPos = BUS.axles.flatMap((az) => [-1, 1].map((sx) => ({ sx, az })));
   const wheelM = new THREE.Matrix4(), wheelSpin = new THREE.Matrix4();
   let lastT = null;

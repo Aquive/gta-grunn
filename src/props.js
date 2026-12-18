@@ -14,11 +14,15 @@ import { lampStyleOf, LAMP_STYLES, CONTAINER_COLOURS } from './lib/lampStyles.js
 import { LAMP_GEOMETRIES, LAMP_FAR_GEOMETRIES, wallLampGeometry, spanLampGeometry, spanCableGeometry, deckLampGeometry, ceilingLampGeometry } from './lib/furnitureModels.js';
 import { stopId } from './lib/abriPosters.js';
 import { boardLayout } from './lib/stopBoard.js';
-import { ABRI_FOOTPRINT, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, abriSignQuads, createPosterAtlas } from './abri.js';
+import { vehiclesV2 } from './lib/vehicleLook.js';
+import { BIKE_VARIANTS, BIKE_WHEELS, BIKE_PAINTS, bikeVariantFor, encodeBikeColor, bikeVariantShader, bikeFrameGeometry, bikeFarGeometry, bikeWheelGeometry, spokeTextureData } from './lib/bikeModels.js';
+import { ABRI_FOOTPRINT, abriFrameMaterial, abriFrameGeometry, abriGlassGeometry, abriPosterQuads, abriSignQuads, createPosterAtlas } from './abri.js';
 
-const BIKE_COLOURS = ['#1a1a1a', '#2a4f9c', '#b02a2a', '#2f7d3a', '#ececec', '#8a8f94'];
+const OLD_BIKE_COLOURS = ['#1a1a1a', '#2a4f9c', '#b02a2a', '#2f7d3a', '#ececec', '#8a8f94'];
 const MAX_BIKES_PER_RACK = 30;
 const BIKE_SPACING = 0.45;
+/** Afstand (m) waarachter fietsen de grove variant krijgen; capaciteit vanaf waar een stalling een etagerek is. */
+const BIKE_LOD_DIST = 45, ETAGE_CAP = 200;
 export const SIGN_W = 384, SIGN_H = 192, SIGN_COLS = 4, SIGN_ROWS = 16; // cel 2:1 = het bord (1,0 × 0,5 m)
 
 const M = new THREE.Matrix4(), BASE = new THREE.Matrix4(), LOCAL = new THREE.Matrix4();
@@ -149,10 +153,14 @@ export function buildProps(city, { skipRail = null } = {}) {
     group.add(...treeControl.meshes);
   }
 
-  // Fietsenrekken: n = ceil(capacity/2) fietsen in een rij langs rot; fietsen staan dwars erop.
+  // Fietsenrekken: n = ceil(capacity/2) fietsen in een rij langs rot; fietsen staan dwars erop. Hollandse fietsen in varianten
+  // (lib/bikeModels.js: omafiets, heren, transport, barrel met krat, moederfiets, bakfiets; masker in de instancekleur), per
+  // twee fietsen een nietje, bij grote stallingen (capaciteit ≥ ETAGE_CAP) een etagerek met een tweede laag. Frames en
+  // nietjes in `fiets-frames` (instances 0..nBikes-1 = fietsen, daarna de rekken), wielen 2k/2k+1 in `fiets-wielen`
+  // (spakentextuur). Voorbij BIKE_LOD_DIST een grove fiets (`fiets-frames-ver`, +1 draw call) en geen wielen.
   const racks = bikes.map((b) => ({ b, n: Math.min(MAX_BIKES_PER_RACK, Math.ceil((b.capacity ?? 10) / 2)) }));
   const nBikes = racks.reduce((a, r) => a + r.n, 0);
-  if (nBikes) {
+  if (nBikes && !vehiclesV2()) { // oud uiterlijk (A/B: ?voertuigen=0)
     const frames = instanced(new THREE.BoxGeometry(0.05, 0.5, 1.7), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, metalness: 0.3 }), nBikes);
     const wheels = instanced(new THREE.TorusGeometry(0.33, 0.03, 4, 12).rotateY(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.8 }), nBikes * 2, false); // 96 i.p.v. 144 driehoeken; de dunne wielen werpen geen eigen schaduw (bespaart ook schaduwpass-driehoeken)
     frames.name = 'fiets-frames'; wheels.name = 'fiets-wielen';
@@ -167,13 +175,65 @@ export function buildProps(city, { skipRail = null } = {}) {
         // fiets dwars op de rij: extra 90° om y
         const bb = new THREE.Matrix4().multiplyMatrices(bikeBase, new THREE.Matrix4().makeRotationY(Math.PI / 2));
         frames.setMatrixAt(k, part(bb, 0, 0.55, 0));
-        frames.setColorAt(k, col.set(BIKE_COLOURS[(k * 5 + Math.floor(Math.abs(b.x))) % 6]));
+        frames.setColorAt(k, col.set(OLD_BIKE_COLOURS[(k * 5 + Math.floor(Math.abs(b.x))) % 6]));
         wheels.setMatrixAt(2 * k, part(bb, 0, 0.36, -0.6));
         wheels.setMatrixAt(2 * k + 1, part(bb, 0, 0.36, 0.6));
         k++;
       }
     });
     group.add(frames, wheels);
+  }
+  else if (nBikes) {
+    const nRacks = racks.reduce((a, r) => a + Math.ceil(r.n / 2), 0);
+    const frameMat = bikeVariantShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), 'fiets-rek');
+    const frames = instanced(bikeFrameGeometry(), frameMat, nBikes + nRacks);
+    frames.customDepthMaterial = bikeVariantShader(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'fiets-rek-diepte');
+    const spokes = spokeTextureData();
+    const spokeMap = new THREE.DataTexture(spokes.data, spokes.size, spokes.size);
+    spokeMap.generateMipmaps = true; spokeMap.minFilter = THREE.LinearMipmapLinearFilter; spokeMap.magFilter = THREE.LinearFilter; spokeMap.needsUpdate = true;
+    const wheelMat = bikeVariantShader(new THREE.MeshStandardMaterial({ vertexColors: true, map: spokeMap, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.3 }), 'fiets-wiel');
+    const wheels = instanced(bikeWheelGeometry(), wheelMat, nBikes * 2, false); // de dunne wielen werpen geen eigen schaduw
+    frames.name = 'fiets-frames'; wheels.name = 'fiets-wielen';
+    const farFrames = instanced(bikeFarGeometry(), frameMat, nBikes + nRacks, false);
+    farFrames.name = 'fiets-frames-ver'; farFrames.count = 0;
+    farFrames.userData.noLift = farFrames.userData.lifted = true; // volgt de matrices van de nabije mesh (cellCull)
+    const farWheels = instanced(bikeWheelGeometry(), wheelMat, nBikes * 2, false); // nooit getekend: wielen vallen ver weg
+    farWheels.visible = false; farWheels.count = 0; farWheels.userData.noLift = farWheels.userData.lifted = true;
+    frames.userData.lodFar = { mesh: farFrames, dist: BIKE_LOD_DIST };
+    wheels.userData.lodFar = { mesh: farWheels, dist: BIKE_LOD_DIST };
+    const col = new THREE.Color();
+    const RX = new THREE.Matrix4(), WS = new THREE.Matrix4();
+    let k = 0, h = nBikes;
+    racks.forEach(({ b, n }, ri) => {
+      const rot = b.rot ?? 0, etage = (b.capacity ?? 0) >= ETAGE_CAP;
+      const rb = base(b.x, baseY(b.x, b.z), b.z, rot); // lokale z = rijrichting, x = dwars
+      const seed = Math.floor(Math.abs(b.x) * 7 + Math.abs(b.z) * 13) + ri;
+      for (let j = 0; j < n; j++) {
+        const along = (j - (n - 1) / 2) * BIKE_SPACING;
+        const rnd = (s) => { const v = Math.sin((seed + j * 31 + s * 7.13) * 12.9898) * 43758.5453; return v - Math.floor(v); };
+        const upper = etage && j % 2 === 1;
+        const variant = etage ? (rnd(1) < 0.5 ? 'oma' : 'heren') : bikeVariantFor(j, seed);
+        // fiets dwars op de rij (extra 90° om y), scheef: wat draaien, iets verschoven en een tikje overhellend
+        const bb = new THREE.Matrix4().multiplyMatrices(rb, new THREE.Matrix4().makeTranslation(0, upper ? 1.22 : 0, along));
+        bb.multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2 + (etage ? 0 : (rnd(2) - 0.5) * 0.35)));
+        bb.multiply(new THREE.Matrix4().makeTranslation(0, 0, (rnd(3) - 0.5) * (etage ? 0.1 : 0.4) + (upper ? -0.1 : 0)));
+        bb.multiply(RX.makeRotationZ(etage ? 0 : (rnd(4) - 0.5) * 0.12));
+        frames.setMatrixAt(k, bb);
+        col.set(BIKE_PAINTS[Math.floor(rnd(5) * BIKE_PAINTS.length)]);
+        frames.setColorAt(k, encodeBikeColor(col, BIKE_VARIANTS[variant]));
+        const ws = BIKE_WHEELS[variant] ?? BIKE_WHEELS.default;
+        ws.forEach((w, wi) => wheels.setMatrixAt(2 * k + wi, M.multiplyMatrices(bb, WS.makeTranslation(0, w.r, w.z).scale(V.set(w.r, w.r, w.r)))));
+        k++;
+        if (j % 2 === 0) { // rek tussen dit paar fietsen (nietje) of een etagemodule
+          const mid = along + (j + 1 < n ? BIKE_SPACING / 2 : 0);
+          const hb = new THREE.Matrix4().multiplyMatrices(rb, new THREE.Matrix4().makeTranslation(0, 0, etage ? along : mid));
+          hb.multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2));
+          frames.setMatrixAt(h, hb);
+          frames.setColorAt(h++, encodeBikeColor(col.set('#ffffff'), BIKE_VARIANTS[etage ? 'etage' : 'nietje']));
+        }
+      }
+    });
+    group.add(frames, wheels, farFrames);
   }
 
   // Lantaarns (gemeente-posities, build-city): drie modellen (lib/furnitureModels.js: mast, arm en armatuur in één geometrie met
@@ -355,9 +415,10 @@ export function buildProps(city, { skipRail = null } = {}) {
 
   // Bushaltes: abri naar referentiefoto (src/abri.js): frame, glas, posters (atlas) en naamborden.
   // (Geen statische bus meer: echte bussen rijden in het verkeer, bus-mesh.js.)
-  let abriViews = null;
+  let abriViews = null, abriFrameMat = null;
   if (stops.length) {
-    const frame = instanced(abriFrameGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.55 }), stops.length);
+    abriFrameMat = abriFrameMaterial();
+    const frame = instanced(abriFrameGeometry(), abriFrameMat, stops.length);
     const glass = instanced(abriGlassGeometry(), new THREE.MeshStandardMaterial({ color: '#d6eaee', transparent: true, opacity: 0.2, roughness: 0.04, metalness: 0.1, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide }), stops.length, false);
     frame.name = 'abri-frame'; glass.name = 'abri-glas';
     frame.userData.lifted = glass.userData.lifted = true; // staan al op groundY (incl. lift); liftStatic mag ze niet nogmaals optillen
@@ -418,6 +479,7 @@ export function buildProps(city, { skipRail = null } = {}) {
     lampMaterial, // voor dag/nacht: emissive aan bij nacht
     railMoved, getLampMaterial, deckLampGeometry, // leuninglampen op een val (x, y, z, rot): src/bridgeOpen.js tekent ze mee met het val
     abriViews, // {stops, placements} voor interactables
+    abriGlowMaterial: abriFrameMat, // lichtstrook, dakrand en DRIS-scherm branden 's nachts (main.js registerEmissive)
     abriPosterMaterial: posterAtlas?.material ?? null, // reclamevitrines lichten 's nachts op
     treeStats,
     counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, walllamp: wallLamps.length, spanlamp: spanLamps.length, brugLamp: railLamps.length, tunnelLamp: ceilLamps.length, container: containers.length, charger: chargers.length, fountain: fountains.length, pmeter: meters.length, busstop: stops.length },

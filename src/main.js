@@ -514,6 +514,7 @@ async function main() {
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
   if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
+  if (props.abriGlowMaterial) day.registerEmissive(props.abriGlowMaterial, 1.0); // abri: lichtstrook, dakrand en DRIS-scherm 's nachts
   verkiezing.useDay(day); // verkiezingsborden: alleen in de weken rond een stemdag (speldatum)
   ads.setDate(day.date); // campagnekeuze op de speldatum; na middernacht opnieuw (alleen als campagnes een datum hebben)
   day.onDayChange((date) => ads.setDate(date));
