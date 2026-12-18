@@ -10,6 +10,7 @@ const TC = 0.05; // setTargetAtTime time constant
 
 export function createAudio(opts = {}) {
   const tower = opts.tower || null; // {x, z}
+  const autoCarillon = opts.carillon !== false; // false: het carillon speelt via src/dieren.js (kwartier/uur op speltijd)
   let ctx = null, master, muted = false;
   let saw, sq, engGain, skidG, skidFilter;
   let noiseBuf;
@@ -214,7 +215,7 @@ export function createAudio(opts = {}) {
     siren(ev.siren || 0);
     if (t >= nextBell) { bikeBell(t); nextBell = t + rnd(6, 14); }
     if (t >= nextGull) { gull(t); nextGull = t + rnd(20, 40); }
-    if (tower && t >= nextCarillon) {
+    if (tower && autoCarillon && t >= nextCarillon) {
       const d = Math.hypot(car.x - tower.x, car.z - tower.z);
       if (d < CARILLON_RADIUS) { carillon(carillonGain(d)); nextCarillon = t + 45; }
       else nextCarillon = t + 1;
@@ -266,5 +267,8 @@ export function createAudio(opts = {}) {
     return muted;
   }
 
-  return { start, update, siren, hoof, bark, hey, toggleMute, getState: () => (ctx ? ctx.state : 'off') };
+  /** WebAudio-context en master-gain (null zolang het geluid niet gestart is); voor src/dierenSound.js. */
+  const context = () => (ctx ? { ctx, master } : null);
+
+  return { start, update, siren, hoof, bark, hey, toggleMute, context, getState: () => (ctx ? ctx.state : 'off') };
 }
