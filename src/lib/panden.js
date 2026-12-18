@@ -5,6 +5,8 @@
 // - anker  = midden van de straatgevel op de BAG-footprint (lokale meters), y volgt in het spel uit footprintY
 // - richting = kompasrichting van de gevelnormaal (graden, 0 = noord, 90 = oost)
 // - breedte = gevelbreedte langs de muur (m), ter controle tegen de footprint
+// - botsing (optioneel) = extra botsvlakken in modelcoördinaten [[[x, z], ...], ...] voor delen die buiten de
+//   footprint steken (bordes en trappen van het Stadhuis); zie botsingPolygons
 // - schil  = (optioneel) { hoogte, helling } of false: dakvlak waaronder de BAG-schil blijft (zie shellPlanes);
 //            zonder dit veld volgt het uit de GLB-knoop (modelProfile)
 // Per pand optioneel `dakKleur` (#rrggbb) voor het schildak; anders de gemiddelde kleur van materiaal 'dak' in de GLB.
@@ -318,4 +320,23 @@ export function fitShells(city, positions, placements, glbs) {
     if (n) { panden++; hoekpunten += n; }
   }
   return { panden, hoekpunten };
+}
+
+/**
+ * Extra botsvlakken van gebakken panden (deel.botsing, modelcoördinaten [x, z]) als gesloten wereldringen [[x, z], ...].
+ * Voor delen die buiten de footprint steken (world.js voegt ze toe aan de collisionPolygons).
+ */
+export function botsingPolygons(placements) {
+  const out = [];
+  for (const p of placements ?? []) for (const d of p.delen ?? []) {
+    if (!Array.isArray(d.botsing)) continue;
+    const m = partMatrix(d, 0);
+    for (const ring of d.botsing) {
+      if (!Array.isArray(ring) || ring.length < 3) continue;
+      const w = ring.map(([x, z]) => { const q = applyMatrix(m, [x, 0, z]); return [q[0], q[2]]; });
+      w.push([...w[0]]);
+      out.push(w);
+    }
+  }
+  return out;
 }

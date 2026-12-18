@@ -8,13 +8,14 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [G] Grote Markt verder met het Leuven-proces: `stadhuis` (Stadhuis + Goudkantoor, Opus). + `gm47` (GM47 + straatref-fix, Sonnet), `pandmat` (moiré baksteen + glas met kamer op gebakken panden, Opus). + `pandschil` (BAG-schil boven gebakken panden, Opus). Geland: GM34a–35 (Grand Theatre), GM40/45/46a, GM48–50a. Daarna: Oostwand, rest Zuidwand, Vismarkt.
+- [G] Grote Markt verder met het Leuven-proces: `gm-oostwand` (Oostwand), `gm-nazorg` (GM46a leien, GM49 dak, stucvlekken, kiosken), `gm-zuid2` (rest Zuidwand + vlekken op ABN-zuilen), `korenbeurs` (Korenbeurs + buren Vismarkt) — allen Sonnet. Geland: Drie Gezusters, GM34a–35, GM40/42/45/46a/47, GM48–50a, ABN AMRO + rond-balkonpand, Stadhuis, Goudkantoor, pandmat, pandschil.
 - [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
 
 
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Grasstrook vóór het Stadhuis waar op foto's bestrating ligt.
 - [ ] Reclamemix (`lib/adMix.js`, `lib/adAreas.js`, `__ads.stats()`; Herestraat `?x=20&z=150&h=0&debug=1`, Folkingestraat `?x=-125&z=400&h=0`, Poelestraat `?x=230&z=118&h=1.6`): 10 lantaarnmerken, PTT 17%; Fiets Vermist maar 6× op lantaarns (gewicht gedeeld over 3 flyers → gewicht 2?); `shop`-webp's op kwaliteit 0,3 (zacht van dichtbij) om `public/ads/` op 4,2 MB te houden; PTT-gewicht 1,8 geldt ook voor abri/billboard/zuil; spandoek-verdeler alleen met unit-tests gezien; niet in beeld beoordeeld.
 - [ ] Omrijden (`lib/roadsideSite.js`, `poly.onBreak`/`dispatchBreak`): val niet in beeld gezien (`?x=379.3&z=-201.2&h=0` NDW-bord, `?x=-187.4&z=30.8&h=0` bak); auto houdt 85% snelheid en kan over een liggende paal rijden; 7 bakken op voetpad bewust laten staan; haltepalen niet op rijbaan getoetst (GTFS komt pas in het spel); banken nog niet op BGT-rijbaan getoetst.
 - [ ] Reclame-content (`npm run build:ads` → `public/ads/`, 70 webp 2,6 MB; `campaigns.json` is gegenereerd, niet met de hand bewerken): staande atlas vol (3767×4094, ~85 MB GPU; abri ~754 px, lantaarn ~188 px) → bij meer campagnes verkleinen of derde atlas; oude `public/abri/ptt-tegenwind.webp` ongebruikt maar nog aanwezig (herkomst onbekend, persoon mogelijk herkenbaar) → verwijderen of herkomst vastleggen; eigen keuzes buiten §18: Ome Loeks ook op billboard, GrunnFit spandoek, Gemeente Grunn op zuil i.p.v. abri.
@@ -79,10 +80,10 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Gebakken Stadhuis 1,98 MB en Goudkantoor 1,73 MB GLB (32k/27k driehoeken): kwantiseren/indexeren (ook Drie Gezusters 2,86 MB); Goudkantoor-ornamenten nog grof; botsing bordes in spel niet getest.
 - [ ] Gebakken panden (pandmat): muren op 15–30 m ogen vlakker sinds de moiréfilter; verlichte ramen 's nachts vrij egaal oranje.
 - [ ] GM34a bocht in foto langer dan BAG (6 ramen op ~11 m vs 9,9 m); GM35 op foto smaller dan BAG 18,58 m (straatref 15,3 m) — BAG aangehouden.
-- [ ] Gebakken panden: glas oogt donkerder dan de foto (geen kamer-shader op het GLB-glas, vgl. `ramen`-voorstel); kiosk `0014100010946489` staat vóór de pui van GM49/50a; BAG-schildak GM49 te hoog; GM50a rechts van de foto geschat.
-- [ ] Straatref-fout: "halsgevel 1669 met oeil-de-boeuf" hoort bij GM47 (rood), niet bij GM48 → `public/straatref/grote-markt.json` + `docs/straatref` corrigeren; GM47 bakken als vervolgpand.
+- [ ] GM50a rechts van de foto geschat; GM41/43/44 niet gebakken (geen actuele frontale foto's); GM42 top klokgevel geschat.
 - [ ] Draw calls na Leuven-ronde: Grote Markt 224, avond-overzicht 260 (was ~140–195). Post +4/+6, gezusters +3, gevel3d +2, terras +2, water-reflectiepass. Meten en terugdringen.
 - [ ] Post (`?post=`): standaardkwaliteit staat op hoog; Folkingestraat 's nachts op hoog zonder dynRes 21–25 fps → default naar `standaard` overwegen; donkere strepen in grote etalageruiten (transparant glas vs AO).
 - [ ] Lucht (`?lucht=0`): lantaarns verlichten de grond niet; bomen 's avonds te donker (groen volgt oude lichtstand); `ADAPT.max` op 1 zetten als post auto-exposure krijgt.
