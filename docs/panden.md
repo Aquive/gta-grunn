@@ -33,6 +33,8 @@ Ook: **Vismarkt 26, 28 (Hock Sieng), 30 en 32** (`docs/panden/vismarkt-26-32.md`
 
 Ook: **Vismarkt 12 (backWERK), 14 (WAAR), 16 (Flying Tiger), 20 (hoek Pelsterstraat, voor- en zijgevel), 22/24 en Tussen beide Markten 6** (`docs/panden/vismarkt-12-24.md`, `scripts/bake/vismarkt-12-24.mjs`; zeven gevelknopen op zes BAG-panden; BAG 'Vismarkt 12-14' (0014100010924785) is alleen de smalle gevel van 14, backWERK staat op 0014100010953142; neogotische tuitgevel met erker, mansarde met hoekkeper; ~28k driehoeken, 1,8 MB).
 
+Ook: **Vismarkt 1 (Cappuvino, hoek Tussen beide Markten, drie gevels) en 3/5 (Het Rousenhuis)** (`docs/panden/vismarkt-1-17.md`, `scripts/bake/vismarkt-1-17.mjs`; glasgordijngevel 0,7 m vóór de BAG-lijn omdat die op de terugliggende pui ligt; Vismarkt 7 en 15–17 niet gebakken (geen bruikbare foto); ~14k driehoeken, 1,4 MB).
+
 ## Onderdelen
 
 | Wat | Waar |
