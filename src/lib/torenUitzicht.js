@@ -21,6 +21,8 @@ export const STEPS = 260; // brief/Wikipedia; de gemeente noemt 311 treden tot b
  *  op de balustrade mag de figuur een beetje raken: anders is de omloop te smal voor de botsrechthoek (0,65 m). */
 export const CORE = [6.5, 6.7];
 export const RAIL = [7.72, 8.02];
+/** near-vlak van de camera op de omloop: de pinakels op de balustrade staan < 1 m van de schoudercamera (globaal near = 1 m sneed ze schuin af). */
+export const NEAR_GALLERY = 0.15;
 export const RAIL_H = 1.05; // borstwering (balustrade) boven de vloer
 export const FENCE_H = 2.3; // hekwerk (sinds ~2005, Wikipedia) tot boven de vloer: geschat
 
