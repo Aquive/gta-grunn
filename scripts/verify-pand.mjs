@@ -84,7 +84,7 @@ try {
   // één keer laden (≈ 1–2 min), daarna per standpunt alleen de camera verzetten (window.__setCamPose, alleen dev)
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.on('pageerror', (e) => console.warn('  pagina-fout:', e.message));
-  await page.goto(URL0 + camQ(poses[0]) + `&time=${time}&clock=0&date=2026-06-23&fresh=1${extra}`, { timeout: 300000 });
+  await page.goto(URL0 + camQ(poses[0]) + `&time=${time}&clock=0${/[?&]date=/.test(extra) ? '' : '&date=2026-03-16'}&fresh=1${extra}`, { timeout: 300000 });
   await page.waitForFunction(() => globalThis.__loadTimes?.some((t) => t.name === 'rest'), null, { timeout: 300000 }).catch(() => console.warn('  laden niet bevestigd'));
   await page.waitForTimeout(3000);
   await page.evaluate(() => { // alleen het beeld: overlays (fps, wat-is-nieuw, meldingen) weg
