@@ -980,7 +980,8 @@ async function main() {
       hud.update(view);
       monumentSign.update(view);
       bigmap.update(view, mission?.target.point); freecam.update(dt);
-      if (mission) arrow.update({ ...pose, y: view.y + (onFoot.active ? 2.1 : carTop() + 0.6) }, mission.target.point, now / 1000); // boven dak/hoofd, ook op hoge grond
+      // te voet geen 3D-pijl: vanuit de lage/schoudercamera leek hij een zwevende balk vóór etalages en in de lucht (F8-meldingen); minimap wijst het doel
+      if (mission && !onFoot.active) arrow.update({ ...pose, y: view.y + carTop() + 0.6 }, mission.target.point, now / 1000); // boven het dak, ook op hoge grond
       else arrow.update(pose, null);
       edge.update(pose, now);
       if (mission) {
