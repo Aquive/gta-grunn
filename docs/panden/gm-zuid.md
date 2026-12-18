@@ -29,3 +29,5 @@ Alleen vorm-/kleurreferentie, lokaal in `.cache/panden/gm-zuid/ref/`, niet in gi
 3 mapillary:237172968176883
 4 mapillary:2611954995763947
 ```
+
+**Ronde gm-zuid2:** de travertijn-zuilen tonen vlekkerige schaduwblokken. Oorzaak: VSM-zelfschaduw op vlakke kubuszuilen (platte normalen). Fix: ronde zuilen via `turned` (16 zijden, vloeiende normalen, gesloten voet/kop). Het blok links (Smoke) staat nu in `docs/panden/gm-smoke.md`.

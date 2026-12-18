@@ -11,7 +11,9 @@ Herkenbare panden bouwen we niet met de generator, maar met de hand als script d
 Wij doen hetzelfde in JS, zonder Blender. De kit is puur en getest.
 
 Pilot: **De Drie Gezusters, Grote Markt 36–39** (`docs/panden/drie-gezusters.md`).
+Oostwand: **Mutua Fides, blok 2020 en Merckt** (`docs/panden/gm-oostwand.md`, `scripts/bake/gm-oostwand.mjs`).
 Wederopbouwwand: **ABN AMRO en bakstenen pand met rond balkon** (`docs/panden/gm-zuid.md`, `scripts/bake/gm-zuid.mjs`).
+Blok met Smoke/Fujiyama (Grote Markt, wederopbouwwand): `docs/panden/gm-smoke.md`, `scripts/bake/gm-smoke.mjs` (vier gevels, ~12k driehoeken, 801 kB).
 Daarna: **Grote Markt 35 (Grand Theatre) en 34a (hoek)** (`docs/panden/gm-west.md`, `scripts/bake/gm-west.mjs`).
 Ook: **Stadhuis** (`docs/panden/stadhuis.md`, `scripts/bake/stadhuis.mjs`; landmark-footprint, eigen botsvlak voor bordes en trappen) en **Goudkantoor** (`docs/panden/goudkantoor.md`, `scripts/bake/goudkantoor.mjs`; vier gevels).
 
@@ -95,6 +97,8 @@ Schatting voor een volgend pand van gemiddelde rijkdom: **≈ 1 uur** (referenti
   achterkant en met 2 krommesegmenten gebakken.
 
 ## Valkuilen
+
+- **Vlekkerige schaduwblokken op vlakke zuilen/pijlers:** de VSM-zonneschaduw geeft op vrijstaande, platte (kubusvormige) zuilen zelfschaduw-vlekken. Bouw zuilen rond met `turned` (vloeiende normalen, gesloten voet en kop): dan verdwijnen ze (ABN AMRO, `gm-zuid.mjs`).
 
 - **Shader-uniforms:** `MeshStandardMaterial` heeft in de fragmentshader geen `emissiveIntensity`; die zit al in
   `emissive`. Bij een compileerfout verdwijnt de mesh zonder melding in beeld: zoek in de console naar
