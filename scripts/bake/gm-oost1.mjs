@@ -265,7 +265,7 @@ const g46 = gevel('0014100010930335', [44.5, 151.9], [49.3, 150]);
   k.block(X(W - 0.25), -0.4, 0, X(W - 0.15), 3.75, 0.14, C.frame);
   k.block(X(0.15), 2.8, 0, X(W - 0.15), 3.8, 0.16, C.sign);
   k.ledge(X(0.1), X(W - 0.1), 3.8, steppedProfile([[0.2, 0.08]]), C.shade);
-  slopeRoof(X(0.0), X(W), 10.6, 0.1, 13.4, -3.0, '3a3d42'); // leien dak boven de lijst (dekt de generator-schil af)
+  // geen dakvlak boven de kroonlijst: de foto (Commons 56998061) toont daar niets; de BAG-schil wijkt onder de lijst (fitShells)
 }
 
 /** Hellend dakvlak over de gevelbreedte (dubbelzijdig): van (y0, z0) bij de lijst naar (y1, z1) erachter. */

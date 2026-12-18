@@ -142,7 +142,11 @@
       158.4429807309131
      ],
      "richting": 333.1,
-     "breedte": 7.737
+     "breedte": 7.737,
+     "schil": {
+      "hoogte": 15,
+      "helling": 0.04
+     }
     },
     {
      "knoop": "gm50a-voor",
@@ -256,6 +260,46 @@
      ],
      "richting": 12.09,
      "breedte": 4.295
+    }
+   ]
+  },
+  {
+   "naam": "gm-kiosken",
+   "glb": "gm-kiosken.glb",
+   "bron": "docs/panden/gm-kiosken.md",
+   "dakKleur": "#4a4d52",
+   "bag": [
+    "0014100010947826",
+    "0014100010946489"
+   ],
+   "delen": [
+    {
+     "knoop": "gm-kiosk-voor",
+     "bag": "0014100010947826",
+     "anker": [
+      84.81066332581943,
+      117.95359279884993
+     ],
+     "richting": 67.25,
+     "breedte": 6.723,
+     "schil": {
+      "hoogte": 0.02,
+      "helling": 0
+     }
+    },
+    {
+     "knoop": "gm-toilet-voor",
+     "bag": "0014100010946489",
+     "anker": [
+      29.314079191055523,
+      149.98550242148946
+     ],
+     "richting": 342.58,
+     "breedte": 5.345,
+     "schil": {
+      "hoogte": 0.02,
+      "helling": 0
+     }
     }
    ]
   }

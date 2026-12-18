@@ -46,7 +46,10 @@ export function createPost(renderer) {
     void main(){
       float dz = texture2D(d, vUv).r; if (dz <= 1e-7) { gl_FragColor = vec4(1.); return; }
       vec3 P = vp(vUv); float dist = -P.z; if (dist > fadeEnd) { gl_FragColor = vec4(1.); return; }
-      vec3 rr = vp(vUv + vec2(px.x, 0.)) - P, l = P - vp(vUv - vec2(px.x, 0.)), u = vp(vUv + vec2(0., px.y)) - P, b = P - vp(vUv - vec2(0., px.y));
+      // normaal uit een breder raster (±3 px): met ±1 px geeft de diepte-kwantisatie op vlakke, frontaal bekeken gevels
+      // horizontale strepen in de AO (grijze vegen op stuc en pleisterwerk)
+      vec2 nx = vec2(3.*px.x, 0.), ny = vec2(0., 3.*px.y);
+      vec3 rr = vp(vUv + nx) - P, l = P - vp(vUv - nx), u = vp(vUv + ny) - P, b = P - vp(vUv - ny);
       vec3 N = normalize(cross(abs(rr.z) < abs(l.z) ? rr : l, abs(u.z) < abs(b.z) ? u : b));
       float R = mix(rad, radFar, smoothstep(8., 140., dist));
       float sr = clamp(R/(dist*2.*tf.y)*scrH, 2., 48.);
