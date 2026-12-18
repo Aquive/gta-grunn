@@ -54,7 +54,7 @@ export const CONTROL_GROUPS = [
 ];
 
 export const URL_PARAMS = [
-  ['?x=&z=&h=', 'ctl.url.spawn'], ['?time=night|evening|21:30', 'ctl.url.time'], ['?weather=rain', 'ctl.url.rain'],
+  ['?x=&z=&h=', 'ctl.url.spawn'], ['?time=night|evening|21:30', 'ctl.url.time'], ['?weer=regen|buien|droog', 'ctl.url.rain'],
   ['?stats=1', 'ctl.url.stats'], ['?fps=1', 'ctl.url.fps'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'],
 ];
 

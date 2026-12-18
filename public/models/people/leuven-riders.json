@@ -1,0 +1,99 @@
+{
+ "source": "leuven.site@7978403e Cyclists.glb + livingCycles",
+ "bones": 18,
+ "frames": 18,
+ "layout": {
+  "width": 54,
+  "height": 18
+ },
+ "clips": {
+  "ride": {
+   "start": 0,
+   "frames": 16
+  },
+  "stop": {
+   "start": 16,
+   "frames": 2
+  }
+ },
+ "cycle": {
+  "ride": 4.3103
+ },
+ "coatLum": [
+  0.1884,
+  0.1641,
+  0.2031,
+  0.1691
+ ],
+ "wheels": {
+  "r": 0.343,
+  "turns": 2,
+  "rear": [
+   0,
+   0.343,
+   0.55
+  ],
+  "front": [
+   0,
+   0.343,
+   -0.56
+  ]
+ },
+ "buffers": {
+  "bones": {
+   "offset": 0,
+   "length": 3888,
+   "type": "Float32"
+  },
+  "position": {
+   "offset": 15552,
+   "length": 102768,
+   "type": "Float32"
+  },
+  "normal": {
+   "offset": 426624,
+   "length": 137024,
+   "type": "Int8"
+  },
+  "color": {
+   "offset": 563648,
+   "length": 137024,
+   "type": "Uint8"
+  },
+  "skinIndex": {
+   "offset": 700672,
+   "length": 137024,
+   "type": "Uint8"
+  },
+  "skinWeight": {
+   "offset": 837696,
+   "length": 137024,
+   "type": "Uint8"
+  },
+  "part": {
+   "offset": 974720,
+   "length": 34256,
+   "type": "Uint8"
+  },
+  "head": {
+   "offset": 1008976,
+   "length": 34256,
+   "type": "Uint8"
+  },
+  "index0": {
+   "offset": 1043232,
+   "length": 156384,
+   "type": "Uint16"
+  },
+  "index1": {
+   "offset": 1356000,
+   "length": 27132,
+   "type": "Uint16"
+  }
+ },
+ "vertexCount": 34256,
+ "triangles": {
+  "lod0": 52128,
+  "lod1": 9044
+ }
+}

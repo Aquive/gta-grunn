@@ -26,12 +26,13 @@ async function* cachedEntries() {
 
 /**
  * Grondvlakken voor `city` (playArea, core, water). Frame zoals de gebouwen: binnenstad localFrame (3D BAG kern),
- * west daarvan rdGridFrame (Hoogkerk-uitbreiding); zo sluiten stoepen en gevels aan.
+ * west en zuid daarvan rdGridFrame (Hoogkerk-uitbreiding, Paterswoldseweg); zo sluiten stoepen en gevels aan.
  */
 export async function buildGround(city) {
   const coarse = localFrame(ORIGIN), grid = rdGridFrame(ORIGIN);
   const westOf = (city.core?.minX ?? -Infinity) - CORE_MARGIN;
-  const toLocal = (rx, ry) => { const c = coarse.toLocal(rx, ry); return c[0] >= westOf ? c : grid.toLocal(rx, ry); };
+  const southOf = (city.core?.maxZ ?? Infinity) + CORE_MARGIN; // Paterswoldseweg-corridor: zelfde raster-frame als de BAG daar
+  const toLocal = (rx, ry) => { const c = coarse.toLocal(rx, ry); return c[0] >= westOf && c[1] <= southOf ? c : grid.toLocal(rx, ry); };
   const entries = [];
   for await (const e of cachedEntries()) entries.push(e);
   const { items: raw, stats } = groundFromFeatures(entries, { toLocal, ring: city.playArea, water: city.water ?? [], margin: 30 });
