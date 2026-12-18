@@ -4,6 +4,7 @@ import { buildGraffiti, startGraffitiAtlas } from './graffiti.js';
 import { buildWorld, loadBuildings } from './world.js';
 import { decodeStyles, applyFacadeStyles } from './lib/facadeStyleData.js';
 import { loadStreetRefs, applyStreetRefsToCity } from './straatref.js';
+import { loadShopInteriors, setShopInteriors, shopInteriorOf } from './shopInterior.js';
 import { validateBuildings, decodeBuildings } from './lib/bag.js';
 import { buildLandmarks, landmarkCentre } from './landmarks.js';
 import { landmarkEmissives } from './landmarks-grotemarkt.js';
@@ -220,7 +221,7 @@ async function main() {
   const graffitiP = startGraffitiAtlas(); // graffiti-atlas in een worker (OffscreenCanvas): geen raster in het laadframe
   // treinschema station Groningen (npm run fetch:trains → public/trains.json); ?trains=0 = geen treinen
   const trainsP = new URLSearchParams(location.search).get('trains') === '0' ? Promise.resolve(null) : fetch('./trains.json').then((r) => (r.ok ? r.json() : null), () => null);
-  const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles(), streetRefsP = loadStreetRefs(), pandenP = loadPanden();
+  const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles(), streetRefsP = loadStreetRefs(), pandenP = loadPanden(), interiorsP = loadShopInteriors();
   // BGT-grondlaag (npm run fetch:bgt + build:city); ?bgt=0 = oude OSM-ondergrond. Ontbreekt → leeg.
   const groundP = new URLSearchParams(location.search).get('bgt') === '0' ? Promise.resolve(null) : fetch('./ground.bin').then((r) => (r.ok ? r.arrayBuffer() : null), () => null);
   // glooiend maaiveld Noorderplantsoen (AHN4, build-city → lib/plantsoenTerrain.js); ?plantsoen=0 = vlak (oud gedrag)
@@ -263,6 +264,7 @@ async function main() {
   }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   globalThis.__straatref = applyStreetRefsToCity(city, await streetRefsP); // straatreferentie-specs (docs/straatref.md) gaan voor de fotometing
+  setShopInteriors(await interiorsP); // etalage-interieur per soort zaak (lib/shopInterior.js), vóór gevels en panden
   const pandenData = await pandenP; globalThis.__panden = markPandenInCity(city, pandenData, positions); // gebakken panden: generatordetails wijken, schil onder het model (docs/panden.md)
   city.pandBotsing = botsingPolygons(pandenData.placements); // bordes/trappen van gebakken panden buiten de footprint (world.js)
   city.pandBotsingVervangt = botsingVervangt(pandenData.placements); // Forum: eigen botsvlak i.p.v. de (afwijkende) footprint
@@ -371,7 +373,7 @@ async function main() {
   const buildingDetails = buildBuildingDetails(city); scene.add(buildingDetails);
   lt('buildingDetails');
   scene.add(buildStreetStyles(city));
-  { const g = buildPanden(pandenData); scene.add(g); Object.assign(globalThis.__panden, g.userData.stats); } // gebakken panden (src/panden.js, +3 draw calls)
+  { const byId = new Map(city.buildings.map((b) => [String(b.id), b])); const g = buildPanden(pandenData, { interiorOf: (id) => shopInteriorOf(byId.get(id) ?? { id }) }); scene.add(g); Object.assign(globalThis.__panden, g.userData.stats); } // gebakken panden (src/panden.js, +3 draw calls)
   lt('streetStyles');
   scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const clockHps = parseClock(location.search).hoursPerSecond;
