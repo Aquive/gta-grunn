@@ -120,8 +120,8 @@ export function createParkLife({ plan = null, loop = [], spots = [], paths = [],
   for (const s of spots) group(park, s.x, s.z, s.size, { drink: 0.15, base: ID_BASE + 8000 });
 
   const people = getPeople();
-  if (fest.length) people.addSource({ list: fest, kind: 'ped', idBase: ID_BASE });
-  if (park.length) people.addSource({ list: park, kind: 'ped', idBase: ID_BASE + 20000 });
+  if (fest.length) people.addSource({ list: fest, kind: 'ped', idBase: ID_BASE, priority: -1 });
+  if (park.length) people.addSource({ list: park, kind: 'ped', idBase: ID_BASE + 20000, priority: -1 });
   const stats = { festival: fest.length, park: park.length, zichtbaar: 0 };
 
   for (const a of movers) step(a, 0);

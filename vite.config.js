@@ -62,6 +62,8 @@ function notesEndpoint() {
 export default defineConfig({
   base: './',
   plugins: process.env.VITEST ? [] : [changelogOnCommit(), notesEndpoint()],
+  // dynamisch geladen loaders vooraf optimaliseren (anders 504 'Outdated Optimize Dep' bij de eerste vlucht; src/paraglider.js)
+  optimizeDeps: { include: ['three/addons/loaders/GLTFLoader.js', 'three/addons/loaders/FBXLoader.js'] },
   test: {
     environment: 'node',
     include: ['tests/**/*.test.js'],

@@ -1,3 +1,4 @@
+import { PANE_RAIN_PARS, paneRainChunk, paneRainUniforms } from './windowRain.js';
 import * as THREE from 'three';
 import { STYLES, styleFromYear, decodeFc, hash01 } from './lib/facadeClass.js';
 import { barnDoors } from './lib/farms.js';
@@ -823,8 +824,13 @@ export function getFacadeMaterials() {
         .replace('#include <color_fragment>', FRAG_COLOR)
         .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance *= fgGlow;${RAMEN ? '\ntotalEmissiveRadiance += fgGlassEmit;' : ''}`);
+      if (RAMEN) { // regen: druppelsporen op het glas (src/windowRain.js, leuven.site)
+        paneRainUniforms(shader.uniforms);
+        shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>${PANE_RAIN_PARS}`)
+          .replace('#include <opaque_fragment>', `if (fgGlass > 0.5) ${paneRainChunk('vWall')}\n#include <opaque_fragment>`);
+      }
     };
-    m.customProgramCacheKey = () => `gevelgenerator-v9-${RAMEN ? 'ramen' : 'oud'}`;
+    m.customProgramCacheKey = () => `gevelgenerator-v10-${RAMEN ? 'ramen' : 'oud'}`;
     registerLitMaterial(m);
     return m;
   });

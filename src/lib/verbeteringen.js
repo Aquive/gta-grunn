@@ -13,6 +13,26 @@ export const VERBETERINGEN = [
     walk: [-296.5, 303.6, 3.1],
   },
   {
+    id: 'geluid', title: 'Voetstappen, verkeer en water te horen', date: '2026-12-18',
+    text: 'Je voetstappen klinken anders op tegels, klinkers, asfalt, gras en paadjes; passerende voetgangers, auto’s, bussen en fietsen zijn hoorbaar, bij de grachten klinkt water en bij regen ruist de stad. In het menu (Esc) staan volumeknoppen voor Effecten en Omgeving; M dempt alles.',
+    walk: [70, 80, 0.65],
+  },
+  {
+    id: 'boten', title: 'Boten op de grachten', date: '2026-12-18',
+    text: 'Rondvaartboten varen de Diepenring rond en wachten voor open bruggen, roeiers trainen op breed water en bij het Hoofdstation neem je zelf het elektrische bootje (E) en leg je aan bij een steiger.',
+    walk: [-177.8, 836.8, 3.2], view: { pos: [-190, 5, 818], look: [-168, 0.5, 834], fov: 60 },
+  },
+  {
+    id: 'wind', title: 'Wind, wapperende doeken en avondlicht', date: '2026-12-18',
+    text: 'Een stadswind uit het zuidwesten (harder bij buien, J) laat marktluifels, zonneschermen, parasols en de vlaggetjes en lampions van het festival wapperen; vlaggen en spandoeken volgen de windkracht. Roeken cirkelen om de Martinitoren en de lage zon is een tikje warmer.',
+    walk: [70, 80, 0.65],
+  },
+  {
+    id: 'regen', title: 'Regen en natte stad', date: '2026-12-18',
+    text: 'Buien en regendagen volgens de speldatum (J wisselt droog, buien, regen): glimmende straten met koplampstrepen en plassen, druppels op de ruiten, opspattend water achter auto’s, druppels van luifels en paraplu’s.',
+    walk: [70, 70, 0.65],
+  },
+  {
     id: 'dieren', title: 'Duiven, eenden, vlinders en carillon', date: '2026-12-18',
     text: 'Duiven op de Grote Markt die opvliegen als je dichtbij komt, eendengezinnen in de Diepenring, vlinders in het Noorderplantsoen en het carillon van de Martinitoren op het kwartier.',
     walk: [76, 95, 0], view: { pos: [76, 1.3, 95], look: [72, 0.3, 91], fov: 55 },

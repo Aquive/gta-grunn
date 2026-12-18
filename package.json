@@ -68,7 +68,8 @@
     "spikes:core": "npm run spike:commons && npm run spike:3dbag && npm run spike:rijksmonumenten && npm run spike:bgt",
     "spikes:all": "node spikes/run-all.mjs",
     "photo-facades": "node scripts/photo-facades.mjs",
-    "abri:index": "node scripts/abri-index.mjs"
+    "abri:index": "node scripts/abri-index.mjs",
+    "bake:leuven-people": "node scripts/bake-leuven-people.mjs"
   },
   "keywords": [],
   "author": "",
