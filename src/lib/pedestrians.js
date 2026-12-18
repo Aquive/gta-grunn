@@ -290,5 +290,5 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
   }
 
   if (ref0) for (const p of peds) if (!relocate(p, ref0, 6, PED_RESPAWN[1])) relocate(p, ref0, 6, Infinity);
-  return { peds, step, setBlockers, setGates, evict, set density(f) { density = Math.min(1, Math.max(0, f)); }, get density() { return density; }, get placed() { return ref0 !== null; } };
+  return { peds, step, setBlockers, setGates, evict, isHot: (p) => p.area >= 0 && !!areas[p.area]?.hot, set density(f) { density = Math.min(1, Math.max(0, f)); }, get density() { return density; }, get placed() { return ref0 !== null; } };
 }

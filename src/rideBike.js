@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { bikeRideGeometries, bikeVariantShader, BIKE_WHEEL } from './lib/bikeModels.js';
+import { bikeRideGeometries, bikeRideShader, bikeRideUniforms, BIKE_WHEEL } from './lib/bikeModels.js';
+import { BIKE_FIT, steerAngle, steerMatrix, crankRotation } from './lib/bikeSeat.js';
+import { createRiderPose } from './riderPose.js';
 import { cycleMotion, cycleStep, mount, dismount, canRemount, parkBike, makeRoom } from './lib/cycling.js';
 import { RideMotion } from './lib/rideMotion.js';
 import { riderFall } from './lib/riderFall.js';
@@ -12,13 +14,17 @@ import { findCollision, findDynamicCollision } from './lib/collision.js';
 // X bel, E = afstappen (de fiets blijft staan, E ernaast = opnieuw opstappen), te hard ergens tegenaan = vallen.
 // De Leuvense opstapanimatie (IK op hun skelet) is vervangen door een korte stap naar de fiets; de val kantelt de figuur
 // als geheel om de heup. Eén fiets tegelijk: een tweede pakken zet de eerste terug in zijn rek.
+// Zithouding (riderPose.bike, lib/bikeSeat.js): heup op het zadel, handen aan het stuur, voeten op de pedalen; de crankfase
+// is bike.crank (lib/cycling.js: groeit met de afgelegde weg zolang je trapt, stil bij uitrollen). Crank, pedalen, vork,
+// stuur en mand draaien in de vertexshader (bikeRideShader, attribuut bspin), het voorwiel stuurt via zijn instancematrix.
 // Dev/test: ?fietsen=0 = uit (A/B). Draw calls: +2 (frame + wielen als twee instances) naast de rekken.
 export const ridingEnabled = (search = typeof location !== 'undefined' ? location.search : '') => new URLSearchParams(search).get('fietsen') !== '0';
 
 const MOUNT_TIME = 0.45;
 const HIP_SCALE = 0.9 / 0.789; // heuphoogte onze figuur (~0,9 m) / het Leuvense skelet (0,789 m)
-const SEAT_LIFT = 0.1; // m: de figuur zit net boven zijn staande hoogte
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _w = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
+const _s = new THREE.Matrix4(), _t = new THREE.Matrix4(), _axis = new THREE.Vector3(BIKE_FIT.steerAxis.x, BIKE_FIT.steerAxis.y, BIKE_FIT.steerAxis.z);
+const PIVOT = BIKE_FIT.steerPivot;
 
 export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash = () => {}, peds = null, carNear = () => false, invalidateShadows = () => {}, shadowCache = null, reduced = false }) {
   const slots = props?.bikes?.slots ?? [];
@@ -26,14 +32,16 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
   const group = new THREE.Group(); group.name = 'fiets-speler'; group.visible = false;
   // --- model: frame + twee wielen (twee instances van één geometrie), zelfde variantshader als de rekfietsen ---
   const { frame: frameGeo, wheel: wheelGeo } = bikeRideGeometries();
-  const mat = bikeVariantShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), 'fiets-rijden');
-  const depth = bikeVariantShader(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'fiets-rijden-diepte');
+  const uniforms = bikeRideUniforms();
+  const mat = bikeRideShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25 }), 'fiets-rijden', uniforms);
+  const depth = bikeRideShader(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), 'fiets-rijden-diepte', uniforms);
   const frameMesh = new THREE.InstancedMesh(frameGeo, mat, 1), wheelMesh = new THREE.InstancedMesh(wheelGeo, mat, 2);
   for (const m of [frameMesh, wheelMesh]) { m.customDepthMaterial = depth; m.castShadow = true; m.frustumCulled = false; m.userData.noLift = true; m.userData.cellCull = true; group.add(m); } // cellCull = true: dit is geen statische kaartmesh
   frameMesh.name = 'fiets-speler-frame'; wheelMesh.name = 'fiets-speler-wielen';
   scene.add(group);
   shadowCache?.addDynamic(group);
 
+  const rider = createRiderPose();
   const fall = riderFall(floor, ({ kind, power }) => { if (kind === 'bike') audio?.hey?.(); });
   const motion = new RideMotion();
   // state: 'foot' | 'mounting' | 'riding' | 'falling'
@@ -53,9 +61,12 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
     frameMesh.setColorAt(0, c); wheelMesh.setColorAt(0, c); wheelMesh.setColorAt(1, c);
     frameMesh.instanceColor.needsUpdate = wheelMesh.instanceColor.needsUpdate = true;
   }
-  function place(x, y, z, b) {
+  /** Fiets neerzetten; `steer` = stuurhoek (+ = links), crank uit b.crank. Geeft {py, pitch, roll} van het frame. */
+  function place(x, y, z, b, steer = 0) {
     const { base, pitch } = bikePose(floor, x, y, z, b.yaw, b.grade);
     const roll = -(b.fallen || (reduced ? 0 : b.bank));
+    uniforms.uCrank.value = crankRotation(b.crank ?? 0);
+    uniforms.uSteerMat.value.fromArray(steerMatrix(steer));
     _e.set(pitch + b.kick, b.yaw, roll, 'YXZ');
     _q.setFromEuler(_e);
     const py = base + 0.54 * b.kick + 0.17 * Math.sin(b.fallen) ** 4;
@@ -65,12 +76,16 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
       const front = i === 1;
       const hide = front && variant === 'bakfiets'; // de bakfiets heeft een eigen klein voorwiel
       _w.makeRotationX(-b.wheel).setPosition(0, BIKE_WHEEL.y, front ? -BIKE_WHEEL.z : BIKE_WHEEL.z);
+      if (front && steer) { // voorwiel om de balhoofdas
+        _s.makeTranslation(PIVOT.x, PIVOT.y, PIVOT.z).multiply(_t.makeRotationAxis(_axis, steer)).multiply(_t.makeTranslation(-PIVOT.x, -PIVOT.y, -PIVOT.z));
+        _w.premultiply(_s);
+      }
       if (hide) _w.scale(_v.set(0, 0, 0));
       wheelMesh.setMatrixAt(i, _w.premultiply(_m));
     }
     wheelMesh.instanceMatrix.needsUpdate = true;
     group.visible = true;
-    return py;
+    return { py, pitch: pitch + b.kick, roll };
   }
 
   function startMount(from, to, yaw, b, seconds = MOUNT_TIME) {
@@ -205,12 +220,14 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
       nudges = nudges.filter((n) => n.left > 0);
       if (slot && parked?.slot === slot && props.bikes.isHidden(slot.k) && slot.poly) slot.poly.broken = true; // props.reset() zet botsvlakken terug
       if (state === 'foot') {
+        rider.release();
         onFoot.group.rotation.x = 0;
         if (parked) place(parked.x, floor(parked.x, parked.z), parked.z, parked.bike); else group.visible = false;
         return;
       }
       const g = onFoot.group, x = pose.x, z = pose.z, y = floor(x, z);
       if (state === 'falling') {
+        rider.release();
         const f = fall.frame();
         place(x, y, z, bike);
         if (f) {
@@ -221,10 +238,12 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
         }
         return;
       }
-      const py = place(x, y, z, bike);
-      g.rotation.x = 0;
-      g.position.y = py + SEAT_LIFT - 0.003;
-      g.rotation.z = -(reduced ? 0 : bike.bank) * 0.6 + motion.lean * 0.4;
+      const steer = steerAngle(bike.turn);
+      const f = place(x, y, z, bike, steer);
+      // de rijder zit in fietsruimte: zelfde voetpunt, koers, helling en rol als het frame; houding via IK op het figuur
+      g.position.y = f.py;
+      g.rotation.set(f.pitch, bike.yaw, f.roll, 'YXZ');
+      rider.bike(g, { crank: bike.crank, steer, lean: reduced ? 0 : motion.lean });
     },
   };
 }

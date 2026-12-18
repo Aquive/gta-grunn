@@ -1,6 +1,6 @@
 // Overgenomen uit leuven.site (MIT, Copyright (c) 2026 Living Boston contributors), web/src/game/boardStance.ts
 // en landingWeight uit web/src/game/jump.ts, aangepast voor GTA Grunn (TS → JS). De standen sturen hier de
-// IK-houding van het Kenney-personage (src/riderPose.js) i.p.v. gebakken clips.
+// IK-houding van het spelerfiguur (survivor of Kenney) (src/riderPose.js) i.p.v. gebakken clips.
 import { MathUtils } from 'three';
 
 export function landingWeight(phase) {
