@@ -178,6 +178,37 @@
    ]
   },
   {
+   "naam": "gm-zuid",
+   "glb": "gm-zuid.glb",
+   "bron": "docs/panden/gm-zuid.md",
+   "bag": [
+    "0014100010913458",
+    "0014100010941669"
+   ],
+   "delen": [
+    {
+     "knoop": "abn-voor",
+     "bag": "0014100010913458",
+     "anker": [
+      64.08743645329609,
+      25.614011016856306
+     ],
+     "richting": 161.82,
+     "breedte": 21.156
+    },
+    {
+     "knoop": "baksteen-voor",
+     "bag": "0014100010941669",
+     "anker": [
+      79.88764996600275,
+      20.413940686587324
+     ],
+     "richting": 161.71,
+     "breedte": 12.112
+    }
+   ]
+  },
+  {
    "naam": "grote-markt-48-50",
    "glb": "grote-markt-48-50.glb",
    "bron": "docs/panden/grote-markt-48-50.md",
