@@ -39,6 +39,7 @@ export const CONTROL_GROUPS = [
   { id: 'map', items: [
     { keys: 'V', text: 'ctl.verken', code: 'KeyV' },
     { keys: 'K', text: 'ctl.map', code: 'KeyK' },
+    { keys: 'O', text: 'ctl.route', code: 'KeyO' },
     { keys: '+ / −', text: 'ctl.zoom', code: 'NumpadAdd' },
     { keys: '0', text: 'ctl.zoomReset', code: 'Digit0' },
   ] },
@@ -60,7 +61,7 @@ export const CONTROL_GROUPS = [
 
 export const URL_PARAMS = [
   ['?x=&z=&h=', 'ctl.url.spawn'], ['?time=night|evening|21:30', 'ctl.url.time'], ['?weer=regen|buien|droog', 'ctl.url.rain'],
-  ['?stats=1', 'ctl.url.stats'], ['?fietsen=0', 'ctl.url.fietsen'], ['?fps=1', 'ctl.url.fps'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'], ['?boten=0', 'ctl.url.boten'], ['?boat=1', 'ctl.url.boat'], ['?ov=0', 'ctl.url.ov'],
+  ['?stats=1', 'ctl.url.stats'], ['?fietsen=0', 'ctl.url.fietsen'], ['?fps=1', 'ctl.url.fps'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'], ['?boten=0', 'ctl.url.boten'], ['?boat=1', 'ctl.url.boat'], ['?ov=0', 'ctl.url.ov'], ['?navigatie=0', 'ctl.url.navigatie'],
 ];
 
 /** Groepen met de dev-only regels eruit (tenzij dev). */

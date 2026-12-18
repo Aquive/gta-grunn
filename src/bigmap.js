@@ -26,6 +26,7 @@ export function createBigMap(city, game) {
   const g = canvas.getContext('2d');
   const bounds = city.bounds;
   let open = false, view = { cx: 0, cz: 0, scale: 0.5 }, car = null, target = null, dirty = true;
+  let route = () => null; // gouden route (src/navigatie.js)
   let pois = () => [], onPoi = null, down = null; // Verken-landmarks (src/verken.js): pictogram, klik = erheen
   const pointers = new Map(); // pointerId -> {x, y}
   let pinch = null;
@@ -165,6 +166,11 @@ export function createBigMap(city, game) {
       g.strokeText(m.label, px + 9, py); g.fillText(m.label, px + 9, py);
     }
     drawPois(W, H);
+    const rp = route();
+    if (rp && rp.length > 1) {
+      g.save(); g.strokeStyle = '#f2c230'; g.lineWidth = 5; g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash([]);
+      g.beginPath(); rp.forEach(([x, z], i) => { const [px, py] = worldToCanvas(x, z, view, W, H); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); g.restore();
+    }
     if (target) {
       const [px, py] = worldToCanvas(target[0], target[1], view, W, H);
       g.fillStyle = '#f5c400'; g.strokeStyle = '#000'; g.lineWidth = 3;
@@ -181,7 +187,7 @@ export function createBigMap(city, game) {
     drawBoundary(W, H);
     g.fillStyle = 'rgba(14,16,19,0.75)'; g.fillRect(0, H - 44, 780, 44);
     g.fillStyle = '#fffc'; g.font = '14px system-ui'; g.textAlign = 'left';
-    g.fillText('Scroll / + − / knijpen: zoom · slepen: verschuiven · 0: naar jou · pictogram: erheen · K of Esc: sluiten', 20, H - 20);
+    g.fillText('Scroll / + − / knijpen: zoom · slepen: verschuiven · 0: naar jou · pictogram: erheen (Shift: gouden route) · K of Esc: sluiten', 20, H - 20);
   }
 
   // Verken-pictogrammen: gekleurde schijf met teken; ontdekt = gele rand. Naam vanaf zoom 0,45.
@@ -211,7 +217,7 @@ export function createBigMap(city, game) {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || pointers.size > 1) { down = null; return; }
     down = null;
     const hit = onPoi && poiAt(e.clientX, e.clientY);
-    if (hit) onPoi(hit.id);
+    if (hit) onPoi(hit.id, e.shiftKey);
   });
   canvas.addEventListener('pointermove', (e) => { if (!pointers.size) canvas.style.cursor = poiAt(e.clientX, e.clientY) ? 'pointer' : ''; });
 
@@ -266,6 +272,7 @@ export function createBigMap(city, game) {
     toggle() { open ? api.close() : api.open(); },
     /** Landmark-pictogrammen (Verken-menu): `get()` → [{id, name, x, z, icon, color, found}], `onPick(id)` bij een klik. */
     setPois(get, onPick) { pois = get; onPoi = onPick; dirty = true; },
+    setRoute(get) { route = get; dirty = true; },
     update(carView, missionTarget) {
       car = carView; target = missionTarget || null;
       if (open && dirty) { dirty = false; draw(); }

@@ -50,11 +50,15 @@ import { createHelpOverlay } from './helpOverlay.js';
 import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
 import { createVerken } from './verken.js';
+import { createNavigatie, navigatieEnabled } from './navigatie.js'; // navigatie & delen (leuven.site, MIT): gouden lijn, wandelroutes
+import { createBewaren } from './bewaren.js'; // deel-link, terugkeerpunt, kijkinstellingen, tips, voortgang
 import { loadLandmarkInfo } from './lib/landmarkInfo.js';
 import { createMonumentSign } from './monumentSign.js';
 import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
 import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
 import { createArrow } from './arrow.js';
+import { insideRing } from './lib/playArea.js';
+import { returnPoints, usableReturn } from './lib/returnPoint.js';
 import { loadResume, saveResume, resumeState, wantsResume, resumeDate } from './lib/devResume.js';
 import { createDevNotes } from './devNotes.js';
 import { applyPlaceFixes } from './lib/placeFixes.js';
@@ -540,9 +544,12 @@ async function main() {
   const regenNieuw = q.get('regen') !== '0', weerKeuze = parseWeer(location.search, parseDateParam(searchWithDate), rainOnDate);
   const weather = createWeather(scene, world.userData.roadMaterials, regenNieuw ? { mode: weerKeuze.mode } : { nieuw: false, rain: q.get('weather') === 'rain' || (q.get('weather') === 'auto' && rainOnDate(parseDateParam(searchWithDate))) }); scene.add(weather.points); // weather=auto: regenkans per maand (lib/season.js)
   lt('weather');
+  // terugkeerpunt (lib/returnPoint.js): zonder spawn-URL/dev-stand verder op de laatste plek; ?navigatie=0 of ?fresh=1 = standaardspawn
+  const returnSaved = navigatieEnabled(location.search) && !resume && wantsResume(q) && !q.has('cam') ? returnPoints().saved : null;
+  const returnSpawn = returnSaved && usableReturn(returnSaved, (x, z) => !city.playArea || insideRing(city.playArea, x, z)) ? { x: returnSaved.x, z: returnSaved.z, heading: returnSaved.yaw } : null;
   const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
     ? { x: Number(q.get('x')), z: Number(q.get('z')), heading: Number(q.get('h')) || 0 }
-    : resume ? { x: resume.x, z: resume.z, heading: resume.h } : city.spawn;
+    : resume ? { x: resume.x, z: resume.z, heading: resume.h } : (returnSpawn ?? city.spawn);
   // spawn in het Forum (of &fy=<m boven de begane grond>, bv. 44 = dakterras): auto buiten de westingang, speler te voet op de plek
   let forumSpawn = forumB && (forumB.inside(spawn.x, spawn.z) || q.has('fy'))
     ? { x: spawn.x, z: spawn.z, heading: spawn.heading, y: forumB.y0 + (Number(q.get('fy')) || 0) } : null;
@@ -756,7 +763,7 @@ async function main() {
   }
   lt('interact');
   const helpOverlay = createHelpOverlay({ dev: import.meta.env.DEV });
-  const extras = createExtras({ scene, city, car, input, menu, carKind, inspect });
+  const extras = createExtras({ scene, city, car, input, menu, carKind, inspect, sharePlace: () => devState() });
   lt('help+extras');
   const b = city.bounds;
 
@@ -816,7 +823,7 @@ async function main() {
   const fpsCounter = createFpsCounter(renderer, () => dyn.low ? 1 : dyn.scale);
   let last = performance.now(), acc = 0;
   let prev = { x: car.x, z: car.z, heading: car.heading };
-  if (resume?.foot || forumSpawn) { vehicles.interact(); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // dev: te voet verder
+  if (resume?.foot || forumSpawn || (returnSpawn && returnSaved.foot)) { vehicles.interact(); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // dev: te voet verder
   interact.setExtra(() => (onFoot.active && !onFoot.busy ? boten.prompt(onFoot.actor) : null)); // E bij de steiger: bootje nemen; aan boord: aanleggen
   if (q.get('boat') === '1' && !boten.driving) { const st = boten.vessel.step; onFoot.placeOnFoot({ x: st.x, z: st.z, heading: -st.yaw }); boten.embark(onFoot.actor); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // ?boat=1: meteen aan boord
   const forumInt = forumB ? createForumInterior(scene, forumB) : null; // binnenmesh: alleen zichtbaar als je binnen bent
@@ -857,6 +864,12 @@ async function main() {
   if (perf) window.__perf = { report: () => ({ ...perf.report(), dynScale: dyn.scale, pixelRatio: renderer.getPixelRatio(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, gpuTimer: !!gpuTimer }), reset: () => perf.reset() };
   const safe = perf ? perf.wrapGuard(guard) : guard;
   let footY = null; // voethoogte te voet (yHint voor surfaceY: onder een dek blijven)
+  // Navigatie & delen (leuven.site, MIT; src/navigatie.js, src/bewaren.js): ?navigatie=0 = uit (A/B)
+  const navOn = navigatieEnabled(location.search);
+  const navActor = () => ({ x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading, foot: onFoot.active });
+  const navigatie = navOn ? createNavigatie({ scene, city, game, footValid: unstuck.footValid, surfaceY: (x, z) => surfaceY(x, z), getActor: navActor, flash: (m, ms) => ui.flash(m, ms), setMapTarget: (p) => { if (!mission) hud.setTarget(p); } }) : null;
+  hud.setRoute?.(() => navigatie?.routePoints ?? null); bigmap.setRoute?.(() => navigatie?.routePoints ?? null);
+  const bewaren = navOn && !inspect ? createBewaren({ menu, game, flash: (m, ms) => ui.flash(m, ms), dragOrbit, getActor: navActor, getPlace: devState, inPlay: (x, z) => !city.playArea || insideRing(city.playArea, x, z) }) : null;
   // Verken-menu (toets V, src/verken.js): landmarks/verbeteringen erheen (te voet of vliegende camera), ansichtkaarten, ontdekken
   const verken = createVerken({
     city, game,
@@ -877,6 +890,7 @@ async function main() {
       freecam.flyTo([v.pos[0], g + v.pos[1], v.pos[2]], [v.look[0], g + v.look[1], v.look[2]], v.fov ?? 60, 1.8);
       ui.flash(`${tg.name} · Esc terug · V verken · Enter PNG`, 3500);
     },
+    onRoute: navigatie ? (d) => navigatie.goTo(d) : undefined, onTour: navigatie ? (t) => navigatie.startTour(t) : undefined,
     getPlace: () => ({ x: camera.position.x, z: camera.position.z, street: hud.currentStreet, date: day.date }),
     flash: (s) => ui.flash(s, 2600),
   });
@@ -884,9 +898,9 @@ async function main() {
   // Stadsgeluid (leuven.site, MIT; src/geluid.js): voetstappen per BGT-ondergrond, verkeersruis, water, regen; ?geluid=0 = uit
   const geluid = geluidEnabled(location.search) ? createGeluid({ audio, site: siteIdx, traffic, peds, surfaceY: (x, z) => surfaceY(x, z) }) : null;
   if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
-  bigmap.setPois?.(() => verken.mapPois(), (id) => verken.go(id, 'walk'));
+  bigmap.setPois?.(() => verken.mapPois(), (id, shift) => verken.go(id, shift && navigatie ? 'route' : 'walk'));
   hud.setPois?.(() => verken.mapPois());
-  if (q.get('debug') === '1') window.__verken = verken;
+  if (q.get('debug') === '1') { window.__verken = verken; window.__navigatie = navigatie; window.__bewaren = bewaren; }
   if (q.get('verken')) verken.open(q.get('verken')); // ?verken=landmarks|improvements|postcards (screenshots)
   const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
   let lodTick = 0;
@@ -1016,6 +1030,8 @@ async function main() {
       acc -= FIXED_DT;
     }
     if (!game.paused && !inspect) safe('verken', () => verken.update(onFoot.actor.x, onFoot.actor.z, now)); // ontdekken (vinkjes)
+    if (navigatie && !game.paused && !inspect) safe('navigatie', () => navigatie.update(now));
+    if (bewaren && !inspect) safe('bewaren', () => bewaren.update({ now, onFoot: onFoot.active && !freecam.active, flying: glijden.flying, paused: game.paused || menu.isOpen || bigmap.isOpen || verken.isOpen, yaw: onFoot.actor.heading + dragOrbit.yaw }));
     if (!game.paused && !inspect) {
       const ua = onFoot.actor;
       safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z, ok: glijden.flying || (onFoot.active && walk.ok(ua.x, ua.z, footY)) }));
@@ -1077,9 +1093,9 @@ async function main() {
       }
       hud.update(view);
       monumentSign.update(view);
-      bigmap.update(view, mission?.target.point); freecam.update(dt);
+      bigmap.update(view, mission?.target.point ?? navigatie?.target); freecam.update(dt);
       // te voet geen 3D-pijl: vanuit de lage/schoudercamera leek hij een zwevende balk vóór etalages en in de lucht (F8-meldingen); minimap wijst het doel
-      if (mission && !onFoot.active) arrow.update({ ...pose, y: view.y + carTop() + 0.6 }, mission.target.point, now / 1000); // boven het dak, ook op hoge grond
+      if ((mission || navigatie?.active) && !onFoot.active) arrow.update({ ...pose, y: view.y + carTop() + 0.6 }, mission ? mission.target.point : navigatie.target, now / 1000); // boven het dak, ook op hoge grond
       else arrow.update(pose, null);
       edge.update(pose, now);
       if (mission) {
