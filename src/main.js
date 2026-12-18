@@ -146,6 +146,8 @@ import { carriagewayTest } from './lib/carriageway.js';
 import { createUnstuck } from './unstuck.js';
 import { createBikeRide, ridingEnabled } from './rideBike.js';
 import { createGlijden } from './glijden.js'; // paragliden + longboard zoals in leuven.site (MIT)
+import { createLevend } from './levend.js'; // levende stad: bellen, praten, terugzwaaien (leuven.site, MIT; ?levend=0 = uit)
+import { rushFactor } from './lib/levend.js';
 import { createMinigames } from './minigames.js'; // friet inpakken bij een snackbar, koffie zetten in een café (leuven.site, MIT; ?minigames=0 = uit)
 import { createBewegen } from './bewegen.js'; // springen + tokkelbaan (leuven.site, MIT; ?bewegen=0 = uit)
 import { createRideSmoother } from './lib/rideSmooth.js';
@@ -779,6 +781,8 @@ async function main() {
   if (q.get('debug') === '1') window.__glijden = glijden;
   const bewegen = createBewegen({ scene, floor: (x, z) => surfaceY(x, z), flash: (m, ms) => ui.flash(m, ms), enabled: q.get('bewegen') !== '0' }); // Spatie = springen; E bij de toren = tokkelbaan
   if (q.get('debug') === '1') window.__bewegen = bewegen;
+  const levend = createLevend(peds, { enabled: q.get('levend') !== '0', say: (m, ms) => ui.flash(m, ms), clock: () => ({ hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0 }) });
+  globalThis.__gtaLevend = levend; // dev/meting: active, stats()
   const minigames = createMinigames({ pois: city.pois, game, flash: (m, ms) => ui.flash(m, ms), enabled: q.get('minigames') !== '0' }); // E bij een snackbar/café
   if (q.get('debug') === '1') window.__minigames = minigames;
   const SCORE_KEY = 'gta-grun-score';
@@ -852,6 +856,7 @@ async function main() {
     prev = { x: w.x, z: w.z, heading: w.heading }; acc = 0; walkChase.snap();
   };
   // Straatleven volgt de klok: iets minder voetgangers en verkeer 's nachts (stappen van 0,05 tegen onnodig herplaatsen)
+  const gameDow = (d) => new Date(Date.UTC(d.y, d.m - 1, d.d)).getUTCDay();
   let lifeStep = -1;
   function streetLife() {
     hud.setClock(formatClock(day.hours));
@@ -860,10 +865,10 @@ async function main() {
     market.hideStallsIn(kerstmarkt.zone, kerstmarkt.active); // Winterstad haalt de gewone kramen van de Grote Markt weg
     const wl = weekdayLife(gameDayType, day.hours); // za/zo (en feestdagen): rustiger ochtend, zondag stiller (lib/dayType.js)
     traffic.setLifeDensity({ bike: bikeDensity(day.hours) * wl.bike, bus: busDensity(day.hours) });
-    const n = Math.round(nightOf(scene.userData.dayMode) * 20), key = n * 100 + Math.round(wl.ped * 20);
+    const n = Math.round(nightOf(scene.userData.dayMode) * 20), key = n * 100 + Math.round(wl.ped * 20) + Math.round(rushFactor(day.hours, gameDow(day.date)) * 50) * 100000;
     if (key === lifeStep) return;
     lifeStep = key;
-    peds.sim.density = pedestrianDensity(n / 20) * wl.ped;
+    peds.sim.density = pedestrianDensity(n / 20) * wl.ped * (q.get('levend') === '0' ? 1 : rushFactor(day.hours, gameDow(day.date)));
     traffic.setDensity(trafficDensity(n / 20) * wl.car);
   }
   // fout in één subsysteem: dat subsysteem uit, de framelus loopt door (anders bevriest alles); melding in beeld
@@ -1022,6 +1027,7 @@ async function main() {
         if (hit && !prevHit) { mission.collisions++; streak = 0; }
       }
       const pedHits = safe('voetgangers', () => peds.step(FIXED_DT, onFoot.active ? (ride?.riding ? ride.walker : null) : car), 0) + safe('jongens', () => boys.step(FIXED_DT, onFoot.active ? null : car), 0);
+      safe('levende-stad', () => levend.step(FIXED_DT, onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, onFoot: true } : { x: car.x, z: car.z, onFoot: false }));
       safe('rosse-buurt', () => redLight.step(FIXED_DT));
       if (takeKnocks()) audio.hey?.(); // aangereden voetganger/fietser: 'hé!' (lib/knockdown.js)
       if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
