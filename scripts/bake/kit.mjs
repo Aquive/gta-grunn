@@ -17,6 +17,7 @@ export const MATERIALS = {
   ijzer: { roughness: 0.45, metalness: 0.7 },
   dak: { roughness: 0.75, metalness: 0.05 },
   neon: { roughness: 0.4, metalness: 0, emissive: [1, 1, 1] },
+  steenplaat: { roughness: 0.82, metalness: 0 }, // grote natuursteenplaten (Forum); patroon in src/panden.js
 };
 
 export function hexRgb(hex) {
