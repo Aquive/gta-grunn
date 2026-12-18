@@ -17,6 +17,7 @@ import { markSoft, MASS } from './lib/softHit.js';
 import { layerMaterial } from './layers.js';
 import { FESTIVAL_NAME, STALL_SIZE, sagAt } from './lib/festival.js';
 import { hash2 } from './lib/plantsoen.js';
+import { windSway } from './wind.js';
 
 // --- tekstatlas: wit blok linksboven (gewone onderdelen), daaronder naamborden ---
 const ATLAS_W = 1024, ATLAS_H = 1024, WHITE = [32 / ATLAS_W, 1 - 32 / ATLAS_H];
@@ -54,9 +55,9 @@ function createAtlas() {
   return { label, texture };
 }
 
-// --- geometriekit: niet-geïndexeerd, attributen position/normal/color/uv/aGlow ---
+// --- geometriekit: niet-geïndexeerd, attributen position/normal/color/uv/aGlow/aSway ---
 const _c = new THREE.Color();
-function part(geo, color, { glow = 0, uv = null } = {}) {
+function part(geo, color, { glow = 0, uv = null, sway = 0 } = {}) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const n = g.attributes.position.count;
   if (!g.attributes.normal) g.computeVertexNormals();
@@ -74,7 +75,15 @@ function part(geo, color, { glow = 0, uv = null } = {}) {
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   g.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n).fill(glow), 1));
-  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'uv', 'aGlow'].includes(k)) g.deleteAttribute(k);
+  // aSway: wapper-gewicht per hoekpunt (wind.js 'bunting'): getal = overal gelijk, functie (y, minY, maxY) = verloop over de hoogte
+  const sw = new Float32Array(n);
+  if (typeof sway === 'function') {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < n; i++) { const y = g.attributes.position.getY(i); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    for (let i = 0; i < n; i++) sw[i] = sway(g.attributes.position.getY(i), lo, hi);
+  } else sw.fill(sway);
+  g.setAttribute('aSway', new THREE.BufferAttribute(sw, 1));
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'uv', 'aGlow', 'aSway'].includes(k)) g.deleteAttribute(k);
   return g;
 }
 const box = (w, h, d, x, y, z, color, o, ry = 0) => part(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y, z), color, o);
@@ -329,13 +338,13 @@ function stringGeo(l, ya, yb, halos = []) {
   const LAMPION = ['#e8452f', '#f2a32c', '#e8c33a', '#e86a9a', '#4a9ad8', '#f05a3a'];
   const FLAGS = ['#e8452f', '#f2c94c', '#3a7ad8', '#3aa860', '#f4f0e6', '#e86a9a'];
   const ux = (bx - ax) / L, uz = (bz - az) / L;
-  if (l.kind === 'lampjes') for (let t = 0.04; t < 1; t += 0.9 / L) { const [x, y, z] = pt(t); p.push(ball(0.06, x, y - 0.08, z, WARM, { glow: 1 }, 6, 4)); halos.push([x, y - 0.08, z, 0.26, '#ffd08a']); }
+  if (l.kind === 'lampjes') for (let t = 0.04; t < 1; t += 0.9 / L) { const [x, y, z] = pt(t); p.push(ball(0.06, x, y - 0.08, z, WARM, { glow: 1, sway: 0.3 }, 6, 4)); halos.push([x, y - 0.08, z, 0.26, '#ffd08a']); }
   else if (l.kind === 'lampions') {
     let k = 0;
     for (let t = 0.08; t < 0.95; t += 1.6 / L, k++) {
       const [x, y, z] = pt(t), c = LAMPION[(k + Math.floor(ax)) % LAMPION.length];
       const g = new THREE.SphereGeometry(0.2, 8, 6).scale(1, 0.85, 1).translate(x, y - 0.32, z);
-      p.push(part(g, c, { glow: 0.9 }), cyl(0.008, 0.008, 0.12, x, y - 0.14, z, '#222222', undefined, 4));
+      p.push(part(g, c, { glow: 0.9, sway: 0.75 }), cyl(0.008, 0.008, 0.12, x, y - 0.14, z, '#222222', { sway: (yy, lo, hi) => 0.75 * (hi - yy) / (hi - lo || 1) }, 4));
       halos.push([x, y - 0.32, z, 0.55, c]);
     }
   } else {
@@ -347,7 +356,7 @@ function stringGeo(l, ya, yb, halos = []) {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flat(), 3));
         g.computeVertexNormals();
-        p.push(part(g, c));
+        p.push(part(g, c, { sway: (yy, lo, hi) => 1.1 * Math.pow((hi - yy) / (hi - lo || 1), 1.2) })); // bovenrand aan het snoer, punt wappert
       }
     }
   }
@@ -471,7 +480,7 @@ export function buildParkObjects(city, { plan = null, lanterns = [], terrace = [
   // --- één BatchedMesh ---
   const geos = [...new Set(items.map((i) => i.geo))];
   const verts = geos.reduce((s, g) => s + g.attributes.position.count, 0);
-  const mat = objectMaterial(atlas.texture);
+  const mat = windSway(objectMaterial(atlas.texture), 'bunting'); // vlaggetjes en lampions wapperen (wind.js)
   const mesh = new THREE.BatchedMesh(items.length, verts, 0, mat);
   mesh.name = 'plantsoen-objecten';
   mesh.frustumCulled = false; // omvallende instances (CLAUDE.md)

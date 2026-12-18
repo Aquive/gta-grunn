@@ -97,6 +97,8 @@ import { dayTypeOf, weekdayLife } from './lib/dayType.js';
 import { createShopHours } from './shopHours.js';
 import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
+import { createWind } from './wind.js';
+import { createRoeken } from './roeken.js';
 import { buildPlantsoen } from './plantsoen.js';
 import { createDieren } from './dieren.js'; // duiven, eenden, vlinders, carillon, orgel (leuven.site)
 import { dierenEnabled } from './lib/dieren.js';
@@ -488,7 +490,12 @@ async function main() {
   lt('reclame');
   if (propCullEnabled()) globalThis.__propcull = installCellCull(scene, { roots: [props.group, furniture.group, bordenNdw.group, billboards.group], shared: new Set([props.lampMaterial]) }); // culling per cel (cellCull.js)
   lt('propcull');
+  const wind = createWind(); // stadswind (wind.js): wapperende luifels, vlaggetjes, parasols; sterkte volgt het weer; ?wind=0 = stil
+  const windReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const gulls = createSeagulls(city); scene.add(gulls.group);
+  const roekenAt = new URLSearchParams(location.search).get('roeken') === '0' ? null : landmarkCentre(city, 'martinitoren');
+  const roeken = roekenAt ? createRoeken({ x: roekenAt.x, y: surfaceY(roekenAt.x, roekenAt.z), z: roekenAt.z }) : null; // roeken boven de Martinitoren (+1 draw call, ?roeken=0 = uit)
+  if (roeken) scene.add(roeken.mesh);
   lt('gulls');
   const plantsoen = plantsoenEnabled(location.search) ? buildPlantsoen(city) : null; // Noorderplantsoen: struiken, rozen, riet, watervogels
   if (plantsoen) { scene.add(plantsoen.group); collisionPolygons.push(...plantsoen.collisionPolygons); } // + lantaarns, terras, festival (src/festival.js)
@@ -1079,7 +1086,7 @@ async function main() {
         chase.snap(); walkChase.snap();
         ui.flash(t('bridgeOpening'), 1800);
       }
-    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours)); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused }));
+    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('wind', () => wind.update(game.paused ? 0 : dt, windReduced)); if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode))); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours)); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused }));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)

@@ -4,6 +4,7 @@ import { parseDateParam, createSunDay, addDays } from './lib/sun.js';
 import { seasonAt } from './lib/season.js';
 import { shadowFrustum } from './lib/shadowFrustum.js';
 import { WINDOW_UNIFORMS, VEG_UNIFORMS, SEASON_UNIFORMS } from './materials.js';
+import { parseAvond, warmSunHex, liftHex, NIGHT_SKY_LIFT } from './lib/avondlicht.js';
 import { luchtOn, skyLight, moonAt, moonStrength, cloudCoverFor, cloudThickness, NIGHT, moonWeightAtSun, siderealRad, gameMs } from './lib/lucht.js';
 
 /** Versterking zonder tonemapping tot de sky er een zet (skyLucht.js LDR_GAIN). */
@@ -115,6 +116,7 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
   const { hemi, ambient, sun, carMesh } = lights;
   const clock = parseClock(search);
   let date = parseDateParam(search);
+  const avond = parseAvond(search); // Leuvens avondlicht (lib/avondlicht.js): warmere lage zon, blauwere nachthemel; ?avond=0 = oud
   const lucht = luchtOn(search); // fysische lucht (lib/lucht.js, skyLucht.js); ?lucht=0 = MODES-licht
   const withMoon = (sd) => (lucht ? { ...sd, moon: (h) => moonAt(sd.date, h), moonWeight: moonWeightAtSun } : sd);
   let sunDay = withMoon(createSunDay(date));
@@ -170,6 +172,11 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
     m = { ...m, sunOffset: off };
     const dirs = skyDirs(hours, sunDay);
     if (lucht) m = luchtLight(m, light, dirs);
+    if (avond) { // zon warmer naarmate hij lager staat; nachthemel (zonder ?lucht) blauwer
+      const night = Math.min(1, Math.max(0, (m.windows ?? 0) / MODES.night.windows));
+      m = { ...m, sunColor: warmSunHex(m.sunColor, light.lowSun) };
+      if (!lucht) m.hemiSky = liftHex(m.hemiSky, NIGHT_SKY_LIFT, night * 0.5);
+    }
     current = m;
     appliedAt = hours;
     scene.userData.dayMode = m;

@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { signedArea2 } from './lib/polygon.js';
 import { createRoadIndex } from './lib/nearestRoad.js';
 import { streetEdge } from './lib/streetEdge.js';
+import { windSway } from './wind.js';
 import { awningQuads, specDetailQuads, cornerOf } from './lib/streetRef.js';
 import { surfaceY } from './lib/surface.js';
 import { buildFacade3dMeshes } from './facade3d.js';
@@ -21,15 +22,16 @@ function coloured(geometry, colour) {
 
 /** Quads uit awningQuads → dubbelzijdige, niet-geïndexeerde geometrie met vertexkleur (past in de luifel-merge). */
 function quadsGeometry(quads) {
-  const pos = [], col = [], c = new THREE.Color();
-  for (const { pos: p, color } of quads) {
+  const pos = [], col = [], sway = [], c = new THREE.Color();
+  for (const { pos: p, color, sway: w } of quads) {
     c.set(color);
     const v = (i) => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
-    for (const tri of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) for (const i of tri) { pos.push(...v(i)); col.push(c.r, c.g, c.b); }
+    for (const tri of [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]]) for (const i of tri) { pos.push(...v(i)); col.push(c.r, c.g, c.b); sway.push(w ? w[i] : 0); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('aSway', new THREE.Float32BufferAttribute(sway, 1)); // wapper-gewicht (wind.js 'awning'), 0 = vast
   g.computeVertexNormals();
   g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
   return g;
@@ -179,7 +181,8 @@ export function buildBuildingDetails(city) {
     if (quads.length) { awnings.push(quadsGeometry(quads)); kit++; }
   }
   if (awnings.length) {
-    const mesh = new THREE.Mesh(mergeGeometries(awnings), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05 }));
+    for (const g of awnings) if (!g.attributes.aSway) g.setAttribute('aSway', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1));
+    const mesh = new THREE.Mesh(mergeGeometries(awnings), windSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05 }), 'awning')); // zonneschermen wapperen (wind.js)
     mesh.castShadow = true;
     group.add(mesh);
   }
