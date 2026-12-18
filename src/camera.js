@@ -10,6 +10,7 @@ const MIN_PITCH = -1.75, MIN_ELEVATION = -0.18, MAX_TILT = 1.1;
  * voertuig/personage en veert na loslaten vanzelf terug naar de rijrichting.
  */
 export function createDragOrbit(dom, { sensitivity = 0.004, returnRate = 3.5 } = {}) {
+  let verticalScale = 1; // lib/cameraLook.js (leuven.site): verticaal omkeren
   let yaw = 0, pitch = 0, pointerId = null, lastX = 0, lastY = 0;
   const previousCursor = dom.style.cursor;
   dom.style.cursor = 'grab';
@@ -25,7 +26,7 @@ export function createDragOrbit(dom, { sensitivity = 0.004, returnRate = 3.5 } =
     if (e.pointerId !== pointerId) return;
     yaw = clamp(yaw - (e.clientX - lastX) * sensitivity, -Math.PI, Math.PI);
     // Naar beneden slepen trekt de blik omhoog; naar boven slepen heft de camera.
-    pitch = clamp(pitch - (e.clientY - lastY) * sensitivity, MIN_PITCH, 0.72);
+    pitch = clamp(pitch - (e.clientY - lastY) * sensitivity * verticalScale, MIN_PITCH, 0.72);
     lastX = e.clientX; lastY = e.clientY;
     e.preventDefault();
   };
@@ -43,6 +44,8 @@ export function createDragOrbit(dom, { sensitivity = 0.004, returnRate = 3.5 } =
   return {
     get yaw() { return yaw; },
     get pitch() { return pitch; },
+    /** Gevoeligheid (rad per pixel) en omkeren, ingesteld door lib/cameraLook.js. */
+    setLook(horizontal, vertical) { sensitivity = horizontal; verticalScale = vertical; },
     get dragging() { return pointerId !== null; },
     update(dt) {
       if (pointerId !== null) return;

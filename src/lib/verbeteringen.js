@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'navigatie', title: 'Gouden route, wandelroutes en deel-link', date: '2026-12-18',
+    text: 'In het Verken-menu (V) kies je Route (of Ctrl+Enter) en een gouden lijn leidt je te voet naar de plek, met afstand en "Linksaf over 27 m" onderin en op de kaart; X stopt. Tabblad Wandelroutes loopt langs meerdere plekken. L kopieert een link naar je plek (ook te voet, met tijd); je laatste plek wordt onthouden. Eerste keer: korte looptips.',
+    walk: [70, 70, 0.65],
+  },
+  {
     id: 'geluid', title: 'Voetstappen, verkeer en water te horen', date: '2026-12-18',
     text: 'Je voetstappen klinken anders op tegels, klinkers, asfalt, gras en paadjes; passerende voetgangers, auto’s, bussen en fietsen zijn hoorbaar, bij de grachten klinkt water en bij regen ruist de stad. In het menu (Esc) staan volumeknoppen voor Effecten en Omgeving; M dempt alles.',
     walk: [70, 80, 0.65],

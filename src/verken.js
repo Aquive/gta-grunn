@@ -7,6 +7,7 @@ import { t } from './strings.js';
 import { insideRing } from './lib/playArea.js';
 import { LANDMARKS } from './lib/verkenLandmarks.js';
 import { VERBETERINGEN } from './lib/verbeteringen.js';
+import { WANDELROUTES, playableTours, tourLength } from './lib/wandelroutes.js';
 import {
   CATEGORIES, CATEGORY, playableLandmarks, pandItems, changelogItems, manualItems, mergeImprovements,
   loadDiscovered, saveDiscovered, discoverAt, discoveredCount, matcher, formatDateNl, placeName, addToGallery, spawnQuery, viewQuery,
@@ -66,10 +67,12 @@ const CSS = `
 /**
  * @param {{city, game, onWalk(target), onView(target), getPlace(): {x, z, street, date}, flash(text)}} o
  *   target = {name, walk?: [x,z,h], view?: {pos, look, fov}}
+ *   onRoute({name, x, z}) = gouden lijn naar een plek (src/navigatie.js); onTour({name, stops}) = wandelroute starten
  */
-export function createVerken({ city, game, onWalk, onView, getPlace, flash = () => {} }) {
+export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getPlace, flash = () => {} }) {
   const inPlay = (x, z) => !city.playArea || insideRing(city.playArea, x, z);
   const landmarks = playableLandmarks(LANDMARKS, inPlay);
+  const tours = onTour ? playableTours(WANDELROUTES, landmarks) : [];
   const found = loadDiscovered(store.get(FOUND_KEY));
   let improvements = null, loading = null;
   let open = false, wasPaused = false, tab = 'landmarks', sel = 0, cat = 'alles', impFilter = 'alles', query = '';
@@ -87,7 +90,7 @@ export function createVerken({ city, game, onWalk, onView, getPlace, flash = () 
   x.addEventListener('click', () => api.close());
   head.append(h2, count, x);
   const tabs = document.createElement('div'); tabs.className = 'vk-tabs'; tabs.setAttribute('role', 'tablist');
-  const TABS = [['landmarks', 'verken.tab.landmarks'], ['improvements', 'verken.tab.improvements'], ['postcards', 'verken.tab.postcards']];
+  const TABS = [['landmarks', 'verken.tab.landmarks'], ['improvements', 'verken.tab.improvements'], ['postcards', 'verken.tab.postcards'], ...(onTour ? [['routes', 'verken.tab.routes']] : [])];
   const tabBtns = TABS.map(([id, key]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'vk-tab'; b.textContent = t(key); b.setAttribute('role', 'tab');
     b.addEventListener('click', () => setTab(id)); tabs.append(b); return b;
@@ -159,7 +162,7 @@ export function createVerken({ city, game, onWalk, onView, getPlace, flash = () 
   }
   function render() {
     tabBtns.forEach((b, i) => b.setAttribute('aria-selected', String(TABS[i][0] === tab)));
-    foot.textContent = t(tab === 'postcards' ? 'verken.hintCards' : tab === 'improvements' ? 'verken.hintImp' : 'verken.hint');
+    foot.textContent = t(tab === 'postcards' ? 'verken.hintCards' : tab === 'routes' ? 'verken.hintRoutes' : tab === 'improvements' ? 'verken.hintImp' : 'verken.hint');
     updateCount();
     bar.replaceChildren();
     list.replaceChildren();
@@ -177,6 +180,7 @@ export function createVerken({ city, game, onWalk, onView, getPlace, flash = () 
         if (found.has(l.id)) name.append(mk('span', 'vk-ok', `✓ ${t('verken.discoveredTag')}`));
         const acts = mk('div', 'vk-acts');
         acts.append(button(t('verken.walk'), '', t('verken.walkTitle'), () => go(l, 'walk')), button(t('verken.view'), 'alt', t('verken.viewTitle'), () => go(l, 'view')));
+        if (onRoute) acts.append(button(t('verken.route'), 'alt', t('verken.routeTitle'), () => go(l, 'route')));
         row.append(ico, name, acts, mk('div', 'vk-text', l.text));
         row.addEventListener('click', () => { sel = i; mark(); });
         row.addEventListener('dblclick', () => go(l, 'walk'));
@@ -195,10 +199,25 @@ export function createVerken({ city, game, onWalk, onView, getPlace, flash = () 
         name.append(mk('span', 'vk-meta', `${fmtDate(it.date)} · ${t(`verken.kind.${it.kind}`)}`));
         const acts = mk('div', 'vk-acts');
         if (it.walk) acts.append(button(t('verken.walk'), '', t('verken.walkTitle'), () => go(it, 'walk')));
+        if (it.walk && onRoute) acts.append(button(t('verken.route'), 'alt', t('verken.routeTitle'), () => go(it, 'route')));
         if (it.view) acts.append(button(t('verken.view'), 'alt', t('verken.viewTitle'), () => go(it, 'view')));
         row.append(ico, name, acts, mk('div', 'vk-text', it.text));
         if (it.source) row.title = it.source; // bestandsverwijzing alleen als tooltip
         row.addEventListener('click', () => { sel = i; mark(); });
+        list.append(row);
+      });
+    } else if (tab === 'routes') {
+      rows = tours;
+      tours.forEach((tr, i) => {
+        const row = mk('div', 'vk-item'); row.setAttribute('role', 'option');
+        const ico = mk('div', 'vk-ico', '➜'); ico.style.background = '#f2c230';
+        const name = mk('div', 'vk-name', tr.name);
+        name.append(mk('span', 'vk-meta', t('verken.tourMeta', { n: tr.stops.length, m: tourLength(tr.stops) })));
+        const acts = mk('div', 'vk-acts');
+        acts.append(button(t('verken.tourStart'), '', t('verken.tourTitle'), () => startTour(tr)));
+        row.append(ico, name, acts, mk('div', 'vk-text', `${tr.text} ${tr.stops.map((s) => s.name).join(' → ')}`));
+        row.addEventListener('click', () => { sel = i; mark(); });
+        row.addEventListener('dblclick', () => startTour(tr));
         list.append(row);
       });
     } else {
@@ -238,7 +257,12 @@ export function createVerken({ city, game, onWalk, onView, getPlace, flash = () 
   }
 
   // ---------- acties ----------
+  function startTour(tr) { api.close(); onTour?.({ name: tr.name, stops: tr.stops }); }
   function go(item, mode) {
+    if (mode === 'route') {
+      const at = item.walk ?? item.at; if (!at || !onRoute) return;
+      api.close(); onRoute({ name: item.name ?? item.title, x: at[0], z: at[1] }); return;
+    }
     const target = { name: item.name ?? item.title, walk: item.walk, view: item.view };
     if (mode === 'view' && !target.view) mode = 'walk';
     if (mode === 'walk' && !target.walk) mode = 'view';
@@ -263,7 +287,7 @@ export function createVerken({ city, game, onWalk, onView, getPlace, flash = () 
     const k = e.code;
     if (k === 'Escape') { e.preventDefault(); api.close(); return; }
     if (k === 'KeyV' && !inSearch && !e.repeat) { e.preventDefault(); api.close(); return; }
-    if (k === 'Tab') { e.preventDefault(); search.blur(); const i = TABS.findIndex(([id]) => id === tab); setTab(TABS[(i + (e.shiftKey ? 2 : 1)) % 3][0]); return; }
+    if (k === 'Tab') { e.preventDefault(); search.blur(); const i = TABS.findIndex(([id]) => id === tab); setTab(TABS[(i + (e.shiftKey ? TABS.length - 1 : 1)) % TABS.length][0]); return; }
     const cols = tab === 'postcards' ? Math.max(1, Math.round(list.clientWidth / 232)) : 1;
     if (k === 'ArrowDown') { e.preventDefault(); sel += cols; mark(); return; }
     if (k === 'ArrowUp') { e.preventDefault(); sel -= cols; mark(); return; }
@@ -273,6 +297,7 @@ export function createVerken({ city, game, onWalk, onView, getPlace, flash = () 
       e.preventDefault();
       const d = k === 'ArrowRight' ? 1 : -1;
       if (tab === 'postcards') { sel += d; mark(); return; }
+      if (tab === 'routes') return;
       const opts = tab === 'landmarks' ? ['alles', ...CATEGORIES.filter((c) => landmarks.some((l) => l.cat === c.id)).map((c) => c.id)] : ['alles', 'pand', 'systeem'];
       const cur = tab === 'landmarks' ? cat : impFilter;
       const next = opts[(opts.indexOf(cur) + d + opts.length) % opts.length];
@@ -283,7 +308,8 @@ export function createVerken({ city, game, onWalk, onView, getPlace, flash = () 
       e.preventDefault();
       const it = rows[sel];
       if (tab === 'postcards') { if (it) download(it.img, it.place, false); else if (!e.repeat) { pendingCard = true; api.close(); } return; }
-      if (it) go(it, e.shiftKey ? 'view' : 'walk');
+      if (tab === 'routes') { if (it) startTour(it); return; }
+      if (it) go(it, e.ctrlKey || e.altKey ? 'route' : e.shiftKey ? 'view' : 'walk');
       return;
     }
     if ((e.key === '/' || (e.key.length === 1 && /[\p{L}\p{N}]/u.test(e.key))) && !inSearch && tab !== 'postcards' && !e.metaKey && !e.ctrlKey) {
@@ -387,6 +413,7 @@ export function createVerken({ city, game, onWalk, onView, getPlace, flash = () 
     toggle() { open ? api.close() : api.open(); },
     capture, update,
     /** Landmark-id → te voet (mode 'walk') of camera ('view'); voor kaartklikken. */
+    tours,
     go(id, mode = 'walk') { const l = landmarks.find((k) => k.id === id); if (l) go(l, mode); },
     /** Pictogrammen voor minimap en grote kaart. */
     mapPois() { return landmarks.map((l) => ({ id: l.id, name: l.name, x: l.at[0], z: l.at[1], icon: CATEGORY[l.cat].icon, color: CATEGORY[l.cat].color, found: found.has(l.id) })); },

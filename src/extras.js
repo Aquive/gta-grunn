@@ -1,6 +1,7 @@
 import { createRace } from './race.js';
 import { createTouch } from './touch.js';
 import { debounce, shareQuery } from './lib/debounce.js';
+import { locationLink } from './lib/locationLink.js'; // leuven.site (MIT): link naar je huidige plek (te voet of in de auto, met tijd en datum)
 import { CAR_KINDS } from './car-mesh.js';
 
 export const CAR_KEY = 'gta-grun.car';
@@ -17,7 +18,7 @@ export function resolveCarKind(q) {
 export const chaseFor = (kind) => (kind === 'bus' ? { back: 20, up: 7.5, lookUp: 2.8 } : kind === 'bestelbus' ? { back: 12, up: 5, lookUp: 2 } : {});
 
 /** Touch, Diepenring-race, auto-keuze en deelbare link; één update per frame. */
-export function createExtras({ scene, city, car, input, menu, carKind, inspect }) {
+export function createExtras({ scene, city, car, input, menu, carKind, inspect, sharePlace }) {
   createTouch(input);
   const race = createRace(city, scene);
   menu.addButton(`Auto: ${LABELS[carKind]}`, () => {
@@ -50,7 +51,7 @@ export function createExtras({ scene, city, car, input, menu, carKind, inspect }
     clearTimeout(toastT); toastT = setTimeout(() => { toast.style.display = 'none'; }, 2000);
   };
   async function copyLink() {
-    const url = linkUrl().toString();
+    const url = sharePlace ? locationLink(location.origin, sharePlace()) : linkUrl().toString();
     try {
       if (!navigator.clipboard?.writeText) throw new Error('geen clipboard');
       await navigator.clipboard.writeText(url);

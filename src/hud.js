@@ -31,6 +31,7 @@ export function createHud(city, { range = 220 } = {}) {
   let clockText = '';
   let frame = 0, shown = null, candidate = null, target = null, buses = [];
   let pois = () => []; // Verken-landmarks (src/verken.js)
+  let route = () => null; // gouden route (src/navigatie.js): [[x, z], ...] of null
 
   return {
     get currentStreet() { return shown; },
@@ -40,6 +41,8 @@ export function createHud(city, { range = 220 } = {}) {
     setTraffic(list) { buses = list; },
     /** Landmark-pictogrammen uit het Verken-menu: `get()` → [{x, z, icon, color, found}]. */
     setPois(get) { pois = get; },
+    /** Gouden route van de navigatie: `get()` → [[x, z], ...] of null. */
+    setRoute(get) { route = get; },
     update(car) {
       speedEl.textContent = `${Math.round(Math.abs(car.speed) * 3.6)} km/u`;
       if (++frame % 6 === 0) {
@@ -83,6 +86,11 @@ export function createHud(city, { range = 220 } = {}) {
           if (dx * dx + dz * dz > R2) continue;
           g.save(); g.translate(a.x * scale, a.z * scale); g.rotate(Math.atan2(a.dz, a.dx)); drawMapArrow(g, 4.5); g.restore();
         }
+      }
+      const rp = route();
+      if (rp && rp.length > 1) { // gouden lijn van de navigatie (alleen het stuk binnen de cirkel is zichtbaar door de clip)
+        g.strokeStyle = '#f2c230'; g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round';
+        g.beginPath(); rp.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale))); g.stroke();
       }
       // buiten de rijgrens dempen + stippellijn
       const bd = city.bounds;
