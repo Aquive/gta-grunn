@@ -19,6 +19,7 @@ import { buildRailways } from './rails.js';
 import { createTrains } from './trains.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
+import { createGeluid, geluidEnabled } from './geluid.js';
 import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
 import { createVehicleSwap } from './vehicles.js';
 import { createInteractions } from './interactions.js';
@@ -873,6 +874,9 @@ async function main() {
     flash: (s) => ui.flash(s, 2600),
   });
   menu.addButton('verken.menuButton', () => { menu.close(); verken.open(); });
+  // Stadsgeluid (leuven.site, MIT; src/geluid.js): voetstappen per BGT-ondergrond, verkeersruis, water, regen; ?geluid=0 = uit
+  const geluid = geluidEnabled(location.search) ? createGeluid({ audio, site: siteIdx, traffic, peds, surfaceY: (x, z) => surfaceY(x, z) }) : null;
+  if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
   bigmap.setPois?.(() => verken.mapPois(), (id) => verken.go(id, 'walk'));
   hud.setPois?.(() => verken.mapPois());
   if (q.get('debug') === '1') window.__verken = verken;
@@ -1078,6 +1082,7 @@ async function main() {
         const dir = camera.getWorldDirection(terrasDir);
         audio.terrace(camera.position, { x: dir.x, z: dir.z }, terrasDiners, day.hours, () => false, !game.paused);
       }
+      if (geluid) safe('geluid', () => geluid.update({ camera, dt, paused: game.paused, onFoot: onFoot.active, x: onFoot.actor.x, z: onFoot.actor.z, speed: onFoot.actor.speed, flying: glijden.flying, rain: scene.userData.rain ?? 0 }));
       audio.update(car, { collision: !onFoot.active && impact > 0, impact, handbrake: !onFoot.active && inp.handbrake, throttle: onFoot.active ? 0 : inp.throttle, siren: game.paused ? 0 : police.siren });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
         audioOn = !audioOn;
