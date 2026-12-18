@@ -1,0 +1,85 @@
+// Handmatige lijst voor het tabblad Verbeteringen in het Verken-menu (toets V).
+// Gebakken panden (public/models/placements.json) en changelog-regels met een spawn komen er vanzelf bij; hier staan de
+// grote systemen. REGEL voor agents: wie een zichtbare verbetering oplevert, zet hier in dezelfde commit een item bij
+// (bovenaan), met datum, een korte spelerszin (geen bestandsnamen) en een loopspawn en/of standpunt.
+//
+// Velden: id (uniek), title, date 'YYYY-MM-DD', text (1-2 zinnen), walk [x, z, h] en/of view {pos, look, fov}
+// (h boven de grond, zoals ?campos=).
+
+export const VERBETERINGEN = [
+  {
+    id: 'winkelbinnen', title: 'Winkelinterieurs per soort zaak', date: '2026-12-18',
+    text: 'Achter de etalages een interieur dat past bij de zaak (kleding, supermarkt, boeken, horeca, bank of leeg), ook in de nagebouwde panden.',
+    walk: [20, 150, 0],
+  },
+  {
+    id: 'plantsoen', title: 'Noorderplantsoen', date: '2026-12-18',
+    text: 'Het park in het speelgebied: glooiend, met vijver, ruim 450 bomen, beplanting, het Paviljoen en de Muziekkoepel.',
+    walk: [-735, -552, 2.4], view: { pos: [-741, 2, -549], look: [-726, 3.2, -569], fov: 60 },
+  },
+  {
+    id: 'straatdek', title: 'Straatdek per straat', date: '2026-12-18',
+    text: "Bestrating per straat nagemaakt uit foto's: zes klinkerkleuren, stoepen langs het asfalt en woonerven op 15 plekken.",
+    walk: [-122, 236, 3.9],
+  },
+  {
+    id: 'forum', title: 'Forum Groningen gebakken', date: '2026-12-18',
+    text: 'Het Forum als eigen 3D-model, met de overhellende rand, doorlopende glasbanden en natuursteenplaten.',
+    walk: [215, 52, 1.4], view: { pos: [150, 1.6, 88], look: [230, 22, 62], fov: 50 },
+  },
+  {
+    id: 'iconen', title: 'Iconen gebakken', date: '2026-12-18',
+    text: 'De herkenbaarste gebouwen nagebouwd als eigen 3D-model: Martinitoren, Der Aa-kerk, Stadhuis, Korenbeurs, Goudkantoor en de Grote Markt-wanden.',
+    walk: [70, 70, 0.65], view: { pos: [36.65, 30.62, 52.79], look: [120.56, 42.1, -0.38], fov: 59 },
+  },
+  {
+    id: 'water', title: 'Grachtwater met spiegeling', date: '2026-12-17',
+    text: 'Grachtwater met golven, donkere oeverrand, lichtstrepen en echte spiegeling van de gevels in de grachten.',
+    walk: [-524.5, 147.8, -0.39],
+  },
+  {
+    id: 'bestrating', title: 'Bestrating met reliëf', date: '2026-12-17',
+    text: 'Kinderkopjes en klinkers met diepte, gras in de voegen op rustige plekken en water in de voegen bij regen.',
+    walk: [-122, 236, 3.9],
+  },
+  {
+    id: 'lucht', title: 'Fysische lucht en maan', date: '2026-12-17',
+    text: 'Een echte lucht met wolken, sterren en een maan met de echte fase; het licht in de stad volgt de lucht.',
+    walk: [47, 113.5, 0.14],
+  },
+  {
+    id: 'terras', title: 'Terrassen en luifels', date: '2026-12-17',
+    text: 'Drie stijlen terrasmeubilair met parasols en plantenbakken, en smeedijzeren luifels met vakwerk.',
+    walk: [240, 117, 1.54],
+  },
+  {
+    id: 'ramen', title: 'Ramen met diepte', date: '2026-12-17',
+    text: 'Ramen met diepte, kamers en etalages achter het glas en gevelmaterialen met reliëf.',
+    walk: [20, 150, 0],
+  },
+  {
+    id: 'gevel3d', title: '3D-gevels', date: '2026-12-17',
+    text: 'Lijsten, kozijnen met roedes, topgevels en sierwerk op de nagemaakte panden in de winkelstraten.',
+    walk: [20, 150, 0],
+  },
+  {
+    id: 'straatref', title: 'Straatreferentie per pand', date: '2026-12-17',
+    text: "Gevels van de Grote Markt, Herestraat, Oosterstraat, Poelestraat, Peperstraat, Brugstraat en Guldenstraat per pand nagemaakt uit foto's.",
+    walk: [240, 117, 1.54],
+  },
+  {
+    id: 'brugopen', title: 'Beweegbare bruggen gaan open', date: '2026-12-17',
+    text: 'Bruggen gaan volgens een schema open, met slagbomen, rood-rood en wachtend verkeer.',
+    walk: [-524.5, 147.8, -0.39],
+  },
+  {
+    id: 'viaducten', title: 'Spoorviaducten', date: '2026-12-17',
+    text: 'Emmaviaduct, Hereweg en Paterswoldseweg kruisen het spoor ongelijkvloers, over viaducten met pijlers en keermuren.',
+    walk: [-320, 880, -2.3],
+  },
+  {
+    id: 'treinen', title: 'Treinen bij het hoofdstation', date: '2026-10-12',
+    text: 'Treinen rijden op de echte dienstregeling op spoor 1-7, met NS- en Arriva-materieel.',
+    walk: [-183, 922, 2.99],
+  },
+];

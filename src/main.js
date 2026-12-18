@@ -45,6 +45,7 @@ import { createFreeCam } from './freecam.js';
 import { createHelpOverlay } from './helpOverlay.js';
 import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
+import { createVerken } from './verken.js';
 import { loadLandmarkInfo } from './lib/landmarkInfo.js';
 import { createMonumentSign } from './monumentSign.js';
 import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
@@ -794,6 +795,34 @@ async function main() {
   if (perf) window.__perf = { report: () => ({ ...perf.report(), dynScale: dyn.scale, pixelRatio: renderer.getPixelRatio(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, gpuTimer: !!gpuTimer }), reset: () => perf.reset() };
   const safe = perf ? perf.wrapGuard(guard) : guard;
   let footY = null; // voethoogte te voet (yHint voor surfaceY: onder een dek blijven)
+  // Verken-menu (toets V, src/verken.js): landmarks/verbeteringen erheen (te voet of vliegende camera), ansichtkaarten, ontdekken
+  const verken = createVerken({
+    city, game,
+    onWalk(tg) {
+      if (freecam.active) freecam.stop();
+      if (bigmap.isOpen) bigmap.close();
+      interact.escape();
+      const [x, z, h] = tg.walk;
+      onFoot.placeOnFoot({ x, z, heading: h });
+      prev = { x, z, heading: h }; footY = null; acc = 0;
+      walkChase.snap();
+      ui.flash(t('verken.going', { name: tg.name }), 1800);
+    },
+    onView(tg) {
+      if (bigmap.isOpen) bigmap.close();
+      interact.escape();
+      const v = tg.view, g = surfaceY(v.pos[0], v.pos[2]); // h boven de grond, zoals ?campos= (lib/camPose.js)
+      freecam.flyTo([v.pos[0], g + v.pos[1], v.pos[2]], [v.look[0], g + v.look[1], v.look[2]], v.fov ?? 60, 1.8);
+      ui.flash(`${tg.name} · Esc terug · V verken · Enter PNG`, 3500);
+    },
+    getPlace: () => ({ x: camera.position.x, z: camera.position.z, street: hud.currentStreet, date: day.date }),
+    flash: (s) => ui.flash(s, 2600),
+  });
+  menu.addButton('verken.menuButton', () => { menu.close(); verken.open(); });
+  bigmap.setPois?.(() => verken.mapPois(), (id) => verken.go(id, 'walk'));
+  hud.setPois?.(() => verken.mapPois());
+  if (q.get('debug') === '1') window.__verken = verken;
+  if (q.get('verken')) verken.open(q.get('verken')); // ?verken=landmarks|improvements|postcards (screenshots)
   const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
   let lodTick = 0;
   function frameStep(now) {
@@ -813,6 +842,7 @@ async function main() {
     if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
     if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
+    if (input.consumeVerken() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !helpOverlay.isOpen && !inspect) verken.toggle();
     if (game.paused) acc = 0;
     respawnCar = () => {
       props.lamps?.reset(); props.reset(); bordenNdw.reset(); furniture.reset(); haltePaalen?.reset(); softSets.reset();
@@ -900,6 +930,7 @@ async function main() {
       clampToPlay(actor, city); // speelgebied-polygoon (binnenstad + Hoendiep + Hoogkerk)
       acc -= FIXED_DT;
     }
+    if (!game.paused && !inspect) safe('verken', () => verken.update(onFoot.actor.x, onFoot.actor.z, now)); // ontdekken (vinkjes)
     if (!game.paused && !inspect) {
       const ua = onFoot.actor;
       safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z, ok: !!forumB && onFoot.active && (forumB.inside(ua.x, ua.z) || forumB.onRoof(ua.x, ua.z, footY)) }));
@@ -954,7 +985,8 @@ async function main() {
       hud.update(view);
       monumentSign.update(view);
       bigmap.update(view, mission?.target.point); freecam.update(dt);
-      if (mission) arrow.update({ ...pose, y: view.y + (onFoot.active ? 2.1 : carTop() + 0.6) }, mission.target.point, now / 1000); // boven dak/hoofd, ook op hoge grond
+      // te voet geen 3D-pijl: vanuit de lage/schoudercamera leek hij een zwevende balk vóór etalages en in de lucht (F8-meldingen); minimap wijst het doel
+      if (mission && !onFoot.active) arrow.update({ ...pose, y: view.y + carTop() + 0.6 }, mission.target.point, now / 1000); // boven het dak, ook op hoge grond
       else arrow.update(pose, null);
       edge.update(pose, now);
       if (mission) {
@@ -1009,6 +1041,11 @@ async function main() {
     if (waterRefl) { if (perf) perf.time('water', () => waterRefl.update(camera, dt)); else waterRefl.update(camera, dt); }
     if (perf) perf.time('render', draw); else draw();
     gpuTimer?.end(); gpuTimer?.poll();
+    if (verken.pendingCard) { // ansichtkaart van het huidige beeld (vol formaat, zoals de PNG in fotomodus)
+      if (dyn.scale < 1) { dyn.apply(1); draw(); }
+      safe('ansichtkaart', () => verken.capture(renderer.domElement));
+      if (dyn.scale < 1) dyn.apply();
+    }
     if (freecam.consumeShot()) {
       if (dyn.scale < 1) { dyn.apply(1); draw(); } // schermafbeelding altijd op volle resolutie (met post)
       const nm = `gta-grunn-${Math.round(camera.position.x)}-${Math.round(camera.position.z)}.png`;

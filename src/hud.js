@@ -30,6 +30,7 @@ export function createHud(city, { range = 220 } = {}) {
   const clockEl = document.getElementById('clock');
   let clockText = '';
   let frame = 0, shown = null, candidate = null, target = null, buses = [];
+  let pois = () => []; // Verken-landmarks (src/verken.js)
 
   return {
     get currentStreet() { return shown; },
@@ -37,6 +38,8 @@ export function createHud(city, { range = 220 } = {}) {
     /** Klokje (HH:MM) bij de minimap; schrijft alleen bij een andere minuut. */
     setClock(text) { if (clockEl && text !== clockText) { clockText = text; clockEl.textContent = text; } },
     setTraffic(list) { buses = list; },
+    /** Landmark-pictogrammen uit het Verken-menu: `get()` → [{x, z, icon, color, found}]. */
+    setPois(get) { pois = get; },
     update(car) {
       speedEl.textContent = `${Math.round(Math.abs(car.speed) * 3.6)} km/u`;
       if (++frame % 6 === 0) {
@@ -132,6 +135,20 @@ export function createHud(city, { range = 220 } = {}) {
           g.strokeText(m.label, 5, 3); g.fillText(m.label, 5, 3);
           g.restore();
         }
+      }
+      { // Verken-pictogrammen: kleine gekleurde schijf met teken, rechtop gedraaid; ontdekt = gele rand
+        const R = (W / 2 - 6) / scale;
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 8px system-ui';
+        for (const p of pois()) {
+          const dx = p.x - car.x, dz = p.z - car.z;
+          if (dx * dx + dz * dz > R * R) continue;
+          g.save(); g.translate(p.x * scale, p.z * scale); g.rotate(car.heading);
+          g.fillStyle = p.color; g.strokeStyle = p.found ? '#f5c400' : '#0b0e12'; g.lineWidth = 1.5;
+          g.beginPath(); g.arc(0, 0, 6, 0, Math.PI * 2); g.fill(); g.stroke();
+          g.fillStyle = '#0b0e12'; g.fillText(p.icon, 0, 0.5);
+          g.restore();
+        }
+        g.textAlign = 'start'; g.textBaseline = 'alphabetic';
       }
       g.strokeStyle = '#ffd400'; g.lineWidth = 3; g.lineCap = 'butt'; // bussen als gele streepjes
       for (const bus of buses) {
