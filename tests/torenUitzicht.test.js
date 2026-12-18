@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createTorenUitzicht, galleryCamera, frameOf, onGalleryUV, clampGalleryUV, signPlacements, fmtDist, torenEnabled, CORE, RAIL, GALLERY_H, REAL_H, UW, SIGN_TARGETS } from '../src/lib/torenUitzicht.js';
+import { createTorenUitzicht, galleryCamera, frameOf, onGalleryUV, clampGalleryUV, signPlacements, fmtDist, torenEnabled, NEAR_GALLERY, CORE, RAIL, GALLERY_H, REAL_H, UW, SIGN_TARGETS } from '../src/lib/torenUitzicht.js';
 import { combineWalkables } from '../src/lib/walkables.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 import { project } from '../src/lib/coords.js';
@@ -158,4 +158,15 @@ describe('walkables', () => {
     expect(combineWalkables([]).footY(0, 0, 0, 0.1)).toBeNull();
   });
   it('?toren=0', () => { expect(torenEnabled('?toren=0')).toBe(false); expect(torenEnabled('')).toBe(true); });
+});
+
+describe('near-vlak op de omloop (zwevend grijs L-stuk)', () => {
+  it('de schoudercamera bij de trapdeur staat ~1 m van een pinakel: het globale near (1 m) sneed die schuin af', () => {
+    const g = tu.gallerySpot();
+    const c = galleryCamera(tu, g.x, g.z, g.y, -1.9066); // heading van ?toren=omloop
+    const [cu, cv] = tu.toUV(c.pos[0], c.pos[2]);
+    const pin = [-7.625, 2.5]; // pinakel op de westbalustrade (u, v), gemeten in de bakegeometrie
+    expect(Math.hypot(cu - pin[0], cv - pin[1])).toBeLessThan(1.5);
+    expect(NEAR_GALLERY).toBeLessThan(0.3);
+  });
 });
