@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'daken', title: 'Daken en metselwerk met meer reliëf', date: '2026-12-18',
+    text: 'Natuursteen op de nagebouwde panden (zoals het Goudkantoor) heeft nu steenlagen, verwering en vuil aan de voet; platte daken hebben vlekken in plaats van één effen kleur en dakvlakken die bijna gelijk lopen vangen het licht zachter, terwijl de nok scherp blijft.',
+    walk: [-22.5, 84.1, 0], view: { pos: [-22.5, 1.7, 84.1], look: [-16.8, 6, 96.9], fov: 60 },
+  },
+  {
     id: 'bezorgers', title: 'Bezorgbusjes en fietskoeriers', date: '2026-12-18',
     text: 'Tussen het verkeer rijden bezorgbusjes in bedrijfskleuren en fietskoeriers met een grote tas; ze stoppen even aan de stoeprand bij een winkel.',
     walk: [70, 80, 0.65],
