@@ -60,7 +60,7 @@ describe('cityPack', () => {
 
   it('public/city.json is verpakt en ruim onder het budget', () => {
     const size = statSync(new URL('../public/city.json', import.meta.url)).size;
-    expect(size).toBeLessThan(3.3e6);
+    expect(size).toBeLessThan(3.6e6); // Noorderplantsoen + Hortusbuurt: ~3,45 MB
     const doc = JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'));
     expect(doc.buildingsPacked).toBe(1);
     const c = unpackCity(doc);

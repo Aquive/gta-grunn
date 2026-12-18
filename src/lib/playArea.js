@@ -22,7 +22,7 @@ export function shapesBbox(shapes) {
   for (const s of shapes) {
     if (s.type === 'rect') {
       minX = Math.min(minX, s.minX); maxX = Math.max(maxX, s.maxX); minZ = Math.min(minZ, s.minZ); maxZ = Math.max(maxZ, s.maxZ);
-    } else {
+    } else { // line: punten ± r; poly: hoekpunten ± r (buffer, r mag 0 zijn)
       for (const [x, z] of s.points) {
         minX = Math.min(minX, x - s.r); maxX = Math.max(maxX, x + s.r); minZ = Math.min(minZ, z - s.r); maxZ = Math.max(maxZ, z + s.r);
       }
@@ -31,10 +31,19 @@ export function shapesBbox(shapes) {
   return { minX, minZ, maxX, maxZ };
 }
 
+/** Polygoon-vorm {type:'poly', points, r}: binnen de polygoon of binnen r m van de rand. */
+function insidePolyShape(s, x, z) {
+  if (pointInPolygon([x, z], s.points)) return true;
+  const p = s.points, r = s.r ?? 0;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (segDist(x, z, p[j][0], p[j][1], p[i][0], p[i][1]) <= r) return true;
+  return false;
+}
+
 /** Ligt (x, z) in een van de vormen? (exact; voor tests en filters) */
 export function insideShapes(shapes, x, z) {
   for (const s of shapes) {
     if (s.type === 'rect') { if (x >= s.minX && x <= s.maxX && z >= s.minZ && z <= s.maxZ) return true; continue; }
+    if (s.type === 'poly') { if (insidePolyShape(s, x, z)) return true; continue; }
     const p = s.points;
     for (let i = 1; i < p.length; i++) if (segDist(x, z, p[i - 1][0], p[i - 1][1], p[i][0], p[i][1]) <= s.r) return true;
     if (p.length === 1 && Math.hypot(x - p[0][0], z - p[0][1]) <= s.r) return true;
@@ -57,6 +66,18 @@ export function rasterize(shapes, cell) {
         for (let i = Math.max(0, ci(s.minX)); i <= Math.min(nx - 1, ci(s.maxX)); i++) {
           const cx = x0 + (i + 0.5) * cell;
           if (cx >= s.minX && cx <= s.maxX) grid[j * nx + i] = 1;
+        }
+      }
+      continue;
+    }
+    if (s.type === 'poly') { // polygoon met buffer r (Noorderplantsoen): elke cel in de bbox testen
+      const r = s.r ?? 0;
+      let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+      for (const [px, pz] of s.points) { a = Math.min(a, px - r); c = Math.max(c, px + r); b = Math.min(b, pz - r); d = Math.max(d, pz + r); }
+      for (let j = Math.max(0, cj(b)); j <= Math.min(nz - 1, cj(d)); j++) {
+        const cz = z0 + (j + 0.5) * cell;
+        for (let i = Math.max(0, ci(a)); i <= Math.min(nx - 1, ci(c)); i++) {
+          if (!grid[j * nx + i] && insidePolyShape(s, x0 + (i + 0.5) * cell, cz)) grid[j * nx + i] = 1;
         }
       }
       continue;

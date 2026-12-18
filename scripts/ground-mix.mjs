@@ -25,6 +25,7 @@ import { SURFACE_COLORS, GROUND_SLOTS } from '../src/groundMaterials.js';
 import { area2 } from '../src/lib/bgt.js';
 import { inDiepenring } from '../src/lib/diepenring.js';
 import { unpackCity } from '../src/lib/cityPack.js';
+import { profileFor } from '../src/lib/streetProfiles.js';
 
 const args = process.argv.slice(2);
 const streetArg = args.includes('--street') ? args[args.indexOf('--street') + 1] : null;
@@ -139,7 +140,8 @@ function streetStats(city, at, name, lifted = () => false, bgtMat = newBgtMat) {
   }
   // verschillende bestratingsmaterialen in de straat (stoep + rijbaan): alleen materialen met ≥ 5 % van de monsters
   const matTot = [...perMat.values()].reduce((p, q) => p + q, 0);
-  const mats = [...perMat].filter(([, v]) => v >= 0.05 * matTot).sort((p, q) => q[1] - p[1]).map(([k]) => k);
+  const langsAsfalt = profileFor(name)?.stoepLangsAsfalt; // bewuste tweede stoepsoort langs een asfaltrijbaan (streetProfiles.js)
+  const mats = [...perMat].filter(([k, v]) => v >= 0.05 * matTot && k !== `mat:${langsAsfalt}`).sort((p, q) => q[1] - p[1]).map(([k]) => k);
   return { where, n, conflict, frac: n ? conflict / n : 0, patch, mixed: (n && conflict / n > 0.02) || patch, profiles, perClass, mats };
 }
 

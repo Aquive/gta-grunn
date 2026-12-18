@@ -1,0 +1,91 @@
+# Straatdek per straat (materiaal, kleur, verband)
+
+Vastgelegd per straat of plein wat het straatdek is: **gezien** (foto, datum) of **geschat**. Alleen afgeleide feiten;
+beelden staan niet in de repo. Bronnen: Mapillary (CC BY-SA 4.0, geen Street View), BGT/OSM. Code: override per straat in
+`src/lib/streetProfiles.js` (`STREET_PROFILES`), materialen in `src/lib/groundSurface.js` (`SURFACE_MATERIALS`),
+texturen in `src/lib/paving.js`. Test per straat: `node scripts/ground-mix.mjs --street "<naam>"` (materiaal per klasse)
+en `node scripts/ground-mix.mjs --check` (≤ 2 bestratingsmaterialen per straat, geen lappendeken).
+
+Spelkaart-spawn (voorbeeld): `?fresh=1&campos=<x>,1.7,<z>&look=<x>,1.3,<z>&fov=70` (vaste camera op ooghoogte).
+
+## Nieuwe materialen (geen extra textuur, geen extra draw call)
+
+Dezelfde textuur als `baksteen` (strekverband 20 × 6 cm) of `keper` (visgraat), alleen een andere doelkleur per vertex:
+
+| Sleutel | Textuur | Doelkleur | Waar |
+|---|---|---|---|
+| `klinkerOranje` | baksteen | `#b0805a` | Vismarkt (rijbaan) |
+| `klinkerBruin` | baksteen | `#8c6e58` | Poelestraat |
+| `klinkerDonker` | baksteen | `#6f645b` | Peperstraat |
+| `klinkerRoodroze` | baksteen | `#9a6559` | Waagplein |
+| `keperTaupe` | keper | `#90827a` | Guldenstraat |
+
+Nieuwe profielsleutels: `erf` (materiaal voor BGT-erf, nu Waagplein) en `stoepLangsAsfalt` (tweede stoepmateriaal voor
+stoepvlakken die aan een asfaltvlak grenzen, dan ook verhoogd met band: Herestraat-zuid). `touchesAsphalt` in
+`groundSurface.js` (puur, getest).
+
+## Per straat
+
+Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) tenzij anders vermeld.
+
+### Grote Markt
+- **Plein/stoep**: bruinrode visgraat (keper) klinkers in rijen, zonder band. **G** — [1029188681155947](https://www.mapillary.com/app/?pKey=1029188681155947&focus=photo) (2020-06-17, kijkt ZO), [133734702124660](https://www.mapillary.com/app/?pKey=133734702124660&focus=photo) (2020-06-17).
+- **Rijbaan**: **asfalt** met een lage granieten kantstrook/band naar het plein. **G** (dezelfde twee foto's). Vóór deze ronde: `rijbaan: 'visgraat'` (de BGT-klasse rijklinker aan de noordzijde werd visgraat); nu `asfalt`.
+- **Banden/goot**: grijs graniet, ~15 cm hoog, goot als smalle strook. **G**.
+- **Patronen**: de banden en vlakken van het plein (visgraat in vlakken) blijven zoals in `paving.js`; **S**: onderscheid tussen bruinrood en grijsrood.
+- **Putdeksels/boomvakken**: niet vastgelegd (plein heeft geen bomen); **S**.
+
+### Vismarkt
+- **Straatdeel/rijbaan**: oranje-bruine klinkers in strekverband van gevel tot gevel, dunne blauwgrijze natuursteenlijnen als geleiderij. **G** — [2940716339547497](https://www.mapillary.com/app/?pKey=2940716339547497&focus=photo) (2020-05-23, kijkt Z). Was `rijklinker` (donkere keper), nu `klinkerOranje` (strekverband).
+- **Marktzijde (oost)**: kinderkopjes in boogverband met graniet band. **G** (zelfde foto, rechts) en eerdere profielkeuze (Mapillary 2024) → `kinderkopjesWaaier` blijft voor stoep/plein.
+- **Stoep**: zelfde klinker, op één niveau (`vlak`). **G**.
+- Boomvakken (paardenkastanje): niet apart getekend; **S**.
+
+### A-Kerkhof (OSM `Akerkhof`)
+- **Rijbaan/plein**: geel-bruine klinkers (`keperGeel`), op één niveau. **Onzeker**: [954970915332688](https://www.mapillary.com/app/?pKey=954970915332688&focus=photo) (2021-04-20) toont lichte beige klinkers in verband (keper of strek, te schuin om te beslissen) en rechts donkergrijze keien met een natuursteenband (marktparkeren). Profiel ongewijzigd (handmatige override uit 2026-10).
+- **Keien**: alleen de marktzijde; niet apart gemodelleerd (**S**).
+
+### Waagplein
+- **Plein**: rood-roze klinkers in strekverband met lichtgrijze natuursteenstroken in kruisvorm onder het glazen dak. **G** — [260977005773860](https://www.mapillary.com/app/?pKey=260977005773860&focus=photo) (panoramafoto, datum onbekend, ± 2015).
+- Was: tegel (30 × 30 grijs, 203 monsters) → nu `klinkerRoodroze` via `erf` + `stoep`, `vlak`. De natuursteenstroken zijn **niet** apart getekend (**S**: zouden een eigen patroon vragen).
+
+### Herestraat
+- **Noord (voetgangersgebied)**: gele winkelklinker met twee blauwgrijze banden (`winkel`), `vlak`. **G** (eerdere ronde, docs/straatref/herestraat.md).
+- **Zuid (Gedempte Zuiderdiep → Heerestraat, met bus)**: **asfalt**, verhoogde stoep van roodbruine klinkers met blauwgrijze goot en band, rood fietspad. **G** — [757092198309298](https://www.mapillary.com/app/?pKey=757092198309298&focus=photo) (2020-04-16, kijkt O). Nieuw: `stoepLangsAsfalt: 'baksteen'` (stoep die aan het asfaltvlak grenst wordt baksteen én verhoogd; was winkelklinker op één niveau naast asfalt).
+- Putdeksels: ronde gietijzeren dekselplaten in het asfalt (zie foto, **G**); in het spel generiek.
+
+### Oude Ebbingestraat
+- **Rijbaan**: asfalt; **bij de Ebbingebrug/kruising** donkere antracietklinkers (keper) met witte zebra-vlakken. **G** — [1086936425135424](https://www.mapillary.com/app/?pKey=1086936425135424&focus=photo) (2020-04-26, kijkt O). Profiel ongewijzigd: de donkere klinkers zijn alleen het kruisingsvlak (BGT rijklinker, klein); geen eigen plek in het profiel (**S**).
+- **Stoep**: warm oranje-bruine klinkers met blauwgrijze natuursteenband, hoge gevel-stoepen met trap. **G** (zelfde foto). Blijft `baksteen`.
+
+### Folkingestraat
+- **Rijbaan + stoep**: perzik-beige klinkers; rijbaan in visgraat (rug langs de straat), stoepzones in strekverband, twee blauwgrijze granieten banden tussen rijbaan en stoep. **G** — [969470427126770](https://www.mapillary.com/app/?pKey=969470427126770&focus=photo) (2020-05-24 kijkt Z). Het spel gebruikt `winkel` (strekverband, dezelfde banden); de visgraat op de rijbaan is **niet** overgenomen omdat het merendeel van het straatvlak uit OSM-stroken komt (`paving.js`) en één straat anders twee verbanden zou krijgen.
+
+### Zwanestraat
+- **Straatdek**: warm oranje-perzik klinkers in strekverband, dubbele donkere lijn (steenrij) langs de gevel, koppeling Martinitoren in beeld. **G** — [262965672183511](https://www.mapillary.com/app/?pKey=262965672183511&focus=photo) (± 2015). Het spel: `winkel` (zand-oker, blauwgrijze banden). Kleurverschil (G: oranjer, geen blauwgrijze banden) is **niet** gecorrigeerd: de strook komt uit OSM (`paving.js`).
+
+### Oosterstraat
+- **Rijbaan**: asfalt (3,5 m). **Stoep**: roodbruine klinkers in halfsteensverband, blauwgrijze natuursteenband/goot; aan de gevelzijde een gele klinkerstrook. **G** — [765809774122494](https://www.mapillary.com/app/?pKey=765809774122494&focus=photo) (2020-06-20, kijkt NW). Profiel ongewijzigd (`asfalt` + `baksteen`).
+- **Markering**: witte pijl/streep op het asfalt, putrooster in de goot (**G**).
+
+### Poelestraat (met Poeleplein)
+- **Poelestraat**: bruin-beige klinkers in strekverband van gevel tot gevel, op één niveau, grijze natuursteenlijnen. **G** — [479832816672189](https://www.mapillary.com/app/?pKey=479832816672189&focus=photo) (2018-09-04, kijkt NW). Was `winkel` op de stoep (te geel, blauwe banden); nu `klinkerBruin`.
+- **Poeleplein**: lichte, grijsbeige klinkers, terrassen op een verhoogde rand. **G** — [1087787055063932](https://www.mapillary.com/app/?pKey=1087787055063932&focus=photo). Blijft `baksteen`.
+
+### Peperstraat
+- **Straatdek**: smalle steeg, donkerbruin-grijze verweerde klinkers in strekverband, een middenstrook van lichte keitjes/graniet, op één niveau. **G** — [298411785102145](https://www.mapillary.com/app/?pKey=298411785102145&focus=photo) (2018-09-04, kijkt N). Was `winkel`; nu `klinkerDonker`.
+- De keitjesstrook is niet apart getekend (**S**).
+
+### Brugstraat
+- **Rijbaan/stoep**: onveranderd (`rijklinker`/`baksteen`, BGT). **G** — [1598305463698145](https://www.mapillary.com/app/?pKey=1598305463698145&focus=photo) (2020-03-20) en [473027785346464](https://www.mapillary.com/app/?pKey=473027785346464&focus=photo) (2024-07-07): bij de A-brug ligt een groot vlak **roze-grijze graniet-kinderkopjes** (brede keien, 15 × 10 cm) met een rode asfaltstrook op de brugkop, asfalt op de brug. Het kruisingsvlak met graniet is niet apart gemodelleerd (**S**: de lokale BGT-vlakken zijn te klein voor een eigen profiel).
+
+### Guldenstraat
+- **Rijbaan + stoep**: lichte taupe-grijze klinkers in visgraat (rug langs de straat), één niveau, een granieten band naast de stoep, sporadisch putdeksels. **G** — [1094027537675304](https://www.mapillary.com/app/?pKey=1094027537675304&focus=photo) (2020-05-24, kijkt Z). Was `rijklinker` (bruinrood) + `baksteen` (geel-bruin) op twee niveaus; nu `keperTaupe` voor beide, `vlak`.
+
+### Martinikerkhof
+- **Rijbaan**: keien/kinderkopjes (BGT sierbestrating, 1471 m²), stoep baksteen. Geen foto in de lokale cache binnen 98 m; **S** op BGT + eerdere profielbron (docs/straatref). Ongewijzigd.
+
+## Algemene bevindingen
+- Foto's tonen in volle zon warmere en roodere stenen dan het spel; de doelkleuren zijn bewust iets dichter bij het grijs gehouden dan de foto (witbalans/zon), zodat `wetFromColor` en nachtlicht niet naar roze trekken.
+- Naden/flikkering: geen nieuwe gevallen gezien in de shots; `?bestrating=0` blijft de A/B.
+- Open: natuursteenstroken (Waagplein-kruis, Peperstraat-keitjes, Guldenstraat-granietband) als eigen patroon; donkere kruisingsklinkers (Oude Ebbingestraat); keien aan de marktzijde (A-Kerkhof). Elk vraagt een nieuw patroon in `paving.js`.
