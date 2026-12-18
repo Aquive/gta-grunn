@@ -234,11 +234,13 @@ function createPeople() {
   /**
    * Bron van figuren. list: objecten met x/z/heading/prev*, speed; kind 'ped' of 'rider'; idBase scheidt de variaties.
    */
-  function addSource({ list, kind, idBase = 0, visible = () => true, treadmill = false }) {
+  function addSource({ list, kind, idBase = 0, visible = () => true, treadmill = false, priority = 0 }) {
     const variants = list.map((a) => backend.variant(idBase + (a.id ?? 0), kind));
     const phase = new Float32Array(list.length), lastX = new Float32Array(list.length), lastZ = new Float32Array(list.length);
     list.forEach((a, i) => { phase[i] = (((variants[i].scale ?? 1) * 7.31) + (idBase + (a.id ?? 0)) * 0.137) % 1; lastX[i] = NaN; });
-    sources.push({ list, kind, visible, variants, phase, lastX, lastZ, treadmill, idBase });
+    sources.push({ list, kind, visible, variants, phase, lastX, lastZ, treadmill, idBase, priority });
+    // hoge prioriteit eerst: bronnen met veel mensen (festival, ±340) mogen het gedeelde budget (MAX per LOD) niet leegtrekken
+    sources.sort((p, q) => q.priority - p.priority);
   }
   const updaters = [];
   /** Extra tekenwerk per frame na de figuren: fn(camera, alpha, dt, frustum). */
