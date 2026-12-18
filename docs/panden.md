@@ -45,6 +45,9 @@ Ook: **Vismarkt 26, 28 (Hock Sieng), 30 en 32** (`docs/panden/vismarkt-26-32.md`
 | Vergelijken | `scripts/verify-pand.mjs <pand>` → `.cache/panden/<pand>/vergelijk-<n>.png` (foto \| spel \| 50%-overlay) |
 | Botsvlak vervangt footprint | `botsingVervangt: true` naast `botsing` in een deel: `world.js` laat dan de footprint-botsing van dat pand weg (Forum: OSM ligt meters naast het model) |
 | Landmarks | Een landmark-footprint (bv. Stadhuis) kan ook een model krijgen: `buildLandmarks` slaat de hand-gebouwde versie over zodra `b.pand3d` gezet is. Delen buiten de footprint (bordes, trappen) krijgen een botsvlak via `botsing` in placements.json (`botsingPolygons`, `src/lib/panden.js`) |
+| Materialen | `PAND_MATERIALS` (`src/lib/panden.js`, = `MATERIALS` in de kit): `baksteen`, `natuursteen` (echte steen: lijsten, plinten, omlijstingen; de shader tekent steenlagen met voeg, `mwLimestone`), **`pleister`** (gepleisterd/gestuct of glad geschilderd: glad, zachte vlekken, geen voegen, `mwPlaster` in `src/lib/metselwerk.js`), `schrijnwerk` (hout, kozijnen, doek), `ijzer`, `dak`, `glas`, `neon`, `steenplaat`. Twijfel tussen pleister en natuursteen: kijk in de straatref-spec (`materiaal`) en wat onder *Gezien* staat; blijft het twijfel, dan `natuursteen` |
+| Materiaal hermappen zonder bakken | Per deel in placements.json: `materiaal: [{ van: 'natuursteen', naar: 'pleister', kleuren: ['e9e4d6', …] }]` (`materialRemap`): vlakken van materiaal `van` met die vertexkleur (zonder `kleuren`: alle) krijgen materiaal `naar`. Let op: `save()` schrijft de entry opnieuw, dus pas ook het bakscript aan (dan is de override na het bakken overbodig). `tests/panden.test.js` eist dat elke override-kleur vlakken raakt |
+| Schil achter het model | `pushShell` (in `fitShells`, vóór het verlagen): schilhoekpunten binnen de gevelbreedte die minder dan `SCHIL_TERUG` (4 cm) achter het modelvlak liggen (tot `SCHIL_UIT` 0,6 m ervoor) schuiven langs de normaal naar 4 cm erachter. De 3D BAG-muren liggen niet overal op de rechte gevellijn (Vismarkt 28: 5 cm ervoor); anders prikt de generatorgevel (baksteen, kozijnen) door de ruiten. Daarnaast krijgt een pand met `b.pand3d` nooit 3D-gevelreliëf (`wants3d`, `src/lib/facade3d.js`), ook als het (nog) niet in `HERO_PANDEN` staat. `deel.schil: false` = schil ongemoeid |
 | Schil onder het model | `fitShells` (`src/lib/panden.js`, vóór `buildWorld`): de BAG-schil (muren, binnenmuren, dak) van elk gemarkeerd pand gaat per hoekpunt omlaag tot onder een schuin vlak per gevel: op de gevellijn de bovenkant van de gevelplaat (`modelProfile`: hoogste punt met z ≥ −0,5), naar achteren `SCHIL_HELLING` (0,25 m/m). Heeft het model een dakvlak van ≥ 2 m diep, dan tot de achterkant van dat dak de helling van het modeldak en daarachter weer 0,25 vanaf de top. Het laagste vlak telt; de schil blijft dicht (gedeelde hoekpunten) en geen driehoek komt boven een vlak. Het schildak krijgt de gemiddelde kleur van materiaal `dak` (eigen knopen, anders het hele model). Overschrijven in placements (additief): per deel `schil: { hoogte, helling }` of `schil: false`, per pand `dakKleur: '#rrggbb'`. Vergelijken: `?schil=0` |
 | Uit | `?panden=0` |
 | Camerapose | `?campos=x,h,z&look=x,h,z&up=&fov=` (h = hoogte boven `surfaceY`; speler verborgen) |
@@ -74,7 +77,8 @@ Ook: **Vismarkt 26, 28 (Hock Sieng), 30 en 32** (`docs/panden/vismarkt-26-32.md`
    - letters (`sign`);
    - dakelementen.
 
-   Kleuren neem je per vlak uit de foto. `k.mat(...)` bepaalt ruwheid, emmer en patroon.
+   Kleuren neem je per vlak uit de foto. `k.mat(...)` bepaalt ruwheid, emmer en patroon: gepleisterde en gestucte
+   vlakken (ook hun lijsten en omlijstingen als die van stuc zijn) zijn `pleister`, niet `natuursteen`.
 6. **Bakken:** `node scripts/bake/<pand>.mjs`. De uitvoer meldt het aantal driehoeken en de kB per materiaal.
 7. **Vergelijken:** `.superpowers/browserlock.sh node scripts/verify-pand.mjs <pand>`.
    - Vite moet draaien (standaard `http://localhost:5254/`, anders `--url`). De browserlock zorgt dat er over alle
@@ -117,7 +121,8 @@ Schatting voor een volgend pand van gemiddelde rijkdom: **≈ 1 uur** (referenti
   `emissive`. Bij een compileerfout verdwijnt de mesh zonder melding in beeld: zoek in de console naar
   `VALIDATE_STATUS false`.
 - **De BAG-schil prikt door het model:** de schilgevel ligt niet overal op de rechte gevellijn. Daarom schuift het
-  model minstens 12 cm naar buiten. Boven het model zorgt `fitShells` ervoor dat de schil eronder blijft; maak dus
+  model minstens 12 cm naar buiten, en `pushShell` duwt wat daarna nog vóór het modelvlak ligt terug (geen extra
+  uitstek in het script nodig). Boven het model zorgt `fitShells` ervoor dat de schil eronder blijft; maak dus
   geen extra dakvlakken in het model alleen om de schil af te dekken (zo'n vlak zonder zijwangen staat na het
   verlagen los in beeld, zie GM46a).
 - **TrueType-glyphs** lopen met de klok mee: `toShapes(false)`.

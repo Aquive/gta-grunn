@@ -72,9 +72,14 @@ export const OVERRIDES = {
   '0014100010937334': { consoles: true }, // GM45: kroonlijst
 };
 
-/** Doet dit pand mee? (spec, geen landmark, niet handgemaakt) */
+/**
+ * Doet dit pand mee? (spec, geen landmark, niet handgemaakt). Handgemaakt = in HERO_PANDEN of gemarkeerd met
+ * `b.pand3d` (lib/panden.js markPanden: elk BAG-pand uit placements.json, vóór buildWorld): dan staat er een gebakken
+ * model vóór de BAG-schil en zou het 3D-reliëf (lijsten, kozijnen, consoles tot ~0,3 m uit de schil) door de ruiten
+ * van dat model heen steken. Geldt zo ook voor nieuwe panden die (nog) niet in HERO_PANDEN staan.
+ */
 export function wants3d(b) {
-  return !!(b?.sr && !b.landmark && !HERO_PANDEN.has(String(b.id)));
+  return !!(b?.sr && !b.landmark && !b.pand3d && !HERO_PANDEN.has(String(b.id)));
 }
 
 /**

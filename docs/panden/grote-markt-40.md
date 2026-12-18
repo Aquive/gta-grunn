@@ -30,3 +30,5 @@ Alleen als vorm- en kleurreferentie, lokaal in `.cache/panden/grote-markt-40/ref
 ## Standpunten
 
 Zie `grote-markt-oost1.md` (standpunt 1, 2 en 4). Spawn: `http://localhost:5173/?x=102&z=135&h=-1.89`.
+
+**Materiaal:** de crème gepleisterde zijgevel (`gm40-zij`: muur, omlijstingen, waterlijst, tandlijst, gootlijst) is `pleister`; plint en plintlijst blijven `natuursteen` (override in `placements.json`, in `gm-oost1.mjs` `mat('pleister')`). De omlijstingen van de voorgevel blijven `natuursteen` (niet zeker of het stuc is).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mwSeed, mwStain, mwGrain, mwWeather, METSELWERK_GLSL, AGE, METSEL, DAKEN } from '../src/lib/metselwerk.js';
+import { mwSeed, mwStain, mwGrain, mwWeather, mwPlaster, METSELWERK_GLSL, AGE, METSEL, DAKEN } from '../src/lib/metselwerk.js';
 
 describe('metselwerk (naar masonry.ts / limestone.ts)', () => {
   it('hash en vlekken blijven in [0, 1], ook bij wereldcoördinaten', () => {
@@ -32,7 +32,20 @@ describe('metselwerk (naar masonry.ts / limestone.ts)', () => {
     expect(low / 500).toBeLessThan(high / 500 * 0.9);
   });
   it('GLSL bevat de functies en standaard staat alles aan', () => {
-    for (const f of ['mwSeed', 'mwStain', 'mwDetail', 'mwGrain', 'mwWeather', 'mwRoof', 'mwLimestone']) expect(METSELWERK_GLSL).toContain(`${f}(`);
+    for (const f of ['mwSeed', 'mwStain', 'mwDetail', 'mwGrain', 'mwWeather', 'mwRoof', 'mwLimestone', 'mwPlaster']) expect(METSELWERK_GLSL).toContain(`${f}(`);
     expect(METSEL).toBe(true); expect(DAKEN).toBe(true);
+  });
+  it('pleister: wit blijft wit (±6 %), geen voegen (geen sprongen tussen punten 1 cm uit elkaar, ver weg), voet iets donkerder', () => {
+    let low = 0, high = 0;
+    for (let i = 0; i < 2000; i++) {
+      const x = i * 0.0137 - 4, y = 1.5 + (i % 400) * 0.02;
+      const a = mwPlaster(x, y, y, 0, 0), b = mwPlaster(x + 0.01, y, y, 0, 0), c = mwPlaster(x, y + 0.01, y + 0.01, 0, 0);
+      for (const v of a) { expect(v).toBeGreaterThan(0.89); expect(v).toBeLessThan(1.05); }
+      // limestone heeft hier voegen (−27 %): pleister verloopt alleen zacht
+      for (let k = 0; k < 3; k++) { expect(Math.abs(a[k] - b[k])).toBeLessThan(0.01); expect(Math.abs(a[k] - c[k])).toBeLessThan(0.01); }
+    }
+    for (let i = 0; i < 300; i++) { low += mwPlaster(i * 0.37, 0.05, 0.05, AGE.pand)[0]; high += mwPlaster(i * 0.37, 3, 3, AGE.pand)[0]; }
+    expect(low).toBeLessThan(high);
+    expect(low / 300).toBeGreaterThan(0.85); // mild: geen zwarte voet onder een witte gevel
   });
 });

@@ -40,3 +40,5 @@ Alleen als vorm- en kleurreferentie, lokaal in `.cache/panden/vismarkt-52-56/ref
 **Kosten:** 30,4k driehoeken, 2,1 MB, 6 knopen (~5k per gevel), +0 draw calls (zelfde 3 materiaalgroepen).
 **Rondes:** 3 (ronde1/ronde2 in `.cache/panden/vismarkt-52-56/`). Ronde 1: dak stond voor de gevel (z-teken), standpunten verschoven; ronde 2: pilasters met groeven, bredere ramen De Beurs, Pronk-ramen en fries; rest van het verschil: marktkramen, bomen, parasols.
 Spawn: `?x=-148&z=275&h=2.7` (voor de bank) en `?x=-160&z=288&h=2.7` (Pronk).
+
+**Materiaal:** de gele pleistermuur en sokkel van De Beurs zijn `pleister`, de oranje-crème zonneschermen `schrijnwerk` (doek, geen steenlagen); de crème lijsten en omlijstingen blijven `natuursteen` (override in `placements.json` op `vmbeurs-noord`/`vmbeurs-oost`, in het script `mat('pleister')`/`mat('schrijnwerk')`).

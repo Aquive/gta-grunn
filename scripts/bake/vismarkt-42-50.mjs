@@ -24,25 +24,26 @@ function windows() {
     draw() { for (const [x, y0, y1, w, o] of panes) k.pane(x, y0, y1, w, { z: 0.04, ...o }); },
   };
 }
-function surround(x, y0, y1, w, colour, { side = 0.1, lintel = 0.14, sill = 0.08, d = 0.08 } = {}) {
-  k.mat('natuursteen');
+function surround(x, y0, y1, w, colour, { side = 0.1, lintel = 0.14, sill = 0.08, d = 0.08, mat = 'natuursteen' } = {}) {
+  k.mat(mat);
   k.block(x - w / 2 - side, y0 - sill, 0, x - w / 2, y1 + lintel, WALL + d, colour);
   k.block(x + w / 2, y0 - sill, 0, x + w / 2 + side, y1 + lintel, WALL + d, colour);
   k.block(x - w / 2 - side, y1, 0, x + w / 2 + side, y1 + lintel, WALL + d + 0.03, colour);
   k.block(x - w / 2 - side - 0.03, y0 - sill, 0, x + w / 2 + side + 0.03, y0, WALL + d + 0.06, colour);
 }
-/** Generieke gevel: lagen met raamrijen. spec: {W,H,wall,trim,frame,mat,floors:[{y0,y1,ww}],axes:[u],pui:{...}} */
+/** Generieke gevel: lagen met raamrijen. spec: {W,H,wall,trim,frame,mat,trimMat,floors:[{y0,y1,ww}],axes:[u],pui:{...}} */
 function gevelBouw(spec) {
-  const { W, H, wall, trim, mat = 'natuursteen', floors, axes, ground, cornice = C.cream } = spec;
+  const { W, H, wall, trim, mat = 'natuursteen', trimMat = 'natuursteen', floors, axes, ground, cornice = C.cream } = spec;
   const w = windows();
   const X = (u) => u - W / 2;
   for (const f of floors) for (const u of axes) w.add(X(u), f.y0, f.y1, f.w ?? 1.0, { colour: spec.frame ?? C.frame, frame: 0.06, cols: 2, rows: f.rows ?? 4, transom: f.tr, top: f.tr ? { cols: 2, rows: 1 } : undefined });
   if (ground) ground(w, X);
   k.mat(mat).slab(rect(-W / 2, 0, W / 2, H), 0, WALL, wall, { holes: w.holes });
   w.draw();
-  for (const f of floors) for (const u of axes) surround(X(u), f.y0, f.y1, f.w ?? 1.0, trim);
+  for (const f of floors) for (const u of axes) surround(X(u), f.y0, f.y1, f.w ?? 1.0, trim, { mat: trimMat });
   k.mat('natuursteen');
   k.block(-W / 2, 0, 0, W / 2, 0.4, WALL + 0.05, C.greyDark);
+  k.mat(trimMat);
   k.ledge(-W / 2 - 0.03, W / 2 + 0.03, H, steppedProfile([[0.2, 0.12], [0.34, 0.12], [0.42, 0.18]]), cornice);
   for (const y of spec.bands ?? []) k.ledge(-W / 2, W / 2, y, steppedProfile([[0.06, 0.05], [0.12, 0.1]]), cornice);
   return { w, X };
@@ -60,11 +61,11 @@ const g42 = gevel('0014100010941699', [-115.3, 275.8], [-110.8, 273.4]);
 const g46 = gevel('0014100010903933', [-119.3, 277.8], [-115.6, 275.9]);
 {
   k.node('vm46-voor');
-  const { X } = gevelBouw({ W: g46.breedte, H: 10.6, wall: C.white, trim: C.whiteTrim, mat: 'natuursteen', cornice: C.whiteTrim, bands: [4.2, 7.4],
+  const { X } = gevelBouw({ W: g46.breedte, H: 10.6, wall: C.white, trim: C.whiteTrim, mat: 'pleister', trimMat: 'pleister', cornice: C.whiteTrim, bands: [4.2, 7.4],
     floors: [{ y0: 4.5, y1: 7.1, w: 1.3, rows: 5, tr: 6.4 }, { y0: 7.8, y1: 10.0, w: 1.15, rows: 4, tr: 9.5 }], axes: [1.2, 3.0],
     ground: (w, X) => { w.add(X(1.2), 0.9, 2.9, 1.2, { colour: C.frame, frame: 0.06, cols: 1, rows: 3 }); w.add(X(3.0), 0.8, 2.7, 0.95, { colour: '4a3a2e', frame: 0.07, cols: 1, rows: 1, panel: 1.6, panelColour: '4a3a2e' }); } });
   // siervelden boven de vensters (geschat: fronton-blokjes, foto toont stucwerk)
-  k.mat('natuursteen');
+  k.mat('pleister');
   for (const u of [1.2, 3.0]) for (const [y, hh] of [[7.25, 0.4], [10.15, 0.3]]) k.block(X(u) - 0.5, y, 0, X(u) + 0.5, y + hh, WALL + 0.07, C.whiteTrim);
 }
 // ── Vismarkt 48 (grijze natuursteen, balkon op de eerste laag, pilasters; BAG 4,65 m, goot ~10 m) ──

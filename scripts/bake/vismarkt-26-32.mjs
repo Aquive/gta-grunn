@@ -11,8 +11,8 @@ import { gevel, save } from './pandData.mjs';
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
 const WALL = 0.14;
-// Gepleisterde en geschilderde vlakken: schrijnwerk (vlak, geen natuursteenlagen uit lib/metselwerk.js).
-const PL = 'schrijnwerk';
+// Gepleisterde en geschilderde vlakken: pleister (glad, geen natuursteenlagen; lib/metselwerk.js mwPlaster).
+const PL = 'pleister';
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 /** Venstergat met elliptische boogkop (aanzet ys, pijl rise). */
 const archHole = (x, y0, ys, w, rise) => [[x - w / 2, y0], [x + w / 2, y0], ...k.roundTop(x, ys, w, { rise }).reverse()];
@@ -274,10 +274,8 @@ const g32 = gevel('0014100010930355', [-70.2, 246.1], [-74.1, 248.5]);
   k.block(X(3.24), 0, 0, W / 2, 0.3, WALL + 0.75, '7b7974');
 }
 
-// De generatorgevel op de BAG-schil heeft reliëf (vensteromlijstingen) dat tot ± 0,25 m voor de BAG-lijn komt en dan door
-// de ruiten heen zichtbaar is (28, rechteras: baksteen en een witte boog achter het glas). Daarom 0,15 m extra naar buiten.
-const EXTRA = 0.15;
-for (const g of [g26, g28, g30, g32]) { g.anker = [g.anker[0] + g.normaal[0] * EXTRA, g.anker[1] + g.normaal[1] * EXTRA]; g.uit += EXTRA; }
+// Geen extra uitstek meer nodig: het 3D-reliëf van de generatorgevel valt weg op elk pand met een model
+// (lib/facade3d.js wants3d: b.pand3d).
 
 save('vismarkt-26-32', k, [
   { knoop: 'vm26-voor', bag: '0014100010944528', gevel: g26 },

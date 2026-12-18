@@ -52,11 +52,12 @@ glas-in-lood; hoogte van de vensters van 26 op de rand van de foto van 28 (zelfd
 kroonlijsthoogte van 26 (12,8 m, uit een fit op de twee foto's), de diepte van alle lijsten, de kleur van de ruiten.
 **Niet gedaan:** gordijnen achter de ramen van 28, de lampjes onder de fries van 28, uithangborden en vlaggen (Koppie-banier,
 barbierspaal van 32), de 'Tosti World'-letters van 2017 (de pui heet in 2020 Stadjer), het dak en de schoorstenen van 26.
-**Pleister:** gepleisterde en geschilderde vlakken (26, 30, hoofdgestel 28) zijn `schrijnwerk`, niet `natuursteen`: de
-natuursteen-shader (`lib/metselwerk.js`, `mwLimestone`) tekent op warme kleuren steenlagen, en die horen niet op glad
-pleisterwerk. De geschilderde baksteen van 32 is `baksteen` (op de foto is het verband zichtbaar).
-**Uitstek:** het model staat 0,27 m voor de BAG-lijn (12 cm uit `gevel()` plus 15 cm extra in het script): het reliëf van de
-generatorgevel op de schil kwam anders door de ruiten van de rechteras van 28 heen (baksteen en een witte boog achter het glas).
+**Pleister:** gepleisterde en geschilderde vlakken (26, 30, hoofdgestel 28) zijn `pleister` (glad, geen steenlagen;
+`lib/metselwerk.js` `mwPlaster`); eerst als noodoplossing `schrijnwerk` (agent pleister heeft ze omgezet). De geschilderde
+baksteen van 32 is `baksteen` (op de foto is het verband zichtbaar).
+**Uitstek:** het model staat 0,12 m voor de BAG-lijn (zoals elk pand, `gevel()`). De 15 cm extra uit ronde 4 is eruit: de
+3D BAG-muur van 28 stond aan de rechteras 5 cm vóór het modelvlak en de generatorgevel erop (baksteen, witte boog) kwam
+door de ruiten; dat lost `pushShell` (`src/lib/panden.js`) nu voor alle panden op.
 **Kosten:** ± 10,7k driehoeken in totaal (2,7k per gevel gemiddeld; 26 het zwaarst), 720 kB, 4 knopen, +0 draw calls. Letters:
 28 (RESTAURANT / HOCK SIENG), 30 (STADJER), 1 krommesegment.
 **Rondes:** 5 (`ronde1`–`ronde5` in `.cache/panden/vismarkt-26-32/`; 1 = eerste bouw, 2 = pleisterwerk als `schrijnwerk` (geen

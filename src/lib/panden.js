@@ -9,9 +9,55 @@
 //   footprint steken (bordes en trappen van het Stadhuis); zie botsingPolygons
 // - schil  = (optioneel) { hoogte, helling } of false: dakvlak waaronder de BAG-schil blijft (zie shellPlanes);
 //            zonder dit veld volgt het uit de GLB-knoop (modelProfile)
+// - materiaal = (optioneel) [{ van, naar, kleuren? }]: GLB-materiaal hermappen zonder opnieuw te bakken (materialRemap),
+//            bv. pleistervlakken die als `natuursteen` gebakken zijn → `pleister`
 // Per pand optioneel `dakKleur` (#rrggbb) voor het schildak; anders de gemiddelde kleur van materiaal 'dak' in de GLB.
 
 export const PLACEMENTS_VERSION = 1;
+
+/**
+ * Materiaalgroepen van de gebakken panden (GLB-materialen; de bakkit scripts/bake/kit.mjs schrijft ze, de loader
+ * src/panden.js voegt ze samen tot 3 tekenemmers). De loader valt hierop terug voor materialen die niet in een (ouder)
+ * GLB staan, bv. `pleister` via een materiaal-override in placements.json.
+ * - natuursteen: lijsten, plinten, omlijstingen (shader: steenlagen met voeg, lib/metselwerk.js mwLimestone)
+ * - pleister: gepleisterde/gestucte vlakken (shader: glad, licht vlekkerig, geen voegen; mwPlaster)
+ */
+export const PAND_MATERIALS = {
+  baksteen: { roughness: 0.92, metalness: 0 },
+  natuursteen: { roughness: 0.8, metalness: 0 },
+  schrijnwerk: { roughness: 0.6, metalness: 0 },
+  glas: { roughness: 0.06, metalness: 0.0 },
+  ijzer: { roughness: 0.45, metalness: 0.7 },
+  dak: { roughness: 0.75, metalness: 0.05 },
+  neon: { roughness: 0.4, metalness: 0, emissive: [1, 1, 1] },
+  steenplaat: { roughness: 0.82, metalness: 0 }, // grote natuursteenplaten (Forum); patroon in src/panden.js
+  pleister: { roughness: 0.88, metalness: 0 }, // glad pleister-/stucwerk; patroon in src/panden.js (mwPlaster)
+};
+
+/** Materialen die een override mag lezen en opleveren: alles in de steen-emmer (glas/neon hebben eigen meshes). */
+const REMAP_TARGETS = new Set(Object.keys(PAND_MATERIALS).filter((m) => m !== 'glas' && m !== 'neon'));
+
+/**
+ * Materiaal-override per deel (placements.json), om een GLB te hermappen zonder opnieuw te bakken:
+ * `materiaal: [{ van: 'natuursteen', naar: 'pleister', kleuren: ['e9e4d6', ...] }]`. Vlakken van materiaal `van` met
+ * een van die vertexkleuren (sRGB-hex zoals in het bakscript; zonder `kleuren` = alle) krijgen materiaal `naar`.
+ * Geeft null (geen override) of een functie (materiaal, r, g, b) → materiaal.
+ */
+export function materialRemap(rules, warn = () => {}) {
+  if (!Array.isArray(rules) || !rules.length) return null;
+  const list = [];
+  for (const r of rules) {
+    if (!r || !REMAP_TARGETS.has(r.van) || !REMAP_TARGETS.has(r.naar)) { warn(`materiaal-override ongeldig: ${JSON.stringify(r)?.slice(0, 80)}`); continue; }
+    const kleuren = Array.isArray(r.kleuren) ? new Set(r.kleuren.map((h) => parseInt(String(h).replace('#', ''), 16)).filter(Number.isFinite)) : null;
+    list.push({ van: r.van, naar: r.naar, kleuren });
+  }
+  if (!list.length) return null;
+  return (mat, r, g, b) => {
+    const key = (r << 16) | (g << 8) | b;
+    for (const x of list) if (x.van === mat && (!x.kleuren || x.kleuren.has(key))) return x.naar;
+    return mat;
+  };
+}
 
 /** Gevelnormaal (eenheid, xz) uit een kompasrichting in graden. noord = −z, oost = +x. */
 export function normalFromBearing(deg) {
@@ -315,8 +361,57 @@ export function materialHex(glb, names, mat = 'dak') {
  * model). Vóór buildWorld aanroepen (alles wat positions leest ziet dan de aangepaste schil).
  * Geeft { panden, hoekpunten }.
  */
+// ---- schil achter het model ---------------------------------------------------------------------------------------
+// De BAG-schil (3D BAG-muren) ligt niet overal op de rechte gevellijn uit gevel(): hij kan scheef staan of uitbuiken
+// en dan een paar cm vóór het modelvlak komen, en de generatorgevel erop (baksteen, kozijnen, bogen uit de atlas) prikt
+// dan door de ruiten van het model (Vismarkt 28, rechteras: +5 cm). Daarom schuift elk schilhoekpunt binnen de
+// gevelbreedte dat vóór SCHIL_TERUG achter het modelvlak ligt, langs de gevelnormaal naar SCHIL_TERUG terug. Per
+// hoekpunt alleen afhankelijk van zijn positie: de schil blijft dicht. Hoekpunten verder dan SCHIL_UIT vóór het model
+// blijven staan (dat is geen afwijking maar een ander bouwdeel).
+
+/** m achter het modelvlak (z = 0 van de knoop; het glas staat op z ≈ 0,03) tot waar de schil wijkt. */
+export const SCHIL_TERUG = 0.04;
+/** m vóór het modelvlak: tot hier telt een schilhoekpunt als afwijking van de gevellijn. */
+export const SCHIL_UIT = 0.6;
+
+/** Modelvlakken per BAG-id: Map<id, [{ anker, normaal, rechts, half }]> (delen met `schil: false` doen niet mee). */
+export function shellFronts(placements) {
+  const out = new Map();
+  for (const p of placements) for (const d of p.delen) {
+    if (d.schil === false || !d.bag) continue;
+    const normaal = normalFromBearing(d.richting);
+    const id = String(d.bag);
+    if (!out.has(id)) out.set(id, []);
+    out.get(id).push({ anker: d.anker, normaal, rechts: [normaal[1], -normaal[0]], half: d.breedte / 2 + 0.02 });
+  }
+  return out;
+}
+
+/** Schil van één pand achter zijn modelvlakken schuiven (in place). Geeft het aantal verschoven hoekpunten. */
+export function pushShell(positions, b, fronts) {
+  if (!fronts?.length || !positions) return 0;
+  let n = 0;
+  const runs = [[b.wallStart, b.wallCount], [b.innerWallStart, b.innerWallCount], [b.roofStart, b.roofCount]];
+  for (const [start, count] of runs) {
+    if (!(count > 0) || !Number.isFinite(start)) continue;
+    for (let i = start, end = start + count; i < end; i += 3) {
+      for (const { anker, normaal, rechts, half } of fronts) {
+        const dx = positions[i] - anker[0], dz = positions[i + 2] - anker[1];
+        if (Math.abs(dx * rechts[0] + dz * rechts[1]) > half) continue;
+        const z = dx * normaal[0] + dz * normaal[1];
+        if (z <= -SCHIL_TERUG || z > SCHIL_UIT) continue;
+        const shift = -SCHIL_TERUG - z;
+        positions[i] += normaal[0] * shift; positions[i + 2] += normaal[1] * shift;
+        n++;
+      }
+    }
+  }
+  return n;
+}
+
 export function fitShells(city, positions, placements, glbs) {
   const planes = shellPlanes(placements, glbs);
+  const fronts = shellFronts(placements);
   const kleur = new Map();
   for (const p of placements) {
     const glb = glbs?.get(p.glb);
@@ -327,15 +422,16 @@ export function fitShells(city, positions, placements, glbs) {
       if (c) kleur.set(id, c);
     }
   }
-  let panden = 0, hoekpunten = 0;
+  let panden = 0, hoekpunten = 0, terug = 0;
   for (const b of city.buildings ?? []) {
     if (!b.pand3d || b.source !== 'bag') continue;
     const id = String(b.id);
     if (kleur.has(id)) b.roofColour = kleur.get(id);
+    terug += pushShell(positions, b, fronts.get(id)); // eerst naar achteren, dan omlaag (de vlakken lopen naar achteren op)
     const n = capShell(positions, b, planes.get(id));
     if (n) { panden++; hoekpunten += n; }
   }
-  return { panden, hoekpunten };
+  return { panden, hoekpunten, terug };
 }
 
 /**

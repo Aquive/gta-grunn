@@ -146,7 +146,18 @@
      "schil": {
       "hoogte": 15,
       "helling": 0.04
-     }
+     },
+     "materiaal": [
+      {
+       "van": "natuursteen",
+       "naar": "pleister",
+       "kleuren": [
+        "e9e6df",
+        "d6d1c4",
+        "f6f3ec"
+       ]
+      }
+     ]
     },
     {
      "knoop": "gm50a-voor",
@@ -188,7 +199,17 @@
       137.81185542554493
      ],
      "richting": 71.47,
-     "breedte": 18.246
+     "breedte": 18.246,
+     "materiaal": [
+      {
+       "van": "natuursteen",
+       "naar": "pleister",
+       "kleuren": [
+        "e5dabe",
+        "d3c8aa"
+       ]
+      }
+     ]
     },
     {
      "knoop": "gm45-voor",
@@ -208,7 +229,17 @@
       150.83842320643143
      ],
      "richting": 338.4,
-     "breedte": 5.162
+     "breedte": 5.162,
+     "materiaal": [
+      {
+       "van": "natuursteen",
+       "naar": "pleister",
+       "kleuren": [
+        "ebe4d1",
+        "d6cdb4"
+       ]
+      }
+     ]
     }
    ]
   },
@@ -655,7 +686,25 @@
       307.7905052018715
      ],
      "richting": 335.85,
-     "breedte": 24.44
+     "breedte": 24.44,
+     "materiaal": [
+      {
+       "van": "natuursteen",
+       "naar": "pleister",
+       "kleuren": [
+        "d7bf78",
+        "c4aa62"
+       ]
+      },
+      {
+       "van": "natuursteen",
+       "naar": "schrijnwerk",
+       "kleuren": [
+        "e89a2c",
+        "efe2c0"
+       ]
+      }
+     ]
     },
     {
      "knoop": "vmbeurs-oost",
@@ -665,7 +714,25 @@
       312.14991412817096
      ],
      "richting": 65.33,
-     "breedte": 18.927
+     "breedte": 18.927,
+     "materiaal": [
+      {
+       "van": "natuursteen",
+       "naar": "pleister",
+       "kleuren": [
+        "d7bf78",
+        "c4aa62"
+       ]
+      },
+      {
+       "van": "natuursteen",
+       "naar": "schrijnwerk",
+       "kleuren": [
+        "e89a2c",
+        "efe2c0"
+       ]
+      }
+     ]
     }
    ]
   },
@@ -1003,7 +1070,17 @@
       276.7432519578228
      ],
      "richting": 332.82,
-     "breedte": 4.159
+     "breedte": 4.159,
+     "materiaal": [
+      {
+       "van": "natuursteen",
+       "naar": "pleister",
+       "kleuren": [
+        "e9e4d6",
+        "f4f1e8"
+       ]
+      }
+     ]
     },
     {
      "knoop": "vm48-voor",
@@ -1095,8 +1172,8 @@
      "knoop": "vm26-voor",
      "bag": "0014100010944528",
      "anker": [
-      -59.0507616195193,
-      238.42601130814276
+      -58.9670051642308,
+      238.55044947028568
      ],
      "richting": 326.06,
      "breedte": 6.268
@@ -1105,8 +1182,8 @@
      "knoop": "vm28-voor",
      "bag": "0014100010923296",
      "anker": [
-      -64.20825234236275,
-      241.78123940908677
+      -64.12033437438345,
+      241.90277307070522
      ],
      "richting": 324.12,
      "breedte": 5.801
@@ -1115,8 +1192,8 @@
      "knoop": "vm30-voor",
      "bag": "0014100010923295",
      "anker": [
-      -68.44417810767476,
-      244.67171799618166
+      -68.36407915896656,
+      244.7985413316363
      ],
      "richting": 327.72,
      "breedte": 4.494
@@ -1125,8 +1202,8 @@
      "knoop": "vm32-voor",
      "bag": "0014100010930355",
      "anker": [
-      -72.29150630492938,
-      247.07005225448978
+      -72.21289169107973,
+      247.19780100199546
      ],
      "richting": 328.39,
      "breedte": 4.579

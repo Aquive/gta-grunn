@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { parsePlacements, markPanden, edgePlacement, partMatrix, applyMatrix, normalFromBearing, bearingFromNormal, glassPanes, paneHash, PANE_KIND } from '../src/lib/panden.js';
+import { parsePlacements, markPanden, edgePlacement, partMatrix, applyMatrix, normalFromBearing, bearingFromNormal, glassPanes, paneHash, PANE_KIND, PAND_MATERIALS, materialRemap } from '../src/lib/panden.js';
 import { parseCamPose, applyCamPose, poseFromOpenSfm } from '../src/lib/camPose.js';
 import { readGlb } from '../src/lib/glb.js';
 import { HERO_PANDEN } from '../src/lib/facade3d.js';
@@ -119,6 +119,33 @@ describe('glas: ruiten voor de kamer-shader', () => {
   });
 });
 
+describe('materiaal-override (placements: materiaal)', () => {
+  it('pleister bestaat als eigen materiaal', () => {
+    expect(PAND_MATERIALS.pleister).toBeTruthy();
+    expect(PAND_MATERIALS.natuursteen).toBeTruthy();
+  });
+  it('alleen het bronmateriaal met een van de kleuren gaat over; zonder kleuren alles', () => {
+    const f = materialRemap([{ van: 'natuursteen', naar: 'pleister', kleuren: ['e9e4d6', '#f4f1e8'] }]);
+    expect(f('natuursteen', 0xe9, 0xe4, 0xd6)).toBe('pleister');
+    expect(f('natuursteen', 0xf4, 0xf1, 0xe8)).toBe('pleister');
+    expect(f('natuursteen', 0x5f, 0x5c, 0x58)).toBe('natuursteen'); // plint blijft steen
+    expect(f('schrijnwerk', 0xe9, 0xe4, 0xd6)).toBe('schrijnwerk'); // kozijn in dezelfde kleur blijft hout
+    const all = materialRemap([{ van: 'schrijnwerk', naar: 'pleister' }]);
+    expect(all('schrijnwerk', 1, 2, 3)).toBe('pleister');
+  });
+  it('geen of ongeldige regels: null of overgeslagen (niet naar glas/neon, niet vanuit glas)', () => {
+    expect(materialRemap(undefined)).toBe(null);
+    expect(materialRemap([])).toBe(null);
+    const warn = [];
+    expect(materialRemap([{ van: 'natuursteen', naar: 'glas' }, { van: 'glas', naar: 'pleister' }, { van: 'x', naar: 'pleister' }], (m) => warn.push(m))).toBe(null);
+    expect(warn.length).toBe(3);
+  });
+  it('parsePlacements laat de override op het deel staan', () => {
+    const doc = { v: 1, panden: [{ naam: 'p', glb: 'p.glb', delen: [{ knoop: 'k', anker: [0, 0], richting: 0, breedte: 4, materiaal: [{ van: 'natuursteen', naar: 'pleister' }] }] }] };
+    expect(parsePlacements(doc)[0].delen[0].materiaal).toEqual([{ van: 'natuursteen', naar: 'pleister' }]);
+  });
+});
+
 describe('rooktest: public/models', () => {
   const dir = path.resolve(import.meta.dirname, '../public/models');
   const file = path.join(dir, 'placements.json');
@@ -142,6 +169,26 @@ describe('rooktest: public/models', () => {
         }
       }
     }
+  });
+  it.skipIf(!fs.existsSync(file))('elke materiaal-override is geldig en raakt vlakken in zijn knoop (elke kleur minstens één)', () => {
+    const placements = parsePlacements(JSON.parse(fs.readFileSync(file, 'utf8')));
+    let n = 0;
+    for (const p of placements) for (const d of p.delen) {
+      if (!d.materiaal) continue;
+      const warn = [];
+      const f = materialRemap(d.materiaal, (m) => warn.push(m));
+      expect(warn, `${p.naam}:${d.knoop}`).toEqual([]);
+      const glb = readGlb(fs.readFileSync(path.join(dir, p.glb)).buffer);
+      const node = glb.nodes.find((x) => x.name === d.knoop);
+      const seen = new Set();
+      for (const pr of node.prims) for (let i = 0; i < pr.colors.length; i += 3) {
+        const [r, g, b] = [pr.colors[i], pr.colors[i + 1], pr.colors[i + 2]];
+        if (f(pr.material, r, g, b) !== pr.material) seen.add(`${pr.material}:${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`);
+      }
+      for (const rule of d.materiaal) for (const k of rule.kleuren ?? []) expect(seen.has(`${rule.van}:${k}`), `${p.naam}:${d.knoop} ${rule.van} ${k}`).toBe(true);
+      n++;
+    }
+    expect(n).toBeGreaterThan(0);
   });
   it.skipIf(!fs.existsSync(file))('elk HERO_PANDEN-pand (geen generieke 3D-gevel) heeft een gebakken model', () => {
     const placements = parsePlacements(JSON.parse(fs.readFileSync(file, 'utf8')));

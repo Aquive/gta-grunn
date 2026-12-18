@@ -1,6 +1,6 @@
 // Schil onder gebakken panden (src/lib/panden.js: modelProfile, shellPlanes, shellCap, capShell, fitShells).
 import { describe, it, expect } from 'vitest';
-import { modelProfile, shellPlanes, shellCap, capShell, fitShells, materialHex, parsePlacements, SCHIL_HELLING } from '../src/lib/panden.js';
+import { modelProfile, shellPlanes, shellCap, capShell, fitShells, materialHex, parsePlacements, SCHIL_HELLING, shellFronts, pushShell, SCHIL_TERUG, SCHIL_UIT } from '../src/lib/panden.js';
 import { applyCamPose } from '../src/lib/camPose.js';
 
 const prim = (material, pts, rgb = [10, 20, 30]) => ({
@@ -91,8 +91,9 @@ describe('fitShells', () => {
       { id: '2', source: 'bag', wallStart: 9, wallCount: 9, roofStart: 18, roofCount: 0 },
     ] };
     const r = fitShells(city, p, placement(), glbs);
-    expect(r).toEqual({ panden: 1, hoekpunten: 1 });
-    expect(p[7]).toBeCloseTo(12);
+    expect(r).toEqual({ panden: 1, hoekpunten: 1, terug: 3 }); // de drie hoekpunten op het modelvlak wijken eerst SCHIL_TERUG
+    expect(p[8]).toBeCloseTo(-SCHIL_TERUG);
+    expect(p[7]).toBeCloseTo(12 + (2 / 3) * SCHIL_TERUG);
     expect(p[16]).toBe(20); // ander pand ongemoeid
     expect(city.buildings[0].roofColour).toBe('#3c4046');
     expect(city.buildings[1].roofColour).toBeUndefined();
@@ -106,6 +107,32 @@ describe('fitShells', () => {
   it('materialHex: gemiddelde, null zonder materiaal', () => {
     expect(materialHex({ nodes: [gevel] }, ['g-voor'])).toBe('#3c4046');
     expect(materialHex({ nodes: [plaat] }, ['p-voor'])).toBeNull();
+  });
+});
+
+describe('pushShell: schil achter het modelvlak', () => {
+  // modelvlak op z = 0, normaal +z (richting 180), breedte 6 m (x −3..3)
+  const fronts = () => shellFronts(placement()).get('1');
+  it('hoekpunten vóór of net achter het modelvlak gaan naar SCHIL_TERUG erachter, de rest blijft', () => {
+    const p = new Float32Array([
+      0, 5, 0.05, // 5 cm vóór het model (Vismarkt 28): terug
+      1, 5, -0.01, // net erachter: terug
+      2, 5, -0.2, // ver genoeg erachter: blijft
+      5, 5, 0.05, // buiten de gevelbreedte (buurpand): blijft
+      0, 5, SCHIL_UIT + 0.1, // ander bouwdeel ver vóór de gevel: blijft
+    ]);
+    const b = { wallStart: 0, wallCount: 15, roofStart: 15, roofCount: 0 };
+    expect(pushShell(p, b, fronts())).toBe(2);
+    expect(p[2]).toBeCloseTo(-SCHIL_TERUG); expect(p[5]).toBeCloseTo(-SCHIL_TERUG);
+    expect(p[0]).toBeCloseTo(0); expect(p[1]).toBe(5); // alleen langs de normaal
+    expect(p[8]).toBeCloseTo(-0.2); expect(p[11]).toBeCloseTo(0.05); expect(p[14]).toBeCloseTo(SCHIL_UIT + 0.1);
+  });
+  it('gelijke posities blijven gelijk (schil blijft dicht); schil: false doet niet mee', () => {
+    const p = new Float32Array([0.5, 3, 0.02, 0.5, 3, 0.02, 0.5, 3, 0.02]);
+    pushShell(p, { wallStart: 0, wallCount: 9 }, fronts());
+    expect(p[2]).toBe(p[5]); expect(p[5]).toBe(p[8]);
+    expect(shellFronts(placement({ schil: false })).has('1')).toBe(false);
+    expect(pushShell(p, { wallStart: 0, wallCount: 9 }, undefined)).toBe(0);
   });
 });
 
