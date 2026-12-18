@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'ov', title: 'Meerijden met de bus en reizigers op het perron', date: '2026-12-18',
+    text: 'Loop naar een stilstaande stadsbus bij een halte en druk E om in te stappen: je zit rechts voorin, kijkt rond met A en D en krijgt de halteomroep met de echte haltenamen. Bij een halte stap je met E weer uit; \'s nachts rijdt de nachtbus. Bij het Hoofdstation stappen reizigers uit en in.',
+    walk: [210.9, 695.9, 0],
+  },
+  {
     id: 'fietsen', title: 'Zelf fietsen', date: '2026-12-18',
     text: 'Pak een fiets uit het rek (E), trap met W, stuur met A en D, bel met X, stap af met E. Rij je te hard ergens tegenaan, dan val je.',
     walk: [-296.5, 303.6, 3.1],

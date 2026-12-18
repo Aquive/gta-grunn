@@ -17,6 +17,8 @@ Bron: github.com/bart6114/leuven.site (MIT; bij overname bronvermelding in het b
 | D | **Dieren** | `pigeons` 5, `mallards` 4, `butterflies` 12 | duiven op de Grote Markt die opvliegen, eenden in de grachten, vlinders in het plantsoen | licht |
 | E | **Geluid** | `audio` 25, `footsteps` 7, `roadSound`, `driveSound`, `terraceSound`, `livingSound`, `dijleSound` (water) | voetstappen per ondergrond, verkeersruis, terrasgeroezemoes, water, stadsgeluid | middel |
 | F | **Carillon Martinitoren** | `carillon` 3, `organ` 9 | het carillon speelt op het uur/kwartier (Martinitoren), orgel in de Martinikerk | licht |
+| G | **Zelf fietsen** | `takeBike` 23, `playerBike` 3, `riderFall` 14, `bikeBell` 1 | een fiets pakken uit een rek, zelf fietsen met bel, vallen bij een botsing. Essentieel voor Groningen! | middel–zwaar |
+| H+I ✔ (2026-12-18, agent `lv-ov`; zie map.md) | **Bus als passagier** | `busTrip` 11, `busCabin` 3, `busQueue`, `busAnnouncement`, `nightBus` 8 | instappen, meerijden met halteomroep ("volgende halte: Grote Markt"), nachtbus | middel |
 | G | **Zelf fietsen** (geport 2026-12-18, `src/rideBike.js`) | `takeBike` 23, `playerBike` 3, `riderFall` 14, `bikeBell` 1 | een fiets pakken uit een rek, zelf fietsen met bel, vallen bij een botsing. Essentieel voor Groningen! | middel–zwaar |
 | H | **Bus als passagier** | `busTrip` 11, `busCabin` 3, `busQueue`, `busAnnouncement`, `nightBus` 8 | instappen, meerijden met halteomroep ("volgende halte: Grote Markt"), nachtbus | middel |
 | I | **Treinen** | `railway` 27, `trainMotion` 4, `railPassengers`, `stationPassengers` | rijdende treinen van/naar het Hoofdstation met reizigers | middel–zwaar |
