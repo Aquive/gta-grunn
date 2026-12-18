@@ -16,7 +16,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [G] **Straatdek per straat** (textuur/kleur/materiaal uit foto's + BGT via `streetProfiles.js`): eerst pleinen en winkelstraten (agent `straatdek`, Sonnet), daarna standaard onderdeel van elke straat in de binnenstad-wachtrij (plak 1).
 - [G] **Balk voor/door gevelborden** + F8-meldingen 18-12 14:24 (Mamamini, Kinki/Tijdloos schuine luifelplank, Appel & Ei/Mary Jane; zwevende gele plank in etalages): bij agent `bordbalk`.
 - [ ] Donkere AO-vlekken/vegen rond gevelranden en ramen (zichtbaar in F8-foto's 14:24, o.a. pleisterwerk), post.js AO te sterk op lichte gevels?
-- [G] ~~Balk~~ (zie boven) (Herestraat, hele stad): structurele vrije zone rond borden (agent `bordbalk`, Sonnet, loopt).
 - [ ] Winkelinterieurs restpunten: kleding van dichtbij 'barcode'; dichte kledingzaken 's nachts te fel (0,3 → 0,2?); `public/winkelbinnen.json` handmatig herbouwen (`npm run build:winkelbinnen`) bij nieuwe BAG-ids (evt. in land.sh).
 - [ ] Vismarkt 34-40: zijgevel 40 Haddingestraat, uithangborden/vlaggen, baksteen iets te fel rood.
 - [G] **Alles omver kunnen rijden**: alleen gebouwen en auto's/bussen blokkeren; meubilair, verkeerslichten, kramen, bomen, voetgangers en fietsers geven mee (agent `omrijden`, Opus, loopt).
