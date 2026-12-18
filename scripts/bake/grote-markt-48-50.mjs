@@ -211,7 +211,8 @@ const g50 = gevel('0014100010955938', [27.7, 160.3], [23.4, 162.5]);
 
 const delen = [
   { knoop: 'gm48-voor', bag: '0014100010934654', gevel: g48 },
-  { knoop: 'gm49-voor', bag: '0014100010913494', gevel: g49 },
+  // BAG-dak is steil (nok 16,3 m); in de foto (Commons 56998346) is het een laag schilddak: schil net boven het modeldak (15,1 m)
+  { knoop: 'gm49-voor', bag: '0014100010913494', gevel: g49, schil: { hoogte: 15.0, helling: 0.04 } },
   { knoop: 'gm50a-voor', bag: '0014100010955938', gevel: g50 },
 ];
 save('grote-markt-48-50', k, delen, { bron: 'docs/panden/grote-markt-48-50.md' });

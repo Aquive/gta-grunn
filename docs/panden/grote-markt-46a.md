@@ -12,7 +12,7 @@ Gebakken model volgens `docs/panden.md`; script `scripts/bake/gm-oost1.mjs` → 
 
 **Geschat (de foto toont alleen de linkerhelft):** het tweede venster en de rechterhelft (gespiegeld, dus twee assen); de tekst op de reclamebalk (weggelaten); dieptes van de lijsten; rolluikkleur. De BAG-hoogte (10,9 m) komt overeen met de foto.
 
-**Verschil dat blijft:** de schil heeft aan de bovenkant een donkere rand met lichtjes die boven de kroonlijst uitsteekt (het schilvolume is hoger dan de gevel); een extra hellend leien dakvlak dekt dat deels af.
+**Dak:** geen eigen dakvlak boven de kroonlijst (de foto toont daar niets); de BAG-schil wijkt onder de lijst (`fitShells`).
 
 ## Standpunten
 

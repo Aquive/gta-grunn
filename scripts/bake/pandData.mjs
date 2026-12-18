@@ -50,20 +50,23 @@ export function gevel(id, a, b) {
  * GLB schrijven naar public/models/<naam>.glb en de delen van dit pand in public/models/placements.json zetten
  * (andere panden blijven staan). `delen` = [{ knoop, bag, gevel }].
  */
-export function save(naam, kit, delen, { bag = [], bron = '' } = {}) {
+export function save(naam, kit, delen, { bag = [], bron = '', dakKleur = null, append = false } = {}) {
   const dir = path.join(ROOT, 'public/models');
   fs.mkdirSync(dir, { recursive: true });
   const glb = writeGlb(kit.build());
   fs.writeFileSync(path.join(dir, `${naam}.glb`), glb);
   const file = path.join(dir, 'placements.json');
   const doc = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { v: PLACEMENTS_VERSION, panden: [] };
-  doc.panden = doc.panden.filter((p) => p.naam !== naam);
-  doc.panden.push({
-    naam, glb: `${naam}.glb`, bron,
+  // append: bestaande plaats behouden (of achteraan zetten) en niet hersorteren, zodat parallelle agents geen volgorde-conflicten krijgen
+  const at = doc.panden.findIndex((p) => p.naam === naam);
+  if (!append || at < 0) doc.panden = doc.panden.filter((p) => p.naam !== naam);
+  const entry = {
+    naam, glb: `${naam}.glb`, bron, ...(dakKleur ? { dakKleur } : {}),
     bag: [...new Set([...bag, ...delen.map((d) => d.bag)])],
-    delen: delen.map((d) => ({ knoop: d.knoop, bag: d.bag, anker: d.gevel.anker, richting: d.gevel.richting, breedte: d.gevel.breedte })),
-  });
-  doc.panden.sort((a, b) => a.naam.localeCompare(b.naam));
+    delen: delen.map((d) => ({ knoop: d.knoop, bag: d.bag, anker: d.gevel.anker, richting: d.gevel.richting, breedte: d.gevel.breedte, ...(d.schil !== undefined ? { schil: d.schil } : {}) })),
+  };
+  if (append && at >= 0) doc.panden[at] = entry; else doc.panden.push(entry);
+  if (!append) doc.panden.sort((a, b) => a.naam.localeCompare(b.naam));
   fs.writeFileSync(file, JSON.stringify(doc, null, 1) + '\n');
   const s = kit.stats();
   console.log(`${naam}: ${s.tris} driehoeken, ${(glb.length / 1024).toFixed(0)} kB →`, Object.entries(s.perMaterial).map(([k, v]) => `${k} ${v}`).join(', '));
