@@ -24,6 +24,13 @@ export const CONTROL_GROUPS = [
     { keys: 'R', text: 'ctl.respawn', code: 'KeyR' },
     { keys: 'V', text: 'ctl.unstuck', code: 'KeyV' },
   ] },
+  { id: 'glide', items: [ // src/glijden.js (zoals leuven.site)
+    { keys: 'E', text: 'ctl.glide.launch' }, // zelfde KeyE als in-/uitstappen
+    { keys: 'Spatie / Shift', text: 'ctl.glide.lift' },
+    { keys: 'A / D · W', text: 'ctl.glide.steer' },
+    { keys: 'F', text: 'ctl.board', code: 'KeyF' },
+    { keys: 'W / S · A / D · Shift', text: 'ctl.board.ride' },
+  ] },
   { id: 'map', items: [
     { keys: 'K', text: 'ctl.map', code: 'KeyK' },
     { keys: '+ / −', text: 'ctl.zoom', code: 'NumpadAdd' },

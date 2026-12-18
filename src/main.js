@@ -122,6 +122,7 @@ import { createRedLight } from './redLight.js';
 import { initSurface, footprintPose, footprintY, surfaceY, baseY, liftY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
 import { createUnstuck } from './unstuck.js';
+import { createGlijden } from './glijden.js'; // paragliden + longboard zoals in leuven.site (MIT)
 import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, buildUnderpassDecks, liftStatic, liftBuildings } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
@@ -663,7 +664,8 @@ async function main() {
   addPhotoFacades(scene, menu); // echte gevelfoto's (taak 47), ?photos=0 schakelt uit
   lt('menu+photos');
   const footIndex = createFootprintIndex(city.buildings);
-  const unstuck = createUnstuck({ city, grid, site: createSiteIndex(city), roadAt: carriagewayTest(baseY), liftY });
+  const siteIdx = createSiteIndex(city);
+  const unstuck = createUnstuck({ city, grid, site: siteIdx, roadAt: carriagewayTest(baseY), liftY });
   const interact = createInteractions({ camera, onFoot, vehicles, clearance: (x, z, dx, dz, max) => clearDistance(footIndex, x, z, dx, dz, max) });
   if (q.get('debug') === '1') window.__interact = interact;
   if (!inspect && !carFront) { // bekijkbare dingen aanmelden: abri-posters + gevels met info (Wikidata/RCE)
@@ -695,6 +697,9 @@ async function main() {
 
   // Missies: 'rij naar straat X'. Gepauzeerd in inspectiemodus.
   const ui = createMissionUi();
+  // paragliden (E op een startplek) en longboard (F), src/glijden.js; ?x=252&z=53&fy=44 = Forumdak
+  const glijden = createGlijden({ scene, city, floor: (x, z) => surfaceY(x, z), base: baseY, footValid: unstuck.footValid, classAt: (x, z) => siteIdx.classAt(x, z), flash: (m, ms) => ui.flash(m, ms), lamps: () => nightOf(scene.userData.dayMode) });
+  if (q.get('debug') === '1') window.__glijden = glijden;
   const SCORE_KEY = 'gta-grun-score';
   let score = 0;
   try { score = Number(localStorage.getItem(SCORE_KEY)) || 0; } catch { /* geen storage */ }
@@ -749,7 +754,7 @@ async function main() {
   if (resume?.foot || forumSpawn) { vehicles.interact(); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // dev: te voet verder
   const forumInt = forumB ? createForumInterior(scene, forumB) : null; // binnenmesh: alleen zichtbaar als je binnen bent
   if (forumB && q.get('debug') === '1') window.__forum = { fb: forumB, int: forumInt, footY: () => footY, walker: () => onFoot.actor, onFoot: () => onFoot.active };
-  if (forumB) interact.setExtra(() => (onFoot.active && !onFoot.busy ? forumB.liftAction(onFoot.actor.x, onFoot.actor.z, footY)?.label ?? null : null));
+  interact.setExtra(() => (onFoot.active && !onFoot.busy ? (forumB?.liftAction(onFoot.actor.x, onFoot.actor.z, footY)?.label ?? glijden.hint(onFoot.actor, footY)) : null));
   /** Te voet naar (x, z) op hoogte y (lift, Forum-spawn). */
   const placeWalker = (to) => {
     const w = onFoot.actor;
@@ -802,7 +807,7 @@ async function main() {
     if (game.paused) acc = 0;
     respawnCar = () => {
       props.lamps?.reset(); bordenNdw.reset(); furniture.reset(); haltePaalen?.reset();
-      onFoot.respawn();
+      onFoot.respawn(); glijden.reset();
       Object.assign(car, createCar(spawn));
       prev = { x: car.x, z: car.z, heading: car.heading };
       chase.snap(); walkChase.snap();
@@ -821,7 +826,8 @@ async function main() {
       // E is contextueel: bekijkmodus (aan/uit) of, bij een auto binnen bereik / niets te bekijken, het bestaande in-/uitstappen
       const lift = forumB && onFoot.active && !onFoot.busy && !interact.viewing ? forumB.liftAction(onFoot.actor.x, onFoot.actor.z, footY) : null;
       if (lift) { placeWalker(lift.to); ui.flash(lift.up ? 'Dakterras van het Forum, 45 m' : 'Begane grond', 1500); }
-      const viewed = lift ? true : interact.handleE();
+      const launched = !lift && onFoot.active && !onFoot.busy && !interact.viewing && glijden.tryLaunch(onFoot.actor, footY); // startplek: paragliden
+      const viewed = lift || launched || glijden.flying ? true : interact.handleE();
       const result = viewed ? null : vehicles.interact();
       if (result) ui.flash(result.message, 1200);
       if (result?.changed) {
@@ -831,6 +837,11 @@ async function main() {
         chase.snap(); walkChase.snap();
       }
     }
+    if (input.consumeBoard() && !game.paused && !inspect && !freecam.active && !bigmap.isOpen && !clOpen() && onFoot.active && !onFoot.busy) {
+      const msg = glijden.pressBoard(onFoot.actor, footY); // F: longboard (op het Forumdak: ringenparcours)
+      if (msg) { ui.flash(msg, 2200); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; acc = 0; }
+    }
+    if (!onFoot.active && glijden.active) glijden.reset(); // ingestapt
     if (!inspect) {
       if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; ui.flash(t('greeting'), 2000); }
       if (input.consumeSkip() && started) startMission(now);
@@ -847,7 +858,9 @@ async function main() {
       prev = { x: actor.x, z: actor.z, heading: actor.heading };
       let hit;
       if (onFoot.active) {
-        hit = onFoot.step(inp, FIXED_DT, traffic.nearbyRects(actor), police.nearbyRects(actor));
+        hit = glijden.active && !onFoot.busy
+          ? glijden.step(inp, FIXED_DT, onFoot.walker, () => resolveCollisions(onFoot.walker, grid, traffic.nearbyRects(actor), police.nearbyRects(actor)))
+          : onFoot.step(inp, FIXED_DT, traffic.nearbyRects(actor), police.nearbyRects(actor));
       } else {
         stepCar(car, inp, FIXED_DT, car.tuning);
         hit = resolveCollisions(car, grid, traffic.nearbyRects(car), police.nearbyRects(car));
@@ -883,7 +896,7 @@ async function main() {
     }
     if (!game.paused && !inspect) {
       const ua = onFoot.actor;
-      safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z, ok: !!forumB && onFoot.active && (forumB.inside(ua.x, ua.z) || forumB.onRoof(ua.x, ua.z, footY)) }));
+      safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z, ok: glijden.flying || (!!forumB && onFoot.active && (forumB.inside(ua.x, ua.z) || forumB.onRoof(ua.x, ua.z, footY))) }));
     }
     const actor = onFoot.actor;
     const pose = interpolatePose(prev, actor, acc / FIXED_DT);
@@ -894,12 +907,15 @@ async function main() {
     carMesh.group.position.set(carPose.x, carFoot.y, carPose.z);
     carMesh.group.rotation.set(carFoot.pitch, -carPose.heading, carFoot.roll, 'YXZ'); // oprit: kantelt mee; half op de stoep: rolt
     carMesh.update(car, onFoot.active ? 0 : dt);
-    if (onFoot.active) { // voethoogte vóór de figuur: in het Forum de vloer/roltrap/het dak (lib/forumBinnen.js), anders surfaceY
+    if (onFoot.active && glijden.flying) footY = glijden.y; // in de lucht: hoogte van de vleugel
+    else if (onFoot.active) { // voethoogte vóór de figuur: in het Forum de vloer/roltrap/het dak (lib/forumBinnen.js), anders surfaceY
       const fy = forumB?.footY(pose.x, pose.z, footY, dt) ?? null;
       if (fy !== null) pose.footY = fy;
       footY = fy ?? surfaceY(pose.x, pose.z, footY ?? undefined); // yHint: onder een dek blijven
     } else footY = null;
+    if (onFoot.active) glijden.beforeCharacter(onFoot.walker);
     onFoot.update(pose, dt);
+    if (onFoot.active) safe('glijden', () => glijden.afterCharacter(onFoot.group, onFoot.walker, pose, dt, acc / FIXED_DT));
     safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)
     safe('voetgangers-mesh', () => peds.update(acc / FIXED_DT)); safe('politie-mesh', () => police.update(acc / FIXED_DT, now));
     if (!onFoot.active) footY = carFoot.y;
@@ -921,8 +937,8 @@ async function main() {
       camera.lookAt(inspect.x, Number(q.get('ly')) || Math.min(20, camY / 2), inspect.z); // &ly=<kijkhoogte m>
     } else {
       dragOrbit.update(dt);
-      if (!freecam.active) (onFoot.active ? walkChase : chase).update(view, dt, dragOrbit);
-      if (forumB && onFoot.active && !freecam.active && forumB.clampCamera(camera.position, pose.x, pose.z, footY)) camera.lookAt(pose.x, footY + 1.55, pose.z); // binnen: niet door gevel of plafond
+      if (!freecam.active && !(onFoot.active && glijden.camera(camera, view, dt, dragOrbit))) (onFoot.active ? walkChase : chase).update(view, dt, dragOrbit);
+      if (forumB && onFoot.active && !glijden.active && !freecam.active && forumB.clampCamera(camera.position, pose.x, pose.z, footY)) camera.lookAt(pose.x, footY + 1.55, pose.z); // binnen: niet door gevel of plafond
       interact.applyCamera(dt); // bekijkmodus: camera vloeit naar de framing (en terug)
       interact.update(!game.paused && !menu.isOpen && !bigmap.isOpen && !freecam.active && !clOpen());
       if (carFront) {

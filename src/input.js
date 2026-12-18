@@ -5,7 +5,7 @@ export function createInput(target = window) {
   let race = false, share = false, interact = false, gpRespawn = false, gpPause = false;
   const sources = []; // extra invoerbronnen (touch): () => {steer, throttle, handbrake}
   let respawn = false, skip = false, mute = false, changelog = false, dayCycle = false, map = false, photo = false, menu = false, highscores = false, help = false;
-  let weather = false, unstuck = false;
+  let weather = false, unstuck = false, board = false;
   target.addEventListener('keydown', (e) => {
     down.add(e.code);
     if (e.code === 'KeyJ' && !e.repeat) weather = true;
@@ -23,6 +23,7 @@ export function createInput(target = window) {
     if (e.code === 'KeyG' && !e.repeat) race = true;
     if (e.code === 'KeyL' && !e.repeat) share = true;
     if (e.code === 'KeyE' && !e.repeat) interact = true;
+    if (e.code === 'KeyF' && !e.repeat) board = true; // longboard (src/glijden.js; Leuven: B)
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   });
   target.addEventListener('keyup', (e) => down.delete(e.code));
@@ -62,6 +63,7 @@ export function createInput(target = window) {
     consumeMenu() { const r = menu; menu = false; return r; },
     consumeHelp() { const r = help; help = false; return r; },
     consumeHighscores() { const r = highscores; highscores = false; return r; },
+    consumeBoard() { const r = board; board = false; return r; },
     consumeUnstuck() { const r = unstuck; unstuck = false; return r; },
     consumeRespawn() { const r = respawn; respawn = false; return r; },
   };
