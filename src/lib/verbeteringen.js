@@ -9,7 +9,7 @@
 export const VERBETERINGEN = [
   {
     id: 'wind', title: 'Wind, wapperende doeken en avondlicht', date: '2026-12-18',
-    text: 'Een stadswind uit het zuidwesten (harder bij buien, J) laat marktluifels, zonneschermen, parasols en de vlaggetjes en lampions van het festival wapperen; vlaggen en spandoeken volgen de windkracht. Roeken cirkelen om de Martinitoren en de lage zon is een tikje warmer. Vergelijk met ?wind=0 &avond=0 &roeken=0.',
+    text: 'Een stadswind uit het zuidwesten (harder bij buien, J) laat marktluifels, zonneschermen, parasols en de vlaggetjes en lampions van het festival wapperen; vlaggen en spandoeken volgen de windkracht. Roeken cirkelen om de Martinitoren en de lage zon is een tikje warmer.',
     walk: [70, 80, 0.65],
   },
   {
