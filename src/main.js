@@ -36,6 +36,7 @@ import { installCellCull, propCullEnabled } from './cellCull.js';
 import { fpsOpt } from './lib/fpsOpt.js';
 import { formatClock, pedestrianDensity, trafficDensity, bikeDensity, busDensity, parseClock } from './lib/dayclock.js';
 import { nightOf } from './lib/crowd.js';
+import { terraceDiners } from './lib/terraceMix.js';
 import { getLitMaterials, preparePavingTextures } from './materials.js';
 import { createChaseCamera, createDragOrbit } from './camera.js';
 import { createChangelog } from './changelog.js';
@@ -507,6 +508,9 @@ async function main() {
   car.tuning = tuning;
   const carMesh = createSwappableCarMesh(carKind);
   scene.add(carMesh.group); shadowCache?.addDynamic(carMesh.group);
+  // Terrasgeroezemoes: bezette tafels van de terrassen (lib/terraceMix.js); ?terras=0 zet ook dit uit
+  const terrasDiners = new URLSearchParams(location.search).get('terras') === '0' ? null : terraceDiners(market.terraces, surfaceY);
+  const terrasDir = new THREE.Vector3(); let terrasTick = 0;
   const onFoot = createOnFootSystem({ car, grid, carMesh });
   scene.add(onFoot.group); shadowCache?.addDynamic(onFoot.group);
   lt('car+onFoot');
@@ -948,6 +952,10 @@ async function main() {
           mission = null; ui.hide(); ui.setPhoto(0); hud.setTarget(null);
           nextMissionAt = now + 2500;
         } else { ui.update(distanceTo(mission, actor), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
+      }
+      if (terrasDiners && (++terrasTick & 7) === 0) { // geroezemoes van terrassen (src/terraceSound.js, ~7 Hz bemonsterd)
+        const dir = camera.getWorldDirection(terrasDir);
+        audio.terrace(camera.position, { x: dir.x, z: dir.z }, terrasDiners, day.hours, () => false, !game.paused);
       }
       audio.update(car, { collision: !onFoot.active && impact > 0, impact, handbrake: !onFoot.active && inp.handbrake, throttle: onFoot.active ? 0 : inp.throttle, siren: game.paused ? 0 : police.siren });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {

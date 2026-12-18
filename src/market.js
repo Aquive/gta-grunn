@@ -5,6 +5,7 @@ import { cityTerraces, SET_SIZE, PARASOL_R, BISTRO_W, BISTRO_D } from './lib/ter
 import { groundY as surfaceY } from './lib/surface.js';
 import * as furniture from './terraceFurniture.js';
 import { styleOf, SET_STYLES } from './terraceFurniture.js';
+import { terraceLanternGeometry } from './terraceLanterns.js';
 
 export const STALL_W = 4;
 export const STALL_D = 2;
@@ -308,6 +309,14 @@ export function buildMarket(city) {
     dm.castShadow = dm.receiveShadow = true;
     group.add(dm);
   }
+  // Lantaarntjes rond de parasols (leuven.site cafeLanterns): +1 draw call, 's avonds gloeiend; ?terras=0 = geen
+  const lanterns = detailed ? terraceLanternGeometry(all, surfaceY) : null;
+  if (lanterns) {
+    glowMaterial ??= glowingMaterial();
+    const lm = new THREE.Mesh(lanterns, glowMaterial);
+    lm.name = 'terras-lantaarns';
+    group.add(lm);
+  }
   // Kramen staan alleen op marktdagen (lib/marketSchedule.js): onzichtbaar + botsing uit (`broken` slaat het grid over).
   const stallMeshes = group.children.filter((c) => c.name.startsWith('markt-'));
   let open = true;
@@ -418,14 +427,14 @@ function tintedMaterial() {
 
 /** Vertexkleuren + emissive alleen waar glow = 1 (brandkop van de heaters); intensiteit volgt de dagcyclus. */
 function glowingMaterial() {
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, emissive: new THREE.Color('#ff7a2a'), emissiveIntensity: 0 });
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, vertexColors: true, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vGlow;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vGlow;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vGlow * vColor.rgb; // lantaarns/heaters gloeien in hun eigen kleur');
   };
   mat.customProgramCacheKey = () => 'terrace-glow';
   return mat;
