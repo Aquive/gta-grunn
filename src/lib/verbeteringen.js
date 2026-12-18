@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'kerstmarkt', title: 'Winterstad: kerstmarkt, reuzenrad en ijsbaan op de Grote Markt', date: '2026-12-18',
+    text: 'Van 27 november tot en met 3 januari staat er een kerstmarkt op de Grote Markt: houten kramen en tenten met glühwein, oliebollen en Groninger koek, een draaiend reuzenrad, een lichttunnel met de Groninger skyline, dennen vol lichtjes en een ijsbaan. De gewone marktkramen wijken. Met de parameter kerstmarkt=1 staat hij altijd, met kerstmarkt=0 uit.',
+    walk: [121, 78, 0],
+  },
+  {
     id: 'ov', title: 'Meerijden met de bus en reizigers op het perron', date: '2026-12-18',
     text: 'Loop naar een stilstaande stadsbus bij een halte en druk E om in te stappen: je zit rechts voorin, kijkt rond met A en D en krijgt de halteomroep met de echte haltenamen. Bij een halte stap je met E weer uit; \'s nachts rijdt de nachtbus. Bij het Hoofdstation stappen reizigers uit en in.',
     walk: [210.9, 695.9, 0],
