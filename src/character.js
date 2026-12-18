@@ -241,7 +241,8 @@ export function createRiggedCharacter(fallback) {
     playOnce,
     update(walker, pose, dt) {
       // yHint = vorige voethoogte: onder een dek (onderdoorgang) blijft de figuur eronder
-      group.position.set(pose.x, surfaceY(pose.x, pose.z, placed ? group.position.y - (pose.y ?? 0) : undefined) + (pose.y ?? 0), pose.z);
+      // pose.footY: voethoogte die main.js al koos (Forum: vloer, roltrap, dak; lib/forumBinnen.js)
+      group.position.set(pose.x, (pose.footY ?? surfaceY(pose.x, pose.z, placed ? group.position.y - (pose.y ?? 0) : undefined)) + (pose.y ?? 0), pose.z);
       placed = true;
       const targetHeading = -pose.heading;
       if (displayHeading === null) displayHeading = targetHeading;
