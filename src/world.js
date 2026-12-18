@@ -1,4 +1,6 @@
 import { skylightQuads } from './lib/farms.js';
+import { PARK_POLY } from './lib/plantsoen.js';
+import { centroid as polyCentroid, pointInPolygon as pip } from './lib/polygon.js';
 import { patchTileGroup } from './lib/lodFade.js';
 import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, GREEN_VARIANT, layerMaterial } from './layers.js';
 import { pullTowardCamera } from './depth.js';
@@ -32,6 +34,7 @@ import { getLiftField } from './lib/surface.js';
 import { asphaltStripMaterial } from './groundPaving.js';
 import { FastEdgesGeometry } from './lib/fastEdges.js';
 import { fillStripItems, SURFACE_MATERIALS } from './lib/groundSurface.js';
+const inParkGreen = (poly) => poly?.length > 2 && pip(polyCentroid(poly), PARK_POLY);
 
 /** public/buildings.bin → Int16Array (v5: xyz per vertex in 4 cm-eenheden rond de gebouwoorsprong, 9 per driehoek); main.js decodeert naar meters. */
 export async function loadBuildings(url) {
@@ -430,7 +433,10 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   // groen: procedureel gras per soort (aGrassKind: gazon, weiland, bos, sportveld, akker, struweel; grass.js)
   // gridOnLift: op opritten raster-knippen (terrain.js liftStatic); 4-deling maakt van de lange earcut-reepjes van grote
   // weides honderdduizenden stukjes
-  addIf(group, gridOnLift(merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', GREEN_VARIANT.osm), 'osm-groen')));
+  // Noorderplantsoen met glooiend maaiveld: daar ligt het OSM-groen 6 cm onder de BGT (alleen zichtbaar in gaten van de
+  // BGT); op dezelfde hoogte zou het op de helling z-fighten (andere onderverdeling bij het optillen, lib/plantsoen.js)
+  const sunk = !!(city.parkTerrain && city.ground?.length);
+  addIf(group, gridOnLift(merged(city.green.map((g) => setGrassKind(uniform(flatPolygon(g.polygon, sunk && inParkGreen(g.polygon) ? GREEN - 0.06 : GREEN)), g.kind)), layerMaterial(createGrassMaterial({ perVertex: true, mask: groundMask }), 'GREEN', GREEN_VARIANT.osm), 'osm-groen')));
 
   const waterMat = new THREE.MeshStandardMaterial({ color: WATER_COLOR, roughness: 0.15, metalness: 0.3, normalMap: waterNormalTexture(), normalScale: new THREE.Vector2(0.15, 0.15) });
   const waterGeos = [];

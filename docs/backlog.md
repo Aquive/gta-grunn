@@ -7,13 +7,27 @@ groep gaan [G]-punten voor. Afgerond → weghalen (git bewaart de geschiedenis).
 Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15 min) · **Middel** = feature of fix
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
+## Inbox (meldtoets F8, nog indelen)
+
 ## Lopend
 - [G] **Iconen met voorrang** (Leuven-proces, Opus, na het lopende blok): Martinitoren + Martinikerk, Der Aa-kerk en Forum (ronde 1) geland; Forum ronde 2 (diagonale glasbanden, natuursteen met voegen, overhelling) na het Noorderplantsoen.
 - [G] **Noorderplantsoen** (loopt) uitbreiden en mooi maken (Opus): speelgebied, paden, wallen, vijver/gracht, rozentuin, oude bomen, Kiosk/theehuis + Noorderzon-podium gebakken, leven; `?plantsoen=0`; brief `scratchpad/brief-noorderplantsoen.md`.
 - [G] Eerst: **prioritering op belangrijkheid** (monument, zichtbaarheid, drukte, foto's) → **straten op belangrijkheid, elke straat helemaal af** (plakken van ~6 buren in straatvolgorde), `docs/panden-prioriteit.md`; vervangt de straatvolgorde van de binnenstad-wachtrij (Sonnet); brief `scratchpad/brief-prioriteit.md`.
 - [G] **Straatdek per straat** (textuur/kleur/materiaal uit foto's + BGT via `streetProfiles.js`): eerst pleinen en winkelstraten (agent `straatdek`, Sonnet), daarna standaard onderdeel van elke straat in de binnenstad-wachtrij (plak 1).
+- [G] **Balk voor/door gevelborden** + F8-meldingen 18-12 14:24 (Mamamini, Kinki/Tijdloos schuine luifelplank, Appel & Ei/Mary Jane; zwevende gele plank in etalages): bij agent `bordbalk`.
+- [ ] Donkere AO-vlekken/vegen rond gevelranden en ramen (zichtbaar in F8-foto's 14:24, o.a. pleisterwerk), post.js AO te sterk op lichte gevels?
+- [G] ~~Balk~~ (zie boven) (Herestraat, hele stad): structurele vrije zone rond borden (agent `bordbalk`, Sonnet, loopt).
+- [ ] Winkelinterieurs restpunten: kleding van dichtbij 'barcode'; dichte kledingzaken 's nachts te fel (0,3 → 0,2?); `public/winkelbinnen.json` handmatig herbouwen (`npm run build:winkelbinnen`) bij nieuwe BAG-ids (evt. in land.sh).
+- [ ] Vismarkt 34-40: zijgevel 40 Haddingestraat, uithangborden/vlaggen, baksteen iets te fel rood.
+- [G] **Alles omver kunnen rijden**: alleen gebouwen en auto's/bussen blokkeren; meubilair, verkeerslichten, kramen, bomen, voetgangers en fietsers geven mee (agent `omrijden`, Opus, loopt).
+- [G] **Winkelinterieurs per soort zaak** (kleding, super, boeken, horeca, leeg…) uit OSM `shop=*`, ook gebakken panden, +0 draw calls (agent `winkelbinnen`, Opus, loopt).
 - [G] **Forum betreedbaar**: atrium met kriskras-roltrappen, verdieping(en), dakterras via lift; lichte binnenmodus, `?forumbinnen=0` (Opus); brief `scratchpad/brief-forum-binnen.md`.
-- [G] Daarna: **corridor Paterswoldseweg → Hoornse Meer** (één weg, buffer ~60–90 m, zoals de Hoendiep-corridor; strand/ligweide/paviljoen; Opus); brief `scratchpad/brief-paterswolde.md`.
+- [ ] Noorderplantsoen restpunten: rozentuin, bruggetjes/poorten, terras Paviljoen, zit-pose, joggers, lage bakstenen grachtrand; 2 bushaltes 'Noorderplantsoen' ontbreken tot `npm run fetch:gtfs` + build:city (gebruiker; plugin blokkeerde agent).
+- [ ] Straatdek restpunten: Grote Markt asfalt (los vlak bij override), Folkingestraat/Zwanestraat OSM-stroken buiten profiel, natuursteenstroken/graniet A-brug.
+- [G] **Plantsoen ronde 2 + festival** ('Zomer in 't Plantsoen', in de geest van Noorderzon; altijd aanwezig, `?festival=0` = uit): rozentuin, bruggetjes, lantaarns, terras Paviljoen, meer leven; foodtrucks rond de vijver, spiegeltent, lichtsnoeren (Opus, volgende vrije plek); brief `scratchpad/brief-plantsoen2.md`.
+- [G] **Bussen, haltes, fietsen mooier** (turquoise bus zonder logo, Gronings abri-type met DRIS, Hollandse fietsen/bakfiets, LOD, +0 draw calls) (Opus, na plantsoen2); brief `scratchpad/brief-voertuigen.md`.
+- [G] **Straatlantaarns + verkeerslichten mooier** (Groningse lantaarntypen per straatsoort, NL-verkeerslichten met fiets-/voetgangerslichten en drukknoppen, +0 draw calls) (Opus, volgende vrije plek); brief `scratchpad/brief-lantaarns.md`. **Politieauto** als echte NL-politie (Battenburg, POLITIE, lichtbalk; geen embleem) toegevoegd aan agent `voertuigen`.
+- [G] Loopt: **corridor Paterswoldseweg → Hoornse Meer** (één weg, buffer ~60–90 m, zoals de Hoendiep-corridor; strand/ligweide/paviljoen; Opus); brief `scratchpad/brief-paterswolde.md`.
 - [G] Daarna: **Hoendiep-stadskant**: Van Heemskerckstraat + kades (Hoendiep/Westerhaven/Eendrachtskade) richting Hoofdstation in het speelgebied (Opus); brief `scratchpad/brief-hoendiep.md`.
 - [G] Daarna (Sonnet): **UI mooier en volledig via toetsen** (één stijl, help H toont álle toetsen uit `lib/controls.js` + test, contextuele toetshints, klikbare minimap → grote kaart met zoom/pan, waypoint en zoeken, pauzemenu met instellingen); brief `scratchpad/brief-ui.md`.
 - [G] Daarna: **Verken-menu** (tegels met spelbeeld per plek/activiteit, zoeken NL/EN, teleport; naar leuven.site `web/src/game/discover.ts`, MIT) en **ansichtkaarten** (fotowandelingen langs uitzichtpunten, kaart maken + stempelboek in localStorage; naar `web/src/game/postcards.ts`). Wandelingen langs gebakken panden (Grote Markt → Vismarkt → A-kerk, Diepenring).

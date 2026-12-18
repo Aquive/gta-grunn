@@ -10,7 +10,13 @@ export const DEFAULT_DROP = 2.0;
 export const DROP_MIN = 1.0, DROP_MAX = 3.0;
 const GRID = 25, RADIUS = 220;
 
-export const clampDrop = (d) => Math.min(DROP_MAX, Math.max(DROP_MIN, d));
+export const clampDrop = (d, min = DROP_MIN) => Math.min(DROP_MAX, Math.max(min, d));
+/**
+ * Vijverpeil: een meting met een 4e element 1 ([x, z, drop, 1]) hoort bij een parkvijver/-gracht (Noorderplantsoen,
+ * build-city): daar mag het water hoger staan dan DROP_MIN (lage betonrand, grasoever). De ondergrens schuift naar
+ * VIJVER_MIN naar rato van het gewicht van zulke metingen.
+ */
+export const VIJVER_MIN = 0.3;
 
 /**
  * Veld (x, z) → waterpeil (m, negatief) uit metingen [[x, z, drop]]. Inverse-afstandsweging (macht 2) binnen
@@ -28,7 +34,7 @@ export function createWaterLevel(samples = [], def = DEFAULT_DROP) {
 }
 
 function computeWaterLevel(samples, def) {
-  const pts = (samples ?? []).filter((s) => Array.isArray(s) && s.every(Number.isFinite));
+  const pts = (samples ?? []).filter((s) => Array.isArray(s) && s.length >= 3 && s.every(Number.isFinite));
   if (!pts.length) return Object.assign(() => -def, { constant: true });
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const [x, z] of pts) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z); }
@@ -44,19 +50,21 @@ function computeWaterLevel(samples, def) {
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
       const x = minX + i * GRID, z = minZ + j * GRID;
-      let sw = 0, sv = 0;
+      let sw = 0, sv = 0, sl = 0;
       const bi = Math.floor(x / B), bj = Math.floor(z / B);
       for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
-        for (const [px, pz, d] of buckets.get(bk(bi + di, bj + dj)) ?? []) {
-          const r2 = (px - x) ** 2 + (pz - z) ** 2;
+        for (const p of buckets.get(bk(bi + di, bj + dj)) ?? []) {
+          const r2 = (p[0] - x) ** 2 + (p[1] - z) ** 2;
           if (r2 > RADIUS * RADIUS) continue;
           const w = 1 / (r2 + 100); // +100: geen piek op een meetpunt
-          sw += w; sv += w * d;
+          sw += w; sv += w * p[2];
+          if (p[3] === 1) sl += w;
         }
       }
       // naar de standaard toe waar weinig metingen zijn (zachte overgang aan de rand)
       const conf = Math.min(1, sw * 4000); // één meting binnen ~60 m is genoeg
-      grid[j * nx + i] = -clampDrop(sw > 0 ? (sv / sw) * conf + def * (1 - conf) : def);
+      const min = sw > 0 ? DROP_MIN + (VIJVER_MIN - DROP_MIN) * (sl / sw) : DROP_MIN;
+      grid[j * nx + i] = -clampDrop(sw > 0 ? (sv / sw) * conf + def * (1 - conf) : def, min);
     }
   }
   const at = (i, j) => grid[Math.min(nz - 1, Math.max(0, j)) * nx + Math.min(nx - 1, Math.max(0, i))];

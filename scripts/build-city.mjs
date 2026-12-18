@@ -10,7 +10,7 @@ import { localFrame } from '../src/lib/rd.js';
 import { osmTiles } from '../src/lib/tiles.js';
 import { extractRailways, stationBikeRacks } from '../src/lib/rails.js';
 import { extractPois } from '../src/lib/pois.js';
-import { median, centroid } from '../src/lib/polygon.js';
+import { median, centroid, pointInPolygon, distToSegment } from '../src/lib/polygon.js';
 import { findBridges } from '../src/lib/bridges.js';
 import { linkMonuments } from '../src/lib/monumenten.js';
 import { linkGemeentelijkeMonumenten } from '../src/lib/gemeentelijkeMonumenten.js';
@@ -25,6 +25,7 @@ import { unionOutline, ringBounds, insideRing } from '../src/lib/playArea.js';
 import { pastureFences, roadsideTrees, treeRowTrees } from '../src/lib/countryside.js';
 import { buildBusRoutes } from '../src/lib/busRoutes.js';
 import { gtfsBusLines } from '../src/lib/busFleet.js';
+import { gtfsStopFor } from '../src/lib/gtfsMatch.js';
 import { enrichArtworks } from '../src/lib/kunstwerken.js';
 import { splitCity } from '../src/lib/cityTiles.js';
 import { treeFromRow, mergeTrees } from '../src/lib/gemeenteBomen.js';
@@ -40,6 +41,8 @@ import { extractHouseboats, movableBridgeLines, markMovable } from '../src/lib/o
 import { calibrate } from '../src/lib/ahn.js';
 import { inWater } from '../src/lib/bridges.js';
 import { cachedSampler } from './ahn-cache.mjs';
+import { buildParkTerrain, encodeTerrain } from '../src/lib/plantsoenTerrain.js';
+import { PARK_POLY, isParkWater, vijverSamples, parkTrees } from '../src/lib/plantsoen.js';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
 const CACHE = '.cache/osm';
@@ -271,6 +274,29 @@ async function main() {
       console.log(`verkeersborden: ${JSON.stringify({ ...stats, byKey: undefined })}`);
     } else console.warn('LET OP: geen verkeersborden (.cache/verkeersborden/borden.json); draai npm run fetch:verkeersborden. Alleen OSM-borden.');
   }
+  { // Noorderplantsoen: oude bomen in de bosschages, treurwilgen aan het water, solitairen op de gazons (lib/plantsoen.js)
+    const inPark = (poly) => poly?.length && pointInPolygon(centroid(poly), PARK_POLY);
+    const near = (poly) => poly?.length && poly.some(([x, z]) => x > -980 && x < -300 && z > -980 && z < 60);
+    const trees = parkTrees({
+      forests: city.green.filter((g) => g.kind === 'forest' && inPark(g.polygon)).map((g) => g.polygon),
+      lawns: city.green.filter((g) => !g.kind && inPark(g.polygon)).map((g) => g.polygon),
+      waters: city.water.filter((w) => w.polygon && isParkWater(w.polygon)).map((w) => w.polygon),
+      paths: city.roads.filter((r) => near(r.points)).map((r) => r.points),
+      buildings: city.buildings.filter((b) => near(b.footprint)).map((b) => b.footprint),
+      existing: city.props.filter((p) => p.kind === 'tree' && p.x > -1000 && p.x < -280 && p.z > -1000 && p.z < 80),
+    });
+    city.props.push(...trees);
+    // haltes die pas door het park in het speelgebied vallen staan (nog) niet in public/gtfs.json (bbox van de vorige
+    // stad): zonder GTFS-koppeling geen abri (geen lijnen/bord). Na `npm run fetch:gtfs` komen ze vanzelf terug.
+    try {
+      const gtfs = JSON.parse(await readFile('public/gtfs.json', 'utf8'));
+      const before = city.props.length;
+      city.props = city.props.filter((p) => p.kind !== 'busstop' || !(p.x > -980 && p.x < -300 && p.z > -980 && p.z < 60) || gtfsStopFor(p, gtfs));
+      if (city.props.length < before) console.log(`Noorderplantsoen: ${before - city.props.length} bushaltes zonder GTFS-koppeling weggelaten (draai npm run fetch:gtfs)`);
+    } catch { /* geen gtfs.json */ }
+    const by = {}; for (const t of trees) by[t.genus] = (by[t.genus] ?? 0) + 1;
+    console.log(`Noorderplantsoen: ${trees.length} parkbomen ${JSON.stringify(by)}`);
+  }
   await addRoofColors(city.buildings);
   console.log(`dakkleuren Hoogkerk-luchtfoto's: ${await addHoogkerkRoofColors(city.buildings)} panden`);
   const monFile = '.cache/rce/monumenten.json'; // npm run fetch:monumenten; zonder cache geen monumenten
@@ -343,6 +369,13 @@ async function main() {
       console.log(`AHN: ${dtm.stats.tiles} DTM- en ${dsm.stats.tiles} DSM-tegels; ${cal.stats.measured}/${cal.stats.probes} kadepunten, `
         + `kade boven peil mediaan ${ds.length ? ds[Math.floor(ds.length / 2)].toFixed(2) : '–'} m; ${taluds} taludstroken; `
         + `${hs.length}/${city.bridges.length} brugdekken gemeten (mediaan ${hs.length ? hs.sort((a, b) => a - b)[Math.floor(hs.length / 2)].toFixed(2) : '–'} m)`);
+      { // Noorderplantsoen: vijvers en gracht op vijverpeil (lage rand), geen kademetingen van de boezem eromheen
+        const park = city.water.filter((w) => w.polygon && isParkWater(w.polygon));
+        for (const w of park) w.park = 1;
+        const near = (x, z) => park.some((w) => pointInPolygon([x, z], w.polygon) || w.polygon.some((p, i) => distToSegment([x, z], p, w.polygon[(i + 1) % w.polygon.length]) < 12));
+        city.quayDrop = [...city.quayDrop.filter(([x, z]) => !near(x, z)), ...park.flatMap((w) => vijverSamples(w.polygon))];
+        console.log(`Noorderplantsoen: ${park.length} parkwateren op vijverpeil`);
+      }
     } else console.warn('LET OP: geen AHN-cache in .cache/ahn (node scripts/fetch-ahn.mjs); kades en bruggen op heuristische standaardhoogtes.');
   }
   // Speelgebied: polygoon i.p.v. rechthoek; bounds = bbox ervan (kaart/grond), core = de oude binnenstad-rechthoek.
@@ -362,6 +395,15 @@ async function main() {
   city.bounds = { minX: Math.floor(rb.minX), maxX: Math.ceil(rb.maxX), minZ: Math.floor(rb.minZ), maxZ: Math.ceil(rb.maxZ) };
   // BGT-grondlaag (npm run fetch:bgt) → public/ground.bin; zonder cache een leeg bestand
   await writeGround(city);
+  { // glooiend maaiveld Noorderplantsoen (AHN4-DTM, lib/plantsoenTerrain.js) → public/plantsoen-terrain.bin; zonder AHN vlak
+    const dtm = cachedSampler('dtm_05m');
+    if (Number.isFinite(dtm(-716, -660))) {
+      const water = city.water.filter((w) => w.polygon && w.polygon.some(([x, z]) => x > -960 && x < -300 && z > -960 && z < 60)).map((w) => w.polygon);
+      const t = buildParkTerrain({ dtm, park: PARK_POLY, water, roads: city.roads });
+      await writeFile('public/plantsoen-terrain.bin', new Uint8Array(encodeTerrain(t)));
+      console.log(`Noorderplantsoen-maaiveld: ${t.nx}×${t.nz} cellen à ${t.cell} m; ${JSON.stringify(t.stats)}`);
+    } else console.warn('LET OP: geen AHN-DTM voor het Noorderplantsoen (scratch fetch-ahn); park blijft vlak');
+  }
   { // kunstwerken (OSM tourism=artwork): naam/kunstenaar/jaar aanvullen uit de Wikidata-cache (offline; ontbreekt = alleen OSM)
     let wd = [];
     try { wd = JSON.parse(await readFile('.cache/wikidata/raw.json', 'utf8')).items ?? []; } catch { /* geen cache */ }

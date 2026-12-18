@@ -1,3 +1,4 @@
+import { plantsoenShapes } from './plantsoen.js';
 /**
  * Uitbreiding richting Hoogkerk: de corridor langs het Hoendiep en de dorpskern rond de Kerkstraat.
  * Alle geometrie in WGS84 (lon, lat), afgeleid uit OSM (opgehaald 2026-10-09 via Overpass):
@@ -64,6 +65,7 @@ export function playShapes(project, BBOX) {
     { type: 'line', points: HK_AWEG.map(P), r: HK_WIDTH.aweg, id: 'aweg' },
     { type: 'line', points: HK_KERKSTRAAT.map(P), r: HK_WIDTH.kerkstraat, id: 'kerkstraat' },
     { ...rect(HK_KERN), id: 'hoogkerk' },
+    ...plantsoenShapes(),
   ];
 }
 

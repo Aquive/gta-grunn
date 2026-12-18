@@ -19,11 +19,15 @@ Ook: **Stadhuis** (`docs/panden/stadhuis.md`, `scripts/bake/stadhuis.mjs`; landm
 
 Ook: **Groninger Forum** (`docs/panden/forum.md`, `scripts/bake/forum.mjs`; volume = 3D BAG LoD2.2 (`forum-3dbag.json`) plus overhellende noordoostrand (`forum-vorm.mjs`), glasbanden als één figuur per zijde over de knikken heen, natuursteenplaten (`steenplaat`), twee landmark-footprints, eigen botsvlak dat de OSM-footprint vervangt (`botsingVervangt`), ~5k driehoeken).
 
+Ook: **Paviljoen en Muziekkoepel, Noorderplantsoen** (`docs/panden/noorderplantsoen.md`, `scripts/bake/noorderplantsoen.mjs`; vrijstaand, het model volgt de footprint (plattegrond → modelstelsel), koepel zonder BAG met eigen botsvlak; `breedte` = volle modelbreedte).
+
 Ook: **Korenbeurs** (`docs/panden/korenbeurs.md`, `scripts/bake/korenbeurs.mjs`; landmark-footprint 101, portiekblok plus hal met lichtbeuk; zonder BAG-schil).
 
 Ook: **Vismarkt 52, 54 (bank), 56 (Pronk) en De Beurs** (`docs/panden/vismarkt-52-56.md`, `scripts/bake/vismarkt-52-56.mjs`; zes gevelknopen, bank met eigen schilddak, ~30k driehoeken, 2,1 MB).
 
 Ook: **Vismarkt 42/44, 46, 48 en 50** (`docs/panden/vismarkt-42-50.md`, `scripts/bake/vismarkt-42-50.mjs`; vier voorgevels, ~5k driehoeken, 385 kB).
+
+Ook: **Vismarkt 34 (Van Gend & Loos), 36, 38 en 40/Haddingestraat 2** (`docs/panden/vismarkt-34-40.md`, `scripts/bake/vismarkt-34-40.mjs`; vier voorgevels op Commons-frontaalfoto's, trapgevel, spitsboogarcade, halsgevel 1723 met bordes, ~13k driehoeken, 902 kB).
 
 ## Onderdelen
 

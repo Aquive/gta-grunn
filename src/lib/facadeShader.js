@@ -116,6 +116,22 @@ export function packWindowTable(records, nCells) {
 
 const f = (v) => v.toFixed(4);
 
+/** Interieurtype → soort (0 = mix: per pand 1–5), kleurtemperatuur en nachttint; ook zonder ?ramen (facadegen). */
+export const SHOP_KIND_GLSL = /* glsl */`
+float fsShopKind(float kind, float seed) { return kind > 0.5 ? kind : 1.0 + floor(fract(seed * 7.13) * 4.999); }
+// kleurtemperatuur 0 = 2700 K … 1 = 5000 K
+float fsShopKelvin(float k, float seed) {
+  float s = fract(seed * 3.77);
+  return k < 1.5 ? 0.45 + 0.35 * s : k < 2.5 ? 0.85 + 0.15 * s : k < 3.5 ? 0.12 * s : k < 4.5 ? 0.35 + 0.35 * s
+    : k < 5.5 ? 0.9 + 0.1 * s : k < 6.5 ? 0.06 * s : k < 7.5 ? 0.45 + 0.4 * s : 0.75;
+}
+/** Nachtgloed t.o.v. de warme emissive (#ffd890): warm = 1, koel wit = blauwer. */
+vec3 fsShopTint(float kind, float seed) {
+  float k = fsShopKind(kind, seed);
+  return mix(vec3(1.0), vec3(0.78, 1.04, 1.6), fsShopKelvin(k, seed));
+}
+`;
+
 /** Gedeelde GLSL: ruis, muurmaterialen, kamer achter het glas, etalage. */
 export const FACADE_SHADER_GLSL = /* glsl */`
 float fsHash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -224,43 +240,240 @@ vec3 fsRoom(vec2 pane, vec2 halfM, vec2 sight, float id, out float lit) {
   lit = mix(lit, 1.8 * fold, side) * (1.0 + vitrage * 0.6);
   return room;
 }
-/** Etalage: lichter interieur met wandschappen vol producten, een toonbank/tafel en lampen; horeca: cafégordijntje. */
-vec3 fsShop(vec2 pane, vec2 halfM, vec2 sight, float id, float horeca, out float lit) {
+/**
+ * Etalage per soort zaak (lib/shopInterior.js INTERIOR): kind 1 kleding, 2 supermarkt/drogist, 3 boeken/cadeau,
+ * 4 schoenen/sieraden/optiek, 5 elektronica, 6 horeca, 7 bank/kantoor/kapper, 8 leeg/te huur; 0 = onbekend → per pand
+ * (seed) een van 1–5. seed (0–1, per pand) varieert wandkleur, vloer (hout/tegel/beton), lichtkleur (2700–5000 K),
+ * diepte en dichtheid. Straal vanaf het glas door een doos (vloer, plafond met spots of TL, zij- en achterwand met de
+ * wandinrichting); losse objecten (paspop, gondel, tafel, vitrine, balie) zijn silhouetten op een vaste diepte.
+ */
+${SHOP_KIND_GLSL}
+// silhouet: rechthoek x ∈ [x0, x1], h ∈ [h0, h1]
+float fsBox(vec2 p, float x0, float x1, float h0, float h1) { return step(x0, p.x) * step(p.x, x1) * step(h0, p.y) * step(p.y, h1); }
+vec3 fsShop(vec2 pane, vec2 halfM, vec2 sight, float id, float kind, float seed, out float lit) {
+  float k = fsShopKind(kind, seed);
+  float s1 = fract(seed * 5.31), s2 = fract(seed * 11.7), s3 = fract(seed * 17.9);
   vec2 ray = -sight;
-  float hw = max(halfM.x + 0.4, 2.2);
-  float floorY = -halfM.y - 0.1, ceilY = halfM.y + 0.4;
-  float back = 3.5 + 2.5 * id;
+  float hw = max(halfM.x + 0.4, 2.2 + 1.4 * s1);
+  float floorY = -halfM.y - 0.1, ceilY = halfM.y + 0.4 + 0.5 * s2;
+  float back = (k > 1.5 && k < 2.5 ? 6.0 : k > 7.5 ? 3.0 : 3.5) + 2.5 * fract(id * 0.37 + s3);
   float tx = abs(ray.x) > 1e-4 ? ((ray.x > 0.0 ? hw : -hw) - pane.x) / ray.x : 1e4;
   float ty = abs(ray.y) > 1e-4 ? ((ray.y > 0.0 ? ceilY : floorY) - pane.y) / ray.y : 1e4;
   float t = min(back, min(tx, ty));
   vec2 at = pane + ray * t;
-  vec3 wallC = mix(vec3(0.36, 0.33, 0.29), vec3(0.28, 0.29, 0.30), step(0.5, fract(id * 3.3)));
+  float hgt = at.y - floorY; // hoogte boven de vloer
+  float kel = fsShopKelvin(k, seed);
+  vec3 light = mix(vec3(1.0, 0.80, 0.58), vec3(0.92, 0.97, 1.05), kel); // lichtkleur in de zaak
+  float dense = 0.55 + 0.4 * s3; // dichtheid van de inrichting
+  // wandkleur per soort (met variatie)
+  vec3 wallC = k < 1.5 ? mix(vec3(0.62, 0.61, 0.58), vec3(0.42, 0.40, 0.37), step(0.7, s2))
+    : k < 2.5 ? vec3(0.58, 0.58, 0.56)
+    : k < 3.5 ? mix(vec3(0.20, 0.13, 0.08), vec3(0.30, 0.22, 0.14), s2)
+    : k < 4.5 ? mix(vec3(0.55, 0.52, 0.48), vec3(0.30, 0.33, 0.36), step(0.6, s2))
+    : k < 5.5 ? vec3(0.62, 0.63, 0.64)
+    : k < 6.5 ? mix(vec3(0.26, 0.16, 0.10), vec3(0.40, 0.30, 0.20), s2)
+    : k < 7.5 ? mix(vec3(0.50, 0.48, 0.44), vec3(0.36, 0.38, 0.40), s2)
+    : vec3(0.60, 0.59, 0.56);
   vec3 c = wallC;
-  if (t == ty) {
-    c = ray.y < 0.0 ? mix(vec3(0.24, 0.22, 0.20), vec3(0.16, 0.10, 0.06), step(0.55, fract(id * 9.1))) : vec3(0.42, 0.42, 0.40);
-    if (ray.y > 0.0) c += vec3(0.6, 0.55, 0.45) * (1.0 - smoothstep(0.08, 0.14, length(fract(vec2(at.x, t) * 0.8) - 0.5))); // spotjes
+  float lamp = 0.0; // lichtpunten (overdag lichter, 's nachts het nachtpatroon)
+  if (t == ty && ray.y < 0.0) {
+    // vloer: 0 hout, 1 tegel, 2 beton (per soort met variatie)
+    float fl = k < 1.5 ? (s1 < 0.5 ? 0.0 : 2.0) : k < 2.5 ? 1.0 : k < 3.5 ? 0.0 : k < 4.5 ? (s1 < 0.6 ? 1.0 : 0.0)
+      : k < 5.5 ? 2.0 : k < 6.5 ? 0.0 : k < 7.5 ? 1.0 : 2.0;
+    if (fl < 0.5) {
+      float pl = floor(at.x / 0.14);
+      c = mix(vec3(0.30, 0.20, 0.12), vec3(0.42, 0.31, 0.20), s2) * (0.85 + 0.3 * fsHash2(vec2(pl, floor(t / 1.1 + pl * 0.37))));
+    } else if (fl < 1.5) {
+      vec2 g = fract(vec2(at.x, t) / 0.6);
+      float joint = step(min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y)), 0.03);
+      c = mix(mix(vec3(0.52, 0.51, 0.48), vec3(0.30, 0.30, 0.30), step(0.65, s2)), vec3(0.22), joint * 0.6);
+    } else {
+      c = vec3(0.38, 0.37, 0.35) * (0.85 + 0.25 * fsNoise(vec2(at.x * 1.5, t * 1.5) + seed * 40.0));
+    }
+  } else if (t == ty) {
+    c = vec3(0.55, 0.55, 0.53);
+    vec2 cp = vec2(at.x, t);
+    if (k > 1.5 && k < 2.5 || k > 4.5 && k < 5.5 || k > 7.5) {
+      // TL-balken in de lengterichting (leeg: uit, losse kabels)
+      float bar = 1.0 - smoothstep(0.05, 0.08, abs(fract(at.x / 1.3) - 0.5) * 1.3);
+      lamp = k > 7.5 ? 0.0 : bar;
+      if (k > 7.5) c = mix(c, vec3(0.08), (1.0 - smoothstep(0.008, 0.02, abs(fract(at.x / 0.9 + 0.3) - 0.5) * 0.9)) * 0.8);
+    } else {
+      float sp = 1.0 / (0.9 + 0.5 * s1);
+      lamp = 1.0 - smoothstep(0.06, 0.12, length(fract(cp * sp) - 0.5) / sp);
+    }
+    c = mix(c, vec3(1.5, 1.45, 1.35), lamp);
   } else {
-    // schappen op zij- en achterwand: planken om de 0,45 m met gekleurde producten
-    float sy = at.y - floorY;
-    float onShelf = step(0.3, sy) * step(sy, 2.2);
-    float plank = 1.0 - smoothstep(0.015, 0.03, abs(fract(sy / 0.45) - 0.02) * 0.45);
     float along = t == tx ? t : at.x;
-    float slot = floor(along / 0.18);
-    vec3 prod = 0.12 + 0.36 * vec3(fsHash2(vec2(slot, floor(sy / 0.45) + id * 31.0)), fsHash2(vec2(slot + 5.0, floor(sy / 0.45))), fsHash2(vec2(slot + 9.0, id * 17.0)));
-    float fill = step(0.25, fsHash2(vec2(slot * 1.3, floor(sy / 0.45) + 2.0))) * step(fract(sy / 0.45), 0.8);
-    c = mix(c, prod, onShelf * fill * 0.85);
-    c = mix(c, vec3(0.52, 0.50, 0.47), onShelf * plank);
+    if (k < 1.5) {
+      // kleding: roede op 1,5 m met hangende kledingstukken, erboven een plank met stapels
+      float slot = floor(along / 0.09);
+      vec3 cloth = mix(vec3(0.08), vec3(0.55, 0.50, 0.46), fsHash2(vec2(slot, id + 3.0))) * mix(vec3(1.0), vec3(fsHash2(vec2(slot, 1.0)), fsHash2(vec2(slot, 2.0)), fsHash2(vec2(slot, 4.0))) * 1.4, 0.45 * s2);
+      float hang = step(0.5 + 0.35 * fsHash2(vec2(slot, 7.0)), hgt) * step(hgt, 1.5) * step(fsHash2(vec2(floor(along / 1.6), 5.0)), dense + 0.2);
+      c = mix(c, cloth, hang * step(0.12, fract(along / 0.09)));
+      c = mix(c, vec3(0.75), step(abs(hgt - 1.52), 0.015));
+      float stack = step(1.95, hgt) * step(hgt, 1.95 + 0.25 * fsHash2(vec2(floor(along / 0.35), 9.0))) * step(0.35, fract(along / 0.35));
+      c = mix(c, cloth * 1.1, stack * step(0.4, dense));
+      c = mix(c, vec3(0.7), step(abs(hgt - 1.94), 0.012));
+    } else if (k < 2.5) {
+      // supermarkt/drogist: volle hoge schappen, planken om de 0,4 m
+      float lvl = floor(hgt / 0.4);
+      float slot = floor(along / 0.11);
+      vec3 prod = 0.10 + 0.5 * vec3(fsHash2(vec2(slot, lvl + id * 31.0)), fsHash2(vec2(slot + 5.0, lvl)), fsHash2(vec2(slot + 9.0, lvl + 3.0)));
+      float onShelf = step(0.15, hgt) * step(hgt, 2.0);
+      float fill = step(0.08, fsHash2(vec2(slot * 1.3, lvl + 2.0))) * step(fract(hgt / 0.4), 0.82);
+      c = mix(c, prod, onShelf * fill);
+      c = mix(c, vec3(0.70, 0.70, 0.68), onShelf * (1.0 - step(0.05, fract(hgt / 0.4))));
+    } else if (k < 3.5) {
+      // boeken/cadeau: houten kasten, ruggen van boeken
+      float lvl = floor(hgt / 0.34);
+      float slot = floor(along / 0.035);
+      float bh = 0.20 + 0.10 * fsHash2(vec2(slot, lvl));
+      vec3 spine = mix(vec3(0.10, 0.08, 0.06), vec3(0.45, 0.38, 0.28), fsHash2(vec2(slot, lvl + 4.0))) * mix(vec3(1.0), vec3(1.3, 0.7, 0.5), step(0.8, fsHash2(vec2(slot + 2.0, lvl))));
+      float onCase = step(0.1, hgt) * step(hgt, 2.3);
+      float book = step(fract(hgt / 0.34) * 0.34, bh) * step(0.25 - 0.2 * dense, fsHash2(vec2(floor(along / 0.5), lvl + 8.0)));
+      c = mix(c, spine, onCase * book);
+      c = mix(c, wallC * 1.6, onCase * (1.0 - step(0.06, fract(hgt / 0.34))));
+    } else if (k < 4.5) {
+      // schoenen/sieraden/optiek: twee wandplanken met losse objecten, veel lege wand, spotjes op de wand
+      float slot = floor(along / 0.32);
+      float lvl = hgt < 1.35 ? 0.0 : 1.0;
+      float py = hgt - (lvl < 0.5 ? 1.05 : 1.55);
+      float obj = step(0.0, py) * step(py, 0.12 + 0.06 * fsHash2(vec2(slot, lvl))) * step(abs(fract(along / 0.32) - 0.5), 0.2)
+        * step(fsHash2(vec2(slot, lvl + 6.0)), 0.35 + 0.4 * dense) * step(0.9, hgt) * step(hgt, 1.85);
+      c *= 1.0 + 0.45 * exp(-pow((fract(along / 1.2) - 0.5) * 3.0, 2.0) - pow((hgt - 1.9) * 1.6, 2.0)); // lichtvlek per spot
+      c = mix(c, vec3(0.85, 0.85, 0.83), step(abs(py + 0.01), 0.012) * step(0.9, hgt) * step(hgt, 1.85));
+      c = mix(c, mix(vec3(0.05), vec3(0.7, 0.55, 0.3), fsHash2(vec2(slot, lvl + 2.0))), obj);
+    } else if (k < 5.5) {
+      // elektronica: grote schermen en wandpanelen met telefoons
+      float slot = floor(along / 1.4), u = fract(along / 1.4);
+      float scr = step(0.08, u) * step(u, 0.72) * step(1.15, hgt) * step(hgt, 1.75);
+      vec3 img = mix(vec3(0.05, 0.12, 0.25), vec3(0.6, 0.75, 0.9), smoothstep(1.15, 1.75, hgt)) * (0.7 + 0.6 * fsHash2(vec2(slot, 3.0)));
+      c = mix(c, vec3(0.03), step(0.06, u) * step(u, 0.74) * step(1.13, hgt) * step(hgt, 1.77));
+      c = mix(c, img, scr);
+      lamp = scr * 0.8;
+      float ph = step(0.8, u) * step(1.0, hgt) * step(hgt, 1.6) * step(0.35, fract(along / 0.12)) * step(0.3, fract(hgt / 0.2));
+      c = mix(c, vec3(0.04), ph);
+    } else if (k < 6.5) {
+      // horeca: lambrisering, lijsten, achter de bar flessen
+      c = mix(c, c * 0.55, step(hgt, 1.0));
+      float fr = fsBox(vec2(fract(along / 1.7), hgt), 0.3, 0.7, 1.35, 1.85);
+      c = mix(c, mix(vec3(0.05, 0.04, 0.03), vec3(0.35, 0.28, 0.16), s1), fr * step(0.5, fsHash2(vec2(floor(along / 1.7), 2.0))));
+      if (t >= back) {
+        float bl = floor(hgt / 0.35), bs = floor(at.x / 0.09);
+        float bottle = step(1.2, hgt) * step(hgt, 2.15) * step(fract(hgt / 0.35) * 0.35, 0.26 * fsHash2(vec2(bs, bl)) + 0.06) * step(0.3, fract(at.x / 0.09));
+        c = mix(c, mix(vec3(0.15, 0.32, 0.12), vec3(0.6, 0.38, 0.12), fsHash2(vec2(bs, bl + 2.0))) * 1.4, bottle);
+        lamp = bottle * 0.5;
+      }
+    } else if (k < 7.5) {
+      // bank/kantoor/kapper: spiegels (licht, koel) en posters
+      float u = fract(along / 1.3);
+      float mir = step(0.2, u) * step(u, 0.75) * step(0.9, hgt) * step(hgt, 1.85);
+      c = mix(c, vec3(0.55, 0.62, 0.68) * (0.8 + 0.4 * smoothstep(0.9, 1.85, hgt)), mir * step(t, tx + 0.001));
+      c = mix(c, mix(vec3(0.6, 0.2, 0.15), vec3(0.15, 0.3, 0.55), s1), fsBox(vec2(at.x, hgt), -0.4, 0.4, 1.3, 1.9) * step(back, t));
+    } else {
+      // leeg: kale wand met vlekken waar de inrichting heeft gestaan
+      c *= 0.88 + 0.12 * fsNoise(vec2(along * 2.0, hgt * 2.0) + id * 7.0);
+      c = mix(c, c * 1.12, fsBox(vec2(fract(along / 2.2), hgt), 0.1, 0.8, 0.3, 2.0));
+    }
     if (t == tx) c *= 0.85;
   }
-  // toonbank/tafel middenin (silhouet op ~1,5 m diepte)
-  float tt = (1.5 + id) ;
-  vec2 ta = pane + ray * tt;
-  float table = step(tt, t) * step(abs(ta.x - (id - 0.5) * hw * 0.8), 0.7) * step(ta.y, floorY + 0.95) * step(floorY + 0.75, ta.y + 0.2);
-  c = mix(c, vec3(0.16, 0.12, 0.09), table * 0.9);
-  c *= (0.75 + 0.25 * exp(-t * 0.25)) * 0.62; // overdag: binnen is het veel donkerder dan buiten
-  lit = 0.6 + fsLum(c) * 5.0;
-  if (horeca > 0.5) { // cafégordijn op de onderste helft
-    float cg = 1.0 - smoothstep(-0.05, 0.0, pane.y + ray.y * 0.05 - (-halfM.y + halfM.y * 0.9));
+  // losse objecten in de ruimte (ver → dichtbij), silhouet op een vaste diepte d
+  if (k < 1.5) {
+    float d = 2.2 + s1;
+    vec2 p = pane + ray * d; float h = p.y - floorY;
+    float slot = floor(p.x / 0.08);
+    float rack = step(d, t) * step(abs(p.x - (s2 - 0.5) * hw * 0.6), 0.7) * step(0.45 + 0.3 * fsHash2(vec2(slot, 3.0)), h) * step(h, 1.38) * step(0.1, fract(p.x / 0.08));
+    c = mix(c, mix(vec3(0.06), vec3(0.6, 0.55, 0.5), fsHash2(vec2(slot, 8.0))) * light, rack);
+    // paspop vlak achter het glas
+    float d2 = 0.7 + 0.2 * s3;
+    vec2 q = pane + ray * d2; float qh = q.y - floorY;
+    float mx = (fract(id * 3.3 + s1) - 0.5) * halfM.x * 1.2;
+    float dx = abs(q.x - mx);
+    float body = step(d2, t) * step(0.05, qh) * step(qh, 1.5) * step(dx, mix(0.07, 0.19, smoothstep(0.85, 1.05, qh)) * (1.0 - 0.25 * smoothstep(1.3, 1.5, qh)));
+    float head = step(d2, t) * step(length(vec2(dx, qh - 1.62)), 0.11);
+    vec3 outfit = mix(vec3(0.08), vec3(0.7, 0.62, 0.55), fsHash2(vec2(id, 4.0))) * mix(vec3(1.0), vec3(0.6, 0.75, 1.2), step(0.6, s2));
+    c = mix(c, mix(vec3(0.75, 0.73, 0.70), outfit, step(0.75, qh) * step(qh, 1.48)), max(body, head));
+  } else if (k < 2.5) {
+    // gondels: halfhoge schappen vol producten met een looppad ertussen
+    float d = 1.6 + 0.6 * s1;
+    vec2 p = pane + ray * d; float h = p.y - floorY;
+    float aisle = step(0.75, abs(fract(p.x / 3.0 + s2) - 0.5) * 3.0);
+    float slot = floor(p.x / 0.11), lvl = floor(h / 0.38);
+    vec3 prod = 0.12 + 0.5 * vec3(fsHash2(vec2(slot, lvl + 1.0)), fsHash2(vec2(slot + 3.0, lvl)), fsHash2(vec2(slot + 7.0, lvl + 5.0)));
+    float g = step(d, t) * aisle * step(0.1, h) * step(h, 1.55);
+    c = mix(c, mix(prod, vec3(0.72), 1.0 - step(0.06, fract(h / 0.38))), g);
+  } else if (k < 3.5) {
+    // tafel met stapels boeken
+    float d = 1.3 + 0.5 * s1;
+    vec2 p = pane + ray * d; float h = p.y - floorY;
+    float cx = (s2 - 0.5) * hw * 0.6;
+    float table = step(d, t) * step(abs(p.x - cx), 0.75) * step(0.70, h) * step(h, 0.78);
+    float legs = step(d, t) * step(abs(abs(p.x - cx) - 0.68), 0.04) * step(h, 0.72);
+    float st = floor((p.x - cx) / 0.28);
+    float stack = step(d, t) * step(abs(p.x - cx), 0.7) * step(0.78, h) * step(h, 0.80 + 0.22 * fsHash2(vec2(st, 3.0))) * step(0.15, fract((p.x - cx) / 0.28));
+    c = mix(c, vec3(0.22, 0.15, 0.09), max(table, legs));
+    c = mix(c, mix(vec3(0.15, 0.12, 0.10), vec3(0.65, 0.55, 0.40), fsHash2(vec2(st, floor(h / 0.03)))) * mix(vec3(1.0), vec3(1.3, 0.6, 0.45), step(0.75, fsHash2(vec2(st, 9.0)))), stack);
+  } else if (k < 4.5) {
+    // lage vitrines: kast met glazen bovenkant en losse objecten
+    float d = 1.2 + 0.5 * s1;
+    vec2 p = pane + ray * d; float h = p.y - floorY;
+    float cx = (s2 - 0.5) * hw * 0.5;
+    float inX = step(abs(p.x - cx), 0.6) * step(d, t);
+    c = mix(c, mix(vec3(0.75, 0.74, 0.71), vec3(0.12), step(0.6, s3)), inX * step(h, 0.75));
+    c = mix(c, c * 0.8 + vec3(0.12, 0.13, 0.14), inX * step(0.75, h) * step(h, 1.0));
+    c = mix(c, vec3(0.9, 0.82, 0.55), inX * step(0.78, h) * step(h, 0.84) * step(0.6, fract((p.x - cx) / 0.2)));
+    lamp = max(lamp, inX * step(0.75, h) * step(h, 1.0) * 0.4);
+  } else if (k < 5.5) {
+    // lichte tafels met schermpjes
+    float d = 1.4 + 0.4 * s1;
+    vec2 p = pane + ray * d; float h = p.y - floorY;
+    float cx = (s2 - 0.5) * hw * 0.5;
+    float inX = step(abs(p.x - cx), 0.8) * step(d, t);
+    c = mix(c, vec3(0.85, 0.85, 0.84), inX * step(h, 0.9));
+    float dev = inX * step(0.9, h) * step(h, 1.04) * step(0.45, fract((p.x - cx) / 0.3));
+    c = mix(c, vec3(0.03), dev);
+    c = mix(c, vec3(0.3, 0.5, 0.75), dev * step(0.92, h) * step(h, 1.02) * step(0.5, fract((p.x - cx) / 0.3)));
+    lamp = max(lamp, dev * 0.6);
+  } else if (k < 6.5) {
+    // bar achterin, tafeltjes met stoelen voorin
+    float db = max(back - 0.9, 1.5);
+    vec2 b = pane + ray * db; float bh = b.y - floorY;
+    c = mix(c, vec3(0.16, 0.10, 0.06), step(db, t) * step(abs(b.x), hw * 0.7) * step(bh, 1.1));
+    for (int i = 0; i < 2; i++) {
+      float d = i == 0 ? 2.3 + 0.4 * s1 : 1.0 + 0.3 * s2;
+      vec2 p = pane + ray * d; float h = p.y - floorY;
+      float cx = (fract(id * 2.1 + float(i) * 0.43 + s3) - 0.5) * hw;
+      float dx = p.x - cx;
+      float tab = step(abs(dx), 0.38) * step(0.72, h) * step(h, 0.77) + step(abs(dx), 0.04) * step(h, 0.74);
+      float chair = step(abs(abs(dx) - 0.55), 0.18) * step(0.42, h) * step(h, 0.47) + step(abs(abs(dx) - 0.70), 0.025) * step(h, 0.95);
+      c = mix(c, vec3(0.09, 0.06, 0.04), step(d, t) * clamp(tab + chair, 0.0, 1.0));
+    }
+  } else if (k < 7.5) {
+    // balie dwars door de ruimte, stoel(en) ervoor
+    float d = 2.2 + 0.6 * s1;
+    vec2 p = pane + ray * d; float h = p.y - floorY;
+    float cx = (s2 - 0.5) * hw * 0.4;
+    c = mix(c, mix(vec3(0.72, 0.70, 0.66), vec3(0.18, 0.16, 0.15), step(0.5, s3)), step(d, t) * step(abs(p.x - cx), 1.0) * step(h, 1.05));
+    vec2 q = pane + ray * 1.1; float qh = q.y - floorY;
+    float dx = abs(q.x - cx - 0.6);
+    float ch = step(1.1, t) * (step(dx, 0.25) * step(0.42, qh) * step(qh, 0.55) + step(abs(dx - 0.22), 0.04) * step(qh, 1.05) + step(dx, 0.05) * step(qh, 0.45));
+    c = mix(c, vec3(0.06), clamp(ch, 0.0, 1.0));
+  }
+  float bright = k > 1.5 && k < 2.5 || k > 4.5 && k < 5.5 ? 0.78 : k > 2.5 && k < 3.5 || k > 5.5 && k < 6.5 ? 0.5 : k > 7.5 ? 0.5 : 0.66;
+  c *= (0.75 + 0.25 * exp(-t * 0.25)) * bright * mix(vec3(1.0), light, 0.35);
+  lit = (0.6 + fsLum(c) * 5.0 + lamp * 1.5) * (k > 7.5 ? 0.15 : 1.0);
+  if (k > 7.5) {
+    // "te huur": papier op het glas (alleen op sommige ruiten), met rode letters
+    vec2 pp = pane - vec2((fract(id * 5.1) - 0.5) * halfM.x * 0.8, halfM.y * 0.15);
+    float paper = step(abs(pp.x), 0.21) * step(abs(pp.y), 0.15) * step(0.35, fract(id * 9.7 + s1));
+    float letters = step(abs(pp.y - 0.04), 0.035) * step(abs(pp.x), 0.17) * step(0.3, fract(pp.x / 0.045))
+      + step(abs(pp.y + 0.06), 0.015) * step(abs(pp.x), 0.15);
+    c = mix(c, mix(vec3(0.85, 0.84, 0.80), vec3(0.55, 0.05, 0.04), clamp(letters, 0.0, 1.0)), paper);
+    lit = mix(lit, 0.3, paper);
+  }
+  if (k > 5.5 && k < 6.5) { // cafégordijn op de onderste helft
+    float cg = (1.0 - smoothstep(-0.05, 0.0, pane.y + ray.y * 0.05 - (-halfM.y + halfM.y * 0.9))) * step(0.3, s1);
     c = mix(c, vec3(0.70, 0.64, 0.52) * (0.85 + 0.15 * cos(pane.x * 70.0)), cg * 0.85);
     lit = mix(lit, 1.6, cg);
   }

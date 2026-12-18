@@ -7,6 +7,7 @@ import { pointInPolygon, distToSegment, bboxOf } from './lib/polygon.js';
 import { wallPieces, dedupeWallPieces, bankKinds, alongEdge, stairSpot, TALUD_W, hash01 } from './lib/quays.js';
 import { createLiftField, deckDistance } from './lib/ramps.js';
 import { railViaductsFor } from './lib/railViaducts.js';
+import { parkTerrainFor } from './lib/plantsoen.js';
 import { bridgeSupports } from './lib/abutments.js';
 import { createWaterLevel } from './lib/waterLevel.js';
 import { createSurfaceIndex } from './lib/surface.js';
@@ -235,7 +236,7 @@ export function buildCanals(city, { movable = true } = {}) {
   const wall = [], coping = [], rails = [], misc = [], cut = [];
   // zelfde velden als lib/surface.js (initSurface), hier uit de city zelf: buildCanals is ook los testbaar
   // met de wegen: onderdoorgangen uitgesneden; liftLow = de oever onder een dek ligt op maaiveld, zoals het pad ernaast
-  const field = createLiftField(bridges, { roads: city.roads, viaducts: railViaductsFor(city) }), lift = field.liftLow;
+  const field = createLiftField(bridges, { roads: city.roads, viaducts: railViaductsFor(city), terrain: parkTerrainFor(city) }), lift = field.liftLow;
   const level = createWaterLevel(city.quayDrop);
   const top = (x, z) => GROUND + lift(x, z);
   const foot = (x, z) => level(x, z) - WALL_FOOT;
@@ -309,7 +310,7 @@ export function buildCanals(city, { movable = true } = {}) {
       // hek langs een promenade: voet- of fietspad direct aan de kade (anders, zoals meestal in Groningen, geen hek)
       // hoge muur (langs een oprit tot ~8 m): altijd een valhek, ook zonder promenade
       const tallWall = top(mx + p.nx * 0.18, mz + p.nz * 0.18) + ch - level(mx, mz) > TALL_WALL;
-      if (tallWall || ((l1 === PED || l1 === SIDEWALK || l1 === CYCLE || l1 === PLAZA) && l2 !== ROAD)) {
+      if (!w.park && (tallWall || ((l1 === PED || l1 === SIDEWALK || l1 === CYCLE || l1 === PLAZA) && l2 !== ROAD))) { // parkwater (Noorderplantsoen): lage rand, geen hek
         stats.railing++;
         const rx = mx + p.nx * 0.18, rz = mz + p.nz * 0.18, y0 = top(rx, rz) + ch;
         const [px, pz] = [p.a[0] + p.nx * 0.18, p.a[1] + p.nz * 0.18];
@@ -319,7 +320,7 @@ export function buildCanals(city, { movable = true } = {}) {
     }
     // bolders op de deksloof en ringen in de muur, trappen naar het water (alleen muurstroken, niet bij bruggen)
     edges.forEach((e, i) => {
-      if (kinds[i] !== 'wall') return;
+      if (kinds[i] !== 'wall' || w.park) return; // parkvijver: geen bolders, ringen of trappen
       const n = [e.nx, e.nz], rot = Math.atan2(e.b[1] - e.a[1], e.b[0] - e.a[0]);
       const probeWet = (x, z) => wetIndex.inWater(x, z);
       for (const q of alongEdge(e, 16, 3)) {
