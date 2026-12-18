@@ -11,6 +11,8 @@ export const DYNRES_DEFAULTS = {
   calmMs: 4000,        // zo lang rustig voor een klim
   maxCalmMs: 32000,    // bovengrens van de terugval-wachttijd
   ignoreMs: 250,       // frames langer dan dit (verborgen tab, laden) tellen niet mee
+  warmupMs: 10000,     // eerste 10 s na start niet omlaag: laden/shadercompilatie is geen echte belasting (anders wazig begin)
+  fastUpBelow: 0.75,   // onder deze schaal sneller terug omhoog (stap ×2, halve wachttijd)
 };
 
 const quantile = (sorted, q) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))];
@@ -20,6 +22,7 @@ export function createDynRes(opts = {}) {
   const o = { ...DYNRES_DEFAULTS, ...opts };
   let scale = snap(Math.min(o.maxScale, Math.max(o.minScale, opts.initial ?? o.maxScale)));
   let frames = []; // { t, ms }
+  let startT = null;
   let lastChange = -Infinity, calmSince = null, calmNeeded = o.calmMs, lastDir = 0, lastRefresh = o.targetMs;
   return {
     get scale() { return scale; },
@@ -28,6 +31,8 @@ export function createDynRes(opts = {}) {
     get refreshMs() { return lastRefresh; },
     /** Geef elk frame de tijd `now` en de frametijd `ms`. Geeft de nieuwe schaal bij een wijziging, anders null. */
     push(now, ms) {
+      if (startT == null) startT = now;
+      if (now - startT < o.warmupMs) { frames = []; calmSince = null; return null; }
       if (ms > o.ignoreMs) { frames = []; calmSince = null; lastChange = Math.max(lastChange, now); return null; }
       frames.push({ t: now, ms });
       while (frames.length && frames[0].t < now - o.windowMs) frames.shift();
@@ -47,8 +52,10 @@ export function createDynRes(opts = {}) {
         return null;
       }
       if (calmSince == null) calmSince = now;
-      if (scale < o.maxScale && now - calmSince >= calmNeeded && now - lastChange >= calmNeeded) {
-        return this._set(now, snap(Math.min(o.maxScale, scale + o.stepUp)), 1);
+      const fast = scale < o.fastUpBelow;
+      const wait = fast ? calmNeeded / 2 : calmNeeded;
+      if (scale < o.maxScale && now - calmSince >= wait && now - lastChange >= wait) {
+        return this._set(now, snap(Math.min(o.maxScale, scale + (fast ? o.stepUp * 2 : o.stepUp))), 1);
       }
       return null;
     },

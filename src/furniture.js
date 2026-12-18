@@ -5,6 +5,8 @@ import { flatPolygon, extrudeRing } from './geometry.js';
 import { plateSites } from './lib/streetPlates.js';
 import { createPlacer } from './lib/placement.js';
 import { createFallGroup, createVertexTilt } from './lib/breakable.js';
+import { createInstanceFall } from './instanceFall.js';
+import { MASS } from './lib/softHit.js';
 import { createSiteIndex } from './lib/abriGround.js';
 import { clearOfRoadway } from './lib/roadsideSite.js';
 import { trafficSignalState } from './lib/trafficSignals.js';
@@ -197,12 +199,15 @@ export function buildFurniture(city) {
       if (!list.length) continue;
       const mesh = instanced(BENCH_GEOMETRIES[name](), mat, list.length);
       mesh.name = `bank-${name}`;
+      const polys = [];
       list.forEach((b, i) => {
         // lokale +z = zitrichting; lib/benchFacing.js: naar water/looppad, rug naar gevel of rijbaan
         const th = facingOf(b);
         mesh.setMatrixAt(i, M.compose(V.set(b.x, baseY(b.x, b.z), b.z), Q.setFromAxisAngle(Y, th), ONE));
-        collisionPolygons.push(square(b.x, b.z, 0.9, 0.3, th));
+        polys.push(square(b.x, b.z, 0.9, 0.3, th));
       });
+      collisionPolygons.push(...polys);
+      falls.push(createInstanceFall({ parts: list.map((_, i) => [[mesh, i]]), polys, mass: name === 'concrete' ? MASS.plantenbak : MASS.bank, maxAngle: name === 'concrete' ? 0.25 : 1 })); // omrijdbaar: kantelt om
       group.add(mesh);
     }
   }
@@ -215,7 +220,7 @@ export function buildFurniture(city) {
     const place = (i, angle = 0, dir = null) => { const b = bins[i]; mesh.setMatrixAt(i, tiltAt(i, angle, dir, b.x, baseY(b.x, b.z), b.z, rots[i])); };
     const polys = bins.map((b) => square(b.x, b.z, 0.25));
     bins.forEach((_, i) => { place(i); collisionPolygons.push(polys[i]); });
-    falls.push(createFallGroup(bins.length, { place, touch: () => { mesh.instanceMatrix.needsUpdate = true; }, polys }));
+    falls.push(createFallGroup(bins.length, { place, touch: () => { mesh.instanceMatrix.needsUpdate = true; }, polys, mass: MASS.prullenbak }));
     group.add(mesh);
   }
 
@@ -237,8 +242,10 @@ export function buildFurniture(city) {
       const m = M.compose(V.set(s.x, baseY(s.x, s.z), s.z), Q.setFromAxisAngle(Y, s.fx !== undefined ? Math.atan2(s.fx, s.fz) : (s.rot ?? 0)), ONE);
       poles.setMatrixAt(i, m);
       red.setMatrixAt(i, m); amber.setMatrixAt(i, m); green.setMatrixAt(i, m);
-      collisionPolygons.push(square(s.x, s.z, 0.2));
     });
+    const sigPolys = signals.map((s) => square(s.x, s.z, 0.2));
+    collisionPolygons.push(...sigPolys);
+    falls.push(createInstanceFall({ parts: signals.map((_, i) => [[poles, i], [red, i], [amber, i], [green, i]]), polys: sigPolys, mass: MASS.verkeerslicht })); // omrijdbaar (gebruiker dec 2026)
     const color = new THREE.Color();
     updateSignals = (timeSeconds) => {
       signals.forEach((_, i) => {
@@ -290,7 +297,7 @@ export function buildFurniture(city) {
       if (angle) { Q2.setFromAxisAngle(V.set(dir.z, 0, -dir.x), angle); poles.setMatrixAt(i, M.compose(V2.set(s.x, baseY(s.x, s.z), s.z), Q2, ONE)); tilt.apply(i, angle, dir); }
       else { poles.setMatrixAt(i, M.makeTranslation(s.x, baseY(s.x, s.z), s.z)); tilt.restore(i); }
     };
-    falls.push(createFallGroup(signs.length, { place, touch: () => { poles.instanceMatrix.needsUpdate = true; mesh.geometry.attributes.position.needsUpdate = true; }, polys: signPolys }));
+    falls.push(createFallGroup(signs.length, { place, touch: () => { poles.instanceMatrix.needsUpdate = true; mesh.geometry.attributes.position.needsUpdate = true; }, polys: signPolys, mass: MASS.bord }));
     group.add(poles, mesh);
   }
 
@@ -356,7 +363,7 @@ export function buildFurniture(city) {
         if (angle) { Q2.setFromAxisAngle(V.set(dir.z, 0, -dir.x), angle); poles.setMatrixAt(i, M.compose(V2.fromArray(base[i]), Q2, ONE)); tilt.apply(i, angle, dir); }
         else { poles.setMatrixAt(i, M.makeTranslation(...base[i])); tilt.restore(i); }
       };
-      falls.push(createFallGroup(polePlates.length, { place, touch: () => { poles.instanceMatrix.needsUpdate = true; mesh.geometry.attributes.position.needsUpdate = true; }, polys }));
+      falls.push(createFallGroup(polePlates.length, { place, touch: () => { poles.instanceMatrix.needsUpdate = true; mesh.geometry.attributes.position.needsUpdate = true; }, polys, mass: MASS.paal }));
       group.add(poles);
     }
   }
@@ -368,6 +375,8 @@ export function buildFurniture(city) {
     /** Vallende bakken/palen per frame (dt in s) en terugzetten bij respawn. */
     step: (dt) => { for (const f of falls) f.step(dt); },
     reset: () => { for (const f of falls) f.reset(); },
+    /** Omgereden objecten ver van (x,z) en lang genoeg liggend weer rechtop (lib/breakable.js tidy). */
+    tidy: (x, z) => { for (const f of falls) f.tidy?.(x, z); },
     plateNames: names,
     plates, // {name, x, z, rot, pole} voor de bekijkmodus
     counts: { bench: benches.length, bin: bins.length, signal: signals.length, sign: signs.length, flowerbed: beds.length, plates: plates.length, platePoles: plates.filter((s) => s.pole).length },

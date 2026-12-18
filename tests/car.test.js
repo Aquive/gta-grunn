@@ -93,3 +93,59 @@ describe('auto-soorten', () => {
     expect(c[0][1]).toBeCloseTo(-6);
   });
 });
+
+describe('sturen bij snelheid', () => {
+  // rijdt `seconds` met vaste snelheid v (m/s)
+  const drive = (car, v, input, seconds, T = BASE_TUNING) => {
+    for (let i = 0; i < Math.round(seconds * 60); i++) { car.speed = v; stepCar(car, input, 1 / 60, T); }
+    return car;
+  };
+  const start = () => createCar({ x: 0, z: 0, heading: 0 });
+  // zijwaartse versnelling (m/s²) = v² · tan(stuurhoek) / wielbasis
+  const latAcc = (car, T = BASE_TUNING) => car.speed ** 2 * Math.tan(Math.abs(car.steer)) / T.wheelbase;
+  const { maxLat, holdLat, handbrakeLat, maxSteer } = BASE_TUNING;
+
+  it('langzaam rijden geeft de volle stuuruitslag', () => {
+    expect(drive(start(), 4, { steer: 1 }, 3).steer).toBeCloseTo(maxSteer, 2);
+  });
+  it('tikken blijft onder maxLat, ook tien keer achter elkaar', () => {
+    const car = start();
+    for (let i = 0; i < 10; i++) {
+      expect(latAcc(drive(car, 20, { steer: 1 }, 0.13))).toBeLessThan(maxLat);
+      drive(car, 20, { steer: 0 }, 0.13);
+    }
+  });
+  it('een tik krijgt niets van de extra hoek voor inhouden', () => {
+    const tap = (T) => drive(start(), 20, { steer: 1 }, 0.13, T).heading;
+    expect(tap(BASE_TUNING)).toBe(tap({ ...BASE_TUNING, holdLat: 1 }));
+  });
+  it('inhouden loopt op tot holdLat × maxLat, bij elke hogere snelheid', () => {
+    for (const v of [15, 20, 28]) expect(latAcc(drive(start(), v, { steer: 1 }, 3))).toBeCloseTo(maxLat * holdLat, 1);
+  });
+  it('loslaten of omslaan begint de opbouw opnieuw', () => {
+    const car = drive(start(), 20, { steer: 1 }, 1);
+    expect(drive(car, 20, { steer: -1 }, 1 / 60).steerHold).toBeCloseTo(-1 / 60);
+    expect(drive(car, 20, { steer: 0 }, 1 / 60).steerHold).toBe(0);
+  });
+  it('halve stick krijgt minder dan de helft van vol sturen', () => {
+    const lat = (steer) => latAcc(drive(start(), 20, { steer }, 3));
+    expect(lat(0.5)).toBeLessThan(lat(1) * 0.45);
+  });
+  it('handrem stuurt scherper in', () => {
+    expect(latAcc(drive(start(), 28, { steer: 1, handbrake: true }, 3))).toBeCloseTo(maxLat * holdLat * handbrakeLat, 1);
+  });
+  it('insturen gaat vlotter naarmate je harder rijdt', () => {
+    // 3 en 7 m/s hebben dezelfde eindhoek (maxSteer), dus het verschil is puur tempo
+    const after = (v) => drive(start(), v, { steer: 1 }, 0.2).steer;
+    expect(after(7)).toBeGreaterThan(after(3) * 1.1);
+  });
+  it('loslaten zet het stuur binnen 0,15 s vrijwel recht', () => {
+    const car = drive(start(), 14, { steer: 1 }, 2), before = car.steer;
+    expect(drive(car, 14, { steer: 0 }, 0.15).steer).toBeLessThan(before / 4);
+  });
+  it('meer grip stuurt evenredig scherper (sportwagen tegenover mpv)', () => {
+    const lat = (T) => latAcc(drive(start(), 20, { steer: 1 }, 3, T), T);
+    const sport = tuningFor('sport'), mpv = tuningFor('mpv');
+    expect(lat(sport) / lat(mpv)).toBeCloseTo(sport.grip / mpv.grip, 1);
+  });
+});
