@@ -144,6 +144,7 @@ import { carriagewayTest } from './lib/carriageway.js';
 import { createUnstuck } from './unstuck.js';
 import { createBikeRide, ridingEnabled } from './rideBike.js';
 import { createGlijden } from './glijden.js'; // paragliden + longboard zoals in leuven.site (MIT)
+import { createBewegen } from './bewegen.js'; // springen + tokkelbaan (leuven.site, MIT; ?bewegen=0 = uit)
 import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, buildUnderpassDecks, liftStatic, liftBuildings } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
@@ -772,6 +773,8 @@ async function main() {
   // paragliden (E op een startplek) en longboard (F), src/glijden.js; ?x=252&z=53&fy=44 = Forumdak
   const glijden = createGlijden({ scene, city, floor: (x, z) => surfaceY(x, z), base: baseY, footValid: unstuck.footValid, classAt: (x, z) => siteIdx.classAt(x, z), flash: (m, ms) => ui.flash(m, ms), lamps: () => nightOf(scene.userData.dayMode) });
   if (q.get('debug') === '1') window.__glijden = glijden;
+  const bewegen = createBewegen({ scene, floor: (x, z) => surfaceY(x, z), flash: (m, ms) => ui.flash(m, ms), enabled: q.get('bewegen') !== '0' }); // Spatie = springen; E bij de toren = tokkelbaan
+  if (q.get('debug') === '1') window.__bewegen = bewegen;
   const SCORE_KEY = 'gta-grun-score';
   let score = 0;
   try { score = Number(localStorage.getItem(SCORE_KEY)) || 0; } catch { /* geen storage */ }
@@ -833,7 +836,7 @@ async function main() {
   const ov = createOv({ scene, camera, traffic, gtfs: await gtfsP, trains, city, audio, onFoot, flash: (m, ms) => ui.flash(m, ms), open: (x, z) => !pointBlocked(grid, x, z, 0.3) }); // openbaar vervoer (src/ov.js): bus als passagier, perronreizigers
   const trainRate = parseClock(searchWithDate).hoursPerSecond * 60 || 1;
   if (q.get('debug') === '1') window.__ov = ov;
-  interact.setExtra(() => (onFoot.active && !onFoot.busy && !torenFx?.busy ? ((!walk.empty ? walk.action(onFoot.actor.x, onFoot.actor.z, footY)?.label : null) ?? glijden.hint(onFoot.actor, footY) ?? ov.hint(onFoot.actor) ?? boten.prompt(onFoot.actor)) : null)); // lift/klim, anders paragliden, anders de bus, anders de steiger
+  interact.setExtra(() => (onFoot.active && !onFoot.busy && !torenFx?.busy ? ((!walk.empty ? walk.action(onFoot.actor.x, onFoot.actor.z, footY)?.label : null) ?? bewegen.zip?.hint(onFoot.actor) ?? glijden.hint(onFoot.actor, footY) ?? ov.hint(onFoot.actor) ?? boten.prompt(onFoot.actor)) : null)); // lift/klim, anders paragliden, anders de bus, anders de steiger
   /** Te voet naar (x, z) op hoogte y (lift, Forum-spawn). */
   const placeWalker = (to) => {
     const w = onFoot.actor;
@@ -925,7 +928,7 @@ async function main() {
     if (game.paused) acc = 0;
     respawnCar = () => {
       props.lamps?.reset(); props.reset(); bordenNdw.reset(); furniture.reset(); haltePaalen?.reset(); softSets.reset();
-      onFoot.respawn(); glijden.reset();
+      onFoot.respawn(); glijden.reset(); bewegen.reset();
       Object.assign(car, createCar(spawn));
       prev = { x: car.x, z: car.z, heading: car.heading };
       chase.snap(); walkChase.snap();
@@ -950,8 +953,9 @@ async function main() {
         else if (lift) { placeWalker(lift.to); ui.flash(lift.flash ?? (lift.up ? 'Dakterras van het Forum, 45 m' : 'Begane grond'), 1500); }
         const boatAct = !lift && onFoot.active && !onFoot.busy && !interact.viewing && !glijden.active && boten.interact(onFoot.actor, (m) => ui.flash(m, 1400)); // boot nemen / aanleggen (E bij een steiger)
         const launched = !lift && !boatAct && !boten.driving && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && glijden.tryLaunch(onFoot.actor, footY); // startplek: paragliden
-        const rode = !lift && !boatAct && !launched && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !boten.driving && ov.tryUse(onFoot.actor); // bus: instappen / uitstappen bij een halte
-        const viewed = lift || boatAct || launched || rode || glijden.flying ? true : interact.handleE();
+        const zipped = !lift && !boatAct && !launched && !boten.driving && !glijden.active && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !!bewegen.zip?.tryMount(onFoot.actor, footY); // tokkelbaan (Noorderplantsoen)
+        const rode = !zipped && !lift && !boatAct && !launched && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !boten.driving && ov.tryUse(onFoot.actor); // bus: instappen / uitstappen bij een halte
+        const viewed = lift || boatAct || launched || zipped || rode || bewegen.zipping || glijden.flying ? true : interact.handleE();
         const result = viewed ? null : vehicles.interact();
         if (result) ui.flash(result.message, 1200);
         if (result?.changed) {
@@ -966,7 +970,7 @@ async function main() {
       const msg = glijden.pressBoard(onFoot.actor, footY); // F: longboard (op het Forumdak: ringenparcours)
       if (msg) { ui.flash(msg, 2200); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; acc = 0; }
     }
-    if (!onFoot.active && glijden.active) glijden.reset(); // ingestapt
+    if (!onFoot.active && (glijden.active || bewegen.zipping)) { glijden.reset(); bewegen.reset(); } // ingestapt
     if (!inspect) {
       if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; ui.flash(t('greeting'), 2000); }
       if (input.consumeSkip() && started) startMission(now);
@@ -991,7 +995,9 @@ async function main() {
       else if (onFoot.active && boten.driving) {
         boten.step(inp, FIXED_DT, actor); // aan boord: het bootje bepaalt de plek van de speler
       } else if (onFoot.active) {
-        hit = ride?.active ? ride.step(inp, FIXED_DT, traffic.nearbyRects(actor))
+        hit = bewegen.zipping && !onFoot.busy
+          ? bewegen.zip.step(FIXED_DT, onFoot.walker)
+          : ride?.active ? ride.step(inp, FIXED_DT, traffic.nearbyRects(actor))
           : glijden.active && !onFoot.busy
           ? glijden.step(inp, FIXED_DT, onFoot.walker, () => resolveCollisions(onFoot.walker, grid, traffic.nearbyRects(actor), police.nearbyRects(actor)))
           : onFoot.step(inp, FIXED_DT, traffic.nearbyRects(actor), police.nearbyRects(actor));
@@ -1034,7 +1040,7 @@ async function main() {
     if (bewaren && !inspect) safe('bewaren', () => bewaren.update({ now, onFoot: onFoot.active && !freecam.active, flying: glijden.flying, paused: game.paused || menu.isOpen || bigmap.isOpen || verken.isOpen, yaw: onFoot.actor.heading + dragOrbit.yaw }));
     if (!game.paused && !inspect) {
       const ua = onFoot.actor;
-      safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z, ok: glijden.flying || (onFoot.active && walk.ok(ua.x, ua.z, footY)) }));
+      safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z, ok: glijden.flying || bewegen.zipping || (onFoot.active && walk.ok(ua.x, ua.z, footY)) }));
     }
     safe('boten', () => boten.update(game.paused ? 0 : dt, { camera: camera.position, actor: onFoot.actor, onFootActive: onFoot.active, paused: game.paused })); // rondvaart, roeiers, bootje (src/boten.js)
     const actor = onFoot.actor;
@@ -1047,6 +1053,7 @@ async function main() {
     carMesh.group.rotation.set(carFoot.pitch, -carPose.heading, carFoot.roll, 'YXZ'); // oprit: kantelt mee; half op de stoep: rolt
     carMesh.update(car, onFoot.active ? 0 : dt);
     if (onFoot.active && glijden.flying) footY = glijden.y; // in de lucht: hoogte van de vleugel
+    else if (onFoot.active && bewegen.zipping) footY = pose.footY = bewegen.zip.footY; // tokkelbaan: klimmen/hangen aan de kabel
     else if (onFoot.active) { // voethoogte vóór de figuur: in het Forum de vloer/roltrap/het dak (lib/forumBinnen.js), anders surfaceY
       const fy = walk.footY(pose.x, pose.z, footY, dt);
       if (fy !== null) pose.footY = fy;
@@ -1057,6 +1064,7 @@ async function main() {
     onFoot.update(pose, dt);
     safe('fiets', () => ride?.update(pose, dt));
     if (onFoot.active) safe('glijden', () => glijden.afterCharacter(onFoot.group, onFoot.walker, pose, dt, acc / FIXED_DT));
+    if (onFoot.active) safe('bewegen', () => { bewegen.update(game.paused ? 0 : dt, { handbrake: inp.handbrake, allowed: !game.paused && !onFoot.busy && !interact.viewing && !glijden.flying && !boten.driving && !torenFx?.busy, ground: footY ?? 0 }); bewegen.afterCharacter(onFoot.group, dt); }); // springen (Spatie) + tokkelbaanhouding
     safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)
     safe('voetgangers-mesh', () => peds.update(acc / FIXED_DT)); safe('politie-mesh', () => police.update(acc / FIXED_DT, now));
     if (!onFoot.active) footY = carFoot.y;

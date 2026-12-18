@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'bewegen', title: 'Springen, tokkelbaan, gamepad en AZERTY', date: '2026-12-18',
+    text: 'Spring met Spatie (ook op het longboard). In de speeltuin van het Noorderplantsoen staat een tokkelbaan: klim via de ladder met E en zoef naar de overkant. Gamepad werkt nu ook te voet, touch heeft een betere stick met rennen, en bij een AZERTY-toetsenbord zie je ZQSD in de hulp (H).',
+    walk: [-616.3, -645, 1.2],
+  },
+  {
     id: 'navigatie', title: 'Gouden route, wandelroutes en deel-link', date: '2026-12-18',
     text: 'In het Verken-menu (V) kies je Route (of Ctrl+Enter) en een gouden lijn leidt je te voet naar de plek, met afstand en "Linksaf over 27 m" onderin en op de kaart; X stopt. Tabblad Wandelroutes loopt langs meerdere plekken. L kopieert een link naar je plek (ook te voet, met tijd); je laatste plek wordt onthouden. Eerste keer: korte looptips.',
     walk: [70, 70, 0.65],

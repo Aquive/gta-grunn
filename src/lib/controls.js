@@ -5,6 +5,8 @@ export const CONTROL_GROUPS = [
   { id: 'walk', items: [
     { keys: 'W A S D / pijltjes', text: 'ctl.walk.move', code: 'KeyW' },
     { keys: 'Shift', text: 'ctl.walk.run', code: 'ShiftLeft' },
+    { keys: 'Spatie', text: 'ctl.walk.jump' }, // src/bewegen.js (leuven.site jump.ts); zelfde KeyCode als handrem/stijgen, dus zonder eigen code
+    { keys: 'E', text: 'ctl.zip' }, // tokkelbaan Noorderplantsoen (src/zipline.js)
   ] },
   { id: 'drive', items: [
     { keys: 'W / S / pijltjes', text: 'ctl.drive', code: 'KeyS' },
@@ -36,6 +38,11 @@ export const CONTROL_GROUPS = [
     { keys: 'F', text: 'ctl.board', code: 'KeyF' },
     { keys: 'W / S · A / D · Shift', text: 'ctl.board.ride' },
   ] },
+  { id: 'pad', items: [ // src/input.js + lib/gamepadEdges.js (leuven.site gamepad.ts)
+    { keys: 'Linkerstick · RT / LT', text: 'ctl.pad.move' },
+    { keys: 'A · B · X · Y', text: 'ctl.pad.buttons' },
+    { keys: 'LB · Start · Select', text: 'ctl.pad.system' },
+  ] },
   { id: 'map', items: [
     { keys: 'V', text: 'ctl.verken', code: 'KeyV' },
     { keys: 'K', text: 'ctl.map', code: 'KeyK' },
@@ -61,7 +68,7 @@ export const CONTROL_GROUPS = [
 
 export const URL_PARAMS = [
   ['?x=&z=&h=', 'ctl.url.spawn'], ['?time=night|evening|21:30', 'ctl.url.time'], ['?weer=regen|buien|droog', 'ctl.url.rain'],
-  ['?stats=1', 'ctl.url.stats'], ['?fietsen=0', 'ctl.url.fietsen'], ['?fps=1', 'ctl.url.fps'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'], ['?boten=0', 'ctl.url.boten'], ['?boat=1', 'ctl.url.boat'], ['?ov=0', 'ctl.url.ov'], ['?navigatie=0', 'ctl.url.navigatie'],
+  ['?stats=1', 'ctl.url.stats'], ['?fietsen=0', 'ctl.url.fietsen'], ['?fps=1', 'ctl.url.fps'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'], ['?boten=0', 'ctl.url.boten'], ['?boat=1', 'ctl.url.boat'], ['?ov=0', 'ctl.url.ov'], ['?navigatie=0', 'ctl.url.navigatie'], ['?bewegen=0', 'ctl.url.bewegen'], ['?toetsen=azerty', 'ctl.url.toetsen'],
 ];
 
 /** Groepen met de dev-only regels eruit (tenzij dev). */
