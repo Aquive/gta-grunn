@@ -141,7 +141,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - Bruggen: echte kleuren en scharnierkant per brug (nu zelf gekozen)?
 - Warenmarkt: staan er sinds 2022 nog kramen op de Grote Markt, of alleen Vismarkt/A-Kerkhof?
 - Meer fps overdag kan alleen met zichtbaar verschil: zachtere/goedkopere schaduw (VSM 3,4 ms), pixelratio 2→1,5 (3,5 ms) of MSAA uit. Welke mag?
-- Mapillary-licentie (CC BY-SA): mogen afgeleide gevelkleuren/foto's mee in de publieke versie?
 - Publiceren op GitHub Pages: repo en toestemming om te pushen.
 - Ondertitel "Stad in de steigers" op het titelscherm vervangen?
 - Busbaanmarkering: rood asfalt / "BUS" op de weg?
