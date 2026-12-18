@@ -131,6 +131,7 @@ import { createRedLight } from './redLight.js';
 import { initSurface, footprintPose, footprintY, surfaceY, baseY, liftY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
 import { createUnstuck } from './unstuck.js';
+import { createBikeRide, ridingEnabled } from './rideBike.js';
 import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, buildUnderpassDecks, liftStatic, liftBuildings } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
@@ -625,6 +626,8 @@ async function main() {
   hud.setTraffic(traffic.agents.filter((a) => a.kind === 'bus'));
   const dierenOn = dierenEnabled(location.search); // ?dieren=0 = oude toestand (oud carillon op een vaste timer, geen duiven/eenden/vlinders)
   const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren'), carillon: !dierenOn });
+  const ride = ridingEnabled() ? createBikeRide({ scene, props, onFoot, grid, floor: surfaceY, audio, flash: (m) => ui.flash(m, 1800), peds, carNear: () => onFoot.active && Math.hypot(onFoot.actor.x - car.x, onFoot.actor.z - car.z) <= 3, invalidateShadows: () => shadowCache?.invalidate('fiets'), shadowCache }) : null; // zelf fietsen (src/rideBike.js, uit leuven.site)
+  if (window.__game) window.__game.ride = ride;
   const dieren = dierenOn ? createDieren({ city, nav: { positionOpen: (p) => !pointBlocked(grid, p.x, p.z, 0.4) }, audio, tower: landmarkCentre(city, 'martinitoren'), church: landmarkCentre(city, 'martinikerk'), search: location.search }) : null;
   if (dieren) scene.add(dieren.group);
   peds.crowd.onBark = (g, pan, pitch) => audio.bark(g, pan, pitch); // hondenblaf (src/crowd.js)
@@ -893,18 +896,22 @@ async function main() {
     if (forumSpawn && onFoot.active && !onFoot.busy) { placeWalker(forumSpawn); forumSpawn = null; }
     const inp0 = input.read(), inp = interact.viewing || torenFx?.busy ? { throttle: 0, steer: 0, handbrake: false, run: false } : inp0; // bekijken: speler staat stil
     if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
-      // E is contextueel: bekijkmodus (aan/uit) of, bij een auto binnen bereik / niets te bekijken, het bestaande in-/uitstappen
-      const lift = !walk.empty && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy ? walk.action(onFoot.actor.x, onFoot.actor.z, footY) : null;
-      if (lift?.climb && torenFx) torenFx.climb(lift, placeWalker, (msg) => ui.flash(msg, 2000)); // Martinitoren: zwart scherm met tredenteller
-      else if (lift) { placeWalker(lift.to); ui.flash(lift.flash ?? (lift.up ? 'Dakterras van het Forum, 45 m' : 'Begane grond'), 1500); }
-      const viewed = lift ? true : interact.handleE();
-      const result = viewed ? null : vehicles.interact();
-      if (result) ui.flash(result.message, 1200);
-      if (result?.changed) {
-        const actor = onFoot.actor;
-        prev = { x: actor.x, z: actor.z, heading: actor.heading };
-        acc = 0;
-        chase.snap(); walkChase.snap();
+      const bikeMsg = ride && (ride.active || !interact.viewing) ? ride.interact() : null; // fiets pakken/afstappen/opstappen (src/rideBike.js) gaat voor
+      if (bikeMsg) ui.flash(bikeMsg, 2200);
+      else {
+        // E is contextueel: bekijkmodus (aan/uit) of, bij een auto binnen bereik / niets te bekijken, het bestaande in-/uitstappen
+        const lift = !walk.empty && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy ? walk.action(onFoot.actor.x, onFoot.actor.z, footY) : null;
+        if (lift?.climb && torenFx) torenFx.climb(lift, placeWalker, (msg) => ui.flash(msg, 2000)); // Martinitoren: zwart scherm met tredenteller
+        else if (lift) { placeWalker(lift.to); ui.flash(lift.flash ?? (lift.up ? 'Dakterras van het Forum, 45 m' : 'Begane grond'), 1500); }
+        const viewed = lift ? true : interact.handleE();
+        const result = viewed ? null : vehicles.interact();
+        if (result) ui.flash(result.message, 1200);
+        if (result?.changed) {
+          const actor = onFoot.actor;
+          prev = { x: actor.x, z: actor.z, heading: actor.heading };
+          acc = 0;
+          chase.snap(); walkChase.snap();
+        }
       }
     }
     if (!inspect) {
@@ -921,13 +928,14 @@ async function main() {
       if ((tidyAt -= d) <= 0) { tidyAt = 2; const a = onFoot.actor; for (const f of [furniture, props, haltePaalen, softSets]) f?.tidy?.(a.x, a.z); } // buiten beeld weer rechtop
     });
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
+    if (input.consumeBell() && ride?.riding && !game.paused) ride.bell(now / 1000);
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
       const actor = onFoot.actor;
       prev = { x: actor.x, z: actor.z, heading: actor.heading };
       let hit;
       if (onFoot.active) {
-        hit = onFoot.step(inp, FIXED_DT, traffic.nearbyRects(actor), police.nearbyRects(actor));
+        hit = ride?.active ? ride.step(inp, FIXED_DT, traffic.nearbyRects(actor)) : onFoot.step(inp, FIXED_DT, traffic.nearbyRects(actor), police.nearbyRects(actor));
       } else {
         stepCar(car, inp, FIXED_DT, car.tuning);
         hit = resolveCollisions(car, grid, traffic.nearbyRects(car), police.nearbyRects(car));
@@ -940,7 +948,7 @@ async function main() {
         pathLen += Math.hypot(actor.x - actor.prevX, actor.z - actor.prevZ);
         if (hit && !prevHit) { mission.collisions++; streak = 0; }
       }
-      const pedHits = safe('voetgangers', () => peds.step(FIXED_DT, onFoot.active ? null : car), 0) + safe('jongens', () => boys.step(FIXED_DT, onFoot.active ? null : car), 0);
+      const pedHits = safe('voetgangers', () => peds.step(FIXED_DT, onFoot.active ? (ride?.riding ? ride.walker : null) : car), 0) + safe('jongens', () => boys.step(FIXED_DT, onFoot.active ? null : car), 0);
       safe('rosse-buurt', () => redLight.step(FIXED_DT));
       if (takeKnocks()) audio.hey?.(); // aangereden voetganger/fietser: 'hé!' (lib/knockdown.js)
       if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
@@ -982,6 +990,7 @@ async function main() {
       footY = fy ?? surfaceY(pose.x, pose.z, footY ?? undefined); // yHint: onder een dek blijven
     } else footY = null;
     onFoot.update(pose, dt);
+    safe('fiets', () => ride?.update(pose, dt));
     safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)
     safe('voetgangers-mesh', () => peds.update(acc / FIXED_DT)); safe('politie-mesh', () => police.update(acc / FIXED_DT, now));
     if (!onFoot.active) footY = carFoot.y;
