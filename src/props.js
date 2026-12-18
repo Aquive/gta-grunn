@@ -230,6 +230,7 @@ export function buildProps(city, { skipRail = null } = {}) {
     const col = new THREE.Color();
     const RX = new THREE.Matrix4();
     let k = 0, h = nBikes;
+    const bikeParts = [], bikePolys = [], bikeDrop = [];
     racks.forEach(({ b, n }, ri) => {
       const rot = b.rot ?? 0, etage = (b.capacity ?? 0) >= ETAGE_CAP;
       const rb = base(b.x, baseY(b.x, b.z), b.z, rot); // lokale z = rijrichting, x = dwars
@@ -247,6 +248,11 @@ export function buildProps(city, { skipRail = null } = {}) {
         frames.setMatrixAt(k, bb);
         col.set(BIKE_PAINTS[Math.floor(rnd(5) * BIKE_PAINTS.length)]);
         frames.setColorAt(k, encodeBikeColor(col, BIKE_VARIANTS[variant]));
+        // omrijdbaar zoals het oude uiterlijk: elke fiets valt los om (0,4 × 1,7 m dwars op de rij); oorsprong op de grond
+        const e = new THREE.Matrix4().multiplyMatrices(rb, new THREE.Matrix4().makeTranslation(0, 0, along)).elements;
+        const cx = e[12], cz = e[14], ux = Math.cos(rot), uz = -Math.sin(rot), ax = ux * 0.85, az = uz * 0.85, bx = -uz * 0.2, bz = ux * 0.2;
+        bikePolys.push([[cx - ax - bx, cz - az - bz], [cx + ax - bx, cz + az - bz], [cx + ax + bx, cz + az + bz], [cx - ax + bx, cz - az + bz], [cx - ax - bx, cz - az - bz]]);
+        bikeParts.push([[frames, k]]); bikeDrop.push(upper ? 1.22 : 0);
         k++;
         if (j % 2 === 0) { // rek tussen dit paar fietsen (nietje) of een etagemodule
           const mid = along + (j + 1 < n ? BIKE_SPACING / 2 : 0);
@@ -257,6 +263,8 @@ export function buildProps(city, { skipRail = null } = {}) {
         }
       }
     });
+    collisionPolygons.push(...bikePolys);
+    falls.push(createInstanceFall({ parts: bikeParts, polys: bikePolys, mass: MASS.fiets, drop: bikeDrop }));
     group.add(frames, farFrames);
   }
 

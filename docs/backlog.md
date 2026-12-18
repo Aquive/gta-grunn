@@ -20,7 +20,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Vismarkt 34-40: zijgevel 40 Haddingestraat, uithangborden/vlaggen, baksteen iets te fel rood.
 - [ ] Forum binnen ronde 2: atrium nog kaal (balie, café, zitjes, boeken/expo, mensen), kriskras-roltrappen prominenter, deuropening uitsnijden in het gebakken glas (nu loop je door het glas), plattegrond geschat.
 - [ ] Missiepijl te voet: vanuit lage camera lijkt hij een zwevende plank vóór etalages (F8 14:24) → te voet lager/kleiner of alleen tonen als doel > 30 m, of als grondpijl/HUD-kompas.
-- [ ] Nieuwe Leuven-fietsen in rekken (voertuigen, `vehiclesV2`) vallen niet om bij aanrijding (geen `createInstanceFall`/botsing in de V2-tak van `props.js`; alleen het oude uiterlijk had het).
 - [ ] Festival 's avonds ~340 mensen uit het gedeelde mensenbudget (400/480) → elders minder voetgangers.
 - [G] **Alles omver kunnen rijden**: alleen gebouwen en auto's/bussen blokkeren; meubilair, verkeerslichten, kramen, bomen, voetgangers en fietsers geven mee (agent `omrijden`, Opus, loopt).
 - [G] **Winkelinterieurs per soort zaak** (kleding, super, boeken, horeca, leeg…) uit OSM `shop=*`, ook gebakken panden, +0 draw calls (agent `winkelbinnen`, Opus, loopt).
