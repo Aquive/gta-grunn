@@ -11,6 +11,7 @@ Herkenbare panden bouwen we niet met de generator, maar met de hand als script d
 Wij doen hetzelfde in JS, zonder Blender. De kit is puur en getest.
 
 Pilot: **De Drie Gezusters, Grote Markt 36–39** (`docs/panden/drie-gezusters.md`).
+Wederopbouwwand: **ABN AMRO en bakstenen pand met rond balkon** (`docs/panden/gm-zuid.md`, `scripts/bake/gm-zuid.mjs`).
 Daarna: **Grote Markt 35 (Grand Theatre) en 34a (hoek)** (`docs/panden/gm-west.md`, `scripts/bake/gm-west.mjs`).
 Ook: **Stadhuis** (`docs/panden/stadhuis.md`, `scripts/bake/stadhuis.mjs`; landmark-footprint, eigen botsvlak voor bordes en trappen) en **Goudkantoor** (`docs/panden/goudkantoor.md`, `scripts/bake/goudkantoor.mjs`; vier gevels).
 
