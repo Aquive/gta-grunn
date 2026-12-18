@@ -25,6 +25,8 @@ Ook: **Vismarkt 52, 54 (bank), 56 (Pronk) en De Beurs** (`docs/panden/vismarkt-5
 
 Ook: **Vismarkt 42/44, 46, 48 en 50** (`docs/panden/vismarkt-42-50.md`, `scripts/bake/vismarkt-42-50.mjs`; vier voorgevels, ~5k driehoeken, 385 kB).
 
+Ook: **Vismarkt 34 (Van Gend & Loos), 36, 38 en 40/Haddingestraat 2** (`docs/panden/vismarkt-34-40.md`, `scripts/bake/vismarkt-34-40.mjs`; vier voorgevels op Commons-frontaalfoto's, trapgevel, spitsboogarcade, halsgevel 1723 met bordes, ~13k driehoeken, 902 kB).
+
 ## Onderdelen
 
 | Wat | Waar |
