@@ -139,6 +139,7 @@ import { buildCountryside } from './countryside.js';
 import { createTufts } from './tufts.js';
 import { createLoadTimer } from './lib/loadTiming.js';
 import { loadPanden, markPandenInCity, buildPanden, pandenEmissives } from './panden.js'; // gebakken panden (docs/panden.md)
+import { botsingPolygons } from './lib/panden.js';
 import { parseCamPose, applyCamPose } from './lib/camPose.js';
 
 const FIXED_DT = 1 / 60;
@@ -257,6 +258,7 @@ async function main() {
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   globalThis.__straatref = applyStreetRefsToCity(city, await streetRefsP); // straatreferentie-specs (docs/straatref.md) gaan voor de fotometing
   const pandenData = await pandenP; globalThis.__panden = markPandenInCity(city, pandenData); // gebakken panden: generatordetails wijken (docs/panden.md)
+  city.pandBotsing = botsingPolygons(pandenData.placements); // bordes/trappen van gebakken panden buiten de footprint (world.js)
   lt('data');
   await paintLoading(24, 'Stadsgegevens verwerken');
   lt('paint24');

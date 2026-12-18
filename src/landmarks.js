@@ -410,12 +410,15 @@ export function landmarkCentre(city, id) {
 export function buildLandmarks(city) {
   const group = new THREE.Group();
   const byId = new Map();
+  const baked = new Set(); // landmarks met een gebakken model (docs/panden.md, lib/panden.js markPanden): dat model vervangt ze
   for (const b of city.buildings) {
     if (!b.landmark) continue;
+    if (b.pand3d) baked.add(b.landmark);
     if (!byId.has(b.landmark)) byId.set(b.landmark, []);
     byId.get(b.landmark).push(b.footprint);
   }
   for (const id of Object.keys(BUILDERS)) {
+    if (baked.has(id)) continue;
     let rings = byId.get(id);
     let x, z;
     if (rings) {

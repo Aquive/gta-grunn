@@ -302,6 +302,7 @@ function groteMarktExtras(styled, positions, plaza, buildings) {
   const insideOther = (self, [x, z]) => others.some(({ b, box }) => b !== self
     && x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ && pointInPolygon([x, z], b.footprint));
   for (const { bld, style } of styled) {
+    if (bld.pand3d) continue; // gebakken model (docs/panden.md) heeft eigen topgevels/daklijsten
     const verts = wallVertices(positions, bld);
     if (!verts.length) continue;
     const fp = bld.footprint;
@@ -533,7 +534,11 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   const styleSeeds = Object.fromEntries(STYLES.map((s) => [s, []])); // per range de pand-seed (nachtramen)
   const styled = [];
   const stadhuisRings = city.buildings.filter((bl) => bl.landmark === 'stadhuis').map((bl) => bl.footprint);
-  if (stadhuisRings.length) collisionPolygons.push(stadhuisBordesPolygon(stadhuisRings)); // bordes + trap steken buiten de footprint uit
+  // bordes + trap van het handgemaakte model steken buiten de footprint uit; het gebakken model (scripts/bake/stadhuis.mjs)
+  // houdt bordes en trappen binnen de footprint, die al botsvlak is
+  const stadhuisBaked = city.buildings.some((bl) => bl.landmark === 'stadhuis' && bl.pand3d);
+  if (stadhuisRings.length && !stadhuisBaked) collisionPolygons.push(stadhuisBordesPolygon(stadhuisRings));
+  if (withGround) collisionPolygons.push(...(city.pandBotsing ?? [])); // gebakken panden: bordes/trappen buiten de footprint (lib/panden.js botsingPolygons)
   let museumDone = false;
   for (const bld of city.buildings) {
     if (bld.landmark === 'museum') { if (!museumDone) { museumDone = true; collisionPolygons.push(...museumSolids(city)); } } // blokken van het model: passage vrij, niets mist

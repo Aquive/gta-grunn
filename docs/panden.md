@@ -11,6 +11,7 @@ Herkenbare panden bouwen we niet met de generator, maar met de hand als script d
 Wij doen hetzelfde in JS, zonder Blender. De kit is puur en getest.
 
 Pilot: **De Drie Gezusters, Grote Markt 36–39** (`docs/panden/drie-gezusters.md`).
+Ook: **Stadhuis** (`docs/panden/stadhuis.md`, `scripts/bake/stadhuis.mjs`; landmark-footprint, eigen botsvlak voor bordes en trappen) en **Goudkantoor** (`docs/panden/goudkantoor.md`, `scripts/bake/goudkantoor.mjs`; vier gevels).
 
 ## Onderdelen
 
@@ -24,6 +25,7 @@ Pilot: **De Drie Gezusters, Grote Markt 36–39** (`docs/panden/drie-gezusters.m
 | Loader | `src/panden.js` + `src/lib/panden.js`. Alle panden samen = 3 meshes (`steen`, `glas`, `neon`), dus +3 draw calls. Statische schaduw (geen `addDynamic`). Hoogte via `footprintY`, 0,4 m vóór de gevel. Baksteen en dak krijgen een procedureel voeg- of leipatroon in de shader |
 | Generator wijkt | `markPanden` zet `b.pand3d` / `poi.pand3d`, waardoor gevel-details, winkelborden, graffiti, billboards, raamposters en vlaggen deze panden overslaan. `HERO_PANDEN` (`src/lib/facade3d.js`) houdt de generieke 3D-gevel weg; een test eist dat elk HERO-pand een model heeft |
 | Vergelijken | `scripts/verify-pand.mjs <pand>` → `.cache/panden/<pand>/vergelijk-<n>.png` (foto \| spel \| 50%-overlay) |
+| Landmarks | Een landmark-footprint (bv. Stadhuis) kan ook een model krijgen: `buildLandmarks` slaat de hand-gebouwde versie over zodra `b.pand3d` gezet is. Delen buiten de footprint (bordes, trappen) krijgen een botsvlak via `botsing` in placements.json (`botsingPolygons`, `src/lib/panden.js`) |
 | Uit | `?panden=0` |
 | Camerapose | `?campos=x,h,z&look=x,h,z&up=&fov=` (h = hoogte boven `surfaceY`; speler verborgen) |
 

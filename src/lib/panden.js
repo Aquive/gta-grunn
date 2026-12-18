@@ -5,6 +5,8 @@
 // - anker  = midden van de straatgevel op de BAG-footprint (lokale meters), y volgt in het spel uit footprintY
 // - richting = kompasrichting van de gevelnormaal (graden, 0 = noord, 90 = oost)
 // - breedte = gevelbreedte langs de muur (m), ter controle tegen de footprint
+// - botsing (optioneel) = extra botsvlakken in modelcoördinaten [[[x, z], ...], ...] voor delen die buiten de
+//   footprint steken (bordes en trappen van het Stadhuis); zie botsingPolygons
 
 export const PLACEMENTS_VERSION = 1;
 
@@ -107,4 +109,23 @@ export function markPanden(city, placements) {
     for (const b of marked) if (b.footprint && insideRing([poi.x, poi.z], b.footprint)) { poi.pand3d = b.pand3d; break; }
   }
   return n;
+}
+
+/**
+ * Extra botsvlakken van gebakken panden (deel.botsing, modelcoördinaten [x, z]) als gesloten wereldringen [[x, z], ...].
+ * Voor delen die buiten de footprint steken (world.js voegt ze toe aan de collisionPolygons).
+ */
+export function botsingPolygons(placements) {
+  const out = [];
+  for (const p of placements ?? []) for (const d of p.delen ?? []) {
+    if (!Array.isArray(d.botsing)) continue;
+    const m = partMatrix(d, 0);
+    for (const ring of d.botsing) {
+      if (!Array.isArray(ring) || ring.length < 3) continue;
+      const w = ring.map(([x, z]) => { const q = applyMatrix(m, [x, 0, z]); return [q[0], q[2]]; });
+      w.push([...w[0]]);
+      out.push(w);
+    }
+  }
+  return out;
 }
