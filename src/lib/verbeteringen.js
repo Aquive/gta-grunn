@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'ov', title: 'Meerijden met de bus en reizigers op het perron', date: '2026-12-18',
+    text: 'Loop naar een stilstaande stadsbus bij een halte en druk E om in te stappen: je zit rechts voorin, kijkt rond met A en D en krijgt de halteomroep met de echte haltenamen. Bij een halte stap je met E weer uit; \'s nachts rijdt de nachtbus. Bij het Hoofdstation stappen reizigers uit en in.',
+    walk: [210.9, 695.9, 0],
+  },
+  {
     id: 'boten', title: 'Boten op de grachten', date: '2026-12-18',
     text: 'Rondvaartboten varen de Diepenring rond en wachten voor open bruggen, roeiers trainen op breed water en bij het Hoofdstation neem je zelf het elektrische bootje (E) en leg je aan bij een steiger.',
     walk: [-177.8, 836.8, 3.2], view: { pos: [-190, 5, 818], look: [-168, 0.5, 834], fov: 60 },

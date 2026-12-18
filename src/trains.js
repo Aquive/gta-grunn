@@ -208,5 +208,7 @@ export function createTrains(city, schedule, { rate = 1 } = {}) {
     group, routes, plan, material, stats, update,
     /** Dagtype van vandaag en gisteren (nachtritten na 24:00 komen uit het schema van gisteren). */
     setDayTypes(t, y = t) { today = t; yesterday = y; },
+    /** [vandaag, gisteren] (voor src/ov.js: perronreizigers bij dezelfde ritten). */
+    dayTypes: () => [today, yesterday],
   };
 }
