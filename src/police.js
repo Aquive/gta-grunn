@@ -116,6 +116,7 @@ export function createPoliceSystem(city, grid = null, search = location.search) 
     /** Koplampstand 0..1 (daycycle registerHeadlights): koplampen/achterlichten gloeien 's nachts. */
     setLights(l) { const v = Math.min(1, Math.max(0, Number(l) || 0)); if (v !== level) { level = v; dirtyGlow = true; } },
     step: sim.step, incident: sim.incident, nearbyRects: sim.nearbyRects,
+    get cops() { return sim.cops; }, // alleen lezen (dev-shots, __game.police)
     get siren() { return sim.state.siren; }, get nearest() { return sim.state.nearest; }, get stars() { return sim.stars; },
   };
 }

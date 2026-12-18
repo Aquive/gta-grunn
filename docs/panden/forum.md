@@ -49,6 +49,61 @@ Het volume is de **3D BAG LoD2.2-geometrie** van pand `0014100022188313` (CC BY 
 - **Entrees** op de koppen (vlak 10 en 14) passen zich aan de breedte onderaan aan (vlak 14 is smaller geworden).
 - Standpunt 1 opnieuw gezet: de drie zichtbare dakhoeken passen nu binnen ~5 px (fov 41, look 265,24,64).
 
+## Binnen (forum-binnen)
+
+Het Forum is betreedbaar: `src/lib/forumBinnen.js` (puur: plattegrond, vloerkeuze, botsvlakken, lift, camera) en
+`src/forumBinnen.js` (mesh). `?forumbinnen=0` = oud gedrag (dicht botsvlak, geen interieur). Test:
+`tests/forumBinnen.test.js`.
+
+- **Assen:** u langs het gebouw vanaf de westkop (O = 221,6; 65,65 → oostkop), v dwars (positief = zuid). Hoogtes
+  boven de voet van het model (`forumBaseY`, zelfde rekensom als `buildPanden`).
+- **Binnenring:** dakrand (3D BAG vlak 90) ∩ footprint met overhang, 1,2 m ingesprongen. De binnenwanden staan dus
+  loodrecht binnen de schuine/overhellende gevels.
+- **Ingangen:** west (kop aan de Martinitoren-kant, het bestaande deurgat in vlak 10), noord (glaspui aan de Nieuwe
+  Markt, plint u 40–62, waar de echte glazen pui tot de grond loopt) en oost (kop aan de Schoolstraat, deurgat in
+  vlak 14). De deuren zelf zijn het glas van het gebakken model (je loopt erdoor, schuifdeur). Achter elke deur
+  staan paaltjes: te voet kun je erdoor, met de auto niet. **Oude Boteringestraat:** die ligt in de data ~350 m
+  westelijk (x ≈ −100), niet aan het Forum; de westkop aan het plein bij de Martinitoren is gekozen.
+- **Botsing:** de footprint-ring van het model krijgt `open(actor)` (`lib/collision.js` `inBand`): binnen de
+  binnenring/een ingang of boven de begane grond botst hij niet; dan gelden de binnenwanden (0,6 m achter de
+  binnenring, met deuropeningen en een latei voor wie hoger staat), balustrades rond het atrium (hoogteband per
+  verdieping, open waar een roltrap aankomt), roltrapzijden, lift, balie, bar, dakbalustrade en de wanden van het
+  verdiepte dakterras.
+- **Vloeren:** begane grond (0,25 m boven y0, boven de straatlagen), 1e (5,4 m) en 2e verdieping (10,2 m) beloopbaar;
+  14,6 / 19,0 / 23,4 / 27,8 m alleen beeld; atriumplafond met daklicht op 32,2 m. `floorY(x, z, yHint)`: het hoogste
+  oppervlak hooguit 0,8 m boven je voeten (roltrap/trede op), anders het dichtstbijzijnde (vallen, met zwaartekracht
+  via `fallStep`). Dak en interieur lopen nooit door elkaar (grens 38 m).
+- **Atrium en roltrappen:** gat [u 22–40] × [v −5…3] op elke verdieping, met om en om een bordes aan de west- en
+  oostkant. E1 gaat van de begane grond (u 35,3) naar het westbordes van de 1e (u 26), E2 van daar naar het
+  oostbordes van de 2e (u 36), daarboven zigzaggen E3–E6 (beeld) tot 27,8 m: van opzij een kriskras zoals op de
+  foto's. Witte dichte zijkanten, glazen balustrade met zwarte leuning.
+- **Lift** (u 35, v 5,5; deur aan de noordkant): **E** bij de deur → dakterras (44 m), daar E → begane grond. De
+  prompt komt via `interact.setExtra` (`src/interactions.js`).
+- **Dakterras:** het verdiepte terras (3D BAG vlak 81, 44 m) met de tribune op het schuine vlak 83 (10 treden van
+  0,44 m tot de dakrand op 48,4 m), terrastafeltjes en een donker lifthuis. Boven: glazen balustrade (model).
+- **Inrichting:** balie bij de westingang, café met bar en tafeltjes achter de glaspui (oostkant), op de 1e
+  donkergroene boekenkasten en een leeshoek op bruin tapijt, op de 2e banken, een lamellenwand langs de zuidkant van
+  het atrium, lichtlijnen in de plafonds.
+- **Licht en kosten:** één opake mesh met emissie uit de vertexkleur (binnenlicht, ook 's nachts) en één glasmesh:
+  +2 draw calls, alleen zichtbaar als de speler binnen of op het dak is; buiten 0. ~3,8k driehoeken, bouwen ~7 ms.
+  Binnenmodus (binnen, onder het dak): `camera.far` 1500 → 260 m, de stad daarachter valt weg.
+  Meting (headless, echte GPU, 12:00): atrium 170 calls, 60 fps; zelfde plek met `?forumbinnen=0` 295 calls, 46 fps;
+  dakterras 165–290 calls, 45–53 fps (volle stad in beeld); buiten bij de westingang 60 fps, interieur onzichtbaar.
+- **Spawn:** een spawn in het Forum zet de auto buiten de westingang en de speler te voet op de plek;
+  `&fy=<m>` = hoogte boven de begane grond (5.4, 10.2, 44 = dakterras).
+
+**Gezien** (Commons, zie bronnen): het hoge witte atrium met kriskras-roltrappen (dichte witte zijkanten, glazen
+balustrade, zwarte leuning), de lamellenwand, lichtlijnen in de plafonds, de grote glaspui met witte stijlen,
+donkergroene boekenkasten en bruin tapijt, het verdiepte dakterras met de tribune, glazen balustrade en
+terrastafeltjes.
+**Geschat:** de hele plattegrond (plaats en maat van het atrium, de roltrappen, bordessen, lift, balie, café),
+de verdiepingshoogtes (afgerond op de raamrijen), de plaats van de noordingang in de plint, en dat de lift op het
+terras uitkomt (op de foto zijn het glazen deuren in de terraswand).
+
+Spawn-URL's (te voet): buiten bij de westingang `?x=213.4&z=69.5&h=1.138`, atrium `?x=263.0&z=45.5&h=-2.0`,
+1e verdieping `?x=236.6&z=57.6&h=1.138&fy=5.4`, bij de lift `?x=255.0&z=54.5&h=2.709`, dakterras
+`?x=250.4&z=52.9&h=1.138&fy=44`.
+
 ## Botsing en props
 
 De OSM-footprint ligt meters naast het 3D BAG-volume (noordkant tot 7 m; de noordoosthoek steekt 11 m buiten OSM).
@@ -77,6 +132,10 @@ Alleen als vorm- en kleurreferentie, lokaal in `.cache/panden/forum/ref/`, niet 
 | [Commons 101762796, 101762815, 101762837, 103047484](https://commons.wikimedia.org/?curid=101762837) (Bruno Rijsman) | CC BY-SA 2.0 | 2020-08-08 | hoeken, omhoog | ramen, schuine band, steen |
 | [Commons 130175241](https://commons.wikimedia.org/?curid=130175241) (BlankeVla) | CC BY-SA 4.0 | 2023-03-04 | westkant, avond | plint, entree |
 | Commons 77136967, 151995090, 175308097–175308110, 190714436, 195995923, 198418860, 85793501 | CC BY-SA 4.0 / 3.0 / CC BY 4.0 | 2019–2026 | diverse | controle, dakterras |
+| [Commons 151995091](https://commons.wikimedia.org/?curid=151995091) (TravelPhotosNL) | CC BY-SA 4.0 | 2024-01-27 | atrium, omhoog | kriskras-roltrappen, witte zijkanten, lamellen, lichtlijnen, glaspui (binnen) |
+| [Commons 84587576](https://commons.wikimedia.org/?curid=84587576) (Rob Koster) | CC BY-SA 4.0 | 2019-11-30 | atrium, omlaag | zigzag van de roltrappen, bordessen, balustrades (binnen) |
+| [Commons 85792647](https://commons.wikimedia.org/?curid=85792647) en 85792697, 85793545–85793693 (hardscarf) | CC BY-SA 3.0 | 2019-12 | verdiepingen | boekenkasten, tapijt, meubels (binnen) |
+| [Commons 195952700](https://commons.wikimedia.org/?curid=195952700) (JAHensens) | CC BY 4.0 | 2026-07-20 | dakterras | tribune, terras, balustrade (binnen) |
 | 3D BAG, pand 0014100022188313 | CC BY 4.0 | AHN4 (2022) | — | volume |
 | AHN4 DSM (PDOK) | CC0 | — | boven | controle dakrand en schuine vlakken |
 
@@ -88,7 +147,7 @@ de noordgevel met glasbanden vanaf de Martinitoren, raamrijen op de kopgevels, s
   noordoostrand is nagebouwd (9 m, geschat uit 175308108 en 77136967, zie *Tweede ronde*); de rest blijft loodrecht;
 - de plaats van de verspreide ramen (vast zaad per vlak; ritme en maten uit de foto's) en de glasbanden op de zuid- en
   zuidoostkant (minder goede foto's);
-- plint/entrees, de plek van de pergola; de roltrappen achter het glas zijn niet gemodelleerd;
+- plint/entrees, de plek van de pergola; het interieur (zie *Binnen*) is een geschatte plattegrond;
 - het glasfiguur op de zuidkant (geen sluitende pose) en de plaatmaat van de natuursteen (~1,2 × 0,6 m, geteld op 175308108).
 
 ## Standpunten

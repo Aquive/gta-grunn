@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MODEL_DIMS, WHEEL_SPEC } from './lib/carModels.js';
 import { fpsOpt } from './lib/fpsOpt.js';
+import { vehiclesV2 } from './lib/vehicleLook.js';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -108,6 +109,29 @@ function createBigVehicle(kind) {
     }
   }
   return { group, update, setLights, setDoor, kind, color: `#${paint.color.getHexString()}` };
+}
+
+const GLASS_V2 = '#0b1218';
+
+/**
+ * Velg met vijf spaken (langs de x-as, beide zijden): velgrand (open cilinder), spaken en naaf (lichtmetaal), plus
+ * een donkere schotel erachter (zie je tussen de spaken door). Eén keer per carrosserie gebouwd.
+ */
+export function spokeRimGeometry(R) {
+  const parts = [], rr = R * 0.64, w = 0.2;
+  const barrel = new THREE.CylinderGeometry(rr, rr, w, 12, 1, true); barrel.rotateZ(Math.PI / 2); parts.push(barrel);
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 5; k++) { // vijf spaken per kant (elke kant kan de buitenkant zijn)
+      const b = new THREE.BoxGeometry(0.03, rr * 0.86, 0.05);
+      b.translate(0, rr * 0.47, 0); b.rotateX((k / 5) * Math.PI * 2); b.translate(s * (w / 2 + 0.004), 0, 0);
+      parts.push(b);
+    }
+    parts.push(new THREE.CylinderGeometry(rr * 0.22, rr * 0.25, 0.03, 6).rotateZ(Math.PI / 2).translate(s * (w / 2 + 0.006), 0, 0)); // naaf
+  }
+  for (const g of parts) for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);
+  const rim = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
+  const dish = new THREE.CylinderGeometry(rr * 0.97, rr * 0.97, w - 0.02, 10); dish.rotateZ(Math.PI / 2);
+  return { rim, dish };
 }
 
 /** Volledige profielmaat per soort: PROFILES + afmetingen uit MODEL_DIMS. */
@@ -274,9 +298,14 @@ function createPassengerCar(kind, opts = {}) {
   const body = new THREE.Group(); // roteert voor rol/pitch; group krijgt positie + heading van main.js
   group.add(body);
 
+  const v2 = vehiclesV2(); // nieuw uiterlijk (clearcoat, getinte ruiten, spaakvelgen, lampunits, contactschaduw); ?voertuigen=0 = oud
   const mat = {
-    paint: new THREE.MeshStandardMaterial({ color: opts.color ?? p.color, metalness: 0.35, roughness: 0.38 }),
-    glass: new THREE.MeshStandardMaterial({ color: '#1a2633', metalness: 0.6, roughness: 0.15 }),
+    paint: v2 ? new THREE.MeshPhysicalMaterial({ color: opts.color ?? p.color, metalness: 0.3, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.07 })
+      : new THREE.MeshStandardMaterial({ color: opts.color ?? p.color, metalness: 0.35, roughness: 0.38 }),
+    glass: v2 ? new THREE.MeshStandardMaterial({ color: GLASS_V2, metalness: 0.15, roughness: 0.04, envMapIntensity: 1.6 })
+      : new THREE.MeshStandardMaterial({ color: '#1a2633', metalness: 0.6, roughness: 0.15 }),
+    reflector: new THREE.MeshStandardMaterial({ color: '#d9dde0', metalness: 0.9, roughness: 0.12 }),
+    shade: new THREE.MeshBasicMaterial({ color: '#000000' }),
     rubber: new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.9 }),
     rim: new THREE.MeshStandardMaterial({ color: p.darkRims ? '#3a3d42' : '#c3c7cc', metalness: 0.6, roughness: 0.35 }),
     trim: new THREE.MeshStandardMaterial({ color: '#232428', roughness: 0.75 }),
@@ -323,16 +352,32 @@ function createPassengerCar(kind, opts = {}) {
   slopeGlass(cq[2], cq[1], 0.06); // achterruit
 
   // Wielkasten donker (anders kijk je door de kast heen), wielen.
+  const extra = { trim: [], reflector: [] };
+  const wells = [];
   for (const az of [zf + p.axleF, zr - p.axleR]) {
     const top = p.R + p.R + 0.07 - 0.01;
-    add(boxGeo(W - 0.36, top - p.clear, 2 * (p.R + 0.07) - 0.06, 0, (top + p.clear) / 2, az), mat.well);
+    wells.push(boxGeo(W - 0.36, top - p.clear, 2 * (p.R + 0.07) - 0.06, 0, (top + p.clear) / 2, az));
   }
+  for (const g of wells) { g.deleteAttribute('uv'); }
+  add(mergeGeometries(wells.map((g) => (g.index ? g.toNonIndexed() : g))), mat.well);
+  // contactschaduw (nieuw uiterlijk): mat zwart vlak onder de bodem, binnen de omtrek (carPart 'shade': politie slaat hem over)
+  if (v2) add(new THREE.PlaneGeometry(W - 0.34, L - 0.9).rotateX(-Math.PI / 2).translate(0, 0.025, 0), mat.shade, 'shade');
 
   // Neus: koplampen, grille/luchthapper (EV: dichte neus met lichtbalk).
   const lampY = p.nose - 0.12;
   for (const sx of [-1, 1]) {
     box(0.36, 0.1, 0.1, mat.head, sx * (W / 2 - 0.27), lampY, zf + 0.05);
     box(0.32, 0.13, 0.1, mat.tail, sx * (W / 2 - 0.24), p.belt - 0.17, zr - 0.04);
+    if (v2) { // lampunits: donkere behuizing met chromen reflectoren (koplamp), reflectorstrip (achter); per materiaal samengevoegd
+      extra.trim.push(warp(boxGeo(0.4, 0.13, 0.08, sx * (W / 2 - 0.27), lampY, zf + 0.07), p));
+      for (const dx of [-0.08, 0.08]) extra.reflector.push(warp(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10).rotateX(Math.PI / 2).translate(sx * (W / 2 - 0.27) + dx, lampY, zf - 0.001), p));
+      extra.reflector.push(warp(boxGeo(0.3, 0.025, 0.02, sx * (W / 2 - 0.24), p.belt - 0.12, zr + 0.012), p));
+    }
+  }
+  if (v2) { // één mesh per materiaal (speler-auto = losse meshes: zo +2 draw calls i.p.v. +15)
+    const flat = (gs) => mergeGeometries(gs.map((g) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (!['position', 'normal'].includes(k)) n.deleteAttribute(k); return n; }));
+    add(flat(extra.trim), mat.trim);
+    add(flat(extra.reflector), mat.reflector);
   }
   if (p.lightBar) box(W - 0.75, 0.035, 0.06, p.closedGrille ? mat.head : mat.tail, 0, p.closedGrille ? lampY + 0.05 : p.belt - 0.13, p.closedGrille ? zf + 0.04 : zr - 0.02);
   if (!p.closedGrille) box(0.62, 0.13, 0.06, mat.trim, 0, lampY - 0.03, zf + 0.04);
@@ -386,8 +431,14 @@ function createPassengerCar(kind, opts = {}) {
   }
 
   // Wielen: pivot (sturen) -> roll (rollen) -> band + velg (+ naaf)
-  const tireGeo = new THREE.CylinderGeometry(R, R, 0.21, 14);
+  let tireGeo = new THREE.CylinderGeometry(R, R, 0.21, 14);
   const rimGeo = new THREE.CylinderGeometry(R * 0.64, R * 0.64, 0.215, 10);
+  const { rim: spokeRim, dish: rimDish } = v2 ? spokeRimGeometry(R) : {};
+  if (v2) { // donkere velgschotel achter de spaken: in de bandgeometrie (zelfde donkere kleur, geen extra mesh)
+    const d = rimDish.clone().rotateZ(-Math.PI / 2); d.deleteAttribute('uv');
+    const t = tireGeo.toNonIndexed(); t.deleteAttribute('uv');
+    tireGeo = mergeGeometries([t, d.toNonIndexed()]);
+  }
   const wheels = [];
   for (const sx of [-1, 1]) {
     for (const az of [zf + p.axleF, zr - p.axleR]) {
@@ -395,11 +446,14 @@ function createPassengerCar(kind, opts = {}) {
       pivot.position.set(sx * p.track, R, az);
       const roll = new THREE.Group();
       const tire = new THREE.Mesh(tireGeo, mat.rubber);
-      const rim = new THREE.Mesh(rimGeo, mat.rim);
-      tire.rotation.z = rim.rotation.z = Math.PI / 2;
+      tire.userData.tireRadius = R; // band (bij het nieuwe uiterlijk samengevoegd met de velgschotel, dus geen CylinderGeometry meer)
+      const rim = new THREE.Mesh(v2 ? spokeRim : rimGeo, mat.rim);
+      tire.rotation.z = Math.PI / 2;
+      if (!v2) rim.rotation.z = Math.PI / 2;
       tire.castShadow = true;
       tire.userData.carPart = rim.userData.carPart = 'wheel';
       roll.add(tire, rim);
+
       pivot.add(roll);
       body.add(pivot);
       wheels.push({ pivot, roll, front: az < 0 });

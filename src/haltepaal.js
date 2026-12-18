@@ -1,6 +1,7 @@
 // Eenvoudige Nederlandse haltepaal (stalen paal, gele bord met zwarte rand en "H"-balk) voor GTFS-haltes zonder bushokje.
 // Eén InstancedMesh met vertexkleuren: +1 draw call.
 import * as THREE from 'three';
+import { MASS } from './lib/softHit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundY as surfaceY } from './lib/surface.js';
 import { signAtlas, SIGN_COLS } from './props.js';
@@ -50,7 +51,7 @@ export function createHaltePalen(palen) {
     if (angle) { q2.setFromAxisAngle(v.set(dir.z, 0, -dir.x), angle); q2.multiply(q); q.copy(q2); tilt?.apply(i, angle, dir); } else tilt?.restore(i);
     paal.setMatrixAt(i, m.compose(v.fromArray(base[i]), q, one));
   };
-  const fall = createFallGroup(palen.length, { place, touch: () => { paal.instanceMatrix.needsUpdate = true; if (sign) sign.geometry.attributes.position.needsUpdate = true; }, polys });
+  const fall = createFallGroup(palen.length, { place, touch: () => { paal.instanceMatrix.needsUpdate = true; if (sign) sign.geometry.attributes.position.needsUpdate = true; }, polys, mass: MASS.paal });
   group.userData.fall = fall;
   group.userData.collisionPolygons = polys;
   return group;

@@ -5,6 +5,7 @@
 // Afslagverboden (graph.turns: OSM-restricties + VCP-knippen, zie turnRestrictions.js) gelden voor auto's en taxi's;
 // de kern is daarom per klasse op de lijngraaf berekend (strongCoreTurns), zodat een verbod nooit tot vastlopen leidt.
 import { pointAlong, cumulative, offsetPolyline, strongCoreTurns } from './roadGraph.js';
+import { startKnock, stepKnock, knockDirection, KNOCK_TIME } from './knockdown.js';
 import { turnAllowed } from './turnRestrictions.js';
 import { isTaxi } from './taxi.js';
 import { MODEL_DIMS, carModelFor, drivingStyle } from './carModels.js';
@@ -465,7 +466,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     }
     if (!found) return false;
     a.speed = SPEC[a.kind].speed * a.style.speed * 0.6;
-    a.stun = a.lat = a.ox = a.oz = a.wait = a.ghost = a.dwell = 0; a.pe = -1;
+    a.stun = a.lat = a.ox = a.oz = a.wait = a.ghost = a.dwell = 0; a.pe = -1; a.knock = null; a.tip = 0;
     if (a.kind !== 'bus') { a.standT = -1; enterStand(a); }
     const p = place(a);
     a.heading = headingOf(p.dx, p.dz);
@@ -604,6 +605,12 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
         const a = agents[i];
         if (a.removed || Math.abs(a.x - player.x) > 12 || Math.abs(a.z - player.z) > 12) continue;
         if (!rectIntersectsPolygon(pc, agentRing(a, rings[i]))) continue;
+        if (a.kind === 'bike' && (player.tuning?.length ?? PLAYER.length) >= 2 && Math.abs(player.speed ?? 0) > 1.5) { // fietser omver (lib/knockdown.js)
+          const kd = knockDirection(player, a.x, a.z);
+          if (startKnock(a, kd.x, kd.z, player.speed)) { a.stun = KNOCK_TIME; a.speed = 0; }
+          continue;
+        }
+        if (a.knock) continue;
         if (a.stun <= 0) {
           const rx = Math.cos(a.heading), rz = Math.sin(a.heading);
           a.pendingShift = (a.x - player.x) * rx + (a.z - player.z) * rz >= 0 ? 0.3 : -0.3;
@@ -655,7 +662,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
       if (a.retry > 0) a.retry -= dt;
       else if (Math.hypot(a.x - ref.x, a.z - ref.z) > DESPAWN) { if (relocate(a, ref)) continue; a.retry = 0.5; }
       const s = SPEC[a.kind];
-      if (a.stun > 0) { a.stun -= dt; a.speed = 0; place(a); continue; }
+      if (a.stun > 0) { a.stun -= dt; a.speed = 0; if (a.knock) { const o = stepKnock(a, dt); a.ox += o.mx; a.oz += o.mz; } place(a); continue; }
       if (a.taxi && a.dwell > 0) a.lat += (KERB - a.lat) * k; // aan de stoeprand
       else a.lat -= a.lat * k * 0.3;
       if (a.ghost > 0) a.ghost -= dt;
@@ -761,7 +768,7 @@ export function createTraffic(graph, { cars = 110, bikes = 80, buses = [], stops
     nearby.length = 0;
     for (let i = 0; i < agents.length; i++) {
       const a = agents[i];
-      if (a.removed || Math.abs(a.x - car.x) > r || Math.abs(a.z - car.z) > r) continue;
+      if (a.removed || a.kind === 'bike' || Math.abs(a.x - car.x) > r || Math.abs(a.z - car.z) > r) continue; // fietsers blokkeren niet (omver: step)
       if (Math.hypot(a.x - car.x, a.z - car.z) <= r) nearby.push(agentRing(a, rings[i]));
     }
     return nearby;

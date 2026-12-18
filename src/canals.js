@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MASS, markSoft } from './lib/softHit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ROAD, GROUND, GREEN, WATER, RO_SUNKEN, DECK, BRIDGE_SLAB, PLAZA, CYCLE, PED, SIDEWALK } from './layers.js';
 import { quayTexture, QUAY_COLOR, GREEN_COLOR } from './materials.js';
@@ -7,7 +8,7 @@ import { pointInPolygon, distToSegment, bboxOf } from './lib/polygon.js';
 import { wallPieces, dedupeWallPieces, bankKinds, alongEdge, stairSpot, TALUD_W, hash01 } from './lib/quays.js';
 import { createLiftField, deckDistance } from './lib/ramps.js';
 import { railViaductsFor } from './lib/railViaducts.js';
-import { parkTerrainFor } from './lib/plantsoen.js';
+import { parkTerrainFor, parkGrassBank } from './lib/plantsoen.js';
 import { PW_STRAND } from './lib/paterswolde.js';
 import { bridgeSupports } from './lib/abutments.js';
 import { createWaterLevel } from './lib/waterLevel.js';
@@ -270,7 +271,7 @@ export function buildCanals(city, { movable = true } = {}) {
 
   // --- kademuren, taluds en kadedetails ---
   // eerst alle stukken van alle wateren, dan ontdubbelen: overlappende waterpolygonen geven anders dubbele muren (z-fighting)
-  const kindsOf = new Map(waters.map((w) => [w, bankKinds(w, quayEdges(w), { inGreen, nearPaved, inBuilding })]));
+  const kindsOf = new Map(waters.map((w) => [w, bankKinds(w, quayEdges(w), { inGreen, nearPaved, inBuilding, grassBank: (x) => x.park && parkGrassBank(x.polygon) })]));
   const pieces = dedupeWallPieces(waters.flatMap((w) => wallPieces(w, waters, bridges, 2, kindsOf.get(w), ([x, z]) => wetIndex.inWater(x, z))));
   const piecesOf = new Map(waters.map((w) => [w, []])); // per water, in de oorspronkelijke volgorde
   for (const q of pieces) piecesOf.get(q.w)?.push(q);
@@ -364,7 +365,7 @@ export function buildCanals(city, { movable = true } = {}) {
         const len = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
         const rot = Math.atan2(p.b[1] - p.a[1], p.b[0] - p.a[0]);
         const mx = (p.a[0] + p.b[0]) / 2, mz = (p.a[1] + p.b[1]) / 2;
-        collisionPolygons.push(rectRing(mx + p.nx * (shift + COPING_W / 2), mz + p.nz * (shift + COPING_W / 2), rot, len, COPING_W));
+        collisionPolygons.push(markSoft(rectRing(mx + p.nx * (shift + COPING_W / 2), mz + p.nz * (shift + COPING_W / 2), rot, len, COPING_W), MASS.kade, { kind: 'kade' })); // omrijden: je mag het water in (lib/softHit.js)
       }
     });
   }
@@ -425,7 +426,7 @@ export function buildCanals(city, { movable = true } = {}) {
     }
     for (const s of [1, -1]) {
       const [rx, rz] = at(0, s * off);
-      collisionPolygons.push(rectRing(rx, rz, br.rot, L, 0.15));
+      collisionPolygons.push(markSoft(rectRing(rx, rz, br.rot, L, 0.15), MASS.leuning, { kind: 'brugleuning' })); // omrijden: door de leuning het water in (geen eigen breekanimatie)
       if (model) continue;
       for (let a = -L / 2; a <= L / 2 + 0.01; a += 1.5) {
         const [x, z] = at(a, s * off);
