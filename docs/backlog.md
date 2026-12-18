@@ -8,7 +8,7 @@ Zwaarte: **Licht** = één bestand / constante / kleine fix (Haiku/Sonnet, < ~15
 over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-architectuur, hele stad (Opus).
 
 ## Lopend
-- [G] Grote Markt verder met het Leuven-proces: `gm-oost1` (GM 40–46a, Sonnet), `stadhuis` (Stadhuis + Goudkantoor, Opus). + `gm47` (GM47 + straatref-fix, Sonnet), `pandmat` (moiré baksteen + glas met kamer op gebakken panden, Opus). Geland: GM34a–35 (Grand Theatre), GM48–50a. Daarna: Oost- en Zuidwand, Vismarkt.
+- [G] Grote Markt verder met het Leuven-proces: `stadhuis` (Stadhuis + Goudkantoor, Opus). + `gm47` (GM47 + straatref-fix, Sonnet), `pandmat` (moiré baksteen + glas met kamer op gebakken panden, Opus). + `pandschil` (BAG-schil boven gebakken panden, Opus). Geland: GM34a–35 (Grand Theatre), GM40/45/46a, GM48–50a. Daarna: Oost- en Zuidwand, Vismarkt.
 - [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
 
 
