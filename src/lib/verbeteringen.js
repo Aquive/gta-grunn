@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'regen', title: 'Regen en natte stad', date: '2026-12-18',
+    text: 'Buien en regendagen volgens de speldatum (J wisselt droog, buien, regen): glimmende straten met koplampstrepen en plassen, druppels op de ruiten, opspattend water achter auto’s, druppels van luifels en paraplu’s.',
+    walk: [70, 70, 0.65],
+  },
+  {
     id: 'dieren', title: 'Duiven, eenden, vlinders en carillon', date: '2026-12-18',
     text: 'Duiven op de Grote Markt die opvliegen als je dichtbij komt, eendengezinnen in de Diepenring, vlinders in het Noorderplantsoen en het carillon van de Martinitoren op het kwartier.',
     walk: [76, 95, 0], view: { pos: [76, 1.3, 95], look: [72, 0.3, 91], fov: 55 },

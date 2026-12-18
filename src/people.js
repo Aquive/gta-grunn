@@ -304,7 +304,7 @@ function createPeople() {
     addSource({ kind: 'rider', treadmill: true, idBase: 500, list: riders });
   }
 
-  return { group, addSource, addUpdater, update, ready, stats, lod: backend.lod, drawsBikes: backend.drawsBikes, model: backend.name };
+  return { group, addSource, addUpdater, update, ready, stats, lod: backend.lod, drawsBikes: backend.drawsBikes, model: backend.name, sources }; // sources: alleen lezen (src/rainwear.js)
 }
 
 let shared = null;
