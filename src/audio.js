@@ -94,6 +94,14 @@ export function createAudio(opts = {}) {
     ping(3000, t0 + 0.09, 0.08, 0.06, p);
   }
 
+  /** Fietsbel van de speler (X): twee heldere tikken, midden voor de speler; antwoordt met true als hij klonk. */
+  function ring() {
+    if (!ctx || ctx.state !== 'running') return false;
+    const t0 = ctx.currentTime;
+    for (const [f, dt] of [[2700, 0], [2705, 0.13]]) { ping(f, t0 + dt, 0.45, 0.16, master); ping(f * 2.76, t0 + dt, 0.18, 0.05, master); }
+    return true;
+  }
+
   function gull(t0) {
     const o = ctx.createOscillator(); o.type = 'sine';
     o.frequency.setValueAtTime(1800, t0);
@@ -284,5 +292,5 @@ export function createAudio(opts = {}) {
   /** WebAudio-context en master-gain (null zolang het geluid niet gestart is); voor src/dierenSound.js. */
   const context = () => (ctx ? { ctx, master } : null);
 
-  return { start, update, siren, hoof, bark, terrace, hey, toggleMute, context, getState: () => (ctx ? ctx.state : 'off') };
+  return { start, update, siren, hoof, bark, terrace, hey, ring, toggleMute, context, getState: () => (ctx ? ctx.state : 'off') };
 }

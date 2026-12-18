@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBreakables, createFallGroup } from './lib/breakable.js';
-import { createInstanceFall, createInstanceWobble } from './instanceFall.js';
+import { createInstanceFall, createInstanceWobble, unfilter as unfilterMatrix } from './instanceFall.js';
 import { MASS, markSoft } from './lib/softHit.js';
 import { createSiteIndex } from './lib/abriGround.js';
 import { clearAround } from './lib/roadsideSite.js';
@@ -201,6 +201,7 @@ export function buildProps(city, { skipRail = null } = {}) {
   // stallingen (capaciteit ≥ ETAGE_CAP) een etagerek met een tweede laag. Alles in `fiets-frames` (instances
   // 0..nBikes-1 = fietsen, daarna de rekken); voorbij BIKE_LOD_DIST de grove fiets `fiets-frames-ver`. Geen aparte
   // wielenmesh meer: zelfde aantal draw calls als het oude frames + wielen. `?voertuigen=0` = oude fietsen.
+  const bikeSlots = [], bikeApi = { slots: bikeSlots, hide() {}, show() {}, isHidden: () => false }; // rijbare rekfietsen (alleen in het nieuwe uiterlijk)
   const racks = bikes.map((b) => ({ b, n: Math.min(MAX_BIKES_PER_RACK, Math.ceil((b.capacity ?? 10) / 2)) }));
   const nBikes = racks.reduce((a, r) => a + r.n, 0);
   if (nBikes && !vehiclesV2()) { // oud uiterlijk (A/B: ?voertuigen=0)
@@ -248,6 +249,7 @@ export function buildProps(city, { skipRail = null } = {}) {
     const RX = new THREE.Matrix4();
     let k = 0, h = nBikes;
     const bikeParts = [], bikePolys = [], bikeDrop = [];
+    const slotM = new THREE.Matrix4();
     racks.forEach(({ b, n }, ri) => {
       const rot = b.rot ?? 0, etage = (b.capacity ?? 0) >= ETAGE_CAP;
       const rb = base(b.x, baseY(b.x, b.z), b.z, rot); // lokale z = rijrichting, x = dwars
@@ -265,6 +267,7 @@ export function buildProps(city, { skipRail = null } = {}) {
         frames.setMatrixAt(k, bb);
         col.set(BIKE_PAINTS[Math.floor(rnd(5) * BIKE_PAINTS.length)]);
         frames.setColorAt(k, encodeBikeColor(col, BIKE_VARIANTS[variant]));
+        { const e = bb.elements; bikeSlots.push({ k, x: e[12], y: e[13], z: e[14], yaw: Math.atan2(e[8], e[10]), upper, variant, color: col.clone() }); } // Leuven-yaw van de voorkant (-sin, -cos); zie src/rideBike.js
         // omrijdbaar zoals het oude uiterlijk: elke fiets valt los om (0,4 × 1,7 m dwars op de rij); oorsprong op de grond
         const e = new THREE.Matrix4().multiplyMatrices(rb, new THREE.Matrix4().makeTranslation(0, 0, along)).elements;
         const cx = e[12], cz = e[14], ux = Math.cos(rot), uz = -Math.sin(rot), ax = ux * 0.85, az = uz * 0.85, bx = -uz * 0.2, bz = ux * 0.2;
@@ -283,6 +286,24 @@ export function buildProps(city, { skipRail = null } = {}) {
     collisionPolygons.push(...bikePolys);
     falls.push(createInstanceFall({ parts: bikeParts, polys: bikePolys, mass: MASS.fiets, drop: bikeDrop }));
     group.add(frames, farFrames);
+    // Fiets pakken (src/rideBike.js): verberg/herstel instance k en zet zijn botsvlak uit/aan.
+    const bikeOrig = new Map();
+    for (const sl of bikeSlots) sl.poly = bikePolys[sl.k];
+    bikeApi.hide = (k) => {
+      if (bikeOrig.has(k)) return;
+      const m = unfilterMatrix(frames, frames.getMatrixAt(k, new THREE.Matrix4()));
+      bikeOrig.set(k, m.clone());
+      const e = m.elements; for (const i of [0, 1, 2, 4, 5, 6, 8, 9, 10]) e[i] = 0;
+      frames.setMatrixAt(k, m); frames.instanceMatrix.needsUpdate = true;
+      bikePolys[k].broken = true;
+    };
+    bikeApi.show = (k) => {
+      const m = bikeOrig.get(k); if (!m) return;
+      bikeOrig.delete(k);
+      frames.setMatrixAt(k, m); frames.instanceMatrix.needsUpdate = true;
+      bikePolys[k].broken = false;
+    };
+    bikeApi.isHidden = (k) => bikeOrig.has(k);
   }
 
   // Lantaarns (gemeente-posities, build-city): drie modellen (lib/furnitureModels.js: mast, arm en armatuur in één geometrie met
@@ -545,6 +566,7 @@ export function buildProps(city, { skipRail = null } = {}) {
     abriGlowMaterial: abriFrameMat, // lichtstrook, dakrand en DRIS-scherm branden 's nachts (main.js registerEmissive)
     abriPosterMaterial: posterAtlas?.material ?? null, // reclamevitrines lichten 's nachts op
     treeStats,
+    bikes: bikeApi,
     counts: { tree: keptTrees.length, bikes: bikes.length, bicycles: nBikes, lamp: lamps.length, walllamp: wallLamps.length, spanlamp: spanLamps.length, brugLamp: railLamps.length, tunnelLamp: ceilLamps.length, container: containers.length, charger: chargers.length, fountain: fountains.length, pmeter: meters.length, busstop: stops.length },
   };
 }
