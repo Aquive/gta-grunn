@@ -22,6 +22,7 @@ export function applyCamPose(camera, pose, groundAt = () => 0) {
   const g = groundAt(pose.pos[0], pose.pos[2]);
   camera.position.set(pose.pos[0], g + pose.pos[1], pose.pos[2]);
   if (pose.up) camera.up.set(pose.up[0], pose.up[1], pose.up[2]);
+  else camera.up.set(0, 1, 0); // geen up = rechtop (anders blijft de up van het vorige standpunt hangen)
   if (pose.fov && camera.fov !== pose.fov) { camera.fov = pose.fov; camera.updateProjectionMatrix(); }
   camera.lookAt(pose.look[0], g + pose.look[1], pose.look[2]);
 }

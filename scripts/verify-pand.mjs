@@ -77,7 +77,7 @@ const poses = points.map((p) => {
   throw new Error(`onbekende bron ${p.src}`);
 });
 const W = 1024, H = 768; // alle standpunten in 4:3 (de foto wordt naar dezelfde maat geschaald)
-const camQ = (pose) => `?campos=${pose.campos}&look=${pose.look}${pose.up ? `&up=${pose.up}` : ''}&fov=${pose.fov}`;
+const camQ = (pose) => `?campos=${pose.campos}&look=${pose.look}&up=${pose.up ?? '0,1,0'}&fov=${pose.fov}`; // up altijd mee: anders houdt __setCamPose die van het vorige standpunt
 const time = opt('time', '14:00');
 const browser = await chromium.launch({ args: GPU_ARGS });
 try {
