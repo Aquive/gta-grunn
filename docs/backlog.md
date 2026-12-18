@@ -113,6 +113,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Vismarkt 46: straatref zegt bruine baksteen, model heeft witte pleister; 42/44 en 46 mogelijk verwisseld (`docs/panden/vismarkt-42-50.md`).
+- [ ] GM39-zijgevel waarschijnlijk pleister (niet gezien); andere zonneschermen/luifels die als natuursteen gebakken zijn hebben steenlagen.
+- [ ] Schil wordt nu teruggeduwd bij grote uitstekken (Goudkantoor 21 cm, Vismarkt 54 22 cm, GM-toilet 38 cm): nalopen.
+- [ ] UI: DRIS-balk en missiekaart overlappen in de bus; volume als schuifregelaar; hints voor lift/tokkelbaan.
+- [ ] Laden: rijstrookoffsets in build-city bakken (~1,2 s), blokkade 3,3 s tussen paint58/paint78 opknippen (`fix-lv-streaming-report.md`).
 - [ ] Kerstmarkt: +4 M driehoeken op de Grote Markt (Kerstmarkt.glb 2,8 MB, staat standaard aan in dec); LOD/versimpeling op afstand; draw-callteller schommelt 204→330 met markt (nagaan).
 - Kerstmarkt (agent lv-kerstmarkt, 2026-12-18): meerijden in het reuzenrad (gondel-camera, `cutaway` uit het origineel) en schaatsen op de ijsbaan zijn niet overgenomen; WinterWelVaart (historische boten + markt Hoge/Lage der A, 11-13 dec) niet nagebouwd; Leuvense plattegrond is 1:1 op de Grote Markt gelegd (ligging door zoekscript), een echte Winterstad-opstelling (foto/straatref) kan beter; kraamlabels (Oliebollen enz.) zijn geschat; Kerstmarkt.glb is 2,8 MB (gequantiseerd, KHR_mesh_quantization).
 - [ ] Hoendiep: waterspiegeling langs het Hoendiep kost 166 van 430 draw calls bij de Van Heemskerckstraat (`?x=-1180&z=714&h=1.2`); reflectie goedkoper/LOD.
