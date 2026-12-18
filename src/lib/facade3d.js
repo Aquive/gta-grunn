@@ -33,6 +33,8 @@ export const HERO_PANDEN = new Set([
   '0014100010934654', // Grote Markt 48
   '0014100010913494', // Grote Markt 49
   '0014100010955938', // Grote Markt 50a
+  '0014100010906543', // Grote Markt 47 (rode halsgevel 1669)
+  '0014100010923282', // Grote Markt 42 (Café Hooghoudt)
 ]);
 
 /**

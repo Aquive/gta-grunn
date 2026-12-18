@@ -75,12 +75,19 @@
    "details": ["wit gepleisterd met geprofileerde lijsten, rolluik in de pui (2017)"],
    "bronnen": ["commons:56998061", "bag"], "est": ["lagen", "top"]
   },
+  "0014100010906543": {
+   "adres": "Grote Markt 47", "materiaal": "baksteen", "kleur": "#bf3c3c", "kozijn": "wit", "stijl": "S02", "lagen": 2, "raam": "recht",
+   "pui": "etalage", "top": "hals", "luifel": { "kleur": "#2c6a50", "type": "zonnescherm" },
+   "maten": { "breedte": 3.9, "goot": 9.2, "bron": "BAG" },
+   "details": ["rood geschilderde halsgevel met klauwstukken, festoen en tympaan, jaartal 1669", "oeil-de-boeuf in de top", "groen-wit gestreepte zonneschermen", "crème houten pui met twee kolommen en trap naar de deur"],
+   "bronnen": ["commons:63502891", "commons:11613076", "commons:11624394", "rce:18475", "bag"], "est": []
+  },
   "0014100010934654": {
-   "adres": "Grote Markt 48", "materiaal": "baksteen", "kleur": "#4f3631", "kozijn": "wit", "stijl": "S02", "lagen": 2, "raam": "recht",
-   "pui": "etalage", "top": "hals",
+   "adres": "Grote Markt 48", "materiaal": "baksteen", "kleur": "#48312d", "kozijn": "wit", "stijl": "S02", "lagen": 2, "raam": "recht",
+   "pui": "etalage", "top": "lijst",
    "maten": { "breedte": 6.9, "goot": 15.1, "bron": "BAG" },
-   "details": ["lage halsgevel met klauwstukken en tympaan, jaartal 1669", "oeil-de-boeuf in de top", "donker paarsbruine baksteen"],
-   "bronnen": ["commons:56998346", "rce:18475", "bag"], "est": ["lagen", "pui"]
+   "details": ["donkerbruine baksteen met witte aanzetblokken boven de ramen, consolelijst en mansardekap met dakkapel-geveltje", "hoge donkere pui (Scotch & Soda)"],
+   "bronnen": ["commons:63502891", "rce:18475", "bag"], "est": ["pui"]
   },
   "0014100010913494": {
    "adres": "Grote Markt 49", "materiaal": "pleister", "kleur": "#eceae6", "kozijn": "wit", "stijl": "S04", "lagen": 3, "assen": 3, "raam": "segment",

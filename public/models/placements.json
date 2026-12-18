@@ -75,6 +75,46 @@
    ]
   },
   {
+   "naam": "grote-markt-42",
+   "glb": "grote-markt-42.glb",
+   "bron": "docs/panden/grote-markt-42.md",
+   "bag": [
+    "0014100010923282"
+   ],
+   "delen": [
+    {
+     "knoop": "gm42-voor",
+     "bag": "0014100010923282",
+     "anker": [
+      69.69699791698469,
+      137.89233951887513
+     ],
+     "richting": 333.79,
+     "breedte": 7.245
+    }
+   ]
+  },
+  {
+   "naam": "grote-markt-47",
+   "glb": "grote-markt-47.glb",
+   "bron": "docs/panden/grote-markt-47.md",
+   "bag": [
+    "0014100010906543"
+   ],
+   "delen": [
+    {
+     "knoop": "gm47-voor",
+     "bag": "0014100010906543",
+     "anker": [
+      42.69757152447157,
+      152.6420590209709
+     ],
+     "richting": 334.09,
+     "breedte": 3.891
+    }
+   ]
+  },
+  {
    "naam": "grote-markt-48-50",
    "glb": "grote-markt-48-50.glb",
    "bron": "docs/panden/grote-markt-48-50.md",
