@@ -2,7 +2,7 @@
 // Verken-menu (Route-knop / Ctrl+Enter, of een wandelroute), de gouden lijn op straat, de route op minimap en grote
 // kaart, een Nederlandse aanwijzing onderin, aankomst en doorlopen naar de volgende stop. Te voet loopt de routezoeker
 // (lib/walkingRoute.js, A* op het botsraster) in plakjes van 2 ms; in de auto geldt de vogelvlucht + de pijl.
-// `?navigatie=0` zet alles uit (A/B). Toets X stopt de route.
+// `?navigatie=0` zet alles uit (A/B). Toets O stopt de route (X = fietsbel).
 import * as THREE from 'three';
 import { walkingDirections, nextBend } from './lib/walkingRoute.js';
 import { createWalkGrid } from './lib/walkGrid.js';
@@ -91,7 +91,7 @@ export function createNavigatie({ scene, city, game, footValid, surfaceY, getAct
   }
 
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyX' || e.repeat || !dest || game.paused || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code !== 'KeyO' || e.repeat || !dest || game.paused || e.ctrlKey || e.metaKey || e.altKey) return;
     api.clear(); flash?.('Route gestopt', 1500);
   });
 
@@ -101,12 +101,12 @@ export function createNavigatie({ scene, city, game, footValid, surfaceY, getAct
     get target() { return dest ? [dest.x, dest.z] : null; },
     get destination() { return dest; },
     /** Eén bestemming {name, x, z, radius?}. */
-    goTo(d) { tour = null; setDest({ ...d }); flash?.(`Route naar ${d.name} · X stopt`, 2600); },
+    goTo(d) { tour = null; setDest({ ...d }); flash?.(`Route naar ${d.name} · O stopt`, 2600); },
     /** Wandelroute {name, stops: [{name, x, z}]}; begint bij de eerste stop. */
     startTour(t) {
       if (!t?.stops?.length) return;
       tour = createTourRun(t.stops); tourName = t.name; setDest({ ...tour.stop });
-      flash?.(`Wandelroute ${t.name} · eerst naar ${tour.stop.name} · X stopt`, 3200);
+      flash?.(`Wandelroute ${t.name} · eerst naar ${tour.stop.name} · O stopt`, 3200);
     },
     clear() { tour = null; setDest(null); },
     /** Het pad (voor minimap/kaart): [[x, z], ...] vanaf de speler, of null. */

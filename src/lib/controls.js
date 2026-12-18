@@ -39,7 +39,7 @@ export const CONTROL_GROUPS = [
   { id: 'map', items: [
     { keys: 'V', text: 'ctl.verken', code: 'KeyV' },
     { keys: 'K', text: 'ctl.map', code: 'KeyK' },
-    { keys: 'X', text: 'ctl.route', code: 'KeyX' },
+    { keys: 'O', text: 'ctl.route', code: 'KeyO' },
     { keys: '+ / −', text: 'ctl.zoom', code: 'NumpadAdd' },
     { keys: '0', text: 'ctl.zoomReset', code: 'Digit0' },
   ] },
