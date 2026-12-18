@@ -16,6 +16,14 @@ import { centroid, pointInPolygon } from './lib/polygon.js';
 import {
   PARK_POLY, PLANTING, plantingOf, scatterInRings, reedAlong, swimStep, hash2, ROSE_COLORS, FLOWER_COLORS, isParkWater,
 } from './lib/plantsoen.js';
+import { createSite, festivalInputs, archesFor, VIJVER_HINT } from './lib/festival.js';
+import { parkLanterns, desireLines, paviljoenTerrace, loopAround, lawnSpots } from './lib/plantsoenDecor.js';
+import { buildParkObjects } from './festival.js';
+import { createParkLife } from './plantsoenLife.js';
+import { layerMaterial } from './layers.js';
+
+/** BAG-id van het Paviljoen (Kiosk, 1930): terras op het BGT-erf ernaast. */
+const PAVILJOEN_BAG = '0014100010959647';
 
 const MAX = { struiken: 5200, bloemen: 3200, riet: 1600 };
 
@@ -172,7 +180,7 @@ export function buildPlantsoen(city) {
   stats.bloemen = flowerList.length - stats.rozen;
 
   // --- riet en watervogels op de parkwateren ---
-  const waters = (city.water ?? []).filter((w) => w.polygon && (w.park || isParkWater(w.polygon))).map((w) => w.polygon);
+  const waters = (city.water ?? []).filter((w) => w.polygon && !w.plas && (w.park || isParkWater(w.polygon))).map((w) => w.polygon);
   const level = createWaterLevel(city.quayDrop);
   const reeds = reedAlong(waters).slice(0, MAX.riet);
   if (reeds.length) {
@@ -227,6 +235,149 @@ export function buildPlantsoen(city) {
     });
     birdMesh.instanceMatrix.needsUpdate = true;
   }
+  // --- ronde 2: lantaarns, terras, rozen, olifantenpaadjes, festival, leven ---
+  const extra = buildRound2(city, group, stats);
+
   globalThis.__plantsoen = stats;
-  return { group, update, stats };
+  return {
+    group, stats, collisionPolygons: extra.collisionPolygons, lightMaterial: extra.lightMaterial, lightOn: extra.lightOn,
+    fall: extra.fall, // omrijdbare set (step/reset/tidy) voor main.js softSets
+    update(dt, camera, hours = 12) { update(dt, camera); extra.update(dt, camera, hours); },
+  };
 }
+
+/** Strook (breedte w) langs polyline pts op het maaiveld, om de ~1 m gesampeld; uv.x = dwars (0..1). */
+function stripGeometry(lines, w) {
+  const pos = [], uv = [];
+  for (const pts of lines) {
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, az] = pts[i - 1], [bx, bz] = pts[i], L = Math.hypot(bx - ax, bz - az);
+      if (L < 0.05) continue;
+      const nx = -(bz - az) / L * w / 2, nz = (bx - ax) / L * w / 2, n = Math.max(1, Math.ceil(L));
+      for (let k = 0; k < n; k++) {
+        const p = (t) => [ax + (bx - ax) * t, az + (bz - az) * t];
+        const [x0, z0] = p(k / n), [x1, z1] = p((k + 1) / n);
+        const v = (x, z, u) => { pos.push(x, surfaceY(x, z) + 0.025, z); uv.push(u, 0.5); };
+        v(x0 - nx, z0 - nz, 0); v(x0 + nx, z0 + nz, 1); v(x1 + nx, z1 + nz, 1);
+        v(x0 - nx, z0 - nz, 0); v(x1 + nx, z1 + nz, 1); v(x1 - nx, z1 - nz, 0);
+      }
+    }
+  }
+  if (!pos.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Zachte band (alfa 0 aan de randen, rafelig) voor uitgesleten gras. */
+function wornTexture() {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const g = c.getContext('2d');
+  for (let x = 0; x < 64; x++) for (let y = 0; y < 64; y++) {
+    const e = Math.sin(Math.PI * (x + 0.5) / 64), n = hash2(x, y, 3);
+    const a = Math.max(0, Math.min(1, (e - 0.25 - 0.35 * n) * 2.2));
+    g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`; g.fillRect(x, y, 1, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+function buildRound2(city, group, stats) {
+  const roads = city.roads ?? [];
+  const inputs = festivalInputs(city, { park: PARK_POLY, isParkWater, plantingOf, radius: 640 });
+  const site = createSite(inputs);
+  const lamps = (city.props ?? []).filter((p) => p.kind === 'lamp');
+  const lanterns = parkLanterns(site, inputs.roads, lamps, { park: PARK_POLY });
+  // terras bij het Paviljoen op het BGT-erf
+  const pav = (city.buildings ?? []).find((b) => String(b.id) === PAVILJOEN_BAG);
+  const yards = (city.ground ?? []).filter((it) => it.cls === 'erf' && it.rings?.[0] && pav && it.rings[0].some((p) => Math.hypot(p[0] - pav.footprint[0][0], p[1] - pav.footprint[0][1]) < 40)).map((it) => it.rings[0]);
+  const terrace = pav ? paviljoenTerrace(pav.footprint, yards, site) : [];
+  const plan = city.festivalPlan ?? null;
+  const arches = plan ? archesFor(plan, inputs.roads) : [];
+  // rozentuin (geschat): buxusrand om de formele perken rond de vijver en het rozenperk, met stamrozen erin
+  const roseBeds = (city.ground ?? []).filter((it) => { const k = plantingOf(it); const r = it.rings?.[0]; return r && (k === 'rozen' || (k === 'bloemen' && Math.hypot(centroid(r)[0] - VIJVER_HINT[0], centroid(r)[1] - VIJVER_HINT[1]) < 90)); });
+  const rose = roseGardenGeometry(roseBeds.map((it) => it.rings[0]), site);
+  stats.rozentuin = rose.count;
+  const objects = buildParkObjects(city, { plan, lanterns, terrace, arches, statics: rose.geo ? [rose.geo] : [] });
+  group.add(objects.group);
+  Object.assign(stats, { lantaarns: lanterns.length, terras: terrace.length, festival: objects.stats });
+
+  // olifantenpaadjes + vertrapt gras onder het festival (één mesh, +1 draw call)
+  const lines = desireLines(site, inputs.roads, { park: PARK_POLY }).map(([ax, az, bx, bz]) => [[ax, az], [bx, bz]]);
+  const trampled = [];
+  if (plan) {
+    for (const t of plan.tables) { const c = Math.cos(t.rot), s = Math.sin(t.rot); trampled.push([[t.x - c * 3.2, t.z + s * 3.2], [t.x + c * 3.2, t.z - s * 3.2]]); }
+    for (const st of plan.stalls) { const fx = Math.sin(st.rot), fz = Math.cos(st.rot), c = Math.cos(st.rot), s = Math.sin(st.rot), d = 2.6; trampled.push([[st.x + fx * d - c * 2, st.z + fz * d + s * 2], [st.x + fx * d + c * 2, st.z + fz * d - s * 2]]); }
+  }
+  const tex = wornTexture();
+  const mk = (ls, w, color, name) => {
+    const g = ls.length && tex ? stripGeometry(ls, w) : null;
+    return g ? { g, color, name } : null;
+  };
+  const strips = [mk(lines, 1.0, '#8a7a5a', 'paadjes'), mk(trampled, 3.6, '#7f7a52', 'vertrapt')].filter(Boolean);
+  if (strips.length) {
+    const g = mergeGeometries(strips.map((s) => { const c = new THREE.Color(s.color), n = s.g.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3); s.g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return s.g; }));
+    const m = new THREE.Mesh(g, layerMaterial(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false }), 'MARKING', 1));
+    m.name = 'plantsoen-paadjes';
+    m.receiveShadow = true; m.renderOrder = 1; m.userData.noLift = true;
+    group.add(m);
+  }
+  stats.paadjes = lines.length;
+
+  // leven: festivalpubliek, joggers en wandelaars, groepjes op de gazons
+  const vijver = plan?.vijver ?? inputs.water.find((w) => Math.hypot(centroid(w)[0] - VIJVER_HINT[0], centroid(w)[1] - VIJVER_HINT[1]) < 80);
+  const loop = vijver ? loopAround(site, vijver) : [];
+  const spots = lawnSpots(site, PARK_POLY, 26);
+  const paths = inputs.roads.filter((r) => (r.kind === 'footway' || r.kind === 'cycleway') && r.points.length >= 2 && r.points.every((p) => pointInPolygon(p, PARK_POLY)) && r.points.length < 60).map((r) => r.points);
+  const bridgeY = plan?.bridge ? surfaceY(plan.bridge.a[0], plan.bridge.a[1]) + 0.08 : null;
+  const life = createParkLife({ plan, loop, spots, paths, bridgeY });
+  stats.leven = life.stats;
+  const [cx, cz] = plan?.center ?? VIJVER_HINT;
+  return {
+    collisionPolygons: objects.collisionPolygons, lightMaterial: objects.lightMaterial, lightOn: objects.lightOn, fall: objects.fall,
+    update(dt, camera, hours) { objects.update(); life.update(dt, hours, camera, cx, cz); },
+  };
+}
+
+/** Buxusrandjes langs de perkranden en stamrozen (stam + bol met bloemen) in de perken. → {geo, count} */
+function roseGardenGeometry(rings, site) {
+  const parts = [];
+  let count = 0;
+  const col = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  for (const ring of rings) {
+    const [cx, cz] = centroid(ring);
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (L < 0.3) continue;
+      // 0,2 m naar binnen (richting zwaartepunt), 0,3 m breed, 0,35 m hoog
+      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, ix = cx - mx, iz = cz - mz, il = Math.hypot(ix, iz) || 1;
+      const x = mx + ix / il * 0.2, z = mz + iz / il * 0.2;
+      if (site.pathDist(x, z) < 0.1) continue;
+      const g = plainGeo(new THREE.BoxGeometry(L + 0.05, 0.35, 0.3)).rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0])).translate(x, surfaceY(x, z) + 0.15, z);
+      parts.push(col(g, hash2(x, z, 4) < 0.5 ? '#2f5a26' : '#355f2a'));
+    }
+    let a = Infinity, b2 = Infinity, c = -Infinity, d = -Infinity;
+    for (const [x, z] of ring) { a = Math.min(a, x); c = Math.max(c, x); b2 = Math.min(b2, z); d = Math.max(d, z); }
+    for (let x = Math.floor(a / 2.6) * 2.6 + 1.3; x <= c; x += 2.6) for (let z = Math.floor(b2 / 2.6) * 2.6 + 1.3; z <= d; z += 2.6) {
+      if (!pointInPolygon([x, z], ring) || site.pathDist(x, z) < 0.6) continue;
+      let edge = Infinity;
+      for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length]; const dx = q[0] - p[0], dz = q[1] - p[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / l2)); edge = Math.min(edge, Math.hypot(p[0] + dx * t - x, p[1] + dz * t - z)); }
+      if (edge < 0.7) continue;
+      const y = surfaceY(x, z), rc = ROSE_COLORS[Math.floor(hash2(Math.floor(x / 5), Math.floor(z / 5), 7) * ROSE_COLORS.length)];
+      parts.push(col(plainGeo(new THREE.CylinderGeometry(0.025, 0.03, 1.1, 5)).translate(x, y + 0.55, z), '#4a3a24'));
+      parts.push(col(plainGeo(new THREE.IcosahedronGeometry(0.36, 1)).scale(1, 0.85, 1).translate(x, y + 1.3, z), '#2e5a24'));
+      for (let k = 0; k < 7; k++) {
+        const t = k * 2.4 + hash2(x, z, k), r = 0.3, yy = 1.2 + 0.22 * hash2(x, z, k + 9);
+        parts.push(col(plainGeo(new THREE.IcosahedronGeometry(0.075, 0)).translate(x + Math.cos(t) * r, y + yy, z + Math.sin(t) * r), rc));
+      }
+      count++;
+    }
+  }
+  if (!parts.length) return { geo: null, count };
+  return { geo: mergeGeometries(parts), count };
+}
+const plainGeo = (g) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k); return n; };

@@ -37,6 +37,7 @@ import { installCellCull, propCullEnabled } from './cellCull.js';
 import { fpsOpt } from './lib/fpsOpt.js';
 import { formatClock, pedestrianDensity, trafficDensity, bikeDensity, busDensity, parseClock } from './lib/dayclock.js';
 import { nightOf } from './lib/crowd.js';
+import { terraceDiners } from './lib/terraceMix.js';
 import { getLitMaterials, preparePavingTextures } from './materials.js';
 import { createChaseCamera, createDragOrbit } from './camera.js';
 import { createChangelog } from './changelog.js';
@@ -97,6 +98,7 @@ import { createShopHours } from './shopHours.js';
 import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
 import { buildPlantsoen } from './plantsoen.js';
+import { buildHoornseplas, plasEnabled } from './hoornseplas.js';
 import { buildWallAds } from './billboards.js';
 import { buildSpandoeken } from './spandoek.js';
 import { buildBouwhek } from './bouwhek.js';
@@ -138,7 +140,9 @@ import { rampPaving, groundPavingMaterialFor } from './ground.js';
 import { inDiepenring } from './lib/diepenring.js';
 import { createLiftField } from './lib/ramps.js';
 import { railViaductsFor } from './lib/railViaducts.js';
-import { plantsoenEnabled } from './lib/plantsoen.js';
+import { plantsoenEnabled, PARK_POLY, isParkWater, plantingOf, parkTerrainFor } from './lib/plantsoen.js';
+import { festivalEnabled } from './lib/festival.js';
+import { preparePark } from './lib/plantsoenDecor.js';
 import { decodeTerrain } from './lib/plantsoenTerrain.js';
 import { buildViaducts } from './viaducts.js';
 import { createEdge } from './edge.js';
@@ -153,6 +157,9 @@ import { loadPanden, markPandenInCity, buildPanden, pandenEmissives } from './pa
 import { botsingPolygons, botsingVervangt } from './lib/panden.js';
 import { createForumBinnen, forumBaseY, forumBinnenEnabled } from './lib/forumBinnen.js'; // Forum van binnen (docs/panden/forum.md)
 import { createForumInterior } from './forumBinnen.js';
+import { createTorenUitzicht, torenEnabled } from './lib/torenUitzicht.js'; // Martinitoren beklimmen (docs/panden/martinitoren.md)
+import { createTorenUitzicht3D } from './torenUitzicht.js';
+import { combineWalkables } from './lib/walkables.js';
 import { pointInPolygon } from './lib/polygon.js';
 import { parseCamPose, applyCamPose } from './lib/camPose.js';
 
@@ -252,6 +259,8 @@ async function main() {
     city.props = fixed.props;
     for (const f of fixed.unmatched) console.warn('plaatsfix zonder treffer:', f);
   }
+  // Noorderplantsoen ronde 2: festivalplan (rond de vijver; ?festival=0 = uit) en ruig gras, vóór bomen en grondmasker
+  if (plantsoenEnabled(location.search)) preparePark(city, { festival: festivalEnabled(location.search), park: PARK_POLY, isParkWater, plantingOf, height: parkTerrainFor(city)?.lift ?? null });
   { // bewegwijzering (scripts/build-wegwijzers.mjs): wegwijzers en fietsknooppunten delen de verkeersbordenmesh; ?wegwijzers=0 = uit
     if (new URLSearchParams(location.search).get('wegwijzers') !== '0') {
       try { const r = await fetch('./wegwijzers.json'); if (r.ok) city.props = city.props.concat((await r.json()).props ?? []); } catch { /* optioneel */ }
@@ -302,6 +311,14 @@ async function main() {
     if (ring) ring.open = forumB.open; // binnen of op een verdieping botst de buitenring niet (lib/collision.js inBand)
     city.pandBotsing.push(...forumB.colliders());
   }
+  // Martinitoren beklimmen (lib/torenUitzicht.js): ingang in het torenportaal, omloop op de eerste trans; ?toren=0 = uit
+  const torenDeel = torenEnabled() ? pandenData.placements?.find((p) => p.naam === 'martinitoren')?.delen?.[0] : null;
+  const toren = torenDeel ? createTorenUitzicht(torenDeel, forumBaseY(torenDeel, footprintY)) : null;
+  if (toren) {
+    for (const b of city.buildings) if ((b.landmark === 'martinitoren' || b.landmark === 'martinikerk') && b.footprint) b.footprint.open = toren.open; // omloop ligt binnen de footprint
+    city.pandBotsing.push(...toren.colliders());
+  }
+  const walk = combineWalkables([forumB, toren]); // betreedbare panden samen (lib/walkables.js)
 
   // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).
   // post-processing (src/post.js): ?post=0 = oude directe render, ?post=ao,bloom,agx,cas[,msaa] = losse stappen; anders per kwaliteit.
@@ -471,10 +488,13 @@ async function main() {
   const gulls = createSeagulls(city); scene.add(gulls.group);
   lt('gulls');
   const plantsoen = plantsoenEnabled(location.search) ? buildPlantsoen(city) : null; // Noorderplantsoen: struiken, rozen, riet, watervogels
-  if (plantsoen) scene.add(plantsoen.group);
+  if (plantsoen) { scene.add(plantsoen.group); collisionPolygons.push(...plantsoen.collisionPolygons); } // + lantaarns, terras, festival (src/festival.js)
   lt('plantsoen');
+  const plas = plasEnabled(location.search) ? buildHoornseplas(city) : null; // Hoornseplas: strandleven, zwemmers, bootjes (+4)
+  if (plas) scene.add(plas.group);
+  lt('hoornseplas');
   // omrijdbare sets van overige bronnen (zuilen, stoepborden, markt, bouwhek, ...): step/reset/tidy (lib/softHit.js)
-  softSets.add(zuilen.fall); softSets.add(stoepborden.fall); softSets.add(market.fall); softSets.add(bouwhek.fall); softSets.add(graffiti.fall); softSets.add(redLight.fall); softSets.add(canals.fall);
+  softSets.add(zuilen.fall); softSets.add(stoepborden.fall); softSets.add(market.fall); softSets.add(bouwhek.fall); softSets.add(graffiti.fall); softSets.add(redLight.fall); softSets.add(canals.fall); softSets.add(plantsoen?.fall);
   const grid = createGrid(collisionPolygons, 50);
   lt('grid');
   peds.setGrid(grid);
@@ -513,11 +533,18 @@ async function main() {
   let forumSpawn = forumB && (forumB.inside(spawn.x, spawn.z) || q.has('fy'))
     ? { x: spawn.x, z: spawn.z, heading: spawn.heading, y: forumB.y0 + (Number(q.get('fy')) || 0) } : null;
   if (forumSpawn) Object.assign(spawn, forumB.outsideSpot());
+  if (toren && q.get('toren') === 'omloop') { // ?toren=omloop: te voet op de eerste trans, auto voor het portaal
+    forumSpawn = { ...toren.gallerySpot(), heading: q.has('h') ? spawn.heading : Math.atan2(-toren.U[0], toren.U[1]) };
+    const [ex, ez] = toren.toWorld(-16, -5); Object.assign(spawn, { x: ex, z: ez }); // auto op de Grote Markt, niet vóór het portaal
+  }
   const carKind = resolveCarKind(q), tuning = tuningFor(carKind);
   const car = createCar(spawn);
   car.tuning = tuning;
   const carMesh = createSwappableCarMesh(carKind);
   scene.add(carMesh.group); shadowCache?.addDynamic(carMesh.group);
+  // Terrasgeroezemoes: bezette tafels van de terrassen (lib/terraceMix.js); ?terras=0 zet ook dit uit
+  const terrasDiners = new URLSearchParams(location.search).get('terras') === '0' ? null : terraceDiners(market.terraces, surfaceY);
+  const terrasDir = new THREE.Vector3(); let terrasTick = 0;
   const onFoot = createOnFootSystem({ car, grid, carMesh });
   scene.add(onFoot.group); shadowCache?.addDynamic(onFoot.group);
   lt('car+onFoot');
@@ -538,11 +565,13 @@ async function main() {
   }
   const shopHours = createShopHours(city); // openingstijden → etalageverlichting (shopHours.js), eens per speltijd-minuut
   lt('vehicles+sky+day');
-  if (q.get('debug') === '1') window.__game = { brugOpen, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, weather, get rainExtras() { return rainExtras; }, get camera() { return camera; } };
+  if (q.get('debug') === '1') window.__game = { brugOpen, police, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, weather, get rainExtras() { return rainExtras; }, get camera() { return camera; } };
   if (resume && !q.has('time')) day.hours = resume.hours;
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
   if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
+  if (props.abriGlowMaterial) day.registerEmissive(props.abriGlowMaterial, 1.0); // abri: lichtstrook, dakrand en DRIS-scherm 's nachts
+  if (plantsoen?.lightMaterial) day.registerEmissive(plantsoen.lightMaterial, plantsoen.lightOn); // parklantaarns, lichtsnoeren, festival ('s avonds)
   verkiezing.useDay(day); // verkiezingsborden: alleen in de weken rond een stemdag (speldatum)
   ads.setDate(day.date); // campagnekeuze op de speldatum; na middernacht opnieuw (alleen als campagnes een datum hebben)
   day.onDayChange((date) => ads.setDate(date));
@@ -765,13 +794,15 @@ async function main() {
   if (resume?.foot || forumSpawn) { vehicles.interact(); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // dev: te voet verder
   const forumInt = forumB ? createForumInterior(scene, forumB) : null; // binnenmesh: alleen zichtbaar als je binnen bent
   if (forumB && q.get('debug') === '1') window.__forum = { fb: forumB, int: forumInt, footY: () => footY, walker: () => onFoot.actor, onFoot: () => onFoot.active };
-  if (forumB) interact.setExtra(() => (onFoot.active && !onFoot.busy ? forumB.liftAction(onFoot.actor.x, onFoot.actor.z, footY)?.label ?? null : null));
+  const torenFx = toren ? createTorenUitzicht3D(scene, toren, { dom: renderer.domElement, viewMode: q.get('torenzicht') !== '0' }) : null; // hekwerk, deuren, bordjes, overgang, verrekijker
+  if (toren && q.get('debug') === '1') window.__toren = { tu: toren, fx: torenFx, footY: () => footY, walker: () => onFoot.actor };
+  if (!walk.empty) interact.setExtra(() => (onFoot.active && !onFoot.busy && !torenFx?.busy ? walk.action(onFoot.actor.x, onFoot.actor.z, footY)?.label ?? null : null));
   /** Te voet naar (x, z) op hoogte y (lift, Forum-spawn). */
   const placeWalker = (to) => {
     const w = onFoot.actor;
     Object.assign(w, { x: to.x, z: to.z, prevX: to.x, prevZ: to.z, speed: 0 });
     if (to.heading !== undefined) Object.assign(w, { heading: to.heading, prevHeading: to.heading });
-    footY = forumB.floorY(to.x, to.z, to.y) ?? to.y; w.surfY = footY;
+    footY = walk.floorY(to.x, to.z, to.y) ?? to.y; w.surfY = footY;
     prev = { x: w.x, z: w.z, heading: w.heading }; acc = 0; walkChase.snap();
   };
   // Straatleven volgt de klok: iets minder voetgangers en verkeer 's nachts (stappen van 0,05 tegen onnodig herplaatsen)
@@ -861,11 +892,12 @@ async function main() {
       } else ui.flash('Geen vrije plek in de buurt', 1500);
     }
     if (forumSpawn && onFoot.active && !onFoot.busy) { placeWalker(forumSpawn); forumSpawn = null; }
-    const inp0 = input.read(), inp = interact.viewing ? { throttle: 0, steer: 0, handbrake: false, run: false } : inp0; // bekijken: speler staat stil
+    const inp0 = input.read(), inp = interact.viewing || torenFx?.busy ? { throttle: 0, steer: 0, handbrake: false, run: false } : inp0; // bekijken: speler staat stil
     if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
       // E is contextueel: bekijkmodus (aan/uit) of, bij een auto binnen bereik / niets te bekijken, het bestaande in-/uitstappen
-      const lift = forumB && onFoot.active && !onFoot.busy && !interact.viewing ? forumB.liftAction(onFoot.actor.x, onFoot.actor.z, footY) : null;
-      if (lift) { placeWalker(lift.to); ui.flash(lift.up ? 'Dakterras van het Forum, 45 m' : 'Begane grond', 1500); }
+      const lift = !walk.empty && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy ? walk.action(onFoot.actor.x, onFoot.actor.z, footY) : null;
+      if (lift?.climb && torenFx) torenFx.climb(lift, placeWalker, (msg) => ui.flash(msg, 2000)); // Martinitoren: zwart scherm met tredenteller
+      else if (lift) { placeWalker(lift.to); ui.flash(lift.flash ?? (lift.up ? 'Dakterras van het Forum, 45 m' : 'Begane grond'), 1500); }
       const viewed = lift ? true : interact.handleE();
       const result = viewed ? null : vehicles.interact();
       if (result) ui.flash(result.message, 1200);
@@ -934,7 +966,7 @@ async function main() {
     if (!game.paused && !inspect) safe('verken', () => verken.update(onFoot.actor.x, onFoot.actor.z, now)); // ontdekken (vinkjes)
     if (!game.paused && !inspect) {
       const ua = onFoot.actor;
-      safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z, ok: !!forumB && onFoot.active && (forumB.inside(ua.x, ua.z) || forumB.onRoof(ua.x, ua.z, footY)) }));
+      safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z, ok: onFoot.active && walk.ok(ua.x, ua.z, footY) }));
     }
     const actor = onFoot.actor;
     const pose = interpolatePose(prev, actor, acc / FIXED_DT);
@@ -946,7 +978,7 @@ async function main() {
     carMesh.group.rotation.set(carFoot.pitch, -carPose.heading, carFoot.roll, 'YXZ'); // oprit: kantelt mee; half op de stoep: rolt
     carMesh.update(car, onFoot.active ? 0 : dt);
     if (onFoot.active) { // voethoogte vóór de figuur: in het Forum de vloer/roltrap/het dak (lib/forumBinnen.js), anders surfaceY
-      const fy = forumB?.footY(pose.x, pose.z, footY, dt) ?? null;
+      const fy = walk.footY(pose.x, pose.z, footY, dt);
       if (fy !== null) pose.footY = fy;
       footY = fy ?? surfaceY(pose.x, pose.z, footY ?? undefined); // yHint: onder een dek blijven
     } else footY = null;
@@ -974,10 +1006,11 @@ async function main() {
       dragOrbit.update(dt);
       camera.position.sub(shakeOff); shakeOff.set(0, 0, 0); // schok van vorige frame eraf vóór de volgcamera
       if (!freecam.active) (onFoot.active ? walkChase : chase).update(view, dt, dragOrbit);
-      if (forumB && onFoot.active && !freecam.active && forumB.clampCamera(camera.position, pose.x, pose.z, footY)) camera.lookAt(pose.x, footY + 1.55, pose.z); // binnen: niet door gevel of plafond
+      if (onFoot.active && !freecam.active && walk.clampCamera(camera.position, pose.x, pose.z, footY)) camera.lookAt(pose.x, footY + 1.55, pose.z); // binnen: niet door gevel of plafond; toren: niet in de kern
       shake = shakeDecay(shake, dt);
       if (shake > 0.005 && !freecam.active && !inspect) { shakeOff.set((Math.random() - 0.5) * 2 * shake, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * 2 * shake); camera.position.add(shakeOff); }
       interact.applyCamera(dt, onFoot.active || freecam.active ? BASE_FOV : drivingFov(car.speed)); // bekijkmodus: camera vloeit naar de framing (en terug)
+      if (torenFx && !freecam.active) safe('toren-uitzicht', () => torenFx.update({ x: pose.x, z: pose.z, y: footY, heading: pose.heading, viewing: interact.viewing }, camera, dt)); // verrekijker na de bekijkcamera
       interact.update(!game.paused && !menu.isOpen && !bigmap.isOpen && !freecam.active && !clOpen());
       if (carFront) {
         camera.position.set(pose.x + Math.sin(pose.heading) * 7, 2.5, pose.z - Math.cos(pose.heading) * 7);
@@ -986,7 +1019,8 @@ async function main() {
       hud.update(view);
       monumentSign.update(view);
       bigmap.update(view, mission?.target.point); freecam.update(dt);
-      if (mission) arrow.update({ ...pose, y: view.y + (onFoot.active ? 2.1 : carTop() + 0.6) }, mission.target.point, now / 1000); // boven dak/hoofd, ook op hoge grond
+      // te voet geen 3D-pijl: vanuit de lage/schoudercamera leek hij een zwevende balk vóór etalages en in de lucht (F8-meldingen); minimap wijst het doel
+      if (mission && !onFoot.active) arrow.update({ ...pose, y: view.y + carTop() + 0.6 }, mission.target.point, now / 1000); // boven het dak, ook op hoge grond
       else arrow.update(pose, null);
       edge.update(pose, now);
       if (mission) {
@@ -1001,6 +1035,10 @@ async function main() {
           mission = null; ui.hide(); ui.setPhoto(0); hud.setTarget(null);
           nextMissionAt = now + 2500;
         } else { ui.update(distanceTo(mission, actor), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
+      }
+      if (terrasDiners && (++terrasTick & 7) === 0) { // geroezemoes van terrassen (src/terraceSound.js, ~7 Hz bemonsterd)
+        const dir = camera.getWorldDirection(terrasDir);
+        audio.terrace(camera.position, { x: dir.x, z: dir.z }, terrasDiners, day.hours, () => false, !game.paused);
       }
       audio.update(car, { collision: !onFoot.active && impact > 0, impact, handbrake: !onFoot.active && inp.handbrake, throttle: onFoot.active ? 0 : inp.throttle, siren: game.paused ? 0 : police.siren });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
@@ -1020,7 +1058,7 @@ async function main() {
         chase.snap(); walkChase.snap();
         ui.flash(t('bridgeOpening'), 1800);
       }
-    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera));
+    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours)); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 }));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)

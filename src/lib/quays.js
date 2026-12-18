@@ -162,7 +162,12 @@ export function bankKinds(w, edges, ctx = {}) {
 export const TALUD_MIN = 8;
 
 function rawBankKinds(w, edges, ctx) {
+  const grass = !!ctx.grassBank?.(w); // parkgracht (Noorderplantsoen): gras tot aan het water, ook naast een pad
   return edges.map((e, i) => {
+    if (grass) {
+      const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), mx = (e.a[0] + e.b[0]) / 2, mz = (e.a[1] + e.b[1]) / 2;
+      return len >= 1 && !ctx.inBuilding?.(mx + e.nx * 0.5, mz + e.nz * 0.5) && !ctx.nearPaved?.(mx + e.nx * 0.5, mz + e.nz * 0.5, 0.3) ? 'talud' : 'wall';
+    }
     const code = w.banks?.[i];
     const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
     const probes = [0.2, 0.5, 0.8].map((t) => [e.a[0] + (e.b[0] - e.a[0]) * t, e.a[1] + (e.b[1] - e.a[1]) * t]);

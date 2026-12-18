@@ -9,8 +9,9 @@ import { getAdAtlas } from './adAtlas.js';
 import { createCampaignRegistry, placeholderCampaigns, placementRegistry } from './lib/campaigns.js';
 import { createSurfaceRegistry, ABRI_SURFACES, abriSurfaceId } from './lib/surfaces.js';
 import { assignCampaigns } from './lib/adMix.js';
+import { vehiclesV2 } from './lib/vehicleLook.js';
 
-const STEEL = '#3b3f44', STEEL_DARK = '#2c2f33', ALU = '#b8bcbf', STRIPE = '#f2f2f2', SIGN_BOARD = '#e8e8e8';
+const STEEL = '#3b3f44', STEEL_DARK = '#2c2f33', ALU = '#b8bcbf', STRIPE = '#f2f2f2', SIGN_BOARD = '#e8e8e8', FROST = '#dfe6e8';
 
 /** Afmetingen (m), gedeeld met plaatsing en botsing. */
 export const ABRI = {
@@ -57,10 +58,18 @@ export function abriFrameGeometry() {
   // dunne glasprofielen tussen de panelen
   const panelW = (S.x - B.x0) / 3;
   for (let k = 1; k < 3; k++) { const x = B.x0 + k * panelW; p.push(bx(x - 0.012, x + 0.012, 0.12, yTop - 0.14, B.z - 0.015, B.z + 0.015, STEEL)); }
-  // witte gestreepte markeringsband op ooghoogte (achterwand binnen- en buitenkant, zijwand)
-  for (const y of [1.42, 1.47, 1.52]) {
-    p.push(bx(B.x0 + 0.04, I.x - I.w / 2 - 0.04, y, y + 0.022, B.z - 0.008, B.z + 0.008, STRIPE));
-    p.push(bx(S.x - 0.008, S.x + 0.008, y, y + 0.022, B.z + 0.04, R.z1 - 0.16, STRIPE));
+  if (vehiclesV2()) {
+    // zandstraalband op ooghoogte (mat glas, ~20 cm) met een dun streepje erboven, achter- en zijwand
+    p.push(bx(B.x0 + 0.04, I.x - I.w / 2 - 0.04, 1.36, 1.56, B.z - 0.007, B.z + 0.007, FROST));
+    p.push(bx(B.x0 + 0.04, I.x - I.w / 2 - 0.04, 1.6, 1.625, B.z - 0.007, B.z + 0.007, FROST));
+    p.push(bx(S.x - 0.007, S.x + 0.007, 1.36, 1.56, B.z + 0.04, R.z1 - 0.16, FROST));
+    p.push(bx(S.x - 0.007, S.x + 0.007, 1.6, 1.625, B.z + 0.04, R.z1 - 0.16, FROST));
+  } else {
+    // witte gestreepte markeringsband op ooghoogte (achterwand binnen- en buitenkant, zijwand)
+    for (const y of [1.42, 1.47, 1.52]) {
+      p.push(bx(B.x0 + 0.04, I.x - I.w / 2 - 0.04, y, y + 0.022, B.z - 0.008, B.z + 0.008, STRIPE));
+      p.push(bx(S.x - 0.008, S.x + 0.008, y, y + 0.022, B.z + 0.04, R.z1 - 0.16, STRIPE));
+    }
   }
   // bank: draagbalk langs de achterwand + aluminium zitting met twee beugels
   p.push(bx(B.x0, S.x, 0.4, 0.48, B.z + 0.03, B.z + 0.11, STEEL));
@@ -90,7 +99,47 @@ export function abriFrameGeometry() {
     const [c0, c1] = s > 0 ? [P.x, P.x + b0] : [P.x - b0, P.x];
     for (const y of [N.y - N.h / 2 + 0.04, N.y + N.h / 2 - 0.04]) p.push(bx(c0, c1, y - 0.015, y + 0.015, P.z - 0.02, P.z + 0.02, STEEL));
   }
-  return mergeGeometries(p);
+  const glow = [];
+  if (vehiclesV2()) {
+    // lichtstrook onder de voorrand van het dak (brandt 's nachts) en een lichtbak-rand rondom de dakplaat
+    glow.push(bx(R.x0 + 0.1, R.x1 - 0.1, yTop - 0.07, yTop - 0.04, R.z1 - 0.12, R.z1 - 0.06, '#fff6e0'));
+    glow.push(bx(R.x0 + 0.06, R.x1 - 0.06, fy1 - 0.035, fy1 - 0.01, R.z1 + 0.001, R.z1 + 0.006, '#f4f6f6'));
+    // DRIS-reisinformatiescherm onder het dak bij de paal: zwarte kast, LED-regels (amber) met lijnnummer en tijd
+    const dx = 0.62, dy = 2.05, dz = R.z1 - 0.2, dw = 1.0, dh = 0.32;
+    p.push(bx(dx - dw / 2, dx + dw / 2, dy - dh / 2, dy + dh / 2, dz - 0.05, dz + 0.05, '#15171a'));
+    for (const hx of [dx - 0.3, dx + 0.3]) p.push(bx(hx - 0.015, hx + 0.015, dy + dh / 2, yTop - 0.04, dz - 0.015, dz + 0.015, STEEL));
+    for (let r = 0; r < 3; r++) {
+      const y = dy + 0.09 - r * 0.09, len = [0.5, 0.42, 0.56][r];
+      for (const sz of [1, -1]) {
+        const z = dz + sz * 0.052;
+        glow.push(bx(dx - 0.44, dx - 0.37, y - 0.025, y + 0.025, z - 0.002, z + 0.002, '#ffb21a'));            // lijnnummer
+        glow.push(bx(dx - 0.33, dx - 0.33 + len, y - 0.018, y + 0.018, z - 0.002, z + 0.002, '#ff9e10'));     // bestemming
+        glow.push(bx(dx + 0.33, dx + 0.44, y - 0.022, y + 0.022, z - 0.002, z + 0.002, '#ffb21a'));           // minuten
+      }
+    }
+    // prullenbak (Groningse staande bak, antraciet met lichte rand) tegen de linker achterstaander
+    p.push(coloured(new THREE.CylinderGeometry(0.2, 0.19, 0.78, 12).translate(-2.05, 0.39, 0.35), '#33383b'));
+    p.push(coloured(new THREE.CylinderGeometry(0.215, 0.215, 0.06, 12).translate(-2.05, 0.8, 0.35), '#8d969b'));
+    p.push(coloured(new THREE.CylinderGeometry(0.12, 0.12, 0.012, 10).translate(-2.05, 0.835, 0.35), '#0c0d0e'));
+  }
+  // `glow` = 1 op de onderdelen die 's nachts branden (props.js: emissive × glow)
+  for (const g of p) g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
+  for (const g of glow) g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1));
+  for (const g of [...p, ...glow]) for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'glow'].includes(k)) g.deleteAttribute(k);
+  return mergeGeometries([...p, ...glow]);
+}
+
+/** Materiaal voor het abri-frame: vertexkleur; delen met `glow` = 1 lichten op met de emissive (daycycle.registerEmissive). */
+export function abriFrameMaterial() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.55, emissive: '#ffffff', emissiveIntensity: 0 });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow = glow;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vGlow * diffuseColor.rgb * 1.6;');
+  };
+  m.customProgramCacheKey = () => 'abri-frame-glow';
+  return m;
 }
 
 /** Glas: drie panelen achterwand, zijwand rechts, dakplaat. */
