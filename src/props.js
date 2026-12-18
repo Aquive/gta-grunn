@@ -22,7 +22,7 @@ const OLD_BIKE_COLOURS = ['#1a1a1a', '#2a4f9c', '#b02a2a', '#2f7d3a', '#ececec',
 const MAX_BIKES_PER_RACK = 30;
 const BIKE_SPACING = 0.45;
 /** Afstand (m) waarachter fietsen de grove variant krijgen; capaciteit vanaf waar een stalling een etagerek is. */
-const BIKE_LOD_DIST = 45, ETAGE_CAP = 200;
+const BIKE_LOD_DIST = 35, ETAGE_CAP = 200;
 export const SIGN_W = 384, SIGN_H = 192, SIGN_COLS = 4, SIGN_ROWS = 16; // cel 2:1 = het bord (1,0 × 0,5 m)
 
 const M = new THREE.Matrix4(), BASE = new THREE.Matrix4(), LOCAL = new THREE.Matrix4();

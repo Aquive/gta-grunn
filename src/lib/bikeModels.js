@@ -109,14 +109,14 @@ function bikeParts() {
   const rear = [-0.517, 0.337], front = [0.517, 0.337], saddle = [-0.18, 0.804], axle = [-0.069, 0.284], neck = [0.323, 0.799];
   // wielen: band, velg, spatbord (stuk ring), 12 spaken, naaf; voorwiel hoort bij 'fork' (bakfiets heeft een eigen voorwiel)
   for (const [[cx, y], part] of [[rear, 'base'], [front, 'fork']]) {
-    lv(part, lvRing(cx, y, 0, 0.317, 0.024, 0, Math.PI * 2, 20), LV.tyre, 0);
-    lv(part, lvRing(cx, y, 0, 0.291, 0.009, 0, Math.PI * 2, 16), LV.steel, 0);
-    lv(part, lvRing(cx, y, 0, 0.359, 0.012, 0.213 * Math.PI, 0.889 * Math.PI, 8));        // spatbord (lak)
+    lv(part, lvRing(cx, y, 0, 0.317, 0.024, 0, Math.PI * 2, 14), LV.tyre, 0);
+    lv(part, lvRing(cx, y, 0, 0.291, 0.009, 0, Math.PI * 2, 12), LV.steel, 0);
+    lv(part, lvRing(cx, y, 0, 0.359, 0.012, 0.213 * Math.PI, 0.889 * Math.PI, 6));        // spatbord (lak)
     for (let k = 0; k < 12; k++) {
       const a = (k * Math.PI) / 6;
       lv(part, lvRod([cx, y, 0], [cx + 0.289 * Math.cos(a), y + 0.289 * Math.sin(a), 0], 0.0047, 3), LV.zinc, 0);
     }
-    lv(part, lvRod([cx, y, -0.043], [cx, y, 0.043], 0.033, 8), LV.steel, 0);
+    lv(part, lvRod([cx, y, -0.043], [cx, y, 0.043], 0.033, 6), LV.steel, 0);
   }
   // frame (lak): achterdriehoek, onderbuis, voorvork + balhoofd; bovenbuis heren ('top') of laag instappen ('low')
   for (const [a, b] of [[rear, axle], [axle, saddle], [saddle, rear], [axle, [0.38, 0.677]]]) tube('base', a, b);

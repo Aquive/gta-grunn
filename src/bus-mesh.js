@@ -259,7 +259,7 @@ export function createBusGeometries() {
       const [y0, y1] = windowY(zc);
       glass.push(box(0.012, y1 - y0, wd, s * 1.251, (y0 + y1) / 2, zc, GLASS, GL));
       glass.push(box(0.03, 0.05, wd + 0.08, s * 1.256, y0 - 0.01, zc, RUBBER, 1), box(0.03, 0.05, wd + 0.08, s * 1.256, y1 + 0.01, zc, RUBBER, 1));
-      lights.push(panel(wd - 0.04, y1 - y0 - 0.06, s * 1.2585, (y0 + y1) / 2, zc, LIT[i % LIT.length], 0, s * Math.PI / 2));
+      lights.push(panel(wd - 0.04, 0.34, s * 1.2585, y1 - 0.2, zc, LIT[i % LIT.length], 0, s * Math.PI / 2)); // 's nachts: verlichte bovenkant (plafond), interieur eronder zichtbaar
     }
     for (let i = 0; i < pz.length; i++) {                                   // stijlen in lakkleur, tot binnen (geen kijkgat langs de stijl)
       const z = pz[i];
@@ -296,7 +296,7 @@ export function createBusGeometries() {
       glass.push(leafOf(box(0.02, 0.05, 0.6, sy + 0.04, 2.47, c + o, RUBBER, 1), leaf));
       body.push(leafOf(box(0.03, 0.48, 0.6, sy + 0.036, 0.75, c + o, P), leaf));
       body.push(leafOf(box(0.02, 0.03, 0.4, sy + 0.054, 1.3, c + o - Math.sign(o) * 0.05, '#c9ced0'), leaf)); // greep
-      lights.push(leafOf(panel(0.5, 1.24, sy + 0.043, 1.78, c + o, '#ffe9b8', 0), leaf));
+      lights.push(leafOf(panel(0.5, 0.34, sy + 0.043, 2.26, c + o, '#ffe9b8', 0), leaf));
     }
     glass.push(leafOf(box(0.016, 1.98, 0.03, sy + 0.04, 1.5, c, '#000000', 1), 10 + di));
     glass.push(box(0.03, 0.05, 0.4, sy + 0.04, 2.58, c, '#c7ccce', 1));    // deurvoorziening / lampje boven de deur

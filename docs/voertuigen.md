@@ -26,7 +26,7 @@ Nederlandse straatbeeld. Als kandidaat-referentie zijn alleen de bestandsnamen g
 - Bus: dezelfde 5 materialen + wielen. Het glas is doorzichtig (alpha in de vertexkleur). Het interieur heeft `dleaf = 30`
   en wordt verder dan 90 m van de camera in de vertexshader weggevouwen (`busDoorShader`).
 - Fietsen in rekken: één InstancedMesh met alle varianten, wielen en spaken als geometrie in dezelfde mesh (de oude aparte wielenmesh is weg). Het masker staat in instancekleur r (`r + 2·masker`, `lib/bikeModels.js`).
-  De schaduw gaat via een eigen `customDepthMaterial` met dezelfde patch. Verder dan 45 m komt de grove fiets in `fiets-frames-ver`
+  De schaduw gaat via een eigen `customDepthMaterial` met dezelfde patch. Verder dan 35 m komt de grove fiets in `fiets-frames-ver`
   (netto +0: de wielenmesh is vervallen).
 - Fietsers (VAT) en hun fiets: niet aangeraakt (een andere agent neemt Cyclists.glb van leuven.site over).
 - Auto's: alleen materialen en geometrie (`src/carMaterials.js`). Ruiten herkent de shader aan hun vertexkleur (donker blauwig).
