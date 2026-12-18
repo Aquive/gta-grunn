@@ -15,6 +15,8 @@ import { buildTreeBatches } from './treeModels.js';
 import { surfaceY, baseY, underDeck, inSleuf, groundLowY, groundY, getLiftField } from './lib/surface.js';
 import { isLargeBridge, bridgeLamps, underpassLamps, ceilingLampY, sagCurve, sagLampY } from './lib/brugVerlichting.js';
 import { lampStyleOf, LAMP_STYLES, CONTAINER_COLOURS } from './lib/lampStyles.js';
+import { retypeLamps, inRingArea } from './lib/lampTypes.js';
+import { roadIndex } from './lib/gemeenteObjecten.js';
 import { LAMP_GEOMETRIES, LAMP_FAR_GEOMETRIES, wallLampGeometry, spanLampGeometry, spanCableGeometry, deckLampGeometry, ceilingLampGeometry } from './lib/furnitureModels.js';
 import { stopId } from './lib/abriPosters.js';
 import { boardLayout } from './lib/stopBoard.js';
@@ -45,9 +47,19 @@ function part(b, lx, ly, lz, ry = 0) {
 
 /** Afstand (m, xz) waarachter lantaarns de goedkope verre variant krijgen. */
 const LAMP_LOD_DIST = 70;
+/** `?lampentype=0` = lantaarntypes zoals in city.json (straal rond de oorsprong) i.p.v. straatsoort + Diepenring (A/B). */
+function lampRetypeEnabled() {
+  try { return new URLSearchParams(location.search).get('lampentype') !== '0'; } catch { return true; }
+}
 /** `?lampenlod=0` = geen verre lantaarnvariant (A/B-metingen). */
 function lampLodEnabled() {
   try { return new URLSearchParams(location.search).get('lampenlod') !== '0'; } catch { return true; }
+}
+
+/** Lantaarntype per straatsoort en Diepenring (lib/lampTypes.js); zelfde volgorde = zelfde instance-indexen. */
+function typedLamps(lamps, city) {
+  if (!lamps.length || !lampRetypeEnabled() || !city.roads?.length) return lamps;
+  return retypeLamps(lamps, roadIndex(city.roads), inRingArea);
 }
 
 function instanced(geometry, material, count, castShadow = true) {
@@ -124,14 +136,19 @@ export function buildProps(city, { skipRail = null } = {}) {
   const falls = []; // omrijdbare sets (instanceFall.js / lib/breakable.js): step(dt)/reset()
   const props = city.props ?? [];
   const by = (kind) => props.filter((p) => p.kind === kind);
-  const trees = snapTreesToPits(by('tree'), city.ground), bikes = by('bikes'), lamps = withoutAbriProps(by('lamp'), city), stops = busStopProps(city);
+  const trees = snapTreesToPits(by('tree'), city.ground), bikes = by('bikes'), lamps = typedLamps(withoutAbriProps(by('lamp'), city), city), stops = busStopProps(city);
   /** Eén materiaal voor lantaarns, wand- en overspanningslampen: het gloeiende deel (vertexkleur r=1) brandt 's nachts. */
   const getLampMaterial = () => {
     if (lampMaterial) return lampMaterial;
-    lampMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.45, emissive: '#ffe7b0', emissiveIntensity: 0.6 });
+    // Gloeiend deel: vertexkleur r = 1, g/b = lichtkleur van het type (lib/lampTypes.js: warm in de binnenstad, neutraalwit langs
+    // hoofdwegen); emissive = wit × die kleur. Overdag (emissive uit) houdt het glas een bleke, neutrale kleur.
+    lampMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.45, emissive: '#ffffff', emissiveIntensity: 0.6 });
     lampMaterial.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= step(0.99, vColor.r);');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <color_fragment>', '#include <color_fragment>\n  float lampGlow = step(0.99, vColor.r);\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.8, 0.76), lampGlow);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= lampGlow * vColor.rgb;');
     };
+    lampMaterial.customProgramCacheKey = () => 'lamp-glow-v2';
     return lampMaterial;
   };
   // Gemeentepunten die op de BGT-rijbaan/het fietspad vallen (OSM-wegbreedte te ruim geschat): naar de dichtstbijzijnde vrije plek of weg.
