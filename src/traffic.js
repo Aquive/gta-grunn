@@ -242,6 +242,9 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const bikeSets = [make(bg.frame, vc(), bikes, 1, bikeO), make(bg.wheels, vc({ roughness: 0.9 }), bikes, 1, bikeO)];
   // fietsers: Kenney-figuur in trapcyclus via de gedeelde VAT-renderer (variaties op id, los van de voetgangers)
   getPeople().addSource({ list: bikes, kind: 'rider', idBase: 100000, visible: () => traffic.placed !== false });
+  // Leuven-fietsers (src/peopleLeuven.js) tekenen hun eigen fiets mee: dan deze twee meshes niet (?mensen=0 = wel)
+  const peopleBikes = getPeople().drawsBikes;
+  if (peopleBikes) for (const b of bikeSets) group.remove(b.m);
   const lineup = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lineup'); // dev, zie lib/people.js
   if (lineup) {
     const { riders } = lineupFigures(...lineup.split(',').map(Number));
@@ -296,7 +299,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   const taxiCg = batches[0].geos.taxi;
   const taxiExt = extentOf({ body: taxiCg.body, detail: taxiCg.detail });
   const taxiSet = make(taxiGeometry({ plateZ: anchors.taxi.rear + 0.012, signTop: taxiExt.top }), plateMat, taxis, 1, taxiO);
-  const sets = [...busSets, ...bikeSets, plateSet, taxiSet];
+  const sets = [...busSets, ...(peopleBikes ? [] : bikeSets), plateSet, taxiSet];
   const bikeColors = bikes.map((a) => new THREE.Color(BIKE_FRAMES[a.id % BIKE_FRAMES.length]));
   bikes.forEach((a, i) => bikeSets[0].m.setColorAt(i, bikeColors[i]));
 
