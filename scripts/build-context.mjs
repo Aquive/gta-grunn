@@ -11,7 +11,10 @@ import { ringFlats } from '../src/lib/contextOsm.js';
 import { simplifyRing, simplifyLine, ringArea, dedupeById, encodeContext, decodeContext, CONTEXT_FORMAT, FLAT_KINDS } from '../src/lib/contextBin.js';
 import { facadeChoice, roofChoice } from '../src/lib/facadePalette.js';
 import { rdGridFrame } from '../src/lib/rd.js';
-import { hkTiles, HK_CACHE, HK_REGIONS, playShapes } from '../src/lib/hoogkerk.js';
+import { hkTiles, HK_CACHE, HK_REGIONS as HK_REGIONS0, playShapes } from '../src/lib/hoogkerk.js';
+import { pwTiles, PW_CACHE, PW_REGIONS } from '../src/lib/paterswolde.js';
+
+const HK_REGIONS = [...HK_REGIONS0, ...PW_REGIONS]; // ring loopt ook langs de Paterswoldseweg-corridor
 import { unionOutline, insideRing } from '../src/lib/playArea.js';
 import { tileOf } from '../src/lib/cityTiles.js';
 
@@ -46,7 +49,7 @@ async function main() {
   });
   const play = unionOutline(playShapes(project, BBOX));
   // altijd in detail (kern): de binnenstad-rechthoek + het kerndeel van het speelgebied (cityTiles.tileOf = null)
-  const always = (p) => inRect(bounds, p) || (insideRing(play, p[0], p[1]) && tileOf(p[0], bounds) === null);
+  const always = (p) => inRect(bounds, p) || (insideRing(play, p[0], p[1]) && tileOf(p[0], bounds, p[1]) === null);
   const inRect = (r, [x, z]) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ;
 
   // hoofd-BAG-ids
@@ -58,6 +61,7 @@ async function main() {
   const raw = [];
   const ringPages = await pages('.cache/bag-context');
   for (const t of hkTiles()) ringPages.push(...await pages(`${HK_CACHE.bag}/${t.name}`));
+  for (const t of pwTiles()) ringPages.push(...await pages(`${PW_CACHE.bag}/${t.name}`));
   if (!ringPages.length) throw new Error('geen .cache/bag-context; draai eerst: node scripts/fetch-context.mjs');
   for (const f of ringPages) {
     const page = JSON.parse(await readFile(f, 'utf8'));
@@ -107,7 +111,8 @@ async function main() {
 
   // OSM
   const tiles = [...osmTiles().keys(), ...ringOsmTiles().map((_, i) => OSM_RING_FIRST_TILE + i)];
-  const osmFiles = [...tiles.map((n) => `.cache/osm/tile-${n}.osm`), ...hkTiles().map((t) => `${HK_CACHE.osm}/${t.name}.osm`)];
+  const osmFiles = [...tiles.map((n) => `.cache/osm/tile-${n}.osm`), ...hkTiles().map((t) => `${HK_CACHE.osm}/${t.name}.osm`),
+    ...pwTiles().map((t) => `${PW_CACHE.osm}/${t.name}.osm`)];
   const parsed = [];
   for (const file of osmFiles) {
     if (!(await access(file).then(() => true, () => false))) throw new Error(`${file} ontbreekt; draai node scripts/fetch-context.mjs`);

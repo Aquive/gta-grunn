@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { carBatchMaterials } from './carMaterials.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { carColor, trafficCarKind, createCarBatches, anchorsOf } from './traffic.js';
 import { CAR_KINDS, PASSENGER_CAR_KINDS } from './car-mesh.js';
@@ -52,7 +53,6 @@ export function buildParkedCars(city, collisionPolygons, carMeshFactory, roadAt 
   const group = new THREE.Group();
   group.name = 'geparkeerd';
 
-  const vc = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   // gele kentekens op het bumpervlak van elke carrosserie, in de detail-mesh (geen extra draw call)
   const withPlates = (kind, cg) => {
     cg.detail.computeBoundingBox();
@@ -63,7 +63,7 @@ export function buildParkedCars(city, collisionPolygons, carMeshFactory, roadAt 
   };
   const lodOn = parkedLodEnabled();
   const batches = createCarBatches(carMeshFactory, CAR_KINDS, raw.length + SPARE,
-    [vc({ metalness: 0.35, roughness: 0.4 }), vc({ metalness: 0.4, roughness: 0.35 }), vc({ roughness: 0.9 })], withPlates, lodOn);
+    carBatchMaterials(), withPlates, lodOn);
   batches.forEach(({ mesh }, i) => { mesh.name ||= `geparkeerd-${i}`; mesh.perObjectFrustumCulled = true; group.add(mesh); });
 
   const m4 = new THREE.Matrix4(), color = new THREE.Color(), euler = new THREE.Euler();

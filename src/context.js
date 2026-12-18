@@ -6,7 +6,7 @@ import { WATER, DECK, BRIDGE_SLAB, layerMaterial } from './layers.js';
 import { createWaterLevel } from './lib/waterLevel.js';
 import { BRIDGE_KINDS } from './lib/contextBin.js';
 import { ringMask } from './lib/playArea.js';
-import { tileOf } from './lib/cityTiles.js';
+import { tileOf, tileBit } from './lib/cityTiles.js';
 import { patchContextGrass } from './grass.js';
 import { ruralFromBuildings } from './lib/groundMask.js';
 import { greenKindIndex } from './lib/countryside.js';
@@ -33,14 +33,14 @@ const HAZE = 0.15; // gevel/dak 15 % naar mistgrijs: zelfde palet als de binnens
 
 /**
  * Masker van het speelgebied (city.playArea) als R8-textuur op 2 m: 0 buiten, 255 in de kern (altijd de echte
- * wereld), 1 + k in uitbreidingstegel w<k>. Daar valt de context (LOD-blokken en OSM-vlakken) alleen weg zolang
+ * wereld), 1 + tileBit in uitbreidingstegel w<k>/s<k>. Daar valt de context (LOD-blokken en OSM-vlakken) alleen weg zolang
  * die tegel in detail getekend wordt (uActiveBits, bit k; gezet door de tegel-culler via setActiveTiles).
  */
 export function playMask(city, res = 2) {
   if (!city?.playArea || !city.core) return null;
   const b = city.bounds;
   const w = Math.ceil((b.maxX - b.minX) / res), h = Math.ceil((b.maxZ - b.minZ) / res);
-  const data = ringMask(city.playArea, b, w, h, (x) => { const t = tileOf(x, city.core); return t ? 1 + Number(t.slice(1)) : 255; });
+  const data = ringMask(city.playArea, b, w, h, (x, z) => { const t = tileOf(x, city.core, z); return t ? 1 + tileBit(t) : 255; });
   const tex = new THREE.DataTexture(data, w, h, THREE.RedFormat, THREE.UnsignedByteType);
   tex.magFilter = tex.minFilter = THREE.NearestFilter;
   tex.generateMipmaps = false; tex.unpackAlignment = 1; tex.needsUpdate = true;
@@ -224,7 +224,7 @@ export async function buildContext(data, bounds, { batch = 1500, pause = yieldTa
   m.name = 'context-gebouwen';
   group.add(m);
   /** Tegels die de hoofdwereld in detail tekent: daar vallen de LOD-blokken weg. */
-  group.userData.setActiveTiles = (ids) => { if (mask) mask.bits.value = [...ids].reduce((a, id) => a + 2 ** Number(id.slice(1)), 0); };
+  group.userData.setActiveTiles = (ids) => { if (mask) mask.bits.value = [...ids].reduce((a, id) => a + 2 ** tileBit(id), 0); };
   group.userData.stats = { buildings: data.buildings.length, flats: data.flats.length, water: water.length, bridges: bridges.length, triangles };
   return group;
 }

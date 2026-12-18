@@ -40,6 +40,7 @@ export const SURFACE_MATERIALS = Object.freeze({
   betonsteen: { pave: 'baksteen', color: '#8f8a82' },     // warmgrijze betonstraatstenen (buiten de binnenstad)
   tegel: { pave: 'tegel', color: '#978f85' },             // warmgrijze stoeptegels 30 × 30 (buiten de binnenstad)
   grind: { pave: 'korrel', color: '#968a73' },            // halfverharding: grind/zand (buiten de binnenstad)
+  zand: { pave: 'korrel', color: '#cdb88e' },             // zandstrand (BGT onbegroeid terreindeel 'zand': Hoornseplas)
   kinderkopjes: { pave: 'cobble', color: '#ffffff' },     // alleen waar het echt kinderkopjes zijn (rijen langs de straat)
   kinderkopjesWaaier: { pave: 'waaier', color: '#ffffff' }, // kinderkopjes in boogverband (pleinen: Vismarkt)
   winkel: { pave: 'winkel', color: '#ffffff' },           // gele winkelklinker met blauwgrijze banden
@@ -139,6 +140,7 @@ export function materialFor(cls, { surf = '', profile = null, cobble = false, sh
   if (YARD_CLASSES.has(cls)) {
     if (profile?.erf) return profile.erf;
     if (centre) return cls === 'erf' && seed !== null ? yardCentre(seed) : 'baksteen';
+    if (cls === 'halfverhard' && surf === 'strand en strandwal') return 'zand'; // BGT-strand (Hoornseplas); los 'zand' blijft grind
     return cls === 'erf' ? 'tegel' : 'grind';
   }
   return null;

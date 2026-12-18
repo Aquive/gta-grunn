@@ -180,7 +180,7 @@ export function buildPlantsoen(city) {
   stats.bloemen = flowerList.length - stats.rozen;
 
   // --- riet en watervogels op de parkwateren ---
-  const waters = (city.water ?? []).filter((w) => w.polygon && (w.park || isParkWater(w.polygon))).map((w) => w.polygon);
+  const waters = (city.water ?? []).filter((w) => w.polygon && !w.plas && (w.park || isParkWater(w.polygon))).map((w) => w.polygon);
   const level = createWaterLevel(city.quayDrop);
   const reeds = reedAlong(waters).slice(0, MAX.riet);
   if (reeds.length) {
