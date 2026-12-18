@@ -25,6 +25,30 @@ Het volume is de **3D BAG LoD2.2-geometrie** van pand `0014100022188313` (CC BY 
 | Ramen | rijen op 6,4 / 10,4 / … / 45,4 m, 1,5 m hoog, 1,8–3,6 m breed; kopgevels 2–3 per rij | Commons 175308108, 190602964, 195990931 |
 | Glasbanden | noord: 5 banden 12–40 m plus plint; noordwestvlak schuin vervolg; zuid gespiegeld; zuidoostvlak één schuine band | Commons 175308108, 128520956, 101762837 |
 
+## Tweede ronde (forum2)
+
+- **Vorm** (`scripts/bake/forum-vorm.mjs`, `forumLod()`): de onderste noordoosthoek ligt `LEAN` = 9 m naar binnen,
+  langs de oostkop (vlak 14). Vlak 65 (noordgevel) knikt daardoor langs de diagonaal NO-boven → W-onder: driehoek 92
+  helt over, driehoek 65 blijft loodrecht. Het botsvlak (3D BAG-footprint) schuift mee, zodat je onder de overhang
+  kunt lopen. Maat geschat: silhouet van de noordoostrand en de linkereinden van de glasbanden op 175308108 liggen
+  bij 9 m allebei recht boven elkaar (terugprojectie); Commons 77136967 toont dezelfde knik vanaf de straat.
+- **Glasbanden** (`BANDS2` in `forum.mjs`): één doorlopend figuur per lange zijde in een gevelvlak (u, h)
+  (`groepFrame`: u langs vlak 65/72, h = hoogte), per LoD-vlak bijgesneden (Sutherland–Hodgman op de driehoeken) en
+  3 cm vóór de steen gelegd, met donker kader en stijlen om de ~1,75 m. Zo lopen de banden over de knik naar het
+  schuine vlak door en gaan de stijlen daar scheef staan, zoals op de foto. Per stijlvak × verdieping één ruit (eigen
+  kamer in de glasshader). Noordmaten: terugprojectie van 175308108 op het volume, afgerond op de verdiepingen:
+  A 35,4–39,6 m (u 5–64), trap A→B, B 27,2–31,4 (u 6–57), daaronder u 33–53 tot 22,9, trap B→C, C 14,4–21,6
+  (dubbelhoog), schuine band D rechtsonder, plint (glaspui tot de grond) u 10–33 tot 14,4 m, donkere strook
+  41,4–42,8 m. Zuid: geen sluitende pose; figuur gespiegeld naar Commons 128520956 (geschat), plint 0,3–5,4 m.
+- **Steen**: nieuw materiaal `steenplaat` (`scripts/bake/kit.mjs`) met patroon 3 in `src/panden.js`: platen
+  1,2 × 0,6 m, stootvoegen per laag willekeurig verspringend, open voeg 12 mm, per plaat een eigen tint
+  (±10 %), zelfde box-filter tegen moiré als de baksteen. Kleur warmer (`9d917f`). Andere panden houden
+  `natuursteen` zonder patroon.
+- **Balustrade**: licht groenblauw (`b4e3d6`, `schrijnwerk`, niet metaalachtig) 1,3 m met dunne bovenregel: van ver
+  zichtbaar als de lichte band op de foto's.
+- **Entrees** op de koppen (vlak 10 en 14) passen zich aan de breedte onderaan aan (vlak 14 is smaller geworden).
+- Standpunt 1 opnieuw gezet: de drie zichtbare dakhoeken passen nu binnen ~5 px (fov 41, look 265,24,64).
+
 ## Botsing en props
 
 De OSM-footprint ligt meters naast het 3D BAG-volume (noordkant tot 7 m; de noordoosthoek steekt 11 m buiten OSM).
@@ -37,8 +61,8 @@ ligt nu langs de noordgevel (de oude plek viel in het model).
 
 ## Kosten
 
-4 652 driehoeken, GLB 314 kB (natuursteen 2 142, glas 278, ijzer 2 232); één knoop, alleen bestaande materialen →
-+0 draw calls (159 calls bij de noordgevel met `?stats=1`).
+Ronde 4: 4 652 driehoeken, 314 kB. Na forum2: 5 033 driehoeken, GLB 409 kB (steenplaat 754, natuursteen 925,
+glas 1 493, ijzer 1 817, schrijnwerk 44); één knoop, `steenplaat` valt in de bestaande emmer `steen` → +0 draw calls.
 
 ## Bronnen
 
@@ -60,22 +84,23 @@ Alleen als vorm- en kleurreferentie, lokaal in `.cache/panden/forum/ref/`, niet 
 de noordgevel met glasbanden vanaf de Martinitoren, raamrijen op de kopgevels, steenkleur, balustrade.
 
 **Geschat:**
-- de vorm onder de dakrand waar LiDAR niets ziet: 3D BAG trekt die wanden loodrecht naar beneden. Op de foto vanaf de
-  Martinitoren loopt de noordoostrand schuin (de noordgevel helt daar waarschijnlijk over); niet nagebouwd;
+- de vorm onder de dakrand waar LiDAR niets ziet: 3D BAG trekt die wanden loodrecht naar beneden. De overhellende
+  noordoostrand is nagebouwd (9 m, geschat uit 175308108 en 77136967, zie *Tweede ronde*); de rest blijft loodrecht;
 - de plaats van de verspreide ramen (vast zaad per vlak; ritme en maten uit de foto's) en de glasbanden op de zuid- en
   zuidoostkant (minder goede foto's);
-- plint/entrees, de plek van de pergola; de roltrappen achter het glas zijn niet gemodelleerd.
+- plint/entrees, de plek van de pergola; de roltrappen achter het glas zijn niet gemodelleerd;
+- het glasfiguur op de zuidkant (geen sluitende pose) en de plaatmaat van de natuursteen (~1,2 × 0,6 m, geteld op 175308108).
 
 ## Standpunten
 
 ```standpunten
-1 foto:panden/forum/ref/c175308108.jpg campos=121.00,45.00,8.00 look=255.00,22.00,64.00 fov=46
+1 foto:panden/forum/ref/c175308108.jpg campos=121.00,45.00,8.00 look=265.00,24.00,64.00 fov=41
 2 foto:panden/forum/ref/c190602964-43.jpg campos=190.00,1.60,84.00 look=226.00,27.00,58.00 fov=60
 3 foto:panden/forum/ref/c195990931-43.jpg campos=150.00,1.60,88.00 look=230.00,22.00,62.00 fov=50
 ```
 
 De standpunten zijn op het oog gezet: PnP op de dakhoeken gaf geen sluitende pose (foto 2 is perspectiefgecorrigeerd,
-foto 1 heeft te weinig vaste punten). Spawn (camera): Martinitoren `?campos=121,45,8&look=255,22,64&fov=46`,
+foto 1 heeft te weinig vaste punten). Spawn (camera): Martinitoren `?campos=121,45,8&look=265,24,64&fov=41`,
 Nieuwe Markt `?campos=190,1.6,84&look=226,27,58&fov=60`, straat westkop `?campos=150,1.6,88&look=230,22,62&fov=50`.
 Oud: plus `&panden=0`.
 
@@ -87,3 +112,5 @@ Vergelijkingen in `.cache/panden/forum/ronde<n>/vergelijk-<standpunt>.png` (niet
 2. Glasbanden (noord, noordwestvlak, zuid, zuidoost) met stijlen, donkere strook onder de bovenste rij, plint; steen grijzer.
 3. Ramen groter (1,5 m hoog, tot 3,6 m breed), glas blauwer, steen nog grijzer.
 4. Kopgevels: rijen van 2–3 brede ramen gecentreerd (Commons 190602964). Restverschil: lichtval (zon maakt het steen roomkleurig), de overhellende noordoostrand en geen steenvoegen; de rest zit buiten het pand (bomen, generatorpanden). Gestopt.
+5. (forum2) Overhang noordoostrand, doorlopend glasfiguur over de knik (meten door terugprojectie op het volume), steenplaten, warmere steen, lichte balustrade, standpunt 1 nauwkeuriger. Banden A, B, C en het silhouet vallen op de foto.
+6. (forum2) Strook onder B tot de knik, donkere strook langer (tot u 41), glas blauwer, plaattint rustiger. Restverschil: het glas spiegelt op de foto de lucht (lichter), lichtval; onder de overhang ligt een lichte grondvlek (BGT, buiten het pand); standpunt 2 en 3 zijn perspectiefgecorrigeerd/de straatwanden wijken af (buiten het pand). Gestopt.

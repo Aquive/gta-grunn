@@ -13,17 +13,19 @@ import path from 'node:path';
 import { ShapeUtils, Vector2 } from 'three';
 import { createKit } from './kit.mjs';
 import { save } from './pandData.mjs';
+import { forumLod, groepFrame } from './forum-vorm.mjs';
 
 export const FORUM_IDS = ['5143', '6329'];
-const LOD = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'forum-3dbag.json'), 'utf8'));
+const LOD = forumLod(); // 3D BAG plus de overhellende noordoostrand (forum-vorm.mjs)
 const k = createKit();
 k.node('forum');
 
 // ───────── kleuren (Commons 175308108 bewolkt, 101762796/151995090 zon, 190602964 tegenlicht) ─────────
+// Ronde 5: steen warmer (beige-bruin, Commons 128520956/175308108), platen via het patroon `steenplaat`.
 const C = {
-  stone: '8a8579', stoneLight: '948f84', stoneDark: '7d786d', reveal: '6d665b', frame: '3b3a38',
-  glass: '3b6698', glassBand: '6a859b', mullion: '7d8286', roof: 'a8a296', roofDark: '8d887e',
-  rail: '9cc4bc', railTop: '6c7a78', rust: '5a3a29', plinth: '2e3236', door: '2b2f33',
+  stone: '9d917f', stoneLight: 'a89c8a', stoneDark: '857a6a', reveal: '6f6657', frame: '34383b',
+  glass: '3b6698', glassBand: '3f6a9c', mullion: '2f3337', roof: 'a8a296', roofDark: '8d887e',
+  rail: 'b4e3d6', railTop: '7c8c88', rust: '5a3a29', plinth: '2e3236', door: '2b2f33', strip: '4a4239',
 };
 
 // ───────── plaatsing ─────────
@@ -169,40 +171,62 @@ function glazing(F, poly, { pitch = 1.35, depth = 0.25, rows = [] } = {}) {
 }
 
 // ───────── gevels ─────────
-// Glasbanden per LoD-vlak als polygonen in (u, h): u = horizontaal langs het vlak vanaf het eerste LoD-punt (rechts
-// gezien van buiten), h = wereldhoogte. Maten afgelezen op Commons 175308108 (noordkant vanaf de Martinitoren),
-// 128520956 (zuidkant), 101762837 / 190602964 (schuine vlakken, plint).
-const BANDS = {
-  // noordgevel (34 m, u = 0 bij de noordoosthoek): de trapsgewijze glasbanden van het roltrappenatrium
-  65: [
-    [[5, 35.6], [33.5, 35.6], [33.5, 39.8], [5, 39.8]],
-    [[10, 31.6], [29, 31.6], [29, 35.6], [10, 35.6]],
-    [[7, 27.6], [33.5, 27.6], [33.5, 31.6], [7, 31.6]],
-    [[18, 23.4], [33.5, 23.4], [33.5, 27.6], [18, 27.6]],
-    [[17, 12.4], [30, 12.4], [30, 19.2], [17, 19.2]],
-    [[20, 0.4], [32.6, 0.4], [32.6, 5.6], [20, 5.6]], // plint (ingang Sint Jansstraat)
+// Ronde 5: de glasbanden zijn één doorlopend figuur per lange gevel, getekend in een gevelvlak (u, h) van de hele zijde
+// (groepFrame: u = horizontaal langs vlak 65/72, h = wereldhoogte) en per LoD-vlak bijgesneden. Zo lopen ze over de knik
+// tussen het loodrechte en het schuine/overhellende deel door, zoals op de foto's (de stijlen gaan daar scheef staan).
+// Het glas ligt 3 cm vóór de steen (geen gaten nodig in de grillige 3D BAG-vlakken), met een donker kader en stijlen.
+// Maten: terugprojectie van Commons 175308108 op het volume (camera 121,45,8 → 265,24,64, fov 41; alle drie de
+// dakhoeken binnen ~5 px), afgerond op de verdiepingen. Zuid: geen sluitende pose; figuur naar Commons 128520956.
+const BANDS2 = {
+  noord: [
+    { p: [[5.0, 35.4], [63.8, 35.4], [63.8, 39.6], [5.0, 39.6]] }, // A: bovenste lange band, tot de westkop
+    { p: [[26.7, 31.4], [40.4, 31.4], [40.4, 35.4], [26.7, 35.4]] }, // trap A → B
+    { p: [[6.0, 27.2], [56.0, 27.2], [57.0, 31.4], [6.0, 31.4]] }, // B: loopt over de knik door naar het schuine vlak
+    { p: [[21.0, 21.6], [32.7, 21.6], [32.7, 27.2], [21.0, 27.2]] }, // trap B → C
+    { p: [[32.7, 22.9], [53.4, 22.9], [53.4, 27.2], [32.7, 27.2]] }, // onder B, tot de knik
+    { p: [[6.0, 14.4], [32.7, 14.4], [32.7, 21.6], [6.0, 21.6]], rows: [18.0] }, // C: dubbelhoge zaal
+    { p: [[23.4, 10.0], [63.0, 14.4], [63.0, 21.0], [23.4, 17.3]], rows: [] }, // D: schuine band rechtsonder
+    { p: [[10.0, 0.3], [32.7, 0.3], [32.7, 14.4], [10.0, 14.4]], rows: [5.0, 9.8] }, // plint: glaspui tot de grond
   ],
-  // schuin noordwestvlak: de banden lopen schuin verder (Commons 175308108)
-  85: [
-    [[-3.5, 39.8], [8, 39.8], [5, 35.6], [-1.5, 35.6]],
-    [[1, 31.6], [6.5, 31.6], [4.5, 27.6], [1.8, 27.6]],
-    [[3.5, 23.2], [12, 23.2], [10, 19.2], [7.5, 19.2]],
+  zuid: [
+    { p: [[30.0, 35.4], [70.0, 35.4], [70.0, 39.6], [30.0, 39.6]] },
+    { p: [[47.0, 31.4], [57.0, 31.4], [57.0, 35.4], [47.0, 35.4]] },
+    { p: [[38.0, 27.2], [70.0, 27.2], [70.0, 31.4], [38.0, 31.4]] },
+    { p: [[47.0, 14.4], [56.0, 14.4], [56.0, 27.2], [47.0, 27.2]] },
+    { p: [[26.0, 14.4], [47.0, 14.4], [47.0, 19.0], [26.0, 19.0]] },
+    { p: [[57.0, 10.0], [76.0, 10.0], [76.0, 14.4], [57.0, 14.4]] },
+    { p: [[2.0, 0.3], [56.0, 0.3], [56.0, 5.4], [2.0, 5.4]] }, // plint aan de Nieuwe Markt-kant
   ],
-  // zuidgevel (31,5 m, u = 0 bij de zuidwesthoek): zelfde ritme, gespiegeld (Commons 128520956)
-  72: [
-    [[0, 35.6], [24, 35.6], [24, 39.8], [0, 39.8]],
-    [[4, 31.6], [20, 31.6], [20, 35.6], [4, 35.6]],
-    [[0, 27.6], [26, 27.6], [26, 31.6], [0, 31.6]],
-    [[0, 23.4], [14, 23.4], [14, 27.6], [0, 27.6]],
-    [[3, 12.4], [16, 12.4], [16, 19.2], [3, 19.2]],
-    [[1, 0.4], [14, 0.4], [14, 5.6], [1, 5.6]], // plint aan de Nieuwe Markt
-  ],
-  // schuin zuidoostvlak: één schuine band (Commons 101762837)
-  91: [[[-3, 45.4], [5, 45.4], [10.5, 33.6], [4, 33.6]]],
-  10: [[[1, 0.4], [8.6, 0.4], [8.6, 5.6], [1, 5.6]]], // westkop: entree Nieuwe Markt
-  14: [[[2, 0.4], [13.4, 0.4], [13.4, 5.2], [2, 5.2]]], // oostkop: entree Schoolstraat
 };
-const DARK_STRIP = { 65: [[5, 42.0], [33.5, 42.0], [33.5, 42.8], [5, 42.8]], 85: [[-16.6, 42.0], [-14, 42.0], [-14, 42.8], [-16.6, 42.8]] };
+const STRIPS2 = { noord: [[[6.0, 41.4], [41.0, 41.4], [41.0, 42.8], [6.0, 42.8]]], zuid: [[[30.0, 41.4], [58.0, 41.4], [58.0, 42.8], [30.0, 42.8]]] };
+// Entrees op de koppen (gaten in het vlak, zoals ronde 4): over de onderste 5,2 m, 0,8 m van de randen
+const ENTREES = { 10: [0.4, 5.6], 14: [0.4, 5.2] };
+const DEBUG = process.env.FORUM_DEBUG ? [] : null; // meethulp: overlay-polygonen (wereld) naar een JSON-bestand
+const PITCH = 1.75; // stijlafstand (Commons 175308108: ~33 stijlen over band A)
+
+/** Sutherland–Hodgman: polygoon ∩ convex polygoon (2D). */
+function clipPoly(subject, clip) {
+  const sgn = area2(clip) > 0 ? 1 : -1;
+  const inside = (p, a, b) => sgn * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) >= -1e-9;
+  const cut = (p, q, a, b) => {
+    const A1 = b[1] - a[1], B1 = a[0] - b[0], C1 = A1 * a[0] + B1 * a[1];
+    const A2 = q[1] - p[1], B2 = p[0] - q[0], C2 = A2 * p[0] + B2 * p[1];
+    const det = A1 * B2 - A2 * B1;
+    return [(B2 * C1 - B1 * C2) / det, (A1 * C2 - A2 * C1) / det];
+  };
+  let out = subject;
+  for (let i = 0; i < clip.length && out.length; i++) {
+    const a = clip[i], b = clip[(i + 1) % clip.length], inp = out;
+    out = [];
+    for (let j = 0; j < inp.length; j++) {
+      const p = inp[j], q = inp[(j + 1) % inp.length], pi = inside(p, a, b), qi = inside(q, a, b);
+      if (pi) out.push(p);
+      if (pi !== qi) out.push(cut(p, q, a, b));
+    }
+  }
+  return out;
+}
+const rect = (u0, u1, h0, h1) => [[u0, h0], [u1, h0], [u1, h1], [u0, h1]];
 
 const faces = LOD.surfaces.map((s, i) => {
   const F = faceFrame(s.p), ring = s.p.map(F.to2), holes = (s.h ?? []).map((h) => h.map(F.to2));
@@ -210,16 +234,95 @@ const faces = LOD.surfaces.map((s, i) => {
   return { i, s, F, ring, holes, A, kind: s.k, dir: Math.round((Math.atan2(F.n[0], -F.n[2]) * 180) / Math.PI + 360) % 360 };
 });
 
+// Gevelgroepen: elk vlak dat naar dezelfde kant kijkt (ook schuin), niet de binnenwanden van het dakterras.
+const groups = {};
+for (const g of Object.keys(BANDS2)) {
+  const G = groepFrame(g);
+  const members = faces.filter((f) => Math.abs(f.F.n[1]) < 0.9 && f.F.n[0] * G.n[0] + f.F.n[2] * G.n[1] > 0.35 && Math.min(...f.s.p.map((p) => p[1])) < 41);
+  const tris = [];
+  for (const f of members) {
+    const idx = ShapeUtils.triangulateShape(f.ring.map((p) => new Vector2(p[0], p[1])), []);
+    for (const t of idx) {
+      const P = t.map((j) => f.s.p[j]), UH = P.map(G.uh);
+      const ar = (UH[1][0] - UH[0][0]) * (UH[2][1] - UH[0][1]) - (UH[1][1] - UH[0][1]) * (UH[2][0] - UH[0][0]);
+      if (Math.abs(ar) < 1e-4) continue;
+      tris.push({ f, P, UH, ar });
+    }
+  }
+  groups[g] = { G, members: new Set(members.map((f) => f.i)), tris };
+}
+/** (u, h) in een groepsdriehoek → wereldpunt op dat vlak, d m langs de vlaknormaal naar buiten. */
+function lift(t, [u, h], d) {
+  const [a, b, c] = t.UH;
+  const l1 = ((b[1] - c[1]) * (u - c[0]) + (c[0] - b[0]) * (h - c[1])) / ((b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]));
+  const l2 = ((c[1] - a[1]) * (u - c[0]) + (a[0] - c[0]) * (h - c[1])) / ((b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]));
+  const l3 = 1 - l1 - l2, n = t.f.F.n;
+  return [0, 1, 2].map((k) => l1 * t.P[0][k] + l2 * t.P[1][k] + l3 * t.P[2][k] + n[k] * d);
+}
+/** Convexe vorm in (u, h) op de gevel leggen: per vlak één samenhangend stuk (gedeelde hoekpunten → één ruit). */
+function overlay(g, poly, colour, d) {
+  const byFace = new Map();
+  for (const t of groups[g].tris) {
+    const piece = clipPoly(poly, t.ar > 0 ? t.UH : [...t.UH].reverse());
+    if (piece.length < 3 || Math.abs(area2(piece)) < 1e-4) continue;
+    if (!byFace.has(t.f.i)) byFace.set(t.f.i, []);
+    byFace.get(t.f.i).push({ t, piece });
+  }
+  for (const list of byFace.values()) {
+    const pts = [], key = new Map(), fcs = [];
+    const id = (p) => { const kk = p.map((v) => Math.round(v * 500)).join(','); if (!key.has(kk)) { key.set(kk, pts.length); pts.push(p); } return key.get(kk); };
+    for (const { t, piece } of list) {
+      const P = piece.map((q) => lift(t, q, d));
+      if (DEBUG && colour !== C.mullion) DEBUG.push({ pts: P, col: colour === C.glassBand ? 'cyan' : 'orange' });
+      const ids = P.map(id);
+      const nn = newell(P);
+      const ord = dot(nn, t.f.F.n) < 0 ? [...ids].reverse() : ids;
+      for (let i = 1; i + 1 < ord.length; i++) if (ord[0] !== ord[i] && ord[i] !== ord[i + 1] && ord[0] !== ord[i + 1]) fcs.push([ord[0], ord[i], ord[i + 1]]);
+    }
+    if (fcs.length) k.add(pts.map(M), fcs, colour);
+  }
+}
+function bandOverlay(g, band) {
+  const poly = band.p;
+  const us = poly.map((p) => p[0]), hs = poly.map((p) => p[1]);
+  const u0 = Math.min(...us), u1 = Math.max(...us), h0 = Math.min(...hs), h1 = Math.max(...hs);
+  const rows = band.rows ?? (h1 - h0 > 5 ? [(h0 + h1) / 2] : []);
+  const hcuts = [h0, ...rows.filter((r) => r > h0 && r < h1), h1];
+  const n = Math.max(1, Math.round((u1 - u0) / PITCH)), du = (u1 - u0) / n;
+  // ruiten: band ∩ cel (één stijlvak × één verdieping)
+  k.mat('glas');
+  for (let i = 0; i < n; i++) for (let j = 0; j + 1 < hcuts.length; j++) {
+    const cell = clipPoly(poly, rect(u0 + i * du, u0 + (i + 1) * du, hcuts[j], hcuts[j + 1]));
+    if (cell.length >= 3) overlay(g, cell, C.glassBand, 0.03);
+  }
+  // kader en stijlen (ijzer, donker), 5–7 cm vóór de steen
+  k.mat('ijzer');
+  for (let i = 1; i < n; i++) { const u = u0 + i * du; const s = clipPoly(poly, rect(u - 0.07, u + 0.07, h0, h1)); if (s.length >= 3) overlay(g, s, C.mullion, 0.06); }
+  for (const r of hcuts.slice(1, -1)) { const s = clipPoly(poly, rect(u0, u1, r - 0.1, r + 0.1)); if (s.length >= 3) overlay(g, s, C.mullion, 0.06); }
+  for (let i = 0; i < poly.length; i++) { // kader: strook van 0,22 m langs elke rand, binnen de band
+    const a = poly[i], b = poly[(i + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const sg = area2(poly) > 0 ? 1 : -1, nx = (-(b[1] - a[1]) / L) * sg * 0.22, ny = ((b[0] - a[0]) / L) * sg * 0.22;
+    const s = clipPoly([a, b, [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]], poly);
+    if (s.length >= 3) overlay(g, s, C.frame, 0.05);
+  }
+}
+const inBand = (g, uv) => BANDS2[g].some((b) => {
+  const us = b.p.map((p) => p[0]), hs = b.p.map((p) => p[1]);
+  return uv[0] > Math.min(...us) - 0.9 && uv[0] < Math.max(...us) + 0.9 && uv[1] > Math.min(...hs) - 0.9 && uv[1] < Math.max(...hs) + 0.9;
+}) || STRIPS2[g].some((st) => uv[0] > st[0][0] - 0.9 && uv[0] < st[1][0] + 0.9 && uv[1] > st[0][1] - 0.9 && uv[1] < st[2][1] + 0.9);
+
 const report = [];
 for (const f of faces) {
   const { F, ring, kind } = f;
   const horizontal = Math.abs(F.n[1]) > 0.9;
   const holes = [...f.holes];
-  const toUV = (poly) => poly.map(([u, h]) => [u, F.vAt(h)]);
-  let bands = (BANDS[f.i] ?? []).map(toUV);
-  if (F.v[1] < 0) bands = bands.map((b) => [...b].reverse());
-  const strip = DARK_STRIP[f.i] ? toUV(DARK_STRIP[f.i]) : null;
-  const blocked = [...bands, ...(strip ? [strip] : [])].map((b) => { const us = b.map((p) => p[0]), vs = b.map((p) => p[1]); return [Math.min(...us) - 0.9, Math.max(...us) + 0.9, Math.min(...vs) - 0.9, Math.max(...vs) + 0.9]; });
+  const grp = Object.keys(groups).find((g) => groups[g].members.has(f.i));
+  const bands = [];
+  if (ENTREES[f.i]) { // entree: onderaan over de breedte van het vlak
+    const [lo, hi] = ENTREES[f.i], vm = F.vAt((lo + hi) / 2), xs = rowSpan(ring, vm), xs0 = rowSpan(ring, F.vAt(lo + 0.05));
+    if (xs && xs0) { const a = Math.max(xs[0], xs0[0]) + 0.8, b = Math.min(xs[1], xs0[1]) - 0.8; let q = [[a, F.vAt(lo)], [b, F.vAt(lo)], [b, F.vAt(hi)], [a, F.vAt(hi)]]; if (F.v[1] < 0) q = q.reverse(); bands.push(q); }
+  }
+  const blocked = bands.map((b) => { const us = b.map((p) => p[0]), vs = b.map((p) => p[1]); return [Math.min(...us) - 0.9, Math.max(...us) + 0.9, Math.min(...vs) - 0.9, Math.max(...vs) + 0.9]; });
   const wins = [];
   if (Math.abs(F.n[1]) < 0.6 && f.A > 60) {
     const R = rng(1000 + f.i * 7919);
@@ -227,7 +330,8 @@ for (const f of faces) {
     const narrow = width < 14; // kopgevels: rijen van 2–4 ramen rond het midden
     const tryWin = (r) => [[r[0], r[2]], [r[1], r[2]], [r[0], r[3]], [r[1], r[3]]].every((p) => inside2(p, ring) && edgeDist(p, ring) > 0.8)
       && holes.every((h) => !inside2([(r[0] + r[1]) / 2, (r[2] + r[3]) / 2], h))
-      && blocked.every((b) => r[1] < b[0] || r[0] > b[1] || r[3] < b[2] || r[2] > b[3]);
+      && blocked.every((b) => r[1] < b[0] || r[0] > b[1] || r[3] < b[2] || r[2] > b[3])
+      && (!grp || [[r[0], r[2]], [r[1], r[2]], [r[0], r[3]], [r[1], r[3]]].every((p) => !inBand(grp, groups[grp].G.uh(F.to3(p[0], p[1])))));
     for (const y of ROWS) {
       const vb = F.vAt(y), vt = F.vAt(y + WIN_H);
       const top = y === ROWS[ROWS.length - 1];
@@ -247,28 +351,29 @@ for (const f of faces) {
       }
       let u = u0 + 1.0 + R() * 2.5;
       while (u < u1 - 2) {
-        const w = narrow ? 2.2 + R() * 0.9 : [1.8, 2.4, 3.0, 3.6][Math.floor(R() * 4)];
+        const w = [1.8, 2.4, 3.0, 3.6][Math.floor(R() * 4)];
         const r = [u, u + w, vb, vt];
-        if (R() < (narrow ? 0.8 : 0.5) && tryWin(r)) wins.push(r);
-        u += w + (narrow ? 0.8 + R() * 0.9 : 1.2 + R() * 4.0);
+        if (R() < 0.5 && tryWin(r)) wins.push(r);
+        u += w + 1.2 + R() * 4.0;
       }
     }
   }
   for (const r of wins) holes.push([[r[0], r[2]], [r[1], r[2]], [r[1], r[3]], [r[0], r[3]]]);
   for (const b of bands) holes.push(b);
-  if (strip) holes.push(strip);
-  k.mat('natuursteen');
+  k.mat(horizontal ? 'natuursteen' : 'steenplaat');
   fill(F, ring, holes, horizontal ? C.roof : C.stone);
+  k.mat('natuursteen');
   for (const r of wins) windowIn(F, r);
-  for (const b of bands) { const hs = b.map((p) => F.to3(0, p[1])[1]); const lo = Math.min(...hs), hi = Math.max(...hs); glazing(F, b, { rows: hi - lo > 5 ? [lo + (hi - lo) / 2] : [] }); }
-  if (strip) { // donkere, verdiepte strook (lamellen) onder de bovenste rij
-    const P = (a, bb, d) => F.to3(a, bb, d), [p0, p1, p2, p3] = strip;
-    quadW([P(...p0, -0.3), P(...p1, -0.3), P(...p2, -0.3), P(...p3, -0.3)], C.frame, F.n);
-    for (let i = 0; i < 4; i++) { const a = strip[i], bq = strip[(i + 1) % 4]; quadW([P(...a, 0), P(...bq, 0), P(...bq, -0.3), P(...a, -0.3)], C.reveal, add3(F.to3((strip[0][0] + strip[2][0]) / 2, (strip[0][1] + strip[2][1]) / 2), mul(P(...a, 0), -1))); }
-  }
-  report.push(`${f.i}\t${kind}\t${f.dir}°\tA=${f.A.toFixed(0)}\tramen ${wins.length}\tbanden ${bands.length}`);
+  for (const b of bands) glazing(F, b, { rows: [] });
+  report.push(`${f.i}\t${kind}\t${f.dir}°\tA=${f.A.toFixed(0)}\tramen ${wins.length}\tentree ${bands.length}\t${grp ?? ''}`);
 }
-
+for (const g of Object.keys(groups)) {
+  for (const b of BANDS2[g]) bandOverlay(g, b);
+  k.mat('ijzer');
+  for (const st of STRIPS2[g]) overlay(g, st, C.strip, 0.03); // donkere strook (lamellen) onder de bovenste raamrij
+  const us = groups[g].tris.flatMap((t) => t.UH.map((p) => p[0]));
+  report.push(`groep ${g}: ${groups[g].members.size} vlakken, u ${Math.min(...us).toFixed(1)}…${Math.max(...us).toFixed(1)}`);
+}
 // ───────── dakrand: glazen balustrade rond het dakterras (Commons 175308108, 85793501) ─────────
 {
   const top = Math.max(...LOD.surfaces.flatMap((s) => s.p.map((p) => p[1])));
@@ -281,11 +386,16 @@ for (const f of faces) {
     const L = Math.hypot(b[0] - a[0], b[2] - a[2]);
     if (L < 0.3) continue;
     const d = [(b[0] - a[0]) / L, 0, (b[2] - a[2]) / L], nOut = [d[2], 0, -d[0]];
-    const inset = mul(nOut, -0.15), h0 = top, h1 = top + 1.25;
+    // ronde 5: het glas oogt op alle foto's als een lichte, groenblauwe band (dik gelaagd glas, kopse kant groen):
+    // mat en licht (schrijnwerk), 1,3 m hoog, met een dunne bovenregel; zo blijft hij van ver zichtbaar
+    const inset = mul(nOut, -0.12), h0 = top, h1 = top + 1.3;
     const A = add3(a, inset), B = add3(b, inset);
+    k.mat('schrijnwerk');
     quadW([[A[0], h0, A[2]], [B[0], h0, B[2]], [B[0], h1, B[2]], [A[0], h1, A[2]]], C.rail, nOut);
     quadW([[A[0], h0, A[2]], [B[0], h0, B[2]], [B[0], h1, B[2]], [A[0], h1, A[2]]], C.rail, mul(nOut, -1));
-    quadW([[A[0], h1, A[2]], [B[0], h1, B[2]], [B[0], h1 + 0.05, B[2]], [A[0], h1 + 0.05, A[2]]], C.railTop, nOut);
+    k.mat('ijzer');
+    quadW([[A[0], h1, A[2]], [B[0], h1, B[2]], [B[0], h1 + 0.06, B[2]], [A[0], h1 + 0.06, A[2]]], C.railTop, nOut);
+    quadW([[A[0], h1 + 0.06, A[2]], [B[0], h1 + 0.06, B[2]], add3([B[0], h1 + 0.06, B[2]], mul(nOut, -0.08)), add3([A[0], h1 + 0.06, A[2]], mul(nOut, -0.08))], C.railTop, [0, 1, 0]);
   }
   // pergola (cortenstaal) op het dakterras, Commons 175308108 / 85793501
   k.mat('ijzer');
@@ -304,6 +414,7 @@ const res = save('forum', k, [{ knoop: 'forum', bag: FORUM_IDS[0], gevel }], { b
   Object.assign(doc.panden.find((p) => p.naam === 'forum').delen[0], { botsing: [ring], botsingVervangt: true });
   fs.writeFileSync(file, JSON.stringify(doc, null, 1) + '\n');
 }
+if (DEBUG) fs.writeFileSync(process.env.FORUM_DEBUG, JSON.stringify(DEBUG));
 if (process.argv.includes('--rapport')) console.log(report.join('\n'));
 console.log(`anker ${gevel.anker}, richting ${gevel.richting}°, breedte ${gevel.breedte}`);
 void res;

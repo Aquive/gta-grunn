@@ -50,10 +50,12 @@ const BUCKET = { glas: 'glas', neon: 'neon' };
 const bucketOf = (m) => BUCKET[m] ?? 'steen';
 const emissives = [];
 
-// procedureel oppervlak in de shader (geen textures): 1 = baksteen in halfsteens verband met voeg, 2 = leien/pannen
-const PATTERN = { baksteen: 1, dak: 2 };
-/** Patroonmaten (m): steen + voeg, halve voegbreedte, dakpan/lei; gemiddelde helderheid van het dakpatroon. */
-export const PAN_CELL = { baksteen: [0.235, 0.068], dak: [0.32, 0.22] };
+// procedureel oppervlak in de shader (geen textures): 1 = baksteen in halfsteens verband met voeg, 2 = leien/pannen,
+// 3 = grote natuursteenplaten (Forum) in lagen met verspringende stootvoegen, per plaat een eigen tint
+const PATTERN = { baksteen: 1, dak: 2, steenplaat: 3 };
+/** Patroonmaten (m): steen + voeg, halve voegbreedte, dakpan/lei, natuursteenplaat; gemiddelde helderheid van het dakpatroon. */
+export const PAN_CELL = { baksteen: [0.235, 0.068], dak: [0.32, 0.22], steenplaat: [1.2, 0.6] };
+export const PLAAT_JOINT = 0.006; // halve voeg van de natuursteenplaten: open voeg 12 mm
 export const PAN_JOINT = 0.005; // halve voeg: voeg 10 mm
 const ROOF_MEAN = 0.8536; // ∫ van het dakpatroon over één pan (h = 0,5): ver weg dezelfde helderheid als dichtbij
 // Anti-aliasing (tegen moiré): afgeleiden van de celcoördinaat vóór de halfsteens verspringing (anders pieken ze op
@@ -80,6 +82,21 @@ vec3 panPattern(vec3 col, vec2 f, float kind) {
   vec2 b = f / cell;
   vec2 fw = fwidth(b); // cellen per pixel, vóór de verspringing en vóór elke tak
   if (kind < 0.5) return col;
+  if (kind > 2.5) { // natuursteenplaten: zelfde box-filter als de baksteen, stootvoegen per laag willekeurig verspringend
+    vec2 pc = vec2(${PAN_CELL.steenplaat[0]}, ${PAN_CELL.steenplaat[1]});
+    vec2 pb = f / pc;
+    vec2 pfw = fwidth(pb);
+    float pdet = 1.0 - smoothstep(0.16, 0.30, max(pfw.x, pfw.y));
+    float prow = floor(pb.y);
+    pb.x += panHash(vec2(prow, 3.7)) * 0.8 + 0.1;
+    vec2 pw = vec2(${(2 * PLAAT_JOINT).toFixed(4)}) / pc;
+    vec2 pfj = max(pfw, vec2(0.004) / pc);
+    float pm = 1.0 - (1.0 - panJoint(pb.x, pw.x, pfj.x)) * (1.0 - panJoint(pb.y, pw.y, pfj.y));
+    float ph = mix(0.5, panHash(floor(pb) + 41.0), pdet);
+    float pmott = (panNoise(f * 0.45) - 0.5) * (1.0 - smoothstep(0.3, 0.8, max(pfw.x * pc.x, pfw.y * pc.y)));
+    vec3 slab = col * (0.9 + 0.2 * ph) * (1.0 + 0.1 * pmott);
+    return mix(slab, col * 0.62, pm);
+  }
   float detail = 1.0 - smoothstep(0.16, 0.30, max(fw.x, fw.y));
   float row = floor(b.y);
   b.x += 0.5 * mod(row, 2.0);

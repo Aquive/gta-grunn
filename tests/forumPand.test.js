@@ -54,6 +54,16 @@ describe.skipIf(!has)('gebakken Forum', () => {
     expect(ring.length).toBeGreaterThan(10);
     const xs = ring.map((q) => q[0]), zs = ring.map((q) => q[1]);
     expect(Math.min(...xs)).toBeCloseTo(212.8, 0);
-    expect(Math.min(...zs)).toBeCloseTo(28.0, 0);
+    // overhellende noordoostrand (forum-vorm.mjs): de onderste hoek ligt ~9 m binnen de dakrand (z 28,0)
+    expect(Math.min(...zs)).toBeCloseTo(36.7, 0);
+  });
+
+  it('glasbanden lopen als één figuur over de knik (veel ruiten), steen in platen, balustrade licht', () => {
+    const glb = readGlb(fs.readFileSync(path.join(ROOT, 'public/models/forum.glb')));
+    const node = glb.nodes.find((n) => n.name === p.delen[0].knoop);
+    const byMat = Object.fromEntries(node.prims.map((pr) => [pr.material, pr.indices.length / 3]));
+    expect(byMat.steenplaat, 'gevels in steenplaat').toBeGreaterThan(300);
+    expect(byMat.glas, 'glasbanden').toBeGreaterThan(1000);
+    expect(byMat.schrijnwerk, 'balustrade').toBeGreaterThan(20);
   });
 });
