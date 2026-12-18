@@ -534,8 +534,8 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
   const styleSeeds = Object.fromEntries(STYLES.map((s) => [s, []])); // per range de pand-seed (nachtramen)
   const styled = [];
   const stadhuisRings = city.buildings.filter((bl) => bl.landmark === 'stadhuis').map((bl) => bl.footprint);
-  // bordes + trap van het handgemaakte model steken buiten de footprint uit; het gebakken model (scripts/bake/stadhuis.mjs)
-  // houdt bordes en trappen binnen de footprint, die al botsvlak is
+  // bordes + trap van het handgemaakte model steken buiten de footprint uit. Is het gebakken model geladen
+  // (scripts/bake/stadhuis.mjs, b.pand3d), dan komt het botsvlak uit placements.json (deel.botsing → city.pandBotsing)
   const stadhuisBaked = city.buildings.some((bl) => bl.landmark === 'stadhuis' && bl.pand3d);
   if (stadhuisRings.length && !stadhuisBaked) collisionPolygons.push(stadhuisBordesPolygon(stadhuisRings));
   if (withGround) collisionPolygons.push(...(city.pandBotsing ?? [])); // gebakken panden: bordes/trappen buiten de footprint (lib/panden.js botsingPolygons)
