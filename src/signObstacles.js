@@ -7,9 +7,9 @@ import { buildFacade3d } from './lib/facade3d.js';
 import { awningQuads } from './lib/streetRef.js';
 import { streetEdge } from './lib/streetEdge.js';
 import { createRoadIndex } from './lib/nearestRoad.js';
-import { planeFrame, reliefBoxes, frameObstacles } from './lib/signClear.js';
+import { planeFrame, reliefBoxes, frameObstacles, MIN_RELIEF_DEPTH } from './lib/signClear.js';
 import { partMatrix, applyMatrix } from './lib/panden.js';
-import { detailBuildings, genericAwningPlan, GENERIC_AWNING } from './buildingDetails.js';
+import { detailBuildings, genericAwningPlan, specKitGroups, GENERIC_AWNING } from './buildingDetails.js';
 import { streetSides, HERESTRAAT_AWNING } from './streetstyles.js';
 
 /** Reliëfdoosjes per 3D-gevelpand: [{b, pl (g3d.plane), boxes}]. */
@@ -73,10 +73,37 @@ export function awningObstacles(city) {
   return out;
 }
 
-/** Alle obstakels (reliëf + luifels) in het frameformaat voor signHits. */
-export function signObstacles(city, relief = reliefOfCity(city)) {
+/**
+ * Erkers, balkons, portieken, deuromlijstingen en puibekleding uit de spec (buildingDetails.js specKitGroups) als doosjes
+ * (> 10 cm diep) in het frame van hun gevel: [{b, pl (vlak {dx,dz,nx,nz,d,u0}), boxes}]. Zelfde vorm als reliefOfCity.
+ */
+export function kitOfCity(city) {
+  const out = [], roadIndex = createRoadIndex(city.roads ?? []);
+  for (const b of detailBuildings(city)) {
+    for (const { edge: e, quads } of specKitGroups(b, roadIndex)) {
+      const pl = { dx: e.u[0], dz: e.u[1], nx: e.n[0], nz: e.n[1], d: e.a[0] * e.n[0] + e.a[1] * e.n[1], u0: e.a[0] * e.u[0] + e.a[1] * e.u[1] };
+      const seen = new Map();
+      for (const { pos } of quads) {
+        let u0 = Infinity, u1 = -Infinity, y0 = Infinity, y1 = -Infinity, z1 = -Infinity;
+        for (let k = 0; k < 4; k++) {
+          const x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2];
+          const u = x * pl.dx + z * pl.dz - pl.u0, d = x * pl.nx + z * pl.nz - pl.d;
+          u0 = Math.min(u0, u); u1 = Math.max(u1, u); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z1 = Math.max(z1, d);
+        }
+        if (z1 < MIN_RELIEF_DEPTH) continue;
+        const key = [u0, u1, y0, y1, z1].map((v) => Math.round(v * 50)).join(',');
+        if (!seen.has(key)) seen.set(key, { u0, u1, y0, y1, z1 });
+      }
+      if (seen.size) out.push({ b, pl, boxes: [...seen.values()] });
+    }
+  }
+  return out;
+}
+
+/** Alle obstakels (reliëf + kit + luifels) in het frameformaat voor signHits. */
+export function signObstacles(city, relief = reliefOfCity(city), kit = kitOfCity(city)) {
   const obs = awningObstacles(city);
-  for (const { pl, boxes } of relief) obs.push(...frameObstacles(planeFrame(pl), boxes));
+  for (const { pl, boxes } of [...relief, ...kit]) obs.push(...frameObstacles(planeFrame(pl), boxes));
   return obs;
 }
 

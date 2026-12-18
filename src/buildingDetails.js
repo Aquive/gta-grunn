@@ -103,6 +103,27 @@ export function genericAwningPlan(city, buildings) {
   return out;
 }
 
+/**
+ * Erker/balkon/portiek/puivorm-quads van één spec-pand, per gevel: [{edge, quads}] (voorgevel, evt. zijgevel van een hoekpand
+ * met pui aan beide straten). Gedeeld door de bouw en door de bordvrije zone (signObstacles.js).
+ */
+export function specKitGroups(building, roadIndex) {
+  const sr = building.sr;
+  if (!sr || !(sr.erker || sr.balkon || sr.portiek || sr.puivorm || sr.puibekleding || sr.toren)) return [];
+  const e = building.srEdge ?? streetEdge(building.footprint, roadIndex);
+  if (!e) return [];
+  const ground = surfaceY(e.mid[0] + e.n[0] * 0.8, e.mid[1] + e.n[1] * 0.8);
+  const opts = { ground: Number.isFinite(ground) ? ground : 0, height: building.height, id: String(building.id), cornerT: cornerOf(e, building.srSide) };
+  const out = [{ edge: e, quads: specDetailQuads(e, sr, opts) }];
+  // hoekpand met pui aan beide straten: puibekleding ook op de zijgevel
+  const zij = sr.hoek === 'beide' && building.srSide ? building.srSide : null;
+  if (zij) {
+    const gz = surfaceY(zij.mid[0] + zij.n[0] * 0.8, zij.mid[1] + zij.n[1] * 0.8);
+    out.push({ edge: zij, quads: specDetailQuads(zij, sr, { ...opts, ground: Number.isFinite(gz) ? gz : opts.ground, side: true }) });
+  }
+  return out;
+}
+
 export function buildBuildingDetails(city) {
   const group = new THREE.Group();
   group.name = 'building-details';
@@ -154,19 +175,7 @@ export function buildBuildingDetails(city) {
   // Erkers, balkons, portieken en puivormen uit de spec: zelfde vertexkleur-merge als de luifels (+0 draw calls)
   let kit = 0;
   for (const building of buildings) {
-    const sr = building.sr;
-    if (!sr || !(sr.erker || sr.balkon || sr.portiek || sr.puivorm || sr.puibekleding || sr.toren)) continue;
-    const e = building.srEdge ?? streetEdge(building.footprint, roadIndex);
-    if (!e) continue;
-    const ground = surfaceY(e.mid[0] + e.n[0] * 0.8, e.mid[1] + e.n[1] * 0.8);
-    const opts = { ground: Number.isFinite(ground) ? ground : 0, height: building.height, id: String(building.id), cornerT: cornerOf(e, building.srSide) };
-    const quads = specDetailQuads(e, sr, opts);
-    // hoekpand met pui aan beide straten: puibekleding ook op de zijgevel
-    const zij = sr.hoek === 'beide' && building.srSide ? building.srSide : null;
-    if (zij) {
-      const gz = surfaceY(zij.mid[0] + zij.n[0] * 0.8, zij.mid[1] + zij.n[1] * 0.8);
-      quads.push(...specDetailQuads(zij, sr, { ...opts, ground: Number.isFinite(gz) ? gz : opts.ground, side: true }));
-    }
+    const quads = specKitGroups(building, roadIndex).flatMap((g) => g.quads);
     if (quads.length) { awnings.push(quadsGeometry(quads)); kit++; }
   }
   if (awnings.length) {

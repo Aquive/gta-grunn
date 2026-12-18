@@ -7,10 +7,13 @@ import { wallSegments, bulgeSegments, createSegmentIndex, liftSign } from './lib
 import { streetSides } from './streetstyles.js';
 import { signStyleWithSpec, posFraction } from './lib/streetRef.js';
 import { FLAT_BOTTOM, reliefSegments, reliefShift } from './lib/signClear.js';
-import { reliefOfCity } from './signObstacles.js';
+import { reliefOfCity, kitOfCity } from './signObstacles.js';
 
 export const BLADE_TOP = 4.55; // bovenkant uithangbord (m), tenzij het bord hoger moet om boven de luifels (AWNING_TOP) te blijven
 export const BLADE_GAP = 0.3; // afstand gevel → bord
+export const SIDE_MARGIN = 0.06; // m: extra breedte in de passing (3 cm per kant)
+export const BAK_MIN = 0.04; // m: vanaf deze lift staat het bord op een zichtbare bordbak
+export const BAK_MAX = 1.0; // m: grootste diepte van een bordbak (bord vóór een erker/portiek, op een bak van die diepte)
 export const BLADE_PLATE = 0.05; // muurplaat van het uithangbord tegen de gevel
 // verticale uitwijkstappen (m, alleen omhoog) als een bord op zijn plek nergens vrij van lijsten staat
 const RISE_STEPS = [0.15, 0.3, 0.45, 0.6, 0.8, 1.0, 1.3, 1.6];
@@ -22,10 +25,10 @@ const RISE_STEPS = [0.15, 0.3, 0.45, 0.6, 0.8, 1.0, 1.3, 1.6];
  * @param {{measure: (text: string, style: object) => number, extraWalls?: object[]}} io  measure = tekstbreedte in em; extraWalls = modelSegments
  * @returns {{kept: object[], frontIndex: Map, stats: object}}
  */
-export function planSigns(city, positions, { measure, clear = true, relief = null, extraWalls = null } = {}) {
+export function planSigns(city, positions, { measure, clear = true, relief = null, kit = null, extraWalls = null } = {}) {
   const pois = city.pois ?? [];
   const roads = (city.roads ?? []).filter((r) => r.group === 'road' || r.group === 'pedestrian');
-  const stats = { placed: 0, skipped: 0, capped: 0, blades: 0, brands: 0, blocked: 0, lifted: 0, shifted: 0, reliefLifted: 0, risen: 0 };
+  const stats = { bak: 0, placed: 0, skipped: 0, capped: 0, blades: 0, brands: 0, blocked: 0, lifted: 0, shifted: 0, reliefLifted: 0, risen: 0 };
   const flatBottom = clear ? FLAT_BOTTOM : 3.5;
   const cands = [];
   const obstacles = positions ? wallSegments(positions, city.buildings, 1) : [];
@@ -45,7 +48,7 @@ export function planSigns(city, positions, { measure, clear = true, relief = nul
   // lijsten van de 3D-gevels als extra muurstukken voor de borden (niet voor muurreclames: frontIndex blijft puur muren)
   let signIndex = frontIndex, bladeIndex = frontIndex;
   if (clear) {
-    const rel = relief ?? reliefOfCity(city);
+    const rel = [...(relief ?? reliefOfCity(city)), ...(kit ?? kitOfCity(city))]; // lijsten + erkers/portieken/balkons
     const flat = [...obstacles], blade = [...obstacles];
     for (const { pl, boxes } of rel) {
       flat.push(...reliefSegments(pl, boxes, reliefShift(SIGN_OFFSET))); // plat bord op SIGN_OFFSET voor de gevel
@@ -76,11 +79,15 @@ export function planSigns(city, positions, { measure, clear = true, relief = nul
     let y1 = blade ? (clear ? Math.max(BLADE_TOP, flatBottom + h) : BLADE_TOP) : yc + h / 2, y0 = y1 - h;
     // vóór het voorste muurvlak (erker, vooruitspringend buurpand, lijst): schuif langs de gevel of zet het bord naar voren
     const base = { x: s.mx, z: s.mz, nx: s.nx, nz: s.nz, tx: s.tx, tz: s.tz };
+    const margin = clear && !blade ? SIDE_MARGIN : 0; // 3 cm lucht naast een uitsteeksel (zijwand van erker/portiek)
     const idx = blade ? bladeIndex : signIndex;
-    const place = (yy0, yy1) => liftSign(idx, base, { w: w0, y0: yy0, y1: yy1, edgeLen: s.edgeLen, alongPref, blade });
+    const place = (yy0, yy1) => liftSign(idx, base, { w: w0 + margin, y0: yy0, y1: yy1, edgeLen: s.edgeLen, alongPref, blade });
     let fit = place(y0, y1);
     if (!fit && clear) { // overal een lijst voor: omhoog uitwijken naar een vrij stuk gevel
       for (const dy of RISE_STEPS) { const f = place(y0 + dy, y1 + dy); if (f) { fit = f; y0 += dy; y1 += dy; stats.risen++; break; } }
+    }
+    if (!fit && clear && !blade) { // tussen/boven de elementen past het niet: vóór het uitsteeksel op een bordbak (signs.js tekent de bak)
+      fit = liftSign(signIndex, base, { w: w0 + margin, y0, y1, edgeLen: s.edgeLen, alongPref, blade, maxFront: BAK_MAX });
     }
     if (!fit) { stats.blocked++; continue; }
     if (wallOnly && !blade && fit.lift > 0) { // lift door lijst (niet door muur)? alleen voor de telling
@@ -88,11 +95,12 @@ export function planSigns(city, positions, { measure, clear = true, relief = nul
       if (!wl || wl.lift + 1e-6 < fit.lift) stats.reliefLifted++;
     }
     const dist = (blade ? BLADE_PLATE : SIGN_OFFSET) + fit.lift; // uithangbord: muurplaat tegen de gevel
-    const w = fit.w; // evt. versmald naast een uitsteeksel
+    const w = fit.w - margin; // evt. versmald naast een uitsteeksel
     const cx = s.mx + s.nx * dist, cz = s.mz + s.nz * dist;
     if (fit.lift > 0) stats.lifted++;
+    if (clear && !blade && fit.lift > BAK_MIN) stats.bak++;
     if (fit.along !== alongPref) stats.shifted++;
-    cands.push({ ...s, cx, cz, id: i, poi, style, text, w, h, blade, along: fit.along, y0, y1, brand: !!style.brand });
+    cands.push({ ...s, cx, cz, lift: fit.lift, id: i, poi, style, text, w, h, blade, along: fit.along, y0, y1, brand: !!style.brand });
   }
   // extra spec-borden van één pand (gevelletters + uithangbord, zijgevel) mogen naast elkaar: buiten de ontdubbeling
   const extra = cands.filter((c) => c.poi.srExtra || c.poi.srDup);

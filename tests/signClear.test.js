@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { loadCityFixture } from './helpers/cityFixture.js';
-import { planSigns } from '../src/signPlan.js';
-import { signObstacles, reliefOfCity, modelSegments, nearPois } from '../src/signObstacles.js';
+import { planSigns, BAK_MIN, BAK_MAX } from '../src/signPlan.js';
+import { signObstacles, reliefOfCity, kitOfCity, modelSegments, nearPois } from '../src/signObstacles.js';
 import {
   AWNING_TOP, FLAT_BOTTOM, BLADE_GAP, FRONT_TOL, TOL, signHits, reliefBoxes, reliefSegments, reliefShift, frameObstacles, planeFrame,
 } from '../src/lib/signClear.js';
@@ -89,9 +89,10 @@ describe('alle borden van de stad (public/city.json + tegels, buildings.bin, str
   const glbs = new Map();
   for (const p of placements) if (!glbs.has(p.glb)) { const b = fs.readFileSync(`public/models/${p.glb}`); glbs.set(p.glb, readGlb(new Uint8Array(b.buffer, b.byteOffset, b.byteLength))); }
   const extraWalls = modelSegments(placements, glbs, { near: nearPois(city) });
-  const obstacles = signObstacles(city, relief);
+  const kit = kitOfCity(city);
+  const obstacles = signObstacles(city, relief, kit);
   const run = (clear) => {
-    const { kept, stats } = planSigns(city, positions, { measure, clear, relief, extraWalls });
+    const { kept, stats } = planSigns(city, positions, { measure, clear, relief, kit, extraWalls });
     const hits = kept.map((c) => ({ c, h: signHits(c, obstacles) })).filter((x) => x.h.length);
     // gebakken model vóór/door het bord: voorste driehoek langs het bord (zelfde meetlat als liftSign, maar zonder tolerantie)
     const idx = createSegmentIndex(extraWalls);
@@ -109,21 +110,22 @@ describe('alle borden van de stad (public/city.json + tegels, buildings.bin, str
     expect(before.hits.length).toBeGreaterThan(50);
   });
   it('na de fix staat geen enkele lijst of luifel in of voor een bord', () => {
-    console.info(`borden ${after.kept.length}; botsingen ná: ${after.hits.length}, model ${after.model.length}; gelift ${after.stats.lifted} (door lijst ${after.stats.reliefLifted}), omhoog ${after.stats.risen}`);
+    console.info(`borden ${after.kept.length}; botsingen ná: ${after.hits.length}, model ${after.model.length}; gelift ${after.stats.lifted} (door reliëf/kit ${after.stats.reliefLifted}), op bordbak ${after.stats.bak}, omhoog ${after.stats.risen}, geblokkeerd ${after.stats.blocked}`);
     expect(after.hits.map((x) => `${x.c.poi.name} (${x.c.cx.toFixed(0)},${x.c.cz.toFixed(0)})`)).toEqual([]);
   });
   it('gebakken panden steken niet door buurborden', () => {
     expect(after.model.map((c) => `${c.poi.name} (${c.cx.toFixed(0)},${c.cz.toFixed(0)})`)).toEqual([]);
   });
-  it('de fix laat geen bord verdwijnen en tilt nooit verder dan MAX_FRONT voor de gevel', () => {
-    const zonderModel = planSigns(city, positions, { measure, clear: true, relief }); // alleen de lijst-/luifelfix
+  it('de fix laat geen bord verdwijnen en tilt nooit verder dan een bordbak (BAK_MAX)', () => {
+    const zonderModel = planSigns(city, positions, { measure, clear: true, relief, kit }); // alleen de lijst-/luifelfix
     expect(zonderModel.stats.blocked).toBeLessThanOrEqual(before.stats.blocked);
     expect(zonderModel.kept.length).toBeGreaterThanOrEqual(before.kept.length);
     // een bord dat geheel achter een gebakken gevel valt (model > MAX_FRONT ervoor) vervalt: hooguit een handvol
     expect(after.stats.blocked - zonderModel.stats.blocked).toBeLessThanOrEqual(3);
     for (const c of after.kept) {
       const lift = (c.cx - c.mx) * c.nx + (c.cz - c.mz) * c.nz - (c.blade ? 0.05 : 0.15);
-      expect(lift).toBeLessThanOrEqual(MAX_FRONT + 0.02);
+      expect(lift).toBeLessThanOrEqual(BAK_MAX + 0.02);
+      if (lift > BAK_MIN) expect(c.lift).toBeCloseTo(lift, 6); // staat op een bordbak (signs.js)
     }
   });
   it('platte borden beginnen boven de luifels, uithangborden ook', () => {

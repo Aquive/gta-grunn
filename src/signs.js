@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { measureEm, drawSignsAtlas } from './lib/signDraw.js';
 import { drawInWorker, deferredCanvasTexture } from './atlasClient.js';
-import { planSigns, signRect, BLADE_TOP, BLADE_GAP } from './signPlan.js';
+import { planSigns, signRect, BLADE_GAP, BAK_MIN } from './signPlan.js';
+import { SIGN_OFFSET } from './lib/signPlacement.js';
 import { cellFor, createShelfPacker } from './lib/signAtlas.js';
 
 const ATLAS_W = 2048, ATLAS_H = 4096;
@@ -108,6 +109,15 @@ export function buildSigns(city, positions = null, { extraWalls = null } = {}) {
     } else {
       const yc = (c.y0 + c.y1) / 2;
       B.upright(c.cx + s.tx * off, c.cz + s.tz * off, s.nx, s.nz, w / 2, yc - h / 2, yc + h / 2, uvr);
+      if (c.lift > BAK_MIN) { // bord vóór een lijst/erker/portiek: zichtbare bordbak (zwart ijzer) van de gevel tot het bord
+        const dist = SIGN_OFFSET + c.lift, y0 = yc - h / 2, y1 = yc + h / 2;
+        const P = (u, d, y) => [c.mx + s.tx * (off + u) + s.nx * d, y, c.mz + s.tz * (off + u) + s.nz * d];
+        const d0 = 0.02, d1 = dist - 0.01, hw = w / 2 - 0.02;
+        B.quad([P(-hw, d0, y1), P(hw, d0, y1), P(hw, d1, y1), P(-hw, d1, y1)], ironUV, true); // boven
+        B.quad([P(-hw, d0, y0), P(hw, d0, y0), P(hw, d1, y0), P(-hw, d1, y0)], ironUV, true); // onder
+        B.quad([P(-hw, d0, y0), P(-hw, d1, y0), P(-hw, d1, y1), P(-hw, d0, y1)], ironUV, true); // links
+        B.quad([P(hw, d0, y0), P(hw, d1, y0), P(hw, d1, y1), P(hw, d0, y1)], ironUV, true); // rechts
+      }
     }
   }
   if (!stats.placed) return group;

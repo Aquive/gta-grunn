@@ -52,7 +52,7 @@ export function frameObstacles(frame, boxes) {
 export const reliefShift = (signOffset) => signOffset - FRONT_TOL - TOL;
 export function reliefSegments(pl, boxes, shift) {
   return boxes.map((b) => {
-    const z = pl.d + b.z1 - shift;
+    const z = pl.d + Math.min(b.z1, 1.8) - shift; // dieper dan REACH_FRONT (2 m) zou frontAt als overkant van de straat negeren
     const x = (u) => pl.dx * (u + pl.u0) + pl.nx * z;
     const zz = (u) => pl.dz * (u + pl.u0) + pl.nz * z;
     return { ax: x(b.u0), az: zz(b.u0), bx: x(b.u1), bz: zz(b.u1), y0: b.y0, y1: b.y1 };
