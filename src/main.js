@@ -172,6 +172,8 @@ import { loadCityTiles, playEdgeBrake, clampToPlay, createTileCuller } from './h
 import { buildCountryside } from './countryside.js';
 import { createTufts } from './tufts.js';
 import { createLoadTimer } from './lib/loadTiming.js';
+import { loadBuildingsInWorker } from './tileLoader.js';
+import { tileWorkerEnabled, buildingPositions } from './lib/tileCodec.js';
 import { loadPanden, markPandenInCity, buildPanden, pandenEmissives } from './panden.js'; // gebakken panden (docs/panden.md)
 import { botsingPolygons, botsingVervangt } from './lib/panden.js';
 import { createForumBinnen, forumBaseY, forumBinnenEnabled } from './lib/forumBinnen.js'; // Forum van binnen (docs/panden/forum.md)
@@ -257,7 +259,11 @@ async function main() {
   const graffitiP = startGraffitiAtlas(); // graffiti-atlas in een worker (OffscreenCanvas): geen raster in het laadframe
   // treinschema station Groningen (npm run fetch:trains → public/trains.json); ?trains=0 = geen treinen
   const trainsP = new URLSearchParams(location.search).get('trains') === '0' ? Promise.resolve(null) : fetch('./trains.json').then((r) => (r.ok ? r.json() : null), () => null);
-  const gtfsP = loadGtfs(), cityP = loadCity(), bldP = loadBuildings('./buildings.bin'), stylesP = loadFacadeStyles(), streetRefsP = loadStreetRefs(), pandenP = loadPanden(), interiorsP = loadShopInteriors();
+  // buildings.bin ophalen + decoderen in src/tileWorker.js (uit leuven.site), posities komen overgedragen terug; ?worker=0 = oude pad.
+  // city.json blijft bewust op de hoofdthread: via postMessage gekloonde objecten maken de verkeersopbouw 2× trager (docs/map.md)
+  const tileWorker = tileWorkerEnabled(location.search);
+  const bldP = tileWorker ? loadBuildingsInWorker('./buildings.bin') : loadBuildings('./buildings.bin');
+  const gtfsP = loadGtfs(), cityP = loadCity(), stylesP = loadFacadeStyles(), streetRefsP = loadStreetRefs(), pandenP = loadPanden(), interiorsP = loadShopInteriors();
   // BGT-grondlaag (npm run fetch:bgt + build:city); ?bgt=0 = oude OSM-ondergrond. Ontbreekt → leeg.
   const groundP = new URLSearchParams(location.search).get('bgt') === '0' ? Promise.resolve(null) : fetch('./ground.bin').then((r) => (r.ok ? r.arrayBuffer() : null), () => null);
   // glooiend maaiveld Noorderplantsoen (AHN4, build-city → lib/plantsoenTerrain.js); ?plantsoen=0 = vlak (oud gedrag)
@@ -271,7 +277,7 @@ async function main() {
   const groundBuf = await groundP;
   city.parkTerrain = decodeTerrain(await terrainP); // null = vlak
   city.ground = groundBuf ? assignGroundTiles(decodeGround(groundBuf), city.core) : [];
-  try { positions = decodeBuildings(await bldP, city.buildings); validateBuildings(city, positions.length); } // v5 of v6 (gecomprimeerd)
+  try { positions = tileWorker ? buildingPositions(await bldP, city.buildings) : decodeBuildings(await bldP, city.buildings); validateBuildings(city, positions.length); } // v5 of v6 (gecomprimeerd)
   catch (e) { showError(`Gebouwen konden niet laden (${e.message}). Draai: npm run build:city`); return; }
   { // plaatsfixes per object (lib/placeFixes.js): verkeerd geplaatste bomen/banken/borden weg, verplaatst of toegevoegd
     const fixed = applyPlaceFixes(city.props ?? []);
@@ -449,7 +455,9 @@ async function main() {
   const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city)); // rijgrens + contextring (async) + tegel-culling
   lt('edge+context');
   const roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions });
+  lt('roadGraph');
   const flow = flowWeightsFor(roadGraph, city.roads, await loadNdwIntensity(), CAR_SPACING); // NDW-ijking van de drukte per weg
+  lt('ndwFlow');
   if (new URLSearchParams(location.search).get('debug') === '1') console.info('[ndw] gekoppeld', flow?.matched.length ?? 0, 'meetpunten,', flow?.inherited ?? 0, 'kanten geërfd');
   const traffic = createTraffic(roadGraph, { flowWeights: flow?.weights ?? null, cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search), ...bezorgerOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   lt('traffic');

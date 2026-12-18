@@ -29,6 +29,8 @@ Ook: **Vismarkt 42/44, 46, 48 en 50** (`docs/panden/vismarkt-42-50.md`, `scripts
 
 Ook: **Vismarkt 34 (Van Gend & Loos), 36, 38 en 40/Haddingestraat 2** (`docs/panden/vismarkt-34-40.md`, `scripts/bake/vismarkt-34-40.mjs`; vier voorgevels op Commons-frontaalfoto's, trapgevel, spitsboogarcade, halsgevel 1723 met bordes, ~13k driehoeken, 902 kB).
 
+Ook: **Vismarkt 26, 28 (Hock Sieng), 30 en 32** (`docs/panden/vismarkt-26-32.md`, `scripts/bake/vismarkt-26-32.mjs`; vier voorgevels, eclectische pleistergevel 1870, boogvensters met vergulde kuiven, tuitgevel met pinakel; pleisterwerk als `schrijnwerk` zodat de natuursteen-shader er geen steenlagen op tekent; ~10,7k driehoeken, 720 kB).
+
 ## Onderdelen
 
 | Wat | Waar |
