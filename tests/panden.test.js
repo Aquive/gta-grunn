@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { parsePlacements, markPanden, edgePlacement, partMatrix, applyMatrix, normalFromBearing, bearingFromNormal } from '../src/lib/panden.js';
+import { parsePlacements, markPanden, edgePlacement, partMatrix, applyMatrix, normalFromBearing, bearingFromNormal, glassPanes, paneHash, PANE_KIND } from '../src/lib/panden.js';
 import { parseCamPose, applyCamPose, poseFromOpenSfm } from '../src/lib/camPose.js';
 import { readGlb } from '../src/lib/glb.js';
 import { HERO_PANDEN } from '../src/lib/facade3d.js';
@@ -83,6 +83,42 @@ describe('camerapose', () => {
   });
 });
 
+describe('glas: ruiten voor de kamer-shader', () => {
+  // twee losse ruiten in het gevelvlak (normaal +z): een raam op 4 m en een brede etalage op de stoep
+  const quad = (x0, y0, x1, y1, z = 0.03) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
+  const build = (quads, n = [0, 0, 1]) => {
+    const pos = [], nor = [], idx = [];
+    for (const q of quads) {
+      const b = pos.length / 3;
+      for (const v of q) { pos.push(...v); nor.push(...n); }
+      idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
+    return [new Float32Array(pos), new Float32Array(nor), new Uint16Array(idx)];
+  };
+  it('elke samenhangende ruit krijgt midden, halve maat en soort', () => {
+    const { pane, panes } = glassPanes(...build([quad(1, 4, 2, 5.6), quad(-3, 0.3, 0, 2.6), quad(3, 0, 3.9, 2.2)]));
+    expect(panes.length).toBe(3);
+    expect(panes.map((p) => p.kind)).toEqual([PANE_KIND.room, PANE_KIND.shop, PANE_KIND.door]);
+    expect(panes[0].half[0]).toBeCloseTo(0.5); expect(panes[0].half[1]).toBeCloseTo(0.8);
+    // vertex 0 = linksonder van de eerste ruit: (−0,5, −0,8) t.o.v. het midden
+    expect([...pane.subarray(0, 4)].map((v) => +v.toFixed(3))).toEqual([-0.5, -0.8, 0.5, 0.8]);
+    expect([...pane.subarray(8, 10)].map((v) => +v.toFixed(3))).toEqual([0.5, 0.8]);
+  });
+  it('u loopt langs de gevel als omhoog × normaal (zoals pnT in de shader), ook bij een zijgevel', () => {
+    // zijgevel met normaal +x: u = (n.z, 0, −n.x) = −z
+    const q = [[0, 4, 2], [0, 4, 1], [0, 5, 1], [0, 5, 2]];
+    const { pane } = glassPanes(...build([q], [1, 0, 0]));
+    expect(pane[0]).toBeCloseTo(-0.5); // z = 2 → u = −2 → links van het midden (−1,5)
+    expect(pane[4]).toBeCloseTo(0.5);
+  });
+  it('paneHash is vast en ligt in 0..1', () => {
+    const h = paneHash(12.3, 4.5, -6.7);
+    expect(h).toBe(paneHash(12.3, 4.5, -6.7));
+    expect(h).toBeGreaterThanOrEqual(0); expect(h).toBeLessThan(1);
+    expect(paneHash(12.3, 4.5, -6.7)).not.toBe(paneHash(13.3, 4.5, -6.7));
+  });
+});
+
 describe('rooktest: public/models', () => {
   const dir = path.resolve(import.meta.dirname, '../public/models');
   const file = path.join(dir, 'placements.json');
@@ -100,6 +136,10 @@ describe('rooktest: public/models', () => {
           expect(pr.colors.length).toBe(pr.positions.length);
         }
         expect(maxX, `${d.knoop} past (± 1 m) binnen de gevelbreedte`).toBeLessThan(d.breedte / 2 + 1.0);
+        for (const pr of node.prims.filter((q) => q.material === 'glas')) {
+          const { panes } = glassPanes(pr.positions, pr.normals, pr.indices);
+          for (const g of panes) expect(Math.max(...g.half), `${d.knoop}: ruit ${g.centre.map((v) => v.toFixed(1))}`).toBeLessThan(Math.max(d.breedte / 2, 3) + 3); // geen ruit over meerdere ramen heen
+        }
       }
     }
   });

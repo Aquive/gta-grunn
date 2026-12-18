@@ -5,7 +5,9 @@
 // ?panden=0 = uit.
 import * as THREE from 'three';
 import { readGlb } from './lib/glb.js';
-import { parsePlacements, markPanden, partMatrix, bearingFromNormal, normalFromBearing } from './lib/panden.js';
+import { parsePlacements, markPanden, partMatrix, bearingFromNormal, normalFromBearing, glassPanes, paneHash } from './lib/panden.js';
+import { FACADE_SHADER_GLSL } from './lib/facadeShader.js';
+import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, WINDOW_TINT_GLSL } from './materials.js';
 import { footprintY } from './lib/surface.js';
 
 export const pandenEnabled = (search = globalThis.location?.search ?? '') => new URLSearchParams(search).get('panden') !== '0';
@@ -44,28 +46,105 @@ const emissives = [];
 
 // procedureel oppervlak in de shader (geen textures): 1 = baksteen in halfsteens verband met voeg, 2 = leien/pannen
 const PATTERN = { baksteen: 1, dak: 2 };
+/** Patroonmaten (m): steen + voeg, halve voegbreedte, dakpan/lei; gemiddelde helderheid van het dakpatroon. */
+export const PAN_CELL = { baksteen: [0.235, 0.068], dak: [0.32, 0.22] };
+export const PAN_JOINT = 0.005; // halve voeg: voeg 10 mm
+const ROOF_MEAN = 0.8536; // ∫ van het dakpatroon over één pan (h = 0,5): ver weg dezelfde helderheid als dichtbij
+// Anti-aliasing (tegen moiré): afgeleiden van de celcoördinaat vóór de halfsteens verspringing (anders pieken ze op
+// elke rijgrens), voegen als box-gefilterde pulstrein (exacte oppervlakte van de voeg onder de pixel) en vanaf ~6 px
+// per steen uitfaden naar de gemiddelde kleur, volledig onder ~3,3 px. Ruim genoeg voor de CAS-verscherping in de
+// post-keten; met dynRes rekenen fwidth/dFdx vanzelf in de pixels van het (kleinere) renderdoel.
 const PATTERN_GLSL = /* glsl */ `
 float panHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float panNoise(vec2 p) {
+  vec2 i = floor(p), u = fract(p); u = u * u * (3.0 - 2.0 * u);
+  return mix(mix(panHash(i), panHash(i + vec2(1.0, 0.0)), u.x), mix(panHash(i + vec2(0.0, 1.0)), panHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+// aandeel voeg (breedte w in celmaat, gecentreerd op de gehele getallen) onder een pixel van fw cellen breed
+float panJoint(float x, float w, float fw) {
+  float a = x + 0.5 * w - 0.5 * fw;
+  a -= floor(a);
+  float b = a + fw;
+  float ia = min(a, w);
+  float ib = floor(b) * w + min(fract(b), w);
+  return clamp((ib - ia) / fw, 0.0, 1.0);
+}
 vec3 panPattern(vec3 col, vec2 f, float kind) {
-  if (kind < 0.5) return col;
-  vec2 cell = kind < 1.5 ? vec2(0.235, 0.068) : vec2(0.32, 0.22);
+  vec2 cell = kind < 1.5 ? vec2(${PAN_CELL.baksteen[0]}, ${PAN_CELL.baksteen[1]}) : vec2(${PAN_CELL.dak[0]}, ${PAN_CELL.dak[1]});
   vec2 b = f / cell;
+  vec2 fw = fwidth(b); // cellen per pixel, vóór de verspringing en vóór elke tak
+  if (kind < 0.5) return col;
+  float detail = 1.0 - smoothstep(0.16, 0.30, max(fw.x, fw.y));
   float row = floor(b.y);
   b.x += 0.5 * mod(row, 2.0);
-  vec2 id = floor(b), g = fract(b);
-  float fw = max(length(fwidth(b)), 1e-4);
-  float aa = clamp(1.4 - fw * 1.4, 0.0, 1.0); // ver weg (< ~1 px per steen): gemiddelde kleur, geen moiré
-  float h = panHash(id + kind * 17.0);
+  float h = mix(0.5, panHash(floor(b) + kind * 17.0), detail);
   if (kind < 1.5) {
-    vec2 e = min(g, 1.0 - g) * cell;
-    float m = 1.0 - smoothstep(0.004, 0.0085, min(e.x, e.y));
-    vec3 brick = col * (0.9 + 0.2 * h);
-    vec3 mortar = mix(col, vec3(0.42, 0.40, 0.37), 0.5);
-    return mix(mix(col, mortar, 0.08), mix(brick, mortar, m), aa); // voeg weegt ook ver weg een beetje mee
+    vec2 w = vec2(${(2 * PAN_JOINT).toFixed(4)}) / cell;
+    vec2 fwj = max(fw, vec2(0.004) / cell); // dichtbij een zachte rand van ~4 mm
+    float m = 1.0 - (1.0 - panJoint(b.x, w.x, fwj.x)) * (1.0 - panJoint(b.y, w.y, fwj.y));
+    m = mix(1.0 - (1.0 - w.x) * (1.0 - w.y), m, detail); // ver weg: het gemiddelde voegaandeel
+    // vlekken/verwering per ~0,8 m: blijft zichtbaar als de stenen al zijn uitgefaded (dan oogt de muur niet vlak)
+    float mott = (panNoise(f * 1.25) - 0.5) * (1.0 - smoothstep(0.2, 0.5, max(fw.x * cell.x, fw.y * cell.y) * 1.25));
+    vec3 brick = col * (0.9 + 0.2 * h) * (1.0 + 0.12 * mott);
+    vec3 mortar = mix(col, vec3(0.42, 0.40, 0.37), 0.4);
+    return mix(brick, mortar, m);
   }
+  vec2 g = fract(b);
   float edge = smoothstep(0.0, 0.18, g.y) * (1.0 - 0.35 * smoothstep(0.9, 1.0, g.y));
   float slit = 1.0 - (1.0 - smoothstep(0.0, 0.04, min(g.x, 1.0 - g.x))) * 0.5;
-  return mix(col, col * (0.75 + 0.3 * h) * mix(0.7, 1.0, edge) * slit, aa);
+  return col * mix(${ROOF_MEAN}, (0.75 + 0.3 * h) * mix(0.7, 1.0, edge) * slit, detail);
+}
+`;
+// Glas van de gebakken panden: een kamer, etalage of gang achter elke ruit (fsRoom/fsShop uit lib/facadeShader.js,
+// naar leuven.site windowRoom, MIT) op de plek in de ruit uit aPane (glassPanes, berekend bij het laden: het GLB blijft
+// gelijk), per ruit een vast getal en soort (aWin). Overdag komt het interieur als eigen licht mee (zoals facadegen, maar
+// zwakker: 0,35/0,45 i.p.v. 0,6/0,75, anders oogt het glas melkgrijs; de spiegeling is daarvoor 2× zo sterk),
+// 's nachts brandt een deel van de ramen via emissive (daycycle) × windowGate × windowTint. De spiegeling is de
+// omgevingsmap, onder de horizon gedempt tot 'gevels aan de overkant'; elke ruit staat een fractie scheef.
+const GLASS_VARYINGS = 'varying vec4 vPane;\nvarying vec2 vWin;\nvarying vec3 vPWPos;\nvarying vec3 vPN;';
+const GLASS_COLOR = /* glsl */ `
+vec3 pnN = vec3(vPN.x, 0.0, vPN.z);
+pnN = dot(pnN, pnN) > 1e-6 ? normalize(pnN) : vec3(0.0, 0.0, 1.0);
+vec3 pnT = vec3(pnN.z, 0.0, -pnN.x); // = u-as van glassPanes
+vec3 pnV = normalize(cameraPosition - vPWPos);
+float pnFacing = clamp(dot(pnV, pnN), 0.08, 1.0);
+vec2 pnSight = clamp(vec2(dot(pnV, pnT), pnV.y) / pnFacing, -4.0, 4.0);
+float pnNear = fsNear(max(length(fwidth(vPane.xy)), 1e-5)); // ver weg geen kamer (gordijnplooien zouden flikkeren)
+float pnId = vWin.x;
+bool pnShop = vWin.y > 0.5 && vWin.y < 1.5;
+vec2 pnP = vPane.xy, pnH = vPane.zw;
+float pnLit = 1.0;
+vec3 pnIn = pnShop ? vec3(0.14, 0.13, 0.12) : vec3(0.075, 0.072, 0.066);
+if (pnNear > 0.001) {
+  float lit = 1.0;
+  vec3 room = vWin.y > 1.5 ? vec3(0.06, 0.052, 0.045) * (0.8 + 0.4 * smoothstep(-pnH.y, pnH.y, pnP.y - pnSight.y * 1.5)) // deur: donkere gang
+    : pnShop ? fsShop(pnP, pnH, pnSight, pnId, step(0.5, fract(pnId * 5.3)), lit)
+    : fsRoom(pnP, pnH, pnSight, pnId, lit);
+  pnIn = mix(pnIn, room, pnNear);
+  pnLit = mix(1.0, clamp(lit, 0.25, 2.2), pnNear);
+}
+float pnHead = 1.0 - 0.4 * smoothstep(pnH.y - 0.14, pnH.y - 0.01, pnP.y) * pnNear * (pnShop ? 0.4 : 1.0); // schaduw onder de bovendorpel
+float pnF = 0.06 + 0.5 * pow(1.0 - pnFacing, 4.0); // aandeel spiegeling (zelfde orde als facadegen fgFres)
+diffuseColor.rgb *= 0.25; // glas zelf is bijna zwart: kleur komt uit kamer en spiegeling
+`;
+const GLASS_NORMAL = /* glsl */ `
+normal = normalize(normal + (viewMatrix * vec4(pnT * (pnId - 0.5) * 0.05 + vec3(0.0, (fract(pnId * 9.13) - 0.5) * 0.04, 0.0), 0.0)).xyz);
+`;
+const GLASS_EMISSIVE = /* glsl */ `
+{
+  float pnGate = windowGate(uHour, fract(pnId * 3.71), fract(pnId * 7.13), fract(pnId * 11.3), fract(pnId * 13.7));
+  float pnOn = pnShop ? 1.0 : step(fract(pnId * 17.31), 0.45) * pnGate;
+  vec3 pnTint = pnShop ? vec3(1.0) : windowTint(fract(pnId * 23.9));
+  float pnDay = max(0.04, smoothstep(5.5, 8.0, uHour) * (1.0 - smoothstep(18.0, 21.0, uHour)));
+  totalEmissiveRadiance = (emissive * pnOn * pnTint * pnLit + pnIn * pnDay * (pnShop ? 0.45 : 0.35)) * (1.0 - pnF) * pnHead;
+}
+`;
+const GLASS_REFLECT = /* glsl */ `
+{
+  vec3 pnR = reflect(-pnV, pnN);
+  float pnSky = smoothstep(0.02, 0.45, pnR.y + (pnId - 0.5) * 0.12);
+  vec3 pnOpp = vec3(0.16, 0.15, 0.14) * (0.6 + 0.8 * fsNoise(vec2(dot(pnR, pnT) * 6.0 + dot(vPWPos, pnT) * 0.15, pnR.y * 9.0)));
+  radiance *= mix(pnOpp, vec3(1.0), pnSky);
 }
 `;
 /** [materiaal, intensiteit 's nachts] voor daycycle.registerEmissive (main.js). */
@@ -95,7 +174,7 @@ export function buildPanden(data, { groundAt = footprintY } = {}) {
       const m = partMatrix(deel, y0);
       for (const prim of node.prims) {
         const mat = matByName.get(prim.material) ?? { roughness: 0.9, metalness: 0 };
-        appendPrim(acc[bucketOf(prim.material)], prim, m, mat);
+        appendPrim(acc[bucketOf(prim.material)], prim, m, mat, bucketOf(prim.material) === 'glas');
         stats.tris += prim.indices.length / 3;
       }
       stats.delen++;
@@ -111,7 +190,18 @@ export function buildPanden(data, { groundAt = footprintY } = {}) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;');
   };
   steen.customProgramCacheKey = () => 'panden-steen';
-  const glas = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.2, envMapIntensity: 1.2, emissive: new THREE.Color('#ffb46a'), emissiveIntensity: 0 });
+  const glas = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0, envMapIntensity: 2.4, emissive: new THREE.Color('#ffb46a'), emissiveIntensity: 0 });
+  glas.onBeforeCompile = (s) => {
+    s.uniforms.uHour = WINDOW_UNIFORMS.uHour;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${GLASS_VARYINGS}\nattribute vec4 aPane;\nattribute vec2 aWin;`)
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvPane = aPane; vWin = aWin; vPWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vPN = normalize(mat3(modelMatrix) * objectNormal);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uHour;\n${GLASS_VARYINGS}\n${FACADE_SHADER_GLSL}\n${WINDOW_GATE_GLSL}\n${WINDOW_TINT_GLSL}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${GLASS_COLOR}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${GLASS_NORMAL}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${GLASS_EMISSIVE}`)
+      .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${GLASS_REFLECT}`);
+  };
+  glas.customProgramCacheKey = () => 'panden-glas';
   emissives.length = 0;
   emissives.push([glas, 0.55]);
   const neon = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0 });
@@ -136,10 +226,11 @@ export function buildPanden(data, { groundAt = footprintY } = {}) {
   return group;
 }
 
-function newAcc() { return { pos: [], nor: [], col: [], rm: [], fac: [], idx: [] }; }
+function newAcc() { return { pos: [], nor: [], col: [], rm: [], fac: [], pane: [], win: [], idx: [] }; }
 
-function appendPrim(a, prim, m, mat) {
+function appendPrim(a, prim, m, mat, glass = false) {
   const base = a.pos.length / 3, P = prim.positions, N = prim.normals, C = prim.colors;
+  if (glass) appendPanes(a, prim, m);
   for (let i = 0; i < P.length; i += 3) {
     const x = P[i], y = P[i + 1], z = P[i + 2];
     a.pos.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
@@ -147,6 +238,7 @@ function appendPrim(a, prim, m, mat) {
     a.nor.push(m[0] * u + m[4] * v + m[8] * w, m[1] * u + m[5] * v + m[9] * w, m[2] * u + m[6] * v + m[10] * w);
     const j = (i / 3) * 3;
     if (C) a.col.push(LIN[C[j]], LIN[C[j + 1]], LIN[C[j + 2]]); else a.col.push(0.8, 0.8, 0.8);
+    if (glass) continue;
     a.rm.push(mat.roughness ?? 0.9, mat.metalness ?? 0, PATTERN[mat.name] ?? 0);
     // vlakcoördinaat voor het patroon: het modelvlak dat het best bij de normaal past (gevel x/y, zijkant z/y, dak x/z)
     const ax = Math.abs(u), ay = Math.abs(v), az = Math.abs(w);
@@ -155,14 +247,34 @@ function appendPrim(a, prim, m, mat) {
   for (let i = 0; i < prim.indices.length; i++) a.idx.push(base + prim.indices[i]);
 }
 
+/** Glas: per vertex de plek in de ruit (aPane) en per ruit een vast getal + soort (aWin), voor de kamer in de shader. */
+function appendPanes(a, prim, m) {
+  const { pane, panes } = glassPanes(prim.positions, prim.normals, prim.indices);
+  const base = a.pane.length / 4;
+  for (let i = 0; i < pane.length; i++) a.pane.push(pane[i]);
+  const win = new Float32Array((pane.length / 4) * 2);
+  for (const p of panes) {
+    const [x, y, z] = p.centre;
+    const id = paneHash(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
+    for (const v of p.verts) { win[v * 2] = id; win[v * 2 + 1] = p.kind; }
+  }
+  for (let i = 0; i < win.length; i++) a.win.push(win[i]);
+  if (a.pane.length / 4 !== base + pane.length / 4) throw new Error('aPane loopt uit de pas');
+}
+
 function toGeometry(a) {
   if (!a.idx.length) return null;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(a.pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(a.nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(a.col, 3));
-  g.setAttribute('aRM', new THREE.Float32BufferAttribute(a.rm, 3));
-  g.setAttribute('aFac', new THREE.Float32BufferAttribute(a.fac, 2));
+  if (a.pane.length) { // glas: kamer achter de ruit i.p.v. patroon/ruwheid per vertex
+    g.setAttribute('aPane', new THREE.Float32BufferAttribute(a.pane, 4));
+    g.setAttribute('aWin', new THREE.Float32BufferAttribute(a.win, 2));
+  } else {
+    g.setAttribute('aRM', new THREE.Float32BufferAttribute(a.rm, 3));
+    g.setAttribute('aFac', new THREE.Float32BufferAttribute(a.fac, 2));
+  }
   g.setIndex(a.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(a.idx, 1) : new THREE.Uint16BufferAttribute(a.idx, 1));
   g.computeBoundingSphere();
   g.computeBoundingBox();
