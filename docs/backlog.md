@@ -79,6 +79,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Gebakken panden: glas oogt donkerder dan de foto (geen kamer-shader op het GLB-glas, vgl. `ramen`-voorstel); kiosk `0014100010946489` staat vóór de pui van GM49/50a; BAG-schildak GM49 te hoog; GM50a rechts van de foto geschat.
+- [ ] Straatref-fout: "halsgevel 1669 met oeil-de-boeuf" hoort bij GM47 (rood), niet bij GM48 → `public/straatref/grote-markt.json` + `docs/straatref` corrigeren; GM47 bakken als vervolgpand.
 - [ ] Draw calls na Leuven-ronde: Grote Markt 224, avond-overzicht 260 (was ~140–195). Post +4/+6, gezusters +3, gevel3d +2, terras +2, water-reflectiepass. Meten en terugdringen.
 - [ ] Post (`?post=`): standaardkwaliteit staat op hoog; Folkingestraat 's nachts op hoog zonder dynRes 21–25 fps → default naar `standaard` overwegen; donkere strepen in grote etalageruiten (transparant glas vs AO).
 - [ ] Lucht (`?lucht=0`): lantaarns verlichten de grond niet; bomen 's avonds te donker (groen volgt oude lichtstand); `ADAPT.max` op 1 zetten als post auto-exposure krijgt.
