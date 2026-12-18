@@ -199,6 +199,7 @@ function createPeople() {
   /** Extra tekenwerk per frame na de figuren: fn(camera, alpha, dt, frustum). */
   function addUpdater(fn) { updaters.push(fn); }
 
+  const qt = new THREE.Quaternion(), tipAxis = new THREE.Vector3();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sphere = new THREE.Sphere(new THREE.Vector3(), 1.2);
   const stats = { lod0: 0, lod1: 0, culled: 0 };
@@ -239,6 +240,7 @@ function createPeople() {
         const c = meta.clips[clip] ?? meta.clips[forced ? 'idle' : 'walk'], k = n[lod]++;
         const d = a.heading - a.prevHeading, h = a.prevHeading + Math.atan2(Math.sin(d), Math.cos(d)) * alpha;
         q.setFromAxisAngle(up, -h);
+        if (a.tip > 0) { qt.setFromAxisAngle(tipAxis.set(a.tipZ ?? 0, 0, -(a.tipX ?? 1)), a.tip); q.premultiply(qt); } // aangereden: kantelt om de voeten (lib/knockdown.js)
         m4.compose(pos.set(x, a.gy ?? surfaceAlong(x, z, h), z), q, scl.set(sc, sc, sc)); // op het wegdek (fietsers: hoogte van hun fiets)
         const { mesh, anim, acc, look, hair } = meshes[lod];
         mesh.setMatrixAt(k, m4);

@@ -5,6 +5,9 @@ import { cityTerraces, SET_SIZE, PARASOL_R, BISTRO_W, BISTRO_D } from './lib/ter
 import { groundY as surfaceY } from './lib/surface.js';
 import * as furniture from './terraceFurniture.js';
 import { styleOf, SET_STYLES } from './terraceFurniture.js';
+import { createFallGroup, createVertexTilt } from './lib/breakable.js';
+import { createInstanceFall } from './instanceFall.js';
+import { MASS, markSoft } from './lib/softHit.js';
 
 export const STALL_W = 4;
 export const STALL_D = 2;
@@ -289,12 +292,15 @@ export function buildMarket(city) {
   let glowMaterial = null;
   // ?terras=0 = oud gedrag (één set-mesh, simpele meubels); anders SET_STYLES stijlen (+2 draw calls) met meer detail (terraceFurniture.js)
   const detailed = typeof location === 'undefined' || new URLSearchParams(location.search).get('terras') !== '0';
+  const setParts = all.sets.map(() => null); // omrijden: per terrasset [[mesh, index]]
   if (all.sets.length) {
     const setMat = tintedMaterial();
     const mk = (list, geo, name) => {
       if (!list.length) return;
-      group.add(instanced(geo, setMat, list.map((s) => at(s.x, surfaceY(s.x, s.z), s.z, s.rot)),
-        list.map((s) => new THREE.Color(PARASOL_COLORS[s.tint % PARASOL_COLORS.length])), name));
+      const mesh = instanced(geo, setMat, list.map((s) => at(s.x, surfaceY(s.x, s.z), s.z, s.rot)),
+        list.map((s) => new THREE.Color(PARASOL_COLORS[s.tint % PARASOL_COLORS.length])), name);
+      list.forEach((s, k) => { setParts[all.sets.indexOf(s)] = [[mesh, k]]; });
+      group.add(mesh);
     };
     if (detailed) {
       for (let st = 0; st < SET_STYLES; st++) mk(all.sets.filter((s) => styleOf(s.tint) === st), furniture.terraceSetGeometry(st, SET_SIZE), `terrassets-${st}`);
@@ -310,14 +316,33 @@ export function buildMarket(city) {
   }
   // Kramen staan alleen op marktdagen (lib/marketSchedule.js): onzichtbaar + botsing uit (`broken` slaat het grid over).
   const stallMeshes = group.children.filter((c) => c.name.startsWith('markt-'));
+  // Omrijden (lib/softHit.js): kramen zakken scheef in, terrassets en -decor vallen om.
+  const falls = [];
+  const nSets = all.sets.length, nDecor = collisionPolygons.length - stalls.length - nSets;
+  const stallPolys = collisionPolygons.slice(0, stalls.length), setPolys = collisionPolygons.slice(stalls.length, stalls.length + nSets);
+  const decorPolys = collisionPolygons.slice(stalls.length + nSets);
+  if (stalls.length) falls.push(createInstanceFall({ parts: stalls.map((_, i) => stallMeshes.map((m) => [m, i])), polys: stallPolys, mass: MASS.kraam, maxAngle: 0.4 }));
+  if (nSets && setParts.every(Boolean)) falls.push(createInstanceFall({ parts: setParts, polys: setPolys, mass: MASS.terras }));
+  else setPolys.forEach((p) => markSoft(p, MASS.terras));
+  const dm = group.getObjectByName('terras-decor'), ranges = dm?.geometry.userData.itemRanges;
+  const decorMass = [...(all.bistros ?? []).map(() => MASS.terras), ...(all.screens ?? []).map(() => MASS.hek), ...(all.planters ?? []).map(() => MASS.plantenbak), ...(all.heaters ?? []).map(() => MASS.terras)];
+  if (dm && ranges?.length === nDecor) {
+    const tilt = createVertexTilt(dm.geometry.attributes.position.array);
+    ranges.forEach(([start, count, base], i) => tilt.add(i, start, count, base));
+    decorPolys.forEach((p, i) => { p.mass = decorMass[i]; });
+    falls.push(createFallGroup(nDecor, { polys: decorPolys, place: (i, angle = 0, dir = null) => { if (angle) tilt.apply(i, angle * (decorMass[i] >= MASS.plantenbak ? 0.3 : 1), dir); else tilt.restore(i); },
+      touch: () => { dm.geometry.attributes.position.needsUpdate = true; dm.geometry.computeBoundingSphere(); } }));
+  } else decorPolys.forEach((p, i) => markSoft(p, decorMass[i] ?? MASS.terras));
   let open = true;
+  const closedOff = () => { if (!open) for (const p of stallPolys) p.broken = true; }; // reset/tidy zetten broken terug: dichte kramen blijven uit
+  const fall = { step: (dt) => { for (const f of falls) f.step(dt); }, reset: () => { for (const f of falls) f.reset(); closedOff(); }, tidy: (x, z) => { for (const f of falls) f.tidy?.(x, z); closedOff(); } };
   const setOpen = (v) => {
     if (v === open) return;
     open = v;
     for (const m of stallMeshes) m.visible = v;
-    for (const p of collisionPolygons.slice(0, stalls.length)) p.broken = !v;
+    for (const p of stallPolys) p.broken = !v;
   };
-  return { group, collisionPolygons, stalls, terraces: all, glowMaterial, setOpen, get open() { return open; } };
+  return { group, collisionPolygons, stalls, terraces: all, glowMaterial, setOpen, fall, get open() { return open; } };
 }
 
 /** Parasoldoeken op de horecapleinen: crème, bordeaux, antraciet, flessengroen, marine. */
@@ -364,6 +389,7 @@ export function terraceSetGeometryLegacy() {
 }
 
 function placeParts(parts, x, y, z, rot, out) {
+  (out.items ??= []).push([out.length, parts.length, x, y, z]); // omrijden: hoekpuntbereik per deel (furniture.mergeWithRanges)
   for (const g of parts) { g.rotateY(rot); g.translate(x, y, z); out.push(g); }
 }
 
@@ -401,7 +427,7 @@ export function terraceDecorGeometryLegacy({ bistros = [], screens = [], planter
       pcyl(0.42, 0.08, 0.12, 0, 2.25, 0, '#9a9a9a', 10),             // reflectorkap
     ], h.x, yAt(h.x, h.z), h.z, 0, out);
   }
-  return out.length ? mergeGeometries(out) : null;
+  return furniture.mergeWithRanges(out);
 }
 
 /** Instantiekleur alleen op onderdelen met tint = 1 (parasoldoek); de rest houdt zijn vertexkleur. */

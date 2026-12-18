@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MASS } from './lib/softHit.js';
 import { baseY } from './lib/surface.js';
 import { createBreakables } from './lib/breakable.js';
 import { layoutPole, POLE_RADIUS_M } from './lib/bordLayout.js';
@@ -100,7 +101,7 @@ export function buildVerkeersborden(city) {
     place(i);
     const r = 0.18;
     const poly = [[p.x - r, p.z - r], [p.x + r, p.z - r], [p.x + r, p.z + r], [p.x - r, p.z + r], [p.x - r, p.z - r]];
-    poly.breakable = true; poly.signIndex = i; poly.onBreak = (dx, dz) => breakables.breakAt(i, dx, dz);
+    poly.breakable = true; poly.mass = MASS.bord; poly.signIndex = i; poly.onBreak = (dx, dz) => breakables.breakAt(i, dx, dz);
     polys.push(poly);
     collisionPolygons.push(poly);
   });

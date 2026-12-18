@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MASS, markSoft } from './lib/softHit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createPlacer } from './lib/placement.js';
 import { placeArtworks, artShape, artMaterial, artSeed, artScale, artCollision } from './lib/kunstwerken.js';
@@ -38,7 +39,7 @@ export function buildKunst(city) {
     const g = base.get(key).clone().applyMatrix4(M.compose(V.set(a.x, y, a.z), Q.setFromAxisAngle(Y, a.rot ?? 0), S.setScalar(artScale(shape, a))));
     buckets[mat === 'steen' || shape === 'plate' || shape === 'wallplate' ? 'mat' : 'metaal'].push(g);
     if (shape === 'wallplate') continue; // hangt aan de gevel: geen eigen botsvlak
-    collisionPolygons.push(sq(a.x, a.z, artCollision(shape, variant, artScale(shape, a)), a.rot ?? 0));
+    collisionPolygons.push(markSoft(sq(a.x, a.z, artCollision(shape, variant, artScale(shape, a)), a.rot ?? 0), MASS.kunst, { shock: true, kind: 'kunst' })); // omrijden: erdoor met een schok (lib/softHit.js)
   }
   const mk = (name, geos, material) => {
     if (!geos.length) return;

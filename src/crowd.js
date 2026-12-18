@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { startKnock, stepKnock, knockDirection } from './lib/knockdown.js';
 import { surfaceAlong } from './lib/surface.js';
 import {
   DOG_BREEDS, groupLayout, followStep, leashEnds, memberLook, nightOf, offsetToWorld, pickPersona, propColor,
@@ -43,14 +44,18 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
   const wallTest = (x, z) => pointBlocked(curGrid, x, z, WALL_MARGIN), noWall = () => false;
 
   /** Speler rijdt tegen f (volger of hond) aan? Dan: wegspringen + leider schrikt; geeft 1 bij een nieuwe aanrijding. */
-  function hitBy(f, p, player, dt) {
+  function hitBy(f, p, player, dt, knockable = false) {
     if (f.cooldown > 0) f.cooldown -= dt;
     if (f.flee > 0) f.flee -= dt;
     if (!player || Math.abs(f.x - player.x) > 8 || Math.abs(f.z - player.z) > 8) return 0;
     if (distToPlayer(f.x, f.z, player) >= PED.radius) return 0;
     f.flee = FLEE_TIME; f.fx = player.x; f.fz = player.z;
     p.hold = Math.max(p.hold ?? 0, SCARE_TIME);
-    if (!(f.cooldown > 0) && Math.abs(player.speed ?? 0) > PED.hitSpeed) { f.cooldown = PED.cooldown; return 1; }
+    if (!(f.cooldown > 0) && Math.abs(player.speed ?? 0) > PED.hitSpeed) {
+      f.cooldown = PED.cooldown;
+      if (knockable) { const kd = knockDirection(player, f.x, f.z); startKnock(f, kd.x, kd.z, player.speed); } // omver (lib/knockdown.js)
+      return 1;
+    }
     return 0;
   }
   function assign(i) {
@@ -63,6 +68,7 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
     p.pace = p.look.pace * (persona.group === 'family' ? 0.9 : persona.group === 'stroller' ? 0.95 : 1);
     st.fs.forEach((f, k) => {
       f.hidden = k >= persona.followers.length;
+      f.knock = null; f.tip = 0; f.clip = null; // nieuwe groep: niemand ligt nog
       if (!f.hidden) f.look = memberLook(id, persona, k + 1);
     });
     if (persona.prop) {
@@ -105,7 +111,8 @@ export function createCrowd(leaders, people, { idBase = 0, visible = () => true,
         const [wr, wf] = f.look.age === 'child' ? wander(id * 3 + k, t, 0.12) : [0, 0];
         const near = grid && (!player || (Math.abs(p.x - player.x) < WALL_DIST && Math.abs(p.z - player.z) < WALL_DIST));
         const blocked = near ? wallTest : noWall;
-        hits += hitBy(f, p, player, dt);
+        if (f.knock) { const o = stepKnock(f, dt); f.x += o.mx; f.z += o.mz; f.clip = f.knock ? 'idle' : null; if (near && blocked(f.x, f.z)) { f.x = f.prevX; f.z = f.prevZ; } f.speed = 0; return; } // ligt even
+        hits += hitBy(f, p, player, dt, true);
         let [tx, tz] = pickFreeSlot(p.x, p.z, p.heading, slotCandidates(m.right + wr, m.fwd + wf, k), blocked);
         if (snap) { f.x = f.prevX = tx; f.z = f.prevZ = tz; f.heading = f.prevHeading = p.heading; }
         else if (f.flee > 0) {

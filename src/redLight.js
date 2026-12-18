@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { createFallGroup, createVertexTilt } from './lib/breakable.js';
+import { MASS } from './lib/softHit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { groundY as surfaceY } from './lib/surface.js';
 import { layerMaterial } from './layers.js';
@@ -248,15 +250,18 @@ export function createRedLight(city, positions = null) {
     const m = frameMatrix(s.e.u, s.e.n, px + s.e.n[0] * 0.95, surfaceY(px, pz), pz + s.e.n[1] * 0.95);
     // lokale z loopt van de gevel af: de voorkant wijst de straat in
     const list2 = isScooter ? scooter(m, SCOOTER_COLORS[Math.floor(h01(`sc:${s.id}`) * SCOOTER_COLORS.length)]) : bike(m, BIKE_COLORS[Math.floor(h01(`bk:${s.id}`) * BIKE_COLORS.length)]);
+    parkRects.push({ k0: solidGeos.length, kn: list2.length, scooter: isScooter, base: [px + s.e.n[0] * 0.95, surfaceY(px, pz), pz + s.e.n[1] * 0.95] });
     solidGeos.push(...list2);
-    parkRects.push({ px: px + s.e.n[0] * 0.95, pz: pz + s.e.n[1] * 0.95, e: s.e, len: isScooter ? 1.3 : 1.7, wid: isScooter ? 0.55 : 0.5 });
+    Object.assign(parkRects[parkRects.length - 1], { px: px + s.e.n[0] * 0.95, pz: pz + s.e.n[1] * 0.95, e: s.e, len: isScooter ? 1.3 : 1.7, wid: isScooter ? 0.55 : 0.5 });
     if (isScooter) sc++; else bk++;
   }
   stats.scooters = sc; stats.bikes = bk;
+  const parkPolys = [];
   for (const r of parkRects) { // rechthoek met lengte langs de gevelnormaal (scooter/fiets staat haaks op de gevel)
     const { e } = r, hl = r.len / 2, hw = r.wid / 2, c = (a, b) => [r.px + e.u[0] * a + e.n[0] * b, r.pz + e.u[1] * a + e.n[1] * b];
     const ring = [c(-hw, -hl), c(hw, -hl), c(hw, hl), c(-hw, hl)]; ring.push([...ring[0]]);
     collisionPolygons.push(ring);
+    parkPolys.push(ring);
   }
   for (const r of shopRects) { // etalage + kader staan 0,15 m voor de gevel
     const o = (t, d) => [r.e.a[0] + r.e.u[0] * t + r.e.n[0] * d, r.e.a[1] + r.e.u[1] * t + r.e.n[1] * d];
@@ -268,7 +273,19 @@ export function createRedLight(city, positions = null) {
   const atlas = makeAtlas();
   const solidMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.05 });
   const litMat = new THREE.MeshBasicMaterial({ map: atlas, side: THREE.DoubleSide });
-  if (solidGeos.length) { const m = new THREE.Mesh(mergeGeometries(solidGeos), solidMat); m.name = 'rosse-buurt-kaders'; m.castShadow = false; m.receiveShadow = false; /* receiveShadow kost met VSM een extra teken-call */ group.add(m); }
+  const solidStart = []; { let v = 0; for (const g of solidGeos) { solidStart.push(v); v += g.attributes.position.count; } solidStart.push(v); }
+  let fall = null;
+  if (solidGeos.length) {
+    const m = new THREE.Mesh(mergeGeometries(solidGeos), solidMat); m.name = 'rosse-buurt-kaders'; m.castShadow = false; m.receiveShadow = false; /* receiveShadow kost met VSM een extra teken-call */ group.add(m);
+    // omrijden (lib/softHit.js): geparkeerde scooters en fietsen vallen om (hoekpunten kantelen om de voet)
+    if (parkRects.length) {
+      const pos = m.geometry.attributes.position, tilt = createVertexTilt(pos.array);
+      parkRects.forEach((r, i) => tilt.add(i, solidStart[r.k0], solidStart[r.k0 + r.kn] - solidStart[r.k0], r.base));
+      fall = createFallGroup(parkRects.length, { polys: parkPolys, place: (i, angle = 0, dir = null) => { if (angle) tilt.apply(i, angle, dir); else tilt.restore(i); },
+        touch: () => { pos.needsUpdate = true; } });
+      parkPolys.forEach((p, i) => { p.mass = parkRects[i].scooter ? MASS.scooter : MASS.fiets; });
+    }
+  }
   if (litGeos.length) { const m = new THREE.Mesh(mergeGeometries(litGeos), litMat); m.name = 'rosse-buurt-licht'; m.frustumCulled = true; group.add(m); }
   for (const g of [...solidGeos, ...litGeos]) g.dispose?.();
 
@@ -408,7 +425,7 @@ export function createRedLight(city, positions = null) {
   update(0); lastBucket = -1;
 
   return {
-    group, stats, update, collisionPolygons,
+    group, stats, update, collisionPolygons, fall,
     step(dt) { for (const w of walkers) stepWalker(w, paths, dt); if (nL && nightNow > 0.2) { clock += dt; updateCigs(); } else if (nL) { ember.visible = false; smoke.visible = false; } },
     get night() { return nightNow; },
     windows, women, walkers, loiterers, shopList,
