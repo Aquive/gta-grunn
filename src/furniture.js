@@ -9,7 +9,8 @@ import { createInstanceFall } from './instanceFall.js';
 import { MASS } from './lib/softHit.js';
 import { createSiteIndex } from './lib/abriGround.js';
 import { clearOfRoadway } from './lib/roadsideSite.js';
-import { trafficSignalState } from './lib/trafficSignals.js';
+import { trafficSignalState, signalRedLeft } from './lib/trafficSignals.js';
+import { signalPoleGeometry, signalLampGeometry, signalLampMaterial, signalVariants, signalRotation, signalInstanceColour } from './lib/signalModels.js';
 import { createFacingFinder } from './lib/benchFacing.js';
 import { pointInPolygon } from './lib/polygon.js';
 import { BENCH_GEOMETRIES, benchVariant, binGeometry } from './lib/furnitureModels.js';
@@ -181,7 +182,7 @@ export function buildFurniture(city) {
       if (!o) return null;
       return { ...p, x: o[0], z: o[1], nx: t.nx, nz: t.nz, fx: t.road?.dx, fz: t.road?.dz, oneway: !!t.road?.oneway };
     }
-    return { ...p, x, z, nx: t.nx, nz: t.nz, fx: t.road?.dx, fz: t.road?.dz, oneway: !!t.road?.oneway };
+    return { ...p, x, z, nx: t.nx, nz: t.nz, fx: t.road?.dx, fz: t.road?.dz, oneway: !!t.road?.oneway, roadWidth: t.road ? 2 * t.road.half : 0 };
   }).filter(Boolean);
   const abriRings = abriKeepoutRings(city);
   const by = (k) => prepared.filter((p) => p.kind === k && (!ABRI_CLEAR.has(k) || !inRings(abriRings, p.x, p.z)));
@@ -224,40 +225,44 @@ export function buildFurniture(city) {
     group.add(mesh);
   }
 
-  // Verkeerslichten: paal 3,5 m + drie afzonderlijk aanstuurbare lampen.
+  // Verkeerslichten (lib/signalModels.js): Nederlandse uitvoering met hoofdkasten (achterplaat met witte rand, kappen), fietslicht met
+  // fietssymbool en wachttijdvoorspeller, voetgangerslicht (rood staand / groen lopend poppetje) en drukknopkastje met WACHT-lampje;
+  // bij brede rijbanen een mast met bovenarm. Per variant twee InstancedMeshes: mast/kasten + alle lampen (fase via instancekleur).
   if (signals.length) {
-    const body = mergeGeometries([cyl(0.06, 0.07, 3.5, 0, 1.75, 0, '#2b2b2b'), box(0.3, 0.9, 0.3, 0, 3.3, 0, '#111111')]);
-    const pair = (y) => mergeGeometries([
-      new THREE.SphereGeometry(0.09, 8, 6).translate(0, y, 0.16),
-      new THREE.SphereGeometry(0.09, 8, 6).translate(0, y, -0.16),
-    ]);
-    const poles = instanced(body, vcMat({ roughness: 0.6, metalness: 0.3 }), signals.length);
-    const red = instanced(pair(3.6), new THREE.MeshBasicMaterial({ color: '#ffffff' }), signals.length, false);
-    const amber = instanced(pair(3.3), new THREE.MeshBasicMaterial({ color: '#ffffff' }), signals.length, false);
-    const green = instanced(pair(3.0), new THREE.MeshBasicMaterial({ color: '#ffffff' }), signals.length, false);
+    const variants = signalVariants(signals);
+    const names = ['post', 'arm'];
+    const slot = [], counts = { post: 0, arm: 0 };
+    variants.forEach((v, i) => { slot[i] = counts[v]++; });
+    const poleMat = vcMat({ roughness: 0.55, metalness: 0.35 }), lampMat = signalLampMaterial();
+    const poles = {}, lamps = {};
+    for (const v of names) {
+      if (!counts[v]) continue;
+      poles[v] = instanced(signalPoleGeometry({ arm: v === 'arm' }), poleMat, counts[v]);
+      lamps[v] = instanced(signalLampGeometry({ arm: v === 'arm' }), lampMat, counts[v], false);
+      poles[v].name = `verkeerslichten-${v}`; lamps[v].name = `verkeerslichten-${v}-lampen`;
+    }
     const headings = [];
     signals.forEach((s, i) => {
       const heading = s.fx !== undefined ? Math.atan2(s.fx, -s.fz) : (s.rot ?? 0);
       headings.push(heading);
-      const m = M.compose(V.set(s.x, baseY(s.x, s.z), s.z), Q.setFromAxisAngle(Y, s.fx !== undefined ? Math.atan2(s.fx, s.fz) : (s.rot ?? 0)), ONE);
-      poles.setMatrixAt(i, m);
-      red.setMatrixAt(i, m); amber.setMatrixAt(i, m); green.setMatrixAt(i, m);
+      const rot = s.fx !== undefined ? signalRotation(s.fx, s.fz, s.nx ?? 0, s.nz ?? 0) : (s.rot ?? 0);
+      const m = M.compose(V.set(s.x, baseY(s.x, s.z), s.z), Q.setFromAxisAngle(Y, rot), ONE);
+      const v = variants[i];
+      poles[v].setMatrixAt(slot[i], m); lamps[v].setMatrixAt(slot[i], m);
     });
     const sigPolys = signals.map((s) => square(s.x, s.z, 0.2));
     collisionPolygons.push(...sigPolys);
-    falls.push(createInstanceFall({ parts: signals.map((_, i) => [[poles, i], [red, i], [amber, i], [green, i]]), polys: sigPolys, mass: MASS.verkeerslicht })); // omrijdbaar (gebruiker dec 2026)
+    falls.push(createInstanceFall({ parts: signals.map((_, i) => [[poles[variants[i]], slot[i]], [lamps[variants[i]], slot[i]]]), polys: sigPolys, mass: MASS.verkeerslicht })); // omrijdbaar (gebruiker dec 2026)
     const color = new THREE.Color();
     updateSignals = (timeSeconds) => {
       signals.forEach((_, i) => {
-        const state = trafficSignalState(timeSeconds, headings[i]);
-        red.setColorAt(i, color.set(state === 'red' ? '#ff2a1a' : '#35100d'));
-        amber.setColorAt(i, color.set(state === 'amber' ? '#ffb51b' : '#34270d'));
-        green.setColorAt(i, color.set(state === 'green' ? '#22d060' : '#0b3218'));
+        const [r, g, b] = signalInstanceColour(trafficSignalState(timeSeconds, headings[i]), signalRedLeft(timeSeconds, headings[i]));
+        lamps[variants[i]].setColorAt(slot[i], color.setRGB(r, g, b, THREE.LinearSRGBColorSpace));
       });
-      red.instanceColor.needsUpdate = amber.instanceColor.needsUpdate = green.instanceColor.needsUpdate = true;
+      for (const v of names) if (lamps[v]) lamps[v].instanceColor.needsUpdate = true;
     };
     updateSignals(0);
-    group.add(poles, red, amber, green);
+    for (const v of names) if (poles[v]) group.add(poles[v], lamps[v]);
   }
 
   // Verkeersborden: paal 2,3 m + rond bord (CircleGeometry 0,35) met symbool uit het atlas (lookup op code).

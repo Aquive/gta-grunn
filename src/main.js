@@ -78,7 +78,7 @@ import { buildMarket } from './market.js';
 import { marketStandsAt } from './lib/marketSchedule.js';
 import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
-import { createGrid, resolveCollisions, lastImpact, takeBroken } from './lib/collision.js';
+import { createGrid, resolveCollisions, lastImpact, takeBroken, pointBlocked } from './lib/collision.js';
 import { dispatchBreak } from './lib/breakable.js';
 import { shakeFor, shakeDecay } from './lib/softHit.js';
 import { takeKnocks } from './lib/knockdown.js';
@@ -96,6 +96,8 @@ import { createShopHours } from './shopHours.js';
 import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
 import { buildPlantsoen } from './plantsoen.js';
+import { createDieren } from './dieren.js'; // duiven, eenden, vlinders, carillon, orgel (leuven.site)
+import { dierenEnabled } from './lib/dieren.js';
 import { buildHoornseplas, plasEnabled } from './hoornseplas.js';
 import { buildWallAds } from './billboards.js';
 import { buildSpandoeken } from './spandoek.js';
@@ -621,7 +623,10 @@ async function main() {
   const monumentSign = createMonumentSign(city, () => game.paused);
   lt('hud+input');
   hud.setTraffic(traffic.agents.filter((a) => a.kind === 'bus'));
-  const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren') });
+  const dierenOn = dierenEnabled(location.search); // ?dieren=0 = oude toestand (oud carillon op een vaste timer, geen duiven/eenden/vlinders)
+  const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren'), carillon: !dierenOn });
+  const dieren = dierenOn ? createDieren({ city, nav: { positionOpen: (p) => !pointBlocked(grid, p.x, p.z, 0.4) }, audio, tower: landmarkCentre(city, 'martinitoren'), church: landmarkCentre(city, 'martinikerk'), search: location.search }) : null;
+  if (dieren) scene.add(dieren.group);
   peds.crowd.onBark = (g, pan, pitch) => audio.bark(g, pan, pitch); // hondenblaf (src/crowd.js)
   const helpEl = document.getElementById('help');
   const helpBase = helpEl.textContent;
@@ -1052,7 +1057,7 @@ async function main() {
         chase.snap(); walkChase.snap();
         ui.flash(t('bridgeOpening'), 1800);
       }
-    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours)); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 }));
+    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours)); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused }));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
