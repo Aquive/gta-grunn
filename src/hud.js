@@ -4,14 +4,59 @@ import { pickLabels } from './lib/wikidata.js';
 import { stepMinimapRange } from './lib/mapZoom.js';
 import { onewayMapArrows, drawMapArrow } from './lib/onewayArrows.js';
 import { createRoadIndex, nearestRoadName } from './lib/nearestRoad.js';
+import { mergeSettings } from './lib/mapView.js';
+import { mapRotation, projectMinimap, insideDisc, cacheSize, cacheStale, cacheBox } from './lib/minimapView.js';
+import { contextHints, keyTokens } from './lib/controls.js';
+import { relabel, detectLayout } from './lib/keyboardLayout.js';
+import { t } from './strings.js';
+
+const SETTINGS_KEY = 'gta-grun.settings'; // zelfde opslag als src/menu.js; menu stuurt 'gg-settings' bij een wijziging
+const readSettings = () => { try { return mergeSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY))); } catch { return mergeSettings(null); } };
+
+// kaartkleuren (zelfde familie als de grote kaart, src/bigmap.js)
+const C = {
+  bg: '#172636', water: '#2c6e86', green: '#24553a', road: '#e6dfcf', path: '#9d8f76', building: '#3d4e62',
+  landmark: '#f2c230', ink: '#0e1b2a', red: '#c7243a', blue: '#1d4fa0', cross: '#1e7a46', white: '#f4f2ec', gold: '#f2c230',
+};
+
+/** Keycaps (DOM) uit een toetsopschrift; AZERTY-opschriften via relabel. */
+export function keycaps(keys, azerty = detectLayout().azerty) {
+  const wrap = document.createElement('span'); wrap.className = 'gg-keys';
+  for (const tk of keyTokens(relabel(keys, azerty))) {
+    const e = document.createElement(tk.kbd ? 'kbd' : 'span');
+    if (tk.kbd) e.textContent = tk.kbd; else { e.className = 'sep'; e.textContent = tk.sep; }
+    wrap.append(e);
+  }
+  return wrap;
+}
 
 export function createHud(city, { range = 220 } = {}) {
   // range is aanpasbaar met +/- (minimap-zoom)
   const speedEl = document.getElementById('speed');
+  const speedNum = speedEl.firstChild?.nodeType === 3 ? speedEl.firstChild : speedEl.insertBefore(document.createTextNode('0'), speedEl.firstChild);
   const canvas = document.getElementById('minimap');
+  const wrap = document.getElementById('minimap-wrap');
+  const hintsEl = document.getElementById('hints');
   const g = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
-  let scale = W / (range * 2);
+  let settings = readSettings();
+  let cache = null, cacheLabels = [], lastHintKey = '';
+  addEventListener('gg-settings', () => { settings = readSettings(); cache = null; lastHintKey = ''; });
+  if (wrap) wrap.dataset.tip = t('hud.minimapTip');
+  const helpEl = document.getElementById('help');
+  if (helpEl && helpEl.textContent === 'Help') helpEl.textContent = t('hud.help');
+  // titelscherm: AZERTY-opschriften (ZQSD) zodra de layout bekend is
+  setTimeout(() => { if (detectLayout().azerty) for (const k of document.querySelectorAll('#title kbd')) k.textContent = relabel(k.textContent, true); }, 400);
+
+  // canvasmaat volgt de CSS-maat × devicePixelRatio (scherp op retina/4K)
+  let W = canvas.width, scale = 1, dpr = 1, frame = 0, fitAt = 0;
+  const fit = () => {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    const css = canvas.clientWidth || 200;
+    const px = Math.max(120, Math.round(css * dpr));
+    if (px !== canvas.width) { canvas.width = canvas.height = px; cache = null; }
+    W = canvas.width; scale = W / (range * 2);
+  };
+  addEventListener('resize', () => { fitAt = 0; });
   addEventListener('keydown', (e) => {
     if (e.repeat || document.getElementById('bigmap')?.hidden === false) return;
     const dir = e.code === 'NumpadAdd' || e.key === '+' ? 1 : e.code === 'NumpadSubtract' || e.key === '-' ? -1 : 0;
@@ -19,19 +64,125 @@ export function createHud(city, { range = 220 } = {}) {
   });
   const roadIndex = createRoadIndex(city.roads);
   const arrows = onewayMapArrows(city.roads);
-  // Omhullende per water/weg (minimap tekent alleen wat binnen de cirkel kan vallen; was elk frame de hele stad)
   const boxOf = (pts, pad = 0) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of pts) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (p[1] < b) b = p[1]; if (p[1] > d) d = p[1]; } return [a - pad, b - pad, c + pad, d + pad]; };
   const mapWater = city.water.filter((w) => w.polygon).map((w) => ({ pts: w.polygon, box: boxOf(w.polygon) }));
-  const mapRoads = city.roads.filter((r) => r.group === 'road').map((r) => ({ r, box: boxOf(r.points, r.width / 2) }));
-  const landmarks = city.buildings.filter((b) => b.landmark);
-  const inView = (box, x, z, R) => box[0] <= x + R && box[2] >= x - R && box[1] <= z + R && box[3] >= z - R;
+  const mapGreen = (city.green ?? []).filter((p) => p.polygon).map((p) => ({ pts: p.polygon, box: boxOf(p.polygon) }));
+  const mapRoads = city.roads.filter((r) => r.group === 'road' || r.group === 'pedestrian').map((r) => ({ r, box: boxOf(r.points, r.width / 2) }));
+  const mapBuildings = city.buildings.filter((b) => b.footprint?.length > 2).map((b) => ({ pts: b.footprint, box: boxOf(b.footprint), lm: !!b.landmark }));
+  const landmarks = city.buildings.filter((b) => b.landmark && b.footprint?.length);
+  const hit = (box, bb) => box[0] <= bb.maxX && box[2] >= bb.minX && box[1] <= bb.maxZ && box[3] >= bb.minZ;
   let wdLabels = null; // Wikidata-namen als aanvulling op de landmarklabels (lazy: wikidata.json is dan geladen)
   const signEl = document.getElementById('streetsign');
   const clockEl = document.getElementById('clock');
   let clockText = '';
-  let frame = 0, shown = null, candidate = null, target = null, buses = [];
+  let shown = null, candidate = null, target = null, buses = [];
   let pois = () => []; // Verken-landmarks (src/verken.js)
   let route = () => null; // gouden route (src/navigatie.js): [[x, z], ...] of null
+
+  // ---------- vaste laag in een offscreen canvas (noord boven), alleen opnieuw bij verplaatsen/zoomen ----------
+  const off = document.createElement('canvas');
+  const og = off.getContext('2d');
+  function redrawCache(x, z) {
+    const size = cacheSize(W);
+    if (off.width !== size) { off.width = off.height = size; }
+    cache = { cx: x, cz: z, scale, size };
+    const bb = cacheBox(cache);
+    const s = scale, h = size / 2;
+    const P = (px, pz) => [(px - x) * s + h, (pz - z) * s + h];
+    const poly = (pts) => { og.beginPath(); pts.forEach(([a, b], i) => { const [u, v] = P(a, b); i ? og.lineTo(u, v) : og.moveTo(u, v); }); };
+    og.fillStyle = C.bg; og.fillRect(0, 0, size, size);
+    og.fillStyle = C.green;
+    for (const w of mapGreen) if (hit(w.box, bb)) { poly(w.pts); og.fill(); }
+    og.fillStyle = C.water;
+    for (const w of mapWater) if (hit(w.box, bb)) { poly(w.pts); og.fill(); }
+    if (range <= 700) { // gebouwen (verder uitgezoomd te druk)
+      og.fillStyle = C.building;
+      for (const b of mapBuildings) if (!b.lm && hit(b.box, bb)) { poly(b.pts); og.fill(); }
+      og.fillStyle = '#7a6a3a';
+      for (const b of mapBuildings) if (b.lm && hit(b.box, bb)) { poly(b.pts); og.fill(); }
+    }
+    og.lineCap = 'round'; og.lineJoin = 'round';
+    for (const grp of ['pedestrian', 'road']) {
+      og.strokeStyle = grp === 'road' ? C.road : C.path;
+      for (const { r, box } of mapRoads) {
+        if (r.group !== grp || !hit(box, bb)) continue;
+        og.lineWidth = Math.max(grp === 'road' ? 1.5 * dpr : 1, r.width * s * (grp === 'road' ? 1 : 0.6));
+        poly(r.points); og.stroke();
+      }
+    }
+    if (range <= 320) { // eenrichtingspijltjes (vanaf dichtbij)
+      og.fillStyle = 'rgba(70,66,58,0.85)';
+      for (const a of arrows) {
+        if (a.x < bb.minX || a.x > bb.maxX || a.z < bb.minZ || a.z > bb.maxZ) continue;
+        const [u, v] = P(a.x, a.z);
+        og.save(); og.translate(u, v); og.rotate(Math.atan2(a.dz, a.dx)); drawMapArrow(og, 4.5 * dpr); og.restore();
+      }
+    }
+    if (city.playArea) { // buiten de rijgrens dempen + stippellijn
+      og.fillStyle = 'rgba(8,14,22,0.55)';
+      og.beginPath(); og.rect(0, 0, size, size);
+      city.playArea.forEach(([a, b], i) => { const [u, v] = P(a, b); i ? og.lineTo(u, v) : og.moveTo(u, v); });
+      og.closePath(); og.fill('evenodd');
+      og.strokeStyle = 'rgba(242,194,48,0.55)'; og.lineWidth = 2.5 * dpr; og.setLineDash([8 * dpr, 7 * dpr]);
+      poly(city.playArea); og.closePath(); og.stroke(); og.setLineDash([]);
+    }
+    // labels: handmatige landmarknamen + Wikidata, per cache gekozen; per frame rechtop getekend
+    cacheLabels = [];
+    const seen = new Set();
+    for (const b of landmarks) {
+      const label = landmarkLabel(b.landmark);
+      const [lx, lz] = b.footprint[0];
+      if (lx < bb.minX || lx > bb.maxX || lz < bb.minZ || lz > bb.maxZ) continue;
+      cacheLabels.push({ x: lx, z: lz, label: label && !seen.has(b.landmark) ? label : null, main: true });
+      if (label) seen.add(b.landmark);
+    }
+    if (!wdLabels) {
+      const manual = landmarks.filter((b) => landmarkLabel(b.landmark)).map((b) => ({ label: landmarkLabel(b.landmark), x: b.footprint[0][0], z: b.footprint[0][1] }));
+      wdLabels = getLandmarkInfo()?.labelCandidates({ manual, manualLandmarkIds: [...new Set(landmarks.filter((b) => landmarkLabel(b.landmark)).map((b) => b.landmark))] }) ?? null;
+    }
+    if (wdLabels?.length) {
+      const avoid = cacheLabels.filter((l) => l.label);
+      for (const m of pickLabels(wdLabels, s / dpr, { minGapPx: 48, charPx: 5, lineH: 12, avoid, avoidCharPx: 5, view: bb }).slice(0, 10)) cacheLabels.push({ x: m.x, z: m.z, label: m.label, main: false });
+    }
+  }
+
+  // ---------- ring: de Groninger vlag (rood/blauw met groen-wit kruis), N op de noordarm ----------
+  function drawRing(R, rot) {
+    const rw = Math.max(5, R * 0.075), r0 = R - rw / 2;
+    g.save(); g.translate(R, R); g.rotate(rot);
+    const arm = 0.2; // halve armbreedte (rad)
+    const quarters = [[C.blue, -Math.PI / 2, 0], [C.red, 0, Math.PI / 2], [C.blue, Math.PI / 2, Math.PI], [C.red, Math.PI, 1.5 * Math.PI]]; // NO/ZW blauw, ZO/NW rood (vlag: rood linksboven)
+    g.lineWidth = rw;
+    for (const [col, a0, a1] of quarters) { g.strokeStyle = col; g.beginPath(); g.arc(0, 0, r0, a0 + arm, a1 - arm); g.stroke(); }
+    for (let i = 0; i < 4; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 2;
+      g.strokeStyle = C.white; g.beginPath(); g.arc(0, 0, r0, a - arm, a + arm); g.stroke();
+      g.strokeStyle = C.cross; g.beginPath(); g.arc(0, 0, r0, a - arm * 0.62, a + arm * 0.62); g.stroke();
+    }
+    g.lineWidth = Math.max(1, dpr); g.strokeStyle = 'rgba(14,27,42,.9)';
+    g.beginPath(); g.arc(0, 0, R - 0.5, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(0, 0, R - rw, 0, Math.PI * 2); g.stroke();
+    // N op de noordarm, rechtop
+    g.translate(0, -r0); g.rotate(-rot);
+    g.fillStyle = C.white; g.font = `800 ${Math.round(rw * 1.05)}px "Avenir Next Condensed", "Bahnschrift", system-ui, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', 0, rw * 0.06);
+    g.restore();
+  }
+
+  // ---------- contexthints (toetsen die nu iets doen) ----------
+  function renderHints(state) {
+    if (!hintsEl) return;
+    const key = settings.hints ? JSON.stringify(state) : 'off';
+    if (key === lastHintKey) return;
+    lastHintKey = key;
+    hintsEl.hidden = !settings.hints;
+    if (!settings.hints) return;
+    hintsEl.replaceChildren(...contextHints(state).map(([k, txt]) => {
+      const row = document.createElement('div'); row.className = 'h';
+      const tx = document.createElement('span'); tx.className = 't'; tx.textContent = t(txt);
+      row.append(keycaps(k), tx); return row;
+    }));
+  }
 
   return {
     get currentStreet() { return shown; },
@@ -43,8 +194,11 @@ export function createHud(city, { range = 220 } = {}) {
     setPois(get) { pois = get; },
     /** Gouden route van de navigatie: `get()` → [[x, z], ...] of null. */
     setRoute(get) { route = get; },
+    /** Contexthints: {mode: 'foot'|'car'|'bike'|'boat'|'glide'|'board'|'bus', mission, route} (lib/controls.js contextHints). */
+    setMode(state) { renderHints(state); },
     update(car) {
-      speedEl.textContent = `${Math.round(Math.abs(car.speed) * 3.6)} km/u`;
+      const kmh = `${Math.round(Math.abs(car.speed) * 3.6)}`;
+      if (speedNum.data !== kmh) speedNum.data = kmh;
       if (++frame % 6 === 0) {
         const name = nearestRoadName(roadIndex, car.x, car.z);
         if (name === candidate && name !== shown) {
@@ -54,138 +208,77 @@ export function createHud(city, { range = 220 } = {}) {
         }
         candidate = name;
       }
-      g.clearRect(0, 0, W, H);
-      g.save();
-      g.beginPath(); g.arc(W / 2, H / 2, W / 2, 0, Math.PI * 2); g.clip();
-      g.fillStyle = '#1d1f22'; g.fillRect(0, 0, W, H);
-      g.translate(W / 2, H / 2);
-      g.rotate(-car.heading);
-      g.translate(-car.x * scale, -car.z * scale);
+      if (frame >= fitAt) { fit(); fitAt = frame + 120; }
+      const northUp = settings.minimap === 'noord';
+      const rot = mapRotation(car.heading, northUp);
+      const R = W / 2;
+      if (cacheStale(cache, car.x, car.z, scale, W)) redrawCache(car.x, car.z);
 
-      const view = (W / 2 + 4) / scale; // wereldstraal van de cirkel (+4 px marge voor lijndikte)
-      g.fillStyle = '#2f6f7a';
-      for (const { pts, box } of mapWater) {
-        if (!inView(box, car.x, car.z, view)) continue;
-        g.beginPath();
-        pts.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale)));
-        g.fill();
-      }
-      g.strokeStyle = '#d8d2c4'; g.lineCap = 'round';
-      for (const { r, box } of mapRoads) {
-        if (!inView(box, car.x, car.z, view)) continue;
-        g.lineWidth = Math.max(1, r.width * scale);
-        g.beginPath();
-        r.points.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale)));
-        g.stroke();
-      }
-      if (range <= 320) { // eenrichtingspijltjes op de straten (vanaf dichtbij; verder uitgezoomd wordt het te druk)
-        g.fillStyle = 'rgba(70,66,58,0.85)';
-        const R2 = (range * 1.2) ** 2;
-        for (const a of arrows) {
-          const dx = a.x - car.x, dz = a.z - car.z;
-          if (dx * dx + dz * dz > R2) continue;
-          g.save(); g.translate(a.x * scale, a.z * scale); g.rotate(Math.atan2(a.dz, a.dx)); drawMapArrow(g, 4.5); g.restore();
-        }
-      }
+      g.clearRect(0, 0, W, W);
+      g.save();
+      g.beginPath(); g.arc(R, R, R - 1, 0, Math.PI * 2); g.clip();
+      // vaste laag: verschoven en gedraaid
+      g.save(); g.translate(R, R); g.rotate(rot);
+      g.drawImage(off, (cache.cx - car.x) * scale - cache.size / 2, (cache.cz - car.z) * scale - cache.size / 2);
+      // wereldgebonden dynamiek in dezelfde transformatie (oorsprong = speler)
+      const wx = (x) => (x - car.x) * scale, wz = (z) => (z - car.z) * scale;
       const rp = route();
-      if (rp && rp.length > 1) { // gouden lijn van de navigatie (alleen het stuk binnen de cirkel is zichtbaar door de clip)
-        g.strokeStyle = '#f2c230'; g.lineWidth = 4; g.lineJoin = 'round'; g.lineCap = 'round';
-        g.beginPath(); rp.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale))); g.stroke();
+      if (rp && rp.length > 1) { // gouden lijn van de navigatie
+        g.strokeStyle = 'rgba(14,27,42,.7)'; g.lineWidth = 6 * dpr; g.lineJoin = 'round'; g.lineCap = 'round';
+        g.beginPath(); rp.forEach(([x, z], i) => (i ? g.lineTo(wx(x), wz(z)) : g.moveTo(wx(x), wz(z)))); g.stroke();
+        g.strokeStyle = C.gold; g.lineWidth = 3.5 * dpr; g.stroke();
       }
-      // buiten de rijgrens dempen + stippellijn
-      const bd = city.bounds;
-      if (bd) {
-        const bx = bd.minX * scale, bz = bd.minZ * scale, bw = (bd.maxX - bd.minX) * scale, bh = (bd.maxZ - bd.minZ) * scale, R = W * 4;
-        g.fillStyle = 'rgba(14,16,19,0.55)';
-        const ring = city.playArea, ringPath = () => { g.beginPath(); ring.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale))); g.closePath(); };
-        g.beginPath(); g.rect(car.x * scale - R, car.z * scale - R, R * 2, R * 2); if (ring) { ring.forEach(([x, z], i) => (i ? g.lineTo(x * scale, z * scale) : g.moveTo(x * scale, z * scale))); g.closePath(); } else g.rect(bx, bz, bw, bh); g.fill('evenodd');
-        g.strokeStyle = 'rgba(255,236,170,0.6)'; g.lineWidth = 3; g.lineCap = 'butt'; g.setLineDash([9, 7]);
-        if (ring) { ringPath(); g.stroke(); } else g.strokeRect(bx, bz, bw, bh);
-        g.setLineDash([]);
-      }
-      g.fillStyle = '#f0c040';
-      const labelled = new Set();
-      for (const b of landmarks) {
-        const [x, z] = b.footprint[0];
-        g.beginPath(); g.arc(x * scale, z * scale, 3, 0, Math.PI * 2); g.fill();
-        const label = landmarkLabel(b.landmark);
-        if (!label || labelled.has(b.landmark)) continue;
-        // alleen labelen als de stip binnen de cirkel valt (schermpositie t.o.v. midden)
-        const dx = (x - car.x) * scale, dz = (z - car.z) * scale;
-        const c = Math.cos(car.heading), sn = Math.sin(car.heading);
-        const sx = dx * c + dz * sn, sy = -dx * sn + dz * c;
-        if (Math.hypot(sx, sy) > W / 2 - 4) continue;
-        labelled.add(b.landmark);
-        g.save();
-        g.translate(x * scale, z * scale);
-        g.rotate(car.heading);
-        g.font = 'bold 10px system-ui'; g.lineWidth = 2; g.lineJoin = 'round';
-        g.strokeStyle = '#0b0e12'; g.fillStyle = '#fff';
-        g.strokeText(label, 6, 3); g.fillText(label, 6, 3);
-        g.restore();
-        g.fillStyle = '#f0c040';
-      }
-      if (!wdLabels) {
-        const manual = [];
-        for (const b of city.buildings) if (b.landmark && landmarkLabel(b.landmark) && b.footprint?.length) manual.push({ label: landmarkLabel(b.landmark), x: b.footprint[0][0], z: b.footprint[0][1] });
-        wdLabels = getLandmarkInfo()?.labelCandidates({ manual, manualLandmarkIds: [...new Set(city.buildings.filter((b) => b.landmark && landmarkLabel(b.landmark)).map((b) => b.landmark))] }) ?? [];
-      }
-      if (wdLabels.length) {
-        const R = range * 1.1, c = Math.cos(car.heading), sn = Math.sin(car.heading);
-        const wdAvoid = landmarks.filter((b) => b.footprint?.length && landmarkLabel(b.landmark)).map((b) => ({ label: landmarkLabel(b.landmark), x: b.footprint[0][0], z: b.footprint[0][1] }));
-        g.font = '10px system-ui'; g.lineWidth = 2; g.lineJoin = 'round'; g.strokeStyle = '#0b0e12'; g.fillStyle = '#e8dcae';
-        for (const m of pickLabels(wdLabels, scale, { minGapPx: 48, charPx: 5, lineH: 12, avoid: wdAvoid, avoidCharPx: 5, view: { minX: car.x - R, maxX: car.x + R, minZ: car.z - R, maxZ: car.z + R } }).slice(0, 6)) {
-          const dx = (m.x - car.x) * scale, dz = (m.z - car.z) * scale;
-          const sx = dx * c + dz * sn, sy = -dx * sn + dz * c;
-          if (Math.hypot(sx, sy) > W / 2 - 4 - m.label.length * 2) continue;
-          g.save(); g.translate(m.x * scale, m.z * scale); g.rotate(car.heading);
-          g.beginPath(); g.arc(0, 0, 2, 0, Math.PI * 2); g.fill();
-          g.strokeText(m.label, 5, 3); g.fillText(m.label, 5, 3);
-          g.restore();
-        }
-      }
-      { // Verken-pictogrammen: kleine gekleurde schijf met teken, rechtop gedraaid; ontdekt = gele rand
-        const R = (W / 2 - 6) / scale;
-        g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 8px system-ui';
-        for (const p of pois()) {
-          const dx = p.x - car.x, dz = p.z - car.z;
-          if (dx * dx + dz * dz > R * R) continue;
-          g.save(); g.translate(p.x * scale, p.z * scale); g.rotate(car.heading);
-          g.fillStyle = p.color; g.strokeStyle = p.found ? '#f5c400' : '#0b0e12'; g.lineWidth = 1.5;
-          g.beginPath(); g.arc(0, 0, 6, 0, Math.PI * 2); g.fill(); g.stroke();
-          g.fillStyle = '#0b0e12'; g.fillText(p.icon, 0, 0.5);
-          g.restore();
-        }
-        g.textAlign = 'start'; g.textBaseline = 'alphabetic';
-      }
-      g.strokeStyle = '#ffd400'; g.lineWidth = 3; g.lineCap = 'butt'; // bussen als gele streepjes
+      g.strokeStyle = '#ffd400'; g.lineWidth = 3 * dpr; g.lineCap = 'butt'; // bussen als gele streepjes
       for (const bus of buses) {
         const fx = Math.sin(bus.heading) * 6, fz = -Math.cos(bus.heading) * 6;
-        g.beginPath(); g.moveTo(bus.x * scale - fx, bus.z * scale - fz); g.lineTo(bus.x * scale + fx, bus.z * scale + fz); g.stroke();
+        g.beginPath(); g.moveTo(wx(bus.x) - fx, wz(bus.z) - fz); g.lineTo(wx(bus.x) + fx, wz(bus.z) + fz); g.stroke();
       }
       g.restore();
 
-      if (target) {
-        const dx = (target[0] - car.x) * scale, dz = (target[1] - car.z) * scale;
-        const c = Math.cos(car.heading), s = Math.sin(car.heading);
-        const sx = dx * c + dz * s, sy = -dx * s + dz * c;
-        const R = W / 2 - 10, d = Math.hypot(sx, sy);
-        g.save();
-        g.translate(W / 2, H / 2);
-        g.fillStyle = '#f5c400'; g.strokeStyle = '#000'; g.lineWidth = 2;
-        if (d <= R) {
-          g.beginPath(); g.arc(sx, sy, 6, 0, Math.PI * 2); g.fill(); g.stroke();
-        } else {
+      // rechtop: landmarkstippen + labels, Verken-pictogrammen
+      const toScreen = (x, z) => { const [sx, sy] = projectMinimap(x - car.x, z - car.z, car.heading, northUp, scale); return [R + sx, R + sy, sx, sy]; };
+      const fs = Math.round(10 * dpr);
+      g.lineJoin = 'round'; g.textBaseline = 'middle'; g.textAlign = 'left';
+      for (const l of cacheLabels) {
+        const [px, py, sx, sy] = toScreen(l.x, l.z);
+        if (!insideDisc(sx, sy, R, 8 * dpr)) continue;
+        g.fillStyle = l.main ? C.landmark : '#e8dcae';
+        g.beginPath(); g.arc(px, py, (l.main ? 3 : 2) * dpr, 0, Math.PI * 2); g.fill();
+        if (!l.label) continue;
+        g.font = `${l.main ? 700 : 500} ${fs}px system-ui, sans-serif`;
+        if (!insideDisc(sx + 5 * dpr + g.measureText(l.label).width, sy, R, R * 0.09)) continue; // hele label binnen de ring
+        g.lineWidth = 2.5 * dpr; g.strokeStyle = C.ink; g.strokeText(l.label, px + 5 * dpr, py);
+        g.fillStyle = l.main ? C.white : '#e8dcae'; g.fillText(l.label, px + 5 * dpr, py);
+      }
+      g.textAlign = 'center'; g.font = `900 ${Math.round(8 * dpr)}px system-ui`;
+      for (const p of pois()) {
+        const [px, py, sx, sy] = toScreen(p.x, p.z);
+        if (!insideDisc(sx, sy, R, 10 * dpr)) continue;
+        g.fillStyle = p.color; g.strokeStyle = p.found ? C.gold : C.ink; g.lineWidth = 1.5 * dpr;
+        g.beginPath(); g.arc(px, py, 6 * dpr, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = C.ink; g.fillText(p.icon, px, py + 0.5 * dpr);
+      }
+      g.textAlign = 'start'; g.textBaseline = 'alphabetic';
+      g.restore();
+
+      drawRing(R, rot);
+
+      if (target) { // missiedoel / waypoint: stip binnen de schijf, anders een pijl aan de binnenrand van de ring
+        const [sx, sy] = projectMinimap(target[0] - car.x, target[1] - car.z, car.heading, northUp, scale);
+        const Rin = R - R * 0.075 - 6 * dpr, d = Math.hypot(sx, sy), k = dpr;
+        g.save(); g.translate(R, R);
+        g.fillStyle = C.gold; g.strokeStyle = C.ink; g.lineWidth = 2 * k;
+        if (d <= Rin) { g.beginPath(); g.arc(sx, sy, 6 * k, 0, Math.PI * 2); g.fill(); g.stroke(); }
+        else {
           g.rotate(Math.atan2(sy, sx) + Math.PI / 2);
-          g.beginPath(); g.moveTo(0, -R - 4); g.lineTo(8, -R + 10); g.lineTo(-8, -R + 10); g.closePath(); g.fill(); g.stroke();
+          g.beginPath(); g.moveTo(0, -Rin - 2 * k); g.lineTo(8 * k, -Rin + 12 * k); g.lineTo(-8 * k, -Rin + 12 * k); g.closePath(); g.fill(); g.stroke();
         }
         g.restore();
       }
-
-      g.save();
-      g.translate(W / 2, H / 2);
-      g.fillStyle = '#ff4d4d';
-      g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(-5, 6); g.closePath(); g.fill();
+      // speler: witte pijl met donkere rand (draait mee bij noord boven)
+      g.save(); g.translate(R, R); if (northUp) g.rotate(car.heading); g.scale(dpr, dpr);
+      g.fillStyle = C.white; g.strokeStyle = C.ink; g.lineWidth = 2; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(0, -9); g.lineTo(6.5, 7); g.lineTo(0, 3.5); g.lineTo(-6.5, 7); g.closePath(); g.fill(); g.stroke();
       g.restore();
     },
   };

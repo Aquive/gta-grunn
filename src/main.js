@@ -914,6 +914,8 @@ async function main() {
   const geluid = geluidEnabled(location.search) ? createGeluid({ audio, site: siteIdx, traffic, peds, surfaceY: (x, z) => surfaceY(x, z) }) : null;
   if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
   bigmap.setPois?.(() => verken.mapPois(), (id, shift) => verken.go(id, shift && navigatie ? 'route' : 'walk'));
+  bigmap.onWaypoint((p) => { if (!p) { navigatie?.clear(); if (!mission) hud.setTarget(null); } else if (navigatie) navigatie.goTo(p); else if (!mission) hud.setTarget([p.x, p.z]); }); // klik op de grote kaart = waypoint + gouden route
+  bigmap.onTeleport((x, z) => { onFoot.placeOnFoot({ x, z, heading: onFoot.actor.heading }); prev = { x, z, heading: onFoot.actor.heading }; footY = null; acc = 0; walkChase.snap(); }); // alleen dev (Alt+klik)
   hud.setPois?.(() => verken.mapPois());
   if (q.get('debug') === '1') { window.__verken = verken; window.__navigatie = navigatie; window.__bewaren = bewaren; }
   if (q.get('verken')) verken.open(q.get('verken')); // ?verken=landmarks|improvements|postcards (screenshots)
@@ -1114,6 +1116,7 @@ async function main() {
         camera.lookAt(pose.x, 0.8, pose.z);
       }
       hud.update(view);
+      { hud.setMode({ mode: ov.riding ? 'bus' : boten.driving ? 'boat' : glijden.flying ? 'glide' : glijden.riding ? 'board' : ride?.riding ? 'bike' : onFoot.active ? 'foot' : 'car', mission: !!mission, route: !!navigatie?.active }); if (bigmap.waypoint && navigatie && !navigatie.active) bigmap.clearWaypoint(); } // contexttoetsen naast de minimap (lib/controls.js)
       monumentSign.update(view);
       bigmap.update(view, mission?.target.point ?? navigatie?.target); freecam.update(dt);
       // te voet geen 3D-pijl: vanuit de lage/schoudercamera leek hij een zwevende balk vóór etalages en in de lucht (F8-meldingen); minimap wijst het doel

@@ -6,28 +6,28 @@ import { chipOrders, CHOICES, LABELS, Espresso, coffeePoints, minigameSites, nea
 
 const KEY = 'gta-groningen.minigames';
 const CSS = `
-#minigames { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.5); color: #fff; font-family: system-ui, sans-serif; }
+#minigames { position: fixed; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; background: rgba(6,12,20,.62); backdrop-filter: blur(3px); color: #fff; font-family: var(--gg-body); }
 #minigames[hidden] { display: none; }
-#minigames .panel { width: min(440px, 92vw); max-height: 92vh; overflow-y: auto; background: #101418ee; border-radius: 10px; padding: 18px 22px 22px; }
-#minigames h2 { margin: 0 0 4px; font-size: 22px; }
+#minigames .panel { width: min(440px, 92vw); max-height: 92vh; overflow-y: auto; background: var(--gg-panel-strong); border-radius: 0 0 14px 14px; padding: 18px 22px 22px; border-top: 4px solid transparent; border-image: var(--gg-flag) 1; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+#minigames h2 { margin: 0 0 4px; font: 700 26px var(--gg-display); }
 #minigames .sub { opacity: .7; font-size: 13px; margin-bottom: 10px; }
-#minigames .ticket { margin: 8px 0; padding: 6px 14px; background: #1b232b; border-block: 2px dashed #6b7c8a; font-family: ui-monospace, monospace; }
+#minigames .ticket { margin: 8px 0; padding: 6px 14px; background: var(--gg-raise); border-block: 2px dashed #6b7c8a; font-family: ui-monospace, monospace; }
 #minigames .ticket li { display: flex; justify-content: space-between; padding: 9px 0; list-style: none; }
 #minigames .ticket li + li { border-top: 1px dotted #4b5a66; }
-#minigames .ticket li.changed strong { color: #f5c400; }
+#minigames .ticket li.changed strong { color: var(--gg-gold); }
 #minigames ul.ticket { padding-inline: 14px; }
 #minigames fieldset { border: 0; padding: 0; margin: 8px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 #minigames legend { font-size: 12px; font-weight: 800; text-transform: uppercase; opacity: .7; padding: 0 0 4px; }
-#minigames button { font: inherit; font-size: 15px; color: #fff; background: #26313b; border: 0; border-radius: 6px; padding: 10px 6px; cursor: pointer; }
-#minigames button:hover:not(:disabled) { background: #34444f; }
+#minigames button { font: inherit; font-size: 15px; color: #fff; background: var(--gg-raise); border: 1px solid var(--gg-line); border-radius: 8px; padding: 10px 6px; cursor: pointer; }
+#minigames button:hover:not(:disabled) { background: var(--gg-raise-hi); }
 #minigames button:disabled { opacity: .4; cursor: default; }
-#minigames button[aria-pressed="true"], #minigames button.main { background: #f5c400; color: #101418; font-weight: 700; }
+#minigames button[aria-pressed="true"], #minigames button.main { background: var(--gg-gold); color: var(--gg-ink); font-weight: 700; }
 #minigames .row { display: flex; gap: 8px; margin-top: 12px; }
 #minigames .row button { flex: 1; }
 #minigames .msg { min-height: 2.6em; font-size: 14px; margin: 10px 0 0; }
 #minigames .scale { font: 700 38px ui-monospace, monospace; text-align: center; margin: 10px 0 2px; }
 #minigames .scale small { display: block; font-size: 14px; opacity: .7; font-weight: 400; }
-#minigames kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border-radius: 4px; background: #f5c400; color: #101418; font-weight: 800; font-size: 12px; text-align: center; }`;
+#minigames kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border-radius: 4px; background: var(--gg-text); box-shadow: inset 0 -2px 0 #b9b4a6; color: var(--gg-ink); font-weight: 800; font-size: 12px; text-align: center; }`;
 
 const RESULT = {
   balanced: 'Mooi shot! Goede tijd en gewicht.',
