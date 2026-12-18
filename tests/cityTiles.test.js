@@ -79,3 +79,30 @@ describe('spawnpool rond de speler (nearPool)', () => {
     for (const a of cars) expect(Math.hypot(a.x - player.x, a.z - player.z)).toBeLessThan(450);
   });
 });
+
+describe('zuidtegels (Paterswoldseweg)', () => {
+  it('ten zuiden van de kern + 150 m: s<k> per 800 m, ook als x ten westen van de kern ligt', async () => {
+    const { tileBit, SOUTH_FIRST_BIT } = await import('../src/lib/cityTiles.js');
+    expect(tileOf(-600, core, core.maxZ + CORE_MARGIN - 1)).toBeNull();
+    expect(tileOf(-600, core, core.maxZ + CORE_MARGIN + 1)).toBe('s0');
+    expect(tileOf(-1500, core, 3800)).toBe('s3'); // Paterswoldseweg-zuid, x in de w0-strook
+    expect(tileOf(-1500, core, 500)).toBe('w0'); // westtegels ongewijzigd
+    expect(tileOf(-1500, core)).toBe('w0'); // zonder z: oude aanroep
+    expect(tileBit('w3')).toBe(3);
+    expect(tileBit('s2')).toBe(SOUTH_FIRST_BIT + 2);
+  });
+  it('splitCity zet zuiditems in s-tegels en sorteert w vóór s', () => {
+    const city = { core, roads: [{ points: [[-600, 2000], [-600, 2010]] }, { points: [[-1500, 300], [-1500, 310]] }, { points: [[0, 0], [1, 1]] }] };
+    const { core: c, tiles } = splitCity(city);
+    expect(c.roads).toHaveLength(1);
+    expect([...tiles.keys()]).toEqual(['w0', 's0']);
+    expect(c.tiles.map((t) => t.id)).toEqual(['w0', 's0']);
+  });
+});
+
+describe('zuidtegels: oostelijke kernwegen blijven kern', () => {
+  it('Hereweg-fietspad (x ≈ 480, z ≈ 1450) hoort bij de kern', () => {
+    expect(tileOf(480, core, 1450)).toBeNull();
+    expect(tileOf(-450, core, 1980)).toBe('s0');
+  });
+});

@@ -479,7 +479,8 @@ export function decodeGround(buf) {
 export function assignGroundTiles(items, core) {
   if (!core) return items;
   for (const it of items) {
-    const id = tileOf(interiorPoint(it.rings[0])[0], core);
+    const ip = interiorPoint(it.rings[0]);
+    const id = tileOf(ip[0], core, ip[1]);
     if (id) it.tile = id; else delete it.tile;
   }
   return items;

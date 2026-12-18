@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { carBatchMaterials } from './carMaterials.js';
 import { createBatchedMesh } from './instancedBatch.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { wrapAngle } from './lib/pose.js';
@@ -8,6 +9,8 @@ import { plateGeometry, taxiGeometry, createPlateTexture } from './taxi-mesh.js'
 import { taxiColor } from './lib/taxi.js';
 import { PASSENGER_CAR_KINDS, carProfile } from './car-mesh.js';
 import { lodCarGeometries } from './lib/carLod.js';
+import { vehiclesV2 } from './lib/vehicleLook.js';
+import { createBusGeometriesV1, createBusWheelGeometryV1 } from './bus-mesh-v1.js';
 import { carModelFor, carPaint, wheelFootprint } from './lib/carModels.js';
 import { beamDrape } from './lib/beamDrape.js';
 import { footprintPose, surfaceY } from './lib/surface.js';
@@ -213,12 +216,12 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
     return { m, list, ord };
   };
   const bg = bikeGeometries();
-  const busG = createBusGeometries(), busM = createBusMaterials(traffic.routes.map((r) => r.label ?? { ref: r.ref ?? '', dest: '' }));
+  const busG = vehiclesV2() ? createBusGeometries() : createBusGeometriesV1(), busM = createBusMaterials(traffic.routes.map((r) => r.label ?? { ref: r.ref ?? '', dest: '' }));
 
   // Auto's: alle carrosserieën in één BatchedMesh per onderdeel (three cullt per auto); voorbij 75 m de verre carrosserie.
   const kindOf = cars.map((a) => trafficCarKind(a.id, a.taxi));
   const batches = createCarBatches(carMeshFactory, PASSENGER_CAR_KINDS, cars.length,
-    [vc({ metalness: 0.35, roughness: 0.4 }), vc({ metalness: 0.4, roughness: 0.35 }), vc({ roughness: 0.9 })], null, cullOn);
+    carBatchMaterials(), null, cullOn);
   const instance = batches.map(({ mesh, ids }) => cars.map((a, i) => mesh.addInstance(ids[kindOf[i]])));
   const carLod = new Uint8Array(cars.length);
   const color = new THREE.Color();
@@ -235,7 +238,7 @@ export function createTrafficMeshes(traffic, carMeshFactory) {
   for (const k of ['body', 'glass', 'lights']) busG[k].setAttribute('aDoor', doorAttr); // deurstand per bus (bus-mesh.js busDoorShader)
   const passengers = createBusPassengers(buses);
   // wielen: eigen InstancedMesh (4 per bus), draaien met de gereden afstand
-  const busWheels = make(createBusWheelGeometry(), busM.body, buses, 4);
+  const busWheels = make(vehiclesV2() ? createBusWheelGeometry() : createBusWheelGeometryV1(), busM.body, buses, 4);
   const wheelPos = BUS.axles.flatMap((az) => [-1, 1].map((sx) => ({ sx, az })));
   const wheelM = new THREE.Matrix4(), wheelSpin = new THREE.Matrix4();
   let lastT = null;
