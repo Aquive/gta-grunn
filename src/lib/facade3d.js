@@ -30,6 +30,9 @@ export const HERO_PANDEN = new Set([
   '0014100010906600', // Grote Markt 37
   '0014100010913535', // Grote Markt 38 (Hoppe)
   '0014100010923283', // Grote Markt 39 (De Drie Gezusters)
+  '0014100010920588', // Grote Markt 40 (gm-oost1)
+  '0014100010937334', // Grote Markt 45 (gm-oost1)
+  '0014100010930335', // Grote Markt 46a (gm-oost1)
 ]);
 
 /**
