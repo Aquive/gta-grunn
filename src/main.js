@@ -256,7 +256,7 @@ async function main() {
   }
   applyFacadeStyles(city.buildings, await stylesP); // bld.ps: kleur/materiaal/ritme per pand uit de fotometing
   globalThis.__straatref = applyStreetRefsToCity(city, await streetRefsP); // straatreferentie-specs (docs/straatref.md) gaan voor de fotometing
-  const pandenData = await pandenP; globalThis.__panden = markPandenInCity(city, pandenData); // gebakken panden: generatordetails wijken (docs/panden.md)
+  const pandenData = await pandenP; globalThis.__panden = markPandenInCity(city, pandenData, positions); // gebakken panden: generatordetails wijken, schil onder het model (docs/panden.md)
   lt('data');
   await paintLoading(24, 'Stadsgegevens verwerken');
   lt('paint24');

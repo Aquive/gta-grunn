@@ -1,10 +1,12 @@
 // Gebakken panden (docs/panden.md, werkwijze naar leuven.site): GLB-modellen uit scripts/bake/<pand>.mjs op de
-// echte straatgevel zetten. De BAG-schil (muren, dak) blijft staan; het model staat er een paar cm voor en de
+// echte straatgevel zetten. De BAG-schil (muren, dak) blijft staan, gedrukt onder de bovenkant van het model
+// (lib/panden.js fitShells); het model staat er een paar cm voor en de
 // generatordetails van die panden (geveltop, luifel, bouwkit, gevelreclame, graffiti, raamposters) wijken
 // (lib/panden.js markPanden). Alle panden samen = 3 meshes (steen/hout/ijzer/dak, glas, neon), statische schaduw.
 // ?panden=0 = uit.
 import * as THREE from 'three';
 import { readGlb } from './lib/glb.js';
+import { parsePlacements, markPanden, fitShells, partMatrix, bearingFromNormal, normalFromBearing } from './lib/panden.js';
 import { parsePlacements, markPanden, partMatrix, bearingFromNormal, normalFromBearing, glassPanes, paneHash } from './lib/panden.js';
 import { FACADE_SHADER_GLSL } from './lib/facadeShader.js';
 import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, WINDOW_TINT_GLSL } from './materials.js';
@@ -33,10 +35,15 @@ export async function loadPanden(base = './models/') {
   }
 }
 
-/** Vóór de bouw van gevels/details: panden met een model markeren. */
-export function markPandenInCity(city, data) {
+/**
+ * Vóór de bouw van gevels/details: panden met een model markeren en hun BAG-schil (positions, in place) onder het
+ * model drukken + dakkleur van het model (lib/panden.js fitShells). `?schil=0` = schil ongemoeid (A/B).
+ */
+export function markPandenInCity(city, data, positions) {
   const n = markPanden(city, data.placements);
-  return { panden: data.placements.length, bag: n };
+  const schil = positions && new URLSearchParams(globalThis.location?.search ?? '').get('schil') !== '0'
+    ? fitShells(city, positions, data.placements, data.glbs) : null;
+  return { panden: data.placements.length, bag: n, schil };
 }
 
 // emmers: welke GLB-materialen samen in één mesh gaan

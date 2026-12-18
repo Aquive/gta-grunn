@@ -5,6 +5,9 @@
 // - anker  = midden van de straatgevel op de BAG-footprint (lokale meters), y volgt in het spel uit footprintY
 // - richting = kompasrichting van de gevelnormaal (graden, 0 = noord, 90 = oost)
 // - breedte = gevelbreedte langs de muur (m), ter controle tegen de footprint
+// - schil  = (optioneel) { hoogte, helling } of false: dakvlak waaronder de BAG-schil blijft (zie shellPlanes);
+//            zonder dit veld volgt het uit de GLB-knoop (modelProfile)
+// Per pand optioneel `dakKleur` (#rrggbb) voor het schildak; anders de gemiddelde kleur van materiaal 'dak' in de GLB.
 
 export const PLACEMENTS_VERSION = 1;
 
@@ -81,7 +84,8 @@ export function parsePlacements(doc, warn = () => {}) {
     });
     if (!delen.length) continue;
     const bag = [...new Set([...(p.bag ?? []), ...delen.map((d) => d.bag).filter(Boolean)].map(String))];
-    out.push({ naam: p.naam, glb: p.glb, bag, delen, verberg: p.verberg ?? {} });
+    const extra = /^#[0-9a-f]{6}$/i.test(p.dakKleur ?? '') ? { dakKleur: p.dakKleur } : {};
+    out.push({ naam: p.naam, glb: p.glb, bag, delen, verberg: p.verberg ?? {}, ...extra });
   }
   return out;
 }
@@ -109,16 +113,154 @@ export function markPanden(city, placements) {
   return n;
 }
 
-/** Kamer achter het glas: soort ruit (src/panden.js, fsRoom/fsShop uit lib/facadeShader.js). */
-export const PANE_KIND = { room: 0, shop: 1, door: 2 };
+// ---- schil onder het model (BAG-muren/dak van hetzelfde pand) ----------------------------------------------------
+// Het model is een gevel(plaat) met hooguit een paar meter dak erachter; de BAG-schil blijft het pand erachter.
+// Waar de schil boven het model uitsteekt (dakpannen boven een kroonlijst, schildak te hoog, rand boven de gevel)
+// drukken we de schil omlaag onder een schuin vlak per gevel: op de gevellijn = bovenkant van het model, naar
+// achteren oplopend met `helling` (m per m). Per hoekpunt y = min(y, vlakken): de schil blijft gesloten (gedeelde
+// hoekpunten krijgen dezelfde waarde) en geen driehoek komt boven een vlak uit (lineair interpoleren).
 
 /**
+ * Standaardhelling achter een model zonder eigen dakvlak (≈ 14°): vanaf de straat (ooghoogte, ≥ ~40 m) blijft het
+ * schildak achter de kroonlijst uit zicht.
+ */
+export const SCHIL_HELLING = 0.25;
+/** Een modeldak telt pas als dakvlak (eigen helling) als het minstens zo diep is; ondieper = gevelkap/kroonlijst. */
+export const DAK_DIEPTE = 2;
+const HELLING_MIN = 0.15, HELLING_MAX = 1;
+const VOOR = 0.5; // m: alles vanaf z = −0,5 (model-z, 0 = BAG-gevellijn) telt als gevelplaat
+
+/**
+ * Profiel van een GLB-knoop (model-assen: z naar buiten, y omhoog): { voor, diepte, achter, helling }.
+ * voor = hoogste punt van de gevelplaat (z ≥ −0,5), diepte = hoe ver het model achter de gevellijn reikt,
+ * achter = hoogste punt daarachter (dak/dakkapel), helling = (achter − voor) / diepte begrensd als het model een
+ * dakvlak heeft (diepte ≥ DAK_DIEPTE), anders SCHIL_HELLING.
+ */
+export function modelProfile(node) {
+  let voor = -Infinity, achter = -Infinity, zmin = 0;
+  for (const prim of node?.prims ?? []) {
+    const P = prim.positions;
+    for (let i = 0; i < P.length; i += 3) {
+      const y = P[i + 1], z = P[i + 2];
+      if (z >= -VOOR) { if (y > voor) voor = y; } else if (y > achter) achter = y;
+      if (z < zmin) zmin = z;
+    }
+  }
+  if (!Number.isFinite(voor)) return null;
+  const diepte = -zmin;
+  const helling = diepte >= DAK_DIEPTE && achter > voor ? Math.min(HELLING_MAX, Math.max(HELLING_MIN, (achter - voor) / diepte)) : SCHIL_HELLING;
+  return { voor, diepte, achter: Number.isFinite(achter) ? achter : voor, helling };
+}
+
+/**
+ * Vlakken per BAG-id: Map<id, [{ anker, normaal, hoogte, helling }]> voor elk deel met een knoop in de GLB.
+ * Zonder eigen dakvlak één vlak: bovenkant gevel + SCHIL_HELLING. Met een dakvlak (diepte ≥ DAK_DIEPTE) twee: tot de
+ * achterkant van het modeldak de helling van dat dak, daarachter weer SCHIL_HELLING vanaf de top van het modeldak
+ * (anders rijst de schil achter een steile mansarde als een schuin vlak op). Het laagste vlak telt (shellCap).
+ * `deel.schil` (placements) gaat voor: false = deze gevel drukt de schil niet, { hoogte, helling } = één vast vlak.
+ * hoogte is t.o.v. de grond van het model (in de schil: t.o.v. y = 0 van buildings.bin) en geldt op de gevellijn.
+ */
+export function shellPlanes(placements, glbs) {
+  const out = new Map();
+  for (const p of placements) {
+    const glb = glbs?.get(p.glb);
+    for (const d of p.delen) {
+      if (d.schil === false || !d.bag) continue;
+      const prof = modelProfile(glb?.nodes?.find((n) => n.name === d.knoop));
+      const vast = Number.isFinite(d.schil?.hoogte) || Number.isFinite(d.schil?.helling);
+      const hoogte = Number.isFinite(d.schil?.hoogte) ? d.schil.hoogte : prof?.voor;
+      if (!Number.isFinite(hoogte)) continue;
+      const vlak = (h, k) => ({ anker: d.anker, normaal: normalFromBearing(d.richting), hoogte: h, helling: k });
+      const vlakken = [vlak(hoogte, Number.isFinite(d.schil?.helling) ? d.schil.helling : vast ? SCHIL_HELLING : prof.helling)];
+      if (!vast && prof.helling !== SCHIL_HELLING) vlakken.push(vlak(prof.achter - SCHIL_HELLING * prof.diepte, SCHIL_HELLING));
+      const id = String(d.bag);
+      if (!out.has(id)) out.set(id, []);
+      out.get(id).push(...vlakken);
+    }
+  }
+  return out;
+}
+
+/** Hoogte van het laagste vlak in (x, z); t = afstand achter de gevellijn. Infinity zonder vlakken. */
+export function shellCap(planes, x, z) {
+  let cap = Infinity;
+  for (const { anker, normaal, hoogte, helling } of planes) {
+    const t = -((x - anker[0]) * normaal[0] + (z - anker[1]) * normaal[1]);
+    const h = hoogte + helling * t;
+    if (h < cap) cap = h;
+  }
+  return cap;
+}
+
+/**
+ * Schil van één pand onder zijn vlakken drukken (in place, `positions` = gedecodeerde buildings.bin met y vanaf 0).
+ * Muren, binnenmuren en dak. Grondhoogte (y ≤ 0) blijft. Geeft het aantal verlaagde hoekpunten.
+ */
+export function capShell(positions, b, planes) {
+  if (!planes?.length || !positions) return 0;
+  let n = 0;
+  const runs = [[b.wallStart, b.wallCount], [b.innerWallStart, b.innerWallCount], [b.roofStart, b.roofCount]];
+  for (const [start, count] of runs) {
+    if (!(count > 0) || !Number.isFinite(start)) continue;
+    for (let i = start, end = start + count; i < end; i += 3) {
+      const cap = Math.max(0, shellCap(planes, positions[i], positions[i + 2]));
+      if (positions[i + 1] > cap + 1e-4) { positions[i + 1] = cap; n++; }
+    }
+  }
+  return n;
+}
+
+/** Gemiddelde sRGB-kleur (#rrggbb) van alle hoekpunten met materiaal `mat` in de knopen `names`; null als er geen zijn. */
+export function materialHex(glb, names, mat = 'dak') {
+  let r = 0, g = 0, b = 0, n = 0;
+  const want = new Set(names);
+  for (const node of glb?.nodes ?? []) {
+    if (!want.has(node.name)) continue;
+    for (const prim of node.prims) {
+      if (prim.material !== mat || !prim.colors) continue;
+      const C = prim.colors;
+      for (let i = 0; i + 2 < C.length; i += 3) { r += C[i]; g += C[i + 1]; b += C[i + 2]; n++; }
+    }
+  }
+  if (!n) return null;
+  const h = (v) => Math.round(v / n).toString(16).padStart(2, '0');
+  return `#${h(r)}${h(g)}${h(b)}`;
+}
+
+/**
+ * Schil van alle gemarkeerde panden aanpassen aan hun model: verlagen onder de vlakken (capShell) en het schildak in
+ * de dakkleur van het model (`dakKleur` uit placements, anders materiaal 'dak' van de eigen knopen, dan van het hele
+ * model). Vóór buildWorld aanroepen (alles wat positions leest ziet dan de aangepaste schil).
+ * Geeft { panden, hoekpunten }.
+ */
+export function fitShells(city, positions, placements, glbs) {
+  const planes = shellPlanes(placements, glbs);
+  const kleur = new Map();
+  for (const p of placements) {
+    const glb = glbs?.get(p.glb);
+    const heel = p.dakKleur ?? materialHex(glb, p.delen.map((d) => d.knoop));
+    for (const id of p.bag) {
+      const eigen = p.delen.filter((d) => String(d.bag) === id).map((d) => d.knoop);
+      const c = p.dakKleur ?? (eigen.length ? materialHex(glb, eigen) : null) ?? heel;
+      if (c) kleur.set(id, c);
+    }
+  }
+  let panden = 0, hoekpunten = 0;
+  for (const b of city.buildings ?? []) {
+    if (!b.pand3d || b.source !== 'bag') continue;
+    const id = String(b.id);
+    if (kleur.has(id)) b.roofColour = kleur.get(id);
+    const n = capShell(positions, b, planes.get(id));
+    if (n) { panden++; hoekpunten += n; }
+  }
+  return { panden, hoekpunten };
+/** Kamer achter het glas: soort ruit (src/panden.js, fsRoom/fsShop uit lib/facadeShader.js). */
+export const PANE_KIND = { room: 0, shop: 1, door: 2 };
  * Ruiten in een glas-primitive (modelruimte: x rechts, y omhoog met 0 = stoep, z naar buiten): samenhangende stukken
  * glas (gedeelde vertices) = één ruit. Per vertex: [u, v, halfU, halfV] = positie t.o.v. het ruitmidden in het
  * glasvlak (u langs de gevel = omhoog × normaal, v omhoog) en de halve ruitmaat (m); per ruit het midden (model),
  * de soort (PANE_KIND: winkelpui/deur alleen op de begane grond) en het aantal vertices.
  * Zo vindt de shader de kamer zonder extra attributen in het GLB.
- */
 export function glassPanes(positions, normals, indices) {
   const n = positions.length / 3;
   const parent = new Int32Array(n).map((_, i) => i);
@@ -126,7 +268,6 @@ export function glassPanes(positions, normals, indices) {
   for (let t = 0; t < indices.length; t += 3) {
     const a = find(indices[t]), b = find(indices[t + 1]), c = find(indices[t + 2]);
     parent[b] = a; parent[find(c)] = a;
-  }
   const groups = new Map();
   for (let i = 0; i < n; i++) {
     const r = find(i);
@@ -134,7 +275,6 @@ export function glassPanes(positions, normals, indices) {
     if (!g) { g = { verts: [], nx: 0, ny: 0, nz: 0 }; groups.set(r, g); }
     g.verts.push(i);
     g.nx += normals[i * 3]; g.ny += normals[i * 3 + 1]; g.nz += normals[i * 3 + 2];
-  }
   const pane = new Float32Array(n * 4);
   const panes = [];
   for (const g of groups.values()) {
@@ -149,26 +289,18 @@ export function glassPanes(positions, normals, indices) {
       const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
       const u = x * rx + z * rz, v = x * ux + y * uy + z * uz;
       if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; if (y < y0) y0 = y;
-    }
     const cu = (u0 + u1) / 2, cv = (v0 + v1) / 2, hu = Math.max((u1 - u0) / 2, 0.01), hv = Math.max((v1 - v0) / 2, 0.01);
     let cx = 0, cy = 0, cz = 0;
-    for (const i of g.verts) {
-      const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
       pane.set([x * rx + z * rz - cu, x * ux + y * uy + z * uz - cv, hu, hv], i * 4);
       cx += x; cy += y; cz += z;
-    }
     const k = g.verts.length;
     const vertical = Math.abs(ny) < 0.5;
     const kind = !vertical || y0 > 1.3 ? PANE_KIND.room : hu * 2 > 1.25 && hv * 2 > 1.3 ? PANE_KIND.shop : y0 < 0.6 ? PANE_KIND.door : PANE_KIND.room;
     panes.push({ centre: [cx / k, cy / k, cz / k], half: [hu, hv], kind, verts: g.verts });
-  }
   return { pane, panes };
-}
-
 /** Vast getal 0..1 per wereldpunt (afgerond op 5 cm): kamer, gordijn en nachtlicht per raam. */
 export function paneHash(x, y, z) {
   let h = Math.imul(Math.round(x * 20) | 0, 73856093) ^ Math.imul(Math.round(y * 20) | 0, 19349663) ^ Math.imul(Math.round(z * 20) | 0, 83492791);
-  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
   h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }

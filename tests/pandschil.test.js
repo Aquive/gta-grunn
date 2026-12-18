@@ -1,0 +1,131 @@
+// Schil onder gebakken panden (src/lib/panden.js: modelProfile, shellPlanes, shellCap, capShell, fitShells).
+import { describe, it, expect } from 'vitest';
+import { modelProfile, shellPlanes, shellCap, capShell, fitShells, materialHex, parsePlacements, SCHIL_HELLING } from '../src/lib/panden.js';
+import { applyCamPose } from '../src/lib/camPose.js';
+
+const prim = (material, pts, rgb = [10, 20, 30]) => ({
+  material, positions: new Float32Array(pts.flat()), normals: new Float32Array(pts.length * 3),
+  colors: new Uint8Array(pts.flatMap(() => rgb)), indices: new Uint16Array([0, 1, 2]),
+});
+// gevelplaat tot 12 m op z = 0..0,5, dak tot 3 m diep oplopend naar 14 m
+const gevel = { name: 'g-voor', prims: [prim('baksteen', [[-3, 0, 0], [3, 0, 0.5], [0, 12, 0.2]]), prim('dak', [[-3, 12, 0], [3, 12, 0], [0, 14, -3]], [60, 64, 70])] };
+const plaat = { name: 'p-voor', prims: [prim('baksteen', [[-3, 0, 0], [3, 0, 0.4], [0, 10, 0]])] };
+
+describe('modelProfile', () => {
+  it('gevelplaat + dakvlak: voor, diepte, achter en helling uit het model', () => {
+    const p = modelProfile(gevel);
+    expect(p.voor).toBe(12);
+    expect(p.diepte).toBe(3);
+    expect(p.achter).toBe(14);
+    expect(p.helling).toBeCloseTo(2 / 3);
+  });
+  it('alleen een plaat (of een ondiepe kap): standaardhelling', () => {
+    expect(modelProfile(plaat)).toMatchObject({ voor: 10, helling: SCHIL_HELLING });
+    const kap = { name: 'k', prims: [prim('dak', [[0, 10, 0], [1, 10, 0], [0, 12, -1]])] };
+    expect(modelProfile(kap).helling).toBe(SCHIL_HELLING);
+  });
+  it('lege knoop: null', () => expect(modelProfile(undefined)).toBeNull());
+});
+
+// pand: footprint x −3..3, z −10..0, gevel op z = 0 met de normaal naar −z... hier naar +z (richting 180 = zuid)
+const placement = (extra = {}) => parsePlacements({ v: 1, panden: [{ naam: 't', glb: 't.glb', bag: ['1'], delen: [{ knoop: 'g-voor', bag: '1', anker: [0, 0], richting: 180, breedte: 6, ...extra }] }] });
+const glbs = new Map([['t.glb', { nodes: [gevel, plaat], materials: [] }]]);
+
+describe('shellPlanes / shellCap', () => {
+  it('vlak op de gevellijn = bovenkant model, naar achteren oplopend', () => {
+    const planes = shellPlanes(placement(), glbs).get('1');
+    expect(planes).toHaveLength(2);
+    expect(shellCap(planes, 0, 0)).toBeCloseTo(12);
+    expect(shellCap(planes, 2, -3)).toBeCloseTo(14); // 3 m achter de gevel (normaal +z, dus z = −3)
+    expect(shellCap([], 0, 0)).toBe(Infinity);
+  });
+  it('placements gaan voor: schil { hoogte, helling } of false', () => {
+    expect(shellCap(shellPlanes(placement({ schil: { hoogte: 9, helling: 0 } }), glbs).get('1'), 0, -5)).toBe(9);
+    expect(shellPlanes(placement({ schil: false }), glbs).has('1')).toBe(false);
+  });
+  it('meerdere gevels: het laagste vlak telt', () => {
+    const planes = [{ anker: [0, 0], normaal: [0, 1], hoogte: 12, helling: 0.5 }, { anker: [3, -5], normaal: [1, 0], hoogte: 8, helling: 0.5 }];
+    expect(shellCap(planes, 3, -5)).toBeCloseTo(8);
+    expect(shellCap(planes, -3, 0)).toBeCloseTo(11); // zijvlak: 8 + 0,5·6 < 12
+    expect(shellCap(planes, 3, 0)).toBeCloseTo(8); // op de zijgevel
+  });
+});
+
+describe('capShell', () => {
+  // twee muurdriehoeken (gevel) + een dakdriehoek die boven het model uitsteekt
+  const pos = () => new Float32Array([
+    -3, 0, 0, 3, 0, 0, 3, 13, 0, // muur: hoekpunt op 13 m (boven de kroonlijst van 12 m)
+    -3, 0, 0, 3, 13, 0, -3, 13, 0,
+    -3, 13, 0, 3, 13, 0, 0, 18, -5, // dak: nok 18 m op 5 m diep
+  ]);
+  const b = { wallStart: 0, wallCount: 18, roofStart: 18, roofCount: 9 };
+  const planes = [{ anker: [0, 0], normaal: [0, 1], hoogte: 12, helling: 0.5 }];
+  it('hoekpunten boven het vlak gaan omlaag, de rest blijft', () => {
+    const p = pos();
+    expect(capShell(p, b, planes)).toBe(6);
+    expect(p[1]).toBe(0);
+    expect(p[7]).toBeCloseTo(12);
+    expect(p[25]).toBeCloseTo(14.5); // 12 + 0,5·5
+  });
+  it('gedeelde hoekpunten krijgen dezelfde hoogte (schil blijft dicht) en geen punt komt boven het vlak', () => {
+    const p = pos();
+    capShell(p, b, planes);
+    expect(p[7]).toBe(p[13]); // (3,13,0) in beide muurdriehoeken
+    expect(p[13]).toBe(p[22]); // en in het dak
+    for (let i = 0; i < p.length; i += 3) expect(p[i + 1]).toBeLessThanOrEqual(shellCap(planes, p[i], p[i + 2]) + 1e-6);
+  });
+  it('nooit onder de grond, zonder vlakken niets', () => {
+    const p = pos();
+    capShell(p, b, [{ anker: [0, 0], normaal: [0, 1], hoogte: -5, helling: 0 }]);
+    expect(Math.min(...p.filter((_, i) => i % 3 === 1))).toBe(0);
+    expect(capShell(pos(), b, [])).toBe(0);
+    expect(capShell(pos(), b, undefined)).toBe(0);
+  });
+});
+
+describe('fitShells', () => {
+  it('drukt de schil van gemarkeerde panden en zet de dakkleur uit het model', () => {
+    const p = new Float32Array([-3, 0, 0, 3, 0, 0, 3, 13, 0, 0, 0, 0, 0, 0, 0, 0, 20, 0]);
+    const city = { buildings: [
+      { id: '1', source: 'bag', pand3d: 't', wallStart: 0, wallCount: 9, roofStart: 9, roofCount: 0 },
+      { id: '2', source: 'bag', wallStart: 9, wallCount: 9, roofStart: 18, roofCount: 0 },
+    ] };
+    const r = fitShells(city, p, placement(), glbs);
+    expect(r).toEqual({ panden: 1, hoekpunten: 1 });
+    expect(p[7]).toBeCloseTo(12);
+    expect(p[16]).toBe(20); // ander pand ongemoeid
+    expect(city.buildings[0].roofColour).toBe('#3c4046');
+    expect(city.buildings[1].roofColour).toBeUndefined();
+  });
+  it('dakKleur in placements gaat voor', () => {
+    const pl = parsePlacements({ v: 1, panden: [{ naam: 't', glb: 't.glb', dakKleur: '#112233', bag: ['1'], delen: [{ knoop: 'p-voor', bag: '1', anker: [0, 0], richting: 180, breedte: 6 }] }] });
+    const city = { buildings: [{ id: '1', source: 'bag', pand3d: 't', wallStart: 0, wallCount: 0, roofStart: 0, roofCount: 0 }] };
+    fitShells(city, new Float32Array(0), pl, glbs);
+    expect(city.buildings[0].roofColour).toBe('#112233');
+  });
+  it('materialHex: gemiddelde, null zonder materiaal', () => {
+    expect(materialHex({ nodes: [gevel] }, ['g-voor'])).toBe('#3c4046');
+    expect(materialHex({ nodes: [plaat] }, ['p-voor'])).toBeNull();
+  });
+});
+
+describe('applyCamPose', () => {
+  it('zonder up gaat de camera weer rechtop', () => {
+    const v = () => ({ x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } });
+    const cam = { position: v(), up: v(), fov: 50, lookAt() {}, updateProjectionMatrix() {} };
+    applyCamPose(cam, { pos: [0, 1.6, 0], look: [0, 1.6, 10], up: [0.2, 0.9, 0], fov: null });
+    expect(cam.up.x).toBe(0.2);
+    applyCamPose(cam, { pos: [0, 1.6, 0], look: [0, 1.6, 10], up: null, fov: null });
+    expect([cam.up.x, cam.up.y, cam.up.z]).toEqual([0, 1, 0]);
+  });
+});
+
+describe('shellPlanes met een modeldak', () => {
+  it('tot de achterkant van het dak de dakhelling, daarachter de standaardhelling vanaf de top', () => {
+    const planes = shellPlanes(placement(), glbs).get('1');
+    expect(planes).toHaveLength(2);
+    expect(shellCap(planes, 0, -1.5)).toBeCloseTo(13); // halverwege het modeldak
+    expect(shellCap(planes, 0, -3)).toBeCloseTo(14); // top van het modeldak
+    expect(shellCap(planes, 0, -7)).toBeCloseTo(14 + SCHIL_HELLING * 4); // daarachter flauw (niet 12 + 2/3·7)
+  });
+});
