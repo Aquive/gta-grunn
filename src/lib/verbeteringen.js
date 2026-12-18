@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'minigames', title: 'Minigames: friet inpakken en koffie zetten', date: '2026-12-18',
+    text: 'Loop naar een snackbar en druk E: je krijgt een bon met snack (kroket, eierbal, frikandel), friet en saus, onthoudt hem en pakt hem in; ook een stamgast die één ding wijzigt. In een café zet je met E koffie: kies de maling en stop bij 36 gram.',
+    walk: [-8.3, 70.8, 0.65],
+  },
+  {
     id: 'bezorgers', title: 'Bezorgbusjes en fietskoeriers', date: '2026-12-18',
     text: 'Tussen het verkeer rijden bezorgbusjes in bedrijfskleuren en fietskoeriers met een grote tas; ze stoppen even aan de stoeprand bij een winkel.',
     walk: [70, 80, 0.65],
