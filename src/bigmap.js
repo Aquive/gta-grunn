@@ -26,6 +26,7 @@ export function createBigMap(city, game) {
   const g = canvas.getContext('2d');
   const bounds = city.bounds;
   let open = false, view = { cx: 0, cz: 0, scale: 0.5 }, car = null, target = null, dirty = true;
+  let pois = () => [], onPoi = null, down = null; // Verken-landmarks (src/verken.js): pictogram, klik = erheen
   const pointers = new Map(); // pointerId -> {x, y}
   let pinch = null;
   const bar = document.createElement('div');
@@ -163,6 +164,7 @@ export function createBigMap(city, game) {
       g.lineWidth = 3; g.strokeStyle = '#000c'; g.fillStyle = '#f0c040';
       g.strokeText(m.label, px + 9, py); g.fillText(m.label, px + 9, py);
     }
+    drawPois(W, H);
     if (target) {
       const [px, py] = worldToCanvas(target[0], target[1], view, W, H);
       g.fillStyle = '#f5c400'; g.strokeStyle = '#000'; g.lineWidth = 3;
@@ -177,10 +179,41 @@ export function createBigMap(city, game) {
       g.restore();
     }
     drawBoundary(W, H);
-    g.fillStyle = 'rgba(14,16,19,0.75)'; g.fillRect(0, H - 44, 620, 44);
+    g.fillStyle = 'rgba(14,16,19,0.75)'; g.fillRect(0, H - 44, 780, 44);
     g.fillStyle = '#fffc'; g.font = '14px system-ui'; g.textAlign = 'left';
-    g.fillText('Scroll / + − / knijpen: zoom · slepen: verschuiven · 0: naar jou · K of Esc: sluiten', 20, H - 20);
+    g.fillText('Scroll / + − / knijpen: zoom · slepen: verschuiven · 0: naar jou · pictogram: erheen · K of Esc: sluiten', 20, H - 20);
   }
+
+  // Verken-pictogrammen: gekleurde schijf met teken; ontdekt = gele rand. Naam vanaf zoom 0,45.
+  let poiHits = [];
+  function drawPois(W, H) {
+    poiHits = [];
+    const list = pois();
+    if (!list.length) return;
+    g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const p of list) {
+      const [px, py] = worldToCanvas(p.x, p.z, view, W, H);
+      if (px < -20 || py < -20 || px > W + 20 || py > H + 20) continue;
+      g.fillStyle = p.color; g.strokeStyle = p.found ? '#f5c400' : '#000'; g.lineWidth = p.found ? 3.5 : 2.5;
+      g.beginPath(); g.arc(px, py, 11, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = '#0b0e12'; g.font = '900 12px system-ui, sans-serif'; g.fillText(p.icon, px, py + 1);
+      if (view.scale >= 0.45) {
+        g.font = '700 12px system-ui, sans-serif'; g.lineWidth = 3; g.strokeStyle = '#000c'; g.fillStyle = '#fff';
+        g.strokeText(p.name, px, py + 22); g.fillText(p.name, px, py + 22);
+      }
+      poiHits.push({ id: p.id, px, py });
+    }
+    g.restore();
+  }
+  const poiAt = (x, y) => poiHits.find((h) => (h.px - x) ** 2 + (h.py - y) ** 2 <= 16 ** 2);
+  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || pointers.size > 1) { down = null; return; }
+    down = null;
+    const hit = onPoi && poiAt(e.clientX, e.clientY);
+    if (hit) onPoi(hit.id);
+  });
+  canvas.addEventListener('pointermove', (e) => { if (!pointers.size) canvas.style.cursor = poiAt(e.clientX, e.clientY) ? 'pointer' : ''; });
 
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
@@ -231,6 +264,8 @@ export function createBigMap(city, game) {
     },
     close() { if (!open) return; open = false; game.paused = false; canvas.hidden = true; bar.hidden = true; },
     toggle() { open ? api.close() : api.open(); },
+    /** Landmark-pictogrammen (Verken-menu): `get()` → [{id, name, x, z, icon, color, found}], `onPick(id)` bij een klik. */
+    setPois(get, onPick) { pois = get; onPoi = onPick; dirty = true; },
     update(carView, missionTarget) {
       car = carView; target = missionTarget || null;
       if (open && dirty) { dirty = false; draw(); }

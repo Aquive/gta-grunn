@@ -13,6 +13,8 @@ import {
 } from './lib/stoepbord.js';
 import { drawPlaceholder } from './abri.js';
 import { shopOpenTexture } from './shopHours.js';
+import { createInstanceFall } from './instanceFall.js';
+import { MASS } from './lib/softHit.js';
 
 const WOOD = '#3a2c20', BLACK = '#1b1c1e';
 const TILT = Math.atan2(STOEP_SPREAD, STOEP_H); // paneel leunt 14° uit het lood
@@ -126,9 +128,16 @@ export function buildStoepborden({ city, plan = planStoepborden(city), groundAt 
       if (state[n] === on) return;
       state[n] = on;
       frames.setInstanceVisible(n, on);
-      source?.setQuadVisible(2 * n, on); source?.setQuadVisible(2 * n + 1, on);
+      source?.setQuadVisible(2 * n, on && !fallen[n]); source?.setQuadVisible(2 * n + 1, on && !fallen[n]);
     });
   }
 
-  return { group, surfaces, signs, collisionPolygons: signs.map((s) => stoepRing(s)), setOpen, get shown() { return state.filter(Boolean).length; } };
+  // omrijden: het bord klapt plat (12 kg), de posters gaan mee weg; reset zet het terug
+  const collisionPolygons = signs.map((s) => stoepRing(s)), fallen = signs.map(() => false);
+  const fall = signs.length ? createInstanceFall({
+    parts: signs.map((_, n) => [[frames, n], [frame, n]]), polys: collisionPolygons, mass: MASS.stoepbord,
+    onFall: (n, down) => { if (fallen[n] === down) return; fallen[n] = down; const on = down ? false : state[n]; source?.setQuadVisible(2 * n, on); source?.setQuadVisible(2 * n + 1, on); },
+  }) : null;
+
+  return { group, surfaces, signs, collisionPolygons, fall, setOpen, get shown() { return state.filter(Boolean).length; } };
 }

@@ -45,6 +45,10 @@ export function createGlijden({ scene, city, floor, base, footValid, classAt = (
   };
   // daken: BAG-hoogte van het pand onder je; de Martinitoren is als landmark lager in de data (alleen de voet)
   let index = null, epoch = -1, towerFeet = [];
+  // Martinitoren: kern (geleding 3 en hoger, ± 6,7 m uit het midden) tot de windvaan, daarbuiten de omloop op 40 m
+  // (lib/torenUitzicht.js GALLERY_H), zodat een start vanaf de omloop niet over de spits wordt getild
+  let towerAt = null;
+  const towerHeight = (x, z) => (towerAt && Math.hypot(x - towerAt.x, z - towerAt.z) > 6.7 ? 40 : MARTINI_HEIGHT);
   function buildingIndex() {
     if (!index || epoch !== cityEpoch()) {
       epoch = cityEpoch();
@@ -58,18 +62,19 @@ export function createGlijden({ scene, city, floor, base, footValid, classAt = (
     const i = buildingAt(ix, x, z);
     if (i < 0) return -Infinity;
     const b = ix.items[i];
-    return base(x, z) + (b.landmark === 'martinitoren' ? MARTINI_HEIGHT : (b.height ?? 10));
+    return base(x, z) + (b.landmark === 'martinitoren' ? towerHeight(x, z) : (b.height ?? 10));
   };
   // hoge toren die je 26 m vooruit al ontwijkt (Leuven: extraRoof voor de Sint-Pieterstoren)
   const extraRoof = (x, z) => {
     buildingIndex();
-    for (const f of towerFeet) if (pointInPolygon([x, z], f)) return base(x, z) + MARTINI_HEIGHT;
+    for (const f of towerFeet) if (pointInPolygon([x, z], f)) return base(x, z) + towerHeight(x, z);
     return -Infinity;
   };
   const xs = (city.playArea ?? []).map((p) => p[0]), zs = (city.playArea ?? []).map((p) => p[1]);
   const bounds = xs.length ? { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) } : null;
   const flight = glideFlight({ floor, roof, extraRoof, nav, bounds });
   const launches = placeLaunches(city.buildings ?? [], LAUNCHES);
+  towerAt = launches.find((l) => l.id === 'martinitoren') ?? null;
   const forum = launches.find((l) => l.id === 'forum');
   const course = gliderCourse(scene, { x: forum.course.x, z: forum.course.z }, forum.course.yaw);
   const ring = landingRing(scene, floor);
@@ -156,7 +161,12 @@ export function createGlijden({ scene, city, floor, base, footValid, classAt = (
       if (flight.mode) return false;
       const l = launchHere(walker, footY);
       if (!l) return false;
-      takeOff(walker, footY ?? floor(walker.x, walker.z), -walker.heading, false);
+      let yaw = -walker.heading;
+      if (l.id === 'martinitoren') { // op de omloop: niet de kern in, maar van de toren af (vooruit = (−sin yaw, −cos yaw))
+        const ox = walker.x - l.x, oz = walker.z - l.z;
+        if (-Math.sin(yaw) * ox - Math.cos(yaw) * oz < 0) yaw = Math.atan2(-ox, -oz);
+      }
+      takeOff(walker, footY ?? floor(walker.x, walker.z), yaw, false);
       flash(`Opgestegen vanaf ${l.name}`, 1500);
       return true;
     },

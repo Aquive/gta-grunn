@@ -175,7 +175,7 @@ describe('startplekken', () => {
     expect(launchAt(-752, -672, 9, 0, { terrain: 9 })?.id).toBe('kattenberg');
     expect(launchAt(-752, -672, 3, 0, { terrain: 3 })).toBeNull();
   });
-  it('Martinitoren: midden van de landmark-footprint, werkt pas boven 40 m (omloop)', () => {
+  it('Martinitoren: midden van de landmark-footprint, werkt pas boven 30 m (omloop op 40 m)', () => {
     const tower = { landmark: 'martinitoren', footprint: [[100, 0], [114, 0], [114, 14], [100, 14]] };
     const placed = placeLaunches([tower], LAUNCHES).find((l) => l.id === 'martinitoren');
     expect(placed.x).toBeCloseTo(107);

@@ -3,7 +3,7 @@
 //
 // Een startplek is beschikbaar als je te voet binnen `radius` van (x, z) staat én minstens `minHeight` boven de straat
 // (voethoogte − maaiveld). Zo werkt de Martinitoren-omloop vanzelf zodra die beloopbaar is (agent torenuitzicht):
-// de voethoogte op de omloop komt dan boven de 45 m. `yaw` (Leuven-conventie, vooruit = (−sin, −cos)) is de
+// de omloop ligt op 40 m (lib/torenUitzicht.js), de drempel is 30 m. `yaw` (Leuven-conventie, vooruit = (−sin, −cos)) is de
 // richting bij een start met het parcours; vrij vliegen start in je eigen kijkrichting.
 
 /** Configureerbare lijst; volgorde = voorrang. */
@@ -13,7 +13,7 @@ export const LAUNCHES = [
     // ringen-route over de Oude Boteringestraat naar de Grote Markt (west)
     course: { x: 220, z: 62, yaw: Math.PI / 2 + 0.06 },
   },
-  { id: 'martinitoren', name: 'Martinitoren-omloop', landmark: 'martinitoren', x: 112, z: 16, radius: 14, minHeight: 40 },
+  { id: 'martinitoren', name: 'Martinitoren-omloop', landmark: 'martinitoren', x: 112, z: 16, radius: 14, minHeight: 30 },
   { id: 'kattenberg', name: 'Kattenberg (Noorderplantsoen)', x: -752, z: -672, radius: 18, minHeight: -Infinity, minGround: 7.5 },
 ];
 

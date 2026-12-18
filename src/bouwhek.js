@@ -9,6 +9,8 @@ import { drawBanner } from './spandoek.js';
 import { drawBillboard } from './billboards.js';
 import { getAdAtlas } from './adAtlas.js';
 import { surfaceY } from './lib/surface.js';
+import { createInstanceFall } from './instanceFall.js';
+import { MASS } from './lib/softHit.js';
 
 /** Eén paneel in eenheidsmaat (3,5 × 2,0 m, diepte 0,05): stalen buisframe met gaas van verticale draden (elke ~0,3 m) en 3 dwarsdraden. */
 export function panelGeometry() {
@@ -84,6 +86,7 @@ export function buildBouwhek(city, { ads = getAdAtlas(), site = null } = {}) {
     }
   }
 
+  const srcOf = {};
   for (const fmt of BOUW_FORMATS) {
     const list = bySrc[fmt];
     if (!list.length) continue;
@@ -103,7 +106,7 @@ export function buildBouwhek(city, { ads = getAdAtlas(), site = null } = {}) {
     const mesh = new THREE.Mesh(geo, ads.materials.wide);
     mesh.name = `bouwhek-doeken-${fmt}`; // gaat bij ads.build op in `reclame-billboards`
     group.add(mesh);
-    ads.addSource({
+    srcOf[fmt] = ads.addSource({
       name: `bouwhek-${fmt}`, format: fmt, style: 'bouwhek', geo, surfaces: regOf[fmt], quads: qs,
       draw: (g, r, a) => (fmt === 'banner' ? drawBanner : drawBillboard)(g, r, a.placeholder),
       registry: (json) => placementRegistry(json, 'bouwhek'),
@@ -122,14 +125,36 @@ export function buildBouwhek(city, { ads = getAdAtlas(), site = null } = {}) {
     ['bouwhek-voetblokken', blockGeo, blockM, '#9a9a96', 0.9, 0.0],
     ['bouwhek-tiewraps', tieGeo, tieM, '#15171a', 0.8, 0.0],
   ];
+  const handles = [], ims = [];
   for (const [name, geometry, matrices, color, rough, metal] of sets) {
     const col = new THREE.Color(color);
-    ads.addFrames({ name, geometry, matrices, colors: matrices.map(() => col), rough, metal }); // → `reclame-frames`
+    handles.push(ads.addFrames({ name, geometry, matrices, colors: matrices.map(() => col), rough, metal })); // → `reclame-frames`
     const im = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ color: col, roughness: rough, metalness: metal }), matrices.length);
     matrices.forEach((m, i) => im.setMatrixAt(i, m));
     im.frustumCulled = false; im.name = name; im.userData.lifted = true;
     group.add(im);
+    ims.push(im);
   }
 
-  return { group, plan, surfaces: regOf, collisionPolygons, count: plan.cloths.length };
+  // Omrijden (lib/softHit.js): een paneel valt om; het doek dat eraan hangt (met zijn tiewraps) verdwijnt tot de reset.
+  const siteOff = []; { let k = 0; for (const s of plan.sites) { siteOff.push(k); k += s.panels.length; } }
+  const clothsOf = panelM.map(() => []); // paneel → [[format, index in bySrc, tie-start]]
+  { let tie = 0; const idxIn = { banner: 0, billboard: 0 };
+    for (const c of plan.cloths) { const at = idxIn[c.format]++; for (const i of c.panels) clothsOf[siteOff[c.site] + i].push([c.format, at, tie]); tie += 4; } }
+  const down = new Uint8Array(panelM.length), ZERO = new THREE.Matrix4().makeScale(0, 0, 0), tieOrig = tieM.map((m) => m.clone()); // tieM zelf is de matrixlijst van het frame (wordt overschreven)
+  const showCloth = ([fmt, at, tie], on) => {
+    srcOf[fmt]?.setQuadVisible(at, on);
+    for (let k = tie; k < tie + 4; k++) { const m = on ? tieOrig[k] : ZERO; handles[2].setMatrixAt(k, m); ims[2].setMatrixAt(k, m); }
+    ims[2].instanceMatrix.needsUpdate = true;
+  };
+  const fall = createInstanceFall({
+    parts: panelM.map((_, i) => [[handles[0], i], [ims[0], i]]), polys: collisionPolygons, mass: MASS.bouwhek,
+    onFall: (i, fell) => {
+      if (down[i] === (fell ? 1 : 0)) return;
+      down[i] = fell ? 1 : 0;
+      for (const c of clothsOf[i]) showCloth(c, !clothsOf.some((l, j) => down[j] && l.some((d) => d[0] === c[0] && d[1] === c[1])));
+    },
+  });
+
+  return { group, plan, surfaces: regOf, collisionPolygons, fall, count: plan.cloths.length };
 }

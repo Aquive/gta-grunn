@@ -75,27 +75,52 @@ export function createBreakables(n) {
     dir: (i) => ({ x: dirX[i], z: dirZ[i] }),
     brokenCount: () => broken.reduce((a, b) => a + b, 0),
     reset() { broken.fill(0); t.fill(0); animating.clear(); },
+    /** Eén object weer rechtop (opruimen buiten beeld). */
+    resetOne(i) { broken[i] = 0; t[i] = 0; animating.delete(i); },
   };
 }
+
+export const TIDY_AGE = 40;   // s: zo lang blijft een omgereden object minstens liggen
+export const TIDY_DIST = 120; // m: en het staat pas weer recht als de speler minstens zo ver weg is (buiten beeld)
+
+/** Mag een omgereden object (sinds `age` s, op `dist` m van de speler) weer rechtop? */
+export const tidyDue = (age, dist) => age >= TIDY_AGE && dist >= TIDY_DIST;
 
 /**
  * Breekbare set met eigen valanimatie: `place(i, angle, dir)` zet object i neer (angle 0 = rechtop, dir null),
  * `touch()` markeert de buffers als gewijzigd. `polys` zijn de botsingspolygonen (index = object); `onBreak` en
  * `broken` worden hier op gezet. step(dt) per frame, reset() zet alles weer rechtop.
  */
-export function createFallGroup(n, { place, touch = () => {}, polys = null, onFall = null }) {
+export function createFallGroup(n, { place, touch = () => {}, polys = null, onFall = null, mass = 0 }) {
   const b = createBreakables(n);
+  const since = new Map(); // i → tijd (s) sinds het omvallen, voor tidy()
+  let clock = 0;
   const breakAt = (i, dx, dz) => {
     if (!b.breakAt(i, dx, dz)) return false;
+    since.set(i, clock);
     onFall?.(i);
     return true;
   };
-  if (polys) polys.forEach((p, i) => { p.breakable = true; p.onBreak = (dx, dz) => breakAt(i, dx, dz); });
+  if (polys) polys.forEach((p, i) => { p.breakable = true; if (mass > 0) p.mass ??= mass; p.onBreak = (dx, dz) => breakAt(i, dx, dz); }); // mass: kg (lib/softHit.js)
+  const centre = (p) => { let x = 0, z = 0; const m = Math.max(1, p.length - 1); for (let k = 0; k < m; k++) { x += p[k][0]; z += p[k][1]; } return [x / m, z / m]; };
   return {
     breakAt,
     isBroken: b.isBroken,
     brokenCount: b.brokenCount,
+    /** Omgereden objecten die lang genoeg liggen en ver van (x,z) zijn weer rechtop zetten (lib/breakable.js tidyDue). */
+    tidy(x, z) {
+      if (!since.size || !polys) return 0;
+      let n = 0;
+      for (const [i, t0] of since) {
+        const c = centre(polys[i]);
+        if (!tidyDue(clock - t0, Math.hypot(c[0] - x, c[1] - z))) continue;
+        b.resetOne(i); since.delete(i); polys[i].broken = false; place(i); n++;
+      }
+      if (n) touch();
+      return n;
+    },
     step(dt) {
+      clock += dt;
       const ch = b.update(dt);
       if (!ch.length) return;
       for (const i of ch) place(i, b.angle(i), b.dir(i));
@@ -104,7 +129,7 @@ export function createFallGroup(n, { place, touch = () => {}, polys = null, onFa
     reset() {
       const was = [];
       for (let i = 0; i < n; i++) if (b.isBroken(i)) was.push(i);
-      b.reset();
+      b.reset(); since.clear();
       for (const i of was) place(i);
       if (polys) for (const p of polys) p.broken = false;
       if (was.length) touch();

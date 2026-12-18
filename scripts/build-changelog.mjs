@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { parseLog, groupByDate } from '../src/lib/changelog.js';
+import { walkFromText, viewFromText, viewQuery, spawnQuery } from '../src/lib/verken.js';
 
 const MAX = 200;
 let days = [];
@@ -12,11 +13,30 @@ try {
 } catch (e) {
   console.warn(`build-changelog: git niet beschikbaar (${e.message.split('\n')[0]}); schrijf lege changelog`);
 }
+// Verken-menu (src/verken.js): spawn uit de commitbody ("Spawn: ?x=&z=&h=" of campos/look) en datum per gebakken pand
+const git = (args) => execSync(`git ${args}`, { cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 32 * 1024 * 1024 });
+try {
+  const spawns = new Map();
+  for (const rec of git('log -n 400 --format=%H%x1f%b%x1e').split('\x1e')) {
+    const [hash, body] = rec.trim().split('\x1f');
+    const view = viewFromText(body), walk = walkFromText(body);
+    if (hash && (view || walk)) spawns.set(hash, [walk && spawnQuery(walk), view && viewQuery(view)].filter(Boolean).join(' '));
+  }
+  for (const d of days) for (const e of d.entries) if (spawns.has(e.hash)) e.spawn = spawns.get(e.hash);
+} catch { /* geen git */ }
+let panden = {};
+try {
+  const placements = JSON.parse(readFileSync('public/models/placements.json', 'utf8'));
+  for (const p of placements.panden ?? []) {
+    const first = git(`log --diff-filter=A --date=short --format=%ad -- public/models/${p.glb}`).trim().split('\n').pop();
+    if (first) panden[p.naam] = first;
+  }
+} catch { panden = {}; }
 const count = days.reduce((n, d) => n + d.entries.length, 0);
 if (count === 0) {
   console.warn('build-changelog: geen regels gevonden; bestaande public/changelog.json blijft ongemoeid');
 } else {
   mkdirSync('public', { recursive: true });
-  writeFileSync('public/changelog.json', JSON.stringify({ days }, null, 1) + '\n');
+  writeFileSync('public/changelog.json', JSON.stringify({ days, panden }, null, 1) + '\n');
   console.log(`build-changelog: ${count} regels in ${days.length} dagen`);
 }

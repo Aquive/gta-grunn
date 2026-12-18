@@ -422,6 +422,7 @@ export function buildTreeBatches(items) {
     leaves.setVisibleAt(l, false);
     return { x: t.x, z: t.z, lod: 1, b, l };
   });
+  const byPos = new Map(state.map((s) => [`${Math.round(s.x * 10)},${Math.round(s.z * 10)}`, s]));
   const crowns = new Map([...models].map(([k, m]) => [k, m.crown]));
   const impostor = createTreeImpostors(models, impTrees, crowns, uniforms);
 
@@ -468,6 +469,8 @@ export function buildTreeBatches(items) {
         leaves.setVisibleAt(s.l, !lod);
       }
     },
+    /** Instances van boom i (zelfde volgorde als `items`, na het onderdek-filter): [[schors, id], [blad, id]] (omrijden, props.js). */
+    instancesAt: (x, z) => { const s = byPos.get(`${Math.round(x * 10)},${Math.round(z * 10)}`); return s ? [[bark, s.b], [leaves, s.l]] : null; },
     /** Hoeveel bomen nu in het vertakte model staan. */
     nearCount: () => state.reduce((a, s) => a + (s.lod === 0), 0),
   };

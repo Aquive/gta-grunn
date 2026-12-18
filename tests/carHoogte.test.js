@@ -33,7 +33,7 @@ describe('wielmaten per carrosserie (WHEEL_SPEC)', () => {
       group.updateMatrixWorld(true);
       let n = 0;
       group.traverse((o) => {
-        if (o.isMesh && o.userData.carPart === 'wheel' && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters.radiusTop === WHEEL_SPEC[k].radius) {
+        if (o.isMesh && o.userData.carPart === 'wheel' && (o.geometry.parameters?.radiusTop ?? o.userData.tireRadius) === WHEEL_SPEC[k].radius) {
           n++;
           expect(o.getWorldPosition(o.position.clone()).y - WHEEL_SPEC[k].radius, k).toBeCloseTo(0, 5);
         }
