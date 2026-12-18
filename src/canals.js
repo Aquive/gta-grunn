@@ -8,6 +8,7 @@ import { wallPieces, dedupeWallPieces, bankKinds, alongEdge, stairSpot, TALUD_W,
 import { createLiftField, deckDistance } from './lib/ramps.js';
 import { railViaductsFor } from './lib/railViaducts.js';
 import { parkTerrainFor } from './lib/plantsoen.js';
+import { PW_STRAND } from './lib/paterswolde.js';
 import { bridgeSupports } from './lib/abutments.js';
 import { createWaterLevel } from './lib/waterLevel.js';
 import { createSurfaceIndex } from './lib/surface.js';
@@ -29,6 +30,8 @@ const SLAB_TOP = BRIDGE_SLAB, SLAB_Y0 = -0.5; // brugonderkant: net onder fiets-
 const RAIL_GREEN = '#2f4a3a', WHITE = '#f2f2ee';
 const BOAT_COLORS = ['#f2f2ee', '#1f3a66', '#2f6b45'];
 const IRON = '#25272a', TALUD_GREEN = '#58804a';
+const TALUD_SAND = '#cdb88e'; // Hoornseplas: zandstrand loopt het water in (lib/paterswolde.js PW_STRAND)
+const nearStrand = (x, z) => pointInPolygon([x, z], PW_STRAND) || PW_STRAND.some((q, i) => distToSegment([x, z], q, PW_STRAND[(i + 1) % PW_STRAND.length]) < 6);
 
 /** Box met lokale assen (x = dwars, z = langs) → wereld: draai rond y en verplaats naar [x, y, z]. */
 // Sjabloon per maat (non-indexed BoxGeometry, met groepen): klonen + draaien + verplaatsen geeft per hoekpunt exact
@@ -290,7 +293,7 @@ export function buildCanals(city, { movable = true } = {}) {
         // rond, zo dat de normaal omhoog wijst (n ligt links of rechts van a→b, afhankelijk van de windingrichting)
         const tx = p.b[0] - p.a[0], tz = p.b[1] - p.a[1], up = p.nz * tx - p.nx * tz > 0;
         const ring = (f, g) => (up ? quad(f(p.a), g(p.a), g(p.b), f(p.b)) : quad(f(p.a), f(p.b), g(p.b), g(p.a)));
-        misc.push(prep(ring(lo, hi), { color: TALUD_GREEN }));
+        misc.push(prep(ring(lo, hi), { color: w.plas && nearStrand(mx + p.nx * 3, mz + p.nz * 3) ? TALUD_SAND : TALUD_GREEN }));
         // dieptesnede net boven het maaiveld: grondvlak en groenlaag vallen daar weg, het talud eronder blijft zichtbaar
         const cx = (q) => [q[0], top(q[0], q[1]) + 0.03, q[1]];
         const ci = (q) => { const x = q[0] + p.nx * TALUD_W, z = q[1] + p.nz * TALUD_W; return [x, top(x, z) + 0.03, z]; };
