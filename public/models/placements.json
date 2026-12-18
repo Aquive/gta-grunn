@@ -178,33 +178,92 @@
    ]
   },
   {
-   "naam": "gm-zuid",
-   "glb": "gm-zuid.glb",
-   "bron": "docs/panden/gm-zuid.md",
+   "naam": "goudkantoor",
+   "glb": "goudkantoor.glb",
+   "bron": "docs/panden/goudkantoor.md",
    "bag": [
-    "0014100010913458",
-    "0014100010941669"
+    "0014100010938867"
    ],
    "delen": [
     {
-     "knoop": "abn-voor",
-     "bag": "0014100010913458",
+     "knoop": "goudkantoor-voor",
+     "bag": "0014100010938867",
      "anker": [
-      64.08743645329609,
-      25.614011016856306
+      -16.79840775501303,
+      96.94019704350703
      ],
-     "richting": 161.82,
-     "breedte": 21.156
+     "richting": 336.21,
+     "breedte": 10.164
     },
     {
-     "knoop": "baksteen-voor",
-     "bag": "0014100010941669",
+     "knoop": "goudkantoor-west",
+     "bag": "0014100010938867",
      "anker": [
-      79.88764996600275,
-      20.413940686587324
+      -19.00343210581893,
+      103.4108424151876
      ],
-     "richting": 161.71,
-     "breedte": 12.112
+     "richting": 239.53,
+     "breedte": 9.862
+    },
+    {
+     "knoop": "goudkantoor-oost",
+     "bag": "0014100010938867",
+     "anker": [
+      -9.696636091593945,
+      98.8390417976067
+     ],
+     "richting": 59.47,
+     "breedte": 9.055
+    },
+    {
+     "knoop": "goudkantoor-achter",
+     "bag": "0014100010938867",
+     "anker": [
+      -11.893037266074785,
+      105.30561840248633
+     ],
+     "richting": 151.66,
+     "breedte": 10.112
+    }
+   ]
+  },
+  {
+   "naam": "grote-markt-42",
+   "glb": "grote-markt-42.glb",
+   "bron": "docs/panden/grote-markt-42.md",
+   "bag": [
+    "0014100010923282"
+   ],
+   "delen": [
+    {
+     "knoop": "gm42-voor",
+     "bag": "0014100010923282",
+     "anker": [
+      69.69699791698469,
+      137.89233951887513
+     ],
+     "richting": 333.79,
+     "breedte": 7.245
+    }
+   ]
+  },
+  {
+   "naam": "grote-markt-47",
+   "glb": "grote-markt-47.glb",
+   "bron": "docs/panden/grote-markt-47.md",
+   "bag": [
+    "0014100010906543"
+   ],
+   "delen": [
+    {
+     "knoop": "gm47-voor",
+     "bag": "0014100010906543",
+     "anker": [
+      42.69757152447157,
+      152.6420590209709
+     ],
+     "richting": 334.09,
+     "breedte": 3.891
     }
    ]
   },
@@ -251,42 +310,113 @@
    ]
   },
   {
-   "naam": "grote-markt-42",
-   "glb": "grote-markt-42.glb",
-   "bron": "docs/panden/grote-markt-42.md",
+   "naam": "stadhuis",
+   "glb": "stadhuis.glb",
+   "bron": "docs/panden/stadhuis.md",
    "bag": [
-    "0014100010923282"
+    "2392"
    ],
    "delen": [
     {
-     "knoop": "gm42-voor",
-     "bag": "0014100010923282",
+     "knoop": "stadhuis",
+     "bag": "2392",
      "anker": [
-      69.69699791698469,
-      137.89233951887513
+      44.65,
+      92.6
      ],
-     "richting": 333.79,
-     "breedte": 7.245
+     "richting": 68.39,
+     "breedte": 38.291,
+     "botsing": [
+      [
+       [
+        13.45,
+        0
+       ],
+       [
+        13.45,
+        3.25
+       ],
+       [
+        13.3,
+        4.05
+       ],
+       [
+        12.2,
+        4.05
+       ],
+       [
+        12.2,
+        3.25
+       ],
+       [
+        8.2,
+        3.25
+       ],
+       [
+        8.2,
+        5
+       ],
+       [
+        -8.2,
+        5
+       ],
+       [
+        -8.2,
+        3.25
+       ],
+       [
+        -12.2,
+        3.25
+       ],
+       [
+        -12.2,
+        4.05
+       ],
+       [
+        -13.3,
+        4.05
+       ],
+       [
+        -13.45,
+        3.25
+       ],
+       [
+        -13.45,
+        0
+       ]
+      ]
+     ]
     }
    ]
   },
   {
-   "naam": "grote-markt-47",
-   "glb": "grote-markt-47.glb",
-   "bron": "docs/panden/grote-markt-47.md",
+   "naam": "gm-zuid",
+   "glb": "gm-zuid.glb",
+   "bron": "docs/panden/gm-zuid.md",
    "bag": [
-    "0014100010906543"
+    "0014100010913458",
+    "0014100010941669"
    ],
    "delen": [
     {
-     "knoop": "gm47-voor",
-     "bag": "0014100010906543",
+     "knoop": "abn-voor",
+     "bag": "0014100010913458",
      "anker": [
-      42.69757152447157,
-      152.6420590209709
+      64.08743645329609,
+      25.614011016856306
      ],
-     "richting": 334.09,
-     "breedte": 3.891
+     "richting": 161.82,
+     "breedte": 21.156
+    },
+    {
+     "knoop": "baksteen-voor",
+     "bag": "0014100010941669",
+     "anker": [
+      79.88764996600275,
+      20.413940686587324
+     ],
+     "richting": 161.71,
+     "breedte": 12.112
     }
    ]
   }
