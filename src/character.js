@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { surfaceY } from './lib/surface.js';
+import { PEOPLE_MODEL } from './lib/peopleLeuven.js';
 
 const ASSET_ROOT = './models/character/';
 const url = (file) => new URL(ASSET_ROOT + file, document.baseURI).href;
@@ -166,7 +167,28 @@ export function createRiggedCharacter(fallback) {
     currentName = name;
   }
 
-  async function load() {
+  // loopsnelheid (m/s) waarbij de clip op timeScale 1 precies niet glijdt; null = Kenney-schaling op walkSpeed/runSpeed
+  let strides = null;
+  async function loadLeuven() {
+    // Speler in de stijl van de Leuven-voetgangers: Survivor.glb (leuven.site; CC0-bronnen + MIT) met hun idle en de
+    // loop- en renpas uit survivorGait (src/lib/leuven/survivorGait.js), portret 0 en de originele petrolblauwe werkjas.
+    const [{ GLTFLoader }, { survivorGait, survivorWalkStride, survivorRunStride }] = await Promise.all([
+      import('three/addons/loaders/GLTFLoader.js'), import('./lib/leuven/survivorGait.js'),
+    ]);
+    const gltf = await new GLTFLoader().loadAsync(url('survivor.glb'));
+    const model = gltf.scene;
+    model.traverse((node) => {
+      if (/^RunnerPortrait[123]/.test(node.name)) node.visible = false;
+      if (node.isMesh) { node.castShadow = true; node.receiveShadow = false; node.frustumCulled = false; }
+    });
+    const idleClip = gltf.animations.find((c) => c.name === 'Idle');
+    const clips = new Map([['idle', idleClip], ['walk', survivorGait(model, idleClip, 'Walk')], ['run', survivorGait(model, idleClip, 'Run')]]);
+    model.scale.setScalar(0.54); // leuven.site: figure.scale 0.54; Survivor kijkt naar +z, het spel naar −z
+    model.rotation.y = Math.PI;
+    strides = { walk: survivorWalkStride, run: survivorRunStride };
+    return { model, clips, head: null };
+  }
+  async function loadKenney() {
     // Alleen laden wanneer het character-systeem echt start; houdt de initiële gamebundle kleiner.
     const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
     const loader = new FBXLoader();
@@ -179,13 +201,8 @@ export function createRiggedCharacter(fallback) {
       loader.loadAsync(url('jump.fbx')),
     ]);
     applySkin(model, texture);
-    modelRoot = model;
     model.rotation.y = Math.PI; // Kenney-FBX kijkt standaard naar +z; in de game is vooruit -z
     fitHeight(model);
-    baseModelY = model.position.y;
-    headBone = model.getObjectByName('Head');
-    if (headBone) headBone.scale.setScalar(HEAD_SCALE);
-    group.add(model);
     const idleClip = selectAnimationClip(idleFile.animations, 'idle');
     const runClip = selectAnimationClip(runFile.animations, 'run');
     const jumpClip = selectAnimationClip(jumpFile.animations, 'jump');
@@ -194,6 +211,15 @@ export function createRiggedCharacter(fallback) {
     if (runClip && idleClip) clips.set('walk', createWalkClip(runClip, idleClip));
     if (runClip) clips.set('run', runClip);
     if (jumpClip) clips.set('jump', jumpClip);
+    return { model, clips, head: model.getObjectByName('Head') };
+  }
+  async function load() {
+    const { model, clips, head } = await (PEOPLE_MODEL === 'kenney' ? loadKenney() : loadLeuven());
+    modelRoot = model;
+    baseModelY = model.position.y;
+    headBone = head;
+    if (headBone) headBone.scale.setScalar(HEAD_SCALE);
+    group.add(model);
     // Zoolprofielen zijn duur (48 skinning-scans per clip): idle meteen, de rest één per tijdstap erna; wie eerder een
     // profiel nodig heeft, rekent het zelf uit (groundProfileOf). Het resultaat is identiek aan vooraf rekenen.
     groundClips = clips;
@@ -262,9 +288,10 @@ export function createRiggedCharacter(fallback) {
         const run = actions.get('run');
         if (walk) {
           const direction = walker.speed < -0.08 ? -1 : 1;
-          walk.timeScale = turning ? 0.62 : direction * clamp(speed / (walker.tuning?.walkSpeed ?? 2.4), 0.72, 1.16);
+          walk.timeScale = turning ? 0.62 : strides ? direction * clamp(speed / strides.walk, 0.5, 2)
+            : direction * clamp(speed / (walker.tuning?.walkSpeed ?? 2.4), 0.72, 1.16);
         }
-        if (run) run.timeScale = clamp(speed / (walker.tuning?.runSpeed ?? 5.4), 0.78, 1.2);
+        if (run) run.timeScale = strides ? clamp(speed / strides.run, 0.6, 2) : clamp(speed / (walker.tuning?.runSpeed ?? 5.4), 0.78, 1.2);
       }
       mixer.update(dt);
       // FBX-clips bevatten scale-tracks; zet de gekozen hoofdverhouding na de mixer terug.

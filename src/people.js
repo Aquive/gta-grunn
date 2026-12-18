@@ -4,8 +4,12 @@ import {
   ATLAS, BASE_SAMPLES, CYCLE, IDLE_SECONDS, PEOPLE_LOD, SKIN_SAMPLES, advancePhase, cellPalette, figureClip, pickVariant, recolorCell,
   selectLod, skinRegion, lineupFigures,
 } from './lib/people.js';
+import { createLeuvenBackend } from './peopleLeuven.js';
+import { PEOPLE_MODEL } from './lib/peopleLeuven.js';
 
-// Mensfiguren (voetgangers + fietsers) als vertex-animatietextuur (VAT): scripts/bake-people.mjs bakt het Kenney-
+// Mensfiguren (voetgangers + fietsers). Standaard de Leuven-figuren (src/peopleLeuven.js: leuven.site, MIT, met
+// skinning uit een bottextuur; fietsers inclusief hun fiets); met ?mensen=0 het oude Kenney-model hieronder.
+// Kenney: mensfiguren als vertex-animatietextuur (VAT): scripts/bake-people.mjs bakt het Kenney-
 // personage (loop-, idle- en trapcyclus) naar een half-float textuur; hier tekent één InstancedMesh per LOD alle
 // figuren. De vertexshader leest per instance clip + fase uit `aAnim` en interpoleert tussen twee frames.
 // Draw calls: 2 (LOD 0 < 60 m volledig, LOD 1 < 230 m geclusterd), schaduwloos zoals de vorige capsules.
@@ -141,12 +145,9 @@ vAccColor = aPart < 2.5 ? aAcc.rgb : (aPart < 3.5 || aPart > 6.5) ? aLook.rgb : 
   return mat;
 }
 
-function createPeople() {
-  const group = new THREE.Group();
-  group.name = 'people';
-  const sources = [];
-  let meshes = null, meta = null, last = null;
-
+/** Kenney-backend (?mensen=0): het oorspronkelijke VAT-model, één mesh per LOD voor voetgangers én fietsers. */
+function createKenneyBackend(group) {
+  let meshes = null, meta = null;
   async function load() {
     const [metaRes, binRes, ...imgs] = await Promise.all([
       fetch(url('people.json')), fetch(url('people.bin')),
@@ -181,19 +182,65 @@ function createPeople() {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.count = 0;
       group.add(mesh);
-      return { mesh, anim, acc, look, hair };
+      return { mesh, anim, acc, look, hair, n: 0 };
     });
   }
-  const ready = load().catch((e) => console.warn('people: VAT kon niet laden; geen voetgangers/fietsers zichtbaar', e));
+  return {
+    name: 'kenney',
+    ready: load(),
+    lod: PEOPLE_LOD,
+    drawsBikes: false,
+    variant: (id, kind) => pickVariant(id, { rider: kind === 'rider' }),
+    clipOf: (kind, a, v) => a.clip ?? figureClip(kind, a.speed ?? 0, v.clip === 'ride' ? 'walk' : v.clip),
+    cycle: (kind, clip, sc) => CYCLE[clip] * (clip === 'ride' ? 1 : sc),
+    idleSeconds: () => IDLE_SECONDS,
+    scaleOf: (kind, v) => (kind === 'rider' ? 1 + (v.scale - 1) * 0.35 : v.scale), // fietsers passen op het zadel
+    radius: () => 1.2,
+    begin() { if (meshes) for (const m of meshes) m.n = 0; },
+    write(kind, lod, matrix, clipName, phase, v) {
+      if (!meshes) return false;
+      const M = meshes[lod];
+      if (M.n >= MAX[lod]) return false;
+      const k = M.n++, c = meta.clips[clipName] ?? meta.clips.walk;
+      M.mesh.setMatrixAt(k, matrix);
+      M.anim.setXYZW(k, c.start, c.frames, phase, v.cell);
+      M.acc.setXYZW(k, v.bagRGB[0], v.bagRGB[1], v.bagRGB[2], v.mask);
+      M.look.setXYZW(k, v.garmentRGB[0], v.garmentRGB[1], v.garmentRGB[2], kind === 'rider' ? 0 : v.stoop);
+      M.hair.setXYZW(k, v.hairRGB[0], v.hairRGB[1], v.hairRGB[2], v.headScale);
+      return true;
+    },
+    end(now) {
+      timeUniform.value = (now / 1000) % 1000;
+      if (!meshes) return [0, 0];
+      return meshes.map((M) => {
+        M.mesh.count = M.n; M.mesh.visible = M.n > 0;
+        M.mesh.instanceMatrix.needsUpdate = true;
+        M.anim.needsUpdate = M.acc.needsUpdate = M.look.needsUpdate = M.hair.needsUpdate = true;
+        return M.n;
+      });
+    },
+  };
+}
+
+
+function createPeople() {
+  const group = new THREE.Group();
+  group.name = 'people';
+  const sources = [];
+  let last = null;
+  const backend = PEOPLE_MODEL === 'kenney' ? createKenneyBackend(group) : createLeuvenBackend(group);
+  const ready = backend.ready.catch((e) => console.warn('people: model kon niet laden; geen voetgangers/fietsers zichtbaar', e));
 
   /**
    * Bron van figuren. list: objecten met x/z/heading/prev*, speed; kind 'ped' of 'rider'; idBase scheidt de variaties.
    */
-  function addSource({ list, kind, idBase = 0, visible = () => true, treadmill = false }) {
-    const variants = list.map((a) => pickVariant(idBase + (a.id ?? 0), { rider: kind === 'rider' }));
+  function addSource({ list, kind, idBase = 0, visible = () => true, treadmill = false, priority = 0 }) {
+    const variants = list.map((a) => backend.variant(idBase + (a.id ?? 0), kind));
     const phase = new Float32Array(list.length), lastX = new Float32Array(list.length), lastZ = new Float32Array(list.length);
-    list.forEach((a, i) => { phase[i] = (variants[i].scale * 7.31) % 1; lastX[i] = NaN; });
-    sources.push({ list, kind, visible, variants, phase, lastX, lastZ, treadmill });
+    list.forEach((a, i) => { phase[i] = (((variants[i].scale ?? 1) * 7.31) + (idBase + (a.id ?? 0)) * 0.137) % 1; lastX[i] = NaN; });
+    sources.push({ list, kind, visible, variants, phase, lastX, lastZ, treadmill, idBase, priority });
+    // hoge prioriteit eerst: bronnen met veel mensen (festival, ±340) mogen het gedeelde budget (MAX per LOD) niet leegtrekken
+    sources.sort((p, q) => q.priority - p.priority);
   }
   const updaters = [];
   /** Extra tekenwerk per frame na de figuren: fn(camera, alpha, dt, frustum). */
@@ -202,28 +249,27 @@ function createPeople() {
   const qt = new THREE.Quaternion(), tipAxis = new THREE.Vector3();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), sphere = new THREE.Sphere(new THREE.Vector3(), 1.2);
-  const stats = { lod0: 0, lod1: 0, culled: 0 };
+  const stats = { lod0: 0, lod1: 0, culled: 0, model: backend.name };
 
   function update(camera, alpha = 1, now = performance.now()) {
     const dt = last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
-    timeUniform.value = (now / 1000) % 1000;
-    if (!meshes) return;
     camera.updateMatrixWorld();
     pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(pv, camera.coordinateSystem, camera.reversedDepth);
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
-    const n = [0, 0];
     stats.culled = 0;
+    backend.begin();
     for (const s of sources) {
       const show = s.visible();
+      sphere.radius = backend.radius(s.kind);
       for (let i = 0; i < s.list.length; i++) {
         const a = s.list[i];
         if (a.hidden) { s.lastX[i] = NaN; continue; }
         const v = a.look ?? s.variants[i];
         const forced = a.clip ?? null; // optioneel: vaste clip + fase (bv. 'drink' bij studenten, src/students.js)
-        const clip = forced ?? figureClip(s.kind, a.speed ?? 0, v.clip === 'ride' ? 'walk' : v.clip);
-        const sc = s.kind === 'rider' ? 1 + (v.scale - 1) * 0.35 : v.scale; // fietsers passen op het zadel
+        const clip = backend.clipOf(s.kind, a, v);
+        const sc = backend.scaleOf(s.kind, v);
         const x = a.prevX + (a.x - a.prevX) * alpha, z = a.prevZ + (a.z - a.prevZ) * alpha;
         // fase volgt de werkelijk afgelegde weg (pauze, stilstand en respawn laten voeten/pedalen niet glijden)
         let moved = Math.hypot(x - s.lastX[i], z - s.lastZ[i]);
@@ -231,33 +277,22 @@ function createPeople() {
         if (s.treadmill) moved = Math.abs(a.speed ?? 0) * dt;
         s.lastX[i] = x; s.lastZ[i] = z;
         // kleinere figuren (kinderen) zetten kortere passen
-        s.phase[i] = forced ? (a.clipPhase ?? 0) : clip === 'idle' ? advancePhase(s.phase[i], dt, IDLE_SECONDS) : advancePhase(s.phase[i], moved, CYCLE[clip] * (clip === 'ride' ? 1 : sc));
+        const cyc = backend.cycle(s.kind, clip, sc);
+        s.phase[i] = forced ? (a.clipPhase ?? 0) : clip === 'idle' ? advancePhase(s.phase[i], dt, backend.idleSeconds(s.kind)) : cyc > 0 ? advancePhase(s.phase[i], moved, cyc) : s.phase[i];
         if (!show) continue;
-        const lod = selectLod(Math.hypot(x - cx, 0.9 - cy, z - cz));
-        if (lod < 0 || n[lod] >= MAX[lod]) continue;
+        const lod = selectLod(Math.hypot(x - cx, 0.9 - cy, z - cz), backend.lod);
+        if (lod < 0) continue;
         sphere.center.set(x, 0.9, z);
         if (!frustum.intersectsSphere(sphere)) { stats.culled++; continue; }
-        const c = meta.clips[clip] ?? meta.clips[forced ? 'idle' : 'walk'], k = n[lod]++;
         const d = a.heading - a.prevHeading, h = a.prevHeading + Math.atan2(Math.sin(d), Math.cos(d)) * alpha;
         q.setFromAxisAngle(up, -h);
         if (a.tip > 0) { qt.setFromAxisAngle(tipAxis.set(a.tipZ ?? 0, 0, -(a.tipX ?? 1)), a.tip); q.premultiply(qt); } // aangereden: kantelt om de voeten (lib/knockdown.js)
         m4.compose(pos.set(x, a.gy ?? surfaceAlong(x, z, h), z), q, scl.set(sc, sc, sc)); // op het wegdek (fietsers: hoogte van hun fiets)
-        const { mesh, anim, acc, look, hair } = meshes[lod];
-        mesh.setMatrixAt(k, m4);
-        anim.setXYZW(k, c.start, c.frames, s.phase[i], v.cell);
-        acc.setXYZW(k, v.bagRGB[0], v.bagRGB[1], v.bagRGB[2], v.mask);
-        look.setXYZW(k, v.garmentRGB[0], v.garmentRGB[1], v.garmentRGB[2], s.kind === 'rider' ? 0 : v.stoop);
-        hair.setXYZW(k, v.hairRGB[0], v.hairRGB[1], v.hairRGB[2], v.headScale);
+        backend.write(s.kind, lod, m4, clip, s.phase[i], v, a, s.idBase + (a.id ?? 0));
       }
     }
-    for (let lod = 0; lod < 2; lod++) {
-      const { mesh, anim, acc, look, hair } = meshes[lod];
-      mesh.count = n[lod];
-      mesh.visible = n[lod] > 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      anim.needsUpdate = acc.needsUpdate = look.needsUpdate = hair.needsUpdate = true;
-    }
-    stats.lod0 = n[0]; stats.lod1 = n[1];
+    const [n0, n1] = backend.end(now);
+    stats.lod0 = n0; stats.lod1 = n1;
     for (const fn of updaters) fn(camera, alpha, dt, frustum);
   }
 
@@ -269,7 +304,7 @@ function createPeople() {
     addSource({ kind: 'rider', treadmill: true, idBase: 500, list: riders });
   }
 
-  return { group, addSource, addUpdater, update, ready, stats, lod: PEOPLE_LOD };
+  return { group, addSource, addUpdater, update, ready, stats, lod: backend.lod, drawsBikes: backend.drawsBikes, model: backend.name };
 }
 
 let shared = null;
