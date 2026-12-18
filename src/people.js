@@ -269,7 +269,7 @@ function createPeople() {
     addSource({ kind: 'rider', treadmill: true, idBase: 500, list: riders });
   }
 
-  return { group, addSource, addUpdater, update, ready, stats, lod: PEOPLE_LOD };
+  return { group, addSource, addUpdater, update, ready, stats, lod: PEOPLE_LOD, sources }; // sources: alleen lezen (src/rainwear.js)
 }
 
 let shared = null;

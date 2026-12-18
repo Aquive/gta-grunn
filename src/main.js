@@ -77,7 +77,7 @@ import { buildMarket } from './market.js';
 import { marketStandsAt } from './lib/marketSchedule.js';
 import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
-import { createGrid, resolveCollisions, lastImpact, takeBroken } from './lib/collision.js';
+import { createGrid, resolveCollisions, lastImpact, takeBroken, pointBlocked } from './lib/collision.js';
 import { dispatchBreak } from './lib/breakable.js';
 import { shakeFor, shakeDecay } from './lib/softHit.js';
 import { takeKnocks } from './lib/knockdown.js';
@@ -87,6 +87,8 @@ import { flowWeightsFor } from './lib/ndwIntensity.js';
 import { createTrafficMeshes } from './traffic.js';
 import { taxiOptions } from './lib/taxi.js';
 import { createWeather } from './weather.js';
+import { createRainExtras } from './rainExtras.js';
+import { parseWeer, weatherForDate } from './lib/rain.js';
 import { createWaterReflection } from './waterReflection.js';
 import { waterMode } from './lib/waterReflection.js';
 import { parseDateParam, formatDate, addDays } from './lib/sun.js';
@@ -500,7 +502,9 @@ async function main() {
   const gameDate = resumeDate(q, resume); // ?date= of de vorige sessie, anders vandaag
   const daySearch = new URLSearchParams(location.search); if (gameDate) daySearch.set('date', gameDate);
   const searchWithDate = `?${daySearch}`;
-  const weather = createWeather(scene, world.userData.roadMaterials, { rain: q.get('weather') === 'rain' || (q.get('weather') === 'auto' && rainOnDate(parseDateParam(searchWithDate))) }); scene.add(weather.points); // weather=auto: regenkans per maand (lib/season.js)
+  // Regen & natte stad (leuven.site, MIT; src/rainExtras.js): ?weer=regen|buien|droog, zonder = per speldatum; ?regen=0 = oud weer (A/B)
+  const regenNieuw = q.get('regen') !== '0', weerKeuze = parseWeer(location.search, parseDateParam(searchWithDate), rainOnDate);
+  const weather = createWeather(scene, world.userData.roadMaterials, regenNieuw ? { mode: weerKeuze.mode } : { nieuw: false, rain: q.get('weather') === 'rain' || (q.get('weather') === 'auto' && rainOnDate(parseDateParam(searchWithDate))) }); scene.add(weather.points); // weather=auto: regenkans per maand (lib/season.js)
   lt('weather');
   const spawn = q.has('x') && q.has('z') && Number.isFinite(Number(q.get('x'))) && Number.isFinite(Number(q.get('z')))
     ? { x: Number(q.get('x')), z: Number(q.get('z')), heading: Number(q.get('h')) || 0 }
@@ -534,7 +538,7 @@ async function main() {
   }
   const shopHours = createShopHours(city); // openingstijden → etalageverlichting (shopHours.js), eens per speltijd-minuut
   lt('vehicles+sky+day');
-  if (q.get('debug') === '1') window.__game = { brugOpen, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, get camera() { return camera; } };
+  if (q.get('debug') === '1') window.__game = { brugOpen, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, weather, get rainExtras() { return rainExtras; }, get camera() { return camera; } };
   if (resume && !q.has('time')) day.hours = resume.hours;
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
   if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
@@ -548,6 +552,8 @@ async function main() {
   for (const [m, on] of [...landmarkEmissives(), ...pandenEmissives()]) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
   day.registerHeadlights(police); // politie: koplampen/achterlichten gloeien 's nachts
   day.registerHeadlights(trafficMeshes); // koplampen + lichtvlek van het verkeer 's avonds
+  const rainExtras = regenNieuw ? createRainExtras({ scene, weather, traffic, car, onFoot, people: getPeople(), abriPlacements: props.abriViews?.placements, market, wallClear: (x, z) => !pointBlocked(grid, x, z, 0) }) : null;
+  if (rainExtras) { day.registerHeadlights(rainExtras); if (!weerKeuze.forced) day.onDayChange((date) => weather.setMode(weatherForDate(date, rainOnDate))); } // koplampen op nat wegdek; weer volgt de speldatum
   lt('emissives');
   // spiegelreflectie in het grachtwater (src/waterReflection.js; ?water=0 oud, ?water=sky alleen lucht, ?waterres=0.35)
   const waterInfo = world.userData.water, wMode = waterMode(location.search);
@@ -556,7 +562,7 @@ async function main() {
     scale: Math.min(1, Math.max(0.15, +(q.get('waterres') ?? 0.5) || 0.5)), far: +(q.get('waterfar') ?? 450) || 450,
   }) : null;
   if (waterRefl) {
-    waterRefl.exclude(getPeople().group, gulls.group, weather.points, tufts?.mesh);
+    waterRefl.exclude(getPeople().group, gulls.group, weather.points, tufts?.mesh, ...(rainExtras?.meshes ?? []));
     window.__water = waterRefl.stats;
     waterRefl.precompile(warmCam);
   }
@@ -827,7 +833,7 @@ async function main() {
     acc += dt;
     last = now;
     if (input.consumeDayCycle()) day.toggle();
-    if (input.consumeWeather()) weather.toggle();
+    if (input.consumeWeather()) { const m = weather.toggle(); if (typeof m === 'string') ui.flash(t(`weer.${m}`), 1200); }
     if (input.consumeChangelog() && !bigmap.isOpen && !menu.isOpen && !freecam.active) changelog.toggle();
     // Esc sluit alleen het bovenste overlay (changelog sluit zichzelf in changelog.js)
     if (input.consumeHelp() && !clOpen()) helpOverlay.toggle();
@@ -1014,7 +1020,7 @@ async function main() {
         chase.snap(); walkChase.snap();
         ui.flash(t('bridgeOpening'), 1800);
       }
-    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera));
+    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)

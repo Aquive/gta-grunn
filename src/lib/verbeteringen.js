@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'regen', title: 'Regen en natte stad', date: '2026-12-18',
+    text: 'Buien en regendagen volgens de speldatum (J wisselt droog, buien, regen): glimmende straten met koplampstrepen en plassen, druppels op de ruiten, opspattend water achter auto’s, druppels van luifels en paraplu’s.',
+    walk: [70, 70, 0.65],
+  },
+  {
     id: 'winkelbinnen', title: 'Winkelinterieurs per soort zaak', date: '2026-12-18',
     text: 'Achter de etalages een interieur dat past bij de zaak (kleding, supermarkt, boeken, horeca, bank of leeg), ook in de nagebouwde panden.',
     walk: [20, 150, 0],

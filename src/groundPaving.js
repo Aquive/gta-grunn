@@ -16,6 +16,8 @@ import { cobbleTexture, pavingTextures } from './materials.js';
 import { KORREL, WINKEL, VISGRAAT_METERS, VISGRAAT, BAKSTEEN, TEGEL, KEPER_METERS, KEPER } from './lib/paving.js';
 import { PAVE_RELIEF, KOPPEN, WAAIER, wetFromColor } from './lib/pavingRelief.js';
 import { RAIN } from './lib/weather.js';
+import { WET_PAVING_GLSL } from './lib/wetPaving.js'; // leuven.site (MIT): koplampen op nat wegdek, plasrimpels
+import { RAIN_UNIFORMS } from './rainUniforms.js';
 
 /**
  * Textuur-id per bestratingstype (aPave). 'asfalt' = korreltextuur + rijsporen, reparatievlakken en haarscheuren.
@@ -218,12 +220,12 @@ export function reliefPavingMaterial() {
     uPaveWet: { get value() { return wetFromColor(mat.color.g, RAIN.wetMul[1]); } },
   };
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, RAIN_UNIFORMS);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aPave;\nvarying float vPave;\nvarying vec2 vPaveUv;\nvarying vec3 vPaveP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPave = aPave; vPaveUv = uv; vPaveP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${RELIEF_GLSL}`)
+      .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${RELIEF_GLSL}\n${WET_PAVING_GLSL}`)
       .replace('#include <map_fragment>', `
   int pk = int( vPave + 0.01 );
   bool pQuiet = fract( vPave + 0.01 ) > 0.1;
@@ -285,9 +287,12 @@ export function reliefPavingMaterial() {
   // nat: water blijft in de voegen en in lage plekken staan (plassen); daar spiegelt het, de rest krijgt een film
   float pWetJ = uPaveWet * ( 1.0 - smoothstep( 0.2, 0.55, pH ) );
   float pPuddle = uPaveWet > 0.0 ? uPaveWet * smoothstep( 0.02, 0.07, -paveBlob( pW * 1.9 + 7.0 ) - 0.15 * ( pH - 0.5 ) ) : 0.0;
+  if ( uPaveWet > 0.0 ) pPuddle = max( pPuddle, rainPool( pW, uPaveWet ) ); // leuven.site-plassen: hier spat ook het water op
   float pWet = clamp( max( max( pWetJ, pPuddle ), 0.45 * uPaveWet ), 0.0, 1.0 );
   diffuseColor.rgb *= 1.0 - 0.3 * pWetJ - 0.2 * pPuddle;
-  paveN = normalize( mix( paveN, vec3( 0.0, 1.0, 0.0 ), pPuddle ) );`)
+  // regen (leuven.site): rimpels van druppels en voetstappen in de plassen
+  vec2 pRip = pPuddle > 0.01 ? puddleRipples( vPaveP, pDist ) : vec2( 0.0 );
+  paveN = normalize( mix( paveN, vec3( 0.0, 1.0, 0.0 ), pPuddle ) + vec3( pRip.x, 0.0, pRip.y ) * 0.35 * pPuddle );`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   normal = normalize( ( viewMatrix * vec4( paveN, 0.0 ) ).xyz );`)
       .replace('#include <opaque_fragment>', `
@@ -310,10 +315,13 @@ export function reliefPavingMaterial() {
       float spec = ( n + 8.0 ) / ( 8.0 * PI ) * pow( clamp( dot( normal, Hh ), 0.0, 1.0 ), n );
       outgoingLight += Ed * min( spec, 60.0 ) * F * ( 0.08 + 0.92 * pWet );
     #endif
+    // regen (leuven.site): lichte kringen in de plassen en de strepen van koplampen/achterlichten op nat wegdek
+    outgoingLight += vec3( 0.15, 0.19, 0.22 ) * pPuddle * length( pRip ) * min( 1.0, 4.0 * dot( skyL, vec3( 0.3, 0.5, 0.2 ) ) );
+    if ( uWetLampCount > 0 ) outgoingLight += wetHeadlights( vPaveP, vec3( 0.0, 1.0, 0.0 ), paveN, 0.35 + 0.65 * pWet, pH );
   }
   #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'grond-bestrating-relief-v2';
+  mat.customProgramCacheKey = () => 'grond-bestrating-relief-v3';
   mat.name = 'bgt-bestrating';
   return mat;
 }
