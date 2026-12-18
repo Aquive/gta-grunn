@@ -80,9 +80,9 @@ const box = (w, h, d, x, y, z, color, o, ry = 0) => part(new THREE.BoxGeometry(w
 const cyl = (rt, rb, h, x, y, z, color, o, seg = 8) => part(new THREE.CylinderGeometry(rt, rb, h, seg).translate(x, y + h / 2, z), color, o);
 const ball = (r, x, y, z, color, o, w = 8, hs = 6) => part(new THREE.SphereGeometry(r, w, hs).translate(x, y, z), color, o);
 /** Tekstbord (vlak, voorkant naar +z) met de atlasrechthoek; achterkant donker. */
-function sign(w, h, x, y, z, uv, ry = 0, back = '#3a3226') {
+function sign(w, h, x, y, z, uv, ry = 0, back = true) {
   const f = part(new THREE.PlaneGeometry(w, h).rotateY(ry).translate(x, y, z), '#ffffff', { uv });
-  const b = part(new THREE.PlaneGeometry(w, h).rotateY(ry + Math.PI).translate(x, y, z), back);
+  const b = back ? part(new THREE.PlaneGeometry(w, h).rotateY(ry + Math.PI).translate(x, y, z), '#ffffff', { uv }) : null; // achterkant: zelfde bord
   return [f, b];
 }
 /** Staaf tussen twee punten (balk met vierkante doorsnede). */
@@ -130,7 +130,8 @@ function kraamGeo(s, atlas) {
   for (const [x, z] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]]) p.push(cyl(0.05, 0.05, 2.5, x, 0, z, WOOD_D));
   p.push(box(hw * 2, 1.0, 0.5, 0, 0.5, hd - 0.3, s.color)); // toonbank
   p.push(box(hw * 2 + 0.1, 0.06, 0.7, 0, 1.03, hd - 0.25, WOOD_L));
-  p.push(box(hw * 2, 2.2, 0.06, 0, 1.1, -hd, WOOD)); // achterwand
+  p.push(box(hw * 2, 2.2, 0.06, 0, 1.1, -hd, s.color)); // achterwand in de kraamkleur, met witte bies
+  p.push(box(hw * 2 + 0.02, 0.12, 0.07, 0, 1.9, -hd, '#f4efe4'));
   for (const sx of [-1, 1]) p.push(box(0.06, 1.0, hd * 2, sx * hw, 0.5, 0, WOOD));
   // luifel: gestreept (kleur/wit), schuin naar voren
   const n = 8;
@@ -163,8 +164,9 @@ function truckGeo(s, atlas) {
   p.push(box(hw * 2, 0.25, hd * 2 - 0.1, 0, 0.55, 0, '#3a3a3a'));
   for (let i = 0; i < 6; i++) p.push(ball(0.05, 0.65 - (L - 1.2) / 2 + i * (L - 1.2) / 5, 2.4, hd + 0.75, WARM, { glow: 1 }, 6, 4));
   const uv = atlas.label(`truck:${s.name}`, s.name, { bg: s.color, fg: textOn(s.color) });
-  p.push(sign(L - 0.6, 0.5, 0.65, 3.05, 0.1, uv));
+  p.push(sign(L - 0.6, 0.5, 0.65, 3.05, 0.1, uv, 0, false), sign(L - 0.6, 0.5, 0.65, 3.05, 0.02, uv, Math.PI, false));
   p.push(box(L - 0.6, 0.5, 0.04, 0.65, 3.05, 0.06, s.color));
+  p.push(sign(L - 1.4, 0.7, 0.65, 1.75, -hd - 0.01, uv, Math.PI, false)); // naam ook op de dichte zijkant
   return merge(p);
 }
 
@@ -289,8 +291,8 @@ function archGeo(w, atlas) {
   for (const sx of [-1, 1]) { p.push(box(0.3, 4.2, 0.3, sx * w / 2, 2.1, 0, WOOD)); p.push(box(0.5, 0.3, 0.5, sx * w / 2, 0.15, 0, WOOD_D)); }
   p.push(box(w + 0.6, 0.9, 0.12, 0, 4.0, 0, '#1f3a5f'));
   const uv = atlas.label('boog', FESTIVAL_NAME, { w: 720, h: 96, bg: '#1f3a5f', fg: '#f2c94c', font: 'bold 60px Georgia, serif' });
-  p.push(sign(w + 0.4, 0.78, 0, 4.0, 0.07, uv));
-  p.push(sign(w + 0.4, 0.78, 0, 4.0, -0.07, uv, Math.PI));
+  p.push(sign(w + 0.4, 0.78, 0, 4.0, 0.07, uv, 0, false));
+  p.push(sign(w + 0.4, 0.78, 0, 4.0, -0.07, uv, Math.PI, false));
   for (let i = 0; i <= 8; i++) p.push(ball(0.06, -w / 2 - 0.2 + i * (w + 0.4) / 8, 4.5, 0, WARM, { glow: 1 }, 6, 4));
   return merge(p);
 }
@@ -312,7 +314,7 @@ function bridgeGeo(br, yA, yB, water, halos = []) {
       if (t > 1 && t < L - 1) p.push(rod([bot[0], water - 0.6, bot[2]], bot, 0.18, '#4a3a2a'));
     }
     for (let t = 0; t < L; t += 1) p.push(rod(at(t, s, yAt(t) + 1.0), at(Math.min(L, t + 1), s, yAt(Math.min(L, t + 1)) + 1.0), 0.07, WOOD_L));
-    for (let t = 0.5; t < L; t += 1.2) { const q = at(t, s, yAt(t) + 1.08); p.push(ball(0.06, ...q, WARM, { glow: 1 }, 6, 4)); halos.push([...q, 0.35, '#ffd08a']); }
+    for (let t = 0.5; t < L; t += 1.2) { const q = at(t, s, yAt(t) + 1.08); p.push(ball(0.06, ...q, WARM, { glow: 1 }, 6, 4)); halos.push([...q, 0.25, '#ffd08a']); }
   }
   return merge(p);
 }
@@ -326,14 +328,14 @@ function stringGeo(l, ya, yb, halos = []) {
   const LAMPION = ['#e8452f', '#f2a32c', '#e8c33a', '#e86a9a', '#4a9ad8', '#f05a3a'];
   const FLAGS = ['#e8452f', '#f2c94c', '#3a7ad8', '#3aa860', '#f4f0e6', '#e86a9a'];
   const ux = (bx - ax) / L, uz = (bz - az) / L;
-  if (l.kind === 'lampjes') for (let t = 0.04; t < 1; t += 0.9 / L) { const [x, y, z] = pt(t); p.push(ball(0.06, x, y - 0.08, z, WARM, { glow: 1 }, 6, 4)); halos.push([x, y - 0.08, z, 0.4, '#ffd08a']); }
+  if (l.kind === 'lampjes') for (let t = 0.04; t < 1; t += 0.9 / L) { const [x, y, z] = pt(t); p.push(ball(0.06, x, y - 0.08, z, WARM, { glow: 1 }, 6, 4)); halos.push([x, y - 0.08, z, 0.26, '#ffd08a']); }
   else if (l.kind === 'lampions') {
     let k = 0;
     for (let t = 0.08; t < 0.95; t += 1.6 / L, k++) {
       const [x, y, z] = pt(t), c = LAMPION[(k + Math.floor(ax)) % LAMPION.length];
       const g = new THREE.SphereGeometry(0.2, 8, 6).scale(1, 0.85, 1).translate(x, y - 0.32, z);
       p.push(part(g, c, { glow: 0.9 }), cyl(0.008, 0.008, 0.12, x, y - 0.14, z, '#222222', undefined, 4));
-      halos.push([x, y - 0.32, z, 0.7, c]);
+      halos.push([x, y - 0.32, z, 0.55, c]);
     }
   } else {
     let k = 0;
@@ -417,7 +419,7 @@ export function buildParkObjects(city, { plan = null, lanterns = [], terrace = [
 
   const glowSpots = []; // [x, y, z, r, kleur]
   const halos = []; // [x, y, z, grootte, kleur]: gloed om lampjes ('s avonds, naar de camera gedraaid)
-  for (const l of lanterns) { glowSpots.push([l.x, surfaceY(l.x, l.z), l.z, 4.5, '#ffcf8a']); halos.push([l.x, surfaceY(l.x, l.z) + 4.15, l.z, 0.9, '#ffd9a0']); }
+  for (const l of lanterns) { glowSpots.push([l.x, surfaceY(l.x, l.z), l.z, 4.5, '#ffcf8a']); halos.push([l.x, surfaceY(l.x, l.z) + 4.15, l.z, 0.7, '#ffd9a0']); }
   const stats = { lantaarns: lanterns.length, terras: terrace.length, kramen: 0, tenten: 0, tafels: 0, snoeren: 0, bakken: 0 };
 
   if (plan) {
@@ -428,7 +430,7 @@ export function buildParkObjects(city, { plan = null, lanterns = [], terrace = [
       if (s.kind === 'truck') add(geo, s.x, s.z, s.rot, { y: lowY(s.x, s.z, hw), solid: ring }); // auto: blijft staan
       else add(geo, s.x, s.z, s.rot, { y: lowY(s.x, s.z, hw), poly: ring });
       glowSpots.push([s.x + Math.sin(s.rot) * (hd + 1.4), surfaceY(s.x, s.z), s.z + Math.cos(s.rot) * (hd + 1.4), 3.6, '#ffc070']);
-      for (const lx of [-hw * 0.6, 0, hw * 0.6]) halos.push([s.x + Math.cos(s.rot) * lx + Math.sin(s.rot) * (hd + 0.3), lowY(s.x, s.z, hw) + 2.35, s.z - Math.sin(s.rot) * lx + Math.cos(s.rot) * (hd + 0.3), 0.45, '#ffcf8a']);
+      for (const lx of [-hw * 0.6, 0, hw * 0.6]) halos.push([s.x + Math.cos(s.rot) * lx + Math.sin(s.rot) * (hd + 0.3), lowY(s.x, s.z, hw) + 2.35, s.z - Math.sin(s.rot) * lx + Math.cos(s.rot) * (hd + 0.3), 0.35, '#ffcf8a']);
     }
     stats.kramen = plan.stalls.length;
     for (const b of plan.big) {
