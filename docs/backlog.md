@@ -9,6 +9,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [G] **Iconen met voorrang** (Leuven-proces, Opus, na het lopende blok): Martinitoren + Martinikerk (loopt), Der Aa-kerk, Forum.
+- [G] Na de iconen (Sonnet, 1 agent): **Verken-menu** (tegels met spelbeeld per plek/activiteit, zoeken NL/EN, teleport; naar leuven.site `web/src/game/discover.ts`, MIT) en **ansichtkaarten** (fotowandelingen langs uitzichtpunten, kaart maken + stempelboek in localStorage; naar `web/src/game/postcards.ts`). Wandelingen langs gebakken panden (Grote Markt → Vismarkt → A-kerk, Diepenring).
 - [G] Vismarkt doorlopend met het Leuven-proces, **1 agent tegelijk**, blokken op volgorde (vm-54-56 geland): vm-42-50, vm-34-40, vm-26-32, vm-12-24, vm-1-17, vm-21-31, vm-33-41. Daarna **de hele binnenstad**: 138 straten met foto's, 275 plakken van ~6 panden (winkelstraten eerst: Herestraat, Oude Ebbingestraat, Folkingestraat, Zwanestraat, Oosterstraat, Poelestraat, Peperstraat, Brugstraat, Guldenstraat, …). Panden zonder foto (~2100 van 3305) houden de straatref/generator.
 - [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
 
