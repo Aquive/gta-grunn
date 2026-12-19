@@ -26,6 +26,10 @@ export const GEVEL3D_FAR = 120;
  * De Drie Gezusters-complex (Grote Markt 36–39, incl. Hoppe op 38) wordt door `gezusters` nagebouwd.
  */
 export const HERO_PANDEN = new Set([
+  '0014100010905473', // Sint Walburgstraat 6 (sint-walburgstraat-1)
+  '0014100010941674', // Sint Walburgstraat 8 (sint-walburgstraat-1)
+  '0014100010934611', // Sint Walburgstraat 1-3 (sint-walburgstraat-1)
+  '0014100010903958', // Sint Walburgstraat 2 (sint-walburgstraat-1)
   '0014100010934717', // Munnekeholm 12 (munnekeholm-1)
   '0014100010920612', // Munnekeholm 14 (munnekeholm-1)
   '0014100010958787', // Munnekeholm 16 (munnekeholm-1)
