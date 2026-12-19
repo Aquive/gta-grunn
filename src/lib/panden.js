@@ -301,7 +301,7 @@ export function shellPlanes(placements, glbs) {
       if (!Number.isFinite(hoogte)) continue;
       const vlak = (h, k) => ({ anker: d.anker, normaal: normalFromBearing(d.richting), hoogte: h, helling: k });
       const vlakken = [vlak(hoogte, Number.isFinite(d.schil?.helling) ? d.schil.helling : vast ? SCHIL_HELLING : prof.helling)];
-      if (!vast && prof.helling !== SCHIL_HELLING) vlakken.push(vlak(prof.achter - SCHIL_HELLING * prof.diepte, SCHIL_HELLING));
+      if (!vast && Math.abs(prof.helling - SCHIL_HELLING) > 1e-3) vlakken.push(vlak(prof.achter - SCHIL_HELLING * prof.diepte, SCHIL_HELLING));
       const id = String(d.bag);
       if (!out.has(id)) out.set(id, []);
       out.get(id).push(...vlakken);
