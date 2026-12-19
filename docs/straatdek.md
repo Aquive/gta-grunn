@@ -141,8 +141,12 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Ontbreekt**: de hekjes en voortuintjes zelf (geen prop), de witte parkeerstrepen, de betonnen banken midden op het plein, de kelderlichtschachten.
 
 
-### Turfsingel (plak 1, `docs/panden/turfsingel-1.md`)
+### Stationsstraat (plak 1, `docs/panden/stationsstraat-1.md`)
 
+- **Rijbaan**: asfalt (BGT en foto), onderbroken witte middenlijn, aan weerszijden fietssuggestiestroken met fietssymbool; bij de Coehoornsingel een zebrapad. **G** — Mapillary [486650305890554](https://www.mapillary.com/app/?pKey=486650305890554&focus=photo), [184395296888548](https://www.mapillary.com/app/?pKey=184395296888548&focus=photo) en [1356008788113402](https://www.mapillary.com/app/?pKey=1356008788113402&focus=photo) (2018-09-04, kijken N) en 1954925065121827 (2025-12-29).
+- **Stoep**: verhoogd, oker-oranje gebakken klinkers in strekverband met één rij blauwgrijze stenen, lage grijze granieten band met goot en putroosters. Profiel `Stationsstraat: { stoep: 'klinkerOker' }` (was: BGT-vermenging van grijs en rood-bruin, lappendeken). **G** (zelfde foto's).
+- **S/open**: de blauwgrijze rij, het fietssymbool, het zebrapad en de dubbele goot zijn niet apart gemodelleerd (generieke band en goot); de middenstreep komt uit de generator.
+### Turfsingel (plak 1, `docs/panden/turfsingel-1.md`)
 - **Rijbaan**: asfalt met doorgetrokken en onderbroken witte strepen en een rood asfalt fietspad langs de zuidstoep (BGT), Mapillary 265447631932401, 566575820986704 (2020). **Gezien**.
 - **Stoep**: grijsbruine rechthoekige betonstraatstenen in halfsteensverband met een lage grijze natuursteenband (profiel `stoep: 'betonsteen'`, was vierkante `tegel`). Op de hoek met de Oude Ebbingestraat ligt een warme klinkerstrook (niet apart gemodelleerd, geschat).
 - **Ontbreekt**: witte zigzag-markering op de stoep, fietsenrekken en kelderlichtschachten.
