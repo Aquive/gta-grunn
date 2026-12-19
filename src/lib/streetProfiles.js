@@ -78,7 +78,9 @@ export const STREET_PROFILES = Object.freeze({
   // Turfsingel 3056 m² tegels + 723 betonstraatstenen + 1033 open verharding tegenover 112 gebakken klinkers;
   // Noorderhaven 2326 m² tegels + 1206 sierbestrating. Westerhaven (gebakken klinkers) en Gedempte Zuiderdiep
   // (gebakken klinkers, 9313 m²) blijven baksteen.
-  Turfsingel: { stoep: 'tegel' },
+  // Turfsingel (plak 1, Mapillary 2020-04-26..06-17, 265447631932401 e.a.): stoep van grijsbruine rechthoekige betonstraatstenen
+  // in halfsteensverband (geen vierkante tegels) met een grijze natuursteenband; asfalt met rood fietspad (BGT) blijft.
+  Turfsingel: { stoep: 'betonsteen' },
   // Noorderhaven (plak 1, Mapillary 2020-03-19/20 en 2020-06-08): asfaltrijbaan met rood fietsvak, stoep van grijze betontegels
   // (grote rechthoekige tegels, granieten band), de parkeerstrook langs het water in grijze graniet-keien.
   Noorderhaven: { stoep: 'tegel', parkeren: 'kinderkopjesGrijs' },
