@@ -7,6 +7,7 @@
 //   stoep    — materiaal voor trottoir, voetgangersgebied, overige verharding en parkeervlakken;
 //   fietspad — materiaal voor vrijliggende fietspaden;
 //   (rijbaan 'rijklinker90' / 'keperGeel90' = keperverband 90° gedraaid: rug van de visgraat dwars op de rijrichting)
+//   parkeren — materiaal voor parkeervlakken (BGT 'parkeervlak') van die straat (Noorderhaven: keien langs het water);
 //   vlak     — true: geen trottoirbanden/goot (straat of plein ligt op één niveau, bv. voetgangersgebied);
 //   erf      — materiaal voor erf/binnenterrein (BGT 'erf') in dat plein of die straat (bv. Waagplein);
 //   stoepSier — materiaal voor stoepvlakken waarvan het eigen BGT-voorkomen 'sierbestrating' is (kadestrook van keien
@@ -68,7 +69,9 @@ export const STREET_PROFILES = Object.freeze({
   // Noorderhaven 2326 m² tegels + 1206 sierbestrating. Westerhaven (gebakken klinkers) en Gedempte Zuiderdiep
   // (gebakken klinkers, 9313 m²) blijven baksteen.
   Turfsingel: { stoep: 'tegel' },
-  Noorderhaven: { stoep: 'tegel' },
+  // Noorderhaven (plak 1, Mapillary 2020-03-19/20 en 2020-06-08): asfaltrijbaan met rood fietsvak, stoep van grijze betontegels
+  // (grote rechthoekige tegels, granieten band), de parkeerstrook langs het water in grijze graniet-keien.
+  Noorderhaven: { stoep: 'tegel', parkeren: 'kinderkopjesGrijs' },
   // Grote Markt: visgraat over het hele plein, ook de rijbaan aan de noordzijde.
   // (Foto's 1029188681155947 en 133734702124660, 2020-06-17, tonen asfalt met graniet-kantstrook langs de oost-/zuidzijde;
   // de rijbaan aan de noordzijde blijft visgraat omdat de OSM-weg daar ook visgraat is: één materiaal per weg.)

@@ -110,6 +110,8 @@ Ook: **Oude Boteringestraat 9 (art nouveau), 3, 1-1, 12, de oostgevel van BAG 90
 
 Ook: **Brugstraat 3, 5, 7 (Art Nouveau, rijksmonument), 9, 2, 6 (Doppio) en 8 (monument)** (`docs/panden/brugstraat-1.md`, `scripts/bake/brugstraat-1.mjs`; plak 1 van de Brugstraat; zeven gevelknopen; BAG 8 is 12,7 m breed met 2 m opgang; in 2020 hingen CAVALLARO op 3 en ZIENGS op 5, OSM wint; straatdek goudgele klinkers; 19k driehoeken, 272 kB).
 
+Ook: **Noorderhaven 3, 5, 6, 4 en Oude Kijk in 't Jatstraat 66** (`docs/panden/noorderhaven-1.md`, `scripts/bake/noorderhaven-1.mjs`; plak 1 van de Noorderhaven; vijf gevelknopen; nr. 2 zonder foto niet gebakken; BAG-nr. 4 is het bakstenen blok uit 1940 (links van nr. 6), OK 66 is de oostmuur van het gele hoekhuis; opschrift Vin Natuur (OSM, geschat); straatdek: parkeerstrook in graniet-keien (`parkeren`-profielsleutel); 8,3k driehoeken, 136 kB).
+
 ## Onderdelen
 
 | Wat | Waar |

@@ -132,6 +132,7 @@ export function materialFor(cls, { surf = '', ownSurf = null, profile = null, co
     return 'fietsklinker';
   }
   if (cls === PARKING) {
+    if (profile?.parkeren) return profile.parkeren;
     if (profile?.stoep && profile.vlak) return profile.stoep;
     return carriageFromSurf(surf, centre);
   }
@@ -419,7 +420,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     if (along) alongRoad.add(it);
     it.mat = materialFor(it.cls, { surf: surf ?? '', ownSurf: it.surf ?? null, profile, ...ctx.get(it), alongAsphalt: along });
     const group = SIDE_CLASSES.has(it.cls) ? 'stoep' : CARRIAGE.has(it.cls) || it.cls === PARKING ? 'rijbaan' : null;
-    if (group && it.street && it.mat && !along) {
+    if (group && it.street && it.mat && !along && !(it.cls === PARKING && profile?.parkeren)) { // profiel `parkeren`: eigen materiaal, buiten de twee-materialenregel
       let l = perStreet.get(it.street);
       if (!l) perStreet.set(it.street, (l = []));
       l.push({ group, mat: it.mat, area: ringArea(it.rings[0]), it });
