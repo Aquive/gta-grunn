@@ -8,6 +8,36 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'vismarktmarkt', title: 'Warenmarkt op de Vismarkt', date: '2026-12-19',
+    text: 'Op dinsdag, vrijdag en zaterdag van 9 tot 17 uur staat de warenmarkt weer op de Vismarkt: lange rijen witte en gestreepte kramen rug aan rug met busjes ertussen, verkoopwagens voor vis en kaas, en kramen met groente en fruit, kaas, bloemen, brood en koek, noten en snoep, stoffen en huishoudwaren, elk met een eigen bord en prijsbordjes. Achter elke kraam staat een koopman, ervoor klanten en door de paden wandelt het publiek. Vroeg in de ochtend en na sluiting liggen er nog geen waren uit; buiten marktijd staan er alleen stapels kraamframes.',
+    walk: [-88, 232.5, -2.1],
+  },
+  {
+    id: 'laag1', title: 'Proef: mooiere gewone panden in de Oude Boteringestraat en langs de Paterswoldseweg', date: '2026-12-19',
+    text: 'Een eerste snelle verbeterlaag voor panden die nog niet zijn nagebouwd: kroonlijsten, kozijnen met diepte, dorpels en een stenen plint, smallere raamassen zoals bij echte herenhuizen, vaker wit of grijs geschilderde gevels en jaren-30-rijtjes in één kleur per blok. Alleen te zien met de parameter laag1=test (de twee proefstraten) of laag1=1 (hele stad).',
+    walk: [-127, 14, -0.55],
+  },
+  {
+    id: 'ansichtkaart', title: 'Ansichtkaart maken met kader', date: '2026-12-19',
+    text: 'Met de toets I of de knop Ansichtkaart rechtsboven staat de wereld stil en ligt er een kader over het beeld met precies de kaart: rand, Groeten uit Groningen met de plaatsnaam, postzegel en stempel. Sleep om te kijken, scroll of knijp om te zoomen, WASD of pijltjes verschuiven fijn. Enter maakt de kaart op volle resolutie, daarna bewaar je hem in de galerij van Verken of download je de PNG; Esc stopt.',
+    walk: [-8, 60, 0],
+  },
+  {
+    id: 'hoofdstation', title: 'Hoofdstation nagebouwd', date: '2026-12-19',
+    text: 'Het Hoofdstation uit 1896 staat er nu zoals het echt is: rode baksteen met witte speklagen, het middenpaviljoen met het grote roosvenster, de klokgevel met windvaan en de luifel met Groningen erop, de arcades met balustrade, de hoektorens en eindpaviljoens onder leien mansardedaken met dakkapellen, en het koepeltje aan de westkant.',
+    walk: [-162, 890, 3.14], view: { pos: [-162, 1.7, 880], look: [-162, 9, 930], fov: 55 },
+  },
+  {
+    id: 'groninger-museum', title: 'Groninger Museum nagebouwd', date: '2026-12-19',
+    text: 'Het Groninger Museum is opnieuw opgebouwd naar foto\'s: de zilveren trommel van Starck met de rij witte vazen en het kleurige windvaanbeeld, de getaluden bakstenen onderbouw met trappen, de goudgele toren met blauwe pinakels, mintgroene en lila paviljoens met ramen en het kleurige mozaïekpaviljoen onder de scheve platen van Coop Himmelb(l)au.',
+    walk: [-100, 905, 0.63], view: { pos: [-110, 1.7, 900], look: [-20, 9, 795], fov: 55 },
+  },
+  {
+    id: 'heemskerckflat', title: 'Van Heemskerckflat staat er weer', date: '2026-12-19',
+    text: 'De woonflat uit 1966 op de hoek van het Hoendiep en de Van Heemskerckstraat (nummer 1) ontbrak; hij staat er nu met zijn volle 30 meter, net als een handvol andere panden die in de verbouwing waren, zoals het Canterhuis.',
+    walk: [-982, 600, 4.71],
+  },
+  {
     id: 'levend', title: 'Levende stad: bellen, praten en terugzwaaien', date: '2026-12-18',
     text: 'Voetgangers blijven nu staan om te bellen of een praatje te maken, vooral in de Herestraat en op de Grote Markt, rond lunchtijd en op marktdagen; in het donker en bij regen is het rustiger. Blijf je als wandelaar even staan, dan groet een voorbijganger je met Moi! terug. Met de parameter levend=0 staat het uit.',
     walk: [-8, 60, 0],

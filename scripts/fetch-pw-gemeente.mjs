@@ -1,13 +1,18 @@
 // Gemeente Groningen WFS (CC BY 4.0) voor de Paterswoldseweg-corridor → .cache/pw/{bomen,objecten}.json.
 // Zelfde lagen als het ophalen van de gemeentebomen en -straatobjecten voor de stad, maar alleen de bbox van
 // lib/paterswolde.js en in een eigen cache (de gedeelde caches blijven ongemoeid); build-city voegt beide samen
-// (dubbelen op lon/lat één keer). Gebruik: node scripts/fetch-pw-gemeente.mjs
+// (dubbelen op lon/lat één keer). Gebruik: node scripts/fetch-pw-gemeente.mjs [--hw]
+//   --hw = de Hereweg-corridor (lib/hereweg.js) → .cache/hw/{bomen,objecten}.json.
 import { mkdir, writeFile, rename } from 'node:fs/promises';
-import { PW_PLAY_BBOX, PW_CACHE } from '../src/lib/paterswolde.js';
+import { PW_PLAY_BBOX, PW_CACHE as PW_CACHE0 } from '../src/lib/paterswolde.js';
+import { HW_PLAY_BBOX, HW_CACHE } from '../src/lib/hereweg.js';
+
+const HW = process.argv.includes('--hw');
+const PW_CACHE = HW ? HW_CACHE : PW_CACHE0;
 
 const UA = 'GTA-Grunn/0.1 (hobbyproject)';
 const PAD = 0.001;
-const B = PW_PLAY_BBOX;
+const B = HW ? HW_PLAY_BBOX : PW_PLAY_BBOX;
 const bbox = [B.minLon - PAD, B.minLat - PAD, B.maxLon + PAD, B.maxLat + PAD];
 const ROOT = PW_CACHE.root;
 const url = (wfs, layer) => `${wfs}?${new URLSearchParams({ service: 'WFS', version: '1.0.0', request: 'GetFeature', typeName: layer, outputFormat: 'application/json', srsName: 'EPSG:4326', bbox: `${bbox.join(',')},EPSG:4326` })}`;
@@ -47,6 +52,16 @@ async function main() {
   }
   await writeFile(`${PW_CACHE.objecten}.tmp`, JSON.stringify({ source: 'Straatobjecten gemeente Groningen (CC BY 4.0)', fetched: new Date().toISOString(), bbox, layers }));
   await rename(`${PW_CACHE.objecten}.tmp`, PW_CACHE.objecten);
+  // parkeervakken (zelfde WFS-laag als fetch-parkeervakken.mjs) → <cache>/parkeervakken.json; afleiden met
+  // scripts/derive-parkeervakken.mjs (voegt alle ruwe caches samen, filtert op city.playArea)
+  const pv = await get(`https://maps.groningen.nl/geoserver/ows?${new URLSearchParams({
+    service: 'WFS', version: '2.0.0', request: 'GetFeature', typeNames: 'geo_info:Parkeervakken gemeente Groningen',
+    outputFormat: 'application/json', srsName: 'EPSG:4326', bbox: `${bbox[1]},${bbox[0]},${bbox[3]},${bbox[2]},urn:ogc:def:crs:EPSG::4326`,
+  })}`);
+  const pvFile = `${ROOT}/parkeervakken.json`;
+  await writeFile(`${pvFile}.tmp`, JSON.stringify({ source: 'Parkeervakken gemeente Groningen (CC BY 4.0)', fetched: new Date().toISOString(), bbox, features: pv.features ?? [] }));
+  await rename(`${pvFile}.tmp`, pvFile);
+  console.log('parkeervakken', (pv.features ?? []).length);
 }
 
 main().catch((e) => { console.error('fetch-pw-gemeente mislukt:', e.message); process.exit(1); });

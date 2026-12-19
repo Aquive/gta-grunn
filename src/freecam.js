@@ -2,7 +2,7 @@ const HUD_ID = 'hud';
 
 export function createFreeCam(camera, dom, game) {
   let active = false, yaw = 0, pitch = 0;
-  let flight = null, baseFov = null; // flyTo (Verken-menu): {from, to, qa, qb, fa, fb, t, dur, arc}
+  let flight = null, baseFov = null, fovSet = null; // flyTo (Verken-menu): {from, to, qa, qb, fa, fb, t, dur, arc}
   const keys = new Set();
   addEventListener('keydown', (e) => keys.add(e.code));
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -33,6 +33,10 @@ export function createFreeCam(camera, dom, game) {
       if (document.pointerLockElement === dom) document.exitPointerLock();
       hud().style.display = '';
     },
+    /** Kader-/ansichtkaartmodus (src/ansicht.js): kijkrichting bijsturen (radialen) en fov vastzetten. */
+    rotate(dyaw, dpitch) { yaw += dyaw; pitch = Math.max(-1.5, Math.min(1.5, pitch + dpitch)); },
+    setFov(v) { fovSet = v; if (active && !flight) { camera.fov = v; camera.updateProjectionMatrix(); } },
+    get fov() { return fovSet ?? camera.fov; },
     toggle() { active ? api.stop() : api.start(); },
     get flying() { return !!flight; },
     /**
@@ -70,11 +74,13 @@ export function createFreeCam(camera, dom, game) {
         }
         return;
       }
+      if (fovSet != null && camera.fov !== fovSet) { camera.fov = fovSet; camera.updateProjectionMatrix(); }
       camera.rotation.order = 'YXZ';
       camera.rotation.set(pitch, yaw, 0);
       const v = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 80 : 20) * dt;
-      const f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
-      const r = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
+      const fine = (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0), fineR = (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0); // pijltjes: fijn (5x trager)
+      const f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0) + fine * 0.2;
+      const r = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + fineR * 0.2;
       const u = (keys.has('KeyE') ? 1 : 0) - (keys.has('KeyQ') ? 1 : 0);
       const sy = Math.sin(yaw), cy = Math.cos(yaw);
       camera.position.x += (-sy * f + cy * r) * v;

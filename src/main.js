@@ -43,6 +43,8 @@ import { nightOf } from './lib/crowd.js';
 import { terraceDiners } from './lib/terraceMix.js';
 import { getLitMaterials, preparePavingTextures } from './materials.js';
 import { createChaseCamera, createDragOrbit } from './camera.js';
+import { createCamClip, cityPrismSource, ringBase, camClipEnabled } from './lib/camClip.js';
+import { cityEpoch } from './lib/cityVersion.js';
 import { createChangelog } from './changelog.js';
 import { createBigMap } from './bigmap.js';
 import { createFreeCam } from './freecam.js';
@@ -50,6 +52,7 @@ import { createHelpOverlay } from './helpOverlay.js';
 import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
 import { createVerken } from './verken.js';
+import { createAnsicht } from './ansicht.js';
 import { createNavigatie, navigatieEnabled } from './navigatie.js'; // navigatie & delen (leuven.site, MIT): gouden lijn, wandelroutes
 import { createBewaren } from './bewaren.js'; // deel-link, terugkeerpunt, kijkinstellingen, tips, voortgang
 import { loadLandmarkInfo } from './lib/landmarkInfo.js';
@@ -82,6 +85,7 @@ import { stopBoard } from './lib/stopBoard.js';
 import { createSiteIndex } from './lib/abriGround.js';
 import { createHaltePalen } from './haltepaal.js';
 import { buildMarket } from './market.js';
+import { createDronken } from './dronken.js'; // twee dronken studenten bij de bomen tegenover Vindicat ('s nachts); ?dronken=1|0
 import { createKerstmarkt } from './kerstmarkt.js'; // Winterstad op de Grote Markt (leuven.site kerstmarkt, MIT); ?kerstmarkt=1|0
 import { marketStandsAt } from './lib/marketSchedule.js';
 import { buildFurniture } from './furniture.js';
@@ -141,7 +145,7 @@ import { createStudents } from './students.js';
 import { rectCircles, terraceCircles } from './lib/obstacles.js';
 import { HORSE } from './lib/horse.js';
 import { createRedLight } from './redLight.js';
-import { initSurface, footprintPose, footprintY, surfaceY, baseY, liftY } from './lib/surface.js';
+import { initSurface, footprintPose, footprintY, surfaceY, baseY, liftY, groundLowY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
 import { createUnstuck } from './unstuck.js';
 import { createBikeRide, ridingEnabled } from './rideBike.js';
@@ -149,6 +153,7 @@ import { createGlijden } from './glijden.js'; // paragliden + longboard zoals in
 import { createLevend } from './levend.js'; // levende stad: bellen, praten, terugzwaaien (leuven.site, MIT; ?levend=0 = uit)
 import { rushFactor } from './lib/levend.js';
 import { createMinigames } from './minigames.js'; // friet inpakken bij een snackbar, koffie zetten in een café (leuven.site, MIT; ?minigames=0 = uit)
+import { createSnackcorner } from './snackcorner.js'; // Big Snack Hoek: kroketdief + bedelaar (?snackcorner=1 meteen, =0 uit)
 import { createBewegen } from './bewegen.js'; // springen + tokkelbaan (leuven.site, MIT; ?bewegen=0 = uit)
 import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, buildUnderpassDecks, liftStatic, liftBuildings } from './terrain.js';
@@ -174,7 +179,7 @@ import { createTufts } from './tufts.js';
 import { createLoadTimer } from './lib/loadTiming.js';
 import { loadBuildingsInWorker } from './tileLoader.js';
 import { tileWorkerEnabled, buildingPositions } from './lib/tileCodec.js';
-import { loadPanden, markPandenInCity, buildPanden, pandenEmissives } from './panden.js'; // gebakken panden (docs/panden.md)
+import { loadPanden, markPandenInCity, createPandenStream, pandenEmissives } from './panden.js'; // gebakken panden (docs/panden.md)
 import { botsingPolygons, botsingVervangt } from './lib/panden.js';
 import { createForumBinnen, forumBaseY, forumBinnenEnabled } from './lib/forumBinnen.js'; // Forum van binnen (docs/panden/forum.md)
 import { createForumInterior } from './forumBinnen.js';
@@ -435,7 +440,8 @@ async function main() {
   const buildingDetails = buildBuildingDetails(city); scene.add(buildingDetails);
   lt('buildingDetails');
   scene.add(buildStreetStyles(city));
-  { const byId = new Map(city.buildings.map((b) => [String(b.id), b])); const g = buildPanden(pandenData, { interiorOf: (id) => shopInteriorOf(byId.get(id) ?? { id }) }); scene.add(g); Object.assign(globalThis.__panden, g.userData.stats); } // gebakken panden (src/panden.js, +3 draw calls)
+  const pandenStream = (() => { const byId = new Map(city.buildings.map((b) => [String(b.id), b])); return createPandenStream(pandenData, { interiorOf: (id) => shopInteriorOf(byId.get(id) ?? { id }), onChange: () => shadowCache?.invalidate('panden') }); })(); // gebakken panden: per afstand gestreamd (src/panden.js, lib/pandenStream.js; +3 draw calls)
+  scene.add(pandenStream.group); globalThis.__panden.stream = pandenStream.stats;
   lt('streetStyles');
   scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const clockHps = parseClock(location.search).hoursPerSecond;
@@ -456,11 +462,13 @@ async function main() {
   lt('edge+context');
   const roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions });
   lt('roadGraph');
+  await paintLoading(62, 'Wegennet'); // de bouw tussen 58 en 78 (~3 s) in stukken: de laadbalk blijft lopen
   const flow = flowWeightsFor(roadGraph, city.roads, await loadNdwIntensity(), CAR_SPACING); // NDW-ijking van de drukte per weg
   lt('ndwFlow');
   if (new URLSearchParams(location.search).get('debug') === '1') console.info('[ndw] gekoppeld', flow?.matched.length ?? 0, 'meetpunten,', flow?.inherited ?? 0, 'kanten geërfd');
   const traffic = createTraffic(roadGraph, { flowWeights: flow?.weights ?? null, cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search), ...bezorgerOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   lt('traffic');
+  await paintLoading(66, 'Verkeer plaatsen');
   { // GTFS-haltes zonder bushokje: haltepaal aan de stoeprand, binnen het speelgebied, met naambord (+2 draw calls)
     const gtfs = await gtfsP;
     const palen = haltePalen(city.busRoutes, busStopsAtShelters(city), 25, { site: createSiteIndex(city), playArea: city.playArea ?? null });
@@ -488,6 +496,7 @@ async function main() {
   liftBuildings(world, { tallOnly: true });
   for (const obj of [facadeDetails, buildingDetails, signsGroup, graffiti.group]) liftBuildings(obj);
   lt('liftStatic');
+  await paintLoading(70, 'Straten afwerken');
   const rampGround = city.ground?.length
     ? buildRampGround(city, groundPavingMaterialFor(), { paving: rampPaving(inDiepenring) }) // bestrating, geen effen lap
     : buildRampGround(city, world.getObjectByName('grondvlak')?.material ?? new THREE.MeshLambertMaterial({ color: '#8a8478' }));
@@ -513,6 +522,7 @@ async function main() {
   lt('reclame');
   if (propCullEnabled()) globalThis.__propcull = installCellCull(scene, { roots: [props.group, furniture.group, bordenNdw.group, billboards.group], shared: new Set([props.lampMaterial]) }); // culling per cel (cellCull.js)
   lt('propcull');
+  await paintLoading(74, 'Straten afwerken');
   const wind = createWind(); // stadswind (wind.js): wapperende luifels, vlaggetjes, parasols; sterkte volgt het weer; ?wind=0 = stil
   const windReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const gulls = createSeagulls(city); scene.add(gulls.group);
@@ -529,6 +539,7 @@ async function main() {
   // omrijdbare sets van overige bronnen (zuilen, stoepborden, markt, bouwhek, ...): step/reset/tidy (lib/softHit.js)
   softSets.add(zuilen.fall); softSets.add(stoepborden.fall); softSets.add(market.fall); softSets.add(bouwhek.fall); softSets.add(graffiti.fall); softSets.add(redLight.fall); softSets.add(canals.fall); softSets.add(plantsoen?.fall);
   const grid = createGrid(collisionPolygons, 50);
+  const dronken = createDronken({ scene, city, floor: (x, z) => surfaceY(x, z), collisionGrid: () => grid, audio: { context: () => audio?.context?.(), hey: () => audio?.hey?.() }, search: location.search });
   lt('grid');
   peds.setGrid(grid);
   const police = createPoliceSystem(city, grid); scene.add(police.group); shadowCache?.addDynamic(police.group);
@@ -573,6 +584,7 @@ async function main() {
     forumSpawn = { ...toren.gallerySpot(), heading: q.has('h') ? spawn.heading : Math.atan2(-toren.U[0], toren.U[1]) };
     const [ex, ez] = toren.toWorld(-16, -5); Object.assign(spawn, { x: ex, z: ez }); // auto op de Grote Markt, niet vóór het portaal
   }
+  const pandenPreload = pandenStream.preload(spawn.x, spawn.z); // gebakken panden rond de spawn ophalen terwijl de rest laadt (vóór paint90 klaar)
   const carKind = resolveCarKind(q), tuning = tuningFor(carKind);
   const car = createCar(spawn);
   car.tuning = tuning;
@@ -634,6 +646,7 @@ async function main() {
     waterRefl.precompile(warmCam);
   }
   lt('water');
+  await pandenPreload; lt('pandenPreload'); // vóór het voorcompileren: de BatchedMeshes van de panden zijn dan gevuld
   precompile();
   await paintLoading(90, 'Speler en omgeving voorbereiden');
   lt('paint90');
@@ -660,6 +673,8 @@ async function main() {
   const chase = createChaseCamera(camera, chaseFor(carKind));
   const walkChase = createChaseCamera(camera, { back: 5.5, up: 2.65, lookUp: 1.55, rate: 10, lookAhead: 0.1, maxAhead: 1 });
   const dragOrbit = createDragOrbit(renderer.domElement);
+  // camera niet door gebouwen (lib/camClip.js): direct inkorten, langzaam terug; ?camclip=0 = oud gedrag
+  const camClip = camClipEnabled(location.search) ? createCamClip(cityPrismSource(city, { baseOf: (r) => ringBase(r, groundLowY), epoch: cityEpoch, extraRings: botsingPolygons(pandenData.placements) })) : null;
   const input = createInput();
   const hud = createHud(city);
   const monumentSign = createMonumentSign(city, () => game.paused);
@@ -669,6 +684,7 @@ async function main() {
   const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren'), carillon: !dierenOn });
   const ride = ridingEnabled() ? createBikeRide({ scene, props, onFoot, grid, floor: surfaceY, audio, flash: (m) => ui.flash(m, 1800), peds, carNear: () => onFoot.active && Math.hypot(onFoot.actor.x - car.x, onFoot.actor.z - car.z) <= 3, invalidateShadows: () => shadowCache?.invalidate('fiets'), shadowCache }) : null; // zelf fietsen (src/rideBike.js, uit leuven.site)
   if (window.__game) window.__game.ride = ride;
+  if (window.__game) window.__game.camClip = camClip; // ?debug=1: meten (scripts in fix-camera-report)
   const dieren = dierenOn ? createDieren({ city, nav: { positionOpen: (p) => !pointBlocked(grid, p.x, p.z, 0.4) }, audio, tower: landmarkCentre(city, 'martinitoren'), church: landmarkCentre(city, 'martinikerk'), search: location.search }) : null;
   if (dieren) scene.add(dieren.group);
   peds.crowd.onBark = (g, pan, pitch) => audio.bark(g, pan, pitch); // hondenblaf (src/crowd.js)
@@ -792,6 +808,7 @@ async function main() {
   const levend = createLevend(peds, { enabled: q.get('levend') !== '0', say: (m, ms) => ui.flash(m, ms), clock: () => ({ hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0 }) });
   globalThis.__gtaLevend = levend; // dev/meting: active, stats()
   const minigames = createMinigames({ pois: city.pois, game, flash: (m, ms) => ui.flash(m, ms), enabled: q.get('minigames') !== '0' }); // E bij een snackbar/café
+  const snackcorner = createSnackcorner({ scene, floor: (x, z) => surfaceY(x, z), audio, flash: (m, ms) => ui.flash(m, ms), effectsLevel: () => geluid?.levels.effects ?? 1 }); // src/snackcorner.js
   if (q.get('debug') === '1') window.__minigames = minigames;
   const SCORE_KEY = 'gta-grun-score';
   let score = 0;
@@ -854,7 +871,7 @@ async function main() {
   const ov = createOv({ scene, camera, traffic, gtfs: await gtfsP, trains, city, audio, onFoot, flash: (m, ms) => ui.flash(m, ms), open: (x, z) => !pointBlocked(grid, x, z, 0.3) }); // openbaar vervoer (src/ov.js): bus als passagier, perronreizigers
   const trainRate = parseClock(searchWithDate).hoursPerSecond * 60 || 1;
   if (q.get('debug') === '1') window.__ov = ov;
-  interact.setExtra(() => (onFoot.active && !onFoot.busy && !torenFx?.busy ? ((!walk.empty ? walk.action(onFoot.actor.x, onFoot.actor.z, footY)?.label : null) ?? bewegen.zip?.hint(onFoot.actor) ?? glijden.hint(onFoot.actor, footY) ?? ov.hint(onFoot.actor) ?? boten.prompt(onFoot.actor) ?? minigames.hint(onFoot.actor)) : null)); // lift/klim, anders paragliden, anders de bus, anders de steiger
+  interact.setExtra(() => (onFoot.active && !onFoot.busy && !torenFx?.busy ? ((!walk.empty ? walk.action(onFoot.actor.x, onFoot.actor.z, footY)?.label : null) ?? bewegen.zip?.hint(onFoot.actor) ?? glijden.hint(onFoot.actor, footY) ?? ov.hint(onFoot.actor) ?? boten.prompt(onFoot.actor) ?? snackcorner.hint(onFoot.actor) ?? minigames.hint(onFoot.actor)) : null)); // lift/klim, anders paragliden, anders de bus, anders de steiger
   /** Te voet naar (x, z) op hoogte y (lift, Forum-spawn). */
   const placeWalker = (to) => {
     const w = onFoot.actor;
@@ -925,7 +942,8 @@ async function main() {
   bigmap.onWaypoint((p) => { if (!p) { navigatie?.clear(); if (!mission) hud.setTarget(null); } else if (navigatie) navigatie.goTo(p); else if (!mission) hud.setTarget([p.x, p.z]); }); // klik op de grote kaart = waypoint + gouden route
   bigmap.onTeleport((x, z) => { onFoot.placeOnFoot({ x, z, heading: onFoot.actor.heading }); prev = { x, z, heading: onFoot.actor.heading }; footY = null; acc = 0; walkChase.snap(); }); // alleen dev (Alt+klik)
   hud.setPois?.(() => verken.mapPois());
-  if (q.get('debug') === '1') { window.__verken = verken; window.__navigatie = navigatie; window.__bewaren = bewaren; }
+  const ansicht = createAnsicht({ freecam, camera, game, verken, getPlayer: () => (onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z }), flash: (m) => ui.flash(m, 2600) }); // kadermodus (toets I)
+  if (q.get('debug') === '1') { window.__ansicht = ansicht; window.__verken = verken; window.__navigatie = navigatie; window.__bewaren = bewaren; }
   if (q.get('verken')) verken.open(q.get('verken')); // ?verken=landmarks|improvements|postcards (screenshots)
   const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
   let lodTick = 0;
@@ -946,6 +964,7 @@ async function main() {
     if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
     if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
+    if (input.consumeAnsicht() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !helpOverlay.isOpen && !verken.isOpen && !inspect) ansicht.toggle();
     if (input.consumeVerken() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !helpOverlay.isOpen && !inspect) verken.toggle();
     if (game.paused) acc = 0;
     respawnCar = () => {
@@ -977,7 +996,7 @@ async function main() {
         const launched = !lift && !boatAct && !boten.driving && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && glijden.tryLaunch(onFoot.actor, footY); // startplek: paragliden
         const zipped = !lift && !boatAct && !launched && !boten.driving && !glijden.active && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !!bewegen.zip?.tryMount(onFoot.actor, footY); // tokkelbaan (Noorderplantsoen)
         const rode = !zipped && !lift && !boatAct && !launched && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !boten.driving && ov.tryUse(onFoot.actor); // bus: instappen / uitstappen bij een halte
-        const played = !zipped && !lift && !boatAct && !launched && !rode && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !boten.driving && !glijden.active && minigames.tryUse(onFoot.actor); // snackbar/café: minigame
+        const played = !zipped && !lift && !boatAct && !launched && !rode && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !boten.driving && !glijden.active && (snackcorner.tryUse(onFoot.actor) || minigames.tryUse(onFoot.actor)); // snackbar/café: minigame
         const viewed = lift || boatAct || launched || zipped || rode || played || bewegen.zipping || glijden.flying ? true : interact.handleE();
         const result = viewed ? null : vehicles.interact();
         if (result) ui.flash(result.message, 1200);
@@ -1111,7 +1130,12 @@ async function main() {
     } else {
       dragOrbit.update(dt);
       camera.position.sub(shakeOff); shakeOff.set(0, 0, 0); // schok van vorige frame eraf vóór de volgcamera
-      if (!freecam.active && !(onFoot.active && glijden.camera(camera, view, dt, dragOrbit))) (onFoot.active ? walkChase : chase).update(view, dt, dragOrbit);
+      camClip?.restore(camera);
+      if (!freecam.active && !(onFoot.active && glijden.camera(camera, view, dt, dragOrbit))) {
+        const cc = onFoot.active ? walkChase : chase;
+        cc.update(view, dt, dragOrbit);
+        if (camClip) safe('camclip', () => camClip.apply(camera, cc.pivot, cc.look, dt));
+      } else camClip?.idle(camera);
       if (onFoot.active && !glijden.active && !freecam.active && walk.clampCamera(camera.position, pose.x, pose.z, footY)) camera.lookAt(pose.x, footY + 1.55, pose.z); // binnen: niet door gevel of plafond; toren: niet in de kern
       shake = shakeDecay(shake, dt);
       if (shake > 0.005 && !freecam.active && !inspect) { shakeOff.set((Math.random() - 0.5) * 2 * shake, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * 2 * shake); camera.position.add(shakeOff); }
@@ -1168,7 +1192,9 @@ async function main() {
         chase.snap(); walkChase.snap();
         ui.flash(t('bridgeOpening'), 1800);
       }
-    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('wind', () => wind.update(game.paused ? 0 : dt, windReduced)); if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode))); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours)); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('kerstmarkt', () => kerstmarkt.update({ date: day.date, hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, night: nightOf(scene.userData.dayMode), paused: game.paused })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused }));
+    }); safe('panden', () => pandenStream.update(camera.position)); // gebakken panden laden/weggooien naar afstand (lib/pandenStream.js), ná het plaatsen van de camera
+    safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('wind', () => wind.update(game.paused ? 0 : dt, windReduced)); if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode))); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours)); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('markt', () => market.update({ hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, paused: game.paused })); safe('kerstmarkt', () => kerstmarkt.update({ date: day.date, hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, night: nightOf(scene.userData.dayMode), paused: game.paused })); safe('dronken', () => dronken.update({ dt, camera, hours: day.hours, car: onFoot.active ? null : { x: car.x, z: car.z, speed: car.speed }, paused: game.paused })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused }));
+    safe('snackcorner', () => snackcorner.update({ dt, camera, player: onFoot.active ? onFoot.actor : null, paused: game.paused }));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
@@ -1192,6 +1218,11 @@ async function main() {
     if (verken.pendingCard) { // ansichtkaart van het huidige beeld (vol formaat, zoals de PNG in fotomodus)
       if (dyn.scale < 1) { dyn.apply(1); draw(); }
       safe('ansichtkaart', () => verken.capture(renderer.domElement));
+      if (dyn.scale < 1) dyn.apply();
+    }
+    if (ansicht.wantsShot) { // ansichtkaart uit het kader: volle resolutie, zonder HUD (src/ansicht.js)
+      if (dyn.scale < 1) { dyn.apply(1); draw(); }
+      safe('ansicht', () => ansicht.finish(renderer.domElement));
       if (dyn.scale < 1) dyn.apply();
     }
     if (freecam.consumeShot()) {

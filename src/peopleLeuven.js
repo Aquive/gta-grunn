@@ -265,7 +265,8 @@ export function createLeuvenBackend(group) {
     if (!L) {
       const lv = leuvenLook(v, id);
       const srgb = (rgb) => packRGB(rgb.map((c) => c ** (1 / 2.2)));
-      L = { portrait: lv.portrait, wear: [srgb(lv.coatRGB), srgb(lv.pantsRGB)], garment: srgb(v.garmentRGB), rain: lv.rain, hairRGB: lv.hairRGB };
+      // vaste kleding per figuur (src/snackcorner.js): coatRGB/pantsRGB/portrait/rain in het variant gaan voor
+      L = { portrait: v.portrait ?? lv.portrait, wear: [srgb(v.coatRGB ?? lv.coatRGB), srgb(v.pantsRGB ?? lv.pantsRGB)], garment: srgb(v.garmentRGB), rain: v.rain ?? lv.rain, hairRGB: lv.hairRGB };
       looks.set(v, L);
     }
     return L;

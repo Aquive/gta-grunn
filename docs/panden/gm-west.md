@@ -40,3 +40,26 @@ aantal ramen op de hoek (6, over de BAG-lengte van 9,9 m; de foto lijkt iets lan
 - 9,4k driehoeken, 724 kB GLB (baksteen 410, schrijnwerk 3444, glas 106, natuursteen 1374, ijzer 1200, neon 2827); dezelfde 3 materiaalgroepen, +0 draw calls.
 - 4 rondes (`.cache/panden/gm-west/ronde1..4/`). Ronde 1–3 vooral camera-afstelling (fotoverhouding, verre smalle camera); ronde 4 plaatsing van ramen/deuren/letters op de foto.
 - Open verschil: de foto's van 34a tonen een langere bocht (6 ramen op ~11 m) dan de BAG-footprint (9,9 m); rest zit buiten het pand (terras, vlag, bord).
+
+## Pui Big Snack Hoek (2026-12-19, snackcorner)
+
+Snackbar **Big Snack Hoek** (OSM `amenity=fast_food`, name "Hoek", Grote Markt 34; BAG 0014100010916217), hoek Grote
+Markt/Oosterstraat. De pui van de drie facetten is opnieuw gebakken; de bovenbouw is ongewijzigd.
+
+| Bron | Datum | Kijkrichting | Gebruikt voor |
+|---|---|---|---|
+| [Commons 57605394](https://commons.wikimedia.org/?curid=57605394) (Grote Markt 34-34b.jpg), CC BY-SA 4.0 | 2017-03-22 | frontaal vanaf de markt (noord) | indeling, maten (~216 px/m op 3023 px), opschriften van de vakjes, Big Snack-bord, Kwekkeboom-ovalen |
+| [Mapillary 314089176899531](https://www.mapillary.com/app/?pKey=314089176899531&focus=photo), CC BY-SA 4.0 | 2018-09-04 | ZW, langs de gevel vanaf de Poelestraat | "BIG SNACK HOEK" in roomwitte blokletters op een donkere band boven de grote automatiek (stand 2018) |
+
+**Gezien:** van oost naar west een zwarte deur (facet c), de grote automatiek van 3,0 m met 9 RVS-kolommen × 8 vakjes
+(KIPBURGER ×2, BROODJE KROKET ×2, JOPPIE BURGER ×2, GRILLBURGER ×2, EIERBAL), bruin onderpaneel tot 0,8 m (facet b);
+de kleine automatiek van 0,97 m (KWEKKEBOOM KROKET, KALFSKROKET, FRIKANDEL) op een granieten voet met het gele
+Big Snack-bord (rode ruit), dan de glazen ingang met de toonbank (facet a); zwarte pijlers tot 4,1 m, witte panelen
+2,5–3,5 m, glazen luifel op ~2,95 m; ovale Kwekkeboom-borden (marine, witte rand, gele ster) onder de HOEK-borden.
+**Geschat:** diepte van de kasten, vorm en kleur van de snacks in de vakjes (verlicht = `neon`), de snackfoto rechts op de
+band (2018: slechts deels zichtbaar), de deur in facet c, letterhoogtes van de vakopschriften.
+
+Spawn: http://localhost:5173/?x=161&z=116&h=-2.8&snackcorner=1 · camera: `?campos=164,1.7,113.5&look=155.5,1.1,122.5&fov=55`
+
+Kosten na de pui: ~27,0k driehoeken, 2,4 MB GLB (schrijnwerk 12,9k: vooral de 12 vakopschriften en letters; neon 8,8k);
+nog steeds dezelfde 3 materiaalgroepen, +0 draw calls.

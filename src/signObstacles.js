@@ -121,6 +121,14 @@ export function modelSegments(placements, glbs, { groundAt = () => 0, near = nul
       const node = glb.nodes.find((n) => n.name === deel.knoop);
       if (!node) continue;
       const m = partMatrix(deel, Number.isFinite(deel.y) ? deel.y : groundAt(deel));
+      if (node.seg) { // index (lib/pandenIndex.js frontSegments): voorkant van het model op bordhoogte, cm in modelassen
+        for (const [ax, az, bx, bz, y0, y1] of node.seg) {
+          const a = applyMatrix(m, [ax / 100, y0 / 100, az / 100]), b = applyMatrix(m, [bx / 100, y1 / 100, bz / 100]);
+          if (near && !near((a[0] + b[0]) / 2, (a[2] + b[2]) / 2)) continue;
+          out.push({ ax: a[0], az: a[2], bx: b[0], bz: b[2], y0: a[1], y1: b[1] });
+        }
+        continue;
+      }
       for (const { positions: P, indices: I } of node.prims) {
         for (let t = 0; t + 2 < I.length; t += 3) {
           const v = [0, 1, 2].map((k) => applyMatrix(m, [P[I[t + k] * 3], P[I[t + k] * 3 + 1], P[I[t + k] * 3 + 2]]));
