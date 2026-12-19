@@ -300,6 +300,11 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(m.has('keperVisser')).toBe(true);
     expect(m.has('klinkerVisser')).toBe(true);
   });
+  it('Donkersgang: oker-oranje klinkers van gevel tot gevel (donkersgang-1)', () => {
+    const m = mats('Donkersgang');
+    expect(m.size).toBeGreaterThan(0);
+    expect([...m].every((x) => x === 'klinkerOker')).toBe(true);
+  });
   it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
     const crosses = createRoadCrossing(city.roads);
     expect(city.ground.filter((g) => isRaised(g) && crosses(g.rings[0])).length).toBe(0);
