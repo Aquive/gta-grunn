@@ -36,7 +36,8 @@ export const STREET_PROFILES = Object.freeze({
   // klinkers van 757092198309298 liggen op de hoek met de Gedempte Zuiderdiep zelf, niet langs de Herestraat.
   Herestraat: { stoep: 'winkel', vlak: true, stoepLangsAsfalt: 'winkel' },
   Folkingestraat: { rijbaan: 'winkel', stoep: 'winkel', vlak: true },
-  Zwanestraat: { rijbaan: 'winkel', stoep: 'winkel', vlak: true },
+  // Zwanestraat (plak 1, Mapillary 2020-05-09, docs/straatdek.md): warm oranje-bruine klinkers in strekverband, één niveau.
+  Zwanestraat: { rijbaan: 'klinkerWarm', stoep: 'klinkerWarm', vlak: true },
   // Vismarkt: kinderkopjes op het plein (Mapillary 2024), in boogverband (bestrating=1), klinkerrijbaan.
   // Rijbaan/straatdeel: oranje-bruine klinkers in strekverband met dunne blauwgrijze lijnen, geen donkere keper
   // (Mapillary 2940716339547497, 2020-05-23); kinderkopjes alleen aan de marktzijde.
