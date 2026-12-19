@@ -3,7 +3,8 @@
 Gebakken volgens `docs/panden.md`: `scripts/bake/martinikerkhof-1.mjs` → `public/models/martinikerkhof-1.glb` (vijf knopen).
 
 ```standpunten
-1 mapillary:3566959400072825
+1 mapillary:277689334056829
+4 mapillary:295251525656712
 2 mapillary:816952622556347
 3 mapillary:4069542809832098
 ```
