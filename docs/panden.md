@@ -57,6 +57,8 @@ Ook: **Groninger Forum** (`docs/panden/forum.md`, `scripts/bake/forum.mjs`; volu
 
 Ook: **Paviljoen en Muziekkoepel, Noorderplantsoen** (`docs/panden/noorderplantsoen.md`, `scripts/bake/noorderplantsoen.mjs`; vrijstaand, het model volgt de footprint (plattegrond → modelstelsel), koepel zonder BAG met eigen botsvlak; `breedte` = volle modelbreedte).
 
+Ook: **Haddingestraat plak 1: nr. 38, 40-42 (919534), 44 (Café d'Olle Grieze), 41, 45** (`docs/panden/haddingestraat-1.md`, `scripts/bake/haddingestraat-1.mjs`; vijf gevelknopen, ~7,4k driehoeken, 129 kB; nr. 32 niet gebakken: geen bruikbare foto; straatdek `betonDonker`).
+
 Ook: **Folkingestraat plak 1: nr. 3, 5, 7, 9, Vismarkt 56 (oostwand) en 2-aa** (`docs/panden/folkingestraat-1.md`, `scripts/bake/folkingestraat-1.mjs`; zes gevelknopen op zes BAG-panden, spec had 5 en 7 omgekeerd; lage baksteenmuur met bakgoot, pilasterpui, ruitmozaïek; ~10k driehoeken, 171 kB; straatdek `klinkerZand`).
 
 Ook: **Korenbeurs** (`docs/panden/korenbeurs.md`, `scripts/bake/korenbeurs.mjs`; landmark-footprint 101, portiekblok plus hal met lichtbeuk; zonder BAG-schil).
@@ -122,6 +124,8 @@ Ook: **Hardewikerstraat 1 (twee BAG-panden), 3, 7, 9, 11 en Oude Ebbingestraat 7
 Ook: **Marktstraat 1a-1d, 3, 5, Nieuwe Ebbingestraat 20 (hoekpand met Fig & Olive; vier gevelknopen), 22 (Mandi Huis)** (`docs/panden/marktstraat-1.md`, `scripts/bake/marktstraat-1.mjs`; plak 1 van de Marktstraat; Marktstraat 8 niet gebakken: geen foto; straatdek grijze tegelstoep + klinkerstoep Nieuwe Ebbingestraat; 11,5k driehoeken, 183 kB).
 Ook: **Gedempte Zuiderdiep 68, 66, 98 (Gemeente Groningen, drie gevels), 100 (monument), 102 en 104** (`docs/panden/gedempte-zuiderdiep-1.md`, `scripts/bake/gedempte-zuiderdiep-1.mjs`; plak 1 van de Gedempte Zuiderdiep; acht gevelknopen; 100 van een frontale Commons-foto, de rest schuin gezien en grotendeels geschat; het gouden achterstuk van 98 aan de Coehoornsingel niet gebakken; opschriften The Led Shop, Prominent, Kunst en Antiek, Gemeente Groningen; ~15,1k driehoeken, 244 kB; straatdek: warme klinker op busbaan en stoepen).
 Ook: **Stationsstraat plak 1: Zuiderkerk (12a-d), Coehoornsingel 117 (hoek, drie gevels), 14, 11 (hoek, drie gevels) en 9** (`docs/panden/stationsstraat-1.md`, `scripts/bake/stationsstraat-1.mjs`; negen gevelknopen; Zuiderkerk van een frontale Commons-foto; ~22,5k driehoeken, 318 kB; straatdek: `klinkerOker` stoep).
+
+Ook: **Gelkingestraat, plak 1: Grote Markt 39 (zijgevel), de gepilasterde oostwand (BAG 933649 + 941751, één gevel over twee BAG-panden), 941750, Gelkingestraat 10 (The End Karaoke) en Gelkingestraat 1 (Kokomo, twee knopen)** (`docs/panden/gelkingestraat-1.md`, `scripts/bake/gelkingestraat-1.mjs`; zeven gevelknopen, alles schuin gezien (Mapillary 2020-06) en maten geschat; opschriften KOKOMO, OCC items, The End Karaoke; ~8,5k driehoeken, 160 kB; straatdek `Gelkingestraat: klinkerOker`).
 
 ## Onderdelen
 
