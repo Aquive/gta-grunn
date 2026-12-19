@@ -14,7 +14,7 @@ import { median, centroid, pointInPolygon, distToSegment } from '../src/lib/poly
 import { findBridges } from '../src/lib/bridges.js';
 import { linkMonuments } from '../src/lib/monumenten.js';
 import { linkGemeentelijkeMonumenten } from '../src/lib/gemeentelijkeMonumenten.js';
-import { parseBagFeature, packBuildings, BUILDINGS_FORMAT, decodeBuildings, encodeBuildingsV6 } from '../src/lib/bag.js';
+import { parseBagFeature, bagStaat, packBuildings, BUILDINGS_FORMAT, decodeBuildings, encodeBuildingsV6 } from '../src/lib/bag.js';
 import { classifyBuilding, encodeFc, roofShape } from '../src/lib/facadeClass.js';
 import { streetEdge } from '../src/lib/streetEdge.js';
 import { createRoadIndex, nearestRoadName } from '../src/lib/nearestRoad.js';
@@ -155,7 +155,7 @@ async function loadBag(stats) {
       stats.total++;
       const b = parseBagFeature(feature, frame, transform);
       if (!b) { stats.noLod22++; continue; }
-      if (!String(b.status).startsWith('Pand in gebruik')) { stats.status++; continue; }
+      if (!bagStaat(b.status)) { stats.status++; continue; }
       if (b.footprint.length < 4) { stats.noFootprint++; continue; }
       out.push(b);
     }
