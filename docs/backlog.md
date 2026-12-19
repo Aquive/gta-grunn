@@ -10,6 +10,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
+- [ ] **[G]** Echte namen en natuurgetrouwe gevels/logo's terug op alle gebakken panden (neutraliseren van `merken`, vm-21-31 en latere plakken terugdraaien; agent `echtenamen`).
+- [ ] **[G]** Vliegtuig dat willekeurig over de stad vliegt met een sleepbanner met grappige teksten die de speler rechtstreeks aanspreken (agent `vliegtuig`).
 - [ ] **[G]** Loop- en autogeluid klinken raar: voetstappen (lv-geluid) en de motorsynth (`src/audio.js`, zaagtand + blok) natuurlijker maken (agent `geluid2`, start zodra er een plek vrij is).
 - [ ] **[G]** UI zoals leuven.site (vindt de gebruiker mooier), met Verkennen inclusief foto per plek (agent `ui-leuven`).
 - [ ] **[G]** Kerstmarkt Grote Markt blokkeert de uitvalswegen: kramen, rad, tunnel en spar zo schikken dat alle straten die op de markt uitkomen vrij blijven (agent `kerstplek`).

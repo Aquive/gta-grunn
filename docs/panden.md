@@ -1,5 +1,7 @@
 # Gebakken panden (leuven.site-proces)
 
+> **Opschriften (besluit gebruiker 2026-12-19):** echte winkel-, horeca- en bedrijfsnamen zoals op de foto, natuurgetrouw: huiskleuren, lettertype, vorm van bord en pui, en het logo nagebouwd als eenvoudige vorm (geen gedownloade logo-afbeeldingen). Niet-commercieel project.
+
 Herkenbare panden bouwen we niet met de generator, maar met de hand als script dat een GLB maakt. Het proces komt van
 [leuven.site](https://github.com/bart6114/leuven.site) (MIT, Copyright (c) 2026 Living Boston contributors):
 
