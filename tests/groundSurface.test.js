@@ -310,6 +310,12 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(m.size).toBeGreaterThan(0);
     expect([...m].every((x) => x === 'klinkerOker')).toBe(true);
   });
+  it('Westerkade: roodbruine keper op het plein, geen grijze tegels (westerkade-1)', () => {
+    const m = mats('Westerkade', ['trottoir', 'voetgangers', 'verhard']);
+    expect(m.has('keperWesterkade')).toBe(true);
+    expect(m.has('tegel')).toBe(false);
+    expect(mats('Hoendiepskade', ['trottoir', 'verhard']).has('keperWesterkade')).toBe(true);
+  });
   it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
     const crosses = createRoadCrossing(city.roads);
     expect(city.ground.filter((g) => isRaised(g) && crosses(g.rings[0])).length).toBe(0);
