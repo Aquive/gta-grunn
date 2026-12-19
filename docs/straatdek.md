@@ -163,3 +163,8 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Rijbaan**: asfalt met doorgetrokken en onderbroken witte strepen en een rood asfalt fietspad langs de zuidstoep (BGT), Mapillary 265447631932401, 566575820986704 (2020). **Gezien**.
 - **Stoep**: grijsbruine rechthoekige betonstraatstenen in halfsteensverband met een lage grijze natuursteenband (profiel `stoep: 'betonsteen'`, was vierkante `tegel`). Op de hoek met de Oude Ebbingestraat ligt een warme klinkerstrook (niet apart gemodelleerd, geschat).
 - **Ontbreekt**: witte zigzag-markering op de stoep, fietsenrekken en kelderlichtschachten.
+
+### Spilsluizen (plak 1, `docs/panden/spilsluizen-1.md`)
+- **Rijbaan**: asfalt met onderbroken witte strepen en een rood asfalt fietspad langs de stoep (BGT). **G**: Mapillary 491892362088051, 258374496032801 (2020-06-08).
+- **Stoep**: lichtgrijze betontegels (rechthoekig, halfsteensverband) met een lage granieten band; profiel `stoep: 'tegelGrijs'`. **G**. Bij de Oude Ebbingestraat (hoek) ligt geelbruine klinker: niet apart vastgelegd.
+- **Open**: een smalle strook langs de gevels blijft geelbruine klinker (niet via het profiel bereikbaar); hekjes en voortuinen ontbreken.

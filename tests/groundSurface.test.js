@@ -300,6 +300,16 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(m.has('keperVisser')).toBe(true);
     expect(m.has('klinkerVisser')).toBe(true);
   });
+  it('Schoolstraat: oker-gele keper en strekverband op één niveau (schoolstraat-1)', () => {
+    const m = mats('Schoolstraat');
+    expect(m.has('keperVisser')).toBe(true);
+    expect(m.has('klinkerVisser')).toBe(true);
+  });
+  it('Donkersgang: oker-oranje klinkers van gevel tot gevel (donkersgang-1)', () => {
+    const m = mats('Donkersgang');
+    expect(m.size).toBeGreaterThan(0);
+    expect([...m].every((x) => x === 'klinkerOker')).toBe(true);
+  });
   it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
     const crosses = createRoadCrossing(city.roads);
     expect(city.ground.filter((g) => isRaised(g) && crosses(g.rings[0])).length).toBe(0);
@@ -521,5 +531,15 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     const p = profileFor('Schoolholm');
     expect(materialFor('asfalt', { surf: 'asfalt', profile: p })).toBe('klinkerDonker');
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile: p })).toBe('tegel');
+  });
+  it('Waagstraat (plak 1): roodbruine klinkers van gevel tot gevel op één niveau', () => {
+    const profile = profileFor('Waagstraat');
+    expect(profile.vlak).toBe(true);
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile })).toBe('klinkerRoodroze');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile })).toBe('klinkerRoodroze');
+  });
+  it('Spilsluizen: stoep van lichtgrijze betontegels (plak 1)', () => {
+    expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: false, profile: profileFor('Spilsluizen') })).toBe('tegelGrijs');
+    expect(SURFACE_MATERIALS.tegelGrijs.color).toMatch(/^#[0-9a-f]{6}$/);
   });
 });
