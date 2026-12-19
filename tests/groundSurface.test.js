@@ -281,6 +281,10 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(m.has('tegel')).toBe(true);
     expect(m.has('keienBruin')).toBe(true);
   });
+  it('Pelsterstraat: asfaltrijbaan, warme klinkerstoep (pelsterstraat-1)', () => {
+    expect(mats('Pelsterstraat', ['asfalt']).has('asfalt')).toBe(true);
+    expect(mats('Pelsterstraat', ['trottoir']).has('klinkerWarm')).toBe(true);
+  });
   it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
     const crosses = createRoadCrossing(city.roads);
     expect(city.ground.filter((g) => isRaised(g) && crosses(g.rings[0])).length).toBe(0);

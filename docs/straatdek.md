@@ -133,3 +133,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Stoep langs de gevels**: een hoge grijze natuursteenband met goot, daarachter een verhoogde stoep van grijze rechthoekige betonstraatstenen (profiel `stoep: 'betonsteen'`), dan de ijzeren hekjes van de voortuinen (2011). **Gezien**.
 - **Ontbreekt**: de hekjes en voortuintjes zelf (geen prop), de witte parkeerstrepen, de betonnen banken midden op het plein, de kelderlichtschachten.
 
+
+### Pelsterstraat (plak 1, pelsterstraat-1, 2026-12)
+- **Rijbaan**: asfalt met een rood geschilderd fietsstrookje en witte markering langs de stoep (BGT effen rood blijft). **G** — Commons 'Groningen Pelsterstraat 4.JPG' (CWKramer, 2010-10-15, CC BY-SA 3.0 nl).
+- **Stoep**: warm oranje-bruine klinkers in strekverband, grijze band (`stoep: 'klinkerWarm'`); langs nr 4 verhoogd met trap en hek. **G** (zelfde foto en 'Pelsterstraat 2.JPG'); zuidelijk deel **S**.

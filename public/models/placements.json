@@ -4600,6 +4600,56 @@
      "breedte": 8.062
     }
    ]
+  },
+  {
+   "naam": "pelsterstraat-1",
+   "glb": "pelsterstraat-1.glb",
+   "bron": "docs/panden/pelsterstraat-1.md",
+   "bag": [
+    "0014100010958877"
+   ],
+   "delen": [
+    {
+     "knoop": "pe2-voor",
+     "bag": "0014100010958877",
+     "anker": [
+      -21.019,
+      252.7
+     ],
+     "richting": 245.04,
+     "breedte": 11.8
+    },
+    {
+     "knoop": "pe-etos-voor",
+     "bag": "0014100010958877",
+     "anker": [
+      -18.023,
+      259.137
+     ],
+     "richting": 245.04,
+     "breedte": 2.4
+    },
+    {
+     "knoop": "pe4-voor",
+     "bag": "0014100010958877",
+     "anker": [
+      -16.463,
+      262.488
+     ],
+     "richting": 245.04,
+     "breedte": 4.993
+    },
+    {
+     "knoop": "pe4-zij",
+     "bag": "0014100010958877",
+     "anker": [
+      -11.117,
+      263.037
+     ],
+     "richting": 156.8,
+     "breedte": 9
+    }
+   ]
   }
  ]
 }
