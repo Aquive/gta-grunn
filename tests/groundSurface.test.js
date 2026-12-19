@@ -363,7 +363,8 @@ describe('keienstraten, keperverband, erf en randstraten', () => {
       const p = profileFor(naam);
       expect(p?.rijbaan, naam).toBe('kinderkopjes');
       expect(materialFor('rijklinker', { surf: 'sierbestrating', centre: true, profile: p }), naam).toBe('kinderkopjes');
-      expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: true, profile: p }), naam).toBe('baksteen');
+      // Martinikerkhof: roodbruine klinkerstoep naar foto (martinikerkhof-1, docs/straatdek.md)
+      expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: true, profile: p }), naam).toBe(naam === 'Martinikerkhof' ? 'klinkerWarm' : 'baksteen');
       expect(p.vlak, naam).toBeFalsy();
     }
   });
