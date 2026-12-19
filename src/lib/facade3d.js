@@ -47,6 +47,7 @@ export const HERO_PANDEN = new Set([
   '0014100022192356', // blok 2020 naast Mutua Fides (gm-oostwand)
   '0014100022191743', // Merckt (gm-oostwand)
   '0014100010938867', // Goudkantoor, Waagplein 1 (scripts/bake/goudkantoor.mjs)
+  '0014100010960215', // Academiegebouw, Broerstraat 5 (scripts/bake/academiegebouw.mjs)
   '0014100010930356', // Vismarkt 52 (scripts/bake/vismarkt-52-56.mjs)
   '0014100010941699', '0014100010903933', '0014100010934675', '0014100010927682', // Vismarkt 42/44, 46, 48, 50 (scripts/bake/vismarkt-42-50.mjs)
   '0014100010958786', // Vismarkt 54, bank (vismarkt-52-56)
