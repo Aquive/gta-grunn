@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'hoofdstation', title: 'Hoofdstation nagebouwd', date: '2026-12-19',
+    text: 'Het Hoofdstation uit 1896 staat er nu zoals het echt is: rode baksteen met witte speklagen, het middenpaviljoen met het grote roosvenster, de klokgevel met windvaan en de luifel met Groningen erop, de arcades met balustrade, de hoektorens en eindpaviljoens onder leien mansardedaken met dakkapellen, en het koepeltje aan de westkant.',
+    walk: [-162, 890, 3.14], view: { pos: [-162, 1.7, 880], look: [-162, 9, 930], fov: 55 },
+  },
+  {
     id: 'groninger-museum', title: 'Groninger Museum nagebouwd', date: '2026-12-19',
     text: 'Het Groninger Museum is opnieuw opgebouwd naar foto\'s: de zilveren trommel van Starck met de rij witte vazen en het kleurige windvaanbeeld, de getaluden bakstenen onderbouw met trappen, de goudgele toren met blauwe pinakels, mintgroene en lila paviljoens met ramen en het kleurige mozaïekpaviljoen onder de scheve platen van Coop Himmelb(l)au.',
     walk: [-100, 905, 0.63], view: { pos: [-110, 1.7, 900], look: [-20, 9, 795], fov: 55 },
