@@ -135,6 +135,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Camera-occlusie restpunten: bruggen en luifels tellen niet mee; zadeldak-nok benaderd; Forum-footprint wijkt af (te vroeg inkorten); rug tegen de muur → camera over de schouder omhoog.
 - [ ] Academiegebouw: dunne zwarte gestippelde verticale lijntjes in hoeken voorbouw/binnenplaats; koepel westerker van opzij een dunne schaal; beelden/reliëfs sterk vereenvoudigd.
 - [ ] Zwevende dunne muurplaten met lijnen in de lucht in binnenplaats NO van het Academiegebouw (`?campos=-205,1.7,-40`), ook met `?panden=0`.
 - [ ] Stationsplein: overige panden (1895-pand oost, blok 1985, Hunzehuys, KPN Borg, bloemenkiosk) en straatdek (beige gietvloer met blauwe stippen); Hoofdstation lichter maken (39k drh, 2,4 MB).
