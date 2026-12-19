@@ -1,12 +1,11 @@
 /**
  * Noorderplantsoen: beplanting en leven (three-kant van lib/plantsoen.js). Docs: docs/panden/noorderplantsoen.md.
  *
- * - `plantsoen-struiken`: heesters + onderhout uit de BGT-vlakken in het park (InstancedMesh, schaduw);
- * - `plantsoen-bloemen`: de rozentuin (BGT struikrozen, bij de Kruissingel) en de vaste planten rond de grote vijver
- *   (BGT plantsoen/planten): groene pol met bloemen in de kleur van de instantie (attribuut aFlower);
+ * - `plantsoen-groen` + `plantsoen-gras` (ronde 3, src/plantsoenGroen.js): struiken, hagen, borders, rozen, ondergroei,
+ *   oeverplanten en strooisel als bladkaarten, plus grassprieten rond de camera;
  * - `plantsoen-riet`: rietkragen langs vijver en Plantsoengracht;
  * - `plantsoen-vogels`: eenden en twee zwanen die rondzwemmen (matrices per frame, binnen 150 m).
- * Samen +4 draw calls. Alles staat op surfaceY (glooiend maaiveld) en krijgt `noLift`. Uit met ?plantsoen=0.
+ * Samen +4 draw calls (groen, gras, riet, vogels). Alles staat op surfaceY (glooiend maaiveld) en krijgt `noLift`. Uit met ?plantsoen=0.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -14,18 +13,19 @@ import { surfaceY } from './lib/surface.js';
 import { createWaterLevel } from './lib/waterLevel.js';
 import { centroid, pointInPolygon } from './lib/polygon.js';
 import {
-  PARK_POLY, PLANTING, plantingOf, scatterInRings, reedAlong, swimStep, hash2, ROSE_COLORS, FLOWER_COLORS, isParkWater,
+  PARK_POLY, plantingOf, reedAlong, swimStep, hash2, isParkWater, parkGrassBank,
 } from './lib/plantsoen.js';
 import { createSite, festivalInputs, archesFor, VIJVER_HINT } from './lib/festival.js';
 import { parkLanterns, desireLines, paviljoenTerrace, loopAround, lawnSpots } from './lib/plantsoenDecor.js';
 import { buildParkObjects } from './festival.js';
 import { createParkLife } from './plantsoenLife.js';
+import { buildParkGroen } from './plantsoenGroen.js';
 import { layerMaterial } from './layers.js';
 
 /** BAG-id van het Paviljoen (Kiosk, 1930): terras op het BGT-erf ernaast. */
 const PAVILJOEN_BAG = '0014100010959647';
 
-const MAX = { struiken: 5200, bloemen: 3200, riet: 1600 };
+const MAX = { riet: 1600 };
 
 function colorize(geo, fn) {
   const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
@@ -35,39 +35,6 @@ function colorize(geo, fn) {
 }
 const withFlower = (geo, v) => { geo.setAttribute('aFlower', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(v), 1)); return geo; };
 const plain = (g) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k); return n; };
-
-/** Bobbelige struik (hoogte 1, straal ~0,6, voet op y = 0); donkerder onderaan. */
-function bushGeometry() {
-  const g = plain(new THREE.IcosahedronGeometry(0.6, 1));
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const n = 0.82 + 0.3 * hash2(Math.round(x * 50) / 50, Math.round(z * 50) / 50 + y, 5); // zelfde hoek = zelfde ruis (dicht)
-    p.setXYZ(i, x * n, (Math.max(-0.1, y) + 0.1) * n * 1.25, z * n); // voet op y = 0, top ~1
-  }
-  // bolnormaal (zoals het boomblad, treeModels LEAF_SPHERE_NORMAL): zachte, ronde struik i.p.v. facetten
-  const nrm = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i) - 0.45, z = p.getZ(i), l = Math.hypot(x, y, z) || 1;
-    nrm[i * 3] = x / l; nrm[i * 3 + 1] = y / l * 0.8 + 0.2; nrm[i * 3 + 2] = z / l;
-  }
-  g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-  return withFlower(colorize(g, (x, y) => { const k = 0.5 + 0.5 * Math.min(1, y / 0.9); return [k, k, k]; }), 0);
-}
-
-/** Lage pol met bloemen bovenop (bloemen: aFlower = 1 → instantiekleur, blad blijft groen). */
-function flowerGeometry() {
-  const leaf = withFlower(colorize(plain(new THREE.SphereGeometry(0.5, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2)), (x, y) => { const k = 0.6 + 0.4 * y * 2; return [0.2 * k, 0.4 * k, 0.14 * k]; }), 0);
-  leaf.scale(1, 0.9, 1);
-  const parts = [leaf];
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4, r = 0.12 + 0.3 * ((i * 37) % 10) / 10;
-    const b = plain(new THREE.IcosahedronGeometry(0.075, 0));
-    b.translate(Math.cos(a) * r, 0.42 - r * 0.45 + 0.04, Math.sin(a) * r);
-    parts.push(withFlower(colorize(b, () => [1, 1, 1]), 1));
-  }
-  return mergeGeometries(parts);
-}
 
 /** Rietpol: 9 smalle bladen (dubbelzijdig), groen met strokleurige toppen, plus 2 lisdoddes. Hoogte 1. */
 function reedGeometry() {
@@ -143,41 +110,9 @@ function instanced(name, geo, mat, list, place, { castShadow = false } = {}) {
 export function buildPlantsoen(city) {
   const group = new THREE.Group();
   group.name = 'noorderplantsoen';
-  const stats = { struiken: 0, rozen: 0, bloemen: 0, riet: 0, vogels: 0 };
-  const inPark = (ring) => ring?.length > 2 && pointInPolygon(centroid(ring), PARK_POLY);
+  const stats = { riet: 0, vogels: 0 };
 
-  // --- beplanting uit de BGT ---
-  const bushes = [], flowers = [];
-  for (const it of city.ground ?? []) {
-    const kind = plantingOf(it);
-    if (!kind || !inPark(it.rings?.[0])) continue;
-    const cfg = PLANTING[kind];
-    for (const [x, z, r] of scatterInRings(it.rings, cfg.cell, cfg.keep, kind.length)) {
-      const size = cfg.size[0] + (cfg.size[1] - cfg.size[0]) * r;
-      if (kind === 'struiken' || kind === 'onderhout') bushes.push({ x, z, r, size, kind });
-      else flowers.push({ x, z, r, size, kind });
-    }
-  }
-  const greens = ['#2f5a24', '#3a6a2b', '#2a5020', '#44702f', '#355e28', '#3f5f2a'];
-  const bushList = bushes.slice(0, MAX.struiken);
-  if (bushList.length) {
-    group.add(instanced('plantsoen-struiken', bushGeometry(), plantMaterial(), bushList, (b) => ({
-      x: b.x, z: b.z, y: surfaceY(b.x, b.z) - 0.15, rot: b.r * 6.283, sx: b.size * (0.9 + 0.35 * hash2(b.x, b.z, 9)), sy: b.size, sz: b.size * (0.85 + 0.3 * hash2(b.x, b.z, 10)),
-      color: greens[Math.floor(hash2(b.x, b.z, 11) * greens.length)],
-    }), { castShadow: true }));
-  }
-  const flowerList = flowers.slice(0, MAX.bloemen);
-  if (flowerList.length) {
-    group.add(instanced('plantsoen-bloemen', flowerGeometry(), plantMaterial({ tintLeaves: false }), flowerList, (f) => {
-      const pal = f.kind === 'rozen' ? ROSE_COLORS : FLOWER_COLORS;
-      // rozen in perken van één kleur (blokken van ~4 m), vaste planten gemengd
-      const k = f.kind === 'rozen' ? hash2(Math.floor(f.x / 4) * 4, Math.floor(f.z / 4) * 4, 12) : hash2(f.x, f.z, 12);
-      return { x: f.x, z: f.z, y: surfaceY(f.x, f.z) - 0.03, rot: f.r * 6.283, sx: f.size, sy: f.size * (f.kind === 'rozen' ? 1.15 : 0.8), color: pal[Math.floor(k * pal.length)] };
-    }));
-  }
-  stats.struiken = bushList.length;
-  stats.rozen = flowerList.filter((f) => f.kind === 'rozen').length;
-  stats.bloemen = flowerList.length - stats.rozen;
+  // struiken, borders, ondergroei en gras: ronde 3 (src/plantsoenGroen.js), in buildRound2 (na de rozentuin)
 
   // --- riet en watervogels op de parkwateren ---
   const waters = (city.water ?? []).filter((w) => w.polygon && !w.plas && (w.park || isParkWater(w.polygon))).map((w) => w.polygon);
@@ -219,9 +154,9 @@ export function buildPlantsoen(city) {
 
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   let t = 0;
-  // Verre beplanting weg (perf-ronde): de struiken (~0,5 M driehoeken, InstancedMesh met één bol om het hele park) werden
-  // overal in de stad getekend zodra het park in beeld was, ook in de waterspiegeling. Voorbij PLANT_FAR m van de rand
-  // van hun bol zijn ze kleiner dan een pixel per struik.
+  // Verre beplanting weg (perf-ronde): het riet (InstancedMesh met één bol om het hele park) werd overal in de stad
+  // getekend zodra het park in beeld was, ook in de waterspiegeling. Voorbij PLANT_FAR m van de rand van zijn bol is
+  // het kleiner dan een pixel. (Struiken en borders: eigen LOD per plant in src/plantsoenGroen.js.)
   const PLANT_FAR = 450;
   const plants = group.children.filter((o) => o.isInstancedMesh && o !== birdMesh && o.boundingSphere);
   let plantTick = 0;
@@ -254,7 +189,7 @@ export function buildPlantsoen(city) {
   return {
     group, stats, collisionPolygons: extra.collisionPolygons, lightMaterial: extra.lightMaterial, lightOn: extra.lightOn,
     fall: extra.fall, // omrijdbare set (step/reset/tidy) voor main.js softSets
-    update(dt, camera, hours = 12) { update(dt, camera); extra.update(dt, camera, hours); },
+    update(dt, camera, hours = 12, opts = {}) { update(dt, camera); extra.update(dt, camera, hours, opts); },
   };
 }
 
@@ -312,11 +247,16 @@ function buildRound2(city, group, stats) {
   const arches = plan ? archesFor(plan, inputs.roads) : [];
   // rozentuin (geschat): buxusrand om de formele perken rond de vijver en het rozenperk, met stamrozen erin
   const roseBeds = (city.ground ?? []).filter((it) => { const k = plantingOf(it); const r = it.rings?.[0]; return r && (k === 'rozen' || (k === 'bloemen' && Math.hypot(centroid(r)[0] - VIJVER_HINT[0], centroid(r)[1] - VIJVER_HINT[1]) < 90)); });
-  const rose = roseGardenGeometry(roseBeds.map((it) => it.rings[0]), site);
+  const rose = roseGardenPlan(roseBeds.map((it) => it.rings[0]), site);
   stats.rozentuin = rose.count;
-  const objects = buildParkObjects(city, { plan, lanterns, terrace, arches, statics: rose.geo ? [rose.geo] : [] });
+  const objects = buildParkObjects(city, { plan, lanterns, terrace, arches, statics: [] });
   group.add(objects.group);
   Object.assign(stats, { lantaarns: lanterns.length, terras: terrace.length, festival: objects.stats });
+
+  // ronde 3: struiken, hagen, borders, rozen, ondergroei, oever, strooisel (één BatchedMesh) + gras dichtbij
+  const groen = buildParkGroen(city, { park: PARK_POLY, plantingOf, isParkWater, grassBank: parkGrassBank, buxus: rose.buxus, stamrozen: rose.stamrozen });
+  group.add(groen.group);
+  stats.groen = groen.stats;
 
   // olifantenpaadjes + vertrapt gras onder het festival (één mesh, +1 draw call)
   const lines = desireLines(site, inputs.roads, { park: PARK_POLY }).map(([ax, az, bx, bz]) => [[ax, az], [bx, bz]]);
@@ -350,27 +290,26 @@ function buildRound2(city, group, stats) {
   stats.leven = life.stats;
   const [cx, cz] = plan?.center ?? VIJVER_HINT;
   return {
-    collisionPolygons: objects.collisionPolygons, lightMaterial: objects.lightMaterial, lightOn: objects.lightOn, fall: objects.fall,
-    update(dt, camera, hours) { objects.update(); life.update(dt, hours, camera, cx, cz); },
+    collisionPolygons: [...objects.collisionPolygons, ...groen.collisionPolygons], lightMaterial: objects.lightMaterial, lightOn: objects.lightOn, fall: objects.fall,
+    update(dt, camera, hours, opts) { objects.update(); life.update(dt, hours, camera, cx, cz); groen.update(dt, camera, opts); },
   };
 }
 
-/** Buxusrandjes langs de perkranden en stamrozen (stam + bol met bloemen) in de perken. → {geo, count} */
-function roseGardenGeometry(rings, site) {
-  const parts = [];
-  let count = 0;
-  const col = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+/**
+ * Rozentuin (geschat): buxusrandjes 0,2 m binnen de perkranden en stamrozen om de 2,6 m in de perken.
+ * Getekend als haag/stamroos in src/plantsoenGroen.js. → {buxus: [{a, b}], stamrozen: [{x, z}], count}
+ */
+function roseGardenPlan(rings, site) {
+  const buxus = [], stamrozen = [];
   for (const ring of rings) {
     const [cx, cz] = centroid(ring);
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i], b = ring[(i + 1) % ring.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (L < 0.3) continue;
-      // 0,2 m naar binnen (richting zwaartepunt), 0,3 m breed, 0,35 m hoog
       const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, ix = cx - mx, iz = cz - mz, il = Math.hypot(ix, iz) || 1;
-      const x = mx + ix / il * 0.2, z = mz + iz / il * 0.2;
-      if (site.pathDist(x, z) < 0.1) continue;
-      const g = plainGeo(new THREE.BoxGeometry(L + 0.05, 0.35, 0.3)).rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0])).translate(x, surfaceY(x, z) + 0.15, z);
-      parts.push(col(g, hash2(x, z, 4) < 0.5 ? '#2f5a26' : '#355f2a'));
+      const ox = ix / il * 0.2, oz = iz / il * 0.2;
+      if (site.pathDist(mx + ox, mz + oz) < 0.1) continue;
+      buxus.push({ a: [a[0] + ox, a[1] + oz], b: [b[0] + ox, b[1] + oz] });
     }
     let a = Infinity, b2 = Infinity, c = -Infinity, d = -Infinity;
     for (const [x, z] of ring) { a = Math.min(a, x); c = Math.max(c, x); b2 = Math.min(b2, z); d = Math.max(d, z); }
@@ -379,17 +318,8 @@ function roseGardenGeometry(rings, site) {
       let edge = Infinity;
       for (let i = 0; i < ring.length; i++) { const p = ring[i], q = ring[(i + 1) % ring.length]; const dx = q[0] - p[0], dz = q[1] - p[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / l2)); edge = Math.min(edge, Math.hypot(p[0] + dx * t - x, p[1] + dz * t - z)); }
       if (edge < 0.7) continue;
-      const y = surfaceY(x, z), rc = ROSE_COLORS[Math.floor(hash2(Math.floor(x / 5), Math.floor(z / 5), 7) * ROSE_COLORS.length)];
-      parts.push(col(plainGeo(new THREE.CylinderGeometry(0.025, 0.03, 1.1, 5)).translate(x, y + 0.55, z), '#4a3a24'));
-      parts.push(col(plainGeo(new THREE.IcosahedronGeometry(0.36, 1)).scale(1, 0.85, 1).translate(x, y + 1.3, z), '#2e5a24'));
-      for (let k = 0; k < 7; k++) {
-        const t = k * 2.4 + hash2(x, z, k), r = 0.3, yy = 1.2 + 0.22 * hash2(x, z, k + 9);
-        parts.push(col(plainGeo(new THREE.IcosahedronGeometry(0.075, 0)).translate(x + Math.cos(t) * r, y + yy, z + Math.sin(t) * r), rc));
-      }
-      count++;
+      stamrozen.push({ x, z });
     }
   }
-  if (!parts.length) return { geo: null, count };
-  return { geo: mergeGeometries(parts), count };
+  return { buxus, stamrozen, count: stamrozen.length };
 }
-const plainGeo = (g) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k); return n; };

@@ -213,5 +213,10 @@ export function preparePark(city, { festival = true, park, isParkWater, planting
   const waters = (city.water ?? []).filter((w) => w.polygon && (w.park || isParkWater(w.polygon))).map((w) => w.polygon);
   city.roughGreen = roughPatches(trees, waters, { park });
   city.festivalPlan = plan;
+  // struweel en hagen van het platteland (OSM) in het park: niet als blokjes in countryside.js, maar als echte
+  // struiken/haag in src/plantsoenGroen.js (city.parkRural)
+  const inPark = (it) => (it.type === 'scrub' || it.type === 'hedge') && (it.points ?? it.polygon)?.length && pointInPolygon((it.points ?? it.polygon)[0], park);
+  city.parkRural = (city.rural ?? []).filter(inPark);
+  if (city.parkRural.length) city.rural = city.rural.filter((it) => !inPark(it));
   return plan;
 }

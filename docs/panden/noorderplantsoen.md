@@ -46,8 +46,7 @@ Spawn: `?campos=-707,2.0,-641&look=-718,3.0,-650&fov=60`.
 - **Water:** de vijver en de Plantsoengracht liggen op vijverpeil, 0,45 m onder het maaiveld (`vijverSamples`, 4e element = 1 → `waterLevel` klemt tot 0,3 m). Ze hebben geen leuning, bolders of trappen (`w.park`).
 - **Bomen:** `parkTrees` maakt 453 extra bomen. In bos-vlakken staan groepen (beuk, eik, kastanje, plataan, linde, esdoorn, …), op gazons solitairen (o.a. rode beuk), en langs het parkwater treurwilgen. Er zijn drie nieuwe soorten in `treeTypes`/`treeGen`: `treurwilg`, `beuk` en `rodebeuk`. Bestaande gemeentebomen houden voorrang; die data stopt bij z ≈ −623, dus het noordelijke deel krijgt alleen gegenereerde bomen.
 - **Aankleding (`src/plantsoen.js`, +4 draw calls):**
-  - `plantsoen-struiken`: BGT heesters en onderhout, ~4700;
-  - `plantsoen-bloemen`: het rozenperk en de vaste planten rond de vijver;
+  - `plantsoen-groen` en `plantsoen-gras` (ronde 3, zie onder; vervangen `plantsoen-struiken`/`plantsoen-bloemen`);
   - `plantsoen-riet`: rietkragen langs het parkwater;
   - `plantsoen-vogels`: eenden en twee zwanen op de vijver, die alleen zwemmen als de camera in de buurt is.
 - **Rozentuin:** de BGT heeft alleen een rozenperk van 7 m² (struikrozen bij −820, −620). Wikipedia en web noemen geen rozentuin (opnieuw gezocht in ronde 2: niets). Zie ronde 2.
@@ -69,3 +68,22 @@ Niet gedaan, met reden:
 - **Toegangspoorten/hekken:** geen bron gevonden voor poorten of hekken bij de parkingangen; alleen de festivalbogen.
 
 Draw calls ronde 2: `plantsoen-objecten` (BatchedMesh, alles: lantaarns, terras, rozentuin, festival), `plantsoen-lichtvlekken` (alleen 's avonds) en `plantsoen-paadjes` = +3.
+
+## Ronde 3: natuurgetrouwe begroeiing (`lib/plantsoenGroen.js`, `src/plantsoenGroen.js`)
+
+Melding: "het plantsoen lijkt nog heel nep met de bosjes". Nulmeting: de struiken waren facetbollen (icosaëder) in één groentint, de rozen ijsbolletjes op een stok, het gras een glad tapijt zonder sprieten dichtbij, en de OSM-haag/het struweel in het park stonden er dubbel als platteland-blokjes (`countryside.js`).
+
+| Onderdeel | Wat | Gezien / geschat |
+|---|---|---|
+| Struikmassa's | BGT heesters (28 000 m², 86 vlakken) + OSM `natural=scrub` dat geen BGT-vak is: jitter-raster 1,75 m, per vlek van ~7 m één hoofdsoort (rododendron, hulst, liguster, taxus, hazelaar, vlinderstruik) met 15 % bijmenging; binnenin hoog (tot 3,6 m), aan de rand lager en ijler; zoom van ruig gras en varens net buiten het vak | plaatsing: **data** (BGT/OSM); soortkeuze geschat (Engelse landschapsstijl; Wikipedia noemt > 50 boomsoorten, geen struiklijst) |
+| Ondergroei | in BGT bosplantsoen en OSM `landuse=forest`: varens (in groepjes), jonge hulst/taxus/hazelaar, ruig gras; open en dichte plekken (gladde ruis) | geschat |
+| Strooisel | 2–4 platte bladkaarten onder elke parkboom, voller in herfst/winter; pol ruig gras tegen de stam | geschat |
+| Borders | BGT plantsoen/planten rond de vijver: vaste planten (blad + bloemsteeltjes) in drifts van één kleur (~2,5 m) | plek: **data** (BGT); soorten/kleuren geschat |
+| Rozen | BGT struikrozen: struikrozen; rozentuin van ronde 2: stamrozen (steel + bladbol + rozen) en buxusrandjes als geschoren haagjes | plek: data/ronde 2; uitvoering geschat |
+| Oever | zegge, gele lis en ruig gras op de landkant van de vijver en de Plantsoengracht, in plukken per ~7 m (gracht vaker dan de betonrand van de vijver); het riet in het water blijft | geschat |
+| Haag | OSM `barrier=hedge` in het park (way 1435906446 bij de Kattenberg, 1,5 m): haagmodules van ~1 m met kaarten op een donkere kern; blokkeert (botsvlak) | plek: **data** (OSM), hoogte geschat |
+| Gras | sprieten (leuven.site streetTurf) binnen 10 m van de camera op de gazons: maaibanen van ~1,6 m, langer gras (tot ~3×, strokleurige toppen) langs pad, struikvak, boomvoet en water, ijler vlak langs het pad (slijtrand) | geschat |
+
+Seizoen: bladverliezers (hazelaar, vlinderstruik, varen, borders, rozen, deels liguster) verkleuren en vallen mee met de bomen (`uSeason`); bloei per groep (`bloomAt`): rododendron en gele lis half april – half juni, rozen en borders juni – september, vlinderstruik juli – september. Wind (zachte zwaai + fladderen), meebuigen rond de speler/auto (straal 1,4 m; hagen niet). LOD: elke soort krimpt naar de voet vlak voor zijn `far` (90–320 m) en wordt daarbuiten verborgen (`setVisibleAt`, alleen na > 4 m camerabeweging).
+
+Draw calls ronde 3: `plantsoen-struiken` en `plantsoen-bloemen` zijn vervangen door `plantsoen-groen` (BatchedMesh, alles) en `plantsoen-gras` (sprieten) = ±0.
