@@ -80,6 +80,8 @@ Ook: **Vismarkt 12 (backWERK), 14 (WAAR), 16 (Flying Tiger), 20 (hoek Pelsterstr
 
 Ook: **Vismarkt 1 (Cappuvino, hoek Tussen beide Markten, drie gevels) en 3/5 (Het Rousenhuis)** (`docs/panden/vismarkt-1-17.md`, `scripts/bake/vismarkt-1-17.mjs`; glasgordijngevel 0,7 m vóór de BAG-lijn omdat die op de terugliggende pui ligt; Vismarkt 7 en 15–17 niet gebakken (geen bruikbare foto); ~14k driehoeken, 1,4 MB).
 
+Ook: **Vismarkt 6 (Koude Gat, RCE 486633)** (`docs/panden/koude-gat-1.md`, `scripts/bake/koude-gat-1.mjs`; één gevel, gele lijstgevel met balkons en boogdeur, gezien op Commons 2010; Vismarkt 2, 4, 8, 10 en Herestraat 9 hebben geen foto en zijn niet gebakken). Straatdek Koude Gat: klinkerWarm op één niveau.
+
 Ook: **Vismarkt 21 (Nelson, glazen vliesgevel), 27 (Bershka, wit plaatblok), 29 (ONLY, baksteen met erkers en boogloggia) en 31 (Guts & Gusto, wit pleister)** (`docs/panden/vismarkt-21-31.md`, `scripts/bake/vismarkt-21-31.mjs`; gevel 21 op de rechte rooilijn omdat de BAG-voorgevel schuin terugloopt; de 'getrapte topgevel' uit de spec is een spiegeling; ~7k driehoeken, 628 kB).
 
 Ook: **Vismarkt 33, 35, 37/39 (wit plaatblok 1971), 41/Stoeldraaierstraat (voor- en zijgevel) en de panden zonder spec-adres 19 en 18** (`docs/panden/vismarkt-33-41.md`, `scripts/bake/vismarkt-33-41.mjs`; acht gevelknopen; 37 en 39 zijn één blok over twee BAG-panden; 0014100010927607 = Vismarkt 19, 0014100010919561 = Vismarkt 18 (zuidwand, hoek Pelsterstraat); standpunt 5 met de hand bepaald omdat de SfM-pose ±27 m naast lag; ~23k driehoeken, 1,6 MB).
