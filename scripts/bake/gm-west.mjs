@@ -110,6 +110,59 @@ const facets = [
   { knoop: 'gm34a-b', a: [161.2, 123.7], b: [157.5, 122.3], wins: [0.9, 2.5], w: 1.2 },
   { knoop: 'gm34a-a', a: [157.5, 122.3], b: [153.3, 121.4], wins: [0.62, 2.15, 3.68], w: 0.95 },
 ];
+// Automatiek ("de muur"): roestvrij stalen kolommen met per kolom een opschrift en 8 verlichte vakjes met de snack erin.
+// Opschriften van Commons 57605394 (2017); de groten tweemaal per soort. Vakjes: verlicht (neon), snack in de huiskleur.
+const anton = await loadBakeFont('anton');
+const SNACK = {
+  burger: { w: 0.1, h: 0.04, c: 'b9853f', top: 'e2c27a' }, kroket: { w: 0.12, h: 0.034, c: 'a8622a' },
+  eierbal: { w: 0.06, h: 0.05, c: 'b8702e' }, frikandel: { w: 0.15, h: 0.024, c: '6e3a22' },
+};
+const BIG_COLS = [
+  ['KIPBURGER', 'burger'], ['KIPBURGER', 'burger'], ['BROODJE KROKET', 'kroket'], ['BROODJE KROKET', 'kroket'],
+  ['JOPPIE BURGER', 'burger'], ['JOPPIE BURGER', 'burger'], ['GRILLBURGER', 'burger'], ['GRILLBURGER', 'burger'], ['EIERBAL', 'eierbal'],
+];
+const SMALL_COLS = [['KWEKKEBOOM KROKET', 'kroket'], ['KALFSKROKET', 'kroket'], ['FRIKANDEL', 'frikandel']];
+const AUTOMAAT = { colW: 0.333, bottom: 0.8, rows: 8, rowH: 0.108, top: 1.9 };
+function automaat(X, WALL, u0, cols, { base, header }) {
+  const { colW, bottom, rows, rowH } = AUTOMAAT, u1 = u0 + cols.length * colW, z0 = WALL + 0.04;
+  k.mat('natuursteen').block(X(u0), 0, z0, X(u1), bottom, z0 + 0.06, base); // onderpaneel
+  k.mat('ijzer').block(X(u0), bottom, z0, X(u1), 1.92, z0 + 0.05, 'c9c6bc'); // RVS-kast
+  for (const [ci, [label, kind]] of cols.entries()) {
+    const cx0 = u0 + ci * colW, s = SNACK[kind];
+    k.mat('ijzer').block(X(cx0 + 0.004), bottom + 0.02, z0 + 0.05, X(cx0 + 0.012), 1.9, z0 + 0.075, '8f8c84'); // naad
+    k.block(X(cx0 + colW - 0.07), 0.9, z0 + 0.05, X(cx0 + colW - 0.035), 1.7, z0 + 0.06, '1a1b1d'); // muntstrook
+    k.mat('schrijnwerk').block(X(cx0 + 0.02), 1.76, z0 + 0.05, X(cx0 + colW - 0.02), 1.88, z0 + 0.065, 'f1e6c8');
+    const words = label.split(' ');
+    words.forEach((w, wi) => k.sign(w, X(cx0 + colW / 2), 1.825 - (words.length > 1 ? (wi - 0.5) * 0.05 : 0) - 0.015, z0 + 0.065,
+      { font: anton, size: words.length > 1 ? 0.045 : 0.055, width: colW - 0.06, depth: 0.004, colour: 'a3262a', curveSegments: 1 }));
+    for (let r = 0; r < rows; r++) {
+      const y0 = bottom + 0.06 + r * rowH, wx0 = cx0 + 0.03, wx1 = cx0 + colW - 0.085;
+      k.mat('neon').block(X(wx0), y0 + 0.014, z0 + 0.05, X(wx1), y0 + rowH - 0.02, z0 + 0.056, 'f3e2b8'); // verlicht vakje
+      k.mat('ijzer').block(X(wx0 - 0.008), y0 + 0.004, z0 + 0.05, X(wx1 + 0.008), y0 + 0.014, z0 + 0.07, 'e6e3da'); // klepje-onderrand
+      k.block(X(wx1 - 0.03), y0 + rowH - 0.03, z0 + 0.056, X(wx1 - 0.012), y0 + rowH - 0.022, z0 + 0.07, 'e6e3da'); // greepje
+      const sx = X((wx0 + wx1) / 2);
+      k.mat('schrijnwerk').block(sx - s.w / 2, y0 + 0.02, z0 + 0.056, sx + s.w / 2, y0 + 0.02 + s.h, z0 + 0.064, s.c);
+      if (s.top) k.block(sx - s.w / 2 + 0.005, y0 + 0.02 + s.h * 0.6, z0 + 0.064, sx + s.w / 2 - 0.005, y0 + 0.02 + s.h, z0 + 0.066, s.top);
+    }
+  }
+  if (header === 'band') { // 2018: "BIG SNACK HOEK" in roomwitte blokletters op een donkere band, rechts een verlichte snackfoto
+    k.mat('natuursteen').block(X(u0), 1.92, z0, X(u1), 2.45, z0 + 0.06, '231a16');
+    k.mat('neon').sign('BIG SNACK HOEK', X(u0 + 0.12), 2.02, z0 + 0.06, { font: anton, size: 0.36, fit: 2.0, depth: 0.01, colour: 'f4ecd8', align: 'left' });
+    k.block(X(u1 - 0.8), 1.96, z0 + 0.06, X(u1 - 0.04), 2.41, z0 + 0.065, 'e9c98a');
+    k.mat('schrijnwerk');
+    for (let i = 0; i < 7; i++) k.block(X(u1 - 0.62 + i * 0.03), 2.1 + (i % 3) * 0.02, z0 + 0.065, X(u1 - 0.605 + i * 0.03), 2.32, z0 + 0.07, 'f2c230'); // friet
+    k.block(X(u1 - 0.66), 2.0, z0 + 0.066, X(u1 - 0.38), 2.18, z0 + 0.072, 'f6f2ea'); // puntzak
+    k.block(X(u1 - 0.3), 2.05, z0 + 0.065, X(u1 - 0.1), 2.11, z0 + 0.071, 'a8622a'); // kroket
+  } else { // kleine automatiek: geel bord met het rode Big Snack-logo
+    k.mat('neon').block(X(u0), 1.92, z0, X(u1), 2.42, z0 + 0.06, 'f2d64a');
+    const cx = X((u0 + u1) / 2);
+    k.at({ x: cx, y: 2.25, z: z0 + 0.06, roll: Math.PI / 4 }, () => k.mat('schrijnwerk').block(-0.09, -0.09, 0, 0.09, 0.09, 0.008, 'd2232a'));
+    k.mat('neon').sign('BIG', cx, 2.25, z0 + 0.068, { font: anton, size: 0.06, depth: 0.004, colour: 'f6e25a' });
+    k.sign('SNACK', cx, 2.19, z0 + 0.068, { font: anton, size: 0.05, depth: 0.004, colour: 'ffffff' });
+    k.mat('schrijnwerk').sign('BIG SNACK HOEK', cx, 1.97, z0 + 0.06, { font: anton, size: 0.07, width: u1 - u0 - 0.1, depth: 0.004, colour: 'd2232a' });
+  }
+}
+
 const delen34 = [];
 for (const [fi, f] of facets.entries()) {
   const g = gevel('0014100010916217', f.a, f.b);
@@ -130,25 +183,27 @@ for (const [fi, f] of facets.entries()) {
     k.block(X(u - f.w / 2 - s), y0, 0, X(u - f.w / 2), y1, WALL + 0.04, C.surround);
     k.block(X(u + f.w / 2), y0, 0, X(u + f.w / 2 + s), y1, WALL + 0.04, C.surround);
   }
-  // zwarte tegelpui
+  // zwarte tegelpui (Commons 57605394, 2017, en Mapillary 314089176899531, 2018; ~216 px/m op de foto): zwarte pijlers
+  // tot 4,1 m, per vak een wit paneel 2,5–3,5 m, glazen luifel op 2,95 m. Indeling van oost naar west (u = 0 links):
+  // c = deur; b = grote automatiek (9 kolommen × 8 vakjes, 3,0 m); a = kleine automatiek (3 kolommen, 0,97 m) + ingang.
   k.mat('natuursteen').block(X(0), 0, 0, X(W), ZWART_TOP, WALL + 0.04, C.black);
-  k.block(X(0), 2.75, WALL + 0.04, X(W), 3.95, WALL + 0.06, C.cream); // witte panelen boven de automaten
-  k.block(X(0), 3.95, WALL + 0.04, X(W), ZWART_TOP + 0.05, WALL + 0.07, C.black);
-  // automaten (zilveren kluisjes) en ingang
-  const auto = (u0, u1) => {
-    k.mat('ijzer').block(X(u0), 0.95, WALL + 0.04, X(u1), 2.45, WALL + 0.1, C.silver);
-    for (let u = u0 + 0.38; u < u1 - 0.1; u += 0.38) k.block(X(u) - 0.01, 0.95, WALL + 0.1, X(u) + 0.01, 2.45, WALL + 0.12, '6b685c');
-    for (let y = 1.2; y < 2.4; y += 0.3) k.block(X(u0), y, WALL + 0.1, X(u1), y + 0.015, WALL + 0.12, '6b685c');
-    k.mat('natuursteen').block(X(u0), 0, WALL + 0.04, X(u1), 0.95, WALL + 0.1, '2a211c'); // donker onderstuk
-    k.block(X(u0), 2.45, WALL + 0.04, X(u1), 2.75, WALL + 0.1, '8c5a2a'); // reclamestrook
-  };
-  if (fi === 1) auto(0.35, W - 0.4);
-  if (fi === 0) auto(0.25, W - 0.2);
-  if (fi === 2) { auto(0.25, 1.6); auto(2.0, 2.9); k.mat('natuursteen').block(X(3.05), 0, WALL + 0.04, X(W - 0.15), 2.45, WALL + 0.1, C.granite); }
-  // glazen luifel op stalen consoles (y 3,35)
-  k.mat('glas').block(X(0), 3.3, WALL + 0.04, X(W), 3.34, 0.9, 'a9c0c4');
+  k.block(X(0), 3.5, WALL + 0.04, X(W), ZWART_TOP + 0.05, WALL + 0.07, C.black);
+  const bays = fi === 0 ? [[0.15, W - 0.15]] : fi === 1 ? [[0.35, 3.35]] : [[0.04, 1.0], [1.62, 4.05]];
+  for (const [u0, u1] of bays) k.block(X(u0), 2.5, WALL + 0.04, X(u1), 3.5, WALL + 0.06, C.cream);
+  if (fi === 0) { // deur (zwart, met een klein bordje)
+    k.mat('schrijnwerk').block(X(0.3), 0, WALL + 0.04, X(W - 0.3), 2.25, WALL + 0.07, '15161a');
+    k.block(X(0.5), 1.35, WALL + 0.07, X(W - 0.5), 1.7, WALL + 0.08, '8d8f8c');
+  }
+  if (fi === 1) automaat(X, WALL, 0.35, BIG_COLS, { base: '3a1f1c', header: 'band' });
+  if (fi === 2) {
+    automaat(X, WALL, 0.04, SMALL_COLS, { base: C.granite, header: 'logo' });
+    // ingang met toonbank: glaspui (het glas krijgt de winkel-shader als interieur)
+    k.pane(X(2.84), 0.0, 2.45, 2.4, { cols: 3, rows: 1, transom: 2.05, top: { cols: 3, rows: 1 }, colour: '1b1c1e', frame: 0.06, z: WALL + 0.02, glass: '6f6a60' });
+  }
+  // glazen luifel op stalen consoles (y 2,95)
+  k.mat('glas').block(X(0), 2.92, WALL + 0.04, X(W), 2.96, 0.9, 'a9c0c4');
   k.mat('ijzer');
-  for (let u = 0.3; u < W; u += 1.0) k.rod([X(u), 3.0, WALL + 0.05], [X(u), 3.32, 0.88], 0.02, C.steel);
+  for (let u = 0.3; u < W; u += 1.0) k.rod([X(u), 2.6, WALL + 0.05], [X(u), 2.94, 0.88], 0.02, C.steel);
   // kroonlijst: fries, lijst en consoles per pijler
   k.mat('natuursteen');
   k.block(X(0), 12.55, 0, X(W), 13.0, WALL + 0.05, C.plasterShade);
@@ -166,6 +221,12 @@ for (const [fi, f] of facets.entries()) {
         k.mat('natuursteen').block(-0.45, y0, 0.12, 0.45, y0 + 1.22, 0.16, C.cream);
         k.mat('neon').sign(ch, 0, y0 + 0.2, 0.16, { font: archivo, size: 1.1, depth: 0.02, colour: C.red });
       }
+      // ovaal Kwekkeboom-bord onder de letters (marineblauw, witte rand, gele ster, witte schrijfletters; Commons 57605394)
+      const ell = (rx, ry, cy) => Array.from({ length: 24 }, (_, i) => [rx * Math.cos((i / 24) * 2 * Math.PI), cy + ry * Math.sin((i / 24) * 2 * Math.PI)]);
+      k.mat('schrijnwerk').slab(ell(0.42, 0.21, 4.22), 0.0, 0.05, 'f2f0ea', { back: false });
+      k.slab(ell(0.38, 0.18, 4.22), 0.05, 0.06, '1f2d6e', { sides: false });
+      k.slab(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.035 : 0.08, a = Math.PI / 2 + (i / 10) * 2 * Math.PI; return [-0.22 + r * Math.cos(a), 4.27 + r * Math.sin(a)]; }), 0.06, 0.065, 'f2c230', { sides: false });
+      k.mat('neon').sign('Kwekkeboom', 0.05, 4.16, 0.06, { font: lobster, size: 0.16, fit: 0.5, depth: 0.004, colour: 'ffffff', curveSegments: 1 });
     });
   });
   if (fi === 0) blade(0.12, Math.PI / 2);

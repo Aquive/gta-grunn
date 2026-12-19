@@ -1,10 +1,10 @@
 {
  "source": "leuven.site@7978403e Survivor.glb",
  "bones": 58,
- "frames": 156,
+ "frames": 244,
  "layout": {
   "width": 174,
-  "height": 156
+  "height": 244
  },
  "clips": {
   "walk": {
@@ -26,12 +26,29 @@
   "drink": {
    "start": 132,
    "frames": 24
+  },
+  "reach": {
+   "start": 156,
+   "frames": 24
+  },
+  "shrug": {
+   "start": 180,
+   "frames": 16
+  },
+  "flee": {
+   "start": 196,
+   "frames": 24
+  },
+  "kneel": {
+   "start": 220,
+   "frames": 24
   }
  },
  "cycle": {
   "walk": 1.53,
   "push": 1.53,
-  "hold": 1.53
+  "hold": 1.53,
+  "flee": 2.4
  },
  "idleSeconds": 9,
  "height": 1.813,
@@ -126,51 +143,51 @@
  "buffers": {
   "bones": {
    "offset": 0,
-   "length": 108576,
+   "length": 169824,
    "type": "Float32"
   },
   "position": {
-   "offset": 434304,
+   "offset": 679296,
    "length": 29664,
    "type": "Float32"
   },
   "normal": {
-   "offset": 552960,
+   "offset": 797952,
    "length": 39552,
    "type": "Int8"
   },
   "uv": {
-   "offset": 592512,
+   "offset": 837504,
    "length": 19776,
    "type": "Float32"
   },
   "skinIndex": {
-   "offset": 671616,
+   "offset": 916608,
    "length": 39552,
    "type": "Uint8"
   },
   "skinWeight": {
-   "offset": 711168,
+   "offset": 956160,
    "length": 39552,
    "type": "Uint8"
   },
   "part": {
-   "offset": 750720,
+   "offset": 995712,
    "length": 9888,
    "type": "Uint8"
   },
   "head": {
-   "offset": 760608,
+   "offset": 1005600,
    "length": 9888,
    "type": "Uint8"
   },
   "index0": {
-   "offset": 770496,
+   "offset": 1015488,
    "length": 44637,
    "type": "Uint16"
   },
   "index1": {
-   "offset": 859772,
+   "offset": 1104764,
    "length": 10536,
    "type": "Uint16"
   }

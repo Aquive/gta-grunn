@@ -13,7 +13,8 @@ import { execFileSync } from 'node:child_process';
 import * as THREE from 'three';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { parseGlb, glbImages, glbMaterialImages } from './lib/glbNode.mjs';
-import { survivorGait, limb, fitLimb } from '../src/lib/leuven/survivorGait.js';
+import { survivorGait, limb, fitLimb, worldPosition, turnJoint } from '../src/lib/leuven/survivorGait.js';
+import { reachHand, kneelHand, shrugHand, fleeHand, KNEEL, LAP_HAND, FLEE_CYCLE } from '../src/lib/snackcorner.js';
 import { bicycle, propModel, finish as FINISH } from './lib/leuven/bicycle.mjs';
 import { boneLayout, writeBone, PED_PARTS, RIDER_PARTS, BIKE, RIDE_CYCLE } from '../src/lib/peopleLeuven.js';
 import { HOLD_HAND, PUSH_HAND } from '../src/lib/crowd.js';
@@ -108,6 +109,7 @@ const gltf = await parseGlb(survivorBuf);
 const scene = gltf.scene;
 const idleClip = gltf.animations.find((c) => c.name === 'Idle');
 const walkClip = survivorGait(scene, idleClip, 'Walk'); // hun pas: 1,53 m per cyclus op schaal 0,54
+const runClip = survivorGait(scene, idleClip, 'Run'); // sprint (snackcorner-dief), vóór schaal en draaiing, net als Walk
 const SCALE = 0.54; // leuven.site: figure.scale 0.54 (× size); figuur ~1,73 m
 scene.scale.setScalar(SCALE);
 scene.rotation.y = Math.PI; // Survivor kijkt naar +z; in de game is vooruit −z
@@ -301,7 +303,7 @@ const ACCESSORIES = [
   }
 }
 // --- clips: botmatrices per frame
-const FRAMES = { walk: 32, idle: 36, push: 32, hold: 32, drink: 24 };
+const FRAMES = { walk: 32, idle: 36, push: 32, hold: 32, drink: 24, reach: 24, shrug: 16, flee: 24, kneel: 24 };
 const arms = Object.fromEntries(['L', 'R'].map((s) => { setPose(idleClip, 0); return [s, limb(bone('armup' + s), bone('armlo' + s), bone('ikhand' + s))]; }));
 const rightSide = B('ikhandR').x > 0 ? 'R' : 'L', leftSide = rightSide === 'R' ? 'L' : 'R';
 let handMiss = 0;
@@ -321,6 +323,67 @@ const clipDefs = [
   ['hold', (f, n) => { setPose(walkClip, f / n); reach(rightSide, holdT()); }, false],
   ['drink', (f, n) => { setPose(idleClip, 0); const k = drinkLift(f / n); reach(rightSide, restHand.clone().lerp(V(MOUTH_HAND.x, MOUTH_HAND.y + 0.08, MOUTH_HAND.z), k)); }, true],
 ];
+// --- snackcorner (src/lib/snackcorner.js): handposities in modelruimte (na de lift), dus eigen lift per frame vooraf
+const restPose = (() => { setPose(idleClip, 0); const all = []; scene.traverse((o) => { if (o.isBone) all.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); }); return all; })();
+/** Alle botten terug naar de neutrale pose: niet elk bot zit in de idle-clip, dus anders stapelen de aanpassingen op. */
+function rest(clip = idleClip, t = 0) {
+  for (const [b, p, q, sc] of restPose) { b.position.copy(p); b.quaternion.copy(q); b.scale.copy(sc); }
+  setPose(clip, t);
+}
+const legs = Object.fromEntries(['L', 'R'].map((s) => { setPose(idleClip, 0); return [s, limb(bone('legup' + s), bone('leglo' + s), bone('ikfoot' + s))]; }));
+const meshMinY = (name, F) => {
+  const m = skinned.find((q) => q.name === name), g = m.geometry, map = m.skeleton.bones.map((b) => boneIdx.get(b));
+  const P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight; let lo = Infinity; const p = V(), o = V();
+  for (let i = 0; i < P.count; i += 3) {
+    p.fromBufferAttribute(P, i);
+    skinPoint(F, [0, 1, 2, 3].map((k) => map[SI.getComponent(i, k)]), [0, 1, 2, 3].map((k) => SW.getComponent(i, k)), p, o);
+    lo = Math.min(lo, o.y);
+  }
+  return lo;
+};
+const H = (h) => V(h.x, h.y, h.z);
+const sideSign = (side) => Math.sign(B('ikhand' + side).x) || 1;
+/** Hand naar een doel in de gelifte modelruimte; `lift` = de lift die dit frame krijgt. */
+function reachLift(side, target, lift) {
+  fitLimb(arms[side], target.clone().sub(V(0, lift, 0)), V(sideSign(side) * 0.6, -0.5, 0.5));
+  scene.updateMatrixWorld(true);
+  handMiss = Math.max(handMiss, wpos(bone('ikhand' + side)).add(V(0, lift, 0)).distanceTo(target));
+}
+const mirrorX = (h, side) => V(Math.abs(h.x) * sideSign(side), h.y, h.z);
+const groundLift = () => -shoeMinY(poseMatrices());
+let kneelLift = 0;
+function kneelPose(phase) {
+  rest();
+  // heup omlaag en iets naar achter (zitten op de hielen), romp en hoofd voorover
+  for (const n of ['waist', 'pelvis']) { const b = bone(n); worldPosition(b, wpos(b).add(V(0, -KNEEL.drop, KNEEL.back))); }
+  scene.updateMatrixWorld(true);
+  const fwd = V(0, 0, -1);
+  turnJoint(bone('waist'), V(-1, 0, 0), KNEEL.lean); turnJoint(bone('neck'), V(-1, 0, 0), KNEEL.bow);
+  scene.updateMatrixWorld(true);
+  for (const s of ['L', 'R']) {
+    const hip = wpos(bone('legup' + s)), { upper, lower } = legs[s];
+    const dy = Math.min(upper - 0.01, hip.y - KNEEL.kneeY), knee = hip.clone().add(fwd.clone().multiplyScalar(Math.sqrt(upper ** 2 - dy ** 2))).setY(KNEEL.kneeY);
+    const ay = KNEEL.ankleY - KNEEL.kneeY, ankle = knee.clone().add(V(0, ay, Math.sqrt(Math.max(0, lower ** 2 - ay ** 2))));
+    fitLimb(legs[s], ankle, knee.clone().sub(hip).setY(0).add(V(0, -0.2, 0)));
+    // voet gestrekt (wreef op de grond): in het verlengde van het scheenbeen
+    const foot = bone('ikfoot' + s), parent = foot.parent.getWorldQuaternion(new THREE.Quaternion());
+    foot.quaternion.premultiply(parent.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(V(-1, 0, 0), -KNEEL.foot)).multiply(parent));
+    scene.updateMatrixWorld(true);
+  }
+  const F = poseMatrices();
+  kneelLift = -Math.min(meshMinY('manpants', F), shoeMinY(F));
+  reachLift(leftSide, mirrorX(LAP_HAND, leftSide), kneelLift);
+  reachLift(rightSide, mirrorX(kneelHand(phase), rightSide), kneelLift);
+}
+clipDefs.push(
+  ['reach', (f, n) => { rest(); reachLift(rightSide, mirrorX(reachHand(f / n), rightSide), groundLift()); }, true],
+  ['shrug', (f, n) => { rest(); const L = groundLift(); for (const s of [leftSide, rightSide]) reachLift(s, mirrorX(shrugHand(1, f / n), s), L); }, true],
+  ['flee', (f, n) => {
+    rest(runClip, f / n); const L = -Math.min(0, shoeMinY(poseMatrices()));
+    for (const s of [leftSide, rightSide]) { const h = fleeHand(s === rightSide ? 1 : -1, f / n); reachLift(s, V(Math.abs(h.x) * sideSign(s), h.y, h.z), L); }
+  }, false],
+  ['kneel', (f, n) => kneelPose(f / n), 'kneel'],
+);
 const totalFrames = clipDefs.reduce((s, [n]) => s + FRAMES[n], 0);
 const pedLayout = boneLayout(PED_BONES, totalFrames);
 const pedBones = new Float32Array(pedLayout.width * pedLayout.height * 4);
@@ -329,7 +392,7 @@ for (const [name, pose, ground] of clipDefs) {
   pedClips[name] = { start, frames: FRAMES[name] };
   for (let f = 0; f < FRAMES[name]; f++) {
     pose(f, FRAMES[name]);
-    const lift = ground ? -shoeMinY(poseMatrices()) : name === 'walk' ? 0 : -Math.min(0, shoeMinY(poseMatrices()));
+    const lift = ground === 'kneel' ? kneelLift : ground ? -shoeMinY(poseMatrices()) : name === 'walk' ? 0 : -Math.min(0, shoeMinY(poseMatrices()));
     const F = poseMatrices(lift);
     F.forEach((m, b) => writeBone(pedBones, pedLayout, b, start + f, m.elements));
     // wandelstok: eenheidscilinder van de grond (iets vóór de hand) naar de rechterhand
@@ -344,7 +407,7 @@ const headBind = V().setFromMatrixPosition(boneInv[boneIdx.get(bone('head'))].cl
 const hipBind = V().setFromMatrixPosition(boneInv[boneIdx.get(bone('pelvis'))].clone().invert());
 writeSet('leuven-peds', pedGeo, pedBones, {
   source: `leuven.site@${SHA.slice(0, 8)} Survivor.glb`, bones: PED_BONES, frames: totalFrames, layout: pedLayout, clips: pedClips,
-  cycle: { walk: 1.53, push: 1.53, hold: 1.53 }, idleSeconds: idleClip.duration, height: +(hb.max.y).toFixed(3),
+  cycle: { walk: 1.53, push: 1.53, hold: 1.53, flee: FLEE_CYCLE }, idleSeconds: idleClip.duration, height: +(hb.max.y).toFixed(3),
   pivots: { head: headBind.toArray(), headBone: boneIdx.get(bone('head')), hip: hipBind.toArray(), hipBone: boneIdx.get(bone('pelvis')) },
   atlas: { file: 'leuven-peds.webp', width: AW, height: AH, rects: RECT, pantsMean: +pantsMean.toFixed(3) },
 });
