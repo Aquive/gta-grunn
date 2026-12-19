@@ -4422,6 +4422,91 @@
    ]
   },
   {
+   "naam": "hardewikerstraat-1",
+   "glb": "hardewikerstraat-1.glb",
+   "bron": "docs/panden/hardewikerstraat-1.md",
+   "bag": [
+    "0014100010955891",
+    "0014100010920478",
+    "0014100010913434",
+    "0014100010923187",
+    "0014100010906487",
+    "0014100010934589"
+   ],
+   "delen": [
+    {
+     "knoop": "hw1w-voor",
+     "bag": "0014100010955891",
+     "anker": [
+      -64.52427112461889,
+      -230.13279067881936
+     ],
+     "richting": 167.62,
+     "breedte": 4.198
+    },
+    {
+     "knoop": "hw1o-voor",
+     "bag": "0014100010920478",
+     "anker": [
+      -60.37220553672327,
+      -231.08326325423775
+     ],
+     "richting": 166.61,
+     "breedte": 4.317
+    },
+    {
+     "knoop": "hw3-voor",
+     "bag": "0014100010913434",
+     "anker": [
+      -70.42268447595542,
+      -228.78315025825373
+     ],
+     "richting": 166.84,
+     "breedte": 7.908
+    },
+    {
+     "knoop": "hw9-voor",
+     "bag": "0014100010923187",
+     "anker": [
+      -93.277,
+      -223.766
+     ],
+     "richting": 167.59,
+     "breedte": 4.5
+    },
+    {
+     "knoop": "hw7-voor",
+     "bag": "0014100010923187",
+     "anker": [
+      -85.777,
+      -225.416
+     ],
+     "richting": 167.59,
+     "breedte": 10.859
+    },
+    {
+     "knoop": "hw11-voor",
+     "bag": "0014100010906487",
+     "anker": [
+      -97.6589908324296,
+      -222.48722478918137
+     ],
+     "richting": 160.02,
+     "breedte": 4.682
+    },
+    {
+     "knoop": "hw72-voor",
+     "bag": "0014100010934589",
+     "anker": [
+      -64.16861488109444,
+      -222.56854740065407
+     ],
+     "richting": 351.08,
+     "breedte": 12.248
+    }
+   ]
+  },
+  {
    "naam": "gedempte-zuiderdiep-1",
    "glb": "gedempte-zuiderdiep-1.glb",
    "bron": "docs/panden/gedempte-zuiderdiep-1.md",
