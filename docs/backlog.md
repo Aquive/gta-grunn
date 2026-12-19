@@ -148,6 +148,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Akerkhof 5–17 (noordwand): wachten op frontale foto's (Commons of nieuwe Mapillary-reeks langs de gevels); plak 1 niet gebakken, zie `docs/panden/akerkhof-1.md`.
 - [ ] Echte namen ronde 2: huisstijl (kleur, letter, logo via `scripts/bake/merk.mjs`) op de 15 teruggedraaide panden (ABN AMRO, FEBO, Cappuvino, wagamama, Hooghoudt, Telfort …); namen alleen uit OSM controleren op foto (GrandOptical, New Cvltr, Pandora, Richie Sneakers, La Bamba, Actief Werkt!, Bar Players, De Pizzabakkers, We Love Hair, Stadsgarderobe); verouderd? (Bij Britta → Bij Roel, Rå → Cosman Kitchen, Free Record Shop 2014, Superstar 2010, New Yorker/Scapino 2012); 'steps' cursief; herestraat-3/4 geen leesbare namen.
 - [ ] Plantsoen: bruine BGT-grond onder bosranden en maaibanen op afstand (gedeeld `grass.js`/`groundMask.js`); +0,5–1 M driehoeken dichtbij park, niet gemeten op zwakke GPU.
 - [ ] Grasplukjes midden op het asfalt, ook in de kern (`?x=372&z=1120`).
