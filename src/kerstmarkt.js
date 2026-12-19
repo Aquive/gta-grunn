@@ -10,13 +10,11 @@ import { modelFile } from './paraglider.js';
 import { getPeople } from './people.js';
 import { stallRect, createObstacles, isClear } from './market.js';
 import {
-  centre, wheel, tunnel, pyramid, stalls as ALL_STALLS, firs as ALL_FIRS, tentAt, STALL_TITLES, WheelMotion, frameOf,
-  footprints, fitLayout, kerstmarktSeason, kerstmarktOpen, winterWalks, loopPath, stallSpots, step,
+  centre, wheel, tunnel, pyramid, rink as RINK, stalls as ALL_STALLS, firs as ALL_FIRS, STALL_TITLES, WheelMotion, frameOf,
+  footprints, fitLayout, marketCorridors, clearOfFountains, kerstmarktSeason, kerstmarktOpen, winterWalks, loopPath, stallSpots, step,
 } from './lib/kerstmarkt.js';
 
 const LAMPS = { value: 0 }; // avondlicht (0 dag … 1 nacht), gezet in update({ night })
-/** Ijsbaan (Winterstad): lokaal rechthoek links van de kramen, alleen als die vrij ligt. */
-const RINK = { u: -42, d: -12, w: 15, l: 26 };
 
 /** Hout- en doekmateriaal met warme gloed op de verlichte delen 's avonds (zelfde formule als het origineel). */
 function timber() {
@@ -211,7 +209,7 @@ function buildMarket(source, layout, ground) {
   addStatic('Lichttunnel', place(tunnel.u, tunnel.d, 0, 1, base));
   layout.firs.forEach(([u, d, size], i) => addStatic('Spar', place(u, d, i * 2.4, size), size));
   const stallRows = layout.stalls;
-  for (const st of stallRows) addStatic(tentAt(st.d) ? 'Feesttent' : 'Kraam', place(st.u, st.d, st.turn));
+  for (const st of stallRows) addStatic(st.tent ? 'Feesttent' : 'Kraam', place(st.u, st.d, st.turn));
   for (const st of stallRows) addStatic('Waren' + st.kind, place(st.u, st.d, st.turn));
   if (layout.rink) for (const g of rinkGeometry(place(RINK.u, RINK.d, 0, 1, ground(RINK.u, RINK.d)))) statics.push(g);
 
@@ -264,7 +262,7 @@ function buildMarket(source, layout, ground) {
   const sign = (row, w, h, u, y, d, yaw = 0) => quads.push(labelQuad(row, w, h, new THREE.Matrix4().compose(t.set(u, y, d), q.setFromEuler(e.set(0, yaw, 0)), s.set(1, 1, 1)), atlas.height));
   sign(6, 4.03, 0.638, wheel.u, deck + 3.335, wheel.d + 4.075);
   sign(7, 5.75, 1.91, tunnel.u, base + 5.17, tunnel.d + tunnel.span / 2);
-  for (const st of stallRows) sign(st.kind, 3.86, 0.489, st.u, ground(st.u, st.d) + 2.565, st.d + Math.cos(st.turn) * (tentAt(st.d) ? 2.106 : 1.983), st.turn);
+  for (const st of stallRows) sign(st.kind, 3.86, 0.489, st.u, ground(st.u, st.d) + 2.565, st.d + Math.cos(st.turn) * (st.tent ? 2.106 : 1.983), st.turn);
   const signGeo = mergeGeometries(quads, false);
   for (const g of quads) g.dispose();
   const signMat = new THREE.MeshBasicMaterial({ map: atlas.map, transparent: true, depthWrite: false, color: new THREE.Color(1.65, 1.36, 1.08), side: THREE.DoubleSide });
@@ -314,10 +312,12 @@ export function createKerstmarkt({ scene, city, floor, search = typeof location 
   const forced = param === '1' ? true : param === '0' ? false : null;
   const f = frameOf();
   const obstacles = createObstacles(city);
-  const layout = fitLayout(f, (ring) => isClear(ring, obstacles, 1.5));
-  const rinkRing = (() => { const c = f.point(RINK.u, RINK.d); return stallRect(c.x, c.z, c.yaw, RINK.w + 1, RINK.l + 1); })();
-  layout.rink = isClear(rinkRing, obstacles, 1.5);
+  // Mondingen van de straten rond de Grote Markt blijven vrij (lib/marketMouths.js): niets in een corridor, grote elementen op afstand.
+  const corridors = marketCorridors(city);
+  const layout = fitLayout(f, (ring) => isClear(ring, obstacles, 1.5) && clearOfFountains(ring, city), { corridors });
+  if (!layout.required) console.warn('Kerstmarkt: rad, tunnel of kersttoren staat in de weg', layout.ok);
   const fp = footprints(f);
+  const rinkRing = fp.rink;
   const zone = (() => {
     const xs = [], zs = [];
     for (const r of [fp.wheel, fp.tunnel, fp.pyramid, ...layout.stalls.map((st) => fp.stalls[ALL_STALLS.indexOf(st)]), ...(layout.rink ? [rinkRing] : [])]) for (const [x, z] of r) { xs.push(x); zs.push(z); }
