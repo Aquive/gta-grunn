@@ -26,7 +26,8 @@ export const STREET_PROFILES = Object.freeze({
   // Oude Ebbingestraat: asfalt, stoepen van warm oranje-bruine klinkers met blauwgrijze natuursteenband (Mapillary 1086936425135424, 2020-04-26).
   'Oude Ebbingestraat': { stoep: 'klinkerWarm' },
   // BGT: rijbaan gebakken klinkers, trottoirs gebakken klinkers → klinkerrijbaan, bakstenen stoep, met banden.
-  Brugstraat: { rijbaan: 'rijklinker', stoep: 'baksteen' },
+  // Brugstraat (plak 1, Mapillary 2020-03..07, 2024-07): goudgele klinkers van gevel tot gevel op één niveau, rijbaan in keper, zones langs de gevels in strekverband, grijze granietband.
+  Brugstraat: { rijbaan: 'keperBrugstraat', stoep: 'klinkerBrugstraat', vlak: true },
   // Winkelstraten (voetgangersgebied): gele winkelklinker met blauwgrijze banden van gevel tot gevel. Het zuidelijke
   // stuk van de Herestraat (bus) heeft in de BGT een asfaltrijbaan; die blijft (rijbaan weggelaten = BGT).
   // Zuidelijk stuk (Gedempte Zuiderdiep → Hereplein, bus): asfalt met een verhoogde stoep van dezelfde gele
@@ -35,7 +36,8 @@ export const STREET_PROFILES = Object.freeze({
   // klinkers van 757092198309298 liggen op de hoek met de Gedempte Zuiderdiep zelf, niet langs de Herestraat.
   Herestraat: { stoep: 'winkel', vlak: true, stoepLangsAsfalt: 'winkel' },
   Folkingestraat: { rijbaan: 'winkel', stoep: 'winkel', vlak: true },
-  Zwanestraat: { rijbaan: 'winkel', stoep: 'winkel', vlak: true },
+  // Zwanestraat (plak 1, Mapillary 2020-05-09, docs/straatdek.md): warm oranje-bruine klinkers in strekverband, één niveau.
+  Zwanestraat: { rijbaan: 'klinkerWarm', stoep: 'klinkerWarm', vlak: true },
   // Vismarkt: kinderkopjes op het plein (Mapillary 2024), in boogverband (bestrating=1), klinkerrijbaan.
   // Rijbaan/straatdeel: oranje-bruine klinkers in strekverband met dunne blauwgrijze lijnen, geen donkere keper
   // (Mapillary 2940716339547497, 2020-05-23); kinderkopjes alleen aan de marktzijde.
@@ -51,7 +53,8 @@ export const STREET_PROFILES = Object.freeze({
   // Bron per straat: OSM surface=sett/cobblestone op de rijbaan én BGT-rijbaan met fysiek voorkomen 'sierbestrating'
   // (Martinikerkhof 1471 m², Hoge der A 1287 m², Turftorenstraat 694 m², Broerstraat 644 m²). A-Kerkhof: OSM
   // paving_stones en BGT gebakken klinkers → geen keien, houdt baksteen (zie hieronder).
-  Martinikerkhof: { rijbaan: 'kinderkopjes' },
+  // Plak 1 (Mapillary 2018-09-04, 3566959400072825 e.a.): grijsbruine kinderkopjes, langs de gevels roodbruine gebakken klinkers (roder dan de geel-bruine baksteen).
+  Martinikerkhof: { rijbaan: 'kinderkopjes', stoep: 'klinkerWarm' },
   // Hoge der A (plak 1, Mapillary 2018-09-04 en dashcam 2020-05-25): rijbaan en parkeerstrook grijze graniet-
   // keien (getint, kinderkopjesGrijs); de brede kadestrook met bomen (BGT-trottoir 'sierbestrating') ook keien, op één niveau met de rijbaan;
   // langs de gevels een smalle verhoogde stoep van geel-bruine gebakken klinkers (BGT 'gebakken klinkers').
