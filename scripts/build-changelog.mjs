@@ -32,6 +32,17 @@ try {
     if (first) panden[p.naam] = first;
   }
 } catch { panden = {}; }
+// Geen echte merknamen in de spelchangelog (oude commitberichten noemen nog winkels uit de bakrondes)
+const MERKEN = [
+  [/\bCappuvino\b/gi, 'koffiebar'], [/\bbackWERK\b/gi, 'bakker'], [/\bFlying Tiger\b/gi, 'cadeauwinkel'],
+  [/\bHock Sieng\b/gi, 'Aziatisch restaurant'], [/\bTelfort\b/gi, 'telefoonwinkel'], [/\bScotch ?& ?Soda\b/gi, 'modewinkel'],
+  [/\bHeineken\b/gi, 'bier'], [/\bHooghoudt\b/gi, 'distilleerderij'], [/\bABN[ ·]?AMRO\b/gi, 'bank'],
+  [/\bFEBO\b/g, 'snackbar'], [/\bwagamama\b/gi, 'noedelbar'], [/\bBershka\b/gi, 'modewinkel'], [/\bBasic-Fit\b/gi, 'sportschool'],
+  [/\bNelson\b/g, 'schoenenwinkel'], [/\bGuts ?& ?Gusto\b/gi, 'restaurant'], [/\bVero Moda\b/gi, 'modewinkel'],
+  [/\bBelsimpel\b/gi, 'telefoonwinkel'], [/\bDommelsch\b/gi, 'bier'], [/\bFujiyama\b/gi, 'sushibar'], [/\bWAAR\b/g, 'winkel'],
+  [/\bThuisbezorgd\b/gi, 'bezorgdienst'], [/\bPostNL\b/gi, 'pakketdienst'], [/\bChocomel\b/gi, 'chocolademelk'],
+];
+for (const d of days) for (const e of d.entries) for (const [re, to] of MERKEN) e.text = e.text.replace(re, to);
 const count = days.reduce((n, d) => n + d.entries.length, 0);
 if (count === 0) {
   console.warn('build-changelog: geen regels gevonden; bestaande public/changelog.json blijft ongemoeid');
