@@ -103,6 +103,10 @@ describe('overridetabel per straat', () => {
     expect(profileFor('Onbekendestraat')).toBeNull();
     expect(profileFor('toString')).toBeNull();
   });
+  it('Gelkingestraat: stoep klinkerOker, rijbaan volgens de BGT', () => {
+    expect(materialFor('trottoir', { surf: 'gebakken klinkers', profile: profileFor('Gelkingestraat') })).toBe('klinkerOker');
+    expect(materialFor('asfalt', { surf: 'asfalt', profile: profileFor('Gelkingestraat') })).toBe('asfalt');
+  });
   it('profiel wint van de BGT', () => {
     expect(materialFor('rijklinker', { surf: 'gebakken klinkers', profile: profileFor('Oosterstraat') })).toBe('asfalt'); // rijbaan-override
     expect(materialFor('asfalt', { surf: 'asfalt', profile: profileFor('Oosterstraat') })).toBe('asfalt');
@@ -281,6 +285,15 @@ describe('echte data (public/ground.bin + city.json)', () => {
     const m = mats('Hardewikerstraat');
     expect(m.has('tegel')).toBe(true);
     expect(m.has('keienBruin')).toBe(true);
+  });
+  it('Marktstraat: asfalt met tegelstoep; Nieuwe Ebbingestraat: klinkerstoep (marktstraat-1)', () => {
+    expect(mats('Marktstraat', ['asfalt']).has('asfalt')).toBe(true);
+    expect(mats('Marktstraat', ['trottoir']).has('tegel')).toBe(true);
+    expect(mats('Nieuwe Ebbingestraat', ['trottoir']).has('klinkerWarm')).toBe(true);
+  });
+  it('Pelsterstraat: asfaltrijbaan, warme klinkerstoep (pelsterstraat-1)', () => {
+    expect(mats('Pelsterstraat', ['asfalt']).has('asfalt')).toBe(true);
+    expect(mats('Pelsterstraat', ['trottoir']).has('klinkerWarm')).toBe(true);
   });
   it('Visserstraat: oker-gele keper op de rijbaan, strekverband in de stoepzones (visserstraat-1)', () => {
     const m = mats('Visserstraat');
