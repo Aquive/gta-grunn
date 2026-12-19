@@ -37,3 +37,12 @@ describe('Van Heemskerckflat in de stadsdata', () => {
     }
   });
 });
+
+describe('Poeleplein (tussen 30 en 34), ook "Verbouwing pand"', () => {
+  it('BAG 0014100010937252 staat in city.json', () => {
+    const core = unpackCity(JSON.parse(readFileSync('public/city.json', 'utf8')));
+    const b = core.buildings.find((x) => x.id === '0014100010937252');
+    expect(b).toBeTruthy();
+    expect(b.height).toBeGreaterThan(5);
+  });
+});
