@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
+- [ ] **[G]** Ansichtkaart direct via toets/knop: kadermodus die exact de kaart toont, slepen/zoomen om te kadreren, dan maken/bewaren/downloaden (agent `ansicht`, in de wachtrij).
 - [ ] **[G]** Prio: Academiegebouw natuurgetrouw bakken (agent `academie`).
 - [ ] **[G]** Camera mag niet door gebouwen gaan: occlusie/inkorten (agent `camera`, eerst in de wachtrij).
 - [x] **[G]** Groninger vlag, blauw straatnaambord onderin en de oude letters terug in de UI (rest van leuven-stijl blijft).
