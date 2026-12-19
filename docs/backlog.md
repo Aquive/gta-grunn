@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
+- [ ] **[G]** Veel renderartefacten bij het lopen, o.a. bij de festivalwagens in het plantsoen: oorzaak isoleren (z-fighting, schaduw, AO, alpha, CAS) en generiek netjes maken (agent `artefacten`).
 - [ ] **[G]** Noorderplantsoen oogt nep (bosjes e.d.): natuurgetrouwe struiken, hagen, borders, oevervegetatie en grasvariatie (agent `plantsoen3`).
 - [ ] **[G]** Vismarkt heeft geen markt meer: uitzoeken waarom (rooster/obstakels/kerstmarktzone) en een typische Groninger warenmarkt plaatsen (vis, groente, kaas, bloemen, textiel, viswagens, kooplui) (agent `vismarktmarkt`, na kerstplek).
 - [ ] **[G]** Optimaliseren vóór de rest van de Diepenring: gebakken panden comprimeren, streamen per afstand en LOD (nu alles bij start, straks ~300 MB), kerstmarkt-LOD, Hoendiep-reflecties, laadtijd (agent `perf`, eerst in de wachtrij).
