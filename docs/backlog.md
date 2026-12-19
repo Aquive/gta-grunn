@@ -63,6 +63,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Markt: 'Ga erheen' in Verken springt niet naar een marktdag (dagcyclus heeft geen datumsetter); voetgangers lopen niet om kramen heen; reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen).
 - [ ] Snackcorner: pet-accessoire wordt plat blok bij gebogen hoofd (ook bij voetgangers?); E-bereik minigame Big Snack Hoek (8 m) overlapt bedelaar; auto's reageren niet op de dief; klant/dief elke ronde gelijk; glazen ingang overdag weinig interieur.
 - [ ] **`src/touch.js` stuk?** gebruikt `gas`, `brake`, `menuBtn`, `vBtn`, `eBtn` ongedefinieerd → ReferenceError op touchapparaten (gezien door agent ansicht).
 - [ ] Verticale zwarte lijn over het hele canvas op het Waagplein (ook in ansichtkaart) → agent `artefacten`.
