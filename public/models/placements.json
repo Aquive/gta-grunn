@@ -3359,6 +3359,47 @@
      "breedte": 6.622
     }
    ]
+  },
+  {
+   "naam": "groninger-museum",
+   "glb": "groninger-museum.glb",
+   "bron": "docs/panden/groninger-museum.md",
+   "bag": [
+    "8624"
+   ],
+   "delen": [
+    {
+     "knoop": "museum",
+     "bag": "8624",
+     "anker": [
+      -32.459,
+      791.311
+     ],
+     "richting": 176.3,
+     "breedte": 149,
+     "y": 0
+    }
+   ]
+  },
+  {
+   "naam": "hoofdstation",
+   "glb": "hoofdstation.glb",
+   "bron": "docs/panden/hoofdstation.md",
+   "bag": [
+    "6397"
+   ],
+   "delen": [
+    {
+     "knoop": "hoofdstation",
+     "bag": "6397",
+     "anker": [
+      -161.78,
+      928.77
+     ],
+     "richting": 356.85,
+     "breedte": 121.2
+    }
+   ]
   }
  ]
 }
