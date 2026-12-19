@@ -7,8 +7,8 @@ export function createFpsCounter(renderer, getScale = () => 1) {
   const meter = createFpsMeter(500);
   const el = document.createElement('div');
   el.id = 'fps';
-  el.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:50;pointer-events:none;'
-    + 'font:600 12px/1.3 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:6px;'
+  el.style.cssText = 'position:fixed;top:calc(var(--gg-edge, 16px) + 20px);left:var(--gg-edge, 16px);z-index:50;pointer-events:none;opacity:.75;' // linksboven onder de klok: niet meer over de missiekaart/DRIS in het midden
+    + 'font:600 11px/1.3 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:6px;'
     + 'text-shadow:0 1px 1px #000;white-space:nowrap';
   document.body.append(el);
 

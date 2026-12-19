@@ -54,6 +54,7 @@ export function createMenu(game, { audio, setQuality, respawn }) {
   const bResume = btn(playItems, () => api.close());
   const bMap = btn(playItems, () => { api.close(); press('KeyK'); });
   const bHelp = btn(playItems, () => { api.close(); press('KeyH'); });
+  const bNew = btn(playItems, () => { api.close(); press('KeyC'); }); // Wat is nieuw (changelog, toets C)
   const bResp = btn(playItems, () => { api.close(); respawn?.(); });
   pages.play.append(playItems);
 
@@ -98,7 +99,7 @@ export function createMenu(game, { audio, setQuality, respawn }) {
     h.textContent = t('menu.title'); sub.textContent = t('menu.sub');
     tabBtns.play.textContent = t('menu.tab.play'); tabBtns.settings.textContent = t('menu.tab.settings');
     tabBtns.controls.textContent = t('menu.tab.controls'); tabBtns.credits.textContent = t('menu.tab.credits');
-    bResume.textContent = t('menu.resume'); bMap.textContent = t('menu.map'); bHelp.textContent = t('menu.help'); bResp.textContent = t('menu.respawn');
+    bResume.textContent = t('menu.resume'); bMap.textContent = t('menu.map'); bHelp.textContent = t('menu.help'); bNew.textContent = t('menu.whatsnew'); bResp.textContent = t('menu.respawn');
     renderSettings();
   }
   panel.append(flag, head, tabs, body);
