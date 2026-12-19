@@ -146,6 +146,8 @@ Ook: **Stationsstraat plak 1: Zuiderkerk (12a-d), Coehoornsingel 117 (hoek, drie
 | Uit | `?panden=0` |
 | Camerapose | `?campos=x,h,z&look=x,h,z&up=&fov=` (h = hoogte boven `surfaceY`; speler verborgen) |
 
+Ook: **Schoolholm 42 en 40, Gedempte Zuiderdiep 113-1 en 115** (`docs/panden/schoolholm-1.md`, `scripts/bake/schoolholm-1.mjs`; plak 1 van de Schoolholm; vier gevelknopen, schuin gezien en geschat; 36 en 38 niet gebakken (geen foto), het grijze hoekhuis staat op BAG 925012; opschriften Chef Piri-Piri, Aksaray, Lokanta Günes; ~4,8k driehoeken, 91 kB; straatdek Schoolholm: donkere klinkers, tegelstoep).
+
 ## Werkwijze per pand
 
 1. **BAG-id en gevellijn.** Zoek het pand in `public/city.json`. Vul `gevel(id, linkerhoek, rechterhoek)` met ruwe
