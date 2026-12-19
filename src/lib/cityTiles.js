@@ -2,7 +2,7 @@
  * Tegels van de uitbreiding (Hoendiep-corridor, Hoogkerk). De binnenstad (`city.core` + een strook van
  * CORE_MARGIN m ten westen ervan) is één kerntegel en blijft altijd actief; ten westen daarvan stroken van
  * TILE_WIDTH m: w0 (Westerhaven/Aweg) … w4 (dorpskern Hoogkerk, x ≈ −4130..−4650); ten zuiden ervan stroken s0 … s4
- * (Paterswoldseweg → Hoornseplas, z ≈ 1210..5210).
+ * (Paterswoldseweg → Hoornseplas, z ≈ 1210..5210) en, oostelijk daarvan, h0 … (Hereweg → Van Mesdagkliniek).
  *
  * Bestanden: public/city.json = kern + index `tiles: [{id, file, bounds}]`; public/city-<id>.json = de items van
  * die tegel per sleutel (TILED_KEYS). Zo blijft elk bestand ruim onder het budget van 4 MB; mergeCityTiles
@@ -18,28 +18,30 @@ export const TILED_KEYS = ['roads', 'buildings', 'water', 'green', 'plazas', 'pr
 /** Bitnummer van de eerste zuidtegel (s0) in masker/activiteitsbits (context.js); w<k> = bit k. */
 export const SOUTH_FIRST_BIT = 12;
 /**
- * Zuidtegels alleen ten westen van core.minX + SOUTH_MAX_DX (de Paterswoldseweg-corridor ligt bij x < −380): lange
- * kernwegen die zuidelijk uitsteken (Hereweg, x ≈ 480) blijven in de kern, zoals vóór de corridor.
+ * Zuidtegels s<k> alleen ten westen van core.minX + SOUTH_MAX_DX (de Paterswoldseweg-corridor ligt bij x < −380);
+ * oostelijker (Hereweg-corridor, x ≈ 350..790) zijn het de Herewegtegels h<k> (zelfde stroken in z).
  */
 export const SOUTH_MAX_DX = 400;
+/** Bitnummer van de eerste Herewegtegel (h0); context.js decodeert tot bit 23 exact (float-uniform). */
+export const HEREWEG_FIRST_BIT = 20;
 
 /**
- * Tegel-id voor een punt: null in de kern, 's<k>' ten zuiden van de kern (Paterswoldseweg-corridor: stroken van
- * TILE_WIDTH m vanaf core.maxZ + CORE_MARGIN, voor x < core.minX + SOUTH_MAX_DX), anders 'w<k>' ten westen ervan. Zonder z (oude aanroep)
- * alleen de westtegels.
+ * Tegel-id voor een punt: null in de kern; ten zuiden van de kern (stroken van TILE_WIDTH m vanaf core.maxZ +
+ * CORE_MARGIN) 's<k>' (Paterswoldseweg, x < core.minX + SOUTH_MAX_DX) of 'h<k>' (Hereweg, oostelijker); anders 'w<k>'
+ * ten westen ervan. Zonder z (oude aanroep) alleen de westtegels.
  */
 export function tileOf(x, core, z = -Infinity) {
   const z0 = core.maxZ + CORE_MARGIN;
-  if (z > z0 && x < core.minX + SOUTH_MAX_DX) return `s${Math.floor((z - z0) / TILE_WIDTH)}`;
+  if (z > z0) return `${x < core.minX + SOUTH_MAX_DX ? 's' : 'h'}${Math.floor((z - z0) / TILE_WIDTH)}`;
   const x0 = core.minX - CORE_MARGIN;
   if (x >= x0) return null;
   return `w${Math.floor((x0 - x) / TILE_WIDTH)}`;
 }
 
-/** Bitnummer van tegel `id` (w<k> → k, s<k> → SOUTH_FIRST_BIT + k). */
+/** Bitnummer van tegel `id` (w<k> → k, s<k> → SOUTH_FIRST_BIT + k, h<k> → HEREWEG_FIRST_BIT + k). */
 export function tileBit(id) {
   const k = Number(id.slice(1));
-  return id[0] === 's' ? SOUTH_FIRST_BIT + k : k;
+  return id[0] === 's' ? SOUTH_FIRST_BIT + k : id[0] === 'h' ? HEREWEG_FIRST_BIT + k : k;
 }
 
 /** x-bereik van westtegel `id` (z onbegrensd). */

@@ -100,9 +100,14 @@ describe('zuidtegels (Paterswoldseweg)', () => {
   });
 });
 
-describe('zuidtegels: oostelijke kernwegen blijven kern', () => {
-  it('Hereweg-fietspad (x ≈ 480, z ≈ 1450) hoort bij de kern', () => {
-    expect(tileOf(480, core, 1450)).toBeNull();
+describe('Herewegtegels (h<k>): ten zuiden van de kern, oostelijk van de Paterswoldseweg', () => {
+  it('Hereweg (x ≈ 480, z ≈ 1450) in h0, Paterswoldseweg in s0, kernstrook blijft kern', async () => {
+    const { tileBit, HEREWEG_FIRST_BIT } = await import('../src/lib/cityTiles.js');
+    expect(tileOf(480, core, 1450)).toBe('h0');
+    expect(tileOf(700, core, 2100)).toBe('h1');
     expect(tileOf(-450, core, 1980)).toBe('s0');
+    expect(tileOf(350, core, core.maxZ + CORE_MARGIN - 1)).toBeNull(); // spoorviaduct-zuidoprit: kern
+    expect(tileBit('h1')).toBe(HEREWEG_FIRST_BIT + 1);
+    expect(tileBit('h3')).toBeLessThan(24); // context.js: uActiveBits is een float-uniform (exact tot 2^24)
   });
 });

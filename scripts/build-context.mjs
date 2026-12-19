@@ -14,8 +14,9 @@ import { rdGridFrame } from '../src/lib/rd.js';
 import { bagStaat } from '../src/lib/bag.js';
 import { hkTiles, HK_CACHE, HK_REGIONS as HK_REGIONS0, playShapes } from '../src/lib/hoogkerk.js';
 import { pwTiles, PW_CACHE, PW_REGIONS } from '../src/lib/paterswolde.js';
+import { hwTiles, HW_CACHE, HW_REGIONS } from '../src/lib/hereweg.js';
 
-const HK_REGIONS = [...HK_REGIONS0, ...PW_REGIONS]; // ring loopt ook langs de Paterswoldseweg-corridor
+const HK_REGIONS = [...HK_REGIONS0, ...PW_REGIONS, ...HW_REGIONS]; // ring loopt ook langs de Paterswoldseweg- en Hereweg-corridor
 import { unionOutline, insideRing } from '../src/lib/playArea.js';
 import { tileOf } from '../src/lib/cityTiles.js';
 
@@ -63,6 +64,7 @@ async function main() {
   const ringPages = await pages('.cache/bag-context');
   for (const t of hkTiles()) ringPages.push(...await pages(`${HK_CACHE.bag}/${t.name}`));
   for (const t of pwTiles()) ringPages.push(...await pages(`${PW_CACHE.bag}/${t.name}`));
+  for (const t of hwTiles()) ringPages.push(...await pages(`${HW_CACHE.bag}/${t.name}`));
   if (!ringPages.length) throw new Error('geen .cache/bag-context; draai eerst: node scripts/fetch-context.mjs');
   for (const f of ringPages) {
     const page = JSON.parse(await readFile(f, 'utf8'));
@@ -113,7 +115,7 @@ async function main() {
   // OSM
   const tiles = [...osmTiles().keys(), ...ringOsmTiles().map((_, i) => OSM_RING_FIRST_TILE + i)];
   const osmFiles = [...tiles.map((n) => `.cache/osm/tile-${n}.osm`), ...hkTiles().map((t) => `${HK_CACHE.osm}/${t.name}.osm`),
-    ...pwTiles().map((t) => `${PW_CACHE.osm}/${t.name}.osm`)];
+    ...pwTiles().map((t) => `${PW_CACHE.osm}/${t.name}.osm`), ...hwTiles().map((t) => `${HW_CACHE.osm}/${t.name}.osm`)];
   const parsed = [];
   for (const file of osmFiles) {
     if (!(await access(file).then(() => true, () => false))) throw new Error(`${file} ontbreekt; draai node scripts/fetch-context.mjs`);

@@ -44,7 +44,7 @@ describe('unionOutline', () => {
       if (insideShapes(shapes, x, z) && !insideRing(ring, x, z) && Math.abs(ringEdgeDistance(ring, x, z)) > 6) wrong++;
     }
     expect(wrong).toBe(0);
-    expect(ring.length).toBeLessThan(1600); // ~600 zonder de Paterswoldseweg-corridor (schuine buffers = trapjes van 3 m)
+    expect(ring.length).toBeLessThan(1800); // ~600 zonder de Paterswoldseweg-corridor, 1495 zonder de Hereweg (schuine buffers = trapjes van 3 m)
   });
 });
 

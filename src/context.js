@@ -33,7 +33,7 @@ const HAZE = 0.15; // gevel/dak 15 % naar mistgrijs: zelfde palet als de binnens
 
 /**
  * Masker van het speelgebied (city.playArea) als R8-textuur op 2 m: 0 buiten, 255 in de kern (altijd de echte
- * wereld), 1 + tileBit in uitbreidingstegel w<k>/s<k>. Daar valt de context (LOD-blokken en OSM-vlakken) alleen weg zolang
+ * wereld), 1 + tileBit in uitbreidingstegel w<k>/s<k>/h<k>. Daar valt de context (LOD-blokken en OSM-vlakken) alleen weg zolang
  * die tegel in detail getekend wordt (uActiveBits, bit k; gezet door de tegel-culler via setActiveTiles).
  */
 export function playMask(city, res = 2) {
