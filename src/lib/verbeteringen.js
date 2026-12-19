@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'reclamevliegtuig', title: 'Reclamevliegtuig met sleepbanner', date: '2026-12-19',
+    text: 'Af en toe, op een droge dag tussen 8 en 20 uur, vliegt er een klein reclamevliegtuigje over de stad langs de Martinitoren, het Forum en het Noorderplantsoen. Achter hem golft een banner met een grappige tekst die jou rechtstreeks aanspreekt, afhankelijk van wat je doet: lopen, rijden, fietsen of varen. Je hoort de propeller zacht voorbijkomen. Met de parameter vliegtuig=1 komt hij meteen, met vliegtuig=0 blijft hij weg.',
+    walk: [47, 113.5, 0.14],
+  },
+  {
     id: 'vismarktmarkt', title: 'Warenmarkt op de Vismarkt', date: '2026-12-19',
     text: 'Op dinsdag, vrijdag en zaterdag van 9 tot 17 uur staat de warenmarkt weer op de Vismarkt: lange rijen witte en gestreepte kramen rug aan rug met busjes ertussen, verkoopwagens voor vis en kaas, en kramen met groente en fruit, kaas, bloemen, brood en koek, noten en snoep, stoffen en huishoudwaren, elk met een eigen bord en prijsbordjes. Achter elke kraam staat een koopman, ervoor klanten en door de paden wandelt het publiek. Vroeg in de ochtend en na sluiting liggen er nog geen waren uit; buiten marktijd staan er alleen stapels kraamframes.',
     walk: [-88, 232.5, -2.1],
