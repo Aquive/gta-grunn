@@ -134,6 +134,7 @@ export const HERO_PANDEN = new Set([
   '0014100010918478', '0014100010925583', '0014100010909222', '0014100010939084', // Donkersgang 3-3b, 5, Gelkingestraat 46 (voor- en noordgevel), 42 (scripts/bake/donkersgang-1.mjs)
   '0014100010913576', '0014100010948923', '0014100010941730', '0014100010917975', '0014100010951569', // Coehoornsingel 117, Stationsstraat 14, 11, 12a-d (Zuiderkerk), 9 (scripts/bake/stationsstraat-1.mjs)
   '0014100010918000', // De Uurwerker, Uurwerkersplein: noordwand, westwand en erker aan het plein (scripts/bake/uurwerkersplein-1.mjs)
+  '0014100010909147', '0014100010916143', '0014100010913459', // Oude Ebbingestraat 77, Hofstraat 2, Oude Ebbingestraat 75 (scripts/bake/hofstraat-1.mjs)
   '0014100010941678', '0014100010948881', '0014100010954918', '0014100010931880', '0014100010953391', // Sint Jansstraat 13, Schoolstraat 31, 13, 11, 9 (scripts/bake/schoolstraat-1.mjs)
 ]);
 

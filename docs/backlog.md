@@ -153,6 +153,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Uurwerkersplein: BAG-schil 930448 steekt verder het plein op dan op foto (footprint?); onderdoorgang Uurwerker niet begaanbaar (BAG-schil dicht, alleen tunnelbeeld).
 - [ ] Goot per straat instelbaar maken (`GUTTER` in `roadDetails.js` is overal donkerrode klinker; Gelkingestraat/Visserstraat/Folkingestraat hebben grijze keien of granietstroken). Ook: straat op één niveau (`vlak: true`) tekent geen keiengoot/drempels.
 - [ ] Wacht op foto's (plakken overgeslagen): Oude Ebbingestraat 89 (Turfsingel 1a), 82, 78/80; Noorderhaven 2; Poelestraat 23; Martinikerkhof 10 ('t Feithhuis), Sint Jansstraat 1; Oude Boteringestraat 28/Broerstraat 3a; Hardewikerstraat 2–5; Ossenmarkt 3; Pelsterstraat 1-1, 5a-7, 8a-10c; Lutkenieuwstraat 5+7, 9-11a, 12, 28 en westmuur Brugstraat 1 (Commons gaf 429, opnieuw proberen) (geen Mapillary in dit stuk; Etos-naam op nr 2 komt uit 2010, controleren). Eigen foto-ronde of nieuwe Mapillary-reeks.
 - [ ] Fietsvak (Noorderhaven e.a.) ligt als apart verhoogd vlak met bakstenen goot; in werkelijkheid één wegvlak met streeplijn (engine). Dunne hoge schoorsteen boven OK 66 (BAG-schil?).
