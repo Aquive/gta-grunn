@@ -63,6 +63,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Plantsoen: struiksoorten geschat (BGT zegt alleen 'heesters'; gebruiker weet soorten? → `SHRUB_MIX`); grasplukjes (`tufts.js`) op vijverrand; grasoever Plantsoengracht (`quays.js grassBank`) fel gestreept.
 - [ ] `.superpowers/commit-baked.sh` stage't alleen `city-w*.json`; ook `city-s*.json` en `city-h*.json` meenemen.
 - [ ] Paterswoldseweg parkeervakken: `node scripts/fetch-pw-gemeente.mjs` + `derive-parkeervakken.mjs`.
 - [ ] Hereweg: ringweg-tunnel N7 en muur Van Mesdagkliniek niet nagebouwd.
@@ -143,6 +144,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Plantsoen: bruine BGT-grond onder bosranden en maaibanen op afstand (gedeeld `grass.js`/`groundMask.js`); +0,5–1 M driehoeken dichtbij park, niet gemeten op zwakke GPU.
 - [ ] Grasplukjes midden op het asfalt, ook in de kern (`?x=372&z=1120`).
 - [ ] Laag 1 hele stad (`?laag1=1`) pas na LOD voor afgeleide 3D-gevels (+3,1M driehoeken, +1,8 s); gemeten fotokleur wordt door `calibrateWall` te rood/opgehelderd (+12 % licht, +20 % chroma) → straatref oogt te rood; spec-panden zonder OSM-luifel; BAG-puntgevels steken boven lijstgevel uit; grijze vlakken op 40-80 m langs Paterswoldseweg.
 - [ ] Camera-occlusie restpunten: bruggen en luifels tellen niet mee; zadeldak-nok benaderd; Forum-footprint wijkt af (te vroeg inkorten); rug tegen de muur → camera over de schouder omhoog.
