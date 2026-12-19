@@ -28,13 +28,13 @@ samen.
 
 | Knoop | BAG | Adres | Gevel |
 |---|---|---|---|
-| `h39-voor` | 0014100010917798 | 39 | Rode baksteen, drie assen; 1e verdieping diepe neggen met lichtgrijze dagkanten, 2e verdieping vensters met boogkop; hardstenen penanten tot 3,2 m, mahoniehouten winkelpui, rode losse letters (generiek SCHOENEN), wit uithangbord. **Gezien** (2018, 2019); goot en dak **geschat** (bovenrand niet op de foto's; BAG 10,0) |
-| `h41-voor` | 0014100010953159 | 41 | Wit kader over twee bouwlagen (0–7,47 m) met glas, stijlen en een opschriftband (generiek OPTIEK), daarboven rood gepleisterd met een breed tweeruits raam en een topgeveltje met donkere windveren en bakgoten. **Gezien** (2019, frontaal, gerectificeerd); de 3D-BAG-hoogte 4,0 m hoort bij het achterhuis, de gevel is ~11,6 m |
-| `h43-voor` | 0014100010960313 | 43 | Donkere baksteen, twee hoge vensters met witte stucomlijsting, getoogde kop en kuif; hardstenen pui met glazen pui en losse letters (generiek SIERADEN). 1e verdieping en pui **gezien** (2019); 2e verdieping en goot **geschat** (alleen de onderkant van een venster aan de fotorand) |
+| `h39-voor` | 0014100010917798 | 39 | Rode baksteen, drie assen; 1e verdieping diepe neggen met lichtgrijze dagkanten, 2e verdieping vensters met boogkop; hardstenen penanten tot 3,2 m, mahoniehouten winkelpui, rode losse letters (opschrift: zie *Opschriften*), wit uithangbord. **Gezien** (2018, 2019); goot en dak **geschat** (bovenrand niet op de foto's; BAG 10,0) |
+| `h41-voor` | 0014100010953159 | 41 | Wit kader over twee bouwlagen (0–7,47 m) met glas, stijlen en een opschriftband (opschrift: zie *Opschriften*), daarboven rood gepleisterd met een breed tweeruits raam en een topgeveltje met donkere windveren en bakgoten. **Gezien** (2019, frontaal, gerectificeerd); de 3D-BAG-hoogte 4,0 m hoort bij het achterhuis, de gevel is ~11,6 m |
+| `h43-voor` | 0014100010960313 | 43 | Donkere baksteen, twee hoge vensters met witte stucomlijsting, getoogde kop en kuif; hardstenen pui met glazen pui en losse letters (opschrift: zie *Opschriften*). 1e verdieping en pui **gezien** (2019); 2e verdieping en goot **geschat** (alleen de onderkant van een venster aan de fotorand) |
 | `h43-strook` | 0014100010960313 | (gat 43\|45) | Donkere hardstenen penant (**gezien**, rand 2019), daarboven wit (geschat) |
-| `h36-voor` | 0014100010927746 | 36 | Oostwand. Zwarte bekleding tot ~5,4 m met etalage en witte letters (generiek MODE), baksteen met drie assen wit geschilderde kozijnen, witte gootlijst. Alleen **schuin gezien** (2023, foto's van 34 en 38): grotendeels **geschat** |
+| `h36-voor` | 0014100010927746 | 36 | Oostwand. Zwarte bekleding tot ~5,4 m met etalage en witte letters (opschrift: zie *Opschriften*), baksteen met drie assen wit geschilderde kozijnen, witte gootlijst. Alleen **schuin gezien** (2023, foto's van 34 en 38): grotendeels **geschat** |
 
-Er staan geen merknamen of logo's op de gevels.
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): Foot Locker (rode letters en uithangbord), Specsavers (groen ovaal, Audiciens/Opticiens), SIDESTEP (rood, met ovaal S-logo), CHASIN' (36).
 
 ### Niet gebakken (geen bruikbare recente foto)
 

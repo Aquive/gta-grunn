@@ -157,7 +157,7 @@ const g28 = gevel('0014100010923296', [-61.7, 240.3], [-66.4, 243.7]);
   k.block(X(0.5), 3.45, -0.1, X(W - 0.5), 3.65, WALL - 0.04, 'dedcd4'); // verlichte onderkant van de fries
   k.mat('schrijnwerk');
   k.sign('RESTAURANT', 0, 4.2, WALL + 0.1, { font: archivo, size: 0.2, depth: 0.02, colour: 'f2efe6', tracking: 0.1, curveSegments: 1 });
-  k.sign('AZIATISCH', 0, 3.8, WALL + 0.1, { font: archivo, size: 0.34, depth: 0.03, colour: 'f2efe6', fit: 2.45, curveSegments: 1 });
+  k.sign('HOCK SIENG', 0, 3.8, WALL + 0.1, { font: archivo, size: 0.34, depth: 0.03, colour: 'f2efe6', fit: 2.45, curveSegments: 1 });
   // bordes en trap (hardsteen), zwarte kozijnen met rode onderpanelen, glazen deur in het midden
   k.mat('natuursteen');
   k.block(-W / 2, 0, 0, W / 2, 0.45, WALL + 0.55, '55585b');
@@ -216,7 +216,7 @@ const g30 = gevel('0014100010923295', [-66.4, 243.7], [-70.2, 246.1]);
   k.mat('ijzer');
   for (const u of [1.54, 3.0]) k.turned(X(u), 1.2, 0.2, [[0, 0.07], [0.15, 0.07], [0.2, 0.05], [2.6, 0.05], [2.7, 0.08], [2.85, 0.08]], WH, { n: 8 });
   k.mat('schrijnwerk');
-  k.sign('EETCAFÉ', 0, 4.18, WALL + 0.1, { font: archivo, size: 0.34, depth: 0.03, colour: 'ead9b4', tracking: 0.06, curveSegments: 1 });
+  k.sign('STADJER', 0, 4.18, WALL + 0.1, { font: archivo, size: 0.34, depth: 0.03, colour: 'ead9b4', tracking: 0.06, curveSegments: 1 });
   // stoep: drie treden voor de deur
   k.mat('natuursteen');
   for (let i = 0; i < 3; i++) k.block(X(1.45), 0, 0, X(3.15), 0.72 - 0.24 * i, WALL + 0.3 + 0.3 * i, '5e6266');

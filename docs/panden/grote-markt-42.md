@@ -39,7 +39,3 @@ Alleen als vorm- en kleurreferentie; lokaal in `.cache/panden/gm42-44/ref/` (nie
 - De foto heeft ~5° camerarol (links hoger); dat is niet nagebootst.
 - Het dakvenster toont achter het glas de BAG-schil.
 - GM41, GM43 en GM44 zijn niet gebakken: geen bruikbare actuele frontale foto's gevonden (Commons heeft alleen archieffoto's van 1910–1966; Mapillary kijkt vanaf de overkant niet naar deze gevels).
-
-## Neutraal gemaakt
-
-In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): Dommelsch Bier → Biercafé; Café Hooghoudt → Eetcafé. Blijft: RESTAURANT, monogram NL.

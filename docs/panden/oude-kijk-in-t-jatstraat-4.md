@@ -33,7 +33,7 @@ naar de BAG-breedte van 20 (7,96 m), en in de hoogte met 1,04. Plak 3 telt nu vi
 | `ok18-voor` | 0014100010907059 | 18 | Trapgevel met drie treden, witte banden en klauwstukken. Schelpvormige bekroning met windvaan, muurankers. Gele portiekomlijsting met hoofdgestel en pilasters, donkere deur met bovenlicht. Gezien |
 | `ok16-voor` | 0014100010916331 | 16 / Kleine Kromme Elleboog 3 | Mauve pleister met drie assen. Kroonlijst met consoles, schilddak met dakkapel. Donkergrijze stenen pui met brede hoekpijler. Gezien |
 | `ok16-zij` | (noordwand van 16, 2,95 m) | — | Noordwand aan de Kleine Kromme Elleboog: rondboogdeur, ramen met glazen balkonhekjes, stenen hoekpijler. Gezien op 930349914428670 |
-| `ok14-voor` | 0014100010949399 | 14 / KKE 2 | Crème pilasterpui met het generieke opschrift KOFFIE · THEE. Donkere baksteen met twee vensters per verdieping, kroonlijst 9,8–10,15 m. **Grotendeels geschat** |
+| `ok14-voor` | 0014100010949399 | 14 / KKE 2 | Crème pilasterpui met het opschrift BLUE MOUNTAIN. Donkere baksteen met twee vensters per verdieping, kroonlijst 9,8–10,15 m. **Grotendeels geschat** |
 | `ok14-zij` | (zijwand van 14, 3,5 m) | — | Zijwand aan de steeg. Geschat |
 | `ok12-voor` | 0014100010958865 | 12 / KKE 2-1, 2-2 | Wit pleister met twee vensters per verdieping. Witte pui met rood-wit gestreept zonnescherm. **Grotendeels geschat** |
 | `ok19-west` | 0014100010960308 | 19 | Lange westgevel (14,2 m) met vijf traveeën, details hieronder |
@@ -53,7 +53,7 @@ Details van 19:
   - een erker op consoles van 4,0–8,0 m, met balkon;
   - een topgevel tot 14,55 m met halfrond venster en pinakels.
 
-De opschriften zijn generiek; er staan geen echte zaaknamen of logo's op de gevels.
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): BLUE MOUNTAIN in blauwe letters op de fries van 14 (Mapillary 1103541956806188).
 
 ## Bronnen
 

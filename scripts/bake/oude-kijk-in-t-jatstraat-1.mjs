@@ -7,7 +7,7 @@
 // assen op twee verdiepingen, grijs gepleisterde winkelpui, witte daklijst). Oostwand: 59 (donkere baksteen, groen
 // geschilderde houten pui) en 57 (wit gepleisterde bovenbouw met drie assen en muurankers, granieten pui met rondbogen
 // die doorloopt over het buurpand 0014100010913482 (plak 2)).
-// Projectregel: geen echte merknamen of logo's; opschrift generiek (ATELIER).
+// Opschrift: echte naam zoals op de foto (Rå in het verlichte naamvak van 59), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/oude-kijk-in-t-jatstraat-1.mjs. Bronnen, maten en gezien/geschat: docs/panden/oude-kijk-in-t-jatstraat-1.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (westwand: zuidhoek; oostwand: noordhoek), y = hoogte.
@@ -15,11 +15,11 @@
 // BAG-breedte (59: 62,6 px/m, 57: 58,7 px/m op 1024 px); westwand: pose bijgesteld op hoek-correspondenties
 // (fit.mjs, restfout 18 px) en kenmerken teruggeprojecteerd op het gevelvlak; 62/64 uit schuine beelden (geschat).
 import { createKit, steppedProfile } from './kit.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord } from './merk.mjs';
 import { gevel, save } from './pandData.mjs';
 
 const k = createKit();
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -237,7 +237,8 @@ const g59 = gevel('0014100010920522', [-331.8, -69.3], [-330.1, -64.6]);
   k.pane(s(2.42), 0.05, 3.1, 0.88, { z: WALL - 0.04, colour: C.white, glass: '262a2d', frame: 0.08, transom: 2.38 });
   k.pane(s(3.17), 0.08, 3.1, 0.5, { z: WALL - 0.03, colour: C.white, glass: '2d3236', frame: 0.06 });
   k.pane(s(4.04), 0.05, 3.1, 0.96, { z: WALL - 0.04, colour: C.white, glass: '2f3437', frame: 0.08, panel: 2.3, panelColour: C.white });
-  k.mat('neon').sign('ATELIER', s(2.42), 2.55, WALL - 0.02, { font: archivo, size: 0.14, depth: 0.008, colour: 'f4f2ec', fit: 0.62, curveSegments: 1 });
+  // verlicht naamvak boven de deur: Rå (Mapillary 534466427937897)
+  merkBord(k, 'Rå', { x: s(2.42), y: 2.42, z: WALL - 0.02, w: 0.62, h: 0.3, tekst: 'Rå', bg: '2a2d2e', fg: 'f4f2ec', font: 'archivo', bordDiepte: 0.02, frac: 0.75, depth: 0.008 });
   k.mat('natuursteen').block(L, 0, 0, R, 0.08, WALL + 0.12, '3f4140');
 }
 

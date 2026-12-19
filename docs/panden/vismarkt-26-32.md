@@ -66,7 +66,3 @@ steenlagen), standpunt 4 verplaatst, 3 = pui 32 (fries, zes glas-in-lood bovenli
 5 = eindcontrole). Rest van het verschil: bomen en marktkramen voor de gevels, gordijnen achter de ruiten van 28, reliëf van
 het ornament op 26 en 28, uithangborden en vlaggen.
 Spawn: `?x=-64&z=239&h=2.6` (28), `?x=-60&z=236&h=2.6` (26), `?x=-70&z=243&h=2.6` (30/32).
-
-## Neutraal gemaakt
-
-In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): HOCK SIENG → AZIATISCH; STADJER → EETCAFÉ. Blijft: RESTAURANT.

@@ -31,7 +31,3 @@ Alleen vorm-/kleurreferentie, lokaal in `.cache/panden/gm-zuid/ref/`, niet in gi
 ```
 
 **Ronde gm-zuid2:** de travertijn-zuilen tonen vlekkerige schaduwblokken. Oorzaak: VSM-zelfschaduw op vlakke kubuszuilen (platte normalen). Fix: ronde zuilen via `turned` (16 zijden, vloeiende normalen, gesloten voet/kop). Het blok links (Smoke) staat nu in `docs/panden/gm-smoke.md`.
-
-## Neutraal gemaakt
-
-In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): ABN·AMRO (twee borden) → BANK; het groene driehoekje van het logo is weg, het gele vlak blijft.

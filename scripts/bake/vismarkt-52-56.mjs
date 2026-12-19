@@ -116,9 +116,10 @@ const g54 = gevel('0014100010958786', [-154.4, 295.1], [-141.5, 288.9]);
   k.add([[-e, ye, z0], [-r, yr, zm], [-e, ye, z1]], [[0, 1, 2]], C.slate);
   k.add([[e, ye, z0], [e, ye, z1], [r, yr, zm]], [[0, 1, 2]], C.slate);
   k.add([[-e, ye, z0], [e, ye, z0], [e, ye, z1], [-e, ye, z1]], [[3, 2, 1, 0]], C.slate); // onderkant (gesloten)
-  // letters (neutraal gemaakt, waren merknamen): NOEDELS (wit) boven de ramen, BUREAU (oranje) links
-  k.mat('natuursteen').sign('NOEDELS', X(654), Y(590), WALL + 0.02, { font: archivo, fit: (760 - 548) / PX, depth: 0.05, colour: C.white, curveSegments: 1 });
-  k.sign('BUREAU', X(367), Y(695), WALL + 0.02, { font: archivo, fit: (445 - 290) / PX, depth: 0.04, colour: 'e07a2c', curveSegments: 1 });
+  // letters: wagamama (wit) boven de ramen, StudentenWerk (oranje) links
+  k.mat('natuursteen').sign('wagamama', X(654), Y(590), WALL + 0.02, { font: archivo, fit: (760 - 548) / PX, depth: 0.05, colour: C.white, curveSegments: 1 });
+  k.block(X(661) - 0.07, Y(560) - 0.07, WALL, X(661) + 0.07, Y(560) + 0.07, WALL + 0.04, 'c8362b'); // rode ster
+  k.sign('StudentenWerk', X(367), Y(695), WALL + 0.02, { font: archivo, fit: (445 - 290) / PX, depth: 0.04, colour: 'e07a2c', curveSegments: 1 });
 }
 
 // ════════════════════════════ Vismarkt 56: Pronk ════════════════════════════
@@ -186,8 +187,8 @@ function pronkWall(W, bays, { door = -1, stoep = false } = {}) {
     k.rod([x0, 1.0, 0.9], [x1, 1.0, 0.9], 0.015, C.iron, { n: 4, caps: false });
     for (let x = x0; x <= x1 + 0.01; x += 0.3) k.rod([x, 0, 0.9], [x, 1.0, 0.9], 0.01, C.iron, { n: 4, caps: false });
   }
-  // STADS- & TERRASCAFÉ op de fries (neutraal; was een merknaam)
-  k.mat('natuursteen').sign('STADS- & TERRASCAFÉ', X(W * 0.5), 10.05, WALL + 0.02, { font: archivo, fit: 4.2, depth: 0.03, colour: '5a5048', curveSegments: 1 });
+  // PRONK op de fries
+  k.mat('natuursteen').sign('PRONK STADS- & TERRASCAFE', X(W * 0.5), 10.05, WALL + 0.02, { font: archivo, fit: 4.2, depth: 0.03, colour: '5a5048', curveSegments: 1 });
 }
 {
   k.node('vm56-zij');
@@ -244,7 +245,7 @@ const g52 = gevel('0014100010930356', [-141.6, 288.7], [-129.1, 282.5]);
       bands(0, L, [1.0, 3.8, 4.1, 7.0], [[xm - 0.8, xm + 0.8]], C.band56, 0.09);
       k.mat('natuursteen').ledge(-0.02, L + 0.02, HP - 0.35, steppedProfile([[0.2, 0.1], [0.34, 0.1], [0.4, 0.15]]), C.cream);
       k.block(0, 0, 0, L, 0.5, WALL + 0.05, C.plinth);
-      if (i === 1) k.sign('WINKEL', xm, 3.75, WALL + 0.02, { font: archivo, fit: 1.4, depth: 0.03, colour: C.cream, curveSegments: 1 });
+      if (i === 1) k.sign('MAAS', xm, 3.75, WALL + 0.02, { font: archivo, fit: 1.1, depth: 0.03, colour: C.cream, curveSegments: 1 });
     });
   };
   P.slice(0, -1).forEach((p, i) => facet(p, P[i + 1], i));

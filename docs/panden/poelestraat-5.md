@@ -5,7 +5,7 @@ Het gaat om het oostelijke einde van de straat, richting Poelebrug:
 - zuidwand: 45, 47 en 49/51 (ten oosten van 43);
 - noordwand: 48, 50/52 en 54 (ten oosten van 44).
 
-**Geen echte merknamen of logo's** (projectregel). Op de foto's staan een tatoeagezaak (45), een snackbar met naam (49/51), een restaurantketen (48) en een kapsalon met naam (50/52). In het model staan alleen generieke opschriften: KEBAB (luifel 49/51), PIZZA (48) en KAPSALON (50/52). Het verticale uithangbord van 49/51 heeft geen opschrift. 45, 47 en 54 hebben geen opschrift.
+**Opschriften: echte namen hersteld** (2026-12-19; via `scripts/bake/merk.mjs`): CAPPADOCIE op de rode luifel en van boven naar beneden op het groene uithangbord van 49/51 (gezien op de foto van 47), DE PIZZABAKKERS op de blauwe fries van 48 en WE LOVE HAIR op 50/52 (beide volgens OSM; niet op de foto's gelezen). 45, 47 en 54 hebben geen opschrift.
 
 **BAG ↔ gevels.** Gecontroleerd met de footprints in `public/city.json`, de 3D BAG-hoogtes, de buren op elke foto en de volgorde van de gevels op de overzichtsfoto's.
 

@@ -28,14 +28,14 @@ Gaten: 12|14 (0,2 m) zit in `h14-strook`; 14|16 (0,14 m) is te klein; de andere 
 
 | Knoop | BAG | Adres | Gevel |
 |---|---|---|---|
-| `h15-voor` | 0014100010941703 | 15 | Crèmewit pleister met voegen, twee assen met omlijstingen, consoles en kuiven, kroonlijst, leien mansarde met dakkapel; donkergroene pui (generiek ZEEP). **Gezien** (2014 frontaal) |
-| `h13-voor` | 0014100010906544 | 13 (ook Vismarkt 6a-1) | Rode baksteen met natuurstenen speklagen, ontlastingsbogen met siersteentjes, muurankers, drie kruisvensters, topvenster, afgeknotte top met witte kop; hoge pui met houten omlijsting en zwarte glazen fascia (generiek MODE). **Gezien** (2014, 2010) |
-| `h11-voor` | 0014100010927653 | 11 | Witgeschilderde baksteen, drie assen, bovenste laag alleen de middenas met hekje, witte kroonlijst; witte puibalk met antraciet kozijnen (generiek OPTIEK). Linker twee assen en pui **gezien** (rand 2014, 2019, 2023 schuin); rechter as **geschat** |
-| `h12-voor` | 0014100010906535 | 12 | Wit pleister met blokvoegen, drie assen korfboogvensters met okerkleurige omlijsting en vergulde kuif, grijze lijsten, oker fries, witte kroonlijst met consoles; lichtgrijze stenen pui met donkere kozijnen (generiek MUZIEK, zoals in 2014). **Gezien** (2014) |
+| `h15-voor` | 0014100010941703 | 15 | Crèmewit pleister met voegen, twee assen met omlijstingen, consoles en kuiven, kroonlijst, leien mansarde met dakkapel; donkergroene pui (opschrift: zie *Opschriften*). **Gezien** (2014 frontaal) |
+| `h13-voor` | 0014100010906544 | 13 (ook Vismarkt 6a-1) | Rode baksteen met natuurstenen speklagen, ontlastingsbogen met siersteentjes, muurankers, drie kruisvensters, topvenster, afgeknotte top met witte kop; hoge pui met houten omlijsting en zwarte glazen fascia (opschrift: zie *Opschriften*). **Gezien** (2014, 2010) |
+| `h11-voor` | 0014100010927653 | 11 | Witgeschilderde baksteen, drie assen, bovenste laag alleen de middenas met hekje, witte kroonlijst; witte puibalk met antraciet kozijnen (opschrift: zie *Opschriften*). Linker twee assen en pui **gezien** (rand 2014, 2019, 2023 schuin); rechter as **geschat** |
+| `h12-voor` | 0014100010906535 | 12 | Wit pleister met blokvoegen, drie assen korfboogvensters met okerkleurige omlijsting en vergulde kuif, grijze lijsten, oker fries, witte kroonlijst met consoles; lichtgrijze stenen pui met donkere kozijnen (opschrift: zie *Opschriften*). **Gezien** (2014) |
 | `h14-strook` | 0014100010934651 | (gat 12\|14) | Donkere baksteen boven, grijze natuursteen in de pui, **gezien** (2014) |
-| `h14-voor` | 0014100010934651 | 14 | Donkere baksteen met witte hoekblokken, witte erkers over twee lagen, zwarte luifelbalk, grijze penant (generiek MODE). Noordelijke erker, hoekblokken en pui-noordkant **gezien** (rand 2014); tweede erker (gespiegeld), middenvenster, kroonlijst en hoogtes **geschat** |
+| `h14-voor` | 0014100010934651 | 14 | Donkere baksteen met witte hoekblokken, witte erkers over twee lagen, zwarte luifelbalk, grijze penant (opschrift: zie *Opschriften*). Noordelijke erker, hoekblokken en pui-noordkant **gezien** (rand 2014); tweede erker (gespiegeld), middenvenster, kroonlijst en hoogtes **geschat** |
 
-Er staan geen merknamen of logo's op de gevels.
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): THE BODY SHOP., pieces + ACCESSORIES, GrandOptical (OSM), free record shop.nl (2014), VILA (OSM).
 
 ### Niet gebakken
 

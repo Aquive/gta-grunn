@@ -7,7 +7,8 @@
 // okerkleurige omlijstingen en vergulde kuiven, drie bouwlagen boven een stenen pui), een strook in het BAG-gat 12|14
 // en 14 (donkere baksteen met witte erkers over twee lagen; grotendeels geschat).
 // Zie docs/panden/herestraat-11.md.
-// Projectregel: geen echte merknamen of logo's (generieke opschriften; merkkleur alleen als vlak).
+// Opschriften: echte namen in huisstijl (The Body Shop, pieces en free record shop.nl zoals op de foto's van 2014;
+// GrandOptical en VILA volgens OSM), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/herestraat-11.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (westwand: zuidhoek; oostwand: noordhoek).
@@ -16,9 +17,9 @@
 // 15: plat dak 12,8 m → 0,915; 12: pui-bovenkant 5,0 m, geen eenduidig 3D-BAG-anker). Zie de doc.
 import { createKit, steppedProfile } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, letters } from './merk.mjs';
 
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const k = createKit();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -46,7 +47,7 @@ const anchor = (x, y0, y1) => {
 
 // ── Herestraat 15 (BAG 0014100010941703; gemeentelijk monument, eclectisch): crèmewit gepleisterde gevel met
 //    horizontale voegen, twee assen met geprofileerde omlijstingen, consoles en een kuif boven elk venster;
-//    kroonlijst op consoles, leien mansarde met een witte dakkapel. Donkergroene pui met witte letters (generiek).
+//    kroonlijst op consoles, leien mansarde met een witte dakkapel. Donkergroene pui met witte letters THE BODY SHOP.
 //    Commons 2014 frontaal (perspectiefgecorrigeerd) en 2010 (rand): gezien. Bovenkant mansarde = 3D BAG 12,8 m. ──
 const g15 = gevel('0014100010941703', [26.9, 203.8], [25.3, 200.6]);
 {
@@ -96,7 +97,7 @@ const g15 = gevel('0014100010941703', [26.9, 203.8], [25.3, 200.6]);
   k.block(s(W - 0.33), 0, 0, R, PUI, WALL + 0.14, C.green);
   k.block(L, 3.84, 0, R, PUI, WALL + 0.14, C.green);
   k.block(s(W - 0.2), 0, WALL + 0.14, R + 0.04, 0.6, WALL + 0.2, C.grey);
-  k.mat('neon').sign('ZEEP', 0, 4.18, WALL + 0.14, { font: archivo, size: 0.42, depth: 0.04, colour: 'eef2ee', fit: 2.2, curveSegments: 1 });
+  merkBord(k, 'The Body Shop', { x: 0, y: 4.02, z: WALL + 0.14, w: 2.6, h: 0.38, tekst: 'THE BODY SHOP.', bord: false, fg: 'eef2ee', font: 'archivoBlack', depth: 0.04 });
   shopGlass(s(0.35), s(1.9), 0, 3.84, '2c3a33', { cols: 1, frame: 0.05 });
   shopGlass(s(1.9), s(2.9), 0, 3.84, '2c3a33', { cols: 1, transom: 2.5, frame: 0.05 });
   shopGlass(s(2.9), s(W - 0.33), 0, 3.84, '2c3a33', { cols: 1, frame: 0.05 });
@@ -105,7 +106,7 @@ const g15 = gevel('0014100010941703', [26.9, 203.8], [25.3, 200.6]);
 // ── Herestraat 13 (BAG 0014100010906544, ook Vismarkt 6a-1; rijksmonument 18497): vroeg-17e-eeuwse rode
 //    baksteengevel met lichte natuurstenen speklagen, ontlastingsbogen met siersteentjes boven de vensters,
 //    muurankers, drie kruisvensters (crème kozijnen) op de verdieping, één venster in de top; afgeknotte top met een
-//    witte gelijst afgedekte kop. Hoge pui met houten omlijsting en donkere glazen fascia (generiek opschrift).
+//    witte gelijst afgedekte kop. Hoge pui met houten omlijsting en donkere glazen fascia met 'pieces ACCESSORIES'.
 //    Commons 2014 (schuin, verticaal gecorrigeerd; gerectificeerd) en 2010: gezien. ──
 const g13 = gevel('0014100010906544', [25.3, 200.6], [23.0, 195.5]);
 {
@@ -169,7 +170,9 @@ const g13 = gevel('0014100010906544', [25.3, 200.6], [23.0, 195.5]);
   k.block(s(0.12), PUI, WALL + 0.06, s(5.48), PUI + 0.06, WALL + 0.12, C.steel);
   // ronde 3: donkere glazen fascia als vlakke plaat (als glas toonde de kamer-shader er een bruine ruimte achter)
   k.mat('steenplaat').block(s(0.38), 3.44, WALL - 0.06, s(5.22), PUI - 0.28, WALL - 0.02, C.dark);
-  k.mat('neon').sign('MODE', s(2.85), 4.15, WALL - 0.02, { font: archivo, size: 0.42, depth: 0.03, colour: 'f2f2ee', fit: 1.8, curveSegments: 1 });
+  merkBord(k, 'Pieces', { x: s(2.85), y: 4.1, z: WALL - 0.02, w: 1.6, h: 0.32, tekst: 'pieces', bord: false, fg: 'f2f2ee', font: 'varela', depth: 0.03 });
+  k.mat('neon');
+  letters(k, 'ACCESSORIES', s(2.85), 3.98, WALL - 0.02, 0.8, 0.07, { font: 'archivo', colour: 'f2f2ee', depth: 0.01 });
   shopGlass(s(0.38), s(2.0), 0, 3.44, '2e3134', { cols: 1, frame: 0.05 });
   shopGlass(s(2.0), s(3.4), 0, 3.44, '2e3134', { cols: 2, frame: 0.05, z: WALL - 0.3 });
   shopGlass(s(3.4), s(5.22), 0, 3.44, '2e3134', { cols: 1, frame: 0.05 });
@@ -177,8 +180,8 @@ const g13 = gevel('0014100010906544', [25.3, 200.6], [23.0, 195.5]);
 
 // ── Herestraat 11 (BAG 0014100010927653; gemeentelijk monument): witgeschilderde baksteen, drie assen met eenvoudige
 //    vensters in een pleisteromlijsting, witte kroonlijst met fries, leien dak (3D BAG goot 12,15, nok 14,4).
-//    Pui: witte pleisterbalk met fascia, antraciet kozijnen, glas links en rechts, deur in het midden (generiek
-//    OPTIEK). Linkerdeel gezien (rand van de foto van 13, 2014; 2019 en 2023 schuin), rechterdeel geschat. ──
+//    Pui: witte pleisterbalk met fascia, antraciet kozijnen, glas links en rechts, deur in het midden, letters
+//    GrandOptical (OSM). Linkerdeel gezien (rand van de foto van 13, 2014; 2019 en 2023 schuin), rechterdeel geschat. ──
 const g11 = gevel('0014100010927653', [23.0, 195.5], [20.9, 191.3]);
 {
   k.node('h11-voor');
@@ -219,7 +222,7 @@ const g11 = gevel('0014100010927653', [23.0, 195.5], [20.9, 191.3]);
   k.block(L, 0, 0, s(0.3), 3.16, WALL + 0.12, C.trim);
   k.block(s(W - 0.55), 0, 0, R, 3.16, WALL + 0.12, C.trim);
   k.mat('steenplaat').block(s(1.4), 3.45, WALL + 0.12, s(2.2), 3.95, WALL + 0.16, '1e2124');
-  k.mat('neon').sign('OPTIEK', s(3.0), 3.55, WALL + 0.12, { font: archivo, size: 0.3, depth: 0.03, colour: '2a2c30', fit: 1.4, curveSegments: 1 });
+  merkBord(k, 'GrandOptical', { x: s(3.4), y: 3.45, z: WALL + 0.12, w: 2.0, h: 0.42, bord: false, depth: 0.03 });
   shopGlass(s(0.3), s(1.5), 0, 3.16, C.anth, { cols: 1, frame: 0.08 });
   shopGlass(s(1.5), s(2.85), 0, 3.16, C.anth, { cols: 2, frame: 0.08, z: WALL - 0.35, transom: 2.4 });
   shopGlass(s(2.85), s(W - 0.55), 0, 3.16, C.anth, { cols: 1, frame: 0.08 });
@@ -229,7 +232,7 @@ const g11 = gevel('0014100010927653', [23.0, 195.5], [20.9, 191.3]);
 //    blokvoegen, drie assen; op de eerste verdieping hoge vensters met korfboogkop, okerkleurige omlijsting en vergulde
 //    kuif; daarboven lagere vensters en een middelste rechthoekig venster in de bovenste laag; donkergroene
 //    kozijnen, grijze lijsten; okerkleurig fries onder een witte kroonlijst met consoles. Lichtgrijze stenen pui met
-//    donkere puikozijnen (generiek opschrift). Commons 2014 (schuin, verticaal gecorrigeerd; gerectificeerd): gezien.
+//    donkere puikozijnen (free record shop.nl, 2014). Commons 2014 (schuin, verticaal gecorrigeerd; gerectificeerd): gezien.
 //    Huisnummers 10 en 14 op de buren. ──
 const g12 = gevel('0014100010906535', [29.6, 188.5], [32.6, 193.7]);
 {
@@ -277,7 +280,7 @@ const g12 = gevel('0014100010906535', [29.6, 188.5], [32.6, 193.7]);
   k.block(L, 4.1, 0, R, PUI, WALL + 0.14, C.stone);
   k.ledge(L - 0.02, R + 0.02, PUI - 0.08, prof([[0.16, 0.05], [0.2, 0.08]]), '8f9496', { ends: true });
   k.mat('steenplaat').block(s(0.35), 3.6, 0, s(W - 0.4), 4.1, WALL + 0.05, C.dark);
-  k.mat('neon').sign('MUZIEK', s(3.4), 4.35, WALL + 0.14, { font: archivo, size: 0.42, depth: 0.05, colour: '2a2d30', fit: 3.0, curveSegments: 1 });
+  merkBord(k, 'Free Record Shop', { x: s(3.4), y: 4.15, z: WALL + 0.14, w: 3.0, h: 0.42, tekst: 'free record shop.nl', bord: false, fg: '2a2d30', font: 'archivoBlack', depth: 0.05 });
   for (const [a, b] of [[0.35, 1.75], [1.75, 3.0], [3.0, 4.3], [4.3, W - 0.4]]) shopGlass(s(a), s(b), 0, 3.6, C.dark, { cols: 2, frame: 0.06, transom: 2.75 });
 }
 
@@ -347,7 +350,7 @@ const gS = gapStrip([32.6, 193.7], [32.6, 193.9], g14);
   k.block(s(0.65), 4.6, 0, s(W - 0.4), PUI, WALL + 0.1, C.black);
   k.block(s(1.1), 4.3, WALL, s(W - 0.4), 4.75, WALL + 0.8, C.black);
   k.block(s(0.65), 3.6, 0, s(W - 0.4), 4.3, WALL + 0.04, '2a2c2e');
-  k.mat('neon').sign('MODE', s(W / 2 + 0.3), 3.75, WALL + 0.04, { font: archivo, size: 0.36, depth: 0.03, colour: 'eeeeea', fit: 1.4, curveSegments: 1 });
+  merkBord(k, 'VILA', { x: s(W / 2 + 0.3), y: 3.75, z: WALL + 0.04, w: 1.4, h: 0.4, bord: false, fg: 'eeeeea', depth: 0.03 });
   shopGlass(s(0.65), s(1.75), 0, 3.6, C.black, { cols: 1, frame: 0.06, transom: 2.5 });
   shopGlass(s(1.75), s(W - 0.4), 0, 3.6, C.black, { cols: 4, frame: 0.06 });
 }

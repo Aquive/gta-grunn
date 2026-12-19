@@ -27,7 +27,3 @@ Alleen vorm-/kleurreferentie, lokaal in `.cache/panden/gm-zuid2/ref/`, niet in g
 2 mapillary:377230850277205
 3 mapillary:134874812016627
 ```
-
-## Neutraal gemaakt
-
-In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): FUJIYAMA → SUSHI; SMOKE → GRILL.

@@ -147,6 +147,14 @@ export const BAKE_FONTS = {
   playfair: { file: 'PlayfairDisplay[wght].ttf', url: `${RAW}/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf` },
   archivo: { file: 'Archivo[wdth,wght].ttf', url: `${RAW}/archivo/Archivo%5Bwdth,wght%5D.ttf` },
   anton: { file: 'Anton-Regular.ttf', url: `${RAW}/anton/Anton-Regular.ttf` },
+  // huisstijlletters voor echte opschriften (scripts/bake/merk.mjs; één per FONTS-familie uit src/lib/brandStyles.js)
+  archivoBlack: { file: 'ArchivoBlack-Regular.ttf', url: `${RAW}/archivoblack/ArchivoBlack-Regular.ttf` },
+  bebas: { file: 'BebasNeue-Regular.ttf', url: `${RAW}/bebasneue/BebasNeue-Regular.ttf` },
+  varela: { file: 'VarelaRound-Regular.ttf', url: `${RAW}/varelaround/VarelaRound-Regular.ttf` },
+  abril: { file: 'AbrilFatface-Regular.ttf', url: `${RAW}/abrilfatface/AbrilFatface-Regular.ttf` },
+  alfaslab: { file: 'AlfaSlabOne-Regular.ttf', url: `${RAW}/alfaslabone/AlfaSlabOne-Regular.ttf` },
+  pacifico: { file: 'Pacifico-Regular.ttf', url: `${RAW}/pacifico/Pacifico-Regular.ttf` },
+  courier: { file: 'CourierPrime-Regular.ttf', url: `${RAW}/courierprime/CourierPrime-Regular.ttf` },
 };
 
 const cache = new Map();

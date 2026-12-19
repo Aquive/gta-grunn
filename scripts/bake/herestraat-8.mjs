@@ -6,7 +6,8 @@
 // 43 (donkere baksteen, twee hoge vensters met witte stucomlijsting en rococo-kuif, hardstenen pui), plus een strook
 // in het BAG-gat 43|45. Oostwand: 36 (baksteen, drie assen, zwarte pui; alleen schuin gezien, grotendeels geschat).
 // Niet gebakken (geen bruikbare recente foto): 45 en 47. Zie docs/panden/herestraat-8.md.
-// Projectregel: geen echte merknamen of logo's (generieke opschriften; merkkleur alleen als vlak).
+// Opschriften: echte namen in huisstijl zoals op de foto's (Foot Locker, Specsavers, Sidestep, Chasin'), via
+// scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/herestraat-8.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (westwand: zuidhoek; oostwand: noordhoek).
@@ -14,9 +15,9 @@
 // en terugprojectie op de BAG-gevellijn; 41 daarnaast gerectificeerd op het witte kader (7,47 m). ± 0,3 m.
 import { createKit, steppedProfile } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, merkUithang, letters, ovaal } from './merk.mjs';
 
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const k = createKit();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -38,8 +39,8 @@ const shopGlass = (x0, x1, y0, y1, col, { cols = 3, z = WALL - 0.04, transom = n
 // ── Herestraat 39 (BAG 0014100010917798; OSM: schoenenwinkel; huisnummer via de winkelsite): rode baksteen, drie
 //    assen. Eerste verdieping drie rechthoekige vensters in diepe neggen met lichtgrijze dagkanten, tweede verdieping
 //    hogere vensters met een segmentboog; eenvoudige lichte gootlijst. Winkelpui: hardstenen penanten (tot 3,2 m),
-//    houten (mahonie) kozijn met bovenlicht en een donkere latei, rode losse letters op de baksteen (generiek
-//    SCHOENEN) en een wit uithangbord. Commons 2018 en 2019 (frontaal en schuin): gezien; maten met de solver. ──
+//    houten (mahonie) kozijn met bovenlicht en een donkere latei, rode losse letters Foot Locker op de baksteen en
+//    een wit uithangbord. Commons 2018 en 2019 (frontaal en schuin): gezien; maten met de solver. ──
 const g39 = gevel('0014100010917798', [56.4, 267.7], [54.4, 263.0]);
 {
   k.node('h39-voor');
@@ -86,16 +87,15 @@ const g39 = gevel('0014100010917798', [56.4, 267.7], [54.4, 263.0]);
   shopGlass(s(0.76), s(1.6), 0.12, 4.3, C.wood, { cols: 1, transom: 2.95, frame: 0.07, z: WALL - 0.1 });
   shopGlass(s(1.6), s(3.0), 0.0, 4.3, C.wood, { cols: 2, transom: 2.95, frame: 0.07, z: WALL - 0.1 });
   shopGlass(s(3.0), s(4.39), 0.12, 4.3, C.wood, { cols: 1, transom: 2.95, frame: 0.07, z: WALL - 0.1 });
-  // rode losse letters op de baksteen (generiek), wit uithangbord aan de noordkant
-  k.mat('neon').sign('SCHOENEN', s(2.55), 4.62, WALL + 0.02, { font: archivo, size: 0.4, depth: 0.06, colour: C.red, fit: 3.2, curveSegments: 1 });
-  k.mat('schrijnwerk').block(s(4.75), 5.1, WALL + 0.1, s(4.8), 5.8, WALL + 0.9, 'efefec');
-  k.mat('neon').block(s(4.74), 5.15, WALL + 0.15, s(4.81), 5.75, WALL + 0.85, 'd8262f');
+  // rode losse letters Foot Locker op de baksteen, wit uithangbord met rode letters aan de noordkant (Commons 2019)
+  merkBord(k, 'Foot Locker', { x: s(2.55), y: 4.45, z: WALL, w: 3.2, h: 0.5, bord: false, fg: C.red, font: 'archivoBlack', depth: 0.06 });
+  merkUithang(k, 'Foot Locker', { x: s(4.77), y: 5.1, z: WALL, w: 0.8, h: 0.7, d: 0.06, uit: 0.1, bg: 'efefec', fg: 'd8262f', font: 'archivoBlack', frac: 0.3 });
 }
 
 // ── Herestraat 41 (BAG 0014100010953159; 3D BAG 4,0 m geldt voor het achterhuis): smalle gevel met een wit kader
 //    over twee bouwlagen (glas met twee stijlen, een witte regel op 3,75–4,0 m en een band met opschriften), daarboven
 //    rood gepleisterd met een breed tweeruits raam en een topgeveltje met donkere windveren en bakgoten. In 2019 een
-//    opticien (generiek: geen merk; groen ovaal bord als merkkleurvlak weggelaten), nu een andere winkel. Commons
+//    opticien (Specsavers: groen ovaal bord, 'Audiciens' en 'Opticiens' op de zijbanden), nu een andere winkel. Commons
 //    2019 (frontaal, gerectificeerd op het kader; tweede foto als controle): gezien. ──
 const g41 = gevel('0014100010953159', [58.3, 272.0], [56.4, 267.7]);
 {
@@ -136,7 +136,12 @@ const g41 = gevel('0014100010953159', [58.3, 272.0], [56.4, 267.7]);
   k.mat('schrijnwerk');
   for (const [a, b] of [[0.3, 1.15], [3.5, 4.4]]) k.block(s(a), 3.0, WALL - 0.07, s(b), 3.75, WALL - 0.04, C.band);
   k.block(s(1.35), 2.5, WALL - 0.07, s(3.3), 3.75, WALL - 0.04, C.band);
-  k.mat('neon').sign('OPTIEK', s(2.33), 3.12, WALL - 0.03, { font: archivo, size: 0.24, depth: 0.02, colour: '3d4245', fit: 1.4, curveSegments: 1 });
+  // Specsavers: groen ovaal met witte letters midden op de band, grijze letters op de zijbanden (Commons 2019)
+  ovaal(k, s(2.33), 3.12, WALL - 0.04, 0.95, 0.3, '00843d', 0.06);
+  k.mat('neon');
+  letters(k, 'Specsavers', s(2.33), 3.12, WALL + 0.02, 1.45, 0.24, { font: 'varela', colour: 'ffffff', depth: 0.02 });
+  letters(k, 'Audiciens', s(0.72), 3.38, WALL - 0.04, 0.7, 0.13, { font: 'archivo', colour: 'f2f2f0', depth: 0.01 });
+  letters(k, 'Opticiens', s(3.95), 3.38, WALL - 0.04, 0.75, 0.13, { font: 'archivo', colour: 'f2f2f0', depth: 0.01 });
   shopGlass(s(0.3), s(1.15), 0.12, 3.0, 'e5e5e2', { cols: 1, z: WALL - 0.08, frame: 0.04 });
   shopGlass(s(3.5), s(4.4), 0.35, 3.0, 'e5e5e2', { cols: 1, z: WALL - 0.08, frame: 0.04 });
   shopGlass(s(1.35), s(3.3), 0.0, 2.5, 'cfd1d0', { cols: 2, z: WALL - 0.08, frame: 0.05 });
@@ -144,7 +149,7 @@ const g41 = gevel('0014100010953159', [58.3, 272.0], [56.4, 267.7]);
 
 // ── Herestraat 43 (BAG 0014100010960313; OSM: juwelier): donkere baksteen, twee hoge vensters met een witte
 //    gestucte omlijsting (getoogde kop, rococo-kuif); hardstenen pui (grote grijze platen) met een glazen pui en
-//    losse letters (generiek SIERADEN). Eerste verdieping en pui gezien (Commons 2019, frontaal en schuin), de
+//    het rode logo en de rode letters SIDESTEP (2019). Eerste verdieping en pui gezien (Commons 2019, frontaal en schuin), de
 //    tweede verdieping en de goot zijn geschat (BAG 9,0 m; de randen van de foto's tonen nog een venster erboven). ──
 const g43 = gevel('0014100010960313', [60.2, 275.9], [58.3, 272.0]);
 {
@@ -179,7 +184,11 @@ const g43 = gevel('0014100010960313', [60.2, 275.9], [58.3, 272.0]);
   k.block(s(3.95), 0, 0, R, 3.4, WALL + 0.1, C.stone);
   for (const y of [1.1, 2.25, 3.95]) k.block(L, y, WALL + 0.1, R, y + 0.015, WALL + 0.115, C.stoneD);
   shopGlass(s(0.3), s(3.95), 0.0, 3.4, '3a3c3e', { cols: 3, transom: 2.75, frame: 0.05 });
-  k.mat('neon').sign('SIERADEN', s(2.2), 3.5, WALL + 0.11, { font: archivo, size: 0.34, depth: 0.05, colour: C.red, fit: 2.8, curveSegments: 1 });
+  // SIDESTEP: rood ovaal logo met witte S, rode blokletters (Commons 2019)
+  k.mat('neon');
+  ovaal(k, s(0.75), 3.75, WALL + 0.1, 0.4, 0.2, 'd8262f', 0.04);
+  letters(k, 'S', s(0.75), 3.75, WALL + 0.14, 0.4, 0.26, { font: 'archivoBlack', colour: 'ffffff', slant: 0.2, depth: 0.01 });
+  merkBord(k, 'Sidestep', { x: s(2.55), y: 3.55, z: WALL + 0.1, w: 2.5, h: 0.4, tekst: 'SIDESTEP', bord: false, fg: C.red, font: 'archivoBlack', depth: 0.05 });
 }
 
 // ── Strook in het BAG-gat 43|45 (0,28 m): donkere hardstenen penant tussen 43 en 45 (Commons 2019, rand van de foto's
@@ -195,7 +204,7 @@ const gS = gapStrip([60.4, 276.1], [60.2, 275.9], g45);
 
 // ── Herestraat 36 (BAG 0014100010927746; oostwand, tussen 34 en de hoek 38): baksteen, drie assen met wit
 //    geschilderde kozijnen op twee verdiepingen, eenvoudige witte gootlijst; zwarte pui met een glazen etalage en
-//    losse witte letters (generiek MODE). Alleen schuin gezien (Commons 2023, foto's van de buren 34 en 38): grotendeels
+//    losse witte letters CHASIN' (OSM; zwart uithangbord met CHASIN' op de foto van 40a, 2023). Alleen schuin gezien (Commons 2023, foto's van de buren 34 en 38): grotendeels
 //    geschat (BAG 9,35 m). ──
 const g36 = gevel('0014100010927746', [64.5, 258.4], [66.9, 263.8]);
 {
@@ -221,7 +230,7 @@ const g36 = gevel('0014100010927746', [64.5, 258.4], [66.9, 263.8]);
   k.block(L, 0, 0, s(0.45), 3.4, WALL + 0.12, C.black);
   k.block(s(5.45), 0, 0, R, 3.4, WALL + 0.12, C.black);
   shopGlass(s(0.45), s(5.45), 0.0, 3.4, '2b2c2e', { cols: 3, transom: 2.8, frame: 0.05 });
-  k.mat('neon').sign('MODE', s(2.95), 4.4, WALL + 0.13, { font: archivo, size: 0.36, depth: 0.03, colour: 'f2f2ee', fit: 1.6, curveSegments: 1 });
+  merkBord(k, "Chasin'", { x: s(2.95), y: 4.2, z: WALL + 0.12, w: 2.0, h: 0.42, tekst: "CHASIN'", bord: false, fg: 'f2f2ee', font: 'archivo', depth: 0.03 });
   k.mat('ijzer').block(R - 0.12, 0, WALL + 0.12, R - 0.04, GOOT, WALL + 0.2, '4b4e51');
 }
 

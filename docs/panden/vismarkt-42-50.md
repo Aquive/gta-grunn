@@ -40,7 +40,3 @@ De SfM-pose liep ~6° uit de yaw (correctie `yaw=-6`).
 Spawn: `?x=-112&z=262&h=2.7` (kijkt naar de rij).
 
 **Materiaal:** de witte gevel van 46 (muur, omlijstingen, lijsten, siervelden) is `pleister`: in de GLB via een materiaal-override in `placements.json` (`vm46-voor`), in het script via `mat: 'pleister'`. Let op: de straatref-spec noemt Vismarkt 46 bruine baksteen; de toewijzing wit ↔ 46 is hier geschat (zie boven).
-
-## Neutraal gemaakt
-
-In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): Cantina Mexicana → MEXICAANS.

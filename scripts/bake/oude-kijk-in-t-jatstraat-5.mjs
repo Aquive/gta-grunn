@@ -10,7 +10,7 @@
 // BAG-indeling gecontroleerd: huisnummer 12 op de pui rechts van 10 (Commons CWKramer 2010), "4" naast de deur van
 // het gasthuis (RCE 20365381), "1" op het hoekpand ten zuiden van 3 (Mapillary 1624806497730075). Zie
 // docs/panden/oude-kijk-in-t-jatstraat-5.md.
-// Projectregel: geen echte merknamen of logo's.
+// Opschriften: geen (op de foto's staan hier geen zaaknamen op de gevels).
 // Bakken: node scripts/bake/oude-kijk-in-t-jatstraat-5.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (westwand: zuidhoek; oostwand: noordhoek).

@@ -34,15 +34,15 @@ Gaten: geen (de BAG-grenzen vallen samen). Hoekpand **38** ligt niet in of naast
 |---|---|---|---|
 | `h1-voor` | 0014100010916228 | 1 (Herestraatgevel, 14,8 m) | Wit stucwerk, vijf traveeën, vensters met architraaf, erker met balkon voor de middentravee en fronton erboven, gebosseerde hoeken, bakgoot op consoles, houten balustrade; houten pui met twee etalages, portiek in het midden, stucpenanten met consoles en zwart granieten voet, cordonlijst met tandlijst en gietijzeren hek. Verdeling en hoogtes **gezien** (2010); pui-indeling deels **geschat** (2023 alleen schuin) |
 | `h1-noord` | 0014100010916228 | 1 (noordgevel, 6,0 m) | Idem, drie traveeën, één brede etalage met bovenlichten. **Gezien** (2010) |
-| `h3-voor` | 0014100010916230 | 3 | Donkere grijsbruine baksteen, breed driedelig venster, hoge rondboogloggia met hek, getrapte fries, borstwering; zwarte fascia (generiek SIERADEN). **Gezien** schuin (2010, 2012), maten teruggeprojecteerd |
-| `h5-voor` | 0014100010958780 | 5 | Wit pleister, één venster, houten bovenbouw met drie raampjes onder een overstek, hogere witte muur erachter; pui: mahonie deur en naambalk van de pui van 7, rechts een donkere winkelpui (generiek SCHOENEN). Grotendeels **geschat** (alleen ver weg en aan de fotorand gezien) |
+| `h3-voor` | 0014100010916230 | 3 | Donkere grijsbruine baksteen, breed driedelig venster, hoge rondboogloggia met hek, getrapte fries, borstwering; zwarte fascia (opschrift: zie *Opschriften*). **Gezien** schuin (2010, 2012), maten teruggeprojecteerd |
+| `h5-voor` | 0014100010958780 | 5 | Wit pleister, één venster, houten bovenbouw met drie raampjes onder een overstek, hogere witte muur erachter; pui: mahonie deur en naambalk van de pui van 7, rechts een donkere winkelpui (opschrift: zie *Opschriften*). Grotendeels **geschat** (alleen ver weg en aan de fotorand gezien) |
 | `h7-voor` | 0014100010944511 | 7 | Mahoniehouten winkelpui 1912: onderdoorgang Koude Gat, gebogen etalage op zwart basement, messing roeden, naambalk zwart glas met gouden letters ("SCHOENENMAGAZIJN"; de firmanaam is weggelaten); wit pleister met paren draairamen. Pui en eerste laag **gezien** (2010 frontaal), tweede laag en dak **geschat** |
-| `h6-voor` | 0014100010927651 | 6 | Glad wit pleister, twee assen, drie lagen, kroonlijst; donkere pui (generiek SNACKS). Rand **gezien** (2014, 2023), grotendeels **geschat** |
-| `h8-voor` | 0014100010913493 | 8 | Lichte verticale beplating met een band vierkante ramen, zwarte luifelbalk, lichte etalage (generiek SIERADEN). Pui **gezien** (2023), bovenbouw **geschat** |
-| `h10-voor` | 0014100010948908 | 10 | Idem met zwarte kozijnen, zwarte penant met huisnummer 10, rode letters (generiek MODE). Pui en onderste beplating **gezien** (2023), ramenband en bovenkant **geschat** |
+| `h6-voor` | 0014100010927651 | 6 | Glad wit pleister, twee assen, drie lagen, kroonlijst; donkere pui (opschrift: zie *Opschriften*). Rand **gezien** (2014, 2023), grotendeels **geschat** |
+| `h8-voor` | 0014100010913493 | 8 | Lichte verticale beplating met een band vierkante ramen, zwarte luifelbalk, lichte etalage (opschrift: zie *Opschriften*). Pui **gezien** (2023), bovenbouw **geschat** |
+| `h10-voor` | 0014100010948908 | 10 | Idem met zwarte kozijnen, zwarte penant met huisnummer 10, rode letters (opschrift: zie *Opschriften*). Pui en onderste beplating **gezien** (2023), ramenband en bovenkant **geschat** |
 
-Er staan geen merknamen of logo's op de gevels; "SCHOENENMAGAZIJN" en "TELEPH. No 1733" zijn het historische,
-beschermde opschrift van de pui (zonder de firmanaam).
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): PANDORA (OSM), het historische opschrift SCHOENENMAGAZIJN · FIRMA K.T. MEIER · TELEPH. No 1733 (goud), RICHIE
+SNEAKERS (OSM), LA BAMBA 2.0 (OSM), SWAROVSKI met zwaan en Levi's met batwing en uithangbord.
 
 ### Niet gebakken
 

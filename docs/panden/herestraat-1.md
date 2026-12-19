@@ -30,7 +30,7 @@ Tussen 103 en 101 zit een BAG-gat van 1,0 m: dat is de opgang van 101a–f (knoo
 | `h98-voor` | 0014100010958759 | 98, 98a–c | Rode baksteen met witte stucbanden (ontwerp van het hoekpand aan de Prinsenstraat), drie assen, witte kroonlijst, zwarte pui met donkerhouten deur. **Geschat** (verhoudingen) |
 | `h102-voor` | 0014100010927745 | 102 | Lichtgrijze stenen pui met etalage en houten deur, wit pleisterwerk met brede schuine erker, witte overstekende goot. **Geschat** |
 
-Geen merknamen of logo's op de gevels.
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): Satehuis (neonletters) met een Heineken-schijf met ster.
 
 ## Bronnen
 

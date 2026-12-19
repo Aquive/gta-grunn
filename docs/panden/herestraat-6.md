@@ -31,7 +31,7 @@ Geen afwijkingen van de BAG gevonden. De BAG-hoeken 50|52 en 52|54 vallen samen:
 | `h52-voor` | 0014100010939702 | 52, 52-1, 52-B; Gelkingestraat 39 | Rijksmonument, voormalig Hotel Willems (1892, P.M.A. Huurman). Crème stucwerk met schijnvoegen, zeven traveeën, okergele kozijnen, risalerende 2e en 6e travee met balkondeur en kuif, cordonlijsten, mezzanine, okergele kroonlijst met consoles, witte balustrade met penanten; twee uitkragende balkons; twee puien (donkergroen met lattenband en BURGERS; zwart met rode bordkast en JEANS), grijze stenen band en penant. **Gezien** (frontaal en schuin) |
 | `h54-voor` | 0014100010918580 | 54 | Lichtgele baksteen met een glazen erker (donkerblauwe stijlen) over de bovenbouw, hoger dan de balustrade van 52; witte natuursteen pui met grote etalage, op de zuidpijler tot ~6,4 m; zwart verticaal bord zonder tekst. Randen **gezien**, erker en hoogtes **geschat** |
 
-Er staan geen merknamen of logo's op de gevels (alleen BURGERS en JEANS; de rode bordkast is een merkkleur als vlak).
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): McDonald's (witte letters en groen bord met gele M), .SCORE op de rode bordkast en het uithangbord SUPERSTAR (2010).
 
 ### Niet gebakken (geen bruikbare foto)
 

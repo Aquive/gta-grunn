@@ -5,7 +5,7 @@ Het gaat om het middendeel van de Poelestraat:
 - zuidwand: 9, 9-1/11, 13 en 15;
 - noordwand: het blok BAG 'Poelestraat 18, 22a' (twee gevels: wit pleister west en gele baksteen oost) en 20.
 
-**Geen echte merknamen of logo's** (projectregel). Op de foto's staan een vlaaienketen (9), een tapasbar (11, 2010), een casino (13), een café (15), een pastaketen (18) en een bruin café (20). In het model: VLAAI (9), CASINO (13), CAFÉ (15) en BIER (20); 11 en 16/18 zonder opschrift.
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): MULTI-VLAAI met twee vlaaien (9), JACK'S CASINO (13), 'T GOLDEN FUST met Heineken-schijf (15) en KLEIN AMSTERDAM (20); 11 en 16/18 zonder opschrift.
 
 **BAG ↔ gevels.** Gecontroleerd met de footprints in `public/city.json`, de 3D BAG-hoogtes en de volgorde op de foto's (Mapillary-reeks van oost naar west, Commons-foto's van 9, 11 en 17).
 

@@ -5,7 +5,7 @@ Het gaat om:
 - noordwand: 26a (naast 24, aan de kant van het Poeleplein), 40 (hoek Schoolstraat) en 44;
 - zuidwand: 39, 41 en 43 (ten oosten van de hoek Achter de Muur).
 
-**Geen echte merknamen of logo's** (projectregel). Op de foto's staan een krantentitel (26a), een kapperszaak met naam (40), een Japans restaurant met naam en biermerk (39/41) en een tatoeagezaak (45, buur van 43). In het model staan alleen generieke opschriften: KRANT (26a), KAPPER (40, verticaal op het hoekbord), EETCAFÉ (39), SUSHI en BAR & RESTAURANT (41). 43 en 44 hebben geen opschrift.
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): DE GRONINGER STADSKRANT (26a), mascoto (40, verticaal op het rode hoekbord), Fuji-Tei (39 op de luifel; 41 in rode neon), Heineken met ster en Bar & Restaurant op de luifel van 41. 43 en 44 hebben geen opschrift.
 
 **BAG ↔ gevels.** Gecontroleerd met de footprints in `public/city.json`, de 3D BAG-hoogtes, de huisnummers op de foto's en de buren op elke foto. Op 26a staat '28' op de deur; dat is adres 28-2 van dit BAG-pand. Op 43 staat '43/43a' naast het rolluik.
 

@@ -103,14 +103,14 @@ const W39 = g39.breedte;
   k.mat('ijzer');
   k.rod([X(bays[2] - 0.9), 1.0, WALL + 0.95], [X(bays[2] + 0.5), 0.25, WALL + 0.95], 0.02, C.iron);
   for (const uu of [bays[2] - 0.9, bays[2] - 0.2, bays[2] + 0.5]) k.rod([X(uu), 0, WALL + 0.95], [X(uu), 1.0 - ((uu - bays[2] + 0.9) / 1.4) * 0.75, WALL + 0.95], 0.018, C.iron);
-  // bord "KELDERCAFÉ" (neutraal; was een echt café) boven het kelderraam
+  // bord "CAFÉ 'T VAATJE" boven het kelderraam
   k.mat('schrijnwerk').block(X(bays[2] - 0.4), 0.95, WALL + 0.04, X(W39 - 0.25), 1.27, WALL + 0.08, C.board);
-  k.mat('natuursteen').sign('KELDERCAFÉ', X((bays[2] - 0.4 + W39 - 0.25) / 2), 1.03, WALL + 0.08, { font: archivo, fit: 2.0, depth: 0.01, colour: C.white });
+  k.mat('natuursteen').sign("CAFÉ 'T VAATJE", X((bays[2] - 0.4 + W39 - 0.25) / 2), 1.03, WALL + 0.08, { font: archivo, fit: 2.6, depth: 0.01, colour: C.white });
 
-  // gevelletters: blauwe neon-schrijfletters "Drie Gezusters" (5,4 m breed, basislijn 6,05 m) en groen "BIER" met rode schijf (neutraal gemaakt, was een biermerk met ster)
+  // gevelletters: blauwe neon-schrijfletters "Drie Gezusters" (5,4 m breed, basislijn 6,05 m) en groen "Heineken" met rode ster
   k.mat('neon').sign('Drie Gezusters', X(5.83), 6.05, WALL + 0.02, { font: lobster, fit: 5.4, depth: 0.07, colour: C.neonBlue });
-  k.sign('BIER', X(2.15), 6.12, WALL + 0.02, { font: archivo, fit: 0.9, depth: 0.05, colour: C.heineken });
-  disc(X(1.05), 6.28, WALL + 0.03, 0.17, C.star);
+  k.sign('Heineken', X(2.15), 6.12, WALL + 0.02, { font: archivo, fit: 1.75, depth: 0.05, colour: C.heineken });
+  star(X(1.05), 6.28, WALL + 0.03, 0.17, C.star);
   // kroonlijst: architraaf, fries met panelen, tandlijst, gootlijst (crème hout/stuc)
   k.mat('natuursteen');
   k.ledge(X(0), X(W39), FRIEZE, steppedProfile([[0.18, 0.08], [0.22, 0.07]]), C.cream);
@@ -219,9 +219,9 @@ const g38 = gevel('0014100010913535', [104.6, 123.4], [109.4, 123.1]);
   k.block(X(0), 3.75, 0, X(W), 4.4, 0.18, white);
   k.ledge(X(-0.05), X(W + 0.05), 4.4, steppedProfile([[0.24, 0.08], [0.32, 0.1], [0.36, 0.06]]), white);
   k.block(X(0), 4.64, 0, X(W), 4.85, 0.1, red);
-  k.mat('neon').sign('BIER', X(1.35), 3.93, 0.18, { font: archivo, fit: 0.8, depth: 0.04, colour: C.heineken });
-  disc(X(0.4), 4.06, 0.2, 0.12, C.star);
-  k.sign('CAFÉ', X(3.55), 3.9, 0.18, { font: archivo, fit: 1.0, depth: 0.04, colour: 'd02a2a' });
+  k.mat('neon').sign('Heineken', X(1.35), 3.93, 0.18, { font: archivo, fit: 1.55, depth: 0.04, colour: C.heineken });
+  star(X(0.4), 4.06, 0.2, 0.12, C.star);
+  k.sign('Hoppe', X(3.55), 3.9, 0.18, { font: archivo, fit: 1.3, depth: 0.04, colour: 'd02a2a' });
   for (const u of [1.52, 3.29]) lantern(X(u), 2.75, 0.2);
 }
 
@@ -255,8 +255,8 @@ const g37 = gevel('0014100010906600', [109.4, 123.1], [115.9, 122.2]);
   k.block(X(0), 4.1, 0, X(W), 4.35, 0.2, '1d4a34');
   k.block(X(0), 4.35, 0, X(W), 5.0, 0.2, '1c2420');
   k.ledge(X(-0.05), X(W + 0.05), 5.0, steppedProfile([[0.26, 0.06], [0.32, 0.08]]), white);
-  k.mat('neon').sign('BRASSERIE', X(W / 2), 4.45, 0.2, { font: playfair, fit: 3.6, depth: 0.04, colour: 'e1b54a' });
-  k.sign('BIER', X(W / 2 + 1.2), 4.15, 0.2, { font: archivo, fit: 0.6, depth: 0.02, colour: 'f4f4f0' });
+  k.mat('neon').sign('GROOTE GRIET', X(W / 2), 4.45, 0.2, { font: playfair, fit: 4.6, depth: 0.04, colour: 'e1b54a' });
+  k.sign('Heineken', X(W / 2 + 1.2), 4.15, 0.2, { font: archivo, fit: 1.0, depth: 0.02, colour: 'f4f4f0' });
   k.mat('natuursteen').slab(ellipse(X(3.3), 3.45, 0.42, 0.36, 18), 0.25, 0.3, 'b8893a'); // uithangschild
   k.slab(ellipse(X(3.3), 3.45, 0.33, 0.27, 16), 0.3, 0.31, '3a2a1c');
   for (const u of [2.32, 4.28]) lantern(X(u), 3.0, 0.22);
@@ -303,10 +303,10 @@ const g36 = gevel('0014100010913536', [116.7, 123.6], [123.9, 121.5]);
     if (ay < SH + 0.01 && by < SH + 0.01) continue;
     k.ledgeAlong(ax, ay - 0.06, bx, by - 0.06, [[0, 0], [0.2, 0], [0.2, 0.1], [0, 0.1]], '7c766b');
   }
-  // gevelletters: "Drie Gezusters" in neon boven de begane grond, BIER links
+  // gevelletters: "Drie Gezusters" in neon boven de begane grond, Heineken links
   k.mat('neon').sign('Drie Gezusters', X(c + 0.9), 5.95, WALL + 0.02, { font: lobster, fit: 4.6, depth: 0.07, colour: C.neonBlue });
-  k.sign('BIER', X(bays[0] - 0.1), 6.0, WALL + 0.02, { font: archivo, fit: 0.7, depth: 0.04, colour: C.heineken });
-  disc(X(bays[0] - 0.95), 6.13, WALL + 0.03, 0.12, C.star);
+  k.sign('Heineken', X(bays[0] - 0.1), 6.0, WALL + 0.02, { font: archivo, fit: 1.3, depth: 0.04, colour: C.heineken });
+  star(X(bays[0] - 0.95), 6.13, WALL + 0.03, 0.12, C.star);
   lantern(X(bays[0] + 0.95), 3.4, WALL);
 }
 
@@ -338,9 +338,9 @@ const g36d = gevel('0014100010913536', [124.3, 122.8], [134.5, 119.4]);
   k.mat('schrijnwerk').block(X(0.2), -0.4, 0, X(7.6), 2.6, 0.2, 'e3bd2e');
   for (const u of [1.0, 2.9, 4.8, 6.7]) k.pane(X(u), 0.15, 2.0, 1.5, { cols: 2, rows: 1, colour: 'e3bd2e', frame: 0.08, z: 0.1 });
   k.block(X(0.2), 2.05, 0.2, X(7.6), 2.5, 0.24, 'b8201f');
-  k.mat('natuursteen').sign('STEAKHOUSE  ·  ENTREE', X(3.9), 2.15, 0.24, { font: archivo, fit: 5.0, depth: 0.02, colour: 'f6f0e2' });
+  k.mat('natuursteen').sign('STEAKHOUSE BRONCO  ·  ENTREE', X(3.9), 2.15, 0.24, { font: archivo, fit: 6.4, depth: 0.02, colour: 'f6f0e2' });
   k.mat('schrijnwerk').block(X(0.6), 5.65, WALL, X(7.3), 6.1, WALL + 0.05, '2a2522');
-  k.mat('neon').sign('HOTEL  ·  RESTAURANT', X(3.95), 5.73, WALL + 0.05, { font: playfair, fit: 5.6, depth: 0.03, colour: 'f6f3ea' });
+  k.mat('neon').sign('HOTEL DE DOELEN', X(3.95), 5.73, WALL + 0.05, { font: playfair, fit: 5.6, depth: 0.03, colour: 'f6f3ea' });
   k.mat('natuursteen');
   k.ledge(X(0), X(W), 14.6, steppedProfile([[0.14, 0.12], [0.2, 0.08]]), 'e8dfc6');
   k.block(X(0), 14.8, 0, X(W), 15.15, 0.18, 'e8dfc6');
@@ -358,9 +358,10 @@ const delen = [
 save('drie-gezusters', k, delen, { bron: 'docs/panden/drie-gezusters.md' });
 
 // ───────────────────────── hulpjes ─────────────────────────
-/** Ronde schijf als neutraal vlak (was het sterlogo van een biermerk). */
-function disc(x, y, z, r, col) {
-  k.slab(Array.from({ length: 16 }, (_, i) => [x + r * Math.cos((2 * Math.PI * i) / 16), y + r * Math.sin((2 * Math.PI * i) / 16)]), z, z + 0.03, col);
+/** Vijfpuntige ster (Heineken) als dunne plaat. */
+function star(x, y, z, r, col) {
+  const pts = Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.42 : r; return [x + rr * Math.cos(a), y + rr * Math.sin(a)]; });
+  k.slab(pts, z, z + 0.03, col);
 }
 function rect(x0, y0, x1, y1) { return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; }
 function ellipse(x, y, rx, ry, n) { return Array.from({ length: n }, (_, i) => [x + rx * Math.cos((2 * Math.PI * i) / n), y + ry * Math.sin((2 * Math.PI * i) / n)]); }

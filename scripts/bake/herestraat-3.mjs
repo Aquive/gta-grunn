@@ -10,7 +10,7 @@
 // stucornament, kroonlijst op consoles, dakkapel met oeil-de-boeuf).
 // BAG-indeling gecontroleerd (docs/panden/herestraat-3.md): frontale Commons-foto's van 82 en 84 (met de buren 82 en
 // 86 in beeld), OSM-winkel van 86 op de dashcam, en de overlay van de hoekfoto (Commons 2014) op de BAG-blokken.
-// Projectregel: geen echte merknamen of logo's (alleen neutrale woorden; merkkleur als vlak).
+// Opschriften: geen zaaknamen leesbaar op de bronfoto's (het bord op het torentje is een blauw vlak met rode band).
 // Bakken: node scripts/bake/herestraat-3.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (westwand: noordhoek; oostwand: zuidhoek).

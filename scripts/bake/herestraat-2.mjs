@@ -8,18 +8,19 @@
 // donkergrijs raster) en 94 (wit pleister, uitkragende witte bak boven de pui, terugliggende pui met witte kolom).
 // BAG-indeling gecontroleerd op de beelden (zie docs/panden/herestraat-2.md): huisnummer "99¹" op de deur in het gat
 // tussen 99 en 97 (Commons 2018), schoenwinkel van 95 en uitzendbureau van 90 (OSM) op de dashcambeelden van 2020.
-// Projectregel: geen echte merknamen of logo's (alleen neutrale woorden; merkkleur als vlak).
+// Opschriften: echte namen in huisstijl (megaSun, 2theMax, Actief Werkt! en Touches Beauty zoals op de foto's van
+// 2018–2020 en in OSM), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/herestraat-2.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (westwand: zuidhoek; oostwand: noordhoek).
 // Hoogtes uit de 3D BAG (gevelrand): 99 13,1; 97 15,0; 95 15,3–18,0; 90 10,7–12,4; 92 8,4–10,6; 94 9,0 m.
 import { createKit, steppedProfile } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, merkUithang, letters } from './merk.mjs';
 import { edgePlacement } from '../../src/lib/panden.js';
 
 const k = createKit();
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -80,6 +81,8 @@ const g99 = gevel('0014100010937310', [154.2, 534.1], [152.9, 526.4]);
   k.block(s(0.75), 2.55, WALL - 0.05, s(W - 1.2), 3.55, WALL - 0.02, C.frame);
   for (let i = 0; i < 6; i++) { const a = 0.85 + i * ((W - 2.1) / 6); k.block(s(a), 2.62, WALL - 0.02, s(a + (W - 2.1) / 6 - 0.08), 3.48, WALL, C.mat); }
   k.pane(s((0.75 + W - 1.2) / 2), 0.02, 2.55, W - 1.95, { z: WALL - 0.04, colour: C.frame, glass: C.glass, cols: 3, frame: 0.06 });
+  // zwart uithangbord megaSun (witte letters, gele S) boven de pui (Commons 2018)
+  merkUithang(k, 'megaSun', { x: s(2.2), y: 4.55, z: WALL, w: 1.2, h: 0.55, d: 0.1, uit: 0.1, bg: '161616', fg: 'f4f4f2', font: 'archivoBlack', frac: 0.42 });
 }
 
 // ── Strook tussen 99 en 97 (BAG-gat van ~0,8 m): de opgang van 99-1. Grijsroze natuurstenen penant en een groen
@@ -136,7 +139,7 @@ const gS = gapGevel([152.9, 526.4], [152.8, 525.6], g99);
 // ── Herestraat 95, 95a, 95b (BAG 0014100010944487, 1932): lichte grijsbeige natuursteen, vier assen diepliggende
 //    vensters met donkere kozijnen en een kalf, vier vensterrijen (de bovenste lager), dunne kroonlijst en een
 //    teruggezette grijze dakopbouw (3D BAG 18 m in het midden). Zwarte winkelpui met gele kozijnen en een zwart
-//    reclamebord met gele letters (neutraal: SCHOENEN). Dashcam 2020 (schuin): verhoudingen geschat. ──
+//    reclamebord met gele letters (2theMax). Dashcam 2020 (schuin): verhoudingen geschat. ──
 const g95 = gevel('0014100010944487', [151.5, 518.1], [150.0, 510.0]);
 {
   k.node('h95-voor');
@@ -162,14 +165,14 @@ const g95 = gevel('0014100010944487', [151.5, 518.1], [150.0, 510.0]);
   k.block(L, 3.35, 0, R, PUI, WALL + 0.16, C.black);
   for (const [a, b] of [[0, 0.3], [W - 0.35, W]]) k.block(s(a), 0, 0, s(b), 3.35, WALL + 0.12, C.black);
   k.pane(s(W / 2), 0.02, 3.35, W - 0.65, { z: WALL - 0.02, colour: C.yellow, glass: '262a2c', cols: 4, transom: 2.55, top: { cols: 4 }, frame: 0.07 });
-  k.mat('neon').sign('SCHOENEN', s(W / 2), 3.7, WALL + 0.17, { font: archivo, size: 0.42, depth: 0.03, colour: C.yellow, fit: 3.6, curveSegments: 1 });
+  merkBord(k, '2theMax', { x: s(W / 2), y: 3.48, z: WALL + 0.16, w: 2.6, h: 0.55, bord: false, fg: C.yellow, font: 'archivoBlack', depth: 0.03 });
 }
 
 // ════════════════════════════ oostwand, van noord naar zuid ════════════════════════════
 
 // ── Herestraat 90, 90a (BAG 0014100010941723, 1888): roodbruine baksteen met witte vensteromlijstingen; op de eerste
 //    verdieping een ronde erker met witte rand aan de zuidkant en twee vensters, op de tweede drie vensters, witte
-//    kroonlijst. Donkerblauwe winkelpui met grijze penanten en een bord met witte letters (neutraal: WERK).
+//    kroonlijst. Donkerblauwe winkelpui met grijze penanten en een bord met witte letters (Actief Werkt!, OSM).
 //    Dashcam 2020 (schuin): geschat; 3D BAG 10,7–12,4 m. ──
 const g90 = gevel('0014100010941723', [165.4, 511.1], [166.5, 518.7]);
 {
@@ -214,7 +217,7 @@ const g90 = gevel('0014100010941723', [165.4, 511.1], [166.5, 518.7]);
   for (const [a, b] of [[0, 0.35], [W - 0.5, W]]) k.mat('natuursteen').block(s(a), 0, 0, s(b), PUI, WALL + 0.16, C.grey);
   k.mat('schrijnwerk');
   k.pane(s(W / 2 - 0.07), 0.02, 3.4, W - 0.95, { z: WALL - 0.03, colour: '3a3f47', glass: C.glass, cols: 4, frame: 0.06, panel: 0.15 });
-  k.mat('neon').sign('WERK', s(W / 2), 3.62, WALL + 0.15, { font: archivo, size: 0.45, depth: 0.03, colour: 'f4f4f2', fit: 2.2, curveSegments: 1 });
+  merkBord(k, 'Actief Werkt!', { x: s(W / 2), y: 3.45, z: WALL + 0.14, w: 2.6, h: 0.5, bord: false, fg: 'f4f4f2', font: 'archivoBlack', depth: 0.03 });
 }
 
 // ── Herestraat 92, 92a–e (BAG 0014100010937311): vliesgevel met een donkergrijs raster van stijlen en regels over
@@ -256,7 +259,8 @@ const g94 = gevel('0014100010958760', [167.5, 524.3], [168.4, 530.0]);
   k.block(L, 3.4, -0.3, R, 3.45, WALL, C.whiteD);
   // uitkragende witte bak (reclameband) over de hele breedte
   k.block(L, 3.4, WALL, R, 4.6, WALL + 1.05, C.white);
-  k.mat('neon').sign('BEAUTY', s(W / 2), 3.85, WALL + 1.06, { font: archivo, size: 0.3, depth: 0.02, colour: '4a3d55', fit: 1.6, curveSegments: 1 });
+  // Touches Beauty: donkere schrijfletters op de witte bak (dashcam 2020)
+  merkBord(k, 'Touches Beauty', { x: s(W / 2), y: 3.7, z: WALL + 1.05, w: 3.0, h: 0.6, bord: false, fg: '3a3346', font: 'lobster', depth: 0.02 });
   // brede erker erboven
   k.mat('pleister');
   bak(s(0.4), s(W - 0.4), 4.6, 8.1, 0.55, C.white, C.frame, C.glass, { cols: 3, mat: 'pleister', w0: 0.45, w1: 0.25 });

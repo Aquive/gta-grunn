@@ -31,13 +31,13 @@ Gaten: 22|24 (0,32 m) zit in `h24-strook`; 24|26 (0,1 m) is te klein; de andere 
 
 | Knoop | BAG | Adres | Gevel |
 |---|---|---|---|
-| `h18-voor` | 0014100010920544 | 18 | Bruine baksteen, twee lagen rondboogvensters in paren, wit hoofdgestel; glaspui met lichtblauwe fascia (generiek MODE) en lichte natuurstenen penanten. Zuidelijk paar en pui **gezien** (2014; 2019 schuin); de andere drie paren **geschat** (zelfde ritme) |
+| `h18-voor` | 0014100010920544 | 18 | Bruine baksteen, twee lagen rondboogvensters in paren, wit hoofdgestel; glaspui met lichtblauwe fascia (opschrift: zie *Opschriften*) en lichte natuurstenen penanten. Zuidelijk paar en pui **gezien** (2014; 2019 schuin); de andere drie paren **geschat** (zelfde ritme) |
 | `h20-voor` | 0014100010958774 | 20 | Crèmekleurig geglazuurd metselwerk met bruine accenten en lateien, witte pleisterband met brede vensterpartij onder een oplopende boog (vitrage onder, glas-in-lood boven), halfronde erker met console en hekje, topgevel met pinakel, dakterrashek. **Gezien** (2014 frontaal, 2010). Pui volgens 2019 (grijze platen links, licht stenen portaal met ingang rechts), **gezien** (schuin) |
-| `h22-voor` | 0014100010948916 | 22 (ook Gelkingestraat 13a) | Bruine baksteen tussen lichte pleisterpilasters, twee assen (hoge vensters, segmentbogen), houten kroonlijst op klossen; lichte natuurstenen pui op granieten plint (generiek MODE). Noordelijke as **gezien** (2014), zuidelijke as gespiegeld (**geschat**); pui **gezien** (2023) |
+| `h22-voor` | 0014100010948916 | 22 (ook Gelkingestraat 13a) | Bruine baksteen tussen lichte pleisterpilasters, twee assen (hoge vensters, segmentbogen), houten kroonlijst op klossen; lichte natuurstenen pui op granieten plint (opschrift: zie *Opschriften*). Noordelijke as **gezien** (2014), zuidelijke as gespiegeld (**geschat**); pui **gezien** (2023) |
 | `h24-strook` | 0014100010920545 | (gat 22\|24) | Leigrijze puistijl, daarboven pleister (**geschat**) |
-| `h24-voor` | 0014100010920545 | 24 (ook Gelkingestraat 13) | Leigrijze pui met hoge glasvakken en oranje letters (generiek MODE), **gezien** (2023, schuin). Bovenbouw (pleister, drie assen, vier lagen, kroonlijst op ~15 m) **geschat**: geen foto |
+| `h24-voor` | 0014100010920545 | 24 (ook Gelkingestraat 13) | Leigrijze pui met hoge glasvakken en oranje letters (opschrift: zie *Opschriften*), **gezien** (2023, schuin). Bovenbouw (pleister, drie assen, vier lagen, kroonlijst op ~15 m) **geschat**: geen foto |
 
-Er staan geen merknamen of logo's op de gevels.
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): WE, Etos (navy, swoosh en uithangbord, 2019), ONLY & SONS, Superdry. (oranje).
 
 ### Niet gebakken
 

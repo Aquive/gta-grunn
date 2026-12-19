@@ -6,15 +6,16 @@
 // kuiven, balkonhekjes en zware kroonlijst). Oostwand van noord naar zuid: 26 (voormalig café 1893: rode baksteen met
 // witte stucomlijstingen, balkon, natuurstenen pui, mansarde), 32 (baksteen, zwarte pui) en 34 (grijze stenen pui,
 // baksteen met olijfgele omlijstingen). Zie docs/panden/herestraat-9.md.
-// Projectregel: geen echte merknamen of logo's (generieke opschriften; merkkleur alleen als vlak).
+// Opschriften: echte namen in huisstijl zoals op de foto's (PME Legend, steps, New Cvltr, Lady Sting, Calzedonia,
+// intimissimi), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/herestraat-9.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (westwand: zuidhoek; oostwand: noordhoek).
 import { createKit, steppedProfile } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, letters } from './merk.mjs';
 
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const k = createKit();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -35,7 +36,7 @@ const shopGlass = (x0, x1, y0, y1, col, { cols = 3, z = WALL - 0.04, transom = n
 
 // ── Herestraat 37 (BAG 0014100010924804; OSM: kledingwinkel; huisnummer "37" op de penant naast 35, Commons 2014):
 //    gele baksteen, vier assen met wit gekozijnde vensters (bovenlicht met fijne roeden, onder één ruit), witte
-//    gootlijst. Pui (2023): beige pilasters en lijst, zwarte fascia met gouden letters (generiek MODE), zwart
+//    gootlijst. Pui (2023): beige pilasters en lijst, zwarte fascia met gouden letters PME LEGEND, zwart
 //    gekozijnde glaspui, zwarte hangkast aan de zuidkant. Vensterhoogtes op de frontale foto van 35 (zelfde
 //    gevelvlak, 116 px/m); assen uit de schuine foto's van 2023. Goot geschat (BAG 10,0). ──
 const g37 = gevel('0014100010924804', [54.4, 263.0], [50.9, 255.6]);
@@ -64,7 +65,7 @@ const g37 = gevel('0014100010924804', [54.4, 263.0], [50.9, 255.6]);
   k.block(s(7.85), 0, 0, R, PUI, WALL + 0.14, C.beige);
   k.block(L, 5.2, 0, R, PUI, WALL + 0.3, C.beige); // ronde 2: dunne lijst, fascia tot 5,2 (pose s37.json)
   k.mat('steenplaat').block(s(0.35), 4.1, 0, s(7.85), 5.2, WALL + 0.12, C.black);
-  k.mat('neon').sign('MODE', s(4.1), 4.45, WALL + 0.12, { font: archivo, size: 0.42, depth: 0.04, colour: C.gold, fit: 1.9, curveSegments: 1 });
+  merkBord(k, 'PME Legend', { x: s(4.1), y: 4.3, z: WALL + 0.12, w: 2.2, h: 0.55, tekst: 'PME LEGEND', bord: false, fg: C.gold, font: 'archivoBlack', frac: 0.8, depth: 0.04 });
   shopGlass(s(0.35), s(3.2), 0.0, 4.1, C.black, { cols: 2, transom: 3.3, frame: 0.07 });
   shopGlass(s(3.2), s(4.9), 0.0, 4.1, C.black, { cols: 2, transom: 3.3, frame: 0.07 });
   shopGlass(s(4.9), s(7.85), 0.0, 4.1, C.black, { cols: 2, transom: 3.3, frame: 0.07 });
@@ -88,7 +89,7 @@ const gS = gapStrip([50.9, 255.6], [50.7, 255.4], g35);
 // ── Herestraat 35 (BAG 0014100010931893; gemeentelijk monument; OSM: kledingwinkel): wit gepleisterde gevel, drie
 //    assen. Eerste verdieping hoge schuiframen met roedenbovenlicht, tweede verdieping lage vensters, vlakke fries en
 //    witte kroonlijst; grijze natuurstenen band boven de pui; zwarte pui met wit reclamebord en rode letters
-//    (generiek MODE). Commons 2014, frontaal en perspectiefgecorrigeerd (5,0 m BAG = 585 px): gezien. De 3D-BAG-hoogte
+//    (steps: rode kleine letters op een wit bord). Commons 2014, frontaal en perspectiefgecorrigeerd (5,0 m BAG = 585 px): gezien. De 3D-BAG-hoogte
 //    3,6 m hoort bij het achterhuis; de gevel is ~10,1 m. ──
 {
   k.node('h35-voor');
@@ -118,7 +119,7 @@ const gS = gapStrip([50.9, 255.6], [50.7, 255.4], g35);
   k.block(s(4.65), 0, 0, R, PUI, WALL + 0.12, C.black);
   k.block(s(0.35), 2.52, 0, s(4.65), PUI, WALL + 0.1, C.black);
   k.mat('schrijnwerk').block(s(0.45), 2.95, WALL + 0.1, s(4.75), 4.0, WALL + 0.14, C.panel);
-  k.mat('neon').sign('MODE', s(2.6), 3.2, WALL + 0.14, { font: archivo, size: 0.5, depth: 0.04, colour: C.red, fit: 1.3, curveSegments: 1 });
+  merkBord(k, 'steps', { x: s(2.6), y: 3.1, z: WALL + 0.14, w: 1.5, h: 0.75, bord: false, fg: C.red, font: 'archivoBlack', frac: 0.6, depth: 0.04 });
   shopGlass(s(0.35), s(1.55), 0.17, 2.52, C.black, { cols: 1 });
   shopGlass(s(1.55), s(3.6), 0.0, 2.52, C.black, { cols: 2 });
   shopGlass(s(3.6), s(4.65), 0.17, 2.52, C.black, { cols: 1 });
@@ -126,7 +127,7 @@ const gS = gapStrip([50.9, 255.6], [50.7, 255.4], g35);
 
 // ── Herestraat 33 (BAG 0014100010917797, ook Pelsterstraat 4; gemeentelijk monument): crèmekleurige eclectische
 //    stucgevel, drie assen met hoge vensters in een geprofileerde omlijsting met rococo-kuif, smeedijzeren
-//    balkonhekjes voor de eerste verdieping, zware kroonlijst. Pui (2023) donker met glas en letters (generiek
+//    balkonhekjes voor de eerste verdieping, zware kroonlijst. Pui (2023) donker met glas en letters (New Cvltr, OSM;
 //    KLEDING). Zuidelijke as gezien op de frontale foto van 35 (2014, zelfde schaal); de gevel schuin gezien op de
 //    foto van 2023; tweede verdieping boven 10,6 m, kroonlijst en noordelijke assen geschat (BAG 15,2). ──
 const g33 = gevel('0014100010917797', [48.6, 250.9], [46.2, 245.5]);
@@ -171,14 +172,14 @@ const g33 = gevel('0014100010917797', [48.6, 250.9], [46.2, 245.5]);
   k.block(L, 0, 0, s(0.35), PUI, WALL + 0.12, C.dark);
   k.block(s(5.55), 0, 0, R, PUI, WALL + 0.12, C.dark);
   k.block(s(0.35), 3.6, 0, s(5.55), PUI, WALL + 0.12, C.dark);
-  k.mat('neon').sign('KLEDING', s(2.95), 4.05, WALL + 0.12, { font: archivo, size: 0.4, depth: 0.04, colour: C.white, fit: 2.4, curveSegments: 1 });
+  merkBord(k, 'New Cvltr', { x: s(2.95), y: 3.85, z: WALL + 0.12, w: 2.6, h: 0.42, tekst: 'NEW CVLTR', bord: false, fg: C.white, font: 'archivo', depth: 0.04 });
   shopGlass(s(0.35), s(5.55), 0.0, 3.6, '303235', { cols: 3, transom: 3.0, frame: 0.06 });
 }
 
 // ── Herestraat 26 (BAG 0014100010955946; RCE 485779, voormalig café 1893): rode baksteen met witte stucomlijstingen
 //    (speklagen op de hoeken, pilasters met rankenwerk tussen de vensters), lage tussenverdieping onder een fries met
 //    segmentfronton en putti, balkon met smeedijzeren hek, kroonlijst met fries en een leien mansarde; natuurstenen
-//    pui met drie openingen, donkere fascia, opschrift (generiek MODE) en een rood vlak boven de deur. Commons 2010,
+//    pui met drie openingen, donkere fascia, zilveren letters LADY STING en een rood bord 'NETWORK OF BRANDS' boven de deur. Commons 2010,
 //    frontaal opwaarts (pose met de solver, camerahoogte 1,5 m aangenomen; ± 0,5 m). De 3D BAG (8,9 m) is het
 //    achterhuis. ──
 const g26 = gevel('0014100010955946', [54.1, 236.3], [56.8, 242.1]);
@@ -242,15 +243,15 @@ const g26 = gevel('0014100010955946', [54.1, 236.3], [56.8, 242.1]);
   for (const [a, b] of [[-0.05, 0.49], [1.85, 2.19], [3.98, 4.37], [5.75, 6.45]]) k.block(s(a), 0, 0, s(b), 3.55, WALL + 0.14, C.stone);
   for (const y of [0.9, 1.8, 2.7]) k.block(L - 0.05, y, WALL + 0.14, R + 0.05, y + 0.012, WALL + 0.15, 'c9c3b6');
   k.mat('steenplaat').block(L - 0.1, 4.34, 0, R + 0.1, 4.68, WALL + 0.32, C.fascia);
-  k.mat('neon').sign('MODE', s(3.1), 3.82, WALL + 0.14, { font: archivo, size: 0.32, depth: 0.04, colour: C.silver, fit: 1.4, curveSegments: 1 });
-  k.mat('schrijnwerk').block(s(2.19), 2.85, WALL - 0.03, s(3.98), 3.5, WALL + 0.0, C.red);
+  merkBord(k, 'Lady Sting', { x: s(3.1), y: 3.7, z: WALL + 0.14, w: 1.6, h: 0.3, tekst: 'LADY STING', bord: false, fg: C.silver, font: 'archivoBlack', depth: 0.04 });
+  merkBord(k, 'The Sting', { x: s(3.085), y: 2.85, z: WALL - 0.03, w: s(3.98) - s(2.19), h: 0.65, tekst: 'NETWORK OF BRANDS', bg: C.red, fg: 'f4f4f0', font: 'archivo', bordDiepte: 0.03, frac: 0.2, depth: 0.01 });
   shopGlass(s(0.49), s(1.85), 0.35, 3.55, '8a8d8f', { cols: 1, frame: 0.04 });
   shopGlass(s(2.19), s(3.98), 0.0, 2.85, '8a8d8f', { cols: 2, frame: 0.04 });
   shopGlass(s(4.37), s(5.75), 0.35, 3.55, '8a8d8f', { cols: 1, frame: 0.04 });
 }
 
 // ── Herestraat 32 (BAG 0014100010934652; OSM: winkel in beenmode): baksteen met twee smalle hoge vensters met een
-//    puntvormige stucborstwering, zwarte pui met witte letters (generiek BEENMODE). Pui en eerste verdieping schuin
+//    puntvormige stucborstwering, zwarte pui met witte letters CALZEDONIA. Pui en eerste verdieping schuin
 //    gezien (Commons 2023, foto van 34); hoogtes via de deur van de pui geschaald, goot geschat (BAG 8,6). ──
 const g32 = gevel('0014100010934652', [60.9, 250.3], [62.8, 254.5]);
 {
@@ -271,12 +272,12 @@ const g32 = gevel('0014100010934652', [60.9, 250.3], [62.8, 254.5]);
   k.block(L, 0, 0, s(0.35), PUI, WALL + 0.12, C.black);
   k.block(s(4.25), 0, 0, R, PUI, WALL + 0.12, C.black);
   k.block(s(0.35), 3.4, 0, s(4.25), PUI, WALL + 0.12, C.black);
-  k.mat('neon').sign('BEENMODE', s(2.3), 3.65, WALL + 0.12, { font: archivo, size: 0.4, depth: 0.04, colour: 'f2f2ee', fit: 2.6, curveSegments: 1 });
+  merkBord(k, 'Calzedonia', { x: s(2.3), y: 3.5, z: WALL + 0.12, w: 2.7, h: 0.4, tekst: 'CALZEDONIA', bord: false, fg: 'f2f2ee', font: 'archivoBlack', depth: 0.04 });
   shopGlass(s(0.35), s(4.25), 0.0, 3.4, '2b2c2e', { cols: 3, transom: 2.75, frame: 0.06 });
 }
 
 // ── Herestraat 34 (BAG 0014100010906552; huisnummer "34" op de penant, Commons 2023): grijze natuurstenen pui tot
-//    ~6 m met een brede penant aan de zuidkant, grote etalage met deur en losse witte letters (generiek LINGERIE);
+//    ~6 m met een brede penant aan de zuidkant, grote etalage met deur en losse witte letters intimissimi / Italian lingerie;
 //    daarboven baksteen met twee hoge vensters in olijfgele omlijstingen met roodbruine kozijnen. Pui gezien (2023,
 //    schuin); bovenbouw en goot grotendeels geschat. ──
 const g34 = gevel('0014100010906552', [62.8, 254.5], [64.5, 258.4]);
@@ -304,7 +305,9 @@ const g34 = gevel('0014100010906552', [62.8, 254.5], [64.5, 258.4]);
   k.block(s(3.6), 0, 0, R, 3.45, WALL + 0.14, C.stone);
   k.block(L - 0.03, PUI - 0.15, 0, R + 0.03, PUI, WALL + 0.24, C.stoneD);
   for (const y of [1.15, 2.3, 4.4]) k.block(s(3.6), y, WALL + 0.14, R, y + 0.012, WALL + 0.15, C.stoneD);
-  k.mat('neon').sign('LINGERIE', s(2.0), 4.15, WALL + 0.14, { font: archivo, size: 0.42, depth: 0.04, colour: 'f4f4f0', fit: 2.6, curveSegments: 1 });
+  merkBord(k, 'Intimissimi', { x: s(2.0), y: 4.45, z: WALL + 0.14, w: 2.8, h: 0.42, tekst: 'intimissimi', bord: false, fg: 'f4f4f0', font: 'varela', depth: 0.04 });
+  k.mat('neon');
+  letters(k, 'Italian lingerie', s(2.3), 4.08, WALL + 0.14, 2.0, 0.24, { font: 'varela', colour: 'f4f4f0', depth: 0.03 });
   shopGlass(s(0.3), s(3.6), 0.0, 3.45, C.black, { cols: 3, transom: 2.7, frame: 0.06 });
 }
 

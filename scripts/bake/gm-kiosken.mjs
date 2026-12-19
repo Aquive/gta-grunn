@@ -32,7 +32,7 @@ const g1 = gevel(KIOSK, [83.4, 114.9], [86, 121.1]);
     if (atm) {
       k.mat('neon').block(-0.25, TOP - 0.7, 0.08, 1.0, TOP - 0.1, 0.12, C.yellow);
       k.sign('ATM', 0.375, TOP - 0.62, 0.12, { font: archivo, depth: 0.012, colour: C.ink, fit: 0.9 });
-      k.sign('PINNEN', 0.375, TOP - 0.34, 0.12, { font: archivo, depth: 0.012, colour: C.ink, fit: 0.9 });
+      k.sign('INSIDE', 0.375, TOP - 0.34, 0.12, { font: archivo, depth: 0.012, colour: C.ink, fit: 0.9 });
     }
   };
   wall(W, { atm: true });

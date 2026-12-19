@@ -47,10 +47,10 @@ Alleen kijkmateriaal in `.cache/` (nooit in git of in het spel). Mapillary, CC B
   4,3–6,35). **Geschat:** de breedteverdeling (zie boven), de tweede verdieping (6,95–8,55) en de daklijst (9,2).
 - **37 (indeling gezien, maten geschat):** acht traveeën met de deur op de zesde (geteld op 491104, 751604 en 1140206);
   steek 1,76 m (vluchtlijnschatting, ± 0,3 m); hoogtes uit 751604 bij de deur (plint 0,75, vensters 0,8–3,0, deur 3,3,
-  kuif 3,75, verdieping 4,1–6,75, kroonlijst 7,3–8,2). Opschriften generiek (KUNSTHANDEL, LIJSTENMAKERIJ); de winkelnaam
-  is weggelaten.
+  kuif 3,75, verdieping 4,1–6,75, kroonlijst 7,3–8,2). Opschriften ONGERING en LIJSTENMAKERIJ (bordeauxrood, zoals op 751604); de winkelnaam
+  staat links, het vak bij de deur noemt het ambacht.
 - **35, 33, 32 (indeling gezien, maten geschat** binnen de 3D BAG-hoogtes; alleen schuine beelden). 33: de rolluiken zijn
-  op alle beelden dicht en zo nagebouwd. 32: opschrift generiek KOFFIE.
+  op alle beelden dicht en zo nagebouwd. 32: opschrift BLACK & BLOOM (gezien op 466337077786865).
 
 ## Standpunten
 

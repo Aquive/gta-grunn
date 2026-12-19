@@ -32,7 +32,7 @@ De straatref-spec had voor deze panden alleen geschatte BAG/OSM-rijen ("niet op 
 | `h92-voor` | 0014100010937311 | 92, 92a–e | Vliesgevel met een donkergrijs raster over drie bouwlagen, terugliggende pui met een donker zonnescherm. **Geschat** |
 | `h94-voor` | 0014100010958760 | 94, 94a, 94b | Wit pleister, uitkragende witte bak boven de pui (neutraal "BEAUTY" in donkerpaars), brede witte erker erboven, terugliggende donkere pui met een witte kolom. **Geschat** |
 
-Er staan geen merknamen of logo's op de gevels, alleen neutrale woorden en merkkleuren als vlak (geel bij 95).
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): megaSun (uithangbord op 99, Commons 2018), 2theMax (geel, 95), Actief Werkt! (OSM) en Touches Beauty (dashcam 2020).
 
 ## Bronnen
 

@@ -62,9 +62,9 @@ export const BRANDS = [
   B('Jumbo', ['jumbo'], { bg: '#ffd200', fg: '#111111', font: 'grotesk', weight: 900, caps: 'none', shape: 'rect', height: 1.0 }),
   B('HEMA', ['hema'], { bg: '#e30613', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'upper', tracking: 0.04, shape: 'rect', height: 0.9 }),
   B('Kruidvat', ['kruidvat'], { bg: '#e2001a', fg: '#ffffff', font: 'round', weight: 700, caps: 'none', shape: 'rect', height: 0.9 }),
-  B('Etos', ['etos'], { bg: '#ffffff', fg: '#e4032e', font: 'round', weight: 700, caps: 'lower', shape: 'rect', accent: { type: 'stripe', color: '#e4032e' }, height: 0.8 }),
+  B('Etos', ['etos'], { bg: '#ffffff', fg: '#262a5c', font: 'serif', weight: 700, caps: 'none', shape: 'rect', accent: { type: 'underline', color: '#262a5c' }, height: 0.8 }), // foto's Vismarkt 33, Herestraat 20
   B('Action', ['action'], { bg: '#00509e', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'none', shape: 'rect', accent: { type: 'stripe', color: '#e30613' }, height: 1.0 }),
-  B('Blokker', ['blokker'], { bg: '#0054a6', fg: '#ffffff', font: 'round', weight: 700, caps: 'lower', shape: 'rect', height: 0.9 }),
+  B('Blokker', ['blokker'], { bg: '#e4572a', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'upper', tracking: 0.06, shape: 'rect', height: 0.9 }), // foto Herestraat 59
   B('Zeeman', ['zeeman'], { bg: '#004f9f', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'lower', shape: 'rect', height: 0.9 }),
   B('Xenos', ['xenos'], { bg: '#2a2a2a', fg: '#ffffff', font: 'sans', weight: 700, caps: 'upper', tracking: 0.12, shape: 'rect', height: 0.7 }),
   B('Holland & Barrett', ['holland barrett'], { bg: '#004d40', fg: '#ffffff', font: 'serif', weight: 700, caps: 'none', shape: 'rect', accent: { type: 'frame', color: '#ffffff' }, height: 0.8 }),
@@ -153,6 +153,25 @@ export const BRANDS = [
   B('Wakuli', ['wakuli'], { bg: '#f2e8d8', fg: '#1a1a1a', font: 'sans', weight: 700, caps: 'upper', tracking: 0.2, shape: 'rect', height: 0.6 }),
   B('Hoppe', ['hoppe'], { bg: '#1a1a1a', fg: '#d4af37', font: 'serif', weight: 700, caps: 'upper', tracking: 0.12, shape: 'rect', accent: { type: 'frame', color: '#d4af37' }, height: 0.8, mount: 'blade' }),
   B('Hooghoudt', ['hooghoudt'], { bg: '#0d2b1e', fg: '#e3c46f', font: 'serif', weight: 700, caps: 'upper', tracking: 0.1, shape: 'rect', accent: { type: 'frame', color: '#e3c46f' }, height: 0.8 }),
+  // Ketens van de gebakken panden (scripts/bake/*, echte namen 2026-12-19): zelfde kleuren als de gebakken borden.
+  B('Rolex', ['rolex'], { bg: '#1f5a3a', fg: '#e3b23c', font: 'serif', weight: 700, caps: 'upper', tracking: 0.12, shape: 'rect', height: 0.7 }),
+  B('Schaap en Citroen', ['schaap en citroen', 'schaap citroen'], { bg: '#1f5a3a', fg: '#ffffff', font: 'serif', weight: 400, caps: 'upper', tracking: 0.15, shape: 'rect', height: 0.7 }),
+  B('Sidestep', ['sidestep'], { bg: null, fg: '#d8262f', font: 'grotesk', weight: 900, caps: 'upper', shape: 'letters', height: 0.7 }),
+  B("Chasin'", ['chasin'], { bg: null, fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'upper', tracking: 0.08, shape: 'letters', height: 0.7 }),
+  B('Steps', ['steps'], { bg: null, fg: '#d8262f', font: 'sans', weight: 700, caps: 'none', shape: 'letters', height: 0.7 }),
+  B('The Sting', ['the sting', 'lady sting'], { bg: null, fg: '#1a1a1a', font: 'grotesk', weight: 900, caps: 'upper', tracking: 0.1, shape: 'letters', accent: { type: 'underline', color: '#d8262f' }, height: 0.7 }),
+  B('New Cvltr', ['new cvltr', 'new cultr'], { bg: null, fg: '#1a1a1a', font: 'sans', weight: 700, caps: 'upper', tracking: 0.2, shape: 'letters', height: 0.6 }),
+  B('Pieces', ['pieces'], { bg: null, fg: '#1a1a1a', font: 'sans', weight: 400, caps: 'none', tracking: 0.05, shape: 'letters', height: 0.6 }),
+  B('The Body Shop', ['the body shop', 'body shop'], { bg: '#00543c', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'upper', shape: 'rect', height: 0.7 }),
+  B("Domino's", ['domino s', 'dominos'], { bg: '#006491', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'none', shape: 'rect', accent: { type: 'block', color: '#e31837' }, height: 0.8 }),
+  B('Multivlaai', ['multivlaai', 'multi vlaai'], { bg: '#f4ead8', fg: '#7a1f1f', font: 'slab', weight: 700, caps: 'upper', shape: 'rect', height: 0.7 }),
+  B('Wagamama', ['wagamama'], { bg: null, fg: '#1a1a1a', font: 'sans', weight: 400, caps: 'none', tracking: 0.05, shape: 'letters', height: 0.6 }),
+  B('Basic-Fit', ['basic fit'], { bg: '#ff7900', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'upper', shape: 'rect', height: 0.8 }),
+  B('Scotch & Soda', ['scotch soda', 'scotch and soda'], { bg: null, fg: '#1a1a1a', font: 'serif', weight: 400, caps: 'upper', tracking: 0.2, shape: 'letters', height: 0.6 }),
+  B('Scapino', ['scapino'], { bg: null, fg: '#d9a21b', font: 'grotesk', weight: 900, caps: 'upper', shape: 'letters', accent: { type: 'block', color: '#c8102e' }, height: 0.7 }),
+  B('Schuurman Schoenen', ['schuurman schoenen', 'schuurman'], { bg: null, fg: '#4b5056', font: 'sans', weight: 700, caps: 'upper', tracking: 0.1, shape: 'letters', height: 0.6 }),
+  B('WE', ['we fashion', 'we men', 'we women'], { bg: null, fg: '#1a1a1a', font: 'grotesk', weight: 900, caps: 'upper', shape: 'letters', height: 0.7 }),
+  B('megaSun', ['megasun', 'mega sun'], { bg: '#ffd400', fg: '#1a1a1a', font: 'grotesk', weight: 900, caps: 'none', shape: 'rect', height: 0.8 }),
 ];
 
 /** Het merk dat bij deze naam hoort, of null. Langste passende match wint. */

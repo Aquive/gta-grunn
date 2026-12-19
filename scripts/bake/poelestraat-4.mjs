@@ -7,18 +7,19 @@
 // gepleisterd laag pand met dakkapel en groene luifel), 41 (gemeentelijk monument, functionalisme: rode baksteen met
 // twee erkers en een glazen bovenverdieping) en 43 (paarsbruine baksteen met rondgesloten vensters, witte omlijstingen
 // met kuiven en een witte pui; de oostelijke helft van hetzelfde blok is Poelestraat 45 en hoort niet bij deze plak).
-// Projectregel: geen echte merknamen of logo's; opschriften generiek (KRANT, KAPPER, EETCAFÉ, SUSHI, BAR & RESTAURANT).
+// Opschriften: echte namen zoals op de foto's (DE GRONINGER STADSKRANT, mascoto, Fuji-Tei in rode neon met Heineken en
+// Bar & Restaurant op de luifel), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/poelestraat-4.mjs. Bronnen, maten en gezien/geschat: docs/panden/poelestraat-4.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten.
 // Maten: camerapose per foto opgelost uit gevelhoeken (BAG-breedte, 3D BAG-goot), daarna kenmerken teruggeprojecteerd
 // op het gevelvlak (s = afstand vanaf de linkerhoek gezien vanaf de straat, y = hoogte). 44: perspectiefgecorrigeerde
 // frontale foto, rechtstreeks geschaald op de BAG-breedte.
 import { createKit, steppedProfile } from './kit.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, letters, ster } from './merk.mjs';
 import { gevel, save } from './pandData.mjs';
 
 const k = createKit();
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -45,7 +46,7 @@ const surround = (x, y0, y1, w, col, { t = 0.1, d = 0.04, sill = 0.06 } = {}) =>
 
 // ── Poelestraat 26a (BAG 0014100010938855, ook 28-2 en Nieuwe Markt 15c–f): beige gepleisterde lijstgevel met
 //    schijnvoegen, twee assen, twee verdiepingen met donkere kozijnen, crème kroonlijst. Crème houten pilasterpui met
-//    fries en opschrift (spel: KRANT), hardstenen plint, middendeur met rooster en rechts de deur van nr. 28 (onder een
+//    fries en opschrift (DE GRONINGER STADSKRANT), hardstenen plint, middendeur met rooster en rechts de deur van nr. 28 (onder een
 //    smalle baksteenstrook). Maten: Commons 'LG-Groningen- Poelestraat 28.JPG' (Effeietsanders 2013, schuin van
 //    zuidwest); pose opgelost uit gevelhoeken en puilijst met goot 11,0 m (3D BAG), restfout 6 px. ──
 const g26 = gevel('0014100010938855', [253.3, 111.0], [259.6, 111.0]);
@@ -75,7 +76,7 @@ const g26 = gevel('0014100010938855', [253.3, 111.0], [259.6, 111.0]);
   k.mat('schrijnwerk');
   k.block(L, 3.72, 0, R, PUI, WALL + 0.16, C.pui);
   k.ledge(L - 0.04, R + 0.02, PUI, prof([[0.18, 0.06], [0.26, 0.14], [0.3, 0.22]]), C.pui);
-  k.mat('neon').sign('KRANT', s(2.7), 3.84, WALL + 0.16, { font: archivo, size: 0.26, depth: 0.015, colour: C.text, fit: 1.6, curveSegments: 1 });
+  merkBord(k, 'De Groninger Stadskrant', { x: s(2.7), y: 3.8, z: WALL + 0.16, w: 3.6, h: 0.26, tekst: 'DE GRONINGER STADSKRANT', bord: false, fg: C.text, font: 'archivo', depth: 0.015 });
   for (const v of [0.28, 2.03, 3.4, 4.77]) {
     k.mat('natuursteen').block(s(v) - 0.18, 0, 0, s(v) + 0.18, 0.57, WALL + 0.24, C.stone);
     k.mat('schrijnwerk').block(s(v) - 0.14, 0.57, 0, s(v) + 0.14, 3.55, WALL + 0.2, C.pui);
@@ -101,7 +102,7 @@ const g26 = gevel('0014100010938855', [253.3, 111.0], [259.6, 111.0]);
 //    Crème gepleisterde hoekrisaliet met afgeronde hoek, een eindrisaliet aan de oostkant, daartussen rode baksteen van
 //    vier assen met crème segmentkappen, een fries met hangende consoles en een kroonlijst; zwarte dakopbouw. Beide
 //    risalieten hebben een hoge okergele winkelpui met roedenbovenlichten op een grijze plint; op de hoek een rood
-//    uithangbord (spel: KAPPER). Maten: Commons 'LG-Groningen- Poelestraat 40.JPG' (Effeietsanders 2013, schuin van
+//    uithangbord (mascoto). Maten: Commons 'LG-Groningen- Poelestraat 40.JPG' (Effeietsanders 2013, schuin van
 //    zuidwest); pose opgelost uit de hoek, het oosteinde en de westgevel met kroonlijst 9,8 m (3D BAG), restfout 19 px.
 //    Details: '40 - 1', '40 - 2' (hoek), '40 - 3' (baksteendeel frontaal). ──
 const g40 = gevel('0014100010933685', [322.2, 106.1], [338.3, 102.7]);
@@ -160,7 +161,8 @@ const creamTop = (x0, x1, wins, { pilL = true, pilR = true } = {}) => {
   k.mat('natuursteen').block(L - 0.1, 0, -0.2, L + 0.45, 1.4, WALL + 0.24, C40.stone);
   k.mat('schrijnwerk').block(L - 0.05, 1.4, -0.2, L + 0.4, 4.45, WALL + 0.14, C40.ochre);
   k.block(L - 0.12, 1.55, WALL + 0.14, L + 0.47, 4.35, WALL + 0.2, C40.red);
-  k.at({ x: L + 0.17, y: 1.85, z: WALL + 0.2, roll: Math.PI / 2 }, () => k.mat('neon').sign('KAPPER', 0, -0.1, 0, { font: archivo, size: 0.3, depth: 0.015, colour: 'ffffff', fit: 2.2, curveSegments: 1, align: 'left' }));
+  // mascoto: witte letters van onder naar boven op het rode bord (Commons 2013)
+  k.at({ x: L + 0.17, y: 1.85, z: WALL + 0.2, roll: Math.PI / 2 }, () => { k.mat('neon'); letters(k, 'mascoto', 1.15, 0, 0, 2.3, 0.4, { font: 'archivoBlack', colour: 'ffffff', depth: 0.015 }); });
   k.mat('pleister').block(L - 0.1, 4.45, -0.2, L + 0.4, 5.05, WALL + 0.16, C40.ochre);
   // baksteen middendeel: vier assen (deur, twee vensters, dubbele deur)
   const AX = [5.25, 7.45, 9.6, 11.5].map(s), UW = 1.15;
@@ -223,7 +225,7 @@ const creamTop = (x0, x1, wins, { pilL = true, pilR = true } = {}) => {
 
 // ── Poelestraat 39 (BAG 0014100010958768, ook Achter de Muur 10-30): wit gepleisterd laag pand, één verdieping
 //    met drie vensters, crème kroonlijst, rood pannendak met een witte dakkapel van drie lichten. Pui met witte
-//    kozijnen en een donkergroene luifel (2013; spel: EETCAFÉ). Gezien als rand op 'LG-Groningen- Poelestraat 41.JPG'
+//    kozijnen en een donkergroene luifel (2013; Fuji-Tei). Gezien als rand op 'LG-Groningen- Poelestraat 41.JPG'
 //    (2013) en 'Groningen Poelestraat 37.JPG' (CWKramer 2010); assen en hoogtes geschat (3D BAG: goot 6,5–6,9 m,
 //    dakkapel 9,0 m). ──
 const g39 = gevel('0014100010958768', [337.9, 113.6], [332.8, 114.1]);
@@ -264,13 +266,13 @@ const g39 = gevel('0014100010958768', [337.9, 113.6], [332.8, 114.1]);
   k.block(s(0.2), 2.6, 0, R - 0.2, PUI, WALL, C.pui);
   k.add([[L, 3.4, WALL + 0.05], [R, 3.4, WALL + 0.05], [R, 2.7, WALL + 1.0], [L, 2.7, WALL + 1.0]], [[0, 1, 2, 3], [3, 2, 1, 0]], C.green);
   k.block(L, 2.48, WALL + 0.97, R, 2.72, WALL + 1.02, C.green);
-  k.mat('neon').sign('EETCAFÉ', 0, 2.53, WALL + 1.02, { font: archivo, size: 0.16, depth: 0.01, colour: 'f4f2ec', fit: 1.2, curveSegments: 1 });
+  merkBord(k, 'Fuji-Tei', { x: 0, y: 2.5, z: WALL + 1.02, w: 1.4, h: 0.2, tekst: 'Fuji-Tei', bord: false, fg: 'f4f2ec', font: 'archivo', depth: 0.01 });
   plint(L, R, '55575a');
 }
 
 // ── Poelestraat 41 (BAG 0014100010941775, gemeentelijk monument, functionalisme): rode baksteen, twee verdiepingen
 //    met een driezijdige erker en een los venster, een glazen bovenverdieping (5 × 3 ruiten) en een lagere schouder
-//    links (oost). Pui: donkergroene luifel (spel: BAR & RESTAURANT), rode neonletters op de gevel (spel: SUSHI),
+//    links (oost). Pui: donkergroene luifel (Heineken, Bar & Restaurant), rode neonletters op de gevel (Fuji-Tei),
 //    witte baksteen borstwering. Maten: Commons 'LG-Groningen- Poelestraat 41.JPG' (Effeietsanders 2013, frontaal van
 //    onder); de pose was niet eenduidig, dus hoogtes via een projectieve schaal op de gevelas (grond 0, schouder 12,1 m
 //    uit 3D BAG, puilijst 3,7 m geschat) en breedtes per hoogte lineair tussen de gevelranden. ──
@@ -305,7 +307,7 @@ const g41 = gevel('0014100010941775', [344.6, 113.2], [337.9, 113.6]);
   k.mat('natuursteen').block(s(T[0]) - 0.05, T[2] - 0.08, 0, s(T[1]) + 0.05, T[2], WALL + 0.06, C.sill);
   k.block(L, 12.1, 0, s(SH), 12.2, WALL + 0.04, C.sill); // afdekking schouder
   k.block(s(SH), 15.3, 0, R, 15.4, WALL + 0.04, C.sill);
-  k.mat('neon').sign('SUSHI', s(1.8), 3.85, WALL, { font: archivo, size: 0.38, depth: 0.04, colour: C.neon, fit: 1.4, slant: 0.15, curveSegments: 1 });
+  merkBord(k, 'Fuji-Tei', { x: s(1.8), y: 3.72, z: WALL, w: 1.5, h: 0.5, tekst: 'Fuji-Tei', bord: false, fg: C.neon, font: 'pacifico', depth: 0.04 });
   // pui: borstwering witte baksteen, etalage, terugliggende ingang rechts (west), groene luifel
   k.mat('baksteen').block(L, 0, 0, s(4.95), 0.75, WALL + 0.02, C.base);
   k.pane((L + s(4.95)) / 2, 0.75, 2.7, s(4.95) - L, { z: 0.02, colour: '2e3133', glass: '2f3538', cols: 3, frame: 0.07 });
@@ -317,7 +319,11 @@ const g41 = gevel('0014100010941775', [344.6, 113.2], [337.9, 113.6]);
   k.mat('schrijnwerk');
   k.add([[L, 3.76, WALL + 0.05], [R, 3.76, WALL + 0.05], [R, 2.95, WALL + 1.05], [L, 2.95, WALL + 1.05]], [[0, 1, 2, 3], [3, 2, 1, 0]], C.green);
   k.block(L, 2.72, WALL + 1.02, R, 2.96, WALL + 1.07, C.green);
-  k.mat('neon').sign('BAR & RESTAURANT', s(4.2), 2.78, WALL + 1.07, { font: archivo, size: 0.16, depth: 0.01, colour: 'f4f2ec', fit: 2.2, curveSegments: 1 });
+  merkBord(k, 'Fuji-Tei', { x: s(4.2), y: 2.75, z: WALL + 1.07, w: 1.9, h: 0.2, tekst: 'Bar & Restaurant', bord: false, fg: 'f4f2ec', font: 'archivo', depth: 0.01 });
+  // Heineken met ster links op de luifelrand
+  k.mat('neon');
+  ster(k, L + 0.3, 2.84, WALL + 1.07, 0.05, 'd8262f', 0.01);
+  letters(k, 'Heineken', L + 0.85, 2.84, WALL + 1.07, 0.85, 0.14, { font: 'archivo', colour: 'f4f2ec', depth: 0.01 });
   plint(L, R, '55575a');
 }
 

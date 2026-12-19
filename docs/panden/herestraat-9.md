@@ -29,15 +29,15 @@ klein voor een strook; de andere grenzen vallen samen.
 
 | Knoop | BAG | Adres | Gevel |
 |---|---|---|---|
-| `h37-voor` | 0014100010924804 | 37 | Gele baksteen, vier assen, wit gekozijnde vensters met roedenbovenlicht, witte gootlijst; beige pilasters en lijst, zwarte fascia met gouden letters (generiek MODE), zwarte glaspui, hangkast. Vensterhoogtes **gezien** (2014, frontaal), pui **gezien** (2023); goot **geschat** |
+| `h37-voor` | 0014100010924804 | 37 | Gele baksteen, vier assen, wit gekozijnde vensters met roedenbovenlicht, witte gootlijst; beige pilasters en lijst, zwarte fascia met gouden letters (opschrift: zie *Opschriften*), zwarte glaspui, hangkast. Vensterhoogtes **gezien** (2014, frontaal), pui **gezien** (2023); goot **geschat** |
 | `h35-strook` | 0014100010931893 | (gat 37\|35) | Zwarte penant (**gezien** 2014), daarboven gele baksteen |
-| `h35-voor` | 0014100010931893 | 35 | Wit gepleisterd, drie assen, stenen band, kroonlijst; zwarte pui met wit bord en rode letters (generiek MODE). **Gezien** (2014, frontaal, perspectiefgecorrigeerd). De 3D-BAG-hoogte 3,6 m hoort bij het achterhuis; de gevel is ~10,1 m |
-| `h33-voor` | 0014100010917797 | 33 (ook Pelsterstraat 4) | Crèmekleurige stucgevel, drie assen met omlijsting en kuif, balkonhekjes, zware kroonlijst; donkere pui (generiek KLEDING). Zuidelijke as tot 10,6 m **gezien** (2014); de rest schuin gezien (2023): kroonlijst en noordelijke assen **geschat** |
-| `h26-voor` | 0014100010955946 | 26 | Rode baksteen met witte stucomlijstingen en speklagen, tussenverdieping, fries met segmentfronton, balkon met smeedijzeren hek, kroonlijst, leien mansarde; natuurstenen pui (generiek MODE, rood vlak boven de deur). **Gezien** (2010, frontaal opwaarts; pose met de solver, camerahoogte 1,5 m aangenomen, hoogtes ± 0,5 m). De 3D BAG (8,9 m) is het achterhuis; de gevel is ~14 m |
-| `h32-voor` | 0014100010934652 | 32 | Baksteen, twee smalle hoge vensters met puntvormige borstwering, zwarte pui (generiek BEENMODE). Pui en eerste verdieping **schuin gezien** (2023); goot **geschat** (BAG 8,6) |
-| `h34-voor` | 0014100010906552 | 34 | Grijze natuurstenen pui tot ~5,3 m (generiek LINGERIE), baksteen met twee hoge vensters in olijfgele omlijstingen. Pui **gezien** (2023), bovenbouw grotendeels **geschat** |
+| `h35-voor` | 0014100010931893 | 35 | Wit gepleisterd, drie assen, stenen band, kroonlijst; zwarte pui met wit bord en rode letters (opschrift: zie *Opschriften*). **Gezien** (2014, frontaal, perspectiefgecorrigeerd). De 3D-BAG-hoogte 3,6 m hoort bij het achterhuis; de gevel is ~10,1 m |
+| `h33-voor` | 0014100010917797 | 33 (ook Pelsterstraat 4) | Crèmekleurige stucgevel, drie assen met omlijsting en kuif, balkonhekjes, zware kroonlijst; donkere pui (opschrift: zie *Opschriften*). Zuidelijke as tot 10,6 m **gezien** (2014); de rest schuin gezien (2023): kroonlijst en noordelijke assen **geschat** |
+| `h26-voor` | 0014100010955946 | 26 | Rode baksteen met witte stucomlijstingen en speklagen, tussenverdieping, fries met segmentfronton, balkon met smeedijzeren hek, kroonlijst, leien mansarde; natuurstenen pui (opschrift: zie *Opschriften*). **Gezien** (2010, frontaal opwaarts; pose met de solver, camerahoogte 1,5 m aangenomen, hoogtes ± 0,5 m). De 3D BAG (8,9 m) is het achterhuis; de gevel is ~14 m |
+| `h32-voor` | 0014100010934652 | 32 | Baksteen, twee smalle hoge vensters met puntvormige borstwering, zwarte pui (opschrift: zie *Opschriften*). Pui en eerste verdieping **schuin gezien** (2023); goot **geschat** (BAG 8,6) |
+| `h34-voor` | 0014100010906552 | 34 | Grijze natuurstenen pui tot ~5,3 m (opschrift: zie *Opschriften*), baksteen met twee hoge vensters in olijfgele omlijstingen. Pui **gezien** (2023), bovenbouw grotendeels **geschat** |
 
-Er staan geen merknamen of logo's op de gevels.
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): PME LEGEND (goud), steps (rood), NEW CVLTR (OSM), LADY STING met rood bord NETWORK OF BRANDS, CALZEDONIA, intimissimi (Italian lingerie).
 
 ### Niet gebakken
 

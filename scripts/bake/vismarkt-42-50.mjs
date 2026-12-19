@@ -96,7 +96,7 @@ const g50 = gevel('0014100010927682', [-129.1, 282.5], [-123.7, 279.9]);
   k.block(-W / 2, 3.7, 0, W / 2, 4.4, WALL + 0.12, C.turq); // turquoise fries boven de pui
   k.block(-W / 2, 0.3, 0, -W / 2 + 0.35, 3.7, WALL + 0.08, C.turq); k.block(W / 2 - 0.35, 0.3, 0, W / 2, 3.7, WALL + 0.08, C.turq);
   for (const y of [6.6, 9.5, 12.4]) k.block(-W / 2, y, 0, W / 2, y + 0.2, WALL + 0.14, 'd8d5cc');
-  k.mat('neon').sign('MEXICAANS', 0, 4.0, WALL + 0.16, { font: archivo, fit: (W - 1.6) * 0.6, depth: 0.04, colour: C.redNeon, curveSegments: 1 });
+  k.mat('neon').sign('Cantina Mexicana', 0, 4.0, WALL + 0.16, { font: archivo, fit: W - 1.6, depth: 0.04, colour: C.redNeon, curveSegments: 1 });
 }
 
 save('vismarkt-42-50', k, [
