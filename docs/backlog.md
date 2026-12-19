@@ -113,6 +113,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Herestraat: doorgang Koude Gat is dicht (BAG-schil van Herestraat 7, 944511, loopt eroverheen); schil daar openknippen zodat je erdoor kunt lopen.
+- [ ] Herestraat: niet gebakken wegens geen foto: 16, 31, 45, 46, 47, 48, 51, 53, 57, 75, 941748 (nieuwbouw 2017); generatorbuur hoekpand 38 en 40 wijken sterk af. Straatref-spec Herestraat bijwerken (o.a. 927651 = nr. 6).
 - [ ] Poelestraat: straatref-spec (`public/straatref/poelestraat.json`) bijwerken met de BAG-correcties uit `fix-poelestraat-1..5-report.md`; zijgevel 40 aan de steeg crème i.p.v. rode baksteen; 24 steekt naast 26a naar voren (schuine BAG-lijn); generatorbuur 'Bouwman' (906523) wit/raamloos i.p.v. rode baksteen; granieten middenstrook ontbreekt.
 - [ ] Gebakken daken ogen in het spel lichter dan hun kleur (poelestraat-5).
 - [ ] Terugliggende puien > ~8 cm verdwijnen achter de BAG-schil (12 cm): schil-terugduw dieper maken of per pand instelbaar.
