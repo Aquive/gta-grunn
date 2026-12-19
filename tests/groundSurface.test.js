@@ -533,4 +533,25 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(touchesAsphalt(rect(50, 50, 60, 55), asphalt)).toBe(false);
     expect(touchesAsphalt(rect(0, 4, 10, 7), [])).toBe(false);
   });
+  it('Koude Gat: klinkerWarm op één niveau, rijbaan en stoep (koude-gat-1)', () => {
+    const profile = profileFor('Koude Gat');
+    expect(materialFor('trottoir', { surf: 'x', profile })).toBe('klinkerWarm');
+    expect(materialFor('asfalt', { surf: 'asfalt', profile })).toBe('klinkerWarm');
+    expect(profile.vlak).toBe(true);
+  });
+  it('Schoolholm: donkere klinkerrijbaan en tegelstoep (schoolholm-1)', () => {
+    const p = profileFor('Schoolholm');
+    expect(materialFor('asfalt', { surf: 'asfalt', profile: p })).toBe('klinkerDonker');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: p })).toBe('tegel');
+  });
+  it('Waagstraat (plak 1): roodbruine klinkers van gevel tot gevel op één niveau', () => {
+    const profile = profileFor('Waagstraat');
+    expect(profile.vlak).toBe(true);
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile })).toBe('klinkerRoodroze');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile })).toBe('klinkerRoodroze');
+  });
+  it('Spilsluizen: stoep van lichtgrijze betontegels (plak 1)', () => {
+    expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: false, profile: profileFor('Spilsluizen') })).toBe('tegelGrijs');
+    expect(SURFACE_MATERIALS.tegelGrijs.color).toMatch(/^#[0-9a-f]{6}$/);
+  });
 });
