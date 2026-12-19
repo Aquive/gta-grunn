@@ -40,7 +40,7 @@ const MERKEN = [
   [/\bFEBO\b/g, 'snackbar'], [/\bwagamama\b/gi, 'noedelbar'], [/\bBershka\b/gi, 'modewinkel'], [/\bBasic-Fit\b/gi, 'sportschool'],
   [/\bNelson\b/g, 'schoenenwinkel'], [/\bGuts ?& ?Gusto\b/gi, 'restaurant'], [/\bVero Moda\b/gi, 'modewinkel'],
   [/\bBelsimpel\b/gi, 'telefoonwinkel'], [/\bDommelsch\b/gi, 'bier'], [/\bFujiyama\b/gi, 'sushibar'], [/\bWAAR\b/g, 'winkel'],
-  [/\bThuisbezorgd\b/gi, 'bezorgdienst'], [/\bPostNL\b/gi, 'pakketdienst'], [/\bChocomel\b/gi, 'chocolademelk'],
+  [/\bThuisbezorgd\b/gi, 'bezorgdienst'], [/\bPostNL\b/gi, 'pakketdienst'], [/\bChocomel\b/gi, 'chocolademelk'], [/\bHotel Willems\b/gi, 'hotel'],
 ];
 for (const d of days) for (const e of d.entries) for (const [re, to] of MERKEN) e.text = e.text.replace(re, to);
 const count = days.reduce((n, d) => n + d.entries.length, 0);
