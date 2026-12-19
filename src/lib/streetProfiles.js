@@ -26,7 +26,8 @@ export const STREET_PROFILES = Object.freeze({
   // Oude Ebbingestraat: asfalt, stoepen van warm oranje-bruine klinkers met blauwgrijze natuursteenband (Mapillary 1086936425135424, 2020-04-26).
   'Oude Ebbingestraat': { stoep: 'klinkerWarm' },
   // BGT: rijbaan gebakken klinkers, trottoirs gebakken klinkers → klinkerrijbaan, bakstenen stoep, met banden.
-  Brugstraat: { rijbaan: 'rijklinker', stoep: 'baksteen' },
+  // Brugstraat (plak 1, Mapillary 2020-03..07, 2024-07): goudgele klinkers van gevel tot gevel op één niveau, rijbaan in keper, zones langs de gevels in strekverband, grijze granietband.
+  Brugstraat: { rijbaan: 'keperBrugstraat', stoep: 'klinkerBrugstraat', vlak: true },
   // Winkelstraten (voetgangersgebied): gele winkelklinker met blauwgrijze banden van gevel tot gevel. Het zuidelijke
   // stuk van de Herestraat (bus) heeft in de BGT een asfaltrijbaan; die blijft (rijbaan weggelaten = BGT).
   // Zuidelijk stuk (Gedempte Zuiderdiep → Hereplein, bus): asfalt met een verhoogde stoep van dezelfde gele
@@ -52,7 +53,8 @@ export const STREET_PROFILES = Object.freeze({
   // Bron per straat: OSM surface=sett/cobblestone op de rijbaan én BGT-rijbaan met fysiek voorkomen 'sierbestrating'
   // (Martinikerkhof 1471 m², Hoge der A 1287 m², Turftorenstraat 694 m², Broerstraat 644 m²). A-Kerkhof: OSM
   // paving_stones en BGT gebakken klinkers → geen keien, houdt baksteen (zie hieronder).
-  Martinikerkhof: { rijbaan: 'kinderkopjes' },
+  // Plak 1 (Mapillary 2018-09-04, 3566959400072825 e.a.): grijsbruine kinderkopjes, langs de gevels roodbruine gebakken klinkers (roder dan de geel-bruine baksteen).
+  Martinikerkhof: { rijbaan: 'kinderkopjes', stoep: 'klinkerWarm' },
   // Hoge der A (plak 1, Mapillary 2018-09-04 en dashcam 2020-05-25): rijbaan en parkeerstrook grijze graniet-
   // keien (getint, kinderkopjesGrijs); de brede kadestrook met bomen (BGT-trottoir 'sierbestrating') ook keien, op één niveau met de rijbaan;
   // langs de gevels een smalle verhoogde stoep van geel-bruine gebakken klinkers (BGT 'gebakken klinkers').
@@ -92,6 +94,10 @@ export const STREET_PROFILES = Object.freeze({
   // twee rijen blauwgrijze stenen; stoepen van rood-roze/bruine klinkers in strekverband (geen geel-bruin)
   // (Mapillary 328649718633957 en 2908180442759742, 2020-05-24).
   "Oude Kijk in 't Jatstraat": { rijbaan: 'rijklinker', stoep: 'klinkerRoodroze' },
+  // Ossenmarkt (plak 1, Commons-panorama 2011-11-20, Wutsje, en Commons 2011-02-17 'Ossenmarkt 8'): het plein ligt vol
+  // donker grijsbruine gebakken klinkers in strekverband (parkeervakken met korte witte strepen), langs de gevels een
+  // hoge grijze natuursteenband met goot en een verhoogde stoep van grijze betonstraatstenen, daarachter de ijzeren hekjes.
+  Ossenmarkt: { rijbaan: 'klinkerDonker', stoep: 'betonsteen' },
 });
 
 /** Profiel voor een straatnaam, of null. */

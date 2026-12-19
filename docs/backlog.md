@@ -63,6 +63,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Hoge der A 22-28 (plak 2) baksteen te licht/rozig: shader maakt vertexkleur ~1,6× lichter → donkerder basiskleur zoals plak 3. Ossenmarkt-plein oogt lichter dan op foto (`klinkerDonker`/`betonsteen`). Ossenmarkt 3 wacht op foto.
+- [ ] Brugstraat: zijgevels ontbreken (oostwand 7 met 'Herenkleding L. de Vries Hzn.', Lutkenieuwstraat-zijde 3); ramen 11k driehoeken (zuiniger); kruisingsvlak A-brug kinderkopjes niet aangepast.
 - [ ] Zwanestraat 45-47: BAG-schil zichtbaar boven kroonlijst (mansarde niet in `modelProfile`); straatdek klinkerWarm niet in spel gecontroleerd.
 - [ ] Poelestraat: 'De Brouwerij' staat nu op twee panden (937319 via poeleplein-2 en hoek 956004 via peperstraat-1): controleren of het café beide beslaat; Peperstraat: blauwgrijze middengoot ontbreekt; `klinkerDonker` werd warmer (#86705e), globaal, niet met shot gecontroleerd.
 - [ ] Licentie Commons 'Groningen Poelestraat 29.jpg' controleren (poeleplein-2, API-limiet); Poelestraat 23 wacht op foto; Mapillary-poses Poelestraat-reeks ~40–60° fout.
