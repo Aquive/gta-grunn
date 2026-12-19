@@ -104,6 +104,8 @@ Ook: **Hoofdstation** (`docs/panden/hoofdstation.md`, `scripts/bake/hoofdstation
 Ook: **Hoge der A 28, 27, 26, 25, 24 en 22/23** (`docs/panden/hoge-der-a-2.md`, `scripts/bake/hoge-der-a-2.mjs`; plak 2 van de Hoge der A; twaalf knopen; BAG 0014100010910782 (22/23) heeft een verspringende gevellijn: drie pakhuisgevels (twee vooruit, de derde 'Voorheen J.G. Adriani' 2,5 m achteruit, zijwand ertussen); 24 en 25 zijn wederopbouwblokken 1950 (niet de pakhuizen); 12,8k driehoeken, 218 kB).
 Ook: **Oude Boteringestraat 9 (art nouveau), 3, 1-1, 12, de oostgevel van BAG 906509 en 4 (Het Opstapje)** (`docs/panden/oude-boteringestraat-1.md`, `scripts/bake/oude-boteringestraat-1.mjs`; plak 1 van de Oude Boteringestraat; zes gevelknopen; 4 en 9 van frontale Commons-foto's op de BAG-breedte, 3 en 1-1 van een Commons-foto uit 2013 (verticaal uitgerekt), 12 en 6 schuin gezien en grotendeels geschat; opschriften Het Opstapje, Kijff (OSM, was Land van Kokanje), Marquant, Artsy Avenue (OSM), Skins Cosmetics; BAG 'Poststraat 2, 4' heeft een lange Poststraatgevel zonder foto; ~15,5k driehoeken, 241 kB; straatdek: beige visgraat en strekverband, `keperGeel` + `winkel`).
 
+Ook: **Brugstraat 3, 5, 7 (Art Nouveau, rijksmonument), 9, 2, 6 (Doppio) en 8 (monument)** (`docs/panden/brugstraat-1.md`, `scripts/bake/brugstraat-1.mjs`; plak 1 van de Brugstraat; zeven gevelknopen; BAG 8 is 12,7 m breed met 2 m opgang; in 2020 hingen CAVALLARO op 3 en ZIENGS op 5, OSM wint; straatdek goudgele klinkers; 19k driehoeken, 272 kB).
+
 ## Onderdelen
 
 | Wat | Waar |

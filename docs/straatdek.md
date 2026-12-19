@@ -80,8 +80,8 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Straatdek**: smalle steeg, donkerbruin-grijze verweerde klinkers in strekverband, een middenstrook van lichte keitjes/graniet, op één niveau. **G** — [298411785102145](https://www.mapillary.com/app/?pKey=298411785102145&focus=photo) (2018-09-04, kijkt N). Was `winkel`; nu `klinkerDonker`.
 - De keitjesstrook is niet apart getekend (**S**).
 
-### Brugstraat
-- **Rijbaan/stoep**: onveranderd (`rijklinker`/`baksteen`, BGT). **G** — [1598305463698145](https://www.mapillary.com/app/?pKey=1598305463698145&focus=photo) (2020-03-20) en [473027785346464](https://www.mapillary.com/app/?pKey=473027785346464&focus=photo) (2024-07-07): bij de A-brug ligt een groot vlak **roze-grijze graniet-kinderkopjes** (brede keien, 15 × 10 cm) met een rode asfaltstrook op de brugkop, asfalt op de brug. Het kruisingsvlak met graniet is niet apart gemodelleerd (**S**: de lokale BGT-vlakken zijn te klein voor een eigen profiel).
+### Brugstraat (plak 1, brugstraat-1, 2026-12)
+- **Rijbaan/stoep**: goudgele klinkers van gevel tot gevel op één niveau; rijbaan in keperverband, zones langs de gevels strekverband, grijze granietband, geen markering. **G** — [3932002693587826](https://www.mapillary.com/app/?pKey=3932002693587826&focus=photo) (2020-05-29), [317038203290352](https://www.mapillary.com/app/?pKey=317038203290352&focus=photo) (2020-03-20), [1896369664166003](https://www.mapillary.com/app/?pKey=1896369664166003&focus=photo) (2024-07-07). Was `rijklinker`/`baksteen` met banden; nu `keperBrugstraat` + `klinkerBrugstraat`, `vlak`. Bij de A-brug (kinderkopjes, rode strook) niet aangepast (**S**).
 
 ### Guldenstraat
 - **Rijbaan + stoep**: lichte taupe-grijze klinkers in visgraat (rug langs de straat), één niveau, een granieten band naast de stoep, sporadisch putdeksels. **G** — [1094027537675304](https://www.mapillary.com/app/?pKey=1094027537675304&focus=photo) (2020-05-24, kijkt Z). Was `rijklinker` (bruinrood) + `baksteen` (geel-bruin) op twee niveaus; nu `keperTaupe` voor beide, `vlak`.
