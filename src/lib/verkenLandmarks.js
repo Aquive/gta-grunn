@@ -76,7 +76,7 @@ export const LANDMARKS = [
   {
     id: 'academiegebouw', name: 'Academiegebouw', cat: 'universiteit', qid: 'Q2336891', at: [-242.3, 30],
     text: 'Hoofdgebouw van de Rijksuniversiteit Groningen (gesticht in 1614), in neorenaissancestijl geopend in 1909 aan het Broerplein.',
-    walk: [-205, 35, -1.44], view: { pos: [-194.3, 6, 30], look: [-242.3, 12, 30], fov: 60 },
+    walk: [-205, 35, -1.44], view: { pos: [-217.2, 6, 41.0], look: [-228.2, 14, 17.5], fov: 62 }, // frontaal vanaf het Academieplein (docs/panden/academiegebouw.md)
   },
   {
     id: 'ub', name: 'Universiteitsbibliotheek', cat: 'universiteit', qid: 'Q200899', at: [-241.9, 55.7],

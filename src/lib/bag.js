@@ -11,6 +11,16 @@ function ringArea2D(ring) {
 }
 
 /**
+ * Staat het pand er echt? 'Pand in gebruik' (ook 'niet ingemeten') en 'Verbouwing pand': die laatste staan gewoon
+ * in de stad (Van Heemskerckflat, BAG 0014100010946372, 30 m, ontbrak door dit filter). Niet: 'Bouw gestart',
+ * 'Sloopvergunning verleend', 'Pand gesloopt', 'Bouwvergunning verleend'.
+ */
+export function bagStaat(status) {
+  const s = String(status ?? '');
+  return s.startsWith('Pand in gebruik') || s === 'Verbouwing pand';
+}
+
+/**
  * Eén 3D BAG CityJSONFeature → gebouw in lokale meters.
  * X/Z via `frame.toLocal(rdX, rdY)` (zie rd.js localFrame); zonder toLocal: X = rdX − x, Z = −(rdY − y).
  * Y = NAP-hoogte − b3_h_maaiveld. `transform` is de pagina-transform (vertices zijn ints).
