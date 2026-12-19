@@ -640,8 +640,8 @@ async function main() {
     waterRefl.precompile(warmCam);
   }
   lt('water');
+  await pandenPreload; lt('pandenPreload'); // vóór het voorcompileren: de BatchedMeshes van de panden zijn dan gevuld
   precompile();
-  await pandenPreload; lt('pandenPreload');
   await paintLoading(90, 'Speler en omgeving voorbereiden');
   lt('paint90');
 
@@ -1096,7 +1096,6 @@ async function main() {
     safe('fiets', () => ride?.update(pose, dt));
     if (onFoot.active) safe('glijden', () => glijden.afterCharacter(onFoot.group, onFoot.walker, pose, dt, acc / FIXED_DT));
     if (onFoot.active) safe('bewegen', () => { bewegen.update(game.paused ? 0 : dt, { handbrake: inp.handbrake, allowed: !game.paused && !onFoot.busy && !interact.viewing && !glijden.flying && !boten.driving && !torenFx?.busy, ground: footY ?? 0 }); bewegen.afterCharacter(onFoot.group, dt); }); // springen (Spatie) + tokkelbaanhouding
-    safe('panden', () => pandenStream.update(camera.position)); // gebakken panden laden/weggooien naar afstand (lib/pandenStream.js)
     safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)
     safe('voetgangers-mesh', () => peds.update(acc / FIXED_DT)); safe('politie-mesh', () => police.update(acc / FIXED_DT, now));
     if (!onFoot.active) footY = carFoot.y;
@@ -1176,7 +1175,8 @@ async function main() {
         chase.snap(); walkChase.snap();
         ui.flash(t('bridgeOpening'), 1800);
       }
-    }); safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('wind', () => wind.update(game.paused ? 0 : dt, windReduced)); if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode))); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours)); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('kerstmarkt', () => kerstmarkt.update({ date: day.date, hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, night: nightOf(scene.userData.dayMode), paused: game.paused })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused }));
+    }); safe('panden', () => pandenStream.update(camera.position)); // gebakken panden laden/weggooien naar afstand (lib/pandenStream.js), ná het plaatsen van de camera
+    safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('wind', () => wind.update(game.paused ? 0 : dt, windReduced)); if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode))); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours)); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('kerstmarkt', () => kerstmarkt.update({ date: day.date, hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, night: nightOf(scene.userData.dayMode), paused: game.paused })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused }));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
     safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)

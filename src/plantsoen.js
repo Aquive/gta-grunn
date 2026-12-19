@@ -219,7 +219,19 @@ export function buildPlantsoen(city) {
 
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   let t = 0;
+  // Verre beplanting weg (perf-ronde): de struiken (~0,5 M driehoeken, InstancedMesh met één bol om het hele park) werden
+  // overal in de stad getekend zodra het park in beeld was, ook in de waterspiegeling. Voorbij PLANT_FAR m van de rand
+  // van hun bol zijn ze kleiner dan een pixel per struik.
+  const PLANT_FAR = 450;
+  const plants = group.children.filter((o) => o.isInstancedMesh && o !== birdMesh && o.boundingSphere);
+  let plantTick = 0;
   function update(dt, camera) {
+    if (camera && (plantTick++ & 15) === 0) {
+      for (const o of plants) {
+        const far = o.boundingSphere.distanceToPoint(camera.position) > PLANT_FAR;
+        if (o.visible === far) o.visible = !far;
+      }
+    }
     if (!birdMesh || !camera) return;
     t += dt;
     const cx = camera.position.x, cz = camera.position.z;

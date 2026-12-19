@@ -186,7 +186,7 @@ describe('createPandenStream (three, zonder netwerk)', () => {
     const s = createPandenStream({ placements, glbs: new Map([['x.glb', glb]]), base: './', eager: true });
     await s.preload(5000, 5000); // eager: ook ver weg alles
     expect(s.stats.geladen).toBe(1);
-    expect(s.group.children.map((c) => c.name).sort()).toEqual(['panden-glas', 'panden-steen']);
+    expect(s.group.children.map((c) => c.name).sort()).toEqual(['panden-glas', 'panden-neon', 'panden-steen']);
     expect(s.group.children.every((c) => c.isBatchedMesh)).toBe(true);
     expect(s.stats.tris).toBeGreaterThan(0);
   });

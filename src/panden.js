@@ -299,7 +299,7 @@ const BUCKETS = [['steen', true], ['glas', false], ['neon', false]];
  * vóór "Klaar" (wacht op alles binnen PRELOAD_R). Met `data.eager` (geen index) of ?pandstream=0: alles meteen en
  * nooit weg. `onChange()` na elke wijziging (schaduwcache).
  */
-export function createPandenStream(data, { groundAt = footprintY, interiorOf = () => 0, onChange = () => {}, maxFetch = 4, keepAll = new URLSearchParams(globalThis.location?.search ?? '').get('pandstream') === '0' } = {}) {
+export function createPandenStream(data, { groundAt = footprintY, interiorOf = () => 0, onChange = () => {}, maxFetch = 4, keepAll = new URLSearchParams(globalThis.location?.search ?? '').get('pandstream') === '0', plain = new URLSearchParams(globalThis.location?.search ?? '').get('pandbatch') === '0' } = {}) {
   const group = new THREE.Group();
   group.name = 'panden';
   const mats = pandMaterials();
@@ -317,19 +317,19 @@ export function createPandenStream(data, { groundAt = footprintY, interiorOf = (
   let fetching = 0, pending = [], last = -1, cam = { x: 0, z: 0 };
   const waiters = []; // preload: { ids: Set, resolve }
 
-  function meshFor(k, geo) {
-    let bm = meshes[k];
-    if (bm) return bm;
-    const cast = BUCKETS.find((e) => e[0] === k)[1];
-    const nv = Math.max(65536 * 2, geo.attributes.position.count * 4), ni = Math.max(65536 * 4, geo.index.count * 4);
-    bm = new THREE.BatchedMesh(64, nv, ni, mats[k]);
+  // de drie meshes meteen (leeg): renderer.compile in main.js compileert hun programma's dan al tijdens het laden,
+  // anders hapert het spel als het eerste pand met neon binnenkomt. frustumCulled = false: de omhullende bol van een
+  // BatchedMesh ververst three niet als er panden bij komen (per-pand culling blijft: perObjectFrustumCulled)
+  for (const [k, cast] of BUCKETS) {
+    const bm = new THREE.BatchedMesh(64, 65536 * 2, 65536 * 4, mats[k]);
     bm.name = `panden-${k}`;
     bm.castShadow = cast; bm.receiveShadow = k !== 'neon';
+    bm.frustumCulled = false;
     bm.matrixAutoUpdate = false;
     meshes[k] = bm;
     group.add(bm);
-    return bm;
   }
+  const meshFor = (k) => meshes[k];
   // ruimte maken: eerst gaten van weggehaalde panden dichtschuiven, dan pas groter (×1,5)
   function ensureRoom(bm, nv, ni) {
     if (bm.instanceCount + 1 > bm.maxInstanceCount) bm.setInstanceCount(Math.ceil(bm.maxInstanceCount * 1.5) + 1);
@@ -347,6 +347,12 @@ export function createPandenStream(data, { groundAt = footprintY, interiorOf = (
     for (const [k] of BUCKETS) {
       const geo = geos[k];
       if (!geo) continue;
+      if (plain) { // ?pandbatch=0: gewone Mesh per pand en emmer (A/B, meer draw calls)
+        const m = new THREE.Mesh(geo, mats[k]);
+        m.name = `panden-${k}`; m.castShadow = k === 'steen'; m.receiveShadow = k !== 'neon'; m.matrixAutoUpdate = false;
+        group.add(m); s.parts.push([m, -1]);
+        continue;
+      }
       const bm = meshFor(k, geo);
       ensureRoom(bm, geo.attributes.position.count, geo.index.count);
       const gid = bm.addGeometry(geo);
@@ -360,7 +366,10 @@ export function createPandenStream(data, { groundAt = footprintY, interiorOf = (
   function remove(id) {
     const s = state.get(id);
     if (!s) return;
-    for (const [bm, gid] of s.parts ?? []) { bm.deleteGeometry(gid); bm._matricesTexture && (bm._matricesTexture.needsUpdate = true); }
+    for (const [bm, gid] of s.parts ?? []) {
+      if (gid < 0) { bm.removeFromParent(); bm.geometry.dispose(); continue; }
+      bm.deleteGeometry(gid); bm._matricesTexture && (bm._matricesTexture.needsUpdate = true);
+    }
     if (s.st === 'loaded') { stats.geladen--; stats.tris -= s.tris; stats.weg++; }
     state.delete(id);
   }

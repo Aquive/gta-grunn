@@ -10,12 +10,13 @@ import * as THREE from 'three';
 import { WATER_UNIFORMS, setWaterOld } from './waterMaterial.js';
 import {
   waterCells, pickWaterPlane, reflectionDue, reflectionSize, obliqueReversed, obliqueStandard, planeToView,
-  mirrorPose, lightThreshold, daylight, matchesSkip,
+  mirrorPose, lightThreshold, daylight, matchesSkip, tinyInMirror, reflectionEvery,
 } from './lib/waterReflection.js';
 import { nightOf } from './lib/crowd.js';
 
 const _box = new THREE.Box3(), _frustum = new THREE.Frustum(), _pm = new THREE.Matrix4(), _v = new THREE.Vector3();
-const _dir = new THREE.Vector3(), _up = new THREE.Vector3(), _size = new THREE.Vector2();
+const _dir = new THREE.Vector3(), _up = new THREE.Vector3(), _size = new THREE.Vector2(), _sph = new THREE.Sphere(), _cd = new THREE.Vector3();
+const _lastPos = new THREE.Vector3(1e9, 0, 0), _lastDir = new THREE.Vector3();
 const BIAS = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 
 /**
@@ -35,12 +36,20 @@ export function createWaterReflection({ renderer, scene, material, positions, su
   rt.texture.name = 'water-reflectie';
   WATER_UNIFORMS.uReflTex.value = rt.texture;
   const explicit = [], hidden = []; // objecten die niet weerspiegelen: exclude() + namen uit REFL_SKIP
+  const small = []; // kandidaten voor tinyInMirror: meshes met een kleine omhullende bol (perf-ronde)
   let scanned = -1e9;
   function rescan() { // tegels kunnen meshes toevoegen: af en toe opnieuw
     hidden.length = 0;
     hidden.push(...explicit);
     scene.traverse((o) => { if (o !== scene && matchesSkip(o.name) && !hidden.includes(o)) hidden.push(o); });
     stats.hiddenObjects = hidden.length;
+    small.length = 0;
+    scene.traverse((o) => {
+      if (!(o.isMesh || o.isPoints) || o.isBatchedMesh || o.frustumCulled === false || hidden.includes(o)) return;
+      const bs = o.isInstancedMesh ? o.boundingSphere ?? (o.computeBoundingSphere(), o.boundingSphere) : o.geometry?.boundingSphere ?? (o.geometry?.computeBoundingSphere(), o.geometry?.boundingSphere);
+      if (bs && bs.radius >= 0 && bs.radius < 60) small.push(o);
+    });
+    stats.smallCandidates = small.length;
     scanned = frame;
   }
   const stats = { clamp: !!clampExt, mode, renders: 0, skipped: 0, calls: 0, triangles: 0, ms: 0, plane: null, size: [0, 0], visible: false };
@@ -95,7 +104,10 @@ export function createWaterReflection({ renderer, scene, material, positions, su
     const pick = pickWaterPlane(cells, visibleBox, _v.x, _v.z);
     stats.visible = !!pick;
     if (!pick || _v.y < pick.y + 0.1) { U.uReflOn.value = 0; stats.skipped++; return; }
-    if (!reflectionDue(frame, last, every) && Math.abs(pick.y - U.uReflPlane.value) < 0.05) return; // oud beeld blijft geldig (texture-matrix)
+    camera.getWorldDirection(_cd);
+    const ev = reflectionEvery(every, _v.distanceTo(_lastPos), _cd.dot(_lastDir)); // stilstaande camera: minder vaak
+    if (!reflectionDue(frame, last, ev) && Math.abs(pick.y - U.uReflPlane.value) < 0.05) return; // oud beeld blijft geldig (texture-matrix)
+    _lastPos.copy(_v); _lastDir.copy(_cd);
     if (frame - scanned > 600) rescan();
     resize();
     setupMirror(camera, pick.y);
@@ -104,12 +116,22 @@ export function createWaterReflection({ renderer, scene, material, positions, su
     // tekenen zonder schaduwpass (de kaarten van de hoofdpass blijven gebonden) en zonder uitgesloten objecten
     const sm = renderer.shadowMap, smRender = sm.render, prevTarget = renderer.getRenderTarget();
     const autoClear = renderer.autoClear, info = renderer.info, reset = info.autoReset;
-    const was = hidden.map((o) => o.visible);
+    // kleine, verre objecten deze keer overslaan (tinyInMirror); ze komen na de pass terug
+    const tiny = [];
+    for (const o of small) {
+      if (!o.visible) continue;
+      const bs = o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere;
+      _sph.copy(bs).applyMatrix4(o.matrixWorld);
+      if (tinyInMirror(_sph.center.x, _sph.center.y, _sph.center.z, _sph.radius, _v.x, _v.y, _v.z)) tiny.push(o);
+    }
+    stats.tiny = tiny.length;
+    const all = tiny.length ? [...hidden, ...tiny] : hidden;
+    const was = all.map((o) => o.visible);
     const matVis = material.visible;
     const tStart = performance.now();
     try {
       sm.render = () => {};
-      for (const o of hidden) o.visible = false;
+      for (const o of all) o.visible = false;
       material.visible = false;
       info.autoReset = false; info.reset();
       renderer.autoClear = true;
@@ -126,7 +148,7 @@ export function createWaterReflection({ renderer, scene, material, positions, su
       renderer.setRenderTarget(prevTarget);
       renderer.autoClear = autoClear; info.autoReset = reset;
       material.visible = matVis;
-      hidden.forEach((o, i) => { o.visible = was[i]; });
+      all.forEach((o, i) => { o.visible = was[i]; });
       sm.render = smRender;
     }
     stats.ms = +(performance.now() - tStart).toFixed(2);
