@@ -62,6 +62,8 @@ export const HERO_PANDEN = new Set([
   '0014100010927607', '0014100010919561', // Vismarkt 19, 18 (scripts/bake/vismarkt-33-41.mjs)
   '0014100010934707', '0014100010934708', '0014100010932094', // Poelestraat 3, 5, 7 (scripts/bake/poelestraat-1.mjs)
   '0014100010958687', '0014100010927634', '0014100010920518', // Poelestraat 8, 10, 14 (scripts/bake/poelestraat-1.mjs)
+  '0014100010906615', '0014100010941760', '0014100010941761', // Poelestraat 9, 11, 13 (scripts/bake/poelestraat-2.mjs)
+  '0014100010923268', '0014100010948888', '0014100010948883', // Poelestraat 15, 16/18, 20 (scripts/bake/poelestraat-2.mjs)
 ]);
 
 /**
