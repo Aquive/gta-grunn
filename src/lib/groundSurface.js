@@ -53,6 +53,7 @@ export const SURFACE_MATERIALS = Object.freeze({
   klinkerOranje: { pave: 'baksteen', color: '#a67858' },  // Vismarkt: oranje-bruine klinkers in strekverband
   klinkerWarm: { pave: 'baksteen', color: '#a37c5f' },    // Oosterstraat, Oude Ebbingestraat, Herestraat-zuid: roodbruin-oranje stoepklinker (roder dan de geel-bruine baksteen)
   klinkerOker: { pave: 'baksteen', color: '#b08c64' },    // Oosterstraat-zuid (plak 1): lichte oker-oranje klinkers, geler en lichter dan klinkerWarm (Mapillary 2020-06/07)
+  klinkerZand: { pave: 'baksteen', color: '#b98e5c' },    // Folkingestraat (plak 1): oranje-zandkleurige klinkers (Mapillary 2020-06/07), rijbaan en stoep één vlak
   klinkerBruin: { pave: 'baksteen', color: '#937d6b' },   // Poelestraat: bruin-beige klinkers, strekverband (Mapillary 323720205932605, 2018-09-04)
   klinkerBruin90: { pave: 'baksteen', color: '#937d6b', across: true }, // idem, lange kant dwars op de straat (Poelestraat; vlakken met het frame langs de straat)
   klinkerDonker: { pave: 'baksteen', color: '#86705e' },  // Peperstraat: warm donkerbruin, verweerd (Mapillary 2018: zonkant ~#9a8466, schaduwkant ~#6b5a4d)
