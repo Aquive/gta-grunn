@@ -86,6 +86,12 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 ### Brugstraat (plak 1, brugstraat-1, 2026-12)
 - **Rijbaan/stoep**: goudgele klinkers van gevel tot gevel op één niveau; rijbaan in keperverband, zones langs de gevels strekverband, grijze granietband, geen markering. **G** — [3932002693587826](https://www.mapillary.com/app/?pKey=3932002693587826&focus=photo) (2020-05-29), [317038203290352](https://www.mapillary.com/app/?pKey=317038203290352&focus=photo) (2020-03-20), [1896369664166003](https://www.mapillary.com/app/?pKey=1896369664166003&focus=photo) (2024-07-07). Was `rijklinker`/`baksteen` met banden; nu `keperBrugstraat` + `klinkerBrugstraat`, `vlak`. Bij de A-brug (kinderkopjes, rode strook) niet aangepast (**S**).
 
+### Noorderhaven (plak 1, noorderhaven-1, 2026-12)
+- **Rijbaan**: asfalt met een rood gecoat fietsvak (BGT `fietspad`) langs de stoep, onderbroken streeplijn. **G** — [828829794426251](https://www.mapillary.com/app/?pKey=828829794426251&focus=photo) (2020-03-20), [2805144976465123](https://www.mapillary.com/app/?pKey=2805144976465123&focus=photo) (2020-03-20), [903150320230148](https://www.mapillary.com/app/?pKey=903150320230148&focus=photo) (2020-06-08). Onveranderd.
+- **Stoep**: grote grijze betontegels (rechthoekig, ± 30 × 60), granieten band langs het fietsvak; blijft `tegel` (BGT 2326 m² tegels). **G** (zelfde foto's).
+- **Parkeerstrook langs het water**: grijze graniet-keien (kinderkopjes) met een lichte band; was asfalt. Nieuw profielsleutel `parkeren` (`streetProfiles.js`, `groundSurface.materialFor`): eigen materiaal voor BGT-parkeervlakken, buiten de twee-materialenregel. Nu `kinderkopjesGrijs`. **G** (links in dezelfde foto's).
+- **S**: het fietsvak ligt in het spel als apart, iets verhoogd vlak met een bakstenen goot ertussen; in werkelijkheid is het één wegvlak met een streeplijn (engine, niet aangepast). De lichte goot van natuursteen langs de stoep en de putdeksels zijn niet apart getekend.
+
 ### Guldenstraat
 - **Rijbaan + stoep**: lichte taupe-grijze klinkers in visgraat (rug langs de straat), één niveau, een granieten band naast de stoep, sporadisch putdeksels. **G** — [1094027537675304](https://www.mapillary.com/app/?pKey=1094027537675304&focus=photo) (2020-05-24, kijkt Z). Was `rijklinker` (bruinrood) + `baksteen` (geel-bruin) op twee niveaus; nu `keperTaupe` voor beide, `vlak`.
 
