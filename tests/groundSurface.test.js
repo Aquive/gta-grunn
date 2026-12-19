@@ -286,6 +286,11 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(mats('Marktstraat', ['trottoir']).has('tegel')).toBe(true);
     expect(mats('Nieuwe Ebbingestraat', ['trottoir']).has('klinkerWarm')).toBe(true);
   });
+  it('Visserstraat: oker-gele keper op de rijbaan, strekverband in de stoepzones (visserstraat-1)', () => {
+    const m = mats('Visserstraat');
+    expect(m.has('keperVisser')).toBe(true);
+    expect(m.has('klinkerVisser')).toBe(true);
+  });
   it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
     const crosses = createRoadCrossing(city.roads);
     expect(city.ground.filter((g) => isRaised(g) && crosses(g.rings[0])).length).toBe(0);
