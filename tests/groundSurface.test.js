@@ -102,6 +102,10 @@ describe('overridetabel per straat', () => {
     expect(profileFor('Onbekendestraat')).toBeNull();
     expect(profileFor('toString')).toBeNull();
   });
+  it('Gelkingestraat: stoep klinkerOker, rijbaan volgens de BGT', () => {
+    expect(materialFor('trottoir', { surf: 'gebakken klinkers', profile: profileFor('Gelkingestraat') })).toBe('klinkerOker');
+    expect(materialFor('asfalt', { surf: 'asfalt', profile: profileFor('Gelkingestraat') })).toBe('asfalt');
+  });
   it('profiel wint van de BGT', () => {
     expect(materialFor('rijklinker', { surf: 'gebakken klinkers', profile: profileFor('Oosterstraat') })).toBe('asfalt'); // rijbaan-override
     expect(materialFor('asfalt', { surf: 'asfalt', profile: profileFor('Oosterstraat') })).toBe('asfalt');
