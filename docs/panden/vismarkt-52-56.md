@@ -42,3 +42,7 @@ Alleen als vorm- en kleurreferentie, lokaal in `.cache/panden/vismarkt-52-56/ref
 Spawn: `?x=-148&z=275&h=2.7` (voor de bank) en `?x=-160&z=288&h=2.7` (Pronk).
 
 **Materiaal:** de gele pleistermuur en sokkel van De Beurs zijn `pleister`, de oranje-crème zonneschermen `schrijnwerk` (doek, geen steenlagen); de crème lijsten en omlijstingen blijven `natuursteen` (override in `placements.json` op `vmbeurs-noord`/`vmbeurs-oost`, in het script `mat('pleister')`/`mat('schrijnwerk')`).
+
+## Neutraal gemaakt
+
+In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): wagamama → NOEDELS (rode ster-blokje weg); StudentenWerk → BUREAU; PRONK STADS- & TERRASCAFE → STADS- & TERRASCAFÉ; MAAS → WINKEL. Blijft: DE BEURS, RESTAURANT (naam van het gebouw).

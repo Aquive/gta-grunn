@@ -113,6 +113,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Merknamen buiten de bakscripts nalopen: winkelborden van de generator, POI-lijst, strings in `src/` (merken-agent zocht alleen `scripts/bake`).
+- [ ] Vismarkt 21 en 31: BAG-hoogtes te laag (8,3/8,6 m tegen ±13,4/±16 m), model steekt boven schil uit; achter het glas van 21 geen botsing.
 - [ ] Vismarkt 7 en 15-17 niet gebakken (geen bruikbare foto); BAG-hoogtes verdacht (15-17: 6,2 m, foto ~11 m). Straatref rij 3 'Belsimpel' hoort bij 0014100010938324.
 - [ ] Vismarkt 1: dakterras ontbreekt, glas toont kamers i.p.v. blauwe spiegeling; botsing volgt BAG-footprint (gevel 0,7 m ervoor).
 - [ ] Vismarkt 24: BAG-schil achter het pand vormt een te hoge spits; pleister op noordwestgevels oogt groenig in de schaduw (`fix-vm-12-24-report.md`).

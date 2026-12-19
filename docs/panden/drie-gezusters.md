@@ -40,3 +40,7 @@ Alleen als vorm- en kleurreferentie. Ze staan lokaal in `.cache/panden/drie-gezu
 3 mapillary:161097709211577
 4 foto:panden/drie-gezusters/ref/commons-24300520.jpg campos=110,1.6,104 look=110,7,123 fov=55
 ```
+
+## Neutraal gemaakt
+
+In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): Heineken → BIER (rode ster → ronde schijf); CAFÉ 'T VAATJE → KELDERCAFÉ; Hoppe → CAFÉ; GROOTE GRIET → BRASSERIE; STEAKHOUSE BRONCO → STEAKHOUSE; HOTEL DE DOELEN → HOTEL · RESTAURANT. Blijft: "Drie Gezusters" en 1730 (historische gebouwnaam/jaartal).

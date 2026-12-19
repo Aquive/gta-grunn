@@ -132,7 +132,7 @@ const gPav = gevel(PAV, [-727.4, -579], [-722.9, -578.4]); // achtergevel van de
     let best = null;
     for (let i = 0; i < 4; i++) { const a = Tc[i], b = Tc[(i + 1) % 4], d = Math.hypot((a[0] + b[0]) / 2 - rond[0], (a[1] + b[1]) / 2 - rond[1]); if (!best || d < best.d) best = { a, b, d }; }
     onEdge(best.a, best.b, Tc, (len) => {
-      // groene lichtbak met witte letters op het dak, net vóór de toren (foto: schrijfletter-logo)
+      // groene lichtbak met witte letters op het dak, net vóór de toren (foto: schrijfletters)
       k.mat('neon').block(-1.0, ROOF + 0.75, 0.25, 1.0, ROOF + 1.3, 0.4, C.green);
       k.sign('Paviljoen', 0, ROOF + 0.9, 0.4, { font: archivo, size: 0.3, depth: 0.02, colour: 'f4fff4', width: 1.6 });
       k.mat('ijzer').rod([-0.6, ROOF, 0.32], [-0.6, ROOF + 0.75, 0.32], 0.03, '3a3a3a').rod([0.6, ROOF, 0.32], [0.6, ROOF + 0.75, 0.32], 0.03, '3a3a3a');
