@@ -300,6 +300,11 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(m.has('keperVisser')).toBe(true);
     expect(m.has('klinkerVisser')).toBe(true);
   });
+  it('Schoolstraat: oker-gele keper en strekverband op één niveau (schoolstraat-1)', () => {
+    const m = mats('Schoolstraat');
+    expect(m.has('keperVisser')).toBe(true);
+    expect(m.has('klinkerVisser')).toBe(true);
+  });
   it('Donkersgang: oker-oranje klinkers van gevel tot gevel (donkersgang-1)', () => {
     const m = mats('Donkersgang');
     expect(m.size).toBeGreaterThan(0);
