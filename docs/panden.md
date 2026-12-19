@@ -136,6 +136,8 @@ Ook: **Donkersgang plak 1: Donkersgang 3-3b, 5 (monument), Gelkingestraat 46 (vo
 
 Ook: **Gelkingestraat, plak 1: Grote Markt 39 (zijgevel), de gepilasterde oostwand (BAG 933649 + 941751, één gevel over twee BAG-panden), 941750, Gelkingestraat 10 (The End Karaoke) en Gelkingestraat 1 (Kokomo, twee knopen)** (`docs/panden/gelkingestraat-1.md`, `scripts/bake/gelkingestraat-1.mjs`; zeven gevelknopen, alles schuin gezien (Mapillary 2020-06) en maten geschat; opschriften KOKOMO, OCC items, The End Karaoke; ~8,5k driehoeken, 160 kB; straatdek `Gelkingestraat: klinkerOker`).
 
+Ook: **Uurwerkersplein, plak 1: De Uurwerker (BAG 918000), noordwand met onderdoorgang en UURWERKER-bord, westwand met UURWERKERTJE en de gebogen erker** (`docs/panden/uurwerkersplein-1.md`, `scripts/bake/uurwerkersplein-1.mjs`; drie gevelknopen; de pui staat op 918000, niet op 949393 zoals eerst gedacht; Mapillary-poses op dit plein 8–9 m/36° mis, standpunten met de hand gezet; onderdoorgang als tunnelbeeld (schil dicht); U-vormig pand dus `schil: { hoogte: 15, helling: 0 }`; ~10k driehoeken, ~130 kB).
+
 ## Onderdelen
 
 | Wat | Waar |

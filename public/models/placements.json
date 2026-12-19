@@ -5885,6 +5885,58 @@
      "breedte": 5.694
     }
    ]
+  },
+  {
+   "naam": "uurwerkersplein-1",
+   "glb": "uurwerkersplein-1.glb",
+   "bron": "docs/panden/uurwerkersplein-1.md",
+   "bag": [
+    "0014100010918000"
+   ],
+   "delen": [
+    {
+     "knoop": "uw-noord",
+     "bag": "0014100010918000",
+     "anker": [
+      -323.757,
+      73.312
+     ],
+     "richting": 159.09,
+     "breedte": 26.335,
+     "schil": {
+      "hoogte": 15,
+      "helling": 0
+     }
+    },
+    {
+     "knoop": "uw-west",
+     "bag": "0014100010918000",
+     "anker": [
+      -334.587,
+      81.759
+     ],
+     "richting": 70.25,
+     "breedte": 8.287,
+     "schil": {
+      "hoogte": 15,
+      "helling": 0
+     }
+    },
+    {
+     "knoop": "uw-erker",
+     "bag": "0014100010918000",
+     "anker": [
+      -336.816,
+      86.865
+     ],
+     "richting": 163.52,
+     "breedte": 7.404,
+     "schil": {
+      "hoogte": 15,
+      "helling": 0
+     }
+    }
+   ]
   }
  ]
 }
