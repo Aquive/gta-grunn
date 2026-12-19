@@ -80,8 +80,8 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Straatdek**: smalle steeg, warm donkerbruine (kleur op ronde 1 van plak 1 iets verwarmd/lichter) verweerde klinkers in strekverband, een middenstrook van lichte keitjes/graniet, op één niveau. **G** — [298411785102145](https://www.mapillary.com/app/?pKey=298411785102145&focus=photo) (2018-09-04, kijkt N). Was `winkel`; nu `klinkerDonker`.
 - De keitjesstrook is niet apart getekend (**S**).
 
-### Brugstraat
-- **Rijbaan/stoep**: onveranderd (`rijklinker`/`baksteen`, BGT). **G** — [1598305463698145](https://www.mapillary.com/app/?pKey=1598305463698145&focus=photo) (2020-03-20) en [473027785346464](https://www.mapillary.com/app/?pKey=473027785346464&focus=photo) (2024-07-07): bij de A-brug ligt een groot vlak **roze-grijze graniet-kinderkopjes** (brede keien, 15 × 10 cm) met een rode asfaltstrook op de brugkop, asfalt op de brug. Het kruisingsvlak met graniet is niet apart gemodelleerd (**S**: de lokale BGT-vlakken zijn te klein voor een eigen profiel).
+### Brugstraat (plak 1, brugstraat-1, 2026-12)
+- **Rijbaan/stoep**: goudgele klinkers van gevel tot gevel op één niveau; rijbaan in keperverband, zones langs de gevels strekverband, grijze granietband, geen markering. **G** — [3932002693587826](https://www.mapillary.com/app/?pKey=3932002693587826&focus=photo) (2020-05-29), [317038203290352](https://www.mapillary.com/app/?pKey=317038203290352&focus=photo) (2020-03-20), [1896369664166003](https://www.mapillary.com/app/?pKey=1896369664166003&focus=photo) (2024-07-07). Was `rijklinker`/`baksteen` met banden; nu `keperBrugstraat` + `klinkerBrugstraat`, `vlak`. Bij de A-brug (kinderkopjes, rode strook) niet aangepast (**S**).
 
 ### Guldenstraat
 - **Rijbaan + stoep**: lichte taupe-grijze klinkers in visgraat (rug langs de straat), één niveau, een granieten band naast de stoep, sporadisch putdeksels. **G** — [1094027537675304](https://www.mapillary.com/app/?pKey=1094027537675304&focus=photo) (2020-05-24, kijkt Z). Was `rijklinker` (bruinrood) + `baksteen` (geel-bruin) op twee niveaus; nu `keperTaupe` voor beide, `vlak`.
@@ -100,7 +100,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
   niet aangepast).
 
 ### Martinikerkhof
-- **Rijbaan**: keien/kinderkopjes (BGT sierbestrating, 1471 m²), stoep baksteen. Geen foto in de lokale cache binnen 98 m; **S** op BGT + eerdere profielbron (docs/straatref). Ongewijzigd.
+- **Rijbaan**: keien/kinderkopjes (BGT sierbestrating, 1471 m²). **G** — Mapillary 3566959400072825, 816952622556347 (2018-09-04): grijsbruine kinderkopjes, bakstenen goot en lichtgrijze natuursteenband langs het grasveld, roodbruine klinkerstoep langs de gevels. Stoep was `baksteen`, nu `klinkerWarm`. Band en goot volgen de generieke kaartlogica (**S**).
 
 ## Algemene bevindingen
 - Foto's tonen in volle zon warmere en roodere stenen dan het spel; de doelkleuren zijn bewust iets dichter bij het grijs gehouden dan de foto (witbalans/zon), zodat `wetFromColor` en nachtlicht niet naar roze trekken.
@@ -120,3 +120,10 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
   gemodelleerd.
 - **Markering**: geen; wel putroosters in de goot en ronde putdeksels in de rijbaan (generiek). Vergelijking:
   `node scripts/verify-pand.mjs oude-kijk-in-t-jatstraat-1 --only 1,2 --extra "&date=2026-05-24&kerstmarkt=0"`.
+
+### Ossenmarkt (plak 1, `docs/panden/ossenmarkt-1.md`)
+
+- **Plein/rijbaan**: donker grijsbruine gebakken klinkers in strekverband over het hele plein (parkeerplein; korte witte strepen voor de vakken), Commons-panorama Wutsje 2011-11-20 en '20110217 Ossenmarkt 8'. Profiel `Ossenmarkt`: rijbaan `klinkerDonker` (`#6f645b`). **Gezien** (donkere, licht paarsbruine klinker); kleur geschat op de foto.
+- **Stoep langs de gevels**: een hoge grijze natuursteenband met goot, daarachter een verhoogde stoep van grijze rechthoekige betonstraatstenen (profiel `stoep: 'betonsteen'`), dan de ijzeren hekjes van de voortuinen (2011). **Gezien**.
+- **Ontbreekt**: de hekjes en voortuintjes zelf (geen prop), de witte parkeerstrepen, de betonnen banken midden op het plein, de kelderlichtschachten.
+
