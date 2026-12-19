@@ -8,8 +8,15 @@ import * as THREE from 'three';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _n = new THREE.Vector3();
 
+/**
+ * `faceNormals: true` voegt per hoekpunt de attributen `edgeFaceA` en `edgeFaceB` toe (Int8, genormaliseerd): de
+ * normalen van de twee vlakken aan de rand (open rand: twee keer dezelfde). Daarmee kan de lijnshader (depth.js
+ * `hideBackEdges`) een rand weglaten als beide vlakken van de camera af kijken: van binnen in een pand (vrije camera,
+ * ansichtkaart, camera door een gevel) staan de muren met FrontSide niet in de dieptebuffer en prikten de hoeklijnen
+ * als losse zwarte (stippel)lijnen door het beeld. Posities en volgorde blijven gelijk aan three's EdgesGeometry.
+ */
 export class FastEdgesGeometry extends THREE.EdgesGeometry {
-  constructor(geometry = null, thresholdAngle = 1) {
+  constructor(geometry = null, thresholdAngle = 1, { faceNormals = false } = {}) {
     super(null, thresholdAngle);
     this.parameters.geometry = geometry;
     if (geometry === null) return;
@@ -60,7 +67,12 @@ export class FastEdgesGeometry extends THREE.EdgesGeometry {
         s = (s + 1) & (ecap - 1);
       }
     };
-    const vertices = [];
+    const vertices = [], faces = faceNormals ? [[], []] : null;
+    const q = (v) => Math.max(-127, Math.min(127, Math.round(v * 127)));
+    const pushFaces = (ax, ay, az, bx, by, bz) => { // beide hoekpunten van de rand
+      const A = [q(ax), q(ay), q(az)], B = [q(bx), q(by), q(bz)];
+      faces[0].push(...A, ...A); faces[1].push(...B, ...B);
+    };
     const idx = [0, 0, 0], h = [0, 0, 0], tri = [_a, _b, _c];
     for (let i = 0; i < indexCount; i += 3) {
       if (indexAttr) { idx[0] = indexAttr.getX(i); idx[1] = indexAttr.getX(i + 1); idx[2] = indexAttr.getX(i + 2); }
@@ -76,7 +88,10 @@ export class FastEdgesGeometry extends THREE.EdgesGeometry {
         const v0 = tri[j], v1 = tri[jNext];
         const rs = findEdge(h[jNext], h[j]), re = eslot[rs];
         if (re >= 0 && live[re]) { // three: edgeData[reverseHash] bestaat en is niet null
-          if (_n.x * nrm[re * 3] + _n.y * nrm[re * 3 + 1] + _n.z * nrm[re * 3 + 2] <= thresholdDot) vertices.push(v0.x, v0.y, v0.z, v1.x, v1.y, v1.z);
+          if (_n.x * nrm[re * 3] + _n.y * nrm[re * 3 + 1] + _n.z * nrm[re * 3 + 2] <= thresholdDot) {
+            vertices.push(v0.x, v0.y, v0.z, v1.x, v1.y, v1.z);
+            if (faces) pushFaces(_n.x, _n.y, _n.z, nrm[re * 3], nrm[re * 3 + 1], nrm[re * 3 + 2]);
+          }
           live[re] = 0;
         } else {
           const fs = findEdge(h[j], h[jNext]);
@@ -94,7 +109,12 @@ export class FastEdgesGeometry extends THREE.EdgesGeometry {
       _a.fromBufferAttribute(positionAttr, i0[e]);
       _b.fromBufferAttribute(positionAttr, i1[e]);
       vertices.push(_a.x, _a.y, _a.z, _b.x, _b.y, _b.z);
+      if (faces) pushFaces(nrm[e * 3], nrm[e * 3 + 1], nrm[e * 3 + 2], nrm[e * 3], nrm[e * 3 + 1], nrm[e * 3 + 2]);
     }
     this.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    if (faces) {
+      this.setAttribute('edgeFaceA', new THREE.BufferAttribute(new Int8Array(faces[0]), 3, true));
+      this.setAttribute('edgeFaceB', new THREE.BufferAttribute(new Int8Array(faces[1]), 3, true));
+    }
   }
 }

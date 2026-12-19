@@ -6,7 +6,7 @@ import { project } from './lib/coords.js';
 import { skinMaterial } from './materials.js';
 import { buildMartinitoren, buildMartinikerk, buildStadhuis } from './landmarks-grotemarkt.js';
 import { SOUTH_BUILDERS, SOUTH_FALLBACK } from './landmarks-south.js';
-import { pullTowardCamera } from './depth.js';
+import { pullTowardCamera, hideBackEdges } from './depth.js';
 import { FastEdgesGeometry } from './lib/fastEdges.js';
 
 const FALLBACK = {
@@ -353,7 +353,7 @@ const BUILDERS = {
 const EDGE_COLORS = { forum: '#55555a', martinitoren: null, martinikerk: null, stadhuis: null };
 const edgeMats = new Map();
 function edgeMaterial(color) {
-  if (!edgeMats.has(color)) edgeMats.set(color, pullTowardCamera(new THREE.LineBasicMaterial({ color })));
+  if (!edgeMats.has(color)) edgeMats.set(color, hideBackEdges(pullTowardCamera(new THREE.LineBasicMaterial({ color }))));
   return edgeMats.get(color);
 }
 /** Voegt alle enkelvoudige-materiaal meshes van een landmark samen tot één mesh per materiaal (minder draw calls). */
@@ -381,7 +381,7 @@ function addEdges(group, color) {
   const geos = [];
   group.traverse((o) => {
     if (!o.isMesh) return;
-    const e = new FastEdgesGeometry(o.geometry, 40);
+    const e = new FastEdgesGeometry(o.geometry, 40, { faceNormals: true });
     e.applyMatrix4(o.matrixWorld);
     geos.push(e);
   });

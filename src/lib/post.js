@@ -83,6 +83,16 @@ export function postStrengths(night, t = POST_TUNING) {
   };
 }
 
+/**
+ * Draaiing van de AO-monsters per pixel: 4×4-Bayerindex 0..15 (zelfde formule als `bayer4` in de AO-shader van
+ * src/post.js). Elk 4×4-blok bevat elke index precies één keer, zodat de 4×4-blur alle draaiingen middelt (geen
+ * korrel die met het beeld meeschuift).
+ */
+export function aoRotationIndex(x, y) {
+  const b2 = (cx, cy) => { cx = Math.floor(cx); cy = Math.floor(cy); const v = cx * 0.5 + cy * cy * 0.75; return v - Math.floor(v); };
+  return Math.round((b2(0.5 * x, 0.5 * y) * 0.25 + b2(x, y)) * 16);
+}
+
 /** Aantal volledige-schermpasses per frame (voor de draw-callbegroting). */
 export function postPassCount(cfg) {
   if (!cfg) return 0;

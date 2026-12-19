@@ -89,10 +89,15 @@ function part(geo, color, { glow = 0, uv = null, sway = 0 } = {}) {
 const box = (w, h, d, x, y, z, color, o, ry = 0) => part(new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y, z), color, o);
 const cyl = (rt, rb, h, x, y, z, color, o, seg = 8) => part(new THREE.CylinderGeometry(rt, rb, h, seg).translate(x, y + h / 2, z), color, o);
 const ball = (r, x, y, z, color, o, w = 8, hs = 6) => part(new THREE.SphereGeometry(r, w, hs).translate(x, y, z), color, o);
-/** Tekstbord (vlak, voorkant naar +z) met de atlasrechthoek; achterkant donker. */
-function sign(w, h, x, y, z, uv, ry = 0, back = true) {
+/** Afstand (m) tussen voor- en achterplaat van een dubbelzijdig bord (zie sign). */
+export const SIGN_GAP = 0.02;
+/** Tekstbord (vlak, voorkant naar +z) met de atlasrechthoek; achterkant = omgedraaide plaat met dezelfde tekst. */
+export function sign(w, h, x, y, z, uv, ry = 0, back = true) {
   const f = part(new THREE.PlaneGeometry(w, h).rotateY(ry).translate(x, y, z), '#ffffff', { uv });
-  const b = back ? part(new THREE.PlaneGeometry(w, h).rotateY(ry + Math.PI).translate(x, y, z), '#ffffff', { uv }) : null; // achterkant: zelfde bord
+  // achterkant SIGN_GAP naar achteren: het materiaal is dubbelzijdig, dus twee platen in hetzelfde vlak vochten om de
+  // diepte (z-fighting: de tekst en zijn spiegelbeeld van de achterplaat wisselden elkaar af bij het lopen)
+  const nx = Math.sin(ry) * SIGN_GAP, nz = Math.cos(ry) * SIGN_GAP;
+  const b = back ? part(new THREE.PlaneGeometry(w, h).rotateY(ry + Math.PI).translate(x - nx, y, z - nz), '#ffffff', { uv }) : null;
   return [f, b];
 }
 /** Staaf tussen twee punten (balk met vierkante doorsnede). */
@@ -138,7 +143,7 @@ function kraamGeo(s, atlas) {
   const [hw, hd] = STALL_SIZE.kraam;
   const p = [];
   for (const [x, z] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]]) p.push(cyl(0.05, 0.05, 2.5, x, 0, z, WOOD_D));
-  p.push(box(hw * 2, 1.0, 0.5, 0, 0.5, hd - 0.3, s.color)); // toonbank
+  p.push(box(hw * 2 - 0.06, 1.0, 0.5, 0, 0.5, hd - 0.3, s.color)); // toonbank (tussen de zijwanden: anders z-fighting op hun bovenkant)
   p.push(box(hw * 2 + 0.1, 0.06, 0.7, 0, 1.03, hd - 0.25, WOOD_L));
   p.push(box(hw * 2, 2.2, 0.06, 0, 1.1, -hd, s.color)); // achterwand in de kraamkleur, met witte bies
   p.push(box(hw * 2 + 0.02, 0.12, 0.07, 0, 1.9, -hd, '#f4efe4'));
@@ -171,7 +176,7 @@ function truckGeo(s, atlas) {
   // opengeklapte luifel boven het luik
   p.push(part(new THREE.BoxGeometry(L - 0.9, 0.05, 0.9).rotateX(-0.35).translate(0.65, 2.55, hd + 0.42), s.color));
   for (const x of [-hw + 0.7, hw - 0.9]) for (const z of [-hd + 0.05, hd - 0.05]) p.push(part(new THREE.CylinderGeometry(0.38, 0.38, 0.25, 12).rotateX(Math.PI / 2).translate(x, 0.38, z), '#1b1b1b'));
-  p.push(box(hw * 2, 0.25, hd * 2 - 0.1, 0, 0.55, 0, '#3a3a3a'));
+  p.push(box(hw * 2 - 0.1, 0.25, hd * 2 - 0.2, 0, 0.55, 0, '#3a3a3a')); // chassis, 5 cm binnen laadbak en cabine (anders z-fighting op hun vlakken)
   for (let i = 0; i < 6; i++) p.push(ball(0.05, 0.65 - (L - 1.2) / 2 + i * (L - 1.2) / 5, 2.4, hd + 0.75, WARM, { glow: 1 }, 6, 4));
   const uv = atlas.label(`truck:${s.name}`, s.name, { bg: s.color, fg: textOn(s.color) });
   p.push(sign(L - 0.6, 0.5, 0.65, 3.05, 0.1, uv, 0, false), sign(L - 0.6, 0.5, 0.65, 3.05, 0.02, uv, Math.PI, false));
@@ -232,7 +237,7 @@ function podiumGeo(b, atlas) {
   p.push(box(w, 1.0, d, 0, 0.5, 0, '#1e1e1e'));
   p.push(box(w + 0.1, 0.06, d + 0.1, 0, 1.02, 0, '#3a3530'));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.push(box(0.25, 5.6, 0.25, sx * (w / 2 - 0.15), 2.8, sz * (d / 2 - 0.15), '#8a8d90'));
-  for (const sz of [-1, 1]) p.push(box(w, 0.3, 0.3, 0, 5.5, sz * (d / 2 - 0.15), '#8a8d90'));
+  for (const sz of [-1, 1]) p.push(box(w - 0.6, 0.3, 0.3, 0, 5.5, sz * (d / 2 - 0.15), '#8a8d90')); // tussen de zijbalken (geen gedeelde kopse vlakken)
   for (const sx of [-1, 1]) p.push(box(0.3, 0.3, d, sx * (w / 2 - 0.15), 5.5, 0, '#8a8d90'));
   p.push(box(w + 0.6, 0.12, d + 0.8, 0, 5.75, 0, '#2a2a2a'));
   p.push(box(w - 0.5, 4.3, 0.08, 0, 3.2, -d / 2 + 0.3, '#151515')); // achterdoek
@@ -543,4 +548,19 @@ gl_Position = projectionMatrix * mvPosition;`);
     glowMesh.visible = k > 0.02;
   }
   return { group, collisionPolygons, lightMaterial: mat, lightOn: LIGHT_ON, fall, step: (dt) => fall.step(dt), reset: () => fall.reset(), update, stats };
+}
+
+/**
+ * De losse objectgeometrieën (lokale coördinaten) voor tests: dubbelzijdig materiaal, dus geen twee vlakken van één object
+ * mogen in hetzelfde vlak overlappen, ook niet rug aan rug (tests/festivalDepth.test.js).
+ */
+export function festivalPartGeometries() {
+  const atlas = createAtlas();
+  const stall = (kind, name = 'Test', color = '#c23a2e') => ({ kind, name, color });
+  return {
+    kraam: kraamGeo(stall('kraam'), atlas), truck: truckGeo(stall('truck'), atlas), bar: barGeo(stall('bar'), atlas),
+    spiegeltent: spiegeltentGeo({ r: 7, name: 'Spiegeltent' }, atlas), tent: tentGeo({ r: 4, name: 'Tent', color: '#2f7f8a' }, atlas),
+    podium: podiumGeo({}, atlas), kassa: kassaGeo({ name: 'Kassa' }, atlas), boog: archGeo(6, atlas),
+    lantaarn: lanternGeo(), bak: binGeo(), tafel: tableGeo(3), terras: terraceGeo(true),
+  };
 }

@@ -3,7 +3,7 @@ import { PARK_POLY } from './lib/plantsoen.js';
 import { centroid as polyCentroid, pointInPolygon as pip } from './lib/polygon.js';
 import { patchTileGroup } from './lib/lodFade.js';
 import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, GREEN_VARIANT, layerMaterial } from './layers.js';
-import { pullTowardCamera } from './depth.js';
+import { pullTowardCamera, hideBackEdges } from './depth.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
@@ -274,10 +274,30 @@ function depthCutter(geos) {
   return m;
 }
 
+/** Alleen de positie (voor randlijnen uit geometrieën met verschillende attributen). */
+const positionOnly = (g) => { const o = new THREE.BufferGeometry(); o.setAttribute('position', g.attributes.position); return o; };
+
+/**
+ * Bron voor randlijnen: `geo` als geen enkel pand een gebakken model heeft (de gewone situatie), anders alleen de
+ * wandbereiken van panden zónder model (`entries` = { range, bld }). null = niets over.
+ */
+function edgeSourceGeometry(positions, entries, geo) {
+  if (!entries.some((e) => e.bld?.pand3d)) return geo;
+  return sliceGeometry(positions, entries.filter((e) => !e.bld?.pand3d).map((e) => e.range));
+}
+
+// randlijnmateriaal per kleur/dekking gedeeld; hoeklijnen van binnenuit verborgen (depth.js hideBackEdges)
+const edgeMats = new Map();
+function edgeMaterial(color, opacity) {
+  const k = `${color}|${opacity}`;
+  if (!edgeMats.has(k)) edgeMats.set(k, hideBackEdges(pullTowardCamera(new THREE.LineBasicMaterial({ color, transparent: true, opacity }))));
+  return edgeMats.get(k);
+}
+
 function edgeLines(geometry, color = '#2b1d16', opacity = 0.55) {
   const l = new THREE.LineSegments(
-    new FastEdgesGeometry(geometry, 40),
-    pullTowardCamera(new THREE.LineBasicMaterial({ color, transparent: true, opacity })),
+    new FastEdgesGeometry(geometry, 40, { faceNormals: true }),
+    edgeMaterial(color, opacity),
   );
   l.name = 'gevel-randen';
   return l;
@@ -599,10 +619,15 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = m.receiveShadow = true;
     m.name = `gevels-${FACADE_STYLES[i]}`;
-    group.add(m, edgeLines(geo));
+    group.add(m);
+    // randlijnen alleen van panden zonder gebakken model: de BAG-schil van een gebakken pand ligt vlak achter het
+    // model en zijn hoeklijnen prikten daar als dunne zwarte stippellijnen doorheen (pullTowardCamera)
+    const edgeSrc = edgeSourceGeometry(positions, [...facadeRanges[i], ...facadeInner[i]], geo);
+    if (edgeSrc) group.add(edgeLines(edgeSrc));
   });
   // Grote Markt: alle stijlen samen in één mesh op de atlas-textuur (v-band per stijl), plus daklijsten/trapgevel.
-  const gmGeos = [];
+  const gmGeos = [], gmEdge = [];
+  for (const { bld, style } of styled) if (!bld.pand3d && styleRanges[style]) gmEdge.push([bld.wallStart, bld.wallCount]);
   for (const style of STYLES) {
     const geo = sliceGeometry(positions, styleRanges[style]);
     if (!geo) continue;
@@ -612,6 +637,7 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seedArray(styleRanges[style], styleSeeds[style]), 1));
     gmGeos.push(geo);
   }
+  const nStyleGeos = gmGeos.length;
   const plaza = groteMarktPlaza(city);
   if (plaza && gmGeos.length) {
     for (const g of groteMarktExtras(styled, positions, plaza, city.buildings)) {
@@ -623,7 +649,11 @@ function buildWorldPart(city, positions, { ground: withGround = true, groundMask
     const m = new THREE.Mesh(mergeGeometries(gmGeos, false), groteMarktMaterial());
     m.castShadow = m.receiveShadow = true;
     m.name = 'grotemarkt-gevels';
-    group.add(m, edgeLines(m.geometry));
+    group.add(m);
+    // randlijnen: pleinwanden zonder gebakken model + de daklijsten/trapgevels (die horen bij het pand, niet bij een model)
+    const extras = gmGeos.slice(nStyleGeos);
+    const edgeGeos = [sliceGeometry(positions, gmEdge), ...extras].filter(Boolean);
+    if (edgeGeos.length) group.add(edgeLines(edgeGeos.length > 1 ? mergeGeometries(edgeGeos.map(positionOnly), false) : edgeGeos[0]));
   }
   const roofMats = [getRoofTileMaterial(), ...getRoofMaterials()]; // volgorde = roofBucket
   roofGeometries(positions, roofRanges).forEach((geo, i) => {
