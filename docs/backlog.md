@@ -63,6 +63,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Dronken studenten zijn capsule-figuren: met het rigged Survivor-model (leuven, VAT) natuurgetrouwer maken; check overlap met kerstmarktkramen bij de boom; geluid via kanaal Omgeving i.p.v. master.
 - [ ] Kerstmarkt: `findMouths` kost ~75 ms bij opstart, ook buiten seizoen → cachen/lui.
 - [ ] Weekmarkt (`market.js`) houdt geen rekening met fonteinen.
 - [ ] Verkenfoto's opnieuw schieten na nieuwe standpunten (UB, Forum, Der Aa-kerk, Academiegebouw).
