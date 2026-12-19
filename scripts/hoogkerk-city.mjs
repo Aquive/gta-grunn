@@ -8,7 +8,7 @@ import { readFile, readdir, access } from 'node:fs/promises';
 import jpeg from 'jpeg-js';
 import { ORIGIN, project } from '../src/lib/coords.js';
 import { parseOsmXml, mergeTiles, buildCity, extractProps, osmPois } from '../src/lib/osm.js';
-import { parseBagFeature } from '../src/lib/bag.js';
+import { parseBagFeature, bagStaat } from '../src/lib/bag.js';
 import { rdGridFrame, localFrame } from '../src/lib/rd.js';
 import { ringOsmTiles, OSM_RING_FIRST_TILE } from '../src/lib/contextRing.js';
 import { hkTiles, HK_CACHE, HK_PLAY_BBOX, HK_AERIAL, HK_CHURCH } from '../src/lib/hoogkerk.js';
@@ -115,7 +115,7 @@ export async function buildHoogkerk({ ring, core, coreBagIds }) {
       if (nearestOnRing(ring, cx, cz).d > 40 && !insideRing(ring, cx, cz)) { bs.outside++; continue; }
       const b = parseBagFeature(feature, frame, transform);
       if (!b) { bs.noLod22++; continue; }
-      if (!String(b.status).startsWith('Pand in gebruik')) { bs.status++; continue; }
+      if (!bagStaat(b.status)) { bs.status++; continue; }
       if (b.footprint.length < 4) { bs.noFootprint++; continue; }
       const cen = centroid(b.footprint);
       if (inCore(cen)) { bs.inCore++; continue; }

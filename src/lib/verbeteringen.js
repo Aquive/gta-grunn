@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'heemskerckflat', title: 'Van Heemskerckflat staat er weer', date: '2026-12-19',
+    text: 'De woonflat uit 1966 op de hoek van het Hoendiep en de Van Heemskerckstraat (nummer 1) ontbrak; hij staat er nu met zijn volle 30 meter, net als een handvol andere panden die in de verbouwing waren, zoals het Canterhuis.',
+    walk: [-982, 600, 4.71],
+  },
+  {
     id: 'levend', title: 'Levende stad: bellen, praten en terugzwaaien', date: '2026-12-18',
     text: 'Voetgangers blijven nu staan om te bellen of een praatje te maken, vooral in de Herestraat en op de Grote Markt, rond lunchtijd en op marktdagen; in het donker en bij regen is het rustiger. Blijf je als wandelaar even staan, dan groet een voorbijganger je met Moi! terug. Met de parameter levend=0 staat het uit.',
     walk: [-8, 60, 0],
