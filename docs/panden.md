@@ -37,6 +37,8 @@ Ook: **Vismarkt 1 (Cappuvino, hoek Tussen beide Markten, drie gevels) en 3/5 (He
 
 Ook: **Vismarkt 21 (glazen vliesgevel), 27 (wit plaatblok), 29 (baksteen met erkers en boogloggia) en 31 (wit pleister)** (`docs/panden/vismarkt-21-31.md`, `scripts/bake/vismarkt-21-31.mjs`; gevel 21 op de rechte rooilijn omdat de BAG-voorgevel schuin terugloopt; de 'getrapte topgevel' uit de spec is een spiegeling; generieke opschriften in plaats van merknamen; ~6,5k driehoeken, 532 kB).
 
+Ook: **Vismarkt 33, 35, 37/39 (wit plaatblok 1971), 41/Stoeldraaierstraat (voor- en zijgevel) en de panden zonder spec-adres 19 en 18** (`docs/panden/vismarkt-33-41.md`, `scripts/bake/vismarkt-33-41.mjs`; acht gevelknopen; 37 en 39 zijn één blok over twee BAG-panden; 0014100010927607 = Vismarkt 19, 0014100010919561 = Vismarkt 18 (zuidwand, hoek Pelsterstraat); standpunt 5 met de hand bepaald omdat de SfM-pose ±27 m naast lag; ~23k driehoeken, 1,6 MB).
+
 ## Onderdelen
 
 | Wat | Waar |
