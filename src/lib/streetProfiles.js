@@ -11,6 +11,7 @@
 //   erf      — materiaal voor erf/binnenterrein (BGT 'erf') in dat plein of die straat (bv. Waagplein);
 //   stoepSier — materiaal voor stoepvlakken waarvan het eigen BGT-voorkomen 'sierbestrating' is (kadestrook van keien
 //              naast een klinkerstoep langs de gevels: Hoge der A);
+//   rijklinker — materiaal alleen voor BGT-rijklinkervlakken (het asfalt van de straat blijft; Gedempte Zuiderdiep: busbaan);
 //   stoepLangsAsfalt — materiaal voor stoepvlakken die aan een asfaltvlak van deze straat grenzen (die liggen dan
 //              verhoogd, met band, ook als de rest van de straat `vlak` is: Herestraat-zuid).
 // Per straat vastgelegd wat gezien en geschat is: docs/straatdek.md.
@@ -63,6 +64,10 @@ export const STREET_PROFILES = Object.freeze({
   // Oude Boteringestraat (plak 1, Mapillary 2018-09-04 en 2020, Commons 2013/2016): beige-bruine gebakken klinkers, de
   // rijbaan in visgraat en de stoepen in strekverband, gescheiden door een goot van grijze natuurstenen band met blauwgrijze keien.
   'Oude Boteringestraat': { rijbaan: 'keperGeel', stoep: 'winkel' },
+  // Gedempte Zuiderdiep (plak 1, Mapillary 2018-09-04, 2020-05..06, 2025-12-29, docs/straatdek.md): rijweg noord van asfalt,
+  // de busbaan in het midden en de verhoogde stoepen van warm oranje-bruine klinkers in strekverband met grijze granieten band;
+  // parkeerstrook langs de zuidwand asfalt.
+  'Gedempte Zuiderdiep': { stoep: 'klinkerWarm', fietspad: 'klinkerWarm', rijklinker: 'klinkerWarm' },
   Turftorenstraat: { rijbaan: 'kinderkopjes' },
   Broerstraat: { rijbaan: 'kinderkopjes' },
   // Straten langs de diepenring houden hun tegels (binnen de ring is anders alles baksteen). BGT-trottoir:

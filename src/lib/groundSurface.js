@@ -122,6 +122,7 @@ export const YARD_CLASSES = new Set(['erf', 'halfverhard']);
 export function materialFor(cls, { surf = '', ownSurf = null, profile = null, cobble = false, shop = false, centre = false, seed = null, alongAsphalt = false } = {}) {
   if (CARRIAGE.has(cls)) {
     if (profile?.rijbaan) return profile.rijbaan;
+    if (cls === 'rijklinker' && profile?.rijklinker) return profile.rijklinker; // alleen de klinkerrijbaan (busbaan), het asfalt blijft
     if (cls === 'asfalt') return 'asfalt';
     if (cobble && !centre) return 'kinderkopjes';
     if (shop) return 'winkel';

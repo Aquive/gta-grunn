@@ -52,6 +52,9 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Plein**: rood-roze klinkers in strekverband met lichtgrijze natuursteenstroken in kruisvorm onder het glazen dak. **G** — [260977005773860](https://www.mapillary.com/app/?pKey=260977005773860&focus=photo) (panoramafoto, datum onbekend, ± 2015).
 - Was: tegel (30 × 30 grijs, 203 monsters) → nu `klinkerRoodroze` via `erf` + `stoep`, `vlak`. De natuursteenstroken zijn **niet** apart getekend (**S**: zouden een eigen patroon vragen).
 
+### Gedempte Zuiderdiep
+- **Plak 1 (gedempte-zuiderdiep-1, 2026-12)**: de busbaan in het midden en de verhoogde stoepen zijn warm oranje-bruine klinkers in strekverband met een grijze granieten band; rijweg (noord) en parkeerstrook (zuid) asfalt. **G** — [25754536917581999](https://www.mapillary.com/app/?pKey=25754536917581999&focus=photo) (2025-12-29), [313975510261552](https://www.mapillary.com/app/?pKey=313975510261552&focus=photo) (2020-06-26), [179519220718921](https://www.mapillary.com/app/?pKey=179519220718921&focus=photo) (2020). Profiel: `stoep`/`fietspad`/`rijklinker` = `klinkerWarm` (nieuwe sleutel `rijklinker`: alleen BGT-rijklinker). **Open**: goot, putdeksels, markering.
+
 ### Herestraat
 - **Noord (voetgangersgebied)**: gele winkelklinker met twee blauwgrijze banden (`winkel`), `vlak`. **G** (eerdere ronde, docs/straatref/herestraat.md).
 - **Zuid (Gedempte Zuiderdiep → Heerestraat, met bus)**: **asfalt**, verhoogde stoep van roodbruine klinkers met blauwgrijze goot en band, rood fietspad. **G** — [757092198309298](https://www.mapillary.com/app/?pKey=757092198309298&focus=photo) (2020-04-16, kijkt O). Nieuw: `stoepLangsAsfalt: 'baksteen'` (stoep die aan het asfaltvlak grenst wordt baksteen én verhoogd; was winkelklinker op één niveau naast asfalt).

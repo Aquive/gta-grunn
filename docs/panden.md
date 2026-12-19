@@ -113,6 +113,8 @@ Ook: **Ossenmarkt 4-4a (Sichtermanhuis), 5 (Pro Facto), 6, 7 en 8** (`docs/pande
 
 Ook: **Brugstraat 3, 5, 7 (Art Nouveau, rijksmonument), 9, 2, 6 (Doppio) en 8 (monument)** (`docs/panden/brugstraat-1.md`, `scripts/bake/brugstraat-1.mjs`; plak 1 van de Brugstraat; zeven gevelknopen; BAG 8 is 12,7 m breed met 2 m opgang; in 2020 hingen CAVALLARO op 3 en ZIENGS op 5, OSM wint; straatdek goudgele klinkers; 19k driehoeken, 272 kB).
 
+Ook: **Gedempte Zuiderdiep 68, 66, 98 (Gemeente Groningen, drie gevels), 100 (monument), 102 en 104** (`docs/panden/gedempte-zuiderdiep-1.md`, `scripts/bake/gedempte-zuiderdiep-1.mjs`; plak 1 van de Gedempte Zuiderdiep; acht gevelknopen; 100 van een frontale Commons-foto, de rest schuin gezien en grotendeels geschat; het gouden achterstuk van 98 aan de Coehoornsingel niet gebakken; opschriften The Led Shop, Prominent, Kunst en Antiek, Gemeente Groningen; ~15,1k driehoeken, 244 kB; straatdek: warme klinker op busbaan en stoepen).
+
 ## Onderdelen
 
 | Wat | Waar |
