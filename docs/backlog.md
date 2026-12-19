@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
+- [ ] **[G]** Twee stomdronken jongens met ontbloot bovenlijf rollend over de grond bij de bomen tegenover Vindicat op de Grote Markt ('s avonds; agent `dronken`, eerst in de wachtrij).
 - [ ] **[G]** Prio: gebouwen aan het Stationsplein (Hoofdstation e.o.) en het Groninger Museum natuurgetrouw; Van Heemskerckflat (Van Heemskerckstraat 1) ontbreekt (agent `station`).
 - [ ] **[G]** Speelgebied uitbreiden langs de Hereweg tot ongeveer de Van Mesdagstraat (agent `hereweg`, in de wachtrij).
 - [ ] **[G]** Veel renderartefacten bij het lopen, o.a. bij de festivalwagens in het plantsoen: oorzaak isoleren (z-fighting, schaduw, AO, alpha, CAS) en generiek netjes maken (agent `artefacten`).
