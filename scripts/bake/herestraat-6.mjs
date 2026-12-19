@@ -19,7 +19,7 @@
 // hoogtes ± 0,3 m.
 import { createKit, steppedProfile } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
-import { loadMerkFonts, merkBord, merkUithang, letters } from './merk.mjs';
+import { loadMerkFonts, merkBord, letters } from './merk.mjs';
 
 await loadMerkFonts();
 const k = createKit();
@@ -226,8 +226,9 @@ const g54 = gevel('0014100010918580', [98.8, 333.6], [101.8, 340.4]);
   for (const [a, b] of [[L, L + 0.7], [R - 0.55, R]]) k.block(a, 0, 0, b, 3.55, WALL + 0.12, C.stone);
   for (const y of [1.2, 2.4, 4.05]) k.block(L, y, WALL + 0.12, R, y + 0.015, WALL + 0.125, C.stoneD);
   shopGlass(L + 0.7, R - 0.55, 0.02, 3.55, C.black, { cols: 2, transom: 3.0 });
-  // zwart uithangbord met witte letters SU/PER/ST/AR (Commons 2010)
-  merkUithang(k, 'Superstar', { x: L + 0.18, y: 2.6, z: WALL + 0.12, w: 0.6, h: 1.1, d: 0.06, uit: 0.03, tekst: 'SU\nPER\nST\nAR', bg: C.black, fg: 'f2f2ee', frac: 0.62 });
+  // Echte namen ronde 2: het uithangbord SUPERSTAR (Commons 2010) is verouderd; geen recentere foto gevonden, OSM (feb.
+  // 2024) heeft hier Guess. Huisstijl uit brandStyles (zwart, witte schreefkapitalen): geschat. Losse letters op de puilijst.
+  merkBord(k, 'Guess', { x: (L + R) / 2, y: 3.75, z: WALL + 0.12, w: 1.9, h: 0.6, tekst: 'GUESS', font: 'playfair', frac: 0.62, depth: 0.03, bordDiepte: 0.04 });
 }
 
 save('herestraat-6', k, [

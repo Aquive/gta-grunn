@@ -6,8 +6,7 @@
 // pannen luifel en terugliggende bovenste verdieping; kapperspui en oranjerode cafépui) en 23 (donkere pui met grijze
 // pleisterband en bordeauxrood zonnescherm, baksteen bovenbouw met topgevel). Het bruine pand met fronton aan de
 // westwand (eerst als 22 gebakken) is 20 en staat nu in plak 4.
-// Opschrift: echte naam zoals op de foto (rood bord 'koffie thee taart lunch brocante · Bij Britta', 2020), via
-// scripts/bake/merk.mjs.
+// Opschrift: Bij Roel (OSM 2026; de foto's van 2020/2021 tonen nog Bij Britta), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/oude-kijk-in-t-jatstraat-3.mjs. Bronnen, maten en gezien/geschat: docs/panden/oude-kijk-in-t-jatstraat-3.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (oostwand: noordhoek; westwand: zuidhoek), y = hoogte.
@@ -15,6 +14,7 @@
 // 29, 27 en 23 uit schuine beelden (verhoudingen, geschat binnen de 3D BAG-hoogtes).
 import { createKit, steppedProfile } from './kit.mjs';
 import { loadMerkFonts, letters } from './merk.mjs';
+import { resolveStyle } from '../../src/lib/brandStyles.js';
 import { gevel, save } from './pandData.mjs';
 
 const k = createKit();
@@ -132,13 +132,16 @@ const g27 = gevel('0014100010958693', [-287.6, 31.4], [-284.7, 37.9]);
     const x = d0 + (d1 - d0) * f;
     k.pane(x, 11.9, 13.3, 0.9, { z: dz + 0.02, colour: C.frame, glass: C.glass, cols: 2, frame: 0.08 });
   }
-  // witte winkelpui met rood opschriftbord
+  // witte winkelpui met opschriftbord. Echte namen ronde 2: de foto's (Mapillary 2020/2021-04-20) tonen nog het rode
+  // bord 'koffie thee taart lunch brocante · Bij Britta'; OSM (mei 2026) heeft hier café Bij Roel. Geen foto van Bij
+  // Roel: bordvorm van de foto aangehouden, kleur en letter uit de generatorstijl (resolveStyle 'Bij Roel', cafe:
+  // zwart met gouden schreefletters) = geschat.
+  const roel = resolveStyle('Bij Roel', 'cafe');
   k.mat('schrijnwerk');
-  k.block(L, 4.0, 0, R, PUI, WALL + 0.16, C.red);
+  k.block(L, 4.0, 0, R, PUI, WALL + 0.16, roel.bg.slice(1));
   k.ledge(L - 0.02, R + 0.02, PUI, prof([[0.2, 0.05]]), C.pui);
   k.mat('neon');
-  letters(k, 'koffie  thee  taart  lunch  brocante', s(2.6), 4.15, WALL + 0.165, 3.4, 0.17, { font: 'archivo', colour: 'f4efe6', depth: 0.01 });
-  letters(k, 'Bij Britta', R - 0.75, 4.15, WALL + 0.165, 1.1, 0.2, { font: 'archivoBlack', colour: 'f4efe6', depth: 0.01 });
+  letters(k, 'Bij Roel', 0, 4.17, WALL + 0.165, 2.4, 0.24, { font: 'playfair', colour: roel.fg.slice(1), depth: 0.01 });
   k.mat('schrijnwerk');
   for (const [a, b] of [[0.25, 0.55], [2.05, 2.2], [3.75, 3.9], [5.3, 5.48]]) k.block(s(a), 0.85, 0, s(b), 4.0, WALL + 0.05, C.pui);
   k.block(s(0.25), 2.7, 0, s(5.48), 2.83, WALL + 0.05, C.pui);

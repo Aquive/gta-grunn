@@ -7,11 +7,14 @@
 import { createKit, steppedProfile, rectProfile, gableOutline } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
+import { loadMerkFonts, letters } from './merk.mjs';
 
 const k = createKit();
 const lobster = await loadBakeFont('lobster');
 const archivo = await loadBakeFont('archivo');
 const playfair = await loadBakeFont('playfair');
+await loadMerkFonts();
+const heinekenFont = await loadBakeFont('archivoBlack'); // Heineken-woordmerk: zware groene schreefloze letters (foto 2010)
 
 // kleuren (overdag, zoals bedoeld; uit de Commons-foto's 2008/2010 en Mapillary 2020)
 const C = {
@@ -109,7 +112,7 @@ const W39 = g39.breedte;
 
   // gevelletters: blauwe neon-schrijfletters "Drie Gezusters" (5,4 m breed, basislijn 6,05 m) en groen "Heineken" met rode ster
   k.mat('neon').sign('Drie Gezusters', X(5.83), 6.05, WALL + 0.02, { font: lobster, fit: 5.4, depth: 0.07, colour: C.neonBlue });
-  k.sign('Heineken', X(2.15), 6.12, WALL + 0.02, { font: archivo, fit: 1.75, depth: 0.05, colour: C.heineken });
+  k.sign('Heineken', X(2.15), 6.12, WALL + 0.02, { font: heinekenFont, fit: 1.75, depth: 0.05, colour: C.heineken });
   star(X(1.05), 6.28, WALL + 0.03, 0.17, C.star);
   // kroonlijst: architraaf, fries met panelen, tandlijst, gootlijst (crème hout/stuc)
   k.mat('natuursteen');
@@ -219,9 +222,9 @@ const g38 = gevel('0014100010913535', [104.6, 123.4], [109.4, 123.1]);
   k.block(X(0), 3.75, 0, X(W), 4.4, 0.18, white);
   k.ledge(X(-0.05), X(W + 0.05), 4.4, steppedProfile([[0.24, 0.08], [0.32, 0.1], [0.36, 0.06]]), white);
   k.block(X(0), 4.64, 0, X(W), 4.85, 0.1, red);
-  k.mat('neon').sign('Heineken', X(1.35), 3.93, 0.18, { font: archivo, fit: 1.55, depth: 0.04, colour: C.heineken });
+  k.mat('neon').sign('Heineken', X(1.35), 3.93, 0.18, { font: heinekenFont, fit: 1.55, depth: 0.04, colour: C.heineken });
   star(X(0.4), 4.06, 0.2, 0.12, C.star);
-  k.sign('Hoppe', X(3.55), 3.9, 0.18, { font: archivo, fit: 1.3, depth: 0.04, colour: 'd02a2a' });
+  letters(k, 'Café Hoppe', X(3.55), 4.08, 0.18, 1.55, 0.32, { font: 'alfaslab', colour: 'e8262a', depth: 0.04 }); // foto 2010: rode neon 'Café Hoppe', vette slabletter
   for (const u of [1.52, 3.29]) lantern(X(u), 2.75, 0.2);
 }
 
@@ -255,8 +258,16 @@ const g37 = gevel('0014100010906600', [109.4, 123.1], [115.9, 122.2]);
   k.block(X(0), 4.1, 0, X(W), 4.35, 0.2, '1d4a34');
   k.block(X(0), 4.35, 0, X(W), 5.0, 0.2, '1c2420');
   k.ledge(X(-0.05), X(W + 0.05), 5.0, steppedProfile([[0.26, 0.06], [0.32, 0.08]]), white);
-  k.mat('neon').sign('GROOTE GRIET', X(W / 2), 4.45, 0.2, { font: playfair, fit: 4.6, depth: 0.04, colour: 'e1b54a' });
-  k.sign('Heineken', X(W / 2 + 1.2), 4.15, 0.2, { font: archivo, fit: 1.0, depth: 0.02, colour: 'f4f4f0' });
+  // Foto Commons 2010: boven de witte lijst op de baksteen rode ster + groen 'Heineken' en gouden 'GROOTE GRIET';
+  // op het groene fries eronder witte letters 'Heineken  café DE GROOTE GRIET  Heineken' met rode sterren.
+  k.mat('neon').sign('GROOTE GRIET', X(4.45), 5.17, WALL + 0.02, { font: playfair, fit: 3.6, depth: 0.04, colour: 'e1b54a' });
+  k.sign('Heineken', X(1.45), 5.19, WALL + 0.02, { font: heinekenFont, fit: 1.35, depth: 0.04, colour: C.heineken });
+  star(X(0.55), 5.34, WALL + 0.03, 0.14, C.star);
+  letters(k, 'café DE GROOTE GRIET', X(W / 2), 4.55, 0.2, 2.6, 0.18, { font: 'archivoBlack', colour: 'f4f4f0', depth: 0.015 });
+  for (const u of [0.95, W - 0.95]) {
+    letters(k, 'Heineken', X(u + 0.08), 4.55, 0.2, 0.85, 0.16, { font: 'archivoBlack', colour: 'f4f4f0', depth: 0.015 });
+    star(X(u - 0.48), 4.56, 0.2, 0.07, C.star);
+  }
   k.mat('natuursteen').slab(ellipse(X(3.3), 3.45, 0.42, 0.36, 18), 0.25, 0.3, 'b8893a'); // uithangschild
   k.slab(ellipse(X(3.3), 3.45, 0.33, 0.27, 16), 0.3, 0.31, '3a2a1c');
   for (const u of [2.32, 4.28]) lantern(X(u), 3.0, 0.22);
@@ -305,7 +316,7 @@ const g36 = gevel('0014100010913536', [116.7, 123.6], [123.9, 121.5]);
   }
   // gevelletters: "Drie Gezusters" in neon boven de begane grond, Heineken links
   k.mat('neon').sign('Drie Gezusters', X(c + 0.9), 5.95, WALL + 0.02, { font: lobster, fit: 4.6, depth: 0.07, colour: C.neonBlue });
-  k.sign('Heineken', X(bays[0] - 0.1), 6.0, WALL + 0.02, { font: archivo, fit: 1.3, depth: 0.04, colour: C.heineken });
+  k.sign('Heineken', X(bays[0] - 0.1), 6.0, WALL + 0.02, { font: heinekenFont, fit: 1.3, depth: 0.04, colour: C.heineken });
   star(X(bays[0] - 0.95), 6.13, WALL + 0.03, 0.12, C.star);
   lantern(X(bays[0] + 0.95), 3.4, WALL);
 }

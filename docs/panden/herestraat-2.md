@@ -103,3 +103,5 @@ Wat nog verschilt:
 - 95 en 90: `?campos=161.0,1.0,526.0&look=159.9,2.31,516.2&fov=64.8&kerstmarkt=0`
 - Pui 99: `?campos=158.0,2.0,525.8&look=150.5,3.6,532.6&fov=68&kerstmarkt=0`
 - Lopen: `?x=160&z=522&kerstmarkt=0` (midden op de rijbaan, niet gecontroleerd op gebouwinval)
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.

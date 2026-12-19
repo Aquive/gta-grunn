@@ -106,3 +106,5 @@ Wat nog verschilt:
 - 15 frontaal: `?campos=33.70,5.90,198.40&look=26.10,5.90,202.20&fov=81&kerstmarkt=0`
 - 12 (en rand 14): `?campos=23.74,6.75,195.35&look=31.10,6.75,191.10&fov=88&kerstmarkt=0`
 - Lopen: `?x=28&z=196&kerstmarkt=0` (niet gecontroleerd op gebouwinval)
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.

@@ -26,7 +26,7 @@ zes knopen, 10 819 driehoeken en 704 kB, en kost geen extra draw calls. Werkwijz
   - 25 is het pand met de erker en het "25"-cafébord;
   - 23 is het donkere pand naast de hoek met de Broerstraat (21).
 - 29 is 9,8 m breed. De noordtravee met het poortje (s 0–3,85) hoort erbij; de winkelpui begint op s 3,85.
-- Het opschrift op 27 is het rode bord 'koffie thee taart lunch brocante · Bij Britta' (dashcam 2020; OSM noemt nu Bij Roel). Er staan geen andere
+- Het opschrift op 27 was op de foto's het rode bord 'koffie thee taart lunch brocante · Bij Britta' (dashcam 2020/2021); sinds ronde 2 staat er **Bij Roel** (OSM 2026) op een bord van dezelfde vorm, kleur en letter geschat (zwart/goud). Er staan geen andere
   zaaknamen op.
 
 ## Bronnen
@@ -117,3 +117,5 @@ Alleen kijkmateriaal in `.cache/` (nooit in git of in het spel). Mapillary, CC B
 - 29/27 (vaste camera): `?campos=-293.53,0.99,43.23&look=-288.84,1.71,34.43&fov=58.5&date=2021-04-20&kerstmarkt=0`
 - 22 (vaste camera): `?campos=-269.33,2.21,49.99&look=-278.70,2.67,53.44&fov=53.4&date=2021-04-20&kerstmarkt=0`
 - Lopen: `?x=-287.5&z=42&date=2021-04-20&kerstmarkt=0`
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.

@@ -8,9 +8,11 @@
 import { createKit, steppedProfile, rectProfile } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
+import { loadMerkFonts, letters } from './merk.mjs';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const ellipse = (x, y, rx, ry, n) => Array.from({ length: n }, (_, i) => [x + rx * Math.cos((2 * Math.PI * i) / n), y + ry * Math.sin((2 * Math.PI * i) / n)]);
@@ -214,7 +216,7 @@ const g45 = gevel('0014100010937334', [49.4, 148.5], [54.1, 145.8]);
   k.mat('natuursteen');
   k.block(X(0), 0.0, 0, X(W), 0.3, WALL + 0.03, C.greyDark); // plint
   k.ledge(X(-0.03), X(W + 0.03), PUI_TOP, steppedProfile([[0.14, 0.07], [0.2, 0.07]]), C.greyDark);
-  k.mat('neon').sign('Vic', X(c), 3.0, WALL + 0.02, { font: archivo, fit: 0.78, depth: 0.025, colour: C.white });
+  k.mat('neon'); letters(k, 'Vic', X(c), 3.2, WALL + 0.02, 0.9, 0.42, { font: 'playfair', colour: C.white, depth: 0.025 }); // foto Commons 56998061: witte schreefletters 'Vic' (huisstijl), ook op de ramen
   // gevelkap: grijze kroonlijst met onderrand, zoals een luifel
   k.mat('natuursteen');
   k.block(X(0.15), FASCIA - 0.12, 0, X(W - 0.15), FASCIA, WALL + 0.14, C.greyDark);

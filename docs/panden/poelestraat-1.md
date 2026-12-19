@@ -108,3 +108,5 @@ Draai de vergelijking met `--extra "&kerstmarkt=0&date=2026-09-04"`. Dan is het 
 - 8/10: `?x=186&z=118`
 - 14 (vaste camera): `?campos=191.0,1.6,120.5&look=203.9,4.6,115.1&fov=48`
 - straatdek: `?campos=193.98,1.2,118.2&look=184.57,-0.33,115.19&fov=83&date=2026-09-04`
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.

@@ -217,7 +217,11 @@ const g90 = gevel('0014100010941723', [165.4, 511.1], [166.5, 518.7]);
   for (const [a, b] of [[0, 0.35], [W - 0.5, W]]) k.mat('natuursteen').block(s(a), 0, 0, s(b), PUI, WALL + 0.16, C.grey);
   k.mat('schrijnwerk');
   k.pane(s(W / 2 - 0.07), 0.02, 3.4, W - 0.95, { z: WALL - 0.03, colour: '3a3f47', glass: C.glass, cols: 4, frame: 0.06, panel: 0.15 });
-  merkBord(k, 'Actief Werkt!', { x: s(W / 2), y: 3.45, z: WALL + 0.14, w: 2.6, h: 0.5, bord: false, fg: 'f4f4f2', font: 'archivoBlack', depth: 0.03 });
+  // Mapillary 765497077494446 (dashcam 2020-06-09, naam gezien): donkerblauwe fries met witte letters, 'ACTIEF' vet en
+  // 'WERKT!' dun, in kapitalen
+  k.mat('neon');
+  letters(k, 'ACTIEF', s(W / 2) - 0.62, 3.72, WALL + 0.14, 1.15, 0.36, { font: 'archivoBlack', colour: 'f4f4f2', depth: 0.03 });
+  letters(k, 'WERKT!', s(W / 2) + 0.62, 3.72, WALL + 0.14, 1.15, 0.36, { font: 'archivo', colour: 'f4f4f2', depth: 0.03 });
 }
 
 // ── Herestraat 92, 92a–e (BAG 0014100010937311): vliesgevel met een donkergrijs raster van stijlen en regels over

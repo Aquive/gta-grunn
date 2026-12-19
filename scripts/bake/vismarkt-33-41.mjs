@@ -5,7 +5,7 @@
 // 41/Stoeldraaierstraat (gele baksteen 1951, raamstroken, mansarde met twee dakkapellen); en twee panden zonder adres in
 // de spec: Vismarkt 19 (BAG 0014100010927607, wit pleister met drie assen sierlijke omlijstingen) en Vismarkt 18 (BAG
 // 0014100010919561, antraciet pleister, hoek Pelsterstraat, zuidwand).
-// Opschriften: echte namen (Etos op 33, NEW YORKER en SCAPINO op 35, XENOS op 37, INTERTOYS op 39, SCHUURMAN SCHOENEN
+// Opschriften: echte namen (Etos op 33, NEW YORKER op 35 (Scapino van 2012 vervangen, OSM 2025), XENOS op 37, INTERTOYS op 39, SCHUURMAN SCHOENEN
 // op 41, VERO MODA op 19) in huisstijl via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/vismarkt-33-41.mjs. Bronnen, maten en gezien/geschat: docs/panden/vismarkt-33-41.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten.
@@ -131,10 +131,11 @@ const g35 = gevel('0014100010934630', [-146.1, 231.9], [-132.8, 225.1]);
     k.mat('baksteen');
     for (const x of [-5.2 * W / 14.9, -1.9 * W / 14.9]) k.block(x - 0.3, 13.6, -1.2, x + 0.3, 15.3, -0.7, '5a4a42');
   }
-  // pui: donker kozijn, letters (NEW YORKER links; SCAPINO goud met rood vlak rechts, foto 2012), granieten voeten
+  // pui: donker kozijn, letters NEW YORKER boven beide etalages, granieten voeten. Echte namen ronde 2: op de foto van
+  // 2012 zat SCAPINO (goud, rood vlak) in de oosthelft; geen leesbare recentere foto, OSM (nov. 2025) heeft op
+  // Vismarkt 35 alleen New Yorker. Tweede opschrift in de oosthelft (zwart huisstijlbord): geschat.
   merkBord(k, 'New Yorker', { x: -3.3 * W / 14.9, y: 4.1, z: WALL + 0.02, w: 2.6, h: 0.5, tekst: 'NEW YORKER', bord: false, fg: C.letters, depth: 0.04 });
-  merkBord(k, 'Scapino', { x: 3.7 * W / 14.9 + 0.35, y: 3.75, z: WALL + 0.02, w: 2.0, h: 0.5, tekst: 'SCAPINO', bord: false, fg: 'd9a21b', font: 'archivoBlack', depth: 0.04 });
-  k.mat('schrijnwerk').block(3.7 * W / 14.9 - 1.25, 3.75, WALL, 3.7 * W / 14.9 - 0.75, 4.25, WALL + 0.04, 'c8102e');
+  merkBord(k, 'New Yorker', { x: 3.7 * W / 14.9, y: 4.05, z: WALL + 0.02, w: 2.8, h: 0.6, tekst: 'NEW YORKER', depth: 0.03, bordDiepte: 0.04 }); // zwart bord, witte smalle letters (brandStyles): op de lichte gevel anders onleesbaar
   k.mat('natuursteen').block(M - 0.5, 0, 0, M + 0.5, PUI, WALL + 0.12, '4e4f50');
   k.pane((L + M - 0.5) / 2, 0.02, PUI, M - 0.5 - L - 0.3, { z: -0.05, colour: C.pui, glass: '2c2a2b', cols: 3, rows: 1, transom: 2.6, frame: 0.08, bar: 0.07 });
   k.pane((M + 0.5 + R) / 2, 0.02, PUI, R - M - 0.5 - 0.3, { z: -0.05, colour: C.pui, glass: '2c2a2b', cols: 3, rows: 1, transom: 2.6, frame: 0.08, bar: 0.07 });

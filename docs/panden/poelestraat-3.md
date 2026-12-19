@@ -80,3 +80,5 @@ Draai de vergelijking met `--extra "&kerstmarkt=0&date=2026-09-04"` (zomer).
 - 17/19/21: `?x=242&z=119&date=2026-09-04&kerstmarkt=0`
 - 22/24: `?x=247&z=118&date=2026-09-04&kerstmarkt=0`
 - Vaste camera op 24: `?campos=255.25,1.98,121.50&look=251.71,4.31,115.25&fov=58&date=2026-09-04&kerstmarkt=0`
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.

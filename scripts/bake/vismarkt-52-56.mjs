@@ -7,10 +7,12 @@
 import { createKit, steppedProfile } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
+import { loadMerkFonts, letters } from './merk.mjs';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
-const lobster = await loadBakeFont('lobster');
+const archivoBlack = await loadBakeFont('archivoBlack'); // DE BEURS: vette blauwe schreefloze kapitalen (Mapillary 928730537860586)
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
@@ -116,9 +118,11 @@ const g54 = gevel('0014100010958786', [-154.4, 295.1], [-141.5, 288.9]);
   k.add([[-e, ye, z0], [-r, yr, zm], [-e, ye, z1]], [[0, 1, 2]], C.slate);
   k.add([[e, ye, z0], [e, ye, z1], [r, yr, zm]], [[0, 1, 2]], C.slate);
   k.add([[-e, ye, z0], [e, ye, z0], [e, ye, z1], [-e, ye, z1]], [[3, 2, 1, 0]], C.slate); // onderkant (gesloten)
-  // letters: wagamama (wit) boven de ramen, StudentenWerk (oranje) links
-  k.mat('natuursteen').sign('wagamama', X(654), Y(590), WALL + 0.02, { font: archivo, fit: (760 - 548) / PX, depth: 0.05, colour: C.white, curveSegments: 1 });
-  k.block(X(661) - 0.07, Y(560) - 0.07, WALL, X(661) + 0.07, Y(560) + 0.07, WALL + 0.04, 'c8362b'); // rode ster
+  // letters: YASUMI (rood) boven de middeningang, StudentenWerk (oranje) links. Echte namen 2026-12-19, ronde 2: de
+  // Commons-foto (jaar onbekend) toont nog wagamama; Mapillary 1187443601728193 (2020-04-25) toont rode vette
+  // schreefkapitalen YASUMI op dezelfde plek, en OSM (okt. 2026) heeft 'Yasumi Sushi & Grill'. Plek en maat van het
+  // oude wagamama-opschrift aangehouden (gezien: naam, kleur, lettervorm; geschat: exacte breedte).
+  k.mat('neon'); letters(k, 'YASUMI', X(654), Y(575), WALL + 0.02, (760 - 548) / PX, 0.42, { font: 'alfaslab', colour: 'e3191f', depth: 0.05 });
   k.sign('StudentenWerk', X(367), Y(695), WALL + 0.02, { font: archivo, fit: (445 - 290) / PX, depth: 0.04, colour: 'e07a2c', curveSegments: 1 });
 }
 
@@ -312,8 +316,8 @@ function beursWall(W, pitch, { corner = 'l', sign = false } = {}) {
   k.mat('natuursteen');
   if (sign) {
     k.sign('RESTAURANT', X(W * 0.62), 7.75, WALL + 0.04, { font: archivo, fit: 2.9, depth: 0.03, colour: C.blue, curveSegments: 1 });
-    k.sign('DE', X(2.3), 7.05, WALL + 0.02, { font: lobster, size: 0.5, depth: 0.03, colour: C.blue, curveSegments: 1 });
-    k.sign('BEURS', X(2.3), 6.7, WALL + 0.02, { font: lobster, size: 0.5, depth: 0.03, colour: C.blue, curveSegments: 1 });
+    k.sign('DE', X(2.3), 7.05, WALL + 0.02, { font: archivoBlack, size: 0.5, depth: 0.03, colour: C.blue, curveSegments: 1 });
+    k.sign('BEURS', X(2.3), 6.7, WALL + 0.02, { font: archivoBlack, size: 0.5, depth: 0.03, colour: C.blue, curveSegments: 1 });
   }
 }
 {

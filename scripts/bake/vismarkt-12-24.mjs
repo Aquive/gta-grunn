@@ -7,9 +7,11 @@
 import { createKit, steppedProfile } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
+import { loadMerkFonts, letters, merkUithang } from './merk.mjs';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const PL = 'pleister';
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -94,9 +96,12 @@ const g12 = gevel('0014100010953142', [-7.5, 199.6], [-15.1, 204.5]);
   // letters: 'back' donker in een wit kader, 'WERK' wit (2×), Mapillary 2020
   for (const [u, y] of [[2.3, 2.95], [6.6, 3.2]]) {
     k.mat('schrijnwerk').block(X(u) - 0.98, y - 0.04, WALL, X(u) - 0.3, y + 0.3, WALL + 0.03, 'f4f4f2');
-    k.sign('back', X(u) - 0.64, y + 0.02, WALL + 0.03, { font: archivo, size: 0.26, depth: 0.015, colour: '2b2b2b', fit: 0.6, curveSegments: 1 });
-    k.sign('WERK', X(u) + 0.33, y, WALL, { font: archivo, size: 0.34, depth: 0.03, colour: 'f4f4f2', fit: 1.2, curveSegments: 1 });
+    k.mat('neon');
+    letters(k, 'back', X(u) - 0.64, y + 0.13, WALL + 0.03, 0.58, 0.26, { font: 'varela', colour: '2b2b2b', depth: 0.015 });
+    letters(k, 'WERK', X(u) + 0.33, y + 0.13, WALL, 1.15, 0.3, { font: 'archivoBlack', colour: 'f4f4f2', depth: 0.03 });
   }
+  // zwart uithangbord met 'back' / 'WERK' onder elkaar, rechts van het linker opschrift (Mapillary 1087392748338030)
+  merkUithang(k, 'Backwerk', { x: X(4.0), y: 2.55, z: WALL, w: 0.42, h: 0.75, d: 0.08, uit: 0.05, tekst: 'back\nWERK', bg: '1a1a1a', fg: 'f4f4f2', font: 'archivoBlack', frac: 0.55 });
 }
 
 // ── Vismarkt 14 (RCE 18718: drie vensters breed, forse kroonlijst): rode baksteen met lichte voegen, hoge vensters met
@@ -138,7 +143,7 @@ const g14 = gevel('0014100010924785', [-15.2, 204.8], [-19.0, 207.8]);
   k.mat('baksteen');
   for (const u of [3.45, 4.5]) k.block(X(u) - 0.05, 0.08, -0.25, X(u) + 0.05, 3.05, -0.06, BR); // dagkanten portiek
   k.mat('natuursteen').block(-W / 2, 0, 0, W / 2, 0.08, WALL + 0.08, '5f5d5a');
-  k.mat('schrijnwerk').sign('WAAR', 0, 3.7, WALL, { font: archivo, size: 0.42, depth: 0.03, colour: 'f4f4f2', tracking: 0.08, curveSegments: 1 });
+  k.mat('schrijnwerk'); letters(k, 'WAAR', 0, 3.85, WALL, 1.35, 0.34, { font: 'archivoBlack', colour: 'f4f4f2', depth: 0.03 }); // Mapillary 2020: witte vette ronde letters
 }
 
 // ── Vismarkt 16 (RCE 18719: gepleisterd, stucbekroningen over de volle vensterbreedte): crème pleister, olijfgrijze
@@ -207,7 +212,7 @@ const g16 = gevel('0014100010923297', [-18.9, 208.0], [-27.6, 215.2]);
   }
   k.mat('natuursteen');
   k.block(-W / 2, 0, 0, W / 2, 0.15, WALL + 0.45, '6b6a66'); // stoep
-  k.mat('schrijnwerk').sign('FLYING TIGER', X(3.3), 3.05, WALL, { font: archivo, size: 0.2, depth: 0.02, colour: 'f2f2f0', tracking: 0.06, curveSegments: 1 });
+  k.mat('schrijnwerk'); letters(k, 'FLYING TIGER', X(3.3), 3.13, WALL, 1.9, 0.2, { font: 'archivoBlack', colour: 'f2f2f0', depth: 0.02, slant: 0.22 }); // Mapillary 2020: witte vette cursieve kapitalen
 }
 
 // ── Vismarkt 20 (RCE 486641: woonhuis 1897, laat-eclectisch, hoek Pelsterstraat): roodbruine baksteen met witte

@@ -5,9 +5,11 @@
 import { createKit, gableOutline, steppedProfile } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
+import { loadMerkFonts, letters, merkUithang } from './merk.mjs';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const C = { frame: '2a2e30', iron: '25282a', stone: 'b8a98a', stoneDark: '8f8468', cream: 'e9e2cf', white: 'efe9dc', black: '1b1c1f' };
@@ -197,7 +199,11 @@ const g38 = gevel('0014100010948905', [-91.3, 259.1], [-87.9, 257.2]);
   k.pane(-W / 2 + 2.45 + (W / 2 - 0.12 - (-W / 2 + 2.45)) / 2, 0.05, 3.0, W / 2 - 0.12 - (-W / 2 + 2.45), { colour: 'f2f2ee', cols: 1, rows: 3, panel: 0.9, panelColour: 'c3382e', frame: 0.07 });
   k.mat('natuursteen').block(-W / 2, 3.05, 0, W / 2, 3.7, WALL + 0.1, 'f2f2ee');
   k.block(-W / 2, 0, 0, W / 2, 0.35, WALL + 0.04, '5a5650');
-  k.sign('iRepair', -W / 2 + 1.6, 3.2, WALL + 0.1, { font: archivo, size: 0.42, depth: 0.03, colour: 'e03a2f', curveSegments: 1, width: 2.3 });
+  // Mapillary 198100488808675 (2020): rode vette ronde letters iRepair op de witte fries; haaks bord links: rood vlak
+  // met wit 'iRepair' boven een wit vlak met donkerblauw 'CALLSHOP'
+  k.mat('neon'); letters(k, 'iRepair', -W / 2 + 1.75, 3.38, WALL + 0.1, 2.3, 0.42, { font: 'archivoBlack', colour: 'e03a2f', depth: 0.03 });
+  merkUithang(k, 'iRepair', { x: -W / 2 + 0.2, y: 3.5, z: WALL + 0.1, w: 0.75, h: 0.22, d: 0.07, uit: 0.04, bg: 'd8262f', fg: 'f4f4f0', font: 'archivoBlack', frac: 0.62 });
+  merkUithang(k, 'Callshop', { x: -W / 2 + 0.2, y: 3.26, z: WALL + 0.1, w: 0.75, h: 0.24, d: 0.07, uit: 0.04, tekst: 'CALLSHOP', bg: 'f2f2ee', fg: '1f2a5c', font: 'archivo', frac: 0.62 });
   // fries en dakrand
   k.mat('natuursteen');
   k.block(-W / 2 - 0.02, 8.75, 0, W / 2 + 0.02, 9.3, WALL + 0.06, 'efede6');

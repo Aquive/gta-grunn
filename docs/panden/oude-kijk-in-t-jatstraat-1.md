@@ -57,7 +57,7 @@ Alleen kijkmateriaal in `.cache/` (nooit in git of in het spel).
   kruisvenster; pui met luifel, smal raam plus erker, brede dakkapel). Alle maten zijn geschat binnen de 3D BAG-hoogtes.
   De pose van 2908180442759742 liet zich niet eenduidig oplossen (te weinig zichtbare hoeken); standpunt 1 is met de hand
   gezet.
-- **Opschrift:** 59 heeft een verlicht naamvak boven de deur (winkelnaam); in het model staat de naam **Rå** (wit op donker naamvak, zoals op 534466427937897; OSM noemt nu Cosman Kitchen).
+- **Opschrift:** 59 heeft een verlicht naamvak boven de deur (winkelnaam); op de foto 534466427937897 (2020) staat **Rå** (wit op donker naamvak); sinds ronde 2 staat er **COSMAN** (OSM 2026: Cosman Kitchen), letter geschat.
 
 ## Standpunten
 
@@ -84,3 +84,5 @@ Let op: het teken van `yaw` in verify-pand is hier tegengesteld aan dat van `fit
 - 54/56: `?x=-341&z=-78&date=2026-05-24&kerstmarkt=0`
 - 62/64: `?x=-351&z=-100&date=2026-05-24&kerstmarkt=0`
 - 57/59 (vanaf de Visserstraat): `?campos=-343.32,1.6,-58.19&look=-333.62,1.73,-60.62&fov=52&date=2026-05-24&kerstmarkt=0`
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.

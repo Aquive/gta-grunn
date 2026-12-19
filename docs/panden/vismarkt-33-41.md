@@ -109,3 +109,5 @@ Spawn: `?x=-123&z=234&date=2026-03-16&kerstmarkt=0` (33/35), `?x=-152&z=247&date
 `?x=-170&z=255&date=2026-03-16&kerstmarkt=0` (41), `?x=-79&z=208&date=2026-03-16&kerstmarkt=0` (19),
 `?x=-37&z=211&date=2026-03-16&kerstmarkt=0` (18). Vaste camera, hele wand vanaf de markt:
 `?campos=-168.5,0.8,276.5&look=-162.86,2.9,257.3&fov=52.7&date=2026-03-16&kerstmarkt=0`.
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.
