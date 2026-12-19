@@ -437,6 +437,10 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Guldenstraat') })).toBe('keperTaupe');
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Vismarkt') })).toBe('klinkerOranje');
     for (const n of ['Poelestraat', 'Peperstraat', 'Guldenstraat', 'Waagplein']) expect(profileFor(n).vlak, n).toBe(true);
+    // Oude Kijk in 't Jatstraat: keper op de rijbaan, rood-roze stoepklinker, wél banden (niet vlak)
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor("Oude Kijk in 't Jatstraat") })).toBe('rijklinker');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor("Oude Kijk in 't Jatstraat") })).toBe('klinkerRoodroze');
+    expect(profileFor("Oude Kijk in 't Jatstraat").vlak).toBeFalsy();
     // westelijke Poelestraat: het BGT-vlak hoort bij de steeg Engelenpoortje (frame noord-zuid), dus ongedraaid
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Engelenpoortje') })).toBe('klinkerBruin');
     expect(SURFACE_MATERIALS.klinkerBruin90.across && !SURFACE_MATERIALS.klinkerBruin.across).toBe(true);

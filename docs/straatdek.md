@@ -89,3 +89,17 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - Foto's tonen in volle zon warmere en roodere stenen dan het spel; de doelkleuren zijn bewust iets dichter bij het grijs gehouden dan de foto (witbalans/zon), zodat `wetFromColor` en nachtlicht niet naar roze trekken.
 - Naden/flikkering: geen nieuwe gevallen gezien in de shots; `?bestrating=0` blijft de A/B.
 - Open: natuursteenstroken (Waagplein-kruis, Peperstraat-keitjes, Guldenstraat-granietband) als eigen patroon; donkere kruisingsklinkers (Oude Ebbingestraat); keien aan de marktzijde (A-Kerkhof). Elk vraagt een nieuw patroon in `paving.js`.
+
+### Oude Kijk in 't Jatstraat
+- **Rijbaan**: bruinrode klinkers in keperverband (visgraat), met een lage granieten band naar de stoep. **G** —
+  [328649718633957](https://www.mapillary.com/app/?pKey=328649718633957&focus=photo) en
+  [2908180442759742](https://www.mapillary.com/app/?pKey=2908180442759742&focus=photo) (2020-05-24, kijken NNW). Blijft
+  `rijklinker` (was al zo uit de BGT), nu ook vastgelegd in het profiel.
+- **Stoep**: rood-roze/bruine klinkers in strekverband, dezelfde kleurfamilie als de rijbaan; geen geel-bruin. **G** (zelfde
+  foto's, ook [534466427937897](https://www.mapillary.com/app/?pKey=534466427937897&focus=photo)). Was `baksteen`
+  (geel-bruin), nu `klinkerRoodroze`.
+- **Banden/goot**: lage lichtgrijze granieten band; aan de stoepkant een goot van twee rijen blauwgrijze stenen. **G**. Het
+  spel tekent de generieke (hogere) band met de goot aan de rijbaankant: de blauwgrijze dubbele rij is **niet** apart
+  gemodelleerd.
+- **Markering**: geen; wel putroosters in de goot en ronde putdeksels in de rijbaan (generiek). Vergelijking:
+  `node scripts/verify-pand.mjs oude-kijk-in-t-jatstraat-1 --only 1,2 --extra "&date=2026-05-24&kerstmarkt=0"`.

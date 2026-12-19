@@ -73,6 +73,10 @@ export const STREET_PROFILES = Object.freeze({
   Guldenstraat: { rijbaan: 'keperTaupe', stoep: 'keperTaupe', vlak: true },
   // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken, overdekt plein (Mapillary 260977005773860).
   Waagplein: { stoep: 'klinkerRoodroze', erf: 'klinkerRoodroze', vlak: true },
+  // Oude Kijk in 't Jatstraat: rijbaan bruinrode klinkers in keperverband, lage granieten band, op de stoep een goot van
+  // twee rijen blauwgrijze stenen; stoepen van rood-roze/bruine klinkers in strekverband (geen geel-bruin)
+  // (Mapillary 328649718633957 en 2908180442759742, 2020-05-24).
+  "Oude Kijk in 't Jatstraat": { rijbaan: 'rijklinker', stoep: 'klinkerRoodroze' },
 });
 
 /** Profiel voor een straatnaam, of null. */
