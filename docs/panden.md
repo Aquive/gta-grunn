@@ -39,6 +39,7 @@ Ook: **Vismarkt 21 (glazen vliesgevel), 27 (wit plaatblok), 29 (baksteen met erk
 
 Ook: **Vismarkt 33, 35, 37/39 (wit plaatblok 1971), 41/Stoeldraaierstraat (voor- en zijgevel) en de panden zonder spec-adres 19 en 18** (`docs/panden/vismarkt-33-41.md`, `scripts/bake/vismarkt-33-41.mjs`; acht gevelknopen; 37 en 39 zijn één blok over twee BAG-panden; 0014100010927607 = Vismarkt 19, 0014100010919561 = Vismarkt 18 (zuidwand, hoek Pelsterstraat); standpunt 5 met de hand bepaald omdat de SfM-pose ±27 m naast lag; ~23k driehoeken, 1,6 MB).
 Ook: **Poelestraat 3, 5, 7, 8, 10/10a en 14** (`docs/panden/poelestraat-1.md`, `scripts/bake/poelestraat-1.mjs`; zeven gevelknopen; BAG 3 = neorenaissancegevel van 6,2 m plus de deurstrook 3a; 0014100010927634 is Poelestraat 10 (wit, koepelluifel), niet hotel Hofmann (= 0014100010951526); 7 grotendeels geschat; ~14,6k driehoeken, 0,94 MB; straatdek plak 1 in `docs/straatdek.md`).
+Ook: **Poelestraat 9, 9-1/11, 13, 15, 16/18 en 20** (`docs/panden/poelestraat-2.md`, `scripts/bake/poelestraat-2.mjs`; zeven gevelknopen; BAG 'Poelestraat 18, 22a' (0014100010948888) is één pand met twee gevels (wit pleisterblok en geel baksteenblok), de inham ertussen verdeeld over beide knopen; Mapillary-reeks 2018-09-04 met `dx=-17 dz=2`; ~12,6k driehoeken, 843 kB).
 
 ## Onderdelen
 
