@@ -74,6 +74,8 @@ export const HERO_PANDEN = new Set([
   '0014100010920522', '0014100010923198', // Oude Kijk in 't Jatstraat 59, 57
   '0014100010913482', '0014100010934634', '0014100010955900', // Oude Kijk in 't Jatstraat 913482 (geen adres), 53, 37 (scripts/bake/oude-kijk-in-t-jatstraat-2.mjs)
   '0014100010944408', '0014100010927598', '0014100010956499', // Oude Kijk in 't Jatstraat 35, 33, 32
+  '0014100010944409', '0014100010958693', '0014100010909150', // Oude Kijk in 't Jatstraat 29, 27, 25 (scripts/bake/oude-kijk-in-t-jatstraat-3.mjs)
+  '0014100010955901', '0014100010949420', // Oude Kijk in 't Jatstraat 23, 22
 ]);
 
 /**
