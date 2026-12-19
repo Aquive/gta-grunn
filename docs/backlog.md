@@ -63,6 +63,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Hoge der A 22-28 (plak 2) baksteen te licht/rozig: shader maakt vertexkleur ~1,6× lichter → donkerder basiskleur zoals plak 3. Ossenmarkt-plein oogt lichter dan op foto (`klinkerDonker`/`betonsteen`). Ossenmarkt 3 wacht op foto.
 - [ ] Brugstraat: zijgevels ontbreken (oostwand 7 met 'Herenkleding L. de Vries Hzn.', Lutkenieuwstraat-zijde 3); ramen 11k driehoeken (zuiniger); kruisingsvlak A-brug kinderkopjes niet aangepast.
 - [ ] Zwanestraat 45-47: BAG-schil zichtbaar boven kroonlijst (mansarde niet in `modelProfile`); straatdek klinkerWarm niet in spel gecontroleerd.
 - [ ] Poelestraat: 'De Brouwerij' staat nu op twee panden (937319 via poeleplein-2 en hoek 956004 via peperstraat-1): controleren of het café beide beslaat; Peperstraat: blauwgrijze middengoot ontbreekt; `klinkerDonker` werd warmer (#86705e), globaal, niet met shot gecontroleerd.
@@ -152,6 +153,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Fietsvak (Noorderhaven e.a.) ligt als apart verhoogd vlak met bakstenen goot; in werkelijkheid één wegvlak met streeplijn (engine). Dunne hoge schoorsteen boven OK 66 (BAG-schil?).
 - [ ] Akerkhof 5–17 (noordwand): wachten op frontale foto's (Commons of nieuwe Mapillary-reeks langs de gevels); plak 1 niet gebakken, zie `docs/panden/akerkhof-1.md`.
 - [ ] Echte namen ronde 2: huisstijl (kleur, letter, logo via `scripts/bake/merk.mjs`) op de 15 teruggedraaide panden (ABN AMRO, FEBO, Cappuvino, wagamama, Hooghoudt, Telfort …); namen alleen uit OSM controleren op foto (GrandOptical, New Cvltr, Pandora, Richie Sneakers, La Bamba, Actief Werkt!, Bar Players, De Pizzabakkers, We Love Hair, Stadsgarderobe); verouderd? (Bij Britta → Bij Roel, Rå → Cosman Kitchen, Free Record Shop 2014, Superstar 2010, New Yorker/Scapino 2012); 'steps' cursief; herestraat-3/4 geen leesbare namen.
 - [ ] Plantsoen: bruine BGT-grond onder bosranden en maaibanen op afstand (gedeeld `grass.js`/`groundMask.js`); +0,5–1 M driehoeken dichtbij park, niet gemeten op zwakke GPU.

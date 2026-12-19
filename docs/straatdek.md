@@ -52,6 +52,9 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Plein**: rood-roze klinkers in strekverband met lichtgrijze natuursteenstroken in kruisvorm onder het glazen dak. **G** — [260977005773860](https://www.mapillary.com/app/?pKey=260977005773860&focus=photo) (panoramafoto, datum onbekend, ± 2015).
 - Was: tegel (30 × 30 grijs, 203 monsters) → nu `klinkerRoodroze` via `erf` + `stoep`, `vlak`. De natuursteenstroken zijn **niet** apart getekend (**S**: zouden een eigen patroon vragen).
 
+### Gedempte Zuiderdiep
+- **Plak 1 (gedempte-zuiderdiep-1, 2026-12)**: de busbaan in het midden en de verhoogde stoepen zijn warm oranje-bruine klinkers in strekverband met een grijze granieten band; rijweg (noord) en parkeerstrook (zuid) asfalt. **G** — [25754536917581999](https://www.mapillary.com/app/?pKey=25754536917581999&focus=photo) (2025-12-29), [313975510261552](https://www.mapillary.com/app/?pKey=313975510261552&focus=photo) (2020-06-26), [179519220718921](https://www.mapillary.com/app/?pKey=179519220718921&focus=photo) (2020). Profiel: `stoep`/`fietspad`/`rijklinker` = `klinkerWarm` (nieuwe sleutel `rijklinker`: alleen BGT-rijklinker). **Open**: goot, putdeksels, markering.
+
 ### Herestraat
 - **Noord (voetgangersgebied)**: gele winkelklinker met twee blauwgrijze banden (`winkel`), `vlak`. **G** (eerdere ronde, docs/straatref/herestraat.md).
 - **Zuid (Gedempte Zuiderdiep → Heerestraat, met bus)**: **asfalt**, verhoogde stoep van roodbruine klinkers met blauwgrijze goot en band, rood fietspad. **G** — [757092198309298](https://www.mapillary.com/app/?pKey=757092198309298&focus=photo) (2020-04-16, kijkt O). Nieuw: `stoepLangsAsfalt: 'baksteen'` (stoep die aan het asfaltvlak grenst wordt baksteen én verhoogd; was winkelklinker op één niveau naast asfalt).
@@ -69,7 +72,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Straatdek**: warm oranje-perzik klinkers in strekverband, dubbele donkere lijn (steenrij) langs de gevel, koppeling Martinitoren in beeld. **G** — [262965672183511](https://www.mapillary.com/app/?pKey=262965672183511&focus=photo) (± 2015). Plak 1 (zwanestraat-1, 2026-12): profiel `klinkerWarm` (rijbaan, stoep), `vlak`; was `winkel`. G: [590127919058839](https://www.mapillary.com/app/?pKey=590127919058839&focus=photo) (2020-05-09). S: de blauwgrijze natuursteenlijnen en de granieten band bij de Stoeldraaierstraat zijn niet apart getekend.
 
 ### Oosterstraat
-- **Rijbaan**: asfalt (3,5 m). **Stoep**: roodbruine klinkers in halfsteensverband, blauwgrijze natuursteenband/goot; aan de gevelzijde een gele klinkerstrook. **G** — [765809774122494](https://www.mapillary.com/app/?pKey=765809774122494&focus=photo) (2020-06-20, kijkt NW). Profiel ongewijzigd (`asfalt` + `baksteen`).
+- **Rijbaan**: asfalt (3,5 m). **Stoep**: roodbruine klinkers in halfsteensverband, blauwgrijze natuursteenband/goot; aan de gevelzijde een gele klinkerstrook. **G** — [765809774122494](https://www.mapillary.com/app/?pKey=765809774122494&focus=photo) (2020-06-20, kijkt NW). Plak 1 (oosterstraat-1, 2026-12): stoep nu `klinkerOker` (`#b08c64`, lichter dan `klinkerWarm`: de stoep op de foto is geel-oker met een rode band, niet roodbruin); rijbaan `asfalt`. **Ontbreekt**: de gele gevelstrook en de antracietkleurige terrasklinkers bij nr. 61-65 (oostzijde) zijn niet apart getekend (**S**).
 - **Markering**: witte pijl/streep op het asfalt, putrooster in de goot (**G**).
 
 ### Poelestraat (met Poeleplein)
@@ -106,7 +109,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
   niet aangepast).
 
 ### Martinikerkhof
-- **Rijbaan**: keien/kinderkopjes (BGT sierbestrating, 1471 m²), stoep baksteen. Geen foto in de lokale cache binnen 98 m; **S** op BGT + eerdere profielbron (docs/straatref). Ongewijzigd.
+- **Rijbaan**: keien/kinderkopjes (BGT sierbestrating, 1471 m²). **G** — Mapillary 3566959400072825, 816952622556347 (2018-09-04): grijsbruine kinderkopjes, bakstenen goot en lichtgrijze natuursteenband langs het grasveld, roodbruine klinkerstoep langs de gevels. Stoep was `baksteen`, nu `klinkerWarm`. Band en goot volgen de generieke kaartlogica (**S**).
 
 ## Algemene bevindingen
 - Foto's tonen in volle zon warmere en roodere stenen dan het spel; de doelkleuren zijn bewust iets dichter bij het grijs gehouden dan de foto (witbalans/zon), zodat `wetFromColor` en nachtlicht niet naar roze trekken.
@@ -126,3 +129,13 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
   gemodelleerd.
 - **Markering**: geen; wel putroosters in de goot en ronde putdeksels in de rijbaan (generiek). Vergelijking:
   `node scripts/verify-pand.mjs oude-kijk-in-t-jatstraat-1 --only 1,2 --extra "&date=2026-05-24&kerstmarkt=0"`.
+
+### Hardewikerstraat (plak 1, hardewikerstraat-1, 2026-12)
+- **Rijbaan**: bruine kinderkopjes met een smalle roodbruine klinkerstrook; **stoep**: donkergrijze tegels, hoge granietband met goot. **G** — [240224777858974](https://www.mapillary.com/app/?pKey=240224777858974&focus=photo), [306215394362280](https://www.mapillary.com/app/?pKey=306215394362280&focus=photo), [2833824550202431](https://www.mapillary.com/app/?pKey=2833824550202431&focus=photo) (2018-09-04). Nu `kinderkopjes` + `tegel`. Bij de hoek met de Oude Ebbingestraat (nrs 1–3) ligt lichte langwerpige klinker gevel tot gevel ([347858863436849](https://www.mapillary.com/app/?pKey=347858863436849&focus=photo)): niet apart vastgelegd (**S**).
+
+### Ossenmarkt (plak 1, `docs/panden/ossenmarkt-1.md`)
+
+- **Plein/rijbaan**: donker grijsbruine gebakken klinkers in strekverband over het hele plein (parkeerplein; korte witte strepen voor de vakken), Commons-panorama Wutsje 2011-11-20 en '20110217 Ossenmarkt 8'. Profiel `Ossenmarkt`: rijbaan `klinkerDonker` (`#6f645b`). **Gezien** (donkere, licht paarsbruine klinker); kleur geschat op de foto.
+- **Stoep langs de gevels**: een hoge grijze natuursteenband met goot, daarachter een verhoogde stoep van grijze rechthoekige betonstraatstenen (profiel `stoep: 'betonsteen'`), dan de ijzeren hekjes van de voortuinen (2011). **Gezien**.
+- **Ontbreekt**: de hekjes en voortuintjes zelf (geen prop), de witte parkeerstrepen, de betonnen banken midden op het plein, de kelderlichtschachten.
+
