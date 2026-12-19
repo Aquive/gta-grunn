@@ -74,6 +74,9 @@ export const STREET_PROFILES = Object.freeze({
   // de busbaan in het midden en de verhoogde stoepen van warm oranje-bruine klinkers in strekverband met grijze granieten band;
   // parkeerstrook langs de zuidwand asfalt.
   'Gedempte Zuiderdiep': { stoep: 'klinkerWarm', fietspad: 'klinkerWarm', rijklinker: 'klinkerWarm' },
+  // Gelkingestraat (plak 1, Mapillary 2020-06, docs/straatdek.md): asfaltrijbaan van ~4 m (past net een bus), verhoogde
+  // stoepen van licht oranje-beige klinkers in strekverband met grijze granieten band en een blauwgrijze steenrij.
+  Gelkingestraat: { stoep: 'klinkerOker' },
   // Visserstraat (plak 1, Mapillary 2020-03-20 164145198975118, 829090797699179, 2020-05-29 528849154793007): oker-gele klinkers van gevel tot gevel op één niveau, rijbaan in keper, stoepzones in strekverband, smalle goot van grijze keien langs beide zijden.
   Visserstraat: { rijbaan: 'keperVisser', stoep: 'klinkerVisser', vlak: true },
   Turftorenstraat: { rijbaan: 'kinderkopjes' },
