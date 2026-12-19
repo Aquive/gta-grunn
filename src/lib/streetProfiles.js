@@ -40,6 +40,8 @@ export const STREET_PROFILES = Object.freeze({
   Herestraat: { stoep: 'winkel', vlak: true, stoepLangsAsfalt: 'winkel' },
   // Plak 1 (folkingestraat-1, Mapillary 479532563258326 e.a., 2020): oranje-zand klinkers, geen grijs-beige winkelklinker.
   Folkingestraat: { rijbaan: 'klinkerZand', stoep: 'klinkerZand', vlak: true },
+  // Haddingestraat (plak 1, Mapillary 462537924811623 e.a., 2018-09): asfalt, verhoogde stoep van donkere grijsbruine betonklinkers (halfsteensverband) met lichtgrijze granietband.
+  Haddingestraat: { stoep: 'betonDonker' },
   // Zwanestraat (plak 1, Mapillary 2020-05-09, docs/straatdek.md): warm oranje-bruine klinkers in strekverband, één niveau.
   Zwanestraat: { rijbaan: 'klinkerWarm', stoep: 'klinkerWarm', vlak: true },
   // Vismarkt: kinderkopjes op het plein (Mapillary 2024), in boogverband (bestrating=1), klinkerrijbaan.
@@ -61,6 +63,13 @@ export const STREET_PROFILES = Object.freeze({
   Martinikerkhof: { rijbaan: 'kinderkopjes', stoep: 'klinkerWarm' },
   // Hardewikerstraat (plak 1, Mapillary 2018-09-04, 240224777858974 e.a.): rijbaan van bruine kinderkopjes met een smalle strook roodbruine klinkers, verhoogde stoep van donkergrijze tegels met hoge granietband en goot (oostelijk, bij de hoek Oude Ebbingestraat, ligt klinker gevel tot gevel: niet apart vastgelegd).
   Hardewikerstraat: { rijbaan: 'keienBruin', stoep: 'tegel' },
+  // Marktstraat (plak 1, Mapillary 2020-03-19, o.a. 537164057278186, 3028268237404324, 4082290391854915): asfaltrijbaan met
+  // geparkeerde auto's langs de oneven kant, smalle verhoogde stoepen van grijze tegels met granietband en goot.
+  // Nieuwe Ebbingestraat (491560672179310, 751253505561582): asfalt met brede stoepen van roodoranje klinkers in keperverband.
+  Marktstraat: { rijbaan: 'asfalt', stoep: 'tegel' },
+  'Nieuwe Ebbingestraat': { rijbaan: 'asfalt', stoep: 'klinkerWarm' },
+  // Pelsterstraat (plak 1, Commons CWKramer 2010-10-15 'Pelsterstraat 2' en '4' + BGT): asfalt met rood fietsstrook (BGT), stoep van warm oranje-bruine klinkers met grijze band. Zuidwaarts (Mapillary ontbreekt) geschat.
+  Pelsterstraat: { stoep: 'klinkerWarm' },
   // Hoge der A (plak 1, Mapillary 2018-09-04 en dashcam 2020-05-25): rijbaan en parkeerstrook grijze graniet-
   // keien (getint, kinderkopjesGrijs); de brede kadestrook met bomen (BGT-trottoir 'sierbestrating') ook keien, op één niveau met de rijbaan;
   // langs de gevels een smalle verhoogde stoep van geel-bruine gebakken klinkers (BGT 'gebakken klinkers').
@@ -72,6 +81,9 @@ export const STREET_PROFILES = Object.freeze({
   // de busbaan in het midden en de verhoogde stoepen van warm oranje-bruine klinkers in strekverband met grijze granieten band;
   // parkeerstrook langs de zuidwand asfalt.
   'Gedempte Zuiderdiep': { stoep: 'klinkerWarm', fietspad: 'klinkerWarm', rijklinker: 'klinkerWarm' },
+  // Gelkingestraat (plak 1, Mapillary 2020-06, docs/straatdek.md): asfaltrijbaan van ~4 m (past net een bus), verhoogde
+  // stoepen van licht oranje-beige klinkers in strekverband met grijze granieten band en een blauwgrijze steenrij.
+  Gelkingestraat: { stoep: 'klinkerOker' },
   // Visserstraat (plak 1, Mapillary 2020-03-20 164145198975118, 829090797699179, 2020-05-29 528849154793007): oker-gele klinkers van gevel tot gevel op één niveau, rijbaan in keper, stoepzones in strekverband, smalle goot van grijze keien langs beide zijden.
   Visserstraat: { rijbaan: 'keperVisser', stoep: 'klinkerVisser', vlak: true },
   // Donkersgang (plak 1, Commons 'Donkersgang 5 2014' en 'Donkersgang 3-3b' 2017): smal steegje, oker-oranje gebakken klinkers in strekverband van gevel tot gevel op één niveau, een band grijze keien in het midden.
@@ -104,8 +116,8 @@ export const STREET_PROFILES = Object.freeze({
   Poeleplein: { rijbaan: 'klinkerBruin90', stoep: 'klinkerBruin90', erf: 'klinkerBruin90', vlak: true },
   // Peperstraat: smalle steeg, donkerbruin-grijze verweerde klinkers, middenstrook van keitjes (Mapillary 298411785102145, 2018-09-04).
   Peperstraat: { rijbaan: 'klinkerDonker', stoep: 'klinkerDonker', vlak: true },
-  // Guldenstraat: lichte taupe visgraat op rijbaan en stoep, één niveau, granieten stroken (Mapillary 1094027537675304, 2020-05-24).
-  Guldenstraat: { rijbaan: 'keperTaupe', stoep: 'keperTaupe', vlak: true },
+  // Guldenstraat: taupe visgraat op de rijbaan, warmer zalmbruin op de stoep, één niveau, granieten stroken (Mapillary 1094027537675304, 2020-05-24).
+  Guldenstraat: { rijbaan: 'keperTaupe', stoep: 'keperZalm', vlak: true },
   // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken, overdekt plein (Mapillary 260977005773860).
   Waagplein: { stoep: 'klinkerRoodroze', erf: 'klinkerRoodroze', vlak: true },
   // Oude Kijk in 't Jatstraat: rijbaan bruinrode klinkers in keperverband, lage granieten band, op de stoep een goot van

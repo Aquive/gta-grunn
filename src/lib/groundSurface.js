@@ -54,10 +54,12 @@ export const SURFACE_MATERIALS = Object.freeze({
   klinkerWarm: { pave: 'baksteen', color: '#a37c5f' },    // Oosterstraat, Oude Ebbingestraat, Herestraat-zuid: roodbruin-oranje stoepklinker (roder dan de geel-bruine baksteen)
   klinkerOker: { pave: 'baksteen', color: '#b08c64' },    // Oosterstraat-zuid (plak 1): lichte oker-oranje klinkers, geler en lichter dan klinkerWarm (Mapillary 2020-06/07)
   klinkerZand: { pave: 'baksteen', color: '#b98e5c' },    // Folkingestraat (plak 1): oranje-zandkleurige klinkers (Mapillary 2020-06/07), rijbaan en stoep één vlak
+  betonDonker: { pave: 'baksteen', color: '#6b6761' },   // Haddingestraat (plak 1): antraciet-bruingrijze betonklinkers 30 × 20 in halfsteensverband (Mapillary 2018-09-04)
   klinkerBruin: { pave: 'baksteen', color: '#937d6b' },   // Poelestraat: bruin-beige klinkers, strekverband (Mapillary 323720205932605, 2018-09-04)
   klinkerBruin90: { pave: 'baksteen', color: '#937d6b', across: true }, // idem, lange kant dwars op de straat (Poelestraat; vlakken met het frame langs de straat)
   klinkerDonker: { pave: 'baksteen', color: '#86705e' },  // Peperstraat: warm donkerbruin, verweerd (Mapillary 2018: zonkant ~#9a8466, schaduwkant ~#6b5a4d)
   klinkerRoodroze: { pave: 'baksteen', color: '#8f665a' }, // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken
+  keperZalm: { pave: 'keper', color: '#a07a64' },         // Guldenstraat, stoep: warmer zalmbruin keperverband naast de taupe rijbaan (Mapillary 4425167770849870, 2020)
   keperVisser: { pave: 'keper', color: '#b8955a' },       // Visserstraat: oker-gele klinkers in keperverband (rijbaan, Mapillary 2020-03)
   klinkerVisser: { pave: 'baksteen', color: '#b8955a' },  // Visserstraat: dezelfde klinker in strekverband (stoepzones)
   keperTaupe: { pave: 'keper', color: '#90827a' },        // Guldenstraat: lichte taupe visgraat, rijbaan en stoep op één niveau
