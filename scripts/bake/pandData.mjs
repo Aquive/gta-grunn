@@ -6,6 +6,9 @@ import path from 'node:path';
 import { unpackCity } from '../../src/lib/cityPack.js';
 import { edgePlacement, PLACEMENTS_VERSION } from '../../src/lib/panden.js';
 import { writeGlb } from '../../src/lib/glb.js';
+import { MeshoptEncoder } from 'meshoptimizer'; // MIT; GLB's gecomprimeerd (src/lib/glb.js writeGlbCompressed)
+
+await MeshoptEncoder.ready;
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 let city = null;
@@ -48,12 +51,13 @@ export function gevel(id, a, b) {
 
 /**
  * GLB schrijven naar public/models/<naam>.glb en de delen van dit pand in public/models/placements.json zetten
- * (andere panden blijven staan). `delen` = [{ knoop, bag, gevel }].
+ * (andere panden blijven staan). `delen` = [{ knoop, bag, gevel }]. De GLB is gecomprimeerd (meshopt + quantize,
+ * ~5× kleiner; src/lib/glb.js leest oude en nieuwe); `GLB_RAW=1` schrijft hem ongecomprimeerd (debuggen).
  */
 export function save(naam, kit, delen, { bag = [], bron = '', dakKleur = null, append = false } = {}) {
   const dir = path.join(ROOT, 'public/models');
   fs.mkdirSync(dir, { recursive: true });
-  const glb = writeGlb(kit.build());
+  const glb = writeGlb(kit.build(), process.env.GLB_RAW === '1' ? {} : { encoder: MeshoptEncoder });
   fs.writeFileSync(path.join(dir, `${naam}.glb`), glb);
   const file = path.join(dir, 'placements.json');
   const doc = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : { v: PLACEMENTS_VERSION, panden: [] };

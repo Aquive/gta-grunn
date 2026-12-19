@@ -2,16 +2,19 @@
 // (TS → JS; model Kerstmarkt.glb uit cities/leuven/static/game/ (bake/kerstmarkt.py, Blender, MIT); U.uLamps → eigen uniform uit de dagcyclus).
 // Aangepast: Winterstad op de Grote Markt (ligging lib/kerstmarkt.js), Groningse opschriften, botsing via polygonen zoals market.js,
 // bezoekers als bron van de gedeelde VAT-mensen (people.js) i.p.v. Leuvense pedestrian(); meerijden in het rad is er (nog) niet.
-// Draw calls: +4 (alles in de root-ruimte van de markt): één samengevoegde mesh (kramen, waren, dennen, tunnel, kersttoren, ijsbaan),
+// Draw calls: +5 dichtbij / +4 ver (alles in de root-ruimte van de markt): binnen ~70 m twee samengevoegde meshes (kramen, dennen,
+// tunnel, kersttoren, ijsbaan + apart de waren, die niet in het water spiegelen), verder één vereenvoudigde (LOD, perf-ronde),
 // één BatchedMesh (rad, gondels, wieken), één Points (lichtjes, bewegende worden per frame bijgewerkt), één opschriftenvlak (atlas).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { modelFile } from './paraglider.js';
 import { getPeople } from './people.js';
 import { stallRect, createObstacles, isClear } from './market.js';
 import {
   centre, wheel, tunnel, pyramid, rink as RINK, stalls as ALL_STALLS, firs as ALL_FIRS, STALL_TITLES, WheelMotion, frameOf,
   footprints, fitLayout, marketCorridors, clearOfFountains, kerstmarktSeason, kerstmarktOpen, winterWalks, loopPath, stallSpots, step,
+  KERST_FAR_RATIO, isWaren, kerstLod,
 } from './lib/kerstmarkt.js';
 
 const LAMPS = { value: 0 }; // avondlicht (0 dag … 1 nacht), gezet in update({ night })
@@ -153,6 +156,25 @@ function plain(src, node) {
   return g;
 }
 
+/**
+ * Vereenvoudigde kopie voor ver weg (LOD, perf-ronde): meshopt-simplifier met de vertexkleur als attribuut (de kleuren
+ * zijn de materialen), daarna alleen de gebruikte hoekpunten. Geeft een nieuwe geometrie (posities/normalen/kleuren).
+ */
+function simplified(g, ratio = KERST_FAR_RATIO) {
+  const idx = new Uint32Array(g.index.array);
+  const target = Math.max(3, Math.floor((idx.length * ratio) / 3) * 3);
+  const [out] = MeshoptSimplifier.simplifyWithAttributes(idx, g.attributes.position.array, 3, g.attributes.color.array, 3, [0.6, 0.6, 0.6], null, target, 0.03);
+  const [remap, unique] = MeshoptSimplifier.compactMesh(out);
+  const res = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'color']) {
+    const src = g.attributes[name].array, dst = new Float32Array(unique * 3);
+    for (let i = 0; i < remap.length; i++) { const j = remap[i]; if (j === 0xffffffff) continue; dst[j * 3] = src[i * 3]; dst[j * 3 + 1] = src[i * 3 + 1]; dst[j * 3 + 2] = src[i * 3 + 2]; }
+    res.setAttribute(name, new THREE.BufferAttribute(dst, 3));
+  }
+  res.setIndex(new THREE.BufferAttribute(out, 1));
+  return res;
+}
+
 /** Ijsbaan: lage witblauwe plaat met een witte boord (vertexkleuren, in de statische mesh). */
 function rinkGeometry(at) {
   const parts = [];
@@ -184,6 +206,7 @@ function buildMarket(source, layout, ground) {
   root.matrixAutoUpdate = false;
   const model = (key) => source.getObjectByName(key);
   const statics = [], fixed = [], movingLamps = [];
+  const wares = [], far = [], farOf = new Map(); // LOD: waren apart (niet in de waterspiegeling), vereenvoudigd per onderdeel voor ver weg
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), t = new THREE.Vector3();
   const lamp = new THREE.Vector3();
   const place = (u, d, yaw = 0, size = 1, y = ground(u, d)) => m.compose(t.set(u, y, d), q.setFromEuler(e.set(0, yaw, 0)), s.setScalar(size)).clone();
@@ -197,8 +220,11 @@ function buildMarket(source, layout, ground) {
   }
   function addStatic(key, matrix, size = 1) {
     const g = plain(model(key).geometry, model(key));
+    if (!farOf.has(key)) farOf.set(key, isWaren(key) ? null : simplified(g));
+    const fg = farOf.get(key)?.clone();
+    if (fg) { fg.applyMatrix4(matrix); far.push(fg); }
     g.applyMatrix4(matrix);
-    statics.push(g);
+    (isWaren(key) ? wares : statics).push(g);
     addBulbs(key, matrix, size);
   }
   const deck = ground(wheel.u, wheel.d);
@@ -211,7 +237,7 @@ function buildMarket(source, layout, ground) {
   const stallRows = layout.stalls;
   for (const st of stallRows) addStatic(st.tent ? 'Feesttent' : 'Kraam', place(st.u, st.d, st.turn));
   for (const st of stallRows) addStatic('Waren' + st.kind, place(st.u, st.d, st.turn));
-  if (layout.rink) for (const g of rinkGeometry(place(RINK.u, RINK.d, 0, 1, ground(RINK.u, RINK.d)))) statics.push(g);
+  if (layout.rink) for (const g of rinkGeometry(place(RINK.u, RINK.d, 0, 1, ground(RINK.u, RINK.d)))) { statics.push(g); far.push(g.clone()); }
 
   // Snoeren tussen tegenover elkaar liggende gevels, langs de helling van het plein.
   for (const st of stallRows) {
@@ -232,6 +258,22 @@ function buildMarket(source, layout, ground) {
   staticMesh.matrixAutoUpdate = false;
   for (const g of statics) g.dispose();
   root.add(staticMesh);
+  const waresMesh = new THREE.Mesh(mergeGeometries(wares, false), material); // +1 draw call dichtbij; REFL_SKIP: niet in het water
+  waresMesh.name = 'kerstmarkt-waren';
+  waresMesh.receiveShadow = true;
+  waresMesh.matrixAutoUpdate = false;
+  for (const g of wares) g.dispose();
+  root.add(waresMesh);
+  const farMesh = new THREE.Mesh(mergeGeometries(far, false), material); // ver weg in plaats van kramen + waren
+  farMesh.name = 'kerstmarkt-ver';
+  farMesh.castShadow = true;
+  farMesh.receiveShadow = true;
+  farMesh.matrixAutoUpdate = false;
+  farMesh.visible = false;
+  for (const g of far) g.dispose();
+  for (const g of farOf.values()) g?.dispose();
+  root.add(farMesh);
+  let lodNear = true;
 
   // Bewegend: rad, wieken en gondels in één BatchedMesh.
   const keys = ['Reuzenrad', 'Wieken', 'Gondel'];
@@ -275,6 +317,13 @@ function buildMarket(source, layout, ground) {
   const sailBase = new THREE.Vector3(pyramid.u, gallery + 9.34, pyramid.d), hub = new THREE.Vector3(wheel.u, deck + wheel.height, wheel.d);
   return {
     root, deck,
+    tris: { near: (staticMesh.geometry.index.count + waresMesh.geometry.index.count) / 3, far: farMesh.geometry.index.count / 3 },
+    /** LOD: dichtbij kramen + waren, ver weg de vereenvoudigde markt (lib/kerstmarkt.js kerstLod). */
+    setNear(near) {
+      if (near === lodNear) return;
+      lodNear = near;
+      staticMesh.visible = near; waresMesh.visible = near; farMesh.visible = !near;
+    },
     tick(motion, wind) {
       batch.setMatrixAt(drive, mat.compose(hub, rot.setFromAxisAngle(axisZ, motion.angle), one));
       let o = nFixed;
@@ -297,7 +346,7 @@ function buildMarket(source, layout, ground) {
     },
     dispose() {
       root.removeFromParent();
-      staticMesh.geometry.dispose(); batch.dispose(); lights.dispose();
+      staticMesh.geometry.dispose(); waresMesh.geometry.dispose(); farMesh.geometry.dispose(); batch.dispose(); lights.dispose();
       signGeo.dispose(); signMat.dispose(); atlas.map.dispose(); material.dispose();
     },
   };
@@ -347,7 +396,7 @@ export function createKerstmarkt({ scene, city, floor, search = typeof location 
 
   let source, world, loading = false, failed = false, active = false, wasOpen = false, disposed = false, retryAt = 0;
   const motion = new WheelMotion(false);
-  let wind = 0, ready = false;
+  let wind = 0, ready = false, lodNear = true;
   const setActive = (on) => {
     if (on === active) return;
     active = on;
@@ -357,7 +406,7 @@ export function createKerstmarkt({ scene, city, floor, search = typeof location 
   };
   function load() {
     loading = true;
-    modelFile('Kerstmarkt').then(({ scene: g }) => { if (!disposed) source = g; }).catch((e) => { failed = true; retryAt = performance.now() + 5000; console.warn('Kerstmarkt-model niet geladen', e); }).finally(() => { loading = false; });
+    Promise.all([modelFile('Kerstmarkt'), MeshoptSimplifier.ready]).then(([{ scene: g }]) => { if (!disposed) source = g; }).catch((e) => { failed = true; retryAt = performance.now() + 5000; console.warn('Kerstmarkt-model niet geladen', e); }).finally(() => { loading = false; });
   }
   return {
     layout,
@@ -378,6 +427,7 @@ export function createKerstmarkt({ scene, city, floor, search = typeof location 
       }
       if (!world) return;
       world.root.visible = near;
+      if (near) { lodNear = kerstLod(zone, player.x, player.z, lodNear); world.setNear(lodNear); } // LOD: volle markt binnen ~70 m
       const open = forced === true || kerstmarktOpen(hours);
       if (open !== wasOpen) {
         wasOpen = open;
@@ -402,6 +452,8 @@ export function createKerstmarkt({ scene, city, floor, search = typeof location 
     },
     get active() { return active; },
     get ready() { return ready; },
+    /** LOD-stand en driehoeken dichtbij/ver (dev). */
+    get lod() { return world ? { near: lodNear, ...world.tris } : null; },
     get failed() { return failed; },
     get stallCount() { return layout.stalls.length; },
     dispose() { disposed = true; world?.dispose(); world = undefined; },
