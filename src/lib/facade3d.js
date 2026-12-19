@@ -122,6 +122,7 @@ export const HERO_PANDEN = new Set([
   '0014100010955989', '0014100010933649', '0014100010916219', '0014100010941751', '0014100010941750', '0014100010916220', // Grote Markt 39 (zijgevel), Gelkingestraat 1, 10 en de oostwand (scripts/bake/gelkingestraat-1.mjs)
   '0014100010942222', '0014100010944631', '0014100010949418', '0014100010910783', '0014100010956498', '0014100010921050', // Oude Kijk in 't Jatstraat 48, Visserstraat 1, 2, 4, 10, 12 (scripts/bake/visserstraat-1.mjs)
   '0014100010913576', '0014100010948923', '0014100010941730', '0014100010917975', '0014100010951569', // Coehoornsingel 117, Stationsstraat 14, 11, 12a-d (Zuiderkerk), 9 (scripts/bake/stationsstraat-1.mjs)
+  '0014100010909147', '0014100010916143', '0014100010913459', // Oude Ebbingestraat 77, Hofstraat 2, Oude Ebbingestraat 75 (scripts/bake/hofstraat-1.mjs)
 ]);
 
 /**
