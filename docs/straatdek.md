@@ -100,7 +100,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
   niet aangepast).
 
 ### Martinikerkhof
-- **Rijbaan**: keien/kinderkopjes (BGT sierbestrating, 1471 m²), stoep baksteen. Geen foto in de lokale cache binnen 98 m; **S** op BGT + eerdere profielbron (docs/straatref). Ongewijzigd.
+- **Rijbaan**: keien/kinderkopjes (BGT sierbestrating, 1471 m²). **G** — Mapillary 3566959400072825, 816952622556347 (2018-09-04): grijsbruine kinderkopjes, bakstenen goot en lichtgrijze natuursteenband langs het grasveld, roodbruine klinkerstoep langs de gevels. Stoep was `baksteen`, nu `klinkerWarm`. Band en goot volgen de generieke kaartlogica (**S**).
 
 ## Algemene bevindingen
 - Foto's tonen in volle zon warmere en roodere stenen dan het spel; de doelkleuren zijn bewust iets dichter bij het grijs gehouden dan de foto (witbalans/zon), zodat `wetFromColor` en nachtlicht niet naar roze trekken.
