@@ -91,6 +91,7 @@ export const HERO_PANDEN = new Set([
   '0014100010946982', '0014100010918581', '0014100010918582', // Herestraat 56, 58, 60 (scripts/bake/herestraat-5.mjs)
   '0014100010948960', '0014100010955990', '0014100010906596', // Herestraat 59, 61, 63
   '0014100010946981', '0014100010939702', '0014100010918580', // Herestraat 50, 52 (Hotel Willems), 54
+  '0014100010937335', '0014100010953355', // Herestraat 40a, 42 (scripts/bake/herestraat-7.mjs)
 ]);
 
 /**
