@@ -642,7 +642,7 @@ async function main() {
   let inspect = null;
   const carFront = q.get('cam') === 'car'; // ?cam=car: camera 7 m voor de auto, auto en HUD zichtbaar
   let camPose = parseCamPose(location.search); // ?campos=x,h,z&look=x,h,z&fov= (scripts/verify-pand.mjs)
-  if (import.meta.env.DEV && camPose) globalThis.__setCamPose = (search) => { camPose = parseCamPose(search) ?? camPose; }; // verify-pand: ander standpunt zonder herladen
+  if (import.meta.env.DEV && camPose) globalThis.__setCamPose = (search) => { camPose = parseCamPose(search) ?? camPose; if (inspect) { inspect.x = camPose.pos[0]; inspect.z = camPose.pos[2]; } }; // inspect volgt mee: schaduw rond het nieuwe standpunt (scripts/verken-fotos.mjs) // verify-pand: ander standpunt zonder herladen
   if (camPose && !q.has('cam')) { inspect = { x: camPose.pos[0], z: camPose.pos[2] }; onFoot.group.visible = false; }
   if (q.has('cam') && !carFront) {
     const v = q.get('cam');

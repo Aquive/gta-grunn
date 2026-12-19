@@ -13,10 +13,11 @@ import { t } from './strings.js';
 const SETTINGS_KEY = 'gta-grun.settings'; // zelfde opslag als src/menu.js; menu stuurt 'gg-settings' bij een wijziging
 const readSettings = () => { try { return mergeSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY))); } catch { return mergeSettings(null); } };
 
-// kaartkleuren (zelfde familie als de grote kaart, src/bigmap.js)
+// kaartkleuren naar de minimap van leuven.site (web/src/game/minimap.ts, MIT, Copyright (c) 2026 Living Boston
+// contributors): blok #1e2b34, gracht #27728b, straat #697c84, pad #9da89f, gras #436653, route/pin warm goud
 const C = {
-  bg: '#172636', water: '#2c6e86', green: '#24553a', road: '#e6dfcf', path: '#9d8f76', building: '#3d4e62',
-  landmark: '#f2c230', ink: '#0e1b2a', red: '#c7243a', blue: '#1d4fa0', cross: '#1e7a46', white: '#f4f2ec', gold: '#f2c230',
+  bg: '#2a3a42', water: '#27728b', green: '#436653', road: '#697c84', path: '#9da89f', building: '#1e2b34',
+  landmark: '#ffcf73', ink: '#102d29', white: '#fffdf6', gold: '#ffdd88', player: '#92ffe5',
 };
 
 /** Keycaps (DOM) uit een toetsopschrift; AZERTY-opschriften via relabel. */
@@ -44,6 +45,19 @@ export function createHud(city, { range = 220 } = {}) {
   if (wrap) wrap.dataset.tip = t('hud.minimapTip');
   const helpEl = document.getElementById('help');
   if (helpEl && helpEl.textContent === 'Help') helpEl.textContent = t('hud.help');
+  // pilknoppen rechtsboven (leuven .street-actions): klik = dezelfde toets als op het toetsenbord
+  const press = (code) => dispatchEvent(new KeyboardEvent('keydown', { code, key: code === 'Escape' ? 'Escape' : code.replace('Key', '').toLowerCase() }));
+  const actions = document.createElement('nav'); actions.id = 'gg-actions'; actions.setAttribute('aria-label', t('hud.actions'));
+  const pill = (label, code, key, cls = '') => {
+    const b = document.createElement('button'); b.type = 'button'; if (cls) b.className = cls;
+    const k = document.createElement('kbd'); k.textContent = key;
+    b.append(document.createTextNode(label), k);
+    b.addEventListener('click', (e) => { e.stopPropagation(); b.blur(); press(code); });
+    return b;
+  };
+  if (helpEl) { helpEl.setAttribute('role', 'button'); helpEl.tabIndex = 0; helpEl.addEventListener('click', (e) => { e.stopPropagation(); press('KeyH'); }); }
+  actions.append(pill(t('hud.explore'), 'KeyV', 'V', 'explore'), pill(t('hud.map'), 'KeyK', 'K'), ...(helpEl ? [helpEl] : []), pill(t('hud.menu'), 'Escape', 'Esc'));
+  document.getElementById('hud')?.append(actions);
   // titelscherm: AZERTY-opschriften (ZQSD) zodra de layout bekend is
   setTimeout(() => { if (detectLayout().azerty) for (const k of document.querySelectorAll('#title kbd')) k.textContent = relabel(k.textContent, true); }, 400);
 
@@ -98,7 +112,7 @@ export function createHud(city, { range = 220 } = {}) {
     if (range <= 700) { // gebouwen (verder uitgezoomd te druk)
       og.fillStyle = C.building;
       for (const b of mapBuildings) if (!b.lm && hit(b.box, bb)) { poly(b.pts); og.fill(); }
-      og.fillStyle = '#7a6a3a';
+      og.fillStyle = '#4a4436';
       for (const b of mapBuildings) if (b.lm && hit(b.box, bb)) { poly(b.pts); og.fill(); }
     }
     og.lineCap = 'round'; og.lineJoin = 'round';
@@ -111,7 +125,7 @@ export function createHud(city, { range = 220 } = {}) {
       }
     }
     if (range <= 320) { // eenrichtingspijltjes (vanaf dichtbij)
-      og.fillStyle = 'rgba(70,66,58,0.85)';
+      og.fillStyle = 'rgba(16,45,41,0.8)';
       for (const a of arrows) {
         if (a.x < bb.minX || a.x > bb.maxX || a.z < bb.minZ || a.z > bb.maxZ) continue;
         const [u, v] = P(a.x, a.z);
@@ -119,11 +133,11 @@ export function createHud(city, { range = 220 } = {}) {
       }
     }
     if (city.playArea) { // buiten de rijgrens dempen + stippellijn
-      og.fillStyle = 'rgba(8,14,22,0.55)';
+      og.fillStyle = 'rgba(200,77,66,0.4)'; // buiten de rijgrens: rood waas en stippellijn (leuven minimap)
       og.beginPath(); og.rect(0, 0, size, size);
       city.playArea.forEach(([a, b], i) => { const [u, v] = P(a, b); i ? og.lineTo(u, v) : og.moveTo(u, v); });
       og.closePath(); og.fill('evenodd');
-      og.strokeStyle = 'rgba(242,194,48,0.55)'; og.lineWidth = 2.5 * dpr; og.setLineDash([8 * dpr, 7 * dpr]);
+      og.strokeStyle = '#ffae92'; og.lineWidth = 2.5 * dpr; og.setLineDash([8 * dpr, 7 * dpr]);
       poly(city.playArea); og.closePath(); og.stroke(); og.setLineDash([]);
     }
     // labels: handmatige landmarknamen + Wikidata, per cache gekozen; per frame rechtop getekend
@@ -146,26 +160,19 @@ export function createHud(city, { range = 220 } = {}) {
     }
   }
 
-  // ---------- ring: de Groninger vlag (rood/blauw met groen-wit kruis), N op de noordarm ----------
+  // ---------- ring: witte rand met N in een glazen bolletje (leuven .minimap-disc / .minimap-north) ----------
   function drawRing(R, rot) {
-    const rw = Math.max(5, R * 0.075), r0 = R - rw / 2;
-    g.save(); g.translate(R, R); g.rotate(rot);
-    const arm = 0.2; // halve armbreedte (rad)
-    const quarters = [[C.blue, -Math.PI / 2, 0], [C.red, 0, Math.PI / 2], [C.blue, Math.PI / 2, Math.PI], [C.red, Math.PI, 1.5 * Math.PI]]; // NO/ZW blauw, ZO/NW rood (vlag: rood linksboven)
-    g.lineWidth = rw;
-    for (const [col, a0, a1] of quarters) { g.strokeStyle = col; g.beginPath(); g.arc(0, 0, r0, a0 + arm, a1 - arm); g.stroke(); }
-    for (let i = 0; i < 4; i++) {
-      const a = -Math.PI / 2 + i * Math.PI / 2;
-      g.strokeStyle = C.white; g.beginPath(); g.arc(0, 0, r0, a - arm, a + arm); g.stroke();
-      g.strokeStyle = C.cross; g.beginPath(); g.arc(0, 0, r0, a - arm * 0.62, a + arm * 0.62); g.stroke();
-    }
-    g.lineWidth = Math.max(1, dpr); g.strokeStyle = 'rgba(14,27,42,.9)';
-    g.beginPath(); g.arc(0, 0, R - 0.5, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.arc(0, 0, R - rw, 0, Math.PI * 2); g.stroke();
-    // N op de noordarm, rechtop
-    g.translate(0, -r0); g.rotate(-rot);
-    g.fillStyle = C.white; g.font = `800 ${Math.round(rw * 1.05)}px "Avenir Next Condensed", "Bahnschrift", system-ui, sans-serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', 0, rw * 0.06);
+    const rw = Math.max(3, R * 0.03);
+    g.save(); g.translate(R, R);
+    g.lineWidth = rw; g.strokeStyle = 'rgba(255,255,255,.6)';
+    g.beginPath(); g.arc(0, 0, R - rw / 2, 0, Math.PI * 2); g.stroke();
+    // N op de noordrand, rechtop
+    const r0 = R - Math.max(11, R * 0.11);
+    g.rotate(rot); g.translate(0, -r0); g.rotate(-rot);
+    const nr = Math.max(8, R * 0.085);
+    g.fillStyle = 'rgba(14,39,37,.91)'; g.beginPath(); g.arc(0, 0, nr, 0, Math.PI * 2); g.fill();
+    g.fillStyle = C.white; g.font = `700 ${Math.round(nr * 1.1)}px "Instrument Sans Variable", system-ui, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', 0, nr * 0.06);
     g.restore();
   }
 
@@ -224,7 +231,7 @@ export function createHud(city, { range = 220 } = {}) {
       const wx = (x) => (x - car.x) * scale, wz = (z) => (z - car.z) * scale;
       const rp = route();
       if (rp && rp.length > 1) { // gouden lijn van de navigatie
-        g.strokeStyle = 'rgba(14,27,42,.7)'; g.lineWidth = 6 * dpr; g.lineJoin = 'round'; g.lineCap = 'round';
+        g.strokeStyle = '#382d1f'; g.lineWidth = 6 * dpr; g.lineJoin = 'round'; g.lineCap = 'round';
         g.beginPath(); rp.forEach(([x, z], i) => (i ? g.lineTo(wx(x), wz(z)) : g.moveTo(wx(x), wz(z)))); g.stroke();
         g.strokeStyle = C.gold; g.lineWidth = 3.5 * dpr; g.stroke();
       }
@@ -245,7 +252,7 @@ export function createHud(city, { range = 220 } = {}) {
         g.fillStyle = l.main ? C.landmark : '#e8dcae';
         g.beginPath(); g.arc(px, py, (l.main ? 3 : 2) * dpr, 0, Math.PI * 2); g.fill();
         if (!l.label) continue;
-        g.font = `${l.main ? 700 : 500} ${fs}px system-ui, sans-serif`;
+        g.font = `${l.main ? 600 : 500} ${fs}px "Instrument Sans Variable", system-ui, sans-serif`;
         if (!insideDisc(sx + 5 * dpr + g.measureText(l.label).width, sy, R, R * 0.09)) continue; // hele label binnen de ring
         g.lineWidth = 2.5 * dpr; g.strokeStyle = C.ink; g.strokeText(l.label, px + 5 * dpr, py);
         g.fillStyle = l.main ? C.white : '#e8dcae'; g.fillText(l.label, px + 5 * dpr, py);
@@ -265,7 +272,7 @@ export function createHud(city, { range = 220 } = {}) {
 
       if (target) { // missiedoel / waypoint: stip binnen de schijf, anders een pijl aan de binnenrand van de ring
         const [sx, sy] = projectMinimap(target[0] - car.x, target[1] - car.z, car.heading, northUp, scale);
-        const Rin = R - R * 0.075 - 6 * dpr, d = Math.hypot(sx, sy), k = dpr;
+        const Rin = R - R * 0.03 - 6 * dpr, d = Math.hypot(sx, sy), k = dpr;
         g.save(); g.translate(R, R);
         g.fillStyle = C.gold; g.strokeStyle = C.ink; g.lineWidth = 2 * k;
         if (d <= Rin) { g.beginPath(); g.arc(sx, sy, 6 * k, 0, Math.PI * 2); g.fill(); g.stroke(); }
@@ -277,7 +284,7 @@ export function createHud(city, { range = 220 } = {}) {
       }
       // speler: witte pijl met donkere rand (draait mee bij noord boven)
       g.save(); g.translate(R, R); if (northUp) g.rotate(car.heading); g.scale(dpr, dpr);
-      g.fillStyle = C.white; g.strokeStyle = C.ink; g.lineWidth = 2; g.lineJoin = 'round';
+      g.fillStyle = C.player; g.strokeStyle = C.ink; g.lineWidth = 2; g.lineJoin = 'round';
       g.beginPath(); g.moveTo(0, -9); g.lineTo(6.5, 7); g.lineTo(0, 3.5); g.lineTo(-6.5, 7); g.closePath(); g.fill(); g.stroke();
       g.restore();
     },
