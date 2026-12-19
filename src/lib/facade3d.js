@@ -51,6 +51,8 @@ export const HERO_PANDEN = new Set([
   '0014100010930356', // Vismarkt 52 (scripts/bake/vismarkt-52-56.mjs)
   '0014100010941699', '0014100010903933', '0014100010934675', '0014100010927682', // Vismarkt 42/44, 46, 48, 50 (scripts/bake/vismarkt-42-50.mjs)
   '0014100010958786', // Vismarkt 54, bank (vismarkt-52-56)
+  '0014100010941664', '0014100010913452', '0014100010955911', '0014100010934601', '0014100010906511', // Guldenstraat 9, 7, 5, 3, 1 (scripts/bake/guldenstraat-1.mjs)
+  '0014100010941686', '0014100010934629', // Guldenstraat 2 (Cappuvino), 8 (ICI PARIS XL) (guldenstraat-1)
   '0014100010955971', // Vismarkt 56, Pronk (vismarkt-52-56)
   '0014100010930357', // De Beurs, Akerkhof 4 (vismarkt-52-56)
   '0014100010923287', '0014100010946352', '0014100010948905', '0014100010941698', // Vismarkt 34, 36, 38, 40 (scripts/bake/vismarkt-34-40.mjs)

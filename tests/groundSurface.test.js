@@ -438,7 +438,7 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     for (const [n, p] of Object.entries(STREET_PROFILES)) for (const k of ['rijbaan', 'rijklinker', 'stoep', 'fietspad', 'erf', 'stoepLangsAsfalt']) if (p[k]) expect(p[k] in SURFACE_MATERIALS, `${n}.${k}`).toBe(true);
   });
   it('nieuwe straatdekmaterialen hebben een bekende textuursoort en een geldige hex-kleur', () => {
-    for (const k of ['klinkerOranje', 'klinkerWarm', 'klinkerOker', 'klinkerZand', 'klinkerBruin', 'klinkerBruin90', 'klinkerDonker', 'klinkerRoodroze', 'keperTaupe']) {
+    for (const k of ['klinkerOranje', 'klinkerWarm', 'klinkerOker', 'klinkerZand', 'klinkerBruin', 'klinkerBruin90', 'klinkerDonker', 'klinkerRoodroze', 'keperTaupe', 'keperZalm']) {
       const m = SURFACE_MATERIALS[k];
       expect(['baksteen', 'keper']).toContain(m.pave);
       expect(m.color).toMatch(/^#[0-9a-f]{6}$/);
@@ -453,7 +453,7 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Poelestraat') })).toBe('klinkerBruin90');
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Peperstraat') })).toBe('klinkerDonker');
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Guldenstraat') })).toBe('keperTaupe');
-    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Guldenstraat') })).toBe('keperTaupe');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Guldenstraat') })).toBe('keperZalm');
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Vismarkt') })).toBe('klinkerOranje');
     for (const n of ['Poelestraat', 'Peperstraat', 'Guldenstraat', 'Waagplein']) expect(profileFor(n).vlak, n).toBe(true);
     // Oude Kijk in 't Jatstraat: keper op de rijbaan, rood-roze stoepklinker, wél banden (niet vlak)

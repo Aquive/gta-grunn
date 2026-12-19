@@ -14,6 +14,7 @@ Zonder foto van de nieuwe zaak: bordvorm van de oude foto, kleur/letter uit `bra
 | herestraat-2 | Actief Werkt! | Mapillary 765497077494446 (2020-06-09): gezien, navy fries, ACTIEF vet + WERKT! dun, wit | Herestraat 90 (2025) | gehouden, huisstijl naar de foto |
 | poelestraat-1 | StadsGarderobe | Mapillary 683767382323876 (2018-09-04): gezien, 'Stads' wit + 'Garderobe' oranje, vet | Poelestraat 8 (2020) | gehouden, huisstijl naar de foto |
 | poelestraat-3 | Bar Players | Mapillary 479832816672189 (2018-09-04): op nr. 22 stond toen VAPIANO (rood) | Bar Players, Poelestraat 22 (2024-11); Vapiano niet meer in OSM | OSM wint (foto verouderd); huisstijl geschat |
+| guldenstraat-1 | Lovisa / Specsavers (g1, g5), Weekday (g9), Ecco (g3), Cappuvino (g2), ICI PARIS XL (g8) | Mapillary 2020, Commons 63308329 (2017): Ecco, Weekday, Cappuvino, ICI PARIS XL gezien; SIX (2020) op g1 | OSM okt. 2026: Lovisa (g1), Specsavers (g5), Sissy-Boy (g2) | OSM wint op g1/g5 (stijl geschat uit brandStyles); g2 foto-naam gehouden, g7 zonder naam |
 | herestraat-11 | GrandOptical (h11) | geen bruikbare foto (Mapillary kijkt weg, Commons ≤ 2014) | Herestraat 9 (2026-08) | gehouden, stijl uit brandStyles (geschat) |
 | herestraat-9 | New Cvltr (h33) | geen foto in cache | Herestraat 33 (2025-03) | gehouden, geschat |
 | herestraat-12 | Pandora (3), Richie Sneakers, La Bamba 2.0 (6) | geen foto (Commons 2012 toont nog Vodafone/Repko) | 2022–2024 | gehouden, geschat |

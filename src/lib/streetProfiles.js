@@ -100,8 +100,8 @@ export const STREET_PROFILES = Object.freeze({
   Poeleplein: { rijbaan: 'klinkerBruin90', stoep: 'klinkerBruin90', erf: 'klinkerBruin90', vlak: true },
   // Peperstraat: smalle steeg, donkerbruin-grijze verweerde klinkers, middenstrook van keitjes (Mapillary 298411785102145, 2018-09-04).
   Peperstraat: { rijbaan: 'klinkerDonker', stoep: 'klinkerDonker', vlak: true },
-  // Guldenstraat: lichte taupe visgraat op rijbaan en stoep, één niveau, granieten stroken (Mapillary 1094027537675304, 2020-05-24).
-  Guldenstraat: { rijbaan: 'keperTaupe', stoep: 'keperTaupe', vlak: true },
+  // Guldenstraat: taupe visgraat op de rijbaan, warmer zalmbruin op de stoep, één niveau, granieten stroken (Mapillary 1094027537675304, 2020-05-24).
+  Guldenstraat: { rijbaan: 'keperTaupe', stoep: 'keperZalm', vlak: true },
   // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken, overdekt plein (Mapillary 260977005773860).
   Waagplein: { stoep: 'klinkerRoodroze', erf: 'klinkerRoodroze', vlak: true },
   // Oude Kijk in 't Jatstraat: rijbaan bruinrode klinkers in keperverband, lage granieten band, op de stoep een goot van
