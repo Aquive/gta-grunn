@@ -69,7 +69,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Straatdek**: warm oranje-perzik klinkers in strekverband, dubbele donkere lijn (steenrij) langs de gevel, koppeling Martinitoren in beeld. **G** — [262965672183511](https://www.mapillary.com/app/?pKey=262965672183511&focus=photo) (± 2015). Plak 1 (zwanestraat-1, 2026-12): profiel `klinkerWarm` (rijbaan, stoep), `vlak`; was `winkel`. G: [590127919058839](https://www.mapillary.com/app/?pKey=590127919058839&focus=photo) (2020-05-09). S: de blauwgrijze natuursteenlijnen en de granieten band bij de Stoeldraaierstraat zijn niet apart getekend.
 
 ### Oosterstraat
-- **Rijbaan**: asfalt (3,5 m). **Stoep**: roodbruine klinkers in halfsteensverband, blauwgrijze natuursteenband/goot; aan de gevelzijde een gele klinkerstrook. **G** — [765809774122494](https://www.mapillary.com/app/?pKey=765809774122494&focus=photo) (2020-06-20, kijkt NW). Profiel ongewijzigd (`asfalt` + `baksteen`).
+- **Rijbaan**: asfalt (3,5 m). **Stoep**: roodbruine klinkers in halfsteensverband, blauwgrijze natuursteenband/goot; aan de gevelzijde een gele klinkerstrook. **G** — [765809774122494](https://www.mapillary.com/app/?pKey=765809774122494&focus=photo) (2020-06-20, kijkt NW). Plak 1 (oosterstraat-1, 2026-12): stoep nu `klinkerOker` (`#b08c64`, lichter dan `klinkerWarm`: de stoep op de foto is geel-oker met een rode band, niet roodbruin); rijbaan `asfalt`. **Ontbreekt**: de gele gevelstrook en de antracietkleurige terrasklinkers bij nr. 61-65 (oostzijde) zijn niet apart getekend (**S**).
 - **Markering**: witte pijl/streep op het asfalt, putrooster in de goot (**G**).
 
 ### Poelestraat (met Poeleplein)
