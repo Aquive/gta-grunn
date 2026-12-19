@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'vismarktmarkt', title: 'Warenmarkt op de Vismarkt', date: '2026-12-19',
+    text: 'Op dinsdag, vrijdag en zaterdag van 9 tot 17 uur staat de warenmarkt weer op de Vismarkt: lange rijen witte en gestreepte kramen rug aan rug met busjes ertussen, verkoopwagens voor vis en kaas, en kramen met groente en fruit, kaas, bloemen, brood en koek, noten en snoep, stoffen en huishoudwaren, elk met een eigen bord en prijsbordjes. Achter elke kraam staat een koopman, ervoor klanten en door de paden wandelt het publiek. Vroeg in de ochtend en na sluiting liggen er nog geen waren uit; buiten marktijd staan er alleen stapels kraamframes.',
+    walk: [-88, 232.5, -2.1],
+  },
+  {
     id: 'laag1', title: 'Proef: mooiere gewone panden in de Oude Boteringestraat en langs de Paterswoldseweg', date: '2026-12-19',
     text: 'Een eerste snelle verbeterlaag voor panden die nog niet zijn nagebouwd: kroonlijsten, kozijnen met diepte, dorpels en een stenen plint, smallere raamassen zoals bij echte herenhuizen, vaker wit of grijs geschilderde gevels en jaren-30-rijtjes in één kleur per blok. Alleen te zien met de parameter laag1=test (de twee proefstraten) of laag1=1 (hele stad).',
     walk: [-127, 14, -0.55],

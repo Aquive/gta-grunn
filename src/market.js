@@ -10,6 +10,9 @@ import { createFallGroup, createVertexTilt } from './lib/breakable.js';
 import { createInstanceFall } from './instanceFall.js';
 import { MASS, markSoft } from './lib/softHit.js';
 import { windSway } from './wind.js';
+import { rowMarket, kindOf, marketPhase } from './lib/marketLayout.js';
+import { stallFrameGeometry, canopyGeometry, batchGeometries, VAN_TINTS, signCells, signAtlas, signMaterial, BANNER_AT, PRICE_AT } from './marketStalls.js';
+import { createMarketLife } from './marketLife.js';
 
 export const STALL_W = 4;
 export const STALL_D = 2;
@@ -201,87 +204,116 @@ function instanced(geo, mat, matrices, colors, name = '') {
   return m;
 }
 
-/** Eén box op (cx,cy,cz) met afmetingen, eventueel gekanteld om x, met vertexkleur (merge-klaar, zonder uv-afhankelijkheid). */
-function part(w, h, d, cx, cy, cz, color, rx = 0, uv = true) {
-  const g = new THREE.BoxGeometry(w, h, d);
-  if (rx) g.rotateX(rx);
-  g.translate(cx, cy, cz);
-  const col = new THREE.Color(color);
-  const n = g.attributes.position.count;
-  const arr = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-  if (!uv) g.deleteAttribute('uv');
-  return g;
-}
-
-/** Statisch kraamframe (lokaal: breedte langs x, voorkant +z): 4 palen, tafelblad, achterwand, zijzeil. */
-export function stallFrameGeometry() {
-  const hx = STALL_W / 2 - 0.1, hz = STALL_D / 2 - 0.1;
-  const P = 0.06, pole = '#9a9a9a';
-  const parts = [];
-  for (const sx of [-1, 1]) {
-    parts.push(part(P, 2.45, P, sx * hx, 1.225, hz, pole, 0, false));   // voorpalen iets hoger: luifel loopt af naar achter
-    parts.push(part(P, 2.35, P, sx * hx, 1.175, -hz, pole, 0, false));
-  }
-  parts.push(part(STALL_W - 0.3, 0.04, STALL_D - 0.4, 0, 0.9, 0.1, '#b08a5a', 0, false)); // tafelblad
-  parts.push(part(STALL_W - 0.3, 0.8, 0.04, 0, 0.45, 0.86, '#8a6a42', 0, false));             // tafelkast/voorplaat
-  parts.push(part(STALL_W - 0.1, 1.55, 0.03, 0, 1.6, -hz, '#d8ccb0', 0, false));             // achterzeil
-  parts.push(part(0.03, 1.0, STALL_D - 0.3, -hx, 1.85, 0, '#d8ccb0', 0, false));            // zijzeil links
-  return mergeGeometries(parts.map((g) => g.index ? g.toNonIndexed() : g));
-}
-
-/** Luifel (schuin dak met rand) en tafelschortje; wordt per kraam gekleurd door canopyMaterial. */
-export function canopyGeometry() {
-  const slope = Math.atan2(0.1, STALL_D + 0.2);
-  const parts = [
-    part(STALL_W + 0.3, 0.04, STALL_D + 0.2, 0, 2.42, 0.1, '#ffffff', -slope),
-    part(STALL_W + 0.3, 0.22, 0.03, 0, 2.33, STALL_D / 2 + 0.2, '#ffffff'),   // luifelrand voor
-    part(STALL_W - 0.3, 0.45, 0.03, 0, 0.66, 0.91, '#ffffff'),   // schortje onder het blad, hangt voor de voorplaat
-  ];
-  return mergeGeometries(parts.map((g) => { g.deleteAttribute('color'); return g.index ? g.toNonIndexed() : g; }));
-}
-
-/** Waren op het tafelblad: gekleurde kistjes en blokjes (vertexkleuren, per kraam getint). */
-export function goodsGeometry() {
-  const y = 0.92;
-  const c = ['#d9482b', '#e8b02a', '#5aa23a', '#f08a2c', '#8b3a8f', '#d8ccb0'];
-  const parts = [];
-  const z0 = 0.1;
-  for (let i = 0; i < 6; i++) {
-    const x = -1.55 + i * 0.62;
-    parts.push(part(0.5, 0.18, 0.5, x, y + 0.11, z0 - 0.3, '#a07a4a', 0, false));  // kistje
-    parts.push(part(0.42, 0.08, 0.42, x, y + 0.24, z0 - 0.3, c[i], 0, false));      // inhoud
-    parts.push(part(0.18, 0.16, 0.18, x + 0.05, y + 0.1, z0 + 0.3, c[(i + 2) % 6], 0, false));
-    parts.push(part(0.14, 0.12, 0.14, x - 0.14, y + 0.08, z0 + 0.35, c[(i + 4) % 6], 0, false));
-  }
-  return mergeGeometries(parts.map((g) => g.toNonIndexed()));
-}
-
 const CANOPY_COLORS = ['#d23a2f', '#2f9a4a', '#2f5fb8', '#ffffff'];
-/** Luifelkleur voor kraam i: rood-wit, groen-wit, blauw-wit of effen wit (deterministisch). */
-export function stallStyle(i) { return Math.floor(hash01(i * 7 + 3) * CANOPY_COLORS.length); }
+/** Luifelkleur voor kraam i: rood-wit, groen-wit, blauw-wit of effen wit (deterministisch; effen wit komt het meest voor). */
+export function stallStyle(i) { const h = hash01(i * 7 + 3); return h < 0.4 ? 3 : Math.floor((h - 0.4) / 0.6 * 3); }
+
+/** Hindernissen binnen `box` (+marge): scheelt bij het indelen van een plein ~10× rekenwerk. */
+function obstaclesIn(ob, box, pad = 10) {
+  const b = { minX: box.minX - pad, maxX: box.maxX + pad, minZ: box.minZ - pad, maxZ: box.maxZ + pad };
+  const f = (list) => (list ?? []).filter((o) => boxesTouch(o.box, b));
+  return { roads: f(ob.roads), buildings: f(ob.buildings), trees: f(ob.trees) };
+}
+
+/** Kramen, verkoopwagens, busjes en aanhangers van de warenmarkt (Vismarkt: lib/marketLayout.js rowMarket; Grote Markt: placeStalls). */
+export function marketLayout(city, obstacles = createObstacles(city)) {
+  const find = (name) => city.plazas?.find((p) => p.name === name);
+  const vis = find('Vismarkt'), gm = find('Grote Markt');
+  const out = { stalls: [], vehicles: [], walks: [], stacks: [] };
+  if (vis) {
+    const ob = obstaclesIn(obstacles, polyBox(vis.polygon));
+    const fits = (r) => r.slice(0, 4).every((c) => pointInPolygon(c, vis.polygon)) && isClear(r, ob, CLEARANCE);
+    const L = rowMarket(vis.polygon, { axis: pcaAxis(vis.polygon), fits });
+    out.stalls.push(...L.stalls); out.vehicles.push(...L.vehicles); out.walks.push(...L.walks); out.stacks.push(...L.stacks);
+  }
+  if (gm) {
+    const ob = obstaclesIn(obstacles, polyBox(gm.polygon));
+    const g = placeStalls(gm.polygon, { obstacles: ob, axis: [0, 1], blocks: 2, region: GROTE_MARKT_REGION, clearance: GROTE_MARKT_CLEARANCE, maxStalls: GROTE_MARKT_MAX });
+    // Grote Markt: meer groente/fruit en bloemen, dezelfde kraamstijl; soort per plek deterministisch.
+    g.forEach((st, i) => out.stalls.push({ x: st.x, z: st.z, rot: st.rot, kind: kindOf(5000 + i), type: 'stall', w: STALL_W, d: STALL_D }));
+    if (g.length) out.stacks.push({ x: g[0].x, z: g[0].z, rot: g[0].rot });
+  }
+  return out;
+}
+
+/** Kraam-onderdelen: instanced frame + zeilen, één BatchedMesh (waren, wagens, busjes, stapels), opschriften. */
+function buildStallMeshes(group, layout) {
+  const { stalls, vehicles, stacks } = layout;
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
+  const at = (x, y, z, ry = 0) => m4.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(0, ry, 0)), one).clone();
+  const ground = (o) => surfaceY(o.x, o.z);
+  const kramen = stalls.map((s, i) => [s, i]).filter(([s]) => s.type === 'stall');
+  const kraamM = kramen.map(([s]) => at(s.x, ground(s), s.z, s.rot));
+  const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
+  const frame = instanced(stallFrameGeometry(), std({ vertexColors: true }), kraamM, null, 'markt-kramen');
+  const canopy = instanced(canopyGeometry(), canopyMaterial(), kraamM, kramen.map(([, i]) => new THREE.Color(CANOPY_COLORS[stallStyle(i)])), 'markt-kappen');
+  group.add(frame, canopy);
+
+  // BatchedMesh: één draw call voor alle waren, verkoopwagens, busjes, aanhangers en stapels
+  const geos = batchGeometries();
+  let verts = 0;
+  for (const g of Object.values(geos)) verts += g.attributes.position.count;
+  const nInst = stalls.length + vehicles.length + stacks.length;
+  const batch = new THREE.BatchedMesh(Math.max(nInst, 1), verts, 0, std({ vertexColors: true, roughness: 0.75 }));
+  batch.name = 'markt-batch';
+  batch.castShadow = batch.receiveShadow = true;
+  batch.frustumCulled = false; // omvallende kramen verplaatsen instances
+  const geoId = {};
+  for (const [k, g] of Object.entries(geos)) geoId[k] = batch.addGeometry(g);
+  const white = new THREE.Color('#ffffff');
+  const add = (key, mx, color = white) => { const id = batch.addInstance(geoId[key]); batch.setMatrixAt(id, mx); batch.setColorAt(id, color); return id; };
+  const stallM = stalls.map((s) => at(s.x, ground(s), s.z, s.rot));
+  const goodsId = stalls.map((s, i) => add(s.type === 'truck' ? `truck:${s.kind === 'kaas' ? 'kaas' : 'vis'}` : `goods:${s.kind}`, stallM[i]));
+  const vehicleId = vehicles.map((v) => add(v.type, at(v.x, ground(v), v.z, v.rot), new THREE.Color(VAN_TINTS[v.tint % VAN_TINTS.length])));
+  const stackId = stacks.map((s, k) => add('stack', at(s.x, ground(s), s.z, s.rot + (k % 2) * 0.15)));
+  group.add(batch);
+
+  // Opschriften: kraambord + prijsbordjes, één InstancedMesh met atlascel per instantie
+  const cells = signCells();
+  const signs = [];   // {stall, mx, cell}
+  const local = new THREE.Matrix4(), rx = new THREE.Matrix4();
+  stalls.forEach((s, i) => {
+    const t = s.type === 'truck' ? 'truck' : 'stall';
+    const put = ([x, y, z, w, h, tilt], cell) => {
+      local.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(w, h, 1));
+      if (tilt) local.multiply(rx.makeRotationX(tilt));
+      signs.push({ stall: i, mx: stallM[i].clone().multiply(local), cell });
+    };
+    const b = cells.banner[s.kind], p = cells.price[s.kind];
+    put(BANNER_AT[t], b[Math.floor(hash01(i * 19 + 2) * b.length)]);
+    PRICE_AT[t].forEach((spot, k) => put(spot, p[Math.floor(hash01(i * 23 + k * 7) * p.length)]));
+  });
+  let sign = null;
+  if (signs.length && typeof document !== 'undefined') {
+    const geo = new THREE.PlaneGeometry(1, 1);
+    geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(signs.map((s) => s.cell)), 1));
+    sign = instanced(geo, signMaterial(signAtlas(cells.list)), signs.map((s) => s.mx), null, 'markt-opschrift');
+    sign.castShadow = false;
+    group.add(sign);
+  }
+  // Per kraam/wagen de instances die meebewegen (omvallen, wegzetten)
+  const parts = stalls.map((s, i) => [[batch, goodsId[i]]]);
+  kramen.forEach(([, i], k) => parts[i].unshift([frame, k], [canopy, k]));
+  if (sign) signs.forEach((s, k) => parts[s.stall].push([sign, k]));
+  return { parts, batch, vehicleId, stackId, goodsId, frame, canopy, sign, instM: (m, k) => (m === sign ? signs[k].mx : kraamM[k]) };
+}
 
 export function buildMarket(city) {
   const group = new THREE.Group();
-  const find = (name) => city.plazas.find((p) => p.name === name);
-  const vis = find('Vismarkt'), gm = find('Grote Markt');
   const obstacles = createObstacles(city);
-
-  const stalls = [];
-  if (vis) stalls.push(...placeStalls(vis.polygon, { obstacles }));
-  if (gm) stalls.push(...placeStalls(gm.polygon, { obstacles, axis: [0, 1], blocks: 2, region: GROTE_MARKT_REGION, clearance: GROTE_MARKT_CLEARANCE, maxStalls: GROTE_MARKT_MAX }));
+  const layout = marketLayout(city, obstacles);
+  const all_ = layout.stalls;
+  const kraamIdx = all_.map((s, i) => i).filter((i) => all_[i].type === 'stall');
+  // Kramen vallen om (zacht); verkoopwagens, busjes en aanhangers blokkeren als auto's.
+  const stalls = kraamIdx.map((i) => all_[i]);
   const collisionPolygons = stalls.map((s) => stallRect(s.x, s.z, s.rot));
-
+  const solidPolys = [
+    ...all_.filter((s) => s.type === 'truck').map((s) => Object.assign(stallRect(s.x, s.z, s.rot, s.w, s.d), { stallIndex: all_.indexOf(s) })),
+    ...layout.vehicles.map((v) => stallRect(v.x, v.z, v.rot, v.w, v.d)),
+  ];
+  const meshes = buildStallMeshes(group, layout);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
   const at = (x, y, z, ry = 0) => m4.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(0, ry, 0)), one).clone();
-  const stallM = stalls.map((s) => at(s.x, surfaceY(s.x, s.z), s.z, s.rot));
-  const canopyColors = stalls.map((s, i) => new THREE.Color(CANOPY_COLORS[stallStyle(i)]));
-  const goodsTint = stalls.map((s, i) => new THREE.Color().setHSL(hash01(i * 13 + 1), 0.25, 0.85));
-  const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
-  group.add(instanced(stallFrameGeometry(), std({ vertexColors: true }), stallM, null, 'markt-kramen'));
-  group.add(instanced(canopyGeometry(), canopyMaterial(), stallM, canopyColors, 'markt-kappen'));
-  group.add(instanced(goodsGeometry(), std({ vertexColors: true }), stallM, goodsTint, 'markt-waren'));
 
   // Terrassen (lib/terrace.js): Poeleplein met middenblok, Grote Markt alleen langs de gevels bij horecazaken (o.a. News Café).
   // +2 draw calls: één InstancedMesh met terrassets, één samengevoegde mesh met bistrotafels, windschermen, plantenbakken en heaters.
@@ -326,13 +358,13 @@ export function buildMarket(city) {
     group.add(lm);
   }
   // Kramen staan alleen op marktdagen (lib/marketSchedule.js): onzichtbaar + botsing uit (`broken` slaat het grid over).
-  const stallMeshes = group.children.filter((c) => c.name.startsWith('markt-'));
+  const { parts, batch, vehicleId, stackId, goodsId, frame, canopy, sign } = meshes;
   // Omrijden (lib/softHit.js): kramen zakken scheef in, terrassets en -decor vallen om.
   const falls = [];
   const nSets = all.sets.length, nDecor = collisionPolygons.length - stalls.length - nSets;
   const stallPolys = collisionPolygons.slice(0, stalls.length), setPolys = collisionPolygons.slice(stalls.length, stalls.length + nSets);
   const decorPolys = collisionPolygons.slice(stalls.length + nSets);
-  if (stalls.length) falls.push(createInstanceFall({ parts: stalls.map((_, i) => stallMeshes.map((m) => [m, i])), polys: stallPolys, mass: MASS.kraam, maxAngle: 0.4 }));
+  if (stalls.length) falls.push(createInstanceFall({ parts: kraamIdx.map((j) => parts[j]), polys: stallPolys, mass: MASS.kraam, maxAngle: 0.4 }));
   if (nSets && setParts.every(Boolean)) falls.push(createInstanceFall({ parts: setParts, polys: setPolys, mass: MASS.terras }));
   else setPolys.forEach((p) => markSoft(p, MASS.terras));
   const dm = group.getObjectByName('terras-decor'), ranges = dm?.geometry.userData.itemRanges;
@@ -344,27 +376,53 @@ export function buildMarket(city) {
     falls.push(createFallGroup(nDecor, { polys: decorPolys, place: (i, angle = 0, dir = null) => { if (angle) tilt.apply(i, angle * (decorMass[i] >= MASS.plantenbak ? 0.3 : 1), dir); else tilt.restore(i); },
       touch: () => { dm.geometry.attributes.position.needsUpdate = true; dm.geometry.computeBoundingSphere(); } }));
   } else decorPolys.forEach((p, i) => markSoft(p, decorMass[i] ?? MASS.terras));
-  let open = true;
-  const hidden = new Set(); // kramen die een evenement (Winterstad, src/kerstmarkt.js) tijdelijk van het plein haalt
+  collisionPolygons.push(...solidPolys); // wagens en busjes: na de zachte delen (indices hierboven tellen niet mee)
+
+  let open = true, goodsOut = true;
+  const hidden = new Set(); // index in layout.stalls: kramen die een evenement (Winterstad, src/kerstmarkt.js) tijdelijk weghaalt
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-  const closedOff = () => { for (let i = 0; i < stallPolys.length; i++) if (!open || hidden.has(i)) stallPolys[i].broken = true; }; // reset/tidy zetten broken terug: dichte kramen blijven uit
+  const refresh = () => {
+    all_.forEach((s, j) => batch.setVisibleAt(goodsId[j], open && !hidden.has(j) && (s.type === 'truck' || goodsOut)));
+    for (const id of vehicleId) batch.setVisibleAt(id, open);
+    for (const id of stackId) batch.setVisibleAt(id, !open);
+    for (const p of solidPolys) p.broken = !open || hidden.has(p.stallIndex);
+  };
+  const closedOff = () => { for (let i = 0; i < stallPolys.length; i++) if (!open || hidden.has(kraamIdx[i])) stallPolys[i].broken = true; }; // reset/tidy zetten broken terug: dichte kramen blijven uit
   const fall = { step: (dt) => { for (const f of falls) f.step(dt); }, reset: () => { for (const f of falls) f.reset(); closedOff(); }, tidy: (x, z) => { for (const f of falls) f.tidy?.(x, z); closedOff(); } };
   const setOpen = (v) => {
     if (v === open) return;
     open = v;
-    for (const m of stallMeshes) m.visible = v;
+    for (const m of [frame, canopy, sign]) if (m) m.visible = v;
     for (const p of stallPolys) p.broken = !v;
+    closedOff();
+    refresh();
   };
   /** Kramen met middelpunt in `rect` {minX,maxX,minZ,maxZ} weghalen (hide) of terugzetten; botsing volgt. */
   const hideStallsIn = (rect, hide) => {
-    stalls.forEach((st, i) => {
-      if (st.x < rect.minX || st.x > rect.maxX || st.z < rect.minZ || st.z > rect.maxZ || hidden.has(i) === hide) return;
-      if (hide) hidden.add(i); else hidden.delete(i);
-      for (const m of stallMeshes) { m.setMatrixAt(i, hide ? zero : stallM[i]); m.instanceMatrix.needsUpdate = true; }
-      stallPolys[i].broken = hide || !open;
+    let changed = false;
+    all_.forEach((st, j) => {
+      if (st.x < rect.minX || st.x > rect.maxX || st.z < rect.minZ || st.z > rect.maxZ || hidden.has(j) === hide) return;
+      if (hide) hidden.add(j); else hidden.delete(j);
+      changed = true;
+      for (const [m, k] of parts[j]) {
+        if (m.isBatchedMesh) continue; // waren/wagen: zichtbaarheid via refresh
+        m.setMatrixAt(k, hide ? zero : meshes.instM(m, k)); m.instanceMatrix.needsUpdate = true;
+      }
+      const k = kraamIdx.indexOf(j);
+      if (k >= 0) stallPolys[k].broken = hide || !open;
     });
+    if (changed) refresh();
   };
-  return { group, collisionPolygons, stalls, terraces: all, glowMaterial, setOpen, hideStallsIn, fall, get open() { return open; } };
+  // Kooplui, klanten en wandelaars (src/marketLife.js, gedeelde mensen)
+  const life = typeof document === 'undefined' ? null : createMarketLife({ stalls: all_, walks: layout.walks, stallShown: (j) => !hidden.has(j) });
+  /** Per frame: waren uitgestald (opbouw/afbouw zonder waren) en het leven op de markt. */
+  const update = ({ hours, player, dt = 0, paused = false } = {}) => {
+    const g = marketPhase(hours ?? 12).goods;
+    if (g !== goodsOut) { goodsOut = g; refresh(); }
+    life?.update({ open, hours: hours ?? 12, player, dt, paused });
+  };
+  refresh();
+  return { group, collisionPolygons, stalls, layout, life, terraces: all, glowMaterial, setOpen, hideStallsIn, update, fall, get open() { return open; } };
 }
 
 /** Parasoldoeken op de horecapleinen: crème, bordeaux, antraciet, flessengroen, marine. */
