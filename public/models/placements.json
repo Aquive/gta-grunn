@@ -5591,6 +5591,45 @@
      "breedte": 10.107
     }
    ]
+  },
+  {
+   "naam": "westerkade-1",
+   "glb": "westerkade-1.glb",
+   "bron": "docs/panden/westerkade-1.md",
+   "bag": [
+    "0014100010911255",
+    "0014100010939337"
+   ],
+   "delen": [
+    {
+     "knoop": "wk1-voor",
+     "bag": "0014100010911255",
+     "anker": [
+      -580.2146628305475,
+      347.9353897625146
+     ],
+     "richting": 252.85,
+     "breedte": 16.954,
+     "schil": {
+      "hoogte": 12.2,
+      "helling": 0.85
+     }
+    },
+    {
+     "knoop": "wk1a-voor",
+     "bag": "0014100010939337",
+     "anker": [
+      -576.5142908976638,
+      359.78657308725246
+     ],
+     "richting": 252.26,
+     "breedte": 7.875,
+     "schil": {
+      "hoogte": 12.2,
+      "helling": 0.85
+     }
+    }
+   ]
   }
  ]
 }

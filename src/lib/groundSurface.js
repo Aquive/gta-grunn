@@ -62,6 +62,7 @@ export const SURFACE_MATERIALS = Object.freeze({
   keperZalm: { pave: 'keper', color: '#a07a64' },         // Guldenstraat, stoep: warmer zalmbruin keperverband naast de taupe rijbaan (Mapillary 4425167770849870, 2020)
   keperVisser: { pave: 'keper', color: '#b8955a' },       // Visserstraat: oker-gele klinkers in keperverband (rijbaan, Mapillary 2020-03)
   klinkerVisser: { pave: 'baksteen', color: '#b8955a' },  // Visserstraat: dezelfde klinker in strekverband (stoepzones)
+  keperWesterkade: { pave: 'keper', color: '#86594c' },   // Westerkade/Westerhaven (plak 1): roodbruine gebakken klinkers in keperverband, plein en stoep één vlak (Mapillary 1764915430688222, 2024-02-06)
   keperTaupe: { pave: 'keper', color: '#90827a' },        // Guldenstraat: lichte taupe visgraat, rijbaan en stoep op één niveau
 });
 

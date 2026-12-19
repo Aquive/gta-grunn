@@ -120,6 +120,10 @@ export const STREET_PROFILES = Object.freeze({
   Peperstraat: { rijbaan: 'klinkerDonker', stoep: 'klinkerDonker', vlak: true },
   // Guldenstraat: taupe visgraat op de rijbaan, warmer zalmbruin op de stoep, één niveau, granieten stroken (Mapillary 1094027537675304, 2020-05-24).
   Guldenstraat: { rijbaan: 'keperTaupe', stoep: 'keperZalm', vlak: true },
+  // Westerkade (plak 1, Mapillary 1764915430688222 e.a., 2024-02-06): het plein voor Westerkade 1 ligt vol roodbruine klinkers in visgraat/keper met grijze granietbanden; de rijbaan van de Westerhaven is asfalt met rood fietspad (BGT).
+  Westerkade: { rijbaan: 'keperWesterkade', stoep: 'keperWesterkade', stoepLangsAsfalt: 'keperWesterkade', vlak: true },
+  // Het plein voor Westerkade 1 hoort in de BGT bij de Hoendiepskade (trottoir/verhard); zelfde klinkers (let op: geldt ook voor het westelijke stuk, daar niet met foto's gecontroleerd).
+  Hoendiepskade: { stoep: 'keperWesterkade', vlak: true },
   // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken, overdekt plein (Mapillary 260977005773860).
   Waagplein: { stoep: 'klinkerRoodroze', erf: 'klinkerRoodroze', vlak: true },
   // Oude Kijk in 't Jatstraat: rijbaan bruinrode klinkers in keperverband, lage granieten band, op de stoep een goot van
