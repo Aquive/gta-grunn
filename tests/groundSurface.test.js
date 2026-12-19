@@ -542,4 +542,9 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: false, profile: profileFor('Spilsluizen') })).toBe('tegelGrijs');
     expect(SURFACE_MATERIALS.tegelGrijs.color).toMatch(/^#[0-9a-f]{6}$/);
   });
+  it('Sint Walburgstraat (plak 1): BGT-rijklinker wordt grijze keien, asfalt blijft asfalt', () => {
+    const p = profileFor('Sint Walburgstraat');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('kinderkopjesGrijs');
+    expect(materialFor('asfalt', { surf: 'asfalt', profile: p })).toBe('asfalt');
+  });
 });
