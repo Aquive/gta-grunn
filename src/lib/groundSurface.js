@@ -49,6 +49,7 @@ export const SURFACE_MATERIALS = Object.freeze({
   // Straatdek per straat (docs/straatdek.md): zelfde texturen, doelkleur uit foto's (Mapillary 2018-2024)
   keperBrugstraat: { pave: 'keper', color: '#b39463' },  // Brugstraat: goudgele klinkers in keperverband (rijbaan, Mapillary 2020)
   klinkerBrugstraat: { pave: 'baksteen', color: '#ad9060' }, // Brugstraat: dezelfde klinker in strekverband (stoepzones)
+  keienBruin: { pave: 'cobble', color: '#b89d92' },      // Hardewikerstraat: warm roodbruine kinderkopjes (Mapillary 2018-09-04)
   klinkerOranje: { pave: 'baksteen', color: '#a67858' },  // Vismarkt: oranje-bruine klinkers in strekverband
   klinkerWarm: { pave: 'baksteen', color: '#a37c5f' },    // Oosterstraat, Oude Ebbingestraat, Herestraat-zuid: roodbruin-oranje stoepklinker (roder dan de geel-bruine baksteen)
   klinkerOker: { pave: 'baksteen', color: '#b08c64' },    // Oosterstraat-zuid (plak 1): lichte oker-oranje klinkers, geler en lichter dan klinkerWarm (Mapillary 2020-06/07)
@@ -123,6 +124,7 @@ export const YARD_CLASSES = new Set(['erf', 'halfverhard']);
 export function materialFor(cls, { surf = '', ownSurf = null, profile = null, cobble = false, shop = false, centre = false, seed = null, alongAsphalt = false } = {}) {
   if (CARRIAGE.has(cls)) {
     if (profile?.rijbaan) return profile.rijbaan;
+    if (cls === 'rijklinker' && profile?.rijklinker) return profile.rijklinker; // alleen de klinkerrijbaan (busbaan), het asfalt blijft
     if (cls === 'asfalt') return 'asfalt';
     if (cobble && !centre) return 'kinderkopjes';
     if (shop) return 'winkel';
@@ -134,6 +136,7 @@ export function materialFor(cls, { surf = '', ownSurf = null, profile = null, co
     return 'fietsklinker';
   }
   if (cls === PARKING) {
+    if (profile?.parkeren) return profile.parkeren;
     if (profile?.stoep && profile.vlak) return profile.stoep;
     return carriageFromSurf(surf, centre);
   }
@@ -421,7 +424,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     if (along) alongRoad.add(it);
     it.mat = materialFor(it.cls, { surf: surf ?? '', ownSurf: it.surf ?? null, profile, ...ctx.get(it), alongAsphalt: along });
     const group = SIDE_CLASSES.has(it.cls) ? 'stoep' : CARRIAGE.has(it.cls) || it.cls === PARKING ? 'rijbaan' : null;
-    if (group && it.street && it.mat && !along) {
+    if (group && it.street && it.mat && !along && !(it.cls === PARKING && profile?.parkeren)) { // profiel `parkeren`: eigen materiaal, buiten de twee-materialenregel
       let l = perStreet.get(it.street);
       if (!l) perStreet.set(it.street, (l = []));
       l.push({ group, mat: it.mat, area: ringArea(it.rings[0]), it });
