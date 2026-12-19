@@ -42,6 +42,8 @@ export const STREET_PROFILES = Object.freeze({
   Folkingestraat: { rijbaan: 'klinkerZand', stoep: 'klinkerZand', vlak: true },
   // Haddingestraat (plak 1, Mapillary 462537924811623 e.a., 2018-09): asfalt, verhoogde stoep van donkere grijsbruine betonklinkers (halfsteensverband) met lichtgrijze granietband.
   Haddingestraat: { stoep: 'betonDonker' },
+  // Schoolholm (plak 1, Mapillary 2020-06 1920252638122707, 2019-05 179286684101559): rijbaan van donkere roodbruine gebakken klinkers in visgraat, smalle verhoogde stoepen van grijze betontegels met granieten band.
+  Schoolholm: { rijbaan: 'klinkerDonker', stoep: 'tegel' },
   // Spilsluizen (plak 1, Mapillary 491892362088051 en 258374496032801, 2020-06-08): asfalt met rood asfalt fietspad (BGT), verhoogde stoep van lichtgrijze betontegels met granieten band; geen geel-bruine klinker.
   Spilsluizen: { stoep: 'tegelGrijs' },
   // Zwanestraat (plak 1, Mapillary 2020-05-09, docs/straatdek.md): warm oranje-bruine klinkers in strekverband, één niveau.
@@ -120,6 +122,10 @@ export const STREET_PROFILES = Object.freeze({
   Poeleplein: { rijbaan: 'klinkerBruin90', stoep: 'klinkerBruin90', erf: 'klinkerBruin90', vlak: true },
   // Peperstraat: smalle steeg, donkerbruin-grijze verweerde klinkers, middenstrook van keitjes (Mapillary 298411785102145, 2018-09-04).
   Peperstraat: { rijbaan: 'klinkerDonker', stoep: 'klinkerDonker', vlak: true },
+  // Guldenstraat: lichte taupe visgraat op rijbaan en stoep, één niveau, granieten stroken (Mapillary 1094027537675304, 2020-05-24).
+  Guldenstraat: { rijbaan: 'keperTaupe', stoep: 'keperTaupe', vlak: true },
+  // Waagstraat (plak 1, Mapillary 457768058648736, 305804674478583, 1419663728410973, 2018-09-04): roodbruine klinkers in strekverband (lange kant langs de straat) van gevel tot gevel op één niveau, lichtgrijze graniet-/natuursteenband ~0,6 m langs de terrasgrens; zelfde klinker als het Waagplein.
+  Waagstraat: { rijbaan: 'klinkerRoodroze', stoep: 'klinkerRoodroze', vlak: true },
   // Guldenstraat: taupe visgraat op de rijbaan, warmer zalmbruin op de stoep, één niveau, granieten stroken (Mapillary 1094027537675304, 2020-05-24).
   Guldenstraat: { rijbaan: 'keperTaupe', stoep: 'keperZalm', vlak: true },
   // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken, overdekt plein (Mapillary 260977005773860).
