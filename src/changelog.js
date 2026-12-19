@@ -151,9 +151,7 @@ export function createChangelog(game = { paused: false }) {
       const seen = store.get();
       const idx = flat().findIndex((e) => e.hash === seen);
       const fresh = seen ? (idx < 0 ? flat().length : idx) : flat().length;
-      buildWidget();
-      if (fresh > 0) { badge.textContent = fresh > 99 ? '99+' : String(fresh); badge.hidden = false; }
-      widget.hidden = false;
+      void fresh; // geen zwevend paneel meer in beeld: 'Wat is nieuw' staat in het menu (Esc) en onder toets C
     })
     .catch(() => { if (widget) widget.hidden = true; });
 

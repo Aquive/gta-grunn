@@ -3,10 +3,10 @@
 // `waterLevel` is het volumeverloop van `currentLevel`, `nearestWater` zoekt het water rond de luisteraar via een testfunctie.
 import { MathUtils } from 'three';
 
-export const reach = 22;
-/** Volume (0..~0.62) op afstand d tot het water: vol tot 3 m, dan afnemend tot `reach`. */
+export const reach = 12; // Groningse grachten staan stil: alleen vlak bij de kade een zacht gekabbel (leuven: stromende Dijle, 22 m)
+/** Volume (0..~0.12) op afstand d tot het water: vol tot 2 m, dan afnemend tot `reach`. */
 export function waterLevel(d) {
-  return 0.62 * (1 - MathUtils.smoothstep(d, 3, reach)) / Math.max(1, d / 5);
+  return 0.12 * (1 - MathUtils.smoothstep(d, 2, reach)) / Math.max(1, d / 4);
 }
 
 /** Dichtstbijzijnd water rond (x,z): `wet(x,z)` per ring (3, 6, 10, 16, 22 m) in 12 richtingen. null = geen water binnen bereik. */
