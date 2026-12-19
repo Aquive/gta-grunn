@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'laag1', title: 'Proef: mooiere gewone panden in de Oude Boteringestraat en langs de Paterswoldseweg', date: '2026-12-19',
+    text: 'Een eerste snelle verbeterlaag voor panden die nog niet zijn nagebouwd: kroonlijsten, kozijnen met diepte, dorpels en een stenen plint, smallere raamassen zoals bij echte herenhuizen, vaker wit of grijs geschilderde gevels en jaren-30-rijtjes in één kleur per blok. Alleen te zien met de parameter laag1=test (de twee proefstraten) of laag1=1 (hele stad).',
+    walk: [-127, 14, -0.55],
+  },
+  {
     id: 'ansichtkaart', title: 'Ansichtkaart maken met kader', date: '2026-12-19',
     text: 'Met de toets I of de knop Ansichtkaart rechtsboven staat de wereld stil en ligt er een kader over het beeld met precies de kaart: rand, Groeten uit Groningen met de plaatsnaam, postzegel en stempel. Sleep om te kijken, scroll of knijp om te zoomen, WASD of pijltjes verschuiven fijn. Enter maakt de kaart op volle resolutie, daarna bewaar je hem in de galerij van Verken of download je de PNG; Esc stopt.',
     walk: [-8, 60, 0],
