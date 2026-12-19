@@ -74,13 +74,17 @@ export const STREET_PROFILES = Object.freeze({
   // de busbaan in het midden en de verhoogde stoepen van warm oranje-bruine klinkers in strekverband met grijze granieten band;
   // parkeerstrook langs de zuidwand asfalt.
   'Gedempte Zuiderdiep': { stoep: 'klinkerWarm', fietspad: 'klinkerWarm', rijklinker: 'klinkerWarm' },
+  // Visserstraat (plak 1, Mapillary 2020-03-20 164145198975118, 829090797699179, 2020-05-29 528849154793007): oker-gele klinkers van gevel tot gevel op één niveau, rijbaan in keper, stoepzones in strekverband, smalle goot van grijze keien langs beide zijden.
+  Visserstraat: { rijbaan: 'keperVisser', stoep: 'klinkerVisser', vlak: true },
   Turftorenstraat: { rijbaan: 'kinderkopjes' },
   Broerstraat: { rijbaan: 'kinderkopjes' },
   // Straten langs de diepenring houden hun tegels (binnen de ring is anders alles baksteen). BGT-trottoir:
   // Turfsingel 3056 m² tegels + 723 betonstraatstenen + 1033 open verharding tegenover 112 gebakken klinkers;
   // Noorderhaven 2326 m² tegels + 1206 sierbestrating. Westerhaven (gebakken klinkers) en Gedempte Zuiderdiep
   // (gebakken klinkers, 9313 m²) blijven baksteen.
-  Turfsingel: { stoep: 'tegel' },
+  // Turfsingel (plak 1, Mapillary 2020-04-26..06-17, 265447631932401 e.a.): stoep van grijsbruine rechthoekige betonstraatstenen
+  // in halfsteensverband (geen vierkante tegels) met een grijze natuursteenband; asfalt met rood fietspad (BGT) blijft.
+  Turfsingel: { stoep: 'betonsteen' },
   // Noorderhaven (plak 1, Mapillary 2020-03-19/20 en 2020-06-08): asfaltrijbaan met rood fietsvak, stoep van grijze betontegels
   // (grote rechthoekige tegels, granieten band), de parkeerstrook langs het water in grijze graniet-keien.
   Noorderhaven: { stoep: 'tegel', parkeren: 'kinderkopjesGrijs' },
@@ -112,6 +116,9 @@ export const STREET_PROFILES = Object.freeze({
   // donker grijsbruine gebakken klinkers in strekverband (parkeervakken met korte witte strepen), langs de gevels een
   // hoge grijze natuursteenband met goot en een verhoogde stoep van grijze betonstraatstenen, daarachter de ijzeren hekjes.
   Ossenmarkt: { rijbaan: 'klinkerDonker', stoep: 'betonsteen' },
+  // Stationsstraat (plak 1, Mapillary 2018-09-04 en 2025-12-29, docs/straatdek.md): asfaltrijbaan met onderbroken middenlijn en
+  // fietssuggestiestroken, verhoogde stoepen van oker-oranje gebakken klinkers (strekverband, blauwgrijze rij) met grijze granieten band.
+  Stationsstraat: { stoep: 'klinkerOker' },
 });
 
 /** Profiel voor een straatnaam, of null. */

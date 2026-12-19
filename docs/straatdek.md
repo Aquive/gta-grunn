@@ -64,6 +64,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 ### Oude Ebbingestraat
 - **Rijbaan**: asfalt; **bij de Ebbingebrug/kruising** donkere antracietklinkers (keper) met witte zebra-vlakken. **G** — [1086936425135424](https://www.mapillary.com/app/?pKey=1086936425135424&focus=photo) (2020-04-26, kijkt O). Profiel ongewijzigd: de donkere klinkers zijn alleen het kruisingsvlak (BGT rijklinker, klein); geen eigen plek in het profiel (**S**).
 - **Stoep**: warm oranje-bruine klinkers met blauwgrijze natuursteenband, hoge gevel-stoepen met trap. **G** (zelfde foto). Blijft `baksteen`.
+- **Plak 1 (oude-ebbingestraat-1, 2026-12), noordeinde tot ~nr. 78**: asfaltrijbaan met een dubbele witte dwarslijn bij de Spilsluizen, stoepen met grijze granieten band en een rij blauwgrijze stenen ~0,4 m van de band. **G** — [949961365776804](https://www.mapillary.com/app/?pKey=949961365776804&focus=photo) (dashcam 2020-06-09, kijkt ZZO). Op dat beeld lijkt de stoep geel; de telefoonfoto [813745722874760](https://www.mapillary.com/app/?pKey=813745722874760&focus=photo) (2020-04-26) en [1086936425135424](https://www.mapillary.com/app/?pKey=1086936425135424&focus=photo) laten op dezelfde plek warm oranje-bruin zien. Dezelfde dashcam geeft ook elders (Herestraat-zuid) een gelere kleur dan de telefoonfoto's, dus **de kleurafwijking is de camera**: profiel `klinkerWarm` blijft (geen wijziging, `tests/groundSurface.test.js` ongemoeid). **Open (S)**: de rij blauwgrijze stenen langs de band en de dubbele dwarslijn zijn niet in het spel.
 
 ### Folkingestraat
 - **Rijbaan + stoep**: perzik-beige klinkers; rijbaan in visgraat (rug langs de straat), stoepzones in strekverband, twee blauwgrijze granieten banden tussen rijbaan en stoep. **G** — [969470427126770](https://www.mapillary.com/app/?pKey=969470427126770&focus=photo) (2020-05-24 kijkt Z). Het spel gebruikt `winkel` (strekverband, dezelfde banden); de visgraat op de rijbaan is **niet** overgenomen omdat het merendeel van het straatvlak uit OSM-stroken komt (`paving.js`) en één straat anders twee verbanden zou krijgen. **Plak 1 (folkingestraat-1, 2026-12):** profiel `klinkerZand` (`#b98e5c`) voor rijbaan en stoep (`vlak`); was `winkel`. G: [479532563258326](https://www.mapillary.com/app/?pKey=479532563258326&focus=photo) (2020-07-19). S: de blauwgrijze granieten stroken zijn niet apart getekend.
@@ -133,9 +134,25 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 ### Hardewikerstraat (plak 1, hardewikerstraat-1, 2026-12)
 - **Rijbaan**: bruine kinderkopjes met een smalle roodbruine klinkerstrook; **stoep**: donkergrijze tegels, hoge granietband met goot. **G** — [240224777858974](https://www.mapillary.com/app/?pKey=240224777858974&focus=photo), [306215394362280](https://www.mapillary.com/app/?pKey=306215394362280&focus=photo), [2833824550202431](https://www.mapillary.com/app/?pKey=2833824550202431&focus=photo) (2018-09-04). Nu `kinderkopjes` + `tegel`. Bij de hoek met de Oude Ebbingestraat (nrs 1–3) ligt lichte langwerpige klinker gevel tot gevel ([347858863436849](https://www.mapillary.com/app/?pKey=347858863436849&focus=photo)): niet apart vastgelegd (**S**).
 
+### Visserstraat (plak 1, visserstraat-1, 2026-12)
+- **Rijbaan**: oker-gele gebakken klinkers in keperverband (visgraat) van gevel tot gevel, op één niveau met de stoepzones. **G** — Mapillary [164145198975118](https://www.mapillary.com/app/?pKey=164145198975118&focus=photo) en [829090797699179](https://www.mapillary.com/app/?pKey=829090797699179&focus=photo) (2020-03-20), [528849154793007](https://www.mapillary.com/app/?pKey=528849154793007&focus=photo) (2020-05-29). Profiel `keperVisser` (`#b8955a`).
+- **Stoepzones**: dezelfde klinker in strekverband (`klinkerVisser`), geen verhoogde band: `vlak: true`.
+- **Goot**: een smalle rij grijze keien (~0,3 m) ~1,5 m van elke gevel. **G**, maar **niet** apart gemodelleerd (het spel tekent geen band in een `vlak`-straat). 2020-03 foto's liggen er een paar kruisingen met drempels (3 rijen keien dwars, 528849154793007): ook niet gemodelleerd.
+- **Markering**: geen.
+
 ### Ossenmarkt (plak 1, `docs/panden/ossenmarkt-1.md`)
 
 - **Plein/rijbaan**: donker grijsbruine gebakken klinkers in strekverband over het hele plein (parkeerplein; korte witte strepen voor de vakken), Commons-panorama Wutsje 2011-11-20 en '20110217 Ossenmarkt 8'. Profiel `Ossenmarkt`: rijbaan `klinkerDonker` (`#6f645b`). **Gezien** (donkere, licht paarsbruine klinker); kleur geschat op de foto.
 - **Stoep langs de gevels**: een hoge grijze natuursteenband met goot, daarachter een verhoogde stoep van grijze rechthoekige betonstraatstenen (profiel `stoep: 'betonsteen'`), dan de ijzeren hekjes van de voortuinen (2011). **Gezien**.
 - **Ontbreekt**: de hekjes en voortuintjes zelf (geen prop), de witte parkeerstrepen, de betonnen banken midden op het plein, de kelderlichtschachten.
 
+
+### Stationsstraat (plak 1, `docs/panden/stationsstraat-1.md`)
+
+- **Rijbaan**: asfalt (BGT en foto), onderbroken witte middenlijn, aan weerszijden fietssuggestiestroken met fietssymbool; bij de Coehoornsingel een zebrapad. **G** — Mapillary [486650305890554](https://www.mapillary.com/app/?pKey=486650305890554&focus=photo), [184395296888548](https://www.mapillary.com/app/?pKey=184395296888548&focus=photo) en [1356008788113402](https://www.mapillary.com/app/?pKey=1356008788113402&focus=photo) (2018-09-04, kijken N) en 1954925065121827 (2025-12-29).
+- **Stoep**: verhoogd, oker-oranje gebakken klinkers in strekverband met één rij blauwgrijze stenen, lage grijze granieten band met goot en putroosters. Profiel `Stationsstraat: { stoep: 'klinkerOker' }` (was: BGT-vermenging van grijs en rood-bruin, lappendeken). **G** (zelfde foto's).
+- **S/open**: de blauwgrijze rij, het fietssymbool, het zebrapad en de dubbele goot zijn niet apart gemodelleerd (generieke band en goot); de middenstreep komt uit de generator.
+### Turfsingel (plak 1, `docs/panden/turfsingel-1.md`)
+- **Rijbaan**: asfalt met doorgetrokken en onderbroken witte strepen en een rood asfalt fietspad langs de zuidstoep (BGT), Mapillary 265447631932401, 566575820986704 (2020). **Gezien**.
+- **Stoep**: grijsbruine rechthoekige betonstraatstenen in halfsteensverband met een lage grijze natuursteenband (profiel `stoep: 'betonsteen'`, was vierkante `tegel`). Op de hoek met de Oude Ebbingestraat ligt een warme klinkerstrook (niet apart gemodelleerd, geschat).
+- **Ontbreekt**: witte zigzag-markering op de stoep, fietsenrekken en kelderlichtschachten.
