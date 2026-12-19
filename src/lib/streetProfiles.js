@@ -11,6 +11,7 @@
 //   erf      — materiaal voor erf/binnenterrein (BGT 'erf') in dat plein of die straat (bv. Waagplein);
 //   stoepSier — materiaal voor stoepvlakken waarvan het eigen BGT-voorkomen 'sierbestrating' is (kadestrook van keien
 //              naast een klinkerstoep langs de gevels: Hoge der A);
+//   rijklinker — materiaal alleen voor BGT-rijklinkervlakken (het asfalt van de straat blijft; Gedempte Zuiderdiep: busbaan);
 //   stoepLangsAsfalt — materiaal voor stoepvlakken die aan een asfaltvlak van deze straat grenzen (die liggen dan
 //              verhoogd, met band, ook als de rest van de straat `vlak` is: Herestraat-zuid).
 // Per straat vastgelegd wat gezien en geschat is: docs/straatdek.md.
@@ -22,7 +23,8 @@ export const STREET_PROFILES = Object.freeze({
   // Asfaltrijbaan (BGT: asfalt, ~3,5 m) tussen brede trottoirs van geel-bruine gebakken klinkers in halfsteensverband,
   // met blauwgrijze band en goot. OSM (access=no) maakte er ten onrechte een winkelstraat van.
   // Stoep roodbruin-oranje (Mapillary 765809774122494, 2020-06-20), geen geel-bruin.
-  Oosterstraat: { rijbaan: 'asfalt', stoep: 'klinkerWarm' },
+  // Plak 1 (zuidelijk stuk, 2020-06/07, o.a. Mapillary 3950543568354569 en 240990064461870): lichte oker-oranje klinkers, geen roodbruin.
+  Oosterstraat: { rijbaan: 'asfalt', stoep: 'klinkerOker' },
   // Oude Ebbingestraat: asfalt, stoepen van warm oranje-bruine klinkers met blauwgrijze natuursteenband (Mapillary 1086936425135424, 2020-04-26).
   'Oude Ebbingestraat': { stoep: 'klinkerWarm' },
   // BGT: rijbaan gebakken klinkers, trottoirs gebakken klinkers → klinkerrijbaan, bakstenen stoep, met banden.
@@ -55,6 +57,8 @@ export const STREET_PROFILES = Object.freeze({
   // paving_stones en BGT gebakken klinkers → geen keien, houdt baksteen (zie hieronder).
   // Plak 1 (Mapillary 2018-09-04, 3566959400072825 e.a.): grijsbruine kinderkopjes, langs de gevels roodbruine gebakken klinkers (roder dan de geel-bruine baksteen).
   Martinikerkhof: { rijbaan: 'kinderkopjes', stoep: 'klinkerWarm' },
+  // Hardewikerstraat (plak 1, Mapillary 2018-09-04, 240224777858974 e.a.): rijbaan van bruine kinderkopjes met een smalle strook roodbruine klinkers, verhoogde stoep van donkergrijze tegels met hoge granietband en goot (oostelijk, bij de hoek Oude Ebbingestraat, ligt klinker gevel tot gevel: niet apart vastgelegd).
+  Hardewikerstraat: { rijbaan: 'keienBruin', stoep: 'tegel' },
   // Hoge der A (plak 1, Mapillary 2018-09-04 en dashcam 2020-05-25): rijbaan en parkeerstrook grijze graniet-
   // keien (getint, kinderkopjesGrijs); de brede kadestrook met bomen (BGT-trottoir 'sierbestrating') ook keien, op één niveau met de rijbaan;
   // langs de gevels een smalle verhoogde stoep van geel-bruine gebakken klinkers (BGT 'gebakken klinkers').
@@ -62,6 +66,10 @@ export const STREET_PROFILES = Object.freeze({
   // Oude Boteringestraat (plak 1, Mapillary 2018-09-04 en 2020, Commons 2013/2016): beige-bruine gebakken klinkers, de
   // rijbaan in visgraat en de stoepen in strekverband, gescheiden door een goot van grijze natuurstenen band met blauwgrijze keien.
   'Oude Boteringestraat': { rijbaan: 'keperGeel', stoep: 'winkel' },
+  // Gedempte Zuiderdiep (plak 1, Mapillary 2018-09-04, 2020-05..06, 2025-12-29, docs/straatdek.md): rijweg noord van asfalt,
+  // de busbaan in het midden en de verhoogde stoepen van warm oranje-bruine klinkers in strekverband met grijze granieten band;
+  // parkeerstrook langs de zuidwand asfalt.
+  'Gedempte Zuiderdiep': { stoep: 'klinkerWarm', fietspad: 'klinkerWarm', rijklinker: 'klinkerWarm' },
   Turftorenstraat: { rijbaan: 'kinderkopjes' },
   Broerstraat: { rijbaan: 'kinderkopjes' },
   // Straten langs de diepenring houden hun tegels (binnen de ring is anders alles baksteen). BGT-trottoir:

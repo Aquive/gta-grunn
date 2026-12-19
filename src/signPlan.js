@@ -32,7 +32,7 @@ export function planSigns(city, positions, { measure, clear = true, relief = nul
   const flatBottom = clear ? FLAT_BOTTOM : 3.5;
   const cands = [];
   const obstacles = positions ? wallSegments(positions, city.buildings, 1) : [];
-  if (clear && extraWalls) obstacles.push(...extraWalls); // gebakken panden: uitsteeksels van het model vóór buurborden
+  if (clear && extraWalls) for (const w of extraWalls) obstacles.push(w); // gebakken panden: uitsteeksels van het model vóór buurborden (lus, geen spread: tienduizenden wanden → stack overflow)
   for (const b of city.buildings) { // Waagstraat-erkers (streetstyles.js): halve cilinders r 1,6 + banden r 1,75
     if (b.landmark) continue;
     for (const side of streetSides(b.footprint, city.roads, 'Waagstraat', { maxDist: 8, minLen: 5 })) {
