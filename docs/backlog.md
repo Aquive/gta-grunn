@@ -113,6 +113,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Poelestraat: straatref-spec (`public/straatref/poelestraat.json`) bijwerken met de BAG-correcties uit `fix-poelestraat-1..5-report.md`; zijgevel 40 aan de steeg crème i.p.v. rode baksteen; 24 steekt naast 26a naar voren (schuine BAG-lijn); generatorbuur 'Bouwman' (906523) wit/raamloos i.p.v. rode baksteen; granieten middenstrook ontbreekt.
+- [ ] Gebakken daken ogen in het spel lichter dan hun kleur (poelestraat-5).
+- [ ] Terugliggende puien > ~8 cm verdwijnen achter de BAG-schil (12 cm): schil-terugduw dieper maken of per pand instelbaar.
 - [ ] Merknamen buiten de bakscripts nalopen: winkelborden van de generator, POI-lijst, strings in `src/` (merken-agent zocht alleen `scripts/bake`).
 - [ ] Vismarkt 21 en 31: BAG-hoogtes te laag (8,3/8,6 m tegen ±13,4/±16 m), model steekt boven schil uit; achter het glas van 21 geen botsing.
 - [ ] Vismarkt 7 en 15-17 niet gebakken (geen bruikbare foto); BAG-hoogtes verdacht (15-17: 6,2 m, foto ~11 m). Straatref rij 3 'Belsimpel' hoort bij 0014100010938324.
