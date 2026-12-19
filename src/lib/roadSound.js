@@ -1,5 +1,6 @@
 // Overgenomen uit leuven.site (MIT, Copyright (c) 2026 Living Boston contributors), web/src/game/roadSound.ts, aangepast voor GTA Grunn
-// Aangepast: types weg; Vehicle = 'car' | 'van' | 'bus' | 'bike' (onze verkeersagenten: car/bus/bike).
+// Aangepast: types weg; Vehicle = 'car' | 'van' | 'bus' | 'bike' (onze verkeersagenten: car/bus/bike); bandenruis lager en minder scherp
+// (roadTone pavement/cutoff) zodat hij bij het eigen motorgeluid (lib/engineSynth.js) past.
 import { MathUtils } from 'three';
 const { clamp, smoothstep } = MathUtils;
 
@@ -13,10 +14,10 @@ export function roadTone(kind, speed, range, covered) {
   const clear = (1 - smoothstep(range, 16, 43)) * (covered ? 0.21 : 1);
   return {
     tyre: 0.125 * size * clear * roll,
-    pavement: 440 + 89 * travel,
+    pavement: 320 + 52 * travel, // leuven 440 + 89 v (klinkers, sissend); Groningen-asfalt: lager bandenruis-midden (~950 Hz bij 45 km/u)
     motor: size * clear * (0.006 + 0.012 * smoothstep(travel, 0, 8)),
     revs: (bus ? 23 : kind === 'van' ? 27 : 31) + (bus ? 3.7 : 4.7) * travel,
-    cutoff: covered ? 430 : 4600 - 2950 * smoothstep(range, 6, 40),
+    cutoff: covered ? 430 : 3400 - 2200 * smoothstep(range, 6, 40), // leuven 4600: minder gesis naast het nieuwe motorgeluid
   };
 }
 

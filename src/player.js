@@ -162,6 +162,8 @@ export function createOnFootSystem({ car, grid, carMesh = null }) {
     set riding(v) { riding = !!v; },
     get riding() { return riding; },
     get actor() { return active ? walker : car; },
+    /** Loopfase van de figuur (voetstappen, src/geluid.js); null in de auto of tijdens in-/uitstappen. */
+    get gait() { return active && !transition ? mesh.gait?.() ?? null : null; },
     toggle,
     /** Verken-menu (src/verken.js): direct te voet op (x, z) neerzetten; de auto blijft staan waar hij stond. */
     placeOnFoot({ x, z, heading = 0 }) {

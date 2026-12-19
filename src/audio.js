@@ -1,19 +1,19 @@
 // Fully synthesized WebAudio. Graph:
-// engine: saw + square(f/2) -> lowpass 800 -> engineGain(+tremolo LFO 25 Hz) -> master
-// skid: looped white noise -> bandpass 1200 -> skidGain -> master
+// eigen auto: src/lib/engineSynth.js (benzinemotortje met toerentalmodel + schakelen uit lib/audioMath.js, rolgeluid, piepende banden) -> master
 // ambience: brown noise -> lowpass 400 -> gain 0.03 -> master; bike bells + gulls as one-shots
 // crash / carillon: one-shots created on demand -> master
 // master gain (mute 0/1) -> destination
 import { TerraceSound } from './terraceSound.js';
-import { engineFrequency, engineGain, skidGain, collisionGain, carillonGain, noteFrequency, MELODY, hourStrikes, shouldCrash, CARILLON_RADIUS } from './lib/audioMath.js';
+import { createEngineSynth } from './lib/engineSynth.js';
+import { createEngineModel, pedalOf, skidGain, collisionGain, carillonGain, noteFrequency, MELODY, hourStrikes, shouldCrash, CARILLON_RADIUS } from './lib/audioMath.js';
 
-const TC = 0.05; // setTargetAtTime time constant
 
 export function createAudio(opts = {}) {
   const tower = opts.tower || null; // {x, z}
   const autoCarillon = opts.carillon !== false; // false: het carillon speelt via src/dieren.js (kwartier/uur op speltijd)
   let ctx = null, master, muted = false;
-  let saw, sq, engGain, skidG, skidFilter;
+  let engine = null, lastT = 0;
+  const engineModel = createEngineModel();
   let noiseBuf;
   let lastCrash = -1, nextBell = 0, nextGull = 0, nextCarillon = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -46,25 +46,7 @@ export function createAudio(opts = {}) {
     master.connect(ctx.destination);
     noiseBuf = noiseBuffer(2, false);
 
-    // engine
-    saw = ctx.createOscillator(); saw.type = 'sawtooth'; saw.frequency.value = 55;
-    sq = ctx.createOscillator(); sq.type = 'square'; sq.frequency.value = 27.5;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 800;
-    const mix = ctx.createGain(); mix.gain.value = 1;
-    engGain = ctx.createGain(); engGain.gain.value = 0.06;
-    const trem = ctx.createGain(); trem.gain.value = 1;
-    const lfo = ctx.createOscillator(); lfo.frequency.value = 25;
-    const lfoDepth = ctx.createGain(); lfoDepth.gain.value = 0.08;
-    lfo.connect(lfoDepth); lfoDepth.connect(trem.gain);
-    saw.connect(lp); sq.connect(lp);
-    lp.connect(mix); mix.connect(engGain); engGain.connect(trem); trem.connect(master);
-    saw.start(); sq.start(); lfo.start();
-
-    // skid
-    skidFilter = ctx.createBiquadFilter(); skidFilter.type = 'bandpass'; skidFilter.frequency.value = 1200;
-    skidG = ctx.createGain(); skidG.gain.value = 0;
-    loopNoise(noiseBuf).connect(skidFilter);
-    skidFilter.connect(skidG); skidG.connect(master);
+    engine = createEngineSynth(ctx, master, noiseBuf);
 
     // ambient bed
     const bedLp = ctx.createBiquadFilter(); bedLp.type = 'lowpass'; bedLp.frequency.value = 400;
@@ -214,12 +196,11 @@ export function createAudio(opts = {}) {
     if (!ctx) return;
     const t = ctx.currentTime;
     const ev = events || {};
-    const throttle = ev.throttle || 0;
-    const f = engineFrequency(car.speed);
-    saw.frequency.setTargetAtTime(f, t, TC);
-    sq.frequency.setTargetAtTime(f / 2, t, TC);
-    engGain.gain.setTargetAtTime(ev.engine === false ? 0 : engineGain(throttle), t, TC); // motor uit als je niet in een auto zit
-    skidG.gain.setTargetAtTime(skidGain(car.lateral, !!ev.handbrake, car.speed), t, TC);
+    const throttle = ev.throttle || 0, on = ev.engine !== false; // motor uit als je niet in een auto zit
+    const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
+    const m = engineModel.step(dt, on ? car.speed : 0, on ? throttle : 0);
+    const braking = on && Math.abs(throttle) > 0.5 && pedalOf(car.speed, throttle) === 0 && Math.abs(car.speed) > 0.3;
+    engine.set({ rpm: m.rpm, load: m.load, on, speed: car.speed, skid: skidGain(car.lateral, !!ev.handbrake, car.speed, braking) }, t);
     if (ev.collision) crash(ev.impact || 0);
     siren(ev.siren || 0);
     if (t >= nextBell) { bikeBell(t); nextBell = t + rnd(6, 14); }

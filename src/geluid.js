@@ -4,12 +4,14 @@
 // de master-gain. Volumes: twee kanalen (Effecten = voetstappen, Omgeving = verkeer, water, regen), bewaard in localStorage.
 // ?geluid=0 = alles uit (A/B met het oude geluid).
 import { Vector3 } from 'three';
-import { FootstepBank, PassingSteps, footingOf, strideCounter } from './lib/footsteps.js';
+import { FootstepBank, PassingSteps, footingOf, strideCounter, gaitContact, stepVoice } from './lib/footsteps.js';
 import { RoadSound } from './lib/roadSound.js';
 import { WaterSound, nearestWater } from './lib/waterSound.js';
+import { MarketSound } from './marketSound.js';
 import { levelOf, nextLevel, LEVELS, rainGain } from './lib/geluidMix.js';
 
 const KEY = 'gta-grun-geluid';
+const PED_STEP = 1.53 / 2; // voetgangers lopen de gebakken survivor-gang (survivorWalkStride 1,53 m per cyclus): één voetcontact per halve cyclus
 export const geluidEnabled = (search) => new URLSearchParams(search).get('geluid') !== '0';
 
 function loadLevels() {
@@ -17,15 +19,15 @@ function loadLevels() {
 }
 
 /**
- * @param {{audio, site: {classAt, inWater}, traffic: {agents}, peds: {sim:{peds}}, surfaceY: Function, search?: string}} o
+ * @param {{audio, site: {classAt, inWater}, traffic: {agents}, peds: {sim:{peds}}, surfaceY: Function, market?: {life?: {actors}}, search?: string}} o
  */
-export function createGeluid({ audio, site, traffic, peds, surfaceY, search = '' }) {
+export function createGeluid({ audio, site, traffic, peds, surfaceY, market = null, search = '' }) {
   const levels = loadLevels();
   let g = null; // { ctx, effects, ambience, noise, rain... } zodra de audiocontext draait
-  const bank = new FootstepBank(), passing = new PassingSteps(), road = new RoadSound(), water = new WaterSound();
+  const bank = new FootstepBank(), passing = new PassingSteps(), road = new RoadSound(), water = new WaterSound(), marketSound = new MarketSound();
   const own = strideCounter();
   const pedStride = new Map(); // ped.id -> { acc, foot }
-  let prevX = null, prevZ = null, tick = 0, waterT = 0, waterTarget = null, trafficT = 0, rainEl = null;
+  let prevX = null, prevZ = null, prevPhase = null, spatialSteps = 0, tick = 0, waterT = 0, waterTarget = null, trafficT = 0, rainEl = null;
   const ear = { x: 0, y: 0, z: 0 }, dir = new Vector3();
 
   function init() {
@@ -58,19 +60,34 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, search = ''
     L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0;
   }
 
-  function step(buf, x, y, z, gain, pan = true) {
+  // Eigen stap (leuven.site audio.ts footstep): Effecten-kanaal, iets links/rechts per voet, toonhoogte en sterkte uit de vaart.
+  // leuven: effects-bus 0,8² = 0,64 met de stapgain erop; wij hebben geen eigen bus-schaal, dus × 0,64 hier.
+  function ownStep(buf, foot, speed) {
     const { ctx, effects } = g;
-    const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = 0.94 + Math.random() * 0.12;
-    const v = ctx.createGain(); v.gain.value = gain;
-    let tail = v;
-    if (pan) { const p = ctx.createPanner(); p.panningModel = 'equalpower'; p.refDistance = 1.5; p.rolloffFactor = 1.4; p.setPosition(x, y, z); v.connect(p); tail = p; }
-    s.connect(v); tail.connect(effects);
-    s.onended = () => { s.disconnect(); v.disconnect(); if (pan) tail.disconnect(); };
+    const voice = stepVoice(speed);
+    const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = voice.rate;
+    const v = ctx.createGain(); v.gain.value = voice.gain * 0.64;
+    const p = ctx.createStereoPanner(); p.pan.value = foot === 'left' ? -0.1 : 0.1;
+    s.connect(v).connect(p).connect(effects);
+    s.onended = () => { s.disconnect(); v.disconnect(); p.disconnect(); };
+    s.start();
+  }
+  // Voetganger in de buurt (leuven.site): Omgeving-kanaal, ruimtelijk (refDistance 2,4, rolloff 0,92), hooguit 2 tegelijk.
+  // leuven: ambience-bus 0,45² ≈ 0,2 met `level` erop; × 0,2 hier, zodat ze in verhouding tot de eigen stappen blijven.
+  function passingStep(buf, at, level, speed) {
+    const { ctx, ambience } = g;
+    const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = stepVoice(speed).rate;
+    const v = ctx.createGain(); v.gain.value = level * 0.2;
+    const p = ctx.createPanner(); p.panningModel = 'equalpower'; p.refDistance = 2.4; p.rolloffFactor = 0.92; p.setPosition(at.x, at.y, at.z);
+    s.connect(v).connect(p).connect(ambience);
+    spatialSteps++;
+    s.onended = () => { s.disconnect(); v.disconnect(); p.disconnect(); spatialSteps--; };
     s.start();
   }
 
   /**
-   * Per frame. p: { camera, dt, paused, onFoot (bool), x, z, y (voeten), speed, flying, rain (0..1) }.
+   * Per frame. p: { camera, dt, paused, onFoot (bool), x, z, y (voeten), speed, gait ({name, phase, synced} van de figuur of null),
+   * flying, rain (0..1) }.
    */
   function update(p) {
     if (!g && !init()) return;
@@ -82,16 +99,18 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, search = ''
     const live = !p.paused;
     // regen
     rainEl.gain.setTargetAtTime(live ? rainGain(p.rain) : 0, ctx.currentTime, 0.4);
-    // eigen voetstappen
+    // eigen voetstappen: op het voetcontact van de loop-/renanimatie (survivor-gang: links op fase 0, rechts op 0,5);
+    // zonder fase (ander figuurmodel) op afgelegde afstand met de leuven.site-pas. Alleen bij > 0,45 m/s (leuven street.ts),
+    // niet bij een sprong (> 1,2 m per frame), niet in de lucht en niet in een voertuig (onFoot = false of snelheid 0).
+    const sp = Math.abs(p.speed || 0), gait = p.gait;
+    const synced = gait?.synced && (gait.name === 'walk' || gait.name === 'run');
     if (p.onFoot && !p.flying && live && prevX !== null) {
-      const dist = Math.hypot(p.x - prevX, p.z - prevZ);
-      const foot = dist < 3 ? own.advance(dist, p.speed) : null;
-      if (foot) {
-        const run = Math.abs(p.speed) >= 3;
-        const buf = bank.contact(ctx, run ? 'runner' : 'walker', footingOf(site.classAt(p.x, p.z)), foot);
-        step(buf, 0, 0, 0, run ? 0.5 : 0.36, false);
-      }
-    } else own.reset();
+      const dist = Math.hypot(p.x - prevX, p.z - prevZ), moving = sp > 0.45 && dist < 1.2;
+      let foot = null;
+      if (synced) { foot = moving ? gaitContact(prevPhase, gait.phase) : null; prevPhase = gait.phase; own.reset(); }
+      else { foot = moving ? own.advance(dist, sp) : null; prevPhase = null; }
+      if (foot) ownStep(bank.contact(ctx, 'runner', footingOf(site.classAt(p.x, p.z)), foot), foot, sp);
+    } else { own.reset(); prevPhase = null; }
     prevX = p.x; prevZ = p.z;
     const now = ctx.currentTime;
     // voetgangers in de buurt (~12 Hz)
@@ -103,15 +122,12 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, search = ''
         const st = pedStride.get(q.id) ?? { x: q.x, z: q.z, acc: 0, left: true };
         st.acc += Math.hypot(q.x - st.x, q.z - st.z); st.x = q.x; st.z = q.z;
         let foot;
-        if (st.acc >= 0.72) { st.acc %= 0.72; st.left = !st.left; foot = st.left ? 'left' : 'right'; }
+        if (st.acc >= PED_STEP) { st.acc %= PED_STEP; st.left = !st.left; foot = st.left ? 'left' : 'right'; }
         pedStride.set(q.id, st);
         passing.consider({ x: q.x, y: surfaceY(q.x, q.z), z: q.z, cls: site.classAt(q.x, q.z) }, Math.sqrt(d2), q.speed, foot);
       }
       const hit = passing.take(now);
-      if (hit) {
-        const buf = bank.contact(ctx, 'walker', footingOf(hit.position.cls), hit.foot);
-        step(buf, hit.position.x, hit.position.y, hit.position.z, hit.level * 2.2);
-      }
+      if (hit && spatialSteps < 2) passingStep(bank.contact(ctx, 'walker', footingOf(hit.position.cls), hit.foot), hit.position, hit.level, hit.speed);
     }
     // verkeer (~15 Hz; RoadSound drosselt zelf ook)
     if (++trafficT >= 4) {
@@ -131,6 +147,8 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, search = ''
       waterTarget = w ? { x: w.x, y: ear.y - 1.2, z: w.z, d: w.d } : null;
     }
     water.update(ctx, g.ambience, waterTarget, live && !p.flying);
+    // warenmarkt: geroezemoes en marktgeroep zolang de marktfiguren er staan (src/marketSound.js)
+    if (market?.life) marketSound.update(ctx, g.ambience, ear, market.life.actors, live);
   }
 
   const api = {
