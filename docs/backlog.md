@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
+- [ ] **[G]** UI zoals leuven.site (vindt de gebruiker mooier), met Verkennen inclusief foto per plek (agent `ui-leuven`).
 - [ ] **[G]** Kerstmarkt Grote Markt blokkeert de uitvalswegen: kramen, rad, tunnel en spar zo schikken dat alle straten die op de markt uitkomen vrij blijven (agent `kerstplek`).
 - [G] **Iconen met voorrang** (Leuven-proces, Opus, na het lopende blok): Martinitoren + Martinikerk, Der Aa-kerk en Forum (ronde 1) geland; Forum ronde 2 (diagonale glasbanden, natuursteen met voegen, overhelling) na het Noorderplantsoen.
 - [G] **Noorderplantsoen** (loopt) uitbreiden en mooi maken (Opus): speelgebied, paden, wallen, vijver/gracht, rozentuin, oude bomen, Kiosk/theehuis + Noorderzon-podium gebakken, leven; `?plantsoen=0`; brief `scratchpad/brief-noorderplantsoen.md`.
