@@ -62,6 +62,8 @@ Ook: **Haddingestraat plak 1: nr. 38, 40-42 (919534), 44 (Café d'Olle Grieze), 
 Ook: **Waagstraat plak 1: het Waagstraatcomplex (1996), vijf traveeën 913454, 934603, 955915, 948870, 941666 (Waagstraat 8)** (`docs/panden/waagstraat-1.md`, `scripts/bake/waagstraat-1.mjs`; vijf gevelknoppen, ~5,6k driehoeken, ~95 kB; generator-erkers vervallen voor gebakken panden; straatdek `Waagstraat` in `streetProfiles.js`).
 Ook: **Spilsluizen plak 1: nr. 1, 3, Oude Ebbingestraat 86 (Art Deco-hoek met ZAAL leer-suede) en Spilsluizen 2** (`docs/panden/spilsluizen-1.md`, `scripts/bake/spilsluizen-1.mjs`; vier gevelknopen, ~8,7k driehoeken, 136 kB; nr. 4 en 4a/4b niet gebakken: geen bruikbare foto; straatdek `tegelGrijs`).
 
+Ook: **Nieuwstad plak 1: Rabbinaatshuis (nr. 30, noord- en westgevel) en nr. 51-53** (`docs/panden/nieuwstad-1.md`, `scripts/bake/nieuwstad-1.mjs`; drie gevelknopen, ~3,4k driehoeken, 58 kB; nr. 25, 27a/b en 3 niet gebakken: geen bruikbare foto/straatgevel).
+
 Ook: **Folkingestraat plak 1: nr. 3, 5, 7, 9, Vismarkt 56 (oostwand) en 2-aa** (`docs/panden/folkingestraat-1.md`, `scripts/bake/folkingestraat-1.mjs`; zes gevelknopen op zes BAG-panden, spec had 5 en 7 omgekeerd; lage baksteenmuur met bakgoot, pilasterpui, ruitmozaïek; ~10k driehoeken, 171 kB; straatdek `klinkerZand`).
 
 Ook: **Korenbeurs** (`docs/panden/korenbeurs.md`, `scripts/bake/korenbeurs.mjs`; landmark-footprint 101, portiekblok plus hal met lichtbeuk; zonder BAG-schil).
