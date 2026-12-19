@@ -56,7 +56,7 @@ export function createHud(city, { range = 220 } = {}) {
     return b;
   };
   if (helpEl) { helpEl.setAttribute('role', 'button'); helpEl.tabIndex = 0; helpEl.addEventListener('click', (e) => { e.stopPropagation(); press('KeyH'); }); }
-  actions.append(pill(t('hud.explore'), 'KeyV', 'V', 'explore'), pill(t('hud.map'), 'KeyK', 'K'), ...(helpEl ? [helpEl] : []), pill(t('hud.menu'), 'Escape', 'Esc'));
+  actions.append(pill(t('hud.explore'), 'KeyV', 'V', 'explore'), pill(t('hud.ansicht'), 'KeyI', 'I'), pill(t('hud.map'), 'KeyK', 'K'), ...(helpEl ? [helpEl] : []), pill(t('hud.menu'), 'Escape', 'Esc'));
   document.getElementById('hud')?.append(actions);
   // titelscherm: AZERTY-opschriften (ZQSD) zodra de layout bekend is
   setTimeout(() => { if (detectLayout().azerty) for (const k of document.querySelectorAll('#title kbd')) k.textContent = relabel(k.textContent, true); }, 400);

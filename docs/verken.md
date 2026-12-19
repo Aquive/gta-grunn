@@ -17,7 +17,7 @@ Gegenereerd uit `src/lib/verkenLandmarks.js` (opnieuw: zie docs/map.md, rij Verk
 | Korenbeurs | `?x=-153.9&z=273.4&h=-2.06` | `?campos=-140.25,6.3,267.19&look=-181.2,6.3,285.85&fov=31` |
 | Prinsenhof | `?x=175&z=-110&h=-1.08` | `?campos=190.5,6,-128.5&look=140.5,8,-128.5&fov=60` |
 | Prinsenhoftuin | `?x=133.1&z=-179&h=0.58` | `?campos=177.5,8,-175&look=140.5,2,-190.3&fov=60` |
-| Academiegebouw | `?x=-205&z=35&h=-1.44` | `?campos=-194.3,6,30&look=-242.3,12,30&fov=60` |
+| Academiegebouw | `?x=-205&z=35&h=-1.44` | `?campos=-217.2,6,41.0&look=-228.2,14,17.5&fov=62` |
 | Universiteitsbibliotheek | `?x=-187&z=52.5&h=-1.63` | `?campos=-191.1,6,34.7&look=-241.9,8,55.7&fov=60` |
 | Harmoniecomplex | `?x=-326&z=30&h=-1.45` | `?campos=-308.8,6,25.9&look=-358.8,10,25.9&fov=60` |
 | Oude Boteringestraat | `?x=-145.7&z=-24.3&h=-0.17` | `?campos=-118,4,35&look=-175,5,-70&fov=60` |

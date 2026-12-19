@@ -63,6 +63,12 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Markt: 'Ga erheen' in Verken springt niet naar een marktdag (dagcyclus heeft geen datumsetter); voetgangers lopen niet om kramen heen; reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen).
+- [ ] Snackcorner: pet-accessoire wordt plat blok bij gebogen hoofd (ook bij voetgangers?); E-bereik minigame Big Snack Hoek (8 m) overlapt bedelaar; auto's reageren niet op de dief; klant/dief elke ronde gelijk; glazen ingang overdag weinig interieur.
+- [ ] **`src/touch.js` stuk?** gebruikt `gas`, `brake`, `menuBtn`, `vBtn`, `eBtn` ongedefinieerd → ReferenceError op touchapparaten (gezien door agent ansicht).
+- [ ] Verticale zwarte lijn over het hele canvas op het Waagplein (ook in ansichtkaart) → agent `artefacten`.
+- [ ] Ansichtkaart: aparte touchknop; export op hogere pixelratio.
+- [ ] Dronken studenten zijn capsule-figuren: met het rigged Survivor-model (leuven, VAT) natuurgetrouwer maken; check overlap met kerstmarktkramen bij de boom; geluid via kanaal Omgeving i.p.v. master.
 - [ ] Kerstmarkt: `findMouths` kost ~75 ms bij opstart, ook buiten seizoen → cachen/lui.
 - [ ] Weekmarkt (`market.js`) houdt geen rekening met fonteinen.
 - [ ] Verkenfoto's opnieuw schieten na nieuwe standpunten (UB, Forum, Der Aa-kerk, Academiegebouw).
@@ -134,6 +140,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Laag 1 hele stad (`?laag1=1`) pas na LOD voor afgeleide 3D-gevels (+3,1M driehoeken, +1,8 s); gemeten fotokleur wordt door `calibrateWall` te rood/opgehelderd (+12 % licht, +20 % chroma) → straatref oogt te rood; spec-panden zonder OSM-luifel; BAG-puntgevels steken boven lijstgevel uit; grijze vlakken op 40-80 m langs Paterswoldseweg.
+- [ ] Camera-occlusie restpunten: bruggen en luifels tellen niet mee; zadeldak-nok benaderd; Forum-footprint wijkt af (te vroeg inkorten); rug tegen de muur → camera over de schouder omhoog.
 - [ ] Academiegebouw: dunne zwarte gestippelde verticale lijntjes in hoeken voorbouw/binnenplaats; koepel westerker van opzij een dunne schaal; beelden/reliëfs sterk vereenvoudigd.
 - [ ] Zwevende dunne muurplaten met lijnen in de lucht in binnenplaats NO van het Academiegebouw (`?campos=-205,1.7,-40`), ook met `?panden=0`.
 - [ ] Stationsplein: overige panden (1895-pand oost, blok 1985, Hunzehuys, KPN Borg, bloemenkiosk) en straatdek (beige gietvloer met blauwe stippen); Hoofdstation lichter maken (39k drh, 2,4 MB).
