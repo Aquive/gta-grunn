@@ -106,6 +106,8 @@ export const STREET_PROFILES = Object.freeze({
   Peperstraat: { rijbaan: 'klinkerDonker', stoep: 'klinkerDonker', vlak: true },
   // Guldenstraat: lichte taupe visgraat op rijbaan en stoep, één niveau, granieten stroken (Mapillary 1094027537675304, 2020-05-24).
   Guldenstraat: { rijbaan: 'keperTaupe', stoep: 'keperTaupe', vlak: true },
+  // Waagstraat (plak 1, Mapillary 457768058648736, 305804674478583, 1419663728410973, 2018-09-04): roodbruine klinkers in strekverband (lange kant langs de straat) van gevel tot gevel op één niveau, lichtgrijze graniet-/natuursteenband ~0,6 m langs de terrasgrens; zelfde klinker als het Waagplein.
+  Waagstraat: { rijbaan: 'klinkerRoodroze', stoep: 'klinkerRoodroze', vlak: true },
   // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken, overdekt plein (Mapillary 260977005773860).
   Waagplein: { stoep: 'klinkerRoodroze', erf: 'klinkerRoodroze', vlak: true },
   // Oude Kijk in 't Jatstraat: rijbaan bruinrode klinkers in keperverband, lage granieten band, op de stoep een goot van

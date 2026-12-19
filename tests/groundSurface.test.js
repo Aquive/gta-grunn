@@ -504,4 +504,10 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(touchesAsphalt(rect(50, 50, 60, 55), asphalt)).toBe(false);
     expect(touchesAsphalt(rect(0, 4, 10, 7), [])).toBe(false);
   });
+  it('Waagstraat (plak 1): roodbruine klinkers van gevel tot gevel op één niveau', () => {
+    const profile = profileFor('Waagstraat');
+    expect(profile.vlak).toBe(true);
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile })).toBe('klinkerRoodroze');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile })).toBe('klinkerRoodroze');
+  });
 });
