@@ -1,7 +1,7 @@
 // Uitbreiding Hoogkerk voor build-city.mjs: alles uit de caches (geen netwerk), gefilterd op het speelgebied.
 // Bronnen: .cache/hk/* (fetch-hoogkerk.mjs) + read-only de bestaande contextring-caches (.cache/osm/tile-20..,
 // .cache/bag-context) voor de strook tussen de binnenstad en 6.5485 (Westerhaven/Aweg). Sinds de Paterswoldseweg-
-// corridor ook .cache/pw/* (fetch-hoogkerk.mjs --pw; lib/paterswolde.js).
+// corridor ook .cache/pw/* (fetch-hoogkerk.mjs --pw; lib/paterswolde.js), sinds de Hereweg .cache/hw/* (--hw; lib/hereweg.js).
 // Kernregel: een item hoort bij de uitbreiding als het geen punt in de binnenstad-rechthoek (core) heeft en in
 // het speelgebied ligt; de kern zelf wordt exact zo gebouwd als voorheen.
 import { readFile, readdir, access } from 'node:fs/promises';
@@ -18,8 +18,9 @@ import { extractPois } from '../src/lib/pois.js';
 import { ringFlats } from '../src/lib/contextOsm.js';
 import { extractRural } from '../src/lib/countryside.js';
 import { aerialTiles, makeAerialSampler, averageFootprintColor, toHex } from '../src/lib/aerial.js';
-import { hkAerialFile, aerialNeeded, pwAerialFile } from './fetch-hoogkerk.mjs';
+import { hkAerialFile, aerialNeeded, pwAerialFile, hwAerialFile } from './fetch-hoogkerk.mjs';
 import { pwTiles, PW_CACHE, PW_PLAY_BBOX, PW_AERIAL, pwAerialNeeded } from '../src/lib/paterswolde.js';
+import { hwTiles, HW_CACHE, HW_PLAY_BBOX, HW_AERIAL, hwAerialNeeded } from '../src/lib/hereweg.js';
 import { extractHouseboats, movableBridgeLines } from '../src/lib/osmWaterside.js';
 
 const exists = (f) => access(f).then(() => true, () => false);
@@ -39,10 +40,10 @@ export async function buildHoogkerk({ ring, core, coreBagIds }) {
 
   // --- OSM: eigen tegels + (read-only) de ringtegels van de binnenstad
   const files = [...hkTiles().map((t) => `${HK_CACHE.osm}/${t.name}.osm`), ...ringOsmTiles().map((_, i) => `.cache/osm/tile-${OSM_RING_FIRST_TILE + i}.osm`),
-    ...pwTiles().map((t) => `${PW_CACHE.osm}/${t.name}.osm`)];
+    ...pwTiles().map((t) => `${PW_CACHE.osm}/${t.name}.osm`), ...hwTiles().map((t) => `${HW_CACHE.osm}/${t.name}.osm`)];
   const parsed = [];
   for (const f of files) {
-    if (!(await exists(f))) throw new Error(`${f} ontbreekt; draai: node scripts/fetch-hoogkerk.mjs [--pw] osm (en npm run fetch:context)`);
+    if (!(await exists(f))) throw new Error(`${f} ontbreekt; draai: node scripts/fetch-hoogkerk.mjs [--pw|--hw] osm (en npm run fetch:context)`);
     parsed.push(parseOsmXml(await readFile(f, 'utf8')));
   }
   const data = mergeTiles(parsed);
@@ -94,6 +95,7 @@ export async function buildHoogkerk({ ring, core, coreBagIds }) {
   for (const t of hkTiles()) pages.push(...await pagesIn(`${HK_CACHE.bag}/${t.name}`));
   pages.push(...await pagesIn('.cache/bag-context'));
   for (const t of pwTiles()) pages.push(...await pagesIn(`${PW_CACHE.bag}/${t.name}`));
+  for (const t of hwTiles()) pages.push(...await pagesIn(`${HW_CACHE.bag}/${t.name}`));
   const seen = new Set();
   const bag = [];
   const bs = { features: 0, outside: 0, inCore: 0, dup: 0, noLod22: 0, status: 0, noFootprint: 0 };
@@ -128,7 +130,7 @@ export async function buildHoogkerk({ ring, core, coreBagIds }) {
 
   // --- BAG-gebruiksdoel en monumenten (eigen caches; ontbreken = waarschuwing)
   const vboRows = [], monuments = [];
-  for (const [label, cache, flag] of [['Hoogkerk', HK_CACHE, ''], ['Paterswoldseweg', PW_CACHE, ' --pw']]) {
+  for (const [label, cache, flag] of [['Hoogkerk', HK_CACHE, ''], ['Paterswoldseweg', PW_CACHE, ' --pw'], ['Hereweg', HW_CACHE, ' --hw']]) {
     let rows = [];
     try {
       const done = JSON.parse(await readFile(`${cache.vbo}/done.json`, 'utf8'));
@@ -142,7 +144,7 @@ export async function buildHoogkerk({ ring, core, coreBagIds }) {
   return { roads, water, green, rural, plazas, props, markings, osmBuildings, bag, pois, osmPoiList, vboRows, monuments, houseboats, movable, turnRestrictions, stats, osmData: data };
 }
 
-/** Dakkleur uit de luchtfoto's van Hoogkerk en de Paterswoldseweg voor panden zonder roofColor (ontbrekende tegels: overgeslagen). */
+/** Dakkleur uit de luchtfoto's van Hoogkerk, de Paterswoldseweg en de Hereweg voor panden zonder roofColor (ontbrekende tegels: overgeslagen). */
 export async function addHoogkerkRoofColors(buildings) {
   const R = 6371000, DEG = Math.PI / 180;
   const toLonLat = (x, z) => [ORIGIN.lon + x / (R * DEG * Math.cos(ORIGIN.lat * DEG)), ORIGIN.lat - z / (R * DEG)];
@@ -150,6 +152,7 @@ export async function addHoogkerkRoofColors(buildings) {
   const sets = [
     { label: 'Hoogkerk', bbox: HK_PLAY_BBOX, grid: HK_AERIAL, needed: aerialNeeded, file: hkAerialFile, flag: '' },
     { label: 'Paterswoldseweg', bbox: PW_PLAY_BBOX, grid: PW_AERIAL, needed: pwAerialNeeded, file: pwAerialFile, flag: ' --pw' },
+    { label: 'Hereweg', bbox: HW_PLAY_BBOX, grid: HW_AERIAL, needed: hwAerialNeeded, file: hwAerialFile, flag: ' --hw' },
   ];
   for (const set of sets) {
     const tiles = aerialTiles(set.bbox, set.grid.cols, set.grid.rows);

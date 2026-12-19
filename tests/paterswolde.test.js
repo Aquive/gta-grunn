@@ -56,7 +56,7 @@ describe('Paterswoldseweg-corridor in het speelgebied', () => {
       if (insideShapes(shapes, x, z) && !insideRing(ring, x, z) && Math.abs(ringEdgeDistance(ring, x, z)) > 6) wrong++;
     }
     expect(wrong).toBe(0);
-    expect(ring.length).toBeLessThan(1600);
+    expect(ring.length).toBeLessThan(1800);
   });
   it('corridor ligt in zuidtegels (s<k>), niet in de westtegels', () => {
     const core = { ...(() => { const sw = project(BBOX.minLat, BBOX.minLon), ne = project(BBOX.maxLat, BBOX.maxLon); return { minX: sw.x, maxX: ne.x, minZ: ne.z, maxZ: sw.z }; })() };

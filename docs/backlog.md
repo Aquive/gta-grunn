@@ -63,6 +63,10 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Plantsoen: struiksoorten geschat (BGT zegt alleen 'heesters'; gebruiker weet soorten? → `SHRUB_MIX`); grasplukjes (`tufts.js`) op vijverrand; grasoever Plantsoengracht (`quays.js grassBank`) fel gestreept.
+- [ ] `.superpowers/commit-baked.sh` stage't alleen `city-w*.json`; ook `city-s*.json` en `city-h*.json` meenemen.
+- [ ] Paterswoldseweg parkeervakken: `node scripts/fetch-pw-gemeente.mjs` + `derive-parkeervakken.mjs`.
+- [ ] Hereweg: ringweg-tunnel N7 en muur Van Mesdagkliniek niet nagebouwd.
 - [ ] Markt: 'Ga erheen' in Verken springt niet naar een marktdag (dagcyclus heeft geen datumsetter); voetgangers lopen niet om kramen heen; reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen).
 - [ ] Snackcorner: pet-accessoire wordt plat blok bij gebogen hoofd (ook bij voetgangers?); E-bereik minigame Big Snack Hoek (8 m) overlapt bedelaar; auto's reageren niet op de dief; klant/dief elke ronde gelijk; glazen ingang overdag weinig interieur.
 - [ ] **`src/touch.js` stuk?** gebruikt `gas`, `brake`, `menuBtn`, `vBtn`, `eBtn` ongedefinieerd → ReferenceError op touchapparaten (gezien door agent ansicht).
@@ -140,6 +144,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Plantsoen: bruine BGT-grond onder bosranden en maaibanen op afstand (gedeeld `grass.js`/`groundMask.js`); +0,5–1 M driehoeken dichtbij park, niet gemeten op zwakke GPU.
+- [ ] Grasplukjes midden op het asfalt, ook in de kern (`?x=372&z=1120`).
 - [ ] Laag 1 hele stad (`?laag1=1`) pas na LOD voor afgeleide 3D-gevels (+3,1M driehoeken, +1,8 s); gemeten fotokleur wordt door `calibrateWall` te rood/opgehelderd (+12 % licht, +20 % chroma) → straatref oogt te rood; spec-panden zonder OSM-luifel; BAG-puntgevels steken boven lijstgevel uit; grijze vlakken op 40-80 m langs Paterswoldseweg.
 - [ ] Camera-occlusie restpunten: bruggen en luifels tellen niet mee; zadeldak-nok benaderd; Forum-footprint wijkt af (te vroeg inkorten); rug tegen de muur → camera over de schouder omhoog.
 - [ ] Academiegebouw: dunne zwarte gestippelde verticale lijntjes in hoeken voorbouw/binnenplaats; koepel westerker van opzij een dunne schaal; beelden/reliëfs sterk vereenvoudigd.

@@ -6,19 +6,23 @@
 // PDOK 0,3 s, Monumentenregister 1,1 s volgens robots.txt).
 // Gebruik: node scripts/fetch-hoogkerk.mjs [--pw] [osm|bag|vbo|monumenten|aerial]...
 //   --pw = de Paterswoldseweg-corridor (lib/paterswolde.js, cache .cache/pw) i.p.v. Hoogkerk.
+//   --hw = de Hereweg-corridor (lib/hereweg.js, cache .cache/hw).
 import { mkdir, writeFile, rename, access, readFile } from 'node:fs/promises';
 import { hkTiles, HK_CACHE as HK_CACHE0, HK_PLAY_BBOX as HK_PLAY_BBOX0, HK_AERIAL as HK_AERIAL0, HK_ROAD, HK_KERKSTRAAT, HK_KERN } from '../src/lib/hoogkerk.js';
 import { pwTiles, PW_CACHE, PW_PLAY_BBOX, PW_AERIAL, pwAerialNeeded } from '../src/lib/paterswolde.js';
+import { hwTiles, HW_CACHE, HW_PLAY_BBOX, HW_AERIAL, hwAerialNeeded } from '../src/lib/hereweg.js';
 import { aerialTiles, aerialTag, AERIAL_SIZE } from '../src/lib/aerial.js';
 import { parseRegisterHtml } from '../src/lib/monumenten.js';
 import { rdBbox } from './fetch-bag.mjs';
 
 const UA = 'gta-grun/0.1 (hackathon project)';
-const PW = process.argv.includes('--pw') && process.argv[1]?.endsWith('fetch-hoogkerk.mjs');
-const HK_CACHE = PW ? PW_CACHE : HK_CACHE0;
-const HK_PLAY_BBOX = PW ? PW_PLAY_BBOX : HK_PLAY_BBOX0;
-const HK_AERIAL = PW ? PW_AERIAL : HK_AERIAL0;
-const tilesOf = () => (PW ? pwTiles() : hkTiles());
+const MAIN = process.argv[1]?.endsWith('fetch-hoogkerk.mjs');
+const PW = process.argv.includes('--pw') && MAIN;
+const HW = process.argv.includes('--hw') && MAIN;
+const HK_CACHE = HW ? HW_CACHE : PW ? PW_CACHE : HK_CACHE0;
+const HK_PLAY_BBOX = HW ? HW_PLAY_BBOX : PW ? PW_PLAY_BBOX : HK_PLAY_BBOX0;
+const HK_AERIAL = HW ? HW_AERIAL : PW ? PW_AERIAL : HK_AERIAL0;
+const tilesOf = () => (HW ? hwTiles() : PW ? pwTiles() : hkTiles());
 const exists = (f) => access(f).then(() => true, () => false);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -154,11 +158,12 @@ async function fetchMonumenten() {
     out.push({ nr, naam: rec.naam, omschrijving: rec.omschrijving, lat, lon });
   }
   await writeAtomic(HK_CACHE.monumenten, JSON.stringify(out));
-  console.log(`rijksmonumenten ${PW ? 'Paterswoldseweg' : 'Hoogkerk/corridor'}: ${out.length} van ${pts.length} punten`);
+  console.log(`rijksmonumenten ${HW ? 'Hereweg' : PW ? 'Paterswoldseweg' : 'Hoogkerk/corridor'}: ${out.length} van ${pts.length} punten`);
 }
 
 /** Luchtfototegel nodig? Alleen als hij de corridor (±0,002°) of de kern raakt. */
 function aerialNeeded([w, s, e, n]) {
+  if (HW) return hwAerialNeeded([w, s, e, n]);
   if (PW) return pwAerialNeeded([w, s, e, n]);
   const near = (lines, m) => lines.some(([lon, lat]) => lon > w - m * 1.7 && lon < e + m * 1.7 && lat > s - m && lat < n + m);
   return near(HK_ROAD, 0.0015) || near(HK_KERKSTRAAT, 0.0012)
@@ -166,13 +171,14 @@ function aerialNeeded([w, s, e, n]) {
 }
 export const hkAerialFile = (t) => `${HK_CACHE0.aerial}/${aerialTag(HK_PLAY_BBOX0, HK_AERIAL0.cols, HK_AERIAL0.rows)}-r${t.row}c${t.col}.jpg`;
 export const pwAerialFile = (t) => `${PW_CACHE.aerial}/${aerialTag(PW_PLAY_BBOX, PW_AERIAL.cols, PW_AERIAL.rows)}-r${t.row}c${t.col}.jpg`;
+export const hwAerialFile = (t) => `${HW_CACHE.aerial}/${aerialTag(HW_PLAY_BBOX, HW_AERIAL.cols, HW_AERIAL.rows)}-r${t.row}c${t.col}.jpg`;
 
 async function fetchAerial() {
   await mkdir(HK_CACHE.aerial, { recursive: true });
   const WMS = 'https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0';
   for (const t of aerialTiles(HK_PLAY_BBOX, HK_AERIAL.cols, HK_AERIAL.rows)) {
     if (!aerialNeeded(t.bbox)) continue;
-    const file = PW ? pwAerialFile(t) : hkAerialFile(t);
+    const file = HW ? hwAerialFile(t) : PW ? pwAerialFile(t) : hkAerialFile(t);
     if (await exists(file)) continue;
     const q = new URLSearchParams({
       service: 'WMS', version: '1.1.1', request: 'GetMap', layers: 'Actueel_ortho25', styles: '',

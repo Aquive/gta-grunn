@@ -158,7 +158,7 @@ export const REFL_SKIP = [
   'trottoirbanden', 'osm-vul-*', 'bgt-*', 'oprit-grond', 'osm-groen', 'osm-pleinen', 'osm-bestrating-*', 'osm-road',
   'osm-pedestrian', 'osm-cycleway', 'osm-fietspad-*', 'grondvlak', 'grond-patch', 'grond-uitsparing', 'context-vlakken',
   'context-gebouwen', 'context-water-snede', 'wegmarkering', 'parkeervakken*', 'rijgrens', 'fietsstroken', 'onderdoorgang-dek',
-  'fiets-*', 'bank-*', 'markt-*', 'terrassets', 'prullenbakken', 'bordpalen', 'bordvlakken', 'abri-*', 'studenten-*',
+  'fiets-*', 'bank-*', 'markt-*', 'kerstmarkt-waren', 'terrassets', 'prullenbakken', 'bordpalen', 'bordvlakken', 'abri-*', 'studenten-*',
   'containers', 'streetPlates', 'parkeerautomaten', 'laadpalen', 'onkruid', 'graffiti-vlakken', 'signs', 'reclame-*',
   'gevel-details', 'gevel-randen', 'gevel-topgevel-randen', 'landmark-randen', 'talud-uitsparing', 'rosse-buurt-gordijnen',
   'people', 'regen', 'meeuwen', 'pollen', 'plukjes',
@@ -171,4 +171,24 @@ export function matchesSkip(name, patterns = REFL_SKIP) {
     if (p.endsWith('*') ? name.startsWith(p.slice(0, -1)) : name === p) return true;
   }
   return false;
+}
+
+/**
+ * Spiegelpass (perf-ronde): een object waarvan de omhullende bol vanuit de camera kleiner is dan `ratio` (straal /
+ * afstand; 0,012 ≈ 3 px hoog in het halve-resolutiebeeld) tekenen we niet in de spiegeling: kost een draw call, levert
+ * niets op. Grote samengevoegde meshes vallen hier nooit onder.
+ */
+export const MIRROR_TINY = 0.012;
+export function tinyInMirror(cx, cy, cz, r, x, y, z, ratio = MIRROR_TINY) {
+  const d = Math.hypot(cx - x, cy - y, cz - z);
+  return d > r && r < ratio * d;
+}
+
+/**
+ * Om de hoeveel frames de spiegeling opnieuw getekend wordt (perf-ronde): normaal `every`; staat de camera (bijna) stil
+ * (< 0,25 m en < ~1,5° sinds de vorige spiegeling) dan 2× zo zelden. De texture-matrix houdt een ouder beeld op de
+ * juiste plek; alleen bewegende dingen (boten, auto's) spiegelen dan met de halve frequentie.
+ */
+export function reflectionEvery(every, moved, turnedCos) {
+  return moved < 0.25 && turnedCos > 0.99966 ? every * 2 : every;
 }
