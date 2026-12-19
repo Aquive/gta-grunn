@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'laag1', title: 'Proef: mooiere gewone panden in de Oude Boteringestraat en langs de Paterswoldseweg', date: '2026-12-19',
+    text: 'Een eerste snelle verbeterlaag voor panden die nog niet zijn nagebouwd: kroonlijsten, kozijnen met diepte, dorpels en een stenen plint, smallere raamassen zoals bij echte herenhuizen, vaker wit of grijs geschilderde gevels en jaren-30-rijtjes in één kleur per blok. Alleen te zien met de parameter laag1=test (de twee proefstraten) of laag1=1 (hele stad).',
+    walk: [-127, 14, -0.55],
+  },
+  {
     id: 'levend', title: 'Levende stad: bellen, praten en terugzwaaien', date: '2026-12-18',
     text: 'Voetgangers blijven nu staan om te bellen of een praatje te maken, vooral in de Herestraat en op de Grote Markt, rond lunchtijd en op marktdagen; in het donker en bij regen is het rustiger. Blijf je als wandelaar even staan, dan groet een voorbijganger je met Moi! terug. Met de parameter levend=0 staat het uit.',
     walk: [-8, 60, 0],

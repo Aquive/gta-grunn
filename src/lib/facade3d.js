@@ -312,6 +312,8 @@ export function buildFacade3d(f) {
       box(relief, x - 0.03, x + pw + 0.03, 0, 0.4, 0, 0.14, shade(pc, -0.12)); // neut
     }
   }
+  // laag 1 (afgeleide spec, lib/laag1.js): hardstenen plint onder de gevel; lees als voet en scheidt gevel en stoep
+  if (sr.auto && n <= 6) box(relief, -0.02, len + 0.02, 0, n === 6 ? 0.42 : 0.55, 0, 0.05, n === 6 ? shade(wall, -0.35) : '#57544f', 'FLRT');
   if (fl.bands) for (let y = L.gH + 0.9; y < cornBot - 0.3; y += 0.9) box(relief, 0, len, y, y + 0.16, 0, 0.012, fl.bands); // speklagen
 
   // --- hoeken: pilasters, lisenen, blokhoeken -----------------------------------------------------------------------
