@@ -15,7 +15,7 @@ Dezelfde textuur als `baksteen` (strekverband 20 × 6 cm) of `keper` (visgraat),
 | Sleutel | Textuur | Doelkleur | Waar |
 |---|---|---|---|
 | `klinkerOranje` | baksteen | `#b0805a` | Vismarkt (rijbaan) |
-| `klinkerBruin` | baksteen | `#8c6e58` | Poelestraat |
+| `klinkerBruin` / `klinkerBruin90` | baksteen | `#937d6b` | Poelestraat (90 = lange kant dwars op de straat), Engelenpoortje |
 | `klinkerDonker` | baksteen | `#6f645b` | Peperstraat |
 | `klinkerRoodroze` | baksteen | `#9a6559` | Waagplein |
 | `keperTaupe` | keper | `#90827a` | Guldenstraat |
@@ -69,7 +69,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Markering**: witte pijl/streep op het asfalt, putrooster in de goot (**G**).
 
 ### Poelestraat (met Poeleplein)
-- **Poelestraat**: bruin-beige klinkers in strekverband van gevel tot gevel, op één niveau, grijze natuursteenlijnen. **G** — [479832816672189](https://www.mapillary.com/app/?pKey=479832816672189&focus=photo) (2018-09-04, kijkt NW). Was `winkel` op de stoep (te geel, blauwe banden); nu `klinkerBruin`.
+- **Poelestraat**: bruin-beige klinkers in strekverband van gevel tot gevel, op één niveau, grijze natuursteenlijnen. **G** — [479832816672189](https://www.mapillary.com/app/?pKey=479832816672189&focus=photo) (2018-09-04, kijkt NW). Was `winkel` op de stoep (te geel, blauwe banden); nu `klinkerBruin`. Plak 1 (poelestraat-1, 2026-12): de klinkers liggen met de lange kant **dwars** op de straat (**G**, ook [323720205932605](https://www.mapillary.com/app/?pKey=323720205932605&focus=photo), 2018-09-04, kijkt W) → `klinkerBruin90`; kleur grijzer (`#937d6b`). Het BGT-vlak tussen de Grote Markt en nr. 14 hoorde bij de steeg **Engelenpoortje** (dichtstbijzijnde OSM-as) en was nog gele winkelklinker; Engelenpoortje heeft nu hetzelfde profiel (`klinkerBruin`, frame noord-zuid = ook dwars). **Ontbreekt**: de donkergrijze granieten strook (~0,5 m) iets ten noorden van de as en de grijze tegelstrook ernaast. Vergelijking: `node scripts/verify-pand.mjs poelestraat-1 --only 6,7 --extra "&date=2026-09-04"`.
 - **Poeleplein**: lichte, grijsbeige klinkers, terrassen op een verhoogde rand. **G** — [1087787055063932](https://www.mapillary.com/app/?pKey=1087787055063932&focus=photo). Blijft `baksteen`.
 
 ### Peperstraat
