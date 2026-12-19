@@ -127,3 +127,9 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Stoep langs de gevels**: een hoge grijze natuursteenband met goot, daarachter een verhoogde stoep van grijze rechthoekige betonstraatstenen (profiel `stoep: 'betonsteen'`), dan de ijzeren hekjes van de voortuinen (2011). **Gezien**.
 - **Ontbreekt**: de hekjes en voortuintjes zelf (geen prop), de witte parkeerstrepen, de betonnen banken midden op het plein, de kelderlichtschachten.
 
+
+### Turfsingel (plak 1, `docs/panden/turfsingel-1.md`)
+
+- **Rijbaan**: asfalt met doorgetrokken en onderbroken witte strepen en een rood asfalt fietspad langs de zuidstoep (BGT), Mapillary 265447631932401, 566575820986704 (2020). **Gezien**.
+- **Stoep**: grijsbruine rechthoekige betonstraatstenen in halfsteensverband met een lage grijze natuursteenband (profiel `stoep: 'betonsteen'`, was vierkante `tegel`). Op de hoek met de Oude Ebbingestraat ligt een warme klinkerstrook (niet apart gemodelleerd, geschat).
+- **Ontbreekt**: witte zigzag-markering op de stoep, fietsenrekken en kelderlichtschachten.

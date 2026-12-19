@@ -111,6 +111,8 @@ Ook: **Ossenmarkt 4-4a (Sichtermanhuis), 5 (Pro Facto), 6, 7 en 8** (`docs/pande
 
 Ook: **Brugstraat 3, 5, 7 (Art Nouveau, rijksmonument), 9, 2, 6 (Doppio) en 8 (monument)** (`docs/panden/brugstraat-1.md`, `scripts/bake/brugstraat-1.mjs`; plak 1 van de Brugstraat; zeven gevelknopen; BAG 8 is 12,7 m breed met 2 m opgang; in 2020 hingen CAVALLARO op 3 en ZIENGS op 5, OSM wint; straatdek goudgele klinkers; 19k driehoeken, 272 kB).
 
+Ook: **Turfsingel plak 1: Nieuwe Ebbingestraat 1 (Riemer), Oude Ebbingestraat 91, Turfsingel 3 (bankgebouw 1905), 5, 8 en 10** (`docs/panden/turfsingel-1.md`, `scripts/bake/turfsingel-1.mjs`; negen knopen op zes BAG-panden; 91 heeft drie gevels; ~31,8k driehoeken, 428 kB; straatdek: stoep `betonsteen`).
+
 ## Onderdelen
 
 | Wat | Waar |
