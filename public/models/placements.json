@@ -3265,6 +3265,62 @@
      "breedte": 6.622
     }
    ]
+  },
+  {
+   "naam": "academiegebouw",
+   "glb": "academiegebouw.glb",
+   "bron": "docs/panden/academiegebouw.md",
+   "bag": [
+    "0014100010960215",
+    "4755"
+   ],
+   "delen": [
+    {
+     "knoop": "academiegebouw",
+     "bag": "0014100010960215",
+     "anker": [
+      -225.5,
+      16.15
+     ],
+     "richting": 154.83,
+     "breedte": 73.588,
+     "schil": {
+      "hoogte": 0,
+      "helling": 0
+     },
+     "botsing": [
+      [
+       [
+        -6.6,
+        2.1
+       ],
+       [
+        5.6,
+        2.1
+       ],
+       [
+        5.6,
+        5.55
+       ],
+       [
+        -6.6,
+        5.55
+       ]
+      ]
+     ]
+    },
+    {
+     "knoop": "academiegebouw-achter",
+     "bag": "0014100010960215",
+     "anker": [
+      -232.563,
+      6.763
+     ],
+     "richting": 154.83,
+     "breedte": 86,
+     "schil": false
+    }
+   ]
   }
  ]
 }
