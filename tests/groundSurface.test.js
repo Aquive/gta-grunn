@@ -286,6 +286,11 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(m.has('keperVisser')).toBe(true);
     expect(m.has('klinkerVisser')).toBe(true);
   });
+  it('Schoolstraat: oker-gele keper en strekverband op één niveau (schoolstraat-1)', () => {
+    const m = mats('Schoolstraat');
+    expect(m.has('keperVisser')).toBe(true);
+    expect(m.has('klinkerVisser')).toBe(true);
+  });
   it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
     const crosses = createRoadCrossing(city.roads);
     expect(city.ground.filter((g) => isRaised(g) && crosses(g.rings[0])).length).toBe(0);

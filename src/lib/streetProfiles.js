@@ -74,6 +74,8 @@ export const STREET_PROFILES = Object.freeze({
   'Gedempte Zuiderdiep': { stoep: 'klinkerWarm', fietspad: 'klinkerWarm', rijklinker: 'klinkerWarm' },
   // Visserstraat (plak 1, Mapillary 2020-03-20 164145198975118, 829090797699179, 2020-05-29 528849154793007): oker-gele klinkers van gevel tot gevel op één niveau, rijbaan in keper, stoepzones in strekverband, smalle goot van grijze keien langs beide zijden.
   Visserstraat: { rijbaan: 'keperVisser', stoep: 'klinkerVisser', vlak: true },
+  // Schoolstraat (plak 1, Mapillary 2020-05-04 285030750083871, 822397462047891, na de herinrichting 2019): oker-gele keper van gevel tot gevel op één niveau, grijze betonklinker-eilanden bij de hoek met de Sint Jansstraat (niet apart gemodelleerd).
+  Schoolstraat: { rijbaan: 'keperVisser', stoep: 'klinkerVisser', vlak: true },
   Turftorenstraat: { rijbaan: 'kinderkopjes' },
   Broerstraat: { rijbaan: 'kinderkopjes' },
   // Straten langs de diepenring houden hun tegels (binnen de ring is anders alles baksteen). BGT-trottoir:
