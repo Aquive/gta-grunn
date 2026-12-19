@@ -59,7 +59,10 @@ Ook: **Groninger Forum** (`docs/panden/forum.md`, `scripts/bake/forum.mjs`; volu
 Ook: **Paviljoen en Muziekkoepel, Noorderplantsoen** (`docs/panden/noorderplantsoen.md`, `scripts/bake/noorderplantsoen.mjs`; vrijstaand, het model volgt de footprint (plattegrond → modelstelsel), koepel zonder BAG met eigen botsvlak; `breedte` = volle modelbreedte).
 
 Ook: **Haddingestraat plak 1: nr. 38, 40-42 (919534), 44 (Café d'Olle Grieze), 41, 45** (`docs/panden/haddingestraat-1.md`, `scripts/bake/haddingestraat-1.mjs`; vijf gevelknopen, ~7,4k driehoeken, 129 kB; nr. 32 niet gebakken: geen bruikbare foto; straatdek `betonDonker`).
+Ook: **Waagstraat plak 1: het Waagstraatcomplex (1996), vijf traveeën 913454, 934603, 955915, 948870, 941666 (Waagstraat 8)** (`docs/panden/waagstraat-1.md`, `scripts/bake/waagstraat-1.mjs`; vijf gevelknoppen, ~5,6k driehoeken, ~95 kB; generator-erkers vervallen voor gebakken panden; straatdek `Waagstraat` in `streetProfiles.js`).
 Ook: **Spilsluizen plak 1: nr. 1, 3, Oude Ebbingestraat 86 (Art Deco-hoek met ZAAL leer-suede) en Spilsluizen 2** (`docs/panden/spilsluizen-1.md`, `scripts/bake/spilsluizen-1.mjs`; vier gevelknopen, ~8,7k driehoeken, 136 kB; nr. 4 en 4a/4b niet gebakken: geen bruikbare foto; straatdek `tegelGrijs`).
+
+Ook: **Nieuwstad plak 1: Rabbinaatshuis (nr. 30, noord- en westgevel) en nr. 51-53** (`docs/panden/nieuwstad-1.md`, `scripts/bake/nieuwstad-1.mjs`; drie gevelknopen, ~3,4k driehoeken, 58 kB; nr. 25, 27a/b en 3 niet gebakken: geen bruikbare foto/straatgevel).
 
 Ook: **Folkingestraat plak 1: nr. 3, 5, 7, 9, Vismarkt 56 (oostwand) en 2-aa** (`docs/panden/folkingestraat-1.md`, `scripts/bake/folkingestraat-1.mjs`; zes gevelknopen op zes BAG-panden, spec had 5 en 7 omgekeerd; lage baksteenmuur met bakgoot, pilasterpui, ruitmozaïek; ~10k driehoeken, 171 kB; straatdek `klinkerZand`).
 
@@ -152,6 +155,8 @@ Ook: **Gelkingestraat, plak 1: Grote Markt 39 (zijgevel), de gepilasterde oostwa
 | Schil onder het model | `fitShells` (`src/lib/panden.js`, vóór `buildWorld`): de BAG-schil (muren, binnenmuren, dak) van elk gemarkeerd pand gaat per hoekpunt omlaag tot onder een schuin vlak per gevel: op de gevellijn de bovenkant van de gevelplaat (`modelProfile`: hoogste punt met z ≥ −0,5), naar achteren `SCHIL_HELLING` (0,25 m/m). Heeft het model een dakvlak van ≥ 2 m diep, dan tot de achterkant van dat dak de helling van het modeldak en daarachter weer 0,25 vanaf de top. Het laagste vlak telt; de schil blijft dicht (gedeelde hoekpunten) en geen driehoek komt boven een vlak. Het schildak krijgt de gemiddelde kleur van materiaal `dak` (eigen knopen, anders het hele model). Overschrijven in placements (additief): per deel `schil: { hoogte, helling }` of `schil: false`, per pand `dakKleur: '#rrggbb'`. Vergelijken: `?schil=0` |
 | Uit | `?panden=0` |
 | Camerapose | `?campos=x,h,z&look=x,h,z&up=&fov=` (h = hoogte boven `surfaceY`; speler verborgen) |
+
+Ook: **Schoolholm 42 en 40, Gedempte Zuiderdiep 113-1 en 115** (`docs/panden/schoolholm-1.md`, `scripts/bake/schoolholm-1.mjs`; plak 1 van de Schoolholm; vier gevelknopen, schuin gezien en geschat; 36 en 38 niet gebakken (geen foto), het grijze hoekhuis staat op BAG 925012; opschriften Chef Piri-Piri, Aksaray, Lokanta Günes; ~4,8k driehoeken, 91 kB; straatdek Schoolholm: donkere klinkers, tegelstoep).
 
 ## Werkwijze per pand
 
