@@ -133,7 +133,7 @@ export function createRiggedCharacter(fallback) {
   const group = new THREE.Group();
   group.visible = false;
   group.add(fallback.group);
-  fallback.group.visible = true;
+  fallback.group.visible = false; // pas tonen als het echte model niet laadt (geen low-poly flits bij de eerste keer laden)
 
   let mixer = null, modelRoot = null, current = null, currentName = null, ready = false, locked = false, headBone = null;
   let displayHeading = null, displayLean = 0, placed = false;
@@ -232,7 +232,7 @@ export function createRiggedCharacter(fallback) {
     ready = true;
     transition('idle', 0);
   }
-  load().catch((error) => console.warn('character: rigged model kon niet laden; procedurele fallback actief', error.message));
+  load().catch((error) => { fallback.group.visible = true; console.warn('character: rigged model kon niet laden; procedurele fallback actief', error.message); });
 
   function playOnce(name, { fade = 0.15, onFinished } = {}) {
     if (!mixer || !actions.has(name)) return false;
