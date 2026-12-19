@@ -101,6 +101,8 @@ Ook: **Hoge der A 34, 33, 32, 31, 30 en 29** (`docs/panden/hoge-der-a-1.md`, `sc
 Ook: **Groninger Museum** (`docs/panden/groninger-museum.md`, `scripts/bake/groninger-museum.mjs`; landmark-footprint `8624`, hele gebouw in de lokale u/v-indeling van `landmarks-south.js` (botsing, passage en water blijven daar), `y = 0` in placements, `breedte` 149 m door de uitkragende Coop-platen; het handgemaakte museum valt weg via `bakedLandmark`, de station-builder heeft `handlesBaked`; ~11,5k driehoeken, 682 kB).
 Ook: **Hoofdstation** (`docs/panden/hoofdstation.md`, `scripts/bake/hoofdstation.mjs`; landmark-footprint `6397`, hele gebouw op de symmetrische BAG-plattegrond (u langs de voorgevel, d naar het plein), middenpaviljoen met roosvenster, klokgevel en luifel, arcadevleugels, hoektorens, eindpaviljoens, westtoren; het handgemaakte station valt weg via `bakedLandmark`; ~39k driehoeken, 2,4 MB).
 
+Ook: **Hoge der A 28, 27, 26, 25, 24 en 22/23** (`docs/panden/hoge-der-a-2.md`, `scripts/bake/hoge-der-a-2.mjs`; plak 2 van de Hoge der A; twaalf knopen; BAG 0014100010910782 (22/23) heeft een verspringende gevellijn: drie pakhuisgevels (twee vooruit, de derde 'Voorheen J.G. Adriani' 2,5 m achteruit, zijwand ertussen); 24 en 25 zijn wederopbouwblokken 1950 (niet de pakhuizen); 12,8k driehoeken, 218 kB).
+
 ## Onderdelen
 
 | Wat | Waar |
