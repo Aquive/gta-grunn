@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'ansichtkaart', title: 'Ansichtkaart maken met kader', date: '2026-12-19',
+    text: 'Met de toets I of de knop Ansichtkaart rechtsboven staat de wereld stil en ligt er een kader over het beeld met precies de kaart: rand, Groeten uit Groningen met de plaatsnaam, postzegel en stempel. Sleep om te kijken, scroll of knijp om te zoomen, WASD of pijltjes verschuiven fijn. Enter maakt de kaart op volle resolutie, daarna bewaar je hem in de galerij van Verken of download je de PNG; Esc stopt.',
+    walk: [-8, 60, 0],
+  },
+  {
     id: 'levend', title: 'Levende stad: bellen, praten en terugzwaaien', date: '2026-12-18',
     text: 'Voetgangers blijven nu staan om te bellen of een praatje te maken, vooral in de Herestraat en op de Grote Markt, rond lunchtijd en op marktdagen; in het donker en bij regen is het rustiger. Blijf je als wandelaar even staan, dan groet een voorbijganger je met Moi! terug. Met de parameter levend=0 staat het uit.',
     walk: [-8, 60, 0],
