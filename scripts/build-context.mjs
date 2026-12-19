@@ -11,6 +11,7 @@ import { ringFlats } from '../src/lib/contextOsm.js';
 import { simplifyRing, simplifyLine, ringArea, dedupeById, encodeContext, decodeContext, CONTEXT_FORMAT, FLAT_KINDS } from '../src/lib/contextBin.js';
 import { facadeChoice, roofChoice } from '../src/lib/facadePalette.js';
 import { rdGridFrame } from '../src/lib/rd.js';
+import { bagStaat } from '../src/lib/bag.js';
 import { hkTiles, HK_CACHE, HK_REGIONS as HK_REGIONS0, playShapes } from '../src/lib/hoogkerk.js';
 import { pwTiles, PW_CACHE, PW_REGIONS } from '../src/lib/paterswolde.js';
 
@@ -70,7 +71,7 @@ async function main() {
       stats.features++;
       const bld = Object.values(ft.CityObjects).find((o) => o.type === 'Building');
       const a = bld?.attributes ?? {};
-      if (!String(a.status).startsWith('Pand in gebruik')) { stats.status++; continue; }
+      if (!bagStaat(a.status)) { stats.status++; continue; }
       const g0 = (bld.geometry ?? []).find((g) => String(g.lod) === '0');
       const vtx = (i) => { const v = ft.vertices[i]; return frame.toLocal(v[0] * scale[0] + translate[0], v[1] * scale[1] + translate[1]); };
       let fp = null;

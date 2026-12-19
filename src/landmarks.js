@@ -418,7 +418,7 @@ export function buildLandmarks(city) {
     byId.get(b.landmark).push(b.footprint);
   }
   for (const id of Object.keys(BUILDERS)) {
-    if (baked.has(id)) continue;
+    if (baked.has(id) && !BUILDERS[id].handlesBaked) continue; // station-builder (landmarks-south.js): museum/Oosterpoort blijven
     let rings = byId.get(id);
     let x, z;
     if (rings) {
