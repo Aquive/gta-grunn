@@ -74,9 +74,9 @@ const g21 = gevel('0014100010923208', [194.4, -137.8], [197.4, -133.6]);
   k.mat('pleister');
   k.block(L, G - 0.32, 0, R, G, WALL + 0.06, C.trim);
   k.ledge(L - 0.04, R, G, prof([[0.1, 0.1], [0.2, 0.2], [0.34, 0.36]]), C.trim);
-  const rf = [G + 0.36, 9.4, 4.8];
+  const rf = [G + 0.36, 10.9, 5.6];
   roofBack(L - 0.04, R, rf[0], rf[1], rf[2], C.roof, { uit: 0.34 });
-  dormer(s(2.3), 1.25, -0.1, rf, { h: 1.55, glass: '5a6068' });
+  dormer(s(2.3), 1.3, -0.4, rf, { h: 1.7, glass: '5a6068' });
   k.mat('schrijnwerk').block(R - 0.17, 0.4, WALL, R - 0.05, G, WALL + 0.12, 'f4f4f1'); // regenpijp
 }
 
@@ -106,7 +106,7 @@ const g19 = gevel('0014100010941676', [201.3, -128.1], [204.5, -123]);
   k.mat('pleister');
   k.block(L, G - 0.3, 0, R, G, WALL + 0.06, C.trim);
   k.ledge(L - 0.04, R + 0.04, G, prof([[0.1, 0.1], [0.2, 0.2], [0.34, 0.36]]), C.trim);
-  roofBack(L - 0.04, R + 0.04, G + 0.36, 9.2, 4.6, C.roof, { uit: 0.34 });
+  roofBack(L - 0.04, R + 0.04, G + 0.36, 10.2, 5.2, C.roof, { uit: 0.34 });
 }
 
 // ── Martinikerkhof 18 (BAG 0014100010913469, 1870): witte begane grond (links een raam met groen zonnescherm, rechts
