@@ -21,3 +21,7 @@ Maten uit de foto: assen op breedte/2 ± 1,45 m; eerste verdieping 4,55–6,45 m
 ## Standpunten
 
 Zie `grote-markt-oost1.md` (standpunt 3). Spawn: `http://localhost:5173/?x=47&z=138&h=2.62`.
+
+## Neutraal gemaakt
+
+In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): Vic → CAFÉ.

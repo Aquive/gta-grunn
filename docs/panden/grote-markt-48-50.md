@@ -51,3 +51,7 @@ Mapillary is geprobeerd (4 beelden uit 2024 bij de markt), maar die kijken over 
 - De gevels GM47 (rode halsgevel) en GM50a-rechts zijn niet gebakken.
 
 **Materiaal:** het witte pleister- en stucwerk van GM49 is `pleister`; plint en Telfort-letters blijven `natuursteen` (override in `placements.json` op `gm49-voor`, in het script `mat('pleister')`).
+
+## Neutraal gemaakt
+
+In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): SCOTCH&SODA → MODE; Telfort → TELEFOON (paarse schijf blijft als vlak).
