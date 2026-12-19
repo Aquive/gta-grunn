@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { PassingSteps, footingOf, strideCounter, FootstepBank } from '../src/lib/footsteps.js';
+import { PassingSteps, footingOf, strideCounter, FootstepBank, gaitContact, stepVoice, leuvenStride } from '../src/lib/footsteps.js';
 import { roadTone, cycleTone } from '../src/lib/roadSound.js';
-import { waterLevel, nearestWater } from '../src/lib/waterSound.js';
+import { waterLevel, nearestWater, currentBuffer } from '../src/lib/waterSound.js';
 import { levelOf, nextLevel, rainGain } from '../src/lib/geluidMix.js';
 import { GROUND_CLASSES } from '../src/lib/bgt.js';
 
@@ -29,6 +29,35 @@ describe('strideCounter', () => {
     let w = 0, r = 0;
     for (let i = 0; i < 100; i++) { if (a.advance(0.1, 1.4)) w++; if (b.advance(0.1, 4)) r++; }
     expect(w).toBeGreaterThan(r);
+  });
+});
+describe('voetcontact op de loopfase', () => {
+  it('links op fase 0, rechts op 0,5, ook over de lusgrens', () => {
+    expect(gaitContact(0.4, 0.55)).toBe('right');
+    expect(gaitContact(0.9, 0.05)).toBe('left');
+    expect(gaitContact(0.1, 0.3)).toBe(null);
+    expect(gaitContact(null, 0.5)).toBe(null);
+    expect(gaitContact(0.3, 0.3)).toBe(null);
+  });
+  it('precies één stap per halve cyclus, afwisselend, bij elke framesnelheid', () => {
+    for (const step of [0.013, 0.05, 0.11]) {
+      const out = []; let ph = 0.2;
+      for (let i = 0; i < Math.round(3 / step); i++) { const n = (ph + step) % 1; const f = gaitContact(ph, n); if (f) out.push(f); ph = n; }
+      expect(out.length).toBe(6);
+      for (let i = 1; i < out.length; i++) expect(out[i]).not.toBe(out[i - 1]);
+    }
+  });
+  it('achteruit lopen (fase loopt terug) telt ook', () => {
+    expect(gaitContact(0.55, 0.45)).toBe('right');
+    expect(gaitContact(0.05, 0.95)).toBe('left');
+  });
+  it('leuven-pas groeit met de vaart; stapklank: harder en hoger bij rennen, met variatie', () => {
+    expect(leuvenStride(5)).toBeGreaterThan(leuvenStride(1.4));
+    const walk = stepVoice(1.4, () => 0.5), run = stepVoice(5.4, () => 0.5);
+    expect(run.gain).toBeGreaterThan(walk.gain);
+    expect(run.rate).toBeGreaterThan(walk.rate);
+    expect(stepVoice(1.4, () => 1).rate - stepVoice(1.4, () => 0).rate).toBeCloseTo(0.08);
+    expect(run.gain).toBeLessThanOrEqual(0.99);
   });
 });
 describe('PassingSteps', () => {
@@ -66,6 +95,14 @@ describe('roadSound', () => {
   });
 });
 describe('water', () => {
+  it('gekabbel-lus: eindig, niet oversturend, zonder DC', () => {
+    const d = currentBuffer(fakeCtx).getChannelData(0);
+    let peak = 0, sum = 0;
+    for (const x of d) { expect(Number.isFinite(x)).toBe(true); peak = Math.max(peak, Math.abs(x)); sum += x; }
+    expect(peak).toBeLessThan(1);
+    expect(peak).toBeGreaterThan(0.05);
+    expect(Math.abs(sum / d.length)).toBeLessThan(0.002);
+  });
   it('niveau neemt af met afstand', () => {
     expect(waterLevel(0)).toBeGreaterThan(waterLevel(8));
     expect(waterLevel(30)).toBe(0);
@@ -85,5 +122,32 @@ describe('volumes', () => {
   });
   it('regenvolume', () => {
     expect(rainGain(0)).toBe(0); expect(rainGain(1)).toBeGreaterThan(rainGain(0.3));
+  });
+});
+
+import { marketMix, callPlan, callInterval, MARKET_REACH } from '../src/lib/marketSound.js';
+describe('warenmarkt-geluid', () => {
+  const crowd = (n, hidden = false) => Array.from({ length: n }, (_, i) => ({ id: i < 5 ? i : 3000 + i, x: (i % 6) * 2, z: Math.floor(i / 6) * 2, hidden }));
+  it('stil buiten marktijd (figuren verborgen) of te ver weg', () => {
+    expect(marketMix({ x: 0, y: 1.6, z: 0 }, crowd(30, true))).toBe(null);
+    expect(marketMix({ x: MARKET_REACH + 20, y: 1.6, z: 0 }, crowd(30))).toBe(null);
+  });
+  it('dichtbij en druk = luider; dichtstbijzijnde koopman roept', () => {
+    const near = marketMix({ x: 4, y: 1.6, z: 4 }, crowd(30)), far = marketMix({ x: 34, y: 1.6, z: 4 }, crowd(30));
+    expect(near.level).toBeGreaterThan(far.level);
+    expect(near.level).toBeLessThanOrEqual(1);
+    expect(near.vendor.id).toBeLessThan(1000);
+    expect(marketMix({ x: 4, y: 1.6, z: 4 }, crowd(4)).level).toBeLessThan(near.level);
+  });
+  it('roep: oplopende lettergrepen, toon zakt op de laatste, binnen ~1,5 s; vaker roepen als het druk is', () => {
+    for (let k = 0; k < 20; k++) {
+      const p = callPlan();
+      expect(p.syl.length).toBeGreaterThanOrEqual(3);
+      expect(p.duration).toBeLessThan(1.6);
+      const last = p.syl.at(-1);
+      expect(last.f1).toBeLessThan(last.f0);
+      for (let i = 1; i < p.syl.length; i++) expect(p.syl[i].t).toBeGreaterThan(p.syl[i - 1].t);
+    }
+    expect(callInterval(1, () => 0.5)).toBeLessThan(callInterval(0, () => 0.5));
   });
 });

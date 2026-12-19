@@ -167,13 +167,20 @@ const FOOTING = {
 };
 export const footingOf = (cls) => FOOTING[cls] ?? 'tile';
 
-/** Stappenteller: één stap per `stride` meter; wisselt links/rechts. count(dist) geeft 0 of 1 stap ('left'|'right'). */
-export function strideCounter(strideWalk = 0.72, strideRun = 1.05, runFrom = 3) {
+/** leuven.site street.ts: de pas groeit met de snelheid (0,65 m + 0,08 s × v). */
+export const leuvenStride = (speed) => 0.65 + Math.abs(speed) * 0.08;
+
+/**
+ * Stappenteller op afgelegde afstand (terugval als de loopfase van de figuur niet bekend is); wisselt links/rechts.
+ * Zonder argumenten de leuven.site-pas (`leuvenStride`), anders vaste passen (strideWalk/strideRun, rennen vanaf runFrom m/s).
+ */
+export function strideCounter(strideWalk, strideRun = 1.05, runFrom = 3) {
   let acc = 0, left = true;
+  const strideOf = strideWalk === undefined ? leuvenStride : (speed) => (Math.abs(speed) >= runFrom ? strideRun : strideWalk);
   return {
     advance(dist, speed) {
       acc += Math.abs(dist);
-      const stride = Math.abs(speed) >= runFrom ? strideRun : strideWalk;
+      const stride = strideOf(speed);
       if (acc < stride) return null;
       acc %= stride;
       left = !left;
@@ -181,4 +188,32 @@ export function strideCounter(strideWalk = 0.72, strideRun = 1.05, runFrom = 3) 
     },
     reset() { acc = 0; },
   };
+}
+
+/**
+ * Voetcontact uit de loopfase van de survivor-gang (lib/leuven/survivorGait.js): de linkervoet landt op fase 0, de rechter op 0,5.
+ * prev/cur = fase 0..1 vorig en dit frame (achteruit lopen = fase loopt terug). Geeft 'left' | 'right' | null.
+ */
+export function gaitContact(prev, cur) {
+  if (prev == null || cur == null) return null;
+  let d = cur - prev;
+  d -= Math.round(d); // kortste weg rond de cirkel: |d| <= 0,5
+  if (d === 0) return null;
+  const a = Math.min(prev, prev + d), b = Math.max(prev, prev + d);
+  let hit = null, at = d > 0 ? -Infinity : Infinity;
+  for (const [c, foot] of [[0, 'left'], [0.5, 'right']]) {
+    // elke c + k in (a, b] (vooruit) of [a, b) (achteruit)
+    for (let k = Math.floor(a - c); k <= Math.ceil(b - c); k++) {
+      const x = c + k;
+      const inside = d > 0 ? x > a && x <= b : x >= a && x < b;
+      if (inside && (d > 0 ? x > at : x < at)) { at = x; hit = foot; }
+    }
+  }
+  return hit;
+}
+
+/** leuven.site audio.ts footstep(): harder en iets hoger bij meer vaart (effort = v/5), met toevalsvariatie in toonhoogte. */
+export function stepVoice(speed, rnd = Math.random) {
+  const effort = Math.min(1, Math.max(0, Math.abs(speed) / 5));
+  return { rate: 0.91 + effort * 0.15 + rnd() * 0.08, gain: 0.68 + effort * 0.31 };
 }
