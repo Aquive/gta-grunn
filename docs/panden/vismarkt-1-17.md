@@ -79,3 +79,7 @@ Korenbeurs, niet deze panden.
 Wat nog verschilt, zit vooral buiten het pand: spiegeling in het glas, mensen en fietsen, de Belsimpel-buurman (generator).
 
 Spawn: `?x=-29&z=178&date=2026-03-16&kerstmarkt=0` (hoek), vaste camera `?campos=-24.2,1.4,187.3&look=-32,1.6,181&fov=55&date=2026-03-16&kerstmarkt=0`.
+
+## Neutraal gemaakt
+
+In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): CAPPUVINO (11×) → KOFFIE; Saigon → NOEDELS; FEBO (2×) → SNACK; SNEAKERS → SCHOENEN. Blijft: Het Rousenhuis.

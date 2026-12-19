@@ -18,3 +18,7 @@ Frontale Commons-foto's zijn rechtgezet; daarom staat de camera op oogpuntshoogt
 - De 4:3-versies maak je met `magick <foto>.jpg -background '#808080' -gravity center -extent 3840x2880 <foto>-4x3.jpg` (GM45) resp. `-extent 3413x2560` (GM40).
 - Mapillary 4218113631574101 (82,4 / 107,3) staat na correctie in een generator-object op de markt (oranje kast bij x≈88, z≈113): als standpunt onbruikbaar, daarom vervangen door 473849880366247.
 - Rondes: `.cache/panden/grote-markt-oost1/ronde1|2|3/`.
+
+## Neutraal gemaakt
+
+In het spel neutraal gemaakt: Vic → CAFÉ (GM45).

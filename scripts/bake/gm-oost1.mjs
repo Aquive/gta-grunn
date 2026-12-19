@@ -214,7 +214,7 @@ const g45 = gevel('0014100010937334', [49.4, 148.5], [54.1, 145.8]);
   k.mat('natuursteen');
   k.block(X(0), 0.0, 0, X(W), 0.3, WALL + 0.03, C.greyDark); // plint
   k.ledge(X(-0.03), X(W + 0.03), PUI_TOP, steppedProfile([[0.14, 0.07], [0.2, 0.07]]), C.greyDark);
-  k.mat('neon').sign('Vic', X(c), 3.0, WALL + 0.02, { font: archivo, fit: 0.78, depth: 0.025, colour: C.white });
+  k.mat('neon').sign('CAFÉ', X(c), 3.0, WALL + 0.02, { font: archivo, fit: 0.95, depth: 0.025, colour: C.white });
   // gevelkap: grijze kroonlijst met onderrand, zoals een luifel
   k.mat('natuursteen');
   k.block(X(0.15), FASCIA - 0.12, 0, X(W - 0.15), FASCIA, WALL + 0.14, C.greyDark);

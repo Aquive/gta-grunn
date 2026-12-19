@@ -101,3 +101,7 @@ Wat nog verschilt, zit vooral buiten de panden: bomen voor 20–24, het licht (g
 
 Spawn: `?x=-16&z=196&h=2.6` (12/14), `?x=-29&z=205&h=2.6` (16), `?x=-45&z=221&h=2.6` (hoek 20), `?x=-55&z=226&h=2.6` (22/24),
 `?x=-22&z=192&h=0.94` (TbM 6).
+
+## Neutraal gemaakt
+
+In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): back+WERK (2×) → brood+HUIS; WAAR → WINKEL; FLYING TIGER → CADEAUS; So Low (2×) → Lounge.

@@ -56,7 +56,7 @@ const g48 = gevel('0014100010934654', [40.8, 153.7], [34.6, 156.8]);
   for (let i = 0; i < 14; i++) k.block(X(0.15 + i * 0.47), 4.0, WALL + 0.1, X(0.15 + i * 0.47 + 0.3), 4.35, WALL + 0.13, i % 2 ? '8a6a46' : '3d3126');
   k.block(X(0), 4.45, 0, X(W), 4.55, WALL + 0.14, C.black);
   k.block(X(-0.05), 5.7, 0, X(W + 0.05), 6.0, WALL + 0.2, C.black); // fries/kroonlijst van de pui
-  k.mat('natuursteen').sign('SCOTCH&SODA', X(3.2), 4.75, WALL + 0.1, { font: archivo, fit: 2.3, depth: 0.012, colour: 'b9a574' });
+  k.mat('natuursteen').sign('MODE', X(3.2), 4.75, WALL + 0.1, { font: archivo, fit: 1.0, depth: 0.012, colour: 'b9a574' });
   k.pane(X(2.9), 0.45, 3.9, 4.75, { cols: 3, rows: 1, colour: C.black, frame: 0.1, z: 0.05, glass: '2a2623' });
   k.pane(X(6.05), 0.2, 3.9, 1.0, { cols: 1, rows: 1, panel: 1.6, panelColour: C.black, colour: C.black, frame: 0.08, z: 0.05 });
   // consolelijst
@@ -116,7 +116,7 @@ const g49 = gevel('0014100010913494', [34.6, 156.8], [27.7, 160.3]);
   // Telfort: paarse schijf met witte letters
   k.mat('neon').slab(ellipse(X(4.55), 4.15, 0.75, 0.46, 20), WALL + 0.07, WALL + 0.1, C.purple);
   k.slab(ellipse(X(5.35), 3.95, 0.09, 0.09, 8), WALL + 0.07, WALL + 0.1, C.purple);
-  k.mat('natuursteen').sign('Telfort', X(4.5), 3.98, WALL + 0.1, { font: archivo, fit: 1.2, depth: 0.012, colour: 'f6f4ff' });
+  k.mat('natuursteen').sign('TELEFOON', X(4.5), 3.98, WALL + 0.1, { font: archivo, fit: 1.35, depth: 0.012, colour: 'f6f4ff' });
   k.mat('neon').block(X(0.05), 3.3, WALL + 0.12, X(0.4), 4.35, WALL + 0.4, C.purple); // uithangbord
   // eerste verdieping: pilasters, groot venster met lijst en achthoekige roeden
   k.mat('pleister');

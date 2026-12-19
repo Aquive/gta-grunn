@@ -18,7 +18,7 @@ const MERCKT = '0014100022191743';
 
 // ───────────────────────── Mutua Fides / Hooghoudt (2014), westgevel ─────────────────────────
 // Gele-grijsbruine baksteen met donkerbruine rollagen-pijlers, zwart balkon op de eerste verdieping, loggia's links
-// op verdieping 2–3, witte band onder de terugliggende bovenste laag, glazen balustrade, groene Hooghoudt-letters op
+// op verdieping 2–3, witte band onder de terugliggende bovenste laag, glazen balustrade, groene DISTILLEERDERIJ-letters (neutraal gemaakt, was een merknaam) op
 // het dak. Maten uit Mapillary 167440175304580 (2018-09-04, kijkrichting oost, 28 m afstand) en 315263453454192 (2020).
 const gM = gevel(MUTUA, [117, 36.3], [128.2, 59.7]);
 {
@@ -104,11 +104,11 @@ const gM = gevel(MUTUA, [117, 36.3], [128.2, 59.7]);
   for (let u = 0.5; u < 16.8; u += 1.3) k.block(X(u), 0.18, WALL + 0.08, X(u + 0.9), 0.9, WALL + 0.11, 'c9c6bc');
   k.block(X(0), 1.05, 0, X(17.2), 1.15, WALL + 0.1, 'dcd9d0');
 
-  // Hooghoudt-dakletters (groen), kroontje met schild, kleine tekst erboven
+  // dakletters DISTILLEERDERIJ (groen; neutraal, was een merknaam), kroontje met schild, kleine tekst erboven
   k.mat('schrijnwerk');
   const z0 = 0.25;
-  k.sign('HOOGHOUDT', X(18.2), TOP + 1.0, z0, { font: archivo, size: 2.2, depth: 0.25, colour: '3f9a74', width: 12.0, tracking: 0.02 });
-  k.sign('FAMILIE-DISTILLEERDERIJ SINDS 1888', X(17.0), TOP + 3.7, z0, { font: archivo, size: 0.32, depth: 0.1, colour: '2d3a4c', width: 9.8 });
+  k.sign('DISTILLEERDERIJ', X(18.2), TOP + 1.0, z0, { font: archivo, size: 2.2, depth: 0.25, colour: '3f9a74', width: 12.0, tracking: 0.02 });
+  k.sign('JENEVER  ·  LIKEUR', X(17.0), TOP + 3.7, z0, { font: archivo, size: 0.32, depth: 0.1, colour: '2d3a4c', width: 9.8 });
   k.block(X(10.3), TOP + 1.0, z0, X(11.3), TOP + 2.6, z0 + 0.25, 'd9894a'); // schild
   k.block(X(10.3), TOP + 2.6, z0, X(11.3), TOP + 3.2, z0 + 0.25, 'c9a46a'); // kroon
 }
