@@ -63,6 +63,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Vliegtuig: geen schaduw op de grond; banner onbelicht ('s avonds alleen donkerder); Diepenring geen routeplek.
+- [ ] Artefacten restpunten: spawnlink Herestraat `?x=20&z=150` staat in een pand; geen MSAA op kwaliteit standaard → FXAA/SMAA-pass overwegen; AO-sterkte smaakkeuze.
+- [ ] Geluid: rennen niet in het spel gecontroleerd; geen hout-ondergrond voor voetstappen; evt. CC0-motorsample; verkeer te dominant → gain ~0,5 op RoadSound.
 - [ ] Plantsoen: struiksoorten geschat (BGT zegt alleen 'heesters'; gebruiker weet soorten? → `SHRUB_MIX`); grasplukjes (`tufts.js`) op vijverrand; grasoever Plantsoengracht (`quays.js grassBank`) fel gestreept.
 - [ ] `.superpowers/commit-baked.sh` stage't alleen `city-w*.json`; ook `city-s*.json` en `city-h*.json` meenemen.
 - [ ] Paterswoldseweg parkeervakken: `node scripts/fetch-pw-gemeente.mjs` + `derive-parkeervakken.mjs`.
@@ -144,6 +147,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Echte namen ronde 2: huisstijl (kleur, letter, logo via `scripts/bake/merk.mjs`) op de 15 teruggedraaide panden (ABN AMRO, FEBO, Cappuvino, wagamama, Hooghoudt, Telfort …); namen alleen uit OSM controleren op foto (GrandOptical, New Cvltr, Pandora, Richie Sneakers, La Bamba, Actief Werkt!, Bar Players, De Pizzabakkers, We Love Hair, Stadsgarderobe); verouderd? (Bij Britta → Bij Roel, Rå → Cosman Kitchen, Free Record Shop 2014, Superstar 2010, New Yorker/Scapino 2012); 'steps' cursief; herestraat-3/4 geen leesbare namen.
 - [ ] Plantsoen: bruine BGT-grond onder bosranden en maaibanen op afstand (gedeeld `grass.js`/`groundMask.js`); +0,5–1 M driehoeken dichtbij park, niet gemeten op zwakke GPU.
 - [ ] Grasplukjes midden op het asfalt, ook in de kern (`?x=372&z=1120`).
 - [ ] Laag 1 hele stad (`?laag1=1`) pas na LOD voor afgeleide 3D-gevels (+3,1M driehoeken, +1,8 s); gemeten fotokleur wordt door `calibrateWall` te rood/opgehelderd (+12 % licht, +20 % chroma) → straatref oogt te rood; spec-panden zonder OSM-luifel; BAG-puntgevels steken boven lijstgevel uit; grijze vlakken op 40-80 m langs Paterswoldseweg.
