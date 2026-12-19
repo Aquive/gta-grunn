@@ -25,3 +25,39 @@ Script `scripts/bake/schoolstraat-1.mjs` → `public/models/schoolstraat-1.glb`:
 
 - Schoolstraat 29 t/m 15 (BAG 913473 … 934621, blok 1939): geen foto's, alleen de BAG-schil.
 - Schoolstraat 7, 4-6, 3-5, 2: andere plakken.
+
+## BAG ↔ gevels
+
+| Knoop | BAG | Gevel | Breedte | Gezien / geschat |
+|---|---|---|---|---|
+| `sj13-west` | 0014100010941678 (Sint Jansstraat 13, 15a; 17,9 m) | Hoek van het blok uit 1939, bijna frontale gevel op de foto's: rode baksteen, vier lagen witte kozijnen met baksteenstrek, zwart hardstenen plint, crème tegelband, crème omlijste deur links, etalage met groene band, witte daklijst | 8,22 m | Gezien (Mapillary 2020-05-04): indeling, kleuren, deur; geschat: ramenverdeling per laag, hoogtes |
+| `sj13-noord` | idem | Lange Sint Jansstraat-gevel (7,17 m van het blok): smalle ramen, etalage met uithangbord **fresh talent** (groen vlak, wit woordmerk; 'talent' in de foto in een wit vlak, hier wit) | 7,17 m | Gezien schuin; geschat: aantal ramen |
+| `s31-voor` | 0014100010948881 (Schoolstraat 31, 31a-c; 12,9 m) | Zelfde blok, drie lagen boven de begane grond, twee ramen per laag, glazen pui met deur | 5,12 m | Gezien alleen schuin en klein: vrijwel alles geschat |
+| `s13-voor` | 0014100010954918 (rijksmonument 18675, Ommelanderhuis) | Acht traveeën roodbruine baksteen met okerkleurige omlijstingen en roeden, ingang met segmentboogfronton en waaierlicht, kroonlijst, zwart pannendak met dakramen; rechts halfronde traptoren (vijf facetten) met drie ronde vensters en koperen koepel | 12,47 m | Gezien frontaal (Commons 2014): ja; dakhoogte/dakramen geschat |
+| `s11-voor` | 0014100010931880 | Vijf traveeën baksteen, omlijste ingang links (oker), drie vensters, tweede deur, zesruitsvensters, kroonlijst met twee consoles | 5,46 m | Gezien schuin (2010, 1966): assen gelijk verdeeld (geschat) |
+| `s9-voor` | 0014100010953391 | Gele pleistergevel met rondboogvensters, rechts smal huis met groene luiken en witte deur, dakkapel | 7,83 m | Vrijwel alles geschat (alleen schuin, klein) |
+
+**BAG-controle.** RCE 18674 ('vijf traveeën') hangt in de BAG aan Schoolstraat 9 (953391), maar de foto's tonen de vijf
+traveeën direct naast de traptoren van 13: dat is BAG 11 (931880, 5,46 m). Daarom is 9 de gele pleistergevel rechts
+ervan. Waar 11 eindigt en 9 begint is niet op de foto te meten; de BAG-grens (z = 59,6) is aangehouden.
+
+## Straatdek
+
+`src/lib/streetProfiles.js`: `Schoolstraat: { rijbaan: 'keperVisser', stoep: 'klinkerVisser', vlak: true }` (oker-gele keper van gevel
+tot gevel, op één niveau, zoals na de herinrichting 2019 op Mapillary 2020-05-04 te zien). Gezien: keper in het
+noordelijke stuk (bij de Sint Jansstraat) en grijze betonklinker-eilanden bij de hoek (niet apart gemodelleerd). Geschat:
+het zuidelijke stuk (de foto van 2010 toonde nog rode klinkers met een band keien). Sint Jansstraat zelf heeft geen eigen profiel.
+Test: `tests/groundSurface.test.js` ('Schoolstraat').
+
+## Rondes (vier bakrondes, 2020/2014/2010-foto's; `.cache/panden/schoolstraat-1/ronde1…4`)
+
+1. Eerste bak: Sint Jansstraat 13 met de sjabloon-deur aan de verkeerde gevel, kleuren te donker; de camerastandpunten van de
+   Commons-foto's geschat te dichtbij.
+2. Gevels van 13 (west = frontaal, noord = lang) verwisseld naar de foto's, baksteenkleur oranjer, standpunten bijgesteld; S13 viel goed op de overlay.
+3. Traptoren van 13 als halfronde uitbouw met facetten (winding eerst omgekeerd: schilgevel scheen door), dakkoepel in `ijzer` zodat de schilkleur
+   (gemiddelde van `dak`) niet groen werd; hogere nok met dakramen.
+4. Controle: S13 vrijwel één-op-één; SJ13 klopt in indeling en kleur. Resterend: aantal en breedte van ramen op SJ13/31 (te weinig foto's), 9 en 31 grotendeels geschat.
+
+## Kosten
+
+13,1k driehoeken, 186 kB, +0 draw calls. Test: `tests/bakeKit.test.js`, `tests/panden.test.js`, `tests/pandenStream.test.js`, `tests/groundSurface.test.js` groen.
