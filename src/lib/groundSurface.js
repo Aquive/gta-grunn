@@ -20,7 +20,7 @@ import { absorbRoadSpecks } from './roadSpecks.js';
 /**
  * Vaste materiaalset voor de verharde BGT-klassen. `pave` = textuur in het bestratingsmateriaal (altijd gezet: geen
  * enkel verhard vlak is effen), `color` = doelkleur (de tint t.o.v. de gemiddelde textuurkleur; '#ffffff' = ongetint),
- * `across` = keperverband 90° gedraaid, de rug van de visgraat dwars op de straat (rijklinker90/keperGeel90, per straatprofiel). Eén witbalans: alle stenen warm (geen blauw/paars), stoep
+ * `across` = verband 90° gedraaid: bij keper de rug van de visgraat dwars op de straat (rijklinker90/keperGeel90), bij baksteen de lange kant dwars (klinkerBruin90). Eén witbalans: alle stenen warm (geen blauw/paars), stoep
  * en tegels even licht, rijbaan donkerder. Kleuren gekalibreerd op Street View Oosterstraat (alleen als referentie).
  *
  * Palet binnen de diepenring (materialFor, `centre`): baksteen voor elke stoep, elk voetgangersgebied, erf, overige
@@ -48,7 +48,8 @@ export const SURFACE_MATERIALS = Object.freeze({
   // Straatdek per straat (docs/straatdek.md): zelfde texturen, doelkleur uit foto's (Mapillary 2018-2024)
   klinkerOranje: { pave: 'baksteen', color: '#a67858' },  // Vismarkt: oranje-bruine klinkers in strekverband
   klinkerWarm: { pave: 'baksteen', color: '#a37c5f' },    // Oosterstraat, Oude Ebbingestraat, Herestraat-zuid: roodbruin-oranje stoepklinker (roder dan de geel-bruine baksteen)
-  klinkerBruin: { pave: 'baksteen', color: '#8c6e58' },   // Poelestraat: bruin-beige klinkers, strekverband
+  klinkerBruin: { pave: 'baksteen', color: '#937d6b' },   // Poelestraat: bruin-beige klinkers, strekverband (Mapillary 323720205932605, 2018-09-04)
+  klinkerBruin90: { pave: 'baksteen', color: '#937d6b', across: true }, // idem, lange kant dwars op de straat (Poelestraat; vlakken met het frame langs de straat)
   klinkerDonker: { pave: 'baksteen', color: '#6f645b' },  // Peperstraat: donkerbruin-grijs, verweerd
   klinkerRoodroze: { pave: 'baksteen', color: '#8f665a' }, // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken
   keperTaupe: { pave: 'keper', color: '#90827a' },        // Guldenstraat: lichte taupe visgraat, rijbaan en stoep op één niveau

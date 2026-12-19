@@ -61,8 +61,12 @@ export const STREET_PROFILES = Object.freeze({
   // (Foto's 1029188681155947 en 133734702124660, 2020-06-17, tonen asfalt met graniet-kantstrook langs de oost-/zuidzijde;
   // de rijbaan aan de noordzijde blijft visgraat omdat de OSM-weg daar ook visgraat is: één materiaal per weg.)
   'Grote Markt': { rijbaan: 'visgraat', stoep: 'visgraat', fietspad: 'visgraat', vlak: true },
-  // Poelestraat: bruin-beige klinkers in strekverband van gevel tot gevel, grijze natuursteenlijnen (Mapillary 479832816672189, 2018-09-04).
-  Poelestraat: { rijbaan: 'klinkerBruin', stoep: 'klinkerBruin', vlak: true },
+  // Poelestraat: bruin-beige klinkers in strekverband van gevel tot gevel, lange kant dwars op de straat, grijze
+  // natuursteenlijnen (Mapillary 479832816672189 en 323720205932605, 2018-09-04).
+  Poelestraat: { rijbaan: 'klinkerBruin90', stoep: 'klinkerBruin90', vlak: true },
+  // Het BGT-vlak van de westelijke Poelestraat (Grote Markt tot nr. 14) valt op de steeg Engelenpoortje (dichtstbijzijnde
+  // OSM-as, frame noord-zuid): zelfde klinker, zonder draaiing ligt de lange kant dan al dwars op de Poelestraat.
+  Engelenpoortje: { rijbaan: 'klinkerBruin', stoep: 'klinkerBruin', vlak: true },
   // Peperstraat: smalle steeg, donkerbruin-grijze verweerde klinkers, middenstrook van keitjes (Mapillary 298411785102145, 2018-09-04).
   Peperstraat: { rijbaan: 'klinkerDonker', stoep: 'klinkerDonker', vlak: true },
   // Guldenstraat: lichte taupe visgraat op rijbaan en stoep, één niveau, granieten stroken (Mapillary 1094027537675304, 2020-05-24).

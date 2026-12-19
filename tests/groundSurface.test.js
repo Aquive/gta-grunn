@@ -419,7 +419,7 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     for (const [n, p] of Object.entries(STREET_PROFILES)) for (const k of ['rijbaan', 'stoep', 'fietspad', 'erf', 'stoepLangsAsfalt']) if (p[k]) expect(p[k] in SURFACE_MATERIALS, `${n}.${k}`).toBe(true);
   });
   it('nieuwe straatdekmaterialen hebben een bekende textuursoort en een geldige hex-kleur', () => {
-    for (const k of ['klinkerOranje', 'klinkerWarm', 'klinkerBruin', 'klinkerDonker', 'klinkerRoodroze', 'keperTaupe']) {
+    for (const k of ['klinkerOranje', 'klinkerWarm', 'klinkerBruin', 'klinkerBruin90', 'klinkerDonker', 'klinkerRoodroze', 'keperTaupe']) {
       const m = SURFACE_MATERIALS[k];
       expect(['baksteen', 'keper']).toContain(m.pave);
       expect(m.color).toMatch(/^#[0-9a-f]{6}$/);
@@ -430,13 +430,16 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     }
   });
   it('profielen: Poelestraat, Peperstraat, Guldenstraat en Waagplein krijgen eigen straatdek op één niveau', () => {
-    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: profileFor('Poelestraat') })).toBe('klinkerBruin');
-    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Poelestraat') })).toBe('klinkerBruin');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: profileFor('Poelestraat') })).toBe('klinkerBruin90');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Poelestraat') })).toBe('klinkerBruin90');
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Peperstraat') })).toBe('klinkerDonker');
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Guldenstraat') })).toBe('keperTaupe');
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Guldenstraat') })).toBe('keperTaupe');
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Vismarkt') })).toBe('klinkerOranje');
     for (const n of ['Poelestraat', 'Peperstraat', 'Guldenstraat', 'Waagplein']) expect(profileFor(n).vlak, n).toBe(true);
+    // westelijke Poelestraat: het BGT-vlak hoort bij de steeg Engelenpoortje (frame noord-zuid), dus ongedraaid
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Engelenpoortje') })).toBe('klinkerBruin');
+    expect(SURFACE_MATERIALS.klinkerBruin90.across && !SURFACE_MATERIALS.klinkerBruin.across).toBe(true);
   });
   it('erf in het profiel (Waagplein) gaat voor de willekeurige erfkeuze; zonder profiel blijft die gelden', () => {
     for (const seed of [0, 0.5, 0.9]) expect(materialFor('erf', { centre: true, seed, profile: profileFor('Waagplein') })).toBe('klinkerRoodroze');
