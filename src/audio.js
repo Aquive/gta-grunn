@@ -218,7 +218,7 @@ export function createAudio(opts = {}) {
     const f = engineFrequency(car.speed);
     saw.frequency.setTargetAtTime(f, t, TC);
     sq.frequency.setTargetAtTime(f / 2, t, TC);
-    engGain.gain.setTargetAtTime(engineGain(throttle), t, TC);
+    engGain.gain.setTargetAtTime(ev.engine === false ? 0 : engineGain(throttle), t, TC); // motor uit als je niet in een auto zit
     skidG.gain.setTargetAtTime(skidGain(car.lateral, !!ev.handbrake, car.speed), t, TC);
     if (ev.collision) crash(ev.impact || 0);
     siren(ev.siren || 0);
