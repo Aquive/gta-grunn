@@ -74,6 +74,10 @@ export const STREET_PROFILES = Object.freeze({
   // Het BGT-vlak van de westelijke Poelestraat (Grote Markt tot nr. 14) valt op de steeg Engelenpoortje (dichtstbijzijnde
   // OSM-as, frame noord-zuid): zelfde klinker, zonder draaiing ligt de lange kant dan al dwars op de Poelestraat.
   Engelenpoortje: { rijbaan: 'klinkerBruin', stoep: 'klinkerBruin', vlak: true },
+  // Poeleplein (verbrede Poelestraat): dezelfde grijsbruine klinkers als de Poelestraat, lange kant noord-zuid (dwars op
+  // de straat), van gevel tot gevel op één niveau (Mapillary 484445919471286 en 2861324880773367, 2018-09-04); bovenaanzicht
+  // in het spel gecontroleerd (90 = lange kant noord-zuid).
+  Poeleplein: { rijbaan: 'klinkerBruin90', stoep: 'klinkerBruin90', erf: 'klinkerBruin90', vlak: true },
   // Peperstraat: smalle steeg, donkerbruin-grijze verweerde klinkers, middenstrook van keitjes (Mapillary 298411785102145, 2018-09-04).
   Peperstraat: { rijbaan: 'klinkerDonker', stoep: 'klinkerDonker', vlak: true },
   // Guldenstraat: lichte taupe visgraat op rijbaan en stoep, één niveau, granieten stroken (Mapillary 1094027537675304, 2020-05-24).
