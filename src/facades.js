@@ -9,7 +9,7 @@ export { streetEdge, STREET_MAX_DIST };
 import { facadeHex } from './materials.js';
 import { MONUMENT_MATERIAL_COLORS } from './lib/facadePalette.js';
 import { selectGroteMarktBuildings, styleFor } from './facades-grotemarkt.js';
-import { pullTowardCamera } from './depth.js';
+import { pullTowardCamera, hideBackEdges } from './depth.js';
 import { decodeFc } from './lib/facadeClass.js';
 import { accentHex } from './lib/facadeStyleData.js';
 import { FastEdgesGeometry } from './lib/fastEdges.js';
@@ -367,8 +367,8 @@ export function buildFacadeDetails(city, positions = new Float32Array(0)) {
   }
   if (gables.length) {
     const g = mergeGeometries(gables, false);
-    const edges = new THREE.LineSegments(new FastEdgesGeometry(g, 40),
-      pullTowardCamera(new THREE.LineBasicMaterial({ color: '#2b1d16', transparent: true, opacity: 0.55 })));
+    const edges = new THREE.LineSegments(new FastEdgesGeometry(g, 40, { faceNormals: true }),
+      hideBackEdges(pullTowardCamera(new THREE.LineBasicMaterial({ color: '#2b1d16', transparent: true, opacity: 0.55 }))));
     edges.name = 'gevel-topgevel-randen';
     group.add(edges);
   }
