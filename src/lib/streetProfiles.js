@@ -63,6 +63,8 @@ export const STREET_PROFILES = Object.freeze({
   Martinikerkhof: { rijbaan: 'kinderkopjes', stoep: 'klinkerWarm' },
   // Hardewikerstraat (plak 1, Mapillary 2018-09-04, 240224777858974 e.a.): rijbaan van bruine kinderkopjes met een smalle strook roodbruine klinkers, verhoogde stoep van donkergrijze tegels met hoge granietband en goot (oostelijk, bij de hoek Oude Ebbingestraat, ligt klinker gevel tot gevel: niet apart vastgelegd).
   Hardewikerstraat: { rijbaan: 'keienBruin', stoep: 'tegel' },
+  // Pelsterstraat (plak 1, Commons CWKramer 2010-10-15 'Pelsterstraat 2' en '4' + BGT): asfalt met rood fietsstrook (BGT), stoep van warm oranje-bruine klinkers met grijze band. Zuidwaarts (Mapillary ontbreekt) geschat.
+  Pelsterstraat: { stoep: 'klinkerWarm' },
   // Hoge der A (plak 1, Mapillary 2018-09-04 en dashcam 2020-05-25): rijbaan en parkeerstrook grijze graniet-
   // keien (getint, kinderkopjesGrijs); de brede kadestrook met bomen (BGT-trottoir 'sierbestrating') ook keien, op één niveau met de rijbaan;
   // langs de gevels een smalle verhoogde stoep van geel-bruine gebakken klinkers (BGT 'gebakken klinkers').

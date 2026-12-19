@@ -286,6 +286,10 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(m.has('tegel')).toBe(true);
     expect(m.has('keienBruin')).toBe(true);
   });
+  it('Pelsterstraat: asfaltrijbaan, warme klinkerstoep (pelsterstraat-1)', () => {
+    expect(mats('Pelsterstraat', ['asfalt']).has('asfalt')).toBe(true);
+    expect(mats('Pelsterstraat', ['trottoir']).has('klinkerWarm')).toBe(true);
+  });
   it('Visserstraat: oker-gele keper op de rijbaan, strekverband in de stoepzones (visserstraat-1)', () => {
     const m = mats('Visserstraat');
     expect(m.has('keperVisser')).toBe(true);
