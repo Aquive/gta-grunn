@@ -52,6 +52,9 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Plein**: rood-roze klinkers in strekverband met lichtgrijze natuursteenstroken in kruisvorm onder het glazen dak. **G** — [260977005773860](https://www.mapillary.com/app/?pKey=260977005773860&focus=photo) (panoramafoto, datum onbekend, ± 2015).
 - Was: tegel (30 × 30 grijs, 203 monsters) → nu `klinkerRoodroze` via `erf` + `stoep`, `vlak`. De natuursteenstroken zijn **niet** apart getekend (**S**: zouden een eigen patroon vragen).
 
+### Gedempte Zuiderdiep
+- **Plak 1 (gedempte-zuiderdiep-1, 2026-12)**: de busbaan in het midden en de verhoogde stoepen zijn warm oranje-bruine klinkers in strekverband met een grijze granieten band; rijweg (noord) en parkeerstrook (zuid) asfalt. **G** — [25754536917581999](https://www.mapillary.com/app/?pKey=25754536917581999&focus=photo) (2025-12-29), [313975510261552](https://www.mapillary.com/app/?pKey=313975510261552&focus=photo) (2020-06-26), [179519220718921](https://www.mapillary.com/app/?pKey=179519220718921&focus=photo) (2020). Profiel: `stoep`/`fietspad`/`rijklinker` = `klinkerWarm` (nieuwe sleutel `rijklinker`: alleen BGT-rijklinker). **Open**: goot, putdeksels, markering.
+
 ### Herestraat
 - **Noord (voetgangersgebied)**: gele winkelklinker met twee blauwgrijze banden (`winkel`), `vlak`. **G** (eerdere ronde, docs/straatref/herestraat.md).
 - **Zuid (Gedempte Zuiderdiep → Heerestraat, met bus)**: **asfalt**, verhoogde stoep van roodbruine klinkers met blauwgrijze goot en band, rood fietspad. **G** — [757092198309298](https://www.mapillary.com/app/?pKey=757092198309298&focus=photo) (2020-04-16, kijkt O). Nieuw: `stoepLangsAsfalt: 'baksteen'` (stoep die aan het asfaltvlak grenst wordt baksteen én verhoogd; was winkelklinker op één niveau naast asfalt).
@@ -70,7 +73,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Straatdek**: warm oranje-perzik klinkers in strekverband, dubbele donkere lijn (steenrij) langs de gevel, koppeling Martinitoren in beeld. **G** — [262965672183511](https://www.mapillary.com/app/?pKey=262965672183511&focus=photo) (± 2015). Plak 1 (zwanestraat-1, 2026-12): profiel `klinkerWarm` (rijbaan, stoep), `vlak`; was `winkel`. G: [590127919058839](https://www.mapillary.com/app/?pKey=590127919058839&focus=photo) (2020-05-09). S: de blauwgrijze natuursteenlijnen en de granieten band bij de Stoeldraaierstraat zijn niet apart getekend.
 
 ### Oosterstraat
-- **Rijbaan**: asfalt (3,5 m). **Stoep**: roodbruine klinkers in halfsteensverband, blauwgrijze natuursteenband/goot; aan de gevelzijde een gele klinkerstrook. **G** — [765809774122494](https://www.mapillary.com/app/?pKey=765809774122494&focus=photo) (2020-06-20, kijkt NW). Profiel ongewijzigd (`asfalt` + `baksteen`).
+- **Rijbaan**: asfalt (3,5 m). **Stoep**: roodbruine klinkers in halfsteensverband, blauwgrijze natuursteenband/goot; aan de gevelzijde een gele klinkerstrook. **G** — [765809774122494](https://www.mapillary.com/app/?pKey=765809774122494&focus=photo) (2020-06-20, kijkt NW). Plak 1 (oosterstraat-1, 2026-12): stoep nu `klinkerOker` (`#b08c64`, lichter dan `klinkerWarm`: de stoep op de foto is geel-oker met een rode band, niet roodbruin); rijbaan `asfalt`. **Ontbreekt**: de gele gevelstrook en de antracietkleurige terrasklinkers bij nr. 61-65 (oostzijde) zijn niet apart getekend (**S**).
 - **Markering**: witte pijl/streep op het asfalt, putrooster in de goot (**G**).
 
 ### Poelestraat (met Poeleplein)
@@ -83,6 +86,12 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 
 ### Brugstraat (plak 1, brugstraat-1, 2026-12)
 - **Rijbaan/stoep**: goudgele klinkers van gevel tot gevel op één niveau; rijbaan in keperverband, zones langs de gevels strekverband, grijze granietband, geen markering. **G** — [3932002693587826](https://www.mapillary.com/app/?pKey=3932002693587826&focus=photo) (2020-05-29), [317038203290352](https://www.mapillary.com/app/?pKey=317038203290352&focus=photo) (2020-03-20), [1896369664166003](https://www.mapillary.com/app/?pKey=1896369664166003&focus=photo) (2024-07-07). Was `rijklinker`/`baksteen` met banden; nu `keperBrugstraat` + `klinkerBrugstraat`, `vlak`. Bij de A-brug (kinderkopjes, rode strook) niet aangepast (**S**).
+
+### Noorderhaven (plak 1, noorderhaven-1, 2026-12)
+- **Rijbaan**: asfalt met een rood gecoat fietsvak (BGT `fietspad`) langs de stoep, onderbroken streeplijn. **G** — [828829794426251](https://www.mapillary.com/app/?pKey=828829794426251&focus=photo) (2020-03-20), [2805144976465123](https://www.mapillary.com/app/?pKey=2805144976465123&focus=photo) (2020-03-20), [903150320230148](https://www.mapillary.com/app/?pKey=903150320230148&focus=photo) (2020-06-08). Onveranderd.
+- **Stoep**: grote grijze betontegels (rechthoekig, ± 30 × 60), granieten band langs het fietsvak; blijft `tegel` (BGT 2326 m² tegels). **G** (zelfde foto's).
+- **Parkeerstrook langs het water**: grijze graniet-keien (kinderkopjes) met een lichte band; was asfalt. Nieuw profielsleutel `parkeren` (`streetProfiles.js`, `groundSurface.materialFor`): eigen materiaal voor BGT-parkeervlakken, buiten de twee-materialenregel. Nu `kinderkopjesGrijs`. **G** (links in dezelfde foto's).
+- **S**: het fietsvak ligt in het spel als apart, iets verhoogd vlak met een bakstenen goot ertussen; in werkelijkheid is het één wegvlak met een streeplijn (engine, niet aangepast). De lichte goot van natuursteen langs de stoep en de putdeksels zijn niet apart getekend.
 
 ### Guldenstraat
 - **Rijbaan + stoep**: lichte taupe-grijze klinkers in visgraat (rug langs de straat), één niveau, een granieten band naast de stoep, sporadisch putdeksels. **G** — [1094027537675304](https://www.mapillary.com/app/?pKey=1094027537675304&focus=photo) (2020-05-24, kijkt Z). Was `rijklinker` (bruinrood) + `baksteen` (geel-bruin) op twee niveaus; nu `keperTaupe` voor beide, `vlak`.
@@ -121,6 +130,9 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
   gemodelleerd.
 - **Markering**: geen; wel putroosters in de goot en ronde putdeksels in de rijbaan (generiek). Vergelijking:
   `node scripts/verify-pand.mjs oude-kijk-in-t-jatstraat-1 --only 1,2 --extra "&date=2026-05-24&kerstmarkt=0"`.
+
+### Hardewikerstraat (plak 1, hardewikerstraat-1, 2026-12)
+- **Rijbaan**: bruine kinderkopjes met een smalle roodbruine klinkerstrook; **stoep**: donkergrijze tegels, hoge granietband met goot. **G** — [240224777858974](https://www.mapillary.com/app/?pKey=240224777858974&focus=photo), [306215394362280](https://www.mapillary.com/app/?pKey=306215394362280&focus=photo), [2833824550202431](https://www.mapillary.com/app/?pKey=2833824550202431&focus=photo) (2018-09-04). Nu `kinderkopjes` + `tegel`. Bij de hoek met de Oude Ebbingestraat (nrs 1–3) ligt lichte langwerpige klinker gevel tot gevel ([347858863436849](https://www.mapillary.com/app/?pKey=347858863436849&focus=photo)): niet apart vastgelegd (**S**).
 
 ### Ossenmarkt (plak 1, `docs/panden/ossenmarkt-1.md`)
 
