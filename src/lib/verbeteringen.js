@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'groninger-museum', title: 'Groninger Museum nagebouwd', date: '2026-12-19',
+    text: 'Het Groninger Museum is opnieuw opgebouwd naar foto\'s: de zilveren trommel van Starck met de rij witte vazen en het kleurige windvaanbeeld, de getaluden bakstenen onderbouw met trappen, de goudgele toren met blauwe pinakels, mintgroene en lila paviljoens met ramen en het kleurige mozaïekpaviljoen onder de scheve platen van Coop Himmelb(l)au.',
+    walk: [-100, 905, 0.63], view: { pos: [-110, 1.7, 900], look: [-20, 9, 795], fov: 55 },
+  },
+  {
     id: 'heemskerckflat', title: 'Van Heemskerckflat staat er weer', date: '2026-12-19',
     text: 'De woonflat uit 1966 op de hoek van het Hoendiep en de Van Heemskerckstraat (nummer 1) ontbrak; hij staat er nu met zijn volle 30 meter, net als een handvol andere panden die in de verbouwing waren, zoals het Canterhuis.',
     walk: [-982, 600, 4.71],
