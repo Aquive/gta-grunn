@@ -270,8 +270,15 @@ function museum(rings, city) {
   tilt('coop', 0.35, 9, 7, MM.glass, 68.2, 8, 2, 0.12, 0, -0.3);
   tilt('coop', 8, 5, 0.35, MM.glass, 51, 14, 6.5, 0.5, -0.5, 0.2);
   g.add(l);
-  // landhoofd-stroken: betonnen stroken op de oevers aan beide einden van bruggen bij het museum
-  const reach = Math.hypot(L, W) / 2 + 45;
+  return g;
+}
+
+/** Landhoofd-stroken: betonnen stroken op de oevers aan beide einden van bruggen bij het museum (ook als het museum gebakken is). */
+function museumAbutments(rings, city) {
+  const g = new THREE.Group();
+  const ob = orientedBox(largest(rings), { longest: true });
+  const cx = ob.cx, cz = ob.cz;
+  const reach = Math.hypot(ob.length, ob.width) / 2 + 45;
   for (const br of city?.bridges ?? []) {
     if (Math.hypot(br.x - cx, br.z - cz) > reach) continue;
     const along = [Math.cos(br.rot), Math.sin(br.rot)];
@@ -446,15 +453,24 @@ function ringsOf(city, id) {
   return [[[x - s, z - s], [x + s, z - s], [x + s, z + s], [x - s, z + s], [x - s, z - s]]];
 }
 
-/** Alle drie de zuid-landmarks in één groep van hoogstens 4 meshes. */
+/** Heeft landmark `id` een gebakken model (docs/panden.md; lib/panden.js markPanden zet b.pand3d)? Dan vervalt de handgemaakte versie. */
+const bakedLandmark = (city, id) => (city?.buildings ?? []).some((b) => b.landmark === id && b.pand3d);
+
+/** Alle drie de zuid-landmarks in één groep van hoogstens 4 meshes; gebakken delen (Hoofdstation, Museum) vallen weg. */
 export function buildSouthLandmarks(city, stationRings = ringsOf(city, 'station')) {
   const g = new THREE.Group();
-  g.add(station(stationRings), museum(ringsOf(city, 'museum'), city), oosterpoort(ringsOf(city, 'oosterpoort'), city));
+  if (!bakedLandmark(city, 'station')) g.add(station(stationRings));
+  if (!bakedLandmark(city, 'museum')) g.add(museum(ringsOf(city, 'museum'), city));
+  g.add(museumAbutments(ringsOf(city, 'museum'), city), oosterpoort(ringsOf(city, 'oosterpoort'), city));
   return mergeSouth(g);
 }
 
+/** buildLandmarks (landmarks.js) slaat een gebakken landmark over; de station-builder doet dat zelf per deel. */
+const stationBuilder = (rings, x, z, city) => buildSouthLandmarks(city, rings);
+stationBuilder.handlesBaked = true;
+
 export const SOUTH_BUILDERS = {
-  station: (rings, x, z, city) => buildSouthLandmarks(city, rings),
+  station: stationBuilder,
   museum: () => new THREE.Group(), // zit in de groep van 'station'
   oosterpoort: () => new THREE.Group(),
 };
