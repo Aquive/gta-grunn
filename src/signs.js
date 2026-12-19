@@ -140,7 +140,7 @@ export function buildSigns(city, positions = null, { extraWalls = null } = {}) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   // alphaTest: losse letters en afgeronde vormen hebben een transparante achtergrond
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, fog: true, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, fog: true, alphaTest: 0.5, alphaToCoverage: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   mesh.frustumCulled = false;
   mesh.name = 'signs';
   group.add(mesh);

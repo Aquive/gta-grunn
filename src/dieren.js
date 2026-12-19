@@ -339,7 +339,7 @@ export function createDieren({ city, nav = null, audio = null, tower = null, chu
     wingTex = wingAtlas();
     const geo = new THREE.PlaneGeometry(0.144, 0.18).translate(0.072, 0, 0);
     geo.rotateX(-Math.PI / 2); // liggend in het xz-vlak (originele `wing.rotation.x = −π/2`, hier in de geometrie)
-    const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: wingTex, alphaTest: 0.49 });
+    const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: wingTex, alphaTest: 0.49, alphaToCoverage: true });
     const species = new Float32Array(anchors.length * 2);
     anchors.forEach((a, k) => { species[k * 2] = species[k * 2 + 1] = 4 - (a.i % 5); });
     geo.setAttribute('aSpecies', new THREE.InstancedBufferAttribute(species, 1));

@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { execFile } from 'node:child_process';
 import { watch, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { noteLine, addToInbox } from './src/lib/devNotes.js';
+import { pandenIndexPlugin } from './scripts/lib/pandenIndexPlugin.mjs';
 
 // Houdt public/changelog.json bij tijdens `npm run dev`: na elke commit/merge (HEAD-wijziging
 // in .git) wordt de generator opnieuw gedraaid, zodat "Wat is nieuw" altijd actueel is.
@@ -61,7 +62,7 @@ function notesEndpoint() {
 
 export default defineConfig({
   base: './',
-  plugins: process.env.VITEST ? [] : [changelogOnCommit(), notesEndpoint()],
+  plugins: process.env.VITEST ? [] : [changelogOnCommit(), notesEndpoint(), pandenIndexPlugin()], // panden-index.json uit de GLB's (lib/pandenIndex.js)
   // dynamisch geladen loaders vooraf optimaliseren (anders 504 'Outdated Optimize Dep' bij de eerste vlucht; src/paraglider.js)
   optimizeDeps: { include: ['three/addons/loaders/GLTFLoader.js', 'three/addons/loaders/FBXLoader.js'] },
   test: {

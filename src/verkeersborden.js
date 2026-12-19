@@ -58,7 +58,7 @@ export function buildVerkeersborden(city) {
 
   const geo = new THREE.PlaneGeometry(1, 1);
   const rect = new Float32Array(nPlates * 4);
-  const mat = new THREE.MeshStandardMaterial({ map: atlas.texture, color: atlas.texture ? '#ffffff' : '#1b4ea1', roughness: 0.45, metalness: 0.1, side: THREE.DoubleSide, alphaTest: 0.5 });
+  const mat = new THREE.MeshStandardMaterial({ map: atlas.texture, color: atlas.texture ? '#ffffff' : '#1b4ea1', roughness: 0.45, metalness: 0.1, side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aRect;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n  vMapUv = vMapUv * aRect.zw + aRect.xy;\n#endif');

@@ -265,6 +265,7 @@ const VOOR = 0.5; // m: alles vanaf z = −0,5 (model-z, 0 = BAG-gevellijn) telt
  * dakvlak heeft (diepte ≥ DAK_DIEPTE), anders SCHIL_HELLING.
  */
 export function modelProfile(node) {
+  if (node && node.profile !== undefined) return node.profile; // voorberekend in panden-index.json (lib/pandenIndex.js)
   let voor = -Infinity, achter = -Infinity, zmin = 0;
   for (const prim of node?.prims ?? []) {
     const P = prim.positions;
@@ -344,6 +345,10 @@ export function materialHex(glb, names, mat = 'dak') {
   const want = new Set(names);
   for (const node of glb?.nodes ?? []) {
     if (!want.has(node.name)) continue;
+    if (node.dakSum !== undefined) { // voorberekend in panden-index.json (lib/pandenIndex.js); alleen voor 'dak'
+      if (node.dakSum && mat === 'dak') { r += node.dakSum[0]; g += node.dakSum[1]; b += node.dakSum[2]; n += node.dakSum[3]; }
+      continue;
+    }
     for (const prim of node.prims) {
       if (prim.material !== mat || !prim.colors) continue;
       const C = prim.colors;

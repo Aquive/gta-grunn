@@ -190,3 +190,22 @@ export function clearOfFountains(ring, city) {
   }
   return true;
 }
+
+// ---- LOD (perf-ronde) ----------------------------------------------------------------------------------------------
+/** m van de markt (zone-rechthoek) tot waar de volle kramen, waren en dennen staan; verder de vereenvoudigde versie. */
+export const KERST_DETAIL_R = 70;
+/** Vereenvoudiging per onderdeel voor ver weg: aandeel driehoeken dat blijft; waren vallen ver weg helemaal weg. */
+export const KERST_FAR_RATIO = 0.22;
+export const isWaren = (key) => key.startsWith('Waren');
+
+/** Afstand (m, xz) van (x, z) tot de zone-rechthoek { minX, maxX, minZ, maxZ } (0 erbinnen). */
+export function zoneDistance(zone, x, z) {
+  const dx = Math.max(zone.minX - x, 0, x - zone.maxX), dz = Math.max(zone.minZ - z, 0, z - zone.maxZ);
+  return Math.hypot(dx, dz);
+}
+
+/** Dichtbij (volle markt) of ver (vereenvoudigd), met 10 m speling zodat hij op de grens niet blijft wisselen. */
+export function kerstLod(zone, x, z, wasNear = false) {
+  const d = zoneDistance(zone, x, z);
+  return wasNear ? d < KERST_DETAIL_R + 10 : d < KERST_DETAIL_R;
+}

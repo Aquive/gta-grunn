@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parsePostParam, postConfig, postSizes, linearDepthReversed, postStrengths, postPassCount, nextQuality, POST_LEVELS } from '../src/lib/post.js';
+import { parsePostParam, postConfig, postSizes, linearDepthReversed, postStrengths, postPassCount, nextQuality, aoRotationIndex, POST_LEVELS } from '../src/lib/post.js';
 
 describe('post: niveaus en URL', () => {
   it('volgt de kwaliteit zonder ?post', () => {
@@ -48,5 +48,15 @@ describe('post: maten en diepte', () => {
     expect(night.ao).toBeLessThan(day.ao);
     expect(night.bloom).toBeGreaterThan(day.bloom * 5);
     expect(postStrengths(7).ao).toBe(night.ao);
+  });
+});
+
+describe('AO-ruispatroon', () => {
+  it('elk 4×4-venster (de blur) bevat alle 16 draaiingen precies één keer', () => {
+    for (const [ox, oy] of [[0, 0], [1, 2], [3, 3], [17, 6]]) {
+      const seen = new Set();
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) seen.add(aoRotationIndex(ox + x, oy + y));
+      expect([...seen].sort((a, b) => a - b)).toEqual([...Array(16).keys()]);
+    }
   });
 });
