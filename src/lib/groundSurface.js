@@ -47,11 +47,13 @@ export const SURFACE_MATERIALS = Object.freeze({
   winkel: { pave: 'winkel', color: '#ffffff' },           // gele winkelklinker met blauwgrijze banden
   visgraat: { pave: 'visgraat', color: '#ffffff' },       // Grote Markt: bruinrode/grijsrode klinkers
   // Straatdek per straat (docs/straatdek.md): zelfde texturen, doelkleur uit foto's (Mapillary 2018-2024)
+  keperBrugstraat: { pave: 'keper', color: '#b39463' },  // Brugstraat: goudgele klinkers in keperverband (rijbaan, Mapillary 2020)
+  klinkerBrugstraat: { pave: 'baksteen', color: '#ad9060' }, // Brugstraat: dezelfde klinker in strekverband (stoepzones)
   klinkerOranje: { pave: 'baksteen', color: '#a67858' },  // Vismarkt: oranje-bruine klinkers in strekverband
   klinkerWarm: { pave: 'baksteen', color: '#a37c5f' },    // Oosterstraat, Oude Ebbingestraat, Herestraat-zuid: roodbruin-oranje stoepklinker (roder dan de geel-bruine baksteen)
   klinkerBruin: { pave: 'baksteen', color: '#937d6b' },   // Poelestraat: bruin-beige klinkers, strekverband (Mapillary 323720205932605, 2018-09-04)
   klinkerBruin90: { pave: 'baksteen', color: '#937d6b', across: true }, // idem, lange kant dwars op de straat (Poelestraat; vlakken met het frame langs de straat)
-  klinkerDonker: { pave: 'baksteen', color: '#6f645b' },  // Peperstraat: donkerbruin-grijs, verweerd
+  klinkerDonker: { pave: 'baksteen', color: '#86705e' },  // Peperstraat: warm donkerbruin, verweerd (Mapillary 2018: zonkant ~#9a8466, schaduwkant ~#6b5a4d)
   klinkerRoodroze: { pave: 'baksteen', color: '#8f665a' }, // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken
   keperTaupe: { pave: 'keper', color: '#90827a' },        // Guldenstraat: lichte taupe visgraat, rijbaan en stoep op één niveau
 });
@@ -80,7 +82,7 @@ export const isRaised = (it) => it?.layer === 'SIDEWALK';
 
 const COBBLE_OSM = new Set(['sett', 'cobblestone', 'unhewn_cobblestone']);
 /** Materialen van straten en pleinen op één niveau (geen trottoirband ertussen). */
-const FLAT_MATS = new Set(['winkel', 'visgraat', 'kinderkopjes', 'kinderkopjesGrijs', 'kinderkopjesWaaier']);
+const FLAT_MATS = new Set(['keperBrugstraat', 'klinkerBrugstraat', 'winkel', 'visgraat', 'kinderkopjes', 'kinderkopjesGrijs', 'kinderkopjesWaaier']);
 
 /** Rijbaan/parkeervlak met open verharding → materiaal uit het fysiek voorkomen (binnenstad: geen betonstenen). */
 function carriageFromSurf(surf, centre = false) {
