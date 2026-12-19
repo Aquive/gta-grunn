@@ -5,9 +5,8 @@ Gebakken model volgens `docs/panden.md`. Script `scripts/bake/vismarkt-33-41.mjs
 Stoeldraaierstraat, plus twee panden zonder adres in de straatref-spec: Vismarkt 19 (noordwand, tussen 15–17 en 21) en
 Vismarkt 18 (zuidwand, tussen 16 en de Pelsterstraat).
 
-**Geen echte merknamen of logo's in het spel** (projectregel). Hieronder staat wat op de foto's te zien is; in het model
-zijn de opschriften neutraal: 33 DROGISTERIJ, 35 MODE (2×), 37 WONEN, 39 SPEELGOED (op een geel bord), 41 SCHOENEN,
-19 MODE. Merkkleuren alleen als vlak (geel bord 39, gele letters 37).
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): 33 Etos (navy met swoosh), 35 NEW YORKER en SCAPINO (goud met rood vlak, foto 2012), 37 XENOS (gele letters), 39
+intertoys (rood op geel bord), 41 SCHUURMAN SCHOENEN, 19 VERO MODA.
 
 **BAG ↔ gevels** (OSM-winkelnodes in city.json: Etos in 11010, New Yorker in 34630, Xenos/Intertoys XL op de grens
 30247/46114, Skechers in 13481; en de volgorde op de foto's):

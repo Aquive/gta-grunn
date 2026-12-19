@@ -45,7 +45,3 @@ trapgevel met speklagen van 34; spitsbogen en rondboogramen van 36; iRepair-pui 
 **Kosten:** ± 13k driehoeken in totaal (3,3k per gevel gemiddeld, 36 en 40 het zwaarst), 902 kB, 4 knopen, +0 draw calls. Letters: 34 (fries, ± 35 tekens, 1 krommesegment), 38, 40.
 **Rondes:** 5 (`ronde1`–`ronde5` in `.cache/panden/vismarkt-34-40/`; ronde 1 = eerste bouw, 2 = kleuren en as-afstand van 36, standpunten 1 en 3 vervangen door Commons-foto's, 3 = trapgevel 34 zonder extra dakkamerrij, 4 = halsgevel 40 (neus, vensteropening, wapenschild), 5 = eindcontrole). Rest van het verschil: marktkramen, bomen, fietsen, reliëf in het steen, kleur van het licht.
 Spawn: `?x=-94&z=249&h=2.63` (38/40), `?x=-84&z=244&h=2.63` (34), `?x=-89&z=247&h=2.67` (36), `?x=-100&z=252&h=2.69` (40).
-
-## Neutraal gemaakt
-
-In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): iRepair → REPARATIE; YAYA → MODE. Blijft: VAN GEND & LOOS - H. COLIGNON & Co (historisch gevelopschrift op het monument).

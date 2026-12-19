@@ -25,11 +25,11 @@ pilaster); de hoeken 42|941748 vallen samen.
 
 | Knoop | BAG | Adres | Gevel |
 |---|---|---|---|
-| `h40a-voor` | 0014100010937335 | 40a | Granieten pui (grote platen, getrapte bovenrand), zandsteenband in blokverband met smeedijzeren ankers en staven, gele gootlijst, pannendak met twee glazen dakkapellen; brede aluminium winkelpui met vouwdeuren onder een donkere latei, witte lichtbak (generiek TELEFOON). **Gezien** (2023, 2017); hoogtes via de horizon ± 0,3 m |
+| `h40a-voor` | 0014100010937335 | 40a | Granieten pui (grote platen, getrapte bovenrand), zandsteenband in blokverband met smeedijzeren ankers en staven, gele gootlijst, pannendak met twee glazen dakkapellen; brede aluminium winkelpui met vouwdeuren onder een donkere latei, witte lichtbak (opschrift: zie *Opschriften*). **Gezien** (2023, 2017); hoogtes via de horizon ± 0,3 m |
 | `h42-strook` | 0014100010953355 | (gat 40a\|42) | Regenpijp, grijze plint, witte pilaster. **Gezien** (rand) |
-| `h42-voor` | 0014100010953355 | 42 | Gemeentelijk monument (Eclecticisme). Wit geschilderd met schijnvoegen, drie assen, pilasters met voluutconsoles, hoge vensters met bovenlicht (1e), lage vensters (2e), fries, modillonkroonlijst met tandlijst. Bovengevel **gezien** (2017), maten uit de schuine foto (± 0,3 m); pui (grijs, etalage, generiek MODE) **geschat** (in 2017 dichtgezet, in 2023 alleen de rand) |
+| `h42-voor` | 0014100010953355 | 42 | Gemeentelijk monument (Eclecticisme). Wit geschilderd met schijnvoegen, drie assen, pilasters met voluutconsoles, hoge vensters met bovenlicht (1e), lage vensters (2e), fries, modillonkroonlijst met tandlijst. Bovengevel **gezien** (2017), maten uit de schuine foto (± 0,3 m); pui (grijs, etalage, letters stradivarius en uithangbord met S) **geschat** (in 2017 dichtgezet, in 2023 alleen de rand) |
 
-Er staan geen merknamen of logo's op de gevels.
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): kpn-lichtbak met groene bloem; stradivarius (letters op 42) met wit uithangbord met S.
 
 ### Niet gebakken (geen bruikbare foto)
 

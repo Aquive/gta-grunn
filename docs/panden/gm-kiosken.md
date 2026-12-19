@@ -20,7 +20,3 @@ Spawn: `http://localhost:5173/?x=92&z=108&h=2.5` (kijkrichting zuidwest naar de 
 De BAG-"kiosk" (2,8 m, voetafdruk 5,3 × 1,9 m) staat voor Grote Markt 48-50a. In Commons 63502891 (2016, CC BY-SA 4.0, standpunt 1 van `grote-markt-48-50.md`) staat daar geen gebouw, alleen zwarte stalen palen naast GM48: de ondergrondse herentoiletten (1926, Amsterdamse School) zijn daar bereikbaar via een trapgat. Er is **geen foto van het trapgat zelf gevonden** (Commons-zoekopdracht gaf alleen Reitemakersrijge; Mapillary heeft geen beeld). Daarom: open zwart stalen hekwerk met kantband en donker trapgat; omvang en hoogte geschat.
 
 Spawn: `?campos=27.9,1.6,130&look=40.1,4.3,154&fov=64` (voorheen verborg het blokje de pui van GM49/50a).
-
-## Neutraal gemaakt
-
-In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): ATM INSIDE → ATM PINNEN.

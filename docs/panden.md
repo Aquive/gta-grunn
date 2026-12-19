@@ -1,6 +1,6 @@
 # Gebakken panden (leuven.site-proces)
 
-> **Opschriften (besluit gebruiker 2026-12-19):** echte winkel-, horeca- en bedrijfsnamen zoals op de foto, natuurgetrouw: huiskleuren, lettertype, vorm van bord en pui, en het logo nagebouwd als eenvoudige vorm (geen gedownloade logo-afbeeldingen). Niet-commercieel project.
+> **Opschriften (besluit gebruiker 2026-12-19):** echte winkel-, horeca- en bedrijfsnamen zoals op de foto, natuurgetrouw: huiskleuren, lettertype, vorm van bord en pui, en het logo nagebouwd als eenvoudige vorm (geen gedownloade logo-afbeeldingen). Niet-commercieel project. Bouwstenen: `scripts/bake/merk.mjs` (`merkBord`, `merkUithang`, `merkVerticaal`, `letters`, logovormen als `ster`, `schijf`, `swoosh`, `batwing`, `bloem`, `zwaan`), met kleur en lettertype uit `src/lib/brandStyles.js` zodat gebakken en generatorborden van één keten gelijk zijn.
 
 Herkenbare panden bouwen we niet met de generator, maar met de hand als script dat een GLB maakt. Het proces komt van
 [leuven.site](https://github.com/bart6114/leuven.site) (MIT, Copyright (c) 2026 Living Boston contributors):
@@ -37,7 +37,7 @@ Ook: **Vismarkt 12 (backWERK), 14 (WAAR), 16 (Flying Tiger), 20 (hoek Pelsterstr
 
 Ook: **Vismarkt 1 (Cappuvino, hoek Tussen beide Markten, drie gevels) en 3/5 (Het Rousenhuis)** (`docs/panden/vismarkt-1-17.md`, `scripts/bake/vismarkt-1-17.mjs`; glasgordijngevel 0,7 m vóór de BAG-lijn omdat die op de terugliggende pui ligt; Vismarkt 7 en 15–17 niet gebakken (geen bruikbare foto); ~14k driehoeken, 1,4 MB).
 
-Ook: **Vismarkt 21 (glazen vliesgevel), 27 (wit plaatblok), 29 (baksteen met erkers en boogloggia) en 31 (wit pleister)** (`docs/panden/vismarkt-21-31.md`, `scripts/bake/vismarkt-21-31.mjs`; gevel 21 op de rechte rooilijn omdat de BAG-voorgevel schuin terugloopt; de 'getrapte topgevel' uit de spec is een spiegeling; generieke opschriften in plaats van merknamen; ~6,5k driehoeken, 532 kB).
+Ook: **Vismarkt 21 (Nelson, glazen vliesgevel), 27 (Bershka, wit plaatblok), 29 (ONLY, baksteen met erkers en boogloggia) en 31 (Guts & Gusto, wit pleister)** (`docs/panden/vismarkt-21-31.md`, `scripts/bake/vismarkt-21-31.mjs`; gevel 21 op de rechte rooilijn omdat de BAG-voorgevel schuin terugloopt; de 'getrapte topgevel' uit de spec is een spiegeling; ~7k driehoeken, 628 kB).
 
 Ook: **Vismarkt 33, 35, 37/39 (wit plaatblok 1971), 41/Stoeldraaierstraat (voor- en zijgevel) en de panden zonder spec-adres 19 en 18** (`docs/panden/vismarkt-33-41.md`, `scripts/bake/vismarkt-33-41.mjs`; acht gevelknopen; 37 en 39 zijn één blok over twee BAG-panden; 0014100010927607 = Vismarkt 19, 0014100010919561 = Vismarkt 18 (zuidwand, hoek Pelsterstraat); standpunt 5 met de hand bepaald omdat de SfM-pose ±27 m naast lag; ~23k driehoeken, 1,6 MB).
 Ook: **Poelestraat 3, 5, 7, 8, 10/10a en 14** (`docs/panden/poelestraat-1.md`, `scripts/bake/poelestraat-1.mjs`; zeven gevelknopen; BAG 3 = neorenaissancegevel van 6,2 m plus de deurstrook 3a; 0014100010927634 is Poelestraat 10 (wit, koepelluifel), niet hotel Hofmann (= 0014100010951526); 7 grotendeels geschat; ~14,6k driehoeken, 0,94 MB; straatdek plak 1 in `docs/straatdek.md`).

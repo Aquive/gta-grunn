@@ -33,7 +33,7 @@ De straatref-spec had voor alle zes panden geschatte rijen. Mapillary heeft hier
 | `h61-voor` | 0014100010955990 | 61 | 1963: lichtgrijze marmerplaten, twee raamstroken met ringen in de borstwering, zwarte pui. Alleen de noordrand gezien; **grotendeels geschat** |
 | `h63-voor` | 0014100010906596 | 63 | 1915: rode baksteen met witte banden langs de penanten, drie assen, rondbogen boven, opgetrokken middenstuk; donkere pui. Alleen klein en schuin op de foto uit 2004: kleur en type **gezien**, maten **geschat** |
 
-Er staan geen merknamen of logo's op de gevels (alleen MODE, JUWELIER en WONEN).
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): ONLY (witte letters), SCHAAP+CITROEN (groen) met verticaal ROLEX-bord, BLOKKER op de oranje bordkast plus een verticaal BLOKKER-bord.
 
 ## Bronnen
 

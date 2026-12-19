@@ -5,11 +5,8 @@ Het gaat om het westelijke deel van de Poelestraat, vanaf de Grote Markt:
 - zuidwand: 3, 5 en 7;
 - noordwand: 8, 10/10a en het hoekpand 14 bij de versmalling (Engelenpoortje).
 
-**Geen echte merknamen of logo's** (projectregel). Op de foto's staan een pizzaketen (3), een kledingwinkel (8) en een lunchroom (10).
-In het model:
-- 3: PIZZA op een zwarte band, met een blauw-rood vlakje in de merkkleuren;
-- 8: GARDEROBE in oranje;
-- 5, 7, 10 en 14: geen opschrift.
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): Domino's Pizza met domino-steentje (blauw/rood, witte stippen) op 3, STADSGARDEROBE in oranje op 8 (OSM). 5, 7, 10 en 14:
+geen opschrift.
 
 **BAG ↔ gevels.** Gecontroleerd met de footprints in `public/city.json` en met de volgorde van de panden op de foto's.
 

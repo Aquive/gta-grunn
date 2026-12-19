@@ -26,7 +26,7 @@ zes knopen, 10 819 driehoeken en 704 kB, en kost geen extra draw calls. Werkwijz
   - 25 is het pand met de erker en het "25"-cafébord;
   - 23 is het donkere pand naast de hoek met de Broerstraat (21).
 - 29 is 9,8 m breed. De noordtravee met het poortje (s 0–3,85) hoort erbij; de winkelpui begint op s 3,85.
-- Het opschrift op 27 is generiek (KOFFIE THEE TAART LUNCH); de zaaknaam is weggelaten. Er staan geen andere
+- Het opschrift op 27 is het rode bord 'koffie thee taart lunch brocante · Bij Britta' (dashcam 2020; OSM noemt nu Bij Roel). Er staan geen andere
   zaaknamen op.
 
 ## Bronnen

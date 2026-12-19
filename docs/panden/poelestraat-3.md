@@ -5,7 +5,7 @@ Het gaat om het oostdeel van de Poelestraat:
 - zuidwand: 17, 19 en 21;
 - noordwand: 22 en 24.
 
-**Geen echte merknamen of logo's** (projectregel). Op de foto's staan een eetcafé met naam (17), een fotozaak met naam en merkenbord (19), een woonwinkel (21) en een bar met naam (22). In het model staan alleen generieke opschriften: MOSSELEN (17), FOTO (19), WONEN (21) en BAR (22). 24 heeft geen opschrift.
+**Opschriften: echte namen hersteld** (2026-12-19; huisstijl en logo als eenvoudige vorm via `scripts/bake/merk.mjs`): MOSSELEN en DE OPERA (17), FOTO SIPKES met de merkenpaal SIGMA/CANON/NIKON/SONY/SIPKES/PASFOTO'S (19), WOONN (21) en BAR PLAYERS (22, OSM). 24 heeft geen opschrift.
 
 **BAG ↔ gevels.** Gecontroleerd met de footprints in `public/city.json`, de 3D BAG-hoogtes en de volgorde op de foto's. De huisnummers staan op de gevels van 17 en 19, en de buren staan op elke foto.
 

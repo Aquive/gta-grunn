@@ -57,7 +57,7 @@ Alleen kijkmateriaal in `.cache/` (nooit in git of in het spel).
   kruisvenster; pui met luifel, smal raam plus erker, brede dakkapel). Alle maten zijn geschat binnen de 3D BAG-hoogtes.
   De pose van 2908180442759742 liet zich niet eenduidig oplossen (te weinig zichtbare hoeken); standpunt 1 is met de hand
   gezet.
-- **Opschrift:** 59 heeft een verlicht naamvak boven de deur (winkelnaam); in het model staat generiek **ATELIER**.
+- **Opschrift:** 59 heeft een verlicht naamvak boven de deur (winkelnaam); in het model staat de naam **Rå** (wit op donker naamvak, zoals op 534466427937897; OSM noemt nu Cosman Kitchen).
 
 ## Standpunten
 

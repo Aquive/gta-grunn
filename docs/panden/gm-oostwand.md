@@ -30,7 +30,3 @@ BAG: Mutua Fides / Hooghoudt `0014100022188032` (2014, 23 m), blok `001410002219
 24,5k driehoeken in totaal voor vijf gevels (≈ 4,9k per gevel), 1,7 MB GLB; geen extra draw calls (dezelfde 3 materiaalgroepen). Rondes: `.cache/panden/gm-oostwand/ronde1|2|3/`.
 
 **Verschil dat blijft:** zijkanten (noord/zuid) van de blokken zijn nog generieke BAG-schil; achtergrond (ABN AMRO, bouwhekken, fietsers); parasols en terrassen; flag/bord in het spel.
-
-## Neutraal gemaakt
-
-In het spel neutraal gemaakt (geen echte merknamen of logo's; de bronnen hierboven beschrijven wat er in het echt staat): HOOGHOUDT → DISTILLEERDERIJ; FAMILIE-DISTILLEERDERIJ SINDS 1888 → JENEVER · LIKEUR. Blijft: MVTVA FIDES (naam van het gebouw).
