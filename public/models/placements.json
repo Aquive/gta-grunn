@@ -5358,6 +5358,26 @@
      "breedte": 3.863
     }
    ]
+  },
+  {
+   "naam": "koude-gat-1",
+   "glb": "koude-gat-1.glb",
+   "bron": "docs/panden/koude-gat-1.md",
+   "bag": [
+    "0014100010909237"
+   ],
+   "delen": [
+    {
+     "knoop": "v6-voor",
+     "bag": "0014100010909237",
+     "anker": [
+      3.4483124496542077,
+      193.44170227546596
+     ],
+     "richting": 334.49,
+     "breedte": 4.875
+    }
+   ]
   }
  ]
 }

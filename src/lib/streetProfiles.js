@@ -70,6 +70,8 @@ export const STREET_PROFILES = Object.freeze({
   'Nieuwe Ebbingestraat': { rijbaan: 'asfalt', stoep: 'klinkerWarm' },
   // Pelsterstraat (plak 1, Commons CWKramer 2010-10-15 'Pelsterstraat 2' en '4' + BGT): asfalt met rood fietsstrook (BGT), stoep van warm oranje-bruine klinkers met grijze band. Zuidwaarts (Mapillary ontbreekt) geschat.
   Pelsterstraat: { stoep: 'klinkerWarm' },
+  // Koude Gat (plak 1, Commons CWKramer 2010-10-25 'Vismarkt 6'): smal steegje, roodbruine klinkers in strekverband van gevel tot gevel op één niveau; geschat dat dit voor de hele doorgang geldt.
+  'Koude Gat': { rijbaan: 'klinkerWarm', stoep: 'klinkerWarm', vlak: true },
   // Hoge der A (plak 1, Mapillary 2018-09-04 en dashcam 2020-05-25): rijbaan en parkeerstrook grijze graniet-
   // keien (getint, kinderkopjesGrijs); de brede kadestrook met bomen (BGT-trottoir 'sierbestrating') ook keien, op één niveau met de rijbaan;
   // langs de gevels een smalle verhoogde stoep van geel-bruine gebakken klinkers (BGT 'gebakken klinkers').
