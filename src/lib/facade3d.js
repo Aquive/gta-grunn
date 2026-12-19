@@ -74,6 +74,7 @@ export const HERO_PANDEN = new Set([
   '0014100010925049', '0014100010918329', '0014100010927633', '0014100010930248', // Vismarkt 21, 27, 29, 31 (scripts/bake/vismarkt-21-31.mjs)
   '0014100010911010', '0014100010934630', '0014100010930247', '0014100010946114', '0014100010913481', // Vismarkt 33, 35, 37, 39, 41 (vismarkt-33-41)
   '0014100010927607', '0014100010919561', // Vismarkt 19, 18 (scripts/bake/vismarkt-33-41.mjs)
+  '0014100010909237', // Vismarkt 6 (scripts/bake/koude-gat-1.mjs)
   '0014100010934707', '0014100010934708', '0014100010932094', // Poelestraat 3, 5, 7 (scripts/bake/poelestraat-1.mjs)
   '0014100010958687', '0014100010927634', '0014100010920518', // Poelestraat 8, 10, 14 (scripts/bake/poelestraat-1.mjs)
   '0014100010906615', '0014100010941760', '0014100010941761', // Poelestraat 9, 11, 13 (scripts/bake/poelestraat-2.mjs)
@@ -123,6 +124,7 @@ export const HERO_PANDEN = new Set([
   '0014100010941758', '0014100010951591', '0014100010934692', '0014100010927710', '0014100010923335', '0014100010923274', // Oosterstraat 57, 59, 61, 65, 56, 58-110 (scripts/bake/oosterstraat-1.mjs)
   '0014100010927698', '0014100010910974', '0014100010906587', '0014100010955978', '0014100010944521', '0014100010905388', // Folkingestraat 3, 5, 7, 9, Vismarkt 56 (oostwand), Folkingestraat 2-aa (scripts/bake/folkingestraat-1.mjs)
   '0014100010948948', '0014100010919534', '0014100010932255', '0014100010937338', '0014100010927658', // Haddingestraat 38, (40-42), 44, 41, 45 (scripts/bake/haddingestraat-1.mjs)
+  '0014100010906569', '0014100010925012', // Nieuwstad 30 (Rabbinaatshuis), 51-53 (scripts/bake/nieuwstad-1.mjs)
   '0014100010913454', '0014100010934603', '0014100010955915', '0014100010948870', '0014100010941666', // Waagstraatcomplex (scripts/bake/waagstraat-1.mjs)
   '0014100010934594', '0014100010941656', '0014100010913443', '0014100010938868', // Oude Boteringestraat 17, 19, 21, 23 (scripts/bake/oude-boteringestraat-2.mjs)
   '0014100010955910', '0014100010906514', // Oude Boteringestraat 14, 11 (scripts/bake/oude-boteringestraat-2.mjs)
@@ -135,9 +137,12 @@ export const HERO_PANDEN = new Set([
   '0014100010937697', '0014100010952017', '0014100022186255', '0014100010909588', '0014100010952018', // Nieuwe Ebbingestraat 20, 22, Marktstraat 1a-1d, 3, 5 (scripts/bake/marktstraat-1.mjs)
   '0014100010955989', '0014100010933649', '0014100010916219', '0014100010941751', '0014100010941750', '0014100010916220', // Grote Markt 39 (zijgevel), Gelkingestraat 1, 10 en de oostwand (scripts/bake/gelkingestraat-1.mjs)
   '0014100010942222', '0014100010944631', '0014100010949418', '0014100010910783', '0014100010956498', '0014100010921050', // Oude Kijk in 't Jatstraat 48, Visserstraat 1, 2, 4, 10, 12 (scripts/bake/visserstraat-1.mjs)
+  '0014100010925281', '0014100010925015', // Oosterstraat 67 (O'Malley's), 69 (Café Knarie) (scripts/bake/burchtstraat-1.mjs)
   '0014100010959146', '0014100010937699', '0014100010927587', '0014100010927586', // Spilsluizen 1, 3, Oude Ebbingestraat 86, Spilsluizen 2 (scripts/bake/spilsluizen-1.mjs)
   '0014100010918478', '0014100010925583', '0014100010909222', '0014100010939084', // Donkersgang 3-3b, 5, Gelkingestraat 46 (voor- en noordgevel), 42 (scripts/bake/donkersgang-1.mjs)
   '0014100010913576', '0014100010948923', '0014100010941730', '0014100010917975', '0014100010951569', // Coehoornsingel 117, Stationsstraat 14, 11, 12a-d (Zuiderkerk), 9 (scripts/bake/stationsstraat-1.mjs)
+  '0014100010918000', // De Uurwerker, Uurwerkersplein: noordwand, westwand en erker aan het plein (scripts/bake/uurwerkersplein-1.mjs)
+  '0014100010909147', '0014100010916143', '0014100010913459', // Oude Ebbingestraat 77, Hofstraat 2, Oude Ebbingestraat 75 (scripts/bake/hofstraat-1.mjs)
   '0014100010941678', '0014100010948881', '0014100010954918', '0014100010931880', '0014100010953391', // Sint Jansstraat 13, Schoolstraat 31, 13, 11, 9 (scripts/bake/schoolstraat-1.mjs)
 ]);
 
