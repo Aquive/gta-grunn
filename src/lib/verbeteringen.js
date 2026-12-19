@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'ansichtkaart', title: 'Ansichtkaart maken met kader', date: '2026-12-19',
+    text: 'Met de toets I of de knop Ansichtkaart rechtsboven staat de wereld stil en ligt er een kader over het beeld met precies de kaart: rand, Groeten uit Groningen met de plaatsnaam, postzegel en stempel. Sleep om te kijken, scroll of knijp om te zoomen, WASD of pijltjes verschuiven fijn. Enter maakt de kaart op volle resolutie, daarna bewaar je hem in de galerij van Verken of download je de PNG; Esc stopt.',
+    walk: [-8, 60, 0],
+  },
+  {
     id: 'hoofdstation', title: 'Hoofdstation nagebouwd', date: '2026-12-19',
     text: 'Het Hoofdstation uit 1896 staat er nu zoals het echt is: rode baksteen met witte speklagen, het middenpaviljoen met het grote roosvenster, de klokgevel met windvaan en de luifel met Groningen erop, de arcades met balustrade, de hoektorens en eindpaviljoens onder leien mansardedaken met dakkapellen, en het koepeltje aan de westkant.',
     walk: [-162, 890, 3.14], view: { pos: [-162, 1.7, 880], look: [-162, 9, 930], fov: 55 },

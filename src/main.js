@@ -52,6 +52,7 @@ import { createHelpOverlay } from './helpOverlay.js';
 import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
 import { createVerken } from './verken.js';
+import { createAnsicht } from './ansicht.js';
 import { createNavigatie, navigatieEnabled } from './navigatie.js'; // navigatie & delen (leuven.site, MIT): gouden lijn, wandelroutes
 import { createBewaren } from './bewaren.js'; // deel-link, terugkeerpunt, kijkinstellingen, tips, voortgang
 import { loadLandmarkInfo } from './lib/landmarkInfo.js';
@@ -932,7 +933,8 @@ async function main() {
   bigmap.onWaypoint((p) => { if (!p) { navigatie?.clear(); if (!mission) hud.setTarget(null); } else if (navigatie) navigatie.goTo(p); else if (!mission) hud.setTarget([p.x, p.z]); }); // klik op de grote kaart = waypoint + gouden route
   bigmap.onTeleport((x, z) => { onFoot.placeOnFoot({ x, z, heading: onFoot.actor.heading }); prev = { x, z, heading: onFoot.actor.heading }; footY = null; acc = 0; walkChase.snap(); }); // alleen dev (Alt+klik)
   hud.setPois?.(() => verken.mapPois());
-  if (q.get('debug') === '1') { window.__verken = verken; window.__navigatie = navigatie; window.__bewaren = bewaren; }
+  const ansicht = createAnsicht({ freecam, camera, game, verken, getPlayer: () => (onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z }), flash: (m) => ui.flash(m, 2600) }); // kadermodus (toets I)
+  if (q.get('debug') === '1') { window.__ansicht = ansicht; window.__verken = verken; window.__navigatie = navigatie; window.__bewaren = bewaren; }
   if (q.get('verken')) verken.open(q.get('verken')); // ?verken=landmarks|improvements|postcards (screenshots)
   const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
   let lodTick = 0;
@@ -953,6 +955,7 @@ async function main() {
     if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
     if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
+    if (input.consumeAnsicht() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !helpOverlay.isOpen && !verken.isOpen && !inspect) ansicht.toggle();
     if (input.consumeVerken() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !helpOverlay.isOpen && !inspect) verken.toggle();
     if (game.paused) acc = 0;
     respawnCar = () => {
@@ -1204,6 +1207,11 @@ async function main() {
     if (verken.pendingCard) { // ansichtkaart van het huidige beeld (vol formaat, zoals de PNG in fotomodus)
       if (dyn.scale < 1) { dyn.apply(1); draw(); }
       safe('ansichtkaart', () => verken.capture(renderer.domElement));
+      if (dyn.scale < 1) dyn.apply();
+    }
+    if (ansicht.wantsShot) { // ansichtkaart uit het kader: volle resolutie, zonder HUD (src/ansicht.js)
+      if (dyn.scale < 1) { dyn.apply(1); draw(); }
+      safe('ansicht', () => ansicht.finish(renderer.domElement));
       if (dyn.scale < 1) dyn.apply();
     }
     if (freecam.consumeShot()) {
