@@ -5454,6 +5454,37 @@
      "breedte": 10.107
     }
    ]
+  },
+  {
+   "naam": "burchtstraat-1",
+   "glb": "burchtstraat-1.glb",
+   "bron": "docs/panden/burchtstraat-1.md",
+   "bag": [
+    "0014100010925281",
+    "0014100010925015"
+   ],
+   "delen": [
+    {
+     "knoop": "o67-voor",
+     "bag": "0014100010925281",
+     "anker": [
+      278.54955052971434,
+      350.33299483576917
+     ],
+     "richting": 56.06,
+     "breedte": 6.268
+    },
+    {
+     "knoop": "o69-voor",
+     "bag": "0014100010925015",
+     "anker": [
+      282.85264315289385,
+      357.08783583697976
+     ],
+     "richting": 58.8,
+     "breedte": 8.301
+    }
+   ]
   }
  ]
 }
