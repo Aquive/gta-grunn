@@ -20,6 +20,12 @@ export function createTouch(input) {
   jumpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); jumpBtn.style.background = 'rgba(245,196,0,.5)'; jumpBtn.setPointerCapture(e.pointerId); });
   const jumpUp = () => { window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' })); jumpBtn.style.background = 'rgba(255,255,255,.22)'; };
   jumpBtn.addEventListener('pointerup', jumpUp); jumpBtn.addEventListener('pointercancel', jumpUp);
+  // gas/rem en de knoppen rechts: waren bij de leuven-touchstick (50f245d) met de oude stick weggevallen → ReferenceError op touch
+  const gas = mk('right:24px;bottom:104px;width:64px;height:64px;', 'GAS');
+  const brake = mk('right:104px;bottom:40px;width:64px;height:64px;', 'REM');
+  const menuBtn = mk('right:16px;top:76px;width:44px;height:44px;', '☰'); // onder de pilknoppen rechtsboven
+  const eBtn = mk('right:16px;top:132px;width:44px;height:44px;', 'E');
+  const vBtn = mk('right:16px;top:188px;width:44px;height:44px;', 'V'); // Verken-menu (src/verken.js)
 
   const hold = (el, key) => {
     el.addEventListener('pointerdown', (e) => { state[key] = true; el.setPointerCapture(e.pointerId); el.style.background = 'rgba(245,196,0,.5)'; e.preventDefault(); });
