@@ -27,9 +27,11 @@ export const STREET_PROFILES = Object.freeze({
   Brugstraat: { rijbaan: 'rijklinker', stoep: 'baksteen' },
   // Winkelstraten (voetgangersgebied): gele winkelklinker met blauwgrijze banden van gevel tot gevel. Het zuidelijke
   // stuk van de Herestraat (bus) heeft in de BGT een asfaltrijbaan; die blijft (rijbaan weggelaten = BGT).
-  // Zuidelijk stuk (Gedempte Zuiderdiep): asfalt met verhoogde stoep van roodbruine klinkers en blauwgrijze goot
-  // (Mapillary 757092198309298, 2020-04-16), de rest winkelklinker op één niveau.
-  Herestraat: { stoep: 'winkel', vlak: true, stoepLangsAsfalt: 'klinkerWarm' },
+  // Zuidelijk stuk (Gedempte Zuiderdiep → Hereplein, bus): asfalt met een verhoogde stoep van dezelfde gele
+  // winkelklinker (lange kant dwars), lage grijze band met goot en een rij blauwgrijze stenen ~0,4 m van de band
+  // (Mapillary 2018-09-04, o.a. 854702238418787 en 584757259169970; dashcam 2020-06-09, 456876995411213). De roodbruine
+  // klinkers van 757092198309298 liggen op de hoek met de Gedempte Zuiderdiep zelf, niet langs de Herestraat.
+  Herestraat: { stoep: 'winkel', vlak: true, stoepLangsAsfalt: 'winkel' },
   Folkingestraat: { rijbaan: 'winkel', stoep: 'winkel', vlak: true },
   Zwanestraat: { rijbaan: 'winkel', stoep: 'winkel', vlak: true },
   // Vismarkt: kinderkopjes op het plein (Mapillary 2024), in boogverband (bestrating=1), klinkerrijbaan.

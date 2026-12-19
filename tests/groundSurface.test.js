@@ -273,7 +273,7 @@ describe('echte data (public/ground.bin + city.json)', () => {
   });
   it('Brugstraat klinkers, Herestraat winkelklinker, Grote Markt visgraat', () => {
     expect(mats('Brugstraat', ['rijklinker'])).toEqual(new Set(['rijklinker']));
-    expect(mats('Herestraat', ['trottoir'])).toEqual(new Set(['winkel', 'klinkerWarm'])); // baksteen alleen langs het asfaltstuk (stoepLangsAsfalt)
+    expect(mats('Herestraat', ['trottoir'])).toEqual(new Set(['winkel'])); // ook langs het asfaltstuk gele winkelklinker (verhoogd, stoepLangsAsfalt)
     expect(mats('Grote Markt', ['trottoir'])).toEqual(new Set(['visgraat']));
   });
   it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
@@ -450,9 +450,10 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('erf', { centre: true, seed: 0.1 })).toBeNull();
   });
   it('stoepLangsAsfalt: alleen een stoep die aan asfalt grenst krijgt het tweede materiaal (Herestraat)', () => {
-    const p = profileFor('Herestraat');
+    const p = { stoep: 'winkel', vlak: true, stoepLangsAsfalt: 'klinkerWarm' };
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile: p })).toBe('winkel');
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile: p, alongAsphalt: true })).toBe('klinkerWarm');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Herestraat'), alongAsphalt: true })).toBe('winkel'); // Herestraat-zuid: geel, wel verhoogd
     expect(materialFor('voetgangers', { surf: 'x', centre: true, profile: profileFor('Oosterstraat'), alongAsphalt: true })).toBe('klinkerWarm'); // geen stoepLangsAsfalt: gewoon het stoepmateriaal
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Oude Ebbingestraat') })).toBe('klinkerWarm');
   });
