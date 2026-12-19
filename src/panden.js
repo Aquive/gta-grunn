@@ -293,6 +293,16 @@ export function pandMaterials() {
 
 const BUCKETS = [['steen', true], ['glas', false], ['neon', false]];
 
+/** Eén ontaarde driehoek met de attributen van een emmer: legt de vorm van een (nog lege) BatchedMesh vast. */
+function templateGeometry(k) {
+  const g = new THREE.BufferGeometry();
+  const f = (n) => new THREE.Float32BufferAttribute(new Float32Array(3 * n), n);
+  g.setAttribute('position', f(3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('color', f(3));
+  if (k === 'glas') { g.setAttribute('aPane', f(4)); g.setAttribute('aWin', f(2)); } else { g.setAttribute('aRM', f(3)); g.setAttribute('aFac', f(2)); }
+  g.setIndex(new THREE.Uint16BufferAttribute([0, 1, 2], 1));
+  return g;
+}
+
 /**
  * Gebakken panden als stroom: één groep met per emmer een BatchedMesh (één geometrie + instance per pand), gevuld en
  * geleegd naar afstand (lib/pandenStream.js). `update(cam, now)` elke frame (plant zelf om de 0,3 s), `preload(x, z)`
@@ -326,6 +336,7 @@ export function createPandenStream(data, { groundAt = footprintY, interiorOf = (
     bm.castShadow = cast; bm.receiveShadow = k !== 'neon';
     bm.frustumCulled = false;
     bm.matrixAutoUpdate = false;
+    bm.addGeometry(templateGeometry(k)); // attributen vastleggen (zonder normalen compileert three een flat-variant die faalt); geen instance
     meshes[k] = bm;
     group.add(bm);
   }
