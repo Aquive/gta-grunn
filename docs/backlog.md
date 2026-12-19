@@ -153,6 +153,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Wacht op foto's (plakken overgeslagen): Oude Ebbingestraat 89 (Turfsingel 1a), 82, 78/80; Noorderhaven 2; Poelestraat 23; Martinikerkhof 10 ('t Feithhuis), Sint Jansstraat 1; Oude Boteringestraat 28/Broerstraat 3a; Hardewikerstraat 2–5; Ossenmarkt 3. Eigen foto-ronde of nieuwe Mapillary-reeks.
+- [ ] Fietsvak (Noorderhaven e.a.) ligt als apart verhoogd vlak met bakstenen goot; in werkelijkheid één wegvlak met streeplijn (engine). Dunne hoge schoorsteen boven OK 66 (BAG-schil?).
 - [ ] Akerkhof 5–17 (noordwand): wachten op frontale foto's (Commons of nieuwe Mapillary-reeks langs de gevels); plak 1 niet gebakken, zie `docs/panden/akerkhof-1.md`.
 - [ ] Echte namen ronde 2: huisstijl (kleur, letter, logo via `scripts/bake/merk.mjs`) op de 15 teruggedraaide panden (ABN AMRO, FEBO, Cappuvino, wagamama, Hooghoudt, Telfort …); namen alleen uit OSM controleren op foto (GrandOptical, New Cvltr, Pandora, Richie Sneakers, La Bamba, Actief Werkt!, Bar Players, De Pizzabakkers, We Love Hair, Stadsgarderobe); verouderd? (Bij Britta → Bij Roel, Rå → Cosman Kitchen, Free Record Shop 2014, Superstar 2010, New Yorker/Scapino 2012); 'steps' cursief; herestraat-3/4 geen leesbare namen.
 - [ ] Plantsoen: bruine BGT-grond onder bosranden en maaibanen op afstand (gedeeld `grass.js`/`groundMask.js`); +0,5–1 M driehoeken dichtbij park, niet gemeten op zwakke GPU.

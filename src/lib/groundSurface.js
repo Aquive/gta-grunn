@@ -49,13 +49,17 @@ export const SURFACE_MATERIALS = Object.freeze({
   // Straatdek per straat (docs/straatdek.md): zelfde texturen, doelkleur uit foto's (Mapillary 2018-2024)
   keperBrugstraat: { pave: 'keper', color: '#b39463' },  // Brugstraat: goudgele klinkers in keperverband (rijbaan, Mapillary 2020)
   klinkerBrugstraat: { pave: 'baksteen', color: '#ad9060' }, // Brugstraat: dezelfde klinker in strekverband (stoepzones)
+  keienBruin: { pave: 'cobble', color: '#b89d92' },      // Hardewikerstraat: warm roodbruine kinderkopjes (Mapillary 2018-09-04)
   klinkerOranje: { pave: 'baksteen', color: '#a67858' },  // Vismarkt: oranje-bruine klinkers in strekverband
   klinkerWarm: { pave: 'baksteen', color: '#a37c5f' },    // Oosterstraat, Oude Ebbingestraat, Herestraat-zuid: roodbruin-oranje stoepklinker (roder dan de geel-bruine baksteen)
   klinkerOker: { pave: 'baksteen', color: '#b08c64' },    // Oosterstraat-zuid (plak 1): lichte oker-oranje klinkers, geler en lichter dan klinkerWarm (Mapillary 2020-06/07)
+  klinkerZand: { pave: 'baksteen', color: '#b98e5c' },    // Folkingestraat (plak 1): oranje-zandkleurige klinkers (Mapillary 2020-06/07), rijbaan en stoep één vlak
   klinkerBruin: { pave: 'baksteen', color: '#937d6b' },   // Poelestraat: bruin-beige klinkers, strekverband (Mapillary 323720205932605, 2018-09-04)
   klinkerBruin90: { pave: 'baksteen', color: '#937d6b', across: true }, // idem, lange kant dwars op de straat (Poelestraat; vlakken met het frame langs de straat)
   klinkerDonker: { pave: 'baksteen', color: '#86705e' },  // Peperstraat: warm donkerbruin, verweerd (Mapillary 2018: zonkant ~#9a8466, schaduwkant ~#6b5a4d)
   klinkerRoodroze: { pave: 'baksteen', color: '#8f665a' }, // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken
+  keperVisser: { pave: 'keper', color: '#b8955a' },       // Visserstraat: oker-gele klinkers in keperverband (rijbaan, Mapillary 2020-03)
+  klinkerVisser: { pave: 'baksteen', color: '#b8955a' },  // Visserstraat: dezelfde klinker in strekverband (stoepzones)
   keperTaupe: { pave: 'keper', color: '#90827a' },        // Guldenstraat: lichte taupe visgraat, rijbaan en stoep op één niveau
 });
 
@@ -134,6 +138,7 @@ export function materialFor(cls, { surf = '', ownSurf = null, profile = null, co
     return 'fietsklinker';
   }
   if (cls === PARKING) {
+    if (profile?.parkeren) return profile.parkeren;
     if (profile?.stoep && profile.vlak) return profile.stoep;
     return carriageFromSurf(surf, centre);
   }
@@ -421,7 +426,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     if (along) alongRoad.add(it);
     it.mat = materialFor(it.cls, { surf: surf ?? '', ownSurf: it.surf ?? null, profile, ...ctx.get(it), alongAsphalt: along });
     const group = SIDE_CLASSES.has(it.cls) ? 'stoep' : CARRIAGE.has(it.cls) || it.cls === PARKING ? 'rijbaan' : null;
-    if (group && it.street && it.mat && !along) {
+    if (group && it.street && it.mat && !along && !(it.cls === PARKING && profile?.parkeren)) { // profiel `parkeren`: eigen materiaal, buiten de twee-materialenregel
       let l = perStreet.get(it.street);
       if (!l) perStreet.set(it.street, (l = []));
       l.push({ group, mat: it.mat, area: ringArea(it.rings[0]), it });
