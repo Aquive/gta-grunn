@@ -51,6 +51,8 @@ export const HERO_PANDEN = new Set([
   '0014100010930356', // Vismarkt 52 (scripts/bake/vismarkt-52-56.mjs)
   '0014100010941699', '0014100010903933', '0014100010934675', '0014100010927682', // Vismarkt 42/44, 46, 48, 50 (scripts/bake/vismarkt-42-50.mjs)
   '0014100010958786', // Vismarkt 54, bank (vismarkt-52-56)
+  '0014100010941664', '0014100010913452', '0014100010955911', '0014100010934601', '0014100010906511', // Guldenstraat 9, 7, 5, 3, 1 (scripts/bake/guldenstraat-1.mjs)
+  '0014100010941686', '0014100010934629', // Guldenstraat 2 (Cappuvino), 8 (ICI PARIS XL) (guldenstraat-1)
   '0014100010955971', // Vismarkt 56, Pronk (vismarkt-52-56)
   '0014100010930357', // De Beurs, Akerkhof 4 (vismarkt-52-56)
   '0014100010923287', '0014100010946352', '0014100010948905', '0014100010941698', // Vismarkt 34, 36, 38, 40 (scripts/bake/vismarkt-34-40.mjs)
@@ -121,8 +123,11 @@ export const HERO_PANDEN = new Set([
   '0014100010937697', '0014100010952017', '0014100022186255', '0014100010909588', '0014100010952018', // Nieuwe Ebbingestraat 20, 22, Marktstraat 1a-1d, 3, 5 (scripts/bake/marktstraat-1.mjs)
   '0014100010955989', '0014100010933649', '0014100010916219', '0014100010941751', '0014100010941750', '0014100010916220', // Grote Markt 39 (zijgevel), Gelkingestraat 1, 10 en de oostwand (scripts/bake/gelkingestraat-1.mjs)
   '0014100010942222', '0014100010944631', '0014100010949418', '0014100010910783', '0014100010956498', '0014100010921050', // Oude Kijk in 't Jatstraat 48, Visserstraat 1, 2, 4, 10, 12 (scripts/bake/visserstraat-1.mjs)
+  '0014100010959146', '0014100010937699', '0014100010927587', '0014100010927586', // Spilsluizen 1, 3, Oude Ebbingestraat 86, Spilsluizen 2 (scripts/bake/spilsluizen-1.mjs)
+  '0014100010918478', '0014100010925583', '0014100010909222', '0014100010939084', // Donkersgang 3-3b, 5, Gelkingestraat 46 (voor- en noordgevel), 42 (scripts/bake/donkersgang-1.mjs)
   '0014100010913576', '0014100010948923', '0014100010941730', '0014100010917975', '0014100010951569', // Coehoornsingel 117, Stationsstraat 14, 11, 12a-d (Zuiderkerk), 9 (scripts/bake/stationsstraat-1.mjs)
   '0014100010909147', '0014100010916143', '0014100010913459', // Oude Ebbingestraat 77, Hofstraat 2, Oude Ebbingestraat 75 (scripts/bake/hofstraat-1.mjs)
+  '0014100010941678', '0014100010948881', '0014100010954918', '0014100010931880', '0014100010953391', // Sint Jansstraat 13, Schoolstraat 31, 13, 11, 9 (scripts/bake/schoolstraat-1.mjs)
 ]);
 
 /**

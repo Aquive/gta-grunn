@@ -300,6 +300,16 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(m.has('keperVisser')).toBe(true);
     expect(m.has('klinkerVisser')).toBe(true);
   });
+  it('Schoolstraat: oker-gele keper en strekverband op één niveau (schoolstraat-1)', () => {
+    const m = mats('Schoolstraat');
+    expect(m.has('keperVisser')).toBe(true);
+    expect(m.has('klinkerVisser')).toBe(true);
+  });
+  it('Donkersgang: oker-oranje klinkers van gevel tot gevel (donkersgang-1)', () => {
+    const m = mats('Donkersgang');
+    expect(m.size).toBeGreaterThan(0);
+    expect([...m].every((x) => x === 'klinkerOker')).toBe(true);
+  });
   it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
     const crosses = createRoadCrossing(city.roads);
     expect(city.ground.filter((g) => isRaised(g) && crosses(g.rings[0])).length).toBe(0);
@@ -457,7 +467,7 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     for (const [n, p] of Object.entries(STREET_PROFILES)) for (const k of ['rijbaan', 'rijklinker', 'stoep', 'fietspad', 'erf', 'stoepLangsAsfalt']) if (p[k]) expect(p[k] in SURFACE_MATERIALS, `${n}.${k}`).toBe(true);
   });
   it('nieuwe straatdekmaterialen hebben een bekende textuursoort en een geldige hex-kleur', () => {
-    for (const k of ['klinkerOranje', 'klinkerWarm', 'klinkerOker', 'klinkerZand', 'betonDonker', 'klinkerBruin', 'klinkerBruin90', 'klinkerDonker', 'klinkerRoodroze', 'keperTaupe']) {
+    for (const k of ['klinkerOranje', 'klinkerWarm', 'klinkerOker', 'klinkerZand', 'betonDonker', 'klinkerBruin', 'klinkerBruin90', 'klinkerDonker', 'klinkerRoodroze', 'keperTaupe', 'keperZalm']) {
       const m = SURFACE_MATERIALS[k];
       expect(['baksteen', 'keper']).toContain(m.pave);
       expect(m.color).toMatch(/^#[0-9a-f]{6}$/);
@@ -472,7 +482,7 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Poelestraat') })).toBe('klinkerBruin90');
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Peperstraat') })).toBe('klinkerDonker');
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Guldenstraat') })).toBe('keperTaupe');
-    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Guldenstraat') })).toBe('keperTaupe');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: profileFor('Guldenstraat') })).toBe('keperZalm');
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: profileFor('Vismarkt') })).toBe('klinkerOranje');
     for (const n of ['Poelestraat', 'Peperstraat', 'Guldenstraat', 'Waagplein']) expect(profileFor(n).vlak, n).toBe(true);
     // Oude Kijk in 't Jatstraat: keper op de rijbaan, rood-roze stoepklinker, wél banden (niet vlak)
@@ -516,5 +526,9 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(touchesAsphalt(rect(0, 6, 10, 9), asphalt)).toBe(false);
     expect(touchesAsphalt(rect(50, 50, 60, 55), asphalt)).toBe(false);
     expect(touchesAsphalt(rect(0, 4, 10, 7), [])).toBe(false);
+  });
+  it('Spilsluizen: stoep van lichtgrijze betontegels (plak 1)', () => {
+    expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: false, profile: profileFor('Spilsluizen') })).toBe('tegelGrijs');
+    expect(SURFACE_MATERIALS.tegelGrijs.color).toMatch(/^#[0-9a-f]{6}$/);
   });
 });
