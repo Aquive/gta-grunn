@@ -59,7 +59,7 @@ describe('klasse → materiaal (vaste set)', () => {
   it('binnenstad: uitzonderingen alleen via het straatprofiel (Grote Markt visgraat, Vismarkt kinderkopjes, winkelstraten)', () => {
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: profileFor('Grote Markt') })).toBe('visgraat');
     expect(materialFor('voetgangers', { surf: 'sierbestrating', centre: true, profile: profileFor('Vismarkt') })).toBe('kinderkopjesWaaier');
-    expect(materialFor('voetgangers', { surf: 'sierbestrating', centre: true, profile: profileFor('Folkingestraat') })).toBe('winkel');
+    expect(materialFor('voetgangers', { surf: 'sierbestrating', centre: true, profile: profileFor('Folkingestraat') })).toBe('klinkerZand');
     expect(materialFor('voetgangers', { surf: 'sierbestrating', centre: true, shop: true })).toBe('winkel');
     // visgraat komt nergens anders vandaan dan het profiel
     for (const cls of ['asfalt', 'rijklinker', 'trottoir', 'voetgangers', 'verhard', 'parkeren', 'erf', 'halfverhard']) {
@@ -436,7 +436,7 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     for (const [n, p] of Object.entries(STREET_PROFILES)) for (const k of ['rijbaan', 'rijklinker', 'stoep', 'fietspad', 'erf', 'stoepLangsAsfalt']) if (p[k]) expect(p[k] in SURFACE_MATERIALS, `${n}.${k}`).toBe(true);
   });
   it('nieuwe straatdekmaterialen hebben een bekende textuursoort en een geldige hex-kleur', () => {
-    for (const k of ['klinkerOranje', 'klinkerWarm', 'klinkerOker', 'klinkerBruin', 'klinkerBruin90', 'klinkerDonker', 'klinkerRoodroze', 'keperTaupe']) {
+    for (const k of ['klinkerOranje', 'klinkerWarm', 'klinkerOker', 'klinkerZand', 'klinkerBruin', 'klinkerBruin90', 'klinkerDonker', 'klinkerRoodroze', 'keperTaupe']) {
       const m = SURFACE_MATERIALS[k];
       expect(['baksteen', 'keper']).toContain(m.pave);
       expect(m.color).toMatch(/^#[0-9a-f]{6}$/);
