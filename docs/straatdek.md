@@ -16,7 +16,7 @@ Dezelfde textuur als `baksteen` (strekverband 20 × 6 cm) of `keper` (visgraat),
 |---|---|---|---|
 | `klinkerOranje` | baksteen | `#b0805a` | Vismarkt (rijbaan) |
 | `klinkerBruin` / `klinkerBruin90` | baksteen | `#937d6b` | Poelestraat (90 = lange kant dwars op de straat), Engelenpoortje |
-| `klinkerDonker` | baksteen | `#6f645b` | Peperstraat |
+| `klinkerDonker` | baksteen | `#86705e` | Peperstraat |
 | `klinkerRoodroze` | baksteen | `#9a6559` | Waagplein |
 | `keperTaupe` | keper | `#90827a` | Guldenstraat |
 | `kinderkopjesGrijs` | cobble (kinderkopjes) | `#7e8286` | Hoge der A (rijbaan en kadestrook) |
@@ -77,7 +77,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Poeleplein**: grijsbruine klinkers in strekverband, lange kant noord-zuid (dwars op de Poelestraat), van gevel tot gevel op één niveau; terrassen op verhoogde donkere granieten podia. **G** — [484445919471286](https://www.mapillary.com/app/?pKey=484445919471286&focus=photo) en [2861324880773367](https://www.mapillary.com/app/?pKey=2861324880773367&focus=photo) (2018-09-04, kijken N), ook [1087787055063932](https://www.mapillary.com/app/?pKey=1087787055063932&focus=photo). Plak 1 (poeleplein-1, 2026-12): profiel `Poeleplein` = `klinkerBruin90` (rijbaan, stoep, erf), `vlak`; was `baksteen`. Richting in het spel met een bovenaanzicht gecontroleerd. **Ontbreekt**: de granieten terraspodia (terrassen zijn props).
 
 ### Peperstraat
-- **Straatdek**: smalle steeg, donkerbruin-grijze verweerde klinkers in strekverband, een middenstrook van lichte keitjes/graniet, op één niveau. **G** — [298411785102145](https://www.mapillary.com/app/?pKey=298411785102145&focus=photo) (2018-09-04, kijkt N). Was `winkel`; nu `klinkerDonker`.
+- **Straatdek**: smalle steeg, warm donkerbruine (kleur op ronde 1 van plak 1 iets verwarmd/lichter) verweerde klinkers in strekverband, een middenstrook van lichte keitjes/graniet, op één niveau. **G** — [298411785102145](https://www.mapillary.com/app/?pKey=298411785102145&focus=photo) (2018-09-04, kijkt N). Was `winkel`; nu `klinkerDonker`.
 - De keitjesstrook is niet apart getekend (**S**).
 
 ### Brugstraat
