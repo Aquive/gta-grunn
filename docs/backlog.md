@@ -134,6 +134,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] Academiegebouw: dunne zwarte gestippelde verticale lijntjes in hoeken voorbouw/binnenplaats; koepel westerker van opzij een dunne schaal; beelden/reliëfs sterk vereenvoudigd.
+- [ ] Zwevende dunne muurplaten met lijnen in de lucht in binnenplaats NO van het Academiegebouw (`?campos=-205,1.7,-40`), ook met `?panden=0`.
+- [ ] Stationsplein: overige panden (1895-pand oost, blok 1985, Hunzehuys, KPN Borg, bloemenkiosk) en straatdek (beige gietvloer met blauwe stippen); Hoofdstation lichter maken (39k drh, 2,4 MB).
 - [ ] AI-voetgangers lopen dwars door kerstmarktkramen (looplijnen over het plein).
 - [ ] Herestraat: doorgang Koude Gat is dicht (BAG-schil van Herestraat 7, 944511, loopt eroverheen); schil daar openknippen zodat je erdoor kunt lopen.
 - [ ] Herestraat: niet gebakken wegens geen foto: 16, 31, 45, 46, 47, 48, 51, 53, 57, 75, 941748 (nieuwbouw 2017); generatorbuur hoekpand 38 en 40 wijken sterk af. Straatref-spec Herestraat bijwerken (o.a. 927651 = nr. 6).
