@@ -72,7 +72,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Straatdek**: warm oranje-perzik klinkers in strekverband, dubbele donkere lijn (steenrij) langs de gevel, koppeling Martinitoren in beeld. **G** — [262965672183511](https://www.mapillary.com/app/?pKey=262965672183511&focus=photo) (± 2015). Plak 1 (zwanestraat-1, 2026-12): profiel `klinkerWarm` (rijbaan, stoep), `vlak`; was `winkel`. G: [590127919058839](https://www.mapillary.com/app/?pKey=590127919058839&focus=photo) (2020-05-09). S: de blauwgrijze natuursteenlijnen en de granieten band bij de Stoeldraaierstraat zijn niet apart getekend.
 
 ### Oosterstraat
-- **Rijbaan**: asfalt (3,5 m). **Stoep**: roodbruine klinkers in halfsteensverband, blauwgrijze natuursteenband/goot; aan de gevelzijde een gele klinkerstrook. **G** — [765809774122494](https://www.mapillary.com/app/?pKey=765809774122494&focus=photo) (2020-06-20, kijkt NW). Profiel ongewijzigd (`asfalt` + `baksteen`).
+- **Rijbaan**: asfalt (3,5 m). **Stoep**: roodbruine klinkers in halfsteensverband, blauwgrijze natuursteenband/goot; aan de gevelzijde een gele klinkerstrook. **G** — [765809774122494](https://www.mapillary.com/app/?pKey=765809774122494&focus=photo) (2020-06-20, kijkt NW). Plak 1 (oosterstraat-1, 2026-12): stoep nu `klinkerOker` (`#b08c64`, lichter dan `klinkerWarm`: de stoep op de foto is geel-oker met een rode band, niet roodbruin); rijbaan `asfalt`. **Ontbreekt**: de gele gevelstrook en de antracietkleurige terrasklinkers bij nr. 61-65 (oostzijde) zijn niet apart getekend (**S**).
 - **Markering**: witte pijl/streep op het asfalt, putrooster in de goot (**G**).
 
 ### Poelestraat (met Poeleplein)
@@ -123,3 +123,10 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
   gemodelleerd.
 - **Markering**: geen; wel putroosters in de goot en ronde putdeksels in de rijbaan (generiek). Vergelijking:
   `node scripts/verify-pand.mjs oude-kijk-in-t-jatstraat-1 --only 1,2 --extra "&date=2026-05-24&kerstmarkt=0"`.
+
+### Ossenmarkt (plak 1, `docs/panden/ossenmarkt-1.md`)
+
+- **Plein/rijbaan**: donker grijsbruine gebakken klinkers in strekverband over het hele plein (parkeerplein; korte witte strepen voor de vakken), Commons-panorama Wutsje 2011-11-20 en '20110217 Ossenmarkt 8'. Profiel `Ossenmarkt`: rijbaan `klinkerDonker` (`#6f645b`). **Gezien** (donkere, licht paarsbruine klinker); kleur geschat op de foto.
+- **Stoep langs de gevels**: een hoge grijze natuursteenband met goot, daarachter een verhoogde stoep van grijze rechthoekige betonstraatstenen (profiel `stoep: 'betonsteen'`), dan de ijzeren hekjes van de voortuinen (2011). **Gezien**.
+- **Ontbreekt**: de hekjes en voortuintjes zelf (geen prop), de witte parkeerstrepen, de betonnen banken midden op het plein, de kelderlichtschachten.
+
