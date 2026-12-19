@@ -433,7 +433,7 @@ describe('keienstraten, keperverband, erf en randstraten', () => {
 
 describe('straatdek per straat (docs/straatdek.md)', () => {
   it('elk profielmateriaal (rijbaan, stoep, fietspad, erf, stoepLangsAsfalt) staat in de vaste set', () => {
-    for (const [n, p] of Object.entries(STREET_PROFILES)) for (const k of ['rijbaan', 'stoep', 'fietspad', 'erf', 'stoepLangsAsfalt']) if (p[k]) expect(p[k] in SURFACE_MATERIALS, `${n}.${k}`).toBe(true);
+    for (const [n, p] of Object.entries(STREET_PROFILES)) for (const k of ['rijbaan', 'rijklinker', 'stoep', 'fietspad', 'erf', 'stoepLangsAsfalt']) if (p[k]) expect(p[k] in SURFACE_MATERIALS, `${n}.${k}`).toBe(true);
   });
   it('nieuwe straatdekmaterialen hebben een bekende textuursoort en een geldige hex-kleur', () => {
     for (const k of ['klinkerOranje', 'klinkerWarm', 'klinkerOker', 'klinkerBruin', 'klinkerBruin90', 'klinkerDonker', 'klinkerRoodroze', 'keperTaupe']) {
@@ -465,6 +465,13 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
   it('erf in het profiel (Waagplein) gaat voor de willekeurige erfkeuze; zonder profiel blijft die gelden', () => {
     for (const seed of [0, 0.5, 0.9]) expect(materialFor('erf', { centre: true, seed, profile: profileFor('Waagplein') })).toBe('klinkerRoodroze');
     expect(materialFor('erf', { centre: true, seed: 0.1 })).toBeNull();
+  });
+  it('Gedempte Zuiderdiep: busbaan (rijklinker), stoep en fietsklinker warme klinker, asfalt blijft', () => {
+    const profile = profileFor('Gedempte Zuiderdiep');
+    expect(materialFor('rijklinker', { surf: 'gebakken klinkers', profile })).toBe('klinkerWarm');
+    expect(materialFor('asfalt', { surf: 'asfalt', profile })).toBe('asfalt');
+    expect(materialFor('trottoir', { surf: 'gebakken klinkers', profile })).toBe('klinkerWarm');
+    expect(materialFor('fietsklinker', { surf: 'gebakken klinkers', profile })).toBe('klinkerWarm');
   });
   it('stoepLangsAsfalt: alleen een stoep die aan asfalt grenst krijgt het tweede materiaal (Herestraat)', () => {
     const p = { stoep: 'winkel', vlak: true, stoepLangsAsfalt: 'klinkerWarm' };
