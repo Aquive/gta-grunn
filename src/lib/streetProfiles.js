@@ -42,6 +42,8 @@ export const STREET_PROFILES = Object.freeze({
   Folkingestraat: { rijbaan: 'klinkerZand', stoep: 'klinkerZand', vlak: true },
   // Haddingestraat (plak 1, Mapillary 462537924811623 e.a., 2018-09): asfalt, verhoogde stoep van donkere grijsbruine betonklinkers (halfsteensverband) met lichtgrijze granietband.
   Haddingestraat: { stoep: 'betonDonker' },
+  // Schoolholm (plak 1, Mapillary 2020-06 1920252638122707, 2019-05 179286684101559): rijbaan van donkere roodbruine gebakken klinkers in visgraat, smalle verhoogde stoepen van grijze betontegels met granieten band.
+  Schoolholm: { rijbaan: 'klinkerDonker', stoep: 'tegel' },
   // Spilsluizen (plak 1, Mapillary 491892362088051 en 258374496032801, 2020-06-08): asfalt met rood asfalt fietspad (BGT), verhoogde stoep van lichtgrijze betontegels met granieten band; geen geel-bruine klinker.
   Spilsluizen: { stoep: 'tegelGrijs' },
   // Zwanestraat (plak 1, Mapillary 2020-05-09, docs/straatdek.md): warm oranje-bruine klinkers in strekverband, één niveau.

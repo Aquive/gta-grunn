@@ -527,6 +527,11 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(touchesAsphalt(rect(50, 50, 60, 55), asphalt)).toBe(false);
     expect(touchesAsphalt(rect(0, 4, 10, 7), [])).toBe(false);
   });
+  it('Schoolholm: donkere klinkerrijbaan en tegelstoep (schoolholm-1)', () => {
+    const p = profileFor('Schoolholm');
+    expect(materialFor('asfalt', { surf: 'asfalt', profile: p })).toBe('klinkerDonker');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: p })).toBe('tegel');
+  });
   it('Waagstraat (plak 1): roodbruine klinkers van gevel tot gevel op één niveau', () => {
     const profile = profileFor('Waagstraat');
     expect(profile.vlak).toBe(true);
