@@ -7,6 +7,7 @@
 //   stoep    — materiaal voor trottoir, voetgangersgebied, overige verharding en parkeervlakken;
 //   fietspad — materiaal voor vrijliggende fietspaden;
 //   (rijbaan 'rijklinker90' / 'keperGeel90' = keperverband 90° gedraaid: rug van de visgraat dwars op de rijrichting)
+//   parkeren — materiaal voor parkeervlakken (BGT 'parkeervlak') van die straat (Noorderhaven: keien langs het water);
 //   vlak     — true: geen trottoirbanden/goot (straat of plein ligt op één niveau, bv. voetgangersgebied);
 //   erf      — materiaal voor erf/binnenterrein (BGT 'erf') in dat plein of die straat (bv. Waagplein);
 //   stoepSier — materiaal voor stoepvlakken waarvan het eigen BGT-voorkomen 'sierbestrating' is (kadestrook van keien
@@ -57,6 +58,8 @@ export const STREET_PROFILES = Object.freeze({
   // paving_stones en BGT gebakken klinkers → geen keien, houdt baksteen (zie hieronder).
   // Plak 1 (Mapillary 2018-09-04, 3566959400072825 e.a.): grijsbruine kinderkopjes, langs de gevels roodbruine gebakken klinkers (roder dan de geel-bruine baksteen).
   Martinikerkhof: { rijbaan: 'kinderkopjes', stoep: 'klinkerWarm' },
+  // Hardewikerstraat (plak 1, Mapillary 2018-09-04, 240224777858974 e.a.): rijbaan van bruine kinderkopjes met een smalle strook roodbruine klinkers, verhoogde stoep van donkergrijze tegels met hoge granietband en goot (oostelijk, bij de hoek Oude Ebbingestraat, ligt klinker gevel tot gevel: niet apart vastgelegd).
+  Hardewikerstraat: { rijbaan: 'keienBruin', stoep: 'tegel' },
   // Hoge der A (plak 1, Mapillary 2018-09-04 en dashcam 2020-05-25): rijbaan en parkeerstrook grijze graniet-
   // keien (getint, kinderkopjesGrijs); de brede kadestrook met bomen (BGT-trottoir 'sierbestrating') ook keien, op één niveau met de rijbaan;
   // langs de gevels een smalle verhoogde stoep van geel-bruine gebakken klinkers (BGT 'gebakken klinkers').
@@ -75,7 +78,9 @@ export const STREET_PROFILES = Object.freeze({
   // Noorderhaven 2326 m² tegels + 1206 sierbestrating. Westerhaven (gebakken klinkers) en Gedempte Zuiderdiep
   // (gebakken klinkers, 9313 m²) blijven baksteen.
   Turfsingel: { stoep: 'tegel' },
-  Noorderhaven: { stoep: 'tegel' },
+  // Noorderhaven (plak 1, Mapillary 2020-03-19/20 en 2020-06-08): asfaltrijbaan met rood fietsvak, stoep van grijze betontegels
+  // (grote rechthoekige tegels, granieten band), de parkeerstrook langs het water in grijze graniet-keien.
+  Noorderhaven: { stoep: 'tegel', parkeren: 'kinderkopjesGrijs' },
   // Grote Markt: visgraat over het hele plein, ook de rijbaan aan de noordzijde.
   // (Foto's 1029188681155947 en 133734702124660, 2020-06-17, tonen asfalt met graniet-kantstrook langs de oost-/zuidzijde;
   // de rijbaan aan de noordzijde blijft visgraat omdat de OSM-weg daar ook visgraat is: één materiaal per weg.)

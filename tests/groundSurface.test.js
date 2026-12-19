@@ -276,6 +276,11 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(mats('Herestraat', ['trottoir'])).toEqual(new Set(['winkel'])); // ook langs het asfaltstuk gele winkelklinker (verhoogd, stoepLangsAsfalt)
     expect(mats('Grote Markt', ['trottoir'])).toEqual(new Set(['visgraat']));
   });
+  it('Hardewikerstraat: keien op de rijbaan, tegelstoep (hardewikerstraat-1)', () => {
+    const m = mats('Hardewikerstraat');
+    expect(m.has('tegel')).toBe(true);
+    expect(m.has('keienBruin')).toBe(true);
+  });
   it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
     const crosses = createRoadCrossing(city.roads);
     expect(city.ground.filter((g) => isRaised(g) && crosses(g.rings[0])).length).toBe(0);
