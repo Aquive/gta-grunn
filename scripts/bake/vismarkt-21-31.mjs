@@ -1,7 +1,8 @@
 // Proces naar leuven.site (github.com/bart6114/leuven.site: één bake-script per pand → GLB, plaatsing, foto-vergelijking);
 // MIT-licentie, Copyright (c) 2026 Living Boston contributors. Zie docs/panden.md.
-// Westkant noordwand Vismarkt: Vismarkt 21 (glazen vliesgevel, Nelson), 27 (wit plaatblok, Bershka/Basic-Fit),
-// 29 (donkerrode baksteen met erkers en boogloggia, ONLY) en 31 (wit gepleisterd, Guts & Gusto).
+// Westkant noordwand Vismarkt: Vismarkt 21 (glazen vliesgevel), 27 (wit plaatblok), 29 (donkerrode baksteen met
+// erkers en boogloggia) en 31 (wit gepleisterd). Projectregel: geen echte merknamen of logo's in het spel; de
+// opschriften zijn generiek (SCHOENEN, MODE, SPORT, KLEDING, RESTAURANT), merkkleuren alleen als vlak.
 // Bakken: node scripts/bake/vismarkt-21-31.mjs. Bronnen, maten en gezien/geschat: docs/panden/vismarkt-21-31.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. Maten (m) afgelezen op
 // Mapillary 5842629755762062 (2020, bijna frontaal over de markt, ~0,028 m/px; pose opnieuw bepaald uit de
@@ -17,9 +18,9 @@ const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
 
-// ── Vismarkt 21 (BAG 0014100010925049): glazen vliesgevel tussen het witte Bershka-blok en Vero Moda, vijf vakken
+// ── Vismarkt 21 (BAG 0014100010925049): glazen vliesgevel tussen het witte plaatblok (27) en de buurman (19), vijf vakken
 //    tussen ronde stalen stijlen die boven de dakrand uitsteken; links een grijze penant; donkere dakrand; glazen
-//    winkelpui met donkere band en witte letters NELSON. De BAG-voorgevel loopt schuin terug (tot 1,9 m achter de
+//    winkelpui met donkere band en witte letters (generiek: SCHOENEN). De BAG-voorgevel loopt schuin terug (tot 1,9 m achter de
 //    rooilijn); op de foto's staat het glas in één vlak met de buren, dus de gevel ligt op de rooilijn van hoek tot
 //    hoek (-100.0,207.3 → -86.7,200.5). De spec noemde een 'getrapte topgevel': dat is de spiegeling van Vismarkt 32. ──
 const g21 = gevel('0014100010925049', [-100.0, 207.3], [-86.7, 200.5]);
@@ -32,7 +33,7 @@ const g21 = gevel('0014100010925049', [-100.0, 207.3], [-86.7, 200.5]);
   k.mat('pleister').block(L, 0, 0, PL, TOP, 0.3, C.pier);
   k.mat('ijzer').block(PL, FASCIA, 0, R, TOP, 0.3, C.dark); // dakrand
   k.mat('ijzer').block(PL, PUI, 0, R, BAND, 0.28, C.dark); // band boven de pui
-  k.mat('neon').sign('NELSON', L + 0.68 * W, PUI + 0.22, 0.28, { font: archivo, size: 0.5, depth: 0.03, colour: C.white, fit: 2.2, curveSegments: 1 });
+  k.mat('neon').sign('SCHOENEN', L + 0.68 * W, PUI + 0.22, 0.28, { font: archivo, size: 0.5, depth: 0.03, colour: C.white, fit: 2.8, curveSegments: 1 });
   // vliesgevel: 5 vakken, per vak glas met regels om de ~1,45 m
   const N = 5, bw = (R - PL) / N;
   for (let i = 0; i < N; i++) {
@@ -51,8 +52,8 @@ const g21 = gevel('0014100010925049', [-100.0, 207.3], [-86.7, 200.5]);
 }
 
 // ── Vismarkt 27 (BAG 0014100010918329): wit plaatblok (1970-er stijl) zonder ramen, met links een hoge glazen strook
-//    (oranje boog erin) en een grijs paneel met verticale letters Bershka; pui links Basic-Fit (oranje bord, rood
-//    INGANG), rechts de Bershka-etalage met witte band. Hoogte 16,8 m (foto), BAG 17,0 m. ──
+//    (oranje boog erin) en een grijs paneel met verticale letters (generiek: MODE); pui links een sportschoolingang
+//    (oranje bord SPORT, rode verticale strook), rechts een modewinkel-etalage met witte band (MODE). Hoogte 16,8 m (foto), BAG 17,0 m. ──
 const g27 = gevel('0014100010918329', [-113.4, 214.3], [-100.0, 207.4]);
 {
   k.node('vm27-voor');
@@ -69,26 +70,26 @@ const g27 = gevel('0014100010918329', [-113.4, 214.3], [-100.0, 207.4]);
   k.pane(X((GL0 + GL1) / 2), PUI + 0.4, TOP - 0.6, GL1 - GL0, { z: 0.02, colour: 'b9bec0', glass: C.glass, cols: 2, rows: 7, frame: 0.06, bar: 0.04 });
   // oranje boog achter het glas (dunne band, geschat)
   k.mat('schrijnwerk').arch(X(GL1) + 0.2, PUI + 3.0, 4.2, 1.5, 0.1, -0.06, -0.03, C.orange, { n: 8 });
-  // grijs paneel met verticale letters Bershka
+  // grijs paneel met verticale letters (generiek)
   const pu = 3.7;
   k.mat('ijzer').block(X(pu) - 0.4, PUI + 0.6, 0, X(pu) + 0.4, PUI + 4.6, WALL + 0.05, C.grey);
   k.at({ x: X(pu) + 0.12, y: PUI + 2.6, z: WALL + 0.05, roll: Math.PI / 2 }, () => {
-    k.mat('neon').sign('Bershka', 0, 0, 0, { font: archivo, size: 0.42, depth: 0.03, colour: C.white, fit: 2.9, curveSegments: 1 });
+    k.mat('neon').sign('MODE', 0, 0, 0, { font: archivo, size: 0.42, depth: 0.03, colour: C.white, fit: 2.0, curveSegments: 1 });
   });
-  // pui: band, Basic-Fit links, Bershka-etalage rechts
+  // pui: band, sportschoolingang links, etalage rechts
   k.mat('pleister').block(L, PUI - 0.9, 0, R, PUI, WALL + 0.12, C.white);
-  k.mat('neon').sign('Bershka', X(9.5), PUI - 0.68, WALL + 0.12, { font: archivo, size: 0.5, depth: 0.03, colour: '3a3a3a', fit: 2.0, curveSegments: 1 });
-  k.mat('schrijnwerk').block(X(0.9), PUI - 1.5, WALL + 0.12, X(2.0), PUI - 0.9, WALL + 0.2, C.orange); // Basic-Fit-bord
-  k.mat('neon').sign('BASIC-FIT', X(1.45), PUI - 1.28, WALL + 0.2, { font: archivo, size: 0.2, depth: 0.02, colour: C.white, fit: 0.95, curveSegments: 1 });
-  k.mat('schrijnwerk').block(X(2.4), 0.3, 0.05, X(2.8), PUI - 1.0, 0.2, C.red); // INGANG (verticaal rood)
+  k.mat('neon').sign('MODE', X(9.5), PUI - 0.68, WALL + 0.12, { font: archivo, size: 0.5, depth: 0.03, colour: '3a3a3a', fit: 2.0, curveSegments: 1 });
+  k.mat('schrijnwerk').block(X(0.9), PUI - 1.5, WALL + 0.12, X(2.0), PUI - 0.9, WALL + 0.2, C.orange); // oranje bord (kleurvlak)
+  k.mat('neon').sign('SPORT', X(1.45), PUI - 1.28, WALL + 0.2, { font: archivo, size: 0.2, depth: 0.02, colour: C.white, fit: 0.8, curveSegments: 1 });
+  k.mat('schrijnwerk').block(X(2.4), 0.3, 0.05, X(2.8), PUI - 1.0, 0.2, C.red); // rode verticale strook (kleurvlak)
   k.pane(X(1.2), 0.02, PUI - 0.9, 2.0, { z: -0.05, colour: C.dark, glass: '30353a', cols: 1, rows: 1, transom: 2.6, frame: 0.08 });
   k.pane(X(3.0) + (W - 3.2) / 2, 0.02, PUI - 0.9, W - 3.4, { z: -0.05, colour: 'c9cdd0', glass: '4b5a63', cols: 5, rows: 1, transom: 3.4, frame: 0.08, bar: 0.06 });
   k.mat('natuursteen').block(L, 0, 0, R, 0.05, WALL + 0.1, '5f5d5a');
 }
 
 // ── Vismarkt 29 (BAG 0014100010927633): donkerrode baksteen; twee verdiepingen met een witte rechthoekige erker
-//    (drie ramen), bovenin een loggia met vier rondboogvensters achter een witte borstwering; donkere winkelpui ONLY
-//    (2020; in 2024 Blue Tomato). Foto 5842629755762062: pui 0–5,5, erkers 6,5–8,9 en 9,8–12,0, boogvensters 12,4–14,7,
+//    (drie ramen), bovenin een loggia met vier rondboogvensters achter een witte borstwering; donkere winkelpui met witte
+//    letters (generiek: KLEDING). Foto 5842629755762062: pui 0–5,5, erkers 6,5–8,9 en 9,8–12,0, boogvensters 12,4–14,7,
 //    borstwering tot 13,6, gevelrand 15,8. ──
 const g29 = gevel('0014100010927633', [-119.1, 217.6], [-113.4, 214.3]);
 {
@@ -119,18 +120,18 @@ const g29 = gevel('0014100010927633', [-119.1, 217.6], [-113.4, 214.3]);
   k.ledge(AX[0] - AW / 2 - 0.4, AX[3] + AW / 2 + 0.4, 13.5, prof([[0.24, 0.06], [0.3, 0.1]]), C.white);
   // gevelrand: wit afgedekt
   k.ledge(L, R, TOP - 0.2, prof([[0.06, 0.2]]), 'e7e3da');
-  // pui: donker kozijn, ONLY op het glas, band erboven
+  // pui: donker kozijn, letters op het glas, band erboven
   k.mat('schrijnwerk').block(L, PUI - 0.45, 0, R, PUI, WALL + 0.1, C.dark);
   k.block(L, 0, 0, L + 0.3, PUI, WALL + 0.06, C.dark);
   k.block(R - 0.3, 0, 0, R, PUI, WALL + 0.06, C.dark);
   k.pane(0, 0.02, PUI - 0.45, W - 0.6, { z: 0.0, colour: C.dark, glass: '23282c', cols: 3, rows: 1, transom: 3.0, frame: 0.08, bar: 0.07 });
-  k.mat('neon').sign('ONLY', 0.2, 3.3, 0.1, { font: archivo, size: 0.9, depth: 0.04, colour: C.white, fit: 2.6, curveSegments: 1 });
+  k.mat('neon').sign('KLEDING', 0.2, 3.3, 0.1, { font: archivo, size: 0.9, depth: 0.04, colour: C.white, fit: 3.4, curveSegments: 1 });
   k.mat('natuursteen').block(L, 0, 0, R, 0.05, WALL + 0.1, '5f5d5a');
 }
 
 // ── Vismarkt 31 (BAG 0014100010930248): wit gepleisterde gevel, drie assen hoge vensters met segmentboog
 //    (twee lagen), zolderband met vijf kleine vensters met horizontale witte regels (art-deco-motief), kroonlijst;
-//    pui met witte band, letters GUTS & GUSTO en zwarte vierkante logoborden. ──
+//    pui met witte band en letters (generiek: RESTAURANT). ──
 const g31 = gevel('0014100010930248', [-124.8, 220.7], [-119.1, 217.6]);
 {
   k.node('vm31-voor');
@@ -155,10 +156,10 @@ const g31 = gevel('0014100010930248', [-124.8, 220.7], [-119.1, 217.6]);
   k.mat('pleister');
   k.ledge(L, R, 12.85, prof([[0.06, 0.12]]), C.trim);
   k.ledge(L - 0.05, R + 0.05, TOP - 0.4, prof([[0.06, 0.1], [0.16, 0.12], [0.24, 0.18]]), C.trim);
-  // pui: witte band met letters, logoborden, glas
+  // pui: witte band met letters, twee effen zwarte borden (geen logo), glas
   k.block(L, PUI - 0.15, 0, R, PUI + 0.1, WALL + 0.2, C.trim);
   k.block(L, 3.6, 0, R, PUI - 0.15, WALL + 0.12, C.trim);
-  k.mat('neon').sign('GUTS & GUSTO', 0.2, 4.05, WALL + 0.12, { font: archivo, size: 0.55, depth: 0.03, colour: C.letters, fit: 4.4, curveSegments: 1 });
+  k.mat('neon').sign('RESTAURANT', 0.2, 4.05, WALL + 0.12, { font: archivo, size: 0.55, depth: 0.03, colour: C.letters, fit: 4.4, curveSegments: 1 });
   for (const x of [L + 0.55, R - 0.35]) {
     k.mat('schrijnwerk').block(x - 0.25, 3.95, WALL + 0.12, x + 0.25, 4.45, WALL + 0.2, C.dark);
   }
