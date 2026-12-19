@@ -57,6 +57,8 @@ Ook: **Groninger Forum** (`docs/panden/forum.md`, `scripts/bake/forum.mjs`; volu
 
 Ook: **Paviljoen en Muziekkoepel, Noorderplantsoen** (`docs/panden/noorderplantsoen.md`, `scripts/bake/noorderplantsoen.mjs`; vrijstaand, het model volgt de footprint (plattegrond → modelstelsel), koepel zonder BAG met eigen botsvlak; `breedte` = volle modelbreedte).
 
+Ook: **Folkingestraat plak 1: nr. 3, 5, 7, 9, Vismarkt 56 (oostwand) en 2-aa** (`docs/panden/folkingestraat-1.md`, `scripts/bake/folkingestraat-1.mjs`; zes gevelknopen op zes BAG-panden, spec had 5 en 7 omgekeerd; lage baksteenmuur met bakgoot, pilasterpui, ruitmozaïek; ~10k driehoeken, 171 kB; straatdek `klinkerZand`).
+
 Ook: **Korenbeurs** (`docs/panden/korenbeurs.md`, `scripts/bake/korenbeurs.mjs`; landmark-footprint 101, portiekblok plus hal met lichtbeuk; zonder BAG-schil).
 
 Ook: **Vismarkt 52, 54 (bank), 56 (Pronk) en De Beurs** (`docs/panden/vismarkt-52-56.md`, `scripts/bake/vismarkt-52-56.mjs`; zes gevelknopen, bank met eigen schilddak, ~30k driehoeken, 2,1 MB).
