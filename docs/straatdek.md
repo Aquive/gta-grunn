@@ -134,6 +134,12 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 ### Hardewikerstraat (plak 1, hardewikerstraat-1, 2026-12)
 - **Rijbaan**: bruine kinderkopjes met een smalle roodbruine klinkerstrook; **stoep**: donkergrijze tegels, hoge granietband met goot. **G** — [240224777858974](https://www.mapillary.com/app/?pKey=240224777858974&focus=photo), [306215394362280](https://www.mapillary.com/app/?pKey=306215394362280&focus=photo), [2833824550202431](https://www.mapillary.com/app/?pKey=2833824550202431&focus=photo) (2018-09-04). Nu `kinderkopjes` + `tegel`. Bij de hoek met de Oude Ebbingestraat (nrs 1–3) ligt lichte langwerpige klinker gevel tot gevel ([347858863436849](https://www.mapillary.com/app/?pKey=347858863436849&focus=photo)): niet apart vastgelegd (**S**).
 
+### Visserstraat (plak 1, visserstraat-1, 2026-12)
+- **Rijbaan**: oker-gele gebakken klinkers in keperverband (visgraat) van gevel tot gevel, op één niveau met de stoepzones. **G** — Mapillary [164145198975118](https://www.mapillary.com/app/?pKey=164145198975118&focus=photo) en [829090797699179](https://www.mapillary.com/app/?pKey=829090797699179&focus=photo) (2020-03-20), [528849154793007](https://www.mapillary.com/app/?pKey=528849154793007&focus=photo) (2020-05-29). Profiel `keperVisser` (`#b8955a`).
+- **Stoepzones**: dezelfde klinker in strekverband (`klinkerVisser`), geen verhoogde band: `vlak: true`.
+- **Goot**: een smalle rij grijze keien (~0,3 m) ~1,5 m van elke gevel. **G**, maar **niet** apart gemodelleerd (het spel tekent geen band in een `vlak`-straat). 2020-03 foto's liggen er een paar kruisingen met drempels (3 rijen keien dwars, 528849154793007): ook niet gemodelleerd.
+- **Markering**: geen.
+
 ### Ossenmarkt (plak 1, `docs/panden/ossenmarkt-1.md`)
 
 - **Plein/rijbaan**: donker grijsbruine gebakken klinkers in strekverband over het hele plein (parkeerplein; korte witte strepen voor de vakken), Commons-panorama Wutsje 2011-11-20 en '20110217 Ossenmarkt 8'. Profiel `Ossenmarkt`: rijbaan `klinkerDonker` (`#6f645b`). **Gezien** (donkere, licht paarsbruine klinker); kleur geschat op de foto.
