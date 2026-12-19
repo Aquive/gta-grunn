@@ -15,6 +15,7 @@ import {
   loadDiscovered, saveDiscovered, discoverAt, discoveredCount, matcher, formatDateNl, placeName, addToGallery, spawnQuery, viewQuery,
 } from './lib/verken.js';
 import { photoIndex, atlasCrop } from './lib/verkenFoto.js';
+import { composePostcard } from './postcard.js';
 
 const FOUND_KEY = 'gta-grun.verken.ontdekt';
 const GALLERY_KEY = 'gta-grun.ansichtkaarten';
@@ -351,65 +352,26 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
   }, true);
 
   // ---------- ansichtkaart ----------
-  function composePostcard(src, place, date) {
-    const W = 1600, sw = src.width, sh = src.height;
-    const H = Math.round(W * Math.min(0.75, Math.max(0.56, sh / sw)));
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d');
-    const B = 34; // rand
-    g.fillStyle = '#f4efe2'; g.fillRect(0, 0, W, H);
-    const pw = W - 2 * B, ph = H - 2 * B, ar = pw / ph;
-    let cw = sw, ch = sw / ar; if (ch > sh) { ch = sh; cw = sh * ar; } // cover
-    g.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, B, B, pw, ph);
-    const grad = g.createLinearGradient(0, B + ph * 0.55, 0, B + ph);
-    grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(0,0,0,.62)');
-    g.fillStyle = grad; g.fillRect(B, B + ph * 0.55, pw, ph * 0.45);
-    g.strokeStyle = '#0b0e12'; g.lineWidth = 3; g.strokeRect(B, B, pw, ph);
-    // "Groeten uit" + plaatsnaam
-    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-    g.font = 'italic 600 46px Georgia, "Times New Roman", serif'; g.fillStyle = '#fff';
-    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 8; g.fillText(t('verken.pc.greet'), B + 40, H - B - 132); g.shadowBlur = 0;
-    let size = 104; const name = place.toUpperCase();
-    g.font = `900 ${size}px system-ui, sans-serif`;
-    while (g.measureText(name).width > pw - 380 && size > 40) { size -= 4; g.font = `900 ${size}px system-ui, sans-serif`; }
-    g.lineJoin = 'round'; g.lineWidth = Math.max(6, size / 9); g.strokeStyle = '#0b0e12';
-    g.strokeText(name, B + 36, H - B - 40); g.fillStyle = '#f5c400'; g.fillText(name, B + 36, H - B - 40);
-    // postzegel rechtsboven
-    g.save(); g.translate(W - B - 120, B + 118); g.rotate(-0.07);
-    g.fillStyle = '#fff'; g.fillRect(-82, -100, 164, 200);
-    g.fillStyle = '#f5c400'; g.fillRect(-70, -88, 140, 176);
-    g.fillStyle = '#0b0e12'; // Martinitoren-silhouet
-    g.fillRect(-14, -30, 28, 86); g.fillRect(-10, -52, 20, 22); g.fillRect(-7, -66, 14, 14);
-    g.beginPath(); g.moveTo(-6, -66); g.lineTo(0, -80); g.lineTo(6, -66); g.fill(); g.fillRect(-40, 40, 80, 16);
-    g.font = '900 22px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('GRUNN', 0, 80);
-    g.fillStyle = '#f4efe2'; // tandjes
-    for (let i = -82; i <= 82; i += 14) { for (const y of [-100, 100]) { g.beginPath(); g.arc(i, y, 5, 0, Math.PI * 2); g.fill(); } }
-    for (let i = -100; i <= 100; i += 14) { for (const xx of [-82, 82]) { g.beginPath(); g.arc(xx, i, 5, 0, Math.PI * 2); g.fill(); } }
-    g.restore();
-    // poststempel
-    g.save(); g.translate(W - B - 250, B + 150); g.rotate(0.12);
-    g.strokeStyle = 'rgba(20,20,20,.78)'; g.lineWidth = 4;
-    g.beginPath(); g.arc(0, 0, 70, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(0, 0, 56, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = 'rgba(20,20,20,.82)'; g.textAlign = 'center'; g.font = '800 15px system-ui, sans-serif';
-    g.fillText('GRONINGEN', 0, -14); g.font = '700 14px system-ui, sans-serif'; g.fillText(date, 0, 10);
-    for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(80, -30 + i * 20); for (let s = 0; s <= 160; s += 10) g.lineTo(80 + s, -30 + i * 20 + Math.sin(s / 16) * 5); g.stroke(); }
-    g.restore();
-    g.textAlign = 'right'; g.font = '700 16px system-ui, sans-serif'; g.fillStyle = '#5a5448';
-    g.fillText(`GTA Grunn · ${date}`, W - B, H - 10);
-    return c;
-  }
-  function capture(src) {
-    pendingCard = false;
-    const p = getPlace();
+  /** Plaatsnaam + datum voor een kaart op positie `at` ({x, z}; standaard de plek van getPlace). */
+  function currentPlace(at = null) {
+    const p = at ? { ...getPlace(), ...at } : getPlace();
     const near = lastView && Math.hypot(p.x - lastView.x, p.z - lastView.z) < 40; // nog bij het bekeken standpunt
     const place = near ? lastView.name.replace(/^Noorderplantsoen: /, 'Noorderplantsoen ') : placeName(landmarks, p.x, p.z, p.street);
-    const date = p.date ? formatDateNl(p.date) : formatDateNl(new Date());
-    const card = composePostcard(src, place, date);
-    preview = { url: card.toDataURL('image/png'), place };
+    return { place, date: p.date ? formatDateNl(p.date) : formatDateNl(new Date()) };
+  }
+  /** Kaart (canvas) in de galerij bewaren; `flashIt` toont de melding. */
+  function storeCard(card, place, date) {
     const thumb = document.createElement('canvas'); thumb.width = 960; thumb.height = Math.round(960 * card.height / card.width);
     thumb.getContext('2d').drawImage(card, 0, 0, thumb.width, thumb.height);
     saveGallery(addToGallery(gallery(), { id: Date.now().toString(36), place, date, img: thumb.toDataURL('image/jpeg', 0.82) }, GALLERY_MAX));
     flash(t('verken.pc.saved'));
+  }
+  function capture(src) {
+    pendingCard = false;
+    const { place, date } = currentPlace();
+    const card = composePostcard(src, place, date);
+    preview = { url: card.toDataURL('image/png'), place };
+    storeCard(card, place, date);
     api.open('postcards');
   }
 
@@ -444,7 +406,7 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
       open = false; el.hidden = true; game.paused = wasPaused; search.blur(); preview = null;
     },
     toggle() { open ? api.close() : api.open(); },
-    capture, update,
+    capture, update, currentPlace, storeCard, download,
     /** Landmark-id → te voet (mode 'walk') of camera ('view'); voor kaartklikken. */
     tours,
     go(id, mode = 'walk') { const l = landmarks.find((k) => k.id === id); if (l) go(l, mode); },

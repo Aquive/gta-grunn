@@ -29,7 +29,7 @@ export const PRIKBORD_SITES = Object.freeze([
   { name: 'Forum (noord)', x: 273.02, z: 32.49, facing: -2.76, mount: 'wall' }, // gevel van het gebakken model (3D BAG, scripts/bake/forum.mjs)
   { name: 'De Oosterpoort', x: 620.7, z: 637.6, facing: -0.82, mount: 'wall' },
   { name: 'Stadsschouwburg', x: 380.1, z: -183.3, facing: -2.59, mount: 'wall' },
-  { name: 'Jumbo (Handelshuis)', x: -12.9, z: 26.8, facing: -1.22, mount: 'wall' },
+  { name: 'Jumbo (Handelshuis)', x: -23.08, z: 9.6, facing: 0.37, mount: 'wall' }, // gevel Het Groot Handelshuis; sinds BAG 'Verbouwing pand' meetelt (pand 0014100010941668) was de oude plek een binnenmuur
   { name: 'Albert Heijn (Oude Ebbingestraat)', x: 19.9, z: -75.8, facing: -1.29, mount: 'wall' },
   { name: 'Vismarkt', x: -124.5, z: 240.5, facing: 1.0, mount: 'post' },
 ].map((s, n) => Object.freeze({ ...s, n })));
