@@ -272,7 +272,7 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(mats('Oosterstraat', ['trottoir'])).toEqual(new Set(['klinkerWarm']));
   });
   it('Brugstraat klinkers, Herestraat winkelklinker, Grote Markt visgraat', () => {
-    expect(mats('Brugstraat', ['rijklinker'])).toEqual(new Set(['rijklinker']));
+    expect(mats('Brugstraat', ['rijklinker'])).toEqual(new Set(['keperBrugstraat'])); // goudgele keper (brugstraat-1)
     expect(mats('Herestraat', ['trottoir'])).toEqual(new Set(['winkel'])); // ook langs het asfaltstuk gele winkelklinker (verhoogd, stoepLangsAsfalt)
     expect(mats('Grote Markt', ['trottoir'])).toEqual(new Set(['visgraat']));
   });
