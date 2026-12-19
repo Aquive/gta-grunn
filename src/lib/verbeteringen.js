@@ -8,6 +8,11 @@
 
 export const VERBETERINGEN = [
   {
+    id: 'vismarktmarkt', title: 'Warenmarkt op de Vismarkt', date: '2026-12-19',
+    text: 'Op dinsdag, vrijdag en zaterdag van 9 tot 17 uur staat de warenmarkt weer op de Vismarkt: lange rijen witte en gestreepte kramen rug aan rug met busjes ertussen, verkoopwagens voor vis en kaas, en kramen met groente en fruit, kaas, bloemen, brood en koek, noten en snoep, stoffen en huishoudwaren, elk met een eigen bord en prijsbordjes. Achter elke kraam staat een koopman, ervoor klanten en door de paden wandelt het publiek. Vroeg in de ochtend en na sluiting liggen er nog geen waren uit; buiten marktijd staan er alleen stapels kraamframes.',
+    walk: [-88, 232.5, -2.1],
+  },
+  {
     id: 'levend', title: 'Levende stad: bellen, praten en terugzwaaien', date: '2026-12-18',
     text: 'Voetgangers blijven nu staan om te bellen of een praatje te maken, vooral in de Herestraat en op de Grote Markt, rond lunchtijd en op marktdagen; in het donker en bij regen is het rustiger. Blijf je als wandelaar even staan, dan groet een voorbijganger je met Moi! terug. Met de parameter levend=0 staat het uit.',
     walk: [-8, 60, 0],
