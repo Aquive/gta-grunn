@@ -57,7 +57,7 @@ const g67 = gevel('0014100010925281', [280.2, 353], [276.7, 347.8]);
   merkUithang(k, 'Guinness', { x: s(0.2), y: 2.9, z: WALL + 0.12, w: 0.5, h: 0.5, tekst: 'Guinness', bg: '141414', fg: C.gold, font: 'playfair', frac: 0.2 });
   // bordes met drie treden links van de pui
   k.mat('natuursteen');
-  for (let i = 0; i < 3; i++) k.block(L - 1.1 + i * 0.0, i * 0.2, WALL, L, (i + 1) * 0.2, WALL + 0.9 - i * 0.28, '4d4e4f');
+  for (let i = 0; i < 3; i++) k.block(L - 0.85, i * 0.2, WALL, L, (i + 1) * 0.2, WALL + 0.9 - i * 0.28, '4d4e4f');
 }
 
 // ═══════════ Oosterstraat 69 (BAG 0014100010925015, 1699, 8,3 m): Café Knarie, hoek met het Burchtstraatje. RCE 18606:
