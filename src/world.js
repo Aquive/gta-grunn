@@ -3,7 +3,7 @@ import { PARK_POLY } from './lib/plantsoen.js';
 import { centroid as polyCentroid, pointInPolygon as pip } from './lib/polygon.js';
 import { patchTileGroup } from './lib/lodFade.js';
 import { GROUND, WATER, GREEN, PLAZA, CYCLE, PED, ROAD, RO_SUNKEN, SURFACE_PRIORITY, GREEN_VARIANT, layerMaterial } from './layers.js';
-import { pullTowardCamera } from './depth.js';
+import { pullTowardCamera, hideBackEdges } from './depth.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { flatPolygon, extrudeRing, roofForRing } from './geometry.js';
@@ -286,10 +286,18 @@ function edgeSourceGeometry(positions, entries, geo) {
   return sliceGeometry(positions, entries.filter((e) => !e.bld?.pand3d).map((e) => e.range));
 }
 
+// randlijnmateriaal per kleur/dekking gedeeld; hoeklijnen van binnenuit verborgen (depth.js hideBackEdges)
+const edgeMats = new Map();
+function edgeMaterial(color, opacity) {
+  const k = `${color}|${opacity}`;
+  if (!edgeMats.has(k)) edgeMats.set(k, hideBackEdges(pullTowardCamera(new THREE.LineBasicMaterial({ color, transparent: true, opacity }))));
+  return edgeMats.get(k);
+}
+
 function edgeLines(geometry, color = '#2b1d16', opacity = 0.55) {
   const l = new THREE.LineSegments(
-    new FastEdgesGeometry(geometry, 40),
-    pullTowardCamera(new THREE.LineBasicMaterial({ color, transparent: true, opacity })),
+    new FastEdgesGeometry(geometry, 40, { faceNormals: true }),
+    edgeMaterial(color, opacity),
   );
   l.name = 'gevel-randen';
   return l;

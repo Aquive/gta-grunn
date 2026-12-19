@@ -37,3 +37,35 @@ describe('FastEdgesGeometry', () => {
     expect(new FastEdgesGeometry().attributes.position).toBeUndefined();
   });
 });
+
+describe('FastEdgesGeometry faceNormals (depth.js hideBackEdges)', () => {
+  // zelfde regel als de shader: weg als beide vlakken van de camera af kijken
+  const hidden = (e, i, cam) => {
+    const P = e.attributes.position, A = e.attributes.edgeFaceA, B = e.attributes.edgeFaceB;
+    const to = [cam[0] - P.getX(i), cam[1] - P.getY(i), cam[2] - P.getZ(i)];
+    const d = (X) => X.getX(i) * to[0] + X.getY(i) * to[1] + X.getZ(i) * to[2];
+    return d(A) < 0 && d(B) < 0;
+  };
+  const box = new THREE.BoxGeometry(4, 10, 6).translate(0, 5, 0);
+  const e = new FastEdgesGeometry(box, 40, { faceNormals: true });
+  it('posities blijven gelijk aan de gewone uitvoer', () => {
+    expect(Array.from(e.attributes.position.array)).toEqual(Array.from(new FastEdgesGeometry(box, 40).attributes.position.array));
+    expect(e.attributes.edgeFaceA.count).toBe(e.attributes.position.count);
+    expect(new FastEdgesGeometry(box, 40).attributes.edgeFaceA).toBeUndefined();
+  });
+  it('van binnen in het pand: alle hoeklijnen weg', () => {
+    for (let i = 0; i < e.attributes.position.count; i++) expect(hidden(e, i, [0.5, 2, -1])).toBe(true);
+  });
+  it('van buiten: de hoeklijnen van de zichtbare kant blijven, de achterste verticale hoek valt weg', () => {
+    const cam = [20, 1.7, 15]; // schuin voor de hoek (+x, +z)
+    const count = e.attributes.position.count;
+    const shown = [];
+    for (let i = 0; i < count; i += 2) if (!hidden(e, i, cam)) shown.push(i);
+    const P = e.attributes.position;
+    const vertical = (i) => P.getX(i) === P.getX(i + 1) && P.getZ(i) === P.getZ(i + 1);
+    const at = (i) => [P.getX(i), P.getZ(i)];
+    expect(shown.filter(vertical).map(at)).not.toContainEqual([-2, -3]); // hoek aan de verre kant
+    expect(shown.filter(vertical).map(at)).toContainEqual([2, 3]); // hoek naar de camera
+    expect(shown.length).toBeGreaterThan(4);
+  });
+});

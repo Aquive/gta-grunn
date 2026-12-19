@@ -69,3 +69,26 @@ export function pullTowardCamera(material, k = 1e-4) {
   material.customProgramCacheKey = () => `pull-${k}`;
   return material;
 }
+
+/**
+ * Randlijnen weglaten als beide vlakken aan de rand van de camera af kijken (attributen `edgeFaceA`/`edgeFaceB` uit
+ * `FastEdgesGeometry(geo, hoek, { faceNormals: true })`). Van buiten verandert er niets (minstens één vlak kijkt naar
+ * de camera, de rest verbergt de dieptebuffer al); van binnen in een pand (vrije camera, ansichtkaart, camera door een
+ * gevel) staan de muren met FrontSide niet in de dieptebuffer en liepen de hoeklijnen als zwarte (stippel)strepen over
+ * het hele beeld (Waagplein, Herestraat). Geometrie zonder de attributen: normaal (0,0,0) → altijd getekend.
+ * Staat aan het eind van main() (na `fog_vertex`), dus ook na de verschuiving van pullTowardCamera.
+ */
+export function hideBackEdges(material) {
+  const prev = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, r) => {
+    prev?.call(material, shader, r);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 edgeFaceA;\nattribute vec3 edgeFaceB;')
+      .replace('#include <fog_vertex>', `#include <fog_vertex>
+	{ vec3 eToCam = cameraPosition - ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+	  if ( dot( mat3( modelMatrix ) * edgeFaceA, eToCam ) < 0.0 && dot( mat3( modelMatrix ) * edgeFaceB, eToCam ) < 0.0 ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 ); }`);
+  };
+  const key = material.customProgramCacheKey?.bind(material);
+  material.customProgramCacheKey = () => `${key ? key() : ''}|backEdges`;
+  return material;
+}
