@@ -120,3 +120,10 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
   gemodelleerd.
 - **Markering**: geen; wel putroosters in de goot en ronde putdeksels in de rijbaan (generiek). Vergelijking:
   `node scripts/verify-pand.mjs oude-kijk-in-t-jatstraat-1 --only 1,2 --extra "&date=2026-05-24&kerstmarkt=0"`.
+
+### Ossenmarkt (plak 1, `docs/panden/ossenmarkt-1.md`)
+
+- **Plein/rijbaan**: donker grijsbruine gebakken klinkers in strekverband over het hele plein (parkeerplein; korte witte strepen voor de vakken), Commons-panorama Wutsje 2011-11-20 en '20110217 Ossenmarkt 8'. Profiel `Ossenmarkt`: rijbaan `klinkerDonker` (`#6f645b`). **Gezien** (donkere, licht paarsbruine klinker); kleur geschat op de foto.
+- **Stoep langs de gevels**: een hoge grijze natuursteenband met goot, daarachter een verhoogde stoep van grijze rechthoekige betonstraatstenen (profiel `stoep: 'betonsteen'`), dan de ijzeren hekjes van de voortuinen (2011). **Gezien**.
+- **Ontbreekt**: de hekjes en voortuintjes zelf (geen prop), de witte parkeerstrepen, de betonnen banken midden op het plein, de kelderlichtschachten.
+
