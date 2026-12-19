@@ -2,12 +2,18 @@
 // echte straatgevel zetten. De BAG-schil (muren, dak) blijft staan, gedrukt onder de bovenkant van het model
 // (lib/panden.js fitShells); het model staat er een paar cm voor en de
 // generatordetails van die panden (geveltop, luifel, bouwkit, gevelreclame, graffiti, raamposters) wijken
-// (lib/panden.js markPanden). Alle panden samen = 3 meshes (steen/hout/ijzer/dak, glas, neon), statische schaduw.
-// ?panden=0 = uit.
+// (lib/panden.js markPanden). Alle panden samen = 3 BatchedMeshes (steen/hout/ijzer/dak, glas, neon) met één
+// geometrie per pand: met WEBGL_multi_draw 3 draw calls, per pand frustum culling (ook in de schaduwpass).
+// Streaming (perf-ronde): bij het starten alleen placements.json + panden-index.json (lib/pandenIndex.js, door de
+// vite-plugin uit de GLB's afgeleid); de GLB's zelf komen per afstand binnen en gaan weer weg (lib/pandenStream.js:
+// LOD = model dichtbij, BAG-schil + generatorgevel ver weg). Zonder index: alles meteen, zoals eerst.
+// ?panden=0 = uit, ?pandstream=0 = alle modellen laden en houden (A/B).
 import * as THREE from 'three';
 import { readGlb } from './lib/glb.js';
 import { windowRain } from './windowRain.js';
 import { parsePlacements, markPanden, fitShells, partMatrix, bearingFromNormal, normalFromBearing, glassPanes, paneHash, PANE_KIND, PAND_MATERIALS, materialRemap } from './lib/panden.js';
+import { glbsFromIndex } from './lib/pandenIndex.js';
+import { pandBounds, lodRadius, streamPlan, preloadSet, shouldFlush, pandDistance } from './lib/pandenStream.js';
 import { FACADE_SHADER_GLSL } from './lib/facadeShader.js';
 import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, WINDOW_TINT_GLSL } from './materials.js';
 import { footprintY } from './lib/surface.js';
@@ -16,25 +22,47 @@ import { packPane, seedOf } from './lib/shopInterior.js';
 
 export const pandenEnabled = (search = globalThis.location?.search ?? '') => new URLSearchParams(search).get('panden') !== '0';
 
-/** placements.json + alle GLB's ophalen (parallel aan het laden van de stad). */
+/**
+ * placements.json + panden-index.json ophalen (parallel aan het laden van de stad). `glbs` bevat dan schijn-GLB's uit
+ * de index (maten, profiel, dakkleur, voorkant op bordhoogte) waar fitShells en modelSegments mee werken; de echte
+ * GLB's haalt createPandenStream later per afstand op. Zonder (geldige) index: alle GLB's meteen, zoals vóór de
+ * perf-ronde (`eager`).
+ */
 export async function loadPanden(base = './models/') {
-  if (!pandenEnabled()) return { placements: [], glbs: new Map() };
+  if (!pandenEnabled()) return { placements: [], glbs: new Map(), base, eager: true };
   try {
-    const doc = await fetch(`${base}placements.json`).then((r) => (r.ok ? r.json() : null));
+    const [doc, index] = await Promise.all([
+      fetch(`${base}placements.json`).then((r) => (r.ok ? r.json() : null)),
+      fetch(`${base}panden-index.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
     const placements = parsePlacements(doc, (m) => console.warn('[panden]', m));
+    const indexed = glbsFromIndex(index);
+    if (indexed.size) {
+      const missing = placements.filter((p) => !indexed.has(p.glb));
+      for (const p of missing) console.warn('[panden] niet in de index (ontbreekt of onleesbaar):', p.glb);
+      return { placements: placements.filter((p) => indexed.has(p.glb)), glbs: indexed, base, eager: false };
+    }
     const glbs = new Map();
     await Promise.all(placements.map(async (p) => {
-      try {
-        const r = await fetch(base + p.glb);
-        if (r.ok) glbs.set(p.glb, readGlb(await r.arrayBuffer()));
-        else console.warn('[panden] ontbreekt:', p.glb);
-      } catch (e) { console.warn('[panden]', p.glb, e); }
+      const g = await fetchGlb(base + p.glb);
+      if (g) glbs.set(p.glb, g);
     }));
-    return { placements: placements.filter((p) => glbs.has(p.glb)), glbs };
+    return { placements: placements.filter((p) => glbs.has(p.glb)), glbs, base, eager: true };
   } catch (e) {
     console.warn('[panden] laden mislukt', e);
-    return { placements: [], glbs: new Map() };
+    return { placements: [], glbs: new Map(), base, eager: true };
   }
+}
+
+async function fetchGlb(url) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) { console.warn('[panden] ontbreekt:', url); return null; }
+    const buf = await r.arrayBuffer();
+    const glb = readGlb(buf);
+    glb.bytes = buf.byteLength;
+    return glb;
+  } catch (e) { console.warn('[panden]', url, e); return null; }
 }
 
 /**
@@ -200,34 +228,34 @@ const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) **
 const LIN = new Float32Array(256).map((_, i) => srgbToLinear(i / 255));
 
 /**
- * Alle delen plaatsen en per emmer samenvoegen. `groundAt(x, z, heading, hl, hw)` = grondhoogte langs de gevel
- * (standaard footprintY, 0,4 m voor de gevel op de stoep).
+ * Geometrie van één pand per emmer (wereldcoördinaten): { steen, glas, neon } (BufferGeometry of null) + tris/delen.
+ * `groundAt(x, z, heading, hl, hw)` = grondhoogte langs de gevel (standaard footprintY, 0,4 m voor de gevel op de stoep).
  */
-export function buildPanden(data, { groundAt = footprintY, interiorOf = () => 0 } = {}) {
-  const group = new THREE.Group();
-  group.name = 'panden';
+export function buildPandGeometry(p, glb, { groundAt = footprintY, interiorOf = () => 0 } = {}) {
   const acc = { steen: newAcc(), glas: newAcc(), neon: newAcc() };
   const stats = { delen: 0, tris: 0, missing: [] };
-  for (const p of data.placements) {
-    const glb = data.glbs.get(p.glb);
-    const matByName = new Map([...Object.entries(PAND_MATERIALS).map(([name, m]) => [name, { name, ...m }]), ...glb.materials.map((m) => [m.name, m])]);
-    for (const deel of p.delen) {
-      const remap = materialRemap(deel.materiaal, (msg) => console.warn('[panden]', p.naam, msg)); // placements: materiaal-override
-      const node = glb.nodes.find((n) => n.name === deel.knoop);
-      if (!node) { stats.missing.push(`${p.naam}:${deel.knoop}`); continue; }
-      const [nx, nz] = normalFromBearing(deel.richting);
-      const heading = (bearingFromNormal([nz, -nx]) * Math.PI) / 180; // langs de gevel (rechts)
-      const y0 = Number.isFinite(deel.y) ? deel.y : groundAt(deel.anker[0] + nx * 0.4, deel.anker[1] + nz * 0.4, heading, deel.breedte / 2, 0.3);
-      const m = partMatrix(deel, y0);
-      for (const prim of node.prims) {
-        const mat = matByName.get(prim.material) ?? { roughness: 0.9, metalness: 0 };
-        const matOf = remap && ((r, g, b) => matByName.get(remap(prim.material, r, g, b)) ?? mat);
-        appendPrim(acc[bucketOf(prim.material)], prim, m, mat, bucketOf(prim.material) === 'glas', interiorOf(String(deel.bag ?? p.bag[0] ?? '')), seedOf(String(deel.bag ?? p.bag[0] ?? p.naam)), matOf);
-        stats.tris += prim.indices.length / 3;
-      }
-      stats.delen++;
+  const matByName = new Map([...Object.entries(PAND_MATERIALS).map(([name, m]) => [name, { name, ...m }]), ...glb.materials.map((m) => [m.name, m])]);
+  for (const deel of p.delen) {
+    const remap = materialRemap(deel.materiaal, (msg) => console.warn('[panden]', p.naam, msg)); // placements: materiaal-override
+    const node = glb.nodes.find((n) => n.name === deel.knoop);
+    if (!node) { stats.missing.push(`${p.naam}:${deel.knoop}`); continue; }
+    const [nx, nz] = normalFromBearing(deel.richting);
+    const heading = (bearingFromNormal([nz, -nx]) * Math.PI) / 180; // langs de gevel (rechts)
+    const y0 = Number.isFinite(deel.y) ? deel.y : groundAt(deel.anker[0] + nx * 0.4, deel.anker[1] + nz * 0.4, heading, deel.breedte / 2, 0.3);
+    const m = partMatrix(deel, y0);
+    for (const prim of node.prims) {
+      const mat = matByName.get(prim.material) ?? { roughness: 0.9, metalness: 0 };
+      const matOf = remap && ((r, g, b) => matByName.get(remap(prim.material, r, g, b)) ?? mat);
+      appendPrim(acc[bucketOf(prim.material)], prim, m, mat, bucketOf(prim.material) === 'glas', interiorOf(String(deel.bag ?? p.bag[0] ?? '')), seedOf(String(deel.bag ?? p.bag[0] ?? p.naam)), matOf);
+      stats.tris += prim.indices.length / 3;
     }
+    stats.delen++;
   }
+  return { steen: toGeometry(acc.steen), glas: toGeometry(acc.glas), neon: toGeometry(acc.neon), ...stats };
+}
+
+/** De drie materialen (steen, glas, neon) met hun shaderpatches; registreert glas/neon in pandenEmissives(). */
+export function pandMaterials() {
   const steen = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   steen.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRM;\nattribute vec2 aFac;\nvarying vec3 vRM;\nvarying vec2 vFac;')
@@ -260,19 +288,166 @@ export function buildPanden(data, { groundAt = footprintY, interiorOf = () => 0 
   };
   neon.customProgramCacheKey = () => 'panden-neon';
   emissives.push([neon, 1.8]);
-  for (const [k, mat, cast] of [['steen', steen, true], ['glas', glas, false], ['neon', neon, false]]) {
-    const geo = toGeometry(acc[k]);
-    if (!geo) continue;
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.name = `panden-${k}`;
-    mesh.castShadow = cast;
-    mesh.receiveShadow = k !== 'neon';
-    mesh.matrixAutoUpdate = false;
-    group.add(mesh);
+  return { steen, glas, neon };
+}
+
+const BUCKETS = [['steen', true], ['glas', false], ['neon', false]];
+
+/**
+ * Gebakken panden als stroom: één groep met per emmer een BatchedMesh (één geometrie + instance per pand), gevuld en
+ * geleegd naar afstand (lib/pandenStream.js). `update(cam, now)` elke frame (plant zelf om de 0,3 s), `preload(x, z)`
+ * vóór "Klaar" (wacht op alles binnen PRELOAD_R). Met `data.eager` (geen index) of ?pandstream=0: alles meteen en
+ * nooit weg. `onChange()` na elke wijziging (schaduwcache).
+ */
+export function createPandenStream(data, { groundAt = footprintY, interiorOf = () => 0, onChange = () => {}, maxFetch = 4, keepAll = new URLSearchParams(globalThis.location?.search ?? '').get('pandstream') === '0' } = {}) {
+  const group = new THREE.Group();
+  group.name = 'panden';
+  const mats = pandMaterials();
+  const all = keepAll || data.eager;
+  const items = data.placements.map((p, i) => {
+    const b = pandBounds(p, data.glbs.get(p.glb));
+    return { id: i, p, x: b.x, z: b.z, r: b.r, top: b.top, lodR: all ? Infinity : lodRadius(b.top) };
+  });
+  const state = new Map(); // id → { st: 'loading'|'built'|'loaded', parts: [[mesh, geometryId]], tris }
+  const stateOf = (id) => { const s = state.get(id)?.st; return !s ? 'none' : s === 'loaded' ? 'loaded' : 'loading'; };
+  const meshes = {};
+  const stats = { panden: data.placements.length, geladen: 0, tris: 0, bytes: 0, opgehaald: 0, weg: 0, wachtrij: 0, flushes: 0, groei: 0, missing: [] };
+  const glbCache = new Map(); // glb-bestand → Promise<glb> (meerdere panden kunnen één GLB delen)
+  const queue = []; // gebouwd, wacht op toevoegen: { item, geos, at }
+  let fetching = 0, pending = [], last = -1, cam = { x: 0, z: 0 };
+  const waiters = []; // preload: { ids: Set, resolve }
+
+  function meshFor(k, geo) {
+    let bm = meshes[k];
+    if (bm) return bm;
+    const cast = BUCKETS.find((e) => e[0] === k)[1];
+    const nv = Math.max(65536 * 2, geo.attributes.position.count * 4), ni = Math.max(65536 * 4, geo.index.count * 4);
+    bm = new THREE.BatchedMesh(64, nv, ni, mats[k]);
+    bm.name = `panden-${k}`;
+    bm.castShadow = cast; bm.receiveShadow = k !== 'neon';
+    bm.matrixAutoUpdate = false;
+    meshes[k] = bm;
+    group.add(bm);
+    return bm;
   }
-  group.userData.stats = stats;
-  if (stats.missing.length) console.warn('[panden] knopen ontbreken:', stats.missing.join(', '));
-  return group;
+  // ruimte maken: eerst gaten van weggehaalde panden dichtschuiven, dan pas groter (×1,5)
+  function ensureRoom(bm, nv, ni) {
+    if (bm.instanceCount + 1 > bm.maxInstanceCount) bm.setInstanceCount(Math.ceil(bm.maxInstanceCount * 1.5) + 1);
+    if (bm.unusedVertexCount >= nv && bm.unusedIndexCount >= ni) return;
+    bm.optimize();
+    if (bm.unusedVertexCount >= nv && bm.unusedIndexCount >= ni) return;
+    const usedV = bm._maxVertexCount - bm.unusedVertexCount, usedI = bm._maxIndexCount - bm.unusedIndexCount;
+    bm.setGeometrySize(Math.ceil((usedV + nv) * 1.5), Math.ceil((usedI + ni) * 1.5));
+    stats.groei++;
+  }
+  function add({ item, geos }) {
+    const s = state.get(item.id);
+    if (!s || s.st !== 'built') return;
+    s.parts = [];
+    for (const [k] of BUCKETS) {
+      const geo = geos[k];
+      if (!geo) continue;
+      const bm = meshFor(k, geo);
+      ensureRoom(bm, geo.attributes.position.count, geo.index.count);
+      const gid = bm.addGeometry(geo);
+      bm.addInstance(gid);
+      s.parts.push([bm, gid]);
+      geo.dispose();
+    }
+    s.st = 'loaded';
+    stats.geladen++; stats.tris += s.tris;
+  }
+  function remove(id) {
+    const s = state.get(id);
+    if (!s) return;
+    for (const [bm, gid] of s.parts ?? []) { bm.deleteGeometry(gid); bm._matricesTexture && (bm._matricesTexture.needsUpdate = true); }
+    if (s.st === 'loaded') { stats.geladen--; stats.tris -= s.tris; stats.weg++; }
+    state.delete(id);
+  }
+  function glbOf(file) {
+    let pr = glbCache.get(file);
+    if (!pr) {
+      pr = data.eager && data.glbs.has(file) ? Promise.resolve(data.glbs.get(file)) : fetchGlb(data.base + file);
+      glbCache.set(file, pr);
+      pr.then((g) => { if (g?.bytes) { stats.bytes += g.bytes; stats.opgehaald++; } });
+    }
+    return pr;
+  }
+  function start(id) {
+    const item = items[id];
+    state.set(id, { st: 'loading' });
+    fetching++;
+    glbOf(item.p.glb).then((glb) => {
+      fetching--;
+      const s = state.get(id);
+      if (!s || s.st !== 'loading') return;
+      if (!glb) { s.st = 'loaded'; s.parts = []; s.tris = 0; settle(); return; } // ontbreekt: niet blijven proberen
+      pending.push({ item, glb });
+    });
+  }
+  // één pand per frame (of meer zolang het binnen ~4 ms blijft) bouwen: geen hik bij het binnenkomen
+  function buildSome(budget = 4) {
+    const t0 = performance.now();
+    while (pending.length && performance.now() - t0 < budget) {
+      pending.sort((a, b) => pandDistance(b.item, cam.x, cam.z) - pandDistance(a.item, cam.x, cam.z)); // dichtstbij achteraan
+      const { item, glb } = pending.pop();
+      const s = state.get(item.id);
+      if (!s || s.st !== 'loading') continue;
+      const g = buildPandGeometry(item.p, glb, { groundAt, interiorOf });
+      for (const m of g.missing) if (!stats.missing.includes(m)) stats.missing.push(m);
+      s.st = 'built'; s.tris = g.tris;
+      queue.push({ item, geos: g, at: performance.now() / 1000 });
+    }
+  }
+  function flush(force = false) {
+    if (!queue.length || !(force || shouldFlush(queue, cam, performance.now() / 1000))) return false;
+    for (const q of queue.splice(0)) add(q);
+    stats.flushes++;
+    onChange();
+    settle();
+    return true;
+  }
+  function settle() {
+    for (let i = waiters.length - 1; i >= 0; i--) {
+      const w = waiters[i];
+      if ([...w.ids].every((id) => state.get(id)?.st === 'loaded')) { waiters.splice(i, 1); w.resolve(); }
+    }
+  }
+  function plan() {
+    const { load, drop } = streamPlan(items, cam, stateOf);
+    let dropped = 0;
+    for (const id of drop) { remove(id); dropped++; }
+    // laden/bouwen dat intussen buiten bereik viel: afbreken
+    for (const [id, s] of state) if (s.st !== 'loaded' && pandDistance(items[id], cam.x, cam.z) > items[id].lodR * 1.3) state.delete(id);
+    for (let i = queue.length - 1; i >= 0; i--) if (!state.has(queue[i].item.id)) { const q = queue.splice(i, 1)[0]; for (const k in q.geos) q.geos[k]?.dispose?.(); }
+    pending = pending.filter((e) => state.has(e.item.id));
+    for (const id of load) { if (fetching >= maxFetch) break; start(id); }
+    if (dropped) onChange();
+    stats.wachtrij = load.length;
+  }
+  return {
+    group,
+    stats,
+    items,
+    /** Elke frame: cam = camerapositie. Plant om de 0,3 s, bouwt binnen een tijdsbudget, voegt gebundeld toe. */
+    update(camPos, now = performance.now()) {
+      cam = { x: camPos.x, z: camPos.z };
+      if (now - last > 300) { last = now; plan(); }
+      buildSome();
+      flush();
+    },
+    /** Vóór "Klaar": laad en wacht op alles binnen PRELOAD_R van (x, z) (bij `eager`/?pandstream=0 alles). */
+    preload(x, z) {
+      cam = { x, z };
+      const ids = new Set(all ? items.map((it) => it.id) : preloadSet(items, x, z));
+      for (const id of ids) if (stateOf(id) === 'none') start(id);
+      return new Promise((resolve) => {
+        waiters.push({ ids, resolve });
+        const tick = () => { buildSome(50); flush(true); settle(); if (waiters.some((w) => w.resolve === resolve)) setTimeout(tick, 16); };
+        tick();
+      });
+    },
+  };
 }
 
 function newAcc() { return { pos: [], nor: [], col: [], rm: [], fac: [], pane: [], win: [], idx: [] }; }

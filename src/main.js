@@ -174,7 +174,7 @@ import { createTufts } from './tufts.js';
 import { createLoadTimer } from './lib/loadTiming.js';
 import { loadBuildingsInWorker } from './tileLoader.js';
 import { tileWorkerEnabled, buildingPositions } from './lib/tileCodec.js';
-import { loadPanden, markPandenInCity, buildPanden, pandenEmissives } from './panden.js'; // gebakken panden (docs/panden.md)
+import { loadPanden, markPandenInCity, createPandenStream, pandenEmissives } from './panden.js'; // gebakken panden (docs/panden.md)
 import { botsingPolygons, botsingVervangt } from './lib/panden.js';
 import { createForumBinnen, forumBaseY, forumBinnenEnabled } from './lib/forumBinnen.js'; // Forum van binnen (docs/panden/forum.md)
 import { createForumInterior } from './forumBinnen.js';
@@ -435,7 +435,8 @@ async function main() {
   const buildingDetails = buildBuildingDetails(city); scene.add(buildingDetails);
   lt('buildingDetails');
   scene.add(buildStreetStyles(city));
-  { const byId = new Map(city.buildings.map((b) => [String(b.id), b])); const g = buildPanden(pandenData, { interiorOf: (id) => shopInteriorOf(byId.get(id) ?? { id }) }); scene.add(g); Object.assign(globalThis.__panden, g.userData.stats); } // gebakken panden (src/panden.js, +3 draw calls)
+  const pandenStream = (() => { const byId = new Map(city.buildings.map((b) => [String(b.id), b])); return createPandenStream(pandenData, { interiorOf: (id) => shopInteriorOf(byId.get(id) ?? { id }), onChange: () => shadowCache?.invalidate('panden') }); })(); // gebakken panden: per afstand gestreamd (src/panden.js, lib/pandenStream.js; +3 draw calls)
+  scene.add(pandenStream.group); globalThis.__panden.stream = pandenStream.stats;
   lt('streetStyles');
   scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const clockHps = parseClock(location.search).hoursPerSecond;
@@ -456,11 +457,13 @@ async function main() {
   lt('edge+context');
   const roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions });
   lt('roadGraph');
+  await paintLoading(62, 'Wegennet'); // de bouw tussen 58 en 78 (~3 s) in stukken: de laadbalk blijft lopen
   const flow = flowWeightsFor(roadGraph, city.roads, await loadNdwIntensity(), CAR_SPACING); // NDW-ijking van de drukte per weg
   lt('ndwFlow');
   if (new URLSearchParams(location.search).get('debug') === '1') console.info('[ndw] gekoppeld', flow?.matched.length ?? 0, 'meetpunten,', flow?.inherited ?? 0, 'kanten geërfd');
   const traffic = createTraffic(roadGraph, { flowWeights: flow?.weights ?? null, cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search), ...bezorgerOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
   lt('traffic');
+  await paintLoading(66, 'Verkeer plaatsen');
   { // GTFS-haltes zonder bushokje: haltepaal aan de stoeprand, binnen het speelgebied, met naambord (+2 draw calls)
     const gtfs = await gtfsP;
     const palen = haltePalen(city.busRoutes, busStopsAtShelters(city), 25, { site: createSiteIndex(city), playArea: city.playArea ?? null });
@@ -488,6 +491,7 @@ async function main() {
   liftBuildings(world, { tallOnly: true });
   for (const obj of [facadeDetails, buildingDetails, signsGroup, graffiti.group]) liftBuildings(obj);
   lt('liftStatic');
+  await paintLoading(70, 'Straten afwerken');
   const rampGround = city.ground?.length
     ? buildRampGround(city, groundPavingMaterialFor(), { paving: rampPaving(inDiepenring) }) // bestrating, geen effen lap
     : buildRampGround(city, world.getObjectByName('grondvlak')?.material ?? new THREE.MeshLambertMaterial({ color: '#8a8478' }));
@@ -513,6 +517,7 @@ async function main() {
   lt('reclame');
   if (propCullEnabled()) globalThis.__propcull = installCellCull(scene, { roots: [props.group, furniture.group, bordenNdw.group, billboards.group], shared: new Set([props.lampMaterial]) }); // culling per cel (cellCull.js)
   lt('propcull');
+  await paintLoading(74, 'Straten afwerken');
   const wind = createWind(); // stadswind (wind.js): wapperende luifels, vlaggetjes, parasols; sterkte volgt het weer; ?wind=0 = stil
   const windReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const gulls = createSeagulls(city); scene.add(gulls.group);
@@ -573,6 +578,7 @@ async function main() {
     forumSpawn = { ...toren.gallerySpot(), heading: q.has('h') ? spawn.heading : Math.atan2(-toren.U[0], toren.U[1]) };
     const [ex, ez] = toren.toWorld(-16, -5); Object.assign(spawn, { x: ex, z: ez }); // auto op de Grote Markt, niet vóór het portaal
   }
+  const pandenPreload = pandenStream.preload(spawn.x, spawn.z); // gebakken panden rond de spawn ophalen terwijl de rest laadt (vóór paint90 klaar)
   const carKind = resolveCarKind(q), tuning = tuningFor(carKind);
   const car = createCar(spawn);
   car.tuning = tuning;
@@ -635,6 +641,7 @@ async function main() {
   }
   lt('water');
   precompile();
+  await pandenPreload; lt('pandenPreload');
   await paintLoading(90, 'Speler en omgeving voorbereiden');
   lt('paint90');
 
@@ -1089,6 +1096,7 @@ async function main() {
     safe('fiets', () => ride?.update(pose, dt));
     if (onFoot.active) safe('glijden', () => glijden.afterCharacter(onFoot.group, onFoot.walker, pose, dt, acc / FIXED_DT));
     if (onFoot.active) safe('bewegen', () => { bewegen.update(game.paused ? 0 : dt, { handbrake: inp.handbrake, allowed: !game.paused && !onFoot.busy && !interact.viewing && !glijden.flying && !boten.driving && !torenFx?.busy, ground: footY ?? 0 }); bewegen.afterCharacter(onFoot.group, dt); }); // springen (Spatie) + tokkelbaanhouding
+    safe('panden', () => pandenStream.update(camera.position)); // gebakken panden laden/weggooien naar afstand (lib/pandenStream.js)
     safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)
     safe('voetgangers-mesh', () => peds.update(acc / FIXED_DT)); safe('politie-mesh', () => police.update(acc / FIXED_DT, now));
     if (!onFoot.active) footY = carFoot.y;
