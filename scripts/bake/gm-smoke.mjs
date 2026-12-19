@@ -68,8 +68,8 @@ function face(name, g, { tileEnd = null, balcony = false, signs = false } = {}) 
     const u0 = tileEnd === 'left' ? -E : W - Math.min(2.6, W / 2), u1 = tileEnd === 'left' ? Math.min(2.6, W / 2) : W + E;
     k.mat('natuursteen').block(X(u0), 0, 0, X(u1), GH - 0.3, 0.3, C.tile);
     if (signs) {
-      k.mat('neon').sign('SUSHI', X(1.65), 3.1, 0.32, { font: archivo, fit: 1.1, depth: 0.04, colour: 'e8202a' });
-      k.sign('GRILL', X(1.65), 1.4, 0.32, { font: archivo, fit: 1.2, depth: 0.03, colour: 'f2efe8' });
+      k.mat('neon').sign('FUJIYAMA', X(1.65), 3.1, 0.32, { font: archivo, fit: 1.5, depth: 0.04, colour: 'e8202a' });
+      k.sign('SMOKE', X(1.65), 1.4, 0.32, { font: archivo, fit: 1.3, depth: 0.03, colour: 'f2efe8' });
     }
   }
 }

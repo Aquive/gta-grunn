@@ -111,12 +111,12 @@ const g42 = gevel('0014100010923282', [66.5, 139.6], [73, 136.4]);
     // drie treden
     for (let i = 0; i < 2; i++) k.block(X(doorU[0] * s - 0.15), -0.1, 0, X(doorU[1] * s + 0.15), 0.18 * (2 - i), 0.18 + (i + 1) * 0.25, C.stoneDark);
   }
-  // letters: Biercafé (rood; neutraal, was een biermerk), RESTAURANT (wit), Eetcafé (crème; neutraal, was een merknaam)
+  // letters: Dommelsch Bier (rood), RESTAURANT (wit), Café Hooghoudt (crème)
   k.mat('natuursteen');
-  k.sign('Biercafé', X(3.3 * s) + 0.03, 11.52, WALL + 0.0, { font: playfair, fit: 2.6 * s, size: 0.62, depth: 0.03, curveSegments: 1, colour: 'f0e6d2' }); // lichte schaduwrand
-  k.sign('Biercafé', X(3.3 * s), 11.55, WALL + 0.03, { font: playfair, fit: 2.6 * s, size: 0.62, depth: 0.03, curveSegments: 1, colour: C.red });
+  k.sign('Dommelsch Bier', X(3.3 * s) + 0.03, 11.52, WALL + 0.0, { font: playfair, fit: 4.2 * s, size: 0.62, depth: 0.03, curveSegments: 1, colour: 'f0e6d2' }); // lichte schaduwrand
+  k.sign('Dommelsch Bier', X(3.3 * s), 11.55, WALL + 0.03, { font: playfair, fit: 4.2 * s, size: 0.62, depth: 0.03, curveSegments: 1, colour: C.red });
   k.sign('RESTAURANT', X(3.4 * s), 8.95, WALL + 0.0, { font: archivo, fit: 4.3 * s, size: 0.62, depth: 0.04, curveSegments: 1, colour: C.white });
-  k.sign('Eetcafé', X(2.65 * s), 4.55, WALL + 0.0, { font: playfair, fit: 2.8 * s, size: 0.8, depth: 0.04, curveSegments: 1, colour: C.cream });
+  k.sign('Café Hooghoudt', X(2.65 * s), 4.55, WALL + 0.0, { font: playfair, fit: 5.0 * s, size: 0.8, depth: 0.04, curveSegments: 1, colour: C.cream });
   // wandlantaarn naast de deur
   k.mat('ijzer');
   k.rod([X(5.45 * s), 2.9, 0.15], [X(5.45 * s), 2.9, 0.45], 0.015, C.iron);

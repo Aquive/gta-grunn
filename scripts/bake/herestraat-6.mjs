@@ -9,7 +9,8 @@
 // Niet gebakken (geen bruikbare foto): 46, 48 en 57 (zie docs/panden/herestraat-6.md).
 // BAG-indeling gecontroleerd (docs/panden/herestraat-6.md): OSM-winkels per BAG-blok, Commons-categorie
 // "Hotel Willems" (52), de buren aan de fotoranden en de foto uit 2004.
-// Projectregel: geen echte merknamen of logo's (generieke opschriften; merkkleur alleen als vlak).
+// Opschriften: echte namen in huisstijl zoals op de foto (McDonald's met de gele M, .SCORE op de rode bordkast), via
+// scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/herestraat-6.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (oostwand: noordhoek).
@@ -18,9 +19,9 @@
 // hoogtes ± 0,3 m.
 import { createKit, steppedProfile } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, merkUithang, letters } from './merk.mjs';
 
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const k = createKit();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -82,8 +83,8 @@ const g50 = gevel('0014100010946981', [90.3, 314.1], [93.0, 320.2]);
 //    ook Gelkingestraat 39): crème gestucte gevel met schijnvoegen, zeven traveeën, symmetrisch. Okergele kozijnen.
 //    De tweede en zesde travee risaleren licht, met balkondeuren en een kuif van stuclijstwerk. Cordonlijsten,
 //    mezzanine onder een okergele kroonlijst met consoles (fries en bakgoot), forse witte balustrade met penanten.
-//    Pui: twee moderne winkelpuien (links donkergroen met een lattenband, rechts zwart met een rode bordkast; generieke
-//    opschriften), grijze stenen band en penant. Twee uitkragende betonnen balkons voor de risalieten.
+//    Pui: twee moderne winkelpuien (links donkergroen met een lattenband, rechts zwart met een rode bordkast; McDonald's en
+//    .SCORE), grijze stenen band en penant. Twee uitkragende betonnen balkons voor de risalieten.
 //    Commons 2012 (frontaal) en 2010 (schuin, met de pui): gezien. ──
 const g52 = gevel('0014100010939702', [93.0, 320.2], [98.8, 333.6]);
 {
@@ -164,7 +165,11 @@ const g52 = gevel('0014100010939702', [93.0, 320.2], [98.8, 333.6]);
   shopGlass(L + 0.4, -3.6, 0.02, 3.25, C.dark, { cols: 1, transom: 2.6 });
   shopGlass(-3.6, MID - 0.25, 0.25, 3.25, C.dark, { cols: 2, transom: 2.6 });
   k.mat('natuursteen').block(MID - 0.25, 0, 0, MID + 0.25, PUI, WALL + 0.12, C.pier);
-  k.mat('neon').sign('BURGERS', (L + MID) / 2 + 0.4, 3.62, WALL + 0.19, { font: archivo, size: 0.34, depth: 0.03, colour: 'f4f4f0', fit: 2.8, curveSegments: 1 });
+  // McDonald's: witte lichtletters op de lattenband, links het groene bordje met de gele M (Commons 2010)
+  merkBord(k, "McDonald's", { x: (L + MID) / 2 + 0.4, y: 3.5, z: WALL + 0.18, w: 2.6, h: 0.42, tekst: "McDonald's", bord: false, fg: 'f4f4f0', font: 'archivo', depth: 0.03 });
+  k.mat('schrijnwerk').block(L + 0.05, 3.3, WALL + 0.14, L + 0.75, 3.95, WALL + 0.24, '1f4a2c');
+  k.mat('neon');
+  letters(k, 'M', L + 0.4, 3.62, WALL + 0.24, 0.55, 0.45, { font: 'varela', colour: 'ffc72c', depth: 0.02 });
   // pui rechts (s 7,3–14,6): grijze stenen band en penant, zwarte puilijst, rode bordkast
   k.mat('natuursteen');
   k.block(MID + 0.25, 3.7, 0, R, PUI, WALL + 0.1, C.grey);
@@ -172,7 +177,8 @@ const g52 = gevel('0014100010939702', [93.0, 320.2], [98.8, 333.6]);
   k.mat('schrijnwerk').block(MID + 0.25, 3.25, 0, R - 0.8, 3.7, WALL + 0.12, C.black);
   shopGlass(MID + 0.25, R - 0.8, 0.02, 3.25, C.black, { cols: 3, transom: 2.75 });
   k.block(1.9, 3.3, WALL + 0.12, 3.9, 3.95, WALL + 0.3, C.red);
-  k.mat('neon').sign('JEANS', 2.9, 3.47, WALL + 0.31, { font: archivo, size: 0.36, depth: 0.03, colour: 'ffffff', fit: 1.6, curveSegments: 1 });
+  // .SCORE: witte letters op de rode bordkast (Commons 2010)
+  merkBord(k, 'Score', { x: 2.9, y: 3.3, z: WALL + 0.3, w: 2.0, h: 0.65, tekst: '.SCORE', bord: false, fg: 'ffffff', font: 'archivoBlack', frac: 0.5, depth: 0.03 });
   // balkons: uitkragende wigvormige platen met een stalen hek voor de risalieten
   for (const x of RIS) {
     const x0 = x - 1.15, x1 = x + 1.15, y = F1[0] - 0.02, d = 1.05;
@@ -191,7 +197,7 @@ const g52 = gevel('0014100010939702', [93.0, 320.2], [98.8, 333.6]);
 
 // ── Herestraat 54 (BAG 0014100010918580, bouwjaar 1915; gevel later vernieuwd): lichtgele baksteen met een glazen
 //    erker (donkerblauwe stijlen en regels) over de volle hoogte van de bovenbouw, hoger dan de balustrade van 52.
-//    Pui: witte natuursteenplaten met een grote etalage, verticaal bord. De zuidrand (baksteen, witte pui, onderkant
+//    Pui: witte natuursteenplaten met een grote etalage, uithangbord SUPERSTAR. De zuidrand (baksteen, witte pui, onderkant
 //    van de erker) op de foto van 56 (Commons 2014), de noordrand op de foto van 52 (2010) en het silhouet op de foto
 //    uit 2004: kleur en type gezien, maten en indeling van de erker geschat. ──
 const g54 = gevel('0014100010918580', [98.8, 333.6], [101.8, 340.4]);
@@ -220,8 +226,8 @@ const g54 = gevel('0014100010918580', [98.8, 333.6], [101.8, 340.4]);
   for (const [a, b] of [[L, L + 0.7], [R - 0.55, R]]) k.block(a, 0, 0, b, 3.55, WALL + 0.12, C.stone);
   for (const y of [1.2, 2.4, 4.05]) k.block(L, y, WALL + 0.12, R, y + 0.015, WALL + 0.125, C.stoneD);
   shopGlass(L + 0.7, R - 0.55, 0.02, 3.55, C.black, { cols: 2, transom: 3.0 });
-  // verticaal bord (zwart, zonder tekst)
-  k.mat('schrijnwerk').block(L + 0.15, 2.6, WALL + 0.12, L + 0.21, 3.7, WALL + 0.75, C.black);
+  // zwart uithangbord met witte letters SU/PER/ST/AR (Commons 2010)
+  merkUithang(k, 'Superstar', { x: L + 0.18, y: 2.6, z: WALL + 0.12, w: 0.6, h: 1.1, d: 0.06, uit: 0.03, tekst: 'SU\nPER\nST\nAR', bg: C.black, fg: 'f2f2ee', frac: 0.62 });
 }
 
 save('herestraat-6', k, [

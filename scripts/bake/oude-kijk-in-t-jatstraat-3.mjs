@@ -6,18 +6,19 @@
 // pannen luifel en terugliggende bovenste verdieping; kapperspui en oranjerode cafépui) en 23 (donkere pui met grijze
 // pleisterband en bordeauxrood zonnescherm, baksteen bovenbouw met topgevel). Het bruine pand met fronton aan de
 // westwand (eerst als 22 gebakken) is 20 en staat nu in plak 4.
-// Projectregel: geen echte merknamen of logo's; opschriften generiek (KOFFIE THEE TAART LUNCH).
+// Opschrift: echte naam zoals op de foto (rood bord 'koffie thee taart lunch brocante · Bij Britta', 2020), via
+// scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/oude-kijk-in-t-jatstraat-3.mjs. Bronnen, maten en gezien/geschat: docs/panden/oude-kijk-in-t-jatstraat-3.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (oostwand: noordhoek; westwand: zuidhoek), y = hoogte.
 // Maten: Mapillary 2020–2021 (CC BY-SA 4.0). 22 en 25 van (bijna) frontale beelden geschaald op de BAG-breedte;
 // 29, 27 en 23 uit schuine beelden (verhoudingen, geschat binnen de 3D BAG-hoogtes).
 import { createKit, steppedProfile } from './kit.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, letters } from './merk.mjs';
 import { gevel, save } from './pandData.mjs';
 
 const k = createKit();
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -91,8 +92,8 @@ const g29 = gevel('0014100010944409', [-291.8, 22.5], [-287.6, 31.4]);
 // ── Oude Kijk in 't Jatstraat 27, 27a–c (BAG 0014100010958693, 1911, gemeentelijk monument; 3D BAG voorgevel 11,6 aan de
 //    randen, 13,9 in het midden): oranjerode baksteen tussen lichtgrijze natuurstenen hoeklisenen; eerste verdieping drie
 //    vensters met een segmentboog en natuurstenen sluitsteen, tweede verdieping drie rondboogvensters; kroonlijst en
-//    een middenopbouw (dakkapel) tot 13,9 m. Witte houten winkelpui: rood opschriftbord (hier generiek KOFFIE THEE
-//    TAART LUNCH; de zaaknaam is weggelaten), kleine ruitjes in de bovenlichten, rechts een portiek met bruine
+//    een middenopbouw (dakkapel) tot 13,9 m. Witte houten winkelpui: rood opschriftbord (koffie thee taart lunch
+//    brocante · Bij Britta), kleine ruitjes in de bovenlichten, rechts een portiek met bruine
 //    tegellambrisering. Mapillary 2592319034402623 en 270303784762070 (2021-04-20, bijna frontaal maar groothoek),
 //    7516 en 3096395057246072 (2020): indeling gezien, maten geschat. ──
 const g27 = gevel('0014100010958693', [-287.6, 31.4], [-284.7, 37.9]);
@@ -135,7 +136,9 @@ const g27 = gevel('0014100010958693', [-287.6, 31.4], [-284.7, 37.9]);
   k.mat('schrijnwerk');
   k.block(L, 4.0, 0, R, PUI, WALL + 0.16, C.red);
   k.ledge(L - 0.02, R + 0.02, PUI, prof([[0.2, 0.05]]), C.pui);
-  k.mat('neon').sign('KOFFIE  THEE  TAART  LUNCH', s(3.0), 4.07, WALL + 0.165, { font: archivo, size: 0.16, depth: 0.01, colour: 'f4efe6', fit: 4.0, curveSegments: 1 });
+  k.mat('neon');
+  letters(k, 'koffie  thee  taart  lunch  brocante', s(2.6), 4.15, WALL + 0.165, 3.4, 0.17, { font: 'archivo', colour: 'f4efe6', depth: 0.01 });
+  letters(k, 'Bij Britta', R - 0.75, 4.15, WALL + 0.165, 1.1, 0.2, { font: 'archivoBlack', colour: 'f4efe6', depth: 0.01 });
   k.mat('schrijnwerk');
   for (const [a, b] of [[0.25, 0.55], [2.05, 2.2], [3.75, 3.9], [5.3, 5.48]]) k.block(s(a), 0.85, 0, s(b), 4.0, WALL + 0.05, C.pui);
   k.block(s(0.25), 2.7, 0, s(5.48), 2.83, WALL + 0.05, C.pui);

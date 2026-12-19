@@ -197,7 +197,7 @@ const g38 = gevel('0014100010948905', [-91.3, 259.1], [-87.9, 257.2]);
   k.pane(-W / 2 + 2.45 + (W / 2 - 0.12 - (-W / 2 + 2.45)) / 2, 0.05, 3.0, W / 2 - 0.12 - (-W / 2 + 2.45), { colour: 'f2f2ee', cols: 1, rows: 3, panel: 0.9, panelColour: 'c3382e', frame: 0.07 });
   k.mat('natuursteen').block(-W / 2, 3.05, 0, W / 2, 3.7, WALL + 0.1, 'f2f2ee');
   k.block(-W / 2, 0, 0, W / 2, 0.35, WALL + 0.04, '5a5650');
-  k.sign('REPARATIE', -W / 2 + 1.6, 3.2, WALL + 0.1, { font: archivo, size: 0.42, depth: 0.03, colour: 'e03a2f', curveSegments: 1, width: 2.3 });
+  k.sign('iRepair', -W / 2 + 1.6, 3.2, WALL + 0.1, { font: archivo, size: 0.42, depth: 0.03, colour: 'e03a2f', curveSegments: 1, width: 2.3 });
   // fries en dakrand
   k.mat('natuursteen');
   k.block(-W / 2 - 0.02, 8.75, 0, W / 2 + 0.02, 9.3, WALL + 0.06, 'efede6');
@@ -263,7 +263,7 @@ const g40 = gevel('0014100010941698', [-99.3, 263], [-91.3, 259.1]);
   for (let i = 0; i < 4; i++) k.block(dx - 1.0, 0, 0, dx + 1.0, 0.9 - 0.22 * i, 0.86 + 0.26 * i, 'a89c7c');
   for (const s of [-1, 1]) { k.block(dx + s * 1.0 - 0.14, 0, 0, dx + s * 1.0 + 0.14, 1.25, 1.7, 'a09474'); k.block(dx + s * 1.0 - 0.17, 1.25, 0, dx + s * 1.0 + 0.17, 1.4, 1.75, 'b3a888'); }
   // naamletters (wit, losse letters) tussen pui en eerste verdieping
-  k.mat('schrijnwerk').sign('MODE', X(AX[1]) + 0.1, 5.85, WALL + 0.02, { font: archivo, size: 0.6, depth: 0.04, colour: 'f4f2ec', tracking: 0.45, curveSegments: 1 });
+  k.mat('schrijnwerk').sign('YAYA', X(AX[1]) + 0.1, 5.85, WALL + 0.02, { font: archivo, size: 0.6, depth: 0.04, colour: 'f4f2ec', tracking: 0.45, curveSegments: 1 });
 }
 
 save('vismarkt-34-40', k, [

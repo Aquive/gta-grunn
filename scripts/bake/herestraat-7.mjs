@@ -8,7 +8,7 @@
 // tandlijst), met een strook in het BAG-gat 40a|42.
 // Niet gebakken (geen bruikbare foto): BAG 0014100010941748 (Herestraat-gevel tussen 42 en 46; Entensgang 2-11,
 // Gelkingestraat 27: na 2017 nieuw gebouwd), 51 en 53 (westwand). Zie docs/panden/herestraat-7.md.
-// Projectregel: geen echte merknamen of logo's (generieke opschriften; merkkleur alleen als vlak).
+// Opschriften: echte namen in huisstijl (KPN met beeldmerk, Stradivarius), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/herestraat-7.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (oostwand: noordhoek).
@@ -16,9 +16,9 @@
 // ~1,5 m) en de BAG-breedte; ± 0,3 m.
 import { createKit, steppedProfile } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, merkUithang, bloem } from './merk.mjs';
 
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const k = createKit();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -41,7 +41,7 @@ const shopGlass = (x0, x1, y0, y1, col, { cols = 3, z = WALL - 0.04, transom = n
 //    grijsbruin, grote platen met een getrapte bovenrand), daarboven een band van lichte zandsteen in blokverband met
 //    smeedijzeren muurankers en drie horizontale staven, een gele profiellijst als goot en een pannendak met twee
 //    glazen dakkapellen (dakramen met schuine glazen wangen). Brede winkelpui met aluminium vouwdeuren onder een
-//    donkere lateibalk, een witte lichtbak erboven (generiek opschrift TELEFOON). Commons 2023 (twee foto's van de
+//    donkere lateibalk, een witte lichtbak erboven met het groene KPN-beeldmerk en 'kpn'. Commons 2023 (twee foto's van de
 //    pui) en 2017 (dezelfde pui, ander bord) en de rand van de foto van 42 (2017, dak en dakkapel): gezien; hoogtes
 //    via de horizon (± 0,3 m). De buurgevel 40 (noord) heeft dezelfde steen, maar hoge vensters: dat is een ander pand. ──
 const g40a = gevel('0014100010937335', [75.5, 281.3], [78.4, 287.5]);
@@ -83,9 +83,11 @@ const g40a = gevel('0014100010937335', [75.5, 281.3], [78.4, 287.5]);
   shopGlass(OP0, s(1.6), 0.03, OPH, C.frame, { cols: 1 });
   shopGlass(s(1.6), s(4.3), 0.0, OPH, C.frame, { cols: 4, transom: 2.75 });
   shopGlass(s(4.3), OP1, 0.03, OPH, C.frame, { cols: 1 });
-  // lichtbak boven de latei (wit, generiek opschrift)
+  // lichtbak boven de latei: wit met het groene KPN-beeldmerk (bloem, vereenvoudigd) en 'kpn' (Commons 2023)
   k.mat('schrijnwerk').block(s(2.2), 3.7, WALL + 0.06, s(4.6), 4.25, WALL + 0.16, C.sign);
-  k.mat('neon').sign('TELEFOON', s(3.4), 3.84, WALL + 0.17, { font: archivo, size: 0.26, depth: 0.02, colour: C.text, fit: 2.1, curveSegments: 1 });
+  k.mat('neon');
+  bloem(k, s(2.75), 3.975, WALL + 0.16, 0.2, '00a24a');
+  merkBord(k, 'KPN', { x: s(3.75), y: 3.72, z: WALL + 0.16, w: 1.3, h: 0.5, tekst: 'kpn', bord: false, fg: '2b2b2b', font: 'varela', frac: 0.85, depth: 0.02 });
   // smeedijzeren ankers en drie horizontale staven op het zandsteen en het graniet
   k.mat('ijzer');
   for (const [x0, x1, y] of [[s(0.6), s(2.4), 4.45], [s(3.0), s(5.2), 5.0], [s(4.6), s(6.4), 5.35], [s(1.2), s(3.6), 5.75]]) k.block(x0, y - 0.025, WALL + 0.02, x1, y + 0.025, WALL + 0.07, C.iron);
@@ -107,7 +109,7 @@ const gS = gapStrip([78.4, 287.5], [78.6, 287.8], g42);
 //    schijnvoegen, drie assen. Pilasters met voluutconsoles onder de lijst van de tweede verdieping; eerste verdieping
 //    hoge vensters met een bovenlicht, tweede verdieping lage vensters; fries met kleine consoles, kroonlijst met
 //    modillons en tandlijst. De rechteras is iets breder. Pui: grijze bekleding met etalage (2023; in 2017 dichtgezet;
-//    generiek opschrift MODE). Commons 2017 (Hardscarf, schuin van het zuiden) en de rand van de foto's van 40a (2023):
+//    Stradivarius). Commons 2017 (Hardscarf, schuin van het zuiden) en de rand van de foto's van 40a (2023):
 //    bovengevel gezien, maten met de solver uit de schuine foto (± 0,3 m), pui geschat. ──
 {
   k.node('h42-voor');
@@ -157,15 +159,15 @@ const gS = gapStrip([78.4, 287.5], [78.6, 287.8], g42);
   for (let x = L + 0.2; x < R - 0.1; x += 0.42) k.block(x - 0.08, FR[1] + 0.28, WALL + 0.12, x + 0.08, CT - 0.2, WALL + 0.62, C.orn);
   k.ledge(L - 0.2, R + 0.05, CT - 0.2, prof([[0.62, 0.06], [0.7, 0.09], [0.75, 0.05]]), C.cornice, { ends: true });
   roofBack(L, R, CT - 0.05, CT + 1.3, 3.5, '45484c', { uit: -0.05 });
-  // pui (2023, geschat): grijze bekleding, etalage met middendeur, generiek opschrift
+  // pui (2023, geschat): grijze bekleding, etalage met middendeur, opschrift Stradivarius (OSM; uithangbord 2023 gezien)
   k.mat('steenplaat');
   k.block(L, 3.45, 0, R, PUI, WALL + 0.1, C.grey);
   k.block(L, 0, 0, s(0.55), 3.45, WALL + 0.1, C.grey);
   k.block(s(5.75), 0, 0, R, 3.45, WALL + 0.1, C.grey);
   shopGlass(s(0.55), s(5.75), 0.02, 3.45, C.black, { cols: 3, transom: 2.85 });
-  k.mat('neon').sign('MODE', s(3.15), 3.67, WALL + 0.11, { font: archivo, size: 0.36, depth: 0.03, colour: 'f2f2ee', fit: 1.6, curveSegments: 1 });
-  // uithangbord (wit, zonder tekst) aan de linkerpilaster
-  k.mat('schrijnwerk').block(s(0.2), 4.7, WALL + 0.2, s(0.26), 5.5, WALL + 0.85, 'eeeeea');
+  merkBord(k, 'Stradivarius', { x: s(3.15), y: 3.5, z: WALL + 0.1, w: 2.4, h: 0.45, tekst: 'stradivarius', bord: false, fg: 'f2f2ee', depth: 0.03 });
+  // wit uithangbord aan de linkerpilaster (Commons 2023, rand van de foto van 40a)
+  merkUithang(k, 'Stradivarius', { x: s(0.23), y: 4.7, z: WALL + 0.1, w: 0.65, h: 0.8, d: 0.06, uit: 0.1, tekst: 'S', bg: 'eeeeea', fg: '1a1a1a', font: 'abril', frac: 0.6 });
 }
 
 save('herestraat-7', k, [

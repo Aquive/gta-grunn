@@ -7,7 +7,8 @@
 // 485767, loopt van de onderdoorgang Koude Gat over 7 tot in 5). Oostwand van noord naar zuid: 6 (wit pleister),
 // 8 en 10 (één modern blok met verticale beplating boven een doorlopende zwarte luifelbalk).
 // Zie docs/panden/herestraat-12.md.
-// Projectregel: geen echte merknamen of logo's (generieke opschriften; merkkleur alleen als vlak).
+// Opschriften: echte namen in huisstijl (de naambalk van 7 met FIRMA K.T. MEIER zoals op de foto van 2010; Swarovski en
+// Levi's zoals in 2023; Pandora, Richie Sneakers en La Bamba 2.0 volgens OSM), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/herestraat-12.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. u = afstand vanaf de
 // linkerhoek gezien vanaf de straat (westwand: zuidhoek; oostwand: noordhoek; noordgevel van 1: de hoek).
@@ -16,8 +17,10 @@
 import { createKit, steppedProfile } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
 import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, merkUithang, letters, batwing, zwaan } from './merk.mjs';
 
 const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const k = createKit();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -216,12 +219,12 @@ const g3 = gevel('0014100010916230', [13.7, 177.3], [11.5, 173.0]);
   k.ledge(L, R, TOP - 0.8, prof([[0.06, 0.1], [0.12, 0.1]]), C.brick, { ends: true });
   k.block(L, TOP - 0.6, 0, R, TOP, WALL + 0.04, C.brick);
   k.mat('natuursteen').block(L - 0.02, TOP - 0.06, 0, R + 0.02, TOP + 0.04, WALL + 0.1, C.stone);
-  // pui: zwarte fascia met witte letters (generiek), zwarte penanten, glas
+  // pui: zwarte fascia met witte letters PANDORA (OSM), zwarte penanten, glas
   k.mat('steenplaat');
   k.block(L, 2.45, 0, R, PUI, WALL + 0.12, C.black);
   k.block(L, 0, 0, s(0.3), 2.45, WALL + 0.1, C.black);
   k.block(s(W - 0.3), 0, 0, R, 2.45, WALL + 0.1, C.black);
-  k.mat('neon').sign('SIERADEN', 0, 2.82, WALL + 0.12, { font: archivo, size: 0.34, depth: 0.03, colour: 'f2f2ee', fit: 3.0, curveSegments: 1 });
+  merkBord(k, 'Pandora', { x: 0, y: 2.7, z: WALL + 0.12, w: 2.6, h: 0.42, tekst: 'PANDORA', bord: false, fg: 'f2f2ee', depth: 0.03 });
   shopGlass(s(0.3), s(1.4), 0, 2.45, C.black, { cols: 1, frame: 0.05 });
   shopGlass(s(1.4), s(W - 0.3), 0, 2.45, C.black, { cols: 2, frame: 0.05 });
 }
@@ -279,7 +282,10 @@ const g7 = gevel('0014100010944511', [18.4, 186.3], [15.2, 180.1]);
   k.ledge(L, R, Y.NB[1] + 0.2, prof([[0.18, 0.06], [0.24, 0.06]]), C.mahogD, { ends: true });
   k.mat('steenplaat').block(s(0.15), 3.97, WALL + 0.1, s(PASS[1] - 0.1), 4.32, WALL + 0.12, C.black);
   k.mat('steenplaat').block(s(E0 + 0.5), 3.97, WALL + 0.3, R - 0.05, 4.32, WALL + 0.32, C.black);
-  k.mat('neon').sign('SCHOENENMAGAZIJN', s(PASS[1] / 2), 4.06, WALL + 0.12, { font: archivo, size: 0.22, depth: 0.015, colour: C.gold, fit: 2.6, curveSegments: 1 });
+  // gouden letters in de naambalk (Commons 2010): SCHOENENMAGAZIJN boven de doorgang, FIRMA K.T. MEIER boven de etalage
+  k.mat('neon');
+  letters(k, 'SCHOENENMAGAZIJN', s(PASS[1] / 2), 4.145, WALL + 0.12, 2.6, 0.2, { font: 'alfaslab', colour: C.gold, depth: 0.015 });
+  letters(k, 'FIRMA K.T. MEIER', (s(E0 + 0.5) + R - 0.05) / 2, 4.145, WALL + 0.32, Math.min(2.2, R - 0.05 - s(E0 + 0.5) - 0.2), 0.2, { font: 'alfaslab', colour: C.gold, depth: 0.015 });
   // de doorgang zelf: de BAG-schil sluit hem af, dus een donkere tunnelwand met de lichte boog naar de Vismarkt
   k.mat('pleister').slab(rect(s(PASS[0]) + 0.05, 0, s(PASS[1]) - 0.1, Y.NB[0] - 0.15), 0.0, 0.02, '2f2c29', { holes: [[[s(0.7), 0.05], [s(2.4), 0.05], ...k.roundTop(s(1.55), 1.8, 1.7, { rise: 0.7 }).reverse()]] });
   k.mat('pleister').slab([[s(0.7), 0.05], [s(2.4), 0.05], ...k.roundTop(s(1.55), 1.8, 1.7, { rise: 0.7 }).reverse()], -0.02, 0.0, '8e9294', { sides: false });
@@ -312,13 +318,14 @@ const g5 = gevel('0014100010958780', [15.2, 180.1], [13.7, 177.3]);
   k.block(L, Y.NB[0], 0, s(1.35), Y.NB[1] + 0.2, WALL + 0.1, C.mahog);
   k.ledge(L, s(1.35), Y.NB[1] + 0.2, prof([[0.18, 0.06], [0.24, 0.06]]), C.mahogD, { ends: true });
   k.mat('steenplaat').block(L + 0.05, Y.NB[0] + 0.12, WALL + 0.1, s(1.3), Y.NB[1] - 0.1, WALL + 0.12, C.black);
-  k.mat('neon').sign('TELEPH. No 1733', s(0.67), Y.NB[0] + 0.32, WALL + 0.12, { font: archivo, size: 0.24, depth: 0.015, colour: C.gold, fit: 1.15, curveSegments: 1 });
+  k.mat('neon');
+  letters(k, 'TELEPH. No 1733', s(0.67), Y.NB[0] + 0.42, WALL + 0.12, 1.15, 0.2, { font: 'alfaslab', colour: C.gold, depth: 0.015 });
   k.pane(s(0.5), 0.12, Y.NB[0], 0.95, { colour: C.mahog, glass: C.glass, cols: 1, transom: 2.75, top: { cols: 1 }, panel: 1.0, panelColour: C.mahogD, frame: 0.09, z: WALL - 0.06 });
   k.mat('pleister').block(s(0.98), 0, 0, s(1.35), Y.NB[0], WALL, 'f0efea');
   k.mat('steenplaat');
   k.block(s(1.35), 3.3, 0, R, Y.LIJST, WALL + 0.12, '2a2b2d');
   k.block(s(W - 0.2), 0, 0, R, 3.3, WALL + 0.1, '2a2b2d');
-  k.mat('neon').sign('SCHOENEN', s(2.27), 3.95, WALL + 0.12, { font: archivo, size: 0.26, depth: 0.03, colour: 'eeeeea', fit: 1.5, curveSegments: 1 });
+  merkBord(k, 'Richie Sneakers', { x: s(2.27), y: 3.82, z: WALL + 0.12, w: 1.5, h: 0.36, tekst: 'RICHIE SNEAKERS', bord: false, fg: 'eeeeea', font: 'bebas', depth: 0.03 });
   shopGlass(s(1.35), s(W - 0.2), 0, 3.3, '1e1f21', { cols: 1, frame: 0.05 });
 }
 
@@ -345,7 +352,7 @@ const g6 = gevel('0014100010927651', [23.0, 175.3], [24.8, 179.0]);
   // pui: witte fascia, donkere iets terugliggende etalage met deur
   k.block(L, 3.4, 0, R, PUI, WALL + 0.04, C.trim);
   k.mat('steenplaat').block(L, 0, 0, s(0.25), 3.4, WALL + 0.02, C.dark);
-  k.mat('neon').sign('SNACKS', 0, 3.58, WALL + 0.04, { font: archivo, size: 0.3, depth: 0.03, colour: '2a2c2f', fit: 1.8, curveSegments: 1 });
+  merkBord(k, 'La Bamba 2.0', { x: 0, y: 3.45, z: WALL + 0.04, w: 1.9, h: 0.4, tekst: 'LA BAMBA 2.0', bord: false, fg: '2a2c2f', font: 'archivoBlack', depth: 0.03 });
   shopGlass(s(0.25), s(1.4), 0, 3.4, C.dark, { cols: 1, frame: 0.06, z: WALL - 0.08 });
   shopGlass(s(1.4), R, 0, 3.4, C.dark, { cols: 2, frame: 0.06, z: WALL - 0.08 });
 }
@@ -373,7 +380,10 @@ const g8 = gevel('0014100010913493', [24.8, 179.0], [26.7, 182.7]);
   const W = g8.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
   cladding(L, R, 3.82, CTOP, ROWS, [[s(0.7), s(1.8)], [s(2.4), s(3.5)]]);
   k.mat('steenplaat').block(L, 3.26, 0, R, 3.82, WALL + 0.25, CL.black);
-  k.mat('neon').sign('SIERADEN', 0, 3.4, WALL + 0.25, { font: archivo, size: 0.26, depth: 0.03, colour: 'f4f4f0', fit: 2.2, curveSegments: 1 });
+  // SWAROVSKI: witte letters met de zwaan op de zwarte luifelbalk (Commons 2023)
+  merkBord(k, 'Swarovski', { x: 0.25, y: 3.38, z: WALL + 0.25, w: 2.2, h: 0.36, tekst: 'SWAROVSKI', bord: false, fg: 'f4f4f0', depth: 0.03 });
+  k.mat('neon');
+  zwaan(k, -1.1, 3.52, WALL + 0.25, 0.36, 'f4f4f0', 0.03);
   k.mat('pleister').block(L, 0, 0, s(0.3), 3.26, WALL + 0.04, CL.white);
   k.mat('steenplaat').block(s(W - 0.12), 0, 0, R, 3.26, WALL + 0.06, CL.black);
   shopGlass(s(0.3), s(W - 0.12), 0, 3.26, 'e8e8e4', { cols: 2, frame: 0.05, glass: '30383b' });
@@ -386,7 +396,11 @@ const g10 = gevel('0014100010948908', [26.7, 182.7], [29.6, 188.5]);
   k.mat('steenplaat');
   k.block(L, 3.26, 0, R, 4.15, WALL + 0.25, CL.black); // ronde 4: fascia-bovenkant 4,15 (terugprojectie 2023)
   k.block(s(W - 0.45), 0, 0, R, 3.26, WALL + 0.1, CL.black);
-  k.mat('neon').sign('MODE', s(2.0), 3.5, WALL + 0.25, { font: archivo, size: 0.36, depth: 0.04, colour: 'c8202a', fit: 1.3, curveSegments: 1 });
+  // Levi's: rode 'batwing' met witte letters op de fascia en als uithangbord boven Swarovski (Commons 2023)
+  k.mat('neon');
+  batwing(k, s(2.0), 3.7, WALL + 0.25, 1.15, 0.62, 'c8202a', 0.05);
+  letters(k, "Levi's", s(2.0), 3.76, WALL + 0.3, 0.85, 0.3, { font: 'archivoBlack', colour: 'f4f4f0', depth: 0.02 });
+  merkUithang(k, "Levi's", { x: L + 0.3, y: 5.0, z: WALL, w: 0.9, h: 0.45, d: 0.06, uit: 0.15, bg: 'c8202a', fg: 'f4f4f0', font: 'archivoBlack', frac: 0.55 });
   k.mat('neon').sign('10', s(W - 0.22), 2.3, WALL + 0.1, { font: archivo, size: 0.14, depth: 0.01, colour: 'f4f4f0', fit: 0.25, curveSegments: 1 });
   shopGlass(L, s(1.6), 0, 3.26, CL.black, { cols: 1, frame: 0.06 });
   shopGlass(s(1.6), s(3.2), 0, 3.26, CL.black, { cols: 1, frame: 0.06 });

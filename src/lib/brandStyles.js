@@ -62,9 +62,9 @@ export const BRANDS = [
   B('Jumbo', ['jumbo'], { bg: '#ffd200', fg: '#111111', font: 'grotesk', weight: 900, caps: 'none', shape: 'rect', height: 1.0 }),
   B('HEMA', ['hema'], { bg: '#e30613', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'upper', tracking: 0.04, shape: 'rect', height: 0.9 }),
   B('Kruidvat', ['kruidvat'], { bg: '#e2001a', fg: '#ffffff', font: 'round', weight: 700, caps: 'none', shape: 'rect', height: 0.9 }),
-  B('Etos', ['etos'], { bg: '#ffffff', fg: '#e4032e', font: 'round', weight: 700, caps: 'lower', shape: 'rect', accent: { type: 'stripe', color: '#e4032e' }, height: 0.8 }),
+  B('Etos', ['etos'], { bg: '#ffffff', fg: '#262a5c', font: 'serif', weight: 700, caps: 'none', shape: 'rect', accent: { type: 'underline', color: '#262a5c' }, height: 0.8 }), // foto's Vismarkt 33, Herestraat 20
   B('Action', ['action'], { bg: '#00509e', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'none', shape: 'rect', accent: { type: 'stripe', color: '#e30613' }, height: 1.0 }),
-  B('Blokker', ['blokker'], { bg: '#0054a6', fg: '#ffffff', font: 'round', weight: 700, caps: 'lower', shape: 'rect', height: 0.9 }),
+  B('Blokker', ['blokker'], { bg: '#e4572a', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'upper', tracking: 0.06, shape: 'rect', height: 0.9 }), // foto Herestraat 59
   B('Zeeman', ['zeeman'], { bg: '#004f9f', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'lower', shape: 'rect', height: 0.9 }),
   B('Xenos', ['xenos'], { bg: '#2a2a2a', fg: '#ffffff', font: 'sans', weight: 700, caps: 'upper', tracking: 0.12, shape: 'rect', height: 0.7 }),
   B('Holland & Barrett', ['holland barrett'], { bg: '#004d40', fg: '#ffffff', font: 'serif', weight: 700, caps: 'none', shape: 'rect', accent: { type: 'frame', color: '#ffffff' }, height: 0.8 }),

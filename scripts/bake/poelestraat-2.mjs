@@ -6,15 +6,16 @@
 // tuitgevel met witte erker, donkergroene cafépui); noordwand Poelestraat 16/18 (BAG 18, 22a: wit gepleisterd blok met
 // beige plaatpui, en geel geglazuurd baksteenblok met penanten) en 20 (baksteen met witte kozijnen, witte pui met
 // groen-bruine tegelvelden en blauwe luifel).
-// Projectregel: geen echte merknamen of logo's; opschriften generiek (VLAAI, CAFÉ, CASINO, BIER).
+// Opschriften: echte namen in huisstijl (MULTI-VLAAI met de vlaaitjes, Jack's Casino, 't Golden Fust met de
+// bierschijven, Klein Amsterdam), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/poelestraat-2.mjs. Bronnen, maten en gezien/geschat: docs/panden/poelestraat-2.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten.
 import { createKit, steppedProfile } from './kit.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, schijf, ster, letters } from './merk.mjs';
 import { gevel, save } from './pandData.mjs';
 
 const k = createKit();
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -26,7 +27,7 @@ const roofBack = (x0, x1, y0, y1, diep, col, { inset = 0, uit = 0.3 } = {}) =>
 
 // ── Poelestraat 9 (BAG 0014100010906615): crème blokpleister met schijnvoegen, drie assen; eerste verdieping hoge
 //    zesruitsramen, tweede verdieping lage vierruitsramen; witte kroonlijst. Pui: links een betegelde doorgang
-//    (zwart-witte banden), rechts een etalage onder een wit bord met rode rand (spel: VLAAI). Maten: Commons
+//    (zwart-witte banden), rechts een etalage onder een wit bord met rode rand (MULTI-VLAAI). Maten: Commons
 //    'LG-Groningen- Poelestraat 9.JPG' (Effeietsanders 2013, frontaal van onder; ~166 px/m op raamhoogte);
 //    hoogtes uit de 3D BAG (goot ~10,8 m). ──
 const g9 = gevel('0014100010906615', [212.0, 124.5], [206.2, 124.0]);
@@ -66,7 +67,10 @@ const g9 = gevel('0014100010906615', [212.0, 124.5], [206.2, 124.0]);
   k.mat('schrijnwerk').block(L, 0, 0, L + 0.2, PUI, WALL + 0.12, C.red);
   k.block(D1 + 0.1, 2.0, WALL + 0.06, R - 0.05, 2.95, WALL + 0.1, C.sign);
   for (const y of [2.06, 2.87]) k.block(D1 + 0.2, y, WALL + 0.1, R - 0.15, y + 0.03, WALL + 0.11, C.red);
-  k.mat('neon').sign('VLAAI', (D1 + R) / 2, 2.28, WALL + 0.1, { font: archivo, size: 0.36, depth: 0.03, colour: '1d1d1f', fit: 1.5, curveSegments: 1 });
+  // MULTI-VLAAI: donkerrode letters tussen twee vlaaitjes (bruine schijf met rode punt) (Commons, frontaal)
+  merkBord(k, 'Multivlaai', { x: (D1 + R) / 2, y: 2.25, z: WALL + 0.1, w: (R - D1) * 0.62, h: 0.45, tekst: 'MULTI-VLAAI', bord: false, fg: '7a1f1f', font: 'alfaslab', depth: 0.03 });
+  k.mat('neon');
+  for (const sx of [-1, 1]) { const vx = (D1 + R) / 2 + sx * (R - D1) * 0.38; schijf(k, vx, 2.47, WALL + 0.1, 0.13, '8a4a26', 0.02, 12); schijf(k, vx + sx * 0.05, 2.49, WALL + 0.12, 0.05, 'c8262f', 0.01, 8); }
   k.pane((D1 + 0.1 + R - 0.05) / 2, 0.35, 2.0, R - D1 - 0.15, { z: 0.02, colour: 'f0e2b0', glass: '30363a', frame: 0.06 });
   k.mat('schrijnwerk').block(D1 + 0.1, 0, 0, R - 0.05, 0.35, WALL + 0.06, C.red);
   // doorgang: tegelwand (wit met twee zwarte banden) iets terug, glazen deur achterin
@@ -158,7 +162,7 @@ const g11 = gevel('0014100010941760', [218.1, 125.1], [212.0, 124.4]);
 }
 
 // ── Poelestraat 13 (BAG 0014100010941761): rode baksteen, drie assen hoge witte schuiframen op twee verdiepingen,
-//    witte kroonlijst; pui terugliggend onder een zwarte luifel met een rood bordje (spel: CASINO), daarboven een witte
+//    witte kroonlijst; pui terugliggend onder een zwarte luifel met een rood bordje (Jack's Casino), daarboven een witte
 //    kraagbak. Maten: rand van 'Groningen Poelestraat 11.JPG' (2010) en Mapillary 218163613117825 (2018, schuin);
 //    assen en hoogtes geschat (3D BAG-goot ~12,4 m). ──
 const g13 = gevel('0014100010941761', [226.4, 124.8], [219.0, 124.8]);
@@ -189,13 +193,15 @@ const g13 = gevel('0014100010941761', [226.4, 124.8], [219.0, 124.8]);
   k.block(0.3, 3.4, -0.9, 3.0, 3.55, WALL + 0.02, '2a2a2c');
   k.block(0.2, 3.25, WALL, 3.1, 3.45, WALL + 1.1, C.black); // luifel
   k.block(1.1, 2.5, WALL + 0.02, 2.2, 3.2, WALL + 0.08, C.red); // bordje
-  k.mat('neon').sign('CASINO', 1.65, 2.62, WALL + 0.08, { font: archivo, size: 0.2, depth: 0.02, colour: 'f4f2ec', fit: 0.9, curveSegments: 1 });
+  merkBord(k, "Jack's Casino", { x: 1.65, y: 2.55, z: WALL + 0.08, w: 1.0, h: 0.6, tekst: "JACK'S", bord: false, fg: 'f4f2ec', font: 'archivoBlack', frac: 0.4, depth: 0.02 });
+  k.mat('neon');
+  letters(k, 'CASINO', 1.65, 2.66, WALL + 0.08, 0.7, 0.12, { font: 'archivo', colour: 'f2c200', depth: 0.02 });
   plint(L, R, '2a2a2c');
 }
 
 // ── Poelestraat 15 (BAG 0014100010923268): rode baksteen, tuitgevel (top ~11 m; 3D BAG: zijkanten 7,5–8,5 m),
 //    witte erker op de eerste verdieping, één venster rechts ernaast, één venster in de top. Donkergroene cafépui met
-//    gouden letters op een donkere band en vaatjes erop, wijnrode luifelstrook (spel: CAFÉ). Maten: rand van
+//    gouden letters op een donkere band en vaatjes erop, wijnrode luifelstrook ('T GOLDEN FUST). Maten: rand van
 //    'Groningen Poelestraat 17.JPG' (CWKramer 2010, schuin) en Mapillary 218163613117825 / 479832816672189 (2018);
 //    geschat: breedte erker, hoogtes. ──
 const g15 = gevel('0014100010923268', [232.8, 126.3], [226.4, 124.8]);
@@ -230,7 +236,12 @@ const g15 = gevel('0014100010923268', [232.8, 126.3], [226.4, 124.8]);
   // pui: donkergroen, band met gouden letters en vaatjes, wijnrode strook, ramen met roedes
   k.mat('schrijnwerk');
   k.block(L, 2.55, 0, R, PUI, WALL + 0.35, C.green);
-  k.mat('neon').sign('CAFÉ', -0.9, 2.85, WALL + 0.35, { font: archivo, size: 0.42, depth: 0.03, colour: C.gold, fit: 1.6, curveSegments: 1 });
+  // 'T GOLDEN FUST in gouden letters, Heineken- en Brand-schijven op de band (Commons)
+  merkBord(k, "'t Golden Fust", { x: -0.9, y: 2.62, z: WALL + 0.35, w: 2.0, h: 0.5, tekst: "'T GOLDEN FUST", bord: false, fg: C.gold, font: 'playfair', depth: 0.03 });
+  k.mat('neon');
+  schijf(k, L + 0.3, 3.05, WALL + 0.4, 0.22, 'f4f2ec', 0.02, 16);
+  schijf(k, L + 0.3, 3.05, WALL + 0.42, 0.19, '1f6b35', 0.01, 16);
+  ster(k, L + 0.3, 3.13, WALL + 0.43, 0.05, 'd8262f', 0.01);
   k.mat('schrijnwerk');
   for (let i = 0; i < 4; i++) k.turned(0.9 + i * 0.52, 2.85, WALL + 0.35, [[0, 0.2], [0.04, 0.24], [0.2, 0.25], [0.36, 0.24], [0.4, 0.2]], C.barrel, { n: 8 });
   k.block(L, 2.3, 0, R, 2.55, WALL + 0.45, C.wine);
@@ -322,7 +333,7 @@ const g18o = gevel('0014100010948888', [223.8, 115.4], [233.2, 115.4]); // de in
 
 // ── Poelestraat 20 (BAG 0014100010948883): roodbruine baksteen met witte kozijnen op de verdiepingen, witte kroonlijst;
 //    witte pui met pilasters, drie hoge ramen en een deur, groen-bruine tegelvelden in de bovenlichten, blauwe
-//    luifelstrook met rood opschrift (spel: BIER), grijze stenen plint met kelderrooster. Maten: Mapillary
+//    luifelstrook met rood opschrift (Klein Amsterdam, OSM), grijze stenen plint met kelderrooster. Maten: Mapillary
 //    218163613117825 / 335882401224404 (2018, schuin dichtbij); verdiepingen geschat (3D BAG-goot ~12,8 m). ──
 const g20 = gevel('0014100010948883', [233.2, 115.4], [239.9, 114.8]);
 {
@@ -361,7 +372,7 @@ const g20 = gevel('0014100010948883', [233.2, 115.4], [239.9, 114.8]);
     else k.pane(xm, 0.7, T0 - 0.1, w, { colour: C.frame, glass: '2e2a2c', cols: xm < 0 ? 2 : 1, frame: 0.11 });
   }
   k.mat('schrijnwerk').block(L, PUI - 0.4, WALL + 0.25, R, PUI - 0.1, WALL + 0.35, C.blue);
-  k.mat('neon').sign('BIER', 0, PUI - 0.36, WALL + 0.35, { font: archivo, size: 0.2, depth: 0.02, colour: 'd23a2e', fit: 0.7, curveSegments: 1 });
+  merkBord(k, 'Klein Amsterdam', { x: 0, y: PUI - 0.4, z: WALL + 0.35, w: 2.4, h: 0.3, tekst: 'KLEIN AMSTERDAM', bord: false, fg: 'd23a2e', font: 'playfair', depth: 0.02 });
   k.mat('natuursteen').block(L, 0, 0, R, 0.7, WALL + 0.25, C.stone);
   k.mat('ijzer').block(-2.6, 0.15, WALL + 0.25, -1.4, 0.55, WALL + 0.27, '2a2a2a');
   plint(L, R, '5a5a56');

@@ -8,19 +8,20 @@
 // schilddak) en 54 (rijksmonument 18667: paarsbruine baksteen, omlijste ingang met rondgesloten bovenlicht, kroonlijst
 // met klossen, dakkapel met schoorsteen). Daarnaast drie strookknopen voor de BAG-gaten 45|47 (poort), 47|49 (grijze
 // houten strook) en 48|50 (wit gepleisterde smalle travee).
-// Projectregel: geen echte merknamen of logo's; opschriften generiek (KEBAB, PIZZA, KAPSALON).
+// Opschriften: echte namen (CAPPADOCIE op de luifel en het uithangbord zoals op de foto; De Pizzabakkers en We Love Hair
+// volgens OSM), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/poelestraat-5.mjs. Bronnen, maten en gezien/geschat: docs/panden/poelestraat-5.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (zuidwand: oosthoek; noordwand: westhoek), y = hoogte.
 // Maten: camerapose per foto opgelost uit gevelhoeken (BAG-breedte, 3D BAG-hoogtes), kenmerken teruggeprojecteerd op
 // het gevelvlak; 54 van een perspectiefgecorrigeerde frontale foto rechtstreeks geschaald (87,7 px/m op 600 px).
 import { createKit, steppedProfile } from './kit.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, letters } from './merk.mjs';
 import { gevel, save } from './pandData.mjs';
 import { edgePlacement } from '../../src/lib/panden.js';
 
 const k = createKit();
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -189,7 +190,7 @@ const gP47 = gapGevel([366.3, 110.2], [364.9, 110.1], g47);
 // ── Poelestraat 49, 49a, 51 (BAG 0014100010913564): op de foto alleen schuin gezien (rand van de foto van 47).
 //    Westelijk deel (s 2,1–7,4, teruggeprojecteerd): baksteen met drie assen, witte vensters onder getoogde strekken,
 //    witte gepleisterde fries en kroonlijst (~9,6 m); snackbarpui met witte pilasters, crèmegele hoekpilaster, rode luifel,
-//    rode deur en een verticaal uithangbord (zonder opschrift). Oostelijk deel (s 0–2,1): smalle donkere baksteentravee met
+//    rode deur en een verticaal uithangbord CAPPADOCIE. Oostelijk deel (s 0–2,1): smalle donkere baksteentravee met
 //    witte tweelichtsvensters en een houten pui (geschat: rand van dezelfde foto). Pose: die van 47 (restfout 7 px), maar
 //    49 ligt op ~25 m onder een scherpe hoek: breedtes ±0,5 m. ──
 {
@@ -236,13 +237,16 @@ const gP47 = gapGevel([366.3, 110.2], [364.9, 110.1], g47);
   k.block(s(5.97), 0.05, 0, s(6.7), 0.55, WALL + 0.04, C.pil);
   k.add([[s(SPLIT) + 0.1, 2.76, WALL + 0.14], [s(6.65), 2.76, WALL + 0.14], [s(6.65), 2.26, WALL + 1.25], [s(SPLIT) + 0.1, 2.26, WALL + 1.25]], [[0, 1, 2, 3], [3, 2, 1, 0]], C.red);
   k.block(s(SPLIT) + 0.1, 2.06, WALL + 1.2, s(6.65), 2.28, WALL + 1.27, C.red);
-  k.mat('neon').sign('KEBAB', s(4.4), 2.1, WALL + 1.27, { font: archivo, size: 0.13, depth: 0.008, colour: 'f2efe8', fit: 0.75, curveSegments: 1 });
-  // verticaal uithangbord haaks op de gevel (donkergroen, zonder naam), wit bordje eronder
+  merkBord(k, 'Cappadocie', { x: s(4.4), y: 2.08, z: WALL + 1.27, w: 1.0, h: 0.17, tekst: 'CAPPADOCIE', bord: false, fg: 'f2efe8', font: 'archivo', depth: 0.008 });
+  // verticaal uithangbord haaks op de gevel (donkergroen, CAPPADOCIE van boven naar beneden), wit bordje eronder (Commons)
   k.mat('schrijnwerk');
   const bx = s(3.1);
   k.block(bx - 0.03, 4.2, WALL + 0.25, bx + 0.03, 6.75, WALL + 0.85, C.green);
   k.block(bx - 0.035, 3.85, WALL + 0.2, bx + 0.035, 4.2, WALL + 0.9, 'f2f0ea');
   k.mat('ijzer').block(bx - 0.015, 6.75, WALL, bx + 0.015, 6.8, WALL + 1.0, '2a2b2c');
+  k.mat('neon');
+  for (const side of [1, -1]) k.at({ x: bx + side * 0.03, z: WALL + 0.55, yaw: (side * Math.PI) / 2 }, () => k.at({ y: 5.47, roll: -Math.PI / 2 }, () => letters(k, 'CAPPADOCIE', 0, 0, 0, 2.3, 0.3, { font: 'archivo', colour: 'f2f0ea', depth: 0.008 })));
+  for (const side of [1, -1]) k.at({ x: bx + side * 0.035, z: WALL + 0.55, yaw: (side * Math.PI) / 2 }, () => letters(k, 'kebab · shoarma · grill', 0, 4.02, 0, 0.6, 0.06, { font: 'archivo', colour: '2a2a2a', depth: 0.005 }));
   plint(s(SPLIT), R, '55575a');
 }
 
@@ -291,7 +295,7 @@ const g48 = gevel('0014100010934620', [348.5, 100.9], [361.4, 97.9]);
   k.mat('schrijnwerk');
   k.block(s(0.45), 3.0, 0, s(W - 0.45), 3.6, WALL + 0.12, C.blue);
   k.block(s(0.45), 3.6, 0, s(W - 0.45), 3.7, WALL + 0.06, C.pui);
-  k.mat('neon').sign('PIZZA', s(W / 2), 3.15, WALL + 0.12, { font: archivo, size: 0.34, depth: 0.015, colour: 'f4f2ec', fit: 1.6, curveSegments: 1 });
+  merkBord(k, 'De Pizzabakkers', { x: s(W / 2), y: 3.08, z: WALL + 0.12, w: 3.0, h: 0.42, tekst: 'DE PIZZABAKKERS', bord: false, fg: 'f4f2ec', font: 'archivoBlack', depth: 0.015 });
   const bays = [[0.45, 3.2], [3.2, 5.95], [5.95, 7.25], [7.25, 10.0], [10.0, W - 0.45]];
   for (const [a, b] of bays) {
     const door = a === 5.95;
@@ -324,7 +328,7 @@ const gP48 = gapGevel([361.4, 97.9], [363.6, 97.2], g48);
 
 // ── Poelestraat 50, 50a, 52 (BAG 0014100010944425, gemeentelijk monument): oranjerode baksteen, vijf assen met witte
 //    schuiframen, witte fries en kroonlijst met klossen (loopt door in die van 54), schilddak met donkere pannen en twee
-//    kleine dakkapellen. Witte gepleisterde pui met fries en opschrift (spel: KAPSALON). Maten: Commons 'Poelebrug naar
+//    kleine dakkapellen. Witte gepleisterde pui met fries en opschrift (We Love Hair, OSM). Maten: Commons 'Poelebrug naar
 //    Poelestraat.jpg' (Hardscarf 2021, schuin van oost); pose opgelost uit zeven vensterhoeken van 54 (maten van de
 //    frontale foto van 54) en de bovenkant van het metselwerk van 50/52 (uitkomst 7,05 m), restfout 3,4 px.
 //    Indeling van de pui uit RCE 20094248 (1969, frontaal): pijlers aan de uiteinden en rond de middeningang.
@@ -354,7 +358,7 @@ const gP48 = gapGevel([361.4, 97.9], [363.6, 97.2], g48);
   k.block(L, 2.6, 0, RX, 3.7, WALL + 0.12, C.pui);
   k.ledge(L - 0.03, RX + 0.03, 3.7, prof([[0.14, 0.05], [0.18, 0.1]]), C.pui);
   for (const [a, b] of [[0, 0.35], [4.95, 5.3], [6.35, 6.7], [W - 0.3, W + 0.8]]) k.block(s(a), 0, 0, s(b), 2.6, WALL + 0.1, C.pui);
-  k.mat('neon').sign('KAPSALON', s(3.0), 2.95, WALL + 0.12, { font: archivo, size: 0.36, depth: 0.015, colour: C.text, fit: 2.4, curveSegments: 1 });
+  merkBord(k, 'We Love Hair', { x: s(3.0), y: 2.82, z: WALL + 0.12, w: 2.6, h: 0.42, tekst: 'WE LOVE HAIR', bord: false, fg: C.text, font: 'archivo', depth: 0.015 });
   k.mat('schrijnwerk');
   for (const [a, b] of [[0.35, 4.95], [6.7, W - 0.3]]) {
     k.block(s(a), 0.05, 0, s(b), 0.45, WALL + 0.02, '9fa1a3');

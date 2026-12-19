@@ -10,17 +10,18 @@
 // BAG-indeling (gecontroleerd met een opgeloste camerapose en de huisnummers op de RCE-foto): het bruine pand met
 // fronton is 20 (0014100010935137), niet 22; de trapgevel is 18 (0014100010907059); het mauve pand met de noordwang is
 // 16 (0014100010916331). Zie docs/panden/oude-kijk-in-t-jatstraat-4.md.
-// Projectregel: geen echte merknamen of logo's; opschriften generiek (KOFFIE · THEE).
+// Opschrift: echte naam zoals op de foto (BLUE MOUNTAIN in blauwe letters op de crème fries van 14), via
+// scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/oude-kijk-in-t-jatstraat-4.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (westwand: zuidhoek; oostwand: noordhoek; zijgevels: hoek aan de straat).
 import { createKit, steppedProfile } from './kit.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord } from './merk.mjs';
 import { gevel, save } from './pandData.mjs';
 import { edgePlacement } from '../../src/lib/panden.js';
 
 const k = createKit();
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -352,8 +353,8 @@ const g16z = gapGevel([-275.7, 70.7], [-278.35, 72.0], { normaal: [-0.442, -0.89
 
 // ── Oude Kijk in 't Jatstraat 14; Kleine Kromme Elleboog 2 (BAG 0014100010949399, 1913; 3D BAG 11,2 m): hoekpand aan
 //    de Kleine Kromme Elleboog. Crème gepleisterde pilasterpui met donkergroene plint, houten (oranjebruine)
-//    kozijnen: groot onderraam en een roedenbovenlicht; crème fries met opschrift (hier generiek KOFFIE · THEE; de
-//    zaaknaam is weggelaten). Erboven donkerbruine baksteen met twee vensters per verdieping in crème omlijstingen
+//    kozijnen: groot onderraam en een roedenbovenlicht; crème fries met opschrift (BLUE MOUNTAIN, blauw; Mapillary
+//    1103541956806188). Erboven donkerbruine baksteen met twee vensters per verdieping in crème omlijstingen
 //    en een crème kroonlijst. Mapillary 143611944416279, 1103541956806188 (2020) en 144232141018396 (2021): pui
 //    gezien (schuin); maten en bovenbouw geschat. ──
 const g14 = gevel('0014100010949399', [-269.6, 82.0], [-271.6, 78.2]);
@@ -385,7 +386,7 @@ const pui14 = (L, R, s, W, corner) => {
   k.ledge(L - 0.06, R + 0.06, 10.15, prof([[0.2, 0.06], [0.36, 0.14]]), C14.cream);
   roofBack(L, R, 10.3, 11.2, 3.0, C14.roof, { uit: 0.2 });
   pui14(L, R, s, W, 'R');
-  k.mat('neon').sign('KOFFIE · THEE', s(W / 2), 3.92, WALL + 0.185, { font: archivo, size: 0.26, depth: 0.012, colour: C14.sign, fit: W - 1.0, curveSegments: 1 });
+  merkBord(k, 'Blue Mountain', { x: s(W / 2), y: 3.82, z: WALL + 0.185, w: W - 1.0, h: 0.3, tekst: 'BLUE MOUNTAIN', bord: false, fg: '2f4f8a', font: 'archivo', depth: 0.012 });
 }
 // ── Zijgevel van 14 aan de Kleine Kromme Elleboog (eerste 3,5 m vanaf de hoek; hoek aan de straat = links): de pui
 //    loopt om de hoek met één groot roedenraam; erboven baksteen met één venster per verdieping. Gezien op

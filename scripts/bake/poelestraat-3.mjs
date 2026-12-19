@@ -6,17 +6,20 @@
 // zalmroze omlijstingen, glazen winkelpui, schilddak); noordwand Poelestraat 22 (donkerrode baksteen, cafépui met
 // bordeauxrode deuren en luifel) en 24 (wit gepleisterd blok van drie assen met glas-in-lood bovenlichten, zwarte pui
 // met witte lijstvelden, schilddak met schoorsteen).
-// Projectregel: geen echte merknamen of logo's; opschriften generiek (MOSSELEN, FOTO, WONEN, BAR).
+// Opschriften: echte namen zoals op de foto's (MOSSELEN en DE OPERA, FOTO SIPKES met de merkenpaal, WOONN; Bar Players
+// volgens OSM), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/poelestraat-3.mjs. Bronnen, maten en gezien/geschat: docs/panden/poelestraat-3.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten.
 // Maten: camerapose per foto opgelost uit de vier gevelhoeken (BAG-breedte, 3D BAG-goot), daarna elk kenmerk
 // teruggeprojecteerd op het gevelvlak (s = afstand vanaf de linkerhoek, y = hoogte).
 import { createKit, steppedProfile } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, merkUithang, letters } from './merk.mjs';
 import { gevel, save } from './pandData.mjs';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -97,6 +100,8 @@ const g17 = gevel('0014100010923269', [238.7, 123.9], [232.6, 124.3]);
   k.pane((E0 + E1) / 2, 2.38, 3.0, E1 - E0, { z: 0.02, colour: C.pui, glass: '3a3a34', cols: 7, frame: 0.06, bar: 0.04 });
   k.mat('schrijnwerk').block(E0 + 0.1, 1.95, WALL + 0.02, E1 - 0.1, 2.25, WALL + 0.04, C.banner);
   k.mat('neon').sign('MOSSELEN', (E0 + E1) / 2, 2.0, WALL + 0.04, { font: archivo, size: 0.2, depth: 0.015, colour: C.red, fit: 1.4, curveSegments: 1 });
+  // 'Eetcafé DE OPERA' op de etalageruit (Commons)
+  letters(k, 'DE OPERA', (E0 + E1) / 2, 1.3, 0.03, 1.2, 0.16, { font: 'playfair', colour: 'f2efe4', depth: 0.01 });
   // vulling tussen pilasters/deuren en etalage
   k.mat('schrijnwerk');
   for (const [a, b] of [[XL, s(0.15)], [s(1.31), s(1.35)], [s(3.97), s(4.0)], [s(5.4), s(5.65)], [s(5.95), R]]) if (b > a) k.block(a, 0, 0, b, 3.0, WALL + 0.02, C.pui);
@@ -106,7 +111,7 @@ const g17 = gevel('0014100010923269', [238.7, 123.9], [232.6, 124.3]);
 // ── Poelestraat 19 (BAG 0014100010930327, gemeentelijk monument): geschilderde baksteen (taupe), drie assen; eerste
 //    verdieping hoge vensters met bordeauxrode kozijnen en glas-in-lood bovenlichten (de rechter hoger), tweede
 //    verdieping lage vensters; crème lijstwerk en kroonlijst. Pui (fotozaak): donkere lichtband met opschrift
-//    (spel: FOTO), crème luifelrand, rolluik links, terugliggende ingang rechts. Links (oost) de deurstrook tussen 19
+//    (FOTO SIPKES), crème luifelrand, rolluik links, terugliggende ingang rechts. Links (oost) de deurstrook tussen 19
 //    en 21 (BAG-gat 245,2–246,1). Maten: Commons 'LG-Groningen- Poelestraat 19.JPG' (Effeietsanders 2013, frontaal
 //    van onder); pose uit de gevelhoeken met goot 10,6 m (3D BAG). ──
 const g19 = gevel('0014100010930327', [245.2, 123.1], [239.1, 123.8]);
@@ -138,7 +143,9 @@ const g19 = gevel('0014100010930327', [245.2, 123.1], [239.1, 123.8]);
   k.mat('schrijnwerk');
   k.block(L, 3.2, 0, R, PUI, WALL + 0.12, C.band);
   k.mat('glas').block(L + 0.1, 3.3, WALL + 0.12, R - 0.1, PUI - 0.12, WALL + 0.13, '2a3036');
-  k.mat('neon').sign('FOTO', (L + R) / 2 - 0.4, 3.5, WALL + 0.13, { font: archivo, size: 0.42, depth: 0.03, colour: 'eef2ff', fit: 1.6, curveSegments: 1 });
+  merkBord(k, 'Foto Sipkes', { x: (L + R) / 2 - 0.2, y: 3.35, z: WALL + 0.13, w: 2.8, h: 0.42, tekst: 'FOTO SIPKES', bord: false, fg: 'eef2ff', font: 'archivoBlack', depth: 0.03 });
+  // merkenpaal aan de oostkant (wit, donkere letters; Commons)
+  merkUithang(k, 'Foto Sipkes', { x: L + 0.15, y: 3.9, z: WALL, w: 0.55, h: 2.6, d: 0.1, uit: 0.15, tekst: "SIGMA\nCANON\nNIKON\nSONY\nSIPKES\nPASFOTO'S", bg: 'f2f2ee', fg: '2a2a2a', font: 'bebas', frac: 0.42 });
   k.mat('schrijnwerk');
   k.block(L, 2.85, 0, s(3.95), 3.2, WALL + 0.7, C.canopy);
   k.block(L, 3.15, WALL + 0.12, s(3.95), 3.22, WALL + 0.72, C.edge);
@@ -166,7 +173,7 @@ const g19 = gevel('0014100010930327', [245.2, 123.1], [239.1, 123.8]);
 
 // ── Poelestraat 21 (BAG 0014100010956012): wit geschilderde baksteen, rechtgesloten vensters met zalmroze
 //    omlijstingen, witte kroonlijst, schilddak met rode pannen en schoorsteen; glazen winkelpui met witte kozijnen,
-//    zwarte puilijst, donker betegelde penant (opschrift spel: WONEN). Alleen de westelijke ~3 m is gezien (rand van
+//    zwarte puilijst, donker betegelde penant (WOONN op de ruit). Alleen de westelijke ~3 m is gezien (rand van
 //    de foto van 19, 2013); assen, oostdeel van de pui en hoogtes geschat (3D BAG-goot ~10,9 m). ──
 const g21 = gevel('0014100010956012', [254.0, 122.1], [246.1, 123.2]);
 {
@@ -203,13 +210,13 @@ const g21 = gevel('0014100010956012', [254.0, 122.1], [246.1, 123.2]);
   k.pane((s(0.3) + s(5.4)) / 2, 0.3, 3.2, s(5.4) - s(0.3), { z: 0.02, colour: '30343a', glass: '2e363a', cols: 3, frame: 0.08 }); // geschat
   k.pane((s(0.3) + s(5.4)) / 2, 3.25, 4.05, s(5.4) - s(0.3), { z: 0.02, colour: '30343a', glass: '3a4246', cols: 3, frame: 0.07 });
   k.mat('schrijnwerk').block(s(0.3), 0, 0, s(5.4), 0.3, WALL + 0.06, '30343a');
-  k.mat('neon').sign('WONEN', (s(5.75) + s(7.1)) / 2, 2.1, 0.07, { font: archivo, size: 0.16, depth: 0.01, colour: '2a2a2a', fit: 0.75, curveSegments: 1 });
+  merkBord(k, 'Woonn', { x: (s(5.75) + s(7.1)) / 2, y: 1.98, z: 0.07, w: 0.85, h: 0.32, tekst: 'WOONN', bg: 'd9e2df', fg: '2a2a2a', font: 'archivoBlack', bordDiepte: 0.01, frac: 0.6, depth: 0.01 });
   plint(L, R, '4a4a48');
 }
 
 // ── Poelestraat 22 (BAG 0014100010930264): donkerrode baksteen met witte kozijnen en witte kroonlijst (gezien als
 //    smalle rand op de foto van 24, 2013); cafépui 2018: bordeauxrode pilasters, gele baksteen borstwering met een
-//    paarse siersteenstrook erboven, wit kozijn met bordeauxrode dubbele deuren, bordeauxrood bord (spel: BAR) en een
+//    paarse siersteenstrook erboven, wit kozijn met bordeauxrode dubbele deuren, bordeauxrood bord (Bar Players, OSM) en een
 //    rode luifel over de hele breedte. Maten: Mapillary 335882401224404 (2018, schuin van dichtbij); assen en
 //    hoogtes van de verdiepingen geschat (3D BAG-goot ~9,1 m). ──
 const g22 = gevel('0014100010930264', [239.9, 114.8], [245.5, 114.0]);
@@ -242,7 +249,7 @@ const g22 = gevel('0014100010930264', [239.9, 114.8], [245.5, 114.0]);
   k.mat('schrijnwerk');
   k.block(s(1.8), 0, 0, s(1.98), 3.3, WALL + 0.1, C.frame);
   k.block(s(1.98), 2.55, 0, s(5.4), 3.3, WALL + 0.12, C.maroon); // bord
-  k.mat('neon').sign('BAR', (s(1.98) + s(3.7)) / 2, 2.72, WALL + 0.12, { font: archivo, size: 0.3, depth: 0.025, colour: C.sign, fit: 0.85, curveSegments: 1 });
+  merkBord(k, 'Bar Players', { x: (s(1.98) + s(5.4)) / 2, y: 2.62, z: WALL + 0.12, w: s(5.4) - s(1.98) - 0.3, h: 0.55, tekst: 'BAR PLAYERS', bord: false, fg: C.sign, font: 'bebas', depth: 0.025 });
   for (const c of [s(2.4), s(3.25)]) k.pane(c, 0.05, 2.5, 0.84, { z: 0.02, colour: C.maroon, glass: '8c8a84', frame: 0.1, panel: 0.5, panelColour: C.maroon });
   k.mat('schrijnwerk').block(s(1.98), 2.5, 0, s(5.4), 2.55, WALL + 0.04, C.frame);
   k.block(s(3.67), 0, 0, s(3.75), 2.5, WALL + 0.1, C.frame);

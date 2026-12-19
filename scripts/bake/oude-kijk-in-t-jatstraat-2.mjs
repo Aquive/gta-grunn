@@ -7,19 +7,20 @@
 // baksteen verdieping, witte overstekende gootlijst met dakkapel) en 33 (baksteen met crème pleisterwerk, drie
 // verdiepingen, crème winkelpui met leeuwenkopconsoles en rolluiken). Westwand: 32 (zwarte natuurstenen pui met
 // glas-in-loodstrook, baksteen bovenbouw met crème kozijnen en schelpvormige boogvelden).
-// Projectregel: geen echte merknamen of logo's; opschriften generiek (KUNSTHANDEL, LIJSTENMAKERIJ, KOFFIE).
+// Opschriften: echte namen zoals op de foto's (ONGERING en LIJSTENMAKERIJ op 37, BLACK & BLOOM op 32), via
+// scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/oude-kijk-in-t-jatstraat-2.mjs. Bronnen, maten en gezien/geschat: docs/panden/oude-kijk-in-t-jatstraat-2.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (oostwand: noordhoek; westwand: zuidhoek), y = hoogte.
 // Maten: Mapillary 2020 (CC BY-SA 4.0). Poses opgelost uit gevelhoeken (solve.mjs, scratchpad), kenmerken
 // teruggeprojecteerd op het BAG-gevelvlak; waar dat niet kon, verhoudingen en aantallen uit schuine beelden (geschat).
 import { createKit, steppedProfile } from './kit.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord } from './merk.mjs';
 import { gevel, save } from './pandData.mjs';
 import { edgePlacement } from '../../src/lib/panden.js';
 
 const k = createKit();
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -152,8 +153,8 @@ const g53 = gevel('0014100010934634', [-325.8, -53.4], [-323.8, -48.6]);
 // ── Oude Kijk in 't Jatstraat 37 (BAG 0014100010955900, 1896; 3D BAG voorgevel 8,2 m): lange wit gepleisterde gevel
 //    met acht traveeën. Begane grond: zeven rondboogvensters (de twee noordelijke breder) en een deur met kuif op de
 //    zesde travee, bordeauxrode kozijnen en een bordeauxrode plint; verdieping: acht hoge vensters onder een
-//    segmentboog; opschriften tussen de verdiepingen (hier generiek KUNSTHANDEL en LIJSTENMAKERIJ; de winkelnaam is
-//    weggelaten); kroonlijst en schilddak. Mapillary 491104022310226, 751604052184198, 1140206459832679 (2020):
+//    segmentboog; opschriften tussen de verdiepingen (ONGERING links en LIJSTENMAKERIJ bij de deur, zoals op
+//    751604); kroonlijst en schilddak. Mapillary 491104022310226, 751604052184198, 1140206459832679 (2020):
 //    aantal en volgorde gezien; posities in de lengte via de vluchtlijnen van 491104 (geschat ± 0,3 m), hoogtes uit
 //    751604 bij de deur (plint 0,75, vensters 0,8–3,0, deur tot 3,3 met kuif tot 3,75, verdieping 4,1–6,75). ──
 const g37 = gevel('0014100010955900', [-306.9, -9.0], [-301.0, 4.2]);
@@ -193,8 +194,8 @@ const g37 = gevel('0014100010955900', [-306.9, -9.0], [-301.0, 4.2]);
   }
   // opschriften (bordeauxrood)
   k.mat('neon');
-  k.sign('KUNSTHANDEL', (AX[0] + AX[2]) / 2, 3.35, WALL + 0.005, { font: archivo, size: 0.36, depth: 0.012, colour: C.letter, fit: 3.2, curveSegments: 1 });
-  k.sign('LIJSTENMAKERIJ', (AX[6] + AX[7]) / 2 + 0.2, 3.35, WALL + 0.005, { font: archivo, size: 0.3, depth: 0.012, colour: C.letter, fit: 3.0, curveSegments: 1 });
+  merkBord(k, 'Kunsthandel Ongering', { x: (AX[0] + AX[2]) / 2, y: 3.3, z: WALL + 0.005, w: 3.0, h: 0.42, tekst: 'ONGERING', bord: false, fg: C.letter, font: 'playfair', depth: 0.012, mat: 'neon' });
+  merkBord(k, 'Kunsthandel Ongering', { x: (AX[6] + AX[7]) / 2 + 0.2, y: 3.32, z: WALL + 0.005, w: 3.0, h: 0.3, tekst: 'LIJSTENMAKERIJ', bord: false, fg: C.letter, font: 'playfair', depth: 0.012, mat: 'neon' });
   // kroonlijst en dak
   k.mat('pleister');
   k.block(L, CB, 0, R, TOP - 0.25, WALL + 0.05, C.trim);
@@ -315,8 +316,8 @@ const g33 = gevel('0014100010927598', [-298.0, 10.4], [-295.0, 16.3]);
 //    midden): zwarte natuurstenen winkelpui met een strook glas-in-lood boven de etalage en rechts een koperkleurige
 //    deur; baksteen bovenbouw met drie hoge vensters in crème kozijnen onder witte strekken met schelpvormige
 //    boogvelden; daarboven lagere vensters en een middenopbouw tot de nok. Mapillary 466337077786865 (2020-05-24,
-//    schuin): indeling van pui en eerste verdieping gezien; tweede verdieping en opbouw geschat. Opschrift generiek
-//    (KOFFIE). ──
+//    schuin): indeling van pui en eerste verdieping gezien; tweede verdieping en opbouw geschat. Opschrift BLACK &
+//    BLOOM (gezien op 466337). ──
 const g32 = gevel('0014100010956499', [-313.2, -1.2], [-315.4, -6.1]);
 {
   k.node('ok32-voor');
@@ -348,7 +349,7 @@ const g32 = gevel('0014100010956499', [-313.2, -1.2], [-315.4, -6.1]);
   k.pane(s((0.3 + W - 0.95) / 2), 2.25, 2.95, W - 1.25, { z: WALL - 0.02, colour: '2a201c', glass: C.lead, cols: 8, rows: 2, bar: 0.012, frame: 0.05 });
   k.pane(s((0.3 + W - 0.95) / 2), 0.4, 2.25, W - 1.25, { z: WALL - 0.03, colour: '2a201c', glass: '30363a', frame: 0.06 });
   k.pane(s(W - 0.48), 0.05, 2.95, 0.74, { z: WALL - 0.05, colour: C.copper, glass: '2b2e30', frame: 0.08, transom: 2.4 });
-  k.mat('neon').sign('KOFFIE', s((0.3 + W - 0.95) / 2), 3.2, WALL + 0.1, { font: archivo, size: 0.28, depth: 0.012, colour: 'efe8d6', fit: 1.8, curveSegments: 1 });
+  merkBord(k, 'Black & Bloom', { x: s((0.3 + W - 0.95) / 2), y: 3.12, z: WALL + 0.1, w: 2.4, h: 0.32, tekst: 'BLACK & BLOOM', bord: false, fg: 'efe8d6', font: 'playfair', depth: 0.012 });
 }
 
 save('oude-kijk-in-t-jatstraat-2', k, [

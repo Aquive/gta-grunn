@@ -1,6 +1,6 @@
 // Proces naar leuven.site (github.com/bart6114/leuven.site: één bake-script per pand → GLB, plaatsing, foto-vergelijking);
 // MIT-licentie, Copyright (c) 2026 Living Boston contributors. Zie docs/panden.md.
-// Oostkant noordwand Vismarkt: Vismarkt 1 (koffie-glaspand, hoek Tussen beide Markten, drie gevels) en Vismarkt 3/5
+// Oostkant noordwand Vismarkt: Vismarkt 1 (Cappuvino-glaspand, hoek Tussen beide Markten, drie gevels) en Vismarkt 3/5
 // (Het Rousenhuis). Vismarkt 7 en 15–17 zijn niet gebakken (geen bruikbare foto, zie de doc).
 // Bakken: node scripts/bake/vismarkt-1-17.mjs. Bronnen, maten en gezien/geschat: docs/panden/vismarkt-1-17.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. Maten (m) afgelezen op
@@ -17,8 +17,8 @@ const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
 
 // ── Vismarkt 1 (BAG 0014100010924700, 1956/verbouwd): glasgordijngevel in bronskleurige stijlen, drie glazen lagen
-//    met elk een zwarte band met witte letters KOFFIE, op een band van gemengd rode baksteen (gouden letters
-//    KOFFIE); terugliggende pui met crème ronde kolommen: koffie-entree, NOEDELS (rolluik), SNACK (2×, rood).
+//    met elk een zwarte band met witte letters CAPPUVINO, op een band van gemengd rode baksteen (gouden letters
+//    CAPPUVINO); terugliggende pui met crème ronde kolommen: Cappuvino-entree, Saigon (rolluik), FEBO (2×, rood).
 //    Westelijk een donkere bakstenen pijler over de volle hoogte. 3D BAG: goot ±15,2 m. ──
 const V1 = {
   brick: '4a2219', band: '9a4634', bandDark: '6e3226', frame: '575043', black: '141516', glass: '35505f',
@@ -32,7 +32,7 @@ function glassBay(x0, x1, [y0, y1], { letters = true } = {}) {
   const w = x1 - x0, xc = (x0 + x1) / 2, bandY = y1 - 0.45;
   k.pane(xc, y0, bandY, w, { z: 0.06, colour: V1.frame, glass: V1.glass, cols: 1, rows: 1, transom: y0 + 1.1, top: { cols: 1, rows: 2 }, frame: 0.09, bar: 0.06, depth: 0.1 });
   k.mat('schrijnwerk').block(x0, bandY, 0, x1, y1, 0.2, V1.black);
-  if (letters && w > 2.5) k.sign('KOFFIE', xc, bandY + 0.13, 0.2, { font: archivo, size: 0.18, depth: 0.01, colour: V1.white, fit: Math.min(1.0, w * 0.3), curveSegments: 1 });
+  if (letters && w > 2.5) k.sign('CAPPUVINO', xc, bandY + 0.13, 0.2, { font: archivo, size: 0.18, depth: 0.01, colour: V1.white, fit: Math.min(1.5, w * 0.45), curveSegments: 1 });
 }
 /** Stijl tussen de vakken (brons, over de volle glashoogte). */
 const mullion = (x, w = 0.16) => k.mat('ijzer').block(x - w / 2, BAND, 0, x + w / 2, TOP - 0.25, 0.24, V1.frame);
@@ -55,7 +55,7 @@ function recessedPui(x0, x1, cols) {
   k.mat('natuursteen').block(x0, 0, -0.75, x1, 0.05, 0.1, '6c6a66');
 }
 
-// zuidgevel aan de Vismarkt (4,6 m): links de bakstenen pijler, één glasvak; pui = koffie-entree
+// zuidgevel aan de Vismarkt (4,6 m): links de bakstenen pijler, één glasvak; pui = Cappuvino-entree
 const g1z = gevel('0014100010924700', [-43.8, 177.6], [-39.7, 175.6]);
 {
   k.node('vm1-zuid');
@@ -66,7 +66,7 @@ const g1z = gevel('0014100010924700', [-43.8, 177.6], [-39.7, 175.6]);
   for (const f of FLOORS) glassBay(PI + 0.08, R, f);
   mullion(PI + 0.08);
   coping(PI, R);
-  k.mat('neon').sign('KOFFIE', PI + 1.45, PUI + 0.4, 0.22, { font: playfair, size: 0.5, depth: 0.04, colour: V1.gold, fit: 1.4, curveSegments: 1 });
+  k.mat('neon').sign('CAPPUVINO', PI + 1.45, PUI + 0.4, 0.22, { font: playfair, size: 0.5, depth: 0.04, colour: V1.gold, fit: 2.1, curveSegments: 1 });
   recessedPui(PI, R, [R - 0.2]);
   // entree: glazen deuren in messing kozijn, zwart vitrinekozijn
   k.pane(PI + 1.1, 0.05, 3.1, 1.7, { z: -0.68, colour: 'b08a45', glass: '2a2622', cols: 2, rows: 1, transom: 2.4, frame: 0.07 });
@@ -74,7 +74,7 @@ const g1z = gevel('0014100010924700', [-43.8, 177.6], [-39.7, 175.6]);
   });
 }
 
-// oostgevel aan Tussen beide Markten (9,8 m): drie glasvakken; pui NOEDELS (links) en SNACK (midden en rechts)
+// oostgevel aan Tussen beide Markten (9,8 m): drie glasvakken; pui Saigon (links) en FEBO (midden en rechts)
 const g1o = gevel('0014100010924700', [-39.7, 175.6], [-33.8, 167.8]);
 {
   k.node('vm1-oost');
@@ -85,15 +85,15 @@ const g1o = gevel('0014100010924700', [-39.7, 175.6], [-33.8, 167.8]);
   for (let i = 0; i <= 3; i++) mullion(L + i * B);
   coping(L, W / 2);
   recessedPui(L, W / 2, [L + 0.2, L + B, L + 2 * B, W / 2 - 0.2]);
-  // NOEDELS (neutraal, was een restaurantnaam): grijs rolluik met donker letterbord erboven
+  // Saigon: grijs rolluik met donker letterbord erboven
   k.mat('ijzer').block(L + 0.45, 0.6, -0.66, L + B - 0.3, 2.85, -0.62, V1.shutter);
   for (let y = 0.8; y < 2.85; y += 0.28) k.mat('ijzer').block(L + 0.45, y, -0.62, L + B - 0.3, y + 0.03, -0.6, '6d6f6e');
-  k.mat('neon').sign('NOEDELS', L + B / 2, 2.92, -0.6, { font: playfair, size: 0.36, depth: 0.03, colour: '9d3a2a', fit: 1.4, curveSegments: 1 });
-  // SNACK (neutraal, was een snackbarketen): rood paneel, automatenwand, glas
+  k.mat('neon').sign('Saigon', L + B / 2, 2.92, -0.6, { font: playfair, size: 0.36, depth: 0.03, colour: '9d3a2a', fit: 1.4, curveSegments: 1 });
+  // FEBO: rood paneel met wit logo, automatenwand, glas
   k.mat('schrijnwerk').block(L + B + 0.35, 0.05, -0.62, L + B + 0.95, 2.9, -0.55, V1.febo);
   k.pane(L + 1.5 * B + 0.3, 0.05, 2.85, B - 1.2, { z: -0.66, colour: '2b2b2b', glass: '6b5a45', cols: 4, rows: 6, frame: 0.06, bar: 0.05 }); // automaten
   k.pane(L + 2.5 * B, 0.05, 2.85, B - 0.6, { z: -0.66, colour: '2b2b2b', glass: '3a3530', cols: 2, rows: 1, transom: 2.3, frame: 0.07 });
-  for (const u of [L + 1.5 * B, L + 2.5 * B]) k.mat('neon').sign('SNACK', u, 2.92, -0.6, { font: archivo, size: 0.3, depth: 0.04, colour: V1.febo, fit: 1.0, curveSegments: 1 });
+  for (const u of [L + 1.5 * B, L + 2.5 * B]) k.mat('neon').sign('FEBO', u, 2.92, -0.6, { font: archivo, size: 0.3, depth: 0.04, colour: V1.febo, fit: 0.95, curveSegments: 1 });
   });
 }
 
@@ -119,12 +119,12 @@ const g1n = gevel('0014100010924700', [-33.8, 167.8], [-35.6, 164.5]);
 
 // ── Vismarkt 3/5 'Het Rousenhuis' (BAG 0014100010927631, 4,1 m): lichtgeel gepleisterde lijstgevel, drie assen,
 //    drie lagen vensters met zwarte kozijnen en grijze dorpels, fries met zwarte letters 'Het Rousenhuis', witte
-//    kroonlijst; grijze pui met blauw bedrukte bovenlichten en het bord SCHOENEN (2020; neutraal, was een winkelnaam). ──
+//    kroonlijst; grijze pui met blauw bedrukte bovenlichten en het bord SNEAKERS (2020). ──
 const g3 = gevel('0014100010927631', [-47.3, 179.7], [-43.6, 178.0]);
 {
   k.node('vm3-voor');
   const W = g3.breedte, X = (u) => u - W / 2;
-  const PL = 'e8dca6', FR = '25272a', SILL = 'a7a69f', TOPW = 14.45; // ronde 2: geschaald op de koffieband (64 px/m)
+  const PL = 'e8dca6', FR = '25272a', SILL = 'a7a69f', TOPW = 14.45; // ronde 2: geschaald op de Cappuvino-band (64 px/m)
   const AX = [0.9, 2.05, 3.2];
   const ROWS = [[6.0, 8.0, 0.8], [8.65, 10.6, 0.8], [12.0, 13.2, 0.75]];
   const holes = [];
@@ -149,7 +149,7 @@ const g3 = gevel('0014100010927631', [-47.3, 179.7], [-43.6, 178.0]);
   k.block(-W / 2 + 0.2, 3.75, 0, W / 2 - 0.2, 4.1, WALL, '8a9196');
   k.pane(0, 4.1, 5.0, W - 0.4, { z: 0.02, colour: '8a9196', glass: '5f88b8', cols: 5, rows: 1, frame: 0.07, bar: 0.05 });
   k.block(-W / 2 + 0.2, 3.3, 0, W / 2 - 0.2, 3.75, WALL + 0.06, '6f777c');
-  k.sign('SCHOENEN', 0, 3.38, WALL + 0.06, { font: archivo, size: 0.3, depth: 0.02, colour: 'eef0f0', fit: 2.5, curveSegments: 1 });
+  k.sign('SNEAKERS', 0, 3.38, WALL + 0.06, { font: archivo, size: 0.3, depth: 0.02, colour: 'eef0f0', fit: 2.5, curveSegments: 1 });
   k.pane(X(1.1), 0.02, 3.3, 1.3, { z: -0.1, colour: '8a9196', glass: '2c3336', cols: 2, rows: 1, transom: 2.75, frame: 0.08 });
   k.pane(X(2.95), 0.02, 3.3, 1.9, { z: -0.05, colour: '8a9196', glass: '2a3134', cols: 2, rows: 1, panel: 0.45, panelColour: '7f878c', frame: 0.08 });
   k.mat('natuursteen').block(-W / 2, 0, 0, W / 2, 0.06, WALL + 0.08, '5c5a57');

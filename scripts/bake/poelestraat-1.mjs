@@ -5,15 +5,15 @@
 // noordwand Poelestraat 8 (grijze plaatpui, baksteen met schelpbogen, zandstenen top 17e-eeuwse trant), 10/10a (wit,
 // kwartronde luifel, erker en balkon) en 14 (blokvormig hoekpand, donkere baksteen, kroonlijst met consoles, hoog
 // schilddak met twee schoorstenen; twee gevels).
-// Projectregel: geen echte merknamen of logo's; opschriften generiek (PIZZA, GARDEROBE).
+// Opschriften: echte namen in huisstijl (Domino's Pizza met het dominosteentje, StadsGarderobe), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/poelestraat-1.mjs. Bronnen, maten en gezien/geschat: docs/panden/poelestraat-1.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten.
 import { createKit, steppedProfile, gableOutline } from './kit.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, schijf } from './merk.mjs';
 import { gevel, save } from './pandData.mjs';
 
 const k = createKit();
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -120,11 +120,15 @@ const g3 = gevel('0014100010934707', [191.0, 124.1], [182.4, 124.1]);
     k.ledge(x0 - 0.02, x1 + 0.02, 14.2, prof([[0.06, 0.1]]), C.white);
     k.turned(xm, 15.4, WALL - 0.12, [[0, 0.12], [0.3, 0.1], [0.55, 0.03], [0.7, 0]], C.white, { n: 6 });
   }
-  // pui: zwarte reclameband (PIZZA; merkkleur als vlak), donkere kozijnen
+  // pui: zwarte reclameband met Domino's Pizza en het dominosteentje (Commons, frontaal), donkere kozijnen
   k.mat('schrijnwerk').block(L + 0.15, PUI, 0, SL - 0.15, FAS, WALL + 0.18, C.pui);
-  k.mat('neon').sign('PIZZA', cx, PUI + 0.25, WALL + 0.18, { font: archivo, size: 0.42, depth: 0.03, colour: 'f4f4f2', fit: 1.6, curveSegments: 1 });
-  k.mat('schrijnwerk').block(cx - 1.25, PUI + 0.28, WALL + 0.18, cx - 1.0, PUI + 0.53, WALL + 0.2, '1f5ea8');
-  k.block(cx - 1.0, PUI + 0.28, WALL + 0.18, cx - 0.92, PUI + 0.53, WALL + 0.2, 'd2262f');
+  merkBord(k, "Domino's Pizza", { x: cx + 0.2, y: PUI + 0.18, z: WALL + 0.18, w: 2.3, h: 0.42, bord: false, fg: 'f4f4f2', font: 'archivoBlack', depth: 0.03 });
+  // dominosteentje: blauw en rood vak met witte stippen (een op rood, twee op blauw)
+  k.mat('neon');
+  k.block(cx - 1.38, PUI + 0.25, WALL + 0.18, cx - 1.16, PUI + 0.53, WALL + 0.21, '1f5ea8');
+  k.block(cx - 1.16, PUI + 0.25, WALL + 0.18, cx - 0.94, PUI + 0.53, WALL + 0.21, 'd2262f');
+  schijf(k, cx - 1.05, PUI + 0.39, WALL + 0.21, 0.035, 'ffffff', 0.01, 8);
+  for (const d of [-0.06, 0.06]) schijf(k, cx - 1.27 + d, PUI + 0.39 + d, WALL + 0.21, 0.035, 'ffffff', 0.01, 8);
   k.pane(cx - 1.3, 0.02, PUI, 2.0, { z: -0.05, colour: '2c2e31', glass: '30363a', cols: 2, frame: 0.08, panel: 0.5, panelColour: '2c2e31' });
   k.pane(cx + 0.45, 0.02, PUI, 1.7, { z: -0.05, colour: '2c2e31', glass: '30363a', cols: 2, frame: 0.08 });
   k.pane(SL - 0.6, 0.02, PUI, 0.85, { z: -0.05, colour: 'e8e6e0', glass: '3a3e40', panel: 1.0, frame: 0.07 });
@@ -242,7 +246,7 @@ const g8 = gevel('0014100010958687', [179.6, 111.1], [184.9, 110.7]);
   for (const [a, b] of [[L, L + 0.55], [R - 0.55, R]]) for (const y of [1.55, 2.95]) k.block(a, y, WALL + 0.06, b, y + 0.06, WALL + 0.07, C.stripe);
   for (const x of [-0.95, 0.68]) for (let y = 3.62; y < 4.6; y += 0.2) k.block(x - 0.16, y, WALL + 0.06, x + 0.16, y + 0.09, WALL + 0.075, C.stripe);
   k.pane(0, 0.02, 3.5, W - 1.1, { z: -0.1, colour: C.alu, glass: '2e3438', cols: 3, transom: 2.45, top: { cols: 3, rows: 1 }, frame: 0.07, bar: 0.06 });
-  k.mat('neon').sign('GARDEROBE', 0, 2.62, -0.02, { font: archivo, size: 0.3, depth: 0.03, colour: 'e8742a', fit: 2.4, curveSegments: 1 });
+  merkBord(k, 'StadsGarderobe', { x: 0, y: 2.48, z: -0.02, w: 2.6, h: 0.34, tekst: 'STADSGARDEROBE', bord: false, fg: 'e8742a', font: 'archivoBlack', depth: 0.03 });
   // verdieping: baksteen met drie vensters en schelpen
   const holes = AX.map((x) => rect(x - WW / 2, 4.77, x + WW / 2, 7.11));
   k.mat('baksteen').slab(rect(L, PUI, R, 8.0), 0, WALL, C.brick, { holes });

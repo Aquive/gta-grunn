@@ -8,17 +8,18 @@
 // BAG-indeling gecontroleerd met huisnummers en winkels op de beelden (zie docs/panden/herestraat-1.md): "101" naast de
 // opgang links van de witte gevel (Commons 2014), de kapperszaak van 98 op de etalage (Mapillary 2018), 102 = het smalle
 // pand tussen de Prinsenstraat-hoek en het grote bakstenen blok uit 1928.
-// Projectregel: geen echte merknamen of logo's (alleen neutrale woorden; merkkleur als vlak).
+// Opschriften: echte namen zoals op de foto (Satehuis in oranjegele neonschrijfletters met het Heineken-rondje), via
+// scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/herestraat-1.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (westwand: zuidhoek; oostwand: noordhoek).
 import { createKit, steppedProfile } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, schijf, ster, letters } from './merk.mjs';
 import { edgePlacement } from '../../src/lib/panden.js';
 
 const k = createKit();
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -157,7 +158,12 @@ const g111 = gevel('0014100010951581', [161.7, 583.7], [160.2, 575.4]);
   for (const [a, b, top, cols] of DOORS) {
     k.pane(s((a + b) / 2), 0.02, top, b - a, { z: WALL + 0.02, colour: '1e1f20', glass: C.glass, cols, transom: top - 0.45, top: { cols }, frame: 0.06, panel: cols === 1 ? 0.35 : 0.25, panelColour: '1e1f20' });
   }
-  k.mat('neon').sign('SATÉ', s(4.15), 3.05, WALL + 0.14, { font: archivo, size: 0.42, depth: 0.03, colour: C.neon, fit: 2.0, curveSegments: 1 });
+  // Satehuis: neonschrijfletters, rechts het groene Heineken-rondje met rode ster (Commons, frontaal)
+  merkBord(k, 'Satehuis', { x: s(4.15), y: 2.85, z: WALL + 0.14, w: 2.1, h: 0.6, bord: false, fg: C.neon, font: 'lobster', depth: 0.03 });
+  k.mat('neon');
+  schijf(k, s(5.6), 3.12, WALL + 0.14, 0.2, 'f4f4f0', 0.02);
+  schijf(k, s(5.6), 3.12, WALL + 0.16, 0.17, '205c2e', 0.01);
+  ster(k, s(5.6), 3.17, WALL + 0.17, 0.05, 'd8262f', 0.01);
 }
 
 // ── Herestraat 103 (BAG 0014100022186507, 1950): gele baksteen met een donkere winkelpui, op de eerste verdieping een

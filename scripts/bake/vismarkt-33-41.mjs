@@ -5,15 +5,16 @@
 // 41/Stoeldraaierstraat (gele baksteen 1951, raamstroken, mansarde met twee dakkapellen); en twee panden zonder adres in
 // de spec: Vismarkt 19 (BAG 0014100010927607, wit pleister met drie assen sierlijke omlijstingen) en Vismarkt 18 (BAG
 // 0014100010919561, antraciet pleister, hoek Pelsterstraat, zuidwand).
-// Projectregel: geen echte merknamen of logo's; opschriften generiek (DROGISTERIJ, MODE, SPEELGOED, WONEN, SCHOENEN).
+// Opschriften: echte namen (Etos op 33, NEW YORKER en SCAPINO op 35, XENOS op 37, INTERTOYS op 39, SCHUURMAN SCHOENEN
+// op 41, VERO MODA op 19) in huisstijl via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/vismarkt-33-41.mjs. Bronnen, maten en gezien/geschat: docs/panden/vismarkt-33-41.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten.
 import { createKit, steppedProfile } from './kit.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, swoosh } from './merk.mjs';
 import { gevel, save } from './pandData.mjs';
 
 const k = createKit();
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -69,7 +70,9 @@ const g33 = gevel('0014100010911010', [-132.7, 225.0], [-124.8, 220.7]);
   // gevelreclamebak en pui
   k.mat('pleister').block(L + 0.15, PUI, 0, PR + 0.05, FAS, WALL + 0.25, C.fascia);
   k.mat('natuursteen').block(CL - 0.1, FAS, 0, CR + 0.1, FAS + 0.45, WALL + 0.12, C.stone); // waterlijst boven de bak
-  k.mat('neon').sign('DROGISTERIJ', 0.2, 4.1, WALL + 0.25, { font: archivo, size: 0.6, depth: 0.04, colour: C.letters, fit: 3.6, curveSegments: 1 });
+  merkBord(k, 'Etos', { x: 0.2, y: 3.85, z: WALL + 0.25, w: 2.6, h: 0.7, tekst: 'Etos', bord: false, fg: C.letters, depth: 0.04 });
+  k.mat('neon');
+  swoosh(k, 0.2, 3.78, WALL + 0.25, 1.6, C.letters, { t: 0.03 });
   k.pane(-0.1, 0.02, PUI, PR - L - 0.5, { z: 0.0, colour: C.pui, glass: '262c31', cols: 6, rows: 1, transom: 2.45, frame: 0.08, bar: 0.07 });
   plint(L, R);
 }
@@ -128,10 +131,10 @@ const g35 = gevel('0014100010934630', [-146.1, 231.9], [-132.8, 225.1]);
     k.mat('baksteen');
     for (const x of [-5.2 * W / 14.9, -1.9 * W / 14.9]) k.block(x - 0.3, 13.6, -1.2, x + 0.3, 15.3, -0.7, '5a4a42');
   }
-  // pui: donker kozijn, letters (generiek), granieten voeten onder de naad
-  k.mat('neon');
-  k.sign('MODE', -3.3 * W / 14.9, 4.35, WALL + 0.02, { font: archivo, size: 0.55, depth: 0.04, colour: C.letters, fit: 1.9, curveSegments: 1 });
-  k.sign('MODE', 3.7 * W / 14.9, 4.0, WALL + 0.02, { font: archivo, size: 0.55, depth: 0.04, colour: 'd9a21b', fit: 1.9, curveSegments: 1 });
+  // pui: donker kozijn, letters (NEW YORKER links; SCAPINO goud met rood vlak rechts, foto 2012), granieten voeten
+  merkBord(k, 'New Yorker', { x: -3.3 * W / 14.9, y: 4.1, z: WALL + 0.02, w: 2.6, h: 0.5, tekst: 'NEW YORKER', bord: false, fg: C.letters, depth: 0.04 });
+  merkBord(k, 'Scapino', { x: 3.7 * W / 14.9 + 0.35, y: 3.75, z: WALL + 0.02, w: 2.0, h: 0.5, tekst: 'SCAPINO', bord: false, fg: 'd9a21b', font: 'archivoBlack', depth: 0.04 });
+  k.mat('schrijnwerk').block(3.7 * W / 14.9 - 1.25, 3.75, WALL, 3.7 * W / 14.9 - 0.75, 4.25, WALL + 0.04, 'c8102e');
   k.mat('natuursteen').block(M - 0.5, 0, 0, M + 0.5, PUI, WALL + 0.12, '4e4f50');
   k.pane((L + M - 0.5) / 2, 0.02, PUI, M - 0.5 - L - 0.3, { z: -0.05, colour: C.pui, glass: '2c2a2b', cols: 3, rows: 1, transom: 2.6, frame: 0.08, bar: 0.07 });
   k.pane((M + 0.5 + R) / 2, 0.02, PUI, R - M - 0.5 - 0.3, { z: -0.05, colour: C.pui, glass: '2c2a2b', cols: 3, rows: 1, transom: 2.6, frame: 0.08, bar: 0.07 });
@@ -144,7 +147,7 @@ const g35 = gevel('0014100010934630', [-146.1, 231.9], [-132.8, 225.1]);
 //    pui met granieten kolommen en witte reclameband, twee verdiepingen met vaste zonwering-lamellen vóór de ramen,
 //    daarboven twee verdiepingen met ramen en inpandige balkons (loggia's), terugliggende dakopbouw. Maten geschat op
 //    Mapillary 1585125888339117 / 378858293479166 (2020-05, schuin over de markt) en 887624471794520 (lamellen). ──
-function plaatblok(W, { plan = {}, sign, signCol, signBox }) {
+function plaatblok(W, { plan = {}, sign, signTekst = sign.toUpperCase(), signCol, signFont, signBox }) {
   const L = -W / 2, R = W / 2;
   const C = { panel: 'dcdbd5', seam: 'c2c1bb', frame: '3a3f44', glass: '2e363c', fin: 'b5b9bb', granite: '6c6c6a', band: 'eceae4', rail: 'e8e8e6' };
   const PUI = 4.4, TOP = 16.0;
@@ -206,15 +209,15 @@ function plaatblok(W, { plan = {}, sign, signCol, signBox }) {
   k.pane(0, 0.02, PUI - 0.9, W - 1.2, { z: -1.0, colour: '2f3438', glass: '33393d', cols: 4, rows: 1, transom: 2.8, frame: 0.08, bar: 0.07 });
   k.mat('pleister').block(L, PUI - 0.95, -1.0, R, PUI - 0.9, 0, C.band); // plafond onderdoorgang
   if (signBox) k.mat('schrijnwerk').block(signBox[0], PUI - 0.85, WALL + 0.15, signBox[1], PUI - 0.1, WALL + 0.22, signBox[2]);
-  k.mat('neon').sign(sign, signBox ? (signBox[0] + signBox[1]) / 2 : -W * 0.15, PUI - 0.68, WALL + (signBox ? 0.22 : 0.15), { font: archivo, size: 0.5, depth: 0.04, colour: signCol, fit: Math.min(3.2, W * 0.3), curveSegments: 1 });
+  merkBord(k, sign, { x: signBox ? (signBox[0] + signBox[1]) / 2 : -W * 0.15, y: PUI - 0.78, z: WALL + (signBox ? 0.22 : 0.15), w: signBox ? signBox[1] - signBox[0] - 0.3 : Math.min(3.2, W * 0.3), h: 0.55, tekst: signTekst, bord: false, fg: signCol, font: signFont, depth: 0.04 });
   k.mat('natuursteen').block(L, 0, -1.0, R, 0.05, WALL, '5f5d5a');
 }
 const g37 = gevel('0014100010930247', [-156.7, 236.2], [-146.2, 231.9]);
 k.node('vm37-voor');
-plaatblok(g37.breedte, { plan: { 2: { 3: 'loggia' }, 3: { 0: 'breed', 1: 'breed', 2: 'breed', 3: 'breed', 4: 'loggia' } }, sign: 'WONEN', signCol: 'f2c200' });
+plaatblok(g37.breedte, { plan: { 2: { 3: 'loggia' }, 3: { 0: 'breed', 1: 'breed', 2: 'breed', 3: 'breed', 4: 'loggia' } }, sign: 'Xenos', signCol: 'f2c200', signFont: 'archivoBlack' });
 const g39 = gevel('0014100010946114', [-167.3, 240.6], [-156.7, 236.2]);
 k.node('vm39-voor');
-plaatblok(g39.breedte, { plan: { 2: { 1: 'loggia', 2: 'loggia' }, 3: { 1: 'terras', 2: 'terras', 3: 'terras' } }, sign: 'SPEELGOED', signCol: '1d1d1b', signBox: [-g39.breedte / 2 + 0.6, -g39.breedte / 2 + 4.0, 'f5c400'] });
+plaatblok(g39.breedte, { plan: { 2: { 1: 'loggia', 2: 'loggia' }, 3: { 1: 'terras', 2: 'terras', 3: 'terras' } }, sign: 'Intertoys', signTekst: 'intertoys', signCol: 'd8262f', signFont: 'archivoBlack', signBox: [-g39.breedte / 2 + 0.6, -g39.breedte / 2 + 4.0, 'f5c400'] });
 
 // ── Vismarkt 41 / Stoeldraaierstraat 1 (BAG 0014100010913481): gele baksteen (1951), witte winkelpui met vijf
 //    etalages, drie raamstroken van negen ramen tussen penanten met betonnen lateibanden, tandlijst, zolder met kleine
@@ -260,7 +263,7 @@ const g41 = gevel('0014100010913481', [-182.3, 246.4], [-167.3, 240.6]);
     k.pane((a + b) / 2, 0.02, 3.04, b - a, { z: 0.06, colour: C41.puiFrame, glass: '2a2f33', frame: 0.06 });
     k.mat('schrijnwerk').block(a + 0.15, 3.15, WALL + 0.12, b - 0.15, 3.65, WALL + 0.16, 'e2e2de'); // borden boven de etalages
   }
-  k.mat('neon').sign('SCHOENEN', -0.2, 3.8, WALL + 0.12, { font: archivo, size: 0.45, depth: 0.05, colour: C41.letters, fit: 3.4, curveSegments: 1 });
+  merkBord(k, 'Schuurman Schoenen', { x: -0.2, y: 3.7, z: WALL + 0.12, w: 4.6, h: 0.42, tekst: 'SCHUURMAN SCHOENEN', bord: false, fg: C41.letters, font: 'archivo', depth: 0.05 });
   // mansarde met twee dakkapellen (segmentboog, licht natuursteen)
   mansarde(W);
   for (const xc of [-2.9 * W / 15.5, 3.6 * W / 15.5]) {
@@ -284,7 +287,7 @@ const g41z = gevel('0014100010913481', [-188.0, 232.6], [-182.3, 246.4]);
 
 // ── Vismarkt 19 (BAG 0014100010927607, geen adres in de spec; foto: Vero Moda): wit gepleisterd, drie assen met
 //    olijf-crème omlijstingen met kuif, twee vensterrijen, kroonlijst, pannen schilddak met twee schoorstenen; winkelpui
-//    met letters (generiek: MODE). Maten: Commons 'Groningen - Vismarkt 19.jpg' (2017, frontaal, 161 px/m). ──
+//    met letters (VERO MODA). Maten: Commons 'Groningen - Vismarkt 19.jpg' (2017, frontaal, 161 px/m). ──
 const g19 = gevel('0014100010927607', [-86.7, 200.5], [-81.2, 197.7]);
 {
   k.node('vm19-voor');
@@ -313,7 +316,7 @@ const g19 = gevel('0014100010927607', [-86.7, 200.5], [-81.2, 197.7]);
     k.mat('baksteen');
     for (const [a, b] of [[-2.3 * s, -1.33 * s], [0, 1.0 * s]]) k.block(a, 13.6, -1.8, b, 14.9, -1.2, '6b3a2c');
   }
-  k.mat('neon').sign('MODE', 0.1, 4.0, WALL, { font: archivo, size: 0.46, depth: 0.04, colour: C.letters, fit: 1.8, curveSegments: 1 });
+  merkBord(k, 'Vero Moda', { x: 0.1, y: 3.8, z: WALL, w: 2.6, h: 0.42, tekst: 'VERO MODA', bord: false, fg: C.letters, font: 'archivo', depth: 0.04 });
   k.pane(0.015 * s, 0.02, 3.6, 4.75 * s, { z: 0.0, colour: '3a3f44', glass: '2c2f30', cols: 3, rows: 1, transom: 2.85, frame: 0.07, bar: 0.06 });
   plint(L, R);
 }

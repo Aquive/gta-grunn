@@ -6,7 +6,8 @@
 // witte pleisterband met een brede, oplopende vensterpartij, erker, topgevel met pinakel), 22 (bruine baksteen met
 // lichte pleisterpilasters, hoge vensters, kroonlijst, natuurstenen pui), een strook in het BAG-gat 22|24 en 24
 // (leigrijze pui, bovenbouw geschat). Zie docs/panden/herestraat-10.md.
-// Projectregel: geen echte merknamen of logo's (generieke opschriften; merkkleur alleen als vlak).
+// Opschriften: echte namen in huisstijl zoals op de foto's (WE, Etos met swoosh, ONLY & SONS, Superdry), via
+// scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/herestraat-10.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (oostwand: noordhoek).
@@ -15,9 +16,9 @@
 // de hoofdlijst van 18 op de 3D-BAG-hoogte 12,4 m; daarmee wordt de deur van 20 2,24 m hoog. Zie de doc.
 import { createKit, steppedProfile } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, merkUithang, swoosh } from './merk.mjs';
 
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const k = createKit();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -82,7 +83,8 @@ const g18 = gevel('0014100010920544', [40.5, 208.2], [45.9, 218.0]);
   k.block(s(W - 1.1), 0, 0, R, PUI, WALL + 0.12, C.stone);
   for (const y of [0.9, 1.8, 2.7]) for (const [a, b] of [[0, 0.5], [W - 1.1, W]]) k.block(s(a), y, WALL + 0.12, s(b), y + 0.012, WALL + 0.13, 'b5b0a5');
   k.mat('steenplaat').block(s(0.5), 2.98, 0, s(W - 1.1), PUI, WALL + 0.1, C.blue);
-  k.mat('neon').sign('MODE', s(W / 2 - 0.3), 3.15, WALL + 0.1, { font: archivo, size: 0.42, depth: 0.04, colour: '3a3c3e', fit: 1.5, curveSegments: 1 });
+  // WE: donkere blokletters op de lichtblauwe fascia (Commons 2019)
+  merkBord(k, 'WE', { x: s(W / 2 - 0.3), y: 3.05, z: WALL + 0.1, w: 1.0, h: 0.5, bord: false, fg: '3a3c3e', font: 'archivoBlack', depth: 0.04 });
   shopGlass(s(0.5), s(3.6), 0.0, 2.98, C.grey, { cols: 2, frame: 0.06 });
   shopGlass(s(3.6), s(6.6), 0.0, 2.98, C.grey, { cols: 2, frame: 0.06 });
   shopGlass(s(6.6), s(W - 1.1), 0.0, 2.98, C.grey, { cols: 2, frame: 0.06 });
@@ -191,8 +193,11 @@ const g20 = gevel('0014100010958774', [45.9, 218.0], [48.9, 224.4]);
   k.block(s(4.55), 2.6, 0, s(5.95), PUI, WALL + 0.16, C.greyL);
   for (const y of [1.1, 2.2, 3.3, 4.4]) for (const [a, b] of [[4.2, 4.55], [5.95, W]]) k.block(s(a), y, WALL + 0.16, s(b), y + 0.012, WALL + 0.17, 'b7b2a7');
   k.block(s(4.2), 3.7, WALL + 0.16, s(5.95), 3.712, WALL + 0.17, 'b7b2a7');
-  k.mat('neon').sign('MODE', s(2.1), 2.95, WALL + 0.1, { font: archivo, size: 0.45, depth: 0.04, colour: 'f2f2ee', fit: 2.2, curveSegments: 1 });
-  k.sign('MODE', s(5.25), 3.95, WALL + 0.16, { font: archivo, size: 0.4, depth: 0.04, colour: '2f3440', fit: 1.2, curveSegments: 1 });
+  // Etos (2019): donkerblauw woordmerk met swoosh op het natuurstenen portaal, wit uithangbord links ervan
+  merkBord(k, 'Etos', { x: s(5.25), y: 3.85, z: WALL + 0.16, w: 1.3, h: 0.55, bord: false, depth: 0.04, slant: 0.12 });
+  k.mat('neon');
+  swoosh(k, s(5.3), 3.62, WALL + 0.16, 1.25, '262a5c', { t: 0.03 });
+  merkUithang(k, 'Etos', { x: s(4.0), y: 2.75, z: WALL + 0.1, w: 0.55, h: 0.45, d: 0.06, uit: 0.08, frac: 0.55 });
   shopGlass(s(0.05), s(4.2), 0.12, 2.52, '3a3d40', { cols: 2, frame: 0.05 });
   shopGlass(s(4.55), s(5.95), 0.0, 2.6, '3a3d40', { cols: 2, frame: 0.05, z: WALL + 0.06 });
 }
@@ -244,7 +249,8 @@ const g22 = gevel('0014100010948916', [48.9, 224.4], [51.4, 230.0]);
   k.block(s(P), 0, 0, s(2.9), 0.5, WALL + 0.06, C.granite);
   k.block(s(5.0), 0, 0, s(W - P + 0.05), 0.5, WALL + 0.06, C.granite);
   k.mat('steenplaat').block(s(3.3), 3.15, 0, s(4.6), 3.7, WALL + 0.06, C.black);
-  k.mat('neon').sign('MODE', s(3.95), 3.28, WALL + 0.06, { font: archivo, size: 0.32, depth: 0.03, colour: 'f4f4f0', fit: 1.0, curveSegments: 1 });
+  // ONLY & SONS: witte letters op het zwarte bord (Commons 2023)
+  merkBord(k, 'ONLY & SONS', { x: s(3.95), y: 3.2, z: WALL + 0.06, w: 1.25, h: 0.45, bord: false, fg: 'f4f4f0', font: 'archivo', depth: 0.03 });
   shopGlass(s(P), s(2.9), 0.5, 3.7, C.black, { cols: 1, frame: 0.06 });
   shopGlass(s(3.3), s(4.6), 0.0, 3.15, C.black, { cols: 1, frame: 0.06 });
   shopGlass(s(5.0), s(W - P + 0.05), 0.5, 3.7, C.black, { cols: 1, frame: 0.06 });
@@ -261,7 +267,7 @@ const gS = gapStrip([51.4, 230.0], [51.5, 230.3], g24);
 }
 
 // ── Herestraat 24 (BAG 0014100010920545, ook Gelkingestraat 13; gemeentelijk monument, eclectisch; OSM:
-//    kledingwinkel): leigrijze pui met hoge smalle glasvakken en lichtgevende letters (generiek MODE), alleen
+//    kledingwinkel): leigrijze pui met hoge smalle glasvakken en lichtgevende oranje letters Superdry., alleen
 //    schuin gezien (Commons 2023, rand van de foto's van 22). Bovenbouw geschat: gepleisterde eclectische gevel,
 //    drie assen, vier bouwlagen, kroonlijst (3D BAG 15,6). ──
 {
@@ -290,7 +296,7 @@ const gS = gapStrip([51.4, 230.0], [51.5, 230.3], g24);
   k.mat('steenplaat');
   k.block(L, 3.7, 0, R, PUI, WALL + 0.14, C.slate);
   for (const v of [0, 1.7, 3.4, 5.1, W - 0.25]) k.block(s(v), 0, 0, s(Math.min(W, v + 0.25)), 3.7, WALL + 0.14, C.slate);
-  k.mat('neon').sign('MODE', s(3.6), 3.95, WALL + 0.14, { font: archivo, size: 0.42, depth: 0.04, colour: C.orange, fit: 1.6, curveSegments: 1 });
+  merkBord(k, 'Superdry', { x: s(3.6), y: 3.8, z: WALL + 0.14, w: 1.8, h: 0.5, tekst: 'Superdry.', bord: false, fg: C.orange, font: 'archivoBlack', slant: 0.15, depth: 0.04 });
   for (const [a, b] of [[0.25, 1.7], [1.95, 3.4], [3.65, 5.1], [5.35, W - 0.25]]) shopGlass(s(a), s(b), 0.0, 3.7, C.slate, { cols: 1, transom: 2.9, frame: 0.05 });
 }
 

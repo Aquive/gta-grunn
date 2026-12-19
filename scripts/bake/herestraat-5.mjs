@@ -11,7 +11,8 @@
 // Strookknopen in de BAG-gaten 56|58 (0,22 m) en 58|60 (0,14 m).
 // BAG-indeling gecontroleerd (docs/panden/herestraat-5.md): huisnummers "56" en "59" op de puien (Commons 2014),
 // frontale Commons-foto's met de buren aan de randen, OSM-winkels en de foto uit 2004.
-// Projectregel: geen echte merknamen of logo's (generieke opschriften; merkkleur alleen als vlak).
+// Opschriften: echte namen in huisstijl zoals op de foto's (ONLY, Schaap + Citroen met de verticale Rolex-kast, Blokker),
+// via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/herestraat-5.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (oostwand: noordhoek; westwand: zuidhoek).
@@ -19,9 +20,9 @@
 // gerectificeerd; hoogtes ± 0,3 m.
 import { createKit, steppedProfile } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
-import { loadBakeFont } from './ttf.mjs';
+import { loadMerkFonts, merkBord, merkVerticaal } from './merk.mjs';
 
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const k = createKit();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -100,7 +101,8 @@ const g56 = gevel('0014100010946982', [101.8, 340.4], [104.9, 347.3]);
   shopGlass(s(0.5), s(2.35), 0.25, 3.3, 'd9d9d6', { cols: 2 });
   shopGlass(s(2.75), s(4.65), 0.02, 3.3, 'd9d9d6', { cols: 2, transom: 2.5 });
   shopGlass(s(5.05), s(7.0), 0.25, 3.3, 'd9d9d6', { cols: 2 });
-  k.mat('neon').sign('MODE', s(3.8), 3.45, WALL + 0.16, { font: archivo, size: 0.55, depth: 0.05, colour: 'f4f4f2', fit: 2.4, curveSegments: 1 });
+  // ONLY: losse witte blokletters (Commons 2014)
+  merkBord(k, 'ONLY', { x: s(3.8), y: 3.42, z: WALL + 0.12, w: 2.4, h: 0.62, bord: false, fg: 'f4f4f2', depth: 0.06 });
 }
 
 // ── Strook in het BAG-gat 56|58 (0,22 m): gevelrand van 56 (wit pleister) tot de kroonlijst. ──
@@ -256,15 +258,17 @@ const g60 = gevel('0014100010918582', [108.2, 354.5], [111.4, 361.7]);
     k.add([[x0, 3.3, WALL + 0.12], [x1, 3.3, WALL + 0.12], [x1, 2.75, WALL + 1.1], [x0, 2.75, WALL + 1.1]], [[0, 1, 2, 3]], C.awning);
     k.add([[x0, 2.75, WALL + 1.1], [x1, 2.75, WALL + 1.1], [x1, 2.6, WALL + 1.12], [x0, 2.6, WALL + 1.12]], [[0, 1, 2, 3]], C.awning);
   }
-  k.mat('neon').sign('JUWELIER', s(3.9), 3.82, WALL + 0.15, { font: archivo, size: 0.26, depth: 0.02, colour: '7fd03a', fit: 3.2, curveSegments: 1 });
+  // SCHAAP + CITROEN in groene lichtletters op het zwarte graniet; links de verticale gele Rolex-kast (Commons 2014)
+  merkBord(k, 'Schaap en Citroen', { x: s(3.9), y: 3.78, z: WALL + 0.12, w: 3.2, h: 0.3, tekst: 'SCHAAP+CITROEN', bord: false, depth: 0.02 });
+  merkVerticaal(k, 'Rolex', { x: s(0.3), y: PUI + 0.55, z: WALL, w: 0.3, h: 1.9, bg: 'e3b23c', fg: '1f5a3a', font: 'playfair' });
 }
 
 // ════════════════════════════ westwand ════════════════════════════
 
 // ── Herestraat 59 (BAG 0014100010948960, gemeentelijk monument): crème gepleisterde lijstgevel, drie assen met
 //    olijfgroene verticale panelen om de vensters, wit stucornament tussen de vensters, kroonlijst op modillons,
-//    rood pannen schilddak erachter. Pui: roodbruin gepolijst graniet, grijze luifelkast, oranje bordkast (merkkleur als
-//    vlak, zonder tekst), witte fascia. Aan de noordkant (s 7,75–9,4) een donkere gangdeur in de BAG-gevel. Commons
+//    rood pannen schilddak erachter. Pui: roodbruin gepolijst graniet, grijze luifelkast, oranje bordkast met BLOKKER,
+//    witte fascia; verticaal BLOKKER-lichtbord op de gevel. Aan de noordkant (s 7,75–9,4) een donkere gangdeur in de BAG-gevel. Commons
 //    2014 (Hardscarf, huisnummer "59" op de pui): gezien, gerectificeerd op de BAG-breedte. ──
 const g59 = gevel('0014100010948960', [90.6, 347.6], [86.9, 339.0]);
 {
@@ -301,7 +305,9 @@ const g59 = gevel('0014100010948960', [90.6, 347.6], [86.9, 339.0]);
   k.mat('pleister').block(s(0.5), 2.75, 0, R - 0.45, 3.55, WALL + 0.06, C.white);
   k.mat('schrijnwerk').block(s(0.55), 2.3, WALL + 0.06, s(5.1), 2.75, WALL + 0.9, C.grey);
   k.block(s(5.1), 2.15, WALL + 0.06, R - 0.15, 2.75, WALL + 0.9, C.orange);
-  k.mat('neon').sign('WONEN', (s(5.1) + R - 0.15) / 2, 2.27, WALL + 0.91, { font: archivo, size: 0.36, depth: 0.02, colour: 'f6f3ee', fit: 2.2, curveSegments: 1 });
+  // BLOKKER: witte blokletters op de oranje bordkast, plus het verticale lichtbord links op de gevel (Commons 2014)
+  merkBord(k, 'Blokker', { x: (s(5.1) + R - 0.15) / 2, y: 2.2, z: WALL + 0.9, w: R - 0.15 - s(5.1), h: 0.5, tekst: 'BLOKKER', bord: false, frac: 0.8, depth: 0.02 });
+  merkVerticaal(k, 'Blokker', { x: L + 0.3, y: 5.0, z: WALL, w: 0.36, h: 3.9, tekst: 'BLOKKER' });
   shopGlass(s(0.7), s(4.3), 0.1, 2.25, 'b9bdbf', { cols: 3 });
   shopGlass(s(4.3), R - 0.45, 0.02, 2.25, '8d9295', { cols: 2 });
   // gangdeur aan de noordkant (in de BAG-gevel), donker metaal

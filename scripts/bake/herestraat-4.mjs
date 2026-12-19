@@ -11,7 +11,7 @@
 // Niet gebakken: Herestraat 75 (0014100010906583): geen bruikbare foto (alleen achter de camera van de Mapillary-reeks).
 // BAG-indeling gecontroleerd (docs/panden/herestraat-4.md): Commons-foto van 67 met 65 en de strook ernaast, OSM-winkels,
 // huisnummer "70" op de Commons-foto van 2023, en de overlay van de Mapillary-beelden op de BAG-blokken.
-// Projectregel: geen echte merknamen of logo's (geen opschriften; merkkleur alleen als vlak).
+// Opschriften: geen zaaknamen leesbaar op de bronfoto's.
 // Bakken: node scripts/bake/herestraat-4.mjs.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (westwand: zuidhoek; oostwand: noordhoek).
