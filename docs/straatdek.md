@@ -150,6 +150,10 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Ontbreekt**: de hekjes en voortuintjes zelf (geen prop), de witte parkeerstrepen, de betonnen banken midden op het plein, de kelderlichtschachten.
 
 
+### Pelsterstraat (plak 1, pelsterstraat-1, 2026-12)
+- **Rijbaan**: asfalt met een rood geschilderd fietsstrookje en witte markering langs de stoep (BGT effen rood blijft). **G** — Commons 'Groningen Pelsterstraat 4.JPG' (CWKramer, 2010-10-15, CC BY-SA 3.0 nl).
+- **Stoep**: warm oranje-bruine klinkers in strekverband, grijze band (`stoep: 'klinkerWarm'`); langs nr 4 verhoogd met trap en hek. **G** (zelfde foto en 'Pelsterstraat 2.JPG'); zuidelijk deel **S**.
+
 ### Stationsstraat (plak 1, `docs/panden/stationsstraat-1.md`)
 
 - **Rijbaan**: asfalt (BGT en foto), onderbroken witte middenlijn, aan weerszijden fietssuggestiestroken met fietssymbool; bij de Coehoornsingel een zebrapad. **G** — Mapillary [486650305890554](https://www.mapillary.com/app/?pKey=486650305890554&focus=photo), [184395296888548](https://www.mapillary.com/app/?pKey=184395296888548&focus=photo) en [1356008788113402](https://www.mapillary.com/app/?pKey=1356008788113402&focus=photo) (2018-09-04, kijken N) en 1954925065121827 (2025-12-29).
