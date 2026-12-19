@@ -42,3 +42,5 @@ Alleen als vorm- en kleurreferentie, lokaal in `.cache/panden/vismarkt-52-56/ref
 Spawn: `?x=-148&z=275&h=2.7` (voor de bank) en `?x=-160&z=288&h=2.7` (Pronk).
 
 **Materiaal:** de gele pleistermuur en sokkel van De Beurs zijn `pleister`, de oranje-crème zonneschermen `schrijnwerk` (doek, geen steenlagen); de crème lijsten en omlijstingen blijven `natuursteen` (override in `placements.json` op `vmbeurs-noord`/`vmbeurs-oost`, in het script `mat('pleister')`/`mat('schrijnwerk')`).
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.

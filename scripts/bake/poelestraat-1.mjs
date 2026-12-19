@@ -9,11 +9,11 @@
 // Bakken: node scripts/bake/poelestraat-1.mjs. Bronnen, maten en gezien/geschat: docs/panden/poelestraat-1.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten.
 import { createKit, steppedProfile, gableOutline } from './kit.mjs';
-import { loadMerkFonts, merkBord, schijf } from './merk.mjs';
+import { loadMerkFonts, merkBord, schijf, measure } from './merk.mjs';
 import { gevel, save } from './pandData.mjs';
 
 const k = createKit();
-await loadMerkFonts();
+const MERK = await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -246,7 +246,15 @@ const g8 = gevel('0014100010958687', [179.6, 111.1], [184.9, 110.7]);
   for (const [a, b] of [[L, L + 0.55], [R - 0.55, R]]) for (const y of [1.55, 2.95]) k.block(a, y, WALL + 0.06, b, y + 0.06, WALL + 0.07, C.stripe);
   for (const x of [-0.95, 0.68]) for (let y = 3.62; y < 4.6; y += 0.2) k.block(x - 0.16, y, WALL + 0.06, x + 0.16, y + 0.09, WALL + 0.075, C.stripe);
   k.pane(0, 0.02, 3.5, W - 1.1, { z: -0.1, colour: C.alu, glass: '2e3438', cols: 3, transom: 2.45, top: { cols: 3, rows: 1 }, frame: 0.07, bar: 0.06 });
-  merkBord(k, 'StadsGarderobe', { x: 0, y: 2.48, z: -0.02, w: 2.6, h: 0.34, tekst: 'STADSGARDEROBE', bord: false, fg: 'e8742a', font: 'archivoBlack', depth: 0.03 });
+  // Mapillary 683767382323876 (2018-09-04, naam gezien): 'Stads' wit en 'Garderobe' oranje, vette schreefloze letters
+  // (hoofdletter + kleine letters) in het bovenlicht boven de deuren
+  {
+    const fb = MERK.archivoBlack, m1 = measure(fb, 'Stads'), m2 = measure(fb, 'Garderobe');
+    const em = Math.min(2.6 / (m1.adv + m2.adv), 0.3 / 0.75), x0 = (-(m1.adv + m2.adv) * em) / 2;
+    k.mat('neon');
+    k.sign('Stads', x0, 2.52, -0.02, { font: fb, size: em, depth: 0.03, colour: 'f4f4f2', align: 'left', curveSegments: 1 });
+    k.sign('Garderobe', x0 + m1.adv * em, 2.52, -0.02, { font: fb, size: em, depth: 0.03, colour: 'e8742a', align: 'left', curveSegments: 1 });
+  }
   // verdieping: baksteen met drie vensters en schelpen
   const holes = AX.map((x) => rect(x - WW / 2, 4.77, x + WW / 2, 7.11));
   k.mat('baksteen').slab(rect(L, PUI, R, 8.0), 0, WALL, C.brick, { holes });

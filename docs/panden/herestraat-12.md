@@ -122,3 +122,5 @@ Wat nog verschilt:
 - 8/10: `?campos=24.52,2.27,191.10&look=29.83,3.48,182.72&fov=59&kerstmarkt=0`
 - Straat naar het zuiden: `?campos=9.34,1.27,164.09&look=15.50,3.01,171.78&fov=74&kerstmarkt=0`
 - Lopen: `?x=16&z=172&kerstmarkt=0` (niet gecontroleerd op gebouwinval)
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.

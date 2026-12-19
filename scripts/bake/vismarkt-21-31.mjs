@@ -9,10 +9,13 @@
 import { createKit, steppedProfile } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
+import { loadMerkFonts, letters, schijf } from './merk.mjs';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
 const playfair = await loadBakeFont('playfair');
+const archivoBlack = await loadBakeFont('archivoBlack');
+await loadMerkFonts(); // huisstijl ONLY en Basic-Fit: zware schreefloze kapitalen (brandStyles grotesk)
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -79,7 +82,7 @@ const g27 = gevel('0014100010918329', [-113.4, 214.3], [-100.0, 207.4]);
   k.mat('pleister').block(L, PUI - 0.9, 0, R, PUI, WALL + 0.12, C.white);
   k.mat('neon').sign('Bershka', X(9.5), PUI - 0.68, WALL + 0.12, { font: archivo, size: 0.5, depth: 0.03, colour: '3a3a3a', fit: 2.0, curveSegments: 1 });
   k.mat('schrijnwerk').block(X(0.9), PUI - 1.5, WALL + 0.12, X(2.0), PUI - 0.9, WALL + 0.2, C.orange); // Basic-Fit-bord
-  k.mat('neon').sign('BASIC-FIT', X(1.45), PUI - 1.28, WALL + 0.2, { font: archivo, size: 0.2, depth: 0.02, colour: C.white, fit: 0.95, curveSegments: 1 });
+  k.mat('neon').sign('BASIC-FIT', X(1.45), PUI - 1.28, WALL + 0.2, { font: archivoBlack, size: 0.2, depth: 0.02, colour: C.white, fit: 0.95, curveSegments: 1 });
   k.mat('schrijnwerk').block(X(2.4), 0.3, 0.05, X(2.8), PUI - 1.0, 0.2, C.red); // INGANG (verticaal rood)
   k.pane(X(1.2), 0.02, PUI - 0.9, 2.0, { z: -0.05, colour: C.dark, glass: '30353a', cols: 1, rows: 1, transom: 2.6, frame: 0.08 });
   k.pane(X(3.0) + (W - 3.2) / 2, 0.02, PUI - 0.9, W - 3.4, { z: -0.05, colour: 'c9cdd0', glass: '4b5a63', cols: 5, rows: 1, transom: 3.4, frame: 0.08, bar: 0.06 });
@@ -124,7 +127,11 @@ const g29 = gevel('0014100010927633', [-119.1, 217.6], [-113.4, 214.3]);
   k.block(L, 0, 0, L + 0.3, PUI, WALL + 0.06, C.dark);
   k.block(R - 0.3, 0, 0, R, PUI, WALL + 0.06, C.dark);
   k.pane(0, 0.02, PUI - 0.45, W - 0.6, { z: 0.0, colour: C.dark, glass: '23282c', cols: 3, rows: 1, transom: 3.0, frame: 0.08, bar: 0.07 });
-  k.mat('neon').sign('ONLY', 0.2, 3.3, 0.1, { font: archivo, size: 0.9, depth: 0.04, colour: C.white, fit: 2.6, curveSegments: 1 });
+  // Echte namen ronde 2: in 2020 ONLY (Mapillary 835222964014938); Mapillary 1636161533894216 (2024-07-07) en OSM
+  // (mei 2026) tonen Blue Tomato: witte kleine letters 'blue-tomato' met de blauwe tomaat (schijf) ervoor.
+  k.mat('neon');
+  letters(k, 'blue-tomato', 0.35, 3.55, 0.1, 2.4, 0.4, { font: 'archivoBlack', colour: C.white, depth: 0.04 });
+  schijf(k, -1.25, 3.58, 0.1, 0.2, '1f63c6', 0.04, 20);
   k.mat('natuursteen').block(L, 0, 0, R, 0.05, WALL + 0.1, '5f5d5a');
 }
 

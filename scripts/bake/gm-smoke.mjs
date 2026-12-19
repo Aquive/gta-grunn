@@ -6,9 +6,11 @@
 import { createKit } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
+import { loadMerkFonts, letters, schijfUithang } from './merk.mjs';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const BAG = '0014100010924962';
 // kleuren uit Mapillary 1381227725565374 / 377230850277205 (2020): grijsbeige baksteen, witte balkonbanden, groen-grijs marmer, zwarte tegels
 const C = { brick: 'a99f8d', band: 'e8e6df', bandShade: 'cfccc4', marble: '4a5b53', tile: '16191b', dark: '23282b', frame: 'ecebe6', glass: '55707f', iron: '1d1f20', roof: '55575a', stone: '8d9792', gold: 'c9a85a' };
@@ -68,8 +70,11 @@ function face(name, g, { tileEnd = null, balcony = false, signs = false } = {}) 
     const u0 = tileEnd === 'left' ? -E : W - Math.min(2.6, W / 2), u1 = tileEnd === 'left' ? Math.min(2.6, W / 2) : W + E;
     k.mat('natuursteen').block(X(u0), 0, 0, X(u1), GH - 0.3, 0.3, C.tile);
     if (signs) {
-      k.mat('neon').sign('FUJIYAMA', X(1.65), 3.1, 0.32, { font: archivo, fit: 1.5, depth: 0.04, colour: 'e8202a' });
-      k.sign('SMOKE', X(1.65), 1.4, 0.32, { font: archivo, fit: 1.3, depth: 0.03, colour: 'f2efe8' });
+      // Mapillary 377230850277205 (2020): rode smalle neonletters FUJIYAMA op de zwarte tegels, Heineken-schijf haaks ernaast
+      k.mat('neon');
+      letters(k, 'FUJIYAMA', X(1.65), 3.3, 0.32, 1.7, 0.42, { font: 'bebas', colour: 'e8202a', depth: 0.04 });
+      letters(k, 'SMOKE', X(1.65), 1.6, 0.32, 1.3, 0.3, { font: 'bebas', colour: 'f2efe8', depth: 0.03 });
+      schijfUithang(k, { x: X(tileEnd === 'left' ? 0.25 : W - 0.25), y: 2.4, z: 0.3, r: 0.36 });
     }
   }
 }

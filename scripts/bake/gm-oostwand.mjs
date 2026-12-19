@@ -7,9 +7,12 @@
 import { createKit, steppedProfile } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
+import { loadMerkFonts, letters, schild } from './merk.mjs';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
+const archivoBlack = await loadBakeFont('archivoBlack');
+await loadMerkFonts();
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
 const MUTUA = '0014100022188032';
@@ -107,10 +110,18 @@ const gM = gevel(MUTUA, [117, 36.3], [128.2, 59.7]);
   // Hooghoudt-dakletters (groen), kroontje met schild, kleine tekst erboven
   k.mat('schrijnwerk');
   const z0 = 0.25;
-  k.sign('HOOGHOUDT', X(18.2), TOP + 1.0, z0, { font: archivo, size: 2.2, depth: 0.25, colour: '3f9a74', width: 12.0, tracking: 0.02 });
-  k.sign('FAMILIE-DISTILLEERDERIJ SINDS 1888', X(17.0), TOP + 3.7, z0, { font: archivo, size: 0.32, depth: 0.1, colour: '2d3a4c', width: 9.8 });
-  k.block(X(10.3), TOP + 1.0, z0, X(11.3), TOP + 2.6, z0 + 0.25, 'd9894a'); // schild
-  k.block(X(10.3), TOP + 2.6, z0, X(11.3), TOP + 3.2, z0 + 0.25, 'c9a46a'); // kroon
+  // Mapillary 167440175304580 (2021): zware groene letters met witte rand (rand als iets grotere witte letters erachter),
+  // koperrode regel FAMILIE-DISTILLEERDERIJ SINDS 1888, links een wit schild met koperen H onder een kantelenkroon
+  k.sign('HOOGHOUDT', X(18.2), TOP + 0.97, z0 - 0.03, { font: archivoBlack, size: 2.26, depth: 0.25, colour: 'eef2ee', width: 12.25, tracking: 0.02 });
+  k.mat('neon').sign('HOOGHOUDT', X(18.2), TOP + 1.0, z0 + 0.0, { font: archivoBlack, size: 2.2, depth: 0.25, colour: '5aa886', width: 12.0, tracking: 0.02 });
+  k.mat('schrijnwerk').sign('FAMILIE-DISTILLEERDERIJ SINDS 1888', X(17.0), TOP + 3.7, z0, { font: archivo, size: 0.32, depth: 0.1, colour: 'b0603e', width: 9.8 });
+  const sx = X(10.8), sy = TOP + 2.0;
+  schild(k, sx, sy, z0, 1.1, 1.9, 'c97a55', 0.22); // koperen rand
+  schild(k, sx, sy + 0.02, z0 + 0.22, 0.92, 1.7, 'f2ece2', 0.03); // wit vlak
+  k.mat('neon'); letters(k, 'H', sx, sy + 0.1, z0 + 0.25, 0.7, 1.05, { font: 'alfaslab', colour: 'c97a55', depth: 0.03 });
+  k.mat('schrijnwerk');
+  k.block(sx - 0.55, sy + 0.95, z0, sx + 0.55, sy + 1.25, z0 + 0.22, 'c97a55'); // kroon: band met drie kantelen
+  for (const d of [-0.42, 0, 0.42]) k.block(sx + d - 0.13, sy + 1.25, z0, sx + d + 0.13, sy + 1.55, z0 + 0.22, 'c97a55');
 }
 
 // ───────────────────────── Blok 2020 (BAG 0014100022192356), twee gevelstukken ─────────────────────────

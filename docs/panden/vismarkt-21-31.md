@@ -86,3 +86,5 @@ auto's, en de generatorburen Vero Moda en Etos. Standpunt 3 staat in het spel no
 
 Spawn: `?x=-104&z=226&date=2026-03-16&kerstmarkt=0` (op de markt voor 27/29), vaste camera
 `?campos=-80.3,2.1,246.3&look=-84.7,2.1,237.3&fov=57&date=2026-03-16&kerstmarkt=0`.
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.

@@ -169,3 +169,43 @@ export function zwaan(k, x, y, z, h, col, t = 0.02) {
   const P = [[-0.5, -0.25], [0.45, -0.25], [0.5, -0.05], [0.2, 0.0], [0.05, 0.05], [0.05, 0.4], [0.12, 0.5], [0.28, 0.46], [0.12, 0.58], [-0.02, 0.55], [-0.06, 0.4], [-0.06, 0.1], [-0.3, 0.05]];
   k.slab(P.map(([a, b]) => [x + a * h, y + b * h]), z, z + t, col);
 }
+/**
+ * Schild (ABN AMRO, Hooghoudt): rechte bovenrand, rechte zijkanten tot ~45 %, dan in een boog naar een punt onderaan.
+ * (x, y) = midden, w × h. Geeft de omtrek terug (voor een tweede vlak erin).
+ */
+export function schildOmtrek(x, y, w, h, n = 8) {
+  const pts = [[x - w / 2, y + h / 2], [x - w / 2, y - h * 0.05]];
+  for (let i = 1; i < n; i++) { const a = (i / n) * (Math.PI / 2); pts.push([x - (w / 2) * Math.cos(a), y - h * 0.05 - h * 0.45 * Math.sin(a)]); }
+  pts.push([x, y - h / 2]);
+  for (let i = n - 1; i >= 1; i--) { const a = (i / n) * (Math.PI / 2); pts.push([x + (w / 2) * Math.cos(a), y - h * 0.05 - h * 0.45 * Math.sin(a)]); }
+  pts.push([x + w / 2, y - h * 0.05], [x + w / 2, y + h / 2]);
+  return pts;
+}
+export function schild(k, x, y, z, w, h, col, t = 0.02) {
+  k.slab(schildOmtrek(x, y, w, h), z, z + t, col);
+}
+/** ABN AMRO-schild: groen schild met een geel vlak linksboven (diagonaal gedeeld). */
+export function abnSchild(k, x, y, z, h, { groen = '00857a', geel = 'ffd200', t = 0.02 } = {}) {
+  const w = h * 0.8;
+  schild(k, x, y, z, w, h, groen, t);
+  k.slab([[x - w * 0.42, y + h * 0.44], [x + w * 0.3, y + h * 0.44], [x - w * 0.42, y - h * 0.22]], z + t, z + t + 0.005, geel);
+}
+/**
+ * Rond uithangbord haaks op de gevel (Heineken-schijf): (x, y) = hart van de schijf, z = muur. Beide kanten: binnenvlak
+ * in `bg`, ster en tekst. Standaard de Heineken-schijf (groen, witte rand, rode ster, witte letters).
+ */
+export function schijfUithang(k, { x, y, z, r = 0.35, uit = 0.1, d = 0.06, bg = '1f7a3c', rand = 'f4f4f0', tekst = 'Heineken', fg = 'f4f4f0', font = 'archivoBlack', sterKleur = 'd8212a', mat = 'neon', bordMat = 'schrijnwerk' } = {}) {
+  const zc = z + uit + r;
+  k.mat('ijzer').block(x - 0.02, y + r * 0.55, z, x + 0.02, y + r * 0.55 + 0.04, zc, '2a2a2a');
+  k.mat(bordMat);
+  k.at({ x: x - d / 2, y: 0, z: zc, yaw: Math.PI / 2 }, () => schijf(k, 0, y, 0, r, rand, d, 28));
+  for (const side of [1, -1]) {
+    k.at({ x: x + (side * d) / 2, y: 0, z: zc, yaw: (side * Math.PI) / 2 }, () => {
+      k.mat(bordMat);
+      schijf(k, 0, y, 0, r * 0.88, bg, 0.006, 28);
+      k.mat(mat);
+      if (sterKleur) ster(k, 0, y + r * 0.36, 0.006, r * 0.3, sterKleur, 0.008);
+      if (tekst) letters(k, tekst, 0, y - r * 0.18, 0.006, r * 1.45, r * 0.32, { font, colour: fg, depth: 0.008 });
+    });
+  }
+}

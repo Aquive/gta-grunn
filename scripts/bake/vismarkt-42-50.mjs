@@ -5,9 +5,11 @@
 import { createKit, steppedProfile } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
+import { loadMerkFonts, letters } from './merk.mjs';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const C = {
@@ -96,7 +98,7 @@ const g50 = gevel('0014100010927682', [-129.1, 282.5], [-123.7, 279.9]);
   k.block(-W / 2, 3.7, 0, W / 2, 4.4, WALL + 0.12, C.turq); // turquoise fries boven de pui
   k.block(-W / 2, 0.3, 0, -W / 2 + 0.35, 3.7, WALL + 0.08, C.turq); k.block(W / 2 - 0.35, 0.3, 0, W / 2, 3.7, WALL + 0.08, C.turq);
   for (const y of [6.6, 9.5, 12.4]) k.block(-W / 2, y, 0, W / 2, y + 0.2, WALL + 0.14, 'd8d5cc');
-  k.mat('neon').sign('Cantina Mexicana', 0, 4.0, WALL + 0.16, { font: archivo, fit: W - 1.6, depth: 0.04, colour: C.redNeon, curveSegments: 1 });
+  k.mat('neon'); letters(k, 'Cantina Mexicana', 0, 4.05, WALL + 0.16, W - 1.6, 0.5, { font: 'pacifico', colour: C.redNeon, depth: 0.04 }); // Mapillary 2020: rode neon-schrijfletters op de turquoise fries
 }
 
 save('vismarkt-42-50', k, [

@@ -108,3 +108,5 @@ Wat nog verschilt:
 - 32-34 vanaf het zuiden: `?campos=60.14,2.29,263.03&look=64.93,3.14,254.29&fov=53&kerstmarkt=0`
 - 37 vanaf het zuiden: `?campos=60.41,2.30,263.73&look=51.63,4.17,259.33&fov=53&kerstmarkt=0`
 - Lopen: `?x=57&z=250&kerstmarkt=0`
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.

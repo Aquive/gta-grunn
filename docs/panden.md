@@ -1,6 +1,40 @@
 # Gebakken panden (leuven.site-proces)
 
-> **Opschriften (besluit gebruiker 2026-12-19):** echte winkel-, horeca- en bedrijfsnamen zoals op de foto, natuurgetrouw: huiskleuren, lettertype, vorm van bord en pui, en het logo nagebouwd als eenvoudige vorm (geen gedownloade logo-afbeeldingen). Niet-commercieel project. Bouwstenen: `scripts/bake/merk.mjs` (`merkBord`, `merkUithang`, `merkVerticaal`, `letters`, logovormen als `ster`, `schijf`, `swoosh`, `batwing`, `bloem`, `zwaan`), met kleur en lettertype uit `src/lib/brandStyles.js` zodat gebakken en generatorborden van één keten gelijk zijn.
+> **Opschriften (besluit gebruiker 2026-12-19):** echte winkel-, horeca- en bedrijfsnamen zoals op de foto, natuurgetrouw: huiskleuren, lettertype, vorm van bord en pui, en het logo nagebouwd als eenvoudige vorm (geen gedownloade logo-afbeeldingen). Niet-commercieel project. Bouwstenen: `scripts/bake/merk.mjs` (`merkBord`, `merkUithang`, `merkVerticaal`, `letters`, `measure`, logovormen als `ster`, `schijf`, `swoosh`, `batwing`, `bloem`, `zwaan`, `schild`/`abnSchild`, en de haakse Heineken-schijf `schijfUithang`), met kleur en lettertype uit `src/lib/brandStyles.js` zodat gebakken en generatorborden van één keten gelijk zijn.
+
+### Echte namen, ronde 2 (2026-12-19): controle en verouderde namen
+
+Regel: de naam op de recentste foto (Mapillary uit `.cache`, Commons; geen Street View). Is die foto ouder dan de
+huidige OSM-vermelding en noemt OSM iets anders, dan wint OSM (`.cache/osm`, okt. 2026; datum = laatste bewerking).
+Zonder foto van de nieuwe zaak: bordvorm van de oude foto, kleur/letter uit `brandStyles` (keten) of `resolveStyle`
+(zelfstandig), gemarkeerd als geschat.
+
+| Pand (doc) | Naam | Foto | OSM | Besluit |
+|---|---|---|---|---|
+| herestraat-2 | Actief Werkt! | Mapillary 765497077494446 (2020-06-09): gezien, navy fries, ACTIEF vet + WERKT! dun, wit | Herestraat 90 (2025) | gehouden, huisstijl naar de foto |
+| poelestraat-1 | StadsGarderobe | Mapillary 683767382323876 (2018-09-04): gezien, 'Stads' wit + 'Garderobe' oranje, vet | Poelestraat 8 (2020) | gehouden, huisstijl naar de foto |
+| poelestraat-3 | Bar Players | Mapillary 479832816672189 (2018-09-04): op nr. 22 stond toen VAPIANO (rood) | Bar Players, Poelestraat 22 (2024-11); Vapiano niet meer in OSM | OSM wint (foto verouderd); huisstijl geschat |
+| herestraat-11 | GrandOptical (h11) | geen bruikbare foto (Mapillary kijkt weg, Commons ≤ 2014) | Herestraat 9 (2026-08) | gehouden, stijl uit brandStyles (geschat) |
+| herestraat-9 | New Cvltr (h33) | geen foto in cache | Herestraat 33 (2025-03) | gehouden, geschat |
+| herestraat-12 | Pandora (3), Richie Sneakers, La Bamba 2.0 (6) | geen foto (Commons 2012 toont nog Vodafone/Repko) | 2022–2024 | gehouden, geschat |
+| poelestraat-5 | De Pizzabakkers (48), We Love Hair (50) | geen foto in cache (Commons ≤ 2011) | 2024–2026 | gehouden, geschat |
+| oude-kijk-in-t-jatstraat-3 | Bij Britta → **Bij Roel** | Mapillary 2889005958014215 (2021-04-20): nog Bij Britta (rood bord) | Bij Roel, nr. 27 (2026-05) | Bij Roel; bordvorm van de foto, kleur/letter `resolveStyle('Bij Roel','cafe')` (zwart/goud, schreef): geschat |
+| oude-kijk-in-t-jatstraat-1 | Rå → **Cosman** | Mapillary 534466427937897 (2020): Rå | Cosman Kitchen, nr. 59 (2026-05) | COSMAN in het naamvak van de foto; letter geschat |
+| herestraat-11 | free record shop.nl (h12, 2014) → **Odido** | geen recentere foto | Odido (2026-08) | Odido-bord uit brandStyles (paars, ronde kleine letters): geschat |
+| herestraat-6 | SUPERSTAR (h54, 2010) → **GUESS** | geen recentere foto | Guess (2024-02) | zwart bord, witte schreefkapitalen (brandStyles): geschat |
+| vismarkt-33-41 | NEW YORKER + SCAPINO (35, 2012) → **NEW YORKER** ×2 | 2020/2024 onleesbaar | alleen New Yorker op 35 (2025-11) | Scapino weg; tweede NEW YORKER (zwart bord) in de oosthelft: geschat |
+| vismarkt-52-56 | wagamama (54) → **YASUMI** | Mapillary 1187443601728193 (2020-04-25): rode vette schreefkapitalen YASUMI | Yasumi Sushi & Grill (2025-10) | YASUMI naar de foto (plek en breedte van het oude opschrift) |
+| vismarkt-21-31 | ONLY (29) → **blue-tomato** | Mapillary 1636161533894216 (2024-07-07): witte kleine letters + blauwe tomaat | Blue Tomato (2026-05) | naar de foto (2020 was het nog ONLY) |
+
+Huisstijl op de teruggedraaide panden (ronde 2, alles naar de foto's in de pand-docs): Heineken vet met rode ster
+(drie-gezusters, Groote Griet met groen fries, Café Hoppe rood slab), Heineken-schijf haaks bij Fujiyama (smalle
+rode letters), ABN AMRO-schild + donkergroen woordmerk (dak) en witte letters (pui), Hooghoudt groen met witte rand,
+koperen regel en schild met kantelenkroon, Vic schreef, Scotch & Soda schreef, Telfort rond, FEBO rode lichtbakken met
+witte letters, Saigon schrijfletter, Cappuvino gouden schijf, backWERK ('back' rond + 'WERK' vet + zwart uithangbord),
+WAAR vet, Flying Tiger vet cursief, Basic-Fit vet, Hock Sieng smal, Stadjer schreef, iRepair rood vet + haaks bord
+iRepair/CALLSHOP, Cantina Mexicana rode schrijfletters, DE BEURS vet blauw, RESTAURANT (Grote Markt 42) vet schreef,
+steps cursief. Niet gewijzigd: Dommelsch (gotische letter; geen blackletter-font, Playfair blijft), YAYA (klopt al),
+gm-kiosken (alleen ATM).
 
 Herkenbare panden bouwen we niet met de generator, maar met de hand als script dat een GLB maakt. Het proces komt van
 [leuven.site](https://github.com/bart6114/leuven.site) (MIT, Copyright (c) 2026 Living Boston contributors):

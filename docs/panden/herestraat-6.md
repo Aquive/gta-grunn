@@ -105,3 +105,5 @@ Wat nog verschilt:
 - 52 en 54 vanaf het zuiden: `?campos=90.9,1.6,347.0&look=93.9,4.4,337.9&fov=60&kerstmarkt=0`
 - 50 en 52 vanaf het noorden: `?campos=88.0,1.6,310.0&look=95.0,5.0,322.0&fov=60&kerstmarkt=0`
 - Lopen: `?x=90&z=326&kerstmarkt=0` (niet gecontroleerd op gebouwinval)
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.

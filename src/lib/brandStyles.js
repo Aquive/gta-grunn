@@ -145,14 +145,18 @@ export const BRANDS = [
   B("McDonald's", ['mcdonald s', 'mcdonalds'], { bg: '#da291c', fg: '#ffffff', font: 'round', weight: 700, caps: 'none', shape: 'rect', accent: { type: 'block', color: '#da291c', fg: '#ffc72c', letter: 'M' }, height: 1.0 }),
   B('Burger King', ['burger king'], { bg: '#f5ebdc', fg: '#d62300', font: 'grotesk', weight: 900, caps: 'upper', shape: 'oval', height: 1.0 }),
   B('Subway', ['subway'], { bg: '#00833e', fg: '#ffc600', font: 'grotesk', weight: 900, caps: 'upper', shape: 'rect', height: 0.8 }),
-  B('FEBO', ['febo'], { bg: '#ffdd00', fg: '#e30613', font: 'grotesk', weight: 900, caps: 'upper', shape: 'rect', accent: { type: 'stripe', color: '#e30613' }, height: 0.9 }),
+  B('FEBO', ['febo'], { bg: '#d8232a', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'upper', shape: 'rect', height: 0.6 }), // foto Vismarkt 1 (2020): rode lichtbak, witte letters
   B("Dunkin'", ['dunkin', 'dunkin donuts'], { bg: '#ffffff', fg: '#ff671f', font: 'grotesk', weight: 900, caps: 'none', shape: 'pill', accent: { type: 'underline', color: '#da1884' }, height: 0.8 }),
   B('Backwerk', ['backwerk'], { bg: '#ffffff', fg: '#e2001a', font: 'grotesk', weight: 900, caps: 'none', shape: 'rect', accent: { type: 'stripe', color: '#e2001a' }, height: 0.8 }),
   B('Jamin', ['jamin'], { bg: '#e4002b', fg: '#ffffff', font: 'round', weight: 700, caps: 'lower', shape: 'pill', height: 0.8 }),
   B('Happy Italy', ['happy italy'], { bg: '#009246', fg: '#ffffff', font: 'round', weight: 700, caps: 'upper', shape: 'rect', accent: { type: 'stripe', color: '#ce2b37' }, height: 0.9 }),
   B('Wakuli', ['wakuli'], { bg: '#f2e8d8', fg: '#1a1a1a', font: 'sans', weight: 700, caps: 'upper', tracking: 0.2, shape: 'rect', height: 0.6 }),
   B('Hoppe', ['hoppe'], { bg: '#1a1a1a', fg: '#d4af37', font: 'serif', weight: 700, caps: 'upper', tracking: 0.12, shape: 'rect', accent: { type: 'frame', color: '#d4af37' }, height: 0.8, mount: 'blade' }),
-  B('Hooghoudt', ['hooghoudt'], { bg: '#0d2b1e', fg: '#e3c46f', font: 'serif', weight: 700, caps: 'upper', tracking: 0.1, shape: 'rect', accent: { type: 'frame', color: '#e3c46f' }, height: 0.8 }),
+  B('Hooghoudt', ['hooghoudt'], { bg: '#f2ece2', fg: '#3f9a74', font: 'grotesk', weight: 900, caps: 'upper', tracking: 0.02, shape: 'rect', accent: { type: 'frame', color: '#c97a55' }, height: 0.8 }), // dakletters Grote Markt (Mapillary 2021): groen met koperen schild
+  B('Yasumi', ['yasumi'], { bg: null, fg: '#e3191f', font: 'slab', weight: 700, caps: 'upper', shape: 'letters', height: 0.7 }), // Vismarkt 54 (Mapillary 2020)
+  B('Blue Tomato', ['blue tomato'], { bg: '#111111', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'lower', shape: 'rect', accent: { type: 'block', color: '#1f63c6', fg: '#1f63c6', letter: '' }, height: 0.7 }), // Vismarkt 29 (Mapillary 2024)
+  B('StadsGarderobe', ['stadsgarderobe'], { bg: null, fg: '#e8742a', font: 'grotesk', weight: 900, caps: 'none', shape: 'letters', height: 0.6 }), // Poelestraat 8 (Mapillary 2018)
+  B('Actief Werkt!', ['actief werkt'], { bg: '#1c2340', fg: '#ffffff', font: 'grotesk', weight: 900, caps: 'upper', shape: 'rect', height: 0.6 }), // Herestraat 90 (Mapillary 2020)
   // Ketens van de gebakken panden (scripts/bake/*, echte namen 2026-12-19): zelfde kleuren als de gebakken borden.
   B('Rolex', ['rolex'], { bg: '#1f5a3a', fg: '#e3b23c', font: 'serif', weight: 700, caps: 'upper', tracking: 0.12, shape: 'rect', height: 0.7 }),
   B('Schaap en Citroen', ['schaap en citroen', 'schaap citroen'], { bg: '#1f5a3a', fg: '#ffffff', font: 'serif', weight: 400, caps: 'upper', tracking: 0.15, shape: 'rect', height: 0.7 }),

@@ -119,7 +119,7 @@ const gS = gapStrip([50.9, 255.6], [50.7, 255.4], g35);
   k.block(s(4.65), 0, 0, R, PUI, WALL + 0.12, C.black);
   k.block(s(0.35), 2.52, 0, s(4.65), PUI, WALL + 0.1, C.black);
   k.mat('schrijnwerk').block(s(0.45), 2.95, WALL + 0.1, s(4.75), 4.0, WALL + 0.14, C.panel);
-  merkBord(k, 'steps', { x: s(2.6), y: 3.1, z: WALL + 0.14, w: 1.5, h: 0.75, bord: false, fg: C.red, font: 'archivoBlack', frac: 0.6, depth: 0.04 });
+  merkBord(k, 'steps', { x: s(2.6), y: 3.1, z: WALL + 0.14, w: 1.5, h: 0.75, bord: false, fg: C.red, font: 'archivoBlack', frac: 0.6, depth: 0.04, slant: 0.22 }); // cursief zoals op de foto (2014)
   shopGlass(s(0.35), s(1.55), 0.17, 2.52, C.black, { cols: 1 });
   shopGlass(s(1.55), s(3.6), 0.0, 2.52, C.black, { cols: 2 });
   shopGlass(s(3.6), s(4.65), 0.17, 2.52, C.black, { cols: 1 });

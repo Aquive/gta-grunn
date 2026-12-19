@@ -7,7 +7,7 @@
 // assen op twee verdiepingen, grijs gepleisterde winkelpui, witte daklijst). Oostwand: 59 (donkere baksteen, groen
 // geschilderde houten pui) en 57 (wit gepleisterde bovenbouw met drie assen en muurankers, granieten pui met rondbogen
 // die doorloopt over het buurpand 0014100010913482 (plak 2)).
-// Opschrift: echte naam zoals op de foto (Rå in het verlichte naamvak van 59), via scripts/bake/merk.mjs.
+// Opschrift: Cosman (Kitchen) in het verlichte naamvak van 59 (OSM 2026; de foto van 2020 toont nog Rå), via scripts/bake/merk.mjs.
 // Bakken: node scripts/bake/oude-kijk-in-t-jatstraat-1.mjs. Bronnen, maten en gezien/geschat: docs/panden/oude-kijk-in-t-jatstraat-1.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
 // linkerhoek gezien vanaf de straat (westwand: zuidhoek; oostwand: noordhoek), y = hoogte.
@@ -237,8 +237,10 @@ const g59 = gevel('0014100010920522', [-331.8, -69.3], [-330.1, -64.6]);
   k.pane(s(2.42), 0.05, 3.1, 0.88, { z: WALL - 0.04, colour: C.white, glass: '262a2d', frame: 0.08, transom: 2.38 });
   k.pane(s(3.17), 0.08, 3.1, 0.5, { z: WALL - 0.03, colour: C.white, glass: '2d3236', frame: 0.06 });
   k.pane(s(4.04), 0.05, 3.1, 0.96, { z: WALL - 0.04, colour: C.white, glass: '2f3437', frame: 0.08, panel: 2.3, panelColour: C.white });
-  // verlicht naamvak boven de deur: Rå (Mapillary 534466427937897)
-  merkBord(k, 'Rå', { x: s(2.42), y: 2.42, z: WALL - 0.02, w: 0.62, h: 0.3, tekst: 'Rå', bg: '2a2d2e', fg: 'f4f2ec', font: 'archivo', bordDiepte: 0.02, frac: 0.75, depth: 0.008 });
+  // verlicht naamvak boven de deur. Echte namen ronde 2: Mapillary 534466427937897 (2020) toont 'Rå'; OSM (mei 2026)
+  // heeft op nr. 59 Cosman Kitchen. Geen foto van Cosman: het naamvak van de foto blijft, de naam wordt Cosman (letter
+  // en kleur geschat, licht op donker zoals het vak op de foto).
+  merkBord(k, 'Cosman Kitchen', { x: s(2.42), y: 2.42, z: WALL - 0.02, w: 0.62, h: 0.3, tekst: 'COSMAN', bg: '2a2d2e', fg: 'f4f2ec', font: 'archivo', bordDiepte: 0.02, frac: 0.5, depth: 0.008 });
   k.mat('natuursteen').block(L, 0, 0, R, 0.08, WALL + 0.12, '3f4140');
 }
 

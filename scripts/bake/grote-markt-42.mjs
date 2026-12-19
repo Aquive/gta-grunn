@@ -10,6 +10,9 @@ import { gevel, save } from './pandData.mjs';
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
 const playfair = await loadBakeFont('playfair');
+// Commons 11624410: RESTAURANT in vette witte schreefkapitalen (Clarendon-achtig: Alfa Slab), zoals Café Hooghoudt eronder; Dommelsch in rode
+// gotische letters (geen blackletter-font: Playfair als benadering, geschat)
+const slabFont = await loadBakeFont('alfaslab');
 
 const C = {
   brick: 'a5503e', brickLight: 'b86a52', cream: 'ece6d0', white: 'f1efe8', stone: 'c8b58e', stoneDark: '8f8470', coping: 'b9b0a0',
@@ -115,7 +118,7 @@ const g42 = gevel('0014100010923282', [66.5, 139.6], [73, 136.4]);
   k.mat('natuursteen');
   k.sign('Dommelsch Bier', X(3.3 * s) + 0.03, 11.52, WALL + 0.0, { font: playfair, fit: 4.2 * s, size: 0.62, depth: 0.03, curveSegments: 1, colour: 'f0e6d2' }); // lichte schaduwrand
   k.sign('Dommelsch Bier', X(3.3 * s), 11.55, WALL + 0.03, { font: playfair, fit: 4.2 * s, size: 0.62, depth: 0.03, curveSegments: 1, colour: C.red });
-  k.sign('RESTAURANT', X(3.4 * s), 8.95, WALL + 0.0, { font: archivo, fit: 4.3 * s, size: 0.62, depth: 0.04, curveSegments: 1, colour: C.white });
+  k.sign('RESTAURANT', X(3.4 * s), 8.95, WALL + 0.0, { font: slabFont, fit: 4.3 * s, size: 0.62, depth: 0.04, curveSegments: 1, colour: C.white });
   k.sign('Café Hooghoudt', X(2.65 * s), 4.55, WALL + 0.0, { font: playfair, fit: 5.0 * s, size: 0.8, depth: 0.04, curveSegments: 1, colour: C.cream });
   // wandlantaarn naast de deur
   k.mat('ijzer');

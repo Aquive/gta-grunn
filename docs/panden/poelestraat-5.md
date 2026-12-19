@@ -115,3 +115,5 @@ Wat nog verschilt, zit vooral buiten de panden:
 - 50/52 en 54: `?x=374&z=101&date=2026-09-04&kerstmarkt=0`
 - Vaste camera op 54: `?campos=381.02,4.85,105.55&look=378.36,4.85,93.85&fov=50.8&date=2026-09-04&kerstmarkt=0`
 - Vanaf de Poelebrug: `?campos=406.50,1.60,103.55&look=396.54,2.48,103.59&fov=47.1&date=2026-09-04&kerstmarkt=0`
+
+**Echte namen ronde 2 (2026-12-19):** naamcontrole (foto vs OSM), gezien/geschat per naam: tabel *Echte namen, ronde 2* in `docs/panden.md`.

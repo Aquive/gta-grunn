@@ -280,7 +280,9 @@ const g12 = gevel('0014100010906535', [29.6, 188.5], [32.6, 193.7]);
   k.block(L, 4.1, 0, R, PUI, WALL + 0.14, C.stone);
   k.ledge(L - 0.02, R + 0.02, PUI - 0.08, prof([[0.16, 0.05], [0.2, 0.08]]), '8f9496', { ends: true });
   k.mat('steenplaat').block(s(0.35), 3.6, 0, s(W - 0.4), 4.1, WALL + 0.05, C.dark);
-  merkBord(k, 'Free Record Shop', { x: s(3.4), y: 4.15, z: WALL + 0.14, w: 3.0, h: 0.42, tekst: 'free record shop.nl', bord: false, fg: '2a2d30', font: 'archivoBlack', depth: 0.05 });
+  // Echte namen ronde 2: 'free record shop.nl' (Commons 2014) is verouderd; geen recentere foto gevonden, OSM (aug. 2026)
+  // heeft hier Odido. Huisstijl uit brandStyles (donker paars, witte ronde kleine letters, pilvorm): geschat.
+  merkBord(k, 'Odido', { x: s(3.4), y: 4.15, z: WALL + 0.14, w: 1.9, h: 0.42, tekst: 'odido', font: 'varela', frac: 0.7, depth: 0.03, bordDiepte: 0.04 });
   for (const [a, b] of [[0.35, 1.75], [1.75, 3.0], [3.0, 4.3], [4.3, W - 0.4]]) shopGlass(s(a), s(b), 0, 3.6, C.dark, { cols: 2, frame: 0.06, transom: 2.75 });
 }
 

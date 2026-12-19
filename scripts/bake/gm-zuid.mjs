@@ -5,11 +5,11 @@
 // → public/models/gm-zuid.glb + placements.json. Bronnen en maten: docs/panden/gm-zuid.md.
 // Assen: x rechts gezien vanaf het plein, y omhoog vanaf de stoep, z naar het plein (0 = BAG-gevellijn).
 import { createKit, steppedProfile, rectProfile } from './kit.mjs';
-import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
+import { loadMerkFonts, letters, abnSchild } from './merk.mjs';
 
 const k = createKit();
-const archivo = await loadBakeFont('archivo');
+await loadMerkFonts();
 
 const C = {
   trav: 'd6cbb0', travShade: 'bfb396', brickDark: '4a3228', mullion: '1f2326', glassBlue: '4d6b80', slab: 'cfc8b8',
@@ -79,9 +79,10 @@ const gA = gevel('0014100010913458', [54, 28.8], [74.1, 22.2]);
   k.pane(X(W / 2), ROOF + 1.3, ROOF + 2.5, W - 3.2, { cols: 9, rows: 1, colour: C.mullion, frame: 0.05, z: ZU + 0.62, glass: C.glassBlue });
   k.block(X(0.9), AT, ZU + 0.5, X(W - 0.9), AT + 0.2, ZU + 1.2, C.travShade);
   // letters en logo boven de glasgevel (op de attiekband)
-  k.mat('neon').sign('ABN·AMRO', X(W - 4.4), ROOF + 2.9, ZU + 0.9, { font: archivo, fit: 3.4, depth: 0.04, colour: '202020' });
-  k.block(X(W - 6.6), ROOF + 2.75, ZU + 0.9, X(W - 5.9), ROOF + 3.35, ZU + 0.95, C.yellow);
-  k.slab([[X(W - 6.5), ROOF + 2.85], [X(W - 6.0), ROOF + 2.85], [X(W - 6.25), ROOF + 3.25]], ZU + 0.95, ZU + 0.98, C.green);
+  // Mapillary 237172968176883 (2021): schild (groen met geel) links van het woordmerk ABN·AMRO in donkergroene letters
+  k.mat('neon');
+  letters(k, 'ABN·AMRO', X(W - 4.4), ROOF + 3.05, ZU + 0.9, 3.6, 0.42, { font: 'archivo', colour: '0f3b36', depth: 0.04 });
+  abnSchild(k, X(W - 6.55), ROOF + 3.05, ZU + 0.9, 0.75, { groen: C.green, geel: C.yellow, t: 0.04 });
   // schoorsteen/installatie op het dak (BAG-hoogte 19,4 m)
   k.mat('dak').block(X(4), AT, ZU - 1.0, X(8), AT + 0.1, ZU + 0.5, C.roof);
 }
@@ -114,7 +115,10 @@ const gB = gevel('0014100010941669', [74.1, 22.2], [85.6, 18.4]);
   k.pane(X(6.4), 0.5, 3.4, 2.8, { cols: 2, rows: 1, transom: 2.6, top: { cols: 2, rows: 1 }, colour: '2a2a2a', frame: 0.07, z: 0.05, glass: C.glassBlue });
   k.mat('natuursteen').block(X(BW - 0.5), 0.5, 0, X(BW + 0.2), 3.6, WALL + 0.25, '8c8678');
   k.block(X(0), 3.5, 0, X(BW), 3.75, WALL + 0.12, C.travShade);
-  k.mat('neon').sign('ABN AMRO', X(6.0), 3.0, WALL + 0.12, { font: archivo, fit: 1.9, depth: 0.02, colour: 'd9c27a' });
+  // Mapillary 114206340733192: witte losse letters ABN·AMRO boven de ingang, klein groen schild ernaast
+  k.mat('neon');
+  letters(k, 'ABN·AMRO', X(6.2), 3.12, WALL + 0.12, 2.1, 0.26, { font: 'archivo', colour: 'f4f4f0', depth: 0.03 });
+  abnSchild(k, X(4.85), 3.12, WALL + 0.12, 0.34, { groen: C.green, geel: C.yellow, t: 0.03 });
   // rechter strook (teruggelegen, donker): grijze betonbanden en donker glas
   const R0 = BW, R1 = W;
   k.mat('natuursteen').slab(rect(X(R0), 3.6, X(R1), TOP), -0.02, 0.06, '5d5a57');

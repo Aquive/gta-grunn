@@ -8,10 +8,12 @@
 import { createKit, steppedProfile } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
+import { loadMerkFonts, letters, merkBord, schijf } from './merk.mjs';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
 const playfair = await loadBakeFont('playfair');
+await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
@@ -67,6 +69,8 @@ const g1z = gevel('0014100010924700', [-43.8, 177.6], [-39.7, 175.6]);
   mullion(PI + 0.08);
   coping(PI, R);
   k.mat('neon').sign('CAPPUVINO', PI + 1.45, PUI + 0.4, 0.22, { font: playfair, size: 0.5, depth: 0.04, colour: V1.gold, fit: 2.1, curveSegments: 1 });
+  // ronde gouden beeldmerk-schijf (op deuren en zonneschermen, Mapillary 1142137069541128)
+  k.mat('neon'); schijf(k, PI + 0.85, 1.9, -0.6, 0.16, V1.gold, 0.015, 18);
   recessedPui(PI, R, [R - 0.2]);
   // entree: glazen deuren in messing kozijn, zwart vitrinekozijn
   k.pane(PI + 1.1, 0.05, 3.1, 1.7, { z: -0.68, colour: 'b08a45', glass: '2a2622', cols: 2, rows: 1, transom: 2.4, frame: 0.07 });
@@ -88,12 +92,14 @@ const g1o = gevel('0014100010924700', [-39.7, 175.6], [-33.8, 167.8]);
   // Saigon: grijs rolluik met donker letterbord erboven
   k.mat('ijzer').block(L + 0.45, 0.6, -0.66, L + B - 0.3, 2.85, -0.62, V1.shutter);
   for (let y = 0.8; y < 2.85; y += 0.28) k.mat('ijzer').block(L + 0.45, y, -0.62, L + B - 0.3, y + 0.03, -0.6, '6d6f6e');
-  k.mat('neon').sign('Saigon', L + B / 2, 2.92, -0.6, { font: playfair, size: 0.36, depth: 0.03, colour: '9d3a2a', fit: 1.4, curveSegments: 1 });
+  k.mat('neon'); letters(k, 'Saigon', L + B / 2, 3.05, -0.6, 1.3, 0.3, { font: 'pacifico', colour: 'b8322a', depth: 0.03 }); // foto: rode schrijfletters
   // FEBO: rood paneel met wit logo, automatenwand, glas
   k.mat('schrijnwerk').block(L + B + 0.35, 0.05, -0.62, L + B + 0.95, 2.9, -0.55, V1.febo);
   k.pane(L + 1.5 * B + 0.3, 0.05, 2.85, B - 1.2, { z: -0.66, colour: '2b2b2b', glass: '6b5a45', cols: 4, rows: 6, frame: 0.06, bar: 0.05 }); // automaten
   k.pane(L + 2.5 * B, 0.05, 2.85, B - 0.6, { z: -0.66, colour: '2b2b2b', glass: '3a3530', cols: 2, rows: 1, transom: 2.3, frame: 0.07 });
-  for (const u of [L + 1.5 * B, L + 2.5 * B]) k.mat('neon').sign('FEBO', u, 2.92, -0.6, { font: archivo, size: 0.3, depth: 0.04, colour: V1.febo, fit: 0.95, curveSegments: 1 });
+  // Mapillary 1142137069541128: rode lichtbakken met witte vette letters FEBO, witte F op het rode paneel
+  for (const u of [L + 1.5 * B, L + 2.5 * B]) merkBord(k, 'FEBO', { x: u, y: 2.86, z: -0.62, w: 1.1, h: 0.3, tekst: 'FEBO', font: 'archivoBlack', bordDiepte: 0.06, frac: 0.7 });
+  k.mat('neon'); letters(k, 'F', L + B + 0.65, 1.95, -0.55, 0.35, 0.4, { font: 'archivoBlack', colour: V1.white, depth: 0.015 });
   });
 }
 
