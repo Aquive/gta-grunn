@@ -60,7 +60,8 @@ export const STREET_PROFILES = Object.freeze({
   // de rijbaan wordt daarom geel-bruine keper (HANDMATIGE OVERRIDE, niet uit data). Rond de Der Aa-kerk zelf ligt natuursteen
   // (hardsteen): dat is een klein vlak zonder eigen BGT-klasse en blijft baksteen.
   Akerkhof: { rijbaan: 'keperGeel', stoep: 'baksteen', vlak: true },
-  Munnekeholm: { rijbaan: 'baksteen', stoep: 'baksteen' },
+  // Munnekeholm (plak 1, Mapillary 2018-09-04 en na de herinrichting 2021-04, 523659125477200 e.a.): gele/oranje gebakken klinkers van gevel tot gevel op één niveau (rijbaan in keper, stoepzones in strekverband met blauwgrijze steenrij en grijze band); in 2018 nog asfalt.
+  Munnekeholm: { rijbaan: 'keperGeel', stoep: 'klinkerWarm', vlak: true },
   // Keienstraten in de binnenstad: rijbaan van kinderkopjes/keien (stoep blijft gebakken klinker, met banden en goot).
   // Bron per straat: OSM surface=sett/cobblestone op de rijbaan én BGT-rijbaan met fysiek voorkomen 'sierbestrating'
   // (Martinikerkhof 1471 m², Hoge der A 1287 m², Turftorenstraat 694 m², Broerstraat 644 m²). A-Kerkhof: OSM
@@ -76,6 +77,8 @@ export const STREET_PROFILES = Object.freeze({
   'Nieuwe Ebbingestraat': { rijbaan: 'asfalt', stoep: 'klinkerWarm' },
   // Pelsterstraat (plak 1, Commons CWKramer 2010-10-15 'Pelsterstraat 2' en '4' + BGT): asfalt met rood fietsstrook (BGT), stoep van warm oranje-bruine klinkers met grijze band. Zuidwaarts (Mapillary ontbreekt) geschat.
   Pelsterstraat: { stoep: 'klinkerWarm' },
+  // Koude Gat (plak 1, Commons CWKramer 2010-10-25 'Vismarkt 6'): smal steegje, roodbruine klinkers in strekverband van gevel tot gevel op één niveau; geschat dat dit voor de hele doorgang geldt.
+  'Koude Gat': { rijbaan: 'klinkerWarm', stoep: 'klinkerWarm', vlak: true },
   // Hoge der A (plak 1, Mapillary 2018-09-04 en dashcam 2020-05-25): rijbaan en parkeerstrook grijze graniet-
   // keien (getint, kinderkopjesGrijs); de brede kadestrook met bomen (BGT-trottoir 'sierbestrating') ook keien, op één niveau met de rijbaan;
   // langs de gevels een smalle verhoogde stoep van geel-bruine gebakken klinkers (BGT 'gebakken klinkers').

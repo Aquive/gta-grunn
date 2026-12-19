@@ -527,6 +527,12 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(touchesAsphalt(rect(50, 50, 60, 55), asphalt)).toBe(false);
     expect(touchesAsphalt(rect(0, 4, 10, 7), [])).toBe(false);
   });
+  it('Koude Gat: klinkerWarm op één niveau, rijbaan en stoep (koude-gat-1)', () => {
+    const profile = profileFor('Koude Gat');
+    expect(materialFor('trottoir', { surf: 'x', profile })).toBe('klinkerWarm');
+    expect(materialFor('asfalt', { surf: 'asfalt', profile })).toBe('klinkerWarm');
+    expect(profile.vlak).toBe(true);
+  });
   it('Schoolholm: donkere klinkerrijbaan en tegelstoep (schoolholm-1)', () => {
     const p = profileFor('Schoolholm');
     expect(materialFor('asfalt', { surf: 'asfalt', profile: p })).toBe('klinkerDonker');

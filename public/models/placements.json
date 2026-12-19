@@ -5763,6 +5763,288 @@
    ]
   },
   {
+   "naam": "munnekeholm-1",
+   "glb": "munnekeholm-1.glb",
+   "bron": "docs/panden/munnekeholm-1.md",
+   "bag": [
+    "0014100010934717",
+    "0014100010920612",
+    "0014100010958787",
+    "0014100010941711",
+    "0014100010955952",
+    "0014100010925011",
+    "0014100010948917"
+   ],
+   "delen": [
+    {
+     "knoop": "mh12-voor",
+     "bag": "0014100010934717",
+     "anker": [
+      -292.5153828737169,
+      452.5829665353477
+     ],
+     "richting": 254.05,
+     "breedte": 9.464
+    },
+    {
+     "knoop": "mh14-voor",
+     "bag": "0014100010920612",
+     "anker": [
+      -290.31571913775,
+      460.4817660378137
+     ],
+     "richting": 254.65,
+     "breedte": 5.289
+    },
+    {
+     "knoop": "mh16-voor",
+     "bag": "0014100010958787",
+     "anker": [
+      -288.9160205386603,
+      465.6806469347404
+     ],
+     "richting": 255.2,
+     "breedte": 5.482
+    },
+    {
+     "knoop": "mh18-voor",
+     "bag": "0014100010941711",
+     "anker": [
+      -287.61668647623765,
+      470.82800475429707
+     ],
+     "richting": 256.5,
+     "breedte": 5.142
+    },
+    {
+     "knoop": "mh20-voor",
+     "bag": "0014100010955952",
+     "anker": [
+      -286.1161140726876,
+      476.7802906276576
+     ],
+     "richting": 255.38,
+     "breedte": 7.131
+    },
+    {
+     "knoop": "mh3-voor",
+     "bag": "0014100010925011",
+     "anker": [
+      -301.8342183775079,
+      452.46846246850026
+     ],
+     "richting": 74.76,
+     "breedte": 27.776
+    },
+    {
+     "knoop": "mh5-voor",
+     "bag": "0014100010948917",
+     "anker": [
+      -297.43540078143786,
+      481.63559521182617
+     ],
+     "richting": 107.26,
+     "breedte": 13.822
+    }
+   ]
+  },
+  {
+   "naam": "hofstraat-1",
+   "glb": "hofstraat-1.glb",
+   "bron": "docs/panden/hofstraat-1.md",
+   "bag": [
+    "0014100010909147",
+    "0014100010916143",
+    "0014100010913459"
+   ],
+   "delen": [
+    {
+     "knoop": "oe77-west",
+     "bag": "0014100010909147",
+     "anker": [
+      -47.01766968108291,
+      -232.5764660637834
+     ],
+     "richting": 258.69,
+     "breedte": 4.079
+    },
+    {
+     "knoop": "oe77-zuid",
+     "bag": "0014100010909147",
+     "anker": [
+      -43.309346520075145,
+      -230.2303645430381
+     ],
+     "richting": 184.47,
+     "breedte": 6.42
+    },
+    {
+     "knoop": "hf2-voor",
+     "bag": "0014100010916143",
+     "anker": [
+      -36.75715144560567,
+      -229.78021328610507
+     ],
+     "richting": 183.42,
+     "breedte": 6.712
+    },
+    {
+     "knoop": "oe75-west",
+     "bag": "0014100010913459",
+     "anker": [
+      -43.76384199576606,
+      -220.31205266807797
+     ],
+     "richting": 251.57,
+     "breedte": 5.376
+    }
+   ]
+  },
+  {
+   "naam": "burchtstraat-1",
+   "glb": "burchtstraat-1.glb",
+   "bron": "docs/panden/burchtstraat-1.md",
+   "bag": [
+    "0014100010925281",
+    "0014100010925015"
+   ],
+   "delen": [
+    {
+     "knoop": "o67-voor",
+     "bag": "0014100010925281",
+     "anker": [
+      278.54955052971434,
+      350.33299483576917
+     ],
+     "richting": 56.06,
+     "breedte": 6.268
+    },
+    {
+     "knoop": "o69-voor",
+     "bag": "0014100010925015",
+     "anker": [
+      282.85264315289385,
+      357.08783583697976
+     ],
+     "richting": 58.8,
+     "breedte": 8.301
+    }
+   ]
+  },
+  {
+   "naam": "nieuwstad-1",
+   "glb": "nieuwstad-1.glb",
+   "bron": "docs/panden/nieuwstad-1.md",
+   "bag": [
+    "0014100010906569",
+    "0014100010925012"
+   ],
+   "delen": [
+    {
+     "knoop": "n30-noord",
+     "bag": "0014100010906569",
+     "anker": [
+      -73.98107298328505,
+      486.53409284012724
+     ],
+     "richting": 344.99,
+     "breedte": 24.33
+    },
+    {
+     "knoop": "n30-west",
+     "bag": "0014100010906569",
+     "anker": [
+      -84.26652508682815,
+      496.12866887056884
+     ],
+     "richting": 256.18,
+     "breedte": 12.976
+    },
+    {
+     "knoop": "n51-voor",
+     "bag": "0014100010925012",
+     "anker": [
+      -164.45549880490353,
+      506.26987394689684
+     ],
+     "richting": 182.63,
+     "breedte": 10.911
+    }
+   ]
+  },
+  {
+   "naam": "uurwerkersplein-1",
+   "glb": "uurwerkersplein-1.glb",
+   "bron": "docs/panden/uurwerkersplein-1.md",
+   "bag": [
+    "0014100010918000"
+   ],
+   "delen": [
+    {
+     "knoop": "uw-noord",
+     "bag": "0014100010918000",
+     "anker": [
+      -323.757,
+      73.312
+     ],
+     "richting": 159.09,
+     "breedte": 26.335,
+     "schil": {
+      "hoogte": 15,
+      "helling": 0
+     }
+    },
+    {
+     "knoop": "uw-west",
+     "bag": "0014100010918000",
+     "anker": [
+      -334.587,
+      81.759
+     ],
+     "richting": 70.25,
+     "breedte": 8.287,
+     "schil": {
+      "hoogte": 15,
+      "helling": 0
+     }
+    },
+    {
+     "knoop": "uw-erker",
+     "bag": "0014100010918000",
+     "anker": [
+      -336.816,
+      86.865
+     ],
+     "richting": 163.52,
+     "breedte": 7.404,
+     "schil": {
+      "hoogte": 15,
+      "helling": 0
+     }
+    }
+   ]
+  },
+  {
+   "naam": "koude-gat-1",
+   "glb": "koude-gat-1.glb",
+   "bron": "docs/panden/koude-gat-1.md",
+   "bag": [
+    "0014100010909237"
+   ],
+   "delen": [
+    {
+     "knoop": "v6-voor",
+     "bag": "0014100010909237",
+     "anker": [
+      3.4483124496542077,
+      193.44170227546596
+     ],
+     "richting": 334.49,
+     "breedte": 4.875
+    }
+   ]
+  },
+  {
    "naam": "sint-walburgstraat-1",
    "glb": "sint-walburgstraat-1.glb",
    "bron": "docs/panden/sint-walburgstraat-1.md",
