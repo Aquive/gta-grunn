@@ -22,7 +22,8 @@ export const STREET_PROFILES = Object.freeze({
   // Asfaltrijbaan (BGT: asfalt, ~3,5 m) tussen brede trottoirs van geel-bruine gebakken klinkers in halfsteensverband,
   // met blauwgrijze band en goot. OSM (access=no) maakte er ten onrechte een winkelstraat van.
   // Stoep roodbruin-oranje (Mapillary 765809774122494, 2020-06-20), geen geel-bruin.
-  Oosterstraat: { rijbaan: 'asfalt', stoep: 'klinkerWarm' },
+  // Plak 1 (zuidelijk stuk, 2020-06/07, o.a. Mapillary 3950543568354569 en 240990064461870): lichte oker-oranje klinkers, geen roodbruin.
+  Oosterstraat: { rijbaan: 'asfalt', stoep: 'klinkerOker' },
   // Oude Ebbingestraat: asfalt, stoepen van warm oranje-bruine klinkers met blauwgrijze natuursteenband (Mapillary 1086936425135424, 2020-04-26).
   'Oude Ebbingestraat': { stoep: 'klinkerWarm' },
   // BGT: rijbaan gebakken klinkers, trottoirs gebakken klinkers → klinkerrijbaan, bakstenen stoep, met banden.
@@ -96,6 +97,10 @@ export const STREET_PROFILES = Object.freeze({
   // twee rijen blauwgrijze stenen; stoepen van rood-roze/bruine klinkers in strekverband (geen geel-bruin)
   // (Mapillary 328649718633957 en 2908180442759742, 2020-05-24).
   "Oude Kijk in 't Jatstraat": { rijbaan: 'rijklinker', stoep: 'klinkerRoodroze' },
+  // Ossenmarkt (plak 1, Commons-panorama 2011-11-20, Wutsje, en Commons 2011-02-17 'Ossenmarkt 8'): het plein ligt vol
+  // donker grijsbruine gebakken klinkers in strekverband (parkeervakken met korte witte strepen), langs de gevels een
+  // hoge grijze natuursteenband met goot en een verhoogde stoep van grijze betonstraatstenen, daarachter de ijzeren hekjes.
+  Ossenmarkt: { rijbaan: 'klinkerDonker', stoep: 'betonsteen' },
 });
 
 /** Profiel voor een straatnaam, of null. */
