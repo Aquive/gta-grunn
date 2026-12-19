@@ -83,6 +83,7 @@ export function buildStreetStyles(city) {
 
   for (const b of city.buildings) {
     if (b.landmark) continue;
+    const gebakken = !!b.pand3d; // gebakken pand (Waagstraatcomplex): geen generator-erkers
     // panden met een straatreferentie-spec (b.sr) krijgen hun pui uit de gevelgenerator en hun luifel uit de spec
     for (const s of b.sr ? [] : streetSides(b.footprint, city.roads, 'Herestraat')) {
       const mx = (s.ax + s.bx) / 2, mz = (s.az + s.bz) / 2;
@@ -90,7 +91,7 @@ export function buildStreetStyles(city) {
       add('glass', new THREE.PlaneGeometry(s.len - 0.6, 3.2), frame(s, mx, 1.7, mz, 0.05));
       add('awning', new THREE.BoxGeometry(s.len - 0.4, HERESTRAAT_AWNING.thick, HERESTRAAT_AWNING.depth), frame(s, mx, HERESTRAAT_AWNING.y, mz, HERESTRAAT_AWNING.depth / 2));
     }
-    for (const s of streetSides(b.footprint, city.roads, 'Waagstraat', { maxDist: 8, minLen: 5 })) {
+    for (const s of gebakken ? [] : streetSides(b.footprint, city.roads, 'Waagstraat', { maxDist: 8, minLen: 5 })) {
       const h = Math.max(4, b.height ?? 9);
       const n = Math.max(1, Math.round(s.len / 8));
       const ux = (s.bx - s.ax) / s.len, uz = (s.bz - s.az) / s.len;

@@ -34,7 +34,7 @@ export function planSigns(city, positions, { measure, clear = true, relief = nul
   const obstacles = positions ? wallSegments(positions, city.buildings, 1) : [];
   if (clear && extraWalls) for (const w of extraWalls) obstacles.push(w); // gebakken panden: uitsteeksels van het model vóór buurborden (lus, geen spread: tienduizenden wanden → stack overflow)
   for (const b of city.buildings) { // Waagstraat-erkers (streetstyles.js): halve cilinders r 1,6 + banden r 1,75
-    if (b.landmark) continue;
+    if (b.landmark || b.pand3d) continue; // gebakken panden: geen generator-erkers
     for (const side of streetSides(b.footprint, city.roads, 'Waagstraat', { maxDist: 8, minLen: 5 })) {
       const h = Math.max(4, b.height ?? 9), n = Math.max(1, Math.round(side.len / 8));
       const ux = (side.bx - side.ax) / side.len, uz = (side.bz - side.az) / side.len;
