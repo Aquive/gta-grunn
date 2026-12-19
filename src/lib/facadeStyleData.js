@@ -51,6 +51,7 @@ export const BUCKET = { brick: 'brick', plaster: 'plaster', stone: 'plaster', wo
 /** Gevelkeuze (zoals facadePalette.facadeChoice) uit het fotorecord, of null bij te weinig kleurzekerheid. */
 export function photoFacadeChoice(ps) {
   if (!ps || !(ps.c >= MIN_CONF.color)) return null;
+  if (ps.l1) return { material: BUCKET[ps.m] ?? 'brick', category: 'photo', index: 0, hex: ps.w, source: 'photo' }; // laag 1: afgeleide kleur, al zoals bedoeld (lib/laag1.js)
   let hex = calibrateWall(ps.w);
   if (ps.m === 'brick') hex = warmBrick(hex);
   return { material: BUCKET[ps.m] ?? 'brick', category: 'photo', index: 0, hex, source: 'photo' };

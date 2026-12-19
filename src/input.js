@@ -8,13 +8,14 @@ export function createInput(target = window) {
   const pad = createPad(), layout = detectLayout();
   const sources = []; // extra invoerbronnen (touch): () => {steer, throttle, handbrake}
   let respawn = false, skip = false, mute = false, changelog = false, dayCycle = false, map = false, photo = false, menu = false, highscores = false, help = false;
-  let weather = false, unstuck = false, verken = false, board = false, bell = false;
+  let weather = false, unstuck = false, verken = false, board = false, bell = false, ansicht = false;
   target.addEventListener('keydown', (e) => {
     down.add(e.code);
     if (e.code === 'KeyJ' && !e.repeat) weather = true;
     if (e.code === 'KeyR') respawn = true;
     if (e.code === 'KeyU' && !e.repeat) unstuck = true; // was V; V = Verken-menu
     if (e.code === 'KeyV' && !e.repeat) verken = true;
+    if (e.code === 'KeyI' && !e.repeat) ansicht = true; // ansichtkaart-kadermodus (src/ansicht.js)
     if (e.code === 'KeyX' && !e.repeat) bell = true; // fietsbel (src/rideBike.js)
     if (e.code === 'KeyN') skip = true;
     if ((e.code === 'KeyM' || (layout.azerty && e.code === 'Semicolon')) && !e.repeat) mute = true; // AZERTY: M staat op Semicolon
@@ -77,6 +78,7 @@ export function createInput(target = window) {
     consumeHelp() { const r = help; help = false; return r; },
     consumeHighscores() { const r = highscores; highscores = false; return r; },
     consumeBoard() { const r = board; board = false; return r; },
+    consumeAnsicht() { const r = ansicht; ansicht = false; return r; },
     consumeVerken() { const r = verken; verken = false; return r; },
     consumeUnstuck() { const r = unstuck; unstuck = false; return r; },
     consumeBell() { const r = bell; bell = false; return r; },
