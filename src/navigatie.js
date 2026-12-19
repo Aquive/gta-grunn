@@ -9,7 +9,7 @@ import { createWalkGrid } from './lib/walkGrid.js';
 import { routeLine, hasArrived, createTourRun } from './lib/navigation.js';
 import { ringBounds } from './lib/playArea.js';
 
-const MAX_POINTS = 90, SPACING = 2, AHEAD = 170, HALF = 0.32;
+const MAX_POINTS = 90, SPACING = 2, AHEAD = 170, HALF = 0.11; // smal stippellijntje: subtiel, de stad blijft het beeld
 
 export function navigatieEnabled(search) { return new URLSearchParams(search).get('navigatie') !== '0'; }
 
@@ -28,11 +28,11 @@ export function createNavigatie({ scene, city, game, footValid, surfaceY, getAct
   const pos = new Float32Array(MAX_POINTS * 2 * 3);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   const index = [];
-  for (let i = 0; i < MAX_POINTS - 1; i++) { const a = i * 2; index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  for (let i = 0; i < MAX_POINTS - 1; i++) { const a = i * 2; if (i % 2) index.push(a, a, a, a, a, a); else index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } // om en om een streepje (2 m aan, 2 m uit)
   geo.setIndex(index); geo.setDrawRange(0, 0);
-  const lineMat = new THREE.MeshBasicMaterial({ color: '#f2c230', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const lineMat = new THREE.MeshBasicMaterial({ color: '#fff1c4', transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const line = new THREE.Mesh(geo, lineMat); line.frustumCulled = false; line.renderOrder = 4;
-  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 14, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#f2c230', transparent: true, opacity: 0.35, depthWrite: false }));
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 14, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#fff1c4', transparent: true, opacity: 0.18, depthWrite: false }));
   pin.frustumCulled = false;
   group.add(line, pin); scene.add(group);
 

@@ -19,9 +19,9 @@
   --gg-blue: #27728b;
   --gg-green: #436653;
   --gg-ok: #7fbf8a;
-  --gg-flag: linear-gradient(90deg, #ffffff22, #ffffff22); /* geen vlagstreep meer: haarlijn zoals leuven */
-  --gg-display: "Newsreader", Georgia, "Times New Roman", serif;
-  --gg-body: "Instrument Sans Variable", "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --gg-flag: linear-gradient(90deg, #c8102e 0 30%, #00843d 30% 36%, #ffffff 36% 40%, #00843d 40% 46%, #1b4fa8 46% 100%); /* Groninger vlag als signatuur (gebruiker wil hem terug) */
+  --gg-display: "Avenir Next Condensed", "Bahnschrift SemiCondensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; /* oude letter terug (gebruiker vond die mooier) */
+  --gg-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --gg-k: 1;                    /* HUD-schaal: 1280×720 → 4K */
   --gg-r: calc(18px * var(--gg-k));
   --gg-r-s: calc(10px * var(--gg-k));
@@ -41,7 +41,7 @@
 }
 .gg-keys { display: inline-flex; align-items: center; gap: .25em; flex-wrap: wrap; }
 .gg-keys .sep { color: var(--gg-mute); font-weight: 700; font-size: .85em; padding: 0 .05em; }
-.gg-flagbar { display: none; }
+.gg-flagbar { height: calc(4px * var(--gg-k)); background: var(--gg-flag); border-radius: 2px 2px 0 0; }
 :focus-visible { outline: 2px solid var(--gg-gold); outline-offset: 2px; }
 
 /* ---------- HUD ---------- */
@@ -118,7 +118,7 @@
 #title { background: radial-gradient(120% 90% at 40% 35%, #1d443ef2, #0b2021fa); font-family: var(--gg-body); }
 #title h1 { font-family: var(--gg-display); font-weight: 500; letter-spacing: -.04em; text-shadow: 0 1px 12px #0009; }
 #title h1 span { color: var(--gg-gold); }
-#title .flag { display: none; }
+#title .flag { width: min(300px, 60vw); height: 6px; background: var(--gg-flag); border-radius: 3px; }
 #title .sub { letter-spacing: 0; text-transform: none; color: #ffebbe; opacity: 1; font: italic 500 clamp(16px, 3.5vw, 22px) var(--gg-display); }
 #title .loading { border: 2px solid var(--gg-line); background: rgba(0, 0, 0, .35); box-shadow: none; }
 #title .loading-fill { background: var(--gg-gold); }
@@ -188,7 +188,7 @@
 #bigmap-ui { position: fixed; inset: 0; z-index: 9; pointer-events: none; font-family: var(--gg-body); color: var(--gg-text); }
 #bigmap-ui > * { pointer-events: auto; }
 #bigmap-ui .search { position: absolute; left: 20px; top: 20px; width: min(340px, 70vw); border: 1px solid #fff3; border-radius: 18px; background: var(--gg-panel-strong); box-shadow: var(--gg-shadow); overflow: hidden; }
-#bigmap-ui .search .flagbar { display: none; }
+#bigmap-ui .search .flagbar { height: 4px; background: var(--gg-flag); }
 #bigmap-ui .search input { box-sizing: border-box; width: 100%; font: 16px var(--gg-body); color: var(--gg-text); background: none; border: 0; padding: 11px 14px; outline: none; }
 #bigmap-ui .search ul { list-style: none; margin: 0; padding: 0 0 6px; max-height: 46vh; overflow-y: auto; }
 #bigmap-ui .search li { display: flex; gap: 10px; align-items: baseline; padding: 7px 14px; cursor: pointer; font-size: 14px; }
@@ -219,12 +219,6 @@
 
 /* ---------- HUD-indeling naar leuven.site (.street-head, .street-actions, .street-minimap) ---------- */
 /* links boven: klok + stad als kopje, straatnaam groot in serif (leuven .street-head span/strong) */
-#streetsign {
-  left: var(--gg-edge) !important; top: calc(var(--gg-edge) + 18px * var(--gg-k)); bottom: auto !important; transform: none !important;
-  display: block; min-height: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none;
-  font: 500 calc(36px * var(--gg-k))/1.16 var(--gg-display) !important; letter-spacing: -.03em; text-transform: none; color: var(--gg-text);
-  text-shadow: 0 1px 5px #0009, 0 1px 14px #071816; max-width: min(46vw, 640px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
 #clock {
   left: var(--gg-edge); top: var(--gg-edge); bottom: auto; transform: none; padding: 0; border: 0; border-radius: 0; background: none;
   font: 650 calc(12px * var(--gg-k))/1.2 var(--gg-body); letter-spacing: .08em; text-transform: uppercase; color: #ffe5ac;
@@ -262,6 +256,10 @@
 #speed { font-weight: 600 !important; text-shadow: 0 1px 5px #0009, 0 1px 14px #071816; }
 #mission { border: 1px solid #fff3; }
 #mission::before { margin-bottom: 2px; }
-@media (max-width: 720px) { #gg-actions kbd { display: none; } #streetsign { font-size: calc(26px * var(--gg-k)) !important; } }
+@media (max-width: 720px) { #gg-actions kbd { display: none; }  }
 
 #gg-actions #help::after { content: 'H'; display: inline-grid; place-items: center; box-sizing: border-box; min-width: 1.6em; height: 1.6em; padding: 0 .4em; border-radius: .45em; background: #ffffff1f; font: 650 .8em/1 var(--gg-body); }
+
+/* Groninger vlag als streep boven missiekaart en uitzichtkaart */
+#mission::before { content: ''; display: block; height: calc(4px * var(--gg-k)); margin: calc(-8px * var(--gg-k)) calc(-18px * var(--gg-k)) calc(7px * var(--gg-k)); background: var(--gg-flag); }
+#view-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--gg-flag); }

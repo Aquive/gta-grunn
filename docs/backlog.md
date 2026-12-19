@@ -10,10 +10,18 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
+- [ ] **[G]** Ansichtkaart direct via toets/knop: kadermodus die exact de kaart toont, slepen/zoomen om te kadreren, dan maken/bewaren/downloaden (agent `ansicht`, in de wachtrij).
+- [ ] **[G]** Prio: Academiegebouw natuurgetrouw bakken (agent `academie`).
+- [ ] **[G]** Camera mag niet door gebouwen gaan: occlusie/inkorten (agent `camera`, eerst in de wachtrij).
+- [x] **[G]** Groninger vlag, blauw straatnaambord onderin en de oude letters terug in de UI (rest van leuven-stijl blijft).
+- [ ] **[G]** Snackbar op de hoek Grote Markt/Oosterstraat natuurgetrouw met automatiek; scène: klant haalt kroket uit de muur, tweede klant pikt hem en sprint weg; bedelaar geknield op karton vlakbij (agent `snackcorner`, in de wachtrij).
+- [ ] **[G]** Twee stomdronken jongens met ontbloot bovenlijf rollend over de grond bij de bomen tegenover Vindicat op de Grote Markt ('s avonds; agent `dronken`, eerst in de wachtrij).
+- [ ] **[G]** Prio: gebouwen aan het Stationsplein (Hoofdstation e.o.) en het Groninger Museum natuurgetrouw; Van Heemskerckflat (Van Heemskerckstraat 1) ontbreekt (agent `station`).
+- [ ] **[G]** Speelgebied uitbreiden langs de Hereweg tot ongeveer de Van Mesdagstraat (agent `hereweg`, in de wachtrij).
 - [ ] **[G]** Veel renderartefacten bij het lopen, o.a. bij de festivalwagens in het plantsoen: oorzaak isoleren (z-fighting, schaduw, AO, alpha, CAS) en generiek netjes maken (agent `artefacten`).
 - [ ] **[G]** Noorderplantsoen oogt nep (bosjes e.d.): natuurgetrouwe struiken, hagen, borders, oevervegetatie en grasvariatie (agent `plantsoen3`).
 - [ ] **[G]** Vismarkt heeft geen markt meer: uitzoeken waarom (rooster/obstakels/kerstmarktzone) en een typische Groninger warenmarkt plaatsen (vis, groente, kaas, bloemen, textiel, viswagens, kooplui) (agent `vismarktmarkt`, na kerstplek).
-- [ ] **[G]** Optimaliseren vóór de rest van de Diepenring: gebakken panden comprimeren, streamen per afstand en LOD (nu alles bij start, straks ~300 MB), kerstmarkt-LOD, Hoendiep-reflecties, laadtijd (agent `perf`, eerst in de wachtrij).
+- [ ] **[G]** (loopt) Optimaliseren vóór de rest van de Diepenring: gebakken panden comprimeren, streamen per afstand en LOD (nu alles bij start, straks ~300 MB), kerstmarkt-LOD, Hoendiep-reflecties, laadtijd (agent `perf`, eerst in de wachtrij).
 - [ ] **[G]** Echte namen en natuurgetrouwe gevels/logo's terug op alle gebakken panden (neutraliseren van `merken`, vm-21-31 en latere plakken terugdraaien; agent `echtenamen`).
 - [ ] **[G]** Vliegtuig dat willekeurig over de stad vliegt met een sleepbanner met grappige teksten die de speler rechtstreeks aanspreken (agent `vliegtuig`).
 - [ ] **[G]** Loop- en autogeluid klinken raar: voetstappen (lv-geluid) en de motorsynth (`src/audio.js`, zaagtand + blok) natuurlijker maken (agent `geluid2`, start zodra er een plek vrij is).
@@ -54,6 +62,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Kerstmarkt: `findMouths` kost ~75 ms bij opstart, ook buiten seizoen → cachen/lui.
+- [ ] Weekmarkt (`market.js`) houdt geen rekening met fonteinen.
+- [ ] Verkenfoto's opnieuw schieten na nieuwe standpunten (UB, Forum, Der Aa-kerk, Academiegebouw).
 - [ ] Bewegen (lv-bewegen): `riderPose` (harnas/board) werkt alleen met het Kenney-skelet; de standaardfiguur (survivor.glb) heeft andere botten (armupL/handL/ikhandL, legupL…), daar werkt alleen de arm-IK voor de tokkelbaan (`hang`). Paraglider-harnas en longboard-stand voor survivor nog doen; ook kijken of de tokkelbaantoren/-palen een botsvlak moeten krijgen (spawn `?x=-616.3&z=-645&h=1.2`, E).
 - [ ] Klimmen over lage muurtjes/hekken: leuven.site heeft hiervoor geen logica (`traversal.ts` is hun looproutegrid); botsingspolygonen hebben geen hoogte. Nodig: hoogte per muurtje/hek (BGT/OSM `barrier`), dan sprong + klimstap in `src/bewegen.js`.
 - [ ] Zelf varen: speler-figuur staat vóór de console, half buiten de boot (camera-/zitoffset in `src/boten.js`); spawn `?x=-177.8&z=836.8&h=0`, E bij steiger.
@@ -122,6 +133,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 
 ## Middel
+- [ ] AI-voetgangers lopen dwars door kerstmarktkramen (looplijnen over het plein).
 - [ ] Herestraat: doorgang Koude Gat is dicht (BAG-schil van Herestraat 7, 944511, loopt eroverheen); schil daar openknippen zodat je erdoor kunt lopen.
 - [ ] Herestraat: niet gebakken wegens geen foto: 16, 31, 45, 46, 47, 48, 51, 53, 57, 75, 941748 (nieuwbouw 2017); generatorbuur hoekpand 38 en 40 wijken sterk af. Straatref-spec Herestraat bijwerken (o.a. 927651 = nr. 6).
 - [ ] Poelestraat: straatref-spec (`public/straatref/poelestraat.json`) bijwerken met de BAG-correcties uit `fix-poelestraat-1..5-report.md`; zijgevel 40 aan de steeg crème i.p.v. rode baksteen; 24 steekt naast 26a naar voren (schuine BAG-lijn); generatorbuur 'Bouwman' (906523) wit/raamloos i.p.v. rode baksteen; granieten middenstrook ontbreekt.

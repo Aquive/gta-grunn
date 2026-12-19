@@ -1,13 +1,20 @@
 // Overgenomen uit leuven.site (MIT, Copyright (c) 2026 Living Boston contributors), shared/kerstmarkt.ts + shared/kerstmarkt.json, aangepast voor GTA Grunn
 // (TS → JS; plein = Grote Markt i.p.v. Ladeuzeplein; ligging `centre` door zoekscript gekozen, zie docs/map.md Kerstmarkt;
 // winterFixtures/marketTop/arrival/boarding vervallen: botsing via stallRect-polygonen van src/market.js).
-import { stallRect } from '../market.js';
+import { stallRect, polylineDistance } from '../market.js';
+import { findMouths } from './marketMouths.js';
 
 // Lokaal assenstelsel (u, d) van de markt; +u = rechts, +d = voorwaarts. `centre` = positie en draaiing op de Grote Markt.
-export const centre = { x: 105, z: 98, yaw: Math.PI / 2 };
-export const wheel = { u: 20, d: -22, radius: 10.1, height: 13.42, seats: 16 };
-export const tunnel = { u: 20, d: 2, span: 10, width: 4.8 };
-export const pyramid = { u: 10.6, d: -40.5 };
+// Met yaw 90°: d = oost (+x), u = noord (−z). Opnieuw geschikt (fix kerstplek): de markt staat midden op het plein tussen het
+// Stadhuis en de bomen voor de Martinikerk, met de ijsbaan aan de noordkant; alle mondingen (Gelkingestraat, Oosterstraat/
+// Poelestraat, Naberstraat, Sint Jansstraat-/Martinikerkhofzijde, Oude Ebbingestraat-zijde, Herestraat/Waagstraat-zijde) blijven
+// vrij: zie `marketCorridors` en tests/kerstmarkt.test.js. Ligging met een zoekscript gekozen (kramen in banen rond rad, tunnel en toren).
+export const centre = { x: 80, z: 72, yaw: Math.PI / 2 };
+export const wheel = { u: 0.5, d: -4, radius: 10.1, height: 13.42, seats: 16 };
+export const tunnel = { u: -18, d: 0, span: 10, width: 4.8 };
+export const pyramid = { u: -20, d: 14 };
+/** Ijsbaan (Winterstad): w langs u, l langs d. */
+export const rink = { u: 20.6, d: -9, w: 13, l: 26 }; // zuidelijk van de fontein op de Grote Markt
 
 export function frameOf(c = centre) {
   const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
@@ -19,32 +26,29 @@ export function frameOf(c = centre) {
 const frame = frameOf();
 export const marketPoint = frame.point;
 export const marketLocal = frame.local;
-export const onSquare = (p) => { const { u, d } = marketLocal(p); return Math.abs(u) < 34 && d > -58 && d < 32; };
 
-/** @type {{u:number,d:number,turn:number,kind:number}[]} */
+/** @type {{u:number,d:number,turn:number,kind:number,tent:boolean}[]} */
 export const stalls = [];
-function row(d, start, count, back, seed) {
-  for (let i = 0; i < count; i++) stalls.push({ u: start + i * 4.82, d, turn: back ? Math.PI : 0, kind: (i + seed) % 6 });
+/** Rij kramen op d; `back` = kijkt naar −d (π); `us` = posities langs u; soort loopt door vanaf `seed`; `tent` = feesttenten (doek). */
+function row(d, back, us, seed, tent = false) {
+  us.forEach((u, i) => stalls.push({ u, d, turn: back ? Math.PI : 0, kind: (i + seed) % 6, tent }));
 }
-row(18, -16, 6, true, 0);
-row(9, -16, 6, false, 2);
-row(-2, -16, 3, true, 4);
-row(-2, 6, 2, true, 1);
-row(-11, -25.64, 5, false, 3);
-row(-21, -25.64, 5, true, 0);
-row(-30, -25.64, 5, false, 4);
-row(-42, -25.64, 5, true, 1);
-row(-51, -25.64, 5, false, 5);
-row(-51, 6, 6, false, 2);
-row(-34, 18, 3, false, 5);
+// Banen: rij op D (kijkt +d) en rij op D + 8 (kijkt −d) met een gangpad ertussen; banen om de 16 m.
+const P = (from, n) => Array.from({ length: n }, (_, i) => +(from + i * 4.82).toFixed(2));
+row(-28, false, P(-12.02, 7), 0);
+row(-20, true, P(-31.3, 10), 2, true);
+row(-12, false, P(-31.3, 10), 4);
+row(-4, true, P(-31.3, 2), 0);
+row(4, false, P(-7.2, 5), 2, true);
+row(12, true, [...P(-12.02, 3), ...P(21.72, 4)], 4);
+row(20, false, P(7.26, 3), 0);
+row(28, true, [...P(-31.3, 3), ...P(-7.2, 3)], 2, true);
 export const firs = [
-  [10.8, 16, 0.91], [28, 14, 0.91], [28, 8, 1.34], [12.5, 7, 1.06], [28, -3, 0.96], [28, -11, 1.23], [12, -11, 0.86],
-  [7, -13, 1.42], [3.6, -22, 0.82], [4, -33, 1.06], [19, -40, 1.05], [29.5, -43, 1.61], [5.1, -55, 0.92], [-3.4, -55, 1.1],
-  [-28, -55, 1.23], [-29, -34, 0.82], [-15, -36, 1.92], [-5.3, -36, 1.12], [-20.6, 1, 1.53], [-22, 14, 0.96], [-23, -6, 0.88],
-  [4.5, -7, 0.89], [11, 1, 1.27],
+  [3.5, 11, 0.91], [-25, 0.5, 1.34], [-11.5, 17, 1.06], [11, 15.5, 0.96], [-23.5, 6.5, 1.23], [2, 20, 0.86], [-17.5, -28, 1.42],
+  [-26.5, 11, 0.82], [-26.5, 17, 1.05], [23, 17, 1.61], [-31, 14, 0.92], [-16, 27.5, 1.1], [29, 17, 1.53], [-31, 20, 0.88],
+  [24.5, 23, 1.27], [36.5, -5.5, 1.12], [36.5, 0.5, 1.92], [20, 27.5, 0.91], [36.5, -11.5, 1.34], [36.5, -17.5, 1.06],
+  [36.5, -23.5, 0.96], [36.5, -29.5, 1.23],
 ];
-/** Feesttenten (doek) i.p.v. houten kramen op deze rijen (d-waarden uit het origineel). */
-export const tentAt = (d) => d === -34 || d === -21 || d === 18 || d === -51;
 /** Groningse etiketten per kraamsoort (volgorde = modellen Waren0..5 uit Kerstmarkt.glb). */
 export const STALL_TITLES = ['Oliebollen', 'Glühwein', 'Groninger koek', 'Chocolademelk', 'Kaarsen', 'Kerstballen'];
 
@@ -92,14 +96,9 @@ export class WheelMotion {
 }
 
 // --- Wandelaars tussen de kramen --------------------------------------------------------------------------------------
-const loopsLocal = [
-  [[18.91, 13.43], [18.91, -8.6], [18.4, -12], [16.4, -13.2], [15.1, -11.4], [15.17, 10.72], [13, 13.32], [-17.42, 13.32], [-19.8, 11.76],
-    [-20.2, 6.53], [-18, 4.78], [12.4, 4.78], [14.5, 6.14], [14.6, 13.68], [16.1, 15], [18.25, 14.78], [18.91, 13.43]],
-  [[21.1, -9], [21.1, 12], [22.36, 16.3], [24.3, 17.4], [25.6, 15.7], [25.4, -11.9], [24.3, -13.8], [22, -13.2], [21.1, -9]],
-  [[-27.9, -25.5], [-5.66, -25.5], [-3.4, -23.32], [-3.4, -17.85], [-5.8, -15.88], [-28, -15.88], [-30.2, -17.76], [-30.2, -23.7], [-27.9, -25.5]],
-  [[5.2, -46.48], [27.5, -46.48], [31.68, -46.23], [32, -44.6], [31.8, -33], [29, -30.33], [8.17, -30.28], [5.16, -28.76], [1.95, -30.51],
-    [1.97, -44.12], [5.2, -46.48]],
-];
+// Heen en terug door de gangpaden tussen de banen (u van/tot, d = gangpad ± 1,4 m).
+const aisleLoop = (u0, u1, d) => [[u0, d - 1.4], [u1, d - 1.4], [u1, d + 1.4], [u0, d + 1.4], [u0, d - 1.4]];
+const loopsLocal = [aisleLoop(-33.6, 15.9, -24), aisleLoop(-33.6, -12, -8), aisleLoop(-14.32, 13.68, 8), aisleLoop(-10.1, 10.9, 24)];
 /** Gesloten wandellussen in wereldcoördinaten [[x,z],…]. */
 export const winterWalks = (f = frame) => loopsLocal.map((loop) => loop.map(([u, d]) => { const p = f.point(u, d); return [p.x, p.z]; }));
 
@@ -141,25 +140,53 @@ export function kerstmarktSeason(date) {
 export const kerstmarktOpen = (hours) => hours >= 11 && hours < 21;
 
 const ringAt = (f, u, d, turn, w, l) => { const c = f.point(u, d, turn); return stallRect(c.x, c.z, c.yaw, w, l); };
-/** Voetafdrukken (wereldringen) van alles wat bots: kramen 4,52×3,12, rad 22,4×8,35, tunnel, kersttoren, dennen. */
+/** Voetafdrukken (wereldringen) van alles wat bots: kramen 4,52×3,12, rad 22,4×8,35, tunnel, kersttoren, ijsbaan (+0,5 m rand), dennen. */
 export function footprints(f = frame) {
   return {
     wheel: ringAt(f, wheel.u, wheel.d, 0, 22.4, 8.35),
     tunnel: ringAt(f, tunnel.u, tunnel.d, 0, tunnel.width + 0.5, tunnel.span),
     pyramid: ringAt(f, pyramid.u, pyramid.d, 0, 7.3, 7.3),
+    rink: ringAt(f, rink.u, rink.d, 0, rink.w + 1, rink.l + 1),
     stalls: stalls.map((s) => ringAt(f, s.u, s.d, s.turn, 4.52, 3.12)),
     firs: firs.map(([u, d, k]) => ringAt(f, u, d, 0, 1.66 * k, 1.66 * k)),
   };
 }
 
-/** Wat blijft over op deze ligging? `isClear(ring)` komt uit market.js (gebouwen, wegen, bomen). Rad, tunnel en kersttoren moeten vrij zijn. */
-export function fitLayout(f, isClear) {
+// --- Vrije mondingen ---------------------------------------------------------------------------------------------------
+/** Extra afstand (m) van rad, tunnel, kersttoren en ijsbaan tot een corridor: de grote elementen blijven weg van de straatkant. */
+export const BIG_MARGIN = 4;
+/** Corridors (lib/marketMouths.js) van alle straten die op het plein rond de markt uitkomen. */
+export const marketCorridors = (city, c = centre) => findMouths(city, { centre: c, radius: 110 });
+/** Raakt `ring` een corridor (binnen halve breedte + `extra`)? */
+export function inCorridor(ring, corridors, extra = 0) {
+  for (const m of corridors ?? []) if (polylineDistance(ring, m.line) < m.half + extra) return true;
+  return false;
+}
+
+/**
+ * Wat blijft over op deze ligging? `isClear(ring)` komt uit market.js (gebouwen, wegen, bomen); `corridors` (marketCorridors) houden
+ * de mondingen vrij: niets in een corridor, en rad/tunnel/kersttoren/ijsbaan ook nog BIG_MARGIN m ervandaan.
+ * Rad, tunnel en kersttoren moeten vrij zijn (`required`); wat niet vrij is wordt niet gebouwd.
+ */
+export function fitLayout(f, isClear, { corridors = [] } = {}) {
   const fp = footprints(f);
-  const ok = { wheel: isClear(fp.wheel), tunnel: isClear(fp.tunnel), pyramid: isClear(fp.pyramid) };
+  const small = (r) => isClear(r) && !inCorridor(r, corridors);
+  const big = (r) => isClear(r) && !inCorridor(r, corridors, BIG_MARGIN);
+  const ok = { wheel: big(fp.wheel), tunnel: big(fp.tunnel), pyramid: big(fp.pyramid) };
   return {
     ok,
-    stalls: stalls.filter((_, i) => isClear(fp.stalls[i])),
-    firs: firs.filter((_, i) => isClear(fp.firs[i])),
+    rink: big(fp.rink),
+    stalls: stalls.filter((_, i) => small(fp.stalls[i])),
+    firs: firs.filter((_, i) => small(fp.firs[i])),
     required: ok.wheel && ok.tunnel && ok.pyramid,
   };
+}
+
+/** Fonteinen (props, straal 1,45 m) zitten niet in de markthindernissen van market.js: vrij met 1,5 m speling. */
+export function clearOfFountains(ring, city) {
+  for (const p of city?.props ?? []) {
+    if (p.kind !== 'fountain') continue;
+    if (polylineDistance(ring, [[p.x, p.z], [p.x, p.z]]) < 1.45 + 1.5) return false;
+  }
+  return true;
 }
