@@ -4,8 +4,8 @@
 // natuurstenen spitsboog, witte winkelpui met groen zonnescherm), 27 (oranjerode baksteen 1911 met natuurstenen
 // hoeklisenen, rondboogvensters, witte winkelpui met rood opschriftbord), 25 (baksteen 1938 met gestapelde erker,
 // pannen luifel en terugliggende bovenste verdieping; kapperspui en oranjerode cafépui) en 23 (donkere pui met grijze
-// pleisterband en bordeauxrood zonnescherm, baksteen bovenbouw met topgevel). Westwand tegenover de Broerstraat: 22
-// (donkerbruine baksteen, vier assen, crème kroonlijst met consoles en fronton, witte houten pui met rode deuren).
+// pleisterband en bordeauxrood zonnescherm, baksteen bovenbouw met topgevel). Het bruine pand met fronton aan de
+// westwand (eerst als 22 gebakken) is 20 en staat nu in plak 4.
 // Projectregel: geen echte merknamen of logo's; opschriften generiek (KOFFIE THEE TAART LUNCH).
 // Bakken: node scripts/bake/oude-kijk-in-t-jatstraat-3.mjs. Bronnen, maten en gezien/geschat: docs/panden/oude-kijk-in-t-jatstraat-3.md.
 // Assen per knoop: x rechts gezien vanaf de straat (0 = midden), y omhoog, z naar buiten. s = afstand vanaf de
@@ -15,7 +15,6 @@
 import { createKit, steppedProfile } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
-import { edgePlacement } from '../../src/lib/panden.js';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
@@ -28,13 +27,6 @@ const roofBack = (x0, x1, y0, y1, diep, col, { inset = 0, uit = 0.3 } = {}) =>
     [[0, 1, 2, 3], [0, 3, 4], [1, 5, 2]], col);
 /** Rondboogvenster-gat (dagmaat x ± w/2, y0..y1, boog met pijl `rise`). */
 const archHole = (x, y0, y1, w, rise) => [[x - w / 2, y0], [x + w / 2, y0], [x + w / 2, y1 - rise], ...k.roundTop(x, y1 - rise, w, { rise, n: 8 }).slice(1, -1).reverse(), [x - w / 2, y1 - rise]];
-/** Gevel tussen twee losse punten (BAG-gat): zelfde 12 cm uitschuiving als gevel(); normaal gelijkgericht met `ref`. */
-const gapGevel = (a, b, ref) => {
-  let pl = edgePlacement(a, b, null);
-  if (pl.normaal[0] * ref.normaal[0] + pl.normaal[1] * ref.normaal[1] < 0) pl = edgePlacement(b, a, null);
-  const off = 0.12;
-  return { ...pl, links: a, rechtsHoek: b, anker: [+(pl.anker[0] + pl.normaal[0] * off).toFixed(3), +(pl.anker[1] + pl.normaal[1] * off).toFixed(3)], uit: off };
-};
 /** Schuin doek (zonnescherm/luifel) van (y0, z0) naar (y1, z1), dubbelzijdig. */
 const doek = (x0, x1, y0, z0, y1, z1, col) => k.add([[x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1]], [[0, 1, 2, 3], [3, 2, 1, 0]], col);
 
@@ -268,99 +260,14 @@ const g23 = gevel('0014100010955901', [-280.6, 45.4], [-277.5, 51.1]);
   k.pane(s(5.65), 0.45, 3.25, 0.8, { z: WALL - 0.03, colour: C.dark, glass: '2e3236', frame: 0.07 });
 }
 
-// ════════════════════════════ westwand ════════════════════════════
-
-// ── Oude Kijk in 't Jatstraat 22, 22a–g (BAG 0014100010949420, kern 1500, gemeentelijk monument; 3D BAG voorgevel
-//    10,5 m): donkerbruine baksteen met vier assen; eerste verdieping hoge vensters onder segmentbogen met crème
-//    sluitstenen en aanzetblokken, tweede verdieping lagere vensters met smeedijzeren borstweringen; crème kroonlijst
-//    met consoles en een middenfronton; pannen schilddak met zinken dakkapel. Witte houten pui: links en rechts een
-//    rode deur, in het midden een brede etalage met rondboogbovenlichten. Mapillary 319949052875273 (2020-07-08,
-//    frontaal vanuit de Broerstraat): geschaald op de BAG-breedte 6,84 m (165 px/m), alles gezien behalve de
-//    dakdiepte. ──
-const g22 = gevel('0014100010949420', [-285.6, 57.9], [-288.5, 51.7]);
-{
-  k.node('ok22-voor');
-  const W = g22.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
-  const C = { brick: '6a4537', brickD: '57372c', cream: 'e9e0c6', creamD: 'd8cdb0', frame: '5a2a27', outer: 'e7e1cf', glass: '2a3035', pui: 'f2f0e9', red: '8e2b22', roof: '3b3c3f', zinc: '9a9c9c', iron: '2b2b2b' };
-  const AX = [1.09, 2.67, 4.27, 5.82].map(s), WW = 1.1, PUI = 3.9, F1 = [4.45, 6.9], F2 = [7.6, 9.0], CB = 9.55, TOP = 10.3;
-  k.mat('baksteen').slab(rect(L, PUI, R, CB), 0, WALL, C.brick, {
-    holes: AX.flatMap((x) => [archHole(x, F1[0], F1[1], WW, 0.18), archHole(x, F2[0], F2[1], WW, 0.12)]),
-  });
-  for (const x of AX) {
-    k.pane(x, F1[0], F1[1] - 0.18, WW, { colour: C.frame, glass: C.glass, cols: 2, transom: 6.15, top: { cols: 1 }, frame: 0.08, arched: 0.18 });
-    k.pane(x, F2[0], F2[1] - 0.12, WW, { colour: C.frame, glass: C.glass, cols: 2, frame: 0.08, arched: 0.12 });
-    // crème buitenkozijn, stenen dorpels
-    k.mat('schrijnwerk');
-    for (const sx of [-1, 1]) {
-      k.block(x + sx * (WW / 2) - 0.04, F1[0], WALL - 0.02, x + sx * (WW / 2) + 0.04, F1[1] - 0.1, WALL + 0.01, C.outer);
-      k.block(x + sx * (WW / 2) - 0.04, F2[0], WALL - 0.02, x + sx * (WW / 2) + 0.04, F2[1] - 0.08, WALL + 0.01, C.outer);
-    }
-    k.mat('natuursteen');
-    k.block(x - WW / 2 - 0.08, F1[0] - 0.08, 0, x + WW / 2 + 0.08, F1[0], WALL + 0.07, '4a4645');
-    k.block(x - WW / 2 - 0.08, F2[0] - 0.08, 0, x + WW / 2 + 0.08, F2[0], WALL + 0.07, '4a4645');
-    // segmentboog met sluitsteen
-    k.mat('baksteen').arch(x, F1[1] - 0.04, WW + 0.06, 0.2, 0.3, WALL, WALL + 0.02, C.brickD, { n: 8 });
-    k.mat('pleister').slab([[x - 0.14, F1[1] + 0.05], [x + 0.14, F1[1] + 0.05], [x + 0.17, F1[1] + 0.5], [x - 0.17, F1[1] + 0.5]], WALL, WALL + 0.06, C.cream);
-    // smeedijzeren borstwering
-    k.mat('ijzer');
-    k.block(x - WW / 2 + 0.06, 8.12, WALL - 0.02, x + WW / 2 - 0.06, 8.16, WALL + 0.02, C.iron);
-    for (let i = 0; i <= 8; i++) { const xx = x - WW / 2 + 0.08 + ((WW - 0.16) * i) / 8; k.block(xx - 0.008, F2[0] + 0.02, WALL, xx + 0.008, 8.12, WALL + 0.015, C.iron); }
-  }
-  // crème aanzetblokken tussen de bogen
-  k.mat('pleister');
-  for (const a of [0.15, 1.88, 3.47, 5.05, 6.65]) k.slab([[s(a) - 0.22, 6.9], [s(a) + 0.22, 6.9], [s(a) + 0.18, 7.3], [s(a) - 0.18, 7.3]], WALL, WALL + 0.05, C.cream);
-  // kroonlijst met consoles en middenfronton
-  k.mat('schrijnwerk');
-  k.block(L, CB, 0, R, 10.05, WALL + 0.08, C.cream);
-  for (const a of [0.25, 1.95, 4.95, 6.6]) k.block(s(a) - 0.09, 9.3, WALL + 0.08, s(a) + 0.09, 10.0, WALL + 0.28, C.creamD);
-  k.ledge(L - 0.12, R + 0.12, 10.05, prof([[0.2, 0.06], [0.42, 0.18], [0.46, 0.24]]), C.cream);
-  const p0 = s(1.5), p1 = s(5.5);
-  k.slab([[p0, 10.27], [p1, 10.27], [(p0 + p1) / 2, 10.95]], WALL, WALL + 0.12, C.cream);
-  k.ledgeAlong(p0 - 0.12, 10.25, (p0 + p1) / 2, 11.0, prof([[0.18, 0.1]]), C.cream);
-  k.ledgeAlong((p0 + p1) / 2, 11.0, p1 + 0.12, 10.25, prof([[0.18, 0.1]]), C.cream);
-  // schilddak met zinken dakkapel
-  roofBack(L, R, TOP, 12.6, 4.0, C.roof, { inset: 1.2, uit: 0.2 });
-  const d0 = s(2.45), d1 = s(4.4), dz = -0.9;
-  k.mat('ijzer').block(d0, 10.6, dz - 1.4, d1, 12.45, dz, C.zinc);
-  k.block(d0 - 0.06, 12.45, dz - 1.5, d1 + 0.06, 12.55, dz + 0.08, '8a8c8c');
-  k.pane((d0 + d1) / 2, 10.9, 12.3, 1.3, { z: dz + 0.02, colour: C.frame, glass: C.glass, cols: 2, frame: 0.07 });
-  // witte houten pui: rode deur links, etalage met rondboogbovenlichten, rode deur rechts
-  k.mat('schrijnwerk');
-  k.block(L, 3.55, 0, R, PUI, WALL + 0.14, C.pui);
-  k.ledge(L - 0.03, R + 0.03, PUI, prof([[0.2, 0.05], [0.26, 0.1]]), C.pui);
-  for (const [a, b] of [[0, 0.58], [1.55, 1.76], [3.42, 3.55], [5.2, 5.47], [6.39, W]]) k.block(s(a), 0, 0, s(b), 3.55, WALL + 0.08, C.pui);
-  k.block(s(1.76), 0, 0, s(5.2), 0.73, WALL + 0.06, C.pui);
-  k.block(s(0.58), 2.33, 0, s(1.55), 3.55, WALL + 0.04, C.pui);
-  k.block(s(5.47), 2.35, 0, s(6.39), 3.55, WALL + 0.04, C.pui);
-  k.block(s(1.76), 2.4, 0, s(5.2), 2.55, WALL + 0.05, C.pui);
-  k.pane(s(1.065), 0.02, 2.33, 0.97, { z: WALL - 0.04, colour: C.red, glass: '2c2a28', frame: 0.08, panel: 0.9, panelColour: C.red });
-  k.pane(s(5.93), 0.02, 2.35, 0.92, { z: WALL - 0.04, colour: C.red, glass: '2c2a28', frame: 0.08, panel: 2.3, panelColour: C.red });
-  k.mat('glas').slab(rect(s(0.64), 2.6, s(1.49), 3.3), WALL - 0.03, WALL - 0.02, '3a2a28', { sides: false });
-  for (const [a, b] of [[1.76, 3.42], [3.55, 5.2]]) {
-    k.pane(s((a + b) / 2), 0.73, 2.4, b - a, { z: WALL - 0.03, colour: C.pui, glass: '30363a', frame: 0.05 });
-    k.mat('glas').slab(archHole(s((a + b) / 2), 2.55, 3.35, b - a - 0.1, 0.25), WALL - 0.03, WALL - 0.02, '30363a', { sides: false });
-  }
-  k.mat('glas').slab(archHole(s(5.93), 2.45, 3.35, 0.8, 0.25), WALL - 0.03, WALL - 0.02, '30363a', { sides: false });
-}
-
-// ── Strook in het BAG-gat tussen 22 en 24 (~1,0 m aan de straat): op 319949052875273 sluiten de gevels van 22 en 24
-//    zonder steeg op elkaar aan; de baksteen en de pui van 22 lopen hier door (geschat). ──
-const gP22 = gapGevel([-288.5, 51.7], [-288.9, 50.8], g22);
-{
-  k.node('ok22-strook');
-  const W = gP22.breedte, L = -W / 2, R = W / 2;
-  k.mat('baksteen').block(L, 3.9, -0.06, R, 9.55, WALL, '6a4537');
-  k.mat('schrijnwerk').block(L, 9.55, -0.06, R, 10.05, WALL + 0.08, 'e9e0c6');
-  k.block(L, 0, -0.06, R, 3.9, WALL + 0.08, 'f2f0e9');
-  k.mat('dak').add([[L, 10.05, WALL], [R, 10.05, WALL], [R, 11.5, -3], [L, 11.5, -3]], [[0, 1, 2, 3]], '3b3c3f');
-}
+// Westwand: het bruine pand met fronton stond hier eerst als 'ok22-voor' op de BAG-gevel van 22. Het is 20
+// (0014100010935137): zie plak 4 (scripts/bake/oude-kijk-in-t-jatstraat-4.mjs), waar het naartoe is verplaatst,
+// samen met de strook in het BAG-gat 24|22.
 
 save('oude-kijk-in-t-jatstraat-3', k, [
   { knoop: 'ok29-voor', bag: '0014100010944409', gevel: g29 },
   { knoop: 'ok27-voor', bag: '0014100010958693', gevel: g27 },
   { knoop: 'ok25-voor', bag: '0014100010909150', gevel: g25 },
   { knoop: 'ok23-voor', bag: '0014100010955901', gevel: g23 },
-  { knoop: 'ok22-voor', bag: '0014100010949420', gevel: g22 },
-  { knoop: 'ok22-strook', bag: '0014100010949420', gevel: gP22 },
 ], { bron: 'docs/panden/oude-kijk-in-t-jatstraat-3.md', append: true });
-for (const [n, g] of Object.entries({ g29, g27, g25, g23, g22, gP22 })) console.log(n, g.breedte.toFixed(2), 'uit', g.uit.toFixed(2), 'anker', g.anker.map((v) => v.toFixed(2)).join(','), 'normaal', g.normaal.map((v) => v.toFixed(3)).join(','));
+for (const [n, g] of Object.entries({ g29, g27, g25, g23 })) console.log(n, g.breedte.toFixed(2), 'uit', g.uit.toFixed(2), 'anker', g.anker.map((v) => v.toFixed(2)).join(','), 'normaal', g.normaal.map((v) => v.toFixed(3)).join(','));

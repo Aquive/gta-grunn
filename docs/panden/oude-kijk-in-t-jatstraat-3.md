@@ -3,6 +3,12 @@
 Script `scripts/bake/oude-kijk-in-t-jatstraat-3.mjs` → `public/models/oude-kijk-in-t-jatstraat-3.glb`. Het model heeft
 zes knopen, 10 819 driehoeken en 704 kB, en kost geen extra draw calls. Werkwijze: `docs/panden.md`.
 
+> **Correctie (plak 4).** De bruine frontongevel die hier als `ok22-voor` stond, is in werkelijkheid **nr. 20**
+> (0014100010935137; huisnummer op de RCE-foto 20414722, posetest in plak 4: rms 23 px tegen 41–72 px). De knoop is
+> verhuisd naar `scripts/bake/oude-kijk-in-t-jatstraat-4.mjs` (`ok20-voor`, geschaald naar 7,96 m BAG-breedte);
+> het echte nr. 22 en `ok22-strook` zitten nu ook in plak 4. Dit model telt daarna vier knopen, 8275 driehoeken en
+> 550 kB. Wat hieronder over 22 staat, gaat dus over de gevel van 20. Zie `docs/panden/oude-kijk-in-t-jatstraat-4.md`.
+
 ## BAG ↔ gevel (gecontroleerd)
 
 | Knoop | BAG | Adres | Gevel (gezien) |
@@ -11,8 +17,8 @@ zes knopen, 10 819 driehoeken en 704 kB, en kost geen extra draw calls. Werkwijz
 | `ok27-voor` | 0014100010958693 | 27, 27a–c | Oranjerode baksteen tussen natuurstenen hoeklisenen. Eerste verdieping drie vensters met sluitsteen, tweede verdieping rondboogvensters. Witte winkelpui met rood opschriftbord en rechts een portiek |
 | `ok25-voor` | 0014100010909150 | 25, 25-1, 25a–e | Baksteen (1938): breed vierdelig venster met markieskast, rechts een gestapelde erker, een pannen luifel en een terugliggende bovenverdieping. Pui: links een kapsalon, in het midden een donkere ingang, rechts een oranjerode cafépui |
 | `ok23-voor` | 0014100010955901 | 23, 23a | Donkere pui onder een grijze pleisterband met bordeauxrood zonnescherm. Donkere baksteen met witte vensters en een topgevel |
-| `ok22-voor` | 0014100010949420 | 22, 22a–g (westwand) | Donkerbruine baksteen, vier assen. Crème sluitstenen, kroonlijst met consoles en fronton, smeedijzeren borstweringen. Witte houten pui met twee rode deuren en rondboogbovenlichten. Zinken dakkapel |
-| `ok22-strook` | (gat 24\|22) | — | BAG-gat van ~1,0 m tussen 24 en 22. Op de foto sluiten de gevels zonder steeg op elkaar aan. Geschat: baksteen, kroonlijst en pui van 22 lopen door |
+| ~~`ok22-voor`~~ → plak 4 `ok20-voor` | ~~0014100010949420~~ 0014100010935137 | 20 (niet 22) | Donkerbruine baksteen, vier assen. Crème sluitstenen, kroonlijst met consoles en fronton, smeedijzeren borstweringen. Witte houten pui met twee rode deuren en rondboogbovenlichten. Zinken dakkapel |
+| ~~`ok22-strook`~~ → plak 4 | (gat 24\|22) | — | BAG-gat van ~1,0 m tussen 24 en 22. Op de foto sluiten de gevels zonder steeg op elkaar aan. Geschat: baksteen, kroonlijst en pui van 22 lopen door |
 
 - De straatref-skeleton geeft voor deze plak alleen BAG-maten en OSM-zaaknamen, geen spec-rijen.
 - De indeling klopt met de BAG:
