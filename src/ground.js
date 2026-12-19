@@ -28,7 +28,7 @@ export const groundHeight = (cls, it) => (LAYER_Y[it?.layer] ?? GREEN) + (OVERLA
 const OVERLAP_BIAS = { kunstwerk: 0.006, kade: 0.006, spoor: 0.003 };
 
 /** Gemiddelde textuurkleur per bestratingstype (tint = doelkleur / dit); winkel/visgraat/kinderkopjes ongetint. */
-const PAVE_MEAN = { baksteen: BAKSTEEN_MEAN, tegel: TEGEL.palette[0].hex, korrel: KORREL.mean, asfalt: KORREL.mean, keper: '#7a5a49' /* = rijklinker */ };
+const PAVE_MEAN = { baksteen: BAKSTEEN_MEAN, tegel: TEGEL.palette[0].hex, korrel: KORREL.mean, asfalt: KORREL.mean, keper: '#7a5a49' /* = rijklinker */, cobble: '#918b80' /* cobblestone_floor_08 */ };
 
 const ownMaterials = new Map();
 function materialFor(key) {
@@ -87,7 +87,7 @@ export function groundKey(cls, it) {
 export function groundColor(cls, surf, it) {
   const m = it?.mat && SURFACE_MATERIALS[it.mat];
   if (!m) return slotColor(cls, surf);
-  if (m.pave) return PAVE_MEAN[m.pave] ? tintRatio(m.color, PAVE_MEAN[m.pave]) : [1, 1, 1];
+  if (m.pave) return PAVE_MEAN[m.pave] && m.color !== '#ffffff' ? tintRatio(m.color, PAVE_MEAN[m.pave]) : [1, 1, 1]; // '#ffffff' = ongetint
   const c = new THREE.Color(m.color);
   return [c.r, c.g, c.b];
 }

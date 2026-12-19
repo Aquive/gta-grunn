@@ -359,13 +359,24 @@ describe('uniform straatbeeld: binnen/buiten de diepenring, twee materialen per 
 describe('keienstraten, keperverband, erf en randstraten', () => {
   const flatRect = (x0, z0, x1, z1) => [[[x0, z0], [x1, z0], [x1, z1], [x0, z1]]];
   it('keienstraten in de binnenstad: rijbaan kinderkopjes, stoep baksteen, banden blijven (niet vlak)', () => {
-    for (const naam of ['Martinikerkhof', 'Hoge der A', 'Turftorenstraat', 'Broerstraat']) {
+    for (const naam of ['Martinikerkhof', 'Turftorenstraat', 'Broerstraat']) {
       const p = profileFor(naam);
       expect(p?.rijbaan, naam).toBe('kinderkopjes');
       expect(materialFor('rijklinker', { surf: 'sierbestrating', centre: true, profile: p }), naam).toBe('kinderkopjes');
       expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: true, profile: p }), naam).toBe('baksteen');
       expect(p.vlak, naam).toBeFalsy();
     }
+  });
+  it('Hoge der A: kadestrook in sierbestrating wordt keien, klinkerstoep langs de gevels blijft baksteen (eigen voorkomen telt)', () => {
+    const p = profileFor('Hoge der A');
+    expect(p.stoepSier).toBe('kinderkopjesGrijs');
+    expect(materialFor('rijklinker', { surf: 'sierbestrating', centre: true, profile: p })).toBe('kinderkopjesGrijs');
+    expect(SURFACE_MATERIALS.kinderkopjesGrijs.pave).toBe('cobble');
+    // overheersend voorkomen van de straat = gebakken klinkers, eigen vlak = sierbestrating → keien
+    expect(materialFor('trottoir', { surf: 'gebakken klinkers', ownSurf: 'sierbestrating', centre: true, profile: p })).toBe('kinderkopjesGrijs');
+    expect(materialFor('trottoir', { surf: 'sierbestrating', ownSurf: 'gebakken klinkers', centre: true, profile: p })).toBe('baksteen');
+    // straten zonder stoepSier: sierbestrating op de stoep blijft het oude materiaal
+    expect(materialFor('trottoir', { surf: 'x', ownSurf: 'sierbestrating', centre: true, profile: profileFor('Turftorenstraat') })).toBe('baksteen');
   });
   it('A-Kerkhof: geel-bruine keper (handmatig; OSM paving_stones, geen keien) en straten zonder profiel volgen de BGT', () => {
     expect(profileFor('Akerkhof').rijbaan).toBe('keperGeel');

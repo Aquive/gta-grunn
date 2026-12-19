@@ -9,6 +9,8 @@
 //   (rijbaan 'rijklinker90' / 'keperGeel90' = keperverband 90° gedraaid: rug van de visgraat dwars op de rijrichting)
 //   vlak     — true: geen trottoirbanden/goot (straat of plein ligt op één niveau, bv. voetgangersgebied);
 //   erf      — materiaal voor erf/binnenterrein (BGT 'erf') in dat plein of die straat (bv. Waagplein);
+//   stoepSier — materiaal voor stoepvlakken waarvan het eigen BGT-voorkomen 'sierbestrating' is (kadestrook van keien
+//              naast een klinkerstoep langs de gevels: Hoge der A);
 //   stoepLangsAsfalt — materiaal voor stoepvlakken die aan een asfaltvlak van deze straat grenzen (die liggen dan
 //              verhoogd, met band, ook als de rest van de straat `vlak` is: Herestraat-zuid).
 // Per straat vastgelegd wat gezien en geschat is: docs/straatdek.md.
@@ -50,7 +52,10 @@ export const STREET_PROFILES = Object.freeze({
   // (Martinikerkhof 1471 m², Hoge der A 1287 m², Turftorenstraat 694 m², Broerstraat 644 m²). A-Kerkhof: OSM
   // paving_stones en BGT gebakken klinkers → geen keien, houdt baksteen (zie hieronder).
   Martinikerkhof: { rijbaan: 'kinderkopjes' },
-  'Hoge der A': { rijbaan: 'kinderkopjes' },
+  // Hoge der A (plak 1, Mapillary 2018-09-04 en dashcam 2020-05-25): rijbaan en parkeerstrook grijze graniet-
+  // keien (getint, kinderkopjesGrijs); de brede kadestrook met bomen (BGT-trottoir 'sierbestrating') ook keien, op één niveau met de rijbaan;
+  // langs de gevels een smalle verhoogde stoep van geel-bruine gebakken klinkers (BGT 'gebakken klinkers').
+  'Hoge der A': { rijbaan: 'kinderkopjesGrijs', stoepSier: 'kinderkopjesGrijs' },
   Turftorenstraat: { rijbaan: 'kinderkopjes' },
   Broerstraat: { rijbaan: 'kinderkopjes' },
   // Straten langs de diepenring houden hun tegels (binnen de ring is anders alles baksteen). BGT-trottoir:

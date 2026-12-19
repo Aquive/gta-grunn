@@ -642,7 +642,7 @@ async function main() {
   let inspect = null;
   const carFront = q.get('cam') === 'car'; // ?cam=car: camera 7 m voor de auto, auto en HUD zichtbaar
   let camPose = parseCamPose(location.search); // ?campos=x,h,z&look=x,h,z&fov= (scripts/verify-pand.mjs)
-  if (import.meta.env.DEV && camPose) globalThis.__setCamPose = (search) => { camPose = parseCamPose(search) ?? camPose; }; // verify-pand: ander standpunt zonder herladen
+  if (import.meta.env.DEV && camPose) globalThis.__setCamPose = (search) => { camPose = parseCamPose(search) ?? camPose; if (inspect) { inspect.x = camPose.pos[0]; inspect.z = camPose.pos[2]; } }; // inspect volgt mee: schaduw rond het nieuwe standpunt (scripts/verken-fotos.mjs) // verify-pand: ander standpunt zonder herladen
   if (camPose && !q.has('cam')) { inspect = { x: camPose.pos[0], z: camPose.pos[2] }; onFoot.group.visible = false; }
   if (q.has('cam') && !carFront) {
     const v = q.get('cam');
@@ -1149,7 +1149,8 @@ async function main() {
         audio.terrace(camera.position, { x: dir.x, z: dir.z }, terrasDiners, day.hours, () => false, !game.paused);
       }
       if (geluid) safe('geluid', () => geluid.update({ camera, dt, paused: game.paused, onFoot: onFoot.active, x: onFoot.actor.x, z: onFoot.actor.z, speed: onFoot.actor.speed, flying: glijden.flying, rain: scene.userData.rain ?? 0 }));
-      audio.update(car, { collision: !onFoot.active && impact > 0, impact, handbrake: !onFoot.active && inp.handbrake, throttle: onFoot.active ? 0 : inp.throttle, siren: game.paused ? 0 : police.siren });
+      const inCar = !onFoot.active && !ride.active && !boten.driving && !ov.riding && !glijden.active && !bewegen.zipping;
+      audio.update(car, { engine: inCar && !game.paused, collision: !onFoot.active && impact > 0, impact, handbrake: !onFoot.active && inp.handbrake, throttle: onFoot.active ? 0 : inp.throttle, siren: game.paused ? 0 : police.siren });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
         audioOn = !audioOn;
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
