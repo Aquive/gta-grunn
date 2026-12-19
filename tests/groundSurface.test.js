@@ -468,6 +468,13 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'gebakken klinkers', profile })).toBe('klinkerWarm');
     expect(materialFor('fietsklinker', { surf: 'gebakken klinkers', profile })).toBe('klinkerWarm');
   });
+  it('Stationsstraat: asfaltrijbaan blijft, verhoogde stoep van oker-oranje klinkers', () => {
+    const profile = profileFor('Stationsstraat');
+    expect(materialFor('asfalt', { surf: 'asfalt', profile })).toBe('asfalt');
+    expect(materialFor('trottoir', { surf: 'gebakken klinkers', profile })).toBe('klinkerOker');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile })).toBe('klinkerOker');
+    expect(profile.vlak).toBeFalsy();
+  });
   it('stoepLangsAsfalt: alleen een stoep die aan asfalt grenst krijgt het tweede materiaal (Herestraat)', () => {
     const p = { stoep: 'winkel', vlak: true, stoepLangsAsfalt: 'klinkerWarm' };
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile: p })).toBe('winkel');
