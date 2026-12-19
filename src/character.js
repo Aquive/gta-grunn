@@ -265,6 +265,12 @@ export function createRiggedCharacter(fallback) {
     group,
     get ready() { return ready; },
     playOnce,
+    /** Loopfase voor de voetstappen (src/geluid.js): clip, fase 0..1 (survivor-gang: linkervoet landt op 0, rechter op 0,5), synced = survivor-gang. */
+    gait() {
+      if (!ready || !current) return null;
+      const d = current.getClip().duration || 1;
+      return { name: currentName, phase: (((current.time / d) % 1) + 1) % 1, synced: !!strides };
+    },
     update(walker, pose, dt) {
       // yHint = vorige voethoogte: onder een dek (onderdoorgang) blijft de figuur eronder
       // pose.footY: voethoogte die main.js al koos (Forum: vloer, roltrap, dak; lib/forumBinnen.js)
