@@ -58,7 +58,8 @@ export const STREET_PROFILES = Object.freeze({
   // de rijbaan wordt daarom geel-bruine keper (HANDMATIGE OVERRIDE, niet uit data). Rond de Der Aa-kerk zelf ligt natuursteen
   // (hardsteen): dat is een klein vlak zonder eigen BGT-klasse en blijft baksteen.
   Akerkhof: { rijbaan: 'keperGeel', stoep: 'baksteen', vlak: true },
-  Munnekeholm: { rijbaan: 'baksteen', stoep: 'baksteen' },
+  // Munnekeholm (plak 1, Mapillary 2018-09-04 en na de herinrichting 2021-04, 523659125477200 e.a.): gele/oranje gebakken klinkers van gevel tot gevel op één niveau (rijbaan in keper, stoepzones in strekverband met blauwgrijze steenrij en grijze band); in 2018 nog asfalt.
+  Munnekeholm: { rijbaan: 'keperGeel', stoep: 'klinkerWarm', vlak: true },
   // Keienstraten in de binnenstad: rijbaan van kinderkopjes/keien (stoep blijft gebakken klinker, met banden en goot).
   // Bron per straat: OSM surface=sett/cobblestone op de rijbaan én BGT-rijbaan met fysiek voorkomen 'sierbestrating'
   // (Martinikerkhof 1471 m², Hoge der A 1287 m², Turftorenstraat 694 m², Broerstraat 644 m²). A-Kerkhof: OSM
