@@ -286,6 +286,11 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(m.has('tegel')).toBe(true);
     expect(m.has('keienBruin')).toBe(true);
   });
+  it('Marktstraat: asfalt met tegelstoep; Nieuwe Ebbingestraat: klinkerstoep (marktstraat-1)', () => {
+    expect(mats('Marktstraat', ['asfalt']).has('asfalt')).toBe(true);
+    expect(mats('Marktstraat', ['trottoir']).has('tegel')).toBe(true);
+    expect(mats('Nieuwe Ebbingestraat', ['trottoir']).has('klinkerWarm')).toBe(true);
+  });
   it('Pelsterstraat: asfaltrijbaan, warme klinkerstoep (pelsterstraat-1)', () => {
     expect(mats('Pelsterstraat', ['asfalt']).has('asfalt')).toBe(true);
     expect(mats('Pelsterstraat', ['trottoir']).has('klinkerWarm')).toBe(true);
