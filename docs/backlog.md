@@ -63,6 +63,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schaduwcache: hapering bij hertekenen meten/spreiden — agent `schaduwhik` (Opus).
 
 ## Licht
+- [ ] Echte namen restpunten: Dommelsch gotisch (geen blackletter-font); witte rand HOOGHOUDT ongelijk; Vismarkt-namen van 2020 nalopen met Mapillary 2024-07-07; ongebruikte fontloads in bakscripts.
 - [ ] Vliegtuig: geen schaduw op de grond; banner onbelicht ('s avonds alleen donkerder); Diepenring geen routeplek.
 - [ ] Artefacten restpunten: spawnlink Herestraat `?x=20&z=150` staat in een pand; geen MSAA op kwaliteit standaard → FXAA/SMAA-pass overwegen; AO-sterkte smaakkeuze.
 - [ ] Geluid: rennen niet in het spel gecontroleerd; geen hout-ondergrond voor voetstappen; evt. CC0-motorsample; verkeer te dominant → gain ~0,5 op RoadSound.
