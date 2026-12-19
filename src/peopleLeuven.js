@@ -62,7 +62,7 @@ vec3 unpackRGB(float p) { return vec3(floor(p / 65536.0), mod(floor(p / 256.0), 
 
 function pedMaterial(set, atlas) {
   const { meta } = set, { rects, width: AW, height: AH } = meta.atlas;
-  const mat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.8, metalness: 0, alphaTest: 0.3, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.8, metalness: 0, alphaTest: 0.3, alphaToCoverage: true, side: THREE.DoubleSide });
   const P = PED_PARTS, hq = [rects.hands[2] / 2 / AW, rects.hands[3] / 2 / AH];
   const coatRect = [rects.coat[0] / AW, rects.coat[2] / AW];
   mat.onBeforeCompile = (shader) => {

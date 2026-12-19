@@ -42,6 +42,8 @@ export function createPost(renderer) {
   // AO: dieptegebaseerde hemisfeerschatter (leuven.site 'contact'-modus), op halve resolutie uit de volle diepte.
   const mAo = mat(/* glsl */ `precision highp float; uniform highp sampler2D d; uniform vec2 px, tf; uniform float near, far, rad, radFar, fadeEnd, scrH, aoGain; varying vec2 vUv;
     ${LZ}
+    float bayer2(vec2 c){ c = floor(c); return fract(dot(c, vec2(.5, c.y*.75))); }
+    float bayer4(vec2 c){ return bayer2(.5*c)*.25 + bayer2(c); }
     vec3 vp(vec2 u){ u = (floor(u/px) + .5)*px; float z = lz(texture2D(d, u).r); return vec3((u*2. - 1.)*tf*z, -z); }
     void main(){
       float dz = texture2D(d, vUv).r; if (dz <= 1e-7) { gl_FragColor = vec4(1.); return; }
@@ -53,7 +55,9 @@ export function createPost(renderer) {
       vec3 N = normalize(cross(abs(rr.z) < abs(l.z) ? rr : l, abs(u.z) < abs(b.z) ? u : b));
       float R = mix(rad, radFar, smoothstep(8., 140., dist));
       float sr = clamp(R/(dist*2.*tf.y)*scrH, 2., 48.);
-      float a = fract(52.9829*fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))*6.283, occ = 0.;
+      // draaiing per pixel uit een 4×4-Bayerpatroon: de 4×4-blur hieronder middelt precies alle 16 draaiingen, dus op
+      // vlakke stukken blijft geen ruis over (de oude ruis per pixel bleef als korrel staan en kroop bij het lopen)
+      float a = (bayer4(gl_FragCoord.xy) + 1./32.)*6.283, occ = 0.;
       for (int i = 0; i < 10; i++) {
         float t = (float(i) + .5)/10., an = a + float(i)*2.39996;
         vec3 v = vp(vUv + vec2(cos(an), sin(an))*sr*sqrt(t)*px) - P; float L = length(v);
@@ -95,7 +99,8 @@ export function createPost(renderer) {
       // lucht en mist (fog) houden de oude weergave: AgX ontkleurt het heldere blauw; vervagen met de mistfactor (geen naad op de horizon)
       float air = dz <= 1e-7 ? 1. : smoothstep(fogNear, fogFar, z);
       float ao = 1.;
-      if (aoOn > .5) { ao = texture2D(a, vUv).r; float occ = (1. - ao)*aoK*(1. - air);
+      // contactschaduw nooit helemaal zwart (hoogstens 80 %): losse AO-pixels op dunne randen werden anders zwarte stippen
+      if (aoOn > .5) { ao = texture2D(a, vUv).r; float occ = min((1. - ao)*aoK, .8)*(1. - air);
         c *= max(vec3(0.), 1. - occ*vec3(1., .985, .96)); }
       if (dbg > .5) { gl_FragColor = vec4(vec3(ao), 1.); return; }
       if (bloomOn > .5) c += (texture2D(b1, vUv).rgb*.6 + tent(b2, vUv, px2)*1.4)*bloom;
