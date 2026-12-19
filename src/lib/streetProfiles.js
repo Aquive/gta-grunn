@@ -28,6 +28,8 @@ export const STREET_PROFILES = Object.freeze({
   Oosterstraat: { rijbaan: 'asfalt', stoep: 'klinkerOker' },
   // Oude Ebbingestraat: asfalt, stoepen van warm oranje-bruine klinkers met blauwgrijze natuursteenband (Mapillary 1086936425135424, 2020-04-26).
   'Oude Ebbingestraat': { stoep: 'klinkerWarm' },
+  // Butjesstraat (plak 1; Commons LG-Groningen- 182, 2013-09-08, en Insulinde 2016-02-19): smalle rijbaan van warmgrijze kinderkopjes, smalle stoep van warm oranje-bruine klinkers (zoals de Oude Ebbingestraat).
+  Butjesstraat: { rijbaan: 'kinderkopjesTaupe', stoep: 'klinkerWarm' },
   // BGT: rijbaan gebakken klinkers, trottoirs gebakken klinkers → klinkerrijbaan, bakstenen stoep, met banden.
   // Brugstraat (plak 1, Mapillary 2020-03..07, 2024-07): goudgele klinkers van gevel tot gevel op één niveau, rijbaan in keper, zones langs de gevels in strekverband, grijze granietband.
   Brugstraat: { rijbaan: 'keperBrugstraat', stoep: 'klinkerBrugstraat', vlak: true },
