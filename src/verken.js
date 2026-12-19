@@ -2,7 +2,9 @@
 // met een vliegende camera), ansichtkaarten zijn een fotomodus met galerij, en
 // landmarks waar je geweest bent krijgen een vinkje ("12/38 ontdekt").
 // Idee naar leuven.site (g-discover.ts en g-postcard.ts), MIT-licentie, Copyright (c) 2026 Living Boston contributors;
-// opnieuw geschreven voor dit project. Pure logica: src/lib/verken.js (test: tests/verken.test.js).
+// opnieuw geschreven voor dit project. Vormgeving (fotokaarten, zoekbalk, pil-tabbladen, kleuren en letters) overgenomen uit
+// leuven.site web/src/game/street.css (.roam-guide) en guide.ts, MIT, zelfde copyright. Foto per plek: lib/verkenFoto.js.
+// Pure logica: src/lib/verken.js (test: tests/verken.test.js).
 import { t } from './strings.js';
 import { insideRing } from './lib/playArea.js';
 import { LANDMARKS } from './lib/verkenLandmarks.js';
@@ -12,6 +14,7 @@ import {
   CATEGORIES, CATEGORY, playableLandmarks, pandItems, changelogItems, manualItems, mergeImprovements,
   loadDiscovered, saveDiscovered, discoverAt, discoveredCount, matcher, formatDateNl, placeName, addToGallery, spawnQuery, viewQuery,
 } from './lib/verken.js';
+import { photoIndex, atlasCrop } from './lib/verkenFoto.js';
 
 const FOUND_KEY = 'gta-grun.verken.ontdekt';
 const GALLERY_KEY = 'gta-grun.ansichtkaarten';
@@ -24,44 +27,59 @@ const store = {
 const fmtDate = (iso) => (iso ? formatDateNl({ y: +iso.slice(0, 4), m: +iso.slice(5, 7), d: +iso.slice(8, 10) }) : t('verken.noDate'));
 
 const CSS = `
-#verken{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(6,12,20,.62);backdrop-filter:blur(3px);font-family:var(--gg-body);color:#fff}
+#verken{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:#06171566;backdrop-filter:blur(5px);font:500 14px/1.35 var(--gg-body);color:var(--gg-text)}
 #verken[hidden]{display:none!important}
-#verken .vk{box-sizing:border-box;display:flex;flex-direction:column;width:min(860px,96vw);height:min(720px,92vh);border:0;border-top:4px solid transparent;border-image:var(--gg-flag) 1;border-radius:0 0 14px 14px;background:var(--gg-panel-strong);box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden}
-#verken .vk-head{display:flex;align-items:center;gap:14px;padding:14px 18px 8px}
-#verken h2{margin:0;font:700 26px var(--gg-display);letter-spacing:.01em;color:var(--gg-text)}
-#verken .vk-count{font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--gg-ink);background:var(--gg-gold);border-radius:12px;padding:2px 10px}
-#verken .vk-x{margin-left:auto;width:40px;height:40px;font:700 20px system-ui;color:#fff;background:none;border:2px solid #fff4;border-radius:8px;cursor:pointer}
-#verken .vk-tabs{display:flex;gap:4px;padding:0 18px;border-bottom:2px solid var(--gg-line)}
-#verken .vk-tab{font:700 15px var(--gg-display);letter-spacing:.02em;color:var(--gg-mute);background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px 8px;cursor:pointer;margin-bottom:-2px}
-#verken .vk-tab[aria-selected=true]{color:var(--gg-text);border-bottom-color:var(--gg-gold)}
-#verken .vk-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 18px 6px}
-#verken .vk-search{flex:1 1 220px;min-width:160px;font:15px system-ui;color:#fff;background:var(--gg-raise);border:2px solid #fff3;border-radius:8px;padding:8px 10px;outline:none}
-#verken .vk-search:focus{border-color:var(--gg-gold)}
-#verken .vk-chip{font:700 12px system-ui;color:#fffc;background:var(--gg-raise);border:1px solid #fff3;border-radius:14px;padding:5px 10px;cursor:pointer;min-height:30px}
-#verken .vk-chip[aria-pressed=true]{color:var(--gg-ink);background:var(--gg-gold);border-color:var(--gg-gold)}
-#verken .vk-list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 12px 8px}
-#verken .vk-item{display:grid;grid-template-columns:40px 1fr auto;gap:4px 12px;align-items:center;padding:9px 10px;border-radius:8px;border:2px solid transparent;cursor:pointer}
-#verken .vk-item:hover{background:#ffffff0a}
-#verken .vk-item.sel{border-color:var(--gg-gold);background:rgba(242,194,48,.08)}
-#verken .vk-ico{grid-row:span 2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:900 16px system-ui;color:var(--gg-ink);border:2px solid var(--gg-ink)}
-#verken .vk-name{font-weight:800;font-size:16px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-#verken .vk-meta{font-size:12px;font-weight:700;color:var(--gg-gold);letter-spacing:.04em}
-#verken .vk-ok{font-size:11px;font-weight:800;color:var(--gg-ink);background:var(--gg-ok);border-radius:9px;padding:1px 7px}
-#verken .vk-text{grid-column:2;font-size:13px;line-height:1.4;color:#fffc}
-#verken .vk-acts{grid-row:1/span 2;grid-column:3;display:flex;gap:6px;align-items:center}
-#verken .vk-btn{font:800 13px system-ui;color:var(--gg-ink);background:var(--gg-gold);border:0;border-radius:8px;padding:8px 12px;cursor:pointer;box-shadow:inset 0 -3px 0 var(--gg-gold-deep);min-height:38px;white-space:nowrap}
-#verken .vk-btn.alt{color:var(--gg-text);background:var(--gg-raise-hi);box-shadow:none}
-#verken .vk-btn:active{transform:translateY(1px);box-shadow:none}
-#verken .vk-foot{padding:8px 18px 12px;font-size:12px;color:#fff9;border-top:1px solid #fff2}
-#verken .vk-empty{padding:30px;text-align:center;color:#fff9}
-#verken .vk-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;padding:6px 6px 12px}
-#verken .vk-card{background:var(--gg-raise);border-radius:8px;padding:8px;border:2px solid transparent}
-#verken .vk-card.sel{border-color:var(--gg-gold)}
-#verken .vk-card img{width:100%;display:block;border-radius:4px}
-#verken .vk-card .vk-meta{margin:6px 0}
-#verken .vk-preview{padding:6px;text-align:center}
-#verken .vk-preview img{max-width:100%;max-height:46vh;border-radius:4px;box-shadow:0 4px 0 #000}
-@media (max-width:640px){#verken .vk-item{grid-template-columns:34px 1fr}#verken .vk-acts{grid-row:auto;grid-column:1/span 2;justify-content:flex-end}#verken .vk-text{grid-column:1/span 2}}
+#verken .vk{--gap:clamp(14px,2.4vw,24px);box-sizing:border-box;display:flex;flex-direction:column;width:min(860px,94vw);height:min(810px,90dvh);border:1px solid #fff3;border-radius:24px;background:#0f2a28fa;box-shadow:0 28px 112px #020f10aa;overflow:hidden}
+#verken .vk:focus{outline:none}
+#verken .vk-tools{padding:var(--gap) var(--gap) 12px;border-bottom:1px solid #fff2;background:linear-gradient(120deg,#1d443e,#11322f)}
+#verken .vk-head{display:flex;align-items:center;gap:12px}
+#verken h2{margin:4px auto 0 0;font:500 35px/1.1 var(--gg-display);letter-spacing:-.03em;color:var(--gg-text)}
+#verken .vk-count{font-size:12px;color:#c7e9e1;white-space:nowrap}
+#verken .vk-x{display:grid;place-items:center;width:38px;height:38px;flex:none;color:var(--gg-text);background:#fff1;border:1px solid #fff3;border-radius:50%;cursor:pointer}
+#verken .vk-x:hover{background:#284e47}
+#verken svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#verken .vk-find{display:flex;align-items:center;gap:12px;margin:14px 0 12px;padding:2px 6px 2px 13px;border-radius:12px;background:#082420aa;color:#c4e6d9;border:1px solid #fff3}
+#verken .vk-find:focus-within{border-color:var(--gg-gold)}
+#verken .vk-find[hidden]{display:none}
+#verken .vk-search{flex:1;min-width:0;width:100%;background:none;color:#fff;border:0;padding:9px 0;outline:none;font:500 16px/1.4 var(--gg-body)}
+#verken .vk-search::placeholder{color:#b4ccc5}
+#verken .vk-search::-webkit-search-cancel-button{display:none}
+#verken .vk-tabs{display:flex;flex-wrap:wrap;gap:6px}
+#verken .vk-tab,#verken .vk-chip{font:600 13px/1.3 var(--gg-body);color:inherit;background:#fff1;border:1px solid transparent;border-radius:24px;padding:7px 15px;cursor:pointer}
+#verken .vk-tab:hover,#verken .vk-chip:hover{background:#ffffff24}
+#verken .vk-tab[aria-selected=true],#verken .vk-chip[aria-pressed=true]{background:var(--gg-gold);color:#152f2b}
+#verken .vk-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+#verken .vk-bar:empty{display:none}
+#verken .vk-chip{font-size:12px;padding:5px 11px;background:#ffffff0b;border-color:#fff2}
+#verken .vk-list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px var(--gg-pad,var(--gap)) 18px;scrollbar-color:#799b8d transparent;scrollbar-width:thin}
+#verken .vk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#verken .vk-item{display:flex;flex-direction:column;border-radius:14px;background:#ffffff0a;border:1px solid #fff1;overflow:hidden;cursor:pointer;scroll-margin-block:10px}
+#verken .vk-item:hover{background:#ffffff12}
+#verken .vk-item.sel{outline:3px solid var(--gg-gold);outline-offset:1px}
+#verken .vk-photo{position:relative;isolation:isolate;display:flex;align-items:flex-end;aspect-ratio:1.5;padding:12px 14px;overflow:hidden;text-shadow:0 1px 5px #000b;font:500 21px/1.08 var(--gg-display);letter-spacing:-.01em;color:#fffdf6;background-color:#2d5048;background-image:var(--vk-sheet,none);background-size:var(--shot-size,100% 100%);background-position:var(--shot-pos,0 0)}
+#verken .vk-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#verken .vk-photo.none{background-image:radial-gradient(120% 90% at 30% 20%,#2f625a,#163a33)}
+#verken .vk-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#verken .vk-photo::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#0000 34%,#041917df)}
+#verken .vk-item:hover .vk-photo,#verken .vk-item.sel .vk-photo{filter:brightness(1.12)}
+#verken .vk-ok{position:absolute;top:9px;right:9px;font:650 11px/1 var(--gg-body);letter-spacing:.04em;color:#152f2b;background:var(--gg-gold);border-radius:12px;padding:4px 8px;text-shadow:none}
+#verken .vk-body{display:flex;flex-direction:column;gap:6px;flex:1;padding:10px 14px 12px}
+#verken .vk-meta{font-size:11px;font-weight:650;letter-spacing:.065em;text-transform:uppercase;color:var(--gg-gold)}
+#verken .vk-text{margin:0;font-size:13px;line-height:1.42;color:#c6ddd7;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#verken .vk-acts{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:auto;padding-top:4px}
+#verken .vk-btn{font:600 12.5px/1.3 var(--gg-body);color:#142826;background:var(--gg-gold);border:1px solid #fff3;border-radius:24px;padding:7px 12px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px #0417121f}
+#verken .vk-btn:hover{background:#ffebc5}
+#verken .vk-btn.alt{color:var(--gg-text);background:#0e2725e8}
+#verken .vk-btn.alt:hover{background:#284e47}
+#verken .vk-foot{margin:0;padding:10px var(--gap) 14px;font-size:12px;color:#c6ddd7;border-top:1px solid #fff2}
+#verken .vk-empty{grid-column:1/-1;padding:20px 0;font-size:16px;color:#fff}
+#verken .vk-make{grid-column:1/-1;justify-self:start}
+#verken .vk-preview{grid-column:1/-1;text-align:center}
+#verken .vk-preview img{max-width:100%;max-height:46vh;border-radius:14px;box-shadow:0 8px 30px #0008}
+#verken .vk-preview .vk-acts{justify-content:center;margin-top:10px}
+@media (max-width:760px){#verken .vk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#verken h2{font-size:26px}}
+@media (max-width:480px){#verken .vk-grid{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){#verken .vk-photo{filter:none!important}}
 `;
 
 /**
@@ -82,26 +100,31 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
   const style = document.createElement('style'); style.textContent = CSS;
   const el = document.createElement('div'); el.id = 'verken'; el.hidden = true;
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', t('verken.title'));
-  const box = document.createElement('div'); box.className = 'vk';
+  const box = document.createElement('div'); box.className = 'vk'; box.tabIndex = -1;
+  const svg = (d) => { const n = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); n.setAttribute('viewBox', '0 0 24 24'); n.setAttribute('aria-hidden', 'true'); const pth = document.createElementNS(n.namespaceURI, 'path'); pth.setAttribute('d', d); n.append(pth); return n; };
+  const tools = document.createElement('div'); tools.className = 'vk-tools';
   const head = document.createElement('div'); head.className = 'vk-head';
   const h2 = document.createElement('h2'); h2.textContent = t('verken.title');
   const count = document.createElement('span'); count.className = 'vk-count';
-  const x = document.createElement('button'); x.type = 'button'; x.className = 'vk-x'; x.textContent = '✕'; x.setAttribute('aria-label', t('verken.pc.close'));
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'vk-x'; x.append(svg('M6 6l12 12M6 18L18 6')); x.setAttribute('aria-label', t('verken.pc.close'));
   x.addEventListener('click', () => api.close());
   head.append(h2, count, x);
   const tabs = document.createElement('div'); tabs.className = 'vk-tabs'; tabs.setAttribute('role', 'tablist');
-  const TABS = [['landmarks', 'verken.tab.landmarks'], ['improvements', 'verken.tab.improvements'], ['postcards', 'verken.tab.postcards'], ...(onTour ? [['routes', 'verken.tab.routes']] : [])];
+  const TABS = [['landmarks', 'verken.tab.landmarks'], ['improvements', 'verken.tab.improvements'], ...(onTour ? [['routes', 'verken.tab.routes']] : []), ['postcards', 'verken.tab.postcards']];
   const tabBtns = TABS.map(([id, key]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'vk-tab'; b.textContent = t(key); b.setAttribute('role', 'tab');
     b.addEventListener('click', () => setTab(id)); tabs.append(b); return b;
   });
   const bar = document.createElement('div'); bar.className = 'vk-bar';
+  const find = document.createElement('label'); find.className = 'vk-find';
   const search = document.createElement('input'); search.type = 'search'; search.className = 'vk-search'; search.placeholder = t('verken.search');
-  search.setAttribute('aria-label', t('verken.search'));
+  search.setAttribute('aria-label', t('verken.search')); search.autocomplete = 'off'; search.spellcheck = false;
   search.addEventListener('input', () => { query = search.value; sel = 0; render(); });
+  find.append(svg('M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5'), search);
+  tools.append(head, find, tabs, bar);
   const list = document.createElement('div'); list.className = 'vk-list'; list.setAttribute('role', 'listbox');
-  const foot = document.createElement('div'); foot.className = 'vk-foot'; foot.textContent = t('verken.hint');
-  box.append(head, tabs, bar, list, foot);
+  const foot = document.createElement('p'); foot.className = 'vk-foot'; foot.textContent = t('verken.hint');
+  box.append(tools, list, foot);
   el.append(style, box);
   document.body.append(el);
   el.addEventListener('pointerdown', (e) => { if (e.target === el) api.close(); });
@@ -160,98 +183,108 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
     const m = matcher(query);
     return mergeImprovements(improvements, impFilter).filter((it) => !query || m(`${it.title} ${it.text}`));
   }
+  // foto per plek (scripts/verken-fotos.mjs → public/verken/fotos.webp + fotos.json), lui geladen bij het eerste openen
+  let fotos = null, fotosLoading = null;
+  function loadFotos() {
+    if (fotos || fotosLoading) return;
+    const base = import.meta.env?.BASE_URL ?? './';
+    fotosLoading = fetch(`${base}verken/fotos.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => {
+      if (!m) return;
+      fotos = m; box.style.setProperty('--vk-sheet', `url("${base}verken/fotos.webp")`);
+      if (open) render();
+    });
+  }
+  function photo(item, title) {
+    const ph = mk('div', 'vk-photo');
+    const i = photoIndex(fotos, item);
+    if (i >= 0) { const c = atlasCrop(i, fotos.cols, fotos.rows); ph.style.setProperty('--shot-size', c.size); ph.style.setProperty('--shot-pos', c.pos); }
+    else ph.classList.add('none');
+    ph.append(mk('span', 'vk-title', title));
+    return ph;
+  }
+  function card({ item, photoOf = item, title, meta, text, acts, found: ok, onPick, onDouble, img }) {
+    const row = mk('div', 'vk-item'); row.setAttribute('role', 'option');
+    const ph = img ? mk('div', 'vk-photo') : photo(photoOf, title);
+    if (img) { const im = new Image(); im.src = img; im.alt = ''; im.loading = 'lazy'; ph.append(im, mk('span', 'vk-title', title)); }
+    if (ok) ph.append(mk('span', 'vk-ok', `✓ ${t('verken.discoveredTag')}`));
+    const body = mk('div', 'vk-body');
+    if (meta) body.append(mk('div', 'vk-meta', meta));
+    if (text) body.append(mk('p', 'vk-text', text));
+    const a = mk('div', 'vk-acts'); a.append(...acts); body.append(a);
+    row.append(ph, body);
+    row.addEventListener('click', () => { sel = rows.indexOf(item); mark(); onPick?.(); });
+    if (onDouble) row.addEventListener('dblclick', onDouble);
+    return row;
+  }
   function render() {
     tabBtns.forEach((b, i) => b.setAttribute('aria-selected', String(TABS[i][0] === tab)));
     foot.textContent = t(tab === 'postcards' ? 'verken.hintCards' : tab === 'routes' ? 'verken.hintRoutes' : tab === 'improvements' ? 'verken.hintImp' : 'verken.hint');
     updateCount();
     bar.replaceChildren();
     list.replaceChildren();
+    find.hidden = tab === 'postcards' || tab === 'routes';
+    const grid = mk('div', 'vk-grid'); list.append(grid);
     if (tab === 'landmarks') {
-      bar.append(search);
       const cats = ['alles', ...CATEGORIES.filter((c) => landmarks.some((l) => l.cat === c.id)).map((c) => c.id)];
-      for (const c of cats) bar.append(chip(c === 'alles' ? t('verken.all') : `${CATEGORY[c].icon} ${CATEGORY[c].label}`, cat === c, () => { cat = c; sel = 0; render(); }));
+      for (const c of cats) bar.append(chip(c === 'alles' ? t('verken.all') : CATEGORY[c].label, cat === c, () => { cat = c; sel = 0; render(); }));
       rows = landmarkRows();
-      rows.forEach((l, i) => {
-        const c = CATEGORY[l.cat];
-        const row = mk('div', 'vk-item'); row.setAttribute('role', 'option');
-        const ico = mk('div', 'vk-ico', c.icon); ico.style.background = c.color;
-        const name = mk('div', 'vk-name', l.name);
-        name.append(mk('span', 'vk-meta', c.label));
-        if (found.has(l.id)) name.append(mk('span', 'vk-ok', `✓ ${t('verken.discoveredTag')}`));
-        const acts = mk('div', 'vk-acts');
-        acts.append(button(t('verken.walk'), '', t('verken.walkTitle'), () => go(l, 'walk')), button(t('verken.view'), 'alt', t('verken.viewTitle'), () => go(l, 'view')));
-        if (onRoute) acts.append(button(t('verken.route'), 'alt', t('verken.routeTitle'), () => go(l, 'route')));
-        row.append(ico, name, acts, mk('div', 'vk-text', l.text));
-        row.addEventListener('click', () => { sel = i; mark(); });
-        row.addEventListener('dblclick', () => go(l, 'walk'));
-        list.append(row);
-      });
+      for (const l of rows) {
+        const acts = [button(t('verken.walk'), '', t('verken.walkTitle'), () => go(l, 'walk')), button(t('verken.view'), 'alt', t('verken.viewTitle'), () => go(l, 'view'))];
+        if (onRoute) acts.push(button(t('verken.route'), 'alt', t('verken.routeTitle'), () => go(l, 'route')));
+        grid.append(card({ item: l, title: l.name, meta: CATEGORY[l.cat].label, text: l.text, acts, found: found.has(l.id), onDouble: () => go(l, 'walk') }));
+      }
     } else if (tab === 'improvements') {
-      bar.append(search);
       for (const f of ['alles', 'pand', 'systeem']) bar.append(chip(t(`verken.filter.${f}`), impFilter === f, () => { impFilter = f; sel = 0; render(); }));
       const r = improvementRows();
       rows = r ?? [];
-      if (!r) list.append(mk('div', 'vk-empty', t('verken.loading')));
-      rows.forEach((it, i) => {
-        const row = mk('div', 'vk-item'); row.setAttribute('role', 'option');
-        const ico = mk('div', 'vk-ico', it.kind === 'pand' ? '⌂' : '✦'); ico.style.background = it.kind === 'pand' ? '#f5c400' : '#7fa8ff';
-        const name = mk('div', 'vk-name', it.title);
-        name.append(mk('span', 'vk-meta', `${fmtDate(it.date)} · ${t(`verken.kind.${it.kind}`)}`));
-        const acts = mk('div', 'vk-acts');
-        if (it.walk) acts.append(button(t('verken.walk'), '', t('verken.walkTitle'), () => go(it, 'walk')));
-        if (it.walk && onRoute) acts.append(button(t('verken.route'), 'alt', t('verken.routeTitle'), () => go(it, 'route')));
-        if (it.view) acts.append(button(t('verken.view'), 'alt', t('verken.viewTitle'), () => go(it, 'view')));
-        row.append(ico, name, acts, mk('div', 'vk-text', it.text));
-        if (it.source) row.title = it.source; // bestandsverwijzing alleen als tooltip
-        row.addEventListener('click', () => { sel = i; mark(); });
-        list.append(row);
-      });
+      if (!r) grid.append(mk('div', 'vk-empty', t('verken.loading')));
+      for (const it of rows) {
+        const acts = [];
+        if (it.walk) acts.push(button(t('verken.walk'), '', t('verken.walkTitle'), () => go(it, 'walk')));
+        if (it.view) acts.push(button(t('verken.view'), 'alt', t('verken.viewTitle'), () => go(it, 'view')));
+        if (it.walk && onRoute) acts.push(button(t('verken.route'), 'alt', t('verken.routeTitle'), () => go(it, 'route')));
+        const c = card({ item: it, title: it.title, meta: `${fmtDate(it.date)} · ${t(`verken.kind.${it.kind}`)}`, text: it.text, acts, onDouble: () => go(it, it.walk ? 'walk' : 'view') });
+        if (it.source) c.title = it.source; // bestandsverwijzing alleen als tooltip
+        grid.append(c);
+      }
     } else if (tab === 'routes') {
       rows = tours;
-      tours.forEach((tr, i) => {
-        const row = mk('div', 'vk-item'); row.setAttribute('role', 'option');
-        const ico = mk('div', 'vk-ico', '➜'); ico.style.background = '#f2c230';
-        const name = mk('div', 'vk-name', tr.name);
-        name.append(mk('span', 'vk-meta', t('verken.tourMeta', { n: tr.stops.length, m: tourLength(tr.stops) })));
-        const acts = mk('div', 'vk-acts');
-        acts.append(button(t('verken.tourStart'), '', t('verken.tourTitle'), () => startTour(tr)));
-        row.append(ico, name, acts, mk('div', 'vk-text', `${tr.text} ${tr.stops.map((s) => s.name).join(' → ')}`));
-        row.addEventListener('click', () => { sel = i; mark(); });
-        row.addEventListener('dblclick', () => startTour(tr));
-        list.append(row);
-      });
+      for (const tr of tours) {
+        const first = landmarks.find((l) => l.id === tr.stops[0]?.id) ?? { id: tr.id }; // foto van de eerste stop
+        grid.append(card({
+          item: tr, photoOf: first, title: tr.name, meta: t('verken.tourMeta', { n: tr.stops.length, m: tourLength(tr.stops) }),
+          text: `${tr.text} ${tr.stops.map((s) => s.name).join(' → ')}`,
+          acts: [button(t('verken.tourStart'), '', t('verken.tourTitle'), () => startTour(tr))], onDouble: () => startTour(tr),
+        }));
+      }
     } else {
-      bar.append(button(`📷 ${t('verken.pc.make')}`, '', null, () => { pendingCard = true; api.close(); }));
+      grid.append(button(t('verken.pc.make'), 'vk-make', null, () => { pendingCard = true; api.close(); }));
       if (preview) {
         const pv = mk('div', 'vk-preview');
         const img = new Image(); img.src = preview.url; img.alt = preview.place;
-        const acts = mk('div', 'vk-acts'); acts.style.justifyContent = 'center'; acts.style.marginTop = '10px';
+        const acts = mk('div', 'vk-acts');
         acts.append(button(t('verken.pc.download'), '', null, () => download(preview.url, preview.place, true)));
         pv.append(img, acts);
-        list.append(pv);
+        grid.append(pv);
       }
       const g = gallery();
       rows = g;
-      if (!g.length && !preview) list.append(mk('div', 'vk-empty', t('verken.pc.none')));
-      const grid = mk('div', 'vk-cards');
-      g.forEach((card, i) => {
-        const c = mk('div', 'vk-card');
-        const img = new Image(); img.src = card.img; img.alt = card.place; img.loading = 'lazy';
-        const acts = mk('div', 'vk-acts');
-        acts.append(button(t('verken.pc.download'), '', null, () => download(card.img, card.place, false)),
-          button(t('verken.pc.delete'), 'alt', null, () => { saveGallery(gallery().filter((k) => k.id !== card.id)); render(); }));
-        c.append(img, mk('div', 'vk-meta', `${card.place} · ${card.date}`), acts);
-        c.addEventListener('click', () => { sel = i; mark(); });
-        grid.append(c);
-      });
-      list.append(grid);
+      if (!g.length && !preview) grid.append(mk('div', 'vk-empty', t('verken.pc.none')));
+      for (const k of g) {
+        grid.append(card({
+          item: k, title: k.place, meta: k.date, img: k.img,
+          acts: [button(t('verken.pc.download'), '', null, () => download(k.img, k.place, false)),
+            button(t('verken.pc.delete'), 'alt', null, () => { saveGallery(gallery().filter((q) => q.id !== k.id)); render(); })],
+        }));
+      }
     }
-    if (!rows.length && tab !== 'postcards' && !(tab === 'improvements' && !improvements)) list.append(mk('div', 'vk-empty', t('verken.empty')));
+    if (!rows.length && tab !== 'postcards' && !(tab === 'improvements' && !improvements)) grid.append(mk('div', 'vk-empty', t('verken.empty')));
     mark();
   }
+  const cols = () => { const g = list.querySelector('.vk-grid'); return g ? Math.max(1, getComputedStyle(g).gridTemplateColumns.split(' ').length) : 1; };
   function mark() {
     sel = Math.max(0, Math.min(sel, rows.length - 1));
-    const items = list.querySelectorAll(tab === 'postcards' ? '.vk-card' : '.vk-item');
+    const items = list.querySelectorAll('.vk-item');
     items.forEach((e, i) => { e.classList.toggle('sel', i === sel); e.setAttribute?.('aria-selected', String(i === sel)); });
     items[sel]?.scrollIntoView?.({ block: 'nearest' });
   }
@@ -288,16 +321,15 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
     if (k === 'Escape') { e.preventDefault(); api.close(); return; }
     if (k === 'KeyV' && !inSearch && !e.repeat) { e.preventDefault(); api.close(); return; }
     if (k === 'Tab') { e.preventDefault(); search.blur(); const i = TABS.findIndex(([id]) => id === tab); setTab(TABS[(i + (e.shiftKey ? TABS.length - 1 : 1)) % TABS.length][0]); return; }
-    const cols = tab === 'postcards' ? Math.max(1, Math.round(list.clientWidth / 232)) : 1;
-    if (k === 'ArrowDown') { e.preventDefault(); sel += cols; mark(); return; }
-    if (k === 'ArrowUp') { e.preventDefault(); sel -= cols; mark(); return; }
-    if (k === 'PageDown') { e.preventDefault(); sel += 6; mark(); return; }
-    if (k === 'PageUp') { e.preventDefault(); sel -= 6; mark(); return; }
+    const n = cols();
+    if (k === 'ArrowDown') { e.preventDefault(); sel += n; mark(); return; }
+    if (k === 'ArrowUp') { e.preventDefault(); sel -= n; mark(); return; }
+    if (k === 'PageDown') { e.preventDefault(); sel += n * 3; mark(); return; }
+    if (k === 'PageUp') { e.preventDefault(); sel -= n * 3; mark(); return; }
     if ((k === 'ArrowLeft' || k === 'ArrowRight') && !inSearch) {
       e.preventDefault();
       const d = k === 'ArrowRight' ? 1 : -1;
-      if (tab === 'postcards') { sel += d; mark(); return; }
-      if (tab === 'routes') return;
+      if (!e.shiftKey || tab === 'postcards' || tab === 'routes') { sel += d; mark(); return; } // pijltjes = kiezen in het raster
       const opts = tab === 'landmarks' ? ['alles', ...CATEGORIES.filter((c) => landmarks.some((l) => l.cat === c.id)).map((c) => c.id)] : ['alles', 'pand', 'systeem'];
       const cur = tab === 'landmarks' ? cat : impFilter;
       const next = opts[(opts.indexOf(cur) + d + opts.length) % opts.length];
@@ -401,6 +433,7 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
     open(which) {
       if (which) tab = which;
       if (!open) { open = true; wasPaused = game.paused; game.paused = true; el.hidden = false; }
+      loadFotos();
       if (tab === 'improvements') loadImprovements();
       if (tab !== 'postcards') preview = null;
       render();

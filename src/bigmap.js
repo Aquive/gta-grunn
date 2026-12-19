@@ -13,22 +13,23 @@ const LABELS = {
   aakerk: 'Der Aa-kerk', stadhuis: 'Stadhuis', korenbeurs: 'Korenbeurs', nieuwekerk: 'Nieuwe Kerk',
 };
 const FIT_ALL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('kaart') === 'heel';
-// kaartkleuren: zelfde familie als de minimap (src/hud.js) en de UI-stijl (src/ui/theme.css)
+// kaartkleuren: zelfde familie als de minimap (src/hud.js), naar leuven.site web/src/game/minimap.ts (MIT,
+// Copyright (c) 2026 Living Boston contributors): blok #1e2b34, gracht #27728b, straat #697c84, plein #92907e, gras #436653
 const COL = {
-  bg: '#142231', water: '#2c6e86', building: '#3d4e62', landmark: '#f2c230', gold: '#f2c230', ink: '#0e1b2a', white: '#f4f2ec',
-  player: '#f4f2ec', label: '#e8dcae',
+  bg: '#2a3a42', water: '#27728b', building: '#1e2b34', landmark: '#ffcf73', gold: '#ffdd88', ink: '#102d29', white: '#fffdf6',
+  player: '#92ffe5', label: '#ffe5ac',
 };
-const ROAD_COLOUR = { road: '#e6dfcf', pedestrian: '#9d8f76', cycleway: '#b87a7a' };
+const ROAD_COLOUR = { road: '#8597a0', pedestrian: '#9da89f', cycleway: '#a7867c' };
 // BGT-grondklassen (src/lib/bgt.js) in de donkere kaartstijl; ontbrekende klassen niet tekenen
 const GROUND_COLOUR = {
-  gras: '#24553a', plantsoen: '#24553a', heesters: '#214e35', bos: '#1e4630', bouwland: '#41402f', oever: '#24553a',
-  water: COL.water, halfverhard: '#3b4148', spoor: '#363a40', erf: '#2c3846',
-  trottoir: '#33404f', voetgangers: '#384555', parkeren: '#313d4b', verhard: '#313d4b', kade: '#405063', kunstwerk: '#405063',
-  rijklinker: '#4e535a', asfalt: '#4e535a', fietspad: '#5b3a40', fietsklinker: '#5b3a40',
+  gras: '#436653', plantsoen: '#436653', heesters: '#3b5d4b', bos: '#35553f', bouwland: '#5a5a45', oever: '#436653',
+  water: COL.water, halfverhard: '#5f6d6c', spoor: '#454f52', erf: '#3d4c52',
+  trottoir: '#7d8a84', voetgangers: '#92907e', parkeren: '#5d6e74', verhard: '#5d6e74', kade: '#92907e', kunstwerk: '#6d7b80',
+  rijklinker: '#697c84', asfalt: '#697c84', fietspad: '#86706a', fietsklinker: '#86706a',
 };
 const LEGEND = [
   ['road', ROAD_COLOUR.road], ['path', ROAD_COLOUR.pedestrian], ['cycle', ROAD_COLOUR.cycleway], ['water', COL.water],
-  ['green', '#24553a'], ['building', COL.building], ['landmark', COL.landmark, true], ['route', COL.gold], ['you', COL.player, true],
+  ['green', '#436653'], ['building', COL.building], ['landmark', COL.landmark, true], ['route', COL.gold], ['you', COL.player, true],
 ];
 
 export function createBigMap(city, game) {
@@ -102,11 +103,11 @@ export function createBigMap(city, game) {
     const [x, y, bw, bh] = rectToCanvas(bounds, view, w, h);
     const ring = city.playArea; // speelgebied-polygoon (binnenstad + Hoendiep + Hoogkerk)
     g.save();
-    g.fillStyle = 'rgba(8,14,22,0.55)';
+    g.fillStyle = 'rgba(200,77,66,0.4)';
     g.beginPath(); g.rect(0, 0, w, h);
     if (ring) { path(ring); g.closePath(); } else g.rect(x, y, bw, bh);
     g.fill('evenodd');
-    g.strokeStyle = 'rgba(242,194,48,0.5)'; g.lineWidth = 3; g.lineCap = 'butt';
+    g.strokeStyle = '#ffae92'; g.lineWidth = 3; g.lineCap = 'butt';
     g.setLineDash([14, 12]);
     if (ring) { g.beginPath(); path(ring); g.closePath(); g.stroke(); } else g.strokeRect(x, y, bw, bh);
     g.restore();
@@ -184,9 +185,9 @@ export function createBigMap(city, game) {
         g.fill('evenodd');
       }
     } else {
-      g.fillStyle = '#24553a';
+      g.fillStyle = '#436653';
       for (const p of city.green) { g.beginPath(); path(p.polygon); g.fill(); }
-      g.fillStyle = '#313d4b';
+      g.fillStyle = '#92907e';
       for (const p of city.plazas) { g.beginPath(); path(p.polygon); g.fill(); }
     }
     g.fillStyle = COL.water; g.strokeStyle = COL.water; g.lineCap = 'round'; g.lineJoin = 'round';
@@ -197,7 +198,7 @@ export function createBigMap(city, game) {
     if (s >= 0.4) {
       g.fillStyle = COL.building;
       for (const b of city.buildings) { if (b.landmark || !b.footprint) continue; g.beginPath(); path(b.footprint); g.fill(); }
-      g.fillStyle = '#7a6a3a';
+      g.fillStyle = '#4a4436';
       for (const b of city.buildings) { if (!b.landmark || !b.footprint) continue; g.beginPath(); path(b.footprint); g.fill(); }
     }
     for (const grp of ['cycleway', 'pedestrian', 'road']) {
@@ -218,8 +219,8 @@ export function createBigMap(city, game) {
     }
     // straatnamen
     if (s >= 0.6) {
-      g.font = '500 12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = 3; g.strokeStyle = 'rgba(14,27,42,.85)'; g.fillStyle = COL.white;
+      g.font = '500 12px "Instrument Sans Variable", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 3; g.strokeStyle = 'rgba(16,45,41,.85)'; g.fillStyle = COL.white;
       for (const st of streets) {
         if (st.len * s < st.name.length * 7) continue;
         const [px, py] = worldToCanvas(st.x, st.z, view, w, h);
@@ -231,21 +232,21 @@ export function createBigMap(city, game) {
     }
     if (wdLabels.length) {
       const [x0, z0] = canvasToWorld(0, 0, view, w, h), [x1, z1] = canvasToWorld(w, h, view, w, h);
-      g.font = '12px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.font = '12px "Instrument Sans Variable", system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
       for (const m of pickLabels(wdLabels, s, { charPx: 6.2, avoid: marks, avoidCharPx: 8, view: { minX: x0, maxX: x1, minZ: z0, maxZ: z1 } })) {
         const [px, py] = worldToCanvas(m.x, m.z, view, w, h);
         g.fillStyle = COL.label; g.strokeStyle = COL.ink; g.lineWidth = 1.5;
         g.beginPath(); g.arc(px, py, 3, 0, Math.PI * 2); g.fill(); g.stroke();
-        g.lineWidth = 3; g.strokeStyle = 'rgba(14,27,42,.85)'; g.fillStyle = COL.label;
+        g.lineWidth = 3; g.strokeStyle = 'rgba(16,45,41,.85)'; g.fillStyle = COL.label;
         g.strokeText(m.label, px + 7, py); g.fillText(m.label, px + 7, py);
       }
     }
-    g.font = '700 14px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = '500 15px Newsreader, Georgia, serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
     for (const m of marks) {
       const [px, py] = worldToCanvas(m.x, m.z, view, w, h);
       g.fillStyle = COL.landmark; g.strokeStyle = COL.ink; g.lineWidth = 2;
       g.beginPath(); g.arc(px, py, 5, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.lineWidth = 3.5; g.strokeStyle = 'rgba(14,27,42,.9)'; g.fillStyle = COL.white;
+      g.lineWidth = 3.5; g.strokeStyle = 'rgba(16,45,41,.9)'; g.fillStyle = COL.white;
       g.strokeText(m.label, px + 9, py); g.fillText(m.label, px + 9, py);
     }
     drawPois(w, h);
@@ -253,20 +254,20 @@ export function createBigMap(city, game) {
     if (rp && rp.length > 1) {
       g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.setLineDash([]);
       g.beginPath(); rp.forEach(([x, z], i) => { const [px, py] = worldToCanvas(x, z, view, w, h); i ? g.lineTo(px, py) : g.moveTo(px, py); });
-      g.strokeStyle = 'rgba(14,27,42,.75)'; g.lineWidth = 8; g.stroke();
+      g.strokeStyle = 'rgba(16,45,41,.75)'; g.lineWidth = 8; g.stroke();
       g.strokeStyle = COL.gold; g.lineWidth = 5; g.stroke(); g.restore();
     }
     const pin = waypoint ? [waypoint.x, waypoint.z] : target;
     if (pin) { // missiedoel / waypoint: gouden speld
       const [px, py] = worldToCanvas(pin[0], pin[1], view, w, h);
       g.save(); g.translate(px, py);
-      g.fillStyle = 'rgba(242,194,48,.22)'; g.beginPath(); g.arc(0, 0, 18, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,221,136,.22)'; g.beginPath(); g.arc(0, 0, 18, 0, Math.PI * 2); g.fill();
       g.fillStyle = COL.gold; g.strokeStyle = COL.ink; g.lineWidth = 2.5;
       g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-4, -8, -11, -12, -11, -21); g.arc(0, -21, 11, Math.PI, 0); g.bezierCurveTo(11, -12, 4, -8, 0, 0); g.closePath(); g.fill(); g.stroke();
       g.fillStyle = COL.ink; g.beginPath(); g.arc(0, -21, 4, 0, Math.PI * 2); g.fill();
       if (waypoint?.name) {
-        g.font = '700 13px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.lineWidth = 4; g.strokeStyle = 'rgba(14,27,42,.9)'; g.fillStyle = COL.gold;
+        g.font = '500 14px Newsreader, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.lineWidth = 4; g.strokeStyle = 'rgba(16,45,41,.9)'; g.fillStyle = COL.gold;
         g.strokeText(waypoint.name, 0, -44); g.fillText(waypoint.name, 0, -44);
       }
       g.restore();
@@ -295,9 +296,9 @@ export function createBigMap(city, game) {
       if (px < -20 || py < -20 || px > w + 20 || py > h + 20) continue;
       g.fillStyle = p.color; g.strokeStyle = p.found ? COL.gold : COL.ink; g.lineWidth = p.found ? 3.5 : 2.5;
       g.beginPath(); g.arc(px, py, 11, 0, Math.PI * 2); g.fill(); g.stroke();
-      g.fillStyle = COL.ink; g.font = '900 12px system-ui, sans-serif'; g.fillText(p.icon, px, py + 1);
+      g.fillStyle = COL.ink; g.font = '900 12px "Instrument Sans Variable", system-ui, sans-serif'; g.fillText(p.icon, px, py + 1);
       if (view.scale >= 0.45) {
-        g.font = '700 12px system-ui, sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(14,27,42,.9)'; g.fillStyle = COL.white;
+        g.font = '700 12px "Instrument Sans Variable", system-ui, sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(16,45,41,.9)'; g.fillStyle = COL.white;
         g.strokeText(p.name, px, py + 22); g.fillText(p.name, px, py + 22);
       }
       poiHits.push({ id: p.id, px, py });
