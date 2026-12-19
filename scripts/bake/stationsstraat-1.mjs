@@ -82,7 +82,7 @@ const gZK = gevel('0014100010917975', [-253.4, 601.2], [-251.5, 589.4]);
   const sc = W / 850;                                  // m per foto-pixel (850 px = BAG-breedte)
   const X = (px) => L + (px - 190) * sc;                // foto-x → modelstelsel
   const Y = (py) => (1925 - py) * sc;                    // foto-y → hoogte
-  const C = { brick: '7d3523', brickD: '6a2b1e', stone: 'a29c88', stoneL: 'b9b3a0', roof: '3a3d41', glass: '2a3036', dark: '25252b', door: '2a1c14', amber: 'b9742a', red: '7a2424', gold: 'b8963c' };
+  const C = { brick: '5c2619', brickD: '4a1e14', stone: 'a29c88', stoneL: 'b9b3a0', roof: '3a3d41', glass: '2a3036', dark: '25252b', door: '2a1c14', amber: 'b9742a', red: '7a2424', gold: 'b8963c' };
   const hole = (x0px, x1px, y0px, y1px, rise) => archHole(X(x0px), Y(y0px), X(x1px), Y(y1px), rise * sc);
   const front0 = Y(1385), PAR = Y(1290);
   const holes = [
@@ -227,7 +227,7 @@ const g14 = gevel('0014100010948923', [-254.6, 607.1], [-253.7, 602.1]);
 {
   k.node('ss14-voor');
   const W = g14.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
-  const C = { brick: '7a3326', white: 'dcd7c6', frame: 'dcd7c6', glass: '2a3036', door: '4a1a22', stone: 'a29c88' };
+  const C = { brick: '552318', white: 'dcd7c6', frame: 'dcd7c6', glass: '2a3036', door: '4a1a22', stone: 'a29c88' };
   const G1 = 3.45, F1a = 4.1, F1b = 6.9, F2a = 8.3, F2b = 10.9, COR = 11.9;
   const ax = W * 0.5;
   const holes = [
@@ -268,7 +268,7 @@ const g14 = gevel('0014100010948923', [-254.6, 607.1], [-253.7, 602.1]);
 const g117v = gevel('0014100010913576', [-256.2, 616.1], [-254.8, 608]);
 const g117h = gevel('0014100010913576', [-254.9, 618.2], [-256.2, 616.1]);
 const g117z = gevel('0014100010913576', [-250.2, 620.5], [-254.9, 618.2]);
-const C117 = { brick: '6c2f26', brickD: '58261f', cream: 'd9ceaa', creamD: 'c6b98e', plint: '6f7074', frame: 'e6e1d0', glass: '2a3036', roof: '33363a', awnA: 'c9892c', awnB: 'e7e0cb', iron: '1d1d20' };
+const C117 = { brick: '4d2119', brickD: '3f1b15', cream: 'd9ceaa', creamD: 'c6b98e', plint: '6f7074', frame: 'e6e1d0', glass: '2a3036', roof: '33363a', awnA: 'c9892c', awnB: 'e7e0cb', iron: '1d1d20' };
 const PL = 1.15, GRND = [1.75, 4.05], VRD = [5.0, 7.25], COR117 = 8.25;
 /** Venster met crème omlijsting, dorpel en lateikop; kruisroede-achtige indeling. */
 function raam117(x, y0, y1, w, { arch = false, scherm: sw = true } = {}) {
@@ -292,9 +292,9 @@ function raam117(x, y0, y1, w, { arch = false, scherm: sw = true } = {}) {
   k.mat('natuursteen').block(L, 0, 0, R, PL, WALL + 0.04, C117.plint);
   k.mat('pleister');
   k.block(L, PL, 0, R, PL + 0.14, WALL + 0.07, C117.cream);
-  k.block(L, 4.45, 0, R, 4.6, WALL + 0.07, C117.cream);
+  k.block(L, 4.45, 0, R, 4.6, WALL + 0.07, C117.cream); k.block(L, 6.2, 0, R, 6.28, WALL + 0.05, C117.creamD); k.block(L, 2.9, 0, R, 2.98, WALL + 0.05, C117.creamD);
   k.block(L, 7.75, 0, R, 7.9, WALL + 0.07, C117.creamD);
-  for (const x of ax) { raam117(x, GRND[0], GRND[1], 1.3, { arch: true }); raam117(x, VRD[0], VRD[1], 1.3); }
+  for (const x of ax) { raam117(s(x), GRND[0], GRND[1], 1.3, { arch: true }); raam117(s(x), VRD[0], VRD[1], 1.3); }
   // gemetselde pilasters in het rechter vak (over twee bouwlagen) met kapitelen
   for (const x of [4.95, 7.8]) { k.mat('baksteen').block(s(x) - 0.14, PL, 0, s(x) + 0.14, COR117 - 0.3, WALL + 0.06, '5f2a22'); k.mat('pleister').block(s(x) - 0.2, COR117 - 0.55, 0, s(x) + 0.2, COR117 - 0.3, WALL + 0.1, C117.cream); }
   k.mat('pleister').ledge(L - 0.12, R + 0.1, COR117 - 0.1, prof([[0.1, 0.12], [0.3, 0.2], [0.5, 0.26]]), C117.cream, { ends: true });
@@ -303,8 +303,6 @@ function raam117(x, y0, y1, w, { arch = false, scherm: sw = true } = {}) {
   const out = gableOutline('trap', { x0: gx0, x1: gx1, y0: COR117 + 0.05, top: COR117 + 3.9, neck: 0.9, steps: 2 });
   k.mat('baksteen').slab(out, -0.1, WALL, C117.brick);
   k.mat('pleister');
-  k.ledgeAlong(gx0, COR117 + 0.2, (gx0 + gx1) / 2 - 0.45, COR117 + 3.9, prof([[0.06, 0.07]]), C117.cream);
-  k.ledgeAlong(gx1, COR117 + 0.2, (gx0 + gx1) / 2 + 0.45, COR117 + 3.9, prof([[0.06, 0.07]]), C117.cream);
   k.pane((gx0 + gx1) / 2, COR117 + 1.3, COR117 + 2.6, 0.8, { z: WALL - 0.08, colour: C117.frame, glass: C117.glass, cols: 1, frame: 0.06 });
   k.mat('pleister').block((gx0 + gx1) / 2 - 0.55, COR117 + 2.6, 0, (gx0 + gx1) / 2 + 0.55, COR117 + 2.75, WALL + 0.08, C117.cream);
   scherm((gx0 + gx1) / 2, COR117 + 2.55, 0.95, 0.8, C117.awnA, C117.awnB, { z: WALL + 0.06 });
@@ -314,7 +312,7 @@ function raam117(x, y0, y1, w, { arch = false, scherm: sw = true } = {}) {
   const kap = s(6.35);
   k.mat('baksteen').block(kap - 0.7, COR117 + 0.2, -0.3, kap + 0.7, COR117 + 2.0, WALL + 0.02, C117.brick);
   k.pane(kap, COR117 + 0.45, COR117 + 1.8, 0.8, { z: WALL - 0.04, colour: C117.frame, glass: C117.glass, cols: 2, frame: 0.05 });
-  k.mat('dak').add([[kap - 0.8, COR117 + 2.0, WALL + 0.1], [kap + 0.8, COR117 + 2.0, WALL + 0.1], [kap, COR117 + 3.0, -0.4], [kap - 0.8, COR117 + 2.0, -1.4], [kap + 0.8, COR117 + 2.0, -1.4]], [[0, 1, 2], [0, 2, 4, 1], [0, 3, 2], [1, 4, 2]], C117.roof);
+  k.mat('dak').add([[kap - 0.8, COR117 + 2.0, WALL + 0.1], [kap + 0.8, COR117 + 2.0, WALL + 0.1], [kap, COR117 + 4.3, -0.5], [kap - 0.8, COR117 + 2.0, -1.4], [kap + 0.8, COR117 + 2.0, -1.4]], [[0, 1, 2], [0, 2, 4, 1], [0, 3, 2], [1, 4, 2]], C117.roof);
   // souterrainhek langs de gevel is 0,4 m uit de gevel; hier alleen een lage rand
 }
 {
@@ -326,7 +324,7 @@ function raam117(x, y0, y1, w, { arch = false, scherm: sw = true } = {}) {
   k.mat('natuursteen').block(L, 0, 0, R, PL, WALL + 0.04, C117.plint);
   k.mat('pleister');
   k.block(L, PL, 0, R, PL + 0.14, WALL + 0.07, C117.cream);
-  k.block(L, 4.45, 0, R, 4.6, WALL + 0.07, C117.cream);
+  k.block(L, 4.45, 0, R, 4.6, WALL + 0.07, C117.cream); k.block(L, 6.2, 0, R, 6.28, WALL + 0.05, C117.creamD); k.block(L, 2.9, 0, R, 2.98, WALL + 0.05, C117.creamD);
   k.block(L, 7.75, 0, R, 7.9, WALL + 0.07, C117.creamD);
   raam117(0, GRND[0], GRND[1], 1.3, { arch: true });
   raam117(0, VRD[0], VRD[1], 1.3);
@@ -335,7 +333,7 @@ function raam117(x, y0, y1, w, { arch = false, scherm: sw = true } = {}) {
   // dakkapel met tentkapje op de hoek
   k.mat('baksteen').block(-0.7, COR117 + 0.2, -0.3, 0.7, COR117 + 2.0, WALL + 0.02, C117.brick);
   k.pane(0, COR117 + 0.45, COR117 + 1.8, 0.8, { z: WALL - 0.04, colour: C117.frame, glass: C117.glass, cols: 2, frame: 0.05 });
-  k.mat('dak').add([[-0.8, COR117 + 2.0, WALL + 0.1], [0.8, COR117 + 2.0, WALL + 0.1], [0, COR117 + 3.0, -0.4], [-0.8, COR117 + 2.0, -1.4], [0.8, COR117 + 2.0, -1.4]], [[0, 1, 2], [0, 2, 4, 1], [0, 3, 2], [1, 4, 2]], C117.roof);
+  k.mat('dak').add([[-0.8, COR117 + 2.0, WALL + 0.1], [0.8, COR117 + 2.0, WALL + 0.1], [0, COR117 + 4.3, -0.5], [-0.8, COR117 + 2.0, -1.4], [0.8, COR117 + 2.0, -1.4]], [[0, 1, 2], [0, 2, 4, 1], [0, 3, 2], [1, 4, 2]], C117.roof);
 }
 {
   // — Coehoornsingel-gevel (5,2 m): twee traveeën, trap van vier treden naar de deur, breed balkon op consoles, tuitgevel —
@@ -347,7 +345,7 @@ function raam117(x, y0, y1, w, { arch = false, scherm: sw = true } = {}) {
   k.mat('natuursteen').block(L, 0, 0, R, PL, WALL + 0.04, C117.plint);
   k.mat('pleister');
   k.block(L, PL, 0, R, PL + 0.14, WALL + 0.07, C117.cream);
-  k.block(L, 4.45, 0, R, 4.6, WALL + 0.07, C117.cream);
+  k.block(L, 4.45, 0, R, 4.6, WALL + 0.07, C117.cream); k.block(L, 6.2, 0, R, 6.28, WALL + 0.05, C117.creamD); k.block(L, 2.9, 0, R, 2.98, WALL + 0.05, C117.creamD);
   k.block(L, 7.75, 0, R, 7.9, WALL + 0.07, C117.creamD);
   raam117(s(ax[0]), GRND[0], GRND[1], 1.3, { arch: true });
   // deur met omlijsting en trap van vier treden (hardsteen) met ijzeren leuningen
@@ -374,8 +372,6 @@ function raam117(x, y0, y1, w, { arch = false, scherm: sw = true } = {}) {
   k.mat('baksteen').slab(out, -0.1, WALL, C117.brick);
   k.pane(0, COR117 + 1.2, COR117 + 2.5, 0.8, { z: WALL - 0.08, colour: C117.frame, glass: C117.glass, cols: 1, frame: 0.06 });
   k.mat('pleister');
-  k.ledgeAlong(L, COR117 + 0.2, -0.45, COR117 + 3.8, prof([[0.06, 0.07]]), C117.cream);
-  k.ledgeAlong(R, COR117 + 0.2, 0.45, COR117 + 3.8, prof([[0.06, 0.07]]), C117.cream);
   k.mat('natuursteen').turned(0, COR117 + 3.8, -0.02, [[0, 0.16], [0.18, 0.12], [0.38, 0.17], [0.7, 0.04]], C117.cream, { n: 6 });
   roofBack(L, R, COR117 + 0.2, 11.4, 4.2, C117.roof, { uit: 0.15 });
 }
@@ -388,7 +384,7 @@ function raam117(x, y0, y1, w, { arch = false, scherm: sw = true } = {}) {
 const g11v = gevel('0014100010941730', [-267.6, 594.7], [-270.2, 609.3]);
 const g11h = gevel('0014100010941730', [-270.2, 609.3], [-272.5, 610.5]);
 const g11z = gevel('0014100010941730', [-272.5, 610.5], [-276.8, 608.5]);
-const C11 = { brick: '6a3226', grey: '8d8e8b', greyD: '777876', greyL: 'a3a4a0', white: 'e3e1d8', glass: '2a3036', roof: '36393d', awnA: '8a8b90', awnB: 'e6e4dc', frame: 'e6e4dc', iron: '1d1d20' };
+const C11 = { brick: '4a2219', grey: '8d8e8b', greyD: '777876', greyL: 'a3a4a0', white: 'e3e1d8', glass: '2a3036', roof: '36393d', awnA: '8a8b90', awnB: 'e6e4dc', frame: 'e6e4dc', iron: '1d1d20' };
 const P11 = 1.0, G11 = [1.35, 4.0], V11 = [5.2, 8.0], COR11 = 9.2, MID = 4.5;
 /** Gevelvlak van 11: plint, bosseerblokken, band, pilasters; vensters op de assen. */
 function stuc11(L, R, axes, w, { diep = 0 } = {}) {
@@ -475,7 +471,7 @@ const g9 = gevel('0014100010951569', [-265.3, 582], [-267.6, 594.7]);
 {
   k.node('ss9-voor');
   const W = g9.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
-  const C = { sand: 'b79c62', sandL: 'c9b078', brick: '5e4136', brickD: '4e362d', plint: '85857f', frame: 'e8e2cc', glass: '2a3036', roof: '36393d', iron: '1d1d20' };
+  const C = { sand: 'a08c60', sandL: 'b3a072', brick: '4a3229', brickD: '3d2922', plint: '85857f', frame: 'e8e2cc', glass: '2a3036', roof: '36393d', iron: '1d1d20' };
   const sp = W / 5, ax = [0, 1, 2, 3, 4].map((i) => s(sp * (i + 0.5)));
   const G0 = 0.95, G1 = 3.55, C1 = 4.35, F0 = 5.0, F1 = 8.15, COR = 9.45;
   // begane grond (zandgeel stuc, gebosseerd): vensters op de assen 0,1,3,4, portiek in het midden
