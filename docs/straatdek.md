@@ -19,10 +19,13 @@ Dezelfde textuur als `baksteen` (strekverband 20 × 6 cm) of `keper` (visgraat),
 | `klinkerDonker` | baksteen | `#6f645b` | Peperstraat |
 | `klinkerRoodroze` | baksteen | `#9a6559` | Waagplein |
 | `keperTaupe` | keper | `#90827a` | Guldenstraat |
+| `kinderkopjesGrijs` | cobble (kinderkopjes) | `#7e8286` | Hoge der A (rijbaan en kadestrook) |
 
 Nieuwe profielsleutels: `erf` (materiaal voor BGT-erf, nu Waagplein) en `stoepLangsAsfalt` (tweede stoepmateriaal voor
 stoepvlakken die aan een asfaltvlak grenzen, dan ook verhoogd met band: Herestraat-zuid). `touchesAsphalt` in
-`groundSurface.js` (puur, getest).
+`groundSurface.js` (puur, getest). `stoepSier` (Hoge der A): materiaal voor stoepvlakken waarvan het *eigen* BGT-voorkomen
+`sierbestrating` is (de kadestrook), los van het overheersende voorkomen van de straat. Kinderkopjes zijn nu ook te
+tinten: `PAVE_MEAN.cobble` = `#918b80` (gemiddelde van cobblestone_floor_08); `#ffffff` blijft ongetint (`ground.js`).
 
 ## Per straat
 
@@ -82,6 +85,19 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 
 ### Guldenstraat
 - **Rijbaan + stoep**: lichte taupe-grijze klinkers in visgraat (rug langs de straat), één niveau, een granieten band naast de stoep, sporadisch putdeksels. **G** — [1094027537675304](https://www.mapillary.com/app/?pKey=1094027537675304&focus=photo) (2020-05-24, kijkt Z). Was `rijklinker` (bruinrood) + `baksteen` (geel-bruin) op twee niveaus; nu `keperTaupe` voor beide, `vlak`.
+
+### Hoge der A (plak 1, `docs/panden/hoge-der-a-1.md`)
+- **Dwarsprofiel** (van gevel naar water): smalle verhoogde stoep van geel-bruine gebakken klinkers langs de gevels met
+  band (BGT 'gebakken klinkers' → `baksteen`, ongewijzigd); parkeerstrook en rijbaan van grijze granietkeien; een lage
+  rand; brede kadestrook met bomen, ook grijze keien (BGT-trottoir 'sierbestrating' → `stoepSier`); kademuur. **G** —
+  [292384215759537](https://www.mapillary.com/app/?pKey=292384215759537&focus=photo) en
+  [3033451533608597](https://www.mapillary.com/app/?pKey=3033451533608597&focus=photo) (2018-09-04, op de kadestrook),
+  dashcam [1980198442132445](https://www.mapillary.com/app/?pKey=1980198442132445&focus=photo) (2020-05-25, rijbaan
+  en klinkerstoep). Was: rijbaan `kinderkopjes` (geel-bruin, ongetint) en de kadestrook `baksteen`; nu beide
+  `kinderkopjesGrijs`, op één niveau (`FLAT_MATS`).
+- **S:** de lage rand tussen rijbaan en kadestrook (een rij liggende keien, ~3 cm) is niet getekend; de groene
+  leuning langs de kademuur in het spel staat op de foto's alleen bij de Visserbrug, niet langs plak 1 (generator,
+  niet aangepast).
 
 ### Martinikerkhof
 - **Rijbaan**: keien/kinderkopjes (BGT sierbestrating, 1471 m²), stoep baksteen. Geen foto in de lokale cache binnen 98 m; **S** op BGT + eerdere profielbron (docs/straatref). Ongewijzigd.

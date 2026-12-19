@@ -42,6 +42,7 @@ export const SURFACE_MATERIALS = Object.freeze({
   grind: { pave: 'korrel', color: '#968a73' },            // halfverharding: grind/zand (buiten de binnenstad)
   zand: { pave: 'korrel', color: '#cdb88e' },             // zandstrand (BGT onbegroeid terreindeel 'zand': Hoornseplas)
   kinderkopjes: { pave: 'cobble', color: '#ffffff' },     // alleen waar het echt kinderkopjes zijn (rijen langs de straat)
+  kinderkopjesGrijs: { pave: 'cobble', color: '#7e8286' }, // grijze granietkeien (Hoge der A: rijbaan en kadestrook, Mapillary 2018-09-04)
   kinderkopjesWaaier: { pave: 'waaier', color: '#ffffff' }, // kinderkopjes in boogverband (pleinen: Vismarkt)
   winkel: { pave: 'winkel', color: '#ffffff' },           // gele winkelklinker met blauwgrijze banden
   visgraat: { pave: 'visgraat', color: '#ffffff' },       // Grote Markt: bruinrode/grijsrode klinkers
@@ -79,7 +80,7 @@ export const isRaised = (it) => it?.layer === 'SIDEWALK';
 
 const COBBLE_OSM = new Set(['sett', 'cobblestone', 'unhewn_cobblestone']);
 /** Materialen van straten en pleinen op één niveau (geen trottoirband ertussen). */
-const FLAT_MATS = new Set(['winkel', 'visgraat', 'kinderkopjes', 'kinderkopjesWaaier']);
+const FLAT_MATS = new Set(['winkel', 'visgraat', 'kinderkopjes', 'kinderkopjesGrijs', 'kinderkopjesWaaier']);
 
 /** Rijbaan/parkeervlak met open verharding → materiaal uit het fysiek voorkomen (binnenstad: geen betonstenen). */
 function carriageFromSurf(surf, centre = false) {
@@ -115,7 +116,7 @@ export const YARD_CLASSES = new Set(['erf', 'halfverhard']);
  * (OSM): `cobble` = kinderkopjes (surface=sett/cobblestone; alleen buiten de binnenstad, daarbinnen beslist het
  * profiel), `shop` = winkelstraat (voetgangersgebied in de binnenstad), `centre` = binnen de diepenring.
  */
-export function materialFor(cls, { surf = '', profile = null, cobble = false, shop = false, centre = false, seed = null, alongAsphalt = false } = {}) {
+export function materialFor(cls, { surf = '', ownSurf = null, profile = null, cobble = false, shop = false, centre = false, seed = null, alongAsphalt = false } = {}) {
   if (CARRIAGE.has(cls)) {
     if (profile?.rijbaan) return profile.rijbaan;
     if (cls === 'asfalt') return 'asfalt';
@@ -134,6 +135,8 @@ export function materialFor(cls, { surf = '', profile = null, cobble = false, sh
   }
   if (SIDE_CLASSES.has(cls)) {
     if (alongAsphalt && profile?.stoepLangsAsfalt) return profile.stoepLangsAsfalt;
+    // eigen fysiek voorkomen van dit vlak (niet het overheersende van de straat): kadestrook in sierbestrating
+    if (profile?.stoepSier && (ownSurf ?? surf) === 'sierbestrating') return profile.stoepSier;
     if (profile?.stoep) return profile.stoep;
     if (shop) return 'winkel';
     return sideFromSurf(surf, centre);
@@ -412,7 +415,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     const surf = it.street ? dominant.get(`${it.street}|${roleOf(it.cls)}`) ?? it.surf : it.surf;
     const along = !!profile?.stoepLangsAsfalt && SIDE_CLASSES.has(it.cls) && touchesAsphalt(it.rings[0], asphaltOf.get(it.street) ?? []);
     if (along) alongRoad.add(it);
-    it.mat = materialFor(it.cls, { surf: surf ?? '', profile, ...ctx.get(it), alongAsphalt: along });
+    it.mat = materialFor(it.cls, { surf: surf ?? '', ownSurf: it.surf ?? null, profile, ...ctx.get(it), alongAsphalt: along });
     const group = SIDE_CLASSES.has(it.cls) ? 'stoep' : CARRIAGE.has(it.cls) || it.cls === PARKING ? 'rijbaan' : null;
     if (group && it.street && it.mat && !along) {
       let l = perStreet.get(it.street);
