@@ -47,6 +47,7 @@ export const HERO_PANDEN = new Set([
   '0014100022192356', // blok 2020 naast Mutua Fides (gm-oostwand)
   '0014100022191743', // Merckt (gm-oostwand)
   '0014100010938867', // Goudkantoor, Waagplein 1 (scripts/bake/goudkantoor.mjs)
+  '0014100010960215', // Academiegebouw, Broerstraat 5 (scripts/bake/academiegebouw.mjs)
   '0014100010930356', // Vismarkt 52 (scripts/bake/vismarkt-52-56.mjs)
   '0014100010941699', '0014100010903933', '0014100010934675', '0014100010927682', // Vismarkt 42/44, 46, 48, 50 (scripts/bake/vismarkt-42-50.mjs)
   '0014100010958786', // Vismarkt 54, bank (vismarkt-52-56)
@@ -97,6 +98,8 @@ export const HERO_PANDEN = new Set([
   '0014100010920544', '0014100010958774', '0014100010948916', '0014100010920545', // Herestraat 18, 20, 22, 24 (scripts/bake/herestraat-10.mjs)
   '0014100010941703', '0014100010906544', '0014100010927653', '0014100010906535', '0014100010934651', // Herestraat 15, 13, 11, 12, 14 (scripts/bake/herestraat-11.mjs)
   '0014100010916228', '0014100010916230', '0014100010958780', '0014100010944511', '0014100010927651', '0014100010913493', '0014100010948908', // Herestraat 1, 3, 5, 7, 6, 8, 10 (scripts/bake/herestraat-12.mjs)
+  '0014100010925594', '0014100010930263', '0014100010916153', // Poelestraat 28, 34, 38 (scripts/bake/poeleplein-1.mjs)
+  '0014100010906523', '0014100010941774', // Schoolstraat 1 / Poelestraat 38-1, Poelestraat 37 (scripts/bake/poeleplein-1.mjs)
   '0014100010928127', '0014100010951696', '0014100010923373', '0014100010909322', '0014100010930443', '0014100010930444', // Hoge der A 34, 33, 32, 31, 30, 29 (scripts/bake/hoge-der-a-1.mjs)
 ]);
 
