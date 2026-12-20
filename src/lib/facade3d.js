@@ -26,6 +26,7 @@ export const GEVEL3D_FAR = 120;
  * De Drie Gezusters-complex (Grote Markt 36–39, incl. Hoppe op 38) wordt door `gezusters` nagebouwd.
  */
 export const HERO_PANDEN = new Set([
+  '0014100010923202', '0014100010934600', '0014100010916148', // Oude Boteringestraat 10 / Poststraat 5, Oude Boteringestraat 8, Rölinggebouw (poststraat-1)
   '0014100010927639', '0014100010946347', '0014100010920527', '0014100010955933', '0014100010906536', // Praediniussingel 53, 51, 49, 47, 45 (praediniussingel-1)
   '0014100010934580', '0014100010944429', '0014100010934579', // Hardewikerstraat 31, 29, Tweede Drift Spilsluizen 2 (tweede-drift-spilsluizen-1)
   '0014100010937328', '0014100010955995', // Gelkingestraat 21 (hoek), Gelkingestraat 15-17 (hoogstraatje-1)

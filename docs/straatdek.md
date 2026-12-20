@@ -179,3 +179,6 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 
 ### Museumstraat (plak 1, `docs/panden/museumstraat-1.md`)
 `STREET_PROFILES.Museumstraat = { stoep: 'klinkerRoodroze' }`. **Gezien** (Mapillary 2020-06-09 dashcam): bruinrode klinkerrijbaan (BGT), verhoogde rood-roze klinkerstoep met grijze granieten band. **Geschat**: kleur, breedte van de stoep. Ontbreekt: fietsen, afvalcontainer.
+
+### Poststraat (plak 1, `docs/panden/poststraat-1.md`)
+`STREET_PROFILES.Poststraat = { rijbaan: 'keperGeel', stoep: 'winkel' }` (zelfde als de Oude Boteringestraat). **Gezien** (Mapillary 823269118294338 2020-03-20, 299776578381400 2018-09-04, 1368531343523518): beige-roze visgraat in de rijbaan, stoepen van lichte klinkers in strekverband met een rij blauwgrijze stenen, granieten band met goot; vergelijking in `ronde3/vergelijk-1/2`. **Geschat**: kleurtint (het spel is iets donkerder/grijzer). Ontbreekt: fietsen, bord- en klapborden.
