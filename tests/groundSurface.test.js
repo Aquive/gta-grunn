@@ -600,4 +600,9 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('kinderkopjesTaupe');
     expect(SURFACE_MATERIALS.keperHavenstraat.color).toMatch(/^#[0-9a-f]{6}$/);
   });
+  it('Tweede Drift Spilsluizen (plak 1): kinderkopjes op de rijbaan, betontegels op de stoep', () => {
+    const p = profileFor('Tweede Drift Spilsluizen');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('keienBruin');
+    expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: false, profile: p })).toBe('tegel');
+  });
 });

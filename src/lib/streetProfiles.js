@@ -76,6 +76,8 @@ export const STREET_PROFILES = Object.freeze({
   Martinikerkhof: { rijbaan: 'kinderkopjes', stoep: 'klinkerWarm' },
   // Hardewikerstraat (plak 1, Mapillary 2018-09-04, 240224777858974 e.a.): rijbaan van bruine kinderkopjes met een smalle strook roodbruine klinkers, verhoogde stoep van donkergrijze tegels met hoge granietband en goot (oostelijk, bij de hoek Oude Ebbingestraat, ligt klinker gevel tot gevel: niet apart vastgelegd).
   Hardewikerstraat: { rijbaan: 'keienBruin', stoep: 'tegel' },
+  // Tweede Drift Spilsluizen (plak 1: tweede-drift-spilsluizen-1; Mapillary 2018-09-04 815461329079665, 291295705936225): smalle straat met grijsbruine kinderkopjes, een strook roodbruine klinkers langs de stoep en een smalle stoep van donkergrijze betontegels met band; zelfde dek als de aansluitende Hardewikerstraat.
+  'Tweede Drift Spilsluizen': { rijbaan: 'keienBruin', stoep: 'tegel' },
   // Marktstraat (plak 1, Mapillary 2020-03-19, o.a. 537164057278186, 3028268237404324, 4082290391854915): asfaltrijbaan met
   // geparkeerde auto's langs de oneven kant, smalle verhoogde stoepen van grijze tegels met granietband en goot.
   // Nieuwe Ebbingestraat (491560672179310, 751253505561582): asfalt met brede stoepen van roodoranje klinkers in keperverband.
