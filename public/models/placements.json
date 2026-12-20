@@ -6569,6 +6569,30 @@
      "breedte": 5.629
     }
    ]
+  },
+  {
+   "naam": "kleine-leliestraat-1",
+   "glb": "kleine-leliestraat-1.glb",
+   "bron": "docs/panden/kleine-leliestraat-1.md",
+   "bag": [
+    "0014100010921086"
+   ],
+   "delen": [
+    {
+     "knoop": "n5-voor",
+     "bag": "0014100010921086",
+     "anker": [
+      -381.5846970673881,
+      -336.0993246455567
+     ],
+     "richting": 147.03,
+     "breedte": 4.41,
+     "schil": {
+      "hoogte": 4,
+      "helling": 1.2
+     }
+    }
+   ]
   }
  ]
 }

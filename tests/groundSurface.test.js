@@ -583,4 +583,10 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('betonsteen');
     expect(p.rijbaan).toBeUndefined();
   });
+  it('Kleine Leliestraat (plak 1): grijs-paarse klinkers van gevel tot gevel op één niveau', () => {
+    const p = profileFor('Kleine Leliestraat');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('klinkerPaarsGrijs');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('klinkerPaarsGrijs');
+    expect(p.vlak).toBe(true);
+  });
 });

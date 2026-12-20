@@ -69,6 +69,7 @@ export const SURFACE_MATERIALS = Object.freeze({
   klinkerAstraat: { pave: 'baksteen', color: '#b8914e' }, // Astraat (plak 1): oker-gele klinkers in strekverband (stoepzones langs de gevels)
   keperWesterkade: { pave: 'keper', color: '#86594c' },   // Westerkade/Westerhaven (plak 1): roodbruine gebakken klinkers in keperverband, plein en stoep één vlak (Mapillary 1764915430688222, 2024-02-06)
   keperTaupe: { pave: 'keper', color: '#90827a' },        // Guldenstraat: lichte taupe visgraat, rijbaan en stoep op één niveau
+  klinkerPaarsGrijs: { pave: 'baksteen', color: '#847e8c' }, // Kleine Leliestraat (plak 1): grijs-paarse klinkers in strekverband, gevel tot gevel (Commons 2017, Kleine Leliestraat 5)
 });
 
 /** Randhelling (lib/inritten.js) met een bestratingsmateriaal? Die gaat in de bestratingsmesh (textuur, ground.js), de rest in de bandenmesh (roadDetails.js). */
