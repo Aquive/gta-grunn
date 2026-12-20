@@ -647,4 +647,9 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('klinkerRodeweeshuis');
     expect(SURFACE_MATERIALS.keperRodeweeshuis.pave).toBe('keper');
   });
+  it('Kleine Pelsterstraat: oker klinkers van gevel tot gevel (kleine-pelsterstraat-1)', () => {
+    const pr = STREET_PROFILES['Kleine Pelsterstraat'];
+    expect(pr).toMatchObject({ rijbaan: 'klinkerOker', stoep: 'klinkerOker', vlak: true });
+    expect(SURFACE_MATERIALS.klinkerOker).toBeTruthy();
+  });
 });
