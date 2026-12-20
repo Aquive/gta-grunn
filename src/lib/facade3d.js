@@ -163,6 +163,7 @@ export const HERO_PANDEN = new Set([
   '0014100010911008', '0014100010918001', '0014100010953152', '0014100010960306', '0014100010941639', // Kattenhage 2, 4, 8, 10, 12 (scripts/bake/kattenhage-1.mjs)
   '0014100010916241', '0014100010951612', '0014100010960312', '0014100010906557', // Gedempte Zuiderdiep 24, 26, 1e Drift 3, Herestraat 88 (1e-drift-ged-zuiderdiep-1)
   '0014100010921086', // Kleine Leliestraat 5 (scripts/bake/kleine-leliestraat-1.mjs)
+  '0014100010904126', '0014100010951641', '0014100010944565', // Oosterstraat 7, 9, 11 (helmsgang-1)
   '0014100010921081', '0014100010916579', '0014100010907091', // Havenstraat 3, Noorderhaven 35, Noorderhaven 31 (scripts/bake/havenstraat-1.mjs)
 ]);
 
