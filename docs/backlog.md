@@ -26,6 +26,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] Museumstraat/Praediniussingel 59: grote grijze vlakken aan de nabije museumvleugel (`?campos=-428.5,2.5,505&look=-435.5,6.5,482&fov=62`), tekst museumbord ontbreekt (museumstraat-1).
 - [ ] Nieuwe Kijk in 't Jatstraat 46 (BAG 935197) zit in geen enkele plak: prioriteitslijst/plakindeling controleren op meer weesgevallen.
 - [ ] OSM-oneway tekent witte stippellijnen op de rijbaan van A-straat en Brugstraat (voetgangers-/winkelstraat): geen belijning bij keperprofiel (astraat-1).
 - [ ] A-straat: gevelletters ~12k van 18k driehoeken (astraat-1.glb) → letters vereenvoudigen/atlas.
