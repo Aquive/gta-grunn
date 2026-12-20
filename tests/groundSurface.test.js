@@ -624,4 +624,9 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(p.rijbaan).toBe('keperGeel');
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('winkel');
   });
+  it('Kwinkenplein (plak 1): oker-oranje klinkers op de stoep, rijbaan volgens de BGT', () => {
+    const p = profileFor('Kwinkenplein');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('klinkerOker');
+    expect(p.rijbaan).toBeUndefined();
+  });
 });

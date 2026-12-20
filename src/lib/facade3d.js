@@ -168,6 +168,7 @@ export const HERO_PANDEN = new Set([
   '0014100010921086', // Kleine Leliestraat 5 (scripts/bake/kleine-leliestraat-1.mjs)
   '0014100010904126', '0014100010951641', '0014100010944565', // Oosterstraat 7, 9, 11 (helmsgang-1)
   '0014100010937450', '0014100010951711', '0014100010951710', '0014100010937451', '0014100010919599', // Museumstraat 2, 3, 1, 4 e.o., Praediniussingel 59 (scripts/bake/museumstraat-1.mjs)
+  '0014100010937257', '0014100010920496', // Kwinkenplein 1-73 (Bommen Berend, woonblok 1963), Kwinkenplein 4 (Pasfoto Shop) (scripts/bake/kwinkenplein-1.mjs)
   '0014100010921081', '0014100010916579', '0014100010907091', // Havenstraat 3, Noorderhaven 35, Noorderhaven 31 (scripts/bake/havenstraat-1.mjs)
   '0014100010954504', '0014100010923256', '0014100010948891', // Gedempte Zuiderdiep 90 (Subway), 78 (Pathé), Coehoornsingel 51 (scripts/bake/ubbo-emmiusstraat-1.mjs)
   '0014100010927614', '0014100010953390', '0014100010913465', // Oude Ebbingestraat 39/Jacobijnerstraat 2-4b, Jacobijnerstraat 3-5, 12 (scripts/bake/jacobijnerstraat-1.mjs)

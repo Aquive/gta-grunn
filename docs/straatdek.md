@@ -182,3 +182,6 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 
 ### Poststraat (plak 1, `docs/panden/poststraat-1.md`)
 `STREET_PROFILES.Poststraat = { rijbaan: 'keperGeel', stoep: 'winkel' }` (zelfde als de Oude Boteringestraat). **Gezien** (Mapillary 823269118294338 2020-03-20, 299776578381400 2018-09-04, 1368531343523518): beige-roze visgraat in de rijbaan, stoepen van lichte klinkers in strekverband met een rij blauwgrijze stenen, granieten band met goot; vergelijking in `ronde3/vergelijk-1/2`. **Geschat**: kleurtint (het spel is iets donkerder/grijzer). Ontbreekt: fietsen, bord- en klapborden.
+
+### Kwinkenplein (plak 1, `docs/panden/kwinkenplein-1.md`)
+`STREET_PROFILES.Kwinkenplein = { stoep: 'klinkerOker' }`. **Gezien** (Mapillary 2020-06-17/18, 991902621579928, 2628975457400063): asfaltrijbaan met zebra (BGT), verhoogde stoep en plein van oker-oranje klinkers in strekverband met grijze granieten band en goot. **Geschat**: kleur, breedte van de stoep. **Open**: kruispunt met de Oude Ebbingestraat toont in het spel visgraat (BGT-rijklinker), op de foto asfalt. Ontbreekt: fietsen, terras en parasols, reclamezuil.
