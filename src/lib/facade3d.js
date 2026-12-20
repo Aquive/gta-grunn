@@ -160,6 +160,7 @@ export const HERO_PANDEN = new Set([
   '0014100010932668', '0014100010941655', '0014100010927601', // Oude Boteringestraat 33 (Doopsgezinde Kerk), 35, 31 (kerkplein-1)
   '0014100010927595', '0014100010923189', '0014100010937240', // Oude Ebbingestraat 52 (trapgevel + zijgevel), Butjesstraat 2-4 en 4a-4g, fabriekspand Insulinde (scripts/bake/butjesstraat-1.mjs)
   '0014100010911255', '0014100010939337', // Westerkade 1/1-1 (Lamberink), 1a-c (scripts/bake/westerkade-1.mjs)
+  '0014100010911008', '0014100010918001', '0014100010953152', '0014100010960306', '0014100010941639', // Kattenhage 2, 4, 8, 10, 12 (scripts/bake/kattenhage-1.mjs)
 ]);
 
 /**

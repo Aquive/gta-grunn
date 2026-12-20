@@ -578,4 +578,9 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('kinderkopjesGrijs');
     expect(materialFor('asfalt', { surf: 'asfalt', profile: p })).toBe('asfalt');
   });
+  it('Kattenhage (plak 1): grijsbruine betonstraatstenen op de stoep, rijbaan volgens de BGT', () => {
+    const p = profileFor('Kattenhage');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('betonsteen');
+    expect(p.rijbaan).toBeUndefined();
+  });
 });

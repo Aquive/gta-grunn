@@ -251,3 +251,4 @@ Schatting voor een volgend pand van gemiddelde rijkdom: **≈ 1 uur** (referenti
 - **Camera in obstakels:** een standpunt dat in een straatbord of terras valt geeft rare beelden; schuif een paar meter.
 
 Ook: **Astraat plak 1: nr. 3 (Moustache), 5 (Groninger Kaasboetiek), 4 (Shampoo), 6 (Mr. Dam), 8 (De Stijlmeester)** (`docs/panden/astraat-1.md`, `scripts/bake/astraat-1.mjs`; vijf gevelknopen, ~18k driehoeken (letters ~12k), 263 kB; Sledemenner-/Pottebakkersrijge-adressen zijn achterkanten, niet gebakken; straatdek `keperAstraat`/`klinkerAstraat`).
+Ook: **Kattenhage plak 1: nr. 2 (hoekhuis, okergele baksteen), 4, 8, 10, 12 (Aafje Wilsoorhofje)** (`docs/panden/kattenhage-1.md`, `scripts/bake/kattenhage-1.mjs`; vijf gevelknopen, ~3,2k driehoeken, 71 kB; nr. 1/1a en 0014100010968039 niet gebakken (geen foto); 8–12 grotendeels geschat; straatdek: betonstraatstenen op de stoep).
