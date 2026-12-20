@@ -736,7 +736,7 @@ async function main() {
   let afterDraw = null; // video-opname (src/videoRec.js) neemt het beeld direct na het tekenen over
   const draw = () => { post.render(scene, camera, { night: postNight(), time: performance.now() / 1000, fog: scene.fog }); afterDraw?.(); };
   if (q.get('debug') === '1' || import.meta.env.DEV) window.__post = post;
-  const showEdges = q.get('edges') !== '0'; // ?edges=0: alleen gebouwranden uitschakelen voor vergelijking
+  const showEdges = q.get('edges') === '1'; // Gebouwranden kunnen flikkeren bij beweging. Alleen aan voor vergelijking.
   const setQuality = (qv) => {
     const low = qv === 'laag';
     const pc = postConfig(qv, postParam);

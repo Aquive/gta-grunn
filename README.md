@@ -20,6 +20,7 @@ Besturing: WASD/pijltjes, Shift rennen, E in-/uitstappen (ook andere auto's), K 
 
 Handige URL-parameters: `?x=&z=&h=` startpositie (m t.o.v. Grote Markt; station: `?x=-196.5&z=870&h=3.14`),
 `?time=night`, `?weather=rain`, `?horse=1`, `?photos=1`, `?stats=1`.
+Gebouwranden staan standaard uit. Met `?edges=1` zie je ze op kwaliteit Hoog en Standaard.
 
 ## Ontwikkelen
 
