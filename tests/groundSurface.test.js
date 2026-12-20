@@ -554,6 +554,12 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: false, profile: profileFor('Spilsluizen') })).toBe('tegelGrijs');
     expect(SURFACE_MATERIALS.tegelGrijs.color).toMatch(/^#[0-9a-f]{6}$/);
   });
+  it('Butjesstraat (plak 1): kinderkopjes in de rijbaan, warme klinkers op de stoep', () => {
+    const p = profileFor('Butjesstraat');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('kinderkopjesTaupe');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: p })).toBe('klinkerWarm');
+    expect(SURFACE_MATERIALS.kinderkopjesTaupe.color).toMatch(/^#[0-9a-f]{6}$/);
+  });
   it('Sint Walburgstraat (plak 1): BGT-rijklinker wordt grijze keien, asfalt blijft asfalt', () => {
     const p = profileFor('Sint Walburgstraat');
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('kinderkopjesGrijs');

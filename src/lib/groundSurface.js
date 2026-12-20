@@ -50,6 +50,7 @@ export const SURFACE_MATERIALS = Object.freeze({
   keperBrugstraat: { pave: 'keper', color: '#b39463' },  // Brugstraat: goudgele klinkers in keperverband (rijbaan, Mapillary 2020)
   klinkerBrugstraat: { pave: 'baksteen', color: '#ad9060' }, // Brugstraat: dezelfde klinker in strekverband (stoepzones)
   keienBruin: { pave: 'cobble', color: '#b89d92' },      // Hardewikerstraat: warm roodbruine kinderkopjes (Mapillary 2018-09-04)
+  kinderkopjesTaupe: { pave: 'cobble', color: '#8e847b' }, // Butjesstraat (plak 1): warmgrijze kinderkopjes in de smalle rijbaan (Commons LG-Groningen- 182, 2013; Insulinde 2016)
   klinkerOranje: { pave: 'baksteen', color: '#a67858' },  // Vismarkt: oranje-bruine klinkers in strekverband
   klinkerWarm: { pave: 'baksteen', color: '#a37c5f' },    // Oosterstraat, Oude Ebbingestraat, Herestraat-zuid: roodbruin-oranje stoepklinker (roder dan de geel-bruine baksteen)
   klinkerOker: { pave: 'baksteen', color: '#b08c64' },    // Oosterstraat-zuid (plak 1): lichte oker-oranje klinkers, geler en lichter dan klinkerWarm (Mapillary 2020-06/07)
@@ -91,7 +92,7 @@ export const isRaised = (it) => it?.layer === 'SIDEWALK';
 
 const COBBLE_OSM = new Set(['sett', 'cobblestone', 'unhewn_cobblestone']);
 /** Materialen van straten en pleinen op één niveau (geen trottoirband ertussen). */
-const FLAT_MATS = new Set(['keperBrugstraat', 'klinkerBrugstraat', 'winkel', 'visgraat', 'kinderkopjes', 'kinderkopjesGrijs', 'kinderkopjesWaaier']);
+const FLAT_MATS = new Set(['keperBrugstraat', 'klinkerBrugstraat', 'winkel', 'visgraat', 'kinderkopjes', 'kinderkopjesGrijs', 'kinderkopjesTaupe', 'kinderkopjesWaaier']);
 
 /** Rijbaan/parkeervlak met open verharding → materiaal uit het fysiek voorkomen (binnenstad: geen betonstenen). */
 function carriageFromSurf(surf, centre = false) {

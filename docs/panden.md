@@ -162,6 +162,7 @@ Ook: **Uurwerkersplein, plak 1: De Uurwerker (BAG 918000), noordwand met onderdo
 | Uit | `?panden=0` |
 | Camerapose | `?campos=x,h,z&look=x,h,z&up=&fov=` (h = hoogte boven `surfaceY`; speler verborgen) |
 
+Ook: **Butjesstraat plak 1: Oude Ebbingestraat 52 (trapgevel + zijgevel) en fabriekspand Insulinde (Butjesstraat 2-4g)** (`docs/panden/butjesstraat-1.md`, `scripts/bake/butjesstraat-1.mjs`; vier gevelknopen; Handyman-opschrift 2013; ~12k driehoeken, 157 kB; straatdek kinderkopjesTaupe).
 Ook: **Sint Walburgstraat 6, 8, 1-3 en 2** (`docs/panden/sint-walburgstraat-1.md`, `scripts/bake/sint-walburgstraat-1.mjs`; plak 1; bakstenen lijstgevel met witte kroonlijst, beige blok, blinde zijgevel met tuinmuur, crème gevel; Martinikerkhof 27 niet gebakken (geen foto); ~5,8k driehoeken, 100 kB; straatdek: grijze keien).
 
 Ook: **Schoolholm 42 en 40, Gedempte Zuiderdiep 113-1 en 115** (`docs/panden/schoolholm-1.md`, `scripts/bake/schoolholm-1.mjs`; plak 1 van de Schoolholm; vier gevelknopen, schuin gezien en geschat; 36 en 38 niet gebakken (geen foto), het grijze hoekhuis staat op BAG 925012; opschriften Chef Piri-Piri, Aksaray, Lokanta Günes; ~4,8k driehoeken, 91 kB; straatdek Schoolholm: donkere klinkers, tegelstoep).
