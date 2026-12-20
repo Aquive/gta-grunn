@@ -53,6 +53,7 @@ import { createMenu } from './menu.js';
 import { createHud } from './hud.js';
 import { createVerken } from './verken.js';
 import { createAnsicht } from './ansicht.js';
+import { createVideoRec } from './videoRec.js'; // video-opname (toets Y), downloadt direct
 import { createNavigatie, navigatieEnabled } from './navigatie.js'; // navigatie & delen (leuven.site, MIT): gouden lijn, wandelroutes
 import { createBewaren } from './bewaren.js'; // deel-link, terugkeerpunt, kijkinstellingen, tips, voortgang
 import { loadLandmarkInfo } from './lib/landmarkInfo.js';
@@ -945,6 +946,7 @@ async function main() {
   bigmap.onTeleport((x, z) => { onFoot.placeOnFoot({ x, z, heading: onFoot.actor.heading }); prev = { x, z, heading: onFoot.actor.heading }; footY = null; acc = 0; walkChase.snap(); }); // alleen dev (Alt+klik)
   hud.setPois?.(() => verken.mapPois());
   const ansicht = createAnsicht({ freecam, camera, game, verken, getPlayer: () => (onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z }), flash: (m) => ui.flash(m, 2600) }); // kadermodus (toets I)
+  const videoRec = createVideoRec({ canvas: renderer.domElement, audio, flash: (m) => ui.flash(m, 2600) }); // src/videoRec.js
   if (q.get('debug') === '1') { window.__ansicht = ansicht; window.__verken = verken; window.__navigatie = navigatie; window.__bewaren = bewaren; }
   if (q.get('verken')) verken.open(q.get('verken')); // ?verken=landmarks|improvements|postcards (screenshots)
   const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
@@ -966,6 +968,7 @@ async function main() {
     if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
     if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
     if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
+    if (input.consumeVideo()) videoRec.toggle();
     if (input.consumeAnsicht() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !helpOverlay.isOpen && !verken.isOpen && !inspect) ansicht.toggle();
     if (input.consumeVerken() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !helpOverlay.isOpen && !inspect) verken.toggle();
     if (game.paused) acc = 0;

@@ -39,6 +39,7 @@ export const CONTROL_GROUPS = [
     { keys: 'Klik + sleep', text: 'ctl.drag' },
     { keys: 'P', text: 'ctl.photo', code: 'KeyP' },
     { keys: 'I', text: 'ctl.ansicht', code: 'KeyI' }, // src/ansicht.js
+    { keys: 'Y', text: 'ctl.video', code: 'KeyY' }, // src/videoRec.js
     { keys: 'W A S D · Q / E · Shift', text: 'ctl.freecam', code: 'KeyQ' },
     { keys: 'Enter', text: 'ctl.shot', code: 'Enter' }, // src/freecam.js consumeShot
     { keys: 'Z / rechtermuis', text: 'ctl.binoculars', code: 'KeyZ' }, // src/torenUitzicht.js (alleen op de omloop)

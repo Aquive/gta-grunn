@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import { pickVideoType, videoExt, videoName, fmtRec, videoBitrate, VIDEO_TYPES } from '../src/lib/videoRec.js';
+
+describe('video-opname', () => {
+  it('kiest mp4 als dat kan, anders webm, anders browserkeuze', () => {
+    expect(pickVideoType(() => true)).toBe(VIDEO_TYPES[0]);
+    expect(pickVideoType((t) => t.startsWith('video/webm'))).toBe('video/webm;codecs=vp9,opus');
+    expect(pickVideoType(() => false)).toBe('');
+    expect(pickVideoType(() => { throw new Error('x'); })).toBe('');
+  });
+  it('extensie en bestandsnaam', () => {
+    expect(videoExt('video/mp4;codecs=avc1')).toBe('mp4');
+    expect(videoExt('video/webm')).toBe('webm');
+    expect(videoName(new Date(2026, 11, 20, 13, 7), 'video/mp4')).toBe('gta-grunn-2026-12-20-1307.mp4');
+  });
+  it('klokje en bitrate', () => {
+    expect(fmtRec(0)).toBe('0:00'); expect(fmtRec(65.9)).toBe('1:05');
+    expect(videoBitrate(100, 100)).toBe(4e6); expect(videoBitrate(3840, 2160)).toBe(16e6);
+  });
+});
