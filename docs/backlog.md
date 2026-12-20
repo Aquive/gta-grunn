@@ -212,7 +212,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Fase B-voorbereiding rest (`fix-loadcache-report.md`): verkeersgraaf in `traffic.js` moet bij nieuwe wegen herbouwd; `city.quayDrop` niet per tegel en waterpeil vastgehouden in `surface.js`/`world.js`/`canals.js`/`context.js`; `createSiteIndex`/`createFootprintIndex` in main.js vastgehouden — afnemers moeten via `addTile`-callbacks verversen. Caches zelf: `cityEpoch()`/`invalidateCityCaches()` (`lib/cityVersion.js`).
 - [ ] Echt streamen van tegels (fase B): ontwerp in `fix-streamen-report.md` — `buildings-<tegel>.bin`, randtegels in idle/bij `createTileCuller`, `world.addTile`; Hoogkerk-tegels maar ~9% van de bytes, echte winst vraagt de kern op te knippen. buildings.bin is nu v6 (3,2 MB); decoderen ~10 ms extra op de hoofdthread (kan naar een worker).
 
-- [ ] Ideeën uit leuven.site, vragen een server (wij zijn statisch op GitHub Pages): multiplayer + chat over WebSockets; live feeds (weer, OV-vertragingen) via eigen adapterserver met cache.
+- [ ] Ideeën uit leuven.site, vragen een server (multiplayer geschrapt door gebruiker 20-12) (wij zijn statisch op GitHub Pages): live feeds (weer, OV-vertragingen) via eigen adapterserver met cache.
 
 ## Vragen aan de gebruiker
 - Google Street View massaal laten bekijken door een browser-agent (zoals leuven.site) botst waarschijnlijk met de Google-voorwaarden (geen scraping, geen content afleiden uit Maps-beelden). Akkoord om bij Mapillary/Panoramax te blijven, of wil je Street View alleen handmatig als referentie?

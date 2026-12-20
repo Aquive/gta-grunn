@@ -4,10 +4,11 @@
  *   haalt een kroket uit de muur, een dief grist hem uit zijn hand en sprint met maaiende armen de Oosterstraat in of
  *   over de Grote Markt; de klant roept "Hé! Mien kroket!" en sjokt terug. Haal je de dief te voet in (≤ 2 m), dan laat
  *   hij de kroket vallen: "Kroket gered!".
- * - Bedelaar: geknield op een karton tegen de gevel van het Grand Theatre, beker af en toe geheven; met E geef je een
- *   muntje ("Dank je wel!", munt in de beker).
+ * - Bedelaar (alleen 19–05 u): geknield op een karton tegen de gevel van het Grand Theatre, beker af en toe geheven;
+ *   met E geef je een muntje ("Dank je wel!", munt in de beker). Geen bordje.
+ * - Uitgaanspubliek (22–05 u): 21 mensen in groepjes op het plein tussen snackbar en Poelestraat (`CROWD_GROUPS`).
  * Figuren = Leuven-mensen (src/people.js, eigen clips reach/shrug/flee/kneel uit scripts/bake-leuven-people.mjs): +0 draw
- * calls. Rekwisieten: één InstancedMesh blokjes, één cilinders en het kartonnen bordje = +3 draw calls (alleen < 120 m).
+ * calls. Rekwisieten: één InstancedMesh blokjes en één cilinders = +2 draw calls (alleen < 120 m).
  * Niemand botst: geen botsvlakken. Geluid (muntje, klepje, schreeuw) via audio.context(), geschaald met kanaal Effecten.
  */
 import * as THREE from 'three';
@@ -15,7 +16,7 @@ import { getPeople } from './people.js';
 import { pickLook, partBit, hexToLinear } from './lib/people.js';
 import {
   sceneSpots, planRound, custPose, thiefPose, eventsBetween, flapOpen, nextGap, caught, begRaise, canGive, snackMode,
-  reachHand, fleeHand, kneelHand, toWorld, SLOT_Y, AUTOMAAT_FRONT, WALK_CYCLE, FLEE_CYCLE,
+  reachHand, fleeHand, kneelHand, toWorld, SLOT_Y, AUTOMAAT_FRONT, WALK_CYCLE, FLEE_CYCLE, isBeggarHours, isCrowdHours, crowdSpots,
 } from './lib/snackcorner.js';
 
 const NEAR = 120; // m: daarbuiten niets tekenen of plannen
@@ -30,20 +31,6 @@ function look(id, { coat, pants, cap = null, female = false, bag = null }) {
     ...l, mask, clip: 'walk', stoop: 0, scale: 1, coatRGB: hexToLinear(coat), pantsRGB: hexToLinear(pants), rain: false,
     garmentRGB: cap ? hexToLinear(cap) : l.garmentRGB, bagRGB: bag ? hexToLinear(bag) : l.bagRGB,
   };
-}
-
-/** Kartonnen bordje met handgeschreven stift (canvas). */
-function signTexture() {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 180;
-  const g = c.getContext('2d');
-  g.fillStyle = '#b48b5a'; g.fillRect(0, 0, 256, 180);
-  g.fillStyle = 'rgba(80,50,20,.18)'; for (let i = 0; i < 40; i++) g.fillRect((i * 53) % 256, (i * 37) % 180, 30, 2); // golfkarton
-  g.fillStyle = '#1d1a18'; g.textAlign = 'center';
-  g.font = 'bold 34px "Comic Sans MS", "Marker Felt", cursive'; g.fillText('HONGER', 128, 52);
-  g.font = 'bold 24px "Comic Sans MS", "Marker Felt", cursive'; g.fillText('alle beetjes', 128, 96); g.fillText('helpen', 128, 124);
-  g.font = 'bold 26px "Comic Sans MS", "Marker Felt", cursive'; g.fillText('dank u ♥', 128, 162);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
 }
 
 // ---------------------------------------------------------------- geluid (WebAudio, synthetisch)
@@ -93,7 +80,7 @@ function shoutSound(ctx, master, gain, pan) {
   done(1.6);
 }
 
-export function createSnackcorner({ scene, floor, audio, flash = () => {}, effectsLevel = () => 1, search = location.search, rand = Math.random }) {
+export function createSnackcorner({ scene, floor, audio, flash = () => {}, effectsLevel = () => 1, search = location.search, rand = Math.random, hours = () => 12 }) {
   const mode = snackMode(search);
   const api = { group: new THREE.Group(), active: false, update() {}, hint: () => null, tryUse: () => false, spots: null };
   if (mode === 'off') return api;
@@ -108,8 +95,18 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
   const thief = mk(2, look(9302, { coat: '#2a2b30', pants: '#3b4a63' })); // zwarte hoodie, spijkerbroek
   const beggar = mk(3, look(9303, { coat: '#5d5a4c', pants: '#3d3a35', bag: null })); // versleten olijfgrijze jas; geen pet (het pet-accessoire oogt bij een gebogen hoofd als een blok)
   const figs = [cust, thief, beggar];
-  let near = false;
+  let near = false, crowdOn = false;
   getPeople().addSource({ list: figs, kind: 'ped', idBase: 9300, visible: () => near, priority: 5 });
+
+  // ---- uitgaanspubliek (22–05 u): groepjes op de hoek bij de snackbar, staan te kletsen
+  const OUT_COATS = ['#1c1c1f', '#2d3550', '#6b1f2a', '#3a4a3a', '#8a6a3c', '#24252b', '#5b2d5e', '#b8b2a7'];
+  const OUT_PANTS = ['#1d2433', '#222226', '#3b4a63', '#2a2a2e', '#4a3f35'];
+  const crowd = crowdSpots().map((c, i) => {
+    const f = mk(10 + i, look(9400 + c.seed, { coat: OUT_COATS[(c.seed * 5 + 3) % OUT_COATS.length], pants: OUT_PANTS[(c.seed * 3 + 1) % OUT_PANTS.length], female: (c.seed * 7 + 2) % 5 < 2 }));
+    Object.assign(f, { x: c.x, z: c.z, prevX: c.x, prevZ: c.z, heading: c.heading, prevHeading: c.heading, clip: 'idle', hidden: false, off: (c.seed * 0.618) % 1 });
+    return f;
+  });
+  getPeople().addSource({ list: crowd, kind: 'ped', idBase: 9400, visible: () => near && crowdOn, priority: 4 });
 
   // ---- rekwisieten
   const boxMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -121,9 +118,6 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
   [['karton', '#9c7a4e'], ['bordje', '#b48b5a'], ['tas', '#3f4436'], ['tasKlep', '#353a2e'], ['klep', '#d9d6cc'], ['gat', '#2a2724']]
     .forEach(([k, c]) => boxes.setColorAt(B[k], col.set(c)));
   [['kroket', '#b8661f'], ['gevallen', '#b8661f'], ['beker', '#e9e4da'], ['munt', '#d9b23c']].forEach(([k, c]) => cyls.setColorAt(Cy[k], col.set(c)));
-  const sign = typeof document !== 'undefined'
-    ? new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.34), new THREE.MeshLambertMaterial({ map: signTexture() })) : null;
-  if (sign) api.group.add(sign);
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), sc = new THREE.Vector3();
   const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -139,14 +133,7 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
   const bAt = (f, r) => ({ x: spots.beggar.x + fwd.x * f + right.x * r, z: spots.beggar.z + fwd.z * f + right.z * r });
   function placeBeggarProps() {
     const k = bAt(0.02, 0); put(boxes, B.karton, k.x, floor(k.x, k.z) + 0.006, k.z, bh, 0.95, 0.012, 0.72, 0, 0.0);
-    const s = bAt(0.38, 0.45), sy = floor(s.x, s.z) + 0.19;
-    put(boxes, B.bordje, s.x, sy, s.z, bh - 0.3, 0.5, 0.36, 0.012, 0.22);
-    if (sign) { // tekstvlak 7 mm vóór het bordje, zelfde kanteling
-      e.set(0.22, -(bh - 0.3), 0); sign.quaternion.setFromEuler(e);
-      const off = new THREE.Vector3(0, 0, -0.008).applyQuaternion(sign.quaternion);
-      sign.position.set(s.x + off.x, sy + off.y, s.z + off.z);
-      sign.rotateY(Math.PI); // vlak kijkt naar −z van het bordje = naar de straat
-    }
+    hide(boxes, B.bordje); // geen bordje (gebruiker 20-12)
     const t = bAt(-0.12, -0.55); put(boxes, B.tas, t.x, floor(t.x, t.z) + 0.15, t.z, bh + 0.3, 0.34, 0.3, 0.17);
     put(boxes, B.tasKlep, t.x + fwd.x * 0.01, floor(t.x, t.z) + 0.27, t.z + fwd.z * 0.01, bh + 0.3, 0.35, 0.08, 0.175);
   }
@@ -206,7 +193,9 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
 
   const handAt = (fig, h) => { const w = toWorld(fig, h, 1); return { x: w.x, y: floor(w.x, w.z) + w.y, z: w.z }; };
 
-  api.update = function update({ dt = 0, camera, player: pl = null, paused = false }) {
+  let begOn = true;
+  const hideBeggarProps = () => { for (const k of ['karton', 'tas', 'tasKlep']) hide(boxes, B[k]); };
+  api.update = function update({ dt = 0, camera, player: pl = null, paused = false, hours: h = hours() }) {
     if (!camera) return;
     player = pl;
     const d0 = Math.hypot(camera.position.x - spots.stand.x, camera.position.z - spots.stand.z);
@@ -214,7 +203,9 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
     api.group.visible = near;
     api.active = near;
     if (!near) { bubbles.forEach((b) => b && (b.style.display = 'none')); round = null; if (mode !== 'now') wait = Math.max(wait, 5); return; }
-    if (!propsDone) { placeBeggarProps(); propsDone = true; }
+    const begNow = mode === 'now' || isBeggarHours(h);
+    crowdOn = mode === 'now' || isCrowdHours(h);
+    if (begNow !== begOn || !propsDone) { if (begNow) placeBeggarProps(); else hideBeggarProps(); begOn = begNow; propsDone = true; }
     const step = paused ? 0 : dt;
     t += step;
 
@@ -239,12 +230,14 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
     pose(cust, cst, step); pose(thief, thf, step);
     custSay = Math.max(0, custSay - step);
 
-    // bedelaar
-    const pd = player ? Math.hypot(player.x - spots.beggar.x, player.z - spots.beggar.z) : 99;
+    if (crowdOn) for (const f of crowd) { f.clipPhase = (t / IDLE_SECONDS + f.off) % 1; f.speed = 0; }
+
+    // bedelaar (alleen 's avonds)
+    const pd = !begOn ? 99 : player ? Math.hypot(player.x - spots.beggar.x, player.z - spots.beggar.z) : 99;
     const passer = pd < 3.5 || (!cust.hidden && Math.hypot(cust.x - spots.beggar.x, cust.z - spots.beggar.z) < 3);
     const target = begRaise(t, passer);
     raise += (target - raise) * Math.min(1, step * 3);
-    pose(beggar, { x: spots.beggar.x, z: spots.beggar.z, heading: spots.beggarHeading, clip: 'kneel', phase: 0.5 * raise }, step);
+    pose(beggar, { x: spots.beggar.x, z: spots.beggar.z, heading: spots.beggarHeading, clip: 'kneel', phase: 0.5 * raise, hidden: !begOn }, step);
     if (pd < 4.5 && t > askNext && t > thanksUntil) { askUntil = t + 3; askNext = t + 14; }
 
     // rekwisieten
@@ -255,8 +248,8 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
     if (kroket) { const w = handAt(kroket.fig, kroket.h); put(cyls, Cy.kroket, w.x, w.y, w.z, kroket.fig.heading, 0.045, 0.13, 0.045, 0, Math.PI / 2); } else hide(cyls, Cy.kroket);
     if (dropPos && round) put(cyls, Cy.gevallen, dropPos.x, floor(dropPos.x, dropPos.z) + 0.018, dropPos.z, 0.7, 0.045, 0.13, 0.045, 0, Math.PI / 2); else hide(cyls, Cy.gevallen);
     const cup = handAt(beggar, kneelHand(beggar.clipPhase));
-    put(cyls, Cy.beker, cup.x, cup.y + 0.03, cup.z, 0, 0.075, 0.095, 0.075);
-    if (coins > 0) put(cyls, Cy.munt, cup.x, cup.y + 0.07, cup.z, 0, 0.024, 0.004, 0.024); else hide(cyls, Cy.munt);
+    if (begOn) put(cyls, Cy.beker, cup.x, cup.y + 0.03, cup.z, 0, 0.075, 0.095, 0.075); else hide(cyls, Cy.beker);
+    if (begOn && coins > 0) put(cyls, Cy.munt, cup.x, cup.y + 0.07, cup.z, 0, 0.024, 0.004, 0.024); else hide(cyls, Cy.munt);
     const fo = round ? flapOpen(round, s) : 0;
     if (fo > 0) {
       const f = spots.frame, sl = spots.slot, ang = 1.3 * fo; // klepje scharniert boven en klapt naar binnen-boven open
@@ -269,12 +262,12 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
     // tekstwolkjes: klant (schreeuw) en bedelaar
     showBubble(bubbles[0], custSay > 0 && !cust.hidden ? 'Hé! Mien kroket!' : '', cust, 2.05, camera);
     const bText = t < thanksUntil ? 'Dank je wel!' : t < askUntil && pd < 6 ? 'Heb je wat kleingeld?' : '';
-    showBubble(bubbles[1], bText, spots.beggar, 1.35, camera);
+    showBubble(bubbles[1], begOn ? bText : '', spots.beggar, 1.35, camera);
   };
 
-  api.hint = (actor) => (actor && canGive(spots.beggar, actor) ? 'Muntje geven' : null);
+  api.hint = (actor) => (begOn && actor && canGive(spots.beggar, actor) ? 'Muntje geven' : null);
   api.tryUse = (actor) => {
-    if (!actor || !canGive(spots.beggar, actor)) return false;
+    if (!begOn || !actor || !canGive(spots.beggar, actor)) return false;
     coins++; thanksUntil = t + 2.6; askUntil = 0; askNext = t + 30;
     const a = audio?.context?.();
     if (a && a.ctx.state === 'running') coinSound(a.ctx, a.master, 0.25 * effectsLevel(), 0);

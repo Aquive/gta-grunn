@@ -4,7 +4,7 @@ import { unpackCity } from '../src/lib/cityPack.js';
 import {
   sceneSpots, planRound, custPose, thiefPose, eventsBetween, flapOpen, nextGap, caught, begRaise, canGive, snackMode,
   reachHand, kneelHand, fleeHand, shrugHand, toWorld, headingTo, along, routeLength, angLerp, gevelFrame, ROUTES, PACE,
-  REACH_HAND, CHEST_HAND, LAP_HAND, BEG_HAND, FACET_B, THEATRE, grabSpot,
+  REACH_HAND, CHEST_HAND, LAP_HAND, BEG_HAND, FACET_B, THEATRE, grabSpot, isBeggarHours, isCrowdHours, crowdSpots,
 } from '../src/lib/snackcorner.js';
 
 const spots = sceneSpots();
@@ -143,5 +143,27 @@ describe('bedelaar', () => {
     expect(canGive(spots.beggar, { x: spots.beggar.x + 1, z: spots.beggar.z })).toBe(true);
     expect(canGive(spots.beggar, { x: spots.beggar.x + 3, z: spots.beggar.z })).toBe(false);
     expect(canGive(spots.beggar, null)).toBe(false);
+  });
+});
+
+describe('avond: bedelaar en uitgaanspubliek', () => {
+  const city = unpackCity(JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url))));
+  const inPoly = (x, z, P) => { let r = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) r = !r; } return r; };
+  it('bedelaar alleen 19–05 u, publiek 22–05 u', () => {
+    expect([12, 18.9].map(isBeggarHours)).toEqual([false, false]);
+    expect([19, 23, 2, 4.9].map(isBeggarHours)).toEqual([true, true, true, true]);
+    expect([5, 21.9].map(isCrowdHours)).toEqual([false, false]);
+    expect([22, 0, 4.5].map(isCrowdHours)).toEqual([true, true, true]);
+  });
+  it('publiek staat buiten gebouwen en uit de looplijnen van de scène', () => {
+    const c = crowdSpots();
+    expect(c.length).toBeGreaterThanOrEqual(18);
+    const seg = (a, b) => Array.from({ length: 41 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / 40, z: a.z + ((b.z - a.z) * i) / 40 }));
+    const lines = [...seg(spots.custFrom, spots.stand), ...seg(spots.thiefFrom, spots.lurk), ...seg(spots.lurk, grabSpot(spots)), spots.beggar, spots.stand];
+    for (const r of ROUTES) for (let d = 0; d < routeLength(r); d += 0.5) lines.push(along(r, d));
+    for (const p of c) {
+      expect(city.buildings.some((b) => b.footprint && inPoly(p.x, p.z, b.footprint)), `${p.x},${p.z}`).toBe(false);
+      expect(Math.min(...lines.map((q) => Math.hypot(q.x - p.x, q.z - p.z))), `${p.x},${p.z}`).toBeGreaterThan(1.5);
+    }
   });
 });
