@@ -168,3 +168,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 - **Rijbaan**: asfalt met onderbroken witte strepen en een rood asfalt fietspad langs de stoep (BGT). **G**: Mapillary 491892362088051, 258374496032801 (2020-06-08).
 - **Stoep**: lichtgrijze betontegels (rechthoekig, halfsteensverband) met een lage granieten band; profiel `stoep: 'tegelGrijs'`. **G**. Bij de Oude Ebbingestraat (hoek) ligt geelbruine klinker: niet apart vastgelegd.
 - **Open**: een smalle strook langs de gevels blijft geelbruine klinker (niet via het profiel bereikbaar); hekjes en voortuinen ontbreken.
+
+### Kattenhage (plak 1, `docs/panden/kattenhage-1.md`)
+
+`STREET_PROFILES.Kattenhage = { stoep: 'betonsteen' }`. **Gezien** (Mapillary 2018-09-04, 302180451395694, 300963781498990, 1353192851731964): asfaltrijbaan (BGT), rood asfalt fietsstroken met witte onderbroken lijnen aan weerszijden, verhoogde stoep van grijsbruine rechthoekige betonstraatstenen (zoals de Turfsingel) met granieten band en rooster/goot, aan de zuidkant bij de kruising met de Sint Walburgstraat. **Geschat**: breedte van de stoep, de lijn van de goot (volgt de BGT).

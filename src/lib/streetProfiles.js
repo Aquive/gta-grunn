@@ -117,6 +117,8 @@ export const STREET_PROFILES = Object.freeze({
   // Turfsingel (plak 1, Mapillary 2020-04-26..06-17, 265447631932401 e.a.): stoep van grijsbruine rechthoekige betonstraatstenen
   // in halfsteensverband (geen vierkante tegels) met een grijze natuursteenband; asfalt met rood fietspad (BGT) blijft.
   Turfsingel: { stoep: 'betonsteen' },
+  // Kattenhage (plak 1, Mapillary 2018-09-04: 302180451395694, 300963781498990, 1353192851731964): asfalt met rood asfalt fietsstroken, verhoogde stoep van grijsbruine betonstraatstenen met granieten band (zoals de Turfsingel).
+  Kattenhage: { stoep: 'betonsteen' },
   // Noorderhaven (plak 1, Mapillary 2020-03-19/20 en 2020-06-08): asfaltrijbaan met rood fietsvak, stoep van grijze betontegels
   // (grote rechthoekige tegels, granieten band), de parkeerstrook langs het water in grijze graniet-keien.
   Noorderhaven: { stoep: 'tegel', parkeren: 'kinderkopjesGrijs' },
