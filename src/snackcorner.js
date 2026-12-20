@@ -1,13 +1,14 @@
 /**
  * Snackcorner bij Big Snack Hoek (Grote Markt 34a, hoek Oosterstraat), zie docs/panden/gm-west.md en lib/snackcorner.js.
+ * - Alles hieronder alleen 's avonds en 's nachts (19–05 u; `?snackcorner=1` altijd).
  * - Scène (elke 1–3 min als de camera in de buurt is; `?snackcorner=1` meteen en snel herhalend, `=0` uit): een klant
  *   haalt een kroket uit de muur, een dief grist hem uit zijn hand en sprint met maaiende armen de Oosterstraat in of
  *   over de Grote Markt; de klant roept "Hé! Mien kroket!" en sjokt terug. Haal je de dief te voet in (≤ 2 m), dan laat
  *   hij de kroket vallen: "Kroket gered!".
- * - Bedelaar (alleen 19–05 u): geknield op een karton tegen de gevel van het Grand Theatre, beker af en toe geheven;
+ * - Bedelaar: geknield op een karton tegen de gevel van het Grand Theatre, beker af en toe geheven;
  *   met E geef je een muntje ("Dank je wel!", munt in de beker). Geen bordje.
- * - Uitgaanspubliek: 13 mensen in groepjes langs de gevels aan de kant van de snackbar (Grand Theatre, hoek Oosterstraat, hoek Poelestraat) (`CROWD_GROUPS`), zolang de
- *   scène speelt; ≥ 2 m van de looplijnen en vluchtroutes, zodat de dief goed te zien blijft.
+ * - Uitgaanspubliek: 13 mensen in groepjes langs de gevels aan de kant van de snackbar (Grand Theatre, hoeken
+ *   Oosterstraat en Poelestraat; `CROWD_GROUPS`), ≥ 2 m van de looplijnen en vluchtroutes: de dief blijft goed te zien.
  * Figuren = Leuven-mensen (src/people.js, eigen clips reach/shrug/flee/kneel uit scripts/bake-leuven-people.mjs): +0 draw
  * calls. Rekwisieten: één InstancedMesh blokjes en één cilinders = +2 draw calls (alleen < 120 m).
  * Niemand botst: geen botsvlakken. Geluid (muntje, klepje, schreeuw) via audio.context(), geschaald met kanaal Effecten.
@@ -206,14 +207,15 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
     api.group.visible = near;
     api.active = near;
     if (!near) { bubbles.forEach((b) => b && (b.style.display = 'none')); round = null; if (mode !== 'now') wait = Math.max(wait, 5); return; }
-    const begNow = mode === 'now' || isBeggarHours(h);
-    crowdOn = true; // uitgaanspubliek staat er zolang de scène speelt
+    const evening = mode === 'now' || isBeggarHours(h); // de hele scène speelt 's avonds en 's nachts (19–05 u)
+    const begNow = evening;
+    crowdOn = evening || !!round; // uitgaanspubliek hoort bij de scène; een lopende ronde maakt hij af
     if (begNow !== begOn || !propsDone) { if (begNow) placeBeggarProps(); else hideBeggarProps(); begOn = begNow; propsDone = true; }
     const step = paused ? 0 : dt;
     t += step;
 
     // scène
-    if (!round) { wait -= step; if (wait <= 0) startRound(); }
+    if (!round && evening) { wait -= step; if (wait <= 0) startRound(); }
     let cst = { hidden: true, x: spots.custFrom.x, z: spots.custFrom.z, heading: 0, clip: 'idle' }, thf = { ...cst };
     if (round) {
       const s0 = s; s += step;

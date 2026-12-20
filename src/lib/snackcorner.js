@@ -280,7 +280,7 @@ export function snackMode(search = '') {
 
 // ---------------------------------------------------------------- avond: bedelaar en uitgaanspubliek
 
-/** Bedelaar zit er alleen 's avonds en 's nachts (19:00–05:00). */
+/** De snackcorner-scène (kroketdief, uitgaanspubliek, bedelaar) speelt alleen 's avonds en 's nachts (19:00–05:00). */
 export const BEG_FROM = 19, BEG_TO = 5;
 export function isBeggarHours(hours) {
   const h = ((hours % 24) + 24) % 24;
