@@ -172,3 +172,7 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 ### Kattenhage (plak 1, `docs/panden/kattenhage-1.md`)
 
 `STREET_PROFILES.Kattenhage = { stoep: 'betonsteen' }`. **Gezien** (Mapillary 2018-09-04, 302180451395694, 300963781498990, 1353192851731964): asfaltrijbaan (BGT), rood asfalt fietsstroken met witte onderbroken lijnen aan weerszijden, verhoogde stoep van grijsbruine rechthoekige betonstraatstenen (zoals de Turfsingel) met granieten band en rooster/goot, aan de zuidkant bij de kruising met de Sint Walburgstraat. **Geschat**: breedte van de stoep, de lijn van de goot (volgt de BGT).
+
+### Kleine Leliestraat (plak 1, `docs/panden/kleine-leliestraat-1.md`)
+- **Rijbaan en stoep**: grijs-paarse gebakken klinkers in strekverband, donkerder en lichter door elkaar, van gevel tot gevel zonder band of goot (woonstraat/leefstraat, op één niveau). Profiel `{ rijbaan, stoep: 'klinkerPaarsGrijs', vlak: true }`. **G**: Commons *Groningen - Kleine Leliestraat 5* (Hardscarf, 2017-06-04, CC BY-SA 4.0). Was bruinrode visgraat met hoge stoeprand.
+- **Ontbreekt**: plantenbakken, fietsen, boomvakken; de smalle strook tegen de gevels is op de foto iets lichter (niet apart).
