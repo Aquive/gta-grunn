@@ -619,4 +619,9 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('klinkerOker');
     expect(p.rijbaan).toBeUndefined();
   });
+  it('Poststraat (plak 1): beige visgraat en winkelklinkers, zoals de Oude Boteringestraat', () => {
+    const p = profileFor('Poststraat');
+    expect(p.rijbaan).toBe('keperGeel');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('winkel');
+  });
 });

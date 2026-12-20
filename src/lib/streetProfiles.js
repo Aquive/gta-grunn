@@ -97,6 +97,9 @@ export const STREET_PROFILES = Object.freeze({
   // Oude Boteringestraat (plak 1, Mapillary 2018-09-04 en 2020, Commons 2013/2016): beige-bruine gebakken klinkers, de
   // rijbaan in visgraat en de stoepen in strekverband, gescheiden door een goot van grijze natuurstenen band met blauwgrijze keien.
   'Oude Boteringestraat': { rijbaan: 'keperGeel', stoep: 'winkel' },
+  // Poststraat (plak 1, Mapillary 823269118294338 2020-03-20, 299776578381400 2018-09-04): zelfde bestrating als de Oude Boteringestraat
+  // (beige visgraat, strekverband met blauwgrijze rij en granieten band, goot).
+  Poststraat: { rijbaan: 'keperGeel', stoep: 'winkel' },
   // Gedempte Zuiderdiep (plak 1, Mapillary 2018-09-04, 2020-05..06, 2025-12-29, docs/straatdek.md): rijweg noord van asfalt,
   // de busbaan in het midden en de verhoogde stoepen van warm oranje-bruine klinkers in strekverband met grijze granieten band;
   // parkeerstrook langs de zuidwand asfalt.
