@@ -655,4 +655,8 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
   it('Westerbinnensingel (plak 1): donkere klinkerrijbaan en tegelstoep (westerbinnensingel-1)', () => {
     expect(STREET_PROFILES.Westerbinnensingel).toMatchObject({ rijbaan: 'klinkerDonker', stoep: 'tegel' });
   });
+  it('Brugstraat (plak 3): de BGT-erfstrook voor de winkelgalerij is klinker, geen groen (brugstraat-3)', () => {
+    expect(STREET_PROFILES.Brugstraat).toMatchObject({ erf: 'klinkerBrugstraat' });
+    expect(materialFor('erf', { profile: STREET_PROFILES.Brugstraat })).toBe('klinkerBrugstraat');
+  });
 });
