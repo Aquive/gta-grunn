@@ -152,6 +152,9 @@ export const STREET_PROFILES = Object.freeze({
   // twee rijen blauwgrijze stenen; stoepen van rood-roze/bruine klinkers in strekverband (geen geel-bruin)
   // (Mapillary 328649718633957 en 2908180442759742, 2020-05-24).
   "Oude Kijk in 't Jatstraat": { rijbaan: 'rijklinker', stoep: 'klinkerRoodroze' },
+  // Nieuwe Kijk in 't Jatstraat (plak 1, Mapillary 135041678569353, 325342649083745, 770333600340875, 132406612267119, 2018-09-04):
+  // rijbaan bruinrode klinkers in keperverband, verhoogde stoep van grote donkere antraciet-grijze betontegels/-klinkers met granieten band.
+  "Nieuwe Kijk in 't Jatstraat": { rijbaan: 'rijklinker', stoep: 'tegelAntraciet' },
   // Ossenmarkt (plak 1, Commons-panorama 2011-11-20, Wutsje, en Commons 2011-02-17 'Ossenmarkt 8'): het plein ligt vol
   // donker grijsbruine gebakken klinkers in strekverband (parkeervakken met korte witte strepen), langs de gevels een
   // hoge grijze natuursteenband met goot en een verhoogde stoep van grijze betonstraatstenen, daarachter de ijzeren hekjes.

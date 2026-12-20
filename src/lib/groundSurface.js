@@ -56,6 +56,7 @@ export const SURFACE_MATERIALS = Object.freeze({
   klinkerOker: { pave: 'baksteen', color: '#b08c64' },    // Oosterstraat-zuid (plak 1): lichte oker-oranje klinkers, geler en lichter dan klinkerWarm (Mapillary 2020-06/07)
   klinkerZand: { pave: 'baksteen', color: '#b98e5c' },    // Folkingestraat (plak 1): oranje-zandkleurige klinkers (Mapillary 2020-06/07), rijbaan en stoep één vlak
   tegelGrijs: { pave: 'tegel', color: '#767b80' },        // Spilsluizen (plak 1): lichtgrijze, licht blauwige betontegels met granieten band (Mapillary 491892362088051, 2020-06); koeler dan `tegel`
+  tegelAntraciet: { pave: 'tegel', color: '#55575a' },   // Nieuwe Kijk in 't Jatstraat (plak 1): grote donkere antraciet-grijze betontegels (Mapillary 135041678569353, 2018-09-04)
   betonDonker: { pave: 'baksteen', color: '#6b6761' },   // Haddingestraat (plak 1): antraciet-bruingrijze betonklinkers 30 × 20 in halfsteensverband (Mapillary 2018-09-04)
   klinkerBruin: { pave: 'baksteen', color: '#937d6b' },   // Poelestraat: bruin-beige klinkers, strekverband (Mapillary 323720205932605, 2018-09-04)
   klinkerBruin90: { pave: 'baksteen', color: '#937d6b', across: true }, // idem, lange kant dwars op de straat (Poelestraat; vlakken met het frame langs de straat)
