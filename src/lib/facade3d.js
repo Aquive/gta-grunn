@@ -177,6 +177,7 @@ export const HERO_PANDEN = new Set([
   '0014100010954504', '0014100010923256', '0014100010948891', // Gedempte Zuiderdiep 90 (Subway), 78 (Pathé), Coehoornsingel 51 (scripts/bake/ubbo-emmiusstraat-1.mjs)
   '0014100010927614', '0014100010953390', '0014100010913465', // Oude Ebbingestraat 39/Jacobijnerstraat 2-4b, Jacobijnerstraat 3-5, 12 (scripts/bake/jacobijnerstraat-1.mjs)
   '0014100010916574', '0014100010916575', // Zoutstraat 1 / Noorderhaven 41 (west), Noorderhaven 41/41a/41b (scripts/bake/zoutstraat-1.mjs)
+  '0014100010934658', '0014100010955998', '0014100010920590', '0014100010958781', '0014100010906609', '0014100010916231', '0014100010934659', '0014100010909274', // Kleine Pelsterstraat 7, 5, 1a, Herestraat 69, 73, Kleine Pelsterstraat 2, 4, 6 (scripts/bake/kleine-pelsterstraat-1.mjs)
 ]);
 
 /**
