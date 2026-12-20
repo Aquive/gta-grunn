@@ -39,15 +39,24 @@ export function videoBitrate(w, h, fps = 30) {
 /** Langste opname (s): daarna stopt hij vanzelf en downloadt hij. */
 export const MAX_SECONDS = 300;
 
-/** Codeermaat voor H.264: even breedte/hoogte, hooguit `max` px breed (WhatsApp-vriendelijk, kleiner bestand). */
-export function encodeSize(w, h, max = 1920) {
-  const k = Math.min(1, max / Math.max(1, w));
+/** Codeermaat voor H.264: even breedte/hoogte, binnen maxW × maxH (1080p; WhatsApp-vriendelijk, hardware-encoders). */
+export function encodeSize(w, h, maxW = 1920, maxH = 1080) {
+  const k = Math.min(1, maxW / Math.max(1, w), maxH / Math.max(1, h));
   const even = (v) => Math.max(2, Math.floor((v * k) / 2) * 2);
   return { width: even(w), height: even(h) };
 }
 
-/** H.264-profielen om te proberen (High 4.0, Main 4.0, Baseline 4.2): telefoons en WhatsApp spelen ze alle drie af. */
-export const AVC_CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.42002a'];
+/** H.264-profielen om te proberen (High, Main, Baseline): telefoons en WhatsApp spelen ze alle drie af. */
+export const AVC_PROFILES = ['6400', '4d00', '4200'];
+
+/** H.264-niveau (hex) dat de beeldmaat aankan: 4.0 tot 8192 macroblokken (1080p), anders 5.1. */
+export function avcLevel(w, h) {
+  const mbs = Math.ceil(w / 16) * Math.ceil(h / 16);
+  return mbs <= 8192 ? '28' : '33';
+}
+
+/** Codec-strings voor deze maat, in voorkeursvolgorde. */
+export const avcCodecs = (w, h) => AVC_PROFILES.map((p) => `avc1.${p}${avcLevel(w, h)}`);
 
 /** Sleutelbeeld om de `every` seconden (zoeken/knippen in de video gaat dan vlot). */
 export const isKeyFrame = (frameNo, fps = 30, every = 2) => frameNo % Math.round(fps * every) === 0;

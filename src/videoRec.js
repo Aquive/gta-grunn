@@ -8,7 +8,7 @@
 // (gefragmenteerde mp4 of webm; speelt af, maar WhatsApp weigert die vaak). Pure hulpjes: src/lib/videoRec.js.
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
 import { t } from './strings.js';
-import { pickVideoType, videoName, fmtRec, videoBitrate, MAX_SECONDS, encodeSize, AVC_CODECS, isKeyFrame } from './lib/videoRec.js';
+import { pickVideoType, videoName, fmtRec, videoBitrate, MAX_SECONDS, encodeSize, avcCodecs, isKeyFrame } from './lib/videoRec.js';
 
 const CSS = `
 #videorec{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:9500;display:flex;align-items:center;gap:8px;
@@ -20,12 +20,28 @@ const CSS = `
 `;
 const FPS = 30;
 
-/** Eerste H.264-profiel dat de encoder aankan (of null). */
+/** Codeert één proefbeeld: isConfigSupported zegt soms ja terwijl de (hardware-)encoder bij het eerste beeld faalt. */
+async function probeAvc(cfg) {
+  let ok = false, err = null;
+  const enc = new VideoEncoder({ output: () => { ok = true; }, error: (e) => { err = e; } });
+  try {
+    enc.configure(cfg);
+    const c = new OffscreenCanvas(cfg.width, cfg.height); c.getContext('2d').fillRect(0, 0, 8, 8);
+    const vf = new VideoFrame(c, { timestamp: 0 }); enc.encode(vf, { keyFrame: true }); vf.close();
+    await enc.flush();
+  } catch (e) { err = err || e; }
+  try { if (enc.state !== 'closed') enc.close(); } catch { /* al dicht */ }
+  return ok && !err;
+}
+
+/** Eerste H.264-profiel dat de encoder écht aankan (of null). */
 async function pickAvc(width, height, bitrate) {
   if (typeof VideoEncoder === 'undefined') return null;
-  for (const codec of AVC_CODECS) {
-    const cfg = { codec, width, height, bitrate, framerate: FPS, avc: { format: 'avc' } };
-    try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) return cfg; } catch { /* volgende */ }
+  for (const codec of avcCodecs(width, height)) {
+    for (const hw of ['no-preference', 'prefer-software']) {
+      const cfg = { codec, width, height, bitrate, framerate: FPS, hardwareAcceleration: hw, avc: { format: 'avc' } };
+      try { if ((await VideoEncoder.isConfigSupported(cfg)).supported && (await probeAvc(cfg))) return cfg; } catch { /* volgende */ }
+    }
   }
   return null;
 }
@@ -72,23 +88,23 @@ export function createVideoRec({ canvas, audio, flash = () => {} }) {
       video: { codec: 'avc', width: size.width, height: size.height, frameRate: FPS },
       ...(acfg ? { audio: { codec: 'aac', sampleRate: acfg.sampleRate, numberOfChannels: 2 } } : {}),
     });
-    let failed = null;
-    const venc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: (e) => { failed = e; } });
+    let failed = null, audioFailed = null;
+    const venc = new VideoEncoder({ output: (chunk, meta) => { try { muxer.addVideoChunk(chunk, meta); } catch (e) { failed = e; } }, error: (e) => { failed = e; } });
     venc.configure(vcfg);
     let aenc = null, tap = null, sink = null, samples = 0;
     if (acfg) {
-      aenc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: (e) => { failed = e; } });
+      aenc = new AudioEncoder({ output: (chunk, meta) => { try { muxer.addAudioChunk(chunk, meta); } catch (e) { audioFailed = e; } }, error: (e) => { audioFailed = e; } });
       aenc.configure(acfg);
       // PCM van de master-gain aftappen (ScriptProcessor: werkt in alle browsers, geen extra worklet-bestand)
       tap = a.ctx.createScriptProcessor(4096, 2, 2);
       sink = a.ctx.createGain(); sink.gain.value = 0;
       tap.onaudioprocess = (ev) => {
-        if (aenc.state !== 'configured') return;
+        if (audioFailed || aenc.state !== 'configured') return;
         const ib = ev.inputBuffer, n = ib.length, data = new Float32Array(n * 2);
         data.set(ib.getChannelData(0), 0); data.set(ib.numberOfChannels > 1 ? ib.getChannelData(1) : ib.getChannelData(0), n);
         const ad = new AudioData({ format: 'f32-planar', sampleRate: ib.sampleRate, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((samples / ib.sampleRate) * 1e6), data });
         samples += n;
-        aenc.encode(ad); ad.close();
+        try { aenc.encode(ad); } catch (e) { audioFailed = e; } ad.close();
       };
       a.master.connect(tap); tap.connect(sink); sink.connect(a.ctx.destination);
     }
@@ -108,12 +124,13 @@ export function createVideoRec({ canvas, audio, flash = () => {} }) {
         if (tap) { tap.onaudioprocess = null; try { a.master.disconnect(tap); tap.disconnect(); sink.disconnect(); } catch { /* al los */ } }
         try {
           if (venc.state === 'configured') await venc.flush();
-          if (aenc && aenc.state === 'configured') await aenc.flush();
+          if (aenc && aenc.state === 'configured' && !audioFailed) await aenc.flush().catch((e) => { audioFailed = e; });
           muxer.finalize();
         } catch (e) { failed = failed || e; }
         if (venc.state !== 'closed') venc.close();
         if (aenc && aenc.state !== 'closed') aenc.close();
-        if (failed) { console.warn('[video]', failed); flash(t('video.empty')); return; }
+        if (audioFailed) console.warn('[video] geluid', audioFailed);
+        if (failed) { console.warn('[video]', failed); flash(t('video.failed', { why: String(failed?.message || failed).slice(0, 80) })); return; }
         download(new Blob([target.buffer], { type: 'video/mp4' }), 'video/mp4');
       },
     };
