@@ -6,7 +6,8 @@
  *   hij de kroket vallen: "Kroket gered!".
  * - Bedelaar (alleen 19–05 u): geknield op een karton tegen de gevel van het Grand Theatre, beker af en toe geheven;
  *   met E geef je een muntje ("Dank je wel!", munt in de beker). Geen bordje.
- * - Uitgaanspubliek (22–05 u): 21 mensen in groepjes op het plein tussen snackbar en Poelestraat (`CROWD_GROUPS`).
+ * - Uitgaanspubliek: 14 mensen in groepjes op het plein tussen snackbar en Poelestraat (`CROWD_GROUPS`), zolang de
+ *   scène speelt; ≥ 2 m van de looplijnen en vluchtroutes, zodat de dief goed te zien blijft.
  * Figuren = Leuven-mensen (src/people.js, eigen clips reach/shrug/flee/kneel uit scripts/bake-leuven-people.mjs): +0 draw
  * calls. Rekwisieten: één InstancedMesh blokjes en één cilinders = +2 draw calls (alleen < 120 m).
  * Niemand botst: geen botsvlakken. Geluid (muntje, klepje, schreeuw) via audio.context(), geschaald met kanaal Effecten.
@@ -16,7 +17,7 @@ import { getPeople } from './people.js';
 import { pickLook, partBit, hexToLinear } from './lib/people.js';
 import {
   sceneSpots, planRound, custPose, thiefPose, eventsBetween, flapOpen, nextGap, caught, begRaise, canGive, snackMode,
-  reachHand, fleeHand, kneelHand, toWorld, SLOT_Y, AUTOMAAT_FRONT, WALK_CYCLE, FLEE_CYCLE, isBeggarHours, isCrowdHours, crowdSpots,
+  reachHand, fleeHand, kneelHand, toWorld, SLOT_Y, AUTOMAAT_FRONT, WALK_CYCLE, FLEE_CYCLE, isBeggarHours, crowdSpots,
 } from './lib/snackcorner.js';
 
 const NEAR = 120; // m: daarbuiten niets tekenen of plannen
@@ -98,7 +99,7 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
   let near = false, crowdOn = false;
   getPeople().addSource({ list: figs, kind: 'ped', idBase: 9300, visible: () => near, priority: 5 });
 
-  // ---- uitgaanspubliek (22–05 u): groepjes op de hoek bij de snackbar, staan te kletsen
+  // ---- uitgaanspubliek: groepjes op de hoek bij de snackbar, staan te kletsen (zolang de scène speelt)
   const OUT_COATS = ['#1c1c1f', '#2d3550', '#6b1f2a', '#3a4a3a', '#8a6a3c', '#24252b', '#5b2d5e', '#b8b2a7'];
   const OUT_PANTS = ['#1d2433', '#222226', '#3b4a63', '#2a2a2e', '#4a3f35'];
   const crowd = crowdSpots().map((c, i) => {
@@ -204,7 +205,7 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
     api.active = near;
     if (!near) { bubbles.forEach((b) => b && (b.style.display = 'none')); round = null; if (mode !== 'now') wait = Math.max(wait, 5); return; }
     const begNow = mode === 'now' || isBeggarHours(h);
-    crowdOn = mode === 'now' || isCrowdHours(h);
+    crowdOn = true; // uitgaanspubliek staat er zolang de scène speelt
     if (begNow !== begOn || !propsDone) { if (begNow) placeBeggarProps(); else hideBeggarProps(); begOn = begNow; propsDone = true; }
     const step = paused ? 0 : dt;
     t += step;

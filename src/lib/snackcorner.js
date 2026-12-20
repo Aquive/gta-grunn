@@ -287,26 +287,20 @@ export function isBeggarHours(hours) {
   return h >= BEG_FROM || h < BEG_TO;
 }
 
-/** Uitgaanspubliek op de hoek Grote Markt/Oosterstraat bij de snackbar: 22:00–05:00. */
-export const CROWD_FROM = 22, CROWD_TO = 5;
-export function isCrowdHours(hours) {
-  const h = ((hours % 24) + 24) % 24;
-  return h >= CROWD_FROM || h < CROWD_TO;
-}
 
 /**
  * Groepjes uitgaanspubliek (wereld x/z, k = aantal) op het open stuk Grote Markt-noordoost tussen de snackbar en de
  * Poelestraat. Elk groepje staat in een kringetje naar elkaar toe; buiten gebouwen, de looplijnen van klant en dief,
- * de vluchtroutes en de bedelaar (test). Samen 21 mensen.
+ * de vluchtroutes en de bedelaar (test, ≥ 2 m: de dief blijft goed te zien). Staat er zolang de kroketscène speelt
+ * (camera < 120 m), niet te druk: 14 mensen.
  */
 export const CROWD_GROUPS = [
-  { x: 158, z: 113, k: 4 },
-  { x: 162, z: 112.5, k: 3 },
-  { x: 166, z: 113.5, k: 4 },
-  { x: 170, z: 115.5, k: 3 },
-  { x: 173, z: 119.5, k: 3 }, // op de hoek met de Poelestraat
-  { x: 154.5, z: 110.5, k: 2 },
-  { x: 168, z: 117, k: 2 },
+  { x: 158, z: 112.5, k: 3 },
+  { x: 163, z: 112, k: 2 },
+  { x: 167, z: 113.5, k: 3 },
+  { x: 171, z: 115.5, k: 2 },
+  { x: 174, z: 120, k: 2 }, // op de hoek met de Poelestraat
+  { x: 154, z: 110, k: 2 },
 ];
 
 /** Wereldposities en kijkrichtingen van het uitgaanspubliek (deterministisch). */
