@@ -30,7 +30,12 @@ const LZ = 'float lz(float d){ return near*far/(near + d*(far-near)); }';
 
 export function createPost(renderer) {
   const r = renderer;
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  // één schermvullende driehoek i.p.v. een quad van twee driehoeken: langs de diagonaal van een quad verschillen de
+  // geïnterpoleerde uv's net, en de pixel-gequantiseerde diepte-lookups (AO) gaven daar een schuine lichte streep
+  const tri = new THREE.BufferGeometry();
+  tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
+  const quad = new THREE.Mesh(tri);
   quad.frustumCulled = false;
   const pscene = new THREE.Scene(); pscene.add(quad);
   const pcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
