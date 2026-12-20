@@ -80,6 +80,8 @@ Ook: **Vismarkt 12 (backWERK), 14 (WAAR), 16 (Flying Tiger), 20 (hoek Pelsterstr
 
 Ook: **Vismarkt 1 (Cappuvino, hoek Tussen beide Markten, drie gevels) en 3/5 (Het Rousenhuis)** (`docs/panden/vismarkt-1-17.md`, `scripts/bake/vismarkt-1-17.mjs`; glasgordijngevel 0,7 m vóór de BAG-lijn omdat die op de terugliggende pui ligt; Vismarkt 7 en 15–17 niet gebakken (geen bruikbare foto); ~14k driehoeken, 1,4 MB).
 
+Ook: **Vismarkt 6 (Koude Gat, RCE 486633)** (`docs/panden/koude-gat-1.md`, `scripts/bake/koude-gat-1.mjs`; één gevel, gele lijstgevel met balkons en boogdeur, gezien op Commons 2010; Vismarkt 2, 4, 8, 10 en Herestraat 9 hebben geen foto en zijn niet gebakken). Straatdek Koude Gat: klinkerWarm op één niveau.
+
 Ook: **Vismarkt 21 (Nelson, glazen vliesgevel), 27 (Bershka, wit plaatblok), 29 (ONLY, baksteen met erkers en boogloggia) en 31 (Guts & Gusto, wit pleister)** (`docs/panden/vismarkt-21-31.md`, `scripts/bake/vismarkt-21-31.mjs`; gevel 21 op de rechte rooilijn omdat de BAG-voorgevel schuin terugloopt; de 'getrapte topgevel' uit de spec is een spiegeling; ~7k driehoeken, 628 kB).
 
 Ook: **Vismarkt 33, 35, 37/39 (wit plaatblok 1971), 41/Stoeldraaierstraat (voor- en zijgevel) en de panden zonder spec-adres 19 en 18** (`docs/panden/vismarkt-33-41.md`, `scripts/bake/vismarkt-33-41.mjs`; acht gevelknopen; 37 en 39 zijn één blok over twee BAG-panden; 0014100010927607 = Vismarkt 19, 0014100010919561 = Vismarkt 18 (zuidwand, hoek Pelsterstraat); standpunt 5 met de hand bepaald omdat de SfM-pose ±27 m naast lag; ~23k driehoeken, 1,6 MB).
@@ -161,8 +163,11 @@ Ook: **Uurwerkersplein, plak 1: De Uurwerker (BAG 918000), noordwand met onderdo
 | Camerapose | `?campos=x,h,z&look=x,h,z&up=&fov=` (h = hoogte boven `surfaceY`; speler verborgen) |
 
 Ook: **Butjesstraat plak 1: Oude Ebbingestraat 52 (trapgevel + zijgevel) en fabriekspand Insulinde (Butjesstraat 2-4g)** (`docs/panden/butjesstraat-1.md`, `scripts/bake/butjesstraat-1.mjs`; vier gevelknopen; Handyman-opschrift 2013; ~12k driehoeken, 157 kB; straatdek kinderkopjesTaupe).
+Ook: **Sint Walburgstraat 6, 8, 1-3 en 2** (`docs/panden/sint-walburgstraat-1.md`, `scripts/bake/sint-walburgstraat-1.mjs`; plak 1; bakstenen lijstgevel met witte kroonlijst, beige blok, blinde zijgevel met tuinmuur, crème gevel; Martinikerkhof 27 niet gebakken (geen foto); ~5,8k driehoeken, 100 kB; straatdek: grijze keien).
 
 Ook: **Schoolholm 42 en 40, Gedempte Zuiderdiep 113-1 en 115** (`docs/panden/schoolholm-1.md`, `scripts/bake/schoolholm-1.mjs`; plak 1 van de Schoolholm; vier gevelknopen, schuin gezien en geschat; 36 en 38 niet gebakken (geen foto), het grijze hoekhuis staat op BAG 925012; opschriften Chef Piri-Piri, Aksaray, Lokanta Günes; ~4,8k driehoeken, 91 kB; straatdek Schoolholm: donkere klinkers, tegelstoep).
+
+Ook: **Munnekeholm 3b/3c, 5, 12, 14, 16, 18, 20** (`docs/panden/munnekeholm-1.md`, `scripts/bake/munnekeholm-1.mjs`; plak 1; zeven gevelknopen, meest schuin gezien; opschrift Galerie Muskee, Marc's niet (geen foto); ~8,6k driehoeken, 148 kB; straatdek Munnekeholm: klinkers van gevel tot gevel).
 
 ## Werkwijze per pand
 

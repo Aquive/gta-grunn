@@ -310,6 +310,12 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(m.size).toBeGreaterThan(0);
     expect([...m].every((x) => x === 'klinkerOker')).toBe(true);
   });
+  it('Westerkade: roodbruine keper op het plein, geen grijze tegels (westerkade-1)', () => {
+    const m = mats('Westerkade', ['trottoir', 'voetgangers', 'verhard']);
+    expect(m.has('keperWesterkade')).toBe(true);
+    expect(m.has('tegel')).toBe(false);
+    expect(mats('Hoendiepskade', ['trottoir', 'verhard']).has('keperWesterkade')).toBe(true);
+  });
   it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
     const crosses = createRoadCrossing(city.roads);
     expect(city.ground.filter((g) => isRaised(g) && crosses(g.rings[0])).length).toBe(0);
@@ -527,6 +533,12 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(touchesAsphalt(rect(50, 50, 60, 55), asphalt)).toBe(false);
     expect(touchesAsphalt(rect(0, 4, 10, 7), [])).toBe(false);
   });
+  it('Koude Gat: klinkerWarm op één niveau, rijbaan en stoep (koude-gat-1)', () => {
+    const profile = profileFor('Koude Gat');
+    expect(materialFor('trottoir', { surf: 'x', profile })).toBe('klinkerWarm');
+    expect(materialFor('asfalt', { surf: 'asfalt', profile })).toBe('klinkerWarm');
+    expect(profile.vlak).toBe(true);
+  });
   it('Schoolholm: donkere klinkerrijbaan en tegelstoep (schoolholm-1)', () => {
     const p = profileFor('Schoolholm');
     expect(materialFor('asfalt', { surf: 'asfalt', profile: p })).toBe('klinkerDonker');
@@ -547,5 +559,10 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('kinderkopjesTaupe');
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile: p })).toBe('klinkerWarm');
     expect(SURFACE_MATERIALS.kinderkopjesTaupe.color).toMatch(/^#[0-9a-f]{6}$/);
+  });
+  it('Sint Walburgstraat (plak 1): BGT-rijklinker wordt grijze keien, asfalt blijft asfalt', () => {
+    const p = profileFor('Sint Walburgstraat');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('kinderkopjesGrijs');
+    expect(materialFor('asfalt', { surf: 'asfalt', profile: p })).toBe('asfalt');
   });
 });
