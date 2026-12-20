@@ -289,18 +289,17 @@ export function isBeggarHours(hours) {
 
 
 /**
- * Groepjes uitgaanspubliek (wereld x/z, k = aantal) op het open stuk Grote Markt-noordoost tussen de snackbar en de
- * Poelestraat. Elk groepje staat in een kringetje naar elkaar toe; buiten gebouwen, de looplijnen van klant en dief,
- * de vluchtroutes en de bedelaar (test, ≥ 2 m: de dief blijft goed te zien). Staat er zolang de kroketscène speelt
- * (camera < 120 m), niet te druk: 14 mensen.
+ * Groepjes uitgaanspubliek (wereld x/z, k = aantal) aan de kant van de snackbar, langs de gevels (Grand Theatre, hoek
+ * Oosterstraat, hoek Poelestraat), niet aan de overkant van het plein. Elk groepje staat in een kringetje naar elkaar
+ * toe; buiten gebouwen, de looplijnen van klant en dief, de vluchtroutes en de bedelaar (test, ≥ 2 m: de dief blijft goed te zien). Staat er zolang de kroketscène speelt
+ * (camera < 120 m), niet te druk: 13 mensen.
  */
 export const CROWD_GROUPS = [
-  { x: 158, z: 112.5, k: 3 },
-  { x: 163, z: 112, k: 2 },
-  { x: 167, z: 113.5, k: 3 },
-  { x: 171, z: 115.5, k: 2 },
-  { x: 174, z: 120, k: 2 }, // op de hoek met de Poelestraat
-  { x: 154, z: 110, k: 2 },
+  { x: 147.5, z: 118.6, k: 3 }, // langs het Grand Theatre (zelfde kant als de snackbar), voorbij de bedelaar
+  { x: 144, z: 118.3, k: 3 },
+  { x: 141, z: 118, k: 2 },
+  { x: 165.2, z: 125.2, k: 2 }, // om de hoek in de Oosterstraat
+  { x: 175.8, z: 122.3, k: 3 }, // hoek Poelestraat, zelfde gevelwand
 ];
 
 /** Wereldposities en kijkrichtingen van het uitgaanspubliek (deterministisch). */

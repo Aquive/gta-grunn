@@ -6,7 +6,7 @@
  *   hij de kroket vallen: "Kroket gered!".
  * - Bedelaar (alleen 19–05 u): geknield op een karton tegen de gevel van het Grand Theatre, beker af en toe geheven;
  *   met E geef je een muntje ("Dank je wel!", munt in de beker). Geen bordje.
- * - Uitgaanspubliek: 14 mensen in groepjes op het plein tussen snackbar en Poelestraat (`CROWD_GROUPS`), zolang de
+ * - Uitgaanspubliek: 13 mensen in groepjes langs de gevels aan de kant van de snackbar (Grand Theatre, hoek Oosterstraat, hoek Poelestraat) (`CROWD_GROUPS`), zolang de
  *   scène speelt; ≥ 2 m van de looplijnen en vluchtroutes, zodat de dief goed te zien blijft.
  * Figuren = Leuven-mensen (src/people.js, eigen clips reach/shrug/flee/kneel uit scripts/bake-leuven-people.mjs): +0 draw
  * calls. Rekwisieten: één InstancedMesh blokjes en één cilinders = +2 draw calls (alleen < 120 m).
@@ -23,13 +23,14 @@ import {
 const NEAR = 120; // m: daarbuiten niets tekenen of plannen
 const IDLE_SECONDS = 9;
 
-function look(id, { coat, pants, cap = null, female = false, bag = null }) {
+function look(id, { coat, pants, cap = null, female = false, bag = null, portrait = undefined }) {
   const l = pickLook(id, { female });
   let mask = l.mask & ~partBit('cane') & ~partBit('skirt') & ~partBit('backpack') & ~partBit('shoulderbag');
+  if (portrait === 2) mask &= ~partBit('longhair') & ~partBit('bun') & ~partBit('cap'); // gemillimeterd: geen haar of pet erover
   if (cap) mask |= partBit('cap');
   if (bag) mask |= partBit('shoulderbag');
   return {
-    ...l, mask, clip: 'walk', stoop: 0, scale: 1, coatRGB: hexToLinear(coat), pantsRGB: hexToLinear(pants), rain: false,
+    ...l, mask, ...(portrait !== undefined ? { portrait } : {}), clip: 'walk', stoop: 0, scale: 1, coatRGB: hexToLinear(coat), pantsRGB: hexToLinear(pants), rain: false,
     garmentRGB: cap ? hexToLinear(cap) : l.garmentRGB, bagRGB: bag ? hexToLinear(bag) : l.bagRGB,
   };
 }
@@ -93,7 +94,7 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
   // ---- figuren (Leuven-mensen): klant, dief, bedelaar
   const mk = (id, lk) => ({ id, x: 0, z: 0, prevX: 0, prevZ: 0, heading: 0, prevHeading: 0, speed: 0, clip: 'idle', clipPhase: 0, hidden: true, look: lk, walkPhase: 0 });
   const cust = mk(1, look(9301, { coat: '#356696', pants: '#2b3140', female: false }));
-  const thief = mk(2, look(9302, { coat: '#2a2b30', pants: '#3b4a63' })); // zwarte hoodie, spijkerbroek
+  const thief = mk(2, look(9302, { coat: '#2a2b30', pants: '#3b4a63', portrait: 2 })); // zwarte hoodie, spijkerbroek, kort gemillimeterd haar (Survivor-portret 2)
   const beggar = mk(3, look(9303, { coat: '#5d5a4c', pants: '#3d3a35', bag: null })); // versleten olijfgrijze jas; geen pet (het pet-accessoire oogt bij een gebogen hoofd als een blok)
   const figs = [cust, thief, beggar];
   let near = false, crowdOn = false;
