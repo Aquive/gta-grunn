@@ -634,4 +634,7 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('betonsteen');
     expect(p.rijbaan).toBeUndefined();
   });
+  it('Zoutstraat (zoutstraat-1): kinderkopjes op de rijbaan', () => {
+    expect(profileFor('Zoutstraat').rijbaan).toBe('kinderkopjes');
+  });
 });
