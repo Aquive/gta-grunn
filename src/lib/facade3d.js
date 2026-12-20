@@ -33,6 +33,7 @@ export const HERO_PANDEN = new Set([
   '0014100010937328', '0014100010955995', // Gelkingestraat 21 (hoek), Gelkingestraat 15-17 (hoogstraatje-1)
   '0014100010920866', // Astraat 3 (astraat-1)
   '0014100010909649', // Westersingel 22, oostgevel (blekerstraat-1)
+  '0014100010908685', '0014100010956370', '0014100010928050', '0014100010920969', '0014100010929764', '0014100010942151', '0014100010942043', '0014100010949237', // Westerbinnensingel 48, 83-99, 23, 21, 19, 11, Astraat 13, Westerbinnensingel 1 / Astraat 9-11 (westerbinnensingel-1)
   '0014100010920865', // Astraat 5 (astraat-1)
   '0014100010949245', // Astraat 4 (astraat-1)
   '0014100010927952', // Astraat 6 (astraat-1)

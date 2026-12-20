@@ -652,4 +652,7 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(pr).toMatchObject({ rijbaan: 'klinkerOker', stoep: 'klinkerOker', vlak: true });
     expect(SURFACE_MATERIALS.klinkerOker).toBeTruthy();
   });
+  it('Westerbinnensingel (plak 1): donkere klinkerrijbaan en tegelstoep (westerbinnensingel-1)', () => {
+    expect(STREET_PROFILES.Westerbinnensingel).toMatchObject({ rijbaan: 'klinkerDonker', stoep: 'tegel' });
+  });
 });

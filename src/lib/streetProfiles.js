@@ -50,6 +50,8 @@ export const STREET_PROFILES = Object.freeze({
   Haddingestraat: { stoep: 'betonDonker' },
   // Schoolholm (plak 1, Mapillary 2020-06 1920252638122707, 2019-05 179286684101559): rijbaan van donkere roodbruine gebakken klinkers in visgraat, smalle verhoogde stoepen van grijze betontegels met granieten band.
   Schoolholm: { rijbaan: 'klinkerDonker', stoep: 'tegel' },
+  // Westerbinnensingel (plak 1, Mapillary dashcam 2021-12-08, o.a. 860585671300180, 283064203767312): smalle straat, rijbaan van roodbruine gebakken klinkers in visgraat, verhoogde stoepen van grijze betontegels met granieten band; haaientanden en parkeervakken in wit.
+  Westerbinnensingel: { rijbaan: 'klinkerDonker', stoep: 'tegel' },
   // Sint Walburgstraat (plak 1, Mapillary 2020-06-17: 2044860308985023, 332557044904208, 509947700153525): het oost-weststuk naar het kruispunt ligt vol grijze graniet-keien (BGT: rijklinker), het noord-zuidstuk is asfalt; stoepen zoals de BGT (links roodbruine klinker, rechts lichte tegels), granietband en goot.
   'Sint Walburgstraat': { rijklinker: 'kinderkopjesGrijs' },
   // Spilsluizen (plak 1, Mapillary 491892362088051 en 258374496032801, 2020-06-08): asfalt met rood asfalt fietspad (BGT), verhoogde stoep van lichtgrijze betontegels met granieten band; geen geel-bruine klinker.
