@@ -641,4 +641,10 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(profileFor('Singelstraat')).toMatchObject({ rijbaan: 'klinkerDonker', vlak: true });
     expect(profileFor('Sint Jansstraat').stoep).toBe('betonDonker');
   });
+  it('Rodeweeshuisstraat (plak 1): beige visgraat in de rijbaan, strekverband op de stoep', () => {
+    const p = profileFor('Rodeweeshuisstraat');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('keperRodeweeshuis');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('klinkerRodeweeshuis');
+    expect(SURFACE_MATERIALS.keperRodeweeshuis.pave).toBe('keper');
+  });
 });

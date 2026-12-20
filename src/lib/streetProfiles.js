@@ -150,6 +150,8 @@ export const STREET_PROFILES = Object.freeze({
   // (grote rechthoekige tegels, granieten band), de parkeerstrook langs het water in grijze graniet-keien.
   Noorderhaven: { stoep: 'tegel', parkeren: 'kinderkopjesGrijs' },
   // Havenstraat (plak 1; Commons 'Havenstraat 3', Wutsje 2010-09-04, en RCE 20092229/20092304, 1980): rijbaan van donkere grijsbruine klinkers in visgraat, langs de gevels een strook grijsbruine keien, granieten band.
+  // Rodeweeshuisstraat (plak 1; Mapillary 2020-04/06 828126121454663, 4399995960091539, 545495676617248): visgraat in zandbeige klinkers, stoep strekverband, granieten band; donkergrijze tegels op de parkeerstroken.
+  Rodeweeshuisstraat: { rijbaan: 'keperRodeweeshuis', stoep: 'klinkerRodeweeshuis' },
   Havenstraat: { rijbaan: 'keperHavenstraat', stoep: 'kinderkopjesTaupe' },
   // Grote Markt: visgraat over het hele plein, ook de rijbaan aan de noordzijde.
   // (Foto's 1029188681155947 en 133734702124660, 2020-06-17, tonen asfalt met graniet-kantstrook langs de oost-/zuidzijde;
