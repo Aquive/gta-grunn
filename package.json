@@ -76,6 +76,7 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "dependencies": {
+    "mp4-muxer": "^5.2.2",
     "three": "^0.186.1"
   },
   "devDependencies": {

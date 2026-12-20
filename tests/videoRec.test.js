@@ -15,6 +15,18 @@ describe('video-opname', () => {
   });
   it('klokje en bitrate', () => {
     expect(fmtRec(0)).toBe('0:00'); expect(fmtRec(65.9)).toBe('1:05');
-    expect(videoBitrate(100, 100)).toBe(4e6); expect(videoBitrate(3840, 2160)).toBe(16e6);
+    expect(videoBitrate(100, 100)).toBe(2.5e6); expect(videoBitrate(3840, 2160)).toBe(8e6);
+  });
+});
+
+import { encodeSize, isKeyFrame } from '../src/lib/videoRec.js';
+describe('H.264-codering', () => {
+  it('even maten, hooguit 1920 breed', () => {
+    expect(encodeSize(1281, 721)).toEqual({ width: 1280, height: 720 });
+    expect(encodeSize(3840, 2160)).toEqual({ width: 1920, height: 1080 });
+    expect(encodeSize(2560, 1599)).toEqual({ width: 1920, height: 1198 });
+  });
+  it('sleutelbeeld om de 2 s', () => {
+    expect([0, 59, 60, 120].map((n) => isKeyFrame(n))).toEqual([true, false, true, true]);
   });
 });

@@ -31,10 +31,23 @@ export function fmtRec(seconds) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** Bitrate (bit/s) naar beeldgrootte: ~0,12 bit per pixel per frame, tussen 4 en 16 Mbit/s. */
+/** Bitrate (bit/s) naar beeldgrootte: ~0,1 bit per pixel per frame, tussen 2,5 en 8 Mbit/s (1 min 1080p ≈ 50 MB). */
 export function videoBitrate(w, h, fps = 30) {
-  return Math.round(Math.min(16e6, Math.max(4e6, w * h * fps * 0.12)));
+  return Math.round(Math.min(8e6, Math.max(2.5e6, w * h * fps * 0.1)));
 }
 
 /** Langste opname (s): daarna stopt hij vanzelf en downloadt hij. */
 export const MAX_SECONDS = 300;
+
+/** Codeermaat voor H.264: even breedte/hoogte, hooguit `max` px breed (WhatsApp-vriendelijk, kleiner bestand). */
+export function encodeSize(w, h, max = 1920) {
+  const k = Math.min(1, max / Math.max(1, w));
+  const even = (v) => Math.max(2, Math.floor((v * k) / 2) * 2);
+  return { width: even(w), height: even(h) };
+}
+
+/** H.264-profielen om te proberen (High 4.0, Main 4.0, Baseline 4.2): telefoons en WhatsApp spelen ze alle drie af. */
+export const AVC_CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.42002a'];
+
+/** Sleutelbeeld om de `every` seconden (zoeken/knippen in de video gaat dan vlot). */
+export const isKeyFrame = (frameNo, fps = 30, every = 2) => frameNo % Math.round(fps * every) === 0;

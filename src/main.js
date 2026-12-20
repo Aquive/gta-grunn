@@ -733,8 +733,10 @@ async function main() {
   };
   const post = createPost(renderer);
   const postNight = () => nightOf(scene.userData.dayMode);
-  const draw = () => post.render(scene, camera, { night: postNight(), time: performance.now() / 1000, fog: scene.fog });
+  let afterDraw = null; // video-opname (src/videoRec.js) neemt het beeld direct na het tekenen over
+  const draw = () => { post.render(scene, camera, { night: postNight(), time: performance.now() / 1000, fog: scene.fog }); afterDraw?.(); };
   if (q.get('debug') === '1' || import.meta.env.DEV) window.__post = post;
+  const showEdges = q.get('edges') !== '0'; // ?edges=0: alleen gebouwranden uitschakelen voor vergelijking
   const setQuality = (qv) => {
     const low = qv === 'laag';
     const pc = postConfig(qv, postParam);
@@ -743,7 +745,10 @@ async function main() {
     waterRefl?.setLow(low); // laag: oud water, geen spiegelpass
     dyn.low = low; dyn.apply(); // pixelratio: laag = 1, anders basis × dynamische schaal (lib/dynRes.js)
     sun.castShadow = !low;
-        scene.traverse((o) => { if (o.isLineSegments) o.visible = !low; if (o.material) o.material.needsUpdate = true; });
+    scene.traverse((o) => {
+      if (o.isLineSegments) o.visible = showEdges && !low;
+      if (o.material) o.material.needsUpdate = true;
+    });
   };
 
   let respawnCar = () => {};
@@ -947,6 +952,8 @@ async function main() {
   hud.setPois?.(() => verken.mapPois());
   const ansicht = createAnsicht({ freecam, camera, game, verken, getPlayer: () => (onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z }), flash: (m) => ui.flash(m, 2600) }); // kadermodus (toets I)
   const videoRec = createVideoRec({ canvas: renderer.domElement, audio, flash: (m) => ui.flash(m, 2600) }); // src/videoRec.js
+  afterDraw = () => videoRec.afterDraw();
+  if (q.get('debug') === '1') window.__videoRec = videoRec;
   if (q.get('debug') === '1') { window.__ansicht = ansicht; window.__verken = verken; window.__navigatie = navigatie; window.__bewaren = bewaren; }
   if (q.get('verken')) verken.open(q.get('verken')); // ?verken=landmarks|improvements|postcards (screenshots)
   const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld

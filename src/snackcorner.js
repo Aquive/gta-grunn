@@ -145,6 +145,7 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
     if (typeof document === 'undefined') return null;
     const b = document.createElement('div');
     b.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:20;display:none;max-width:220px;padding:5px 10px;border-radius:12px;background:rgba(255,255,255,.93);color:#222;font:700 14px system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35);transform:translate(-50%,-100%)';
+    b.dataset.video = '1'; // tekstwolk komt mee in de video-opname (src/videoRec.js)
     document.body.appendChild(b);
     return b;
   };

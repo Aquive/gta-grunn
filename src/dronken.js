@@ -143,6 +143,7 @@ export function createDronken({ scene, city, floor, collisionGrid, audio, search
   const bubble = typeof document !== 'undefined' ? document.createElement('div') : null;
   if (bubble) {
     bubble.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:20;display:none;max-width:200px;padding:5px 9px;border-radius:12px;background:rgba(255,255,255,.92);color:#222;font:600 13px system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35);transform:translate(-50%,-100%)';
+    bubble.dataset.video = '1'; // mee in de video-opname (src/videoRec.js)
     document.body.appendChild(bubble);
   }
   const v3 = new THREE.Vector3();
