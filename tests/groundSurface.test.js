@@ -610,4 +610,8 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('klinkerRoodroze');
     expect(p.rijbaan).toBeUndefined();
   });
+  it('Ubbo Emmiusstraat (plak 1): oker-oranje klinkers op de stoep', () => {
+    const p = profileFor('Ubbo Emmiusstraat');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('klinkerWarm');
+  });
 });

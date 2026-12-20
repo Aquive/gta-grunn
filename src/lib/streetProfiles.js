@@ -124,6 +124,8 @@ export const STREET_PROFILES = Object.freeze({
   // Praediniussingel (plak 1: praediniussingel-1; Mapillary 2022-12-29 158746189880076, 2021-12-08 2366093570193661, 2020-06-09 dashcam): asfaltrijbaan met haaks/langsparkeren in asfalt (witte vakstrepen) langs de gevels, brede grasberm met limes, verhoogde stoep van grijsbruine betonstraatstenen met donkere band.
   // Museumstraat (plak 1: museumstraat-1; Mapillary dashcam 2020-06-09 536612737513089, 1688370931366603, 315945036712228): bruinrode klinkers op de rijbaan (BGT), verhoogde stoep van rood-roze klinkers met grijze granieten band.
   Museumstraat: { stoep: 'klinkerRoodroze' },
+  // Ubbo Emmiusstraat (plak 1: ubbo-emmiusstraat-1; Mapillary 2025-12-29 1689830089054385, 1453446569609675, 2020-07-19 321377372940370): oker-oranje klinkers op de stoep en het plein bij de Zuiderdiep (zoals de Gedempte Zuiderdiep), zebra's in zwart-wit stenen; rijbaan volgens de BGT.
+  'Ubbo Emmiusstraat': { stoep: 'klinkerWarm' },
   Praediniussingel: { stoep: 'betonsteen', parkeren: 'asfalt' },
   // 1e Drift Gedempte Zuiderdiep (plak 1, Commons 2017 56829692/56829693/56829632): één niveau van gevel tot gevel, oker-oranje klinkers (zoals de Gedempte Zuiderdiep zelf), grijze granietband.
   '1e Drift Ged. Zuiderdiep': { rijbaan: 'klinkerOker', stoep: 'klinkerOker', vlak: true },
