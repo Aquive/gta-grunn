@@ -26,6 +26,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] Nieuwe Kijk in 't Jatstraat 46 (BAG 935197) zit in geen enkele plak: prioriteitslijst/plakindeling controleren op meer weesgevallen.
 - [ ] OSM-oneway tekent witte stippellijnen op de rijbaan van A-straat en Brugstraat (voetgangers-/winkelstraat): geen belijning bij keperprofiel (astraat-1).
 - [ ] A-straat: gevelletters ~12k van 18k driehoeken (astraat-1.glb) → letters vereenvoudigen/atlas.
 - [ ] Hoge der A 22-28 (plak 2) baksteen te licht/rozig: shader maakt vertexkleur ~1,6× lichter → donkerder basiskleur zoals plak 3. Ossenmarkt-plein oogt lichter dan op foto (`klinkerDonker`/`betonsteen`). Ossenmarkt 3 wacht op foto.
