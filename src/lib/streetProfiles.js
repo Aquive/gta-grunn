@@ -28,6 +28,8 @@ export const STREET_PROFILES = Object.freeze({
   Oosterstraat: { rijbaan: 'asfalt', stoep: 'klinkerOker' },
   // Oude Ebbingestraat: asfalt, stoepen van warm oranje-bruine klinkers met blauwgrijze natuursteenband (Mapillary 1086936425135424, 2020-04-26).
   'Oude Ebbingestraat': { stoep: 'klinkerWarm' },
+  // Butjesstraat (plak 1; Commons LG-Groningen- 182, 2013-09-08, en Insulinde 2016-02-19): smalle rijbaan van warmgrijze kinderkopjes, smalle stoep van warm oranje-bruine klinkers (zoals de Oude Ebbingestraat).
+  Butjesstraat: { rijbaan: 'kinderkopjesTaupe', stoep: 'klinkerWarm' },
   // BGT: rijbaan gebakken klinkers, trottoirs gebakken klinkers → klinkerrijbaan, bakstenen stoep, met banden.
   // Brugstraat (plak 1, Mapillary 2020-03..07, 2024-07): goudgele klinkers van gevel tot gevel op één niveau, rijbaan in keper, zones langs de gevels in strekverband, grijze granietband.
   Brugstraat: { rijbaan: 'keperBrugstraat', stoep: 'klinkerBrugstraat', vlak: true },
@@ -39,11 +41,17 @@ export const STREET_PROFILES = Object.freeze({
   // klinkers van 757092198309298 liggen op de hoek met de Gedempte Zuiderdiep zelf, niet langs de Herestraat.
   Herestraat: { stoep: 'winkel', vlak: true, stoepLangsAsfalt: 'winkel' },
   // Plak 1 (folkingestraat-1, Mapillary 479532563258326 e.a., 2020): oranje-zand klinkers, geen grijs-beige winkelklinker.
+  // Astraat (plak 1: astraat-1, Mapillary 2020-06 2818816421664198, 983970849006458; 2024-07 2896650907154252): één niveau van gevel
+  // tot gevel; rijbaan van grijs-oranjebruine klinkers in visgraat, stoepzones langs de gevels oker-geel in strekverband; blauwgrijze
+  // granieten stroken en een smalle goot scheiden ze (niet apart gemodelleerd). Geen markering, geen auto's.
+  Astraat: { rijbaan: 'keperAstraat', stoep: 'klinkerAstraat', vlak: true },
   Folkingestraat: { rijbaan: 'klinkerZand', stoep: 'klinkerZand', vlak: true },
   // Haddingestraat (plak 1, Mapillary 462537924811623 e.a., 2018-09): asfalt, verhoogde stoep van donkere grijsbruine betonklinkers (halfsteensverband) met lichtgrijze granietband.
   Haddingestraat: { stoep: 'betonDonker' },
   // Schoolholm (plak 1, Mapillary 2020-06 1920252638122707, 2019-05 179286684101559): rijbaan van donkere roodbruine gebakken klinkers in visgraat, smalle verhoogde stoepen van grijze betontegels met granieten band.
   Schoolholm: { rijbaan: 'klinkerDonker', stoep: 'tegel' },
+  // Sint Walburgstraat (plak 1, Mapillary 2020-06-17: 2044860308985023, 332557044904208, 509947700153525): het oost-weststuk naar het kruispunt ligt vol grijze graniet-keien (BGT: rijklinker), het noord-zuidstuk is asfalt; stoepen zoals de BGT (links roodbruine klinker, rechts lichte tegels), granietband en goot.
+  'Sint Walburgstraat': { rijklinker: 'kinderkopjesGrijs' },
   // Spilsluizen (plak 1, Mapillary 491892362088051 en 258374496032801, 2020-06-08): asfalt met rood asfalt fietspad (BGT), verhoogde stoep van lichtgrijze betontegels met granieten band; geen geel-bruine klinker.
   Spilsluizen: { stoep: 'tegelGrijs' },
   // Zwanestraat (plak 1, Mapillary 2020-05-09, docs/straatdek.md): warm oranje-bruine klinkers in strekverband, één niveau.
@@ -58,7 +66,8 @@ export const STREET_PROFILES = Object.freeze({
   // de rijbaan wordt daarom geel-bruine keper (HANDMATIGE OVERRIDE, niet uit data). Rond de Der Aa-kerk zelf ligt natuursteen
   // (hardsteen): dat is een klein vlak zonder eigen BGT-klasse en blijft baksteen.
   Akerkhof: { rijbaan: 'keperGeel', stoep: 'baksteen', vlak: true },
-  Munnekeholm: { rijbaan: 'baksteen', stoep: 'baksteen' },
+  // Munnekeholm (plak 1, Mapillary 2018-09-04 en na de herinrichting 2021-04, 523659125477200 e.a.): gele/oranje gebakken klinkers van gevel tot gevel op één niveau (rijbaan in keper, stoepzones in strekverband met blauwgrijze steenrij en grijze band); in 2018 nog asfalt.
+  Munnekeholm: { rijbaan: 'keperGeel', stoep: 'klinkerWarm', vlak: true },
   // Keienstraten in de binnenstad: rijbaan van kinderkopjes/keien (stoep blijft gebakken klinker, met banden en goot).
   // Bron per straat: OSM surface=sett/cobblestone op de rijbaan én BGT-rijbaan met fysiek voorkomen 'sierbestrating'
   // (Martinikerkhof 1471 m², Hoge der A 1287 m², Turftorenstraat 694 m², Broerstraat 644 m²). A-Kerkhof: OSM
@@ -80,6 +89,9 @@ export const STREET_PROFILES = Object.freeze({
   // keien (getint, kinderkopjesGrijs); de brede kadestrook met bomen (BGT-trottoir 'sierbestrating') ook keien, op één niveau met de rijbaan;
   // langs de gevels een smalle verhoogde stoep van geel-bruine gebakken klinkers (BGT 'gebakken klinkers').
   'Hoge der A': { rijbaan: 'kinderkopjesGrijs', stoepSier: 'kinderkopjesGrijs' },
+  // Turfstraat (plak 1, Mapillary 2018-09-04: 457074388722556, 802040270694296; 2020-06-11: 866316753922360, 211131187282535): rijbaan en
+  // parkeerstrook blauwgrijze keien (kinderkopjes), smalle verhoogde stoepen van roodbruine klinkers in strekverband met een rij blauwgrijze stenen en granieten band.
+  Turfstraat: { rijbaan: 'kinderkopjesGrijs', parkeren: 'kinderkopjesGrijs', stoep: 'klinkerDonker' },
   // Oude Boteringestraat (plak 1, Mapillary 2018-09-04 en 2020, Commons 2013/2016): beige-bruine gebakken klinkers, de
   // rijbaan in visgraat en de stoepen in strekverband, gescheiden door een goot van grijze natuurstenen band met blauwgrijze keien.
   'Oude Boteringestraat': { rijbaan: 'keperGeel', stoep: 'winkel' },
@@ -130,6 +142,10 @@ export const STREET_PROFILES = Object.freeze({
   Waagstraat: { rijbaan: 'klinkerRoodroze', stoep: 'klinkerRoodroze', vlak: true },
   // Guldenstraat: taupe visgraat op de rijbaan, warmer zalmbruin op de stoep, één niveau, granieten stroken (Mapillary 1094027537675304, 2020-05-24).
   Guldenstraat: { rijbaan: 'keperTaupe', stoep: 'keperZalm', vlak: true },
+  // Westerkade (plak 1, Mapillary 1764915430688222 e.a., 2024-02-06): het plein voor Westerkade 1 ligt vol roodbruine klinkers in visgraat/keper met grijze granietbanden; de rijbaan van de Westerhaven is asfalt met rood fietspad (BGT).
+  Westerkade: { rijbaan: 'keperWesterkade', stoep: 'keperWesterkade', stoepLangsAsfalt: 'keperWesterkade', vlak: true },
+  // Het plein voor Westerkade 1 hoort in de BGT bij de Hoendiepskade (trottoir/verhard); zelfde klinkers (let op: geldt ook voor het westelijke stuk, daar niet met foto's gecontroleerd).
+  Hoendiepskade: { stoep: 'keperWesterkade', vlak: true },
   // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken, overdekt plein (Mapillary 260977005773860).
   Waagplein: { stoep: 'klinkerRoodroze', erf: 'klinkerRoodroze', vlak: true },
   // Oude Kijk in 't Jatstraat: rijbaan bruinrode klinkers in keperverband, lage granieten band, op de stoep een goot van

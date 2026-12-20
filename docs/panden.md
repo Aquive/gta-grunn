@@ -162,9 +162,14 @@ Ook: **Uurwerkersplein, plak 1: De Uurwerker (BAG 918000), noordwand met onderdo
 | Uit | `?panden=0` |
 | Camerapose | `?campos=x,h,z&look=x,h,z&up=&fov=` (h = hoogte boven `surfaceY`; speler verborgen) |
 
+Ook: **Butjesstraat plak 1: Oude Ebbingestraat 52 (trapgevel + zijgevel) en fabriekspand Insulinde (Butjesstraat 2-4g)** (`docs/panden/butjesstraat-1.md`, `scripts/bake/butjesstraat-1.mjs`; vier gevelknopen; Handyman-opschrift 2013; ~12k driehoeken, 157 kB; straatdek kinderkopjesTaupe).
+Ook: **Sint Walburgstraat 6, 8, 1-3 en 2** (`docs/panden/sint-walburgstraat-1.md`, `scripts/bake/sint-walburgstraat-1.mjs`; plak 1; bakstenen lijstgevel met witte kroonlijst, beige blok, blinde zijgevel met tuinmuur, crème gevel; Martinikerkhof 27 niet gebakken (geen foto); ~5,8k driehoeken, 100 kB; straatdek: grijze keien).
+
 Ook: **Schoolholm 42 en 40, Gedempte Zuiderdiep 113-1 en 115** (`docs/panden/schoolholm-1.md`, `scripts/bake/schoolholm-1.mjs`; plak 1 van de Schoolholm; vier gevelknopen, schuin gezien en geschat; 36 en 38 niet gebakken (geen foto), het grijze hoekhuis staat op BAG 925012; opschriften Chef Piri-Piri, Aksaray, Lokanta Günes; ~4,8k driehoeken, 91 kB; straatdek Schoolholm: donkere klinkers, tegelstoep).
 
 Ook: **Gelkingestraat 21 (hoek) en 15-17** (`docs/panden/hoogstraatje-1.md`, `scripts/bake/hoogstraatje-1.mjs`; plak 1 Hoogstraatje; Herestraat 38/40 en Hoogstraatje 3-5 niet gebakken (geen foto); Café Sisling (foto: New Orleans Jazz Café), De Betere Tijden geschat; ~8,4k driehoeken, 122 kB).
+Ook: **Turfstraat plak 1: nr. 1 (glas/baksteen 1998), 3, 5 (polychrome baksteen), 4 en 6** (`docs/panden/turfstraat-1.md`, `scripts/bake/turfstraat-1.mjs`; vijf gevelknopen, ~2,9k driehoeken, 66 kB; nr. 2 niet gebakken (geen foto); 4 en 6 grotendeels geschat; straatdek: blauwgrijze keien en donkere klinkerstoep).
+Ook: **Munnekeholm 3b/3c, 5, 12, 14, 16, 18, 20** (`docs/panden/munnekeholm-1.md`, `scripts/bake/munnekeholm-1.mjs`; plak 1; zeven gevelknopen, meest schuin gezien; opschrift Galerie Muskee, Marc's niet (geen foto); ~8,6k driehoeken, 148 kB; straatdek Munnekeholm: klinkers van gevel tot gevel).
 
 ## Werkwijze per pand
 
@@ -243,3 +248,5 @@ Schatting voor een volgend pand van gemiddelde rijkdom: **≈ 1 uur** (referenti
 - **Getrapte BAG-gevels:** gebruik nooit de eerste footprint-edge, altijd `gevel()`.
 - **Fotoverhouding:** `verify-pand` schaalt elke foto naar 4:3. Vierkante of staande foto's eerst met grijze zijbanden op 4:3 brengen (`magick f.jpg -resize x1800 -background '#808080' -gravity center -extent 2400x1800 f-43.jpg`). Architectuurfoto's zijn vaak perspectiefgecorrigeerd: gebruik dan een verre, smalle camera (`fov` 30–45) en een hogere camerahoogte, anders klopt de verticale verdeling niet.
 - **Camera in obstakels:** een standpunt dat in een straatbord of terras valt geeft rare beelden; schuif een paar meter.
+
+Ook: **Astraat plak 1: nr. 3 (Moustache), 5 (Groninger Kaasboetiek), 4 (Shampoo), 6 (Mr. Dam), 8 (De Stijlmeester)** (`docs/panden/astraat-1.md`, `scripts/bake/astraat-1.mjs`; vijf gevelknopen, ~18k driehoeken (letters ~12k), 263 kB; Sledemenner-/Pottebakkersrijge-adressen zijn achterkanten, niet gebakken; straatdek `keperAstraat`/`klinkerAstraat`).
