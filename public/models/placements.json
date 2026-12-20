@@ -7421,6 +7421,41 @@
      "breedte": 13.208
     }
    ]
+  },
+  {
+   "naam": "zoutstraat-1",
+   "glb": "zoutstraat-1.glb",
+   "bron": "docs/panden/zoutstraat-1.md",
+   "bag": [
+    "0014100010916574",
+    "0014100010916575"
+   ],
+   "delen": [
+    {
+     "knoop": "nh41w-voor",
+     "bag": "0014100010916574",
+     "anker": [
+      -558.3426984015496,
+      -91.2445650588513
+     ],
+     "richting": 151.48,
+     "breedte": 5.235
+    },
+    {
+     "knoop": "nh41-voor",
+     "bag": "0014100010916575",
+     "anker": [
+      -553.94633436854,
+      -93.54266873708002
+     ],
+     "richting": 153.43,
+     "breedte": 4.696,
+     "schil": {
+      "hoogte": 7.2,
+      "helling": 0
+     }
+    }
+   ]
   }
  ]
 }

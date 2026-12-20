@@ -113,6 +113,8 @@ export const STREET_PROFILES = Object.freeze({
   Schoolstraat: { rijbaan: 'keperVisser', stoep: 'klinkerVisser', vlak: true },
   // Donkersgang (plak 1, Commons 'Donkersgang 5 2014' en 'Donkersgang 3-3b' 2017): smal steegje, oker-oranje gebakken klinkers in strekverband van gevel tot gevel op één niveau, een band grijze keien in het midden.
   Donkersgang: { rijbaan: 'klinkerOker', stoep: 'klinkerOker', erf: 'klinkerOker', vlak: true },
+  // Zoutstraat (plak 1: zoutstraat-1; Commons "Zoutstraat - panoramio" 2011: kinderkopjes op de rijbaan, smalle tegelstoepen langs de gevels; geen Mapillary in de straat zelf).
+  Zoutstraat: { rijbaan: 'kinderkopjes' },
   Turftorenstraat: { rijbaan: 'kinderkopjes' },
   Broerstraat: { rijbaan: 'kinderkopjes' },
   // Straten langs de diepenring houden hun tegels (binnen de ring is anders alles baksteen). BGT-trottoir:
