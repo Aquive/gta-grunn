@@ -26,6 +26,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] OSM-oneway tekent witte stippellijnen op de rijbaan van A-straat en Brugstraat (voetgangers-/winkelstraat): geen belijning bij keperprofiel (astraat-1).
+- [ ] A-straat: gevelletters ~12k van 18k driehoeken (astraat-1.glb) → letters vereenvoudigen/atlas.
 - [ ] Hoge der A 22-28 (plak 2) baksteen te licht/rozig: shader maakt vertexkleur ~1,6× lichter → donkerder basiskleur zoals plak 3. Ossenmarkt-plein oogt lichter dan op foto (`klinkerDonker`/`betonsteen`). Ossenmarkt 3 wacht op foto.
 - [ ] Brugstraat: zijgevels ontbreken (oostwand 7 met 'Herenkleding L. de Vries Hzn.', Lutkenieuwstraat-zijde 3); ramen 11k driehoeken (zuiniger); kruisingsvlak A-brug kinderkopjes niet aangepast.
 - [ ] Zwanestraat 45-47: BAG-schil zichtbaar boven kroonlijst (mansarde niet in `modelProfile`); straatdek klinkerWarm niet in spel gecontroleerd.
