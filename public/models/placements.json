@@ -7456,6 +7456,26 @@
      }
     }
    ]
+  },
+  {
+   "naam": "blekerstraat-1",
+   "glb": "blekerstraat-1.glb",
+   "bron": "docs/panden/blekerstraat-1.md",
+   "bag": [
+    "0014100010909649"
+   ],
+   "delen": [
+    {
+     "knoop": "w22-oost",
+     "bag": "0014100010909649",
+     "anker": [
+      -645.8179043071477,
+      240.20881954923664
+     ],
+     "richting": 68.55,
+     "breedte": 9.025
+    }
+   ]
   }
  ]
 }
