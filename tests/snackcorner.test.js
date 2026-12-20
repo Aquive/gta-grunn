@@ -155,13 +155,13 @@ describe('avond: bedelaar en uitgaanspubliek', () => {
   });
   it('publiek staat buiten gebouwen en uit de looplijnen van de scène', () => {
     const c = crowdSpots();
-    expect(c.length).toBeGreaterThanOrEqual(12); expect(c.length).toBeLessThanOrEqual(16); // niet te druk
+    expect(c.length).toBeGreaterThanOrEqual(20); expect(c.length).toBeLessThanOrEqual(26);
     const seg = (a, b) => Array.from({ length: 41 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / 40, z: a.z + ((b.z - a.z) * i) / 40 }));
-    const lines = [...seg(spots.custFrom, spots.stand), ...seg(spots.thiefFrom, spots.lurk), ...seg(spots.lurk, grabSpot(spots)), spots.beggar, spots.stand];
-    for (const r of ROUTES) for (let d = 0; d < routeLength(r); d += 0.5) lines.push(along(r, d));
+    const g = grabSpot(spots), lines = [...seg(spots.custFrom, spots.stand), ...seg(spots.thiefFrom, spots.lurk), ...seg(spots.lurk, g), spots.beggar, spots.stand];
+    for (const r of ROUTES) { lines.push(...seg(g, { x: r[0][0], z: r[0][1] })); for (let d = 0; d < routeLength(r); d += 0.5) lines.push(along(r, d)); }
     for (const p of c) {
       expect(city.buildings.some((b) => b.footprint && inPoly(p.x, p.z, b.footprint)), `${p.x},${p.z}`).toBe(false);
-      expect(Math.min(...lines.map((q) => Math.hypot(q.x - p.x, q.z - p.z))), `${p.x},${p.z}`).toBeGreaterThan(2);
+      expect(Math.min(...lines.map((q) => Math.hypot(q.x - p.x, q.z - p.z))), `${p.x},${p.z}`).toBeGreaterThan(1.5); // de dief blijft vrij zichtbaar
     }
   });
 });

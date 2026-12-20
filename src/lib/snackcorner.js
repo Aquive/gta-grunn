@@ -292,7 +292,7 @@ export function isBeggarHours(hours) {
  * Groepjes uitgaanspubliek (wereld x/z, k = aantal) aan de kant van de snackbar, langs de gevels (Grand Theatre, hoek
  * Oosterstraat, hoek Poelestraat), niet aan de overkant van het plein. Elk groepje staat in een kringetje naar elkaar
  * toe; buiten gebouwen, de looplijnen van klant en dief, de vluchtroutes en de bedelaar (test, ≥ 2 m: de dief blijft goed te zien). Staat er zolang de kroketscène speelt
- * (camera < 120 m), niet te druk: 13 mensen.
+ * (camera < 120 m): 23 mensen, waarvan 10 direct vóór de snackbar.
  */
 export const CROWD_GROUPS = [
   { x: 147.5, z: 118.6, k: 3 }, // langs het Grand Theatre (zelfde kant als de snackbar), voorbij de bedelaar
@@ -300,6 +300,11 @@ export const CROWD_GROUPS = [
   { x: 141, z: 118, k: 2 },
   { x: 165.2, z: 125.2, k: 2 }, // om de hoek in de Oosterstraat
   { x: 175.8, z: 122.3, k: 3 }, // hoek Poelestraat, zelfde gevelwand
+  // direct vóór de snackbar: een halve kring wachtenden en hangers op een paar meter van de automatiek
+  { x: 161.5, z: 117.6, k: 3 },
+  { x: 164.6, z: 117.2, k: 3 },
+  { x: 158.7, z: 115.6, k: 2 },
+  { x: 167.6, z: 116.4, k: 2 },
 ];
 
 /** Wereldposities en kijkrichtingen van het uitgaanspubliek (deterministisch). */

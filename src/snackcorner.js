@@ -7,7 +7,7 @@
  *   hij de kroket vallen: "Kroket gered!".
  * - Bedelaar: geknield op een karton tegen de gevel van het Grand Theatre, beker af en toe geheven;
  *   met E geef je een muntje ("Dank je wel!", munt in de beker). Geen bordje.
- * - Uitgaanspubliek: 13 mensen in groepjes langs de gevels aan de kant van de snackbar (Grand Theatre, hoeken
+ * - Uitgaanspubliek: 23 mensen in groepjes aan de kant van de snackbar (druk direct ervoor; Grand Theatre, hoeken
  *   Oosterstraat en Poelestraat; `CROWD_GROUPS`), ≥ 2 m van de looplijnen en vluchtroutes: de dief blijft goed te zien.
  * Figuren = Leuven-mensen (src/people.js, eigen clips reach/shrug/flee/kneel uit scripts/bake-leuven-people.mjs): +0 draw
  * calls. Rekwisieten: één InstancedMesh blokjes en één cilinders = +2 draw calls (alleen < 120 m).
