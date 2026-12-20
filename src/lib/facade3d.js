@@ -26,6 +26,17 @@ export const GEVEL3D_FAR = 120;
  * De Drie Gezusters-complex (Grote Markt 36–39, incl. Hoppe op 38) wordt door `gezusters` nagebouwd.
  */
 export const HERO_PANDEN = new Set([
+  '0014100010905473', // Sint Walburgstraat 6 (sint-walburgstraat-1)
+  '0014100010941674', // Sint Walburgstraat 8 (sint-walburgstraat-1)
+  '0014100010934611', // Sint Walburgstraat 1-3 (sint-walburgstraat-1)
+  '0014100010903958', // Sint Walburgstraat 2 (sint-walburgstraat-1)
+  '0014100010934717', // Munnekeholm 12 (munnekeholm-1)
+  '0014100010920612', // Munnekeholm 14 (munnekeholm-1)
+  '0014100010958787', // Munnekeholm 16 (munnekeholm-1)
+  '0014100010941711', // Munnekeholm 18 (munnekeholm-1)
+  '0014100010955952', // Munnekeholm 20 (munnekeholm-1)
+  '0014100010925011', // Munnekeholm 3b/3c (munnekeholm-1)
+  '0014100010948917', // Munnekeholm 5 (munnekeholm-1)
   '0014100010913507', // Schoolholm 42 (schoolholm-1)
   '0014100010920555', // Schoolholm 40 (schoolholm-1)
   '0014100010918491', // Gedempte Zuiderdiep 113-1 (schoolholm-1)
@@ -67,6 +78,7 @@ export const HERO_PANDEN = new Set([
   '0014100010925049', '0014100010918329', '0014100010927633', '0014100010930248', // Vismarkt 21, 27, 29, 31 (scripts/bake/vismarkt-21-31.mjs)
   '0014100010911010', '0014100010934630', '0014100010930247', '0014100010946114', '0014100010913481', // Vismarkt 33, 35, 37, 39, 41 (vismarkt-33-41)
   '0014100010927607', '0014100010919561', // Vismarkt 19, 18 (scripts/bake/vismarkt-33-41.mjs)
+  '0014100010909237', // Vismarkt 6 (scripts/bake/koude-gat-1.mjs)
   '0014100010934707', '0014100010934708', '0014100010932094', // Poelestraat 3, 5, 7 (scripts/bake/poelestraat-1.mjs)
   '0014100010958687', '0014100010927634', '0014100010920518', // Poelestraat 8, 10, 14 (scripts/bake/poelestraat-1.mjs)
   '0014100010906615', '0014100010941760', '0014100010941761', // Poelestraat 9, 11, 13 (scripts/bake/poelestraat-2.mjs)
@@ -134,7 +146,11 @@ export const HERO_PANDEN = new Set([
   '0014100010959146', '0014100010937699', '0014100010927587', '0014100010927586', // Spilsluizen 1, 3, Oude Ebbingestraat 86, Spilsluizen 2 (scripts/bake/spilsluizen-1.mjs)
   '0014100010918478', '0014100010925583', '0014100010909222', '0014100010939084', // Donkersgang 3-3b, 5, Gelkingestraat 46 (voor- en noordgevel), 42 (scripts/bake/donkersgang-1.mjs)
   '0014100010913576', '0014100010948923', '0014100010941730', '0014100010917975', '0014100010951569', // Coehoornsingel 117, Stationsstraat 14, 11, 12a-d (Zuiderkerk), 9 (scripts/bake/stationsstraat-1.mjs)
+  '0014100010918000', // De Uurwerker, Uurwerkersplein: noordwand, westwand en erker aan het plein (scripts/bake/uurwerkersplein-1.mjs)
+  '0014100010909147', '0014100010916143', '0014100010913459', // Oude Ebbingestraat 77, Hofstraat 2, Oude Ebbingestraat 75 (scripts/bake/hofstraat-1.mjs)
   '0014100010941678', '0014100010948881', '0014100010954918', '0014100010931880', '0014100010953391', // Sint Jansstraat 13, Schoolstraat 31, 13, 11, 9 (scripts/bake/schoolstraat-1.mjs)
+  '0014100010927595', '0014100010923189', '0014100010937240', // Oude Ebbingestraat 52 (trapgevel + zijgevel), Butjesstraat 2-4 en 4a-4g, fabriekspand Insulinde (scripts/bake/butjesstraat-1.mjs)
+  '0014100010911255', '0014100010939337', // Westerkade 1/1-1 (Lamberink), 1a-c (scripts/bake/westerkade-1.mjs)
 ]);
 
 /**

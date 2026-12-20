@@ -80,6 +80,8 @@ Ook: **Vismarkt 12 (backWERK), 14 (WAAR), 16 (Flying Tiger), 20 (hoek Pelsterstr
 
 Ook: **Vismarkt 1 (Cappuvino, hoek Tussen beide Markten, drie gevels) en 3/5 (Het Rousenhuis)** (`docs/panden/vismarkt-1-17.md`, `scripts/bake/vismarkt-1-17.mjs`; glasgordijngevel 0,7 m vóór de BAG-lijn omdat die op de terugliggende pui ligt; Vismarkt 7 en 15–17 niet gebakken (geen bruikbare foto); ~14k driehoeken, 1,4 MB).
 
+Ook: **Vismarkt 6 (Koude Gat, RCE 486633)** (`docs/panden/koude-gat-1.md`, `scripts/bake/koude-gat-1.mjs`; één gevel, gele lijstgevel met balkons en boogdeur, gezien op Commons 2010; Vismarkt 2, 4, 8, 10 en Herestraat 9 hebben geen foto en zijn niet gebakken). Straatdek Koude Gat: klinkerWarm op één niveau.
+
 Ook: **Vismarkt 21 (Nelson, glazen vliesgevel), 27 (Bershka, wit plaatblok), 29 (ONLY, baksteen met erkers en boogloggia) en 31 (Guts & Gusto, wit pleister)** (`docs/panden/vismarkt-21-31.md`, `scripts/bake/vismarkt-21-31.mjs`; gevel 21 op de rechte rooilijn omdat de BAG-voorgevel schuin terugloopt; de 'getrapte topgevel' uit de spec is een spiegeling; ~7k driehoeken, 628 kB).
 
 Ook: **Vismarkt 33, 35, 37/39 (wit plaatblok 1971), 41/Stoeldraaierstraat (voor- en zijgevel) en de panden zonder spec-adres 19 en 18** (`docs/panden/vismarkt-33-41.md`, `scripts/bake/vismarkt-33-41.mjs`; acht gevelknopen; 37 en 39 zijn één blok over twee BAG-panden; 0014100010927607 = Vismarkt 19, 0014100010919561 = Vismarkt 18 (zuidwand, hoek Pelsterstraat); standpunt 5 met de hand bepaald omdat de SfM-pose ±27 m naast lag; ~23k driehoeken, 1,6 MB).
@@ -127,12 +129,16 @@ Ook: **Turfsingel plak 1: Nieuwe Ebbingestraat 1 (Riemer), Oude Ebbingestraat 91
 Ook: **Noorderhaven 3, 5, 6, 4 en Oude Kijk in 't Jatstraat 66** (`docs/panden/noorderhaven-1.md`, `scripts/bake/noorderhaven-1.mjs`; plak 1 van de Noorderhaven; vijf gevelknopen; nr. 2 zonder foto niet gebakken; BAG-nr. 4 is het bakstenen blok uit 1940 (links van nr. 6), OK 66 is de oostmuur van het gele hoekhuis; opschrift Vin Natuur (OSM, geschat); straatdek: parkeerstrook in graniet-keien (`parkeren`-profielsleutel); 8,3k driehoeken, 136 kB).
 Ook: **Hardewikerstraat 1 (twee BAG-panden), 3, 7, 9, 11 en Oude Ebbingestraat 72 (voorheen Halfords, OSM: Chocolate Company)** (`docs/panden/hardewikerstraat-1.md`, `scripts/bake/hardewikerstraat-1.mjs`; plak 1 van de Hardewikerstraat; zeven gevelknopen; straatdek bruine keien + tegelstoep; 7,9k driehoeken, 141 kB).
 Ook: **Marktstraat 1a-1d, 3, 5, Nieuwe Ebbingestraat 20 (hoekpand met Fig & Olive; vier gevelknopen), 22 (Mandi Huis)** (`docs/panden/marktstraat-1.md`, `scripts/bake/marktstraat-1.mjs`; plak 1 van de Marktstraat; Marktstraat 8 niet gebakken: geen foto; straatdek grijze tegelstoep + klinkerstoep Nieuwe Ebbingestraat; 11,5k driehoeken, 183 kB).
+
+Ook: **Hofstraat plak 1: Oude Ebbingestraat 77 (west- en zuidgevel), Hofstraat 2 en Oude Ebbingestraat 75 (Guikema)** (`docs/panden/hofstraat-1.md`, `scripts/bake/hofstraat-1.mjs`; vier knopen, 3670 driehoeken, 72 kB; Hofstraat 1, 4a en 6 niet gebakken: geen foto).
 Ook: **Gedempte Zuiderdiep 68, 66, 98 (Gemeente Groningen, drie gevels), 100 (monument), 102 en 104** (`docs/panden/gedempte-zuiderdiep-1.md`, `scripts/bake/gedempte-zuiderdiep-1.mjs`; plak 1 van de Gedempte Zuiderdiep; acht gevelknopen; 100 van een frontale Commons-foto, de rest schuin gezien en grotendeels geschat; het gouden achterstuk van 98 aan de Coehoornsingel niet gebakken; opschriften The Led Shop, Prominent, Kunst en Antiek, Gemeente Groningen; ~15,1k driehoeken, 244 kB; straatdek: warme klinker op busbaan en stoepen).
 Ook: **Stationsstraat plak 1: Zuiderkerk (12a-d), Coehoornsingel 117 (hoek, drie gevels), 14, 11 (hoek, drie gevels) en 9** (`docs/panden/stationsstraat-1.md`, `scripts/bake/stationsstraat-1.mjs`; negen gevelknopen; Zuiderkerk van een frontale Commons-foto; ~22,5k driehoeken, 318 kB; straatdek: `klinkerOker` stoep).
 Ook: **Schoolstraat plak 1: Sint Jansstraat 13 (hoek, twee gevels), Schoolstraat 31, 13 (Ommelanderhuis, rijksmonument), 11 en 9** (`docs/panden/schoolstraat-1.md`, `scripts/bake/schoolstraat-1.mjs`; zes knopen; opschrift fresh talent (Mapillary 2020); BAG 11 = de vijf traveeën naast de traptoren (RCE 18674 hangt aan 9); 29 t/m 15 niet gebakken (geen foto); 13,1k driehoeken, 186 kB; straatdek: oker-gele keper op één niveau).
 Ook: **Donkersgang plak 1: Donkersgang 3-3b, 5 (monument), Gelkingestraat 46 (voor- en noordgevel) en 42 (RGB Bar)** (`docs/panden/donkersgang-1.md`, `scripts/bake/donkersgang-1.mjs`; vijf knopen; 2, 6a-d en Herestraat 100 niet gebakken (geen foto); opschriften KACHELS/KOOKPOTTEN, GELKINGE HOF, BAR SILENT DISCO; ~8,1k driehoeken, 133 kB; straatdek `klinkerOker`, één niveau).
 
 Ook: **Gelkingestraat, plak 1: Grote Markt 39 (zijgevel), de gepilasterde oostwand (BAG 933649 + 941751, één gevel over twee BAG-panden), 941750, Gelkingestraat 10 (The End Karaoke) en Gelkingestraat 1 (Kokomo, twee knopen)** (`docs/panden/gelkingestraat-1.md`, `scripts/bake/gelkingestraat-1.mjs`; zeven gevelknopen, alles schuin gezien (Mapillary 2020-06) en maten geschat; opschriften KOKOMO, OCC items, The End Karaoke; ~8,5k driehoeken, 160 kB; straatdek `Gelkingestraat: klinkerOker`).
+
+Ook: **Uurwerkersplein, plak 1: De Uurwerker (BAG 918000), noordwand met onderdoorgang en UURWERKER-bord, westwand met UURWERKERTJE en de gebogen erker** (`docs/panden/uurwerkersplein-1.md`, `scripts/bake/uurwerkersplein-1.mjs`; drie gevelknopen; de pui staat op 918000, niet op 949393 zoals eerst gedacht; Mapillary-poses op dit plein 8–9 m/36° mis, standpunten met de hand gezet; onderdoorgang als tunnelbeeld (schil dicht); U-vormig pand dus `schil: { hoogte: 15, helling: 0 }`; ~10k driehoeken, ~130 kB).
 
 ## Onderdelen
 
@@ -156,9 +162,13 @@ Ook: **Gelkingestraat, plak 1: Grote Markt 39 (zijgevel), de gepilasterde oostwa
 | Uit | `?panden=0` |
 | Camerapose | `?campos=x,h,z&look=x,h,z&up=&fov=` (h = hoogte boven `surfaceY`; speler verborgen) |
 
+Ook: **Butjesstraat plak 1: Oude Ebbingestraat 52 (trapgevel + zijgevel) en fabriekspand Insulinde (Butjesstraat 2-4g)** (`docs/panden/butjesstraat-1.md`, `scripts/bake/butjesstraat-1.mjs`; vier gevelknopen; Handyman-opschrift 2013; ~12k driehoeken, 157 kB; straatdek kinderkopjesTaupe).
+Ook: **Sint Walburgstraat 6, 8, 1-3 en 2** (`docs/panden/sint-walburgstraat-1.md`, `scripts/bake/sint-walburgstraat-1.mjs`; plak 1; bakstenen lijstgevel met witte kroonlijst, beige blok, blinde zijgevel met tuinmuur, crème gevel; Martinikerkhof 27 niet gebakken (geen foto); ~5,8k driehoeken, 100 kB; straatdek: grijze keien).
+
 Ook: **Schoolholm 42 en 40, Gedempte Zuiderdiep 113-1 en 115** (`docs/panden/schoolholm-1.md`, `scripts/bake/schoolholm-1.mjs`; plak 1 van de Schoolholm; vier gevelknopen, schuin gezien en geschat; 36 en 38 niet gebakken (geen foto), het grijze hoekhuis staat op BAG 925012; opschriften Chef Piri-Piri, Aksaray, Lokanta Günes; ~4,8k driehoeken, 91 kB; straatdek Schoolholm: donkere klinkers, tegelstoep).
 
 Ook: **Turfstraat plak 1: nr. 1 (glas/baksteen 1998), 3, 5 (polychrome baksteen), 4 en 6** (`docs/panden/turfstraat-1.md`, `scripts/bake/turfstraat-1.mjs`; vijf gevelknopen, ~2,9k driehoeken, 66 kB; nr. 2 niet gebakken (geen foto); 4 en 6 grotendeels geschat; straatdek: blauwgrijze keien en donkere klinkerstoep).
+Ook: **Munnekeholm 3b/3c, 5, 12, 14, 16, 18, 20** (`docs/panden/munnekeholm-1.md`, `scripts/bake/munnekeholm-1.mjs`; plak 1; zeven gevelknopen, meest schuin gezien; opschrift Galerie Muskee, Marc's niet (geen foto); ~8,6k driehoeken, 148 kB; straatdek Munnekeholm: klinkers van gevel tot gevel).
 
 ## Werkwijze per pand
 
