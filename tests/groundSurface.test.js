@@ -589,4 +589,9 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('klinkerPaarsGrijs');
     expect(p.vlak).toBe(true);
   });
+  it('1e Drift Ged. Zuiderdiep (plak 1): oker-oranje klinkers van gevel tot gevel op één niveau', () => {
+    const p = profileFor('1e Drift Ged. Zuiderdiep');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('klinkerOker');
+    expect(p.vlak).toBe(true);
+  });
 });
