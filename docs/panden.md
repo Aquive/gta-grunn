@@ -164,6 +164,8 @@ Ook: **Uurwerkersplein, plak 1: De Uurwerker (BAG 918000), noordwand met onderdo
 
 Ook: **Schoolholm 42 en 40, Gedempte Zuiderdiep 113-1 en 115** (`docs/panden/schoolholm-1.md`, `scripts/bake/schoolholm-1.mjs`; plak 1 van de Schoolholm; vier gevelknopen, schuin gezien en geschat; 36 en 38 niet gebakken (geen foto), het grijze hoekhuis staat op BAG 925012; opschriften Chef Piri-Piri, Aksaray, Lokanta Günes; ~4,8k driehoeken, 91 kB; straatdek Schoolholm: donkere klinkers, tegelstoep).
 
+Ook: **Gelkingestraat 21 (hoek) en 15-17** (`docs/panden/hoogstraatje-1.md`, `scripts/bake/hoogstraatje-1.mjs`; plak 1 Hoogstraatje; Herestraat 38/40 en Hoogstraatje 3-5 niet gebakken (geen foto); Café Sisling (foto: New Orleans Jazz Café), De Betere Tijden geschat; ~8,4k driehoeken, 122 kB).
+
 ## Werkwijze per pand
 
 1. **BAG-id en gevellijn.** Zoek het pand in `public/city.json`. Vul `gevel(id, linkerhoek, rechterhoek)` met ruwe

@@ -26,6 +26,7 @@ export const GEVEL3D_FAR = 120;
  * De Drie Gezusters-complex (Grote Markt 36–39, incl. Hoppe op 38) wordt door `gezusters` nagebouwd.
  */
 export const HERO_PANDEN = new Set([
+  '0014100010937328', '0014100010955995', // Gelkingestraat 21 (hoek), Gelkingestraat 15-17 (hoogstraatje-1)
   '0014100010913507', // Schoolholm 42 (schoolholm-1)
   '0014100010920555', // Schoolholm 40 (schoolholm-1)
   '0014100010918491', // Gedempte Zuiderdiep 113-1 (schoolholm-1)
