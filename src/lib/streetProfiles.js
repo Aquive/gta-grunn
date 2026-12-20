@@ -32,7 +32,7 @@ export const STREET_PROFILES = Object.freeze({
   Butjesstraat: { rijbaan: 'kinderkopjesTaupe', stoep: 'klinkerWarm' },
   // BGT: rijbaan gebakken klinkers, trottoirs gebakken klinkers → klinkerrijbaan, bakstenen stoep, met banden.
   // Brugstraat (plak 1, Mapillary 2020-03..07, 2024-07): goudgele klinkers van gevel tot gevel op één niveau, rijbaan in keper, zones langs de gevels in strekverband, grijze granietband.
-  Brugstraat: { rijbaan: 'keperBrugstraat', stoep: 'klinkerBrugstraat', vlak: true },
+  Brugstraat: { rijbaan: 'keperBrugstraat', stoep: 'klinkerBrugstraat', erf: 'klinkerBrugstraat', vlak: true }, // erf = de BGT-strook onder/voor de winkelgalerij (brugstraat-3: was groen)
   // Winkelstraten (voetgangersgebied): gele winkelklinker met blauwgrijze banden van gevel tot gevel. Het zuidelijke
   // stuk van de Herestraat (bus) heeft in de BGT een asfaltrijbaan; die blijft (rijbaan weggelaten = BGT).
   // Zuidelijk stuk (Gedempte Zuiderdiep → Hereplein, bus): asfalt met een verhoogde stoep van dezelfde gele
