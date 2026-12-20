@@ -26,6 +26,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] **[G]** Stadhuis (Grote Markt): artifacts op de trapwang/leuning tijdens bewegen — http://localhost:5173/?x=43.6&z=72.1&h=3.38 (F8 2026-12-20, foto .superpowers/notes/2026-12-20-12-30-30.jpg). Verdacht: schuine afdeklijst (`ledgeAlong`) die precies op de schuine bovenkant van de trapwang ligt, of overlap met de generieke schil/bordes-botsvlak (`scripts/bake/stadhuis.mjs` r. 245-260); in beweging bekijken.
+- [ ] Stadhuis (Grote Markt): egaal groen, textuurloos grondvlak langs de zuid- en oostgevel (zelfde foto); hoort bestrating (hardsteen/klinkers) te zijn — BGT-vlak in `groundSurface` nalopen.
 - [ ] Noorderhaven-stoep: echt grijze betonstraatstenen met granieten band, profiel geeft tegels (test aanpassen) (zoutstraat-1).
 - [ ] Kruispunt Kwinkenplein/Oude Ebbingestraat toont visgraat, foto's tonen asfalt (profiel OE begrenzen) (kwinkenplein-1).
 - [ ] Bakkit `gevel()`: uitsteek fout op niet-convexe BAG-footprints (Rölingvleugel stond 13 m naar buiten) → uitsteek cappen + test (poststraat-1).
