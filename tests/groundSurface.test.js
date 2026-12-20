@@ -629,4 +629,9 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('klinkerOker');
     expect(p.rijbaan).toBeUndefined();
   });
+  it('Boterdiep (plak 1): grijsbruine betonstraatstenen op de stoep, rijbaan volgens de BGT', () => {
+    const p = profileFor('Boterdiep');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('betonsteen');
+    expect(p.rijbaan).toBeUndefined();
+  });
 });
