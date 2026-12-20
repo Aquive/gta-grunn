@@ -121,6 +121,8 @@ export const STREET_PROFILES = Object.freeze({
   Turfsingel: { stoep: 'betonsteen' },
   // Kattenhage (plak 1, Mapillary 2018-09-04: 302180451395694, 300963781498990, 1353192851731964): asfalt met rood asfalt fietsstroken, verhoogde stoep van grijsbruine betonstraatstenen met granieten band (zoals de Turfsingel).
   Kattenhage: { stoep: 'betonsteen' },
+  // Praediniussingel (plak 1: praediniussingel-1; Mapillary 2022-12-29 158746189880076, 2021-12-08 2366093570193661, 2020-06-09 dashcam): asfaltrijbaan met haaks/langsparkeren in asfalt (witte vakstrepen) langs de gevels, brede grasberm met limes, verhoogde stoep van grijsbruine betonstraatstenen met donkere band.
+  Praediniussingel: { stoep: 'betonsteen', parkeren: 'asfalt' },
   // 1e Drift Gedempte Zuiderdiep (plak 1, Commons 2017 56829692/56829693/56829632): één niveau van gevel tot gevel, oker-oranje klinkers (zoals de Gedempte Zuiderdiep zelf), grijze granietband.
   '1e Drift Ged. Zuiderdiep': { rijbaan: 'klinkerOker', stoep: 'klinkerOker', vlak: true },
   // Kleine Leliestraat (plak 1; Commons 'Groningen - Kleine Leliestraat 5', Hardscarf 2017-06-04): woonstraat zonder stoepband, van gevel tot gevel grijs-paarse klinkers in strekverband (donkerder en lichter door elkaar).
