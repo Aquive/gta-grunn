@@ -39,7 +39,8 @@ async function pickAvc(width, height, bitrate) {
   if (typeof VideoEncoder === 'undefined') return null;
   for (const codec of avcCodecs(width, height)) {
     for (const hw of ['no-preference', 'prefer-software']) {
-      const cfg = { codec, width, height, bitrate, framerate: FPS, hardwareAcceleration: hw, avc: { format: 'avc' } };
+      // realtime: geen B-frames (beelden in afspeelvolgorde, zoals de ruwe chunks hieronder aannemen)
+      const cfg = { codec, width, height, bitrate, framerate: FPS, hardwareAcceleration: hw, latencyMode: 'realtime', avc: { format: 'avc' } };
       try { if ((await VideoEncoder.isConfigSupported(cfg)).supported && (await probeAvc(cfg))) return cfg; } catch { /* volgende */ }
     }
   }
@@ -89,11 +90,20 @@ export function createVideoRec({ canvas, audio, flash = () => {} }) {
       ...(acfg ? { audio: { codec: 'aac', sampleRate: acfg.sampleRate, numberOfChannels: 2 } } : {}),
     });
     let failed = null, audioFailed = null;
-    const venc = new VideoEncoder({ output: (chunk, meta) => { try { muxer.addVideoChunk(chunk, meta); } catch (e) { failed = e; } }, error: (e) => { failed = e; } });
+    // ruwe chunks met eigen duur: hardware-encoders (macOS VideoToolbox) geven chunk.duration null, mp4-muxer eist een getal
+    const raw = (chunk) => { const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d); return d; };
+    const dur = (chunk, fallback) => (Number.isFinite(chunk.duration) && chunk.duration > 0 ? chunk.duration : fallback);
+    const venc = new VideoEncoder({
+      output: (chunk, meta) => { try { muxer.addVideoChunkRaw(raw(chunk), chunk.type, chunk.timestamp, dur(chunk, 1e6 / FPS), meta); } catch (e) { failed = e; } },
+      error: (e) => { failed = e; },
+    });
     venc.configure(vcfg);
     let aenc = null, tap = null, sink = null, samples = 0;
     if (acfg) {
-      aenc = new AudioEncoder({ output: (chunk, meta) => { try { muxer.addAudioChunk(chunk, meta); } catch (e) { audioFailed = e; } }, error: (e) => { audioFailed = e; } });
+      aenc = new AudioEncoder({
+        output: (chunk, meta) => { try { muxer.addAudioChunkRaw(raw(chunk), chunk.type, chunk.timestamp, dur(chunk, (1024 / acfg.sampleRate) * 1e6), meta); } catch (e) { audioFailed = e; } },
+        error: (e) => { audioFailed = e; },
+      });
       aenc.configure(acfg);
       // PCM van de master-gain aftappen (ScriptProcessor: werkt in alle browsers, geen extra worklet-bestand)
       tap = a.ctx.createScriptProcessor(4096, 2, 2);
@@ -117,7 +127,7 @@ export function createVideoRec({ canvas, audio, flash = () => {} }) {
         if (us - lastUs < 1e6 / FPS - 2000) return;
         if (venc.encodeQueueSize > 4) return; // encoder loopt achter: frame overslaan i.p.v. ophopen
         lastUs = us;
-        const vf = new VideoFrame(src, { timestamp: us });
+        const vf = new VideoFrame(src, { timestamp: us, duration: Math.round(1e6 / FPS) });
         venc.encode(vf, { keyFrame: isKeyFrame(frameNo++, FPS) }); vf.close();
       },
       async finish() {
