@@ -126,6 +126,10 @@ export const STREET_PROFILES = Object.freeze({
   Turfsingel: { stoep: 'betonsteen' },
   // Kattenhage (plak 1, Mapillary 2018-09-04: 302180451395694, 300963781498990, 1353192851731964): asfalt met rood asfalt fietsstroken, verhoogde stoep van grijsbruine betonstraatstenen met granieten band (zoals de Turfsingel).
   Kattenhage: { stoep: 'betonsteen' },
+  // Singelstraat (plak 1, Mapillary 2020-06 1290118084777623, 762130067819584, 1388857524823470): smalle steeg, roodbruine klinkers in keper/strek met een middenstrook lichte keitjes, op één niveau.
+  Singelstraat: { rijbaan: 'klinkerDonker', stoep: 'klinkerDonker', vlak: true },
+  // Sint Jansstraat (plak 1, Mapillary 2020-05 886621631896760, 484268182781458): asfalt, stoep van grijze betonklinkers met granieten band.
+  'Sint Jansstraat': { stoep: 'betonDonker' },
   // Boterdiep (plak 1, Mapillary 2020-06 3563165377120594, 807895690101576, 299385038312569): asfalt met rood fietsstrook (BGT), verhoogde stoep van grijsbruine rechthoekige betonstraatstenen met granieten band (zoals de Turfsingel).
   Boterdiep: { stoep: 'betonsteen' },
   // Praediniussingel (plak 1: praediniussingel-1; Mapillary 2022-12-29 158746189880076, 2021-12-08 2366093570193661, 2020-06-09 dashcam): asfaltrijbaan met haaks/langsparkeren in asfalt (witte vakstrepen) langs de gevels, brede grasberm met limes, verhoogde stoep van grijsbruine betonstraatstenen met donkere band.

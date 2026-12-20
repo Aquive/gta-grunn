@@ -637,4 +637,8 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
   it('Zoutstraat (zoutstraat-1): kinderkopjes op de rijbaan', () => {
     expect(profileFor('Zoutstraat').rijbaan).toBe('kinderkopjes');
   });
+  it('Singelstraat en Sint Jansstraat (singelstraat-1)', () => {
+    expect(profileFor('Singelstraat')).toMatchObject({ rijbaan: 'klinkerDonker', vlak: true });
+    expect(profileFor('Sint Jansstraat').stoep).toBe('betonDonker');
+  });
 });
