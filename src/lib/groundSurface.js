@@ -63,6 +63,8 @@ export const SURFACE_MATERIALS = Object.freeze({
   keperZalm: { pave: 'keper', color: '#a07a64' },         // Guldenstraat, stoep: warmer zalmbruin keperverband naast de taupe rijbaan (Mapillary 4425167770849870, 2020)
   keperVisser: { pave: 'keper', color: '#b8955a' },       // Visserstraat: oker-gele klinkers in keperverband (rijbaan, Mapillary 2020-03)
   klinkerVisser: { pave: 'baksteen', color: '#b8955a' },  // Visserstraat: dezelfde klinker in strekverband (stoepzones)
+  keperAstraat: { pave: 'keper', color: '#a88358' },     // Astraat (plak 1): grijs-oranjebruine klinkers in visgraat (rijbaan, Mapillary 2020-06, 2024-07)
+  klinkerAstraat: { pave: 'baksteen', color: '#b8914e' }, // Astraat (plak 1): oker-gele klinkers in strekverband (stoepzones langs de gevels)
   keperTaupe: { pave: 'keper', color: '#90827a' },        // Guldenstraat: lichte taupe visgraat, rijbaan en stoep op één niveau
 });
 

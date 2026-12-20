@@ -548,4 +548,11 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: false, profile: profileFor('Spilsluizen') })).toBe('tegelGrijs');
     expect(SURFACE_MATERIALS.tegelGrijs.color).toMatch(/^#[0-9a-f]{6}$/);
   });
+  it('Astraat (plak 1): visgraat-rijbaan en okergele stoepzones op één niveau', () => {
+    const profile = profileFor('Astraat');
+    expect(profile.vlak).toBe(true);
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile })).toBe('keperAstraat');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile })).toBe('klinkerAstraat');
+    expect(SURFACE_MATERIALS.keperAstraat.pave).toBe('keper');
+  });
 });

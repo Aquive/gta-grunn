@@ -39,6 +39,10 @@ export const STREET_PROFILES = Object.freeze({
   // klinkers van 757092198309298 liggen op de hoek met de Gedempte Zuiderdiep zelf, niet langs de Herestraat.
   Herestraat: { stoep: 'winkel', vlak: true, stoepLangsAsfalt: 'winkel' },
   // Plak 1 (folkingestraat-1, Mapillary 479532563258326 e.a., 2020): oranje-zand klinkers, geen grijs-beige winkelklinker.
+  // Astraat (plak 1: astraat-1, Mapillary 2020-06 2818816421664198, 983970849006458; 2024-07 2896650907154252): één niveau van gevel
+  // tot gevel; rijbaan van grijs-oranjebruine klinkers in visgraat, stoepzones langs de gevels oker-geel in strekverband; blauwgrijze
+  // granieten stroken en een smalle goot scheiden ze (niet apart gemodelleerd). Geen markering, geen auto's.
+  Astraat: { rijbaan: 'keperAstraat', stoep: 'klinkerAstraat', vlak: true },
   Folkingestraat: { rijbaan: 'klinkerZand', stoep: 'klinkerZand', vlak: true },
   // Haddingestraat (plak 1, Mapillary 462537924811623 e.a., 2018-09): asfalt, verhoogde stoep van donkere grijsbruine betonklinkers (halfsteensverband) met lichtgrijze granietband.
   Haddingestraat: { stoep: 'betonDonker' },

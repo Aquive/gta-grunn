@@ -243,3 +243,5 @@ Schatting voor een volgend pand van gemiddelde rijkdom: **≈ 1 uur** (referenti
 - **Getrapte BAG-gevels:** gebruik nooit de eerste footprint-edge, altijd `gevel()`.
 - **Fotoverhouding:** `verify-pand` schaalt elke foto naar 4:3. Vierkante of staande foto's eerst met grijze zijbanden op 4:3 brengen (`magick f.jpg -resize x1800 -background '#808080' -gravity center -extent 2400x1800 f-43.jpg`). Architectuurfoto's zijn vaak perspectiefgecorrigeerd: gebruik dan een verre, smalle camera (`fov` 30–45) en een hogere camerahoogte, anders klopt de verticale verdeling niet.
 - **Camera in obstakels:** een standpunt dat in een straatbord of terras valt geeft rare beelden; schuif een paar meter.
+
+Ook: **Astraat plak 1: nr. 3 (Moustache), 5 (Groninger Kaasboetiek), 4 (Shampoo), 6 (Mr. Dam), 8 (De Stijlmeester)** (`docs/panden/astraat-1.md`, `scripts/bake/astraat-1.mjs`; vijf gevelknopen, ~18k driehoeken (letters ~12k), 263 kB; Sledemenner-/Pottebakkersrijge-adressen zijn achterkanten, niet gebakken; straatdek `keperAstraat`/`klinkerAstraat`).
