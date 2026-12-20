@@ -594,4 +594,10 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('klinkerOker');
     expect(p.vlak).toBe(true);
   });
+  it('Havenstraat (plak 1): donkere visgraat op de rijbaan, grijsbruine keien langs de gevels', () => {
+    const p = profileFor('Havenstraat');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('keperHavenstraat');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('kinderkopjesTaupe');
+    expect(SURFACE_MATERIALS.keperHavenstraat.color).toMatch(/^#[0-9a-f]{6}$/);
+  });
 });
