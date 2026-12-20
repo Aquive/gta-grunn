@@ -26,6 +26,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] Kruispunt Kwinkenplein/Oude Ebbingestraat toont visgraat, foto's tonen asfalt (profiel OE begrenzen) (kwinkenplein-1).
 - [ ] Bakkit `gevel()`: uitsteek fout op niet-convexe BAG-footprints (Rölingvleugel stond 13 m naar buiten) → uitsteek cappen + test (poststraat-1).
 - [ ] Museumstraat/Praediniussingel 59: grote grijze vlakken aan de nabije museumvleugel (`?campos=-428.5,2.5,505&look=-435.5,6.5,482&fov=62`), tekst museumbord ontbreekt (museumstraat-1).
 - [ ] Nieuwe Kijk in 't Jatstraat 46 (BAG 935197) zit in geen enkele plak: prioriteitslijst/plakindeling controleren op meer weesgevallen.
