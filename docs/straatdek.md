@@ -176,3 +176,6 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 ### Kleine Leliestraat (plak 1, `docs/panden/kleine-leliestraat-1.md`)
 - **Rijbaan en stoep**: grijs-paarse gebakken klinkers in strekverband, donkerder en lichter door elkaar, van gevel tot gevel zonder band of goot (woonstraat/leefstraat, op één niveau). Profiel `{ rijbaan, stoep: 'klinkerPaarsGrijs', vlak: true }`. **G**: Commons *Groningen - Kleine Leliestraat 5* (Hardscarf, 2017-06-04, CC BY-SA 4.0). Was bruinrode visgraat met hoge stoeprand.
 - **Ontbreekt**: plantenbakken, fietsen, boomvakken; de smalle strook tegen de gevels is op de foto iets lichter (niet apart).
+
+### Museumstraat (plak 1, `docs/panden/museumstraat-1.md`)
+`STREET_PROFILES.Museumstraat = { stoep: 'klinkerRoodroze' }`. **Gezien** (Mapillary 2020-06-09 dashcam): bruinrode klinkerrijbaan (BGT), verhoogde rood-roze klinkerstoep met grijze granieten band. **Geschat**: kleur, breedte van de stoep. Ontbreekt: fietsen, afvalcontainer.

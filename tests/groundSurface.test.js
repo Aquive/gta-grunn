@@ -605,4 +605,9 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('keienBruin');
     expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: false, profile: p })).toBe('tegel');
   });
+  it('Museumstraat (plak 1): rood-roze klinkers op de stoep, rijbaan volgens de BGT', () => {
+    const p = profileFor('Museumstraat');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: p })).toBe('klinkerRoodroze');
+    expect(p.rijbaan).toBeUndefined();
+  });
 });
