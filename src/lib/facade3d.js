@@ -26,6 +26,23 @@ export const GEVEL3D_FAR = 120;
  * De Drie Gezusters-complex (Grote Markt 36–39, incl. Hoppe op 38) wordt door `gezusters` nagebouwd.
  */
 export const HERO_PANDEN = new Set([
+  '0014100010937328', '0014100010955995', // Gelkingestraat 21 (hoek), Gelkingestraat 15-17 (hoogstraatje-1)
+  '0014100010920866', // Astraat 3 (astraat-1)
+  '0014100010920865', // Astraat 5 (astraat-1)
+  '0014100010949245', // Astraat 4 (astraat-1)
+  '0014100010927952', // Astraat 6 (astraat-1)
+  '0014100010918025', // Astraat 8 (astraat-1)
+  '0014100010905473', // Sint Walburgstraat 6 (sint-walburgstraat-1)
+  '0014100010941674', // Sint Walburgstraat 8 (sint-walburgstraat-1)
+  '0014100010934611', // Sint Walburgstraat 1-3 (sint-walburgstraat-1)
+  '0014100010903958', // Sint Walburgstraat 2 (sint-walburgstraat-1)
+  '0014100010934717', // Munnekeholm 12 (munnekeholm-1)
+  '0014100010920612', // Munnekeholm 14 (munnekeholm-1)
+  '0014100010958787', // Munnekeholm 16 (munnekeholm-1)
+  '0014100010941711', // Munnekeholm 18 (munnekeholm-1)
+  '0014100010955952', // Munnekeholm 20 (munnekeholm-1)
+  '0014100010925011', // Munnekeholm 3b/3c (munnekeholm-1)
+  '0014100010948917', // Munnekeholm 5 (munnekeholm-1)
   '0014100010913507', // Schoolholm 42 (schoolholm-1)
   '0014100010920555', // Schoolholm 40 (schoolholm-1)
   '0014100010918491', // Gedempte Zuiderdiep 113-1 (schoolholm-1)
@@ -119,6 +136,7 @@ export const HERO_PANDEN = new Set([
   '0014100010941758', '0014100010951591', '0014100010934692', '0014100010927710', '0014100010923335', '0014100010923274', // Oosterstraat 57, 59, 61, 65, 56, 58-110 (scripts/bake/oosterstraat-1.mjs)
   '0014100010927698', '0014100010910974', '0014100010906587', '0014100010955978', '0014100010944521', '0014100010905388', // Folkingestraat 3, 5, 7, 9, Vismarkt 56 (oostwand), Folkingestraat 2-aa (scripts/bake/folkingestraat-1.mjs)
   '0014100010948948', '0014100010919534', '0014100010932255', '0014100010937338', '0014100010927658', // Haddingestraat 38, (40-42), 44, 41, 45 (scripts/bake/haddingestraat-1.mjs)
+  '0014100010948878', '0014100010934615', '0014100010925048', '0014100010948875', '0014100010955921', // Turfstraat 1, 3, 5, 4, 6 (scripts/bake/turfstraat-1.mjs)
   '0014100010906569', '0014100010925012', // Nieuwstad 30 (Rabbinaatshuis), 51-53 (scripts/bake/nieuwstad-1.mjs)
   '0014100010913454', '0014100010934603', '0014100010955915', '0014100010948870', '0014100010941666', // Waagstraatcomplex (scripts/bake/waagstraat-1.mjs)
   '0014100010934594', '0014100010941656', '0014100010913443', '0014100010938868', // Oude Boteringestraat 17, 19, 21, 23 (scripts/bake/oude-boteringestraat-2.mjs)
@@ -139,6 +157,9 @@ export const HERO_PANDEN = new Set([
   '0014100010918000', // De Uurwerker, Uurwerkersplein: noordwand, westwand en erker aan het plein (scripts/bake/uurwerkersplein-1.mjs)
   '0014100010909147', '0014100010916143', '0014100010913459', // Oude Ebbingestraat 77, Hofstraat 2, Oude Ebbingestraat 75 (scripts/bake/hofstraat-1.mjs)
   '0014100010941678', '0014100010948881', '0014100010954918', '0014100010931880', '0014100010953391', // Sint Jansstraat 13, Schoolstraat 31, 13, 11, 9 (scripts/bake/schoolstraat-1.mjs)
+  '0014100010932668', '0014100010941655', '0014100010927601', // Oude Boteringestraat 33 (Doopsgezinde Kerk), 35, 31 (kerkplein-1)
+  '0014100010927595', '0014100010923189', '0014100010937240', // Oude Ebbingestraat 52 (trapgevel + zijgevel), Butjesstraat 2-4 en 4a-4g, fabriekspand Insulinde (scripts/bake/butjesstraat-1.mjs)
+  '0014100010911255', '0014100010939337', // Westerkade 1/1-1 (Lamberink), 1a-c (scripts/bake/westerkade-1.mjs)
 ]);
 
 /**
