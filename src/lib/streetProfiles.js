@@ -85,6 +85,9 @@ export const STREET_PROFILES = Object.freeze({
   // keien (getint, kinderkopjesGrijs); de brede kadestrook met bomen (BGT-trottoir 'sierbestrating') ook keien, op één niveau met de rijbaan;
   // langs de gevels een smalle verhoogde stoep van geel-bruine gebakken klinkers (BGT 'gebakken klinkers').
   'Hoge der A': { rijbaan: 'kinderkopjesGrijs', stoepSier: 'kinderkopjesGrijs' },
+  // Turfstraat (plak 1, Mapillary 2018-09-04: 457074388722556, 802040270694296; 2020-06-11: 866316753922360, 211131187282535): rijbaan en
+  // parkeerstrook blauwgrijze keien (kinderkopjes), smalle verhoogde stoepen van roodbruine klinkers in strekverband met een rij blauwgrijze stenen en granieten band.
+  Turfstraat: { rijbaan: 'kinderkopjesGrijs', parkeren: 'kinderkopjesGrijs', stoep: 'klinkerDonker' },
   // Oude Boteringestraat (plak 1, Mapillary 2018-09-04 en 2020, Commons 2013/2016): beige-bruine gebakken klinkers, de
   // rijbaan in visgraat en de stoepen in strekverband, gescheiden door een goot van grijze natuurstenen band met blauwgrijze keien.
   'Oude Boteringestraat': { rijbaan: 'keperGeel', stoep: 'winkel' },

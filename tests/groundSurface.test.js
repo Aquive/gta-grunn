@@ -554,6 +554,13 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('trottoir', { surf: 'gebakken klinkers', centre: false, profile: profileFor('Spilsluizen') })).toBe('tegelGrijs');
     expect(SURFACE_MATERIALS.tegelGrijs.color).toMatch(/^#[0-9a-f]{6}$/);
   });
+
+  it('Turfstraat: rijbaan en parkeren zijn blauwgrijze keien, stoep donkere klinker', () => {
+    const p = profileFor('Turfstraat');
+    expect(p.rijbaan).toBe('kinderkopjesGrijs');
+    expect(p.parkeren).toBe('kinderkopjesGrijs');
+    expect(p.stoep).toBe('klinkerDonker');
+  });
   it('Butjesstraat (plak 1): kinderkopjes in de rijbaan, warme klinkers op de stoep', () => {
     const p = profileFor('Butjesstraat');
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('kinderkopjesTaupe');
