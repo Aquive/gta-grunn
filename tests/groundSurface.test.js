@@ -310,6 +310,12 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(m.size).toBeGreaterThan(0);
     expect([...m].every((x) => x === 'klinkerOker')).toBe(true);
   });
+  it('Westerkade: roodbruine keper op het plein, geen grijze tegels (westerkade-1)', () => {
+    const m = mats('Westerkade', ['trottoir', 'voetgangers', 'verhard']);
+    expect(m.has('keperWesterkade')).toBe(true);
+    expect(m.has('tegel')).toBe(false);
+    expect(mats('Hoendiepskade', ['trottoir', 'verhard']).has('keperWesterkade')).toBe(true);
+  });
   it('geen verhoogd vlak waar een OSM-rijweg doorheen loopt', () => {
     const crosses = createRoadCrossing(city.roads);
     expect(city.ground.filter((g) => isRaised(g) && crosses(g.rings[0])).length).toBe(0);
@@ -554,5 +560,22 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('rijklinker', { surf: 'x', centre: true, profile })).toBe('keperAstraat');
     expect(materialFor('trottoir', { surf: 'x', centre: true, profile })).toBe('klinkerAstraat');
     expect(SURFACE_MATERIALS.keperAstraat.pave).toBe('keper');
+  });
+  it('Turfstraat: rijbaan en parkeren zijn blauwgrijze keien, stoep donkere klinker', () => {
+    const p = profileFor('Turfstraat');
+    expect(p.rijbaan).toBe('kinderkopjesGrijs');
+    expect(p.parkeren).toBe('kinderkopjesGrijs');
+    expect(p.stoep).toBe('klinkerDonker');
+  });
+  it('Butjesstraat (plak 1): kinderkopjes in de rijbaan, warme klinkers op de stoep', () => {
+    const p = profileFor('Butjesstraat');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('kinderkopjesTaupe');
+    expect(materialFor('trottoir', { surf: 'x', centre: true, profile: p })).toBe('klinkerWarm');
+    expect(SURFACE_MATERIALS.kinderkopjesTaupe.color).toMatch(/^#[0-9a-f]{6}$/);
+  });
+  it('Sint Walburgstraat (plak 1): BGT-rijklinker wordt grijze keien, asfalt blijft asfalt', () => {
+    const p = profileFor('Sint Walburgstraat');
+    expect(materialFor('rijklinker', { surf: 'x', centre: true, profile: p })).toBe('kinderkopjesGrijs');
+    expect(materialFor('asfalt', { surf: 'asfalt', profile: p })).toBe('asfalt');
   });
 });
