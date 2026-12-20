@@ -172,6 +172,8 @@ Ook: **Gelkingestraat 21 (hoek) en 15-17** (`docs/panden/hoogstraatje-1.md`, `sc
 Ook: **Turfstraat plak 1: nr. 1 (glas/baksteen 1998), 3, 5 (polychrome baksteen), 4 en 6** (`docs/panden/turfstraat-1.md`, `scripts/bake/turfstraat-1.mjs`; vijf gevelknopen, ~2,9k driehoeken, 66 kB; nr. 2 niet gebakken (geen foto); 4 en 6 grotendeels geschat; straatdek: blauwgrijze keien en donkere klinkerstoep).
 Ook: **Munnekeholm 3b/3c, 5, 12, 14, 16, 18, 20** (`docs/panden/munnekeholm-1.md`, `scripts/bake/munnekeholm-1.mjs`; plak 1; zeven gevelknopen, meest schuin gezien; opschrift Galerie Muskee, Marc's niet (geen foto); ~8,6k driehoeken, 148 kB; straatdek Munnekeholm: klinkers van gevel tot gevel).
 
+Ook: **Kwinkenplein plak 1: Kwinkenplein 1-73 (woonblok 1963, zuidgevel in drie delen) en Kwinkenplein 4 (bakstenen kopgevel, Pasfoto Shop)** (`docs/panden/kwinkenplein-1.md`, `scripts/bake/kwinkenplein-1.mjs`; vier gevelknopen op twee BAG-panden, ~6,6k driehoeken, 104 kB; Mapillary-poses ± 6–10 m bijgesteld; straatdek: oker klinkers op de stoep).
+
 ## Werkwijze per pand
 
 1. **BAG-id en gevellijn.** Zoek het pand in `public/city.json`. Vul `gevel(id, linkerhoek, rechterhoek)` met ruwe

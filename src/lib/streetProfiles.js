@@ -131,6 +131,8 @@ export const STREET_PROFILES = Object.freeze({
   'Ubbo Emmiusstraat': { stoep: 'klinkerWarm' },
   // Jacobijnerstraat (plak 1: jacobijnerstraat-1; Commons 2013 LG-Groningen 161, Mapillary 2020 256383082715637, 1911346342366617): asfaltrijbaan, verhoogde stoep van oker-oranje klinkers met grijze granieten band.
   Jacobijnerstraat: { stoep: 'klinkerOker' },
+  // Kwinkenplein (plak 1: kwinkenplein-1; Mapillary 2020-06-17/18 991902621579928, 2628975457400063): asfaltrijbaan (BGT) met zebra, verhoogde stoep/plein van oker-oranje klinkers met grijze granieten band en goot (zoals de Jacobijnerstraat).
+  Kwinkenplein: { stoep: 'klinkerOker' },
   Praediniussingel: { stoep: 'betonsteen', parkeren: 'asfalt' },
   // 1e Drift Gedempte Zuiderdiep (plak 1, Commons 2017 56829692/56829693/56829632): één niveau van gevel tot gevel, oker-oranje klinkers (zoals de Gedempte Zuiderdiep zelf), grijze granietband.
   '1e Drift Ged. Zuiderdiep': { rijbaan: 'klinkerOker', stoep: 'klinkerOker', vlak: true },
