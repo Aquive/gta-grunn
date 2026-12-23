@@ -27,7 +27,7 @@ export const ACTIVITEITEN = [
   { id: 'bus', photo: 'station', name: 'Meerijden in de bus', key: 'E', at: 'halte', needs: 'ov', where: 'Bij elke bushalte', first: 'Wacht bij een halte op een bus met open deuren.', how: 'E bij een stilstaande bus met open deuren = instappen. A/D kijkt rond, de omroep noemt de haltes, E bij een halte = uitstappen.' },
   { id: 'kerstmarkt', photo: 'grotemarkt', name: 'Kerstmarkt', key: null, at: 'kerstmarkt', needs: 'kerstmarkt', where: 'Winterstad op de Grote Markt (27 nov – 3 jan)', first: 'Ga eens kijken op de Grote Markt.', how: 'Kramen, een reuzenrad, een lichtjestunnel en een ijsbaan. Alleen in de kerstperiode van de speldatum.' },
   { id: 'sneeuw', name: 'Sneeuw', toggle: 'sneeuw', where: 'Instelling', how: 'Sneeuw op straat en daken: auto (15 dec – 15 jan) / aan / uit.' },
-  { id: 'kerstsfeer', name: 'Kerstsfeer', toggle: 'kerstsfeer', where: 'Instelling', how: 'Lichtsnoeren, kerstboompjes en kransen: auto (27 nov – 6 jan) / aan / uit.' },
+  { id: 'kerstsfeer', name: 'Kerstsfeer', toggle: 'kerstsfeer', where: 'Instelling', how: 'Slingers over de straten van de binnenstad, lichtjes langs winkelpuien, kerstboompjes en kransen: auto (27 nov – 6 jan) / aan / uit.' },
   { id: 'weer', name: 'Weer', key: 'J', toggle: 'weer', where: 'Instelling', how: 'Droog, buien of regen.' },
   { id: 'tijd', name: 'Tijd', key: 'T', toggle: 'tijd', where: 'Instelling', how: 'De klok 3 uur verder: ochtend, middag, avond, nacht.' },
 ];
