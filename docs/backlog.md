@@ -10,6 +10,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
+- [ ] **[G]** Fiets in first person (agent `fiets-fp`, Opus): simulatorachtig, camera op ooghoogte die meekantelt in bochten, stuur en handen in beeld, km/u (referentie: screenshots van de gebruiker 23-12).
+- [ ] **[G]** Stad onder de sneeuw, aan/uit (agent `sneeuw`, Opus): daken, straten, bomen en vallende sneeuw; los van de kerstsfeer.
+- [ ] **[G]** Kerstsfeer, aan/uit (agent `kerstsfeer`, Sonnet): lichtsnoeren boven de winkelstraten, kerstboompjes bij winkeldeuren, kransen aan de lantaarnpalen, los van de sneeuw.
 - [ ] **[G]** Nieuwe werkwijze panden: **breedte-eerst in lagen** i.p.v. één plak perfect. Laag 1 = snelle verbetering voor álle panden binnen de Diepenring (generator: 3D BAG-daken, bouwjaarstijl, kleur/materiaal, puien uit OSM, geveldiepte) (agent `laag1`, eerst in de wachtrij); laag 2 = snelle bake per straat met één fotoronde; laag 3 = volledig Leuven-proces alleen voor iconen/zichtpanden. Plak-bakken pauzeert tot laag 1 er is.
 - [ ] Donkere AO-vlekken/vegen rond gevelranden en ramen (zichtbaar in F8-foto's 14:24, o.a. pleisterwerk), post.js AO te sterk op lichte gevels?
 - [ ] Winkelinterieurs restpunten: kleding van dichtbij 'barcode'; dichte kledingzaken 's nachts te fel (0,3 → 0,2?); `public/winkelbinnen.json` handmatig herbouwen (`npm run build:winkelbinnen`) bij nieuwe BAG-ids (evt. in land.sh).
