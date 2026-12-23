@@ -10,6 +10,7 @@
 // layers.js zet de laagnaam ('GREEN', 'ROAD', …) als soort; water (userData.waterPatched) krijgt nooit sneeuw.
 // ShaderMaterial/MeshBasic/diepte hebben de ankers niet en blijven ongemoeid.
 import * as THREE from 'three';
+import { setFogMod } from './lib/fogMods.js';
 import { injectSnow, snowKindOf, snowStep, snowWanted, parseSnowParam, nextSnowMode, validSnowMode, SNOW_KEY } from './lib/snow.js';
 import { WIND } from './wind.js';
 import { RAIN_UNIFORMS as RU } from './rainUniforms.js';
@@ -158,14 +159,11 @@ export function createSnow({ scene, hemi = null, date = () => null, flash = () =
     const fog = scene.fog, bg = scene.background?.isColor ? scene.background : null;
     if (fog) {
       if (!fog.color.equals(mine.fog)) base.fog.copy(fog.color);
-      if (fog.near !== mine.near) base.near = fog.near;
-      if (fog.far !== mine.far) base.far = fog.far;
       const lum = base.fog.r * 0.2126 + base.fog.g * 0.7152 + base.fog.b * 0.0722;
       cool.setRGB(lum * 0.96, lum * 1.0, lum * 1.08).multiplyScalar(1.12);
       mine.fog.copy(base.fog).lerp(cool, 0.45 * k);
-      mine.near = base.near * (1 - 0.3 * k);
-      mine.far = base.far * (1 - 0.28 * k);
-      fog.color.copy(mine.fog); fog.near = mine.near; fog.far = mine.far;
+      fog.color.copy(mine.fog);
+      setFogMod(scene, 'sneeuw', 1 - 0.3 * k, 1 - 0.28 * k); // near/far via lib/fogMods.js (samen met de torenmodus)
     }
     if (bg) {
       if (!bg.equals(mine.bg)) base.bg.copy(bg);

@@ -3,6 +3,7 @@
 // ingedrukt houden, alleen op de omloop). Logica: lib/torenUitzicht.js (puur, getest). +2 draw calls (ijzer/hout +
 // bordjes), alleen binnen 160 m van de toren; daarbuiten 0.
 import * as THREE from 'three';
+import { setFogMod } from './lib/fogMods.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { galleryCamera, NEAR_GALLERY, CORE, RAIL, RAIL_H, FENCE_H, GALLERY_H, STAIR_DOOR, DOOR_W, DOOR_H, UW, SIGN_TARGETS, signPlacements, fmtDist } from './lib/torenUitzicht.js';
 import { project } from './lib/coords.js';
@@ -157,17 +158,16 @@ export function createTorenUitzicht3D(scene, tu, { dom = document.body, viewMode
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tv = new THREE.Vector3();
 
   // torenmodus: op de omloop wijkt de mist (×1,7/×1,8) en gaat camera.far naar 2200 m, zodat station en horizon
-  // er staan. Daycycle/weer zetten fog.near/far opnieuw: dan schalen we hun nieuwe waarde (set ≠ wat wij zetten).
+  // er staan.
+  // De mistfactor loopt via lib/fogMods.js (samen met de sneeuw), nooit rechtstreeks op fog.near/far.
   const fogK = [1.7, 1.8], FAR = 2200;
-  let mode = false, setNear = null, setFar = null, farBefore = null;
+  let mode = false, farBefore = null;
   const towerMode = (on, camera) => {
-    const f = scene.fog;
     if (on) {
-      if (f && (f.near !== setNear || f.far !== setFar)) { f.near *= fogK[0]; f.far *= fogK[1]; setNear = f.near; setFar = f.far; }
+      setFogMod(scene, 'toren', fogK[0], fogK[1]);
       if (!mode) { farBefore = camera.far; camera.far = Math.max(camera.far, FAR); camera.updateProjectionMatrix(); }
     } else if (mode) {
-      if (f && f.near === setNear && f.far === setFar) { f.near /= fogK[0]; f.far /= fogK[1]; }
-      setNear = setFar = null;
+      setFogMod(scene, 'toren', 1, 1);
       if (farBefore !== null) { camera.far = farBefore; camera.updateProjectionMatrix(); }
     }
     mode = on;

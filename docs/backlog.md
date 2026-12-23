@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
+- [ ] **[G]** Alle features altijd makkelijk bereikbaar (23-12): tab "Doen" in het Verken-menu (V) — meegegeven aan agent `vervoer` — met per feature één klik = erheen + starten (paragliden, longboard, Martinitoren-uitzicht, fiets FP, tokkelbaan, boot, bus meerijden, ringenparcours, kerstmarkt, missies) en alle schakelaars (sneeuw, kerstsfeer, weer, tijd) op één plek; nieuwe features krijgen standaard een item. Start na landen van `vervoer` (zelfde bestanden).
 - [ ] **[G]** Vervoer direct wisselen (agent `vervoer`, Opus): zonder iets te hoeven pakken meteen lopen/auto/fiets/longboard/paraglider, en snel naar het Martinitoren-uitzicht; gebruiker miste paragliden, skaten en het torenuitzicht (vindbaarheid).
 - [ ] **[G]** Nieuwe werkwijze panden: **breedte-eerst in lagen** i.p.v. één plak perfect. Laag 1 = snelle verbetering voor álle panden binnen de Diepenring (generator: 3D BAG-daken, bouwjaarstijl, kleur/materiaal, puien uit OSM, geveldiepte) (agent `laag1`, eerst in de wachtrij); laag 2 = snelle bake per straat met één fotoronde; laag 3 = volledig Leuven-proces alleen voor iconen/zichtpanden. Plak-bakken pauzeert tot laag 1 er is.
 - [ ] Donkere AO-vlekken/vegen rond gevelranden en ramen (zichtbaar in F8-foto's 14:24, o.a. pleisterwerk), post.js AO te sterk op lichte gevels?
