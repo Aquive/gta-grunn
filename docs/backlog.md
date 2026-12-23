@@ -10,7 +10,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
-- [ ] **[G]** Voetstappen met Kenney Impact Sounds (CC0) per ondergrond + sneeuw (agent `stappen`).
 - [ ] **[G]** Fietsen soepeler zoals slop-utrecht: stuur slaat verder uit, minder stakato, vloeiende camera (agent `fiets-smooth`).
 - [ ] **[G]** Hele binnenstad in kerstsfeer (aan/uit): elke straat binnen de Diepenring snoeren, boompjes bij winkels, lichtjes langs puien, sterren (agent `kerst-binnenstad`).
 - [ ] **[G]** Nieuwe werkwijze panden: **breedte-eerst in lagen** i.p.v. één plak perfect. Laag 1 = snelle verbetering voor álle panden binnen de Diepenring (generator: 3D BAG-daken, bouwjaarstijl, kleur/materiaal, puien uit OSM, geveldiepte) (agent `laag1`, eerst in de wachtrij); laag 2 = snelle bake per straat met één fotoronde; laag 3 = volledig Leuven-proces alleen voor iconen/zichtpanden. Plak-bakken pauzeert tot laag 1 er is.
@@ -136,6 +135,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Hoofdnaad: fietsers (`Cyclists.glb`) niet gedilateerd en voetgangers alleen in een breed shot bekeken; als er bij fietsers ook een streep over het achterhoofd zit, dezelfde `scripts/lib/uvDilate.mjs` in de rider-bake gebruiken.
 
 ## Middel
+- Voetstappen restpunten: hout op bruggen/steigers niet te bepalen (`classAt` kent geen hout; `stepSet(f,{wood:true})` ongebruikt); gras-opnamen 0,6–0,8 s overlappen bij rennen; volumebalans geschat.
 - [ ] Uurwerkersplein: BAG-schil 930448 steekt verder het plein op dan op foto (footprint?); onderdoorgang Uurwerker niet begaanbaar (BAG-schil dicht, alleen tunnelbeeld).
 - [ ] Goot per straat instelbaar maken (`GUTTER` in `roadDetails.js` is overal donkerrode klinker; Gelkingestraat/Visserstraat/Folkingestraat hebben grijze keien of granietstroken). Ook: straat op één niveau (`vlak: true`) tekent geen keiengoot/drempels.
 - [ ] Wacht op foto's (plakken overgeslagen): Oude Ebbingestraat 89 (Turfsingel 1a), 82, 78/80; Noorderhaven 2; Poelestraat 23; Martinikerkhof 10 ('t Feithhuis), Sint Jansstraat 1; Oude Boteringestraat 28/Broerstraat 3a; Hardewikerstraat 2–5; Ossenmarkt 3; Pelsterstraat 1-1, 5a-7, 8a-10c; Vismarkt 4, 8, 10 en Herestraat 9/Vismarkt 2 (Koude Gat; Mapillary kijkt naar de overkant); Kleine Leliestraat 1/1a, 3, 7, 9, 11, 13 (geen Mapillary-zicht); Praediniussingel 45-51 (indeling geschat uit grazende regenbeelden); Zoutstraat 1 (straatgevel), 3-11 (geen Mapillary binnen 14 m); Lutkenieuwstraat 5+7, 9-11a, 12, 28 en westmuur Brugstraat 1 (Commons gaf 429, opnieuw proberen) (geen Mapillary in dit stuk; Etos-naam op nr 2 komt uit 2010, controleren). Eigen foto-ronde of nieuwe Mapillary-reeks.
