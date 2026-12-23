@@ -29,6 +29,14 @@ export const CONTROL_GROUPS = [
     { keys: 'W A S D · Shift', text: 'ctl.boat.drive' },
     { keys: 'E', text: 'ctl.ov.ride' }, // src/ov.js (DRIS-balk bovenin)
   ] },
+  { id: 'vervoer', items: [ // src/vervoer.js + lib/vervoer.js: direct wisselen, waar je ook bent
+    { keys: '1', text: 'ctl.vv.lopen', code: 'Digit1' },
+    { keys: '2', text: 'ctl.vv.auto', code: 'Digit2' },
+    { keys: '3', text: 'ctl.vv.fiets', code: 'Digit3' },
+    { keys: '4', text: 'ctl.vv.board', code: 'Digit4' },
+    { keys: 'Tab', text: 'ctl.vv.wheel', also: ['Tab'] }, // ingedrukt houden = keuzebalk (in panelen: volgende tab)
+    { keys: 'V', text: 'ctl.vv.doen' }, // Verken-menu, tabblad Doen (lib/activiteiten.js)
+  ] },
   { id: 'glide', items: [ // src/glijden.js (zoals leuven.site)
     { keys: 'E', text: 'ctl.glide.launch' },
     { keys: 'Spatie / Shift', text: 'ctl.glide.lift' },
@@ -95,7 +103,7 @@ export const CONTROL_GROUPS = [
 
 export const URL_PARAMS = [
   ['?x=&z=&h=', 'ctl.url.spawn'], ['?time=night|evening|21:30', 'ctl.url.time'], ['?weer=regen|buien|droog', 'ctl.url.rain'],
-  ['?stats=1', 'ctl.url.stats'], ['?fietsen=0', 'ctl.url.fietsen'], ['?fietscam=fp', 'ctl.url.fietscam'], ['?fps=1', 'ctl.url.fps'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'], ['?boten=0', 'ctl.url.boten'], ['?boat=1', 'ctl.url.boat'], ['?ov=0', 'ctl.url.ov'], ['?navigatie=0', 'ctl.url.navigatie'], ['?bewegen=0', 'ctl.url.bewegen'], ['?toetsen=azerty', 'ctl.url.toetsen'],
+  ['?stats=1', 'ctl.url.stats'], ['?fietsen=0', 'ctl.url.fietsen'], ['?fietscam=fp', 'ctl.url.fietscam'], ['?vervoer=fiets|auto|lopen|board', 'ctl.url.vervoer'], ['?fps=1', 'ctl.url.fps'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'], ['?boten=0', 'ctl.url.boten'], ['?boat=1', 'ctl.url.boat'], ['?ov=0', 'ctl.url.ov'], ['?navigatie=0', 'ctl.url.navigatie'], ['?bewegen=0', 'ctl.url.bewegen'], ['?toetsen=azerty', 'ctl.url.toetsen'],
 ];
 
 /** Groepen met de dev-only regels eruit (tenzij dev). */
@@ -134,7 +142,7 @@ export function contextHints(s = {}) {
   const out = [];
   switch (s.mode) {
     case 'car': out.push(['Spatie', 'hint.handbrake'], ['E', 'hint.exit']); break;
-    case 'bike': out.push(['X', 'hint.bell'], ['E', 'hint.dismount']); break;
+    case 'bike': out.push(['Q', 'hint.bikeView'], ['E', 'hint.dismount']); break;
     case 'boat': out.push(['Shift', 'hint.faster'], ['E', 'hint.moor']); break;
     case 'glide': out.push(['Spatie', 'hint.climb'], ['Shift', 'hint.sink']); break;
     case 'board': out.push(['Spatie', 'hint.jump'], ['F', 'hint.boardOff']); break;
@@ -143,6 +151,6 @@ export function contextHints(s = {}) {
   }
   if (s.route) out.push(['O', 'hint.routeStop']);
   else if (s.mission) out.push(['N', 'hint.otherMission']);
-  out.push(['K', 'hint.map'], ['V', 'hint.verken']);
+  out.push(['1-4', 'hint.vervoer'], ['K', 'hint.map'], ['V', 'hint.verken']);
   return out.slice(0, 5);
 }

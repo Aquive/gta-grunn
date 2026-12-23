@@ -9,6 +9,7 @@ export function createInput(target = window) {
   const sources = []; // extra invoerbronnen (touch): () => {steer, throttle, handbrake}
   let respawn = false, skip = false, mute = false, changelog = false, dayCycle = false, map = false, photo = false, menu = false, highscores = false, help = false;
   let weather = false, unstuck = false, verken = false, board = false, bell = false, ansicht = false, video = false, bikeView = false;
+  let vervoer = null, vervoerStep = 0; // src/vervoer.js: 'Digit1'..'Digit4' (toets) of ±1 (gamepad kruisje)
   target.addEventListener('keydown', (e) => {
     down.add(e.code);
     if (e.code === 'KeyJ' && !e.repeat) weather = true;
@@ -32,6 +33,8 @@ export function createInput(target = window) {
     if (e.code === 'KeyL' && !e.repeat) share = true;
     if (e.code === 'KeyE' && !e.repeat) interact = true;
     if (e.code === 'KeyF' && !e.repeat) board = true; // longboard (src/glijden.js; Leuven: B)
+    if (/^Digit[1-4]$/.test(e.code) && !e.repeat && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? '') && !e.ctrlKey && !e.metaKey && !e.altKey) vervoer = e.code; // direct wisselen (src/vervoer.js)
+    if (e.code === 'Tab' && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName ?? '')) e.preventDefault(); // Tab ingedrukt = keuzebalk vervoer
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   });
   target.addEventListener('keyup', (e) => down.delete(e.code));
@@ -57,6 +60,7 @@ export function createInput(target = window) {
         if (e.camera) respawn = true;
         if (e.menu) menu = true;
         if (e.map) map = true;
+        if (e.next) vervoerStep = 1; else if (e.previous) vervoerStep = -1; // kruisje: volgend/vorig vervoer
         padRun = e.sprint;
         look = [e.x ?? 0, e.y ?? 0]; // rechterstick (fiets first person)
       }
@@ -87,6 +91,10 @@ export function createInput(target = window) {
     consumeUnstuck() { const r = unstuck; unstuck = false; return r; },
     consumeBell() { const r = bell; bell = false; return r; },
     consumeBikeView() { const r = bikeView; bikeView = false; return r; },
+    /** Vervoerskeuze: {code: 'Digit1'..'Digit4'} of {step: ±1} of null. */
+    consumeVervoer() { const r = vervoer ? { code: vervoer } : vervoerStep ? { step: vervoerStep } : null; vervoer = null; vervoerStep = 0; return r; },
+    /** Tab ingedrukt (keuzebalk tonen). */
+    get wheelHeld() { return down.has('Tab'); },
     consumeRespawn() { const r = respawn; respawn = false; return r; },
   };
 }

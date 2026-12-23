@@ -1,4 +1,4 @@
-// Verken-menu (toets V): tabbladen Landmarks, Verbeteringen en Ansichtkaarten; elk item brengt je erheen (te voet of
+// Verken-menu (toets V): tabbladen Landmarks, Doen (wat er te doen is: lib/activiteiten.js), Verbeteringen en Ansichtkaarten; elk item brengt je erheen (te voet of
 // met een vliegende camera), ansichtkaarten zijn een fotomodus met galerij, en
 // landmarks waar je geweest bent krijgen een vinkje ("12/38 ontdekt").
 // Idee naar leuven.site (g-discover.ts en g-postcard.ts), MIT-licentie, Copyright (c) 2026 Living Boston contributors;
@@ -16,6 +16,7 @@ import {
 } from './lib/verken.js';
 import { photoIndex, atlasCrop } from './lib/verkenFoto.js';
 import { composePostcard } from './postcard.js';
+import { activityRows, filterActivities, cardText } from './lib/activiteiten.js';
 
 const FOUND_KEY = 'gta-grun.verken.ontdekt';
 const GALLERY_KEY = 'gta-grun.ansichtkaarten';
@@ -87,8 +88,9 @@ const CSS = `
  * @param {{city, game, onWalk(target), onView(target), getPlace(): {x, z, street, date}, flash(text)}} o
  *   target = {name, walk?: [x,z,h], view?: {pos, look, fov}}
  *   onRoute({name, x, z}) = gouden lijn naar een plek (src/navigatie.js); onTour({name, stops}) = wandelroute starten
+ *   doen = tabblad 'Doen' (lib/activiteiten.js, src/vervoer.js): {available(name), placeOf(a, from), done: Set, toggle(a), label(a), from()}
  */
-export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getPlace, flash = () => {} }) {
+export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getPlace, doen = null, flash = () => {} }) {
   const inPlay = (x, z) => !city.playArea || insideRing(city.playArea, x, z);
   const landmarks = playableLandmarks(LANDMARKS, inPlay);
   const tours = onTour ? playableTours(WANDELROUTES, landmarks) : [];
@@ -111,7 +113,7 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
   x.addEventListener('click', () => api.close());
   head.append(h2, count, x);
   const tabs = document.createElement('div'); tabs.className = 'vk-tabs'; tabs.setAttribute('role', 'tablist');
-  const TABS = [['landmarks', 'verken.tab.landmarks'], ['improvements', 'verken.tab.improvements'], ...(onTour ? [['routes', 'verken.tab.routes']] : []), ['postcards', 'verken.tab.postcards']];
+  const TABS = [['landmarks', 'verken.tab.landmarks'], ...(doen ? [['doen', 'verken.tab.doen']] : []), ['improvements', 'verken.tab.improvements'], ...(onTour ? [['routes', 'verken.tab.routes']] : []), ['postcards', 'verken.tab.postcards']];
   const tabBtns = TABS.map(([id, key]) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'vk-tab'; b.textContent = t(key); b.setAttribute('role', 'tab');
     b.addEventListener('click', () => setTab(id)); tabs.append(b); return b;
@@ -219,7 +221,7 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
   }
   function render() {
     tabBtns.forEach((b, i) => b.setAttribute('aria-selected', String(TABS[i][0] === tab)));
-    foot.textContent = t(tab === 'postcards' ? 'verken.hintCards' : tab === 'routes' ? 'verken.hintRoutes' : tab === 'improvements' ? 'verken.hintImp' : 'verken.hint');
+    foot.textContent = t(tab === 'postcards' ? 'verken.hintCards' : tab === 'routes' ? 'verken.hintRoutes' : tab === 'improvements' ? 'verken.hintImp' : tab === 'doen' ? 'verken.hintDoen' : 'verken.hint');
     updateCount();
     bar.replaceChildren();
     list.replaceChildren();
@@ -247,6 +249,19 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
         const c = card({ item: it, title: it.title, meta: `${fmtDate(it.date)} · ${t(`verken.kind.${it.kind}`)}`, text: it.text, acts, onDouble: () => go(it, it.walk ? 'walk' : 'view') });
         if (it.source) c.title = it.source; // bestandsverwijzing alleen als tooltip
         grid.append(c);
+      }
+    } else if (tab === 'doen') {
+      // lib/activiteiten.js: wat er te doen is (plek + hoe), Enter = waypoint; onderaan de schakelaars
+      rows = filterActivities(activityRows((n) => doen.available(n)), query);
+      rows.sort((a, b) => !!a.toggle - !!b.toggle);
+      for (const a of rows) {
+        const ok = doen.done.has(a.id), txt = cardText(a, ok);
+        const photoOf = landmarks.find((l) => l.id === a.photo) ?? { id: `doen:${a.id}` };
+        const keyTxt = a.key ? ` · ${a.key}` : '';
+        const acts = a.toggle
+          ? [button(doen.label(a) ?? a.name, '', null, () => toggleDoen(a))]
+          : [button(doen.placeOf(a, doen.from()) ? t('verken.route') : t('verken.doen.anywhere'), '', t('verken.routeTitle'), () => goDoen(a))];
+        grid.append(card({ item: a, photoOf, title: a.name, meta: `${txt.where}${keyTxt}`, text: txt.how, acts, found: !a.toggle && ok, onDouble: () => (a.toggle ? toggleDoen(a) : goDoen(a)) }));
       }
     } else if (tab === 'routes') {
       rows = tours;
@@ -291,6 +306,15 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
   }
 
   // ---------- acties ----------
+  function toggleDoen(a) { const lbl = doen.toggle(a); if (lbl) flash(lbl); const keep = sel; render(); sel = keep; mark(); }
+  /** Doen: waypoint + gouden lijn erheen (niet teleporteren, niet starten); 'overal' = alleen de uitleg. */
+  function goDoen(a, view = false) {
+    const p = doen.placeOf(a, doen.from());
+    if (!p) { flash(`${a.name}: ${a.where}${a.key ? ` · toets ${a.key}` : ''}`); return; }
+    if (view) { api.close(); onView({ name: a.name, view: { pos: [p.x + 30, 40, p.z + 30], look: [p.x, 2, p.z], fov: 55 } }); return; }
+    if (!onRoute) { flash(`${a.name}: ${a.where}`); return; }
+    api.close(); onRoute({ name: a.name, x: p.x, z: p.z });
+  }
   function startTour(tr) { api.close(); onTour?.({ name: tr.name, stops: tr.stops }); }
   function go(item, mode) {
     if (mode === 'route') {
@@ -330,7 +354,7 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
     if ((k === 'ArrowLeft' || k === 'ArrowRight') && !inSearch) {
       e.preventDefault();
       const d = k === 'ArrowRight' ? 1 : -1;
-      if (!e.shiftKey || tab === 'postcards' || tab === 'routes') { sel += d; mark(); return; } // pijltjes = kiezen in het raster
+      if (!e.shiftKey || tab === 'postcards' || tab === 'routes' || tab === 'doen') { sel += d; mark(); return; } // pijltjes = kiezen in het raster
       const opts = tab === 'landmarks' ? ['alles', ...CATEGORIES.filter((c) => landmarks.some((l) => l.cat === c.id)).map((c) => c.id)] : ['alles', 'pand', 'systeem'];
       const cur = tab === 'landmarks' ? cat : impFilter;
       const next = opts[(opts.indexOf(cur) + d + opts.length) % opts.length];
@@ -342,6 +366,7 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
       const it = rows[sel];
       if (tab === 'postcards') { if (it) download(it.img, it.place, false); else if (!e.repeat) { pendingCard = true; api.close(); } return; }
       if (tab === 'routes') { if (it) startTour(it); return; }
+      if (tab === 'doen') { if (it?.toggle) toggleDoen(it); else if (it) goDoen(it, e.shiftKey); return; }
       if (it) go(it, e.ctrlKey || e.altKey ? 'route' : e.shiftKey ? 'view' : 'walk');
       return;
     }

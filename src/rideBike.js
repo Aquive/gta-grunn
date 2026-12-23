@@ -266,6 +266,33 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
       if (!onFoot.active || onFoot.busy || carNear()) return null;
       return tryTake();
     },
+    /**
+     * src/vervoer.js: direct een eigen fiets onder je (geen rekfiets nodig), rijrichting = kijkrichting. Een eerdere
+     * fiets (rek of geparkeerd) gaat eerst terug/weg. Geeft de melding of null (geen ruimte, al op de fiets).
+     */
+    spawnUnder() {
+      if (state !== 'foot' || !onFoot.active) return null;
+      this.stow();
+      const want = yawOf(walker.heading), fit = mount(nav, { x: walker.x, z: walker.z }, want);
+      if (fit === undefined && !nav.positionOpen(walker)) return null;
+      const yaw = fit ?? want;
+      const like = slots.find((s) => s.variant === 'oma') ?? slots[0];
+      look(like?.color ?? new THREE.Color('#24323f'), like?.variant ?? 'oma');
+      slot = null;
+      startMount({ x: walker.x, z: walker.z, h: walker.heading }, { x: walker.x, z: walker.z }, yaw, cycleMotion(yaw), 0.2);
+      return 'Op de fiets: W/S gas en rem, A/D sturen, X bel, Q first person';
+    },
+    /** src/vervoer.js: fiets helemaal weg (rekfiets terug in het rek, geparkeerde/eigen fiets weg), speler te voet. */
+    stow() {
+      showRider(true); arms.visible = false;
+      if (state !== 'foot') { fall.cancel(); state = 'foot'; onFoot.riding = false; walker.speed = 0; }
+      if (slot && !parked) parked = { slot }; // rekfiets in gebruik: via putBack terug
+      putBack();
+      slot = null; bike = null; group.visible = false; rider.release(); onFoot.group.rotation.x = 0;
+      invalidateShadows();
+    },
+    /** Q via het menu (Verken 'Doen'): 'fp' | 'tp' zetten. */
+    setView(mode) { if (mode !== camMode) return this.toggleView(); return null; },
     /** Respawn/teleport/auto: alles terug te voet (de geparkeerde fiets blijft staan). */
     cancel() { showRider(true); arms.visible = false; if (state === 'foot') return; fall.cancel(); state = 'foot'; onFoot.riding = false; walker.speed = 0; if (bike) parked = { x: walker.x, z: walker.z, bike: { ...bike, turn: 0, bank: 0, fallen: bike.fallen }, slot }; },
     bell(time = 0) {

@@ -57,9 +57,9 @@ describe('keyTokens', () => {
 
 describe('contextHints', () => {
   it('per modus de juiste toetsen, met route boven missie, hooguit 5', () => {
-    expect(contextHints({ mode: 'car' }).map((h) => h[0])).toEqual(['Spatie', 'E', 'K', 'V']);
-    expect(contextHints({ mode: 'bike', mission: true }).map((h) => h[0])).toEqual(['X', 'E', 'N', 'K', 'V']);
-    expect(contextHints({ mode: 'foot', mission: true, route: true }).map((h) => h[0])).toEqual(['Shift', 'Spatie', 'O', 'K', 'V']);
+    expect(contextHints({ mode: 'car' }).map((h) => h[0])).toEqual(['Spatie', 'E', '1-4', 'K', 'V']);
+    expect(contextHints({ mode: 'bike', mission: true }).map((h) => h[0])).toEqual(['Q', 'E', 'N', '1-4', 'K']);
+    expect(contextHints({ mode: 'foot', mission: true, route: true }).map((h) => h[0])).toEqual(['Shift', 'Spatie', 'O', '1-4', 'K']);
     for (const m of ['foot', 'car', 'bike', 'boat', 'glide', 'board', 'bus']) {
       const h = contextHints({ mode: m, mission: true, route: true });
       expect(h.length).toBeLessThanOrEqual(5);
