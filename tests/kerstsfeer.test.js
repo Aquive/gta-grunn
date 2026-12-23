@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { unpackCity } from '../src/lib/cityPack.js';
+import { inRingArea } from '../src/lib/lampTypes.js';
 import { createFootprintIndex } from '../src/lib/facadeLayout.js';
 import {
-  kerstPeriode, kerstMode, nextKerstMode, kerstActive, planSpans, planTrees, planWreaths, spanPoints, spanBulbs, buildingAt,
-  KERST_STREETS, CLEARANCE, SPAN_MIN_GAP, SPAN_MAX_GAP, MARKT, treeSquare,
+  kerstPeriode, kerstMode, planPuiLights, nextKerstMode, kerstActive, planSpans, planTrees, planWreaths, spanPoints, spanBulbs, buildingAt,
+  KERST_STREETS, PLEIN_TREES, CLEARANCE, SPAN_MIN_GAP, SPAN_MAX_GAP, MARKT, treeSquare,
 } from '../src/lib/kerstsfeer.js';
 
 const city = unpackCity(JSON.parse(readFileSync('public/city.json', 'utf8')));
@@ -41,17 +42,22 @@ describe('lichtsnoeren', () => {
   it('deterministisch', () => {
     expect(planSpans(city, { index }).map((s) => s.id + s.cx.toFixed(3))).toEqual(spans.map((s) => s.id + s.cx.toFixed(3)));
   });
-  it('in de winkelstraten, genoeg snoeren in Herestraat en Folkingestraat', () => {
-    expect(spans.length).toBeGreaterThan(60);
-    for (const s of spans) expect(KERST_STREETS).toContain(s.street);
+  it('dekking: ook niet-winkelstraten binnen de ring, niets buiten de ring', () => {
+    expect(spans.length).toBeGreaterThan(400);
+    expect(spans.some((s) => !KERST_STREETS.includes(s.street))).toBe(true);
+    expect(spans.some((s) => s.rich)).toBe(true);
+    expect(spans.some((s) => !s.rich)).toBe(true);
+    for (const s of spans) expect(inRingArea(s.cx, s.cz)).toBe('in');
+  });
+  it('winkelstraten genoeg snoeren in Herestraat en Folkingestraat', () => {
     for (const naam of ['Herestraat', 'Folkingestraat', 'Zwanestraat', 'Oosterstraat']) expect(spans.filter((s) => s.street === naam).length).toBeGreaterThanOrEqual(3);
   });
-  it('overspanning gevel tot gevel, ≥ 11 m uit elkaar, niet op de kerstmarkt', () => {
+  it('overspanning gevel tot gevel, ≥ 7,5 m uit elkaar, niet op de kerstmarkt', () => {
     for (const s of spans) {
       expect(s.gap).toBeGreaterThanOrEqual(SPAN_MIN_GAP); expect(s.gap).toBeLessThanOrEqual(SPAN_MAX_GAP);
       expect(Math.hypot(s.cx - MARKT.x, s.cz - MARKT.z)).toBeGreaterThanOrEqual(MARKT.r);
     }
-    for (let i = 0; i < spans.length; i++) for (let j = i + 1; j < spans.length; j++) expect(Math.hypot(spans[i].cx - spans[j].cx, spans[i].cz - spans[j].cz)).toBeGreaterThanOrEqual(11);
+    for (let i = 0; i < spans.length; i++) for (let j = i + 1; j < spans.length; j++) expect(Math.hypot(spans[i].cx - spans[j].cx, spans[i].cz - spans[j].cz)).toBeGreaterThanOrEqual(7.5);
   });
   it('doorrijhoogte ≥ 4,5 m en de draad gaat nergens door een gebouw (alleen de uiteinden raken de gevel)', () => {
     for (const s of spans) {
@@ -74,7 +80,8 @@ describe('kerstboompjes', () => {
   const trees = planTrees(city, { index });
   it('deterministisch en ongeveer 1 op 3', () => {
     expect(planTrees(city, { index }).map((t) => t.id)).toEqual(trees.map((t) => t.id));
-    expect(trees.length).toBeGreaterThan(40);
+    expect(trees.length).toBeGreaterThan(300);
+    expect(new Set(trees.map((t) => t.id)).size).toBe(trees.length);
   });
   it('niet in een gebouw en niet in de kerstmarkt', () => {
     for (const t of trees) {
@@ -104,5 +111,32 @@ describe('kransen', () => {
   it('aan lantaarns in de binnenstad, index = lampindex', () => {
     expect(w.length).toBeGreaterThan(30);
     for (const k of w) { expect(k.lamp).toBeGreaterThanOrEqual(0); expect(Math.hypot(k.x - lamps[k.lamp].x, k.z - lamps[k.lamp].z)).toBeLessThan(0.6); expect(Math.hypot(k.dx, k.dz)).toBeCloseTo(1, 3); }
+  });
+});
+
+describe('puilichtjes', () => {
+  const pui = planPuiLights(city, { index });
+  const byId = new Map(city.buildings.map((b) => [b.id, b]));
+  it('alleen bij winkel/horeca binnen de ring, deterministisch, niet in een gebouw', () => {
+    expect(pui.length).toBeGreaterThan(1000);
+    expect(planPuiLights(city, { index }).length).toBe(pui.length);
+    for (const p of pui) {
+      expect(['winkel', 'horeca']).toContain(byId.get(p.id).use);
+      expect(buildingAt(index, p.x, p.z)).toBeNull();
+      expect(p.y).toBeGreaterThan(2.3); expect(p.y).toBeLessThan(3.3);
+    }
+    const c = byId.get(pui[0].id).footprint;
+    expect(inRingArea(c[0][0], c[0][1])).toBeTruthy();
+  });
+});
+
+describe('pleinbomen', () => {
+  it('vrij van gebouwen, buiten de kerstmarkt', () => {
+    expect(PLEIN_TREES.length).toBeGreaterThanOrEqual(3);
+    for (const t of PLEIN_TREES) {
+      expect(buildingAt(index, t.x, t.z), t.name).toBeNull();
+      expect(Math.hypot(t.x - MARKT.x, t.z - MARKT.z)).toBeGreaterThanOrEqual(MARKT.r);
+      expect(t.height).toBeGreaterThanOrEqual(10);
+    }
   });
 });

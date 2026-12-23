@@ -1,17 +1,17 @@
-// Kerstsfeer in de binnenstad (aan/uit/auto, los van sneeuw en van de kerstmarkt): lichtsnoeren met groene slinger dwars over de
-// winkelstraten, kerstboompjes in rode potten naast winkeldeuren, kransen met strik aan lantaarnpalen. Plaatsing: lib/kerstsfeer.js.
+// Kerstsfeer in de binnenstad (aan/uit/auto, los van sneeuw en van de kerstmarkt): lichtsnoeren met groene slinger dwars over elke
+// straat binnen de Diepenring (winkelstraten uitbundig met strikken en ster), kerstboompjes in rode potten naast winkeldeuren, kransen met strik aan lantaarnpalen. Plaatsing: lib/kerstsfeer.js.
 // Draw calls: `kerst-decor` (Standard, vertexkleur: draad, slinger, bomen) + `kerst-lampjes` (Basic: lampjes en sterren, gloeien 's nachts)
-// + `kerst-kransen` (InstancedMesh, verdwijnt mee met een omgereden lantaarn) = +3. Alles standaard three-materialen.
+// + `kerst-puilichtjes` (Points langs winkelpuien) + 2 InstancedMeshes grote pleinbomen + `kerst-kransen` (InstancedMesh, verdwijnt mee met een omgereden lantaarn) = +6. Alles standaard three-materialen.
 // Lazy: de geometrie wordt pas gebouwd bij de eerste keer aan. Aan/uit zonder herladen (groep zichtbaar, botsvlakken `broken`).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceY } from './lib/surface.js';
 import {
-  kerstMode, nextKerstMode, kerstActive, KERST_KEY, planSpans, planTrees, planWreaths, spanPoints, spanBulbs, treeSquare, WREATH_Y, WREATH_R,
+  kerstMode, nextKerstMode, kerstActive, KERST_KEY, PLEIN_TREES, PLEIN_TREE_RADIUS, planSpans, planTrees, planWreaths, planPuiLights, spanPoints, spanBulbs, treeSquare, WREATH_Y, WREATH_R,
 } from './lib/kerstsfeer.js';
 import { hash01 } from './lib/abriPosters.js';
 
-const NIGHT_DIM = 0.55, NIGHT_GLOW = 3.2; // gloeifactor lampjes overdag / 's nachts (HDR, bloom)
+const NIGHT_DIM = 0.7, NIGHT_GLOW = 6; // gloeifactor lampjes overdag / 's nachts (HDR, bloom)
 
 /** Geometrie met vertexkleur (sRGB-hex) en eventuele transformatie. */
 function colored(geo, color, m = null) {
@@ -32,25 +32,67 @@ function bar(a, b, t, color) {
     new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize()), new THREE.Vector3(t, t, len));
   return colored(UNIT_BOX.clone(), color, m);
 }
-const bulbGeo = (color, r, m) => colored(new THREE.OctahedronGeometry(r, 0), color, m);
+/** Lichtpuntje: tetraëder (4 driehoeken) voor kleine lampjes, octaëder voor ballen en sterren (r ≥ 0,2). */
+const bulbGeo = (color, r, m) => colored(r < 0.2 ? new THREE.TetrahedronGeometry(r * 1.4, 0) : new THREE.OctahedronGeometry(r, 0), color, m);
+/** Lint van breedte w langs a→b als twee kruisende vlakken (4 driehoeken; materiaal is DoubleSide): goedkope slinger. */
+function ribbon(a, b, w, color) {
+  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), side = new THREE.Vector3().crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(w / 2);
+  const h = w / 2, pos = [], nor = [];
+  const quad = (o, n) => {
+    const p0 = [a[0] - o[0], a[1] - o[1], a[2] - o[2]], p1 = [a[0] + o[0], a[1] + o[1], a[2] + o[2]], p2 = [b[0] + o[0], b[1] + o[1], b[2] + o[2]], p3 = [b[0] - o[0], b[1] - o[1], b[2] - o[2]];
+    for (const q of [p0, p1, p2, p0, p2, p3]) { pos.push(...q); nor.push(...n); }
+  };
+  quad([0, h, 0], [side.x, 0, side.z]); quad([side.x, 0, side.z], [0, 1, 0]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return colored(g, color);
+}
+/** Ronde lichtpunt-textuur voor de puilichtjes (geen document → undefined). */
+function dotTexture() {
+  if (typeof document === 'undefined') return undefined;
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 14, 0, Math.PI * 2); g.fill();
+  return new THREE.CanvasTexture(c);
+}
 
 /** Eén boompje op (0,0,0), hoogte ~1,5 m: pot (rood), stam, drie kegels; lampjes en piek gaan naar `glow`. */
 function treeParts(seed) {
   const body = [], glow = [];
-  body.push(colored(new THREE.CylinderGeometry(0.2, 0.15, 0.34, 8), '#a8262b', mat4(0, 0.17, 0)));
-  body.push(colored(new THREE.CylinderGeometry(0.21, 0.21, 0.05, 8), '#7d1a1f', mat4(0, 0.34, 0)));
-  body.push(colored(new THREE.CylinderGeometry(0.04, 0.05, 0.3, 5), '#5a3b22', mat4(0, 0.5, 0)));
+  body.push(colored(new THREE.CylinderGeometry(0.21, 0.15, 0.36, 6), '#a8262b', mat4(0, 0.17, 0)));
+  body.push(colored(new THREE.CylinderGeometry(0.04, 0.05, 0.3, 4, 1, true), '#5a3b22', mat4(0, 0.5, 0)));
   const tiers = [[0.36, 0.55, 0.5, '#1f5a2c'], [0.29, 0.5, 0.82, '#25693a'], [0.2, 0.45, 1.12, '#2c7a42']];
-  for (const [r, h, y, c] of tiers) body.push(colored(new THREE.ConeGeometry(r, h, 8), c, mat4(0, y + h / 2 - 0.1, 0)));
+  for (const [r, h, y, c] of tiers) body.push(colored(new THREE.ConeGeometry(r, h, 6, 1, true), c, mat4(0, y + h / 2 - 0.1, 0)));
   const pal = ['#ff3b30', '#ffd24a', '#ffffff', '#3b9bff'];
   let k = 0;
   for (const [r, , y] of tiers) {
-    for (let i = 0; i < 4; i++, k++) {
-      const a = (i / 4) * Math.PI * 2 + hash01(`bl|${seed}|${k}`) * 1.5, rr = r * 0.62;
-      glow.push(bulbGeo(pal[(k + i) % pal.length], 0.032, mat4(Math.cos(a) * rr, y + 0.08, Math.sin(a) * rr)));
+    for (let i = 0; i < 3; i++, k++) {
+      const a = (i / 3) * Math.PI * 2 + hash01(`bl|${seed}|${k}`) * 1.5, rr = r * 0.62;
+      glow.push(bulbGeo(pal[(k + i) % pal.length], 0.06, mat4(Math.cos(a) * rr, y + 0.08, Math.sin(a) * rr)));
     }
   }
-  glow.push(bulbGeo('#ffe27a', 0.075, mat4(0, 1.5, 0, 0, 1, 1.5, 1))); // piek / ster
+  glow.push(bulbGeo('#ffe27a', 0.17, mat4(0, 1.6, 0, 0, 1, 1.5, 0.35))); // piek / ster
+  glow.push(bulbGeo('#fff4c2', 0.12, mat4(0, 1.6, 0, Math.PI / 4, 1.5, 0.6, 0.35)));
+  return { body, glow };
+}
+
+/** Grote kerstboom van 12 m op (0,0,0): stam, 5 kegels, ballen (body) en lichtjes + gouden ster (glow). */
+function bigTreeParts() {
+  const body = [], glow = [];
+  body.push(colored(new THREE.CylinderGeometry(0.45, 0.6, 1.6, 8), '#5a3b22', mat4(0, 0.8, 0)));
+  const tiers = [[3.4, 3.4, 1.2, '#1f5a2c'], [2.8, 3.1, 3.4, '#25693a'], [2.2, 2.9, 5.5, '#2c7a42'], [1.6, 2.6, 7.4, '#25693a'], [1.0, 2.4, 9.0, '#2c7a42']];
+  const pal = ['#ff3b30', '#ffd24a', '#c4202b', '#3b9bff', '#ffffff'];
+  let k = 0;
+  for (const [r, h, y, c] of tiers) {
+    body.push(colored(new THREE.ConeGeometry(r, h, 10, 1, true), c, mat4(0, y + h / 2, 0)));
+    for (let i = 0; i < 7; i++, k++) {
+      const a = (i / 7) * Math.PI * 2 + hash01(`bg|${k}`), rr = r * 0.78, yy = y + 0.45;
+      const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+      if (i % 2) body.push(colored(new THREE.IcosahedronGeometry(0.28, 0), pal[k % pal.length], mat4(x, yy, z)));
+      else glow.push(bulbGeo(pal[(k + 2) % pal.length], 0.22, mat4(x, yy + 0.3, z)));
+    }
+  }
+  glow.push(bulbGeo('#ffe27a', 0.9, mat4(0, 11.5, 0, 0, 1, 1.3, 0.3)));
+  glow.push(bulbGeo('#fff4c2', 0.65, mat4(0, 11.5, 0, Math.PI / 4, 1.3, 0.5, 0.3)));
   return { body, glow };
 }
 
@@ -87,19 +129,30 @@ export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygon
     const body = [], glow = [];
     const spans = planSpans(city, { groundAt });
     for (const s of spans) {
-      const pts = spanPoints(s, Math.max(6, Math.round(s.len / 0.9)));
+      const pts = spanPoints(s, Math.max(6, Math.round(s.len / (s.rich ? 0.9 : 1.6))));
       for (let i = 0; i < pts.length - 1; i++) {
-        body.push(bar(pts[i], pts[i + 1], 0.025, '#23262a')); // draad
         const lo = (p, k) => [p[0], p[1] - 0.06 - 0.035 * Math.sin((i + k) * 2.1), p[2]];
-        body.push(bar(lo(pts[i], 0), lo(pts[i + 1], 1), 0.12, i % 2 ? '#1f5a2c' : '#2a6b38')); // groene slinger
+        body.push(ribbon(lo(pts[i], 0), lo(pts[i + 1], 1), 0.14, i % 2 ? '#1f5a2c' : '#2a6b38')); // groene slinger (draad zit erin)
       }
-      for (const b of spanBulbs(s)) glow.push(bulbGeo(b.color, 0.06, mat4(b.x, b.y, b.z)));
-      for (const p of [pts[0], pts[pts.length - 1]]) body.push(bar([p[0], p[1] - 0.08, p[2]], [p[0], p[1] + 0.08, p[2]], 0.1, '#5a5f66')); // oog in de gevel
+      const bulbs = spanBulbs(s);
+      bulbs.forEach((b, k) => { if (s.rich || k % 2 === 0) glow.push(bulbGeo(b.color, 0.11, mat4(b.x, b.y, b.z))); });
+      if (s.rich) { // rode strikken op 1/4 en 3/4, ster (~1 m) in het midden
+        const ang = Math.atan2(s.b[0] - s.a[0], s.b[1] - s.a[1]) + Math.PI / 2;
+        for (const t of [0.25, 0.75]) {
+          const q = pts[Math.round(t * (pts.length - 1))];
+          body.push(colored(new THREE.OctahedronGeometry(0.34, 0), '#c4202b', mat4(q[0], q[1] - 0.08, q[2], ang, 1.5, 0.9, 0.7)));
+        }
+        const m = pts[Math.round((pts.length - 1) / 2)];
+        body.push(bar([m[0], m[1] - 0.05, m[2]], [m[0], m[1] - 0.45, m[2]], 0.03, '#23262a'));
+        glow.push(bulbGeo('#ffe27a', 0.5, mat4(m[0], m[1] - 1.05, m[2], ang, 0.9, 1.15, 0.2)));
+        glow.push(bulbGeo('#fff4c2', 0.34, mat4(m[0], m[1] - 1.05, m[2], ang + Math.PI / 4, 1.2, 0.5, 0.2)));
+      }
+      for (const p of [pts[0], pts[pts.length - 1]]) body.push(colored(new THREE.TetrahedronGeometry(0.09, 0), '#5a5f66', mat4(p[0], p[1], p[2]))); // oog in de gevel
     }
     const trees = planTrees(city);
     const tree = treeParts('t');
     for (const t of trees) {
-      const y = groundAt(t.x, t.z), m = mat4(t.x, y, t.z, t.rot, 1, t.height / 1.5, 1);
+      const y = groundAt(t.x, t.z); const sc = t.height / 1.5, m = mat4(t.x, y, t.z, t.rot, sc, sc, sc);
       for (const g of tree.body) body.push(g.clone().applyMatrix4(m));
       for (const g of tree.glow) glow.push(g.clone().applyMatrix4(m));
       const poly = treeSquare(t.x, t.z); poly.broken = true; polys.push(poly); collisionPolygons.push(poly);
@@ -110,10 +163,32 @@ export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygon
       mesh.geometry.userData.lifted = true; // staat al op surfaceY
       root.add(mesh); return mesh;
     };
-    const decor = mk(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.1 }), 'kerst-decor');
+    const decor = mk(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.1, side: THREE.DoubleSide }), 'kerst-decor');
     const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true });
     lampMat.color.setScalar(NIGHT_DIM);
     const lampjes = mk(glow, lampMat, 'kerst-lampjes');
+
+    const pui = planPuiLights(city);
+    const pos = new Float32Array(pui.length * 3), col = new Float32Array(pui.length * 3), cc = new THREE.Color();
+    pui.forEach((p, k) => { pos.set([p.x, groundAt(p.x, p.z) + p.y, p.z], k * 3); cc.set(p.color); col.set([cc.r, cc.g, cc.b], k * 3); });
+    const pgeo = new THREE.BufferGeometry();
+    pgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pgeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    pgeo.computeBoundingSphere();
+    const puiMat = new THREE.PointsMaterial({ vertexColors: true, size: 0.3, sizeAttenuation: true, map: dotTexture(), alphaTest: 0.4 });
+    puiMat.color.setScalar(NIGHT_DIM);
+    const puiPoints = new THREE.Points(pgeo, puiMat);
+    puiPoints.name = 'kerst-puilichtjes'; puiPoints.frustumCulled = false;
+    root.add(puiPoints);
+
+    // grote pleinbomen: 2 InstancedMeshes (lichaam + gloed), +2 draw calls
+    const big = bigTreeParts();
+    const bigBody = new THREE.InstancedMesh(mergeGeometries(big.body, false), decor.material, PLEIN_TREES.length), bigGlow = new THREE.InstancedMesh(mergeGeometries(big.glow, false), lampMat, PLEIN_TREES.length);
+    PLEIN_TREES.forEach((t, k) => {
+      const sc = t.height / 12, m = mat4(t.x, groundAt(t.x, t.z), t.z, k, sc, sc, sc);
+      bigBody.setMatrixAt(k, m); bigGlow.setMatrixAt(k, m);
+      const poly = treeSquare(t.x, t.z, PLEIN_TREE_RADIUS); poly.broken = true; polys.push(poly); collisionPolygons.push(poly);
+    });
+    for (const [nm, mesh] of [['kerst-pleinbomen', bigBody], ['kerst-pleinbomen-lampjes', bigGlow]]) { mesh.name = nm; mesh.frustumCulled = false; mesh.castShadow = false; mesh.instanceMatrix.needsUpdate = true; root.add(mesh); }
 
     const wreaths = planWreaths(lampSites, city);
     const wmesh = new THREE.InstancedMesh(wreathGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), Math.max(1, wreaths.length));
@@ -123,7 +198,7 @@ export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygon
     wreaths.forEach((w, k) => { siteOf.set(w.lamp, k); place(k); });
     wmesh.instanceMatrix.needsUpdate = true;
     root.add(wmesh);
-    built = { spans, trees, wreaths, wmesh, lampMat, decor, lampjes, siteOf, place, M, draws: 3 };
+    built = { spans, trees, wreaths, pui, wmesh, lampMat, puiMat, decor, lampjes, puiPoints, bigBody, bigGlow, siteOf, place, M, draws: 6 };
     for (const k of broken) hideWreath(k);
   }
   function hideWreath(lamp) {
@@ -152,7 +227,7 @@ export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygon
       apply(kerstActive(mode, lastDate));
       if (built && active) {
         const v = NIGHT_DIM + (NIGHT_GLOW - NIGHT_DIM) * n * n;
-        if (Math.abs(v - night) > 0.01) { night = v; built.lampMat.color.setScalar(v); }
+        if (Math.abs(v - night) > 0.01) { night = v; built.lampMat.color.setScalar(v); built.puiMat.color.setScalar(v); }
       }
     },
     setMode(m) {
