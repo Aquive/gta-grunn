@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import * as THREE from 'three';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { parseGlb, glbImages, glbMaterialImages } from './lib/glbNode.mjs';
+import { dilateImageBytes } from './lib/uvDilate.mjs';
 import { survivorGait, limb, fitLimb, worldPosition, turnJoint } from '../src/lib/leuven/survivorGait.js';
 import { reachHand, kneelHand, shrugHand, fleeHand, KNEEL, LAP_HAND, FLEE_CYCLE } from '../src/lib/snackcorner.js';
 import { bicycle, propModel, finish as FINISH } from './lib/leuven/bicycle.mjs';
@@ -168,10 +169,16 @@ const MESHES = [ // naam, onderdeel, atlasvak, materiaal (voor de beeldbron), LO
   const dir = new URL('atlas/', CACHE); mkdirSync(dir, { recursive: true });
   const args = ['-size', `${AW}x${AH}`, 'xc:rgba(128,128,128,1)'];
   const done = new Set();
-  for (const [, , rect, mat] of MESHES) {
+  for (const [name, part, rect, mat] of MESHES) {
     if (done.has(rect)) continue; done.add(rect);
     const im = imgs[mats[mat].image], f = new URL(`${rect}.${im.mimeType === 'image/png' ? 'png' : 'jpg'}`, dir);
-    writeFileSync(f, im.bytes);
+    let bytes = im.bytes;
+    // portretten: de kleur buiten het UV-eiland doortrekken, anders mengt de UV-naad over het achterhoofd in de mipmaps
+    if (/^head\d$/.test(part)) {
+      const g = skinned.find((s) => s.name === name).geometry;
+      bytes = dilateImageBytes(bytes, im.mimeType, g.attributes.uv.array, g.index.array);
+    }
+    writeFileSync(f, bytes);
     const [x, y, w, h] = RECT[rect];
     args.push('(', f.pathname, '-resize', `${w}x${h}!`, ')', '-geometry', `+${x}+${y}`, '-compose', rect === 'hair' ? 'Copy' : 'Over', '-composite');
   }
