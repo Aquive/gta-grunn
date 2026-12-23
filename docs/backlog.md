@@ -129,6 +129,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Kerstsfeer: menulabel "Kerstsfeer" niet vertaald; straatlijst `KERST_STREETS` mogelijk te ruim (Nieuwstad, Pelsterstraat, Gelkingestraat); kransen verdwijnen bij omrijden i.p.v. om te vallen.
 - [ ] Sneeuw ligt ook onder bruggen, luifels en in onderdoorgangen (regen-dekkingsveld wordt alleen bij nat weer gevuld → ook bij sneeuw vullen).
 - [ ] Vervoer/Doen: auto verschijnt in voetgangersgebied ver weg (Herestraat → 60 m); Doen-kaarten zonder eigen foto's en zonder ontdek-teller; bus bij de waypoint-halte hangt van de dienstregeling af; fiets-hints tonen Q i.p.v. X (bel staat nog in H).
+- [ ] `?toren=omloop` zet je pal naast de trapdeur: E gaat dan eerst naar beneden i.p.v. paragliden; spawnpunt een paar meter verderop op de omloop leggen (`gallerySpot` in `lib/torenUitzicht.js`).
 
 ## Middel
 - [ ] Uurwerkersplein: BAG-schil 930448 steekt verder het plein op dan op foto (footprint?); onderdoorgang Uurwerker niet begaanbaar (BAG-schil dicht, alleen tunnelbeeld).
