@@ -10,9 +10,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
-- [ ] **[G]** Fiets in first person (agent `fiets-fp`, Opus): simulatorachtig, camera op ooghoogte die meekantelt in bochten, stuur en handen in beeld, km/u (referentie: screenshots van de gebruiker 23-12).
-- [ ] **[G]** Stad onder de sneeuw, aan/uit (agent `sneeuw`, Opus): daken, straten, bomen en vallende sneeuw; los van de kerstsfeer.
-- [ ] **[G]** Kerstsfeer, aan/uit (agent `kerstsfeer`, Sonnet): lichtsnoeren boven de winkelstraten, kerstboompjes bij winkeldeuren, kransen aan de lantaarnpalen, los van de sneeuw.
 - [ ] **[G]** Nieuwe werkwijze panden: **breedte-eerst in lagen** i.p.v. één plak perfect. Laag 1 = snelle verbetering voor álle panden binnen de Diepenring (generator: 3D BAG-daken, bouwjaarstijl, kleur/materiaal, puien uit OSM, geveldiepte) (agent `laag1`, eerst in de wachtrij); laag 2 = snelle bake per straat met één fotoronde; laag 3 = volledig Leuven-proces alleen voor iconen/zichtpanden. Plak-bakken pauzeert tot laag 1 er is.
 - [ ] Donkere AO-vlekken/vegen rond gevelranden en ramen (zichtbaar in F8-foto's 14:24, o.a. pleisterwerk), post.js AO te sterk op lichte gevels?
 - [ ] Winkelinterieurs restpunten: kleding van dichtbij 'barcode'; dichte kledingzaken 's nachts te fel (0,3 → 0,2?); `public/winkelbinnen.json` handmatig herbouwen (`npm run build:winkelbinnen`) bij nieuwe BAG-ids (evt. in land.sh).
@@ -128,6 +125,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 - [ ] **[G]** Uit domstad.online (MIT, 2026-12): WebGL-contextverlies opvangen (`webglcontextlost`/`restored` op de canvas: melding + herladen in plaats van een zwart beeld; komt nu nergens voor in `src/`).
 - [ ] **[G]** Uit domstad.online: in de bronnenlijst (`src/credits.js`) een kopje "Door ons verzonnen" (geparkeerde auto's, verlichte ramen, gevelkleuren/-stijl waar geschat), eerlijk naast de open data.
+- [ ] Fiets FP: Q staat niet in de toetshints bij de minimap; geen wisselknop op gamepad/touch; eigen schaduw weg in FP (hele figuur verborgen).
+- [ ] Kerstsfeer: menulabel "Kerstsfeer" niet vertaald; straatlijst `KERST_STREETS` mogelijk te ruim (Nieuwstad, Pelsterstraat, Gelkingestraat); kransen verdwijnen bij omrijden i.p.v. om te vallen.
+- [ ] Sneeuw ligt ook onder bruggen, luifels en in onderdoorgangen (regen-dekkingsveld wordt alleen bij nat weer gevuld → ook bij sneeuw vullen).
 
 ## Middel
 - [ ] Uurwerkersplein: BAG-schil 930448 steekt verder het plein op dan op foto (footprint?); onderdoorgang Uurwerker niet begaanbaar (BAG-schil dicht, alleen tunnelbeeld).
@@ -218,6 +218,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] **[G]** Uit slop-utrecht (MIT, fork van mrdoob/slop-newyork; `js/audio-acoustics.js`): geluid achter gebouwen dempen (gecachete gebouwgrenzen dichtbij, een paar stralen per seconde per hoorbare bron → lowpass + gain, geen mesh-raycasts). Lost ook de ontbrekende muurtest bij terrasgeluid op (`wall = () => false`).
 - [ ] **[G]** Uit slop-utrecht (`js/passages.js`): doorgangen door panden begaanbaar maken waar een OSM-voetpad (`tunnel=building_passage`, `covered`, poortjes) een gevel kruist — opening in het botsvlak bij een kruishoek > ~25°. Kandidaat: onderdoorgang Uurwerker.
 - [ ] **[G]** Uit slop-utrecht (`js/cameras.js`): filmcamera's — automatische regiedrone die rond de speler/het verkeer snijdt, vaste architectuurcamera's (Martinitoren, Vismarkt, Forum, Groninger Museum) en een lage actiecamera achter het voertuig.
+- [ ] Fiets (ook derde persoon): uitrollen remt vrij sterk af en de rem is hard (`lib/cycling.js`); na opstappen rijd je vaak meteen tegen de gevel (rekfietsen staan naar de muur) → bij opstappen 180° draaien of achteruit uit het rek.
+- [ ] Kerstsfeer: +~140k driehoeken zonder culling/LOD (lichtsnoeren, boompjes, kransen); guirlandes boven deuren en een grote ster/lichtgordijn niet gedaan; ophanghoogtes geschat, niet gecontroleerd of deze straten echt snoeren hebben.
+- [ ] Sneeuw: sporen zijn vlekken (geen bandensporen in rijrichting); prototype-haak op `Material.onBeforeCompile` app-breed (wie hem uitleest krijgt een wrapper); kosten van de ruis op zwakke hardware niet gemeten; draw calls dalen 305 → 196 door kortere fog.far (nagaan of dat zichtbaar is).
 
 ## Zwaar
 - [ ] **[G]** Reclame- en uitingensysteem (`docs/gta-grunn-reclame-en-uitingen-systeem.md`): Fase A, B en C geland (2026-10-15; 12 objecttypen, +4 draw calls, 43 campagnes). Fase D grotendeels gedaan via reclamemix (verdeler, gebieden, anti-herhaling); rest: cel-culling postermeshes, Fase E optioneel (stickers, voertuigreclame, digitale schermen).
