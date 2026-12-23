@@ -1,3 +1,4 @@
+import { createSnow } from './snow.js'; // EERST: installeert de centrale sneeuwpatch op Material.prototype (vóór alle materialen)
 import * as THREE from 'three';
 import { buildSigns } from './signs.js';
 import { modelSegments, nearPois } from './signObstacles.js';
@@ -603,6 +604,7 @@ async function main() {
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
   const sky = createSky(scene, renderer, skyEnv); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials(), searchWithDate);
   day.onDayChange((date) => { gameDayType = dayTypeOf(date); lifeStep = -1; traffic.setBusFrequencies(hourlyFor(fleetLabels, gameDayType)); }); // na middernacht: volgend dagtype (drukte, buskeertijden; abri-borden lezen gameDayType via getter)
+  const snow = createSnow({ scene, hemi, date: () => day.date }); // sneeuw (src/snow.js): laag, vlokken, sfeer; menu + ?sneeuw=1|0
   let trains = null;
   { // treinen bij het hoofdstation (trains.js): schema uit trains.json, rijden in echte tijd op de spelklok
     const sched = await trainsP;
@@ -643,7 +645,7 @@ async function main() {
     scale: Math.min(1, Math.max(0.15, +(q.get('waterres') ?? 0.5) || 0.5)), far: +(q.get('waterfar') ?? 450) || 450,
   }) : null;
   if (waterRefl) {
-    waterRefl.exclude(getPeople().group, gulls.group, weather.points, tufts?.mesh, ...(rainExtras?.meshes ?? []));
+    waterRefl.exclude(getPeople().group, gulls.group, weather.points, snow.mesh, tufts?.mesh, ...(rainExtras?.meshes ?? []));
     window.__water = waterRefl.stats;
     waterRefl.precompile(warmCam);
   }
@@ -942,6 +944,7 @@ async function main() {
     flash: (s) => ui.flash(s, 2600),
   });
   menu.addButton('verken.menuButton', () => { menu.close(); verken.open(); });
+  { const b = menu.addButton('Sneeuw', () => { snow.cycle(); b.textContent = snow.label(); }); b.textContent = snow.label(); }
   // Stadsgeluid (leuven.site, MIT; src/geluid.js): voetstappen per BGT-ondergrond, verkeersruis, water, regen; ?geluid=0 = uit
   const geluid = geluidEnabled(location.search) ? createGeluid({ audio, site: siteIdx, traffic, peds, market, surfaceY: (x, z) => surfaceY(x, z) }) : null;
   if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
@@ -1205,7 +1208,7 @@ async function main() {
         ui.flash(t('bridgeOpening'), 1800);
       }
     }); safe('panden', () => pandenStream.update(camera.position)); // gebakken panden laden/weggooien naar afstand (lib/pandenStream.js), ná het plaatsen van de camera
-    safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('wind', () => wind.update(game.paused ? 0 : dt, windReduced)); if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode))); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours, { date: day.date, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, speed: onFoot.active ? 0 : Math.abs(car.speed) / 6 })); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('markt', () => market.update({ hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, paused: game.paused })); safe('kerstmarkt', () => kerstmarkt.update({ date: day.date, hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, night: nightOf(scene.userData.dayMode), paused: game.paused })); safe('dronken', () => dronken.update({ dt, camera, hours: day.hours, car: onFoot.active ? null : { x: car.x, z: car.z, speed: car.speed }, paused: game.paused })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused })); safe('vliegtuig', () => vliegtuig.update({ dt: game.paused ? 0 : dt, camera, hours: day.hours }));
+    safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('sneeuw', () => snow.update(dt)); safe('wind', () => wind.update(game.paused ? 0 : dt, windReduced)); if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode))); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours, { date: day.date, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, speed: onFoot.active ? 0 : Math.abs(car.speed) / 6 })); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('markt', () => market.update({ hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, paused: game.paused })); safe('kerstmarkt', () => kerstmarkt.update({ date: day.date, hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, night: nightOf(scene.userData.dayMode), paused: game.paused })); safe('dronken', () => dronken.update({ dt, camera, hours: day.hours, car: onFoot.active ? null : { x: car.x, z: car.z, speed: car.speed }, paused: game.paused })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused })); safe('vliegtuig', () => vliegtuig.update({ dt: game.paused ? 0 : dt, camera, hours: day.hours }));
     safe('snackcorner', () => snackcorner.update({ dt, camera, player: onFoot.active ? onFoot.actor : null, paused: game.paused, hours: day.hours }));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
