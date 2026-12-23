@@ -59,9 +59,9 @@ import { createNavigatie, navigatieEnabled } from './navigatie.js'; // navigatie
 import { createBewaren } from './bewaren.js'; // deel-link, terugkeerpunt, kijkinstellingen, tips, voortgang
 import { loadLandmarkInfo } from './lib/landmarkInfo.js';
 import { createMonumentSign } from './monumentSign.js';
-import { wallDistance, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
+import { LANDMARK_SPOT, RING_RADIUS, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
 import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
-import { createArrow } from './arrow.js';
+import { createArrow, createTargetMarker } from './arrow.js';
 import { insideRing } from './lib/playArea.js';
 import { returnPoints, usableReturn } from './lib/returnPoint.js';
 import { loadResume, saveResume, resumeState, wantsResume, resumeDate } from './lib/devResume.js';
@@ -465,7 +465,7 @@ async function main() {
   precompile();
   await paintLoading(58, 'Straten en gebouwen bouwen');
   lt('paint58');
-  const arrow = createArrow(); scene.add(arrow.mesh);
+  const arrow = createArrow(), targetMarker = createTargetMarker(); scene.add(arrow.mesh, targetMarker.mesh);
   const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city)); // rijgrens + contextring (async) + tegel-culling
   lt('edge+context');
   const roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions });
@@ -831,12 +831,8 @@ async function main() {
   try { score = Number(localStorage.getItem(SCORE_KEY)) || 0; } catch { /* geen storage */ }
   ui.setScore(score);
   let mission = null, pathLen = 0, prevHit = false, nextMissionAt = null, started = false;
-  const landmarkList = [...new Set(city.buildings.map((bd) => bd.landmark).filter(Boolean))]
-    .map((id) => ({ id, c: landmarkCentre(city, id) })).filter((l) => l.c && LANDMARK_NAMES[l.id])
-    .map((l) => ({
-      id: l.id, name: LANDMARK_NAMES[l.id], x: l.c.x, z: l.c.z,
-      wallDist: Math.min(Infinity, ...city.buildings.filter((bd) => bd.landmark === l.id).map((bd) => wallDistance(bd.footprint, [l.c.x, l.c.z]))),
-    }));
+  const landmarkList = Object.entries(LANDMARK_SPOT).filter(([id]) => city.buildings.some((bd) => bd.landmark === id))
+    .map(([id, [x, z]]) => ({ id, name: LANDMARK_NAMES[id], x, z }));
   let missionIndex = 0, streak = 0, driftAcc = 0;
   const today = () => new Date().toISOString().slice(0, 10);
   function addScore(n) {
@@ -1199,8 +1195,10 @@ async function main() {
       monumentSign.update(view);
       bigmap.update(view, mission?.target.point ?? navigatie?.target); freecam.update(dt);
       // te voet geen 3D-pijl: vanuit de lage/schoudercamera leek hij een zwevende balk vóór etalages en in de lucht (F8-meldingen); minimap wijst het doel
-      if ((mission || navigatie?.active) && !onFoot.active) arrow.update({ ...pose, y: view.y + carTop() + 0.6 }, mission ? mission.target.point : navigatie.target, now / 1000); // boven het dak, ook op hoge grond
+      const inRing = mission && distanceTo(mission, actor) <= RING_RADIUS; // in de gele ring: pijl weg (PR 2)
+      if ((mission || navigatie?.active) && !onFoot.active && !inRing) arrow.update({ ...pose, y: view.y + carTop() + 0.6 }, mission ? mission.target.point : navigatie.target, now / 1000); // boven het dak, ook op hoge grond
       else arrow.update(pose, null);
+      targetMarker.update(mission?.target, now / 1000);
       edge.update(pose, now);
       if (mission) {
         if (isArrived(mission, { street: hud.currentStreet, x: actor.x, z: actor.z, speed: actor.speed }, now)) {
@@ -1213,7 +1211,7 @@ async function main() {
           ui.flash(missionResultText(pts, r.avgKmh, mult));
           mission = null; ui.hide(); ui.setPhoto(0); hud.setTarget(null);
           nextMissionAt = now + 2500;
-        } else { ui.update(distanceTo(mission, actor), (now - mission.startedAt) / 1000); ui.setPhoto(photoProgress(mission, now)); }
+        } else { ui.update(distanceTo(mission, actor), (now - mission.startedAt) / 1000, inRing && mission.kind === 'photo' ? t('mission.hold') : ''); ui.setPhoto(photoProgress(mission, now)); }
       }
       if (terrasDiners && (++terrasTick & 7) === 0) { // geroezemoes van terrassen (src/terraceSound.js, ~7 Hz bemonsterd)
         const dir = camera.getWorldDirection(terrasDir);
