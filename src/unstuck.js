@@ -60,5 +60,11 @@ export function createUnstuck({ city, grid, site, roadAt, liftY, doc = typeof do
       return true;
     },
     footValid, carValid,
+    /** src/vervoer.js: rijbaanplek + rijrichting bij (x, z) zonder iets te verzetten; `free(x, z)` = extra eis (geen verkeer). */
+    carTarget(x, z, heading, free = () => true) {
+      return unstuckTarget({ mode: 'car', x, z, heading, valid: (px, pz) => carValid(px, pz) && free(px, pz), headingAt });
+    },
+    /** Dichtstbijzijnde plek waar je kunt staan (lopen), of null. */
+    footTarget(x, z, heading) { return unstuckTarget({ mode: 'foot', x, z, heading, valid: footValid, cost: footCost }); },
   };
 }

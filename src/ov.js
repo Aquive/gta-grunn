@@ -217,6 +217,8 @@ export function createOv({ scene, camera, traffic, gtfs, trains, city, audio, on
 
   return {
     enabled, hint, tryUse, follow, update, applyCamera, updateRail,
+    /** src/vervoer.js: direct uitstappen (naast de bus); false als je niet meerijdt. */
+    leave() { if (!bus) return false; leave(bus, null); return true; },
     get riding() { return !!bus; },
     get bus() { return bus; }, // debug / tests
     /** true (eenmalig) als net is ingestapt of uitgestapt: main zet dan de camera en de interpolatie opnieuw. */

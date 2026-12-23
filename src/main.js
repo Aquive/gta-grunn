@@ -153,7 +153,9 @@ import { initSurface, footprintPose, footprintY, surfaceY, baseY, liftY, groundL
 import { carriagewayTest } from './lib/carriageway.js';
 import { createUnstuck } from './unstuck.js';
 import { createBikeRide, ridingEnabled } from './rideBike.js';
-import { createGlijden } from './glijden.js'; // paragliden + longboard zoals in leuven.site (MIT)
+import { createGlijden } from './glijden.js';
+import { createVervoer } from './vervoer.js'; // direct wisselen 1–4 + Verken 'Doen' (lib/vervoer.js, lib/activiteiten.js)
+import { parseVervoer } from './lib/vervoer.js'; // paragliden + longboard zoals in leuven.site (MIT)
 import { createLevend } from './levend.js'; // levende stad: bellen, praten, terugzwaaien (leuven.site, MIT; ?levend=0 = uit)
 import { rushFactor } from './lib/levend.js';
 import { createMinigames } from './minigames.js'; // friet inpakken bij een snackbar, koffie zetten in een café (leuven.site, MIT; ?minigames=0 = uit)
@@ -925,8 +927,20 @@ async function main() {
   hud.setRoute?.(() => navigatie?.routePoints ?? null); bigmap.setRoute?.(() => navigatie?.routePoints ?? null);
   const bewaren = navOn && !inspect ? createBewaren({ menu, game, flash: (m, ms) => ui.flash(m, ms), dragOrbit, getActor: navActor, getPlace: devState, inPlay: (x, z) => !city.playArea || insideRing(city.playArea, x, z) }) : null;
   // Verken-menu (toets V, src/verken.js): landmarks/verbeteringen erheen (te voet of vliegende camera), ansichtkaarten, ontdekken
+  // Vervoer direct wisselen (1–4, Tab = keuzebalk, gamepad kruisje) en de ontdeklijst 'Doen' in Verken (src/vervoer.js)
+  const vvToggles = {}; // gevuld bij de menuknoppen hieronder (Sneeuw, Kerstsfeer) + weer/tijd
+  const vervoer = createVervoer({
+    onFoot, car, ride, glijden, boten, ov, bewegen, unstuck, traffic, toren, torenFx, kerstmarkt, forum: forumB,
+    bikeSlots: props.bikes?.slots ?? [], busStops: (await gtfsP)?.stops ?? [], footY: () => footY, flash: (m, ms) => ui.flash(m, ms), toggles: vvToggles,
+    resync(moved) { const w = onFoot.actor; prev = { x: w.x, z: w.z, heading: w.heading }; acc = 0; if (moved) footY = null; chase.snap(); walkChase.snap(); },
+  });
+  vvToggles.weer = { cycle: () => weather.toggle(), label: () => t(`weer.${weather.mode}`) };
+  vvToggles.tijd = { cycle: () => day.toggle(), label: () => `Tijd: ${formatClock(day.hours)}` };
+  let vervoerStart = parseVervoer(location.search); // ?vervoer=fiets|auto|lopen|board
+  if (q.get('debug') === '1') window.__vervoer = vervoer;
   const verken = createVerken({
     city, game,
+    doen: { available: (n) => vervoer.available(n), placeOf: (a, f) => vervoer.placeOf(a, f), done: vervoer.done, toggle: (a) => vervoer.toggle(a), label: (a) => vervoer.label(a), from: () => onFoot.actor },
     onWalk(tg) {
       if (freecam.active) freecam.stop();
       if (bigmap.isOpen) bigmap.close();
@@ -949,7 +963,7 @@ async function main() {
     flash: (s) => ui.flash(s, 2600),
   });
   menu.addButton('verken.menuButton', () => { menu.close(); verken.open(); });
-  { const b = menu.addButton('Sneeuw', () => { snow.cycle(); b.textContent = snow.label(); }); b.textContent = snow.label(); }
+  { const b = menu.addButton('Sneeuw', () => { snow.cycle(); b.textContent = snow.label(); }); b.textContent = snow.label(); vvToggles.sneeuw = { cycle: () => { snow.cycle(); b.textContent = snow.label(); }, label: () => snow.label() }; }
   // Stadsgeluid (leuven.site, MIT; src/geluid.js): voetstappen per BGT-ondergrond, verkeersruis, water, regen; ?geluid=0 = uit
   const geluid = geluidEnabled(location.search) ? createGeluid({ audio, site: siteIdx, traffic, peds, market, surfaceY: (x, z) => surfaceY(x, z) }) : null;
   if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
@@ -957,6 +971,7 @@ async function main() {
     const label = () => `Kerstsfeer: ${{ auto: 'auto', aan: 'aan', uit: 'uit' }[kerstsfeer.mode]}`;
     const kb = menu.addButton('Kerstsfeer', () => { kerstsfeer.cycle(); kb.textContent = label(); });
     kb.textContent = label();
+    vvToggles.kerstsfeer = { cycle: () => { kerstsfeer.cycle(); kb.textContent = label(); }, label };
   }
   const vliegtuig = createVliegtuig({ scene, audio, search: location.search, level: () => geluid?.levels.ambience ?? 1, ctx: () => ({ mode: ov.riding ? 'bus' : boten.driving ? 'boat' : glijden.flying ? 'glide' : glijden.riding ? 'board' : ride?.riding ? 'bike' : onFoot.active ? 'foot' : 'car', kmh: onFoot.active ? 0 : Math.abs(car.speed) * 3.6, score, weather: weather.mode, rain: scene.userData.rain ?? 0, wind: wind.strength, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z } }) });
   bigmap.setPois?.(() => verken.mapPois(), (id, shift) => verken.go(id, shift && navigatie ? 'route' : 'walk'));
@@ -1037,6 +1052,8 @@ async function main() {
       const msg = glijden.pressBoard(onFoot.actor, footY); // F: longboard (op het Forumdak: ringenparcours)
       if (msg) { ui.flash(msg, 2200); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; acc = 0; }
     }
+    if (vervoerStart && !forumSpawn && !onFoot.busy && !game.paused) { vervoer.go(vervoerStart, { quiet: true }); vervoerStart = null; } // ?vervoer=
+    safe('vervoer', () => vervoer.update(dt, input, { blocked: game.paused || !!inspect || freecam.active || bigmap.isOpen || menu.isOpen || clOpen() || verken.isOpen || interact.viewing }));
     if (!onFoot.active && (glijden.active || bewegen.zipping)) { glijden.reset(); bewegen.reset(); } // ingestapt
     if (!inspect) {
       if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; ui.flash(t('greeting'), 2000); }

@@ -170,6 +170,12 @@ export function createGlijden({ scene, city, floor, base, footValid, classAt = (
       flash(`Opgestegen vanaf ${l.name}`, 1500);
       return true;
     },
+    /** Direct op het board (src/vervoer.js), zonder het parcours op het Forumdak. */
+    mountBoard(walker) {
+      if (flight.mode) return false;
+      riding = true; p.velocity = 0; p.yaw = -walker.heading; camYaw = p.yaw;
+      return true;
+    },
     /** F: op het Forumdak het ringenparcours, anders het board pakken/wegleggen. Geeft een melding of null. */
     pressBoard(walker, footY) {
       if (flight.mode) return null;
