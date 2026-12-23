@@ -258,7 +258,8 @@ export function createForumInterior(scene, fb, { indoorFar = 260 } = {}) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * (0.16 + vGlow);');
   };
   mat.customProgramCacheKey = () => 'forum-binnen';
-  const gmat = new THREE.MeshStandardMaterial({ color: '#cfe6e4', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+  mat.userData.snow = false; // binnen: geen sneeuwlaag (src/snow.js)
+  const gmat = new THREE.MeshStandardMaterial({ color: '#cfe6e4', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }); gmat.userData.snow = false;
   const mOpaque = new THREE.Mesh(toGeometry(opaque), mat);
   const mGlass = new THREE.Mesh(toGeometry(glass), gmat);
   mOpaque.name = 'forum-binnen'; mGlass.name = 'forum-binnen-glas';
