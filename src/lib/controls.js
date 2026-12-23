@@ -24,6 +24,7 @@ export const CONTROL_GROUPS = [
   { id: 'ride', items: [ // fiets, boot, bus: allemaal KeyE om op/in te stappen
     { keys: 'E', text: 'ctl.bike.take' }, // src/rideBike.js
     { keys: 'X', text: 'ctl.bike.bell', code: 'KeyX' },
+    { keys: 'Q', text: 'ctl.bike.view', also: ['KeyQ'] }, // src/rideBike.js first person; KeyQ is ook de vrije camera (Q/E omhoog/omlaag)
     { keys: 'E', text: 'ctl.boat' }, // src/boten.js
     { keys: 'W A S D · Shift', text: 'ctl.boat.drive' },
     { keys: 'E', text: 'ctl.ov.ride' }, // src/ov.js (DRIS-balk bovenin)
@@ -94,7 +95,7 @@ export const CONTROL_GROUPS = [
 
 export const URL_PARAMS = [
   ['?x=&z=&h=', 'ctl.url.spawn'], ['?time=night|evening|21:30', 'ctl.url.time'], ['?weer=regen|buien|droog', 'ctl.url.rain'],
-  ['?stats=1', 'ctl.url.stats'], ['?fietsen=0', 'ctl.url.fietsen'], ['?fps=1', 'ctl.url.fps'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'], ['?boten=0', 'ctl.url.boten'], ['?boat=1', 'ctl.url.boat'], ['?ov=0', 'ctl.url.ov'], ['?navigatie=0', 'ctl.url.navigatie'], ['?bewegen=0', 'ctl.url.bewegen'], ['?toetsen=azerty', 'ctl.url.toetsen'],
+  ['?stats=1', 'ctl.url.stats'], ['?fietsen=0', 'ctl.url.fietsen'], ['?fietscam=fp', 'ctl.url.fietscam'], ['?fps=1', 'ctl.url.fps'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'], ['?boten=0', 'ctl.url.boten'], ['?boat=1', 'ctl.url.boat'], ['?ov=0', 'ctl.url.ov'], ['?navigatie=0', 'ctl.url.navigatie'], ['?bewegen=0', 'ctl.url.bewegen'], ['?toetsen=azerty', 'ctl.url.toetsen'],
 ];
 
 /** Groepen met de dev-only regels eruit (tenzij dev). */
