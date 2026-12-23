@@ -1145,7 +1145,7 @@ async function main() {
     } else footY = null;
     if (onFoot.active) glijden.beforeCharacter(onFoot.walker);
     onFoot.update(pose, dt);
-    safe('fiets', () => ride?.update(pose, dt));
+    safe('fiets', () => ride?.update(pose, dt, acc / FIXED_DT)); // alpha: stuur/helling/crank tussen de vaste stappen
     if (onFoot.active) safe('glijden', () => glijden.afterCharacter(onFoot.group, onFoot.walker, pose, dt, acc / FIXED_DT));
     if (onFoot.active) safe('bewegen', () => { bewegen.update(game.paused ? 0 : dt, { handbrake: inp.handbrake, allowed: !game.paused && !onFoot.busy && !interact.viewing && !glijden.flying && !boten.driving && !torenFx?.busy, ground: footY ?? 0 }); bewegen.afterCharacter(onFoot.group, dt); }); // springen (Spatie) + tokkelbaanhouding
     safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)

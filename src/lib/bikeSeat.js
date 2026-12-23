@@ -12,13 +12,13 @@ export const BIKE_FIT = {
   grip: { x: 0.2375, y: 1.0115, z: -0.2375 }, // midden handvat
   steerPivot: { x: 0, y: 0.651, z: -0.378 }, // balhoofd (onderkant)
   steerAxis: (() => { const l = Math.hypot(0.148, 0.055); return { x: 0, y: 0.148 / l, z: 0.055 / l }; })(), // balhoofdhoek ~20°
-  maxSteer: 0.46,
+  maxSteer: 0.6,                           // ~34°: zichtbare stuuruitslag bij lage snelheid (lib/cycling.js STEER)
 };
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-/** Stuurhoek uit bike.turn (cycleFit.ts steerAngle); + = naar links. */
-export const steerAngle = (turn) => clamp(turn * 0.47, -BIKE_FIT.maxSteer, BIKE_FIT.maxSteer);
+/** Stuurhoek uit bike.turn (lib/cycling.js zet daar al de zichtbare stuurhoek in); + = naar links. */
+export const steerAngle = (turn) => clamp(turn, -BIKE_FIT.maxSteer, BIKE_FIT.maxSteer);
 
 /** Draai punt p om de balhoofdas over `angle` (Rodrigues). */
 export function rotateSteer(p, angle) {

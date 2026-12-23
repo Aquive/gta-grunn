@@ -6,6 +6,7 @@
 export const wheelRadius = 0.344;
 export const wheelbase = 1.08;
 export const TAKEN = { length: 1.11, rear: 0.55, wheel: 0.343, crank: 1.39 };
+const BIKE_TURN_MAX = 0.6; // = BIKE_FIT.maxSteer (lib/bikeSeat.js)
 
 function fits(nav, x, z, yaw) {
   const s = Math.sin(yaw), c = Math.cos(yaw);
@@ -55,12 +56,12 @@ export function dismount(nav, floor, p, yaw) {
 }
 
 export function cycleMotion(yaw) {
-  return { yaw, crank: 0, wheel: 0, frontWheel: 0, turn: 0, grade: 0, bank: 0, impact: 0, fallen: 0, kick: 0 };
+  return { yaw, crank: 0, wheel: 0, frontWheel: 0, turn: 0, steer: 0, steerVel: 0, rate: 0, grade: 0, bank: 0, impact: 0, fallen: 0, kick: 0 };
 }
 
 export function parkBike({ x, z }, bike) {
   // Pedaal- en wielhoeken blijven, vork en frame staan recht.
-  return { x, z, bike: { ...bike, turn: 0, bank: 0 } };
+  return { x, z, bike: { ...bike, turn: 0, bank: 0, steer: 0, steerVel: 0, rate: 0 } };
 }
 
 export function canRemount(nav, floor, p, parked) {
@@ -69,21 +70,64 @@ export function canRemount(nav, floor, p, parked) {
 }
 
 /**
+ * Sturen (GTA Grunn, werkwijze naar slop-utrecht `updateCyclist`, MIT): de stuurinput (A/D digitaal of stick analoog)
+ * loopt via een kritisch gedempte veer (`steerSpring`, geen doorschieten, frame-onafhankelijk), zodat koers, stuur en
+ * helling zonder sprong in- en uitsturen. Draaisnelheid uit de fietsgeometrie ω = v·tan(δ)/wielbasis, begrensd door
+ * `maxRate` (neemt af met de snelheid) en met een minimum bij lage snelheid (ook stilstaand nog bij te draaien).
+ * Het zichtbare stuur toont de geometrische stuurhoek × `visGain` (games overdrijven het stuur iets).
+ */
+export const STEER = {
+  omega: 14,        // 1/s: eigenfrequentie van de stuurveer (63 % na ~0,15 s, 90 % na ~0,28 s)
+  maxDelta: 0.6,    // rad (~34°): grootste stuurhoek (lage snelheid)
+  minRate: 1.1,     // rad/s: zoveel draait de fiets bij vol sturen altijd (ook bijna stilstaand)
+  rateTop: 2.1,     // rad/s: grootste draaisnelheid bij v = 0 …
+  rateFade: 0.06,   // … min zoveel per m/s (6,9 m/s ≈ 1,7 rad/s, sprint 10,8 m/s ≈ 1,45 rad/s)
+  visGain: 1.3,     // zichtbare stuuruitslag t.o.v. de geometrische hoek
+  mouseRate: 3.25,  // rad/s: hoe snel een muiskoers (input.yaw) gevolgd wordt
+  vMin: 1.2,        // m/s: ondergrens van v in δ = atan(ω·L/v)
+};
+
+/**
+ * Kritisch gedempte veer van `x` (snelheid `v`) naar `target` over `dt` (exacte oplossing bij vaste target: dezelfde
+ * uitkomst bij 30 of 120 fps). Geeft [x, v].
+ */
+export function steerSpring(x, v, target, dt, omega = STEER.omega) {
+  const e = x - target, j = (v + omega * e) * dt, k = Math.exp(-omega * dt);
+  return [target + (e + j) * k, (v - omega * j) * k];
+}
+
+/** Grootste draaisnelheid (rad/s) bij vol sturen op snelheid `speed` (m/s). */
+export function maxYawRate(speed) {
+  const v = Math.abs(speed);
+  const geometric = (v * Math.tan(STEER.maxDelta)) / wheelbase;
+  return Math.max(STEER.minRate, Math.min(STEER.rateTop - STEER.rateFade * v, geometric));
+}
+
+/** Stuurhoek δ (rad, + = links) bij draaisnelheid `rate` (+ = links) en snelheid `speed`: ω = v·tan(δ)/L. */
+export function steerFromRate(rate, speed) {
+  const d = Math.atan((rate * wheelbase) / Math.max(STEER.vMin, Math.abs(speed)));
+  return Math.max(-STEER.maxDelta, Math.min(STEER.maxDelta, d));
+}
+
+/**
  * Eén stap. `input` = {forward -1..1, strafe -1..1 (rechts = +), yaw (gewenste koers, zonder muis: bike.yaw), sprint, surface}.
  * `p` = {x, z, yaw, velocity}. Zet bike.impact op de snelheid als de fiets ergens tegenaan rijdt.
+ * bike.steer/steerVel = gedempte stuurinput, bike.rate = draaisnelheid (rad/s, + = links), bike.turn = zichtbare stuurhoek.
  */
 export function cycleStep(bike, nav, floor, p, input, elapsed) {
   // De binnenkomende snelheid geldt alleen voor dit frame.
   bike.impact = 0;
   if (elapsed <= 0) return;
-  // Muis levert een gewenste koers; A/D sturen dezelfde vork. De beschikbare stuurhoek neemt af met de snelheid.
   const { length, rear } = TAKEN;
   const before = bike.yaw;
   const speed = Math.abs(p.velocity);
-  const target = input.yaw - input.strafe * elapsed * (1.9 - 0.068 * speed);
-  const diff = Math.atan2(Math.sin(target - before), Math.cos(target - before));
-  const limit = elapsed * (3.25 - 0.15 * speed);
-  const next = before + Math.max(-limit, Math.min(limit, diff));
+  const strafe = Math.max(-1, Math.min(1, input.strafe || 0));
+  [bike.steer, bike.steerVel] = steerSpring(bike.steer ?? 0, bike.steerVel ?? 0, strafe, elapsed);
+  const command = -bike.steer * maxYawRate(speed); // + = links
+  // Muis levert een gewenste koers (zonder muis: input.yaw = bike.yaw, dus 0)
+  const mouse = Math.atan2(Math.sin(input.yaw - before), Math.cos(input.yaw - before));
+  const mLimit = elapsed * STEER.mouseRate;
+  const next = before + command * elapsed + Math.max(-mLimit, Math.min(mLimit, mouse));
   const steerSteps = Math.ceil(Math.abs(next - before) / 0.075);
   for (let i = 1; i <= steerSteps; i++) {
     const a = before + ((next - before) * i) / steerSteps;
@@ -91,14 +135,16 @@ export function cycleStep(bike, nav, floor, p, input, elapsed) {
     bike.yaw = a;
   }
   const rate = (bike.yaw - before) / elapsed;
+  bike.rate = rate;
+  // Zichtbaar stuur uit de gladde stuurinput (niet uit de gemeten draaisnelheid: een muur laat het stuur niet terugspringen)
+  bike.turn = Math.max(-BIKE_TURN_MAX, Math.min(BIKE_TURN_MAX, steerFromRate(command, speed) * STEER.visGain));
   const dx = -Math.sin(bike.yaw), dz = -Math.cos(bike.yaw);
   const rise = floor(p.x + dx * (length - rear), p.z + dz * (length - rear)) - floor(p.x - dx * rear, p.z - dz * rear);
   const grade = Math.max(-0.35, Math.min(0.35, Math.atan2(rise, length)));
   bike.grade += (grade - bike.grade) * (1 - Math.exp(-elapsed * 15));
-  bike.turn += (Math.atan2(rate * length, Math.max(3, speed)) - bike.turn) * (1 - Math.exp(-elapsed * 12));
   bike.bank +=
-    (-Math.max(-0.32, Math.min(0.32, Math.atan((rate * p.velocity) / 9.81))) - bike.bank) *
-    (1 - Math.exp(-elapsed * 6));
+    (-0.32 * Math.tanh(Math.atan((rate * p.velocity) / 9.81) / 0.32) - bike.bank) * // zachte begrenzing: geen knik bij 18°
+    (1 - Math.exp(-elapsed * 9));
   const pedal = input.forward > 0.03, brake = input.forward < -0.03;
   const surface = input.surface === 'grass' ? 0.72 : input.surface === 'path' ? 0.91 : 1;
   const cruise = surface * (input.sprint ? 10.8 : 6.9) * Math.max(0, input.forward);

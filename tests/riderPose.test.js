@@ -48,7 +48,7 @@ for (const key of ['survivor', 'kenney']) {
       expect(riderModel(group)).toBe(model);
       const px = plusX(group, model, skel);
       for (let i = 0; i < 12; i++) {
-        const crank = (i / 12) * Math.PI * 2, steer = 0.2 * Math.sin(i);
+        const crank = (i / 12) * Math.PI * 2, steer = 0.6 * Math.sin(i); // tot BIKE_FIT.maxSteer (lib/cycling.js: ~34° bij lage snelheid)
         step();
         pose.bike(group, { crank, steer });
         for (const sx of [1, -1]) {
