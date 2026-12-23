@@ -63,6 +63,7 @@ vec3 unpackRGB(float p) { return vec3(floor(p / 65536.0), mod(floor(p / 256.0), 
 function pedMaterial(set, atlas) {
   const { meta } = set, { rects, width: AW, height: AH } = meta.atlas;
   const mat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.8, metalness: 0, alphaTest: 0.3, alphaToCoverage: true, side: THREE.DoubleSide });
+  mat.userData.snow = false; // geen sneeuw op hoofd en schouders (snow.js)
   const P = PED_PARTS, hq = [rects.hands[2] / 2 / AW, rects.hands[3] / 2 / AH];
   const coatRect = [rects.coat[0] / AW, rects.coat[2] / AW];
   mat.onBeforeCompile = (shader) => {
@@ -154,6 +155,7 @@ if (abs(vPart - ${P.coat}.0) < 0.5 && vRain > 0.5) roughnessFactor = 0.39;`);
 function riderMaterial(set) {
   const { meta } = set, R = RIDER_PARTS;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0, side: THREE.DoubleSide });
+  mat.userData.snow = false; // geen sneeuw op hoofd en schouders (snow.js)
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uBones: { value: set.bones }, uCoatLum: { value: new THREE.Vector4(...meta.coatLum) } });
     shader.vertexShader = shader.vertexShader
