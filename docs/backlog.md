@@ -215,6 +215,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] **[G]** Uit domstad.online: ijs op de grachten/het Diep in de winter (vlak leigrijs water met losse ijsschotsen; bij sneeuw dichtgevroren met scheuren), evt. schaatsers als VAT-bron. Domstad 0.63/0.64.
 - [ ] **[G]** Uit domstad.online (`pipeline/find_spires.py`, `spires.py`): torens/spitsen die de BAG-schil mist automatisch vinden waar AHN veel hoger is dan het dak, en een spits passend op AHN zetten (Der Aa-kerk, Nieuwe Kerk, Academiegebouw e.d.; Martinitoren is al gebakken).
 - [ ] **[G]** Uit domstad.online: kwaliteit automatisch omlaag bij lage fps (eco-stand onthouden in de browser; 30 fps, 1× resolutie, geen schaduwen) en pauze/geluid uit bij verborgen tab (`visibilitychange` komt nu niet voor in `src/`).
+- [ ] **[G]** Uit slop-utrecht (MIT, fork van mrdoob/slop-newyork; `js/audio-acoustics.js`): geluid achter gebouwen dempen (gecachete gebouwgrenzen dichtbij, een paar stralen per seconde per hoorbare bron → lowpass + gain, geen mesh-raycasts). Lost ook de ontbrekende muurtest bij terrasgeluid op (`wall = () => false`).
+- [ ] **[G]** Uit slop-utrecht (`js/passages.js`): doorgangen door panden begaanbaar maken waar een OSM-voetpad (`tunnel=building_passage`, `covered`, poortjes) een gevel kruist — opening in het botsvlak bij een kruishoek > ~25°. Kandidaat: onderdoorgang Uurwerker.
+- [ ] **[G]** Uit slop-utrecht (`js/cameras.js`): filmcamera's — automatische regiedrone die rond de speler/het verkeer snijdt, vaste architectuurcamera's (Martinitoren, Vismarkt, Forum, Groninger Museum) en een lage actiecamera achter het voertuig.
 
 ## Zwaar
 - [ ] **[G]** Reclame- en uitingensysteem (`docs/gta-grunn-reclame-en-uitingen-systeem.md`): Fase A, B en C geland (2026-10-15; 12 objecttypen, +4 draw calls, 43 campagnes). Fase D grotendeels gedaan via reclamemix (verdeler, gebieden, anti-herhaling); rest: cel-culling postermeshes, Fase E optioneel (stickers, voertuigreclame, digitale schermen).
@@ -223,6 +226,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 - [ ] Ideeën uit leuven.site, vragen een server (multiplayer geschrapt door gebruiker 20-12) (wij zijn statisch op GitHub Pages): live feeds (weer, OV-vertragingen) via eigen adapterserver met cache. Voorbeeldontwerp: domstad.online `relay/relay.py` (NDOV KV6/KV17 ZeroMQ → één `vehicles.json` per 5 s op R2, Cloudflare-Worker als terugval); hun testfixtures bevatten al Qbuzz-KV6, de vervoerder in Groningen.
 - [ ] **[G]** Uit domstad.online (zij tonen het schip van de Domkerk vóór 1674): historische schakelaar, bv. de oostwand van de Grote Markt vóór april 1945. Eerst bronnen/licenties uitzoeken (Beeldbank Groningen).
+- [ ] **[G]** Uit slop-utrecht (`js/helicopter.js`, `js/vehicle-physics.js`): helikopter-rondvlucht boven de stad; en echte botsingsfysica tussen auto's (vlakke rigid-body-contacten met impuls i.p.v. alleen blokkeren).
 
 ## Vragen aan de gebruiker
 - Google Street View massaal laten bekijken door een browser-agent (zoals leuven.site) botst waarschijnlijk met de Google-voorwaarden (geen scraping, geen content afleiden uit Maps-beelden). Akkoord om bij Mapillary/Panoramax te blijven, of wil je Street View alleen handmatig als referentie?
