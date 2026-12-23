@@ -27,6 +27,7 @@ const STATIC_CREDITS = [
   { name: 'Poly Haven', text: 'Texturen, normal maps (baksteen, pleister) en HDRI’s: Poly Haven, CC0', url: 'https://polyhaven.com/' },
   { name: 'OpenOV / OVapi', text: 'Buslijnen, bestemmingen en haltenamen: GTFS-dienstregeling van OpenOV/OVapi, CC0', url: 'https://openov.nl/' },
   { name: 'RDW Open Data', text: 'Kleurverdeling van het Nederlandse personenautopark (lakkleuren van rijdende en geparkeerde auto’s): RDW Open Data, Gekentekende voertuigen, CC0', url: 'https://opendata.rdw.nl/' },
+  { name: 'Kenney', text: 'Voetstappen: Kenney Impact Sounds, CC0', url: 'https://kenney.nl/assets/impact-sounds' },
   { name: 'Kenney', text: 'Spelerpersonage, voetgangers en animaties: Kenney Animated Characters, CC0', url: 'https://kenney.nl/assets/animated-characters-protagonists' },
   { name: 'MakeHuman + NPC male Steve', text: 'Bronnen van Survivor.glb: MakeHuman-basismesh, huid-, oog- en haarassets (Data Collection AB, Joel Palmius, Jonas Hauquier) en supersteve\'s NPC male Steve (opengameart.org), CC0', url: 'https://opengameart.org/content/npc-male-steve' },
   { name: 'Kenney', text: 'Oude spelerpersonage, voetgangers en animaties (?mensen=0): Kenney Animated Characters, CC0', url: 'https://kenney.nl/assets/animated-characters-protagonists' },
