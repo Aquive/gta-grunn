@@ -151,3 +151,25 @@ describe('warenmarkt-geluid', () => {
     expect(callInterval(1, () => 0.5)).toBeLessThan(callInterval(0, () => 0.5));
   });
 });
+
+import { stepSet, pickStep, STEP_KINDS, STEP_VARIANTS } from '../src/lib/footsteps.js';
+describe('echte stappen: ondergrond -> opname', () => {
+  it('mapping per ondergrond, sneeuw en hout gaan voor', () => {
+    for (const f of ['tile', 'street', 'square']) expect(stepSet(f).kind).toBe('concrete');
+    expect(stepSet('street').gain).toBeLessThan(stepSet('tile').gain);
+    expect(stepSet('grass').kind).toBe('grass');
+    expect(stepSet('path').cutoff).toBeGreaterThan(0);
+    expect(stepSet('grass', { snow: true }).kind).toBe('snow');
+    expect(stepSet('tile', { wood: true }).kind).toBe('wood');
+    expect(stepSet('onbekend').kind).toBe('concrete');
+  });
+  it('pickStep blijft binnen variant- en toonhoogtegrenzen', () => {
+    for (let i = 0; i < 200; i++) {
+      const p = pickStep(stepSet('grass'));
+      expect(STEP_KINDS).toContain(p.kind);
+      expect(p.variant).toBeGreaterThanOrEqual(0); expect(p.variant).toBeLessThan(STEP_VARIANTS);
+      expect(p.rate).toBeGreaterThanOrEqual(0.9); expect(p.rate).toBeLessThanOrEqual(1.1);
+    }
+    expect(pickStep(stepSet('tile'), () => 0.999).variant).toBe(4);
+  });
+});

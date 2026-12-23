@@ -74,6 +74,7 @@ zet ze in `.gitignore`.
 | [NDW verkeersbordendatabase](https://opendata.ndw.nu/) | plaats, soort (RVV-code), kijkrichting en onderborden van verkeersborden (`npm run fetch:verkeersborden`, cache in `.cache/verkeersborden/`); de bordafbeeldingen zijn zelf getekend, de foto's uit de bron worden niet gebruikt | geen expliciete licentie; gebruik met bronvermelding (NDW) akkoord |
 | [NDW verkeersintensiteit](https://opendata.ndw.nu/) | intensiteit (voertuigen/uur) en snelheid per meetlus (`measurement.xml.gz` + `trafficspeed.xml.gz`), alleen om de autodrukte per hoofdweg te ijken (`npm run fetch:ndw-intensiteit`, cache `.cache/ndw-intensiteit/`, afgeleid bestand `public/ndw-intensiteit.json`); geen individuele auto's | geen expliciete licentie; gebruik met bronvermelding (NDW) |
 | [freesound.org](https://freesound.org/people/xkeril/sounds/741283/) (xkeril) | `public/audio/Terras.mp3`: terrasstemmen en geroezemoes op de warenmarkt (Crowd walla EXT, bewerkt door leuven.site) | CC0 |
+| [Kenney](https://kenney.nl/assets/impact-sounds) | voetstappen (beton, gras, sneeuw, hout) | CC0 |
 | [Kenney](https://kenney.nl/assets/animated-characters-protagonists) | speler, voetgangers, fietsers en animaties | CC0 |
 | [MakeHuman](https://github.com/makehumancommunity/makehuman) + [NPC male Steve](https://opengameart.org/content/npc-male-steve) | bronnen van `Survivor.glb` (basismesh, huid/ogen/haar; rig en kleding) | CC0 |
 | [Kenney](https://kenney.nl/assets/animated-characters-protagonists) | oude speler, voetgangers en fietsers (`?mensen=0`) | CC0 |

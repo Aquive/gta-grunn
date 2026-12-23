@@ -157,6 +157,50 @@ export class FootstepBank {
   }
 }
 
+/**
+ * Echte opnamen (Kenney Impact Sounds, CC0; public/audio/steps/footstep_<soort>_000..004.ogg, elk één stap, piek ~0,89).
+ * Soort + niveau per ondergrond; sneeuw gaat voor alles, hout (brug/steiger) voor de ondergrond.
+ * gain = schaal t.o.v. de opname (de synthese was veel zachter dan een piek van 0,89), cutoff = lowpass in Hz (0 = geen).
+ */
+export const STEP_KINDS = ['concrete', 'grass', 'snow', 'wood'];
+export const STEP_VARIANTS = 5;
+const STEP_SETS = {
+  tile: { kind: 'concrete', gain: 0.2, cutoff: 0 },
+  street: { kind: 'concrete', gain: 0.15, cutoff: 3200 },
+  square: { kind: 'concrete', gain: 0.2, cutoff: 0 },
+  grass: { kind: 'grass', gain: 0.36, cutoff: 0 },
+  path: { kind: 'concrete', gain: 0.16, cutoff: 2200 },
+};
+export function stepSet(footing, { snow = false, wood = false } = {}) {
+  if (snow) return { kind: 'snow', gain: 0.2, cutoff: 1800 };
+  if (wood) return { kind: 'wood', gain: 0.2, cutoff: 0 };
+  return STEP_SETS[footing] ?? STEP_SETS.tile;
+}
+/** Eén stap kiezen: variant 0..4, toonhoogte 0,9–1,1, sterkte ±12 %, lichte toevals-lowpass (cutoff × 0,75–1,25). */
+export function pickStep(set, rnd = Math.random) {
+  const cut = set.cutoff || 6500 + rnd() * 3000; // zonder vaste lowpass nog wel iets temmen
+  return {
+    kind: set.kind, variant: Math.min(STEP_VARIANTS - 1, Math.floor(rnd() * STEP_VARIANTS)),
+    rate: 0.9 + rnd() * 0.2, gain: set.gain * (0.88 + rnd() * 0.24),
+    cutoff: set.cutoff ? set.cutoff * (0.75 + rnd() * 0.5) : cut,
+  };
+}
+/** Laadt de opnamen lazy (fetch + decodeAudioData); `buffer(kind, variant)` geeft null zolang ze er niet zijn (dan synthese). */
+export class StepSamples {
+  constructor(url = './audio/steps/') { this.url = url; this.map = new Map(); this.started = false; }
+  load(ctx) {
+    if (this.started) return; this.started = true;
+    for (const kind of STEP_KINDS) for (let i = 0; i < STEP_VARIANTS; i++) {
+      const key = kind + i;
+      fetch(`${this.url}footstep_${kind}_00${i}.ogg`)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((b) => ctx.decodeAudioData(b)).then((buf) => this.map.set(key, buf))
+        .catch(() => { /* Safari zonder ogg o.i.d.: synthese blijft */ });
+    }
+  }
+  buffer(kind, variant) { return this.map.get(kind + variant) ?? null; }
+}
+
 /** BGT-grondklasse -> ondergrond voor de voetstap (tile, street, square, grass, path). Onbekend of null = tile. */
 const FOOTING = {
   asfalt: 'street', fietspad: 'street', parkeren: 'street', verhard: 'street',

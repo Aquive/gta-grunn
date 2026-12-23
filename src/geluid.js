@@ -4,7 +4,8 @@
 // de master-gain. Volumes: twee kanalen (Effecten = voetstappen, Omgeving = verkeer, water, regen), bewaard in localStorage.
 // ?geluid=0 = alles uit (A/B met het oude geluid).
 import { Vector3 } from 'three';
-import { FootstepBank, PassingSteps, footingOf, strideCounter, gaitContact, stepVoice } from './lib/footsteps.js';
+import { FootstepBank, PassingSteps, StepSamples, stepSet, pickStep, footingOf, strideCounter, gaitContact, stepVoice } from './lib/footsteps.js';
+import { SNOW } from './snow.js';
 import { RoadSound } from './lib/roadSound.js';
 import { WaterSound, nearestWater } from './lib/waterSound.js';
 import { MarketSound } from './marketSound.js';
@@ -24,7 +25,7 @@ function loadLevels() {
 export function createGeluid({ audio, site, traffic, peds, surfaceY, market = null, search = '' }) {
   const levels = loadLevels();
   let g = null; // { ctx, effects, ambience, noise, rain... } zodra de audiocontext draait
-  const bank = new FootstepBank(), passing = new PassingSteps(), road = new RoadSound(), water = new WaterSound(), marketSound = new MarketSound();
+  const bank = new FootstepBank(), samples = new StepSamples(), passing = new PassingSteps(), road = new RoadSound(), water = new WaterSound(), marketSound = new MarketSound();
   const own = strideCounter();
   const pedStride = new Map(); // ped.id -> { acc, foot }
   let prevX = null, prevZ = null, prevPhase = null, spatialSteps = 0, tick = 0, waterT = 0, waterTarget = null, trafficT = 0, rainEl = null;
@@ -48,6 +49,7 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, market = nu
     src.connect(hi).connect(rg); src.connect(lo).connect(rg2).connect(rg); rg.connect(ambience); src.start();
     rainEl = rg;
     g = { ctx, master, effects, ambience, noise };
+    samples.load(ctx);
     return true;
   }
 
@@ -62,26 +64,39 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, market = nu
 
   // Eigen stap (leuven.site audio.ts footstep): Effecten-kanaal, iets links/rechts per voet, toonhoogte en sterkte uit de vaart.
   // leuven: effects-bus 0,8² = 0,64 met de stapgain erop; wij hebben geen eigen bus-schaal, dus × 0,64 hier.
-  function ownStep(buf, foot, speed) {
+  // Echte opname (Kenney) als die geladen is: variant/toonhoogte/sterkte/lowpass uit pickStep, sneeuw gaat voor alles; anders synthese.
+  function stepSource(actor, cls, foot, rateMul) {
+    const { ctx } = g;
+    const set = stepSet(footingOf(cls), { snow: SNOW.uSnowAmt.value > 0.3 });
+    const pick = pickStep(set), rec = samples.buffer(pick.kind, pick.variant);
+    if (!rec) return { s: Object.assign(ctx.createBufferSource(), { buffer: bank.contact(ctx, actor, footingOf(cls), foot) }), gain: 1, tail: null };
+    const s = ctx.createBufferSource(); s.buffer = rec;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = pick.cutoff;
+    s.connect(lp);
+    return { s, gain: pick.gain, rate: pick.rate, tail: lp };
+  }
+  function ownStep(cls, foot, speed) {
     const { ctx, effects } = g;
-    const voice = stepVoice(speed);
-    const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = voice.rate;
-    const v = ctx.createGain(); v.gain.value = voice.gain * 0.64;
-    const p = ctx.createStereoPanner(); p.pan.value = foot === 'left' ? -0.1 : 0.1;
-    s.connect(v).connect(p).connect(effects);
-    s.onended = () => { s.disconnect(); v.disconnect(); p.disconnect(); };
+    const voice = stepVoice(speed), src = stepSource('runner', cls, foot);
+    const s = src.s; s.playbackRate.value = voice.rate * (src.rate ?? 1);
+    const v = ctx.createGain(); v.gain.value = voice.gain * 0.64 * src.gain;
+    const p = ctx.createStereoPanner(); p.pan.value = (foot === 'left' ? -0.1 : 0.1) + (Math.random() - 0.5) * 0.06;
+    if (src.tail) src.tail.connect(v); else s.connect(v);
+    v.connect(p).connect(effects);
+    s.onended = () => { s.disconnect(); src.tail?.disconnect(); v.disconnect(); p.disconnect(); };
     s.start();
   }
   // Voetganger in de buurt (leuven.site): Omgeving-kanaal, ruimtelijk (refDistance 2,4, rolloff 0,92), hooguit 2 tegelijk.
   // leuven: ambience-bus 0,45² ≈ 0,2 met `level` erop; × 0,2 hier, zodat ze in verhouding tot de eigen stappen blijven.
-  function passingStep(buf, at, level, speed) {
+  function passingStep(cls, foot, at, level, speed) {
     const { ctx, ambience } = g;
-    const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = stepVoice(speed).rate;
-    const v = ctx.createGain(); v.gain.value = level * 0.2;
+    const src = stepSource('walker', cls, foot), s = src.s; s.playbackRate.value = stepVoice(speed).rate * (src.rate ?? 1);
+    const v = ctx.createGain(); v.gain.value = level * 0.2 * src.gain;
     const p = ctx.createPanner(); p.panningModel = 'equalpower'; p.refDistance = 2.4; p.rolloffFactor = 0.92; p.setPosition(at.x, at.y, at.z);
-    s.connect(v).connect(p).connect(ambience);
+    if (src.tail) src.tail.connect(v); else s.connect(v);
+    v.connect(p).connect(ambience);
     spatialSteps++;
-    s.onended = () => { s.disconnect(); v.disconnect(); p.disconnect(); spatialSteps--; };
+    s.onended = () => { s.disconnect(); src.tail?.disconnect(); v.disconnect(); p.disconnect(); spatialSteps--; };
     s.start();
   }
 
@@ -109,7 +124,7 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, market = nu
       let foot = null;
       if (synced) { foot = moving ? gaitContact(prevPhase, gait.phase) : null; prevPhase = gait.phase; own.reset(); }
       else { foot = moving ? own.advance(dist, sp) : null; prevPhase = null; }
-      if (foot) ownStep(bank.contact(ctx, 'runner', footingOf(site.classAt(p.x, p.z)), foot), foot, sp);
+      if (foot) ownStep(site.classAt(p.x, p.z), foot, sp);
     } else { own.reset(); prevPhase = null; }
     prevX = p.x; prevZ = p.z;
     const now = ctx.currentTime;
@@ -127,7 +142,7 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, market = nu
         passing.consider({ x: q.x, y: surfaceY(q.x, q.z), z: q.z, cls: site.classAt(q.x, q.z) }, Math.sqrt(d2), q.speed, foot);
       }
       const hit = passing.take(now);
-      if (hit && spatialSteps < 2) passingStep(bank.contact(ctx, 'walker', footingOf(hit.position.cls), hit.foot), hit.position, hit.level, hit.speed);
+      if (hit && spatialSteps < 2) passingStep(hit.position.cls, hit.foot, hit.position, hit.level, hit.speed);
     }
     // verkeer (~15 Hz; RoadSound drosselt zelf ook)
     if (++trafficT >= 4) {
