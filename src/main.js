@@ -686,6 +686,7 @@ async function main() {
   const audio = createAudio({ tower: landmarkCentre(city, 'martinitoren'), carillon: !dierenOn });
   const ride = ridingEnabled() ? createBikeRide({ scene, props, onFoot, grid, floor: surfaceY, audio, flash: (m) => ui.flash(m, 1800), peds, carNear: () => onFoot.active && Math.hypot(onFoot.actor.x - car.x, onFoot.actor.z - car.z) <= 3, invalidateShadows: () => shadowCache?.invalidate('fiets'), shadowCache }) : null; // zelf fietsen (src/rideBike.js, uit leuven.site)
   if (window.__game) window.__game.ride = ride;
+  let fpCam = null; // fiets first person: {fov, pivot} van ride.applyCamera of null
   if (window.__game) window.__game.camClip = camClip; // ?debug=1: meten (scripts in fix-camera-report)
   const dieren = dierenOn ? createDieren({ city, nav: { positionOpen: (p) => !pointBlocked(grid, p.x, p.z, 0.4) }, audio, tower: landmarkCentre(city, 'martinitoren'), church: landmarkCentre(city, 'martinikerk'), search: location.search }) : null;
   if (dieren) scene.add(dieren.group);
@@ -1040,6 +1041,8 @@ async function main() {
     });
     if (input.consumeMute()) menu.setMuted(audio.toggleMute());
     if (input.consumeBell() && ride?.riding && !game.paused) ride.bell(now / 1000);
+    if (input.consumeBikeView() && ride?.active && !game.paused && !freecam.active) ui.flash(ride.toggleView(), 1600); // fiets: Q = first person (src/rideBike.js, lib/fietsCam.js)
+    ride?.setLook(inp0.look?.[0] ?? 0, inp0.look?.[1] ?? 0); // rechterstick: rondkijken in FP
     let impact = 0;
     while (!game.paused && acc >= FIXED_DT) {
       const actor = onFoot.actor;
@@ -1146,12 +1149,15 @@ async function main() {
       if (!freecam.active && !(onFoot.active && glijden.camera(camera, view, dt, dragOrbit))) {
         const cc = onFoot.active ? walkChase : chase;
         cc.update(view, dt, dragOrbit);
-        if (camClip) safe('camclip', () => camClip.apply(camera, cc.pivot, cc.look, dt));
-      } else camClip?.idle(camera);
-      if (onFoot.active && !glijden.active && !freecam.active && walk.clampCamera(camera.position, pose.x, pose.z, footY)) camera.lookAt(pose.x, footY + 1.55, pose.z); // binnen: niet door gevel of plafond; toren: niet in de kern
+        // fiets first person (Q): oog op de fiets, ná de volgcamera (die vloeit bij het verlaten vanzelf terug)
+        if (ride?.wantsFp && ride.fpWeight === 0) camClip?.idle(camera); // near van camClip eerst terug
+        fpCam = ride ? safe('fiets-fp', () => ride.applyCamera(camera, dt, dragOrbit), null) : null;
+        if (camClip) safe('camclip', () => fpCam ? camClip.apply(camera, fpCam.pivot, null, dt) : camClip.apply(camera, cc.pivot, cc.look, dt));
+      } else { camClip?.idle(camera); fpCam = null; }
+      if (onFoot.active && !fpCam && !glijden.active && !freecam.active && walk.clampCamera(camera.position, pose.x, pose.z, footY)) camera.lookAt(pose.x, footY + 1.55, pose.z); // binnen: niet door gevel of plafond; toren: niet in de kern
       shake = shakeDecay(shake, dt);
       if (shake > 0.005 && !freecam.active && !inspect) { shakeOff.set((Math.random() - 0.5) * 2 * shake, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * 2 * shake); camera.position.add(shakeOff); }
-      interact.applyCamera(dt, onFoot.active || freecam.active ? BASE_FOV : drivingFov(car.speed)); // bekijkmodus: camera vloeit naar de framing (en terug)
+      interact.applyCamera(dt, fpCam && !freecam.active ? BASE_FOV + (fpCam.fov - BASE_FOV) * ride.fpWeight : onFoot.active || freecam.active ? BASE_FOV : drivingFov(car.speed)); // bekijkmodus: camera vloeit naar de framing (en terug)
       safe('ov', () => { ov.update(game.paused ? 0 : dt, inp0, day.hours); if (!freecam.active) ov.applyCamera(acc / FIXED_DT); if (ov.takeChanged()) { const w = onFoot.actor; prev = { x: w.x, z: w.z, heading: w.heading }; acc = 0; chase.snap(); walkChase.snap(); } }); // passagier: camera op de zitplaats, halteomroep
       if (torenFx && !freecam.active) safe('toren-uitzicht', () => torenFx.update({ x: pose.x, z: pose.z, y: footY, heading: pose.heading, viewing: interact.viewing }, camera, dt)); // verrekijker na de bekijkcamera
       interact.update(!game.paused && !menu.isOpen && !bigmap.isOpen && !freecam.active && !clOpen());

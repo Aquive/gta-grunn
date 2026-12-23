@@ -8,7 +8,7 @@ export function createInput(target = window) {
   const pad = createPad(), layout = detectLayout();
   const sources = []; // extra invoerbronnen (touch): () => {steer, throttle, handbrake}
   let respawn = false, skip = false, mute = false, changelog = false, dayCycle = false, map = false, photo = false, menu = false, highscores = false, help = false;
-  let weather = false, unstuck = false, verken = false, board = false, bell = false, ansicht = false, video = false;
+  let weather = false, unstuck = false, verken = false, board = false, bell = false, ansicht = false, video = false, bikeView = false;
   target.addEventListener('keydown', (e) => {
     down.add(e.code);
     if (e.code === 'KeyJ' && !e.repeat) weather = true;
@@ -18,6 +18,7 @@ export function createInput(target = window) {
     if (e.code === 'KeyI' && !e.repeat) ansicht = true; // ansichtkaart-kadermodus (src/ansicht.js)
     if (e.code === 'KeyY' && !e.repeat) video = true; // video-opname (src/videoRec.js)
     if (e.code === 'KeyX' && !e.repeat) bell = true; // fietsbel (src/rideBike.js)
+    if (e.code === 'KeyQ' && !e.repeat) bikeView = true; // fiets: first person ↔ derde persoon (src/rideBike.js)
     if (e.code === 'KeyN') skip = true;
     if ((e.code === 'KeyM' || (layout.azerty && e.code === 'Semicolon')) && !e.repeat) mute = true; // AZERTY: M staat op Semicolon
     if (e.code === 'KeyT' && !e.repeat) dayCycle = true;
@@ -48,7 +49,7 @@ export function createInput(target = window) {
         throttle = strongest(throttle, g.throttle); steer = strongest(steer, g.steer); handbrake = handbrake || g.handbrake;
       }
       const e = pad.poll(); // knoprandjes: A = E, B = F, Y = R, Start = Esc, Select = K; linkerstick vooruit/achteruit; LB = Shift
-      let padRun = false;
+      let padRun = false, look = [0, 0];
       if (e) {
         throttle = strongest(throttle, e.forward);
         if (e.interact) interact = true;
@@ -57,12 +58,13 @@ export function createInput(target = window) {
         if (e.menu) menu = true;
         if (e.map) map = true;
         padRun = e.sprint;
+        look = [e.x ?? 0, e.y ?? 0]; // rechterstick (fiets first person)
       }
       for (const src of sources) {
         const t = src();
         throttle = strongest(throttle, t.throttle); steer = strongest(steer, t.steer); handbrake = handbrake || !!t.handbrake; padRun = padRun || !!t.run;
       }
-      return { throttle, steer, handbrake, run: padRun || any('ShiftLeft', 'ShiftRight') };
+      return { throttle, steer, handbrake, run: padRun || any('ShiftLeft', 'ShiftRight'), look };
     },
     consumeWeather() { const r = weather; weather = false; return r; },
     addSource(fn) { sources.push(fn); },
@@ -84,6 +86,7 @@ export function createInput(target = window) {
     consumeVerken() { const r = verken; verken = false; return r; },
     consumeUnstuck() { const r = unstuck; unstuck = false; return r; },
     consumeBell() { const r = bell; bell = false; return r; },
+    consumeBikeView() { const r = bikeView; bikeView = false; return r; },
     consumeRespawn() { const r = respawn; respawn = false; return r; },
   };
 }

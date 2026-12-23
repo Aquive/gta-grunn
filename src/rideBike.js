@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bikeRideGeometries, bikeRideShader, bikeRideUniforms, BIKE_WHEEL } from './lib/bikeModels.js';
 import { BIKE_FIT, steerAngle, steerMatrix, crankRotation } from './lib/bikeSeat.js';
 import { createRiderPose } from './riderPose.js';
@@ -8,6 +9,8 @@ import { riderFall } from './lib/riderFall.js';
 import { bellListener } from './lib/bikeBell.js';
 import { nearestSlot, pickMountYaw, bikePose, headingOf, yawOf, wrapAngle, REMOUNT_RADIUS } from './lib/bikeTake.js';
 import { findCollision, findDynamicCollision } from './lib/collision.js';
+import { FP, leanTarget, smoothToward, angleDelta, fpFov, pedalBob, lookAngles, shoulderOf, camModeFrom } from './lib/fietsCam.js';
+import { grip } from './lib/bikeSeat.js';
 
 // Zelf fietsen (leuven.site `takeBike`/`playerBike`/`cycling`/`riderFall`/`bikeBell`/`rideMotion`, MIT; zie lib/*.js):
 // E bij een rekfiets = pakken (de fiets verdwijnt uit het rek en je zit erop), W/S gas en rem, A/D sturen, Shift sprint,
@@ -18,6 +21,10 @@ import { findCollision, findDynamicCollision } from './lib/collision.js';
 // is bike.crank (lib/cycling.js: groeit met de afgelegde weg zolang je trapt, stil bij uitrollen). Crank, pedalen, vork,
 // stuur en mand draaien in de vertexshader (bikeRideShader, attribuut bspin), het voorwiel stuurt via zijn instancematrix.
 // Dev/test: ?fietsen=0 = uit (A/B). Draw calls: +2 (frame + wielen als twee instances) naast de rekken.
+// First person (lib/fietsCam.js): Q wisselt derde persoon ↔ FP (bewaard in localStorage `gta-grun-fietscam`, ?fietscam=fp|tp
+// gaat voor). In FP rolt fiets én camera met de evenwichtshelling atan(v·ω/g) (≤ 27°), het oog zit op de fiets (frame-
+// matrix), het figuur is verborgen en twee armen met handschoenen (+1 draw call, één InstancedMesh) houden het stuur vast.
+// Vallen → terug naar de volgcamera (die vloeit vanzelf uit het oogpunt), opstappen → in 0,4 s naar het oog.
 export const ridingEnabled = (search = typeof location !== 'undefined' ? location.search : '') => new URLSearchParams(search).get('fietsen') !== '0';
 
 const MOUNT_TIME = 0.45;
@@ -25,6 +32,22 @@ const HIP_SCALE = 0.9 / 0.789; // heuphoogte onze figuur (~0,9 m) / het Leuvense
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _w = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
 const _s = new THREE.Matrix4(), _t = new THREE.Matrix4(), _axis = new THREE.Vector3(BIKE_FIT.steerAxis.x, BIKE_FIT.steerAxis.y, BIKE_FIT.steerAxis.z);
 const PIVOT = BIKE_FIT.steerPivot;
+const CAM_KEY = 'gta-grun-fietscam';
+const _fm = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _cp = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+const ease = (k) => k * k * (3 - 2 * k);
+
+/** Twee armen (mouw + handschoen) langs −z, lengte ARM_LEN: per frame van schouder naar handvat gericht. */
+const ARM_LEN = 0.72;
+function armGeometry() {
+  const parts = [];
+  const paint = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const sleeve = ARM_LEN - 0.12;
+  parts.push(paint(new THREE.CylinderGeometry(0.03, 0.04, sleeve, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, -sleeve / 2), '#2b3440')); // mouw (donkere winterjas)
+  parts.push(paint(new THREE.CylinderGeometry(0.034, 0.031, 0.045, 10).rotateX(Math.PI / 2).translate(0, 0, -sleeve - 0.01), '#7a2a2a')); // manchet
+  parts.push(paint(new THREE.SphereGeometry(0.05, 12, 9).scale(1, 0.75, 1.5).translate(0, 0.006, -ARM_LEN + 0.03), '#1b1b1d')); // handschoen om het handvat
+  parts.push(paint(new THREE.SphereGeometry(0.022, 8, 6).scale(1, 1, 1.5).translate(0, 0.04, -ARM_LEN + 0.06), '#1b1b1d')); // duim (bovenop: links en rechts gelijk)
+  return mergeGeometries(parts.map((g) => g.toNonIndexed()));
+}
 
 export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash = () => {}, peds = null, carNear = () => false, invalidateShadows = () => {}, shadowCache = null, reduced = false }) {
   const slots = props?.bikes?.slots ?? [];
@@ -44,9 +67,19 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
   const rider = createRiderPose();
   const fall = riderFall(floor, ({ kind, power }) => { if (kind === 'bike') audio?.hey?.(); });
   const motion = new RideMotion();
+  // --- first person (lib/fietsCam.js) ---
+  const calm = reduced || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let camMode = camModeFrom(typeof location !== 'undefined' ? location.search : '', (() => { try { return localStorage.getItem(CAM_KEY); } catch { return null; } })());
+  let fpLean = 0, fpW = 0, pedaling = false, sprinting = false, riderHidden = false, nearBefore = null, lookX = 0, lookY = 0;
+  const frameM = new THREE.Matrix4();
+  const fpPivot = new THREE.Vector3();
+  const armMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+  const arms = new THREE.InstancedMesh(armGeometry(), armMat, 2);
+  arms.name = 'fiets-fp-armen'; arms.frustumCulled = false; arms.visible = false; arms.userData.noLift = true; arms.userData.cellCull = true;
+  scene.add(arms);
   // state: 'foot' | 'mounting' | 'riding' | 'falling'
   let state = 'foot', bike = null, slot = null, variant = 'oma', t = 0, mountFrom = null, mountTo = null, parked = null, rects = [];
-  let nudges = [], bellAt = -9;
+  let nudges = [], bellAt = -9, lastSteer = 0;
   const probe = { x: 0, z: 0, heading: 0, tuning: { length: 0.3, width: 0.3 }, surfY: 0 };
   const nav = {
     positionOpen(p) {
@@ -62,15 +95,16 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
     frameMesh.instanceColor.needsUpdate = wheelMesh.instanceColor.needsUpdate = true;
   }
   /** Fiets neerzetten; `steer` = stuurhoek (+ = links), crank uit b.crank. Geeft {py, pitch, roll} van het frame. */
-  function place(x, y, z, b, steer = 0) {
-    const { base, pitch } = bikePose(floor, x, y, z, b.yaw, b.grade);
-    const roll = -(b.fallen || (reduced ? 0 : b.bank));
+  function place(x, y, z, b, steer = 0, yaw = b.yaw, lean = null) {
+    const { base, pitch } = bikePose(floor, x, y, z, yaw, b.grade);
+    const roll = lean != null && !b.fallen ? lean : -(b.fallen || (reduced ? 0 : b.bank));
     uniforms.uCrank.value = crankRotation(b.crank ?? 0);
     uniforms.uSteerMat.value.fromArray(steerMatrix(steer));
-    _e.set(pitch + b.kick, b.yaw, roll, 'YXZ');
+    _e.set(pitch + b.kick, yaw, roll, 'YXZ');
     _q.setFromEuler(_e);
     const py = base + 0.54 * b.kick + 0.17 * Math.sin(b.fallen) ** 4;
     _m.compose(_v.set(x, py, z), _q, _one);
+    frameM.copy(_m);
     frameMesh.setMatrixAt(0, _m); frameMesh.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < 2; i++) {
       const front = i === 1;
@@ -85,7 +119,7 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
     }
     wheelMesh.instanceMatrix.needsUpdate = true;
     group.visible = true;
-    return { py, pitch: pitch + b.kick, roll };
+    return { py, pitch: pitch + b.kick, roll, yaw };
   }
 
   function startMount(from, to, yaw, b, seconds = MOUNT_TIME) {
@@ -119,7 +153,7 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
     invalidateShadows();
     slot = s; look(s.color, s.variant);
     startMount({ x: walker.x, z: walker.z, h: walker.heading }, s, yaw, cycleMotion(yaw));
-    return 'Fiets gepakt: W/S gas en rem, A/D sturen, X bel, E afstappen';
+    return 'Fiets gepakt: W/S gas en rem, A/D sturen, X bel, Q first person, E afstappen';
   }
 
   function tryDismount() {
@@ -148,8 +182,77 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
     if (o) { walker.x = o.x; walker.z = o.z; }
   }
 
+  function showRider(show) {
+    if (show && riderHidden) { riderHidden = false; onFoot.group.visible = onFoot.active; }
+    else if (!show && !riderHidden) { riderHidden = true; onFoot.group.visible = false; }
+  }
+
+  /** Armen van schouder naar handvat (fietsruimte → wereld via de framematrix van place()). */
+  function placeArms() {
+    for (let i = 0; i < 2; i++) {
+      const side = i ? 1 : -1, s = shoulderOf(side), g = grip(side, lastSteer);
+      _a.set(s.x, s.y, s.z).applyMatrix4(frameM);
+      _b.set(g.x, g.y + 0.005, g.z).applyMatrix4(frameM);
+      const len = _a.distanceTo(_b);
+      _up.set(0, 1, 0).transformDirection(frameM);
+      _w.lookAt(_a, _b, _up); // +z van _a weg van _b: de arm (langs −z) wijst naar het handvat
+      _w.scale(_v.set(1, 1, len / ARM_LEN)).setPosition(_a);
+      arms.setMatrixAt(i, _w);
+    }
+    arms.instanceMatrix.needsUpdate = true;
+  }
+
   return {
     group,
+    arms,
+    /** 'fp' | 'tp' */
+    get view() { return camMode; },
+    /** FP-camera nu (deels) actief (weging 0..1). */
+    get fpWeight() { return fpW; },
+    /** Dev/test (?debug=1): de fiets in gebruik (yaw, bank, crank …). */
+    get bike() { return bike; },
+    get wantsFp() { return camMode === 'fp' && (state === 'riding' || state === 'mounting'); },
+    /** Q: derde persoon ↔ first person; geeft de melding (alleen op de fiets). */
+    toggleView() {
+      camMode = camMode === 'fp' ? 'tp' : 'fp';
+      try { localStorage.setItem(CAM_KEY, camMode); } catch { /* privémodus */ }
+      return camMode === 'fp' ? 'First person (Q = terug naar achter de fiets)' : 'Camera achter de fiets (Q = first person)';
+    },
+    /** Rechterstick (−1..1) voor rondkijken in FP. */
+    setLook(x = 0, y = 0) { lookX = x; lookY = y; },
+    /**
+     * Ná de volgcamera: in FP het oog op de fiets zetten (met overvloeien vanaf de volgcamera). Geeft {fov, pivot} zolang
+     * FP (deels) actief is, anders null (dan blijft de volgcamera staan). `orbit` = dragOrbit (muis rondkijken).
+     */
+    applyCamera(camera, dt, orbit = null) {
+      const want = camMode === 'fp' && (state === 'riding' || state === 'mounting') && onFoot.active;
+      fpW = want ? Math.min(1, fpW + dt / (state === 'mounting' ? Math.max(0.2, mountTo?.dur ?? 0.45) : 0.4)) : Math.max(0, fpW - dt / 0.25);
+      if (fpW <= 0) {
+        arms.visible = false; showRider(true);
+        if (nearBefore !== null) { camera.near = nearBefore; nearBefore = null; camera.updateProjectionMatrix(); }
+        return null;
+      }
+      if (nearBefore === null) { nearBefore = camera.near; camera.near = FP.near; camera.updateProjectionMatrix(); }
+      else if (camera.near !== FP.near) { camera.near = FP.near; camera.updateProjectionMatrix(); }
+      const speed = Math.max(0, walker.speed);
+      const bob = pedalBob(bike?.crank ?? 0, state === 'riding' ? speed : 0, { pedaling, sprint: sprinting, reduced: calm });
+      const look = lookAngles(orbit?.yaw ?? 0, orbit?.pitch ?? 0, lookX, lookY);
+      _cp.set(FP.eye.x, FP.eye.y + bob.y, FP.eye.z).applyMatrix4(frameM);
+      // kijkrichting: koers + helling van de weg, ~12° omlaag, horizon kantelt 85% met de fiets mee, trapritme-wiegen
+      _fm.extractRotation(frameM); _q.setFromRotationMatrix(_fm);
+      _e.setFromQuaternion(_q, 'YXZ');
+      _e.set(_e.x - FP.lookDown + look.pitch, _e.y + look.yaw, fpLean * (1 - FP.headComp) + bob.roll, 'YXZ');
+      _cq.setFromEuler(_e);
+      // draaipunt voor camClip: boven het midden van de fiets, zonder helling
+      fpPivot.set(0, FP.eye.y, 0).applyMatrix4(frameM); fpPivot.x = _v.setFromMatrixPosition(frameM).x; fpPivot.z = _v.z;
+      if (fpW >= 1) { camera.position.copy(_cp); camera.quaternion.copy(_cq); }
+      else { const k = ease(fpW); camera.position.lerp(_cp, k); camera.quaternion.slerp(_cq, k); }
+      const show = fpW > 0.6 && state === 'riding';
+      showRider(!show && !(fpW > 0.6 && state === 'mounting'));
+      arms.visible = show;
+      if (show) placeArms();
+      return { fov: fpFov(speed, calm), pivot: fpPivot };
+    },
     get active() { return state !== 'foot'; },
     get riding() { return state === 'riding' || state === 'falling'; },
     get state() { return state; },
@@ -164,7 +267,7 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
       return tryTake();
     },
     /** Respawn/teleport/auto: alles terug te voet (de geparkeerde fiets blijft staan). */
-    cancel() { if (state === 'foot') return; fall.cancel(); state = 'foot'; onFoot.riding = false; walker.speed = 0; if (bike) parked = { x: walker.x, z: walker.z, bike: { ...bike, turn: 0, bank: 0, fallen: bike.fallen }, slot }; },
+    cancel() { showRider(true); arms.visible = false; if (state === 'foot') return; fall.cancel(); state = 'foot'; onFoot.riding = false; walker.speed = 0; if (bike) parked = { x: walker.x, z: walker.z, bike: { ...bike, turn: 0, bank: 0, fallen: bike.fallen }, slot }; },
     bell(time = 0) {
       if (state !== 'riding' || time - bellAt < 0.4) return false;
       bellAt = time;
@@ -204,9 +307,13 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
       }
       if (state !== 'riding') return null;
       const p = { x: walker.x, z: walker.z, yaw: bike.yaw, velocity: walker.speed };
+      const yaw0 = bike.yaw;
       cycleStep(bike, nav, floor, p, { forward: inp.throttle, strafe: inp.steer, yaw: bike.yaw, sprint: !!inp.run, surface: 'road' }, dt);
       walker.x = p.x; walker.z = p.z; walker.heading = headingOf(bike.yaw); walker.speed = p.velocity; walker.steer = inp.steer;
       motion.update(p.velocity, dt);
+      // FP: evenwichtshelling uit snelheid en draaisnelheid (lib/fietsCam.js); reduced = halve helling
+      fpLean = smoothToward(fpLean, leanTarget(p.velocity, angleDelta(bike.yaw, yaw0) / dt) * (calm ? 0.5 : 1), dt, FP.leanRate);
+      pedaling = inp.throttle > 0.03; sprinting = !!inp.run && pedaling;
       if (bike.impact > 0.5) startFall() || (bike.impact = 0);
       return null;
     },
@@ -220,6 +327,7 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
       nudges = nudges.filter((n) => n.left > 0);
       if (slot && parked?.slot === slot && props.bikes.isHidden(slot.k) && slot.poly) slot.poly.broken = true; // props.reset() zet botsvlakken terug
       if (state === 'foot') {
+        if (fpW <= 0) { showRider(true); arms.visible = false; }
         rider.release();
         onFoot.group.rotation.x = 0;
         if (parked) place(parked.x, floor(parked.x, parked.z), parked.z, parked.bike); else group.visible = false;
@@ -239,10 +347,12 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
         return;
       }
       const steer = steerAngle(bike.turn);
-      const f = place(x, y, z, bike, steer);
+      const fp = camMode === 'fp' && state === 'riding';
+      const f = place(x, y, z, bike, steer, fp ? yawOf(pose.heading) : bike.yaw, fp || fpW > 0 ? fpLean : null);
       // de rijder zit in fietsruimte: zelfde voetpunt, koers, helling en rol als het frame; houding via IK op het figuur
       g.position.y = f.py;
-      g.rotation.set(f.pitch, bike.yaw, f.roll, 'YXZ');
+      g.rotation.set(f.pitch, f.yaw, f.roll, 'YXZ');
+      lastSteer = steer;
       rider.bike(g, { crank: bike.crank, steer, lean: reduced ? 0 : motion.lean });
     },
   };
