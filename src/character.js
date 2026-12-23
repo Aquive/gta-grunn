@@ -179,10 +179,6 @@ export function createRiggedCharacter(fallback) {
     const model = gltf.scene;
     model.traverse((node) => {
       if (/^RunnerPortrait[123]/.test(node.name)) node.visible = false;
-      // Het portret heeft zijn UV-naad midden over de achterkant van de schedel; in de kleinere mipmaps mengt de huid
-      // naast het UV-eiland in het haar en dan liep er een lichte streep over het achterhoofd (de schedel leek uit
-      // twee helften te bestaan). De speler is altijd groot in beeld: zonder mipmaps is de naad weg.
-      if (node.name === 'RunnerPortrait0' && node.material?.map) { node.material.map.minFilter = THREE.LinearFilter; node.material.map.needsUpdate = true; }
       if (node.isMesh) { node.castShadow = true; node.receiveShadow = false; node.frustumCulled = false; }
     });
     const idleClip = gltf.animations.find((c) => c.name === 'Idle');
