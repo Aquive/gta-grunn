@@ -66,6 +66,13 @@ describe('quayPieces', () => {
     expect(pieces.length).toBeGreaterThan(1);
     for (const p of pieces) expect(onBridge([(p.a[0] + p.b[0]) / 2, 5], br)).toBe(false);
   });
+  it('een smalle pijler tussen twee brugdelen krijgt geen kade dwars over het pad', () => {
+    // twee stukken langs de z-as met een pijler van 1,45 m ertussen (H.N. Werkmanbrug); kaderand 0,6 m voorbij het eerste
+    const a = { x: 0, z: 0, rot: Math.PI / 2, length: 9, width: 2 }, b = { x: 0, z: 12.7, rot: Math.PI / 2, length: 13.5, width: 2 };
+    const pier = { a: [-1.5, 5.1], b: [1.5, 5.1], nx: 0, nz: -1 };
+    expect(quayPieces(pier, [a, b])).toEqual([]);
+    expect(quayPieces(pier, [a])).toHaveLength(2); // gewoon brugeinde (hoek naast de brug): hek blijft
+  });
   it('zonder bruggen blijft de kade heel', () => {
     const edge = quayEdges(canal)[0];
     expect(quayPieces(edge, [])).toEqual([edge]);

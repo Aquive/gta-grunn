@@ -1,5 +1,5 @@
 // Kademuren als binnenwand van een verdiepte gracht (pure helpers, geen three).
-import { quayEdges, inWater, onBridge } from './bridges.js';
+import { quayEdges, inWater, inBridgeGap } from './bridges.js';
 
 export const COPING_MIN = 0.05, COPING_MAX = 0.2;
 
@@ -61,7 +61,7 @@ export function wallPieces(w, waters, bridges = [], piece = 2, kinds = null, isW
       const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const probe = [m[0] + edge.nx * 0.3, m[1] + edge.nz * 0.3];
       if (isWet(probe)) continue;
-      out.push({ w, a, b, nx: edge.nx, nz: edge.nz, h, bridge: bridges.some((br) => onBridge(m, br)), bank, edge: edge.i ?? -1 });
+      out.push({ w, a, b, nx: edge.nx, nz: edge.nz, h, bridge: inBridgeGap(m, bridges), bank, edge: edge.i ?? -1 });
     }
   }
   return out;

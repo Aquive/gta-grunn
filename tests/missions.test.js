@@ -1,5 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { unpackCity } from '../src/lib/cityPack.js';
 import { describe, it, expect } from 'vitest';
-import { pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress, wallDistance } from '../src/lib/missions.js';
+import { pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, photoProgress, RING_RADIUS, LANDMARK_SPOT, LANDMARK_NAMES } from '../src/lib/missions.js';
+import { pointInPolygon, distToSegment } from '../src/lib/polygon.js';
+import { stadhuisBordesPolygon } from '../src/landmarks-grotemarkt.js';
+import { museumSolids } from '../src/landmarks-south.js';
 
 const road = (name, pts, group = 'road') => ({ name, group, points: pts });
 const roads = [
@@ -79,21 +84,39 @@ describe('missietypen', () => {
     expect(isArrived(m, S(null, { x: 95 }), 2900)).toBe(false);
     expect(isArrived(m, S(null, { x: 95 }), 3000)).toBe(true);
   });
-  it('radius houdt rekening met de gevel (30x30 m footprint)', () => {
-    const ring = [[-15, -15], [15, -15], [15, 15], [-15, 15], [-15, -15]];
-    const wd = wallDistance(ring, [0, 0]);
-    expect(wd).toBe(15);
-    const t = pickLandmarkTarget([{ id: 'a', name: 'A', x: 100, z: 0, wallDist: wd }], { x: 0, z: 0 }, 'photo', () => 0);
-    expect(t.radius).toBeGreaterThanOrEqual(19);
-    const m = createMission(t, 0, null, 'photo');
-    expect(isArrived(m, S(null, { x: 118 }), 0)).toBe(false);
-    expect(isArrived(m, S(null, { x: 118 }), 2000)).toBe(true);
-  });
   it('pickLandmarkTarget kiest binnen bereik', () => {
     const ls = [{ id: 'a', name: 'A', x: 10, z: 0 }, { id: 'b', name: 'B', x: 300, z: 0 }];
     const t = pickLandmarkTarget(ls, { x: 0, z: 0 }, 'photo', () => 0);
     expect(t).toMatchObject({ name: 'B', point: [300, 0], kind: 'photo' });
     expect(pickLandmarkTarget([], { x: 0, z: 0 }, 'photo')).toBeNull();
+  });
+});
+
+/** Afstand van een punt tot de dichtstbijzijnde rand van een ring. */
+const wallDistance = (ring, p) => Math.min(...ring.slice(1).map((b, i) => distToSegment(p, ring[i], b)));
+
+describe('LANDMARK_SPOT', () => {
+  const city = unpackCity(JSON.parse(readFileSync(new URL('../public/city.json', import.meta.url), 'utf8'))); // footprints staan gepakt (fp)
+  it('elk missiegebouw heeft een plek', () => {
+    expect(Object.keys(LANDMARK_SPOT).sort()).toEqual(Object.keys(LANDMARK_NAMES).sort());
+  });
+  it('elke gekozen plek ligt met de hele ring buiten alle panden', () => {
+    for (const [id, p] of Object.entries(LANDMARK_SPOT)) {
+      if (id === 'museum') continue; // passage ligt binnen de footprint, zie de test hieronder
+      expect(city.buildings.some((b) => pointInPolygon(p, b.footprint)), id).toBe(false);
+      expect(Math.min(...city.buildings.map((b) => wallDistance(b.footprint, p))), id).toBeGreaterThan(RING_RADIUS);
+    }
+  });
+  it('de plek bij het museum ligt vrij in de passage, met ruimte voor de auto', () => {
+    const solids = museumSolids(city);
+    expect(solids.length).toBeGreaterThan(0);
+    expect(solids.some((s) => pointInPolygon(LANDMARK_SPOT.museum, s))).toBe(false);
+    expect(Math.min(...solids.map((s) => wallDistance(s, LANDMARK_SPOT.museum)))).toBeGreaterThan(3);
+  });
+  it('de ring bij het Stadhuis ligt vrij van bordes en trap', () => {
+    const steps = stadhuisBordesPolygon(city.buildings.filter((b) => b.landmark === 'stadhuis').map((b) => b.footprint));
+    expect(pointInPolygon(LANDMARK_SPOT.stadhuis, steps)).toBe(false);
+    expect(wallDistance(steps, LANDMARK_SPOT.stadhuis)).toBeGreaterThan(RING_RADIUS + 1);
   });
 });
 
