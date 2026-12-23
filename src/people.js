@@ -81,6 +81,7 @@ async function buildAtlas(images) {
 const timeUniform = { value: 0 }; // seconden; voor het haarbriesje
 function createMaterial(atlas, vatTex, rowsPerFrame, pivots) {
   const mat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.86, metalness: 0, flatShading: true });
+  mat.userData.snow = false; // geen sneeuw op hoofd en schouders (snow.js)
   const { cols, rows, cell, gutter } = ATLAS;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uVat = { value: vatTex };

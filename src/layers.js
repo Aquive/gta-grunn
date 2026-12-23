@@ -87,5 +87,6 @@ export function layerMaterial(mat, name, sub = 0) {
   mat.polygonOffset = true;
   mat.polygonOffsetFactor = factor;
   mat.polygonOffsetUnits = units;
+  if (mat.userData && mat.userData.snow === undefined) mat.userData.snow = name; // sneeuwsoort (snow.js): grond/rijbaan
   return mat;
 }
