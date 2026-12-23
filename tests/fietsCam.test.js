@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FP, G, leanTarget, smoothToward, angleDelta, fpFov, pedalBob, lookAngles, viewAngles, shoulderOf, camModeFrom } from '../src/lib/fietsCam.js';
+import { FP, G, leanTarget, smoothToward, angleDelta, fpFov, pedalBob, lookAngles, viewAngles, shoulderOf, camModeFrom, turnLookTarget } from '../src/lib/fietsCam.js';
 import { BIKE_FIT, grip } from '../src/lib/bikeSeat.js';
 
 const deg = (r) => (r * 180) / Math.PI;
@@ -115,5 +115,15 @@ describe('camModeFrom', () => {
     expect(camModeFrom('', 'fp')).toBe('fp');
     expect(camModeFrom('', null)).toBe('tp');
     expect(camModeFrom('?fietscam=raar', null)).toBe('tp');
+  });
+});
+
+describe('turnLookTarget (de bocht in kijken)', () => {
+  it('kijkt de bocht in, begrensd, 0 bij rechtdoor of onzin', () => {
+    expect(turnLookTarget(1)).toBeCloseTo(FP.turnLook, 9);
+    expect(turnLookTarget(-1)).toBeLessThan(0);
+    expect(turnLookTarget(50)).toBe(FP.maxTurnLook);
+    expect(turnLookTarget(0)).toBe(0);
+    expect(turnLookTarget(NaN)).toBe(0);
   });
 });

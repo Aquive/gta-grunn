@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { cycleMotion, cycleStep, mount, dismount, canRemount, parkBike, makeRoom, TAKEN } from '../src/lib/cycling.js';
+import { cycleMotion, cycleStep, mount, dismount, canRemount, parkBike, makeRoom, TAKEN, STEER, steerSpring, maxYawRate, steerFromRate } from '../src/lib/cycling.js';
+import { steerAngle } from '../src/lib/bikeSeat.js';
 import { RideMotion } from '../src/lib/rideMotion.js';
 import { planFall, timing, fallFrame, riderFall, FALL_THRESHOLD } from '../src/lib/riderFall.js';
 import { bellListener } from '../src/lib/bikeBell.js';
@@ -64,6 +65,76 @@ describe('cycling (leuven.site cycling.ts)', () => {
     expect(bellListener({ x: 0, z: 0 }, { yaw: 0 }, list)).toBe(list[1]);
     expect(bellListener({ x: 0, z: 0 }, { yaw: 0 }, [list[2]])).toBeUndefined();
     expect(bellListener({ x: 0, z: 0 }, { yaw: 0 }, list, () => false)).toBeUndefined();
+  });
+});
+
+describe('sturen: smooth (werkwijze slop-utrecht)', () => {
+  // A-tik van 0,3 s op kruissnelheid; geeft per stap {t, rate, turn, bank}
+  function tap(dt, { v = 6.9, from = 0.1, len = 0.3, secs = 1.2 } = {}) {
+    const bike = cycleMotion(0), p = { x: 0, z: 0, yaw: 0, velocity: v }, rows = [];
+    for (let i = 0; i < Math.round(secs / dt); i++) {
+      const t = (i + 1) * dt, strafe = i * dt >= from - 1e-9 && i * dt < from + len - 1e-9 ? -1 : 0;
+      const y0 = bike.yaw;
+      cycleStep(bike, open, flat, p, input({ strafe, yaw: bike.yaw, forward: 0.99 }), dt);
+      rows.push({ t, rate: (bike.yaw - y0) / dt, turn: bike.turn, bank: bike.bank, yaw: bike.yaw });
+    }
+    return rows;
+  }
+  it('stuurveer: stapresponsie zonder doorschieten en zonder sprong', () => {
+    let x = 0, v = 0, max = 0, maxStep = 0;
+    for (let i = 0; i < 120; i++) { const before = x; [x, v] = steerSpring(x, v, 1, 1 / 60); max = Math.max(max, x); maxStep = Math.max(maxStep, x - before); }
+    expect(max).toBeLessThanOrEqual(1 + 1e-9);
+    expect(x).toBeGreaterThan(0.999);
+    expect(maxStep).toBeLessThan(0.1); // nooit meer dan 10 % per frame
+    let y = 0, w = 0; for (let i = 0; i < 9; i++) [y, w] = steerSpring(y, w, 1, 1 / 60); // 0,15 s
+    expect(y).toBeGreaterThan(0.35); expect(y).toBeLessThan(0.75);
+  });
+  it('stuurveer is frame-onafhankelijk (30 vs 120 fps)', () => {
+    const run = (dt) => { let x = 0, v = 0; for (let i = 0; i < Math.round(0.2 / dt); i++) [x, v] = steerSpring(x, v, 1, dt); for (let i = 0; i < Math.round(0.2 / dt); i++) [x, v] = steerSpring(x, v, 0, dt); return x; };
+    expect(run(1 / 30)).toBeCloseTo(run(1 / 120), 9);
+  });
+  it('A-tik: draaisnelheid bouwt op en af zonder sprong (geen stakato)', () => {
+    const rows = tap(1 / 60);
+    let jump = 0; for (let i = 1; i < rows.length; i++) jump = Math.max(jump, Math.abs(rows[i].rate - rows[i - 1].rate));
+    expect(jump).toBeLessThan(0.25); // rad/s per stap (oud: 1,44 in één stap)
+    const peak = Math.max(...rows.map((r) => r.rate));
+    expect(peak).toBeGreaterThan(1.2); // links = yaw omhoog
+    expect(rows.at(-1).rate).toBeLessThan(0.01); // na het loslaten weer rechtdoor
+    expect(Math.min(...rows.map((r) => r.rate))).toBeGreaterThan(-1e-6); // geen terugslag
+  });
+  it('A-tik: 30 en 120 fps sturen (bijna) gelijk', () => {
+    const a = tap(1 / 30).at(-1).yaw, b = tap(1 / 120).at(-1).yaw;
+    expect(Math.abs(a - b)).toBeLessThan(0.03);
+    expect(a).toBeGreaterThan(0.2);
+  });
+  it('stuur slaat zichtbaar uit: groter bij lage snelheid, afnemend met snelheid', () => {
+    const turnAt = (v) => { const bike = cycleMotion(0), p = { x: 0, z: 0, yaw: 0, velocity: v }; for (let i = 0; i < 60; i++) { p.velocity = v; cycleStep(bike, open, flat, p, input({ strafe: 1, yaw: bike.yaw, forward: 0 }), 1 / 60); } return Math.abs(steerAngle(bike.turn)); };
+    const deg = (r) => (r * 180) / Math.PI;
+    const slow = turnAt(2), cruise = turnAt(6.9), fast = turnAt(10.8);
+    expect(deg(slow)).toBeGreaterThan(25); expect(deg(slow)).toBeLessThanOrEqual(35);
+    expect(deg(cruise)).toBeGreaterThan(14); // oud: ~6°
+    expect(slow).toBeGreaterThan(cruise); expect(cruise).toBeGreaterThan(fast);
+  });
+  it('geometrie: ω = v·tan(δ)/L, minimum draaivermogen bij lage snelheid, minder bij hoge', () => {
+    expect(maxYawRate(0)).toBeCloseTo(STEER.minRate, 9);
+    expect(maxYawRate(6.9)).toBeGreaterThan(maxYawRate(10.8));
+    expect(maxYawRate(6.9)).toBeGreaterThan(1.5);
+    const d = steerFromRate(1.5, 6.9);
+    expect((6.9 * Math.tan(d)) / 1.08).toBeCloseTo(1.5, 6);
+    expect(Math.abs(steerFromRate(9, 0))).toBe(STEER.maxDelta);
+  });
+  it('muiskoers (input.yaw) wordt nog steeds gevolgd', () => {
+    const bike = cycleMotion(0), p = { x: 0, z: 0, yaw: 0, velocity: 5 };
+    for (let i = 0; i < 60; i++) cycleStep(bike, open, flat, p, input({ yaw: 0.8 }), 1 / 60);
+    expect(bike.yaw).toBeCloseTo(0.8, 3);
+  });
+  it('helling volgt de bocht vloeiend (geen sprong per stap)', () => {
+    const rows = tap(1 / 60);
+    let jump = 0; for (let i = 1; i < rows.length; i++) jump = Math.max(jump, Math.abs(rows[i].bank - rows[i - 1].bank));
+    expect(jump).toBeLessThan(0.035); // ≤ 2° per beeld
+    const start = rows.findIndex((r) => r.t > 0.1 + 1e-9); // eerste stap van de tik: zacht inzetten (oud: 1,7° in één stap)
+    expect(Math.abs(rows[start].bank)).toBeLessThan(0.006);
+    expect(Math.max(...rows.map((r) => Math.abs(r.bank)))).toBeGreaterThan(0.15);
   });
 });
 

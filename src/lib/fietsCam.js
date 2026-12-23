@@ -13,10 +13,13 @@ export const FP = {
   speedFov: 9,                     // + graden bij fovFull m/s
   fovFull: 11,
   maxLean: 0.47,                   // ~27° grootste hellingshoek in een bocht
-  leanRate: 5,                     // 1/s: hoe snel de helling de bocht volgt
-  headComp: 0.15,                  // het hoofd houdt 15% van de helling recht (horizon kantelt 85% mee)
+  leanRate: 8,                     // 1/s: hoe snel de helling de bocht volgt (de draaisnelheid is zelf al glad: lib/cycling.js)
+  headComp: 0.35,                  // het hoofd houdt 35% van de helling recht (horizon kantelt 65% mee: rustiger beeld)
   bob: 0.012,                      // m: op-en-neer per pedaalslag
   sway: 0.012,                     // rad: zijwaarts wiegen per omwenteling (staand trappen/sprint ×2)
+  turnLook: 0.12,                  // s: het hoofd kijkt zoveel × de draaisnelheid de bocht in (vooruitkijken)
+  maxTurnLook: 0.2,                // rad: hooguit zo ver de bocht in
+  turnLookRate: 6,                 // 1/s: demping van het in-de-bocht-kijken
   near: 0.06,                      // m: near-vlak in FP (stuur op ~0,7 m)
   maxLookYaw: 2.0,                 // rad: over de schouder
   maxLookUp: 0.75, maxLookDown: 0.6,
@@ -36,6 +39,9 @@ export const smoothToward = (cur, target, dt, rate) => cur + (target - cur) * (1
 
 /** Kleinste hoekverschil a − b in (−π, π]. */
 export const angleDelta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+/** Hoe ver het hoofd de bocht in kijkt (rad, + = links) bij draaisnelheid `yawRate` (+ = links). */
+export const turnLookTarget = (yawRate) => (Number.isFinite(yawRate) ? clamp(yawRate * FP.turnLook, -FP.maxTurnLook, FP.maxTurnLook) : 0);
 
 /** FOV in FP: licht ruimer bij snelheid (reduced = vast). */
 export function fpFov(speed, reduced = false) {
