@@ -123,6 +123,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Gemeentebomen: 16 bomen nog weggefilterd (diep in rijbaan, `GEM_ROAD_EDGE_MARGIN` 2,5 m); 90 lege boomspiegels bewust leeg (gekapt/herplant); maandelijks verversen met `npm run fetch:bomen`.
 - [ ] Groninger Museum: egaal gekleurd zonder glasreflectie; trommel-kade alleen gemeten (`?x=-6.6&z=800&h=0`). Overzicht: `?cam=museum&from=e&d=110&y=22`.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
+- [ ] **[G]** Uit domstad.online (MIT, 2026-12): WebGL-contextverlies opvangen (`webglcontextlost`/`restored` op de canvas: melding + herladen in plaats van een zwart beeld; komt nu nergens voor in `src/`).
+- [ ] **[G]** Uit domstad.online: in de bronnenlijst (`src/credits.js`) een kopje "Door ons verzonnen" (geparkeerde auto's, verlichte ramen, gevelkleuren/-stijl waar geschat), eerlijk naast de open data.
 
 ## Middel
 - [ ] Uurwerkersplein: BAG-schil 930448 steekt verder het plein op dan op foto (footprint?); onderdoorgang Uurwerker niet begaanbaar (BAG-schil dicht, alleen tunnelbeeld).
@@ -206,13 +208,18 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Laadtijd: Klaar nu ~4,9 s (load ~5); rest `signs` ~110 ms is plaatsing/dedupe/tekstmeten; gevelatlassen in worker teruggedraaid (randpixels); worker-raster niet gegarandeerd bit-deterministisch op andere GPU's; webfonts in `brandStyles` zouden in de worker ontbreken; `STREET_PROFILES` blijft live. `__loadTimes`, `__bordAtlas` in de console.
 - [ ] Gevelstijl uit Mapillary maakt het centrum te grauw/donker: warmer/lichter kalibreren, foute kleuren filteren.
 - [ ] Ideeën uit leuven.site (MIT, three.js, 2026-12): ansichtkaart-toets (P, screenshot met kader); stations-/haltevertrekborden uit GTFS-dienstregeling (statisch, geen server nodig).
+- [ ] **[G]** Uit domstad.online: kalendermomenten — jaarwisseling (vuurwerk in de nacht 31-12/1-1, actueel!), Koningsdag (oranje vlaggetjes, vrijmarktkleedjes), 28 augustus Gronings Ontzet/Bommen Berend (vlaggen, vuurwerk boven het Reitdiep). `lib/dayType.js` kent de dagen al; domstad: `scene/fireworks.ts`, `kingsDay.ts`, `festive.ts`.
+- [ ] **[G]** Uit domstad.online: ijs op de grachten/het Diep in de winter (vlak leigrijs water met losse ijsschotsen; bij sneeuw dichtgevroren met scheuren), evt. schaatsers als VAT-bron. Domstad 0.63/0.64.
+- [ ] **[G]** Uit domstad.online (`pipeline/find_spires.py`, `spires.py`): torens/spitsen die de BAG-schil mist automatisch vinden waar AHN veel hoger is dan het dak, en een spits passend op AHN zetten (Der Aa-kerk, Nieuwe Kerk, Academiegebouw e.d.; Martinitoren is al gebakken).
+- [ ] **[G]** Uit domstad.online: kwaliteit automatisch omlaag bij lage fps (eco-stand onthouden in de browser; 30 fps, 1× resolutie, geen schaduwen) en pauze/geluid uit bij verborgen tab (`visibilitychange` komt nu niet voor in `src/`).
 
 ## Zwaar
 - [ ] **[G]** Reclame- en uitingensysteem (`docs/gta-grunn-reclame-en-uitingen-systeem.md`): Fase A, B en C geland (2026-10-15; 12 objecttypen, +4 draw calls, 43 campagnes). Fase D grotendeels gedaan via reclamemix (verdeler, gebieden, anti-herhaling); rest: cel-culling postermeshes, Fase E optioneel (stickers, voertuigreclame, digitale schermen).
 - [ ] Fase B-voorbereiding rest (`fix-loadcache-report.md`): verkeersgraaf in `traffic.js` moet bij nieuwe wegen herbouwd; `city.quayDrop` niet per tegel en waterpeil vastgehouden in `surface.js`/`world.js`/`canals.js`/`context.js`; `createSiteIndex`/`createFootprintIndex` in main.js vastgehouden — afnemers moeten via `addTile`-callbacks verversen. Caches zelf: `cityEpoch()`/`invalidateCityCaches()` (`lib/cityVersion.js`).
 - [ ] Echt streamen van tegels (fase B): ontwerp in `fix-streamen-report.md` — `buildings-<tegel>.bin`, randtegels in idle/bij `createTileCuller`, `world.addTile`; Hoogkerk-tegels maar ~9% van de bytes, echte winst vraagt de kern op te knippen. buildings.bin is nu v6 (3,2 MB); decoderen ~10 ms extra op de hoofdthread (kan naar een worker).
 
-- [ ] Ideeën uit leuven.site, vragen een server (multiplayer geschrapt door gebruiker 20-12) (wij zijn statisch op GitHub Pages): live feeds (weer, OV-vertragingen) via eigen adapterserver met cache.
+- [ ] Ideeën uit leuven.site, vragen een server (multiplayer geschrapt door gebruiker 20-12) (wij zijn statisch op GitHub Pages): live feeds (weer, OV-vertragingen) via eigen adapterserver met cache. Voorbeeldontwerp: domstad.online `relay/relay.py` (NDOV KV6/KV17 ZeroMQ → één `vehicles.json` per 5 s op R2, Cloudflare-Worker als terugval); hun testfixtures bevatten al Qbuzz-KV6, de vervoerder in Groningen.
+- [ ] **[G]** Uit domstad.online (zij tonen het schip van de Domkerk vóór 1674): historische schakelaar, bv. de oostwand van de Grote Markt vóór april 1945. Eerst bronnen/licenties uitzoeken (Beeldbank Groningen).
 
 ## Vragen aan de gebruiker
 - Google Street View massaal laten bekijken door een browser-agent (zoals leuven.site) botst waarschijnlijk met de Google-voorwaarden (geen scraping, geen content afleiden uit Maps-beelden). Akkoord om bij Mapillary/Panoramax te blijven, of wil je Street View alleen handmatig als referentie?
