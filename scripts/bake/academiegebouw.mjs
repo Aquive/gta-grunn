@@ -358,6 +358,9 @@ k.at({ x: 0, z: Y.back, yaw: Math.PI }, () => plainWall(-WING_E[1], -RIS[1], 0, 
     k.block(x0 + 0.3, 6.25, -3.0, x1 - 0.3, 6.45, -0.6, C.loggia, { skip: ['top'] });
     const doorHoles = RIS_AX.slice(1, 4).map((x) => archHole(x, Y.plinth, 1.9, 4.6, 8).reverse());
     k.mat('baksteen').slab(rect(x0 + 0.3, Y.plinth, x1 - 0.3, 6.45), -3.4, -3.0, C.brickDark, { holes: doorHoles });
+    // zijwanden van de loggia: door de buitenste bogen keek je anders tegen de achterkant van de risalietflank (weg)
+    k.block(x0 + 0.15, Y.plinth, -3.4, x0 + 0.3, 6.45, -0.6, C.brickDark, { skip: ['bottom', 'top'] });
+    k.block(x1 - 0.3, Y.plinth, -3.4, x1 - 0.15, 6.45, -0.6, C.brickDark, { skip: ['bottom', 'top'] });
     for (const x of RIS_AX.slice(1, 4)) {
       k.mat('schrijnwerk').block(x - 0.95, Y.plinth, -3.32, x - 0.02, 4.3, -3.24, C.door);
       k.block(x + 0.02, Y.plinth, -3.32, x + 0.95, 4.3, -3.24, C.door);
@@ -444,7 +447,7 @@ k.at({ x: 0, z: Y.back, yaw: Math.PI }, () => plainWall(-WING_E[1], -RIS[1], 0, 
     k.turned(tx, 15.1, tz, [[0, r + 0.05], [0.25, r + 0.25], [0.55, r + 0.3], [0.7, r + 0.1]], C.sand, { n: 12 });
     k.mat('baksteen').turned(tx, 15.8, tz, [[0, r * 0.9], [1.8, r * 0.9]], C.brick, { n: 12 });
     for (let i = 0; i < 4; i++) { const t = Math.PI / 4 + (i * Math.PI) / 2; k.mat('glas').block(tx + Math.cos(t) * (r * 0.9 + 0.01) - 0.2, 16.2, tz + Math.sin(t) * (r * 0.9 + 0.01) - 0.2, tx + Math.cos(t) * (r * 0.9 + 0.01) + 0.2, 17.2, tz + Math.sin(t) * (r * 0.9 + 0.01) + 0.2, C.glass); }
-    k.mat('schrijnwerk').turned(tx, 17.6, tz, [[0, r * 1.0], [0.3, r * 1.1], [0.9, r * 1.05], [1.5, r * 0.6], [1.9, 0.25], [2.2, 0.32], [2.5, 0.16], [2.75, 0.04]], C.copper, { n: 12 });
+    k.mat('schrijnwerk').turned(tx, 17.6, tz, [[0, 0], [0, r * 1.0], [0.3, r * 1.1], [0.9, r * 1.05], [1.5, r * 0.6], [1.9, 0.25], [2.2, 0.32], [2.5, 0.16], [2.75, 0.04]], C.copper, { n: 12 });
     k.mat('ijzer').rod([tx, 20.3, tz], [tx, 22.4, tz], 0.04, C.iron, { n: 4 });
   }
 }
@@ -454,7 +457,8 @@ const STAIR = { x0: RIS_AX[1] - 1.75, x1: RIS_AX[3] + 1.75, z0: Z_RIS, z1: Z_RIS
 {
   k.mat('natuursteen');
   const { x0, x1, z0, z1, n } = STAIR, rise = Y.plinth / n, run = (z1 - z0) / n;
-  for (let i = 0; i < n; i++) k.block(x0, Y.foot, z0, x1, Y.plinth - i * rise, z0 + run * (i + 1), i % 2 ? C.plinth : C.plinthDark, { skip: ['bottom', 'back'] });
+  // per trede een eigen strook (niet genest) die 0,1 m in de trapwangen steekt: geen kopse kanten coplanair in de wang
+  for (let i = 0; i < n; i++) k.block(x0 - 0.1, Y.foot, z0 + run * i, x1 + 0.1, Y.plinth - i * rise, z0 + run * (i + 1), i % 2 ? C.plinth : C.plinthDark, { skip: ['bottom', 'back'] });
   for (const x of [x0 - 0.45, x1]) { // trapwangen met lantaarnpalen
     k.block(x, Y.foot, z0, x + 0.45, Y.plinth + 0.55, z1 - 0.4, C.plinth, { skip: ['bottom'] });
     k.mat('ijzer').rod([x + 0.22, Y.plinth + 0.55, z1 - 0.7], [x + 0.22, Y.plinth + 3.6, z1 - 0.7], 0.06, C.iron, { n: 6 });
@@ -507,7 +511,8 @@ function pavilion(x0, x1, zf, { side, bay }) {
         const rows = bay.kind === 'tower' ? [[Y.g[0], Y.g[1]], [Y.u[0], Y.u[1]]] : [[Y.u[0], Y.u[1]], [13.4, 14.6]];
         const holes = rows.map(([a0, a1]) => rect(-ww / 2, a0, ww / 2, a1));
         k.mat('natuursteen').slab(rect(-L / 2 - 0.02, Math.max(y0, Y.plinth), L / 2 + 0.02, y1), -0.35, 0, C.sand, { holes });
-        for (let y = Y.plinth + 0.45; y < y1 - 0.3; y += 0.9) if (!rows.some(([a0, a1]) => y + 0.45 > a0 && y < a1)) k.mat('baksteen').block(-L / 2, y, 0, L / 2, y + 0.45, 0.012, C.brick, { skip: ['back', 'top', 'bottom'] });
+        // speklagen vanaf de voet van de erker (oost: 7 m), niet zwevend eronder
+        for (let y = Math.max(y0, Y.plinth) + 0.45; y < y1 - 0.3; y += 0.9) if (!rows.some(([a0, a1]) => y + 0.45 > a0 && y < a1)) k.mat('baksteen').block(-L / 2, y, 0, L / 2, y + 0.45, 0.012, C.brick, { skip: ['back', 'top', 'bottom'] });
         for (const [a0, a1] of rows) k.pane(0, a0, a1, ww, { cols: 2, rows: 3, transom: a1 - (a1 - a0) * 0.3, colour: C.frame, frame: 0.08, z: -0.12, glass: C.glass });
         if (bay.kind === 'tower') k.mat('natuursteen').block(-L / 2 - 0.02, Y.foot, -0.35, L / 2 + 0.02, Y.plinth, 0.08, C.plinth);
       });
@@ -526,7 +531,9 @@ function pavilion(x0, x1, zf, { side, bay }) {
     cap(y1, 0.35, C.sand);
     // koepel/kap
     k.mat('schrijnwerk');
-    if (bay.kind === 'tower') k.turned(xc, y1 + 0.35, zf + 0.6, [[0, 2.3], [0.5, 2.15], [1.2, 1.6], [1.8, 0.8], [2.1, 0.3], [2.4, 0.15], [2.7, 0.03]], C.copper, { n: 10 });
+  // [0, 0] eerst = dichte onderkant: de koepel steekt ~0,6 m buiten de erkerkap uit en was van opzij/onder een open,
+  // dunne schaal (turned heeft geen bodem)
+  if (bay.kind === 'tower') k.turned(xc, y1 + 0.35, zf + 0.6, [[0, 0], [0, 2.3], [0.5, 2.15], [1.2, 1.6], [1.8, 0.8], [2.1, 0.3], [2.4, 0.15], [2.7, 0.03]], C.copper, { n: 10 });
     else {
       const A = [xc - bw / 2, y1 + 0.35, zf], B = [xc - bw / 2 + bd * 0.55, y1 + 0.35, zf + bd + 0.15], Cc = [xc + bw / 2 - bd * 0.55, y1 + 0.35, zf + bd + 0.15], D = [xc + bw / 2, y1 + 0.35, zf], T = [xc, y1 + 1.6, zf];
       quad([A, B, T], C.copper, [-1, 1, 1]); quad([B, Cc, T], C.copper, [0, 1, 1]); quad([Cc, D, T], C.copper, [1, 1, 1]);
@@ -536,13 +543,17 @@ function pavilion(x0, x1, zf, { side, bay }) {
   const sx = side === 'w' ? x0 : x1;
   k.at({ x: sx, z: (zf + zb) / 2, yaw: side === 'w' ? -Math.PI / 2 : Math.PI / 2 }, () => {
     const L = zf - zb;
-    plainWall(-L / 2, L / 2, Y.foot, eave, [Y.g[0] + 0.3, Y.u[0] + 0.3], { step: 4.4, w: 1.4, h: 3.6, colour: C.brick, bandYs: [2.05, 4.65, 8.15, 11.05, 13.75] });
+    // muurplaat een muurdikte korter aan beide einden: de kopse kanten liggen dan in de voor- en achtermuur i.p.v.
+    // coplanair in hun buitenvlak (z-fighting = gestippelde verticale streep op de hoek)
+    plainWall(-L / 2 + WALL, L / 2 - WALL, Y.foot, eave, [Y.g[0] + 0.3, Y.u[0] + 0.3], { step: 4.4, w: 1.4, h: 3.6, colour: C.brick, bandYs: [2.05, 4.65, 8.15, 11.05, 13.75] });
     k.at({ z: 0 }, () => { plinth(-L / 2, L / 2, []); cornice(-L / 2, L / 2); });
   });
   k.at({ x: xc, z: zb, yaw: Math.PI }, () => plainWall(-(x1 - x0) / 2, (x1 - x0) / 2, Y.foot, eave, [Y.u[0]], { step: 3.6 }));
   // binnenflank (naar de vleugel): boven de vleugelkap zichtbaar
   const ix = side === 'w' ? x1 : x0;
-  k.at({ x: ix, z: (Z_WING_W + zb) / 2, yaw: side === 'w' ? Math.PI / 2 : -Math.PI / 2 }, () => k.mat('baksteen').slab(rect(-(Z_WING_W - zb) / 2, Y.foot, (Z_WING_W - zb) / 2, eave), -WALL, 0, C.brickRear));
+  // loopt door tot de voorgevel: het stuk tussen de teruggelegen vleugel en de paviljoenvoorgevel (2 m) ontbrak, daar
+  // keek je in het holle paviljoen (dunne zwarte stippellijnen in de hoek); tussen voor- en achtermuur, niet erin
+  k.at({ x: ix, z: (zf + zb) / 2, yaw: side === 'w' ? Math.PI / 2 : -Math.PI / 2 }, () => k.mat('baksteen').slab(rect(-(zf - zb) / 2 + WALL, Y.foot, (zf - zb) / 2 - WALL, eave), -WALL, 0, C.brick));
   // topgevel voor, kap van voor naar achter (nok 22,2), achter een eenvoudige topgevel
   const half = (x1 - x0) / 2 - 0.05, gTop = side === 'w' ? 24.2 : 24.8;
   gable(xc, half, eave, gTop, {
@@ -574,7 +585,8 @@ pavilion(PAV_E[0], PAV_E[1], Z_PAV_E, { side: 'e', bay: { kind: 'oriel', w: 4.45
     k.at({ x: tx + nx * h, z: tz + nz * h, yaw }, () => {
       const low = [[0, 2.6, 5.4, 1.3], [0, 8.8, 12.0, 1.3], [0, 15.0, 18.2, 1.3]]; // schachtvensters (geschat)
       const holes = [rect(-1.75, 30.0, -0.45, 33.6), rect(0.45, 30.0, 1.75, 33.6), rect(-0.6, 25.0, 0.6, 27.0), ...low.map(([x, a, b, w]) => rect(x - w / 2, a, x + w / 2, b))];
-      k.mat('baksteen').slab(rect(-h, 0, h, top), -0.5, 0, C.brick, { holes });
+      const e = nx ? 0.5 : 0; // oost/west een muurdikte korter: kopse kanten in de noord/zuidmuur, niet coplanair ernaast
+      k.mat('baksteen').slab(rect(-h + e, 0, h - e, top), -0.5, 0, C.brick, { holes });
       for (const [x, a, b, w] of [[-1.1, 30.0, 33.6, 1.3], [1.1, 30.0, 33.6, 1.3], [0, 25.0, 27.0, 1.2], ...low]) {
         k.pane(x, a, b, w, { cols: 2, rows: 3, colour: C.frame, frame: 0.08, z: -0.18, glass: C.glass });
         k.mat('natuursteen').block(x - w / 2 - 0.12, a - 0.14, -0.1, x + w / 2 + 0.12, a, 0.12, C.sandShade);
@@ -621,7 +633,7 @@ pavilion(PAV_E[0], PAV_E[1], Z_PAV_E, { side: 'e', bay: { kind: 'oriel', w: 4.45
   for (let i = 0; i < 8; i++) { const t = Math.PI / 8 + (i * Math.PI) / 4, R = a8 / Math.cos(Math.PI / 8); obelisk(tx + Math.sin(t) * R, y8[1] - 0.2, tz + Math.cos(t) * R, 0.24, 1.3, C.sandShade); }
   // koperen klokvormige kap, lantaarn, ui, spits
   k.mat('schrijnwerk');
-  k.turned(tx, y8[1], tz, [[0, a8 + 0.25], [0.35, a8 + 0.1], [0.9, a8 - 0.4], [1.5, 2.2], [2.1, 1.9], [2.6, 1.6], [3.0, 1.55]], C.copper, { n: 8 });
+  k.turned(tx, y8[1], tz, [[0, 0], [0, a8 + 0.25], [0.35, a8 + 0.1], [0.9, a8 - 0.4], [1.5, 2.2], [2.1, 1.9], [2.6, 1.6], [3.0, 1.55]], C.copper, { n: 8 });
   const yl = y8[1] + 3.0, yl1 = yl + 3.6, al = 1.55;
   prism(8, al * 0.6, yl, yl1, C.iron, { cx: tx, cz: tz, top: false }); // klokkenkooi in de schaduw
   for (let i = 0; i < 8; i++) {
@@ -631,7 +643,7 @@ pavilion(PAV_E[0], PAV_E[1], Z_PAV_E, { side: 'e', bay: { kind: 'oriel', w: 4.45
       k.block(-side8 / 2, yl, 0, -side8 / 2 + 0.16, yl1, 0.1, C.copperLight);
     });
   }
-  k.turned(tx, yl1, tz, [[0, al + 0.2], [0.3, al + 0.25], [0.6, al], [1.4, 1.55], [2.3, 1.45], [3.1, 0.85], [3.6, 0.35], [3.9, 0.3]], C.copper, { n: 10 });
+  k.turned(tx, yl1, tz, [[0, 0], [0, al + 0.2], [0.3, al + 0.25], [0.6, al], [1.4, 1.55], [2.3, 1.45], [3.1, 0.85], [3.6, 0.35], [3.9, 0.3]], C.copper, { n: 10 });
   const yo = yl1 + 3.9;
   k.turned(tx, yo, tz, [[0, 0.32], [0.6, 0.32], [0.7, 0.55], [1.05, 0.6], [1.45, 0.35], [1.7, 0.12], [2.0, 0.08]], C.copper, { n: 10 });
   k.mat('ijzer').rod([tx, yo + 2.0, tz], [tx, yo + 4.6, tz], 0.06, C.iron, { n: 5 });
@@ -640,7 +652,13 @@ pavilion(PAV_E[0], PAV_E[1], Z_PAV_E, { side: 'e', bay: { kind: 'oriel', w: 4.45
 }
 
 // ── binnenkant van de voorbouw: zijflanken van de risaliet boven de vleugelkappen, westflank toren-paviljoen ──
-for (const [x, s] of [[RIS[0], -1], [RIS[1], 1]]) k.at({ x, z: (Z_RIS + Y.back) / 2, yaw: s * Math.PI / 2 }, () => k.mat('baksteen').slab(rect(-(Z_RIS - Y.back) / 2, Y.foot, (Z_RIS - Y.back) / 2, 15.85), -WALL, 0, C.brickRear));
+// De flank eindigt vóór in de risaliet (achter de arcade 0,6 m, elders achter de muurdikte), anders liggen de kopse
+// kanten van arcade, plint en bovenmuur coplanair in de flank (z-fighting langs de hele hoek).
+{
+  const zc = (Z_RIS + Y.back) / 2, zA = Z_RIS - 0.6, zW = Z_RIS - WALL;
+  const prof = [[Y.back, Y.foot], [zW, Y.foot], [zW, Y.plinth - 0.05], [zA, Y.plinth - 0.05], [zA, 7.0], [zW, 7.0], [zW, 15.85], [Y.back, 15.85]];
+  for (const [x, s] of [[RIS[0], -1], [RIS[1], 1]]) k.at({ x, z: zc, yaw: s * Math.PI / 2 }, () => k.mat('baksteen').slab(prof.map(([z, y]) => [s < 0 ? z - zc : zc - z, y]), -WALL, 0, C.brickRear));
+}
 
 // ── achterbouw (eenvoudige massa's op de footprint, hoogtes uit AHN) ──
 /** Polygoon (model x, z) extruderen tot hoogte h: bakstenen muren met vensterrijen, plat dak. */
