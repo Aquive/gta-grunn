@@ -10,7 +10,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { modelFile } from './paraglider.js';
 import { getPeople } from './people.js';
-import { stallRect, createObstacles, isClear } from './market.js';
+import { stallRect, createObstacles, isClear, polylineDistance } from './market.js';
+import { pickSpot } from './lib/dronken.js';
 import { addToGrid } from './lib/collision.js';
 import {
   centre, wheel, tunnel, pyramid, rink as RINK, stalls as ALL_STALLS, firs as ALL_FIRS, STALL_TITLES, WheelMotion, frameOf,
@@ -367,7 +368,10 @@ export function createKerstmarkt({ scene, city, floor, search = typeof location 
     const obstacles = createObstacles(city);
     // Mondingen van de straten rond de Grote Markt blijven vrij (lib/marketMouths.js): niets in een corridor, grote elementen op afstand.
     const corridors = marketCorridors(city);
-    const layout = fitLayout(f, (ring) => isClear(ring, obstacles, 1.5) && clearOfFountains(ring, city), { corridors });
+    // De twee dronken studenten (src/dronken.js) liggen bij een boom tegenover Vindicat: ook die plek blijft vrij (4 m).
+    const drunk = pickSpot((city.props ?? []).filter((p) => p.kind === 'tree'), {});
+    const clearOfDrunk = (ring) => !drunk || polylineDistance(ring, [[drunk.x, drunk.z], [drunk.x, drunk.z]]) > 2.6;
+    const layout = fitLayout(f, (ring) => isClear(ring, obstacles, 1.5) && clearOfFountains(ring, city) && clearOfDrunk(ring), { corridors });
     if (!layout.required) console.warn('Kerstmarkt: rad, tunnel of kersttoren staat in de weg', layout.ok);
     const fp = footprints(f);
     const rinkRing = fp.rink;

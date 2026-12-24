@@ -56,8 +56,8 @@ export function boysAt(spot) {
   if (!spot) return [];
   const px = -Math.sin(spot.heading), pz = Math.cos(spot.heading); // loodrecht op de lengteas
   return [
-    { id: 'dronken-a', x: spot.x + px * 0.8, z: spot.z + pz * 0.8, heading: spot.heading + 0.15, hair: 0x2b2118, skin: 0xe2b595 },
-    { id: 'dronken-b', x: spot.x - px * 0.8, z: spot.z - pz * 0.8, heading: spot.heading - 0.35, hair: 0xc8a050, skin: 0xefc7a8 },
+    { id: 'dronken-a', x: spot.x + px * 0.8, z: spot.z + pz * 0.8, heading: spot.heading + 0.15, hair: 0x2b2118, skin: 0xe2b595, portrait: 0, chest: '#d2a38b' },
+    { id: 'dronken-b', x: spot.x - px * 0.8, z: spot.z - pz * 0.8, heading: spot.heading - 0.35, hair: 0xc8a050, skin: 0xefc7a8, portrait: 3, chest: '#dbaa90' },
   ];
 }
 

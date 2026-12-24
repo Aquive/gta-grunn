@@ -273,6 +273,16 @@ function longHairGeo() {
   const tail = new THREE.CylinderGeometry(rx * 0.92, rx * 0.62, tailH, 12, 2, true, -Math.PI / 2, Math.PI).scale(1, 1, 0.55).translate(hc.x, tailTop - tailH / 2, hc.z + rz * 0.55);
   return merge([cap, tail]);
 }
+/** Pet: bolle kap die om het hoofd sluit (geen platte plaat: bij een gebogen hoofd bleef die als blok boven het haar staan) + gebogen klep voor. */
+function capGeo() {
+  const rx = hs.x / 2 + 0.018, rz = hs.z / 2 + 0.018, ry = hs.y * 0.44, cy = hb.max.y - ry + 0.012, TH = Math.PI * 0.42;
+  const dome = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, TH).scale(rx, ry, rz).translate(hc.x, cy, hc.z);
+  const rimY = cy + ry * Math.cos(TH), rimR = Math.sin(TH);
+  // klep: halve ring aan de voorkant (−z), iets omhoog gekanteld zodat hij bij een gebogen hoofd het gezicht niet bedekt
+  const brim = new THREE.CylinderGeometry(rimR * rz + 0.05, rimR * rz - 0.004, 0.012, 14, 1, false, Math.PI - 0.9, 1.8).scale(rx / rz, 1, 1)
+    .translate(0, 0, -rimR * rz * 0.12).rotateX(0.14).translate(hc.x, rimY - 0.004, hc.z);
+  return merge([dome, brim]);
+}
 const ACCESSORIES = [
   { part: 'backpack', bone: 'torso', geo: merge([box(0.3, 0.38, 0.13, 0, chest.y + 0.02, backZ + 0.06)]) },
   { part: 'shoulderbag', bone: 'pelvis', geo: merge([box(0.07, 0.22, 0.26, sideX + 0.04, hips.y + 0.02, 0.0)]) },
@@ -280,7 +290,7 @@ const ACCESSORIES = [
   { part: 'longhair', bone: 'head', head: true, geo: longHairGeo() },
   { part: 'bun', bone: 'head', head: true, geo: merge([new THREE.SphereGeometry(0.07, 8, 6).scale(1, 0.9, 1).translate(hc.x, hb.max.y - 0.05, hb.max.z + 0.02)]) },
   { part: 'cane', bone: null, geo: merge([new THREE.CylinderGeometry(0.016, 0.016, 1, 6).translate(0, 0.5, 0)]) },
-  { part: 'cap', bone: 'head', head: true, geo: merge([box(hs.x + 0.03, 0.07, hs.z + 0.02, hc.x, hb.max.y - 0.01, hc.z), box(hs.x * 0.8, 0.02, 0.1, hc.x, hb.max.y - 0.035, hb.min.z - 0.035)]) },
+  { part: 'cap', bone: 'head', head: true, geo: capGeo() },
 ];
 {
   const [wx, wy, ww, wh] = RECT.white, white = [(wx + ww / 2) / AW, (wy + wh / 2) / AH];

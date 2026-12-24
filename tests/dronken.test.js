@@ -88,3 +88,11 @@ describe('tekst en auto', () => {
     expect(laughGain(5)).toBeGreaterThan(laughGain(10));
   });
 });
+
+describe('figuren (Survivor-portret, ontbloot bovenlijf)', () => {
+  it('elke jongen heeft een eigen portret en een huidkleur voor het bovenlijf', () => {
+    const boys = boysAt({ x: 108, z: 50, heading: 1.4 });
+    expect(new Set(boys.map((b) => b.portrait)).size).toBe(2);
+    for (const b of boys) expect(b.chest).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+});

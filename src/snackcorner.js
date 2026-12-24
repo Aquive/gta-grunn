@@ -96,7 +96,7 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
   const mk = (id, lk) => ({ id, x: 0, z: 0, prevX: 0, prevZ: 0, heading: 0, prevHeading: 0, speed: 0, clip: 'idle', clipPhase: 0, hidden: true, look: lk, walkPhase: 0 });
   const cust = mk(1, look(9301, { coat: '#356696', pants: '#2b3140', female: false }));
   const thief = mk(2, look(9302, { coat: '#2a2b30', pants: '#3b4a63', portrait: 2 })); // zwarte hoodie, spijkerbroek, kort gemillimeterd haar (Survivor-portret 2)
-  const beggar = mk(3, look(9303, { coat: '#5d5a4c', pants: '#3d3a35', bag: null })); // versleten olijfgrijze jas; geen pet (het pet-accessoire oogt bij een gebogen hoofd als een blok)
+  const beggar = mk(3, look(9303, { coat: '#5d5a4c', pants: '#3d3a35', cap: '#2c3340', bag: null })); // versleten olijfgrijze jas, donkere pet (bolle kap sluit om het gebogen hoofd)
   const figs = [cust, thief, beggar];
   let near = false, crowdOn = false;
   getPeople().addSource({ list: figs, kind: 'ped', idBase: 9300, visible: () => near, priority: 5 });

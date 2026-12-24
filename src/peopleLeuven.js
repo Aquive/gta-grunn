@@ -87,7 +87,8 @@ varying float vPart;
 varying vec3 vAccColor;
 varying vec3 vCoatGain;
 varying vec3 vPants;
-varying float vRain;`)
+varying float vRain;
+varying float vBare;`)
       .replace('#include <uv_vertex>', `aPart = aPartHead.x; aHead = aPartHead.y;
 #include <uv_vertex>
 if (abs(aPart - ${P.hands}.0) < 0.5) vMapUv += vec2(${hq[0]}, ${hq[1]}) * vec2(mod(aAnim.w, 2.0), floor(aAnim.w / 2.0));`)
@@ -130,9 +131,10 @@ vCoatGain = unpackRGB(aWear.x);
 vCoatGain = vec3(pow(vCoatGain.r, 2.2), pow(vCoatGain.g, 2.2), pow(vCoatGain.b, 2.2)) / vec3(${PETROL.r}, ${PETROL.g}, ${PETROL.b});
 vPants = unpackRGB(aWear.y);
 vPants = vec3(pow(vPants.r, 2.2), pow(vPants.g, 2.2), pow(vPants.b, 2.2)) / ${Math.max(0.05, meta.atlas.pantsMean ** 2.2)};
-vRain = aWear.w >= 10.0 ? 1.0 : 0.0;`);
+vRain = mod(floor(aWear.w / 10.0), 2.0) > 0.5 ? 1.0 : 0.0;
+vBare = aWear.w >= 20.0 ? 1.0 : 0.0;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vPart;\nvarying vec3 vAccColor;\nvarying vec3 vCoatGain;\nvarying vec3 vPants;\nvarying float vRain;')
+      .replace('#include <common>', '#include <common>\nvarying float vPart;\nvarying vec3 vAccColor;\nvarying vec3 vCoatGain;\nvarying vec3 vPants;\nvarying float vRain;\nvarying float vBare;')
       .replace('#include <map_fragment>', `#include <map_fragment>
 if (vPart > 0.5 && vPart < 7.5) diffuseColor.rgb = vAccColor;
 else if (abs(vPart - ${P.coat}.0) < 0.5) {
@@ -143,12 +145,13 @@ else if (abs(vPart - ${P.coat}.0) < 0.5) {
   float u = (vMapUv.x - ${coatRect[0]}) / ${coatRect[1]};
   if ((u >= 0.825 && u < 0.895) || u >= 0.955) dye = 0.0;
   diffuseColor.rgb = mix(cloth, cloth * vCoatGain, dye);
+  if (vBare > 0.5) diffuseColor.rgb = vCoatGain * vec3(${PETROL.r}, ${PETROL.g}, ${PETROL.b}) * (0.92 + 0.16 * cloth.g); // ontbloot bovenlijf: huidkleur (coatRGB) i.p.v. jas
 } else if (abs(vPart - ${P.pants}.0) < 0.5) diffuseColor.rgb *= vPants;
 else if (vPart < 11.5 || vPart > 12.5) diffuseColor.a = 1.0;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 if (abs(vPart - ${P.coat}.0) < 0.5 && vRain > 0.5) roughnessFactor = 0.39;`);
   };
-  mat.customProgramCacheKey = () => 'leuven-peds-v1';
+  mat.customProgramCacheKey = () => 'leuven-peds-v2';
   return mat;
 }
 
@@ -268,7 +271,7 @@ export function createLeuvenBackend(group) {
       const lv = leuvenLook(v, id);
       const srgb = (rgb) => packRGB(rgb.map((c) => c ** (1 / 2.2)));
       // vaste kleding per figuur (src/snackcorner.js): coatRGB/pantsRGB/portrait/rain in het variant gaan voor
-      L = { portrait: v.portrait ?? lv.portrait, wear: [srgb(v.coatRGB ?? lv.coatRGB), srgb(v.pantsRGB ?? lv.pantsRGB)], garment: srgb(v.garmentRGB), rain: v.rain ?? lv.rain, hairRGB: lv.hairRGB };
+      L = { portrait: v.portrait ?? lv.portrait, wear: [srgb(v.coatRGB ?? lv.coatRGB), srgb(v.pantsRGB ?? lv.pantsRGB)], garment: srgb(v.garmentRGB), rain: v.rain ?? lv.rain, bare: !!v.bare, hairRGB: lv.hairRGB };
       looks.set(v, L);
     }
     return L;
@@ -317,7 +320,7 @@ export function createLeuvenBackend(group) {
         m.inst.aAnim.setXYZW(k, c.start, c.frames, phase, L.portrait);
         m.inst.aAcc.setXYZW(k, v.bagRGB[0], v.bagRGB[1], v.bagRGB[2], v.mask);
         m.inst.aHair.setXYZW(k, L.hairRGB[0], L.hairRGB[1], L.hairRGB[2], v.headScale ?? 1);
-        m.inst.aWear.setXYZW(k, L.wear[0], L.wear[1], L.garment, Math.min(9, v.stoop ?? 0) + (L.rain ? 10 : 0));
+        m.inst.aWear.setXYZW(k, L.wear[0], L.wear[1], L.garment, Math.min(9, v.stoop ?? 0) + (L.rain ? 10 : 0) + (L.bare ? 20 : 0));
       }
       return true;
     },
