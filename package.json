@@ -25,6 +25,7 @@
     "fetch:hoogkerk": "node scripts/fetch-hoogkerk.mjs",
     "bake:people": "node scripts/bake-people.mjs",
     "screenshots": "node scripts/screenshots.mjs",
+    "bench": "node scripts/bench.mjs",
     "fetch:aerial": "node scripts/fetch-aerial.mjs",
     "fetch:bag": "node scripts/fetch-bag.mjs",
     "fetch:bgt": "node scripts/fetch-bgt.mjs",

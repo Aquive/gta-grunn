@@ -1,0 +1,11 @@
+{
+  "_doc": "Prestatiebudget voor `npm run bench` (desktop, 1280x720, dpr 1, vaste dynres). Regressie = % ten opzichte van .superpowers/bench-baseline.json.",
+  "fpsMin": 58,
+  "frameMeanMsMax": 16.7,
+  "frameP95MsMax": 25,
+  "firstPlayableMsMax": 5000,
+  "heapGrowthMBMax": 5,
+  "regressionPct": 5,
+  "vsyncToleranceMs": 0.3,
+  "_vsync": "Op een 60 Hz-scherm is de rAF-delta gemiddeld 16,67-16,9 ms; frametijd/fps zeggen alleen of vsync gehaald wordt. Echte ruimte staat in cpuMean (?perf=1). Eén-frame-hik van ~250 ms per run verhoogt het gemiddelde met ~0,2 ms."
+}
