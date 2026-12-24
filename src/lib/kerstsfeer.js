@@ -224,7 +224,7 @@ export function planPuiLights(city, { index = createFootprintIndex(city.building
       const t = 0.2 + (e.length - 0.4) * (k / n);
       const x = Math.round((e.a[0] + e.u[0] * t + e.n[0] * PUI_OUT) * 100) / 100, z = Math.round((e.a[1] + e.u[1] * t + e.n[1] * PUI_OUT) * 100) / 100;
       if (buildingAt(index, x, z)) continue;
-      out.push({ x, y: y - 0.04 * Math.sin(k * 1.3), z, color: pal[k % pal.length], id: b.id });
+      out.push({ x, y: y - 0.04 * Math.sin(k * 1.3), z, color: pal[k % pal.length], id: b.id, nx: e.n[0], nz: e.n[1] });
     }
   }
   return out;
@@ -267,3 +267,80 @@ export const PLEIN_TREES = Object.freeze([
   { name: 'Waagplein', x: -15.2, z: 91.6, height: 11 },
 ]);
 export const PLEIN_TREE_RADIUS = 0.8;
+
+// ---- licht van de versiering op de omgeving -------------------------------------------------------------------------
+// Additieve lichtvlekken (grond, gevel) en halo's (camera-gericht) rond de lampjes: één mesh, alleen 's avonds (src/kerstsfeer.js).
+export const KERST_START_HOURS = 18.5;  // winteravond waarop het spel begint als kerst expliciet aan staat
+export const LIGHT_CELL = 3;            // m: puilichtjes worden per cel samengenomen tot één vlek
+export const FACADE_H = 3.4, FACADE_Y = 3.0; // gevelgloed: hoogte van de strook en hoogte van het midden boven de grond
+const WARM_GLOW = '#ffb55a';
+
+/** Nachtwaarde (0..1) → lichtsterkte (0..1): pas als het echt donker wordt, zacht naar 1. */
+export function glowFade(night) {
+  const k = Math.min(1, Math.max(0, ((night ?? 0) - 0.25) / 0.6));
+  return k * k * (3 - 2 * k);
+}
+
+/**
+ * Starttijd van het spel: kerst expliciet aan (`aan`) en geen ?time= en geen dev-hervatting → winteravond (18:30);
+ * anders null (de klok blijft zoals hij was). Bij `auto` en `uit` verandert er niets.
+ */
+export function kerstStartHours({ mode, hasTime = false, resumed = false } = {}) {
+  return mode === 'aan' && !hasTime && !resumed ? KERST_START_HOURS : null;
+}
+
+/**
+ * Plan alle lichtvlekken. Alles is een rechthoek in de wereld of een halo:
+ *  - ground {x,y,z, rot, hx, hz, color, a}: horizontale vlek (hx langs rot, hz dwars), y = grond + 0,05
+ *  - facade {x,y,z, nx,nz, hw, hh, color, a}: verticale vlek op een gevel (uitwaarts nx,nz), 3 cm voor de muur
+ *  - halo {x,y,z, r, color, a}: camera-gerichte gloed
+ * @returns {{ground:object[], facade:object[], halo:object[]}}
+ */
+export function planKerstLight({ spans = [], trees = [], pui = [], plein = PLEIN_TREES, groundAt = () => 0 } = {}) {
+  const ground = [], facade = [], halo = [];
+  for (const s of spans) {
+    const ux = (s.b[0] - s.a[0]) / s.len, uz = (s.b[1] - s.a[1]) / s.len, rot = Math.atan2(uz, ux);
+    const pal = s.style === 'multi' ? BULB_PALETTE : BULB_WARM;
+    for (const [i, t] of [0.2, 0.5, 0.8].entries()) { // drie langgerekte vlekken langs de overspanning
+      const x = s.a[0] + (s.b[0] - s.a[0]) * t, z = s.a[1] + (s.b[1] - s.a[1]) * t;
+      ground.push({ x, y: groundAt(x, z) + 0.05, z, rot, hx: s.gap * 0.2, hz: 2.4, color: s.style === 'multi' ? pal[(i * 2 + (s.n ?? 0)) % pal.length] : WARM_GLOW, a: s.rich ? 0.34 : 0.22 });
+    }
+    for (const [p, d] of [[s.a, 1], [s.b, -1]]) { // ophangpunten: warme gloed op de gevel
+      const y = d > 0 ? s.yA : s.yB;
+      facade.push({ x: p[0] + ux * d * 0.03, y, z: p[1] + uz * d * 0.03, nx: ux * d, nz: uz * d, hw: 2.2, hh: 2.2, color: WARM_GLOW, a: s.rich ? 0.5 : 0.32 });
+    }
+    const m = sagY(s.yA, s.yB, s.sag, 0.5);
+    for (const t of s.rich ? [0.25, 0.5, 0.75] : [0.5]) {
+      const x = s.a[0] + (s.b[0] - s.a[0]) * t, z = s.a[1] + (s.b[1] - s.a[1]) * t;
+      halo.push({ x, y: (t === 0.5 ? m - (s.rich ? 1.05 : 0.1) : sagY(s.yA, s.yB, s.sag, t) - 0.1), z, r: t === 0.5 && s.rich ? 1.6 : 0.9, color: '#ffe0a0', a: t === 0.5 && s.rich ? 0.5 : 0.28 });
+    }
+  }
+  for (const t of trees) {
+    ground.push({ x: t.x, y: groundAt(t.x, t.z) + 0.05, z: t.z, rot: 0, hx: 1.5, hz: 1.5, color: '#ffc477', a: 0.3 });
+    halo.push({ x: t.x, y: groundAt(t.x, t.z) + (t.height ?? 1.8) * 0.9, z: t.z, r: 0.8, color: '#ffe27a', a: 0.45 });
+  }
+  for (const t of plein) {
+    const g = groundAt(t.x, t.z);
+    ground.push({ x: t.x, y: g + 0.05, z: t.z, rot: 0, hx: 11, hz: 11, color: '#ffb868', a: 0.4 });
+    halo.push({ x: t.x, y: g + t.height * 0.96, z: t.z, r: 7, color: '#ffe27a', a: 0.7 });
+    halo.push({ x: t.x, y: g + t.height * 0.5, z: t.z, r: 6, color: '#ffc477', a: 0.18 });
+  }
+  // puilichtjes per cel van LIGHT_CELL m samengenomen: gevelstrook + vlek op de stoep
+  const cells = new Map();
+  for (const p of pui) {
+    const key = `${p.id}|${Math.floor(p.x / LIGHT_CELL)}|${Math.floor(p.z / LIGHT_CELL)}`;
+    const c = cells.get(key) ?? { n: 0, x: 0, z: 0, y: 0, nx: p.nx ?? 0, nz: p.nz ?? 1, pts: [] };
+    c.n++; c.x += p.x; c.z += p.z; c.y += p.y; c.pts.push(p); cells.set(key, c);
+  }
+  for (const c of cells.values()) {
+    const x = c.x / c.n, z = c.z / c.n, y = c.y / c.n;
+    const tx = -c.nz, tz = c.nx; // langs de gevel
+    let lo = 0, hi = 0;
+    for (const p of c.pts) { const d = (p.x - x) * tx + (p.z - z) * tz; lo = Math.min(lo, d); hi = Math.max(hi, d); }
+    const hw = Math.max(0.9, (hi - lo) / 2 + 0.8), mid = (hi + lo) / 2;
+    const cx = x + tx * mid, cz = z + tz * mid;
+    facade.push({ x: cx - c.nx * 0.07, y: groundAt(cx, cz) + FACADE_Y, z: cz - c.nz * 0.07, nx: c.nx, nz: c.nz, hw, hh: FACADE_H / 2, color: WARM_GLOW, a: Math.min(0.55, 0.22 + c.n * 0.04) });
+    ground.push({ x: cx + c.nx * 0.9, y: groundAt(cx, cz) + 0.05, z: cz + c.nz * 0.9, rot: Math.atan2(tz, tx), hx: hw + 0.4, hz: 1.4, color: WARM_GLOW, a: Math.min(0.32, 0.12 + c.n * 0.025) });
+  }
+  return { ground, facade, halo };
+}

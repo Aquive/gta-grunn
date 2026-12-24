@@ -88,6 +88,7 @@ import { createSiteIndex } from './lib/abriGround.js';
 import { createHaltePalen } from './haltepaal.js';
 import { buildMarket } from './market.js';
 import { createDronken } from './dronken.js'; // twee dronken studenten bij de bomen tegenover Vindicat ('s nachts); ?dronken=1|0
+import { kerstStartHours } from './lib/kerstsfeer.js';
 import { createKerstsfeer } from './kerstsfeer.js'; // kerstsfeer binnenstad: lichtsnoeren, boompjes, kransen (aan/uit/auto, ?kerst=1|0)
 import { createKerstmarkt } from './kerstmarkt.js'; // Winterstad op de Grote Markt (leuven.site kerstmarkt, MIT); ?kerstmarkt=1|0
 import { marketStandsAt } from './lib/marketSchedule.js';
@@ -626,6 +627,7 @@ async function main() {
   lt('vehicles+sky+day');
   if (q.get('debug') === '1') window.__game = { boten, brugOpen, police, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, weather, get rainExtras() { return rainExtras; }, get camera() { return camera; } };
   if (resume && !q.has('time')) day.hours = resume.hours;
+  { const start = kerstStartHours({ mode: kerstsfeer.mode, hasTime: q.has('time') || q.has('hours'), resumed: !!resume }); if (start != null) day.hours = start; } // kerst expliciet aan: begin op een winteravond (18:30)
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
   if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts

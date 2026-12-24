@@ -1,16 +1,18 @@
 // Kerstsfeer in de binnenstad (aan/uit/auto, los van sneeuw en van de kerstmarkt): lichtsnoeren met groene slinger dwars over elke
 // straat binnen de Diepenring (winkelstraten uitbundig met strikken en ster), kerstboompjes in rode potten naast winkeldeuren, kransen met strik aan lantaarnpalen. Plaatsing: lib/kerstsfeer.js.
 // Draw calls: `kerst-decor` (Standard, vertexkleur: draad, slinger, bomen) + `kerst-lampjes` (Basic: lampjes en sterren, gloeien 's nachts)
-// + `kerst-puilichtjes` (Points langs winkelpuien) + 2 InstancedMeshes grote pleinbomen + `kerst-kransen` (InstancedMesh, verdwijnt mee met een omgereden lantaarn) = +6. Alles standaard three-materialen.
+// + `kerst-puilichtjes` (Points langs winkelpuien) + 2 InstancedMeshes grote pleinbomen + `kerst-kransen` (InstancedMesh, verdwijnt mee met een omgereden lantaarn) + `kerst-licht` (additieve vlekken op grond/gevels + halo's, alleen 's avonds) = +7. Alles standaard three-materialen.
 // Lazy: de geometrie wordt pas gebouwd bij de eerste keer aan. Aan/uit zonder herladen (groep zichtbaar, botsvlakken `broken`).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surfaceY } from './lib/surface.js';
 import {
-  kerstMode, nextKerstMode, kerstActive, KERST_KEY, PLEIN_TREES, PLEIN_TREE_RADIUS, planSpans, planTrees, planWreaths, planPuiLights, spanPoints, spanBulbs, treeSquare, WREATH_Y, WREATH_R,
+  kerstMode, nextKerstMode, kerstActive, KERST_KEY, PLEIN_TREES, PLEIN_TREE_RADIUS, planSpans, planTrees, planWreaths, planPuiLights, planKerstLight, glowFade, spanPoints, spanBulbs, treeSquare, WREATH_Y, WREATH_R,
 } from './lib/kerstsfeer.js';
 import { hash01 } from './lib/abriPosters.js';
+import { layerMaterial } from './layers.js';
 
+const KERST_NIGHT_DIM = 0.45; // omgevingslicht 's nachts −45% met kerst aan
 const NIGHT_DIM = 0.7, NIGHT_GLOW = 6; // gloeifactor lampjes overdag / 's nachts (HDR, bloom)
 
 /** Geometrie met vertexkleur (sRGB-hex) en eventuele transformatie. */
@@ -53,6 +55,50 @@ function dotTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 32;
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 14, 0, Math.PI * 2); g.fill();
   return new THREE.CanvasTexture(c);
+}
+
+/** Zachte ronde gloed-textuur voor de lichtvlekken (geen document → undefined). */
+function glowTexture() {
+  if (typeof document === 'undefined') return undefined;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.35, 'rgba(255,255,255,0.4)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+/** Eén mesh met alle lichtvlekken: grond- en gevelrechthoeken (wereldpunten) en halo's (hoeken in kijkruimte, vertexshader). */
+function buildLightMesh(plan) {
+  const pos = [], col = [], uv = [], corner = [], size = [], c = new THREE.Color();
+  const QUV = [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]], QS = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
+  const push = (x, y, z, a, u, v, cx = 0, cy = 0, sz = 0) => { pos.push(x, y, z); col.push(c.r * a, c.g * a, c.b * a); uv.push(u, v); corner.push(cx, cy); size.push(sz); };
+  for (const g of plan.ground) {
+    c.set(g.color); const co = Math.cos(g.rot), si = Math.sin(g.rot);
+    for (let i = 0; i < 6; i++) { const [sx, sz] = QS[i]; push(g.x + sx * g.hx * co - sz * g.hz * si, g.y, g.z + sx * g.hx * si + sz * g.hz * co, g.a, QUV[i][0], QUV[i][1]); }
+  }
+  for (const f of plan.facade) {
+    c.set(f.color); const tx = -f.nz, tz = f.nx;
+    for (let i = 0; i < 6; i++) { const [sx, sy] = QS[i]; push(f.x + tx * sx * f.hw, f.y + sy * f.hh, f.z + tz * sx * f.hw, f.a, QUV[i][0], QUV[i][1]); }
+  }
+  for (const h of plan.halo) {
+    c.set(h.color);
+    for (let i = 0; i < 6; i++) push(h.x, h.y, h.z, h.a, QUV[i][0], QUV[i][1], QS[i][0], QS[i][1], h.r);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aCorner', new THREE.Float32BufferAttribute(corner, 2)); g.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 1));
+  const mat = layerMaterial(new THREE.MeshBasicMaterial({ map: glowTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, side: THREE.DoubleSide }), 'MARKING', 3);
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aCorner;\nattribute float aSize;')
+      .replace('#include <project_vertex>', `vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
+mvPosition.xy += aCorner * aSize;
+gl_Position = projectionMatrix * mvPosition;`);
+  };
+  mat.customProgramCacheKey = () => 'kerst-licht';
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.name = 'kerst-licht'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false; mesh.userData.noLift = true; mesh.castShadow = false; mesh.receiveShadow = false;
+  return mesh;
 }
 
 /** Eén boompje op (0,0,0), hoogte ~1,5 m: pot (rood), stam, drie kegels; lampjes en piek gaan naar `glow`. */
@@ -198,7 +244,10 @@ export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygon
     wreaths.forEach((w, k) => { siteOf.set(w.lamp, k); place(k); });
     wmesh.instanceMatrix.needsUpdate = true;
     root.add(wmesh);
-    built = { spans, trees, wreaths, pui, wmesh, lampMat, puiMat, decor, lampjes, puiPoints, bigBody, bigGlow, siteOf, place, M, draws: 6 };
+    const lightPlan = planKerstLight({ spans, trees, pui, groundAt });
+    const lichtMesh = buildLightMesh(lightPlan);
+    root.add(lichtMesh);
+    built = { lightPlan, lichtMesh, spans, trees, wreaths, pui, wmesh, lampMat, puiMat, decor, lampjes, puiPoints, bigBody, bigGlow, siteOf, place, M, draws: 7 };
     for (const k of broken) hideWreath(k);
   }
   function hideWreath(lamp) {
@@ -212,6 +261,7 @@ export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygon
     active = on;
     if (on && !built) build();
     root.visible = on;
+    scene.userData.nightDim = on ? KERST_NIGHT_DIM : 0; // daycycle: minder omgevingslicht 's nachts (alleen met kerst aan)
     for (const p of polys) p.broken = !on;
     listeners.forEach((f) => f(on));
   }
@@ -228,6 +278,8 @@ export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygon
       if (built && active) {
         const v = NIGHT_DIM + (NIGHT_GLOW - NIGHT_DIM) * n * n;
         if (Math.abs(v - night) > 0.01) { night = v; built.lampMat.color.setScalar(v); built.puiMat.color.setScalar(v); }
+        const f = glowFade(n);
+        built.lichtMesh.material.opacity = f; built.lichtMesh.visible = f > 0.01;
       }
     },
     setMode(m) {

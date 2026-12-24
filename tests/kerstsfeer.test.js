@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { unpackCity } from '../src/lib/cityPack.js';
 import { inRingArea } from '../src/lib/lampTypes.js';
+import { createRoadIndex, nearestRoadSegment } from '../src/lib/nearestRoad.js';
 import { createFootprintIndex } from '../src/lib/facadeLayout.js';
 import {
   kerstPeriode, kerstMode, planPuiLights, nextKerstMode, kerstActive, planSpans, planTrees, planWreaths, spanPoints, spanBulbs, buildingAt,
-  KERST_STREETS, PLEIN_TREES, CLEARANCE, SPAN_MIN_GAP, SPAN_MAX_GAP, MARKT, treeSquare,
+  planKerstLight, glowFade, kerstStartHours, KERST_STREETS, PLEIN_TREES, CLEARANCE, SPAN_MIN_GAP, SPAN_MAX_GAP, MARKT, treeSquare,
 } from '../src/lib/kerstsfeer.js';
 
 const city = unpackCity(JSON.parse(readFileSync('public/city.json', 'utf8')));
@@ -137,6 +138,48 @@ describe('pleinbomen', () => {
       expect(buildingAt(index, t.x, t.z), t.name).toBeNull();
       expect(Math.hypot(t.x - MARKT.x, t.z - MARKT.z)).toBeGreaterThanOrEqual(MARKT.r);
       expect(t.height).toBeGreaterThanOrEqual(10);
+    }
+  });
+});
+
+describe('licht van de versiering', () => {
+  const trees = planTrees(city, { index });
+  const pui = planPuiLights(city, { index });
+  const plan = planKerstLight({ spans, trees, pui });
+  it('vlekken uit spans, boompjes, pleinbomen en puilichtjes, alleen binnen de ring (pleinbomen uitgezonderd)', () => {
+    expect(plan.ground.length).toBeGreaterThan(spans.length * 3);
+    expect(plan.facade.length).toBeGreaterThan(spans.length * 2);
+    expect(plan.halo.length).toBeGreaterThan(spans.length);
+    for (const g of plan.ground.slice(0, 4000)) expect(inRingArea(g.x, g.z)).not.toBe('out');
+    for (const f of plan.facade) { expect(Math.hypot(f.nx, f.nz)).toBeCloseTo(1, 3); expect(f.a).toBeGreaterThan(0); expect(f.a).toBeLessThanOrEqual(0.6); }
+  });
+  it('grote warme poel onder elke pleinboom', () => {
+    for (const t of PLEIN_TREES) expect(plan.ground.some((g) => g.x === t.x && g.z === t.z && g.hx >= 9)).toBe(true);
+  });
+  it('gevelvlak ligt voor de gevel (3 cm voor het ophangpunt) en kijkt de straat in', () => {
+    const s = spans[0], f = plan.facade.find((q) => Math.abs(q.y - s.yA) < 1e-6 && Math.abs(q.x - s.a[0]) < 0.05);
+    expect(f).toBeTruthy();
+    const ux = (s.b[0] - s.a[0]) / s.len, uz = (s.b[1] - s.a[1]) / s.len;
+    expect(f.nx * ux + f.nz * uz).toBeCloseTo(1, 3);
+  });
+  it('deterministisch', () => {
+    expect(planKerstLight({ spans, trees, pui }).ground.length).toBe(plan.ground.length);
+  });
+  it('fade met de nacht: dag 0, nacht 1, monotoon', () => {
+    expect(glowFade(0)).toBe(0); expect(glowFade(0.2)).toBe(0); expect(glowFade(1)).toBe(1);
+    let prev = 0; for (let n = 0; n <= 1; n += 0.05) { const f = glowFade(n); expect(f).toBeGreaterThanOrEqual(prev); prev = f; }
+  });
+  it('starttijd: alleen bij kerst=aan zonder ?time en zonder hervatting', () => {
+    expect(kerstStartHours({ mode: 'aan' })).toBe(18.5);
+    expect(kerstStartHours({ mode: 'auto' })).toBeNull();
+    expect(kerstStartHours({ mode: 'uit' })).toBeNull();
+    expect(kerstStartHours({ mode: 'aan', hasTime: true })).toBeNull();
+    expect(kerstStartHours({ mode: 'aan', resumed: true })).toBeNull();
+  });
+  it('pleinbomen staan niet op de rijbaan', () => {
+    for (const t of PLEIN_TREES) {
+      const seg = nearestRoadSegment(createRoadIndex(city.roads.filter((r) => !['footway', 'path', 'pedestrian', 'steps', 'cycleway'].includes(r.kind))), t.x, t.z, 20);
+      if (seg) expect(seg.dist, t.name).toBeGreaterThan((seg.width ?? 6) / 2 + 0.5);
     }
   });
 });
