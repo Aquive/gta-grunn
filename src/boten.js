@@ -46,6 +46,7 @@ export function createBoten(city, { brugOpen = null, mode = 'on' } = {}) {
   const vessel = createVessel('Hunze', spots[0]);
   let boat = castOff(vessel); // het bootje van de speler (ligt vast tot hij het neemt)
   let state = 'foot'; // foot | boarding | sailing | mooring
+  const HELM_BACK = 0.5; // m achter het midden van de sloep
   const pl = { x: 0, z: 0, yaw: 0 }; // speler in de bronconventie (yaw = −spelerskoers)
   const motion = new LaunchMotion(), wake = new Wake();
 
@@ -188,7 +189,9 @@ export function createBoten(city, { brugOpen = null, mode = 'on' } = {}) {
       if (state === 'boarding' && !boat.transfer) state = 'sailing';
       if (shore) { state = 'foot'; footY = null; actor.x = shore.x; actor.z = shore.z; actor.heading = -shore.yaw; actor.speed = 0; boat = castOff(vessel); showHud(''); return; }
     }
-    actor.x = pl.x; actor.z = pl.z; actor.heading = -pl.yaw; actor.speed = 0;
+    // aan het stuur: achter de console (sloep lokaal +x = boeg, console x 0,2–1,0, windscherm 0,15), niet midden in het bootje
+    const back = state === 'sailing' ? HELM_BACK : 0;
+    actor.x = pl.x - Math.cos(boat.heading) * back; actor.z = pl.z - Math.sin(boat.heading) * back; actor.heading = -pl.yaw; actor.speed = 0;
   }
 
   /** Per frame: simulatie van rondvaart en roeiers, matrices, schuim, voethoogte. */
