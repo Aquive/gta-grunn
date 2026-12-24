@@ -30,7 +30,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Stadhuis-restpunten (stadhuis-fix): ~111 m² overige coplanaire overlap in het GLB (hoeken hoofdgestellen, wandvlakken x = ±7, meest achter pilasters); erf aan de Waagplein-kant nu visgraat (`klinkerRoodroze` beter?); voetstappen op `erf` klinken als grind; geel voorwerp op de noordtrap met geparkeerde auto ervoor (`?x=43.6&z=72.1&h=3.38`).
 - [ ] CI (`docs/ci.md`): job `e2e-vervoer` staat op `continue-on-error` (SwiftShader ~2 fps); na een paar groene runs blokkerend maken. Eerste echte run op GitHub nalopen (`gh run list`).
 - [ ] Noorderhaven-stoep: echt grijze betonstraatstenen met granieten band, profiel geeft tegels (test aanpassen) (zoutstraat-1).
-- [ ] Kruispunt Kwinkenplein/Oude Ebbingestraat toont visgraat, foto's tonen asfalt (profiel OE begrenzen) (kwinkenplein-1).
 - [ ] Bakkit `gevel()`: uitsteek fout op niet-convexe BAG-footprints (Rölingvleugel stond 13 m naar buiten) → uitsteek cappen + test (poststraat-1).
 - [ ] Museumstraat/Praediniussingel 59: grote grijze vlakken aan de nabije museumvleugel (`?campos=-428.5,2.5,505&look=-435.5,6.5,482&fov=62`), tekst museumbord ontbreekt (museumstraat-1).
 - [ ] Nieuwe Kijk in 't Jatstraat 46 (BAG 935197) zit in geen enkele plak: prioriteitslijst/plakindeling controleren op meer weesgevallen.
