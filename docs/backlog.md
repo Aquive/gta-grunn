@@ -27,6 +27,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] Vliegtuig (kleinwerk): routeplek Diepenring is een geschat punt (-100, -370); gamepad R3 = fiets-FP niet in de browser getest; banner blijft onbelicht materiaal (kleur volgt daglicht).
 - [ ] Figuur op straat: zoolcorrectie (`animatedMinY`) wordt sinds boot-figuur lokaal gemeten; boven y = 0 krijgt de speler nu een paar mm–cm lift die eerder op 0 werd afgekapt — op straat kijken of hij niet zweeft/wegzakt. Alles in het grachtgat onder grondhoogte moet `RO_SUNKEN` krijgen (bv. toekomstige figuren op rondvaartboten).
 - [ ] Stadhuis-restpunten (stadhuis-fix): ~111 m² overige coplanaire overlap in het GLB (hoeken hoofdgestellen, wandvlakken x = ±7, meest achter pilasters); erf aan de Waagplein-kant nu visgraat (`klinkerRoodroze` beter?); voetstappen op `erf` klinken als grind; geel voorwerp op de noordtrap met geparkeerde auto ervoor (`?x=43.6&z=72.1&h=3.38`).
 - [ ] CI (`docs/ci.md`): job `e2e-vervoer` staat op `continue-on-error` (SwiftShader ~2 fps); na een paar groene runs blokkerend maken. Eerste echte run op GitHub nalopen (`gh run list`).
@@ -42,7 +43,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Poelestraat: 'De Brouwerij' staat nu op twee panden (937319 via poeleplein-2 en hoek 956004 via peperstraat-1): controleren of het café beide beslaat; Peperstraat: blauwgrijze middengoot ontbreekt; `klinkerDonker` werd warmer (#86705e), globaal, niet met shot gecontroleerd.
 - [ ] Licentie Commons 'Groningen Poelestraat 29.jpg' controleren (poeleplein-2, API-limiet); Poelestraat 23 wacht op foto; Mapillary-poses Poelestraat-reeks ~40–60° fout.
 - [ ] Echte namen restpunten: Dommelsch gotisch (geen blackletter-font); witte rand HOOGHOUDT ongelijk; Vismarkt-namen van 2020 nalopen met Mapillary 2024-07-07; ongebruikte fontloads in bakscripts.
-- [ ] Vliegtuig: geen schaduw op de grond; banner onbelicht ('s avonds alleen donkerder); Diepenring geen routeplek.
 - [ ] Artefacten restpunten: geen MSAA op kwaliteit standaard → FXAA/SMAA-pass overwegen; AO-sterkte smaakkeuze.
 - [ ] Geluid: rennen niet in het spel gecontroleerd; geen hout-ondergrond voor voetstappen; evt. CC0-motorsample; verkeer te dominant → gain ~0,5 op RoadSound.
 - [ ] Plantsoen: struiksoorten geschat (BGT zegt alleen 'heesters'; gebruiker weet soorten? → `SHRUB_MIX`); grasplukjes (`tufts.js`) op vijverrand; grasoever Plantsoengracht (`quays.js grassBank`) fel gestreept.
@@ -52,7 +52,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Markt: 'Ga erheen' in Verken springt niet naar een marktdag (dagcyclus heeft geen datumsetter); voetgangers lopen niet om kramen heen; reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen).
 - [ ] Snackcorner: auto's reageren niet op de dief; klant/dief elke ronde gelijk; glazen ingang overdag weinig interieur.
 - [ ] Verticale zwarte lijn over het hele canvas op het Waagplein (ook in ansichtkaart) → agent `artefacten`.
-- [ ] Ansichtkaart: aparte touchknop; export op hogere pixelratio.
 - [ ] Dronken studenten: geluid (gelal) via kanaal Omgeving i.p.v. master; eigen lig-/rolclip (nu: idle/drink-clip in een liggende stand `orient`, benen strak) — beoordeel na test door de gebruiker.
 - [ ] Verkenfoto's opnieuw schieten na nieuwe standpunten (UB, Forum, Der Aa-kerk, Academiegebouw).
 - [ ] Bewegen (lv-bewegen): `riderPose` (harnas/board) werkt alleen met het Kenney-skelet; de standaardfiguur (survivor.glb) heeft andere botten (armupL/handL/ikhandL, legupL…), daar werkt alleen de arm-IK voor de tokkelbaan (`hang`). Paraglider-harnas en longboard-stand voor survivor nog doen; ook kijken of de tokkelbaantoren/-palen een botsvlak moeten krijgen (spawn `?x=-616.3&z=-645&h=1.2`, E).
@@ -120,7 +119,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 - [ ] **[G]** Uit domstad.online (MIT, 2026-12): WebGL-contextverlies opvangen (`webglcontextlost`/`restored` op de canvas: melding + herladen in plaats van een zwart beeld; komt nu nergens voor in `src/`).
 - [ ] **[G]** Uit domstad.online: in de bronnenlijst (`src/credits.js`) een kopje "Door ons verzonnen" (geparkeerde auto's, verlichte ramen, gevelkleuren/-stijl waar geschat), eerlijk naast de open data.
-- [ ] Fiets FP: geen wisselknop op gamepad/touch; eigen schaduw weg in FP (hele figuur verborgen).
+- [ ] Fiets FP: eigen schaduw weg in FP (hele figuur verborgen).
 - [ ] Kerstsfeer: menulabel "Kerstsfeer" niet vertaald; straatlijst `KERST_STREETS` mogelijk te ruim (Nieuwstad, Pelsterstraat, Gelkingestraat); kransen verdwijnen bij omrijden i.p.v. om te vallen.
 - [ ] Vervoer/Doen: Doen-kaarten zonder eigen foto's en zonder ontdek-teller; bus bij de waypoint-halte hangt van de dienstregeling af; fiets-hints tonen Q i.p.v. X (bel staat nog in H).
 - [ ] Hoofdnaad: fietsers (`Cyclists.glb`) niet gedilateerd en voetgangers alleen in een breed shot bekeken; als er bij fietsers ook een streep over het achterhoofd zit, dezelfde `scripts/lib/uvDilate.mjs` in de rider-bake gebruiken.
