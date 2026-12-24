@@ -86,21 +86,30 @@ function fitHeight(model, height = 1.76) {
   model.position.set(-center.x, -box.min.y, -center.z);
 }
 
+const _toParent = new THREE.Matrix4();
+const _parentInverse = new THREE.Matrix4();
+
+/**
+ * Laagste punt van de geanimeerde huid, in het assenstelsel van de ouder van het model (de spelergroep).
+ * Niet in wereldcoördinaten: de groep staat op straat-, dek- of vloerhoogte, en die hoogte mag niet in het
+ * (gecachete) zoolprofiel belanden — anders zweeft de figuur, bv. 1,6 m boven het dek van het bootje.
+ */
 function animatedMinY(model) {
   let minY = Infinity;
   model.updateMatrixWorld(true);
+  if (model.parent) _parentInverse.copy(model.parent.matrixWorld).invert(); else _parentInverse.identity();
   model.traverse((node) => {
     if (!node.isSkinnedMesh) return;
     node.skeleton.update();
     node.computeBoundingBox();
-    const box = node.boundingBox.clone().applyMatrix4(node.matrixWorld);
+    const box = node.boundingBox.clone().applyMatrix4(_toParent.multiplyMatrices(_parentInverse, node.matrixWorld));
     minY = Math.min(minY, box.min.y);
   });
   return Number.isFinite(minY) ? minY : 0;
 }
 
 /** Vooraf berekende zoolcorrectie; geen dure vertexscan tijdens iedere renderframe. */
-function createGroundProfile(model, clip, baseY, samples = 48) {
+export function createGroundProfile(model, clip, baseY, samples = 48) {
   const preview = new THREE.AnimationMixer(model);
   preview.clipAction(clip).play();
   const lifts = [];
@@ -137,7 +146,9 @@ export function createRiggedCharacter(fallback) {
 
   let mixer = null, modelRoot = null, current = null, currentName = null, ready = false, locked = false, headBone = null;
   let displayHeading = null, displayLean = 0, placed = false;
-  let baseModelY = 0, groundLift = 0;
+  let baseModelY = 0, groundLift = 0, renderOrder = 0;
+  // renderOrder van de hele figuur (ook geneste FBX-groepen: hun renderOrder is de groupOrder van hun kinderen)
+  const applyRenderOrder = () => group.traverse((o) => { o.renderOrder = renderOrder; });
   const actions = new Map();
   const groundProfiles = new Map();
   let groundClips = null;
@@ -220,6 +231,7 @@ export function createRiggedCharacter(fallback) {
     headBone = head;
     if (headBone) headBone.scale.setScalar(HEAD_SCALE);
     group.add(model);
+    if (renderOrder) applyRenderOrder();
     // Zoolprofielen zijn duur (48 skinning-scans per clip): idle meteen, de rest één per tijdstap erna; wie eerder een
     // profiel nodig heeft, rekent het zelf uit (groundProfileOf). Het resultaat is identiek aan vooraf rekenen.
     groundClips = clips;
@@ -264,6 +276,8 @@ export function createRiggedCharacter(fallback) {
   return {
     group,
     get ready() { return ready; },
+    /** Aan boord (src/boten.js): RO_SUNKEN, zodat de figuur vóór de grond-uitsparing (world.js) tekent; anders 0. */
+    setRenderOrder(ro) { if (ro !== renderOrder) { renderOrder = ro; applyRenderOrder(); } },
     playOnce,
     /** Loopfase voor de voetstappen (src/geluid.js): clip, fase 0..1 (survivor-gang: linkervoet landt op 0, rechter op 0,5), synced = survivor-gang. */
     gait() {

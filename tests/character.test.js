@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createWalkClip, sampleGroundProfile, selectAnimationClip } from '../src/character.js';
+import { createGroundProfile, createWalkClip, sampleGroundProfile, selectAnimationClip } from '../src/character.js';
 
 describe('selectAnimationClip', () => {
   it('kiest Run in plaats van de vooraan geplaatste statische Targeting Pose', () => {
@@ -37,5 +37,32 @@ describe('sampleGroundProfile', () => {
     const profile = { duration: 1, lifts: [0, 0.04, 0, 0.02] };
     expect(sampleGroundProfile(profile, 0.125)).toBeCloseTo(0.02);
     expect(sampleGroundProfile(profile, 1.125)).toBeCloseTo(0.02);
+  });
+});
+
+describe('createGroundProfile', () => {
+  // figuur van 1,8 m waarvan de zool 0,1 m onder de oorsprong van het model zakt
+  function rig() {
+    const geo = new THREE.BoxGeometry(0.4, 1.8, 0.3).translate(0, 0.8, 0);
+    const n = geo.attributes.position.count;
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array(n * 4).fill(0), 4));
+    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from({ length: n * 4 }, (_, i) => (i % 4 === 0 ? 1 : 0)), 4));
+    const bone = new THREE.Bone(); bone.name = 'Hips';
+    const mesh = new THREE.SkinnedMesh(geo, new THREE.MeshBasicMaterial());
+    mesh.add(bone); mesh.bind(new THREE.Skeleton([bone]));
+    const model = new THREE.Group(); model.add(mesh);
+    const clip = new THREE.AnimationClip('idle', 1, [new THREE.VectorKeyframeTrack('Hips.position', [0, 1], [0, 0, 0, 0, 0, 0])]);
+    return { model, clip };
+  }
+
+  it('meet de zool ten opzichte van de spelergroep, niet van de wereld (geen zweven op het dek van het bootje)', () => {
+    for (const y of [0, -1.64, 3.2]) {
+      const { model, clip } = rig();
+      const group = new THREE.Group();
+      group.position.set(12, y, -40); group.rotation.y = 0.7;
+      group.add(model); group.updateMatrixWorld(true);
+      const lift = sampleGroundProfile(createGroundProfile(model, clip, 0, 4), 0.3);
+      expect(lift).toBeCloseTo(0.103, 3);
+    }
   });
 });
