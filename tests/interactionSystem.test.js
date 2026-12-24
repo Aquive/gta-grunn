@@ -45,7 +45,7 @@ describe('createActionRegistry', () => {
   });
 });
 
-// --- Gelijkheid met de oude E-keten en prompt uit main.js (letterlijk overgenomen, vóór de refactor) ---
+// --- Gelijkheid met de oude E-keten en prompt uit main.js (letterlijk overgenomen, vóór de refactor; prompt daarna bewust op E-volgorde gezet) ---
 function oldPress(w) {
   const { ride, walk, onFoot, interact, torenFx, boten, glijden, bewegen, ov, snackcorner, minigames, vehicles, ui, placeWalker, footY, onVehicleChanged } = w;
   const bikeMsg = ride && (ride.active || !interact.viewing) ? ride.interact() : null;
@@ -67,7 +67,7 @@ function oldPress(w) {
 }
 function oldHint(w) {
   const { walk, onFoot, torenFx, boten, glijden, bewegen, ov, snackcorner, minigames, footY } = w;
-  return onFoot.active && !onFoot.busy && !torenFx?.busy ? ((!walk.empty ? walk.action(onFoot.actor.x, onFoot.actor.z, footY)?.label : null) ?? bewegen.zip?.hint(onFoot.actor) ?? glijden.hint(onFoot.actor, footY) ?? ov.hint(onFoot.actor) ?? boten.prompt(onFoot.actor) ?? snackcorner.hint(onFoot.actor) ?? minigames.hint(onFoot.actor)) : null;
+  return onFoot.active && !onFoot.busy && !torenFx?.busy ? ((!walk.empty ? walk.action(onFoot.actor.x, onFoot.actor.z, footY)?.label : null) ?? boten.prompt(onFoot.actor) ?? glijden.hint(onFoot.actor, footY) ?? bewegen.zip?.hint(onFoot.actor) ?? ov.hint(onFoot.actor) ?? snackcorner.hint(onFoot.actor) ?? minigames.hint(onFoot.actor)) : null;
 }
 
 /** Stubwereld uit een willekeurige toestand; elke aanroep komt in `log`. */
@@ -120,7 +120,7 @@ describe('createInteractionSystem = oude E-keten uit main.js', () => {
     const { w } = makeWorld(mulberry(1));
     const sys = newSystem(w);
     expect(sys.ids()).toEqual(['bike', 'lift', 'boat', 'paraglide', 'zipline', 'bus', 'minigame', 'airborne', 'view', 'vehicle']);
-    expect(sys.hintIds()).toEqual(['lift', 'zipline', 'paraglide', 'bus', 'boat', 'minigame']);
+    expect(sys.hintIds()).toEqual(['lift', 'boat', 'paraglide', 'zipline', 'bus', 'minigame']); // = E-volgorde
   });
   it('nieuwe interactie = één registratie', () => {
     const { w } = makeWorld(mulberry(2));

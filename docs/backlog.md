@@ -10,7 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
-- [ ] **[G]** main.js geleidelijk opknippen, geen rewrite. Stap 1 geland (E-toets → `src/interactionSystem.js` + `lib/interactionSystem.js`, `window.__eActions`). Volgende stappen (plan met regelbereiken in `fix-refactor-e-report.md`): EnvironmentSystem → RenderSystem → PlayerController → WorldLoader → GameLoop/Game.js, telkens mee met een feature. Dode `setExtra` weg. E-volgorde (`E_ORDER`) en promptvolgorde (`HINT_ORDER`) verschillen → prompt kan X tonen terwijl E Y doet (boot vs paraglider).
+- [ ] **[G]** main.js geleidelijk opknippen, geen rewrite. Stap 1 geland (E-toets → `src/interactionSystem.js` + `lib/interactionSystem.js`, `window.__eActions`). Volgende stappen (plan met regelbereiken in `fix-refactor-e-report.md`): EnvironmentSystem → RenderSystem → PlayerController → WorldLoader → GameLoop/Game.js, telkens mee met een feature.
 - [ ] **[G]** CI: `pages.yml` draait unit-tests + build + Playwright-smoke vóór publiceren; integratietests voor vervoerwissels (fiets → respawn → auto, bus → teleport → lopen) (agent `ci`).
 - [ ] **[G]** Nieuwe werkwijze panden: **breedte-eerst in lagen** i.p.v. één plak perfect. Laag 1 = snelle verbetering voor álle panden binnen de Diepenring (generator: 3D BAG-daken, bouwjaarstijl, kleur/materiaal, puien uit OSM, geveldiepte) (agent `laag1`, eerst in de wachtrij); laag 2 = snelle bake per straat met één fotoronde; laag 3 = volledig Leuven-proces alleen voor iconen/zichtpanden. Plak-bakken pauzeert tot laag 1 er is.
 - [ ] Donkere AO-vlekken/vegen rond gevelranden en ramen (zichtbaar in F8-foto's 14:24, o.a. pleisterwerk), post.js AO te sterk op lichte gevels?

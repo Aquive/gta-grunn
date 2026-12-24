@@ -7,7 +7,9 @@ import { createActionRegistry } from './lib/interactionSystem.js';
 
 /** E-volgorde (priority) en prompt-volgorde (hintPriority) zijn bewust verschillend; zie tests/interactionSystem.test.js. */
 export const E_ORDER = Object.freeze({ bike: 10, lift: 20, boat: 30, paraglide: 40, zipline: 50, bus: 60, minigame: 70, airborne: 80, view: 90, vehicle: 100 });
-export const HINT_ORDER = Object.freeze({ lift: 10, zipline: 20, paraglide: 30, bus: 40, boat: 50, minigame: 60 });
+// Prompt in dezelfde volgorde als E: de prompt toont altijd wat E echt doet (vroeger lift→tokkel→paraglider→bus→boot, dus
+// bij overlap kon de prompt X tonen terwijl E Y deed).
+export const HINT_ORDER = Object.freeze({ lift: E_ORDER.lift, boat: E_ORDER.boat, paraglide: E_ORDER.paraglide, zipline: E_ORDER.zipline, bus: E_ORDER.bus, minigame: E_ORDER.minigame });
 
 /**
  * @param {object} d afhankelijkheden uit main.js: ride (of null), walk, onFoot, interact (bekijkmodus), torenFx (of null),
