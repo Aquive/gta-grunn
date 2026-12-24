@@ -21,3 +21,12 @@ it('createTouch bouwt de overlay zonder ReferenceError en koppelt gas/rem aan de
   const labels = JSON.stringify(body.children.map((c) => c.children.map((k) => k.textContent)));
   for (const t of ['GAS', 'REM', 'E', 'V', '☰', 'SPRING']) expect(labels).toContain(t);
 });
+
+it('heeft knoppen voor ansichtkaart (I) en fiets first person (Q)', async () => {
+  const body = el();
+  globalThis.document = { createElement: el, body, getElementById: () => null };
+  const { createTouch } = await import('../src/touch.js');
+  createTouch({ addSource() {} });
+  const labels = JSON.stringify(body.children.map((c) => c.children.map((k) => k.textContent)));
+  expect(labels).toContain('FP'); expect(labels).toContain('📷');
+});

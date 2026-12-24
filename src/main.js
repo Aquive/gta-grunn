@@ -729,8 +729,7 @@ async function main() {
     scale: dynFixed ?? 1, prev: 0,
     ratio() { return this.low ? 1 : effectiveRatio(Math.min(devicePixelRatio, 2), this.scale); },
     // met post: canvas op volle basisratio, alleen de scène (intern doel) op dynRes-schaal; CAS schaalt op (src/post.js)
-    apply(scale = this.scale) {
-      const base = Math.min(devicePixelRatio, 2);
+    apply(scale = this.scale, base = Math.min(devicePixelRatio, 2)) {
       if (post.config) {
         renderer.setPixelRatio(base); renderer.setSize(innerWidth, innerHeight);
         post.configure(post.config, postSizes(innerWidth, innerHeight, base, scale));
@@ -1254,10 +1253,11 @@ async function main() {
       safe('ansichtkaart', () => verken.capture(renderer.domElement));
       if (dyn.scale < 1) dyn.apply();
     }
-    if (ansicht.wantsShot) { // ansichtkaart uit het kader: volle resolutie, zonder HUD (src/ansicht.js)
-      if (dyn.scale < 1) { dyn.apply(1); draw(); }
+    if (ansicht.wantsShot) { // ansichtkaart uit het kader: volle resolutie (min. 2× pixelratio), zonder HUD (src/ansicht.js)
+      const hi = Math.min(devicePixelRatio, 2) < 2 || dyn.scale < 1;
+      if (hi) { dyn.apply(1, 2); draw(); }
       safe('ansicht', () => ansicht.finish(renderer.domElement));
-      if (dyn.scale < 1) dyn.apply();
+      if (hi) dyn.apply();
     }
     if (freecam.consumeShot()) {
       if (dyn.scale < 1) { dyn.apply(1); draw(); } // schermafbeelding altijd op volle resolutie (met post)
