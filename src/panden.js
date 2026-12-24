@@ -90,6 +90,21 @@ export const PATTERN = { baksteen: 1, dak: 2, steenplaat: 3, ...(METSEL ? { natu
 export const PAN_CELL = { baksteen: [0.235, 0.068], dak: [0.32, 0.22], steenplaat: [1.2, 0.6] };
 export const PLAAT_JOINT = 0.006; // halve voeg van de natuursteenplaten: open voeg 12 mm
 export const PAN_JOINT = 0.005; // halve voeg: voeg 10 mm
+/** Voeg t.o.v. de steen: grijs met `licht` × de luminantie van de vertexkleur (warm, ≤ lichtgrijs), `mix` er naartoe. */
+export const VOEG = { licht: 2.2, mix: 0.65 };
+/**
+ * JS-tweeling van de baksteen in PATTERN_GLSL (voor tests): lineaire kleur → { stone, mortar, mA } met
+ * (1 − mA)·stone + mA·mortar = col (gemiddelde = vertexkleur).
+ */
+export function brickMortar(col) {
+  const w = [(2 * PAN_JOINT) / PAN_CELL.baksteen[0], (2 * PAN_JOINT) / PAN_CELL.baksteen[1]];
+  const mA = 1 - (1 - w[0]) * (1 - w[1]);
+  const lc = 0.2126 * col[0] + 0.7152 * col[1] + 0.0722 * col[2];
+  const mortar = col.map((c, i) => c + (Math.min(lc * VOEG.licht * [1.05, 1, 0.92][i], [0.42, 0.40, 0.37][i]) - c) * VOEG.mix);
+  for (let i = 0; i < 3; i++) mortar[i] = Math.min(mortar[i], (col[i] * (1 - 0.25 * (1 - mA))) / mA);
+  const stone = col.map((c, i) => (c - mA * mortar[i]) / (1 - mA));
+  return { stone, mortar, mA };
+}
 const ROOF_MEAN = 0.8536; // ∫ van het dakpatroon over één pan (h = 0,5): ver weg dezelfde helderheid als dichtbij
 // Anti-aliasing (tegen moiré): afgeleiden van de celcoördinaat vóór de halfsteens verspringing (anders pieken ze op
 // elke rijgrens), voegen als box-gefilterde pulstrein (exacte oppervlakte van de voeg onder de pixel) en vanaf ~6 px
@@ -141,8 +156,18 @@ vec3 panPattern(vec3 col, vec2 f, float kind) {
     m = mix(1.0 - (1.0 - w.x) * (1.0 - w.y), m, detail); // ver weg: het gemiddelde voegaandeel
     // vlekken/verwering per ~0,8 m: blijft zichtbaar als de stenen al zijn uitgefaded (dan oogt de muur niet vlak)
     float mott = (panNoise(f * 1.25) - 0.5) * (1.0 - smoothstep(0.2, 0.5, max(fw.x * cell.x, fw.y * cell.y) * 1.25));
-    vec3 brick = col * (0.9 + 0.2 * h) * (1.0 + 0.12 * mott);
-    vec3 mortar = mix(col, vec3(0.42, 0.40, 0.37), 0.4);
+    // gemiddeld = vertexkleur (de kleur uit de foto is de hele muur, voegen inbegrepen): voeg = lichtere, grijzere
+    // versie van de steen, de steen zelf zoveel donkerder dat steen + voeg (gemiddeld voegaandeel mA) weer col geeft.
+    // Vroeger mengde de voeg 40 % vast lichtgrijs bij: donkere steen werd ~1,4× lichter en fletser (roze baksteen).
+    float mA = 1.0 - (1.0 - w.x) * (1.0 - w.y);
+    float lc = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    vec3 mortar = mix(col, min(vec3(lc * ${VOEG.licht.toFixed(2)}) * vec3(1.05, 1.0, 0.92), vec3(0.42, 0.40, 0.37)), ${VOEG.mix.toFixed(2)});
+    mortar = min(mortar, col * ((1.0 - 0.25 * (1.0 - mA)) / mA)); // steen blijft ≥ 25 % van col (verzadigde, donkere steen)
+    vec3 stone = (col - mA * mortar) / (1.0 - mA);
+#ifdef PAN_OUDE_KLEUR
+    mortar = mix(col, vec3(0.42, 0.40, 0.37), 0.4); stone = col; // ?pandkleur=0: vaste lichtgrijze voeg (A/B)
+#endif
+    vec3 brick = stone * (0.9 + 0.2 * h) * (1.0 + 0.12 * mott);
     return mix(brick, mortar, m);
   }
   vec2 g = fract(b);
@@ -221,6 +246,21 @@ const METSEL_STEEN = /* glsl */ `
   else if (vRM.z > 0.5 && vRM.z < 1.5) diffuseColor.rgb *= mwG;
 }
 `;
+// Matte steen (baksteen, natuursteen, pleister, dakpannen; ruwheid ≥ ~0,7 per vertex) spiegelt veel minder dan het
+// standaardmodel (F0 = 0,04 + Fresnel naar 1): die glans is wit/hemelblauw en kwam bovenop de vertexkleur, terwijl die
+// kleur uit de foto al alle glans bevat. Donkere steen en pannen werden daardoor lichter en grijzer (roze baksteen,
+// lichte daken) en weken af van de generatorpanden (Lambert, geen glans). Schrijnwerk, ijzer en glas houden hun glans.
+export const MATTE_SPEC_K = 0.3;
+/** `?pandkleur=0` = oude kleurweg (vaste lichtgrijze voeg, volle glans) voor A/B. */
+export const PAND_KLEUR = new URLSearchParams(globalThis.location?.search ?? '').get('pandkleur') !== '0';
+const MATTE_SPEC = /* glsl */ `
+{
+  float mtK = mix(1.0, ${MATTE_SPEC_K.toFixed(2)}, smoothstep(0.62, 0.72, vRM.x));
+  material.specularColor *= mtK;
+  material.specularColorBlended = mix(material.specularColor, diffuseColor.rgb, metalnessFactor);
+  material.specularF90 *= mtK;
+}
+`;
 /** [materiaal, intensiteit 's nachts] voor daycycle.registerEmissive (main.js). */
 export const pandenEmissives = () => emissives;
 
@@ -263,9 +303,11 @@ export function pandMaterials() {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRM;\nvarying vec2 vFac;\n' + PATTERN_GLSL + (METSEL ? METSELWERK_GLSL : ''))
       .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = panPattern(diffuseColor.rgb, vFac, vRM.z);${METSEL ? METSEL_STEEN : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRM.x;')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;');
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;')
+      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${PAND_KLEUR ? MATTE_SPEC : ''}`);
+    if (!PAND_KLEUR) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#define PAN_OUDE_KLEUR\n#include <common>');
   };
-  steen.customProgramCacheKey = () => `panden-steen${METSEL ? '-metsel' : ''}`;
+  steen.customProgramCacheKey = () => `panden-steen${METSEL ? '-metsel' : ''}${PAND_KLEUR ? '-mat' : ''}`;
   const glas = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0, envMapIntensity: 2.4, emissive: new THREE.Color('#ffb46a'), emissiveIntensity: 0 });
   glas.onBeforeCompile = (s) => {
     s.uniforms.uHour = WINDOW_UNIFORMS.uHour;

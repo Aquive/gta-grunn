@@ -44,6 +44,14 @@ describe('afgeleide generatorparameters', () => {
     expect(photoFacadeChoice({ ...rec, m: 'plaster' }).material).toBe('plaster');
     expect(photoFacadeChoice({ ...rec, m: 'stone' }).material).toBe('plaster');
   });
+  it('straatref-spec (sr/sa) en laag 1: kleur zoals bedoeld, niet kalibreren; gemeten fotokleur wel', () => {
+    expect(photoFacadeChoice({ ...rec, sr: 1 }).hex).toBe(rec.w);
+    expect(photoFacadeChoice({ ...rec, l1: 1 }).hex).toBe(rec.w);
+    expect(photoFacadeChoice(rec).hex).not.toBe(rec.w);
+    expect(accentHex({ ...rec, sa: 1 })).toBe(rec.a);
+    expect(accentHex(rec)).not.toBe(rec.a);
+    expect(accentHex({ ...rec, a: '#303030', sa: 1 })).toBeNull();
+  });
   it('kozijn-, accent- en schaalcodes', () => {
     expect(frameHex(rec)).toBe('#2f4a3a');
     expect(frameHex({ ...rec, f: 'colour' })).toBeNull();

@@ -201,6 +201,12 @@ Ook: **Kwinkenplein plak 1: Kwinkenplein 1-73 (woonblok 1963, zuidgevel in drie 
 
    Kleuren neem je per vlak uit de foto. `k.mat(...)` bepaalt ruwheid, emmer en patroon: gepleisterde en gestucte
    vlakken (ook hun lijsten en omlijstingen als die van stuc zijn) zijn `pleister`, niet `natuursteen`.
+   **Niet meer donkerder kiezen dan de foto** (fix-kleur, 2026-12-24): de vertexkleur is de gemiddelde muurkleur
+   zoals overdag bedoeld, voegen inbegrepen. Het baksteenpatroon houdt dat gemiddelde (voeg lichter, steen donkerder,
+   `brickMortar`/`VOEG` in `src/panden.js`) en matte steen (ruwheid ≥ 0,7) krijgt maar 30 % van de standaardglans
+   (`MATTE_SPEC_K`), zodat een gebakken pand dezelfde kleur heeft als een generatorpand met dezelfde hex. De oude
+   regel "shader maakt vertexkleur ~1,6× lichter" geldt niet meer; bakscripts met die compensatie ogen nu te donker.
+   A/B: `?pandkleur=0` = oude kleurweg.
 6. **Bakken:** `node scripts/bake/<pand>.mjs`. De uitvoer meldt het aantal driehoeken en de kB per materiaal.
 7. **Vergelijken:** `.superpowers/browserlock.sh node scripts/verify-pand.mjs <pand>`.
    - Vite moet draaien (standaard `http://localhost:5254/`, anders `--url`). De browserlock zorgt dat er over alle
