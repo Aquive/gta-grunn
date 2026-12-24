@@ -1,24 +1,26 @@
-# Bouwt het spel en publiceert het op GitHub Pages (https://aquive.github.io/gta-grunn/)
-# bij elke push naar main. Eenmalig: Settings → Pages → Source: "GitHub Actions".
+# Test, bouwt en publiceert het spel op GitHub Pages (https://aquive.github.io/gta-grunn/) bij elke push naar main.
+# Publiceren gebeurt alleen als alles groen is: unit-tests → productiebuild → Playwright-rooktest (vite preview).
+# Eenmalig: Settings → Pages → Source: "GitHub Actions".
+# Let op: data/, .cache/ en public/photo-facades/ staan niet in git; de tests werken er niet van af (zie docs/ci.md).
 name: Pages
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,14 +30,62 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - name: Unit-tests
+        run: npx vitest run --maxWorkers=2
+      - name: Productiebuild
+        run: npm run build
+      - name: Playwright installeren (chromium)
+        run: npx playwright install --with-deps chromium
+      - name: Rooktest tegen de gebouwde versie
+        env:
+          GL: swiftshader # geen GPU op de runner
+        run: |
+          npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
+          npx --yes wait-on -t 60000 http://localhost:4173/
+          node scripts/smoke-ci.mjs --url http://localhost:4173
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: preview-log
+          path: preview.log
+          if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: dist
 
-  deploy:
-    needs: build
+  # Vervoerwissels (fietsen → respawn → auto, bus → teleport → lopen): ~1 min op een GPU, op SwiftShader (2 fps) een
+  # veelvoud daarvan en daardoor gevoelig voor tijd. Daarom los van het publiceren: een fout blokkeert de deploy niet
+  # (continue-on-error), maar is wel rood zichtbaar. Draait op push, PR en handmatige runs.
+  e2e-vervoer:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Vervoerwissels
+        env:
+          GL: swiftshader
+          E2E_TIMEOUT: '300000'
+        run: |
+          npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
+          npx --yes wait-on -t 60000 http://localhost:4173/
+          node scripts/e2e-vervoer.mjs --url http://localhost:4173
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
