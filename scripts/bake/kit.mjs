@@ -185,7 +185,11 @@ export function createKit() {
     return api;
   }
 
-  /** Lijst langs een willekeurige 2D-lijn in het gevelvlak (schuine daklijst, fronton): van (xa,ya) naar (xb,yb). */
+  /**
+   * Lijst langs een willekeurige 2D-lijn in het gevelvlak (schuine daklijst, fronton): van (xa,ya) naar (xb,yb).
+   * Het profiel (y ≥ 0) komt links van de looprichting: loopt de lijn naar −x, dan hangt het ónder de lijn. Voor een
+   * afdekking óp een schuine bovenkant dus van links naar rechts tekenen (anders coplanair met die bovenkant).
+   */
   function ledgeAlong(xa, ya, xb, yb, profile, colour) {
     const L = Math.hypot(xb - xa, yb - ya), ang = Math.atan2(yb - ya, xb - xa);
     return at({ x: xa, y: ya, roll: ang }, () => ledge(0, L, 0, profile, colour));

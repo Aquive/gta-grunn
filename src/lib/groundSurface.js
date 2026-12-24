@@ -12,7 +12,7 @@ import { pointInPolygon, distToSegment, bboxOf, segmentsIntersect } from './poly
 import { interiorPoint, area2 } from './bgt.js';
 import { inDiepenring } from './diepenring.js';
 import { polygonAxis, VISGRAAT_NAMES } from './paving.js';
-import { profileFor } from './streetProfiles.js';
+import { profileFor, groundOverrideFor } from './streetProfiles.js';
 import { createGroundIndex, uncoveredRuns, coveredFraction } from './groundCover.js';
 import { isTrafficIsland, isRefuge, cutIslandsAtCrossings } from './eilanden.js';
 import { absorbRoadSpecks } from './roadSpecks.js';
@@ -388,6 +388,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
   // pas 1: straat en frame per vlak; oppervlak per (straat, rol, fysiek voorkomen)
   const tally = new Map();
   const inPlazaSet = new Set(); // stoepvlakken in een OSM-plein: blijven op één niveau (geen verhoogde stoep)
+  const overrides = new Map(); // vlak → regel uit GROUND_OVERRIDES
   const ctx = new Map(); // vlak → straatcontext voor materialFor (los van de vlakken: tijdelijke velden maken ze traag)
   for (const it of items) {
     const ring = it.rings[0];
@@ -396,6 +397,8 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     const near = nearest(ip[0], ip[1], 12) ?? nearest(ip[0], ip[1], 30); // brede straten/pleinen: verder zoeken
     it.street = plaza?.name ?? near?.road.name ?? null;
     it.layer = layerOf(it.cls);
+    const ov = groundOverrideFor(it.cls, ring); // override per vlak (streetProfiles.GROUND_OVERRIDES)
+    if (ov) { it.override = ov.naam; overrides.set(it, ov); if (ov.layer) it.layer = ov.layer; }
     if (plaza && visAngle.has(plaza.name)) { const t = visAngle.get(plaza.name); it.frame = [Math.cos(t), Math.sin(t), 0, 0]; }
     else if (near) it.frame = frameOf(near.a, near.b);
     else it.frame = null;
@@ -437,6 +440,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     const along = !!profile?.stoepLangsAsfalt && SIDE_CLASSES.has(it.cls) && touchesAsphalt(it.rings[0], asphaltOf.get(it.street) ?? []);
     if (along) alongRoad.add(it);
     it.mat = materialFor(it.cls, { surf: surf ?? '', ownSurf: it.surf ?? null, profile, ...ctx.get(it), alongAsphalt: along });
+    if (overrides.get(it)?.mat) it.mat = overrides.get(it).mat;
     const group = SIDE_CLASSES.has(it.cls) ? 'stoep' : CARRIAGE.has(it.cls) || it.cls === PARKING ? 'rijbaan' : null;
     if (group && it.street && it.mat && !along && !(it.cls === PARKING && profile?.parkeren)) { // profiel `parkeren`: eigen materiaal, buiten de twee-materialenregel
       let l = perStreet.get(it.street);

@@ -253,7 +253,10 @@ void wingPils;
     // trapwang (borstwering) met schuine afdekking, ronde sokkel met lantaarn aan de voet
     const wall = [[xTop, Y.foot], [xn, Y.foot], [xn, 1.25], [xTop + 0.6, Y.bordes + 0.95], [xTop, Y.bordes + 0.95]];
     k.at({ z: tz }, () => k.slab(wall, 0, 0.42, C.base));
-    k.at({ z: tz - 0.02 }, () => k.ledgeAlong(xn, 1.25, xTop + 0.6, Y.bordes + 0.95, rectProfile(0.46, 0.1), C.baseDark));
+    // ledgeAlong legt het profiel links van de looprichting (lokaal +y): van boven naar beneden lopen, anders hangt de
+    // afdekking in de trapwang en ligt zijn onderkant precies op de schuine bovenkant (z-fighting, F8 2026-12-20)
+    k.at({ z: tz - 0.02 }, () => k.ledgeAlong(xTop + 0.6, Y.bordes + 0.95, xn, 1.25, rectProfile(0.46, 0.1), C.baseDark));
+    k.block(xTop, Y.bordes + 0.95, tz - 0.02, xTop + 0.6, Y.bordes + 1.05, tz + 0.44, C.baseDark, { skip: ['bottom'] }); // vlakke afdekking bovenaan
     k.turned(xn, Y.foot, 3.48, [[0, 0.55], [1.55, 0.55], [1.6, 0.6], [1.75, 0.6], [1.8, 0.45], [1.95, 0.4]], C.base, { n: 12 }); // ronde sokkel (footprint)
     lantern(xn, 1.95, 3.48, { arm: 0.0 });
   });
