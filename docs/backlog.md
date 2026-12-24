@@ -10,7 +10,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
-- [ ] **[G]** Kerstsfeer donker met verlichting van de versiering: lichtvlekken op gevels/straat, gloed, kerst aan = avond (agent `kerst-licht`).
 - [ ] **[G]** Nieuwe werkwijze panden: **breedte-eerst in lagen** i.p.v. één plak perfect. Laag 1 = snelle verbetering voor álle panden binnen de Diepenring (generator: 3D BAG-daken, bouwjaarstijl, kleur/materiaal, puien uit OSM, geveldiepte) (agent `laag1`, eerst in de wachtrij); laag 2 = snelle bake per straat met één fotoronde; laag 3 = volledig Leuven-proces alleen voor iconen/zichtpanden. Plak-bakken pauzeert tot laag 1 er is.
 - [ ] Donkere AO-vlekken/vegen rond gevelranden en ramen (zichtbaar in F8-foto's 14:24, o.a. pleisterwerk), post.js AO te sterk op lichte gevels?
 - [ ] Winkelinterieurs restpunten: kleding van dichtbij 'barcode'; dichte kledingzaken 's nachts te fel (0,3 → 0,2?); `public/winkelbinnen.json` handmatig herbouwen (`npm run build:winkelbinnen`) bij nieuwe BAG-ids (evt. in land.sh).
@@ -134,6 +133,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Hoofdnaad: fietsers (`Cyclists.glb`) niet gedilateerd en voetgangers alleen in een breed shot bekeken; als er bij fietsers ook een streep over het achterhoofd zit, dezelfde `scripts/lib/uvDilate.mjs` in de rider-bake gebruiken.
 
 ## Middel
+- Kerstlicht restpunten: nachtdimming −45 % geldt overal (niet alleen in de ring); grote pleinboom oogt lichtgrijs (sneeuw + maan); lichtvlekken niet op auto's/mensen; grondvlekken kunnen op hellingen/bruggen zweven.
 - Fiets smooth restpunten: op 25 km/u iets scherper (1,69 vs 1,44 rad/s; knoppen `STEER.rateTop`/`rateFade`), 120 Hz-winst niet gemeten.
 - Kerst binnenstad restpunten: ~790 overspanningen/18k puilichtjes/1010 boompjes zonder afstands-LOD (3,04M vs 2,71M driehoeken); pleinboom Vismarkt uit wegcentrum (botsing 0,8 m); strikken zijn octaëders; Grote Markt-boom overgeslagen (kerstmarkt).
 - Voetstappen restpunten: hout op bruggen/steigers niet te bepalen (`classAt` kent geen hout; `stepSet(f,{wood:true})` ongebruikt); gras-opnamen 0,6–0,8 s overlappen bij rennen; volumebalans geschat.
