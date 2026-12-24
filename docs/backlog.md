@@ -28,7 +28,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Licht
 - [ ] Stadhuis-restpunten (stadhuis-fix): ~111 m² overige coplanaire overlap in het GLB (hoeken hoofdgestellen, wandvlakken x = ±7, meest achter pilasters); erf aan de Waagplein-kant nu visgraat (`klinkerRoodroze` beter?); voetstappen op `erf` klinken als grind; geel voorwerp op de noordtrap met geparkeerde auto ervoor (`?x=43.6&z=72.1&h=3.38`).
-- [ ] `scripts/glb-coplanar.mjs`: coplanaire overlap voor alle gebakken GLB's controleren (findCoplanarOverlaps), als bewaker na elke bake.
 - [ ] CI (`docs/ci.md`): job `e2e-vervoer` staat op `continue-on-error` (SwiftShader ~2 fps); na een paar groene runs blokkerend maken. Eerste echte run op GitHub nalopen (`gh run list`).
 - [ ] Noorderhaven-stoep: echt grijze betonstraatstenen met granieten band, profiel geeft tegels (test aanpassen) (zoutstraat-1).
 - [ ] Kruispunt Kwinkenplein/Oude Ebbingestraat toont visgraat, foto's tonen asfalt (profiel OE begrenzen) (kwinkenplein-1).
@@ -130,6 +129,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Hoofdnaad: fietsers (`Cyclists.glb`) niet gedilateerd en voetgangers alleen in een breed shot bekeken; als er bij fietsers ook een streep over het achterhoofd zit, dezelfde `scripts/lib/uvDilate.mjs` in de rider-bake gebruiken.
 
 ## Middel
+- [ ] Dubbele vlakken in gebakken GLB's (`npm run check:glb-coplanar`, 2026-12-24: 9678 m² over 122 GLB's): grootste Groninger Museum 1537 m² (pleister #5, grote vlakken), Hoofdstation 1326, A-kerk 1305, Martinitoren 581, Academiegebouw 458 (agent `academie` loopt), Drie Gezusters 298, Korenbeurs 202. Veel kan achter andere vlakken verborgen liggen: per pand in beeld nalopen waar het flikkert, fix in het bakscript.
 - [ ] Laadtijd: eerste speelbaar beeld 10–11 s in productiebuild (budget < 5 s, `npm run bench`, `perf-budget.json`); elke benchrun één frame-hik van ~220–280 ms; heap groeit ~2,7 MB/min (langere run: lek?); festival zwaarst (CPU 6,3 ms, 4,7 M driehoeken). Rapport `fix-perfbudget-report.md`.
 - Kerstlicht restpunten: nachtdimming −45 % geldt overal (niet alleen in de ring); grote pleinboom oogt lichtgrijs (sneeuw + maan); lichtvlekken niet op auto's/mensen; grondvlekken kunnen op hellingen/bruggen zweven.
 - Fiets smooth restpunten: op 25 km/u iets scherper (1,69 vs 1,44 rad/s; knoppen `STEER.rateTop`/`rateFade`), 120 Hz-winst niet gemeten.

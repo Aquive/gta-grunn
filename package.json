@@ -72,7 +72,8 @@
     "spikes:all": "node spikes/run-all.mjs",
     "photo-facades": "node scripts/photo-facades.mjs",
     "abri:index": "node scripts/abri-index.mjs",
-    "bake:leuven-people": "node scripts/bake-leuven-people.mjs"
+    "bake:leuven-people": "node scripts/bake-leuven-people.mjs",
+    "check:glb-coplanar": "node scripts/glb-coplanar.mjs"
   },
   "keywords": [],
   "author": "",
