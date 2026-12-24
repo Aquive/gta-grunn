@@ -24,6 +24,13 @@ const TELEPORT = new Set(['summonCar']);
  * Modus uit de toestand van de systemen. s = {inCar, bike, board, glide, bus, boat, zip} (booleans).
  * Voorrang: wat de speler het meest vastzet eerst (bus/boot/kabel), dan de lucht, dan het board, de fiets, de auto.
  */
+/** Verder dan dit (m) van de speler staat de dichtstbijzijnde rijbaan (voetgangersgebied): auto daar neerzetten, speler loopt erheen. */
+export const CAR_FAR = 20;
+/** Auto ophalen: 'in' = direct instappen (rijbaan dichtbij), 'walk' = auto staat verderop, te voet erheen. */
+export function carSummon(from, target, onFootNow = true, far = CAR_FAR) {
+  return onFootNow && Math.hypot(target.x - from.x, target.z - from.z) > far ? 'walk' : 'in';
+}
+
 export function currentMode(s = {}) {
   if (s.bus) return 'bus';
   if (s.boat) return 'boot';

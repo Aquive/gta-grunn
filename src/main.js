@@ -929,7 +929,7 @@ async function main() {
   const vvToggles = {}; // gevuld bij de menuknoppen hieronder (Sneeuw, Kerstsfeer) + weer/tijd
   const vervoer = createVervoer({
     onFoot, car, ride, glijden, boten, ov, bewegen, unstuck, traffic, toren, torenFx, kerstmarkt, forum: forumB,
-    bikeSlots: props.bikes?.slots ?? [], busStops: (await gtfsP)?.stops ?? [], footY: () => footY, flash: (m, ms) => ui.flash(m, ms), toggles: vvToggles,
+    bikeSlots: props.bikes?.slots ?? [], busStops: (await gtfsP)?.stops ?? [], footY: () => footY, flash: (m, ms) => ui.flash(m, ms), toggles: vvToggles, waypoint: (p) => (navigatie ? navigatie.goTo(p) : !mission && hud.setTarget([p.x, p.z])),
     resync(moved) { const w = onFoot.actor; prev = { x: w.x, z: w.z, heading: w.heading }; acc = 0; if (moved) footY = null; chase.snap(); walkChase.snap(); },
   });
   vvToggles.weer = { cycle: () => weather.toggle(), label: () => t(`weer.${weather.mode}`) };

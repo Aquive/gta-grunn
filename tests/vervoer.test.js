@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { currentMode, planSwitch, cycleMode, parseVervoer, KEYS, MODES } from '../src/lib/vervoer.js';
+import { carSummon, CAR_FAR, currentMode, planSwitch, cycleMode, parseVervoer, KEYS, MODES } from '../src/lib/vervoer.js';
 import { ACTIVITEITEN, activityRows, filterActivities, cardText, doneNow, parseDone } from '../src/lib/activiteiten.js';
 import { CONTROL_GROUPS } from '../src/lib/controls.js';
 
@@ -102,5 +102,14 @@ describe('activiteiten', () => {
     expect(doneNow({ mode: 'lopen', onTower: true, inMarket: true })).toEqual(['lopen', 'toren', 'kerstmarkt']);
     expect([...parseDone('["toren",3]')]).toEqual(['toren']);
     expect(parseDone('kapot').size).toBe(0);
+  });
+});
+
+describe('auto ophalen in voetgangersgebied', () => {
+  it('rijbaan dichtbij: direct instappen; ver weg: auto neerzetten en erheen lopen', () => {
+    expect(carSummon({ x: 0, z: 0 }, { x: 8, z: 6 })).toBe('in');
+    expect(carSummon({ x: 0, z: 0 }, { x: 60, z: 0 })).toBe('walk');
+    expect(carSummon({ x: 0, z: 0 }, { x: 60, z: 0 }, false)).toBe('in'); // al in de auto: gewoon verplaatsen
+    expect(CAR_FAR).toBeGreaterThan(10);
   });
 });

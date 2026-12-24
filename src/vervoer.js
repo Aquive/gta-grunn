@@ -7,7 +7,7 @@
 //   board = glijden.mountBoard
 // Paragliden, toren, tokkelbaan, boot en bus start je zelf op hun plek (ontdekken); vanuit elk daarvan kun je wel direct
 // naar lopen/auto/fiets/board.
-import { currentMode, planSwitch, cycleMode, KEYS, KEY_OF, LABELS, MODES } from './lib/vervoer.js';
+import { currentMode, carSummon, planSwitch, cycleMode, KEYS, KEY_OF, LABELS, MODES } from './lib/vervoer.js';
 import { doneNow, parseDone } from './lib/activiteiten.js';
 import { ENTRY } from './lib/torenUitzicht.js';
 
@@ -15,7 +15,7 @@ const DONE_KEY = 'gta-grun-doen';
 
 /**
  * @param {object} o  systemen uit main.js: onFoot, car, ride, glijden, boten, ov, bewegen, unstuck, traffic, toren,
- *   torenFx, kerstmarkt, forum (forumB), bikeSlots, busStops, resync(moved), footY(), flash(m, ms),
+ *   torenFx, kerstmarkt, forum (forumB), bikeSlots, busStops, resync(moved), footY(), flash(m, ms), waypoint({x, z}),
  *   toggles: {naam: {cycle(), label()}}
  */
 export function createVervoer(o) {
@@ -87,6 +87,10 @@ export function createVervoer(o) {
       if (!t) throw new Error('Geen vrije weg in de buurt voor de auto');
       Object.assign(car, { x: t.x, z: t.z, heading: t.heading, prevX: t.x, prevZ: t.z, prevHeading: t.heading, speed: 0, lateral: 0, steer: 0 });
       ride?.stow(); glijden.reset(); bewegen.reset();
+      if (carSummon(from, t, onFoot.active) === 'walk') { // voetgangersgebied: niet wegteleporteren, auto staat op de dichtstbijzijnde rijbaan
+        o.waypoint?.({ x: t.x, z: t.z });
+        return `Hier rijden geen auto's · je auto staat ${Math.round(Math.hypot(t.x - from.x, t.z - from.z))} m verderop (route op de kaart), E = instappen`;
+      }
       onFoot.respawn(); // te voet uit: je zit in de auto (deuren dicht, figuur weg)
       moved = true;
       return 'In de auto · E = uitstappen';
