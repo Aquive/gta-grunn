@@ -211,7 +211,7 @@ export function psWithSpec(ps, s) {
   const out = { ...(ps ?? {}) };
   if (s.kleur) { out.w = s.kleur; out.c = 1; out.m = MATERIALS[s.materiaal] ?? out.m ?? 'brick'; out.sr = 1; }
   else if (s.materiaal && out.w) out.m = MATERIALS[s.materiaal];
-  if (s.accent) out.a = s.accent;
+  if (s.accent) { out.a = s.accent; out.sa = 1; } // sa: accent al zoals bedoeld (accentHex kalibreert niet)
   if (s.kozijn) { out.f = FRAMES[s.kozijn] ?? s.kozijn; out.c = Math.max(out.c ?? 0, 0.3); }
   if (s.pui) { out.shop = ['etalage', 'modern', 'horeca'].includes(s.pui) ? 1 : 0; out.sc = 1; }
   return out;

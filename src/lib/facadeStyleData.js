@@ -51,7 +51,9 @@ export const BUCKET = { brick: 'brick', plaster: 'plaster', stone: 'plaster', wo
 /** Gevelkeuze (zoals facadePalette.facadeChoice) uit het fotorecord, of null bij te weinig kleurzekerheid. */
 export function photoFacadeChoice(ps) {
   if (!ps || !(ps.c >= MIN_CONF.color)) return null;
-  if (ps.l1) return { material: BUCKET[ps.m] ?? 'brick', category: 'photo', index: 0, hex: ps.w, source: 'photo' }; // laag 1: afgeleide kleur, al zoals bedoeld (lib/laag1.js)
+  // laag 1 (lib/laag1.js) en straatref-specs (lib/streetRef.js psWithSpec, sr): kleur is al 'zoals overdag bedoeld'
+  // (docs/straatref.md); kalibreren maakte ze ~12 % lichter en ~20 % roder. Alleen gemeten Mapillary-kleur kalibreren.
+  if (ps.l1 || ps.sr) return { material: BUCKET[ps.m] ?? 'brick', category: 'photo', index: 0, hex: ps.w, source: 'photo' };
   let hex = calibrateWall(ps.w);
   if (ps.m === 'brick') hex = warmBrick(hex);
   return { material: BUCKET[ps.m] ?? 'brick', category: 'photo', index: 0, hex, source: 'photo' };
@@ -80,7 +82,8 @@ export function frameHex(ps) { return (ps && ps.c >= 0.3 && (FRAME_COLORS[ps.f] 
 export function accentHex(ps) {
   if (!ps?.a || !(ps.c >= MIN_CONF.color)) return null;
   const lab = hexToLab(ps.a);
-  return lab[0] > 66 && chroma(lab) < 25 ? calibrateWall(ps.a, { gainC: 1 }) : null;
+  if (lab[0] <= 66 || chroma(lab) >= 25) return null;
+  return ps.sa ? ps.a : calibrateWall(ps.a, { gainC: 1 }); // sa = accent uit een straatref-spec: al zoals bedoeld
 }
 
 /** Steenschaal als vermenigvuldiger van de baksteentextuurmaat, en als code (0 normaal, 1 fijn, 2 grof) voor de shader. */
