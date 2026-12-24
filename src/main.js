@@ -877,7 +877,6 @@ async function main() {
   let last = performance.now(), acc = 0;
   let prev = { x: car.x, z: car.z, heading: car.heading };
   if (resume?.foot || forumSpawn || (returnSpawn && returnSaved.foot)) { vehicles.interact(); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // dev: te voet verder
-  interact.setExtra(() => (onFoot.active && !onFoot.busy ? boten.prompt(onFoot.actor) : null)); // E bij de steiger: bootje nemen; aan boord: aanleggen
   if (q.get('boat') === '1' && !boten.driving) { const st = boten.vessel.step; onFoot.placeOnFoot({ x: st.x, z: st.z, heading: -st.yaw }); boten.embark(onFoot.actor); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // ?boat=1: meteen aan boord
   const forumInt = forumB ? createForumInterior(scene, forumB) : null; // binnenmesh: alleen zichtbaar als je binnen bent
   if (forumB && q.get('debug') === '1') window.__forum = { fb: forumB, int: forumInt, footY: () => footY, walker: () => onFoot.actor, onFoot: () => onFoot.active };

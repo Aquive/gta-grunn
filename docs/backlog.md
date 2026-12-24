@@ -10,7 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
-- [ ] **[G]** main.js geleidelijk opknippen, geen rewrite. Stap 1 geland (E-toets → `src/interactionSystem.js` + `lib/interactionSystem.js`, `window.__eActions`). Volgende stappen (plan met regelbereiken in `fix-refactor-e-report.md`): EnvironmentSystem → RenderSystem → PlayerController → WorldLoader → GameLoop/Game.js, telkens mee met een feature. Restjes: dode `interact.setExtra(boten.prompt…)` rond r.879; E-volgorde (`E_ORDER`) en promptvolgorde (`HINT_ORDER`) verschillen → prompt kan X tonen terwijl E Y doet (boot vs paraglider).
+- [ ] **[G]** main.js geleidelijk opknippen, geen rewrite. Stap 1 geland (E-toets → `src/interactionSystem.js` + `lib/interactionSystem.js`, `window.__eActions`). Volgende stappen (plan met regelbereiken in `fix-refactor-e-report.md`): EnvironmentSystem → RenderSystem → PlayerController → WorldLoader → GameLoop/Game.js, telkens mee met een feature. Dode `setExtra` weg. E-volgorde (`E_ORDER`) en promptvolgorde (`HINT_ORDER`) verschillen → prompt kan X tonen terwijl E Y doet (boot vs paraglider).
 - [ ] **[G]** CI: `pages.yml` draait unit-tests + build + Playwright-smoke vóór publiceren; integratietests voor vervoerwissels (fiets → respawn → auto, bus → teleport → lopen) (agent `ci`).
 - [ ] **[G]** Nieuwe werkwijze panden: **breedte-eerst in lagen** i.p.v. één plak perfect. Laag 1 = snelle verbetering voor álle panden binnen de Diepenring (generator: 3D BAG-daken, bouwjaarstijl, kleur/materiaal, puien uit OSM, geveldiepte) (agent `laag1`, eerst in de wachtrij); laag 2 = snelle bake per straat met één fotoronde; laag 3 = volledig Leuven-proces alleen voor iconen/zichtpanden. Plak-bakken pauzeert tot laag 1 er is.
 - [ ] Donkere AO-vlekken/vegen rond gevelranden en ramen (zichtbaar in F8-foto's 14:24, o.a. pleisterwerk), post.js AO te sterk op lichte gevels?
@@ -51,7 +51,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Paterswoldseweg parkeervakken: `node scripts/fetch-pw-gemeente.mjs` + `derive-parkeervakken.mjs`.
 - [ ] Hereweg: ringweg-tunnel N7 en muur Van Mesdagkliniek niet nagebouwd.
 - [ ] Markt: 'Ga erheen' in Verken springt niet naar een marktdag (dagcyclus heeft geen datumsetter); voetgangers lopen niet om kramen heen; reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen).
-- [ ] Snackcorner: pet-accessoire wordt plat blok bij gebogen hoofd (ook bij voetgangers?); E-bereik minigame Big Snack Hoek (8 m) overlapt bedelaar; auto's reageren niet op de dief; klant/dief elke ronde gelijk; glazen ingang overdag weinig interieur.
+- [ ] Snackcorner: pet-accessoire wordt plat blok bij gebogen hoofd (ook bij voetgangers?); auto's reageren niet op de dief; klant/dief elke ronde gelijk; glazen ingang overdag weinig interieur.
 - [ ] Verticale zwarte lijn over het hele canvas op het Waagplein (ook in ansichtkaart) → agent `artefacten`.
 - [ ] Ansichtkaart: aparte touchknop; export op hogere pixelratio.
 - [ ] Dronken studenten zijn capsule-figuren: met het rigged Survivor-model (leuven, VAT) natuurgetrouwer maken; check overlap met kerstmarktkramen bij de boom; geluid via kanaal Omgeving i.p.v. master.
