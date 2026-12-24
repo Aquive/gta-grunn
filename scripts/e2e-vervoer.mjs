@@ -78,9 +78,8 @@ async function scenarioB(browser) {
     await page.evaluate((p) => window.__game.onFoot.placeOnFoot({ ...p, heading: 0 }), spawn);
     await settle(page, 1500);
   }, { mode: 'lopen', foot: true, bus: false });
-  // Bekend gedrag (ov.follow): wie > 40 m van de bus wordt gezet, stapt uit via ov.leave() en komt bij de busdeur
-  // terecht, niet op de teleportplek. Toets dus: niet meer in de bus, op een begaanbare plek bij de bus óf bij de plek.
-  if (dist(s3, spawn) > 5 && dist(s3, inBus) > 15) fails.push(`B3: speler staat noch bij de teleportplek noch bij de bus (${dist(s3, inBus).toFixed(1)} m van de bus)`);
+  // ov.follow: wie > 40 m van de bus wordt gezet, stapt uit en blijft op de teleportplek (niet terug naar de busdeur)
+  if (dist(s3, spawn) > 5) fails.push(`B3: speler staat niet op de teleportplek (${dist(s3, spawn).toFixed(1)} m ervandaan, ${dist(s3, inBus).toFixed(1)} m van de bus)`);
   if (dist(inBus, spawn) < 30) fails.push('B3: de bus stond te dicht bij de teleportplek om het te toetsen');
   let d = 0;
   await step(page, errors, 'B4 lopen (W)', async () => { d = await walk(page, 'KeyW', 1); }, { mode: 'lopen' });

@@ -97,8 +97,8 @@ export function createOv({ scene, camera, traffic, gtfs, trains, city, audio, on
     const r = traffic.routes[a.route], line = r?.label?.ref ?? r?.ref ?? '';
     flash?.(t('ov.boarded', { line, dest: r?.label?.dest ?? '' }), 2400);
   }
-  function leave(a, msg) {
-    const spot = a && exitSpot(a, open);
+  function leave(a, msg, place = true) {
+    const spot = place && a && exitSpot(a, open);
     bus = null; changed = true; shown = '';
     delete onFoot.walker.passenger; delete onFoot.actor.passenger;
     camera.near = near0; camera.updateProjectionMatrix();
@@ -134,7 +134,9 @@ export function createOv({ scene, camera, traffic, gtfs, trains, city, audio, on
   /** Vaste stap (FIXED_DT): speler zit op zijn stoel; volgt de bus. */
   function follow(actor) {
     if (!bus) return;
-    if (!onFoot.active || bus.removed || Math.hypot(bus.x - actor.x, bus.z - actor.z) > 40) { leave(bus, null); return; }
+    // ver van de bus = de speler is weggeteleporteerd (kaart, Verken, U): op die plek laten, niet terug naar de busdeur
+    const away = Math.hypot(bus.x - actor.x, bus.z - actor.z) > 40;
+    if (!onFoot.active || bus.removed || away) { leave(bus, null, !away); return; }
     Object.assign(actor, { x: bus.x, z: bus.z, prevX: bus.prevX, prevZ: bus.prevZ, heading: bus.heading, prevHeading: bus.prevHeading, speed: bus.speed });
   }
   const call = () => {

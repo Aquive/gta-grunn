@@ -27,7 +27,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
-- [ ] Bus → teleport (>40 m, `placeOnFoot`, mogelijk ook U): je landt weer bij de busdeur, want `ov.follow` roept `leave()` aan en zet je op `exitSpot` (gevonden door agent ci).
 - [ ] CI (`docs/ci.md`): job `e2e-vervoer` staat op `continue-on-error` (SwiftShader ~2 fps); na een paar groene runs blokkerend maken. Eerste echte run op GitHub nalopen (`gh run list`).
 - [ ] **[G]** Stadhuis (Grote Markt): artifacts op de trapwang/leuning tijdens bewegen — http://localhost:5173/?x=43.6&z=72.1&h=3.38 (F8 2026-12-20, foto .superpowers/notes/2026-12-20-12-30-30.jpg). Verdacht: schuine afdeklijst (`ledgeAlong`) die precies op de schuine bovenkant van de trapwang ligt, of overlap met de generieke schil/bordes-botsvlak (`scripts/bake/stadhuis.mjs` r. 245-260); in beweging bekijken.
 - [ ] Stadhuis (Grote Markt): egaal groen, textuurloos grondvlak langs de zuid- en oostgevel (zelfde foto); hoort bestrating (hardsteen/klinkers) te zijn — BGT-vlak in `groundSurface` nalopen.
