@@ -13,6 +13,8 @@
     "prebuild": "node scripts/build-changelog.mjs",
     "build": "vite build",
     "preview": "vite preview",
+    "smoke:ci": "node scripts/smoke-ci.mjs",
+    "e2e:vervoer": "node scripts/e2e-vervoer.mjs",
     "verify:spawnlinks": "node scripts/verify-spawnlinks.mjs",
     "build:changelog": "node scripts/build-changelog.mjs",
     "build:city": "node scripts/build-city.mjs",
