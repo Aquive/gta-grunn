@@ -65,6 +65,11 @@ Alleen als vorm- en kleurreferentie, lokaal in `.cache/panden/stadhuis/ref/`, ni
 2. Frontaal (standpunt 2) bijna gelijk; dak lager en plat, schoorstenen, fronton.
 3. Schoorstenen breder en lager, souterrain donkerder. Wat overblijft zit vooral buiten het pand (grasstrook en
    marktkramen in het spel, bus/hekken op de foto).
+4. Fix 2026-12-24 (F8 2026-12-20, `?x=43.6&z=72.1&h=3.38`): de schuine afdekking van de trapwangen liep van beneden naar
+   boven; `ledgeAlong` legt het profiel links van de looprichting, dus hing de afdekking ín de trapwang met haar
+   onderkant precies op de schuine bovenkant (2 × 2,4 m² coplanair → z-fighting in beweging). Nu van boven naar
+   beneden, plus een vlakke afdekking op het korte horizontale stuk bij het bordes. De 'grasstrook' was het BGT-erf om
+   het pand (`yardCentre` → tuin); nu visgraat via `GROUND_OVERRIDES` (`src/lib/streetProfiles.js`).
 
 ## Standpunten
 
