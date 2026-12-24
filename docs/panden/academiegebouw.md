@@ -84,6 +84,14 @@ Alleen als vorm- en kleurreferentie, lokaal in `.cache/panden/academiegebouw/ref
 
 Spawn: `?x=-214&z=40&h=-0.44` (Academieplein, kijkt naar de voorgevel).
 
-Kosten: 39,9k driehoeken en 2,4 MB GLB. De eerste versie had 55,8k en 3,4 MB. Daarna zijn de balusters versimpeld,
+Kosten: 39,5k driehoeken, 407 kB GLB (gecomprimeerd). De eerste versie had 55,8k en 3,4 MB. Daarna zijn de balusters versimpeld,
 zijn er minder roeden in de ramen, en zijn de dubbele lijstjes bij de achterbouwvensters en de onzichtbare
 onderkanten weg.
+
+Hoeken en naden (2026-12-24): de binnenflank van beide paviljoens liep alleen tot de vleugelgevel, waardoor de 2 m
+diepe hoek tussen vleugel en paviljoenvoorgevel open was (je keek in het holle paviljoen: dunne zwarte stippellijnen).
+Verder lagen op elke hoek de kopse kanten van de ene muurplaat coplanair in het buitenvlak van de andere (z-fighting
+over 0,45 m langs de hele hoek: paviljoenhoeken, risalietflanken, toren, trap). Muurplaten eindigen nu binnen de
+dwarsmuur; loggia kreeg zijwanden; de speklagen van de oosterker zweefden onder de erker; koepels en kappen hebben een
+dichte onderkant. Coplanaire overlap in het model: 451 → 61 m² (rest: plint onder de grond, kroonlijst/balkon in de muur).
+
