@@ -143,8 +143,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Grasplukjes midden op het asfalt, ook in de kern (`?x=372&z=1120`).
 - [ ] Laag 1 hele stad (`?laag1=1`) pas na LOD voor afgeleide 3D-gevels (+3,1M driehoeken, +1,8 s); (calibrateWall voor straatref opgelost door agent kleur) (+12 % licht, +20 % chroma) → straatref oogt te rood; spec-panden zonder OSM-luifel; BAG-puntgevels steken boven lijstgevel uit; grijze vlakken op 40-80 m langs Paterswoldseweg.
 - [ ] Camera-occlusie restpunten: bruggen en luifels tellen niet mee; zadeldak-nok benaderd; Forum-footprint wijkt af (te vroeg inkorten); rug tegen de muur → camera over de schouder omhoog.
-- [ ] Academiegebouw: dunne zwarte gestippelde verticale lijntjes in hoeken voorbouw/binnenplaats; koepel westerker van opzij een dunne schaal; beelden/reliëfs sterk vereenvoudigd.
-- [ ] Zwevende dunne muurplaten met lijnen in de lucht in binnenplaats NO van het Academiegebouw (`?campos=-205,1.7,-40`), ook met `?panden=0`.
+- [ ] Academiegebouw rest (academie 24-12: hoeken en koepelbodems gefixt, overlap 451 → 61 m²): beelden/reliëfs sterk vereenvoudigd; randlijnen van buurpand 920487 kunnen in de binnenplaatshoeken door de academiemuur prikken (-215,6; -17,3) en (-212,3; -10,1) → randlijnen langs pand3d-footprints weglaten (world.js) bij nieuwe melding.
 - [ ] Stationsplein: overige panden (1895-pand oost, blok 1985, Hunzehuys, KPN Borg, bloemenkiosk) en straatdek (beige gietvloer met blauwe stippen); Hoofdstation lichter maken (39k drh, 2,4 MB).
 - [ ] AI-voetgangers lopen dwars door kerstmarktkramen (looplijnen over het plein).
 - [ ] Herestraat: doorgang Koude Gat is dicht (BAG-schil van Herestraat 7, 944511, loopt eroverheen); schil daar openknippen zodat je erdoor kunt lopen.
