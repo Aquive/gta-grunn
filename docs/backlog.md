@@ -36,7 +36,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Nieuwe Kijk in 't Jatstraat 46 (BAG 935197) zit in geen enkele plak: prioriteitslijst/plakindeling controleren op meer weesgevallen.
 - [ ] OSM-oneway tekent witte stippellijnen op de rijbaan van A-straat en Brugstraat (voetgangers-/winkelstraat): geen belijning bij keperprofiel (astraat-1).
 - [ ] A-straat: gevelletters ~12k van 18k driehoeken (astraat-1.glb) → letters vereenvoudigen/atlas.
-- [ ] Hoge der A 22-28 (plak 2) baksteen te licht/rozig: shader maakt vertexkleur ~1,6× lichter → donkerder basiskleur zoals plak 3. Ossenmarkt-plein oogt lichter dan op foto (`klinkerDonker`/`betonsteen`). Ossenmarkt 3 wacht op foto.
+- [ ] Ossenmarkt-plein oogt lichter dan op foto (`klinkerDonker`/`betonsteen`). Ossenmarkt 3 wacht op foto.
 - [ ] Brugstraat: zijgevels ontbreken (oostwand 7 met 'Herenkleding L. de Vries Hzn.', Lutkenieuwstraat-zijde 3); ramen 11k driehoeken (zuiniger); kruisingsvlak A-brug kinderkopjes niet aangepast.
 - [ ] Zwanestraat 45-47: BAG-schil zichtbaar boven kroonlijst (mansarde niet in `modelProfile`); straatdek klinkerWarm niet in spel gecontroleerd.
 - [ ] Poelestraat: 'De Brouwerij' staat nu op twee panden (937319 via poeleplein-2 en hoek 956004 via peperstraat-1): controleren of het café beide beslaat; Peperstraat: blauwgrijze middengoot ontbreekt; `klinkerDonker` werd warmer (#86705e), globaal, niet met shot gecontroleerd.
@@ -126,6 +126,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Hoofdnaad: fietsers (`Cyclists.glb`) niet gedilateerd en voetgangers alleen in een breed shot bekeken; als er bij fietsers ook een streep over het achterhoofd zit, dezelfde `scripts/lib/uvDilate.mjs` in de rider-bake gebruiken.
 
 ## Middel
+- [ ] **Na kleurfix (agent kleur, 24-12)** ogen 18+ gebakken panden te donker, omdat hun bakscript de oude ~1,6× oplichting compenseerde: 1e-drift-ged-zuiderdiep-1, aakerk (ronde 2+3), blekerstraat-1, boterdiep-1, brugstraat-3, gedempte-zuiderdiep-4/-12, jacobijnerstraat-1, kwinkenplein-1, martinitoren (ronde 3: −20 %), oosterstraat-4, oude-ebbingestraat-1, poststraat-1, waagstraat-1, turfsingel-2/-6, westerbinnensingel-1, zoutstraat-1; vermoedelijk hoge-der-a-3, kerkplein-1, herestraat-11. Per pand de kleur opnieuw uit de foto nemen en opnieuw bakken (`?pandkleur=0` = oude kleurweg ter vergelijking). Rapport `fix-kleur-report.md`.
 - [ ] Dubbele vlakken in gebakken GLB's (`npm run check:glb-coplanar`, 2026-12-24: 9678 m² over 122 GLB's): grootste Groninger Museum 1537 m² (pleister #5, grote vlakken), Hoofdstation 1326, A-kerk 1305, Martinitoren 581, Academiegebouw 458 (agent `academie` loopt), Drie Gezusters 298, Korenbeurs 202. Veel kan achter andere vlakken verborgen liggen: per pand in beeld nalopen waar het flikkert, fix in het bakscript.
 - [ ] Laadtijd: eerste speelbaar beeld 10–11 s in productiebuild (budget < 5 s, `npm run bench`, `perf-budget.json`); elke benchrun één frame-hik van ~220–280 ms; heap groeit ~2,7 MB/min (langere run: lek?); festival zwaarst (CPU 6,3 ms, 4,7 M driehoeken). Rapport `fix-perfbudget-report.md`.
 - Kerstlicht restpunten: nachtdimming −45 % geldt overal (niet alleen in de ring); grote pleinboom oogt lichtgrijs (sneeuw + maan); lichtvlekken niet op auto's/mensen; grondvlekken kunnen op hellingen/bruggen zweven.
@@ -140,7 +141,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Echte namen ronde 2: huisstijl (kleur, letter, logo via `scripts/bake/merk.mjs`) op de 15 teruggedraaide panden (ABN AMRO, FEBO, Cappuvino, wagamama, Hooghoudt, Telfort …); namen alleen uit OSM controleren op foto (GrandOptical, New Cvltr, Pandora, Richie Sneakers, La Bamba, Actief Werkt!, Bar Players, De Pizzabakkers, We Love Hair, Stadsgarderobe); verouderd? (Bij Britta → Bij Roel, Rå → Cosman Kitchen, Free Record Shop 2014, Superstar 2010, New Yorker/Scapino 2012); 'steps' cursief; herestraat-3/4 geen leesbare namen.
 - [ ] Plantsoen: bruine BGT-grond onder bosranden en maaibanen op afstand (gedeeld `grass.js`/`groundMask.js`); +0,5–1 M driehoeken dichtbij park, niet gemeten op zwakke GPU.
 - [ ] Grasplukjes midden op het asfalt, ook in de kern (`?x=372&z=1120`).
-- [ ] Laag 1 hele stad (`?laag1=1`) pas na LOD voor afgeleide 3D-gevels (+3,1M driehoeken, +1,8 s); gemeten fotokleur wordt door `calibrateWall` te rood/opgehelderd (+12 % licht, +20 % chroma) → straatref oogt te rood; spec-panden zonder OSM-luifel; BAG-puntgevels steken boven lijstgevel uit; grijze vlakken op 40-80 m langs Paterswoldseweg.
+- [ ] Laag 1 hele stad (`?laag1=1`) pas na LOD voor afgeleide 3D-gevels (+3,1M driehoeken, +1,8 s); (calibrateWall voor straatref opgelost door agent kleur) (+12 % licht, +20 % chroma) → straatref oogt te rood; spec-panden zonder OSM-luifel; BAG-puntgevels steken boven lijstgevel uit; grijze vlakken op 40-80 m langs Paterswoldseweg.
 - [ ] Camera-occlusie restpunten: bruggen en luifels tellen niet mee; zadeldak-nok benaderd; Forum-footprint wijkt af (te vroeg inkorten); rug tegen de muur → camera over de schouder omhoog.
 - [ ] Academiegebouw: dunne zwarte gestippelde verticale lijntjes in hoeken voorbouw/binnenplaats; koepel westerker van opzij een dunne schaal; beelden/reliëfs sterk vereenvoudigd.
 - [ ] Zwevende dunne muurplaten met lijnen in de lucht in binnenplaats NO van het Academiegebouw (`?campos=-205,1.7,-40`), ook met `?panden=0`.
@@ -149,7 +150,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Herestraat: doorgang Koude Gat is dicht (BAG-schil van Herestraat 7, 944511, loopt eroverheen); schil daar openknippen zodat je erdoor kunt lopen.
 - [ ] Herestraat: niet gebakken wegens geen foto: 16, 31, 45, 46, 47, 48, 51, 53, 57, 75, 941748 (nieuwbouw 2017); generatorbuur hoekpand 38 en 40 wijken sterk af. Straatref-spec Herestraat bijwerken (o.a. 927651 = nr. 6).
 - [ ] Poelestraat: straatref-spec (`public/straatref/poelestraat.json`) bijwerken met de BAG-correcties uit `fix-poelestraat-1..5-report.md`; zijgevel 40 aan de steeg crème i.p.v. rode baksteen; 24 steekt naast 26a naar voren (schuine BAG-lijn); generatorbuur 'Bouwman' (906523) wit/raamloos i.p.v. rode baksteen; granieten middenstrook ontbreekt.
-- [ ] Gebakken daken ogen in het spel lichter dan hun kleur (poelestraat-5).
 - [ ] Terugliggende puien > ~8 cm verdwijnen achter de BAG-schil (12 cm): schil-terugduw dieper maken of per pand instelbaar.
 - [ ] Merknamen buiten de bakscripts nalopen: winkelborden van de generator, POI-lijst, strings in `src/` (merken-agent zocht alleen `scripts/bake`).
 - [ ] Vismarkt 21 en 31: BAG-hoogtes te laag (8,3/8,6 m tegen ±13,4/±16 m), model steekt boven schil uit; achter het glas van 21 geen botsing.
@@ -169,7 +169,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Geluid: regenruis niet gedempt onder een dak; geen rolgeluid voor longboard/fiets.
 - [ ] [G] Parkeervakken-ophaalscript: contactgegevens in de clientnaam; besluit gebruiker (generieke naam of laten staan).
 - Mensen (Leuven-figuren, wt/mensen): Groningse kleding-variatie (studenten, regenjassen, fietstassen) en regenkleding-hook (met `lv-regen`) nog niet uitgewerkt; voetgangerbudget is nu prioriteitsgebaseerd (festival = -1), eventueel eigen afstandsbudget.
-- [ ] Baksteen leest in de spelzon roze (A-kerk-rapport): belichting/kleurgrading baksteen nakijken (lucht + AgX).
 - [ ] Martinitoren: steen bij tegenlicht lichter/egaler dan op foto's; AHN-bron in credits/README noemt alleen kades.
 - [ ] Vismarkt 52–56: bankdak lager dan foto, raamritme De Beurs/52-voorbouw geschat, schrijnwerk zwaar (12,7k driehoeken); De Beurs alleen noord/oost gebakken.
 - [ ] Kiosk/toiletopgang GM (0014100010946489): geen foto gevonden, hekwerk geschat; krantenkiosk-glas oogt donker. AO-normaal is globaal gewijzigd (`src/post.js`, ±3 px raster): elders nakijken.
