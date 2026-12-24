@@ -287,6 +287,7 @@ function createPeople() {
         if (!frustum.intersectsSphere(sphere)) { stats.culled++; continue; }
         const d = a.heading - a.prevHeading, h = a.prevHeading + Math.atan2(Math.sin(d), Math.cos(d)) * alpha;
         q.setFromAxisAngle(up, -h);
+        if (a.orient) q.copy(a.orient); // eigen stand (liggend/rollend, src/dronken.js): vervangt gier + kanteling
         if (a.tip > 0) { qt.setFromAxisAngle(tipAxis.set(a.tipZ ?? 0, 0, -(a.tipX ?? 1)), a.tip); q.premultiply(qt); } // aangereden: kantelt om de voeten (lib/knockdown.js)
         m4.compose(pos.set(x, a.gy ?? surfaceAlong(x, z, h), z), q, scl.set(sc, sc, sc)); // op het wegdek (fietsers: hoogte van hun fiets)
         backend.write(s.kind, lod, m4, clip, s.phase[i], v, a, s.idBase + (a.id ?? 0));

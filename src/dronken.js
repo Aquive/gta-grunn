@@ -1,14 +1,23 @@
 /**
- * Twee dronken studenten bij de bomen tegenover Vindicat (Grote Markt): rollen over de grond, ontbloot bovenlijf,
- * spijkerbroek, shirt en lege flesjes ernaast. Eén InstancedMesh van capsules (+1 draw call), animatie procedureel
- * (lib/dronken.js). Niet-botsend. Tekstwolkje (DOM) binnen ~12 m, gelal via audio.context() binnen 15 m.
+ * Twee dronken studenten bij de bomen tegenover Vindicat (Grote Markt): Leuven-figuren (Survivor, src/people.js) met
+ * ontbloot bovenlijf en spijkerbroek, liggend en rollend (eigen stand `orient`, houding uit lib/dronken.js), shirt en
+ * flesjes ernaast = één InstancedMesh van capsules (+1 draw call). Niet-botsend. Tekstwolkje (DOM) binnen ~12 m, gelal via audio.context() binnen 15 m.
  * `?dronken=1` altijd, `?dronken=0` uit, anders 21–05 u.
  */
 import * as THREE from 'three';
 import { pointBlocked } from './lib/collision.js';
+import { getPeople } from './people.js';
+import { pickLook, partBit, hexToLinear } from './lib/people.js';
 import { dronkenActive, pickSpot, boysAt, poseAt, lineFor, screamFor, dodgeDir, clampToHome, laughGain } from './lib/dronken.js';
 
-const JEANS = 0x3a5a8c, SHIRT = 0xe8e4d8, BOTTLE = 0x3d6b2a, SHOE = 0x2a2a2a;
+const SHIRT = 0xe8e4d8, BOTTLE = 0x3d6b2a;
+const HIP_H = 0.95, HIP_Y = 0.17; // heuphoogte van de Survivor (m) en heup boven de grond bij liggen
+/** Leuven-figuur: spijkerbroek, ontbloot bovenlijf (coatRGB = huid, `bare`), geen accessoires; portret per jongen. */
+function boyLook(b) {
+  const l = pickLook(9500 + b.i, { female: false });
+  const mask = l.mask & ~(partBit('cane') | partBit('skirt') | partBit('backpack') | partBit('shoulderbag') | partBit('cap') | partBit('longhair') | partBit('bun'));
+  return { ...l, mask, portrait: b.portrait, bare: true, clip: 'idle', stoop: 0, scale: 1, rain: false, coatRGB: hexToLinear(b.chest), pantsRGB: hexToLinear('#3a5a8c') };
+}
 const UP = new THREE.Vector3(0, 1, 0);
 const CAP = new THREE.CapsuleGeometry(0.5, 1, 4, 10); // totale hoogte 2, straal 0,5 (langs Y)
 
@@ -41,27 +50,28 @@ export function createDronken({ scene, city, floor, collisionGrid, audio, search
   const api = { group: new THREE.Group(), spot, boys, active: false, update() {} };
   if (!boys.length) return api;
 
-  // onderdelen per jongen: torso, bekken, 2 benen, hoofd, haar, 2 armen = 9; plus shirt en 3 flesjes
-  const PER = 9, N = boys.length * PER + 1 + 3;
+  // rekwisieten (shirt + 3 flesjes) = capsules in één InstancedMesh; de jongens zelf zijn Leuven-mensen (src/people.js)
+  const N = 1 + 3;
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const mesh = new THREE.InstancedMesh(CAP, mat, N);
   mesh.name = 'dronken'; mesh.frustumCulled = false; mesh.visible = false;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const col = new THREE.Color();
-  boys.forEach((b, i) => {
-    const c = [b.skin, JEANS, JEANS, JEANS, b.skin, b.hair, b.skin, b.skin, SHOE];
-    // volgorde in `parts`: 0 torso, 1 bekken, 2 been L, 3 been R, 4 hoofd, 5 haar, 6 arm L, 7 arm R, 8 schoenen (één staaf)
-    c.forEach((cc, k) => mesh.setColorAt(i * PER + k, col.set(cc)));
-  });
-  const base = boys.length * PER;
+  const base = 0;
   mesh.setColorAt(base, col.set(SHIRT));
   for (let k = 1; k <= 3; k++) mesh.setColorAt(base + k, col.set(BOTTLE));
   mesh.instanceColor.needsUpdate = true;
   api.group.add(mesh);
   scene.add(api.group);
 
+  const mk = (b) => ({ id: b.i + 1, x: b.x, z: b.z, prevX: b.x, prevZ: b.z, heading: 0, prevHeading: 0, speed: 0, clip: 'idle', clipPhase: 0, hidden: true, gy: 0, orient: new THREE.Quaternion(), look: boyLook(b) });
+  const figs = boys.map(mk);
+  let show = false;
+  getPeople().addSource({ list: figs, kind: 'ped', idBase: 9500, visible: () => show, priority: 5 });
+
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), pos = new THREE.Vector3(), axis = new THREE.Vector3();
-  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+  const qb = new THREE.Quaternion();
+  const bx = new THREE.Vector3(), by = new THREE.Vector3(), bz = new THREE.Vector3(), up3 = new THREE.Vector3(0, 1, 0), hv = new THREE.Vector3(), rel = new THREE.Vector3();
   /** capsule van punt a naar punt b met straal r (wereld); y-scale = lengte/2 */
   function seg(idx, a, b, r, rz = r) {
     axis.set(b.x - a.x, b.y - a.y, b.z - a.z); const L = axis.length() + 2 * r;
@@ -98,45 +108,28 @@ export function createDronken({ scene, city, floor, collisionGrid, audio, search
     });
   }
 
-  function poseBoy(b, t, scale) {
-    const p = poseAt(t, b.i + 1);
+  /**
+   * Houding: op de rug op de grond met het hoofd naar (hx,hz); `roll` draait om de lengteas, `sit` klapt de romp om de
+   * heup omhoog. De figuur (voeten = oorsprong, gezicht naar −z, hoofd naar +y) krijgt zijn eigen stand via `orient`.
+   */
+  function poseBoy(b, t, i) {
+    const p = poseAt(t, b.i + 1), f = figs[i];
     const gy = floor(b.x, b.z);
-    const hx = Math.cos(b.heading), hz = Math.sin(b.heading); // lengteas (hoofd → voeten loopt tegengesteld)
-    const sx = -hz, sz = hx; // zijwaarts
-    const cr = Math.cos(p.roll), sr = Math.sin(p.roll);
-    // lokaal frame (l = langs lichaam richting hoofd, s = zijwaarts, y = omhoog); rol draait (s,y) om de lengteas
-    const W = (l, sd, y) => { // wereldpunt; y is hoogte boven de grond bij ligging op de rug, rolt om as op y=0,17
-      const ry = y - 0.17, rs = sd;
-      const yy = 0.17 + ry * cr - rs * sr, ss = ry * sr + rs * cr;
-      return P(b.x + hx * l + sx * ss, gy + yy, b.z + hz * l + sz * ss);
-    };
-    const R = 0.15 * scale; // lichaamsstraal
-    const sit = p.sit;
-    // romp: heupen op l=-0,15, schouders op l=+0,45; bij opzitten klapt de romp om de heup omhoog
-    const hip = W(-0.15, 0, 0.17);
-    const sh = (() => { const a = sit * 1.0, ll = -0.15 + Math.cos(a) * 0.6, yy = 0.17 + Math.sin(a) * 0.6; return W(ll, 0, yy); })();
-    seg(b.i * PER + 0, hip, sh, R * 1.1, R * 0.8); // torso (huid, bloot)
-    const hd = (() => { const a = sit * 1.0 + sit * 0.2, ll = -0.15 + Math.cos(a) * 0.82, yy = 0.17 + Math.sin(a) * 0.82 + 0.05; return W(ll, 0, yy); })();
-    seg(b.i * PER + 4, hd, hd, R * 0.85); // hoofd
-    const hair = { x: hd.x, y: hd.y + 0.04, z: hd.z };
-    seg(b.i * PER + 5, hair, hair, R * 0.9, R * 0.9);
-    // bekken + benen (spijkerbroek), zwaaien licht
-    const pel = W(-0.3, 0, 0.17);
-    seg(b.i * PER + 1, W(-0.1, 0, 0.17), pel, R * 1.05, R * 0.9);
-    const lg = p.legs;
-    seg(b.i * PER + 2, W(-0.3, -0.09, 0.15), W(-1.05 - lg * 0.1, -0.12 - lg * 0.15, 0.13), R * 0.62);
-    seg(b.i * PER + 3, W(-0.3, 0.09, 0.15), W(-1.05 + lg * 0.1, 0.12 + lg * 0.15, 0.13), R * 0.62);
-    seg(b.i * PER + 8, W(-1.1 - lg * 0.1, -0.12 - lg * 0.15, 0.1), W(-1.1 + lg * 0.1, 0.12 + lg * 0.15, 0.1), R * 0.5); // schoenen
-    // armen: schouder → hand; één arm gaat omhoog als `arm` > 0
-    const aOut = (side, up) => {
-      const base = (() => { const a = sit * 1.0, ll = -0.15 + Math.cos(a) * 0.55, yy = 0.17 + Math.sin(a) * 0.55; return W(ll, side * 0.19, yy); })();
-      const hand = up > 0.02 ? P(base.x + (sx * side * 0.1) + hx * 0.1, base.y + 0.7 * up + 0.15 * (1 - up), base.z + sz * side * 0.1 + hz * 0.1)
-        : W(-0.15, side * 0.32, 0.12);
-      return { base, hand };
-    };
-    const A = aOut(-1, p.arm), B = aOut(1, 0);
-    seg(b.i * PER + 6, A.base, A.hand, R * 0.42);
-    seg(b.i * PER + 7, B.base, B.hand, R * 0.42);
+    hv.set(Math.cos(b.heading), 0, Math.sin(b.heading));
+    const sa = p.sit * 1.0, cs = Math.cos(sa), sn = Math.sin(sa);
+    by.copy(hv).multiplyScalar(cs).addScaledVector(up3, sn); // lengteas (voeten → hoofd)
+    bz.copy(up3).multiplyScalar(-cs).addScaledVector(hv, sn); // achterkant (gezicht = −z kijkt omhoog bij liggen)
+    bx.crossVectors(by, bz);
+    m.makeBasis(bx, by, bz); q.setFromRotationMatrix(m);
+    qb.setFromAxisAngle(UP, p.roll * (1 - p.sit)); q.multiply(qb); // rollen om de eigen lengteas
+    f.orient.copy(q);
+    // heup (0, HIP_H, 0) blijft op ~0,16 m boven de grond; voeten = heup − q·heup
+    rel.set(0, HIP_H, 0).applyQuaternion(q);
+    f.x = f.prevX = b.x - rel.x; f.z = f.prevZ = b.z - rel.z; f.gy = gy + HIP_Y - rel.y;
+    f.heading = f.prevHeading = 0;
+    f.hidden = false;
+    f.look.bare = true;
+    if (p.arm > 0.05) { f.clip = 'drink'; f.clipPhase = 0.2 + p.arm * 0.3; } else { f.clip = 'idle'; f.clipPhase = (t / 9 + b.i * 0.37) % 1; }
   }
 
   // tekstwolkje (DOM) boven het hoofd
@@ -152,15 +145,17 @@ export function createDronken({ scene, city, floor, collisionGrid, audio, search
   api.update = function update({ dt, camera, player, car, hours: h = hours(), paused }) {
     const on = dronkenActive(search, h);
     api.active = on;
-    if (!on || !camera) { mesh.visible = false; if (bubble) bubble.style.display = 'none'; return; }
+    show = false;
+    if (!on || !camera) { mesh.visible = false; figs.forEach((f) => { f.hidden = true; }); if (bubble) bubble.style.display = 'none'; return; }
     const d0 = Math.hypot(camera.position.x - spot.x, camera.position.z - spot.z);
     mesh.visible = d0 < 220;
+    show = mesh.visible;
     if (!mesh.visible) { if (bubble) bubble.style.display = 'none'; return; }
     if (!paused) t += dt;
     if (!propsDone) { placeProps(); propsDone = true; }
     const now = t;
     let nearest = null;
-    boys.forEach((b) => {
+    boys.forEach((b, bi) => {
       if (!paused) {
         const dd = dodgeDir(b, car);
         if (dd && b.away <= 0) { b.away = 1.6; b.awayDir = dd; b.round++; b.text = screamFor(b.i, b.round); b.bubbleUntil = now + 2.2; if (audio?.hey && Math.hypot(b.x - camera.position.x, b.z - camera.position.z) < 25) audio.hey(); }
@@ -173,7 +168,7 @@ export function createDronken({ scene, city, floor, collisionGrid, audio, search
           if (d > 0.05) { const st = Math.min(d, 0.25 * dt); b.x += (dx / d) * st; b.z += (dz / d) * st; }
         }
       }
-      poseBoy(b, now, 1);
+      poseBoy(b, now, bi);
       const dist = Math.hypot(b.x - camera.position.x, b.z - camera.position.z);
       if (!paused && now > b.speechAt && dist < 12 && now > b.bubbleUntil) {
         b.round++; b.text = lineFor(b.i, b.round); b.bubbleUntil = now + 3.6; b.speechAt = now + 9 + b.i * 3;

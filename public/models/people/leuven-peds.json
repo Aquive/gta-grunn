@@ -148,53 +148,53 @@
   },
   "position": {
    "offset": 679296,
-   "length": 29664,
+   "length": 30348,
    "type": "Float32"
   },
   "normal": {
-   "offset": 797952,
-   "length": 39552,
+   "offset": 800688,
+   "length": 40464,
    "type": "Int8"
   },
   "uv": {
-   "offset": 837504,
-   "length": 19776,
+   "offset": 841152,
+   "length": 20232,
    "type": "Float32"
   },
   "skinIndex": {
-   "offset": 916608,
-   "length": 39552,
+   "offset": 922080,
+   "length": 40464,
    "type": "Uint8"
   },
   "skinWeight": {
-   "offset": 956160,
-   "length": 39552,
+   "offset": 962544,
+   "length": 40464,
    "type": "Uint8"
   },
   "part": {
-   "offset": 995712,
-   "length": 9888,
+   "offset": 1003008,
+   "length": 10116,
    "type": "Uint8"
   },
   "head": {
-   "offset": 1005600,
-   "length": 9888,
+   "offset": 1013124,
+   "length": 10116,
    "type": "Uint8"
   },
   "index0": {
-   "offset": 1015488,
-   "length": 44637,
+   "offset": 1023240,
+   "length": 45633,
    "type": "Uint16"
   },
   "index1": {
-   "offset": 1104764,
-   "length": 10536,
+   "offset": 1114508,
+   "length": 10998,
    "type": "Uint16"
   }
  },
- "vertexCount": 9888,
+ "vertexCount": 10116,
  "triangles": {
-  "lod0": 14879,
-  "lod1": 3512
+  "lod0": 15211,
+  "lod1": 3666
  }
 }
