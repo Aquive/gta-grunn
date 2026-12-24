@@ -4,7 +4,7 @@ import { steerAngle } from '../src/lib/bikeSeat.js';
 import { RideMotion } from '../src/lib/rideMotion.js';
 import { planFall, timing, fallFrame, riderFall, FALL_THRESHOLD } from '../src/lib/riderFall.js';
 import { bellListener } from '../src/lib/bikeBell.js';
-import { nearestSlot, pickMountYaw, bikePose, headingOf, yawOf } from '../src/lib/bikeTake.js';
+import { nearestSlot, pickMountYaw, freeAhead, bikePose, headingOf, yawOf } from '../src/lib/bikeTake.js';
 import { bikeRideGeometries, bikeFrameGeometry, BIKE_WHEEL } from '../src/lib/bikeModels.js';
 
 const open = { positionOpen: () => true };
@@ -28,6 +28,14 @@ describe('cycling (leuven.site cycling.ts)', () => {
     const { bike, p } = ride(open, 5, input());
     ride(open, 3, input({ forward: -1 }), bike, p);
     expect(p.velocity).toBe(0);
+  });
+  it('remt niet als een muur en rolt ver uit', () => {
+    const a = ride(open, 8, input());
+    ride(open, 0.5, input({ forward: -1 }), a.bike, a.p);
+    expect(a.p.velocity).toBeGreaterThan(3); // 0,5 s remmen vanaf ~6,9 m/s
+    const b = ride(open, 8, input());
+    ride(open, 3, input({ forward: 0 }), b.bike, b.p);
+    expect(b.p.velocity).toBeGreaterThan(5.5); // 3 s uitrollen verliest < 1,5 m/s
   });
   it('stuurt: strafe rechts (+) draait yaw omlaag (rechtsaf), wielen draaien mee', () => {
     const bike = cycleMotion(0), p = { x: 0, z: 0, yaw: 0, velocity: 0 };
@@ -195,6 +203,11 @@ describe('bikeTake', () => {
     expect(pickMountYaw(0, 3, (y) => y)).toBeCloseTo(Math.PI, 6);
     expect(pickMountYaw(0, 3, (y) => (Math.abs(y) < 1 ? y : undefined))).toBe(0);
     expect(pickMountYaw(0, 0, () => undefined)).toBeUndefined();
+    // rekfiets met de neus naar de muur: liever achteruit wegrijden dan tegen de gevel, ook als je naar de muur kijkt
+    expect(pickMountYaw(0, 0, (y) => y, (y) => (Math.abs(y) < 1 ? 0.5 : 4))).toBeCloseTo(Math.PI, 6);
+    const open2 = (x, z) => z > -1; // muur op 1 m vóór (vooruit = −z bij yaw 0)
+    expect(freeAhead(open2, 0, 0, 0)).toBeLessThan(1);
+    expect(freeAhead(open2, 0, 0, Math.PI)).toBe(4);
     expect(headingOf(yawOf(1.3))).toBeCloseTo(1.3, 9);
   });
   it('bikePose kantelt langs een helling (vooraan hoger)', () => {

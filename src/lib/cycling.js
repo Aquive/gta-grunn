@@ -76,6 +76,8 @@ export function canRemount(nav, floor, p, parked) {
  * `maxRate` (neemt af met de snelheid) en met een minimum bij lage snelheid (ook stilstaand nog bij te draaien).
  * Het zichtbare stuur toont de geometrische stuurhoek × `visGain` (games overdrijven het stuur iets).
  */
+export const BRAKE = 5, ROLL = 0.1, DRAG = 0.0045; // m/s², m/s², 1/m
+
 export const STEER = {
   omega: 14,        // 1/s: eigenfrequentie van de stuurveer (63 % na ~0,15 s, 90 % na ~0,28 s)
   maxDelta: 0.6,    // rad (~34°): grootste stuurhoek (lage snelheid)
@@ -150,9 +152,10 @@ export function cycleStep(bike, nav, floor, p, input, elapsed) {
   const cruise = surface * (input.sprint ? 10.8 : 6.9) * Math.max(0, input.forward);
   const acceleration = pedal ? Math.max(-1, Math.min(input.sprint ? 4.1 : 2.98, (cruise - p.velocity) * 1.48)) : 0;
   let v = p.velocity;
-  if (brake) v = Math.max(0, v + input.forward * elapsed * 8.6);
+  // remmen ~0,5 g (was 0,9 g: voelde als een muur); uitrollen: rolweerstand + luchtweerstand van een stadsfiets (was ~2× te sterk)
+  if (brake) v = Math.max(0, v + input.forward * elapsed * BRAKE);
   else if (pedal || v > 0.05)
-    v = Math.max(0, Math.min(12.5, v + elapsed * (acceleration - 0.22 - 0.008 * v * v - 7 * Math.sin(grade))));
+    v = Math.max(0, Math.min(12.5, v + elapsed * (acceleration - ROLL - DRAG * v * v - 7 * Math.sin(grade))));
   else v = 0;
   let travel = 0;
   const steps = Math.ceil((v * elapsed) / 0.081);

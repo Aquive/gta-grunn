@@ -22,9 +22,22 @@ export function nearestSlot(slots, x, z, isHidden = () => false, radius = TAKE_R
   return best;
 }
 
-/** Van beide richtingen van de fiets (yaw of yaw + π) de eerste die past (via `fitHeading(yaw)`), dichtst bij `preferred`. */
-export function pickMountYaw(slotYaw, preferred, fitHeading) {
-  const options = [slotYaw, slotYaw + Math.PI].sort((a, b) => Math.abs(wrapAngle(a - preferred)) - Math.abs(wrapAngle(b - preferred)));
+export const MOUNT_CLEAR = 2.5; // m vrij vóór de fiets: anders rij je na het opstappen meteen tegen de gevel (rekfietsen staan met de neus naar de muur)
+
+/** Vrije afstand (m, tot `max`) vóór een fiets met neushoek `yaw` (vooruit = (−sin, −cos)); `open(x, z)` = beloopbaar. */
+export function freeAhead(open, x, z, yaw, max = 4, step = 0.25) {
+  const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+  for (let d = step; d <= max; d += step) if (!open(x + dx * d, z + dz * d)) return d - step;
+  return max;
+}
+
+/**
+ * Van beide richtingen van de fiets (yaw of yaw + π) de eerste die past (via `fitHeading(yaw)`). Een richting met
+ * minstens MOUNT_CLEAR vrij vóór zich (via `ahead(yaw)`) gaat voor; daarna de richting dichtst bij `preferred`.
+ */
+export function pickMountYaw(slotYaw, preferred, fitHeading, ahead = () => Infinity) {
+  const free = (y) => (ahead(y) >= MOUNT_CLEAR ? 0 : 1);
+  const options = [slotYaw, slotYaw + Math.PI].sort((a, b) => free(a) - free(b) || Math.abs(wrapAngle(a - preferred)) - Math.abs(wrapAngle(b - preferred)));
   for (const y of options) {
     const fit = fitHeading(y);
     if (fit !== undefined) return fit;

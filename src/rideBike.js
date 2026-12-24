@@ -7,7 +7,7 @@ import { cycleMotion, cycleStep, mount, dismount, canRemount, parkBike, makeRoom
 import { RideMotion } from './lib/rideMotion.js';
 import { riderFall } from './lib/riderFall.js';
 import { bellListener } from './lib/bikeBell.js';
-import { nearestSlot, pickMountYaw, bikePose, headingOf, yawOf, wrapAngle, REMOUNT_RADIUS } from './lib/bikeTake.js';
+import { nearestSlot, pickMountYaw, freeAhead, bikePose, headingOf, yawOf, wrapAngle, REMOUNT_RADIUS } from './lib/bikeTake.js';
 import { findCollision, findDynamicCollision } from './lib/collision.js';
 import { FP, leanTarget, smoothToward, angleDelta, fpFov, pedalBob, lookAngles, shoulderOf, camModeFrom, turnLookTarget } from './lib/fietsCam.js';
 import { grip } from './lib/bikeSeat.js';
@@ -152,7 +152,7 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
     const s = nearestSlot(slots, stand.x, stand.z, props.bikes.isHidden);
     if (!s) return null;
     props.bikes.hide(s.k); // eerst weg: zijn eigen botsvlak staat anders in de weg
-    const yaw = pickMountYaw(s.yaw, yawOf(walker.heading), (y) => mount(nav, s, y));
+    const yaw = pickMountYaw(s.yaw, yawOf(walker.heading), (y) => mount(nav, s, y), (y) => freeAhead((x, z) => nav.positionOpen({ x, z }), s.x, s.z, y));
     if (yaw === undefined) { props.bikes.show(s.k); return 'Geen ruimte om hier te fietsen'; }
     putBack();
     invalidateShadows();
