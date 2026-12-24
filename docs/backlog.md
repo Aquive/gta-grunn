@@ -10,10 +10,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
-- [ ] **[G]** main.js geleidelijk opknippen (Game/GameLoop/WorldLoader/PlayerController/InteractionSystem/EnvironmentSystem/RenderSystem), geen rewrite; eerste stap: E-toets-afhandeling → `src/interactions.js` (agent `refactor-e`).
+- [ ] **[G]** main.js geleidelijk opknippen, geen rewrite. Stap 1 geland (E-toets → `src/interactionSystem.js` + `lib/interactionSystem.js`, `window.__eActions`). Volgende stappen (plan met regelbereiken in `fix-refactor-e-report.md`): EnvironmentSystem → RenderSystem → PlayerController → WorldLoader → GameLoop/Game.js, telkens mee met een feature. Restjes: dode `interact.setExtra(boten.prompt…)` rond r.879; E-volgorde (`E_ORDER`) en promptvolgorde (`HINT_ORDER`) verschillen → prompt kan X tonen terwijl E Y doet (boot vs paraglider).
 - [ ] **[G]** CI: `pages.yml` draait unit-tests + build + Playwright-smoke vóór publiceren; integratietests voor vervoerwissels (fiets → respawn → auto, bus → teleport → lopen) (agent `ci`).
-- [ ] **[G]** Performancebudget: automatische benchmark op vaste plekken (Grote Markt dag, Poelestraat regen, festival) met fps, frametijd gem./p95, eerste speelbaar beeld, geheugengroei; doelen 60 fps, ≤16,7/≤25 ms, <5 s, regressie <5 % (agent `perfbudget`).
-- [ ] **[G]** Hoofdsessie: toren-spawn naast trapdeur, fietsrem/opstappen tegen gevel, touch.js, auto ver weg in voetgangersgebied, sneeuw onder bruggen.
 - [ ] **[G]** Nieuwe werkwijze panden: **breedte-eerst in lagen** i.p.v. één plak perfect. Laag 1 = snelle verbetering voor álle panden binnen de Diepenring (generator: 3D BAG-daken, bouwjaarstijl, kleur/materiaal, puien uit OSM, geveldiepte) (agent `laag1`, eerst in de wachtrij); laag 2 = snelle bake per straat met één fotoronde; laag 3 = volledig Leuven-proces alleen voor iconen/zichtpanden. Plak-bakken pauzeert tot laag 1 er is.
 - [ ] Donkere AO-vlekken/vegen rond gevelranden en ramen (zichtbaar in F8-foto's 14:24, o.a. pleisterwerk), post.js AO te sterk op lichte gevels?
 - [ ] Winkelinterieurs restpunten: kleding van dichtbij 'barcode'; dichte kledingzaken 's nachts te fel (0,3 → 0,2?); `public/winkelbinnen.json` handmatig herbouwen (`npm run build:winkelbinnen`) bij nieuwe BAG-ids (evt. in land.sh).
@@ -54,7 +52,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Hereweg: ringweg-tunnel N7 en muur Van Mesdagkliniek niet nagebouwd.
 - [ ] Markt: 'Ga erheen' in Verken springt niet naar een marktdag (dagcyclus heeft geen datumsetter); voetgangers lopen niet om kramen heen; reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen).
 - [ ] Snackcorner: pet-accessoire wordt plat blok bij gebogen hoofd (ook bij voetgangers?); E-bereik minigame Big Snack Hoek (8 m) overlapt bedelaar; auto's reageren niet op de dief; klant/dief elke ronde gelijk; glazen ingang overdag weinig interieur.
-- [ ] **`src/touch.js` stuk?** gebruikt `gas`, `brake`, `menuBtn`, `vBtn`, `eBtn` ongedefinieerd → ReferenceError op touchapparaten (gezien door agent ansicht).
 - [ ] Verticale zwarte lijn over het hele canvas op het Waagplein (ook in ansichtkaart) → agent `artefacten`.
 - [ ] Ansichtkaart: aparte touchknop; export op hogere pixelratio.
 - [ ] Dronken studenten zijn capsule-figuren: met het rigged Survivor-model (leuven, VAT) natuurgetrouwer maken; check overlap met kerstmarktkramen bij de boom; geluid via kanaal Omgeving i.p.v. master.
@@ -130,12 +127,11 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] **[G]** Uit domstad.online: in de bronnenlijst (`src/credits.js`) een kopje "Door ons verzonnen" (geparkeerde auto's, verlichte ramen, gevelkleuren/-stijl waar geschat), eerlijk naast de open data.
 - [ ] Fiets FP: Q staat niet in de toetshints bij de minimap; geen wisselknop op gamepad/touch; eigen schaduw weg in FP (hele figuur verborgen).
 - [ ] Kerstsfeer: menulabel "Kerstsfeer" niet vertaald; straatlijst `KERST_STREETS` mogelijk te ruim (Nieuwstad, Pelsterstraat, Gelkingestraat); kransen verdwijnen bij omrijden i.p.v. om te vallen.
-- [ ] Sneeuw ligt ook onder bruggen, luifels en in onderdoorgangen (regen-dekkingsveld wordt alleen bij nat weer gevuld → ook bij sneeuw vullen).
-- [ ] Vervoer/Doen: auto verschijnt in voetgangersgebied ver weg (Herestraat → 60 m); Doen-kaarten zonder eigen foto's en zonder ontdek-teller; bus bij de waypoint-halte hangt van de dienstregeling af; fiets-hints tonen Q i.p.v. X (bel staat nog in H).
-- [ ] `?toren=omloop` zet je pal naast de trapdeur: E gaat dan eerst naar beneden i.p.v. paragliden; spawnpunt een paar meter verderop op de omloop leggen (`gallerySpot` in `lib/torenUitzicht.js`).
+- [ ] Vervoer/Doen: Doen-kaarten zonder eigen foto's en zonder ontdek-teller; bus bij de waypoint-halte hangt van de dienstregeling af; fiets-hints tonen Q i.p.v. X (bel staat nog in H).
 - [ ] Hoofdnaad: fietsers (`Cyclists.glb`) niet gedilateerd en voetgangers alleen in een breed shot bekeken; als er bij fietsers ook een streep over het achterhoofd zit, dezelfde `scripts/lib/uvDilate.mjs` in de rider-bake gebruiken.
 
 ## Middel
+- [ ] Laadtijd: eerste speelbaar beeld 10–11 s in productiebuild (budget < 5 s, `npm run bench`, `perf-budget.json`); elke benchrun één frame-hik van ~220–280 ms; heap groeit ~2,7 MB/min (langere run: lek?); festival zwaarst (CPU 6,3 ms, 4,7 M driehoeken). Rapport `fix-perfbudget-report.md`.
 - Kerstlicht restpunten: nachtdimming −45 % geldt overal (niet alleen in de ring); grote pleinboom oogt lichtgrijs (sneeuw + maan); lichtvlekken niet op auto's/mensen; grondvlekken kunnen op hellingen/bruggen zweven.
 - Fiets smooth restpunten: op 25 km/u iets scherper (1,69 vs 1,44 rad/s; knoppen `STEER.rateTop`/`rateFade`), 120 Hz-winst niet gemeten.
 - Kerst binnenstad restpunten: ~790 overspanningen/18k puilichtjes/1010 boompjes zonder afstands-LOD (3,04M vs 2,71M driehoeken); pleinboom Vismarkt uit wegcentrum (botsing 0,8 m); strikken zijn octaëders; Grote Markt-boom overgeslagen (kerstmarkt).
@@ -227,7 +223,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] **[G]** Uit slop-utrecht (MIT, fork van mrdoob/slop-newyork; `js/audio-acoustics.js`): geluid achter gebouwen dempen (gecachete gebouwgrenzen dichtbij, een paar stralen per seconde per hoorbare bron → lowpass + gain, geen mesh-raycasts). Lost ook de ontbrekende muurtest bij terrasgeluid op (`wall = () => false`).
 - [ ] **[G]** Uit slop-utrecht (`js/passages.js`): doorgangen door panden begaanbaar maken waar een OSM-voetpad (`tunnel=building_passage`, `covered`, poortjes) een gevel kruist — opening in het botsvlak bij een kruishoek > ~25°. Kandidaat: onderdoorgang Uurwerker.
 - [ ] **[G]** Uit slop-utrecht (`js/cameras.js`): filmcamera's — automatische regiedrone die rond de speler/het verkeer snijdt, vaste architectuurcamera's (Martinitoren, Vismarkt, Forum, Groninger Museum) en een lage actiecamera achter het voertuig.
-- [ ] Fiets (ook derde persoon): uitrollen remt vrij sterk af en de rem is hard (`lib/cycling.js`); na opstappen rijd je vaak meteen tegen de gevel (rekfietsen staan naar de muur) → bij opstappen 180° draaien of achteruit uit het rek.
 - [ ] Kerstsfeer: +~140k driehoeken zonder culling/LOD (lichtsnoeren, boompjes, kransen); guirlandes boven deuren en een grote ster/lichtgordijn niet gedaan; ophanghoogtes geschat, niet gecontroleerd of deze straten echt snoeren hebben.
 - [ ] Sneeuw: sporen zijn vlekken (geen bandensporen in rijrichting); prototype-haak op `Material.onBeforeCompile` app-breed (wie hem uitleest krijgt een wrapper); kosten van de ruis op zwakke hardware niet gemeten; draw calls dalen 305 → 196 door kortere fog.far (nagaan of dat zichtbaar is).
 
