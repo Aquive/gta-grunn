@@ -25,6 +25,7 @@ import { createGeluid, geluidEnabled } from './geluid.js';
 import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
 import { createVehicleSwap } from './vehicles.js';
 import { createInteractions } from './interactions.js';
+import { createInteractionSystem } from './interactionSystem.js';
 import { BASE_FOV, drivingFov } from './lib/viewMode.js';
 import { createFootprintIndex, clearDistance } from './lib/facadeAnchors.js';
 import { abriItems, facadeItems, plateItems, bannerItems, kunstItems, bridgeItems, adItems } from './lib/interactSources.js';
@@ -885,7 +886,12 @@ async function main() {
   const ov = createOv({ scene, camera, traffic, gtfs: await gtfsP, trains, city, audio, onFoot, flash: (m, ms) => ui.flash(m, ms), open: (x, z) => !pointBlocked(grid, x, z, 0.3) }); // openbaar vervoer (src/ov.js): bus als passagier, perronreizigers
   const trainRate = parseClock(searchWithDate).hoursPerSecond * 60 || 1;
   if (q.get('debug') === '1') window.__ov = ov;
-  interact.setExtra(() => (onFoot.active && !onFoot.busy && !torenFx?.busy ? ((!walk.empty ? walk.action(onFoot.actor.x, onFoot.actor.z, footY)?.label : null) ?? bewegen.zip?.hint(onFoot.actor) ?? glijden.hint(onFoot.actor, footY) ?? ov.hint(onFoot.actor) ?? boten.prompt(onFoot.actor) ?? snackcorner.hint(onFoot.actor) ?? minigames.hint(onFoot.actor)) : null)); // lift/klim, anders paragliden, anders de bus, anders de steiger
+  // E-toets en E-prompt: src/interactionSystem.js (fiets, lift/klim, boot, paraglider, tokkelbaan, bus, minigame, bekijken, auto)
+  const eActions = createInteractionSystem({ ride, walk, onFoot, interact, torenFx, boten, glijden, bewegen, ov, snackcorner, minigames, vehicles,
+    flash: (m, ms) => ui.flash(m, ms), placeWalker: (to) => placeWalker(to), footY: () => footY,
+    onVehicleChanged: () => { const a = onFoot.actor; prev = { x: a.x, z: a.z, heading: a.heading }; acc = 0; chase.snap(); walkChase.snap(); } });
+  if (q.get('debug') === '1') window.__eActions = eActions;
+  interact.setExtra(eActions.hint); // lift/klim, tokkelbaan, paragliden, bus, steiger, snackbar/café
   /** Te voet naar (x, z) op hoogte y (lift, Forum-spawn). */
   const placeWalker = (to) => {
     const w = onFoot.actor;
@@ -1023,28 +1029,7 @@ async function main() {
     if (forumSpawn && onFoot.active && !onFoot.busy) { placeWalker(forumSpawn); forumSpawn = null; }
     const inp0 = input.read(), inp = interact.viewing || torenFx?.busy || ov.riding ? { throttle: 0, steer: 0, handbrake: false, run: false } : inp0; // bekijken: speler staat stil
     if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
-      const bikeMsg = ride && (ride.active || !interact.viewing) ? ride.interact() : null; // fiets pakken/afstappen/opstappen (src/rideBike.js) gaat voor
-      if (bikeMsg) ui.flash(bikeMsg, 2200);
-      else {
-        // E is contextueel: bekijkmodus (aan/uit) of, bij een auto binnen bereik / niets te bekijken, het bestaande in-/uitstappen
-        const lift = !walk.empty && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy ? walk.action(onFoot.actor.x, onFoot.actor.z, footY) : null;
-        if (lift?.climb && torenFx) torenFx.climb(lift, placeWalker, (msg) => ui.flash(msg, 2000)); // Martinitoren: zwart scherm met tredenteller
-        else if (lift) { placeWalker(lift.to); ui.flash(lift.flash ?? (lift.up ? 'Dakterras van het Forum, 45 m' : 'Begane grond'), 1500); }
-        const boatAct = !lift && onFoot.active && !onFoot.busy && !interact.viewing && !glijden.active && boten.interact(onFoot.actor, (m) => ui.flash(m, 1400)); // boot nemen / aanleggen (E bij een steiger)
-        const launched = !lift && !boatAct && !boten.driving && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && glijden.tryLaunch(onFoot.actor, footY); // startplek: paragliden
-        const zipped = !lift && !boatAct && !launched && !boten.driving && !glijden.active && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !!bewegen.zip?.tryMount(onFoot.actor, footY); // tokkelbaan (Noorderplantsoen)
-        const rode = !zipped && !lift && !boatAct && !launched && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !boten.driving && ov.tryUse(onFoot.actor); // bus: instappen / uitstappen bij een halte
-        const played = !zipped && !lift && !boatAct && !launched && !rode && onFoot.active && !onFoot.busy && !interact.viewing && !torenFx?.busy && !boten.driving && !glijden.active && (snackcorner.tryUse(onFoot.actor) || minigames.tryUse(onFoot.actor)); // snackbar/café: minigame
-        const viewed = lift || boatAct || launched || zipped || rode || played || bewegen.zipping || glijden.flying ? true : interact.handleE();
-        const result = viewed ? null : vehicles.interact();
-        if (result) ui.flash(result.message, 1200);
-        if (result?.changed) {
-          const actor = onFoot.actor;
-          prev = { x: actor.x, z: actor.z, heading: actor.heading };
-          acc = 0;
-          chase.snap(); walkChase.snap();
-          }
-      }
+      eActions.press(); // src/interactionSystem.js
     }
     if (input.consumeBoard() && !game.paused && !inspect && !freecam.active && !bigmap.isOpen && !clOpen() && onFoot.active && !onFoot.busy) {
       const msg = glijden.pressBoard(onFoot.actor, footY); // F: longboard (op het Forumdak: ringenparcours)
