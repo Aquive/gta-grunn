@@ -156,6 +156,8 @@ export function createOnFootSystem({ car, grid, carMesh = null }) {
 
   return {
     group: mesh.group,
+    /** renderOrder van de figuur (main.js: RO_SUNKEN aan boord van het bootje, in het grachtgat). */
+    setRenderOrder: (ro) => mesh.setRenderOrder?.(ro),
     walker,
     get active() { return active; },
     get busy() { return !!transition; },

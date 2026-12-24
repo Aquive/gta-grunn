@@ -15,6 +15,7 @@ import { buildStreetStyles } from './streetstyles.js';
 import { buildCanals } from './canals.js';
 import { createBridgeOpen } from './bridgeOpen.js';
 import { createBoten } from './boten.js';
+import { RO_SUNKEN } from './layers.js';
 import { brugOpenMode } from './lib/bridgeOpenings.js';
 import { buildRailways } from './rails.js';
 import { createTrains } from './trains.js';
@@ -1131,6 +1132,7 @@ async function main() {
       if (boten.driving && boten.footY != null) pose.footY = boten.footY;
     } else footY = null;
     if (onFoot.active) glijden.beforeCharacter(onFoot.walker);
+    onFoot.setRenderOrder(onFoot.active && boten.driving ? RO_SUNKEN : 0); // aan boord ligt de figuur onder de grond-uitsparing (world.js): mee in de verdiepte pass, anders zie je alleen het hoofd boven het water
     onFoot.update(pose, dt);
     safe('fiets', () => ride?.update(pose, dt, acc / FIXED_DT)); // alpha: stuur/helling/crank tussen de vaste stappen
     if (onFoot.active) safe('glijden', () => glijden.afterCharacter(onFoot.group, onFoot.walker, pose, dt, acc / FIXED_DT));
