@@ -81,7 +81,7 @@ describe('E-acties', () => {
   });
   it('boven bij de trapdeur: naar beneden, buiten de toren', () => {
     const a0 = tu.action(...tu.toWorld(-7.1, 0.5), tu.top);
-    const s = tu.gallerySpot();
+    const s = tu.doorSpot();
     const a = tu.action(s.x, s.z, tu.top);
     expect(a?.up).toBe(false);
     expect(a.to.y).toBeCloseTo(Y0, 6);
@@ -96,6 +96,10 @@ describe('E-acties', () => {
   it('spawn op de omloop ligt op de omloop', () => {
     const s = tu.gallerySpot();
     expect(onGalleryUV(...tu.toUV(s.x, s.z), 0.3)).toBe(true);
+  });
+  it('spawn ligt buiten bereik van de trapdeur (E = paragliden, niet de trap af)', () => {
+    const s = tu.gallerySpot();
+    expect(tu.action(s.x, s.z, tu.top)).toBeNull();
   });
 });
 
@@ -162,7 +166,7 @@ describe('walkables', () => {
 
 describe('near-vlak op de omloop (zwevend grijs L-stuk)', () => {
   it('de schoudercamera bij de trapdeur staat ~1 m van een pinakel: het globale near (1 m) sneed die schuin af', () => {
-    const g = tu.gallerySpot();
+    const g = tu.doorSpot();
     const c = galleryCamera(tu, g.x, g.z, g.y, -1.9066); // heading van ?toren=omloop
     const [cu, cv] = tu.toUV(c.pos[0], c.pos[2]);
     const pin = [-7.625, 2.5]; // pinakel op de westbalustrade (u, v), gemeten in de bakegeometrie

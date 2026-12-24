@@ -122,7 +122,9 @@ export function createTorenUitzicht(deel, y0) {
       return { label: `Beklim de Martinitoren (± ${STEPS} treden)`, up: true, flash: `Eerste trans van de Martinitoren, ${REAL_H} m`, climb: STEPS, to: { x: gx, z: gz, y: top, heading: headingOf(hx - gx, hz - gz) } };
     },
     /** Spawn op de omloop (?toren=omloop): plek bij de trapdeur. */
-    gallerySpot() { const [x, z] = toWorld(STAIR_DOOR[0] - 0.5, STAIR_DOOR[1] - 1.5); return { x, z, y: top }; },
+    // spawn een paar meter van de trapdeur (buiten RANGE), zodat E daar paragliden is en niet de trap af
+    gallerySpot() { const [x, z] = toWorld(STAIR_DOOR[0] - 0.5, STAIR_DOOR[1] - 4.5); return { x, z, y: top }; },
+    doorSpot() { const [x, z] = toWorld(STAIR_DOOR[0] - 0.5, STAIR_DOOR[1] - 1.5); return { x, z, y: top }; },
     /** Camera boven niet in de toren: op de lijn speler → camera tot buiten de kern. true = geklemd. */
     clampCamera(cam, px, pz, py) {
       if (!near(px, pz) || !high(py)) return false;
