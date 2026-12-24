@@ -206,3 +206,6 @@ export function footprintPose(x, z, heading, hl, hw, sample) {
     max: Math.max(fr, fl, br, bl),
   };
 }
+
+// ?debug=1: Playwright-scripts (scripts/e2e-vervoer.mjs) meten hiermee de grondhoogte in de gebouwde versie.
+if (typeof location !== 'undefined' && /[?&]debug=1(&|$)/.test(location.search)) globalThis.__surfaceY = surfaceY;

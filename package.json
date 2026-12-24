@@ -13,6 +13,8 @@
     "prebuild": "node scripts/build-changelog.mjs",
     "build": "vite build",
     "preview": "vite preview",
+    "smoke:ci": "node scripts/smoke-ci.mjs",
+    "e2e:vervoer": "node scripts/e2e-vervoer.mjs",
     "verify:spawnlinks": "node scripts/verify-spawnlinks.mjs",
     "build:changelog": "node scripts/build-changelog.mjs",
     "build:city": "node scripts/build-city.mjs",
@@ -70,7 +72,8 @@
     "spikes:all": "node spikes/run-all.mjs",
     "photo-facades": "node scripts/photo-facades.mjs",
     "abri:index": "node scripts/abri-index.mjs",
-    "bake:leuven-people": "node scripts/bake-leuven-people.mjs"
+    "bake:leuven-people": "node scripts/bake-leuven-people.mjs",
+    "check:glb-coplanar": "node scripts/glb-coplanar.mjs"
   },
   "keywords": [],
   "author": "",

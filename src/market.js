@@ -85,6 +85,7 @@ export function polylineDistance(A, B, ringB = false) {
 
 /** Hindernissen voor kramen: wegassen (group 'road') met halve breedte, gebouw/landmark-footprints en bomen. */
 const TREE_CLEARANCE = 1.5;
+export const FOUNTAIN_CLEARANCE = 1.45 + 1.5; // bakrand (r ≈ 1,45 m, zoals lib/kerstmarkt.js clearOfFountains) + looppad
 
 export function createObstacles(city) {
   const roads = [];
@@ -98,7 +99,9 @@ export function createObstacles(city) {
   const buildings = (city.buildings ?? []).map((b) => ({ ring: b.footprint, box: polyBox(b.footprint, 3) }));
   // Bomen: stam + onderste takken; kraam minstens TREE_CLEARANCE m van het stammidden.
   const trees = (city.props ?? []).filter((p) => p.kind === 'tree').map((t) => ({ p: [t.x, t.z], box: polyBox([[t.x, t.z]], TREE_CLEARANCE) }));
-  return { roads, buildings, trees };
+  // Fonteinen (city.props kind 'fountain'): kraam minstens FOUNTAIN_CLEARANCE m van het midden.
+  const fountains = (city.props ?? []).filter((p) => p.kind === 'fountain').map((f) => ({ p: [f.x, f.z], box: polyBox([[f.x, f.z]], FOUNTAIN_CLEARANCE) }));
+  return { roads, buildings, trees, fountains };
 }
 
 /** Vrij van alle hindernissen? `rect` is een ring; `clearance` in m (wegen: tot de rand van het wegdek = width/2). */
@@ -116,6 +119,10 @@ export function isClear(rect, obstacles, clearance = CLEARANCE) {
   for (const t of obstacles.trees ?? []) {
     if (!boxesTouch(box, t.box)) continue;
     if (polylineDistance(rect, [t.p, t.p]) < TREE_CLEARANCE) return false;
+  }
+  for (const f of obstacles.fountains ?? []) {
+    if (!boxesTouch(box, f.box)) continue;
+    if (polylineDistance(rect, [f.p, f.p]) < FOUNTAIN_CLEARANCE) return false;
   }
   return true;
 }
@@ -212,7 +219,7 @@ export function stallStyle(i) { const h = hash01(i * 7 + 3); return h < 0.4 ? 3 
 function obstaclesIn(ob, box, pad = 10) {
   const b = { minX: box.minX - pad, maxX: box.maxX + pad, minZ: box.minZ - pad, maxZ: box.maxZ + pad };
   const f = (list) => (list ?? []).filter((o) => boxesTouch(o.box, b));
-  return { roads: f(ob.roads), buildings: f(ob.buildings), trees: f(ob.trees) };
+  return { roads: f(ob.roads), buildings: f(ob.buildings), trees: f(ob.trees), fountains: f(ob.fountains) };
 }
 
 /** Kramen, verkoopwagens, busjes en aanhangers van de warenmarkt (Vismarkt: lib/marketLayout.js rowMarket; Grote Markt: placeStalls). */

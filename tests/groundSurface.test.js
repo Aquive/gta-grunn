@@ -660,3 +660,26 @@ describe('straatdek per straat (docs/straatdek.md)', () => {
     expect(materialFor('erf', { profile: STREET_PROFILES.Brugstraat })).toBe('klinkerBrugstraat');
   });
 });
+
+describe('override per BGT-vlak (GROUND_OVERRIDES)', () => {
+  it('Stadhuis-erf in de echte data: visgraat op pleinhoogte i.p.v. egaal groen', async () => {
+    const { unpackCity } = await import('../src/lib/cityPack.js');
+    const { assignGroundTiles } = await import('../src/lib/bgt.js');
+    const city = unpackCity(JSON.parse(readFileSync('public/city.json', 'utf8')));
+    city.ground = assignGroundTiles(decodeGround(readFileSync('public/ground.bin')), city.core);
+    applyGroundProfiles(city);
+    const erf = city.ground.filter((g) => g.override === 'Stadhuis-erf');
+    expect(erf).toHaveLength(1);
+    expect(erf[0].cls).toBe('erf');
+    expect(erf[0].mat).toBe('visgraat');
+    expect(erf[0].layer).toBe('PED');
+    expect(erf[0].rings.length).toBeGreaterThan(1); // pandfootprint als gat: het vlak is de strook om het Stadhuis
+  });
+  it('alleen het vlak met die klasse en het punt in de buitenring', async () => {
+    const { groundOverrideFor } = await import('../src/lib/streetProfiles.js');
+    const ring = [[42.6, 70], [58.6, 110.2], [22.3, 124.6], [6.3, 84.2]];
+    expect(groundOverrideFor('erf', ring)?.mat).toBe('visgraat');
+    expect(groundOverrideFor('gras', ring)).toBeNull();
+    expect(groundOverrideFor('erf', [[0, 0], [5, 0], [5, 5], [0, 5]])).toBeNull();
+  });
+});

@@ -201,6 +201,38 @@ export const STREET_PROFILES = Object.freeze({
   Stationsstraat: { stoep: 'klinkerOker' },
 });
 
+/**
+ * Overrides per BGT-vlak, voor de zeldzame gevallen waarin het straatprofiel te grof is (één vlak, niet de hele straat).
+ * Een vlak doet mee als zijn klasse `cls` is en de buitenring het punt `in` [x, z] (wereld-m) bevat; gaten tellen niet
+ * mee (een erf om een pand heeft het pand als gat: `in` mag in dat gat liggen).
+ *   mat   — materiaalsleutel (groundSurface.SURFACE_MATERIALS);
+ *   layer — laag (layers.js), bv. 'PED': op pleinhoogte i.p.v. GREEN (geen 10 cm-trede naar het plein).
+ * Per regel: wat er in de BGT staat, wat er echt ligt en de bron.
+ */
+export const GROUND_OVERRIDES = Object.freeze([
+  // Stadhuis (Grote Markt 1): BGT 'erf' om het pand (vierhoek (42,6; 70)–(58,6; 110,2)–(22,3; 124,6)–(6,3; 84,2) met de
+  // pandfootprint als gat, 2–5 m breed). Het straatprofiel Grote Markt kent geen `erf`, dus koos yardCentre hier 'tuin':
+  // egaal groen langs alle gevels (F8 2026-12-20). Echt loopt de marktbestrating door tot aan het souterrain
+  // (Commons 195990932, 2026, avondzon: roodbruine klinkers tot de gevel; Commons 120739916, 2022: marktvloer tot de
+  // trappen). Gezien: verhard tot de gevel, geen groen. Geschat: verband = dat van de Grote Markt (visgraat).
+  { naam: 'Stadhuis-erf', cls: 'erf', in: [32, 97], mat: 'visgraat', layer: 'PED' },
+]);
+
+/** Override (GROUND_OVERRIDES) voor een grondvlak met klasse `cls` en buitenring `ring`, of null. */
+export function groundOverrideFor(cls, ring) {
+  for (const o of GROUND_OVERRIDES) if (o.cls === cls && ringContains(ring, o.in)) return o;
+  return null;
+}
+
+function ringContains(ring, [x, z]) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i], [xj, zj] = ring[j];
+    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
 /** Profiel voor een straatnaam, of null. */
 export function profileFor(name) {
   return (name && Object.prototype.hasOwnProperty.call(STREET_PROFILES, name) && STREET_PROFILES[name]) || null;

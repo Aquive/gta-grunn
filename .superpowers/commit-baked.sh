@@ -7,7 +7,7 @@ const fs=require("fs"),cp=require("child_process");
 const a=JSON.parse(cp.execSync("git show HEAD:public/city.json",{maxBuffer:1e9}));const b=JSON.parse(fs.readFileSync("public/city.json"));
 for(const k of Object.keys(b)) if(k!=="buildings") a[k]=b[k];
 fs.writeFileSync("public/city.json",JSON.stringify(a));'
-git add public/city.json public/city-w*.json
+git add public/city.json public/city-w*.json public/city-s*.json public/city-h*.json
 git commit -qm "fix: gebakken stad na $1" || true
 cp $S/city.wip.json public/city.json
 git log --oneline -1
