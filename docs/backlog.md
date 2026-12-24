@@ -55,7 +55,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Ansichtkaart: aparte touchknop; export op hogere pixelratio.
 - [ ] Dronken studenten zijn capsule-figuren: met het rigged Survivor-model (leuven, VAT) natuurgetrouwer maken; check overlap met kerstmarktkramen bij de boom; geluid via kanaal Omgeving i.p.v. master.
 - [ ] Kerstmarkt: `findMouths` kost ~75 ms bij opstart, ook buiten seizoen → cachen/lui.
-- [ ] Weekmarkt (`market.js`) houdt geen rekening met fonteinen.
 - [ ] Verkenfoto's opnieuw schieten na nieuwe standpunten (UB, Forum, Der Aa-kerk, Academiegebouw).
 - [ ] Bewegen (lv-bewegen): `riderPose` (harnas/board) werkt alleen met het Kenney-skelet; de standaardfiguur (survivor.glb) heeft andere botten (armupL/handL/ikhandL, legupL…), daar werkt alleen de arm-IK voor de tokkelbaan (`hang`). Paraglider-harnas en longboard-stand voor survivor nog doen; ook kijken of de tokkelbaantoren/-palen een botsvlak moeten krijgen (spawn `?x=-616.3&z=-645&h=1.2`, E).
 - [ ] Klimmen over lage muurtjes/hekken: leuven.site heeft hiervoor geen logica (`traversal.ts` is hun looproutegrid); botsingspolygonen hebben geen hoogte. Nodig: hoogte per muurtje/hek (BGT/OSM `barrier`), dan sprong + klimstap in `src/bewegen.js`.

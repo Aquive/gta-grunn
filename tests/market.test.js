@@ -166,3 +166,14 @@ describe('marktkramen en bomen', () => {
     expect(isClear(stallRect(0, 5), obstacles, 0)).toBe(true);
   });
 });
+
+describe('weekmarkt en fonteinen', () => {
+  it('geen kraam op of vlak naast een fontein', () => {
+    const city = { roads: [], buildings: [], props: [{ kind: 'fountain', x: 0, z: 0 }] };
+    const ob = createObstacles(city);
+    const rect = (cx) => [[cx - 1, -1], [cx + 1, -1], [cx + 1, 1], [cx - 1, 1]];
+    expect(isClear(rect(0), ob)).toBe(false);
+    expect(isClear(rect(2.5), ob)).toBe(false);
+    expect(isClear(rect(5), ob)).toBe(true);
+  });
+});
