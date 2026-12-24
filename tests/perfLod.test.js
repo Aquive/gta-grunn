@@ -1,6 +1,6 @@
 // Perf-ronde: LOD van de kerstmarkt (lib/kerstmarkt.js) en kleine objecten in de waterspiegeling (lib/waterReflection.js).
 import { describe, it, expect } from 'vitest';
-import { zoneDistance, kerstLod, KERST_DETAIL_R, isWaren } from '../src/lib/kerstmarkt.js';
+import { zoneDistance, kerstLod, kerstTier, KERST_TIERS, KERST_DETAIL_R, isWaren } from '../src/lib/kerstmarkt.js';
 import { tinyInMirror, MIRROR_TINY, matchesSkip } from '../src/lib/waterReflection.js';
 
 describe('kerstmarkt-LOD', () => {
@@ -41,5 +41,24 @@ describe('waterspiegeling: stilstaande camera', () => {
     expect(reflectionEvery(2, 0.01, 1)).toBe(4);
     expect(reflectionEvery(2, 1.2, 1)).toBe(2);
     expect(reflectionEvery(2, 0.01, Math.cos(5 * Math.PI / 180))).toBe(2);
+  });
+});
+
+describe('kerstTier (drie niveaus met 10 m speling per grens)', () => {
+  const zone = { minX: 0, maxX: 100, minZ: 0, maxZ: 100 };
+  const at = (d, was) => kerstTier(zone, 100 + d, 50, was); // d m ten oosten van de zone
+  it('vol dichtbij, middel tot 140 m, daarna ver', () => {
+    expect(at(0, 0)).toBe(0);
+    expect(at(KERST_DETAIL_R + 15, 0)).toBe(1);
+    expect(at(KERST_TIERS[0].r + 15, 1)).toBe(2);
+    expect(at(-50, 2)).toBe(0);
+  });
+  it('speling: wie al verder zat blijft daar tot de grens zelf, wie dichterbij zat tot +10 m', () => {
+    expect(at(KERST_DETAIL_R + 5, 0)).toBe(0);
+    expect(at(KERST_DETAIL_R + 5, 1)).toBe(1);
+    expect(at(KERST_DETAIL_R - 5, 1)).toBe(0);
+    expect(at(KERST_TIERS[0].r + 5, 1)).toBe(1);
+    expect(at(KERST_TIERS[0].r + 5, 2)).toBe(2);
+    expect(at(KERST_TIERS[0].r - 5, 2)).toBe(1);
   });
 });

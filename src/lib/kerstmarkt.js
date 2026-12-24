@@ -192,16 +192,24 @@ export function clearOfFountains(ring, city) {
 }
 
 // ---- LOD (perf-ronde) ----------------------------------------------------------------------------------------------
-/** m van de markt (zone-rechthoek) tot waar de volle kramen, waren en dennen staan; verder de vereenvoudigde versie. */
-export const KERST_DETAIL_R = 70;
-/** Vereenvoudiging per onderdeel voor ver weg: aandeel driehoeken dat blijft; waren vallen ver weg helemaal weg. */
-export const KERST_FAR_RATIO = 0.22;
+/** m van de markt (zone-rechthoek) tot waar de volle kramen, waren en dennen staan; verder de vereenvoudigde versies. */
+export const KERST_DETAIL_R = 50;
+/** Vereenvoudigde niveaus: `r` = tot hoeveel m van de zone het niveau staat (laatste: onbeperkt), `ratio` = aandeel driehoeken dat blijft, `error` = toegestane vereenvoudigingsfout (relatief). Waren vallen er helemaal weg. */
+export const KERST_TIERS = Object.freeze([{ ratio: 0.45, error: 0.03, r: 140 }, { ratio: 0.12, error: 0.2, r: Infinity }]);
 export const isWaren = (key) => key.startsWith('Waren');
 
 /** Afstand (m, xz) van (x, z) tot de zone-rechthoek { minX, maxX, minZ, maxZ } (0 erbinnen). */
 export function zoneDistance(zone, x, z) {
   const dx = Math.max(zone.minX - x, 0, x - zone.maxX), dz = Math.max(zone.minZ - z, 0, z - zone.maxZ);
   return Math.hypot(dx, dz);
+}
+
+/** LOD-niveau 0 (vol), 1 (middel), 2 (ver) met 10 m speling per grens zodat het op de grens niet blijft wisselen. */
+export function kerstTier(zone, x, z, was = 0) {
+  const d = zoneDistance(zone, x, z), edges = [KERST_DETAIL_R, KERST_TIERS[0].r];
+  let t = 0;
+  while (t < edges.length && d >= edges[t] + (was <= t ? 10 : 0)) t++;
+  return t;
 }
 
 /** Dichtbij (volle markt) of ver (vereenvoudigd), met 10 m speling zodat hij op de grens niet blijft wisselen. */

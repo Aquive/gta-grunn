@@ -10,9 +10,13 @@ import {
   kerstMode, nextKerstMode, kerstActive, KERST_KEY, PLEIN_TREES, PLEIN_TREE_RADIUS, planSpans, planTrees, planWreaths, planPuiLights, planKerstLight, glowFade, spanPoints, spanBulbs, treeSquare, WREATH_Y, WREATH_R,
 } from './lib/kerstsfeer.js';
 import { hash01 } from './lib/abriPosters.js';
+import { addToGrid } from './lib/collision.js';
+import { planCells, fillIndex, sameSet, distToBox } from './lib/indexCull.js';
 import { layerMaterial } from './layers.js';
 
 const KERST_NIGHT_DIM = 0.45; // omgevingslicht 's nachts −45% met kerst aan
+const CELL = 48; // m: cel voor frustum- en afstandsculling
+const CULL_DECOR = 230, CULL_LAMPS = 330, CULL_PUI = 270; // m: verder dan dit niet tekenen (mist begint op 350 m; draad en slinger zijn daar < 1 px)
 const NIGHT_DIM = 0.7, NIGHT_GLOW = 6; // gloeifactor lampjes overdag / 's nachts (HDR, bloom)
 
 /** Geometrie met vertexkleur (sRGB-hex) en eventuele transformatie. */
@@ -157,74 +161,127 @@ function wreathGeometry() {
 }
 
 /**
+ * Samengevoegde mesh/Points per cel gesorteerd, met een dynamische indexbuffer: `cull()` zet alleen de cellen in beeld
+ * (frustum + afstand). Eén draw call, maar alleen de driehoeken/punten van zichtbare cellen (lib/indexCull.js).
+ */
+function createCulled(items, make, maxDist) {
+  const { order, cells } = planCells(items.map((it) => ({ x: it.x, z: it.z, count: it.count })), CELL);
+  const obj = make(order.map((i) => items[i]));
+  const geo = obj.geometry;
+  if (!geo.attributes.position) return { obj, cells: [], drawn: 0, triangles: 0, totalTriangles: 0, cull: () => false };
+  const pos = geo.attributes.position.array;
+  for (const c of cells) {
+    const b = new THREE.Box3();
+    for (let i = c.start * 3, e = (c.start + c.count) * 3; i < e; i += 3) b.expandByPoint(tmpV.set(pos[i], pos[i + 1], pos[i + 2]));
+    c.box = b.expandByScalar(2); c.rect = { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z };
+  }
+  const total = pos.length / 3, indexArr = new Uint32Array(total), attr = new THREE.BufferAttribute(indexArr, 1);
+  attr.setUsage(THREE.DynamicDrawUsage); geo.setIndex(attr);
+  let last = null, drawn = 0;
+  const step = obj.isPoints ? 1 : 3;
+  const api = {
+    obj, cells,
+    get drawn() { return drawn; },
+    /** `frustum` (THREE.Frustum) en positie (x, z); zonder frustum alles tonen. */
+    cull(frustum, x, z) {
+      const vis = [];
+      cells.forEach((c, i) => { if (!frustum || (distToBox(c.rect, x, z) < maxDist && frustum.intersectsBox(c.box))) vis.push(i); });
+      if (last && sameSet(vis, last)) return false;
+      last = vis;
+      drawn = fillIndex(indexArr, cells, vis);
+      attr.needsUpdate = true; geo.setDrawRange(0, drawn);
+      obj.visible = drawn > 0;
+      return true;
+    },
+    get triangles() { return drawn / step; },
+    get totalTriangles() { return total / step; },
+  };
+  api.cull(null, 0, 0);
+  return api;
+}
+const tmpV = new THREE.Vector3(), proj = new THREE.Matrix4(), frustum = new THREE.Frustum();
+
+/**
  * @param {{scene: THREE.Object3D, city: object, lampSites?: object[], collisionPolygons?: object[], search?: string, getDate?: () => object, groundAt?: Function}} o
  */
 export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygons = [], search = typeof location === 'undefined' ? '' : location.search, groundAt = surfaceY } = {}) {
-  const param = new URLSearchParams(search).get('kerst');
+  const sp = new URLSearchParams(search), param = sp.get('kerst'), cullOn = sp.get('kerstcull') !== '0'; // ?kerstcull=0: culling uit (A/B)
   let stored = null;
   try { stored = localStorage.getItem(KERST_KEY); } catch { /* geen opslag */ }
   let mode = kerstMode(param, stored);
   const root = new THREE.Group(); root.name = 'kerstsfeer'; root.visible = false;
   scene.add(root);
+  const culled = [];
+  let grid = null; // botsingsgrid (main.js, attachGrid): de polygonen ontstaan pas bij de eerste keer aan, na het bouwen van het grid
   let built = null, active = false, night = 0, lastDate = null;
   const polys = [];
   const broken = new Set();
   const listeners = [];
 
   function build() {
-    const body = [], glow = [];
+    const body = [], glow = []; // {g, x, z, count}
+    const addTo = (list, g, x, z) => list.push({ g, x, z, count: g.attributes.position.count });
     const spans = planSpans(city, { groundAt });
     for (const s of spans) {
+      const sx = (s.a[0] + s.b[0]) / 2, sz = (s.a[1] + s.b[1]) / 2;
       const pts = spanPoints(s, Math.max(6, Math.round(s.len / (s.rich ? 0.9 : 1.6))));
       for (let i = 0; i < pts.length - 1; i++) {
         const lo = (p, k) => [p[0], p[1] - 0.06 - 0.035 * Math.sin((i + k) * 2.1), p[2]];
-        body.push(ribbon(lo(pts[i], 0), lo(pts[i + 1], 1), 0.14, i % 2 ? '#1f5a2c' : '#2a6b38')); // groene slinger (draad zit erin)
+        addTo(body, ribbon(lo(pts[i], 0), lo(pts[i + 1], 1), 0.14, i % 2 ? '#1f5a2c' : '#2a6b38'), sx, sz); // groene slinger (draad zit erin)
       }
       const bulbs = spanBulbs(s);
-      bulbs.forEach((b, k) => { if (s.rich || k % 2 === 0) glow.push(bulbGeo(b.color, 0.11, mat4(b.x, b.y, b.z))); });
+      bulbs.forEach((b, k) => { if (s.rich || k % 2 === 0) addTo(glow, bulbGeo(b.color, 0.11, mat4(b.x, b.y, b.z)), sx, sz); });
       if (s.rich) { // rode strikken op 1/4 en 3/4, ster (~1 m) in het midden
         const ang = Math.atan2(s.b[0] - s.a[0], s.b[1] - s.a[1]) + Math.PI / 2;
         for (const t of [0.25, 0.75]) {
           const q = pts[Math.round(t * (pts.length - 1))];
-          body.push(colored(new THREE.OctahedronGeometry(0.34, 0), '#c4202b', mat4(q[0], q[1] - 0.08, q[2], ang, 1.5, 0.9, 0.7)));
+          addTo(body, colored(new THREE.OctahedronGeometry(0.34, 0), '#c4202b', mat4(q[0], q[1] - 0.08, q[2], ang, 1.5, 0.9, 0.7)), sx, sz);
         }
         const m = pts[Math.round((pts.length - 1) / 2)];
-        body.push(bar([m[0], m[1] - 0.05, m[2]], [m[0], m[1] - 0.45, m[2]], 0.03, '#23262a'));
-        glow.push(bulbGeo('#ffe27a', 0.5, mat4(m[0], m[1] - 1.05, m[2], ang, 0.9, 1.15, 0.2)));
-        glow.push(bulbGeo('#fff4c2', 0.34, mat4(m[0], m[1] - 1.05, m[2], ang + Math.PI / 4, 1.2, 0.5, 0.2)));
+        addTo(body, bar([m[0], m[1] - 0.05, m[2]], [m[0], m[1] - 0.45, m[2]], 0.03, '#23262a'), sx, sz);
+        addTo(glow, bulbGeo('#ffe27a', 0.5, mat4(m[0], m[1] - 1.05, m[2], ang, 0.9, 1.15, 0.2)), sx, sz);
+        addTo(glow, bulbGeo('#fff4c2', 0.34, mat4(m[0], m[1] - 1.05, m[2], ang + Math.PI / 4, 1.2, 0.5, 0.2)), sx, sz);
       }
-      for (const p of [pts[0], pts[pts.length - 1]]) body.push(colored(new THREE.TetrahedronGeometry(0.09, 0), '#5a5f66', mat4(p[0], p[1], p[2]))); // oog in de gevel
+      for (const p of [pts[0], pts[pts.length - 1]]) addTo(body, colored(new THREE.TetrahedronGeometry(0.09, 0), '#5a5f66', mat4(p[0], p[1], p[2])), sx, sz); // oog in de gevel
     }
     const trees = planTrees(city);
     const tree = treeParts('t');
     for (const t of trees) {
       const y = groundAt(t.x, t.z); const sc = t.height / 1.5, m = mat4(t.x, y, t.z, t.rot, sc, sc, sc);
-      for (const g of tree.body) body.push(g.clone().applyMatrix4(m));
-      for (const g of tree.glow) glow.push(g.clone().applyMatrix4(m));
-      const poly = treeSquare(t.x, t.z); poly.broken = true; polys.push(poly); collisionPolygons.push(poly);
+      for (const g of tree.body) addTo(body, g.clone().applyMatrix4(m), t.x, t.z);
+      for (const g of tree.glow) addTo(glow, g.clone().applyMatrix4(m), t.x, t.z);
+      const poly = treeSquare(t.x, t.z); poly.broken = true; polys.push(poly); collisionPolygons.push(poly); if (grid) addToGrid(grid, poly);
     }
-    const mk = (list, material, name) => {
-      const mesh = new THREE.Mesh(list.length ? mergeGeometries(list, false) : new THREE.BufferGeometry(), material);
-      mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
-      mesh.geometry.userData.lifted = true; // staat al op surfaceY
-      root.add(mesh); return mesh;
+    const mk = (list, material, name, maxDist) => {
+      const c = createCulled(list, (its) => {
+        const mesh = new THREE.Mesh(its.length ? mergeGeometries(its.map((it) => it.g), false) : new THREE.BufferGeometry(), material);
+        mesh.name = name; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = false;
+        mesh.geometry.userData.lifted = true; // staat al op surfaceY
+        return mesh;
+      }, maxDist);
+      root.add(c.obj); culled.push(c); return c;
     };
-    const decor = mk(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.1, side: THREE.DoubleSide }), 'kerst-decor');
+    const decorC = mk(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.1, side: THREE.DoubleSide }), 'kerst-decor', CULL_DECOR);
+    const decor = decorC.obj;
     const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true });
     lampMat.color.setScalar(NIGHT_DIM);
-    const lampjes = mk(glow, lampMat, 'kerst-lampjes');
+    const lampjes = mk(glow, lampMat, 'kerst-lampjes', CULL_LAMPS).obj;
 
     const pui = planPuiLights(city);
-    const pos = new Float32Array(pui.length * 3), col = new Float32Array(pui.length * 3), cc = new THREE.Color();
-    pui.forEach((p, k) => { pos.set([p.x, groundAt(p.x, p.z) + p.y, p.z], k * 3); cc.set(p.color); col.set([cc.r, cc.g, cc.b], k * 3); });
-    const pgeo = new THREE.BufferGeometry();
-    pgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pgeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    pgeo.computeBoundingSphere();
+    const cc = new THREE.Color();
     const puiMat = new THREE.PointsMaterial({ vertexColors: true, size: 0.3, sizeAttenuation: true, map: dotTexture(), alphaTest: 0.4 });
     puiMat.color.setScalar(NIGHT_DIM);
-    const puiPoints = new THREE.Points(pgeo, puiMat);
-    puiPoints.name = 'kerst-puilichtjes'; puiPoints.frustumCulled = false;
-    root.add(puiPoints);
+    const puiC = createCulled(pui.map((p) => ({ x: p.x, z: p.z, count: 1, p })), (its) => {
+      const pos = new Float32Array(its.length * 3), col = new Float32Array(its.length * 3);
+      its.forEach(({ p }, k) => { pos.set([p.x, groundAt(p.x, p.z) + p.y, p.z], k * 3); cc.set(p.color); col.set([cc.r, cc.g, cc.b], k * 3); });
+      const pgeo = new THREE.BufferGeometry();
+      pgeo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pgeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const pts = new THREE.Points(pgeo, puiMat);
+      pts.name = 'kerst-puilichtjes'; pts.frustumCulled = false;
+      return pts;
+    }, CULL_PUI);
+    const puiPoints = puiC.obj;
+    root.add(puiPoints); culled.push(puiC);
 
     // grote pleinbomen: 2 InstancedMeshes (lichaam + gloed), +2 draw calls
     const big = bigTreeParts();
@@ -232,7 +289,7 @@ export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygon
     PLEIN_TREES.forEach((t, k) => {
       const sc = t.height / 12, m = mat4(t.x, groundAt(t.x, t.z), t.z, k, sc, sc, sc);
       bigBody.setMatrixAt(k, m); bigGlow.setMatrixAt(k, m);
-      const poly = treeSquare(t.x, t.z, PLEIN_TREE_RADIUS); poly.broken = true; polys.push(poly); collisionPolygons.push(poly);
+      const poly = treeSquare(t.x, t.z, PLEIN_TREE_RADIUS); poly.broken = true; polys.push(poly); collisionPolygons.push(poly); if (grid) addToGrid(grid, poly);
     });
     for (const [nm, mesh] of [['kerst-pleinbomen', bigBody], ['kerst-pleinbomen-lampjes', bigGlow]]) { mesh.name = nm; mesh.frustumCulled = false; mesh.castShadow = false; mesh.instanceMatrix.needsUpdate = true; root.add(mesh); }
 
@@ -247,7 +304,7 @@ export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygon
     const lightPlan = planKerstLight({ spans, trees, pui, groundAt });
     const lichtMesh = buildLightMesh(lightPlan);
     root.add(lichtMesh);
-    built = { lightPlan, lichtMesh, spans, trees, wreaths, pui, wmesh, lampMat, puiMat, decor, lampjes, puiPoints, bigBody, bigGlow, siteOf, place, M, draws: 7 };
+    built = { lightPlan, lichtMesh, spans, trees, wreaths, pui, culled, wmesh, lampMat, puiMat, decor, lampjes, puiPoints, bigBody, bigGlow, siteOf, place, M, draws: 7 };
     for (const k of broken) hideWreath(k);
   }
   function hideWreath(lamp) {
@@ -272,12 +329,16 @@ export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygon
     get active() { return active; },
     get built() { return built; },
     /** Per frame: stand volgen (auto = periode op de speldatum) en lampjes laten gloeien met de nacht (0..1). */
-    update({ date = lastDate, night: n = 0 } = {}) {
+    update({ date = lastDate, night: n = 0, camera = null } = {}) {
       lastDate = date ?? lastDate;
       apply(kerstActive(mode, lastDate));
       if (built && active) {
         const v = NIGHT_DIM + (NIGHT_GLOW - NIGHT_DIM) * n * n;
         if (Math.abs(v - night) > 0.01) { night = v; built.lampMat.color.setScalar(v); built.puiMat.color.setScalar(v); }
+        if (camera && cullOn) { // afstands- en frustumculling per cel (lib/indexCull.js)
+          proj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(proj);
+          for (const c of culled) c.cull(frustum, camera.position.x, camera.position.z);
+        }
         const f = glowFade(n);
         built.lichtMesh.material.opacity = f; built.lichtMesh.visible = f > 0.01;
       }
@@ -287,8 +348,12 @@ export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygon
       try { localStorage.setItem(KERST_KEY, m); } catch { /* geen opslag */ }
       apply(kerstActive(mode, lastDate));
     },
+    /** Driehoeken/punten getekend vs. totaal (dev/meting: globalThis.__gtaKerstsfeer.stats()). */
+    stats() { return built ? Object.fromEntries(built.culled.map((c) => [c.obj.name, { drawn: Math.round(c.triangles), total: Math.round(c.totalTriangles) }])) : null; },
     cycle() { api.setMode(nextKerstMode(mode)); return mode; },
     onChange(f) { listeners.push(f); },
+    /** Verbind het botsingsgrid: boompolygonen die pas later ontstaan komen er alsnog in. */
+    attachGrid(g) { grid = g; for (const p of polys) addToGrid(g, p); },
     /** Lantaarn `lamp` omgereden: de krans verdwijnt mee (aan te roepen uit props.lamps.onBreak). */
     breakLamp(lamp) { broken.add(lamp); hideWreath(lamp); },
     reset() {
@@ -297,5 +362,6 @@ export function createKerstsfeer({ scene, city, lampSites = [], collisionPolygon
       if (b) { b.wreaths.forEach((_, k) => b.place(k)); b.wmesh.instanceMatrix.needsUpdate = true; }
     },
   };
+  globalThis.__gtaKerstsfeer = api; // dev/meting: stats()
   return api;
 }
