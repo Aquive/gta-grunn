@@ -11,7 +11,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Lopend
 - [ ] **[G]** main.js geleidelijk opknippen, geen rewrite. Stap 1 geland (E-toets → `src/interactionSystem.js` + `lib/interactionSystem.js`, `window.__eActions`). Volgende stappen (plan met regelbereiken in `fix-refactor-e-report.md`): EnvironmentSystem → RenderSystem → PlayerController → WorldLoader → GameLoop/Game.js, telkens mee met een feature.
-- [ ] **[G]** CI: `pages.yml` draait unit-tests + build + Playwright-smoke vóór publiceren; integratietests voor vervoerwissels (fiets → respawn → auto, bus → teleport → lopen) (agent `ci`).
 - [ ] **[G]** Nieuwe werkwijze panden: **breedte-eerst in lagen** i.p.v. één plak perfect. Laag 1 = snelle verbetering voor álle panden binnen de Diepenring (generator: 3D BAG-daken, bouwjaarstijl, kleur/materiaal, puien uit OSM, geveldiepte) (agent `laag1`, eerst in de wachtrij); laag 2 = snelle bake per straat met één fotoronde; laag 3 = volledig Leuven-proces alleen voor iconen/zichtpanden. Plak-bakken pauzeert tot laag 1 er is.
 - [ ] Donkere AO-vlekken/vegen rond gevelranden en ramen (zichtbaar in F8-foto's 14:24, o.a. pleisterwerk), post.js AO te sterk op lichte gevels?
 - [ ] Winkelinterieurs restpunten: kleding van dichtbij 'barcode'; dichte kledingzaken 's nachts te fel (0,3 → 0,2?); `public/winkelbinnen.json` handmatig herbouwen (`npm run build:winkelbinnen`) bij nieuwe BAG-ids (evt. in land.sh).
@@ -28,6 +27,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] Bus → teleport (>40 m, `placeOnFoot`, mogelijk ook U): je landt weer bij de busdeur, want `ov.follow` roept `leave()` aan en zet je op `exitSpot` (gevonden door agent ci).
+- [ ] CI (`docs/ci.md`): job `e2e-vervoer` staat op `continue-on-error` (SwiftShader ~2 fps); na een paar groene runs blokkerend maken. Eerste echte run op GitHub nalopen (`gh run list`).
 - [ ] **[G]** Stadhuis (Grote Markt): artifacts op de trapwang/leuning tijdens bewegen — http://localhost:5173/?x=43.6&z=72.1&h=3.38 (F8 2026-12-20, foto .superpowers/notes/2026-12-20-12-30-30.jpg). Verdacht: schuine afdeklijst (`ledgeAlong`) die precies op de schuine bovenkant van de trapwang ligt, of overlap met de generieke schil/bordes-botsvlak (`scripts/bake/stadhuis.mjs` r. 245-260); in beweging bekijken.
 - [ ] Stadhuis (Grote Markt): egaal groen, textuurloos grondvlak langs de zuid- en oostgevel (zelfde foto); hoort bestrating (hardsteen/klinkers) te zijn — BGT-vlak in `groundSurface` nalopen.
 - [ ] Noorderhaven-stoep: echt grijze betonstraatstenen met granieten band, profiel geeft tegels (test aanpassen) (zoutstraat-1).
