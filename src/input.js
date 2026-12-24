@@ -60,6 +60,7 @@ export function createInput(target = window) {
         if (e.camera) respawn = true;
         if (e.menu) menu = true;
         if (e.map) map = true;
+        if (e.view) bikeView = true;
         if (e.next) vervoerStep = 1; else if (e.previous) vervoerStep = -1; // kruisje: volgend/vorig vervoer
         padRun = e.sprint;
         look = [e.x ?? 0, e.y ?? 0]; // rechterstick (fiets first person)

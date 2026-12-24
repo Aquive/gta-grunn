@@ -1,9 +1,10 @@
 // Reclamevliegtuigje met sleepbanner. Pure logica (route, planning, tekstkeuze): src/lib/vliegtuig.js; geluid: src/lib/propSound.js.
-// 3 draw calls: romp (één samengevoegd mesh, vertexkleuren), propeller (spint) en banner (voor- en achterkant + kabel in één mesh,
-// golving in de vertexshader, tekst op een canvas-texture die per vlucht opnieuw getekend wordt). Geen botsing, geen schaduw.
+// 4 draw calls (3 + blob-schaduw op de grond): romp (één samengevoegd mesh, vertexkleuren), propeller (spint) en banner (voor- en achterkant + kabel in één mesh,
+// golving in de vertexshader, tekst op een canvas-texture die per vlucht opnieuw getekend wordt). Geen botsing; schaduw = zachte blob (geen schaduwpass).
 // `?vliegtuig=1` = meteen vliegen, `?vliegtuig=0` = uit. Aanroep per frame: `update({dt, camera, hours, ...})`.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { surfaceY } from './lib/surface.js';
 import { LANDMARKS } from './lib/verkenLandmarks.js';
 import { t, getLang } from './strings.js';
 import { createPropSound } from './lib/propSound.js';
@@ -108,6 +109,12 @@ export function createVliegtuig({ scene, audio, ctx: getCtx, search = '', level 
   for (const m of [body, prop, bannerMesh]) { m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; }
   planeG.add(body, prop); bannerG.add(bannerMesh); root.add(planeG, bannerG);
   scene.add(root);
+  // goedkope blob-schaduw: één plat vlak met radiaal verloop, onder het vliegtuig op de grond (vliegtuig zelf werpt niets in de schaduwcache)
+  const sc = document.createElement('canvas'); sc.width = sc.height = 64;
+  { const g = sc.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+  const blobMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true });
+  const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat);
+  blob.frustumCulled = false; blob.visible = false; blob.renderOrder = 2; blob.name = 'vliegtuig-schaduw'; scene.add(blob);
 
   const sound = createPropSound(audio);
   let state = 'wacht', timer = mode === 'nu' ? 0.5 : nextDelay(rng, true), playTime = 0, route = null, s = 0, tex = null, mat = null;
@@ -140,10 +147,11 @@ export function createVliegtuig({ scene, audio, ctx: getCtx, search = '', level 
   }
 
   function end() {
-    state = 'wacht'; root.visible = false; sound.stop(); route = null;
+    state = 'wacht'; root.visible = false; blob.visible = false; sound.stop(); route = null;
     timer = nextDelay(rng);
   }
 
+  const h2warm = (h) => (h >= 6 && h < 8 ? 1 - Math.abs(h - 7) : h >= 18 && h < 21 ? 1 - Math.abs(h - 19.5) / 1.5 : 0);
   const dayK = (h) => (h >= 7.5 && h <= 19 ? 1 : h >= 6 && h <= 21 ? 0.65 : 0.35);
 
   return {
@@ -178,10 +186,16 @@ export function createVliegtuig({ scene, audio, ctx: getCtx, search = '', level 
       const U = mat?.userData.U;
       if (U) { U.uTime.value = clock; U.uAmp.value = 1.0 + 0.5 * Math.min(1, Math.abs(p.curvature) * 400); }
       const dk = dayK(hours);
-      mat?.color.setScalar(dk); body.material.color.setScalar(Math.max(0.6, dk)); // Lambert wordt al door de zon belicht; banner is onbelicht
+      // banner is onbelicht (Basic): kleur volgt het daglicht — wit overdag, warm bij zonsopkomst/-ondergang, blauwgrijs 's nachts
+      const warm = h2warm(hours);
+      mat?.color.setRGB(dk * (1 + 0.1 * warm), dk * (1 - 0.1 * warm), dk * (1 - 0.3 * warm) + (1 - dk) * 0.12);
+      body.material.color.setScalar(Math.max(0.6, dk));
+      const gy = surfaceY(p.x, p.z), h = Math.max(1, p.y - gy), sz = 14 + h * 0.05;
+      blob.position.set(p.x, gy + 0.08, p.z); blob.rotation.y = p.heading; blob.scale.set(sz * 1.3, 1, sz);
+      blobMat.opacity = Math.min(0.8, 0.9 * dk) * Math.max(0.35, 1 - h / 400); blob.visible = dk > 0.4;
       const lis = camera.position, dist = Math.hypot(lis.x - p.x, lis.y - p.y, lis.z - p.z);
       sound.update({ active: true, distance: dist, rate: dopplerRate(p, vel, lis), level: level() });
     },
-    dispose() { sound.stop(); scene.remove(root); tex?.dispose(); },
+    dispose() { sound.stop(); scene.remove(root); scene.remove(blob); blob.geometry.dispose(); blobMat.map.dispose(); blobMat.dispose(); tex?.dispose(); },
   };
 }

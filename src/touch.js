@@ -26,6 +26,9 @@ export function createTouch(input) {
   const menuBtn = mk('right:16px;top:76px;width:44px;height:44px;', '☰'); // onder de pilknoppen rechtsboven
   const eBtn = mk('right:16px;top:132px;width:44px;height:44px;', 'E');
   const vBtn = mk('right:16px;top:188px;width:44px;height:44px;', 'V'); // Verken-menu (src/verken.js)
+  const iBtn = mk('right:68px;top:76px;width:44px;height:44px;', '📷'); // ansichtkaart-kadermodus (toets I, src/ansicht.js)
+  const fpBtn = mk('right:68px;top:132px;width:44px;height:44px;', 'FP'); // fiets: first person ↔ derde persoon (toets Q)
+  iBtn.setAttribute('aria-label', 'Ansichtkaart'); fpBtn.setAttribute('aria-label', 'First person');
 
   const hold = (el, key) => {
     el.addEventListener('pointerdown', (e) => { state[key] = true; el.setPointerCapture(e.pointerId); el.style.background = 'rgba(245,196,0,.5)'; e.preventDefault(); });
@@ -36,6 +39,8 @@ export function createTouch(input) {
   menuBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); });
 
   vBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV' })); });
+  iBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyI' })); });
+  fpBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyQ' })); });
   eBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); }); // in-/uitstappen of bekijken
 
   document.body.append(root);

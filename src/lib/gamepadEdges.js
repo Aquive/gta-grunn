@@ -19,7 +19,7 @@ function devices() {
 /**
  * Eén standaard-controller met stickherschaling en knop-randen (één keer per druk). Toewijzing in GTA Grunn (input.js):
  * A = E (interact), B = F (board), X = Spatie (springen/stijgen/handrem), Y = R (respawn), LB = Shift,
- * Select = K (kaart), Start = Esc.
+ * Select = K (kaart), Start = Esc, R3 = Q (fiets first person).
  */
 export function gamepad(read = devices) {
   let index = -1;
@@ -70,6 +70,7 @@ export function gamepad(read = devices) {
       map: pressed(8),
       menu: pressed(9),
       next: pressed(13) || pressed(15),
+      view: pressed(11), // rechterstick indrukken = fiets first person (Q)
       previous: pressed(12) || pressed(14),
     };
   }

@@ -168,3 +168,11 @@ describe('banner', () => {
     expect(d.uv[tailIdxBack * 2]).toBeCloseTo(1, 5);
   });
 });
+
+describe('Diepenring als routeplek', () => {
+  it('staat tussen de routedoelen', () => {
+    const d = routeTargets(LANDMARKS).find((x) => x.id === 'diepenring');
+    expect(d).toMatchObject({ name: 'de Diepenring' });
+    expect(Number.isFinite(d.x) && Number.isFinite(d.z)).toBe(true);
+  });
+});

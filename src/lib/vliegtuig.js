@@ -135,10 +135,17 @@ export const PLAATSEN = {
   station: 'het Hoofdstation', paviljoen: 'het Noorderplantsoen', muziekkoepel: 'het Noorderplantsoen', noorderhaven: 'de Noorderhaven',
   ossenmarkt: 'de Ossenmarkt', nieuwekerk: 'de Nieuwe Kerk', herestraat: 'de Herestraat', prinsentuin: 'de Prinsenhoftuin',
   oosterpoort: 'De Oosterpoort', hogedera: 'de Hoge der A', jozefkathedraal: 'de Sint-Jozefkathedraal',
+  diepenring: 'de Diepenring',
 };
 
+/** Plekken zonder Verken-landmark: [x, z] (noordkant van de Diepenring, bij de Turfsingel). */
+export const EXTRA_PLEKKEN = { diepenring: [-100, -370] };
+
 /** Routedoelen uit de Verken-landmarks (alleen die een zinsnaam hebben). */
-export const routeTargets = (landmarks) => landmarks.filter((l) => PLAATSEN[l.id]).map((l) => ({ id: l.id, name: PLAATSEN[l.id], x: l.at[0], z: l.at[1] }));
+export const routeTargets = (landmarks) => [
+  ...landmarks.filter((l) => PLAATSEN[l.id]).map((l) => ({ id: l.id, name: PLAATSEN[l.id], x: l.at[0], z: l.at[1] })),
+  ...Object.entries(EXTRA_PLEKKEN).map(([id, [x, z]]) => ({ id, name: PLAATSEN[id], x, z })),
+];
 
 // ---------- geluid ----------
 
