@@ -85,3 +85,19 @@ describe('speldatum na middernacht', () => {
     expect(addDays({ y: 2028, m: 2, d: 28 })).toEqual({ y: 2028, m: 2, d: 29 });
   });
 });
+
+describe('nightDim (kerstsfeer aan)', () => {
+  const col = () => ({ set() {} });
+  const mk = (search, nightDim) => {
+    const scene = { fog: { color: col(), near: 0, far: 0 }, background: col(), userData: { nightDim } };
+    const lights = { hemi: { color: col(), groundColor: col() }, ambient: {}, sun: { color: col(), userData: {} } };
+    createDayCycle(scene, lights, [], search);
+    return scene;
+  };
+  it("dimt 's nachts het omgevingslicht, overdag niet", () => {
+    const base = mk('?time=night&lucht=0', 0), dim = mk('?time=night&lucht=0', 0.5);
+    expect(dim.environmentIntensity).toBeCloseTo(base.environmentIntensity * 0.5, 3);
+    const dayBase = mk('?time=day&lucht=0', 0), dayDim = mk('?time=day&lucht=0', 0.5);
+    expect(dayDim.environmentIntensity).toBeCloseTo(dayBase.environmentIntensity, 5);
+  });
+});
