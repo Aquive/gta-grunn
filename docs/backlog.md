@@ -55,7 +55,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Verticale zwarte lijn over het hele canvas op het Waagplein (ook in ansichtkaart) → agent `artefacten`.
 - [ ] Ansichtkaart: aparte touchknop; export op hogere pixelratio.
 - [ ] Dronken studenten zijn capsule-figuren: met het rigged Survivor-model (leuven, VAT) natuurgetrouwer maken; check overlap met kerstmarktkramen bij de boom; geluid via kanaal Omgeving i.p.v. master.
-- [ ] Kerstmarkt: `findMouths` kost ~75 ms bij opstart, ook buiten seizoen → cachen/lui.
 - [ ] Weekmarkt (`market.js`) houdt geen rekening met fonteinen.
 - [ ] Verkenfoto's opnieuw schieten na nieuwe standpunten (UB, Forum, Der Aa-kerk, Academiegebouw).
 - [ ] Bewegen (lv-bewegen): `riderPose` (harnas/board) werkt alleen met het Kenney-skelet; de standaardfiguur (survivor.glb) heeft andere botten (armupL/handL/ikhandL, legupL…), daar werkt alleen de arm-IK voor de tokkelbaan (`hang`). Paraglider-harnas en longboard-stand voor survivor nog doen; ook kijken of de tokkelbaantoren/-palen een botsvlak moeten krijgen (spawn `?x=-616.3&z=-645&h=1.2`, E).
@@ -133,7 +132,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Laadtijd: eerste speelbaar beeld 10–11 s in productiebuild (budget < 5 s, `npm run bench`, `perf-budget.json`); elke benchrun één frame-hik van ~220–280 ms; heap groeit ~2,7 MB/min (langere run: lek?); festival zwaarst (CPU 6,3 ms, 4,7 M driehoeken). Rapport `fix-perfbudget-report.md`.
 - Kerstlicht restpunten: nachtdimming −45 % geldt overal (niet alleen in de ring); grote pleinboom oogt lichtgrijs (sneeuw + maan); lichtvlekken niet op auto's/mensen; grondvlekken kunnen op hellingen/bruggen zweven.
 - Fiets smooth restpunten: op 25 km/u iets scherper (1,69 vs 1,44 rad/s; knoppen `STEER.rateTop`/`rateFade`), 120 Hz-winst niet gemeten.
-- Kerst binnenstad restpunten: ~790 overspanningen/18k puilichtjes/1010 boompjes zonder afstands-LOD (3,04M vs 2,71M driehoeken); pleinboom Vismarkt uit wegcentrum (botsing 0,8 m); strikken zijn octaëders; Grote Markt-boom overgeslagen (kerstmarkt).
+- Kerst binnenstad restpunten: pleinboom Vismarkt uit wegcentrum (botsing 0,8 m); strikken zijn octaëders; Grote Markt-boom overgeslagen (kerstmarkt).
 - Voetstappen restpunten: hout op bruggen/steigers niet te bepalen (`classAt` kent geen hout; `stepSet(f,{wood:true})` ongebruikt); gras-opnamen 0,6–0,8 s overlappen bij rennen; volumebalans geschat.
 - [ ] Uurwerkersplein: BAG-schil 930448 steekt verder het plein op dan op foto (footprint?); onderdoorgang Uurwerker niet begaanbaar (BAG-schil dicht, alleen tunnelbeeld).
 - [ ] Goot per straat instelbaar maken (`GUTTER` in `roadDetails.js` is overal donkerrode klinker; Gelkingestraat/Visserstraat/Folkingestraat hebben grijze keien of granietstroken). Ook: straat op één niveau (`vlak: true`) tekent geen keiengoot/drempels.
@@ -165,7 +164,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Schil wordt nu teruggeduwd bij grote uitstekken (Goudkantoor 21 cm, Vismarkt 54 22 cm, GM-toilet 38 cm): nalopen.
 - [ ] UI: DRIS-balk en missiekaart overlappen in de bus; volume als schuifregelaar; hints voor lift/tokkelbaan.
 - [ ] Laden: rijstrookoffsets in build-city bakken (~1,2 s), blokkade 3,3 s tussen paint58/paint78 opknippen (`fix-lv-streaming-report.md`).
-- [ ] Kerstmarkt: +4 M driehoeken op de Grote Markt (Kerstmarkt.glb 2,8 MB, staat standaard aan in dec); LOD/versimpeling op afstand; draw-callteller schommelt 204→330 met markt (nagaan).
 - Kerstmarkt (agent lv-kerstmarkt, 2026-12-18): meerijden in het reuzenrad (gondel-camera, `cutaway` uit het origineel) en schaatsen op de ijsbaan zijn niet overgenomen; WinterWelVaart (historische boten + markt Hoge/Lage der A, 11-13 dec) niet nagebouwd; Leuvense plattegrond is 1:1 op de Grote Markt gelegd (ligging door zoekscript), een echte Winterstad-opstelling (foto/straatref) kan beter; kraamlabels (Oliebollen enz.) zijn geschat; Kerstmarkt.glb is 2,8 MB (gequantiseerd, KHR_mesh_quantization).
 - [ ] Hoendiep: waterspiegeling langs het Hoendiep kost 166 van 430 draw calls bij de Van Heemskerckstraat (`?x=-1180&z=714&h=1.2`); reflectie goedkoper/LOD.
 - [ ] Hoendiep/Paterswoldseweg-noord: 19 panden zonder gebruiksdoel, 13 zonder dakkleur (z > 845).
