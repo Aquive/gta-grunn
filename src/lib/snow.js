@@ -1,5 +1,6 @@
 // Sneeuw (pure logica, geen three): instelling aan/uit/auto, sneeuwperiode, soort per materiaal en de shaderpatch als
 // tekstbewerking. De three-kant (prototype-haak, vlokken, licht) staat in src/snow.js.
+import { COVER_N } from './rainCover.js';
 
 /** Menustanden; 'auto' = aan in de sneeuwperiode van de speldatum (SNOW_SEASON). */
 export const SNOW_MODES = ['auto', 'aan', 'uit'];
@@ -65,6 +66,13 @@ const VERT_BODY = `{
 const FRAG_DECL = `uniform float ${SNOW_MARK};
 uniform vec3 uSnowColor;
 varying vec3 vSnowW;
+uniform highp sampler2D uSnowCoverTex; // = regen-dekkingsveld (lib/rainCover.js, ±16 m rond de camera): geen sneeuw onder bruggen/luifels
+uniform vec2 uSnowCoverOrigin;
+bool snowSheltered( vec3 p ) {
+  vec2 c = floor( p.xz - uSnowCoverOrigin );
+  if ( c.x < 0.0 || c.y < 0.0 || c.x >= ${COVER_N}.0 || c.y >= ${COVER_N}.0 ) return false;
+  return p.y < texelFetch( uSnowCoverTex, ivec2( c ), 0 ).r - 0.05;
+}
 float snowHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
 float snowNoise( vec2 p ) {
   vec2 i = floor( p ), f = fract( p ), u = f * f * ( 3.0 - 2.0 * f );
@@ -92,7 +100,7 @@ const fragBody = (kind) => `{
     float snowCover = ${kind === 2 ? '0.34' : 'mix( mix( 0.7, 0.38, snowWorn ), 0.96, snowGreen )'};
     float snowA = smoothstep( 1.0 - snowCover - 0.1, 1.0 - snowCover + 0.12, snowN ) * mix( ${kind === 2 ? '0.62' : '0.8'}, 0.98, snowGreen );
     snowA = max( snowA, ${kind === 2 ? '0.16' : '0.22'} * snowN );`}
-    float snowS = clamp( snowFace * snowA * ${SNOW_MARK}, 0.0, 1.0 );
+    float snowS = snowSheltered( vSnowW ) ? 0.0 : clamp( snowFace * snowA * ${SNOW_MARK}, 0.0, 1.0 );
     diffuseColor.rgb = mix( diffuseColor.rgb, uSnowColor * ( 0.94 + 0.06 * snowN ), snowS );
     #ifdef STANDARD
       roughnessFactor = mix( roughnessFactor, 0.82, snowS );

@@ -149,3 +149,13 @@ describe('sneeuw: centrale haak op Material.prototype', () => {
     expect(snow.label()).toBe('Sneeuw: aan');
   });
 });
+
+import { injectSnow as injectSnow2 } from '../src/lib/snow.js';
+describe('sneeuw onder dekking', () => {
+  it('de sneeuwlaag leest het dekkingsveld (geen sneeuw onder bruggen/luifels)', () => {
+    const v = '#include <common>\n#include <worldpos_vertex>\n', f = '#include <common>\n#include <normal_fragment_begin>\n#include <emissivemap_fragment>\n';
+    const out = injectSnow2(v, f, 1);
+    expect(out.fragmentShader).toContain('uSnowCoverTex');
+    expect(out.fragmentShader).toMatch(/snowSheltered\( vSnowW \) \? 0\.0/);
+  });
+});

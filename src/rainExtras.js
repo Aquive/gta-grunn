@@ -10,6 +10,8 @@
 // - paraplu's op voetgangers en fietsers (src/people.js-bronnen);
 // - voetstappen van de speler in de plassen, en geen druppels in de auto waarin je rijdt.
 import { RAIN_UNIFORMS as U, COVER_DATA, RAIN_NOISE } from './rainUniforms.js';
+import { SNOW } from './snow.js';
+const snowAmount = () => SNOW.uSnowAmt.value;
 import { createTyreSpray } from './tyreSpray.js';
 import { createAwningRain } from './awningRain.js';
 import { createRainwear } from './rainwear.js';
@@ -126,6 +128,7 @@ export function createRainExtras({ scene, weather, traffic = null, car = null, o
         const sp = Math.abs(car.speed ?? 0); playerCar.braking = sp > 0.3 && sp < prevSpeed - 2 * dt; prevSpeed = sp; // remt: vertraagt > 2 m/s²
       }
       weather.streetRain?.shelter(driving && Math.hypot(cam.x - car.x, cam.z - car.z) < 3 ? playerCar : null); // binnenaanzicht: droog
+      if (snowAmount() > 0.001) updateCover(cam.x, cam.z, dt); // sneeuw gebruikt hetzelfde dekkingsveld (geen sneeuw onder bruggen/luifels)
       if (wet <= 0.005 && shower <= 0.005) { U.uWetLampCount.value = 0; spray.update([], null, cam, dt, 0); awnings.update(dt, cam.x, cam.z); return; }
       updateCover(cam.x, cam.z, dt);
       vehicles.length = 0;

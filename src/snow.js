@@ -36,6 +36,8 @@ function applySnow(material, shader) {
   shader.fragmentShader = out.fragmentShader;
   shader.uniforms.uSnowAmt = SNOW.uSnowAmt;
   shader.uniforms.uSnowColor = SNOW.uSnowColor;
+  shader.uniforms.uSnowCoverTex = RU.uCoverTex; // gedeeld met de regen (rainExtras vult hem, ook bij sneeuw)
+  shader.uniforms.uSnowCoverOrigin = RU.uCoverOrigin;
 }
 
 function wrapCompile(fn) {
