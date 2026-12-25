@@ -44,4 +44,4 @@ Commons 56998679 (Hardscarf, CC BY-SA 4.0, 2017-02-12); RCE 20092424-26 (1977, a
 Ronde 1: zwartgranieten band dekte de etalage af (nu plint/pijlers/fascia), glas dubbel getekend, vensters van 2-2 buiten de wand, camera te ver naar het zuiden. Ronde 2 (standpunt 1): structuur en hoekpui kloppen met de foto; hoekstroken tegen de uitstekende BAG-schilhoek.
 Open: 3, 5, 7, 2-2, 2-3 volledig geschat; kleuren van de rij 1-1/1 in schaduw lichter dan op de foto; 1977-balkon op 1 niet gecontroleerd.
 
-Kosten: ~11,2k driehoeken (neon 1,8k), 192 kB, +0 draw calls. glb-coplanar zie rapport. Straatdek ongewijzigd.
+Kosten: ~11,2k driehoeken (neon 1,8k), 192 kB, +0 draw calls. glb-coplanar 2,3 m². Straatdek ongewijzigd.
