@@ -31,14 +31,12 @@ import { BASE_FOV, drivingFov } from './lib/viewMode.js';
 import { createFootprintIndex, clearDistance } from './lib/facadeAnchors.js';
 import { abriItems, facadeItems, plateItems, bannerItems, kunstItems, bridgeItems, adItems } from './lib/interactSources.js';
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
-import { skyEnvironment } from './sky.js';
 import { createAtmosphere, createEnvironmentSystem } from './environmentSystem.js';
+import { createRenderer, createRenderSystem } from './renderSystem.js';
 import { createGuard, guardedLoop } from './lib/guard.js';
 import { createFramePerf, createGpuTimer } from './lib/framePerf.js';
 import { fastBatchedCull } from './batchedCull.js';
 import { skipInShadowPass, SHADOW_PASS_SKIP } from './shadowPass.js';
-import { installShadowCache } from './shadowCache.js';
-import { shadowCacheEnabled } from './lib/shadowCache.js';
 import { installCellCull, propCullEnabled } from './cellCull.js';
 import { fpsOpt } from './lib/fpsOpt.js';
 import { parseClock } from './lib/dayclock.js';
@@ -137,15 +135,9 @@ import { createHorse } from './horse.js';
 import { createBoys } from './boys.js';
 import { buildRoadDetails } from './roadDetails.js';
 import { buildParkedCars } from './parked.js';
-import { setupDepth } from './depth.js';
 import { createOnFootSystem } from './player.js';
 import { buildBuildingDetails } from './buildingDetails.js';
 import { createFpsCounter } from './fps.js';
-import { createDynRes, effectiveRatio } from './lib/dynRes.js';
-import { createPost } from './post.js';
-import { parsePostParam, postConfig, postSizes } from './lib/post.js';
-import { loadSettings } from './menu.js';
-import { installContextGuard } from './contextLoss.js';
 import { createEco } from './lib/ecoMode.js';
 import { createStudents } from './students.js';
 import { rectCircles, terraceCircles, createTemporaryObstacles } from './lib/obstacles.js';
@@ -364,34 +356,14 @@ async function main() {
   }
   const walk = combineWalkables([forumB, toren]); // betreedbare panden samen (lib/walkables.js)
 
-  // Wereldbrede depth-precision; valt in Three.js automatisch terug als EXT_clip_control ontbreekt (zie src/depth.js).
-  // post-processing (src/post.js): ?post=0 = oude directe render, ?post=ao,bloom,agx,cas[,msaa] = losse stappen; anders per kwaliteit.
-  // Met post tekent de scène in een eigen (MSAA-)doel; het canvas zelf heeft dan geen MSAA nodig.
-  const postParam = parsePostParam(new URLSearchParams(location.search).get('post'));
-  const renderer = new THREE.WebGLRenderer({ antialias: !postConfig(loadSettings().quality, postParam), reversedDepthBuffer: true });
-  renderer.info.autoReset = false; // meerdere render()-aanroepen per frame (post): telling per frame in frameStep
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.VSMShadowMap;
-  document.getElementById('app').appendChild(renderer.domElement);
-  installContextGuard(renderer.domElement); // contextverlies: melding + herladen (src/contextLoss.js)
+  // RenderSystem (src/renderSystem.js): renderer (reversed depth, VSM) vóór de scène; daarna diepte/zon, schaduwcache,
+  // omgevingsmap en voorcompileren. Post, dynamische resolutie en kwaliteit volgen via render.attachPost (na de camera).
+  const { renderer, postParam } = createRenderer();
 
   const scene = new THREE.Scene();
   const { hemi, ambient, sun } = createAtmosphere(scene); // achtergrond, mist, hemi/ambient/zon (src/environmentSystem.js)
-  setupDepth(renderer, sun);
-  const SUN_OFFSET = sun.userData.offset = sun.position.clone(); // daycycle past dit aan
-  // schaduwcache (src/shadowCache.js): statische kaart alleen hertekenen als nodig + kleine kaart voor bewegende werpers; ?shadowcache=0 = uit
-  const shadowCache = shadowCacheEnabled() ? installShadowCache(renderer, scene, sun) : null;
-  if (shadowCache) globalThis.__shadowcache = Object.assign(shadowCache.stats, { invalidate: shadowCache.invalidate });
-  const SNAP = 2;
-  // Shaders voorcompileren terwijl de stad nog gebouwd wordt: renderer.compile maakt de programma's aan zonder op de
-  // GPU te wachten (de driver compileert parallel), zodat het eerste frame niet op de compilatie blokkeert. De
-  // omgevingsmap staat er al vóór, anders tellen de MeshStandardMaterials straks een andere shadervariant.
-  const skyEnv = skyEnvironment(renderer);
-  scene.environment = skyEnv;
-  const warmCam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1.0, 1500);
-  const precompile = () => { try { renderer.compile(scene, warmCam); } catch (e) { console.warn('voorcompileren mislukt', e); } };
+  const render = createRenderSystem({ renderer, postParam, scene, sun });
+  const { shadowCache, skyEnv, warmCam, precompile, sunOffset: SUN_OFFSET, SNAP } = render;
   await paintLoading(35, 'Renderer starten');
   lt('renderer');
 
@@ -715,48 +687,9 @@ async function main() {
   let escHadChangelog = false;
   addEventListener('keydown', (e) => { if (e.code === 'Escape') escHadChangelog = clOpen(); }); // vóór changelog's eigen Esc-handler
   const changelog = createChangelog(game);
-  // dynamische resolutie: ?dynres=0 uit, ?dynres=<schaal> vast (A/B), anders regelaar (alleen kwaliteit hoog)
-  const dynParam = new URLSearchParams(location.search).get('dynres');
-  const dynFixed = dynParam != null && dynParam !== '' && +dynParam > 0 ? Math.min(1, Math.max(0.3, +dynParam)) : null;
-  const dyn = {
-    low: false, off: dynParam === '0', ctl: createDynRes(dynFixed != null ? { initial: dynFixed } : {}),
-    scale: dynFixed ?? 1, prev: 0,
-    ratio() { return this.low ? 1 : effectiveRatio(Math.min(devicePixelRatio, 2), this.scale); },
-    // met post: canvas op volle basisratio, alleen de scène (intern doel) op dynRes-schaal; CAS schaalt op (src/post.js)
-    apply(scale = this.scale, base = Math.min(devicePixelRatio, 2)) {
-      if (post.config) {
-        renderer.setPixelRatio(base); renderer.setSize(innerWidth, innerHeight);
-        post.configure(post.config, postSizes(innerWidth, innerHeight, base, scale));
-      } else { renderer.setPixelRatio(this.low ? 1 : effectiveRatio(base, scale)); renderer.setSize(innerWidth, innerHeight); }
-    },
-    // per frame: frametijd aan de regelaar; wijziging = setPixelRatio + setSize (hooguit ~1×/s)
-    tick(now) {
-      const ms = this.prev ? now - this.prev : 0; this.prev = now;
-      if (this.low || this.off || dynFixed != null || !ms || game.paused) return;
-      const s = this.ctl.push(now, ms);
-      if (s != null) { this.scale = s; this.apply(); }
-    },
-  };
-  const post = createPost(renderer);
+  // post-processing, dynamische resolutie (?dynres=0 uit, ?dynres=<schaal> vast) en kwaliteit (src/renderSystem.js)
+  const { dyn, draw, setQuality } = render.attachPost({ camera, game, waterRefl, debug: q.get('debug') === '1' || import.meta.env.DEV });
   const eco = createEco(); let ecoPrev = 0; const ecoOn = new URLSearchParams(location.search).get('eco') !== '0'; // ?eco=0 = uit
-  const postNight = () => nightOf(scene.userData.dayMode);
-  let afterDraw = null; // video-opname (src/videoRec.js) neemt het beeld direct na het tekenen over
-  const draw = () => { post.render(scene, camera, { night: postNight(), time: performance.now() / 1000, fog: scene.fog }); afterDraw?.(); };
-  if (q.get('debug') === '1' || import.meta.env.DEV) window.__post = post;
-  const showEdges = q.get('edges') === '1'; // Gebouwranden kunnen flikkeren bij beweging. Alleen aan voor vergelijking.
-  const setQuality = (qv) => {
-    const low = qv === 'laag';
-    const pc = postConfig(qv, postParam);
-    post.configure(pc, postSizes(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), dyn.scale));
-    renderer.shadowMap.enabled = !low;
-    waterRefl?.setLow(low); // laag: oud water, geen spiegelpass
-    dyn.low = low; dyn.apply(); // pixelratio: laag = 1, anders basis × dynamische schaal (lib/dynRes.js)
-    sun.castShadow = !low;
-    scene.traverse((o) => {
-      if (o.isLineSegments) o.visible = showEdges && !low;
-      if (o.material) o.material.needsUpdate = true;
-    });
-  };
 
   let respawnCar = () => {};
   let tidyAt = 0, shadowRedoAt = -1; // omrijden: statische schaduw opnieuw zodra een omgereden object ligt
@@ -970,7 +903,7 @@ async function main() {
   hud.setPois?.(() => verken.mapPois());
   const ansicht = createAnsicht({ freecam, camera, game, verken, getPlayer: () => (onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z }), flash: (m) => ui.flash(m, 2600) }); // kadermodus (toets I)
   const videoRec = createVideoRec({ canvas: renderer.domElement, audio, flash: (m) => ui.flash(m, 2600) }); // src/videoRec.js
-  afterDraw = () => videoRec.afterDraw();
+  render.afterDraw = () => videoRec.afterDraw(); // video-opname (src/videoRec.js) neemt het beeld direct na het tekenen over
   if (q.get('debug') === '1') window.__videoRec = videoRec;
   if (q.get('debug') === '1') { window.__ansicht = ansicht; window.__verken = verken; window.__navigatie = navigatie; window.__bewaren = bewaren; }
   if (q.get('verken')) verken.open(q.get('verken')); // ?verken=landmarks|improvements|postcards (screenshots)
@@ -1256,7 +1189,7 @@ async function main() {
     { // eco-stand (src/lib/ecoMode.js): pas als de dynamische resolutie op zijn minimum zit; niet tijdens titelscherm/pauze
       const ms = ecoPrev ? now - ecoPrev : 0; ecoPrev = now;
       const st = menu.settings;
-      const q = eco.push(now, ms, { quality: st.quality, enabled: ecoOn && st.eco, busy: game.paused || !!document.getElementById('title') || document.hidden, pixelFloor: dyn.low || dyn.off || dynFixed != null || dyn.scale <= 0.6 });
+      const q = eco.push(now, ms, { quality: st.quality, enabled: ecoOn && st.eco, busy: game.paused || !!document.getElementById('title') || document.hidden, pixelFloor: dyn.low || dyn.off || dyn.fixed != null || dyn.scale <= 0.6 });
       if (q) { menu.ecoLower(q); ui.flash(t('eco.flash', { q: t(`menu.q.${q}`) }), 6000); }
     }
     devNotes?.afterRender();
