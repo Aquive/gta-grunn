@@ -36,3 +36,8 @@ r1: eerste bak; SfM-poses stonden in een muur of op een auto (standpunt 1 en 2);
 2 mapillary:283064203767312 h=1.6 dx=1.2 dz=1
 3 mapillary:8016247895161171 h=1.6 dx=2 dz=-2
 ```
+
+## Herkleur (2026-12-25)
+
+Baksteen ×1,4 lineair lichter (compensatie voor de oude steenshader): schoolBrick `#4f3329` → `#5d3d31`, schoolRed `#7d3524` → `#923f2c`, b83 `#3f3029` → `#4b3931`, brick21 `#85402b` → `#9b4c34`, aBrick `#6e3626` → `#81402e`, nBrick `#77402e` → `#8b4c37`. **Gezien**: baksteenkleuren op de Mapillary-sequenties (bewolkt). **Geschat**: de factor. Geel/gele banden, steen, beton, tegels, luifels, kozijnen, nRed (pui) niet aangeraakt.
+Spawn (bij de s48-gevel): `?campos=-612,1.7,135&look=-624,6,135&fov=60&time=12:00&kerstmarkt=0&sneeuw=0`
