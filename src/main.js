@@ -37,8 +37,8 @@ import { createVideoRec } from './videoRec.js'; // video-opname (toets Y), downl
 import { createNavigatie, navigatieEnabled } from './navigatie.js'; // navigatie & delen (leuven.site, MIT): gouden lijn, wandelroutes
 import { createBewaren } from './bewaren.js'; // deel-link, terugkeerpunt, kijkinstellingen, tips, voortgang
 import { createMonumentSign } from './monumentSign.js';
-import { LANDMARK_SPOT, RING_RADIUS, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
-import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
+import { loadHighscores } from './score.js';
+import { createMissions } from './missionSystem.js'; // missies en score (stap 6a)
 import { insideRing } from './lib/playArea.js';
 import { returnPoints } from './lib/returnPoint.js';
 import { saveResume, resumeState, wantsResume } from './lib/devResume.js';
@@ -320,33 +320,7 @@ async function main() {
   const minigames = createMinigames({ pois: city.pois, game, flash: (m, ms) => ui.flash(m, ms), enabled: q.get('minigames') !== '0' }); // E bij een snackbar/café
   const snackcorner = createSnackcorner({ scene, floor: (x, z) => surfaceY(x, z), audio, flash: (m, ms) => ui.flash(m, ms), effectsLevel: () => geluid?.levels.effects ?? 1 }); // src/snackcorner.js
   if (q.get('debug') === '1') window.__minigames = minigames;
-  const SCORE_KEY = 'gta-grun-score';
-  let score = 0;
-  try { score = Number(localStorage.getItem(SCORE_KEY)) || 0; } catch { /* geen storage */ }
-  ui.setScore(score);
-  let mission = null, pathLen = 0, prevHit = false, nextMissionAt = null, started = false;
-  const landmarkList = Object.entries(LANDMARK_SPOT).filter(([id]) => city.buildings.some((bd) => bd.landmark === id))
-    .map(([id, [x, z]]) => ({ id, name: LANDMARK_NAMES[id], x, z }));
-  let missionIndex = 0, streak = 0, driftAcc = 0;
-  const today = () => new Date().toISOString().slice(0, 10);
-  function addScore(n) {
-    score += n;
-    try { localStorage.setItem(SCORE_KEY, String(score)); } catch { /* geen storage */ }
-    ui.setScore(score);
-  }
-  function startMission(now) {
-    const actor = onFoot.actor;
-    const kind = kindFor(missionIndex++);
-    let t = kind === 'street' ? null : pickLandmarkTarget(landmarkList, actor, kind);
-    const mk = t ? kind : 'street';
-    if (!t) t = pickTarget(city.roads, actor);
-    if (!t) t = pickTarget(city.roads, actor, Math.random, { maxDist: 1200 });
-    if (!t) { mission = null; ui.hide(); hud.setTarget(null); nextMissionAt = now + 5000; return; }
-    mission = createMission(t, now, { x: actor.x, z: actor.z }, mk);
-    pathLen = 0; prevHit = false; nextMissionAt = null;
-    hud.setTarget(t.point);
-    ui.show(missionText(mk, t.name)); ui.setPhoto(0);
-  }
+  const missions = createMissions({ city, ui, hud, onFoot, car }); // missies + score (src/missionSystem.js)
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
@@ -394,7 +368,7 @@ async function main() {
   // Navigatie & delen (leuven.site, MIT; src/navigatie.js, src/bewaren.js): ?navigatie=0 = uit (A/B)
   const navOn = navigatieEnabled(location.search);
   const navActor = () => ({ x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading, foot: onFoot.active });
-  const navigatie = navOn ? createNavigatie({ scene, city, game, footValid: unstuck.footValid, surfaceY: (x, z) => surfaceY(x, z), getActor: navActor, flash: (m, ms) => ui.flash(m, ms), setMapTarget: (p) => { if (!mission) hud.setTarget(p); } }) : null;
+  const navigatie = navOn ? createNavigatie({ scene, city, game, footValid: unstuck.footValid, surfaceY: (x, z) => surfaceY(x, z), getActor: navActor, flash: (m, ms) => ui.flash(m, ms), setMapTarget: (p) => { if (!missions.active) hud.setTarget(p); } }) : null;
   hud.setRoute?.(() => navigatie?.routePoints ?? null); bigmap.setRoute?.(() => navigatie?.routePoints ?? null);
   const bewaren = navOn && !inspect ? createBewaren({ menu, game, flash: (m, ms) => ui.flash(m, ms), dragOrbit, getActor: navActor, getPlace: devState, inPlay: (x, z) => !city.playArea || insideRing(city.playArea, x, z) }) : null;
   // Verken-menu (toets V, src/verken.js): landmarks/verbeteringen erheen (te voet of vliegende camera), ansichtkaarten, ontdekken
@@ -402,7 +376,7 @@ async function main() {
   const vvToggles = {}; // gevuld bij de menuknoppen hieronder (Sneeuw, Kerstsfeer) + weer/tijd
   const vervoer = createVervoer({
     onFoot, car, ride, glijden, boten, ov, bewegen, unstuck, traffic, toren, torenFx, kerstmarkt, forum: forumB,
-    bikeSlots: props.bikes?.slots ?? [], busStops: (await gtfsP)?.stops ?? [], footY: () => ps.footY, flash: (m, ms) => ui.flash(m, ms), toggles: vvToggles, waypoint: (p) => (navigatie ? navigatie.goTo(p) : !mission && hud.setTarget([p.x, p.z])),
+    bikeSlots: props.bikes?.slots ?? [], busStops: (await gtfsP)?.stops ?? [], footY: () => ps.footY, flash: (m, ms) => ui.flash(m, ms), toggles: vvToggles, waypoint: (p) => (navigatie ? navigatie.goTo(p) : !missions.active && hud.setTarget([p.x, p.z])),
     resync(moved) { ps.resync(onFoot.actor, { clearFoot: moved }); },
   });
   env.registerToggles(vvToggles); // weer en tijd
@@ -447,9 +421,9 @@ async function main() {
   }
   if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
   env.addKerstButton(menu, vvToggles, kerstsfeer); // Kerstsfeer: auto (27 nov–6 jan) / aan / uit; ?kerst=1|0 gaat voor
-  const vliegtuig = createVliegtuig({ scene, audio, search: location.search, level: () => geluid?.levels.ambience ?? 1, ctx: () => ({ mode: player.mode(), kmh: onFoot.active ? 0 : Math.abs(car.speed) * 3.6, score, weather: weather.mode, rain: scene.userData.rain ?? 0, wind: wind.strength, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z } }) });
+  const vliegtuig = createVliegtuig({ scene, audio, search: location.search, level: () => geluid?.levels.ambience ?? 1, ctx: () => ({ mode: player.mode(), kmh: onFoot.active ? 0 : Math.abs(car.speed) * 3.6, score: missions.score, weather: weather.mode, rain: scene.userData.rain ?? 0, wind: wind.strength, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z } }) });
   bigmap.setPois?.(() => verken.mapPois(), (id, shift) => verken.go(id, shift && navigatie ? 'route' : 'walk'));
-  bigmap.onWaypoint((p) => { if (!p) { navigatie?.clear(); if (!mission) hud.setTarget(null); } else if (navigatie) navigatie.goTo(p); else if (!mission) hud.setTarget([p.x, p.z]); }); // klik op de grote kaart = waypoint + gouden route
+  bigmap.onWaypoint((p) => { if (!p) { navigatie?.clear(); if (!missions.active) hud.setTarget(null); } else if (navigatie) navigatie.goTo(p); else if (!missions.active) hud.setTarget([p.x, p.z]); }); // klik op de grote kaart = waypoint + gouden route
   bigmap.onTeleport((x, z) => player.walkTo(x, z, onFoot.actor.heading)); // alleen dev (Alt+klik)
   hud.setPois?.(() => verken.mapPois());
   const ansicht = createAnsicht({ freecam, camera, game, verken, getPlayer: () => (onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z }), flash: (m) => ui.flash(m, 2600) }); // kadermodus (toets I)
@@ -506,11 +480,7 @@ async function main() {
     if (vervoerStart && !player.forumSpawn && !onFoot.busy && !game.paused) { vervoer.go(vervoerStart, { quiet: true }); vervoerStart = null; } // ?vervoer=
     safe('vervoer', () => vervoer.update(dt, input, { blocked: game.paused || !!inspect || freecam.active || bigmap.isOpen || menu.isOpen || clOpen() || verken.isOpen || interact.viewing }));
     if (!onFoot.active && (glijden.active || bewegen.zipping)) { glijden.reset(); bewegen.reset(); } // ingestapt
-    if (!inspect) {
-      if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; ui.flash(t('greeting'), 2000); }
-      if (input.consumeSkip() && started) startMission(now);
-      else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
-    }
+    if (!inspect) missions.maybeStart(now, inp, input); // begroeting, eerste missie, N = overslaan (Math.random: doelkeuze)
     safe('extras', () => extras.update(game.paused ? 0 : dt, now, game.paused));
     safe('lantaarns', () => props.lamps?.update(game.paused ? 0 : dt));
     safe('verkeersborden', () => bordenNdw.update(game.paused ? 0 : dt));
@@ -531,16 +501,13 @@ async function main() {
       const caught = safe('politie', () => police.step(FIXED_DT, actor), false);
       if (hit) impact = Math.max(impact, lastImpact());
       for (const b of takeBroken()) { if (!b.shock) { dispatchBreak(b.poly, b.dx, b.dz); shadowRedoAt = 0.8; } else b.poly.onShock?.(b.dx, b.dz); impact = Math.max(impact, b.impact ?? 0); cs.shake = Math.max(cs.shake, shakeFor(b.impact)); } // omrijden (lib/softHit.js): klap + camera-schok
-      if (mission) {
-        pathLen += Math.hypot(actor.x - actor.prevX, actor.z - actor.prevZ);
-        if (hit && !prevHit) { mission.collisions++; streak = 0; }
-      }
+      missions.trackMove(actor, hit);
       const pedHits = safe('voetgangers', () => peds.step(FIXED_DT, onFoot.active ? (ride?.riding ? ride.walker : null) : car), 0) + safe('jongens', () => boys.step(FIXED_DT, onFoot.active ? null : car), 0);
       safe('levende-stad', () => levend.step(FIXED_DT, onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, onFoot: true } : { x: car.x, z: car.z, onFoot: false }));
       safe('rosse-buurt', () => redLight.step(FIXED_DT));
       if (takeKnocks()) audio.hey?.(); // aangereden voetganger/fietser: 'hé!' (lib/knockdown.js)
-      if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
-      if (!caught && !onFoot.active) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
+      missions.pedHits(pedHits);
+      if (!caught && !onFoot.active) police.incident((hit?.agent && hit.agent.kind !== 'police' && !missions.prevHit ? 1 : 0) + pedHits);
       if (safe('spookrijden', () => wrongWay.step(FIXED_DT, onFoot.active ? null : car), false)) {
         ui.flash('Je rijdt tegen het verkeer in!', 2000);
         if (police.nearest < WRONG_WAY.copRadius) police.incident(1); // politie in de buurt ziet het
@@ -549,11 +516,8 @@ async function main() {
         ui.flash('Je rijdt door een voetgangersgebied!', 2000);
         police.incident(1); // politie is alert op voetgangersstraten
       }
-      if (caught) { addScore(-500); police.busted(); respawnCar(); }
-      prevHit = !!hit;
-      const dp = onFoot.active ? 0 : driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);
-      if (dp > 0) driftAcc += dp;
-      else if (driftAcc > 0) { const n = Math.round(driftAcc); driftAcc = 0; if (n > 0) { addScore(n); ui.flashDrift(`+${n} drift`); } }
+      if (caught) { missions.addScore(-500); police.busted(); respawnCar(); }
+      missions.endStep(hit, FIXED_DT); // botsing onthouden + driftpunten
       if (!onFoot.active) playEdgeBrake(car, city, FIXED_DT); // zacht afremmen tegen de rijgrens (alleen rijdend); de klem hieronder blijft de harde grens
       clampToPlay(actor, city); // speelgebied-polygoon (binnenstad + Hoendiep + Hoogkerk)
       ps.acc -= FIXED_DT;
@@ -580,30 +544,19 @@ async function main() {
         camera.lookAt(pose.x, 0.8, pose.z);
       }
       hud.update(view);
-      { hud.setMode({ mode: player.mode(), fp: !!ride?.wantsFp, mission: !!mission, route: !!navigatie?.active }); if (bigmap.waypoint && navigatie && !navigatie.active) bigmap.clearWaypoint(); } // contexttoetsen naast de minimap (lib/controls.js)
+      { hud.setMode({ mode: player.mode(), fp: !!ride?.wantsFp, mission: !!missions.active, route: !!navigatie?.active }); if (bigmap.waypoint && navigatie && !navigatie.active) bigmap.clearWaypoint(); } // contexttoetsen naast de minimap (lib/controls.js)
       monumentSign.update(view);
+      const mission = missions.active;
       bigmap.update(view, mission?.target.point ?? navigatie?.target); freecam.update(dt);
       // te voet: kleinere pijl net boven het hoofd, alleen als het doel > 30 m weg is (dichtbij volstaat HUD/minimap; vanuit de lage camera leek hij anders een zwevende balk vóór etalages)
-      const inRing = mission && distanceTo(mission, actor) <= RING_RADIUS; // in de gele ring: pijl weg (PR 2)
+      const inRing = missions.inRing(actor); // in de gele ring: pijl weg (PR 2)
       const aTarget = mission ? mission.target.point : navigatie?.active ? navigatie.target : null;
       const aFar = !onFoot.active || (aTarget && Math.hypot((Array.isArray(aTarget) ? aTarget[0] : aTarget.x) - pose.x, (Array.isArray(aTarget) ? aTarget[1] : aTarget.z) - pose.z) > 30);
       if (aTarget && aFar && !inRing) arrow.update({ ...pose, y: view.y + (onFoot.active ? 2.0 : carTop() + 0.6) }, aTarget, now / 1000, onFoot.active ? 0.38 : 0.62); // auto: boven het dak, ook op hoge grond
       else arrow.update(pose, null);
       targetMarker.update(mission?.target, now / 1000);
       edge.update(pose, now);
-      if (mission) {
-        if (isArrived(mission, { street: hud.currentStreet, x: actor.x, z: actor.z, speed: actor.speed }, now)) {
-          const r = scoreFor(mission, now, pathLen);
-          if (mission.collisions === 0) streak++; else streak = 0;
-          const mult = comboMultiplier(streak);
-          const pts = Math.round(r.points * mult);
-          addScore(pts);
-          saveHighscore(localStorage, { score: pts, date: today() });
-          ui.flash(missionResultText(pts, r.avgKmh, mult));
-          mission = null; ui.hide(); ui.setPhoto(0); hud.setTarget(null);
-          nextMissionAt = now + 2500;
-        } else { ui.update(distanceTo(mission, actor), (now - mission.startedAt) / 1000, inRing && mission.kind === 'photo' ? t('mission.hold') : ''); ui.setPhoto(photoProgress(mission, now)); }
-      }
+      missions.update(now, actor, inRing); // aangekomen: punten/combo/highscore, anders afstand/tijd/foto
       if (terrasDiners && (++terrasTick & 7) === 0) { // geroezemoes van terrassen (src/terraceSound.js, ~7 Hz bemonsterd)
         const dir = camera.getWorldDirection(terrasDir);
         audio.terrace(camera.position, { x: dir.x, z: dir.z }, terrasDiners, day.hours, () => false, !game.paused);
