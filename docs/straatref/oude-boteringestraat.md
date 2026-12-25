@@ -22,11 +22,11 @@ Bronnen en afgeleide feiten per pand: `docs/panden/oude-boteringestraat-3.md`, `
 | 50 | 0014100040038460 | Commons 28216064 (2013) |
 | 45 | 0014100040038457 | rand van Mapillary 750451985599024 (geschat) |
 | 51 | 0014100010941645 | Commons 56999527 (2017) |
-| 65 | 0014100010941644 | Mapillary 1142266606277459 (2021), 307871710797565 (2020), grazend |
+| 65 | 0014100010941644 | Mapillary 961342941278721 (2020), grazend |
 | 67 | 0014100010920484 | Mapillary, rand (geschat) |
-| 69 | 0014100010906494 | Mapillary, rand (geschat) |
+| 69 | 0014100010906494 | Mapillary 961342941278721, rand (geschat) |
 | 62 | 0014100010941648 | Mapillary 961342941278721 (2020), grazend |
-| 64 | 0014100010944411 | Mapillary 961342941278721 / 371635887602311, grazend |
+| 64 | 0014100010944411 | Mapillary 1142266606277459 (2021), 307871710797565 (2020), grazend (SPAAK-vlag) |
 | 68 | 0014100010927597 | Mapillary 371635887602311, ver (geschat) |
 
 Spawn-URL's: zie de pand-docs (`?campos=…&look=…&fov=…`).
