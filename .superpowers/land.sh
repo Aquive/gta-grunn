@@ -9,6 +9,8 @@ if echo "$CHG" | grep -qxE 'node_modules|\.cache'; then echo "STOP: wt/$N bevat 
 [ "$(git log -1 --format=%s)" = "merge: $MSG (wt/$N)" ] || { echo "STOP: merge niet gelukt"; exit 1; }
 if echo "$CHG" | grep -qE '^(scripts/|src/lib/|data/)'; then
   node scripts/build-city.mjs | tail -1
+  node scripts/build-winkelbinnen.mjs | tail -1   # BAG-ids kunnen gewijzigd zijn → winkelinterieurs opnieuw koppelen
+  git status --short public/winkelbinnen.json | grep . && echo "LET OP: public/winkelbinnen.json gewijzigd (niet gecommit)"
   git status --short public/ | grep -v changelog && echo "LET OP: gebakken output gewijzigd (niet gecommit)"
 fi
 .superpowers/browserlock.sh npx vitest run --maxWorkers=3 --testTimeout=120000 2>&1 | grep -E "Test Files|Tests |FAIL" || true

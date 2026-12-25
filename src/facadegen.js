@@ -15,7 +15,7 @@ import { shopInteriorOf } from './shopInterior.js';
 import { packGround } from './lib/shopInterior.js';
 
 /** Etalagegloed 's nachts als een kleding-/schoenen-/sieradenzaak dicht is (de rest: CLOSED_GLOW, leeg: 0). */
-const CLOSED_GLOW_ETALAGE = 0.3;
+const CLOSED_GLOW_ETALAGE = 0.2;
 import { recordFront, GEVEL3D_FLAG, GEVEL3D_FAR } from './lib/facade3d.js';
 import { FACADE_SHADER_GLSL, SHOP_KIND_GLSL, GLASS_ALPHA, REVEAL_DEPTH, WIN_KIND, MAX_WINDOWS, packWindowTable, wallMaterialCode, windowMaskOf, encodeOpen } from './lib/facadeShader.js';
 
