@@ -22,7 +22,7 @@ const g11 = gevel('0014100010921028', [-219.6, 261.7], [-212.2, 259.2]);
 {
   k.node('ak11-voor');
   const M = maatFoto(g11, { l: 250, r: 1370, gy: 1805 });
-  const C = { brick: '86503f', lint: '94624f', white: 'ece8e0', frame: '26282b', stone: 'b9bdbf', stoneD: '9da3a6', sill: 'd3cfc6' };
+  const C = { brick: '7a5f59', lint: '876862', white: 'ece8e0', frame: '26282b', stone: 'b9bdbf', stoneD: '9da3a6', sill: 'd3cfc6' };
   const W = [];
   for (const [a, b] of [[342, 520], [592, 770], [847, 1010], [1100, 1280]]) W.push({ x0: a, x1: b, yTop: 625, yBot: 1030, cols: 2, rows: 1, transom: 745, tcols: 3, trows: 2, kozijn: C.frame, glas: '8c969a', sill: C.sill, omlijst: { col: C.white, b: 0.1 }, strek: { col: C.lint, h: 0.3 } });
   for (const [a, b] of [[385, 535], [607, 775], [845, 1005], [1087, 1255]]) W.push({ x0: a, x1: b, yTop: 235, yBot: 430, cols: 2, rows: 1, transom: 310, tcols: 3, trows: 1, kozijn: C.frame, glas: '4a545a', sill: C.sill, omlijst: { col: C.white, b: 0.1 } });
@@ -50,7 +50,7 @@ const g13 = gevel('0014100010956480', [-226.2, 264.0], [-219.6, 261.7]);
 {
   k.node('ak13-voor');
   const M = meters(g13), L = M.L, R = M.R;
-  const C = { brick: '865240', lint: '945f4e', white: 'efece6', glass: '7a828a', sill: 'd6d2c8', frame: '24282c' };
+  const C = { brick: '70615f', lint: '7b6b68', white: 'efece6', glass: '7a828a', sill: 'd6d2c8', frame: '24282c' };
   const EAVE = 9.6, GND = 4.8;
   const W = [...rij(M, [-2.15, 0, 2.15], 4.95, 7.25, 1.35, { cols: 2, rows: 2, kozijn: C.white, glas: C.glass, sill: C.sill, strek: { col: C.lint, h: 0.3 } }),
     ...rij(M, [-2.15, 0, 2.15], 7.85, 9.15, 1.25, { cols: 2, rows: 1, kozijn: C.white, glas: C.glass, sill: C.sill, strek: { col: C.lint, h: 0.25 } })];
@@ -74,7 +74,7 @@ const g15 = gevel('0014100010949394', [-232.0, 265.7], [-226.2, 264.0]);
 {
   k.node('ak15-voor');
   const M = maatFoto(g15, { l: 146, r: 1484, gy: 2300 });
-  const C = { brick: '946a52', lint: 'a07460', white: 'f1ede5', slate: '5f666b', box: 'dad8d3', stone: '6a5d4a' };
+  const C = { brick: '947569', lint: 'a07e71', white: 'f1ede5', slate: '5f666b', box: 'dad8d3', stone: '6a5d4a' };
   const W = [];
   for (const [a, b] of [[255, 555], [655, 975], [1060, 1400]]) W.push({ x0: a, x1: b, yTop: 595, yBot: 1190, cols: 1, rows: 1, transom: 770, tcols: 1, trows: 1, kozijn: C.white, glas: '8e9aa0', frame: 0.09, sill: C.white, strek: { col: C.lint, h: 0.3 } });
   for (const [a, b] of [[295, 585], [672, 945], [1040, 1235]]) W.push({ x0: a, x1: b, yTop: 295, yBot: 500, cols: 2, rows: 1, kozijn: C.white, glas: '4a545a', frame: 0.09, sill: C.white, strek: { col: C.lint, h: 0.25 } });
@@ -106,10 +106,10 @@ const g17 = gevel('0014100010947954', [-237.7, 267.6], [-232.0, 265.7]);
 {
   k.node('ak17-voor');
   const M = maatFoto(g17, { l: 272, r: 1140, gy: 1995 });
-  const C = { brick: '764434', lint: '865040', cream: 'e4d6ba', frame: '24282a', gold: 'd8b860', slate: '4a4d52', plint: '9a968e', glass: '5d6970' };
+  const C = { brick: '786562', lint: '87706d', cream: 'e4d6ba', frame: '24282a', gold: 'd8b860', slate: '4a4d52', plint: '9a968e', glass: '5d6970' };
   const L = M.L, R = M.R, xc = M.X(706), EAVE = M.Y(500);
   const W = [];
-  for (const [a, b] of [[615, 775], [850, 1030], [385, 525]]) W.push({ x0: a, x1: b, yTop: 850, yBot: 1190, cols: 2, rows: 3, transom: 960, tcols: 2, trows: 1, kozijn: C.frame, glas: C.glass, frame: 0.07, omlijst: { col: C.cream, b: 0.1 }, strek: { col: '9c6652', h: 0.28 }, markies: a === 385 ? null : ['c9a964', 'efe6cf'] });
+  for (const [a, b] of [[615, 775], [850, 1030], [385, 525]]) W.push({ x0: a, x1: b, yTop: 850, yBot: 1190, cols: 2, rows: 3, transom: 960, tcols: 2, trows: 1, kozijn: C.frame, glas: C.glass, frame: 0.07, omlijst: { col: C.cream, b: 0.1 }, strek: { col: '87706d', h: 0.28 }, markies: a === 385 ? null : ['c9a964', 'efe6cf'] });
   W.push({ x0: 635, x1: 770, yTop: 545, yBot: 715, cols: 1, rows: 2, kozijn: C.cream, glas: C.glass, frame: 0.07, sill: C.plint });
   // ground floor: shop windows and the door
   W.push({ x0: 335, x1: 515, yTop: 1400, yBot: 1870, cols: 2, rows: 3, transom: 1580, tcols: 2, trows: 1, kozijn: C.cream, glas: '3a4046', frame: 0.07, sill: C.plint });
@@ -151,7 +151,7 @@ const g9 = gevel('0014100010921027', [-212.2, 259.2], [-207.5, 257.3]);
 {
   k.node('ak9-voor');
   const M = meters(g9), L = M.L, R = M.R;
-  const C = { brick: '82503f', white: 'e8e0cc', gold: 'd6b25a', glass: '4a545a', granit: '262628', frame: '2a2a2c' };
+  const C = { brick: '705f5c', white: 'e8e0cc', gold: 'd6b25a', glass: '4a545a', granit: '262628', frame: '2a2a2c' };
   const EAVE = 11.3, GND = 4.3;
   const W = [{ x0: -0.85, x1: 0.85, yBot: 5.0, yTop: 7.4, cols: 2, rows: 2, transom: 6.6, tcols: 2, trows: 1, kozijn: '8c2f2a', glas: C.glass, omlijst: { col: C.white, b: 0.14 }, markies: ['c9a964', 'e8dcc0'] },
     { x0: -0.7, x1: 0.7, yBot: 8.2, yTop: 10.4, cols: 2, rows: 3, kozijn: C.white, glas: C.glass, sill: 'd6d2c8', strek: { col: 'a77a66', h: 0.28 } }];

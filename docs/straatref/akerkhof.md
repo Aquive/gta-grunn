@@ -16,5 +16,11 @@ Index: `node scripts/straatref.mjs --streets "Akerkhof"`; werkwijze: [docs/straa
 | Akerkhof 25; Akerkstraat 7a-c (`0014100010930452`) | geen | – | alles | `akerkhof-2` | `?campos=-257.4,1.7,284.4&look=-260.1,4.5,274.8&fov=60` |
 | Akerkhof 33/35 (`0014100010939445`) | [Commons 11652382](https://commons.wikimedia.org/?curid=11652382) (2010-10-01), Mapillary 495369178465351 (2021-04-20) | alles voor | zijkanten | `akerkhof-2` | `?campos=-287.3,1.7,293.5&look=-289.9,6.0,283.9&fov=60` |
 | Akerkhof 37, 10f; Aweg 5 (`0014100010909328`) | rand Commons 11652382 (links), Mapillary 482410321102457 (2024) | speklagen, zwarte pui | hoogte (BAG 5 m klopt niet), indeling | `akerkhof-2` | `?campos=-292.9,1.7,296.2&look=-296.1,6.5,285.6&fov=60` |
+| Akerkhof 30 (`0014100010927735`) | [Commons 11783191](https://commons.wikimedia.org/?curid=11783191) (CWKramer, 2010, kijkt N); Mapillary 169579955140723, 2921949874736593 (dashcam 2021-06-22) | alles (traveeën, openingen, kleur), uithangbord Stadswerkplaats | dak, zijkanten | `akerkhof-4` | `?campos=-315.4,1.7,353.5&look=-308.7,5.5,372.3&fov=60` |
+| Akerkhof 28 (`0014100010906622`) | rechterderde in Commons 11783191 (links van 30) | erker, venster, lijst, kajuit | linkerhelft, begane grond | `akerkhof-4` | `?campos=-303.4,1.7,357.9&look=-299.4,5.5,369.2&fov=60` |
+| Akerkhof 26 (`0014100010916247`) | sliver dashcam 2021 | – | alles | `akerkhof-4` | `?campos=-297.9,1.7,355.9&look=-293.9,5.0,367.3&fov=60` |
+| Akerkhof 24 (`0014100010920607`) | sliver dashcam 2021 | – | alles | `akerkhof-4` | `?campos=-291.8,1.7,351.7&look=-287.2,5.0,365.0&fov=60` |
+| Akerkhof 20 / Schoolholm 2 (`0014100010909238`) | Mapillary 504824387526136, 374990183848066 (2021, schuin) | wit pleister, zwarte deur 20A | indeling vensters | `akerkhof-4` | `?campos=-259.5,1.7,333.6&look=-251.6,4.5,346.3&fov=60` |
+| Akerkhof 18 (`0014100010944531`) | – | – | alles (BAG-hoogte 3,9 m) | `akerkhof-4` | `?campos=-247.3,1.7,327.8&look=-240.3,3.0,338.8&fov=60` |
 
 Straatdek (gezien, niet gewijzigd): oker klinkers in visgraat, grijze natuursteenband (goot), kinderkopjes aan de Korenbeurszijde, boomspiegels langs de noordwand.
