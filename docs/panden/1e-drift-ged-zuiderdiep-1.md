@@ -36,3 +36,8 @@ r1 eerste bak (kleuren, kozijnen goed); r2 goud/groen van het fries aangepast, p
 4 mapillary:1077130119444522 dx=3 dz=2 h=1.6
 5 foto:panden/1e-drift-ged-zuiderdiep-1/ref/p7721268-43.jpg campos=196,1.7,455 look=199.5,6,474 fov=55
 ```
+
+## Herkleur (2026-12-25)
+
+Baksteen `brick`/`brickHi` (Nieuwsblad, `#6c2c20` → `#7e3527`, `#7a3426` → `#8e3e2e`), nr. 3 (`#78402c` → `#8c4c35`) en nr. 88 (`#6e3626` → `#81402e`) ×1,4 lineair lichter; het script koos ze donkerder dan de foto tegen de oude shader. **Gezien**: rode baksteen op Commons 7721268 / Mapillary (bewolkt, zonkleur geschat). **Geschat**: de factor. Steen, kozijnen, goud/groen fries, dak niet aangeraakt.
+Spawn: `?campos=196,1.7,455&look=199.5,6,474&fov=55&time=12:00&kerstmarkt=0&sneeuw=0`
