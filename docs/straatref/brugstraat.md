@@ -45,3 +45,7 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 ## Nog zonder spec (0)
 
 
+
+## Gebakken (plak 2, fix-pp4-brug2)
+
+[brugstraat-2](../panden/brugstraat-2.md): 10, 12, 14, 16 (zuidwand) en 11, 13 (noordwand). **Correctie:** Albert Heijn zit in BAG 0014100010934713 (Brugstraat 12 / Westerhaven 62a), niet in 14; 14 is het rode pand met roze pui ernaast. De BAG-`height` van 10 en 12 (4,4 / 4,6 m) is de goot van het achterdeel; de gevels zijn ~9–12 m.

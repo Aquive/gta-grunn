@@ -37,3 +37,7 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 ## Gebakken (plak 2 en 3, fix-peperstraat-23)
 
 Nu als GLB (gezien vs geschat en spawn-URL's per pand): [peperstraat-2](../panden/peperstraat-2.md) (8, 10, 12, 14, 15, 17) en [peperstraat-3](../panden/peperstraat-3.md) (16, 18, 19, 20, 25). Frontaal gezien alleen 18 (Commons 57000077) en 20 (Commons 105602335); 8 en 15 deels (Mapillary, schuin); 10, 12, 14, 16, 17, 19 geheel geschat (geen beeld). Opschriften volgens OSM 2026-03: Caïro grillroom (8), Karaokebar Sing Along (10), 't Pakhuis (12), Donovan's (15), Streetlife (16), Club Bordeaux (17, OSM 2022), Dorst!? (25).
+
+## Gebakken (plak 4, fix-pp4-brug2)
+
+[peperstraat-4](../panden/peperstraat-4.md): 27, 29 (Copas), 31, 33/35, 37/39 en het Pepergasthuis (poortje van 1640 + lange westgevel, BAG 0014100010951589). Frontaal gezien alleen het poortje (Commons 1787445); 29/31/33 schuin (Mapillary 2018); 27 en 37/39 geheel geschat.

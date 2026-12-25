@@ -335,6 +335,10 @@ Ook: **Akerkhof plak 4 (zuidwand): nr. 30 (koetshuis 1897, Stadswerkplaats), 28,
 Ook: **Akerkhof plak 4b: nr. 22 (De Globe, voormalig klooster, hoek Schoolholm) en 32/34 (hoekpand Lente Verswaren)** (`docs/panden/akerkhof-4b.md`, `scripts/bake/akerkhof-4b.mjs`; vijf gevelknopen, ~7,5k driehoeken, 115 kB; 22 oost frontaal van Commons (8,4 m), 22 west schuin, 32/34 deels gezien en geschat; coplanair 0,07 m²). NB: "Akerkhof 34" in akerkhof-3 is de Commons-bestandsnaam.
 Ook: **Akerkhof plak 5 (oosthoek): nr. 16, 14, 12, 10 (met het Poortje van 1683), 8 (Hanx) en 6 (Capricio)** (`docs/panden/akerkhof-5.md`, `scripts/bake/akerkhof-5.mjs`; zes gevelknopen, ~6,8k driehoeken, 131 kB; alleen de begane grond schuin gezien (Mapillary 2018/2020), 14 en 12 en alle verdiepingen geschat; coplanair 0,01 m²).
 
+Ook: **Brugstraat plak 2: nr. 12 (Albert Heijn, getrapte topgevel), 16 (gele pleistergevel), 14 (rode baksteen, roze pui), 10 en noordwand 11 (zwarte pui, Broodje van Eigen Deeg) en 13 (De Beren)** (`docs/panden/brugstraat-2.md`, `scripts/bake/brugstraat-2.mjs`; zes gevelknopen, ~8,8k driehoeken, 149 kB; 12 en 16 frontaal gezien (Commons 2017), 14/10/11/13 schuin en deels geschat; AH zit in BAG 12, niet 14; glb-coplanar 0,48 m²; straatdek ongewijzigd).
+
+Ook: **Peperstraat plak 4: nr. 27 (Pitchers Bar), 29 (Copas), 31, 33/35, 37/39 en het Pepergasthuis (Peperstraat 22: poortje van 1640 met bekroning 1743 en de lange gepleisterde westgevel)** (`docs/panden/peperstraat-4.md`, `scripts/bake/peperstraat-4.mjs`; zeven gevelknopen op zes BAG-panden, ~7,2k driehoeken, 136 kB; poortje frontaal gezien (Commons 1787445), 29/31/33 schuin (Mapillary 2018), 27 en 37/39 geheel geschat; glb-coplanar 0,9 m²; straatdek ongewijzigd).
+
 ## Bewaker: dubbele vlakken in het GLB
 `npm run check:glb-coplanar` (of `node scripts/glb-coplanar.mjs public/models/<pand>.glb --top=15`) meet coplanaire, overlappende vlakken binnen elk pand (z-fighting), per node (een plak-GLB bevat meerdere panden in eigen assen). Na een bake: nieuwe overlap boven ~1 m² nalopen (`--fail=1`). Overlap met de BAG-schil of de grond valt hierbuiten: `scripts/coplanar-check.mjs`.
 
