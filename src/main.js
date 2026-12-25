@@ -37,7 +37,7 @@ import { createVideoRec } from './videoRec.js'; // video-opname (toets Y), downl
 import { createNavigatie, navigatieEnabled } from './navigatie.js'; // navigatie & delen (leuven.site, MIT): gouden lijn, wandelroutes
 import { createBewaren } from './bewaren.js'; // deel-link, terugkeerpunt, kijkinstellingen, tips, voortgang
 import { createMonumentSign } from './monumentSign.js';
-import { loadHighscores } from './score.js';
+import { createGameKeys } from './gameInput.js'; // toetsen en overlays per frame (stap 6b)
 import { createMissions } from './missionSystem.js'; // missies en score (stap 6a)
 import { insideRing } from './lib/playArea.js';
 import { returnPoints } from './lib/returnPoint.js';
@@ -245,15 +245,17 @@ async function main() {
     addEventListener('pointerdown', go);
   }
   const game = { paused: false };
-  const clOpen = () => document.getElementById('changelog')?.hidden === false;
-  let escHadChangelog = false;
-  addEventListener('keydown', (e) => { if (e.code === 'Escape') escHadChangelog = clOpen(); }); // vóór changelog's eigen Esc-handler
+  const keys = createGameKeys(); // Esc-luisteraar vóór die van de changelog (src/gameInput.js)
+  const { clOpen } = keys;
   const changelog = createChangelog(game);
   // post-processing, dynamische resolutie (?dynres=0 uit, ?dynres=<schaal> vast) en kwaliteit (src/renderSystem.js)
   const { dyn, draw, setQuality } = render.attachPost({ camera, game, waterRefl, debug: q.get('debug') === '1' || import.meta.env.DEV });
   const eco = createEco(); let ecoPrev = 0; const ecoOn = new URLSearchParams(location.search).get('eco') !== '0'; // ?eco=0 = uit
 
-  let respawnCar = () => {};
+  const respawnCar = () => { // R, menu, gepakt door de politie: omgereden spul terug + speler op de spawn
+    props.lamps?.reset(); props.reset(); bordenNdw.reset(); furniture.reset(); haltePaalen?.reset(); softSets.reset();
+    player.respawn(); // figuur, glijden/bewegen, auto op de spawn (src/playerController.js)
+  };
   let tidyAt = 0, shadowRedoAt = -1; // omrijden: statische schaduw opnieuw zodra een omgereden object ligt
   // dakhoogte van de huidige auto (per model één keer gemeten), voor de missiepijl
   const roofCache = new Map(), roofBox = new THREE.Box3();
@@ -305,7 +307,6 @@ async function main() {
   const helpOverlay = createHelpOverlay({ dev: import.meta.env.DEV });
   const extras = createExtras({ scene, city, car, input, menu, carKind, inspect, sharePlace: () => devState() });
   lt('help+extras');
-  const b = city.bounds;
 
   // Missies: 'rij naar straat X'. Gepauzeerd in inspectiemodus.
   const ui = createMissionUi();
@@ -380,7 +381,6 @@ async function main() {
     resync(moved) { ps.resync(onFoot.actor, { clearFoot: moved }); },
   });
   env.registerToggles(vvToggles); // weer en tijd
-  let vervoerStart = parseVervoer(location.search); // ?vervoer=fiets|auto|lopen|board
   if (q.get('debug') === '1') window.__vervoer = vervoer;
   const verken = createVerken({
     city, game,
@@ -435,6 +435,9 @@ async function main() {
   player.attachFrame({ ov, interact, torenFx, safe, game, carKind }); // per frame: step/pose (src/playerController.js)
   cityWorld.attachFrame({ safe, game, day, camera, onFoot, car, audio, rainExtras, dieren, vliegtuig, snackcorner }); // per frame: levende stad (src/worldLoader.js)
   render.attachFrame({ cs, q, freecam, player, interact, safe, waterRefl, perf, gpuTimer, verken, ansicht }); // camera, tekenen, opnames per frame (src/renderSystem.js)
+  keys.attachFrame({ input, env, ui, changelog, helpOverlay, interact, bigmap, freecam, menu, videoRec, ansicht, verken, inspect, carFront, game, ps,
+    unstuck, onFoot, car, player, torenFx, ov, eActions, glijden, bewegen, vervoer, safe, audio, ride, respawn: respawnCar,
+    vervoerStart: parseVervoer(location.search) }); // ?vervoer=fiets|auto|lopen|board
   const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
   let lodTick = 0;
   function frameStep(now) {
@@ -443,43 +446,8 @@ async function main() {
     const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // eerste rAF-tijdstempel kan vóór performance.now() liggen
     ps.acc += dt;
     last = now;
-    env.handleInput(input, (m, ms) => ui.flash(m, ms)); // T dagcyclus, J weer
-    if (input.consumeChangelog() && !bigmap.isOpen && !menu.isOpen && !freecam.active) changelog.toggle();
-    // Esc sluit alleen het bovenste overlay (changelog sluit zichzelf in changelog.js)
-    if (input.consumeHelp() && !clOpen()) helpOverlay.toggle();
-    const esc = input.consumeMenu();
-    if (esc && helpOverlay.isOpen) helpOverlay.close();
-    else if (esc && !escHadChangelog) { if (interact.escape()) { /* bekijkmodus verlaten, geen menu */ } else if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
-    if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
-    if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
-    if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
-    if (input.consumeVideo()) videoRec.toggle();
-    if (input.consumeAnsicht() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !helpOverlay.isOpen && !verken.isOpen && !inspect) ansicht.toggle();
-    if (input.consumeVerken() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !helpOverlay.isOpen && !inspect) verken.toggle();
-    if (game.paused) ps.acc = 0;
-    respawnCar = () => {
-      props.lamps?.reset(); props.reset(); bordenNdw.reset(); furniture.reset(); haltePaalen?.reset(); softSets.reset();
-      player.respawn(); // figuur, glijden/bewegen, auto op de spawn (src/playerController.js)
-    };
-    if (input.consumeRespawn() && !game.paused) respawnCar();
-    if (input.consumeUnstuck() && !game.paused && !inspect && !freecam.active && !bigmap.isOpen && !menu.isOpen && !clOpen()) {
-      if (unstuck.activate(onFoot.active ? onFoot.actor : car, onFoot.active)) {
-        const a = onFoot.active ? onFoot.actor : car;
-        ps.resync(a, { clearFoot: true });
-      } else ui.flash('Geen vrije plek in de buurt', 1500);
-    }
-    player.applyForumSpawn(); // Forum/toren: te voet op de plek zodra de figuur vrij staat
-    const inp0 = input.read(), inp = interact.viewing || torenFx?.busy || ov.riding ? { throttle: 0, steer: 0, handbrake: false, run: false } : inp0; // bekijken: speler staat stil
-    if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
-      eActions.press(); // src/interactionSystem.js
-    }
-    if (input.consumeBoard() && !game.paused && !inspect && !freecam.active && !bigmap.isOpen && !clOpen() && onFoot.active && !onFoot.busy) {
-      const msg = glijden.pressBoard(onFoot.actor, ps.footY); // F: longboard (op het Forumdak: ringenparcours)
-      if (msg) { ui.flash(msg, 2200); ps.resync(onFoot.actor, { snap: 'none' }); }
-    }
-    if (vervoerStart && !player.forumSpawn && !onFoot.busy && !game.paused) { vervoer.go(vervoerStart, { quiet: true }); vervoerStart = null; } // ?vervoer=
-    safe('vervoer', () => vervoer.update(dt, input, { blocked: game.paused || !!inspect || freecam.active || bigmap.isOpen || menu.isOpen || clOpen() || verken.isOpen || interact.viewing }));
-    if (!onFoot.active && (glijden.active || bewegen.zipping)) { glijden.reset(); bewegen.reset(); } // ingestapt
+    keys.overlays(); // T/J, changelog, help, Esc, kaart, foto, highscores, video, ansicht, verken (src/gameInput.js)
+    const { inp0, inp } = keys.actions(dt); // R, U, Forum-spawn, invoer, E, F, vervoer 1–4
     if (!inspect) missions.maybeStart(now, inp, input); // begroeting, eerste missie, N = overslaan (Math.random: doelkeuze)
     safe('extras', () => extras.update(game.paused ? 0 : dt, now, game.paused));
     safe('lantaarns', () => props.lamps?.update(game.paused ? 0 : dt));
@@ -489,10 +457,7 @@ async function main() {
       if (shadowRedoAt > 0 && (shadowRedoAt -= d) <= 0) { shadowRedoAt = -1; shadowCache?.invalidate('omrijden'); }
       if ((tidyAt -= d) <= 0) { tidyAt = 2; const a = onFoot.actor; for (const f of [furniture, props, haltePaalen, softSets]) f?.tidy?.(a.x, a.z); } // buiten beeld weer rechtop
     });
-    if (input.consumeMute()) menu.setMuted(audio.toggleMute());
-    if (input.consumeBell() && ride?.riding && !game.paused) ride.bell(now / 1000);
-    if (input.consumeBikeView() && ride?.active && !game.paused && !freecam.active) ui.flash(ride.toggleView(), 1600); // fiets: Q = first person (src/rideBike.js, lib/fietsCam.js)
-    ride?.setLook(inp0.look?.[0] ?? 0, inp0.look?.[1] ?? 0); // rechterstick: rondkijken in FP
+    keys.late(now, inp0); // M, bel, Q fietsblik, rondkijken
     let impact = 0;
     while (!game.paused && ps.acc >= FIXED_DT) {
       const actor = onFoot.actor;
