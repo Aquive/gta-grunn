@@ -38,3 +38,7 @@ r1 eerste bak (camera's stonden op de stoep: Mapillary-poses ± 6 m ernaast, dx/
 2 mapillary:3563165377120594 h=1.6 dx=-4 dz=5
 3 foto:panden/boterdiep-1/ref/uno-43.jpg campos=-107.5,2.2,-347.6 look=-105.5,5.5,-352.5 fov=85
 ```
+
+## Herkleur (2026-12-24)
+
+Baksteen `brick24`, `brick6`, `brickU`, `brickN` ×1,4 lineair lichter (`brick24` `#7a3a28` → `#8e4530`); was tegen de oude shader donkerder dan de foto gekozen. **Gezien**: rode baksteen nr. 2-4 en donkerbruin nr. 6 (Mapillary-foto's zijn bewolkt, dus de zonkleur is geschat). **Geschat**: de factor.
