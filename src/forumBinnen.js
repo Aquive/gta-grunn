@@ -122,12 +122,16 @@ export function buildForumInterior() {
       const t = crossAt(p, q, e.a, e.b);
       if (t !== null) openings.push([t - e.w / 2, t + e.w / 2, 0, e.h]);
     }
-    if (k === 1) { // noordrand: glaspui (plint) + mullions
+    if (k === 1) { // noordrand: glaspui (plint) + mullions; bij de ingang is de pui open (de strook is de ingangsgang)
       const s0 = sOf(41, -8), s1 = sOf(61, -2);
+      const gap = openings.map(([a, b, , h]) => [a, b, h]).find(([a, b]) => a > s0 - 1 && b < s1 + 1); // [s0, s1, h] van de ingang
       openings.push([s0, s1, 0, 14.4]);
-      for (let s = s0; s <= s1 + 0.01; s += (s1 - s0) / Math.round((s1 - s0) / 1.75)) beam(A, [p[0] + ex * s, 0, p[1] + ez * s], [p[0] + ex * s, 14.4, p[1] + ez * s], 0.09, 0.14, C.mullion);
-      for (const h of [5.0, 9.8, 14.4]) beam(A, [p[0] + ex * s0, h, p[1] + ez * s0], [p[0] + ex * s1, h, p[1] + ez * s1], 0.12, 0.12, C.mullion);
-      poly(G, [[p[0] + ex * s0, 0, p[1] + ez * s0], [p[0] + ex * s1, 0, p[1] + ez * s1], [p[0] + ex * s1, 14.4, p[1] + ez * s1], [p[0] + ex * s0, 14.4, p[1] + ez * s0]], [-ez * inner, 0, ex * inner], C.sky);
+      const at = (s, h) => [p[0] + ex * s, h, p[1] + ez * s];
+      const inGap = (s) => gap && s > gap[0] - 0.05 && s < gap[1] + 0.05;
+      for (let s = s0; s <= s1 + 0.01; s += (s1 - s0) / Math.round((s1 - s0) / 1.75)) beam(A, at(s, inGap(s) ? gap[2] : 0), at(s, 14.4), 0.09, 0.14, C.mullion);
+      for (const h of [5.0, 9.8, 14.4]) beam(A, at(s0, h), at(s1, h), 0.12, 0.12, C.mullion);
+      const pane = (a, b, h0, h1) => poly(G, [at(a, h0), at(b, h0), at(b, h1), at(a, h1)], [-ez * inner, 0, ex * inner], C.sky);
+      if (gap) { pane(s0, gap[0], 0, 14.4); pane(gap[1], s1, 0, 14.4); pane(gap[0], gap[1], gap[2], 14.4); } else pane(s0, s1, 0, 14.4);
     }
     wall(A, p, q, 0, ATRIUM_TOP, inner, C.wall, openings);
   }

@@ -33,6 +33,11 @@ export const ENTRANCES = [
   { naam: 'oost', a: [72.9, 4.85], b: [69.0, 3.99], w: 4.0, h: 4.8, gevel: 1.85 },
 ];
 
+/** Deuren in de gevel: per ingang een deuropening van `w` × `h` m (schuifdeuren) midden op de ingangsas, op de gevellijn
+ *  (`gevel`); links en rechts ervan glas (botsvlak), daarboven glas. De bak (scripts/bake/forum.mjs) en de botsing
+ *  (`forumColliders`) lezen deze maten. Geschat: de echte Forum-deuren zijn schuifdeuren in de glaspui. */
+export const DOOR = { w: 2.6, h: 2.6, depth: 0.3 };
+
 /** Vloeren (h boven y0). walk = beloopbaar. Gat = atrium [22, 40] × [−5, 3] met een bordes voor de roltrappen, om
  *  en om aan de west- en oostkant (zigzag: aankomen, omdraaien, volgende roltrap). */
 export const ATRIUM = [22, 40, -5, 3];
@@ -303,6 +308,9 @@ export function forumColliders(y0) {
       add(wallUV(a, b, 0.3, sg), { maxY: 3 }); // naar buiten (weg van de middellijn)
     }
     for (const [x, z] of bollards(e)) add(boxW([x - 0.12, x + 0.12, z - 0.12, z + 0.12]), { maxY: 3 });
+    // 2b. de glaswand met de schuifdeuren op de gevellijn: alleen de deuropening is open
+    const s0 = e.gevel, P = (s, o) => [e.a[0] + (dx / L) * s + nx * o, e.a[1] + (dz / L) * s + nz * o];
+    for (const sg of [-1, 1]) add(wallUV(P(s0, sg * DOOR.w / 2), P(s0, sg * e.w / 2), DOOR.depth, -sg), { maxY: 3 });
   }
   // 3. balustrades rond het atrium op de beloopbare verdiepingen (glas 1,1 m), open waar een roltrap aankomt
   for (const L of LEVELS) {
@@ -351,7 +359,7 @@ export function forumColliders(y0) {
 /** Paaltjes net achter de deuren (h.o.h. ~1,5 m): voetgangers erdoor, auto's niet. [u, v] */
 export function bollards(e) {
   const dx = e.b[0] - e.a[0], dz = e.b[1] - e.a[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
-  const out = [], n = Math.max(2, Math.round(e.w / 1.5)), s = e.gevel + 0.35;
+  const out = [], n = 2 * Math.floor(e.w / 3) + 1, s = e.gevel + DOOR.depth + 0.35; // even aantal paaltjes: de deur staat tussen de middelste twee
   for (let i = 1; i < n; i++) { const o = -e.w / 2 + (e.w * i) / n; out.push([e.a[0] + nx * o + (dx / L) * s, e.a[1] + nz * o + (dz / L) * s]); }
   return out;
 }

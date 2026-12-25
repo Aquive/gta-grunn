@@ -14,6 +14,7 @@ import { ShapeUtils, Vector2 } from 'three';
 import { createKit } from './kit.mjs';
 import { save } from './pandData.mjs';
 import { forumLod, groepFrame } from './forum-vorm.mjs';
+import { ENTRANCES, DOOR, toWorld } from '../../src/lib/forumBinnen.js';
 
 export const FORUM_IDS = ['5143', '6329'];
 const LOD = forumLod(); // 3D BAG plus de overhellende noordoostrand (forum-vorm.mjs)
@@ -32,6 +33,12 @@ const C = {
 const ANKER = [255.5, 49.5]; // ongeveer het midden van de dakrand (wereld)
 const M = ([x, y, z]) => [x - ANKER[0], y, z - ANKER[1]];
 const xs = LOD.footprint.map((p) => p[0] - ANKER[0]);
+/** Wereldpunt (model-lokaal, y = 1) van de ingangsas op de gevellijn: daar staat de schuifdeur (zie DOOR in forumBinnen.js). */
+const doorPoint = (naam) => {
+  const e = ENTRANCES.find((x) => x.naam === naam), L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+  const [x, z] = toWorld(e.a[0] + ((e.b[0] - e.a[0]) / L) * e.gevel, e.a[1] + ((e.b[1] - e.a[1]) / L) * e.gevel);
+  return [x - ANKER[0], 1, z - ANKER[1]];
+};
 const gevel = { anker: ANKER, richting: 180, breedte: Math.ceil(2 * Math.max(...xs.map(Math.abs)) + 1) };
 
 // ───────── vectoren ─────────
@@ -135,7 +142,7 @@ function windowIn(F, [u0, u1, v0, v1], { glass = C.glass, reveal = C.reveal, dep
   k.mat('natuursteen');
 }
 /** Glasband (willekeurige polygoon in F) met stijlen om de `pitch` m en een regel op elke verdieping. */
-function glazing(F, poly, { pitch = 1.35, depth = 0.25, rows = [] } = {}) {
+function glazing(F, poly, { pitch = 1.35, depth = 0.25, rows = [], door = null } = {}) {
   const P = (a, b, d) => F.to3(a, b, d);
   k.mat('natuursteen');
   for (let i = 0; i < poly.length; i++) {
@@ -145,10 +152,20 @@ function glazing(F, poly, { pitch = 1.35, depth = 0.25, rows = [] } = {}) {
     quadW([P(a[0], a[1], 0), P(b[0], b[1], 0), P(b[0], b[1], -depth), P(a[0], a[1], -depth)], C.reveal, hint);
   }
   k.mat('glas');
-  fill(F, poly, [], C.glassBand, -depth);
+  const us = poly.map((p) => p[0]), vs = poly.map((p) => p[1]);
+  // schuifdeur: opening d0..d1 tot vTop, daarboven glas (bovenlicht); links/rechts glas
+  const dr = door && (() => {
+    const umin = Math.min(...us), umax = Math.max(...us), vmin = Math.min(...vs), vmax = Math.max(...vs);
+    const uc = Math.max(umin + DOOR.w / 2 + 1.5, Math.min(umax - DOOR.w / 2 - 1.5, door.uc));
+    return { d0: uc - DOOR.w / 2, d1: uc + DOOR.w / 2, umin, umax, vmin, vmax, vTop: vmin + DOOR.h / Math.abs(F.v[1]) };
+  })();
+  if (dr) {
+    fill(F, rect(dr.umin, dr.d0, dr.vmin, dr.vmax), [], C.glassBand, -depth);
+    fill(F, rect(dr.d1, dr.umax, dr.vmin, dr.vmax), [], C.glassBand, -depth);
+    fill(F, rect(dr.d0, dr.d1, dr.vTop, dr.vmax), [], C.glassBand, -depth);
+  } else fill(F, poly, [], C.glassBand, -depth);
   // stijlen en regels (ijzer), geclipt op de polygoon
   k.mat('ijzer');
-  const us = poly.map((p) => p[0]), vs = poly.map((p) => p[1]);
   const span = (val, axis) => { // snijpunten van de lijn (u = val of v = val) met de polygoon
     const hits = [];
     for (let i = 0; i < poly.length; i++) {
@@ -158,6 +175,7 @@ function glazing(F, poly, { pitch = 1.35, depth = 0.25, rows = [] } = {}) {
     return hits.sort((x, y) => x - y);
   };
   for (let u = Math.min(...us) + pitch; u < Math.max(...us) - 0.2; u += pitch) {
+    if (dr && u > dr.d0 - 0.5 && u < dr.d1 + 0.5) continue; // in de deuropening/schuifdeuren staat geen stijl
     const h = span(u, 0);
     for (let i = 0; i + 1 < h.length; i += 2) faceBox(F, u - 0.09, u + 0.09, h[i], h[i + 1], -depth, -depth + 0.14, C.mullion);
   }
@@ -165,6 +183,19 @@ function glazing(F, poly, { pitch = 1.35, depth = 0.25, rows = [] } = {}) {
     const v = F.vAt(y), h = span(v, 1);
     if (v <= Math.min(...vs) || v >= Math.max(...vs)) continue;
     for (let i = 0; i + 1 < h.length; i += 2) faceBox(F, h[i], h[i + 1], v - 0.14, v + 0.14, -depth, -depth + 0.14, C.mullion);
+  }
+  if (dr) { // kozijn en twee schuifdeuren (open, voor het zijglas geschoven), Commons 130175241 (entree)
+    const fz = -depth, W = 0.12;
+    faceBox(F, dr.d0 - W, dr.d0, dr.vmin, dr.vTop, fz, fz + 0.2, C.mullion);
+    faceBox(F, dr.d1, dr.d1 + W, dr.vmin, dr.vTop, fz, fz + 0.2, C.mullion);
+    faceBox(F, dr.d0 - W, dr.d1 + W, dr.vTop, dr.vTop + 0.2, fz, fz + 0.2, C.mullion);
+    for (const [a, b] of [[dr.d0 - W - 1.25, dr.d0 - W], [dr.d1 + W, dr.d1 + W + 1.25]]) {
+      const f0 = fz + 0.2, T = 0.06;
+      for (const [u0, u1, v0, v1] of [[a, a + T, dr.vmin, dr.vTop - 0.1], [b - T, b, dr.vmin, dr.vTop - 0.1], [a, b, dr.vmin, dr.vmin + 0.1], [a, b, dr.vTop - 0.2, dr.vTop - 0.1]]) faceBox(F, u0, u1, v0, v1, f0, f0 + 0.05, C.frame);
+      k.mat('glas');
+      quadW([F.to3(a + T, dr.vmin + 0.1, f0 + 0.02), F.to3(b - T, dr.vmin + 0.1, f0 + 0.02), F.to3(b - T, dr.vTop - 0.2, f0 + 0.02), F.to3(a + T, dr.vTop - 0.2, f0 + 0.02)], C.glassBand, F.n);
+      k.mat('ijzer');
+    }
   }
   k.mat('natuursteen');
   return poly;
@@ -289,15 +320,42 @@ function bandOverlay(g, band) {
   const rows = band.rows ?? (h1 - h0 > 5 ? [(h0 + h1) / 2] : []);
   const hcuts = [h0, ...rows.filter((r) => r > h0 && r < h1), h1];
   const n = Math.max(1, Math.round((u1 - u0) / PITCH)), du = (u1 - u0) / n;
+  // schuifdeur in de glaspui (noord): opening d0..d1 over de onderste DOOR.h m
+  const dd = (() => {
+    if (g !== 'noord') return null;
+    const [uc, hc] = groups.noord.G.uh(doorPoint('noord'));
+    if (uc < u0 + 2 || uc > u1 - 2 || hc < h0 || hc > h1 || h1 - h0 < DOOR.h + 1) return null;
+    return { d0: uc - DOOR.w / 2, d1: uc + DOOR.w / 2, h0, top: h0 + DOOR.h };
+  })();
   // ruiten: band ∩ cel (één stijlvak × één verdieping)
   k.mat('glas');
   for (let i = 0; i < n; i++) for (let j = 0; j + 1 < hcuts.length; j++) {
-    const cell = clipPoly(poly, rect(u0 + i * du, u0 + (i + 1) * du, hcuts[j], hcuts[j + 1]));
-    if (cell.length >= 3) overlay(g, cell, C.glassBand, 0.03);
+    const cu0 = u0 + i * du, cu1 = u0 + (i + 1) * du, ch0 = hcuts[j], ch1 = hcuts[j + 1];
+    const pieces = dd && j === 0 && cu1 > dd.d0 && cu0 < dd.d1
+      ? [[cu0, Math.min(cu1, dd.d0), ch0, ch1], [Math.max(cu0, dd.d1), cu1, ch0, ch1], [Math.max(cu0, dd.d0), Math.min(cu1, dd.d1), dd.top, ch1]].filter((r) => r[1] - r[0] > 0.02)
+      : [[cu0, cu1, ch0, ch1]];
+    for (const r of pieces) {
+      const cell = clipPoly(poly, rect(...r));
+      if (cell.length >= 3) overlay(g, cell, C.glassBand, 0.03);
+    }
   }
   // kader en stijlen (ijzer, donker), 5–7 cm vóór de steen
   k.mat('ijzer');
-  for (let i = 1; i < n; i++) { const u = u0 + i * du; const s = clipPoly(poly, rect(u - 0.07, u + 0.07, h0, h1)); if (s.length >= 3) overlay(g, s, C.mullion, 0.06); }
+  for (let i = 1; i < n; i++) {
+    const u = u0 + i * du, inDoor = dd && u > dd.d0 - 0.5 && u < dd.d1 + 0.5;
+    if (inDoor) continue; // in de deuropening/schuifdeuren staat geen stijl
+    const s = clipPoly(poly, rect(u - 0.07, u + 0.07, h0, h1)); if (s.length >= 3) overlay(g, s, C.mullion, 0.06);
+  }
+  if (dd) { // kozijn en twee open schuifdeuren (voor het zijglas)
+    const W = 0.12, seg = (r, col, d) => { const s = clipPoly(poly, rect(...r)); if (s.length >= 3) overlay(g, s, col, d); };
+    seg([dd.d0 - W, dd.d0, dd.h0, dd.top], C.mullion, 0.1); seg([dd.d1, dd.d1 + W, dd.h0, dd.top], C.mullion, 0.1);
+    seg([dd.d0 - W, dd.d1 + W, dd.top, dd.top + 0.2], C.mullion, 0.1);
+    for (const [a, b] of [[dd.d0 - W - 1.25, dd.d0 - W], [dd.d1 + W, dd.d1 + W + 1.25]]) {
+      k.mat('glas'); seg([a, b, dd.h0 + 0.1, dd.top - 0.2], C.glassBand, 0.12);
+      k.mat('ijzer');
+      for (const r of [[a, a + 0.06, dd.h0, dd.top - 0.1], [b - 0.06, b, dd.h0, dd.top - 0.1], [a, b, dd.h0, dd.h0 + 0.1], [a, b, dd.top - 0.2, dd.top - 0.1]]) seg(r, C.frame, 0.14);
+    }
+  }
   for (const r of hcuts.slice(1, -1)) { const s = clipPoly(poly, rect(u0, u1, r - 0.1, r + 0.1)); if (s.length >= 3) overlay(g, s, C.mullion, 0.06); }
   for (let i = 0; i < poly.length; i++) { // kader: strook van 0,22 m langs elke rand, binnen de band
     const a = poly[i], b = poly[(i + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -364,7 +422,8 @@ for (const f of faces) {
   fill(F, ring, holes, horizontal ? C.roof : C.stone);
   k.mat('natuursteen');
   for (const r of wins) windowIn(F, r);
-  for (const b of bands) glazing(F, b, { rows: [] });
+  const doorNaam = { 10: 'west', 14: 'oost' }[f.i];
+  for (const b of bands) glazing(F, b, { rows: [], door: doorNaam ? { uc: F.to2(doorPoint(doorNaam))[0] } : null });
   report.push(`${f.i}\t${kind}\t${f.dir}°\tA=${f.A.toFixed(0)}\tramen ${wins.length}\tentree ${bands.length}\t${grp ?? ''}`);
 }
 for (const g of Object.keys(groups)) {
