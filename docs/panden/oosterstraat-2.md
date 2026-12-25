@@ -20,23 +20,21 @@ Mapillary (CC BY-SA 4.0): 883360812242357 (2020-06-06), 238556074709997 (2020-07
 503603890787285, 154207613334975, 259703189271032, 188588079795119. Commons leverde voor de Oosterstraat 46-53 geen bruikbare foto's (zoekopdrachten
 op adres en monumentnummer leeg). BAG en OSM voor namen (Hotel Schimmelpenninck Huys, Scheich, H. Witting & Zn staan op de foto's).
 
-## Gemeten kleuren (`node scripts/fotokleur.mjs <foto> <vak> [--zon] --wb <neutraal vak>`; herijkt 2026-12-25)
-Mapillary-iPhone-foto's zijn koel (wit meet blauwgrijs): alle metingen nu met `--wb` op een neutraal vlak in dezelfde foto. Foto's in `.cache` (niet in git).
-| Pand | Foto | Meetvak | Modus | wb-vak (neutraal) | Voor (zonder wb) | **Nu in script** |
+## Gemeten kleuren (`node scripts/fotokleur.mjs <foto> <vak> [--zon] --wb <neutraal vak>`; herijkt 2026-12-25 na de `zonTint`-fix)
+Mapillary-iPhone-foto's zijn koel (wit meet blauwgrijs): alle metingen met `--wb` op een neutraal vlak in dezelfde foto en hetzelfde licht (wit kozijn i.p.v. wegmarkering/asfalt). Met `--zon` wordt dat vak naar de spelzon-tint van grijs gezet (niet puur grijs). Foto's in `.cache` (niet in git).
+| Pand | Foto | Meetvak | Modus | wb-vak (neutraal) | **oud** (script t/m 25-12 avond) | **nieuw** |
 |---|---|---|---|---|---|---|
-| 47 baksteen | 883360812242357 | 462,380,36,160 | bewolkt | 640,1450,100,40 (witte wegmarkering) | #463433 | **#463434** |
-| 49 baksteen | 883360812242357 | 95,150,70,200 | bewolkt | idem | #4d4746 | **#4e4748** |
-| 51a wit | 238556074709997 | 200,40,60,100 | `--zon` | 392,110,10,80 (wit kozijn, bovenste raam) | #9ca9be | **#a4a7b1** |
-| 51b wit | 238556074709997 | 560,270,80,80 | `--zon` | idem | #7e899a | **#858891** |
-| 53 crème | 821740931805985 | 395,170,30,160 | `--zon` | 765,450,35,100 (zonbeschenen witte gevel van 51) | #888f93 | **#8d8e8b** |
-| 46 wit (penant) | 883360812242357 | 1856,420,10,120 | bewolkt | 640,1450,100,40 (witte wegmarkering) | #b4b8b4 | **#b4b8b7** |
-| 52 | — | — | geschat (kleur van 46) | | #b4b8b4 | #b4b8b7 |
+| 47 baksteen | 883360812242357 | 462,380,36,160 | bewolkt | 548,410,10,140 (wit kozijn van 47) | #463434 | **#493330** |
+| 49 baksteen | 883360812242357 | 95,150,70,200 | bewolkt | idem | #4e4748 | **#504742** |
+| 51a wit | 238556074709997 | 200,40,60,100 | `--zon` | 392,110,10,80 (wit kozijn, bovenste raam) | #a4a7b1 | **#aba7a2** |
+| 51b wit | 238556074709997 | 560,270,80,80 | `--zon` | idem | #858891 | **#898888** |
+| 53 crème | 821740931805985 | 395,170,30,160 | `--zon` | 765,450,35,100 (zonbeschenen witte gevel van 51) | #8d8e8b | **#928e82** |
+| 46 wit (penant) | 883360812242357 | 1856,420,10,120 | bewolkt | 548,410,10,140 (wit kozijn van 47) | #b4b8b7 | **#bab8aa** |
+| 52 | — | — | geschat (kleur van 46) | | #b4b8b7 | #bab8aa |
 
-Controle witbalans: voor 51a gaf een tweede wit kozijn (225,300,12,40) #9fa9b6 (bij 392,110,10,80: #a4a7b1; verschil ≤ 6 per kanaal). Voor 53 geven twee neutrale vlakken
-verschillende uitkomsten: de witte gevel van 51 (zelfde zon) #8d8e8b (gekozen), de zonbeschenen wegmarkering (vergeeld, warm) #828fa5 en asphalt (deels schaduw) #848f9f; ongecorrigeerd #888f93.
-De witbalans verandert 51 en 53 dus weinig; 46/47/49 vrijwel niets. De eerdere conclusie "wit meet blauwgrijs door de camera" is daarmee grotendeels de échte hex-uit-foto
-(`hexUitFoto` compenseert de warme spelzon met een koeler hex), geen witbalansfout.
-Geschat (niet gemeten): okergeel van 53 (#c9a24a), kozijnen, daken, luifelkleuren en pui-details.
+Controle wb-vak (andere neutrale vlakken in dezelfde foto, vakken niet verder gebruikt): 883360812242357: kozijn 275,235,12,120 gaf 47 #483332, 49 #4f4745, 46 #b8b7b1 (≤ 4 per kanaal verschil); de oude wegmarkering gaf 47 #463434, 46 #b4b8b7.
+238556074709997: kozijnen 225,300,12,40 en 600,400,8,100 gaven 51a #a6a7a7/#a7a7a7, 51b #86888a/#87888a. 821740931805985: kozijn 829,525,7,75 gaf 53 #948e7d, vlak 700,480,40,80 #8e8e8a.
+De herijking maakt baksteen en 53 warmer (rood/geel erbij), wit iets minder blauw; 51a/51b ≈ gelijk. Geschat (niet gemeten): okergeel van 53 (#c9a24a), kozijnen, daken, luifelkleuren en pui-details.
 
 ## Gezien vs geschat
 **Gezien:** volgorde en breedtes (47, 49, 51a, 51b, 53), kleuren en materialen, pui van 51 (groen/zwart, bruine deur, opschrift), Scheich-luifel, hotelgevel met okergele omlijstingen en neonletters, de witte kolommen en gele band van 46.
@@ -54,6 +52,7 @@ Geschat (niet gemeten): okergeel van 53 (#c9a24a), kozijnen, daken, luifelkleure
 Eerste vergelijking (3 standpunten) toonde de hele plak op de goede plek en volgorde; verbeterronde: balkons van 46 (te zware zwarte vlakken) tot dunne hekken met bakstenen borstweringen,
 en de muurkleur van 46 herijkt (eerste vak bevatte ruiten, tweede vak = witte penant #b4b8b4). Daarna nog één controle van standpunt 2 en 3 (in totaal 5 shots, 1 meer dan het plan).
 Resterende afwijkingen: Mapillary-poses wijken enkele meters af (geen `dx` ingesteld), hotelomlijstingen te fel geel (geschat), vensterverdeling van 46 en alle dakvormen geschat; 52 niet gezien.
+Herijking 25-12: één controleshot (spawn 1, referentielicht) na de nieuwe `--wb`-metingen: baksteen 47/49 warm bruin, 46/52 wit met lichte crème-tint.
 Kosten: ~9,8k driehoeken (letters ±3,4k), 169 kB, +0 draw calls; glb-coplanar 3,9 m².
 
 ## Spawn (poort 5173; kleur: `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog`)

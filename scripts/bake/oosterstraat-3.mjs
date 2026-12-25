@@ -27,10 +27,10 @@ const punt = (c, mat, y0, top, col, inset = 0.1) => k.mat(mat).slab([[c.L + inse
 
 // ── Oosterstraat 45 (BAG 0014100010918411, 7,0 m): herenmodezaak. Onder een zwart omlijst glazen portaal (volle breedte, lichtblauwe fries met tekst
 //    'voor de man die het aantrekt', verticaal bord MANNENMODE), erboven twee lagen grijsgroene (salie) horizontale beplanking met witte schuifvensters.
-//    Kleur gemeten: Mapillary 486182859255590 (2020-07-01), vak 622,160,20,200, --zon --wb 1180,1400,90,40 (wegmarkering) → #7f8fa0. Pui gezien; hoogtes geschat (BAG 12,5 m). ──
+//    Kleur gemeten: Mapillary 486182859255590 (2020-07-01), vak 622,160,20,200, --zon --wb 601,230,8,160 (wit kozijn) → #8a8d89. Pui gezien; hoogtes geschat (BAG 12,5 m). ──
 const g45 = gevel('0014100010918411', [228.2, 277.4], [225.4, 271.0]);
 huis(k, {
-  knoop: 'o45-voor', W: g45.breedte, mat: 'pleister', col: '7f8fa0', eave: 12.0, puiH: 4.9,
+  knoop: 'o45-voor', W: g45.breedte, mat: 'pleister', col: '8a8d89', eave: 12.0, puiH: 4.9,
   rows: [{ y0: 5.5, y1: 8.1, cols: [1.75, 5.25], w: 1.2, rows: 4 }, { y0: 8.8, y1: 11.3, cols: [1.75, 5.25], w: 1.2, rows: 4 }],
   roof: { y0: 12.0, y1: 13.2, diep: 5, col: DAK, uit: 0.25 },
   pui: (c) => {
@@ -46,11 +46,11 @@ huis(k, {
 });
 
 // ── Oosterstraat 43 (BAG 0014100010918410, 7,2 m): smal donkerrood baksteen puntgevel (rode pannen), witte schuiframen, drie lagen; zwarte pui met rood
-//    schild MF Horeca (personeelsdiensten). Kleur gemeten: Mapillary 1123837948095709 (2020-06-17), vak 305,40,25,180, --zon --wb 1055,1073,60,12 → #433a38.
+//    schild MF Horeca (personeelsdiensten). Kleur gemeten: Mapillary 1123837948095709 (2020-06-17), vak 305,40,25,180, --zon --wb 1830,350,10,100 (wit kozijn oostwand) → #453938.
 //    Pui, schild en vensters gezien; maten/aantal ramen deels geschat. ──
 const g43 = gevel('0014100010918410', [225.2, 270.8], [222.6, 264.1]);
 huis(k, {
-  knoop: 'o43-voor', W: g43.breedte, mat: 'baksteen', col: '433a38', eave: 9.6, puiH: 3.9,
+  knoop: 'o43-voor', W: g43.breedte, mat: 'baksteen', col: '453938', eave: 9.6, puiH: 3.9,
   rows: [{ y0: 4.5, y1: 7.0, cols: [1.3, 3.6, 5.9], w: 1.05, rows: 4 }, { y0: 7.7, y1: 9.2, cols: [1.9, 5.1], w: 0.8, rows: 3 }],
   roof: { y0: 9.6, y1: 12.6, diep: 8, col: '9a4a30', uit: 0.15 },
   pui: (c) => {
@@ -65,18 +65,18 @@ huis(k, {
     });
   },
   extra: (c) => {
-    punt(c, 'baksteen', 9.6, 12.7, '433a38', 0.05);
+    punt(c, 'baksteen', 9.6, 12.7, '453938', 0.05);
     k.pane(c.s(3.6), 10.1, 11.4, 0.7, { z: WALL - 0.06, colour: WIT, glass: GLAS, cols: 1, rows: 2 });
   },
 });
 
 // ── Oosterstraat 41 (BAG 0014100010953818, 7,4 m; deel van een lang perceel tot de Gelkingestraat): Reshare Store. Donkergrijze pui met gele
 //    boogomlijsting rond de ingang, erboven een hoge crème gepleisterde gevel (drie lagen, glas-in-lood bovenlichten, kroonlijst). Kleur gemeten: Mapillary
-//    536804857482224 (2020-06-06, bewolkt), vak 160,90,100,130, --wb 950,1250,80,30 (wegmarkering) → #abaaa3. Opvallend: de gevel is veel hoger dan de BAG-hoogte (6,4 m):
+//    536804857482224 (2020-06-06, bewolkt), vak 160,90,100,130, --wb 1895,200,12,200 (wit kozijn) → #afa9a5. Opvallend: de gevel is veel hoger dan de BAG-hoogte (6,4 m):
 //    de foto toont ±13 m; hier 13,2 m. Gezien: pui en gevel; vensterverdeling geschat. ──
 const g41 = gevel('0014100010953818', [222.6, 264.1], [219.9, 257.2]);
 huis(k, {
-  knoop: 'o41-voor', W: g41.breedte, mat: 'pleister', col: 'abaaa3', eave: 13.2, puiH: 4.3,
+  knoop: 'o41-voor', W: g41.breedte, mat: 'pleister', col: 'afa9a5', eave: 13.2, puiH: 4.3,
   rows: [4.9, 8.2, 11.0].map((y0, i) => ({ y0, y1: y0 + (i === 2 ? 2.0 : 2.5), cols: [1.1, 3.7, 6.2], w: 1.15, rows: 4, paneO: { colour: 'f2eee2', glass: '23282c' } })),
   cornice: { y: 13.0, col: 'cfc9bb', big: 1.1 },
   roof: { y0: 13.2, y1: 14.2, diep: 6, col: DAK, uit: 0.3 },
@@ -92,11 +92,11 @@ huis(k, {
 
 // ── Oosterstraat 44 (BAG 0014100010953685, 10,2 m; RCE 18608): drie traveeën rood baksteen met hoge schuiframen in gele omlijsting en groene kozijnen,
 //    donkere geschulpte zonneschermen, hoge stoep (bordes) met smeedijzeren hek; rond blauw bord Vera. Kleur gemeten: Mapillary 1218050865318119 (2020-07-01),
-//    vak 1793,520,40,100, --zon --wb 1850,215,10,60 (wit van het Vera-bord) → #604846. Gezien: kleur, bordes, ramen; hoogtes geschat. ──
+//    vak 1793,520,40,100, --zon --wb 1410,380,10,110 (wit kozijn van 42) → #614842. Gezien: kleur, bordes, ramen; hoogtes geschat. ──
 const g44 = gevel('0014100010953685', [234.0, 257.0], [238.0, 266.4]);
 const GEEL = 'd9c56e';
 huis(k, {
-  knoop: 'o44-voor', W: g44.breedte, mat: 'baksteen', col: '604846', eave: 10.2, puiH: 0,
+  knoop: 'o44-voor', W: g44.breedte, mat: 'baksteen', col: '614842', eave: 10.2, puiH: 0,
   rows: [
     { y0: 0.4, y1: 1.5, cols: [1.7, 5.1, 8.5], w: 1.0, rows: 2, paneO: { colour: '2c3a32', glass: '14181a' } },
     { y0: 2.2, y1: 4.8, cols: [1.7, 5.1, 8.5], w: 1.4, rows: 5, paneO: { colour: '2f4a3a', glass: '1d2326', cols: 2 } },
@@ -123,11 +123,11 @@ huis(k, {
 });
 
 // ── Oosterstraat 42 (BAG 0014100010918292, 6,5 m, hoog): O'42 interieur. Zwart pui over twee lagen met brede etalage en bord O'42, erboven donkere baksteen met
-//    witte schuiframen (drie lagen). Kleur gemeten: Mapillary 813302169287947 (zon), vak 1643,320,18,170, --zon --wb 1275,780,80,40 (witte bestelbus) → #433d41.
+//    witte schuiframen (drie lagen). Kleur gemeten: Mapillary 813302169287947 (schaduwmuur, bewolkt-modus), vak 1643,320,18,170, --wb 1676,280,8,130 (wit kozijn in de schaduw) → #594c4d.
 //    Gezien: pui, bord en kleur; aantal lagen en hoogte geschat (BAG 14,3 m). ──
 const g42 = gevel('0014100010918292', [231.4, 250.2], [234.0, 256.2]);
 huis(k, {
-  knoop: 'o42-voor', W: g42.breedte, mat: 'baksteen', col: '433d41', eave: 13.8, puiH: 4.6,
+  knoop: 'o42-voor', W: g42.breedte, mat: 'baksteen', col: '594c4d', eave: 13.8, puiH: 4.6,
   rows: [{ y0: 5.7, y1: 8.4, cols: [1.7, 4.8], w: 1.3, rows: 5 }, { y0: 9.2, y1: 11.9, cols: [1.7, 4.8], w: 1.3, rows: 5 }, { y0: 12.4, y1: 13.5, cols: [1.7, 4.8], w: 1.3, rows: 3 }],
   roof: { y0: 13.8, y1: 14.8, diep: 6, col: DAK, uit: 0.3 },
   pui: (c) => {
@@ -139,10 +139,10 @@ huis(k, {
 });
 
 // ── Oosterstraat 40 (BAG 0014100010946666, 5,2 m): smal pand met drie getoogde vensters per laag in donkerrode baksteen, donkergrijze pui. Kleur gemeten: Mapillary
-//    813302169287947, vak 1524,550,8,80, --zon --wb 1275,780,80,40 → #484144 (smal vak). Naam uit OSM: Olijfboom Greek Canteen (niet op de foto gezien: bord geschat). ──
+//    813302169287947, vak 1524,550,8,80, bewolkt --wb 1676,280,8,130 → #615152 (smal vak). Naam uit OSM: Olijfboom Greek Canteen (niet op de foto gezien: bord geschat). ──
 const g40 = gevel('0014100010946666', [228.6, 244.8], [230.6, 249.6]);
 huis(k, {
-  knoop: 'o40-voor', W: g40.breedte, mat: 'baksteen', col: '484144', eave: 8.5, puiH: 3.6,
+  knoop: 'o40-voor', W: g40.breedte, mat: 'baksteen', col: '615152', eave: 8.5, puiH: 3.6,
   rows: [{ y0: 4.2, y1: 6.2, cols: [0.95, 2.6, 4.25], w: 0.85, arch: 0.4, rows: 3 }, { y0: 6.7, y1: 8.1, cols: [0.95, 2.6, 4.25], w: 0.85, arch: 0.4, rows: 2 }],
   roof: { y0: 8.5, y1: 9.5, diep: 6, col: DAK, uit: 0.2 },
   pui: (c) => {
