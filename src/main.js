@@ -15,7 +15,7 @@ import { buildStreetStyles } from './streetstyles.js';
 import { buildCanals } from './canals.js';
 import { createBridgeOpen } from './bridgeOpen.js';
 import { createBoten } from './boten.js';
-import { RO_SUNKEN, SHADOW_ONLY } from './layers.js';
+import { RO_SUNKEN } from './layers.js';
 import { brugOpenMode } from './lib/bridgeOpenings.js';
 import { buildRailways } from './rails.js';
 import { createTrains } from './trains.js';
@@ -33,6 +33,7 @@ import { abriItems, facadeItems, plateItems, bannerItems, kunstItems, bridgeItem
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
 import { createSky, skyEnvironment } from './sky.js';
 import { createDayCycle } from './daycycle.js';
+import { createAtmosphere } from './environmentSystem.js';
 import { createGuard, guardedLoop } from './lib/guard.js';
 import { createFramePerf, createGpuTimer } from './lib/framePerf.js';
 import { fastBatchedCull } from './batchedCull.js';
@@ -383,23 +384,7 @@ async function main() {
   installContextGuard(renderer.domElement); // contextverlies: melding + herladen (src/contextLoss.js)
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#b8c6d4');
-  scene.fog = new THREE.Fog('#b8c6d4', 350, 1100);
-  const hemi = new THREE.HemisphereLight('#dfe8f2', '#8a7f72', 2.6), ambient = new THREE.AmbientLight('#ffffff', 0.5);
-  scene.add(hemi, ambient);
-  const sun = new THREE.DirectionalLight('#fff1dc', 2.4);
-  sun.position.set(-180, 220, 140); // laag in het zuidwesten: zijlicht op gevels
-  sun.castShadow = true;
-  sun.shadow.camera.layers.enable(SHADOW_ONLY); // verborgen speler in fiets-FP werpt nog schaduw
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = sun.shadow.camera.bottom = -250;
-  sun.shadow.camera.right = sun.shadow.camera.top = 250;
-  sun.shadow.camera.far = 1200;
-  sun.shadow.bias = -0.00012;
-  sun.shadow.normalBias = 0.025;
-  sun.shadow.radius = 2;
-  sun.shadow.blurSamples = 8;
-  scene.add(sun, sun.target);
+  const { hemi, ambient, sun } = createAtmosphere(scene); // achtergrond, mist, hemi/ambient/zon (src/environmentSystem.js)
   setupDepth(renderer, sun);
   const SUN_OFFSET = sun.userData.offset = sun.position.clone(); // daycycle past dit aan
   // schaduwcache (src/shadowCache.js): statische kaart alleen hertekenen als nodig + kleine kaart voor bewegende werpers; ?shadowcache=0 = uit
