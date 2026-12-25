@@ -49,3 +49,7 @@ tegen de foto gelegd. Hoektoren, kozijnroeden en etagehoogtes zijn bij benaderin
 2 mapillary:346445423537477 h=1.6
 3 mapillary:442630012105363 h=1.6
 ```
+
+## Herkleur (2026-12-25)
+
+Baksteen `brick` `#8f4631` → `#ac543b` (alleen ×1,2, niet ×1,4): de proefrender met ×1,4 (`#c86245`) werd een vlak, te oranje gevel naast de buurpanden; de oude hex was dus maar beperkt gecompenseerd. **Gezien**: oranjerode baksteen met crème lijsten (Mapillary, bewolkt). **Geschat**: de factor 1,2 (niet fotometrisch). Natuursteen, kozijnen en dak niet aangeraakt.
