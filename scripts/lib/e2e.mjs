@@ -52,10 +52,18 @@ export function sane(s, label = '') {
   return out;
 }
 
-export const press = async (page, key, ms = 60) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
-export const hold = async (page, key, ms) => press(page, key, ms);
 /** Wachttijd-factor: SwiftShader draait ~2 fps, de vaste simulatiestap loopt dan achter. */
 export const SLOW = process.env.GL === 'swiftshader' ? 5 : 1;
+/** Korte toetsdruk. Op SwiftShader (~500 ms per frame) minstens 700 ms, anders valt down+up tussen twee frames en mist het spel de toets. */
+export const press = async (page, key, ms = 60) => { await page.keyboard.down(key); await page.waitForTimeout(SLOW > 1 ? Math.max(ms, 700) : ms); await page.keyboard.up(key); };
+export const hold = async (page, key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
+/** Wacht tot `ok(snapshot)` waar is (max `ms` × SLOW); geeft de laatste snapshot. */
+export async function until(page, ok, ms = 4000) {
+  const end = Date.now() + ms * SLOW;
+  let s = await snapshot(page);
+  while (!ok(s) && Date.now() < end) { await page.waitForTimeout(250); s = await snapshot(page); }
+  return s;
+}
 export const settle = (page, ms = 1500) => page.waitForTimeout(ms * SLOW);
 /** Houdt `key` ingedrukt tot de speler/auto minstens `min` m is verplaatst (max `ms` × SLOW). Geeft de afgelegde afstand. */
 export async function walk(page, key, min, ms = 3000) {

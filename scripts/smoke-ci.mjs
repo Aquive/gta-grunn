@@ -18,7 +18,8 @@ for (const c of CASES) {
   try {
     const { page, errors, loadMs } = await openGame(browser, base, c.query);
     const a = await snapshot(page);
-    const d = await walk(page, 'KeyW', 1.5);
+    // 'beweegt hij?', niet 'hoe snel': op SwiftShader (~2 fps) loopt de vaste stap achter, dus ruim de tijd (max 8 s × SLOW)
+    const d = await walk(page, 'KeyW', 1.5, 8000);
     const b = await snapshot(page);
     bad.push(...sane(a, 'start: '), ...sane(b, 'na lopen: '));
     if (d < 1.5) bad.push(`speler kwam niet vooruit (${d.toFixed(1)} m)`);

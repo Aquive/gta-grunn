@@ -4,7 +4,7 @@
 // Na elke stap: vervoersmodus, positie, grondhoogte (surfaceY) en pageerrors worden gecontroleerd.
 // Gebruik: node scripts/e2e-vervoer.mjs [--url http://localhost:4173] [--only A|B]   (GL=swiftshader zonder GPU)
 // Pure toestandsmachine: tests/vervoer.test.js. Exitcode 1 bij een fout.
-import { launch, openGame, snapshot, sane, press, settle, walk } from './lib/e2e.mjs';
+import { launch, openGame, snapshot, sane, press, settle, walk, until } from './lib/e2e.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
 const base = arg('url', 'http://localhost:4173'), only = arg('only', null);
@@ -13,7 +13,8 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 async function step(page, errors, label, fn, expect = {}) {
   await fn();
-  const s = await snapshot(page);
+  // wacht (op trage SwiftShader) tot de verwachte toestand er is, in plaats van één vaste wachttijd
+  const s = await until(page, (x) => Object.entries(expect).every(([k, v]) => x[k] === v));
   const bad = [...sane(s, `${label}: `)];
   for (const [k, v] of Object.entries(expect)) if (s[k] !== v) bad.push(`${label}: ${k} = ${s[k]}, verwacht ${v}`);
   if (errors.length) bad.push(`${label}: ${errors.splice(0).join(' | ')}`);
