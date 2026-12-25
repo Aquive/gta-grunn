@@ -1,7 +1,6 @@
 import './snow.js'; // EERST: installeert de centrale sneeuwpatch op Material.prototype (vóór alle materialen)
 import * as THREE from 'three';
 import { landmarkCentre } from './landmarks.js';
-import { landmarkEmissives } from './landmarks-grotemarkt.js';
 import { createBoten } from './boten.js';
 import { createTrains } from './trains.js';
 import { createOv } from './ov.js'; // meerijden in de bus (E), halteomroep, reizigers op het perron (?ov=0 = uit)
@@ -55,8 +54,6 @@ import { takeKnocks } from './lib/knockdown.js';
 import { createWeather } from './weather.js';
 import { createRainExtras } from './rainExtras.js';
 import { weatherSetup } from './lib/streetLife.js';
-import { createWaterReflection } from './waterReflection.js';
-import { waterMode } from './lib/waterReflection.js';
 import { formatDate, addDays } from './lib/sun.js';
 import { dayTypeOf } from './lib/dayType.js';
 import { createShopHours } from './shopHours.js';
@@ -84,7 +81,6 @@ import { createBewegen } from './bewegen.js'; // springen + tokkelbaan (leuven.s
 import { lodCamera } from './lib/lodFade.js';
 import { playEdgeBrake, clampToPlay } from './hoogkerk.js';
 import { createLoadTimer } from './lib/loadTiming.js';
-import { pandenEmissives } from './panden.js'; // gebakken panden (docs/panden.md)
 import { createForumInterior, createForumPeople } from './forumBinnen.js';
 import { createTorenUitzicht3D } from './torenUitzicht.js';
 import { loadCityData, buildCity } from './worldLoader.js'; // stadsdata laden + statische stad bouwen (stap 5)
@@ -146,13 +142,14 @@ async function main() {
   lt('renderer');
 
   // statische stad (src/worldLoader.js): wereld, grachten, props, borden, markt, verkeer, voetgangers, politie, obstakels
-  const { group: world, grid, softSets, tufts, canals, props, stoepborden, furniture, kunst, bordenNdw, market, kerstsfeer, kerstmarkt,
-    pandenStream, brugOpen, arrow, targetMarker, edge, tileCuller, traffic, trafficMeshes, haltePaalen, peds, boys, students, redLight, parked,
-    ads, verkiezing, gulls, roeken, plantsoen, plas, dronken, police, wrongWay, pedZone, horse } = await buildCity({
+  const cityWorld = await buildCity({
     scene, renderer, shadowCache, precompile, lt, paintLoading, showFault, data, contextAfter: titleReady.promise,
     dronkenAudio: { context: () => audio?.context?.(), hey: () => audio?.hey?.() }, // audio komt later (na de camera)
     extraObstacles: () => snackcorner.obstacles(), // de wegrennende kroketdief (src/snackcorner.js), later aangemaakt
   });
+  const { group: world, grid, softSets, tufts, props, stoepborden, furniture, kunst, bordenNdw, market, kerstsfeer, kerstmarkt,
+    pandenStream, brugOpen, arrow, targetMarker, edge, tileCuller, traffic, trafficMeshes, haltePaalen, peds, boys, students, redLight, parked,
+    ads, gulls, roeken, plantsoen, plas, dronken, police, wrongWay, pedZone, horse } = cityWorld;
 
   const q = new URLSearchParams(location.search);
   initLang();
@@ -200,34 +197,12 @@ async function main() {
   lt('vehicles+sky+day');
   if (q.get('debug') === '1') window.__game = { peds, boten, brugOpen, police, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, weather, get rainExtras() { return rainExtras; }, get camera() { return camera; } };
   env.applyStartHours({ resume, q, kerstMode: kerstsfeer.mode }); // dev-hervatten; kerst expliciet aan: begin op een winteravond (18:30)
-  if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
-  if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
-  if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
-  if (props.abriGlowMaterial) day.registerEmissive(props.abriGlowMaterial, 1.0); // abri: lichtstrook, dakrand en DRIS-scherm 's nachts
-  if (plantsoen?.lightMaterial) day.registerEmissive(plantsoen.lightMaterial, plantsoen.lightOn); // parklantaarns, lichtsnoeren, festival ('s avonds)
-  verkiezing.useDay(day); // verkiezingsborden: alleen in de weken rond een stemdag (speldatum)
-  ads.setDate(day.date); // campagnekeuze op de speldatum; na middernacht opnieuw (alleen als campagnes een datum hebben)
-  day.onDayChange((date) => ads.setDate(date));
-  day.registerEmissive(ads.materials.portrait, 0.85); // abri's en zuilen verlicht (per vlak; verkiezing/lantaarn niet)
-  day.registerEmissive(ads.materials.wide, 0.85); // billboards verlicht
-  if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
-  for (const [m, on] of [...landmarkEmissives(), ...pandenEmissives()]) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
-  day.registerHeadlights(police); // politie: koplampen/achterlichten gloeien 's nachts
-  day.registerHeadlights(trafficMeshes); // koplampen + lichtvlek van het verkeer 's avonds
+  cityWorld.attachDay(day); // avond: lantaarns, abri's, reclame, terrasheaters, panden en koplampen gloeien (src/worldLoader.js)
   const rainExtras = regenNieuw ? createRainExtras({ scene, weather, traffic, car, onFoot, people: getPeople(), abriPlacements: props.abriViews?.placements, market, wallClear: (x, z) => !pointBlocked(grid, x, z, 0) }) : null;
   if (rainExtras) { day.registerHeadlights(rainExtras); env.followDateWeather(); } // koplampen op nat wegdek; weer volgt de speldatum
   lt('emissives');
-  // spiegelreflectie in het grachtwater (src/waterReflection.js; ?water=0 oud, ?water=sky alleen lucht, ?waterres=0.35)
-  const waterInfo = world.userData.water, wMode = waterMode(location.search);
-  const waterRefl = waterInfo && wMode !== 'off' ? createWaterReflection({
-    renderer, scene, sun, weather, material: waterInfo.material, positions: waterInfo.positions, mode: wMode,
-    scale: Math.min(1, Math.max(0.15, +(q.get('waterres') ?? 0.5) || 0.5)), far: +(q.get('waterfar') ?? 450) || 450,
-  }) : null;
-  if (waterRefl) {
-    waterRefl.exclude(getPeople().group, gulls.group, weather.points, snow.mesh, tufts?.mesh, ...(rainExtras?.meshes ?? []));
-    window.__water = waterRefl.stats;
-    waterRefl.precompile(warmCam);
-  }
+  // spiegelreflectie in het grachtwater (src/worldLoader.js → src/waterReflection.js; ?water=0 oud, ?water=sky alleen lucht, ?waterres=0.35)
+  const waterRefl = cityWorld.attachWater({ sun, weather, snow, rainExtras, warmCam });
   lt('water');
   await pandenPreload; lt('pandenPreload'); // vóór het voorcompileren: de BatchedMeshes van de panden zijn dan gevuld
   precompile();

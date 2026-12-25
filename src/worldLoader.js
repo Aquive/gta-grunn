@@ -29,7 +29,7 @@ import { decodeGround, assignGroundTiles } from './lib/bgt.js';
 import { loadCityTiles, createTileCuller } from './hoogkerk.js';
 import { loadBuildingsInWorker } from './tileLoader.js';
 import { tileWorkerEnabled, buildingPositions } from './lib/tileCodec.js';
-import { loadPanden, markPandenInCity, createPandenStream } from './panden.js';
+import { loadPanden, markPandenInCity, createPandenStream, pandenEmissives } from './panden.js';
 import { botsingPolygons, botsingVervangt } from './lib/panden.js';
 import { createForumBinnen, forumBaseY, forumBinnenEnabled } from './lib/forumBinnen.js';
 import { createTorenUitzicht, torenEnabled } from './lib/torenUitzicht.js';
@@ -106,6 +106,10 @@ import { createEdge } from './edge.js';
 import { loadContext } from './context.js';
 import { buildCountryside } from './countryside.js';
 import { createTufts } from './tufts.js';
+import { landmarkEmissives } from './landmarks-grotemarkt.js';
+import { createWaterReflection } from './waterReflection.js';
+import { waterMode } from './lib/waterReflection.js';
+import { getPeople } from './people.js';
 
 async function loadCity() {
   const res = await fetch('./city.json');
@@ -424,5 +428,40 @@ export async function buildCity({ scene, renderer, shadowCache, precompile, lt, 
   lt('paint78');
   return { group: world, collisionPolygons, grid, softSets, tufts, canals, props, stoepborden, graffiti, signsGroup, furniture, kunst, bordenNdw,
     market, kerstsfeer, kerstmarkt, pandenStream, brugOpen, railways, arrow, targetMarker, edge, tileCuller, traffic, trafficMeshes, haltePaalen,
-    peds, boys, students, redLight, parked, billboards, ads, verkiezing, gulls, roeken, plantsoen, plas, dronken, police, wrongWay, pedZone, horse };
+    peds, boys, students, redLight, parked, billboards, ads, verkiezing, gulls, roeken, plantsoen, plas, dronken, police, wrongWay, pedZone, horse,
+    /** Plak c: avondverlichting aanmelden bij de dagcyclus (zelfde volgorde als vroeger in main.js, na env.applyStartHours). */
+    attachDay(day) {
+      if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
+      if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
+      if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
+      if (props.abriGlowMaterial) day.registerEmissive(props.abriGlowMaterial, 1.0); // abri: lichtstrook, dakrand en DRIS-scherm 's nachts
+      if (plantsoen?.lightMaterial) day.registerEmissive(plantsoen.lightMaterial, plantsoen.lightOn); // parklantaarns, lichtsnoeren, festival ('s avonds)
+      verkiezing.useDay(day); // verkiezingsborden: alleen in de weken rond een stemdag (speldatum)
+      ads.setDate(day.date); // campagnekeuze op de speldatum; na middernacht opnieuw (alleen als campagnes een datum hebben)
+      day.onDayChange((date) => ads.setDate(date));
+      day.registerEmissive(ads.materials.portrait, 0.85); // abri's en zuilen verlicht (per vlak; verkiezing/lantaarn niet)
+      day.registerEmissive(ads.materials.wide, 0.85); // billboards verlicht
+      if (market.glowMaterial) day.registerEmissive(market.glowMaterial, 1.6); // terrasheaters gloeien 's avonds
+      for (const [m, on] of [...landmarkEmissives(), ...pandenEmissives()]) day.registerEmissive(m, on); // Martinitoren, -kerk en Stadhuis aangelicht
+      day.registerHeadlights(police); // politie: koplampen/achterlichten gloeien 's nachts
+      day.registerHeadlights(trafficMeshes); // koplampen + lichtvlek van het verkeer 's avonds
+    },
+    /**
+     * Plak c: spiegelreflectie in het grachtwater (src/waterReflection.js; ?water=0 oud, ?water=sky alleen lucht, ?waterres=0.35,
+     * ?waterfar=450). Mensen, meeuwen, regen/sneeuw, pollen en regen-extra's niet in de spiegel. → waterRefl of null.
+     */
+    attachWater({ sun, weather, snow, rainExtras, warmCam }) {
+      const waterInfo = world.userData.water, wMode = waterMode(location.search), q = new URLSearchParams(location.search);
+      const waterRefl = waterInfo && wMode !== 'off' ? createWaterReflection({
+        renderer, scene, sun, weather, material: waterInfo.material, positions: waterInfo.positions, mode: wMode,
+        scale: Math.min(1, Math.max(0.15, +(q.get('waterres') ?? 0.5) || 0.5)), far: +(q.get('waterfar') ?? 450) || 450,
+      }) : null;
+      if (waterRefl) {
+        waterRefl.exclude(getPeople().group, gulls.group, weather.points, snow.mesh, tufts?.mesh, ...(rainExtras?.meshes ?? []));
+        window.__water = waterRefl.stats;
+        waterRefl.precompile(warmCam);
+      }
+      return waterRefl;
+    },
+  };
 }
