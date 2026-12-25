@@ -19,8 +19,8 @@ const prof = (layers) => steppedProfile(layers, WALL);
 const doek = (x0, x1, y0, z0, y1, z1, col) => k.add([[x0, y0, z0], [x1, y0, z0], [x1, y1, z1], [x0, y1, z1]], [[0, 1, 2, 3], [3, 2, 1, 0]], col);
 const win = (x, w, y0, y1) => rect(x - w / 2, y0, x + w / 2, y1);
 
-// Kleuren: baksteen donkerder gekozen dan de foto lijkt (de shader maakt vertexkleur ~1,6× lichter).
-const C = { brick: '4c2a1f', brickD: '3c2018', white: 'efeee8', glass: '2a3035', wood: '9a5426', granite: '1c1c1e', cream: 'e4dcc6' };
+// Kleuren: hex = kleur overdag (compensatie oude shader teruggedraaid, herkleur 2026-12-25).
+const C = { brick: '5a3226', brickD: '47271e', white: 'efeee8', glass: '2a3035', wood: '9a5426', granite: '1c1c1e', cream: 'e4dcc6' };
 
 // ── Oude Ebbingestraat 84, 84a (BAG 0014100010930265, gemeentelijk monument 1915, 3D BAG 11,5 m): hoekcomplex met 86
 //    (Zaal). Donkerbruine baksteen in kleine formaat, drie lagen; boven twee paar witte ramen en een tweelaagse erker op

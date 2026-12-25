@@ -52,3 +52,8 @@ vereenvoudigd; de roll van de 2020-foto (standpunt 2) is niet in het spel nagebo
 
 Spawn: `http://localhost:5173/?campos=-62.5,7.0,550.7&look=-62.5,7.0,531&fov=41` (frontaal op 83) en
 `?campos=-70.554,1.889,549.493&look=-71.78,2.544,539.59&fov=50` (85).
+
+## Herkleur (2026-12-25)
+
+Baksteen zd73 `#3c2a22` → `#473229`, zd83 `BR` `#4e2a20` → `#5c3227`, `BR2` `#42221a` → `#4e2920` ×1,4 lineair lichter (compensatie voor de oude steenshader). **Gezien**: donkerbruin (73) en rode baksteen (83) op Mapillary 2018/2020 (bewolkt). **Geschat**: de factor. Doek, beige baksteen (79/81), crème, kozijnen niet aangeraakt.
+Spawn: `?campos=-62.5,7.0,550.7&look=-62.5,7.0,531&fov=41&time=12:00&kerstmarkt=0&sneeuw=0`

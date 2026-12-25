@@ -9,7 +9,7 @@
 //  · Herestraat 88 (BAG 0014100010906557): herenhuis (RCE 18501), oranjerode baksteen met witte omlijstingen.
 // Niet gebakken: 1e Drift 11-17 (BAG 0014100010960218, woningen 1995; geen foto).
 // Bakken: node scripts/bake/1e-drift-ged-zuiderdiep-1.mjs. Assen per knoop: x rechts gezien vanaf de straat (0 = midden),
-// y omhoog, z naar buiten. Kleuren zijn donkerder dan de foto (de shader maakt vertexkleur ~1,6× lichter).
+// y omhoog, z naar buiten. Kleuren = kleur overdag (compensatie oude shader teruggedraaid, herkleur 2026-12-25).
 import { createKit, steppedProfile } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
 import { loadMerkFonts, merkBord, letters } from './merk.mjs';
@@ -34,8 +34,8 @@ function stoneRim(x, y0, y1, w, band, z1, col, { sill = true, lintel = true } = 
   if (sill) k.block(x - w / 2 - band, y0 - band * 0.8, 0, x + w / 2 + band, y0, z1 + 0.05, col);
 }
 
-// ── kleuren (donkerder dan de foto) ──
-const N = { brick: '6c2c20', brickHi: '7a3426', stone: '77746d', stoneDk: '55534e', frame: '73805a', frameDk: '4d5a3d', glass: '25303a', gold: 'b87a14', green: '24443a', wine: '441621', door: '34200f', iron: '1a1a1a', roof: '2a2c32', mortar: '9a8c70' };
+// ── kleuren (hex = kleur overdag) ──
+const N = { brick: '7e3527', brickHi: '8e3e2e', stone: '77746d', stoneDk: '55534e', frame: '73805a', frameDk: '4d5a3d', glass: '25303a', gold: 'b87a14', green: '24443a', wine: '441621', door: '34200f', iron: '1a1a1a', roof: '2a2c32', mortar: '9a8c70' };
 
 // ───────────────────────── Gedempte Zuiderdiep 24: Nieuwsblad van het Noorden ─────────────────────────
 // Peilen: plint (graniet, souterrain) 0–1,25 m; boogramen 1,75–5,1 m; keramisch fries 5,55–7,05 m (goud met groen);
@@ -211,7 +211,7 @@ const g3 = gevel('0014100010960312', [194.8, 483.9], [197.5, 491.2]);
 {
   k.node('d3-oost');
   const W = g3.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
-  const C3 = { brick: '78402c', plint: '28241f', frame: '8a8a50', frameDk: '56563a', door: '9fa064', stone: '6d6a5e', hood: '8e5a42', sandst: '77735f' };
+  const C3 = { brick: '8c4c35', plint: '28241f', frame: '8a8a50', frameDk: '56563a', door: '9fa064', stone: '6d6a5e', hood: '8e5a42', sandst: '77735f' };
   const scale = W / 7.8;
   const m = (v) => v * scale;
   const holes = [
@@ -255,7 +255,7 @@ const g88 = gevel('0014100010906557', [163.9, 503.8], [165.4, 511.1]);
 {
   k.node('h88-west');
   const W = g88.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
-  const C8 = { brick: '6e3626', white: 'b5b0a2', frame: 'cfcab8', glass: '2a343c', awn: '8a1a1c', dark: '24201e' };
+  const C8 = { brick: '81402e', white: 'b5b0a2', frame: 'cfcab8', glass: '2a343c', awn: '8a1a1c', dark: '24201e' };
   const AX8 = [1.95, 5.5], WW8 = 1.35, FL = [[3.9, 6.4], [7.2, 9.3]];
   const holes = [];
   for (const a of AX8) for (const [y0, y1] of FL) holes.push(rect(s(a) - WW8 / 2, y0, s(a) + WW8 / 2, y1));

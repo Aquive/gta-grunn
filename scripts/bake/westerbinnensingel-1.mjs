@@ -31,12 +31,12 @@ const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const serif = await loadBakeFont('playfair');
 await loadMerkFonts();
 
-// Kleuren (shader maakt vertexkleur ~1,6× lichter: baksteen donkerder dan de foto)
+// Kleuren (baksteen-hex = kleur overdag, compensatie oude shader teruggedraaid, herkleur 2026-12-25)
 const C = {
-  schoolBrick: '4f3329', schoolRed: '7d3524', yellow: '97803a', stone: 'a89f88', white: 'cfcbbd', glass: '1f2a30', roof: '2a2d33',
-  b83: '3f3029', b83y: '8a7440', teal: '2f7f80', conc: 'b4b4ac', brick21: '85402b', band21: 'a38a45',
+  schoolBrick: '5d3d31', schoolRed: '923f2c', yellow: '97803a', stone: 'a89f88', white: 'cfcbbd', glass: '1f2a30', roof: '2a2d33',
+  b83: '4b3931', b83y: '8a7440', teal: '2f7f80', conc: 'b4b4ac', brick21: '9b4c34', band21: 'a38a45',
   navy: '1f2635', navy2: '262b45', grey: '8a8e90', door: '1c1814', plint: '3a3632',
-  aBrick: '6e3626', aTile: '1e3a30', aGold: 'c8b58a', nBrick: '77402e', nRed: '5a1f1d', awnRed: '9a2a2e', awnCream: 'd9d0b8',
+  aBrick: '81402e', aTile: '1e3a30', aGold: 'c8b58a', nBrick: '8b4c37', nRed: '5a1f1d', awnRed: '9a2a2e', awnCream: 'd9d0b8',
 };
 
 /** Zadeldak met nok evenwijdig aan de gevel: voorvlak van de goot (y0) naar de nok (y1) op diepte `ridge`, achtervlak terug tot `diep`. */
