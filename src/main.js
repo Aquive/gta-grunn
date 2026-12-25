@@ -108,7 +108,8 @@ import { taxiOptions } from './lib/taxi.js';
 import { bezorgerOptions } from './lib/bezorgers.js';
 import { createWeather } from './weather.js';
 import { createRainExtras } from './rainExtras.js';
-import { parseWeer, weatherForDate } from './lib/rain.js';
+import { weatherForDate } from './lib/rain.js';
+import { weatherSetup } from './lib/streetLife.js';
 import { createWaterReflection } from './waterReflection.js';
 import { waterMode } from './lib/waterReflection.js';
 import { parseDateParam, formatDate, addDays } from './lib/sun.js';
@@ -596,8 +597,8 @@ async function main() {
   const daySearch = new URLSearchParams(location.search); if (gameDate) daySearch.set('date', gameDate);
   const searchWithDate = `?${daySearch}`;
   // Regen & natte stad (leuven.site, MIT; src/rainExtras.js): ?weer=regen|buien|droog, zonder = per speldatum; ?regen=0 = oud weer (A/B)
-  const regenNieuw = q.get('regen') !== '0', weerKeuze = parseWeer(location.search, parseDateParam(searchWithDate), rainOnDate);
-  const weather = createWeather(scene, world.userData.roadMaterials, regenNieuw ? { mode: weerKeuze.mode } : { nieuw: false, rain: q.get('weather') === 'rain' || (q.get('weather') === 'auto' && rainOnDate(parseDateParam(searchWithDate))) }); scene.add(weather.points); // weather=auto: regenkans per maand (lib/season.js)
+  const { regenNieuw, weerKeuze, options: weatherOptions } = weatherSetup(location.search, searchWithDate); // weather=auto: regenkans per maand (lib/season.js)
+  const weather = createWeather(scene, world.userData.roadMaterials, weatherOptions); scene.add(weather.points);
   lt('weather');
   // terugkeerpunt (lib/returnPoint.js): zonder spawn-URL/dev-stand verder op de laatste plek; ?navigatie=0 of ?fresh=1 = standaardspawn
   const returnSaved = navigatieEnabled(location.search) && !resume && wantsResume(q) && !q.has('cam') ? returnPoints().saved : null;
