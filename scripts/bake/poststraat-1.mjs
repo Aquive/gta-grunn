@@ -44,10 +44,10 @@ function saddle(x0, x1, y0, y1, ridge, diep, col, { uit = 0.3 } = {}) {
     [[0, 1, 2, 3], [3, 2, 5, 4], [0, 3, 4], [1, 5, 2]], col);
 }
 
-// ── Kleuren (shader maakt vertexkleur ~1,6× lichter: baksteen donkerder dan de foto) ──
+// ── Kleuren (hex = kleur overdag (compensatie oude shader teruggedraaid, herkleur 2026-12-25: baksteen ×1,4)) ──
 const C = {
   white: 'cfcbbc', whiteWarm: 'd0ccbc', plint: '1a1a1a', glass: '1f2a30', frame: 'e6e2d4', frameDark: '23282b',
-  brickOB8: '6a3424', brickOB18: '7d3a29', roof: '2c3038', door: '1c2a24', blue: '1d3f94',
+  brickOB8: '944932', brickOB18: 'af5139', roof: '2c3038', door: '1c2a24', blue: '1d3f94',
 };
 
 // ── Oude Boteringestraat 10 / Poststraat 5 (Kruidenier Wolters) ──

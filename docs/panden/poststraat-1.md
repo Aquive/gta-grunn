@@ -37,3 +37,7 @@ r1 eerste bak (kleuren te donker/grijs, witte hoek te laag, geen vleugel); r2 kl
 3 mapillary:488819605790900 h=1.6
 4 mapillary:159271622811367 h=1.6
 ```
+
+## Herkleur (2026-12-25)
+
+Baksteen `brickOB8` `#6a3424` → `#944932` en `brickOB18` `#7d3a29` → `#af5139` (×1,4 lineair); was tegen de oude shader donkerder dan de foto gekozen. **Gezien**: bakstenen verdiepingen boven de witte hoek (Mapillary, bewolkt, dus de zonkleur is geschat). **Geschat**: de factor. Wit/stuc, plint en dak niet aangeraakt. Na de bak: Rölingvleugel (`r18-vleugel`) ongewijzigd (uitsteek 0,12 m door de `gevel()`-cap, anker/breedte identiek aan voor de herbak, 50,8 m).
