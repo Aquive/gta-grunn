@@ -44,5 +44,16 @@ Geschat (niet gemeten): pui- en kozijnkleuren, daken, teak (#6b4a2c), groen (#2f
 3 mapillary:1206687656449815
 ```
 
+## Rondes en kosten
+Eén vergelijking met 3 standpunten (1 bekeken): volgorde, breedtes en pui-posities kloppen. Opvallend: de gemeten baksteenhexen (21 #4f4b4f, 20 #765f63) geven in de zomerzon een grauwer/donkerder gevel dan het warme rood-bruin op de foto
+(smalle meetvakken tussen ramen en een warm belichte wegmarkering als wb-vak). Niet op het oog bijgesteld; herijken met een beter vak of Commons-foto (open punt).
+Overige afwijkingen: bovenverdiepingen van 24 en 23 geschat, Mapillary-poses enkele meters af, 19 niet in beeld op de standpunten (alleen Commons gemeten).
+Kosten: ~11,3k driehoeken (letters ±4,9k), 184 kB, +0 draw calls; glb-coplanar 1,0 m².
+
+## Spawn (poort 5173; kleur: `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog`)
+- 21, 19 (west) en 24, 22 (oost): `?campos=206.8,2.5,201.7&look=201.6,3.2,193.2&fov=52`
+- 24, 22, 20 en 19: `?campos=209.6,2.5,205.6&look=206.4,2.7,196.1&fov=51.6`
+- 20 (oost) en 19, 21 (west): `?campos=200.6,2.3,189.1&look=196.7,3.5,180.0&fov=51.5`
+
 ## Straatdek
 Ongewijzigd.
