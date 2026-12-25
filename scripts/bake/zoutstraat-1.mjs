@@ -17,9 +17,9 @@ const prof = (layers) => steppedProfile(layers, WALL);
 /** Gat met rondboogkop: rechthoek tot de aanzet y1, daarboven de boog (rechts → links, zodat de contour niet kruist). */
 const archHole = (x, y0, y1, w, rise) => [[x - w / 2, y0], [x + w / 2, y0], ...k.roundTop(x, y1, w, { n: 8, rise }).reverse()];
 
-// ── Kleuren (shader maakt vertexkleur ~1,6× lichter: baksteen donkerder dan de foto) ──
+// ── Kleuren (hex = kleur overdag (compensatie oude shader teruggedraaid, herkleur 2026-12-25) ) ──
 // Foto's: donkerpaarsbruine baksteen (~#58382f), wit stuc/kunststeen (~#e6e2d8), rode deuren, donkerrode nok/dakpan.
-const C = { brick: '35201b', brickPat: '4a2f22', white: 'bdb9aa', frame: 'cfcab8', glass: '2a3438', door: '5e1b1f', slate: '2b2f36', tile: '6a4328', shell: 'c3bfb0' };
+const C = { brick: '4a2d26', brickPat: '684230', white: 'bdb9aa', frame: 'cfcab8', glass: '2a3438', door: '5e1b1f', slate: '2b2f36', tile: '945e38', shell: 'c3bfb0' };
 
 // BAG-gevels: links = west gezien vanaf de Noorderhaven (straat staat in het zuiden).
 const wGev = gevel('0014100010916574', [-560.7, -90.1], [-556.1, -92.6]);

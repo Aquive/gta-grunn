@@ -23,8 +23,8 @@ k.pane = (x, y0, y1, w, o = {}) => { // zuinig raam: kozijn, één roedekruis, g
   k.mat(prev); return k;
 };
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-// Kleuren: shader maakt vertexkleur ~1,6× lichter → baksteen donkerder dan de foto
-const C = { brick: '8f4631', stone: 'e4dfcb', plinth: '55504a', glass: '1f2a30', frame: 'd9d4c4', door: '2a1c14', roof: '2c3038' };
+// Kleuren: hex = kleur overdag (compensatie oude shader teruggedraaid, herkleur 2026-12-25)
+const C = { brick: 'ac543b', stone: 'e4dfcb', plinth: '55504a', glass: '1f2a30', frame: 'd9d4c4', door: '2a1c14', roof: '2c3038' };
 
 const oost = gevel('0014100010909649', [-647.7, 236.1], [-644.4, 244.5]); // links = zuid (hoek Blekerstraat), rechts = noord
 {

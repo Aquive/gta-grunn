@@ -32,10 +32,10 @@ k.pane = (x, y0, y1, w, o = {}) => {
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const sans = await loadBakeFont('archivoBlack');
 
-// ── Kleuren (shader maakt vertexkleur ~1,6× lichter: baksteen donkerder dan de foto) ──
+// ── Kleuren (hex = kleur overdag (compensatie oude shader teruggedraaid, herkleur 2026-12-25) ) ──
 const C = {
-  brickA: '66543a', cream: 'aaa388', creamD: '8d866f', frame: 'b4b0a0', glass: '1f2a30', steel: '2a2d30', roof: '555a5c',
-  brickB: '552a1f', plinthB: '2b211e', green: '1d6b34', dark: '24262a', awn: '1f7f78',
+  brickA: '8f7651', cream: 'aaa388', creamD: '8d866f', frame: 'b4b0a0', glass: '1f2a30', steel: '2a2d30', roof: '555a5c',
+  brickB: '773b2b', plinthB: '2b211e', green: '1d6b34', dark: '24262a', awn: '1f7f78',
 };
 const wA = gevel('0014100010937257', [30.6, -37.4], [41.8, -41.6]);   // west
 const mA = gevel('0014100010937257', [42, -41.1], [46.2, -42.6]);     // versprongen midden (0,55 m vóór de rest)

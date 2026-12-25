@@ -55,3 +55,7 @@ Kwinkenplein 4 met de maten uit de foto (3 verdiepingen van 3,4 m, begane grond 
 ```
 
 Spawn: `http://localhost:5173/?campos=28.9,1.7,-13.4&look=27.7,2.2,-23.4&fov=55` (woonblok) en `?campos=70.4,1.7,-36.7&look=65.9,2.3,-27.8&up=0.05,0.998,-0.044&fov=54.5` (Kwinkenplein 4).
+
+## Herkleur (2026-12-25)
+
+Baksteen `brickA` (bruinbeige pijlers/borstweringen) `#66543a` → `#8f7651`, `brickB` (rode baksteen) `#552a1f` → `#773b2b` (×1,4); r2 had de baksteen donkerder gekozen voor de oude shader. **Gezien**: bruinbeige en rode baksteen (Mapillary, bewolkt). **Geschat**: de factor. Crème, plint, staal, dak niet aangeraakt.

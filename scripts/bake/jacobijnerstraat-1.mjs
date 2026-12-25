@@ -54,8 +54,8 @@ function awning(x0, x1, y1, y0, uit, col, zs = WALL) {
   k.block(x0, y0 - 0.22, zs + uit - 0.03, x1, y0, zs + uit, col); // valance
 }
 
-// ── Kleuren (shader maakt vertexkleur ~1,6× lichter: baksteen donkerder dan de foto) ──
-const C = { brick: '45251c', brickD: '391f18', white: 'b9b5a6', glass: '1f2a30', frame: 'cfcab8', roof: '2c3038', plinth: '3a3532', gold: '6d5a2a', fascia: '8d835f', awn: 'cbc4ae' };
+// ── Kleuren (hex = kleur overdag (compensatie oude shader teruggedraaid, herkleur 2026-12-25) ) ──
+const C = { brick: '613427', brickD: '502b22', white: 'b9b5a6', glass: '1f2a30', frame: 'cfcab8', roof: '2c3038', plinth: '3a3532', gold: '6d5a2a', fascia: '8d835f', awn: 'cbc4ae' };
 const oeb = gevel('0014100010927614', [4, -107], [6.9, -99.6]);   // links = noord, rechts = hoek
 const jac = gevel('0014100010927614', [6.9, -99.6], [42.8, -112.6]); // links = hoek (west), rechts = oost
 
@@ -174,7 +174,7 @@ const jg = gevel('0014100010953390', [35, -103], [58, -111]);
 {
   k.node('j3-noord');
   const W = jg.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
-  const BRICK = '5e2a20', CON = '8e8c86';
+  const BRICK = '843b2d', CON = '8e8c86';
   // open galerij: pijlers + dichte kaart; achterwand van glas
   const cols = []; for (let x = 1.8; x < W - 1; x += 3.7) cols.push(x);
   k.mat('natuursteen');
@@ -195,7 +195,7 @@ const jg2 = gevel('0014100010953390', [58, -111], [71, -115]);
 {
   k.node('j5-noordoost');
   const W = jg2.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
-  const BRICK = '5e2a20', CON = '8e8c86';
+  const BRICK = '843b2d', CON = '8e8c86';
   k.mat('natuursteen'); for (const c of [1.2, 4.9, 8.6, 12.0]) k.block(s(c) - 0.25, 0, -0.1, s(c) + 0.25, 4.0, 0.5, CON);
   k.block(L, 3.7, -0.1, R, 4.4, 0.45, CON);
   k.mat('schrijnwerk').pane((L + R) / 2, 0, 3.6, W - 0.2, { z: 0.0, colour: '23282b', glass: C.glass, cols: 5, rows: 1, frame: 0.1 });
@@ -212,7 +212,7 @@ const jw = [gevel('0014100010953390', [71, -115], [72, -112]), gevel('0014100010
 ['j5-hoek', 'j5-noord2', 'j5-oost'].forEach((nm, i) => {
   k.node(nm);
   const W = jw[i].breedte, L = -W / 2, R = W / 2;
-  k.mat('baksteen').slab(rect(L, 0.3, R, 12.9), 0, WALL, '5e2a20', i === 2 ? { holes: [rect(-1.6, 4.9, 1.6, 8.0), rect(-1.6, 8.6, 1.6, 11.7)] } : {});
+  k.mat('baksteen').slab(rect(L, 0.3, R, 12.9), 0, WALL, '843b2d', i === 2 ? { holes: [rect(-1.6, 4.9, 1.6, 8.0), rect(-1.6, 8.6, 1.6, 11.7)] } : {});
   k.mat('natuursteen').block(L - 0.02, 0, 0, R + 0.02, 0.5, WALL + 0.05, '8e8c86');
   k.block(L - 0.05, 12.6, 0, R + 0.05, 13.0, 0.4, '8e8c86');
   if (i === 2) for (const [a, b] of [[4.9, 8.0], [8.6, 11.7]]) k.mat('schrijnwerk').pane(0, a, b, 3.2, { z: WALL - 0.1, colour: '3b3f42', glass: C.glass, cols: 2, rows: 1, frame: 0.08 });
@@ -225,7 +225,7 @@ const j12 = gevel('0014100010913465', [65.5, -120.3], [71.2, -122.1]);
   const W = j12.breedte, L = -W / 2, R = W / 2;
   const EAVE = 8.2;
   const wc = -1.0;
-  k.mat('baksteen').slab(rect(L, 0.5, R, EAVE), 0, WALL, '3e231d', { holes: [[[wc - 0.45, 1.4], [wc + 0.45, 1.4], ...k.roundTop(wc, 3.3, 0.9, { n: 6, rise: 0.25 })]] });
+  k.mat('baksteen').slab(rect(L, 0.5, R, EAVE), 0, WALL, '573129', { holes: [[[wc - 0.45, 1.4], [wc + 0.45, 1.4], ...k.roundTop(wc, 3.3, 0.9, { n: 6, rise: 0.25 })]] });
   k.mat('natuursteen').block(L - 0.02, 0, 0, R + 0.02, 0.3, WALL + 0.05, C.plinth);
   k.mat('pleister');
   k.block(L - 0.05, EAVE - 1.5, 0, R + 0.05, EAVE, WALL + 0.06, C.white); // brede lijstvlak

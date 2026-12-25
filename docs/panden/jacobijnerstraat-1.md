@@ -36,3 +36,7 @@ Vier vergelijkingsrondes (`.cache/panden/jacobijnerstraat-1/ronde1…4`). r1 eer
 3 mapillary:148792193887569 h=1.7
 4 mapillary:1911346342366617 h=1.7
 ```
+
+## Herkleur (2026-12-25)
+
+Baksteen `brick` `#45251c` → `#613427`, `brickD` `#391f18` → `#502b22`, nr. 3-5-hoek/vleugel `#5e2a20` → `#843b2d` (3×), `#3e231d` → `#573129` (×1,4); r4 had de baksteen nog donkerder gemaakt voor de oude shader. **Gezien**: rode/bruine baksteen (Mapillary/Commons, bewolkt). **Geschat**: de factor. Beton `#8e8c86`, stuc, dak niet aangeraakt.
