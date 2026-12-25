@@ -13,3 +13,6 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 ## Plak hardewikerstraat-4 (hw4-turf3): gebakken
 
 Hardewikerstraat 35, 42-58, 41 en Oude Boteringestraat 71 (`docs/panden/hardewikerstraat-4.md`). Beelden: Mapillary 495454458166475, 132645582242496, 222350375934686 (2018-09-04, kijkrichting west langs de straat). Hardewikerstraat 39 (Corneliagasthuis, 0014100010934581): geen beeld, niet gebakken.
+
+## Gebakken: plak 2 en 3 (hw23)
+Plak 2 (13, 15, 17, 19, 21a, 23) en plak 3 (25, 25a, 27, 33, 10-40 voor- en oostgevel): zie `docs/panden/hardewikerstraat-2.md` en `-3.md` (bronnen, gezien vs geschat, gemeten hexen, spawn-URL's).
