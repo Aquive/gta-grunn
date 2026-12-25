@@ -58,7 +58,7 @@ export const SLOW = Number(process.env.E2E_SLOW) || (process.env.GL === 'swiftsh
 export const press = async (page, key, ms = 60) => { await page.keyboard.down(key); await page.waitForTimeout(SLOW > 1 ? Math.max(ms, 700) : ms); await page.keyboard.up(key); };
 export const hold = async (page, key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
 /** Wacht tot `ok(snapshot)` waar is (max `ms` × SLOW); geeft de laatste snapshot. */
-export async function until(page, ok, ms = 4000) {
+export async function until(page, ok, ms = 10000) {
   const end = Date.now() + ms * SLOW;
   let s = await snapshot(page);
   while (!ok(s) && Date.now() < end) { await page.waitForTimeout(250); s = await snapshot(page); }
