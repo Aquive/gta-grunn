@@ -11,6 +11,8 @@
 //   node_modules, .cache en public/photo-facades), start daar vite op `--ref-port` en stopt die aan het eind.
 // - `--self`: vergelijkt `--cur` met zichzelf (twee runs); moet 0 px geven, anders is de methode niet ruisvrij.
 // - `rijden`: als `auto`, maar met een vaste toetsreeks (KEYS, frame-exact via de nep-klok): toetst de vaste stap met input.
+// - Opwarmen: vóór de vergelijking laadt elke kant één keer het eerste standpunt (beeld weggegooid); de eerste opname
+//   van een koud gestarte server gaf soms ruis op boomkruinen (impostor-timing). `--no-warmup` = overslaan.
 // - Verschil per standpunt via `magick compare -metric AE` (zonder fuzz). Exitcode 1 als er ergens verschil is.
 // Draai via .superpowers/browserlock.sh (één zware browsertaak tegelijk).
 import { chromium } from 'playwright';
@@ -131,6 +133,10 @@ mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ args: GPU_ARGS });
 let bad = 0;
 try {
+  if (!flag('no-warmup')) { // opwarmrun per kant (zie kop): beeld weggooien
+    for (const base of flag('self') ? [CUR] : [refUrl, CUR]) await shoot(browser, base, views[0], join(OUT, 'warmup.png'));
+    console.log('opwarmen klaar');
+  }
   for (const v of views) {
     const a = join(OUT, `${v}-ref.png`), b = join(OUT, `${v}-cur.png`);
     await shoot(browser, refUrl, v, a);
