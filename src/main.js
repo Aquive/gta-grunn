@@ -1,3 +1,7 @@
+// GTA Grunn — opstartmodule: laadt de stad, maakt alle systemen aan in een vaste volgorde en knoopt ze aan elkaar;
+// de framelus zelf staat in src/gameLoop.js. Architectuur en volgorde-valkuilen (aanmaakvolgorde three-objecten,
+// Math.random-volgorde, open attach-zakken): docs/map.md, 'Architectuur main.js'. Niets herordenen zonder A/B
+// (scripts/ab-render.mjs).
 import './snow.js'; // EERST: installeert de centrale sneeuwpatch op Material.prototype (vóór alle materialen)
 import * as THREE from 'three';
 import { landmarkCentre } from './landmarks.js';
@@ -78,43 +82,7 @@ import { createLoadTimer } from './lib/loadTiming.js';
 import { createForumInterior, createForumPeople } from './forumBinnen.js';
 import { createTorenUitzicht3D } from './torenUitzicht.js';
 import { loadCityData, buildCity } from './worldLoader.js'; // stadsdata laden + statische stad bouwen (stap 5)
-
-
-const loadingTitle = document.getElementById('title');
-const loadingBar = loadingTitle?.querySelector('.loading');
-const loadingFill = loadingTitle?.querySelector('.loading-fill');
-const loadingStatus = loadingTitle?.querySelector('.loading-status');
-const startPrompt = loadingTitle?.querySelector('.press');
-const loadingLabel = loadingStatus?.querySelector('.loading-label');
-const loadingPct = loadingStatus?.querySelector('.loading-pct');
-
-function loadingProgress(value, label) {
-  const percentage = Math.max(0, Math.min(100, Math.round(value)));
-  if (loadingFill) loadingFill.style.width = `${percentage}%`;
-  loadingBar?.setAttribute('aria-valuenow', String(percentage));
-  // label + geanimeerde puntjes (CSS) + percentage; de puntjes blijven staan zodat de animatie doorloopt
-  if (loadingLabel) loadingLabel.textContent = label;
-  if (loadingPct) loadingPct.textContent = `${percentage}%`;
-}
-
-function paintLoading(value, label) {
-  loadingProgress(value, label);
-  return new Promise((resolve) => requestAnimationFrame(resolve));
-}
-
-function loadingReady() {
-  loadingProgress(100, 'Klaar');
-  if (loadingStatus) loadingStatus.textContent = 'Klaar · 100%';
-  if (startPrompt) startPrompt.hidden = false;
-}
-
-function showError(msg) {
-  const el = document.getElementById('error');
-  el.style.display = 'grid';
-  el.textContent = msg;
-  if (loadingStatus) loadingStatus.textContent = 'Laden mislukt';
-  loadingBar?.setAttribute('aria-invalid', 'true');
-}
+import { paintLoading, loadingReady, showError, showFault } from './loadingScreen.js'; // laadbalk, 'Klaar', laadfout, uitgezet subsysteem
 
 async function main() {
   const { step: lt, times: loadTimes } = createLoadTimer(); globalThis.__loadTimes = loadTimes; // laadtijd per onderdeel
@@ -419,18 +387,3 @@ async function main() {
 }
 
 main();
-
-/** Kleine melding linksboven als een subsysteem door createGuard is uitgeschakeld (blijft tot herladen). */
-function showFault(name) {
-  let box = document.getElementById('faults');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'faults';
-    box.style.cssText = 'position:fixed;left:12px;top:44px;z-index:50;font:13px/1.35 system-ui,sans-serif;color:#fff;pointer-events:none';
-    document.body.appendChild(box);
-  }
-  const row = document.createElement('div');
-  row.style.cssText = 'background:rgba(160,30,30,.88);padding:4px 9px;border-radius:6px;margin-bottom:4px';
-  row.textContent = `⚠ ${name} uitgezet na een fout — herlaad om te herstellen (details in de console)`;
-  box.appendChild(row);
-}
