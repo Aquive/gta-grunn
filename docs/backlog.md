@@ -22,6 +22,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] Oosterstraat 7 / Noorderhaven 2 (gebakken 25-12): hoek 2/4 "rood" gemeten als #a6967a (beige) — met wb op foto nakijken of de rode baksteen niet is weggebalanceerd; Noorderhaven-baksteen lijkt op foto roder dan de hex; veel Commons-metingen zonder neutraal vak (o3, n7, n8, n10, n12 geschat); 6/8/10 en Noorderhaven 8/10/12 schuin/ver gezien; Hartendief/Konbu-bordkleur geschat; Oosterstraat 1a (Dönerix, eigen BAG) niet gebakken; Pearle op foto turquoise (brandStyles navy).
 - [ ] Oosterstraat 2/3/5 (vorm): 41 is ±13 m (BAG 6,4 m), gele portiek 41 massief i.p.v. nis, Vera-bord 44 te groot; bovenverdiepingen 23/24, pui 23 en bord 40 geschat; 22 pleister #ffffde is ondergrens (overbelichte foto: betere foto zoeken). (Kleurherijk `--zon --wb` gedaan 25-12.)
 - [ ] Ossenmarkt 2 / Oosterstraat 2 (gebakken 25-12): 52 niet gezien (kleur van 46), vensterverdeling 46 geschat, hotel 53 alleen straatgevel (geen Heresingelzijde/terras), okergele omlijsting 53 (#c9a24a geschat) te fel; lijsten/kozijnen/daken geschat.
 - [ ] Oosterstraat 6 (gebakken 25-12): 14 alleen rechterstrook gezien (linker raam/deur geschat), 12/17/13-15 schuin (assen, hoogte geschat), hoogtes 18/16 uit foto (BAG 8,5/6,3 m), borden Smooth Brothers/Vintage Island/Big Bazar kleur geschat, portaal 13/15 positie ±1 m; verhuizing Vintage Island 16 → 12 na 2020 niet op foto bevestigd.
