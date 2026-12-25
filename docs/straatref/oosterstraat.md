@@ -61,3 +61,7 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 ## Nog zonder spec (0)
 
 
+
+## Gebakken (plak 7, hoek Grote Markt)
+Oosterstraat 2/4 (hoek Poelestraat 1), 3, 5, 6, 8 en 10 zijn gebakken: zie [docs/panden/oosterstraat-7.md](../panden/oosterstraat-7.md) (bronnen, gemeten kleuren met wb-vak, gezien vs geschat, spawn-URL's).
+Aanvulling op de tabel hierboven: 6 (Optiek Magnifiek) en 8 (Hartendief) zijn alsnog schuin op Mapillary 2020 gezien (6: grijsgeschilderde baksteen met zwarte kozijnen; 8: donkerbruine baksteen met witte omlijstingen en glazen pui); 10 (Konbu Streetfood) alleen van ver (crème pleister); 3 draagt het raamopschrift Gustatio, 5 het bord HASRET.
