@@ -38,6 +38,7 @@ import { createNavigatie, navigatieEnabled } from './navigatie.js'; // navigatie
 import { createBewaren } from './bewaren.js'; // deel-link, terugkeerpunt, kijkinstellingen, tips, voortgang
 import { createMonumentSign } from './monumentSign.js';
 import { createGameKeys } from './gameInput.js'; // toetsen en overlays per frame (stap 6b)
+import { createGameLoop } from './gameLoop.js'; // vaste stap en framelus (stap 6c/d)
 import { createMissions } from './missionSystem.js'; // missies en score (stap 6a)
 import { insideRing } from './lib/playArea.js';
 import { returnPoints } from './lib/returnPoint.js';
@@ -47,10 +48,7 @@ import { createMissionUi } from './missions-ui.js';
 import { tuningFor } from './lib/car.js';
 import { createSiteIndex } from './lib/abriGround.js';
 import { nextMarketVisit } from './lib/marketSchedule.js';
-import { lastImpact, takeBroken, pointBlocked } from './lib/collision.js';
-import { dispatchBreak } from './lib/breakable.js';
-import { shakeFor } from './lib/softHit.js';
-import { takeKnocks } from './lib/knockdown.js';
+import { pointBlocked } from './lib/collision.js';
 import { createWeather } from './weather.js';
 import { createRainExtras } from './rainExtras.js';
 import { weatherSetup } from './lib/streetLife.js';
@@ -64,7 +62,6 @@ import { initLang, t } from './strings.js';
 import { addPhotoFacades } from './photofacades.js';
 import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 import { getPeople } from './people.js';
-import { WRONG_WAY } from './lib/wrongWay.js';
 import { createFpsCounter } from './fps.js';
 import { createEco } from './lib/ecoMode.js';
 import { surfaceY, baseY, liftY } from './lib/surface.js';
@@ -78,7 +75,6 @@ import { createLevend } from './levend.js'; // levende stad: bellen, praten, ter
 import { createMinigames } from './minigames.js'; // friet inpakken bij een snackbar, koffie zetten in een café (leuven.site, MIT; ?minigames=0 = uit)
 import { createSnackcorner } from './snackcorner.js'; // Big Snack Hoek: kroketdief + bedelaar (?snackcorner=1 meteen, =0 uit)
 import { createBewegen } from './bewegen.js'; // springen + tokkelbaan (leuven.site, MIT; ?bewegen=0 = uit)
-import { playEdgeBrake, clampToPlay } from './hoogkerk.js';
 import { createLoadTimer } from './lib/loadTiming.js';
 import { createForumInterior, createForumPeople } from './forumBinnen.js';
 import { createTorenUitzicht3D } from './torenUitzicht.js';
@@ -256,7 +252,6 @@ async function main() {
     props.lamps?.reset(); props.reset(); bordenNdw.reset(); furniture.reset(); haltePaalen?.reset(); softSets.reset();
     player.respawn(); // figuur, glijden/bewegen, auto op de spawn (src/playerController.js)
   };
-  let tidyAt = 0, shadowRedoAt = -1; // omrijden: statische schaduw opnieuw zodra een omgereden object ligt
   // dakhoogte van de huidige auto (per model één keer gemeten), voor de missiepijl
   const roofCache = new Map(), roofBox = new THREE.Box3();
   const carTop = () => {
@@ -438,6 +433,8 @@ async function main() {
   keys.attachFrame({ input, env, ui, changelog, helpOverlay, interact, bigmap, freecam, menu, videoRec, ansicht, verken, inspect, carFront, game, ps,
     unstuck, onFoot, car, player, torenFx, ov, eActions, glijden, bewegen, vervoer, safe, audio, ride, respawn: respawnCar,
     vervoerStart: parseVervoer(location.search) }); // ?vervoer=fiets|auto|lopen|board
+  const loop = createGameLoop({ safe, game, city, cs, ps, player, missions, ui, audio, onFoot, car, ride, extras, props, bordenNdw, furniture,
+    haltePaalen, softSets, shadowCache, traffic, police, peds, boys, levend, redLight, wrongWay, pedZone, respawn: respawnCar }); // src/gameLoop.js
   const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
   let lodTick = 0;
   function frameStep(now) {
@@ -449,44 +446,9 @@ async function main() {
     keys.overlays(); // T/J, changelog, help, Esc, kaart, foto, highscores, video, ansicht, verken (src/gameInput.js)
     const { inp0, inp } = keys.actions(dt); // R, U, Forum-spawn, invoer, E, F, vervoer 1–4
     if (!inspect) missions.maybeStart(now, inp, input); // begroeting, eerste missie, N = overslaan (Math.random: doelkeuze)
-    safe('extras', () => extras.update(game.paused ? 0 : dt, now, game.paused));
-    safe('lantaarns', () => props.lamps?.update(game.paused ? 0 : dt));
-    safe('verkeersborden', () => bordenNdw.update(game.paused ? 0 : dt));
-    safe('meubilair-vallen', () => {
-      const d = game.paused ? 0 : dt; furniture.step(d); props.step(d); haltePaalen?.step(d); softSets.step(d);
-      if (shadowRedoAt > 0 && (shadowRedoAt -= d) <= 0) { shadowRedoAt = -1; shadowCache?.invalidate('omrijden'); }
-      if ((tidyAt -= d) <= 0) { tidyAt = 2; const a = onFoot.actor; for (const f of [furniture, props, haltePaalen, softSets]) f?.tidy?.(a.x, a.z); } // buiten beeld weer rechtop
-    });
+    loop.worldStep(dt, now); // extra's, lantaarns, borden, omgereden meubilair (src/gameLoop.js)
     keys.late(now, inp0); // M, bel, Q fietsblik, rondkijken
-    let impact = 0;
-    while (!game.paused && ps.acc >= FIXED_DT) {
-      const actor = onFoot.actor;
-      const hit = player.step(inp, FIXED_DT); // input → beweging + botsing (auto/lopen/fiets/glijden/tokkel/boot/bus)
-      safe('verkeer', () => traffic.step(FIXED_DT, actor));
-      const caught = safe('politie', () => police.step(FIXED_DT, actor), false);
-      if (hit) impact = Math.max(impact, lastImpact());
-      for (const b of takeBroken()) { if (!b.shock) { dispatchBreak(b.poly, b.dx, b.dz); shadowRedoAt = 0.8; } else b.poly.onShock?.(b.dx, b.dz); impact = Math.max(impact, b.impact ?? 0); cs.shake = Math.max(cs.shake, shakeFor(b.impact)); } // omrijden (lib/softHit.js): klap + camera-schok
-      missions.trackMove(actor, hit);
-      const pedHits = safe('voetgangers', () => peds.step(FIXED_DT, onFoot.active ? (ride?.riding ? ride.walker : null) : car), 0) + safe('jongens', () => boys.step(FIXED_DT, onFoot.active ? null : car), 0);
-      safe('levende-stad', () => levend.step(FIXED_DT, onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, onFoot: true } : { x: car.x, z: car.z, onFoot: false }));
-      safe('rosse-buurt', () => redLight.step(FIXED_DT));
-      if (takeKnocks()) audio.hey?.(); // aangereden voetganger/fietser: 'hé!' (lib/knockdown.js)
-      missions.pedHits(pedHits);
-      if (!caught && !onFoot.active) police.incident((hit?.agent && hit.agent.kind !== 'police' && !missions.prevHit ? 1 : 0) + pedHits);
-      if (safe('spookrijden', () => wrongWay.step(FIXED_DT, onFoot.active ? null : car), false)) {
-        ui.flash('Je rijdt tegen het verkeer in!', 2000);
-        if (police.nearest < WRONG_WAY.copRadius) police.incident(1); // politie in de buurt ziet het
-      }
-      if (safe('voetgangersstraat', () => pedZone.step(FIXED_DT, onFoot.active ? null : car), false)) {
-        ui.flash('Je rijdt door een voetgangersgebied!', 2000);
-        police.incident(1); // politie is alert op voetgangersstraten
-      }
-      if (caught) { missions.addScore(-500); police.busted(); respawnCar(); }
-      missions.endStep(hit, FIXED_DT); // botsing onthouden + driftpunten
-      if (!onFoot.active) playEdgeBrake(car, city, FIXED_DT); // zacht afremmen tegen de rijgrens (alleen rijdend); de klem hieronder blijft de harde grens
-      clampToPlay(actor, city); // speelgebied-polygoon (binnenstad + Hoendiep + Hoogkerk)
-      ps.acc -= FIXED_DT;
-    }
+    const impact = loop.fixedSteps(inp); // vaste stappen: speler, verkeer, politie, omrijden, missies, voetgangers, … (src/gameLoop.js)
     if (!game.paused && !inspect) safe('verken', () => verken.update(onFoot.actor.x, onFoot.actor.z, now)); // ontdekken (vinkjes)
     if (navigatie && !game.paused && !inspect) safe('navigatie', () => navigatie.update(now));
     if (bewaren && !inspect) safe('bewaren', () => bewaren.update({ now, onFoot: onFoot.active && !freecam.active, flying: glijden.flying, paused: game.paused || menu.isOpen || bigmap.isOpen || verken.isOpen, yaw: onFoot.actor.heading + dragOrbit.yaw }));
