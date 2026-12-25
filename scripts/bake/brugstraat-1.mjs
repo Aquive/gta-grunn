@@ -403,6 +403,69 @@ const g8 = gevelUit('0014100010944470', [-362, 323.5], [-374.7, 322.9], 0.12);
   k.mat('schrijnwerk');
 }
 
+// ═══════════════ Zijgevels ═══════════════
+// Brugstraat 7, oostwand (BAG 0014100010910134, de rand (-354.6,302.3) → (-358,279) die achter 5 en 3 verdwijnt): blinde muur van
+//   de hoogbouw boven de lage buren, crème verblend zoals de voorgevel, met de reclametekst 'HEREN-/KLEDING/L. de Vries Hzⁿ'
+//   in zwarte schildersletters bij de voorhoek en drie schoorstenen op de muur. **Gezien**: RCE-beeldbank 20397164 (Commons,
+//   'Zicht op de voorgevel en omliggende, gezien vanaf het A-kerkhof', RCE, CC BY-SA 4.0): tekst, schoorstenen, muurkleur;
+//   Mapillary 774015426813257 (2020-03-20, kijkt W). **Geschat**: maten van de tekst en de schoorstenen (± 0,3 m), diepte van
+//   het hoge deel (6,3 m, naar de afgeknotte schilddak-wang van de voorknoop); de onderkant is verstopt achter 5 en 3. ═══
+const g7o = gevel('0014100010910134', [-354.6, 302.3], [-358, 279]);
+{
+  k.node('bs7-oost');
+  const W = g7o.breedte, L = -W / 2, s = (v) => L + v;
+  const C = { brick: 'e3d8bb', chim: 'a8978a', cap: 'cfc8b8', ink: '1c1a17' };
+  const TOP = 12.92, S1 = 6.3;
+  k.mat('baksteen').slab(rect(s(0), 5.6, s(S1), TOP), 0, WALL, C.brick);
+  k.mat('natuursteen').block(s(0) - 0.02, 11.2, WALL - 0.02, s(S1), 11.34, WALL + 0.05, 'cdc2a4'); // doorlopende bovendorpelband (2e verdieping)
+  // zwarte schildersletters in drie regels
+  k.mat('schrijnwerk');
+  letters(k, 'HEREN-', s(2.15), 12.2, WALL + 0.012, 2.3, 0.42, { font: 'archivo', colour: C.ink, depth: 0.012 });
+  letters(k, 'KLEDING', s(2.2), 11.62, WALL + 0.012, 2.6, 0.42, { font: 'archivo', colour: C.ink, depth: 0.012 });
+  letters(k, 'L. de Vries Hzⁿ', s(2.35), 11.0, WALL + 0.012, 2.3, 0.3, { font: 'archivo', colour: C.ink, depth: 0.012 });
+  // drie schoorstenen op de muur
+  k.mat('baksteen');
+  for (const [cx, top] of [[3.6, 16.9], [4.5, 16.4], [5.5, 16.0]]) {
+    k.block(s(cx) - 0.22, TOP - 0.05, -0.3, s(cx) + 0.22, top, 0.2, C.chim, { skip: ['bottom', 'back'] });
+    k.mat('natuursteen').block(s(cx) - 0.28, top, -0.36, s(cx) + 0.28, top + 0.1, 0.26, C.cap, { skip: ['bottom'] });
+    k.mat('baksteen');
+  }
+}
+
+// ═══════════════ Brugstraat 3, Lutkenieuwstraat-zijde (BAG 0014100010942194, rand (-350.8,277.7) → (-346.4,300.5), 23 m): wit
+//   gepleisterde zijgevel, bovenaan een puntgevel (nok parallel aan de straat, zoals het dak van de voorknoop), onder de
+//   kroonlijst één rij vensters en op de begane grond kleinere vensters en een zijdeur (BAG: Lutkenieuwstraat 2f).
+//   **Geschat**: er is voor het steegje geen enkel beeld (Mapillary heeft geen opname tussen 3 en 1, Commons geen zicht);
+//   alleen kleur en kroonlijst volgen de voorgevel (Mapillary 1879287252233653, 463594431401677, 2020), de venstermaten zijn
+//   uit de voorgevel overgenomen. ═══
+const g3o = gevel('0014100010942194', [-350.8, 277.7], [-346.4, 300.5]);
+{
+  k.node('bs3-oost');
+  const W = g3o.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
+  const C = { wall: 'e9e5d9', frame: '202225', glass: '2a3236', cornice: 'f1eee6', roof: '3a3d42', sill: 'c9c5b9', door: '3b3f44' };
+  const UP = [2.4, 5.6, 9.0, 12.4, 15.8, 19.2], LO = [4.2, 8.2, 13.0, 17.4], DOOR = 1.3;
+  const holes = [];
+  for (const c of UP) holes.push(rect(s(c - 0.45), 4.85, s(c + 0.45), 7.05));
+  for (const c of LO) holes.push(rect(s(c - 0.5), 1.0, s(c + 0.5), 2.6));
+  holes.push(rect(s(DOOR - 0.5), 0, s(DOOR + 0.5), 2.3));
+  k.mat('pleister').slab(rect(L, 0, R, 9.3), 0, WALL, C.wall, { holes });
+  k.slab([[s(-0.1), 9.3], [s(10.5), 9.3], [s(5.2), 11.17]], 0, WALL, C.wall); // puntgevel (nok 5,2 m achter de voorgevel)
+  for (const c of UP) {
+    k.pane(s(c), 4.85, 7.05, 0.9, { colour: C.frame, glass: C.glass, cols: 2, rows: 3, transom: 6.4, frame: 0.05, bar: 0.025 });
+    k.mat('natuursteen').block(s(c) - 0.51, 4.77, WALL - 0.02, s(c) + 0.51, 4.85, WALL + 0.06, C.sill);
+  }
+  for (const c of LO) {
+    k.pane(s(c), 1.0, 2.6, 1.0, { colour: C.frame, glass: C.glass, cols: 2, rows: 2, frame: 0.05, bar: 0.025 });
+    k.mat('natuursteen').block(s(c) - 0.56, 0.92, WALL - 0.02, s(c) + 0.56, 1.0, WALL + 0.06, C.sill);
+  }
+  k.pane(s(DOOR), 0.0, 2.3, 1.0, { colour: C.frame, glass: C.glass, panel: 1.1, panelColour: C.door, frame: 0.06 });
+  k.mat('pleister').ledge(L - 0.03, R + 0.03, 8.55, prof([[0.06, 0.08], [0.16, 0.14], [0.3, 0.16], [0.4, 0.1]]), C.cornice, { ends: true });
+  // dakrand van de puntgevel (twee plankjes) en de rest van het dak: het schil-dak van het pand
+  k.mat('dak');
+  k.ledgeAlong(s(-0.1), 9.3, s(5.2), 11.17, prof([[0.05, 0.08]]), C.roof);
+  k.ledgeAlong(s(5.2), 11.17, s(10.5), 9.3, prof([[0.05, 0.08]]), C.roof);
+}
+
 save('brugstraat-1', k, [
   { knoop: 'bs3-voor', bag: '0014100010942194', gevel: g3 },
   { knoop: 'bs5-voor', bag: '0014100010930454', gevel: g5 },
@@ -411,5 +474,7 @@ save('brugstraat-1', k, [
   { knoop: 'bs2-voor', bag: '0014100010937296', gevel: g2 },
   { knoop: 'bs6-voor', bag: '0014100010920609', gevel: g6 },
   { knoop: 'bs8-voor', bag: '0014100010944470', gevel: g8 },
+  { knoop: 'bs7-oost', bag: '0014100010910134', gevel: g7o },
+  { knoop: 'bs3-oost', bag: '0014100010942194', gevel: g3o },
 ], { bron: 'docs/panden/brugstraat-1.md', append: true });
-for (const [n, g] of Object.entries({ g3, g5, g7, g9, g2, g6, g8 })) console.log(n, g.breedte.toFixed(2), 'uit', g.uit.toFixed(2), 'anker', g.anker.map((v) => v.toFixed(2)).join(','), 'normaal', g.normaal.map((v) => v.toFixed(3)).join(','));
+for (const [n, g] of Object.entries({ g3, g5, g7, g9, g2, g6, g8, g7o, g3o })) console.log(n, g.breedte.toFixed(2), 'uit', g.uit.toFixed(2), 'anker', g.anker.map((v) => v.toFixed(2)).join(','), 'normaal', g.normaal.map((v) => v.toFixed(3)).join(','));
