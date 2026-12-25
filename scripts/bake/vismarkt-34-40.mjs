@@ -5,7 +5,7 @@
 import { createKit, gableOutline, steppedProfile } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
-import { loadMerkFonts, letters, merkUithang } from './merk.mjs';
+import { loadMerkFonts, letters, merkUithang, merkBord } from './merk.mjs';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
@@ -82,7 +82,7 @@ const g34 = gevel('0014100010923287', [-81.4, 253.9], [-74.2, 248.6]);
 {
   k.node('vm34-voor');
   const W = g34.breedte, X = (u) => u - W / 2;
-  const BRICK = '8d4a3a', BAND = 'c9b088', GATE = 10.95, TOP = 15.9;
+  const BRICK = '8a523f', BAND = 'c9b088', GATE = 10.95, TOP = 15.9;
   const wins = [];
   const holes = [];
   const add = (u, y0, y1, w, o = {}) => { holes.push(o.round ? roundHole(X(u), y0, y1, w) : rect(X(u) - w / 2, y0, X(u) + w / 2, y1)); wins.push({ u, y0, y1, w, o }); };
@@ -132,6 +132,8 @@ const g34 = gevel('0014100010923287', [-81.4, 253.9], [-74.2, 248.6]);
   k.ledge(-W / 2 - 0.03, W / 2 + 0.03, 7.55, steppedProfile([[0.1, 0.1], [0.14, 0.1]]), BAND);
     k.ledge(-W / 2 - 0.04, W / 2 + 0.04, GATE - 0.1, steppedProfile([[0.18, 0.12], [0.3, 0.12]]), BAND);
   stepCaps(gable, GATE, BAND);
+  // Basarz (deli, OSM 2025): rode vlag op een korte stok boven de luifel, wit klein opschrift (Mapillary 808809846732521, 2020-06-20)
+  merkUithang(k, 'Basarz', { x: X(7.0), y: 3.85, z: WALL, w: 0.8, h: 0.55, d: 0.02, uit: 0.06, tekst: 'basarz', bg: 'e24a3c', fg: 'f6f1ea', font: 'archivoBlack', frac: 0.42 });
   // boogvelden boven de ronde ramen van de derde laag: ruitmotief (twee blokjes) overgeslagen
 }
 
@@ -140,7 +142,7 @@ const g36 = gevel('0014100010946352', [-87.9, 257.2], [-81.4, 253.9]);
 {
   k.node('vm36-voor');
   const W = g36.breedte, X = (u) => u - W / 2;
-  const BRICK = 'a04230', BAND = 'efe8d8', TOP = 13.0;
+  const BRICK = '9a4e3d', BAND = 'efe8d8', TOP = 13.0;
   const AX = [1.25, 3.55, 5.85];
   const holes = [];
   for (const u of AX) holes.push(pointedHole(X(u), 0.4, 2.0, 1.9));
@@ -166,6 +168,11 @@ const g36 = gevel('0014100010946352', [-87.9, 257.2], [-81.4, 253.9]);
     roundSurround(X(u), 9.4, 11.4, 1.3, BAND, { side: 0.14, band: 0.16 });
   }
   quoins(W, 5.0, 12.4, 0.62, BAND);
+  // Slijterij Groningen (OSM 2020-03; Mapillary 808809846732521, 2020-06-20): zwart bord met witte hoofdletters in de eerste spitsboog,
+  // twee zwarte vlaggen (witte fles + opschrift) op stokken boven de bogen; rode Basarz-vlag (naam van de buurman op 34) bij de linkerpijler
+  merkBord(k, 'Slijterij Groningen', { x: X(AX[0]), y: 1.75, z: 0.03, w: 1.15, h: 0.62, tekst: 'SLIJTERIJ\nGRONINGEN', bg: '151515', fg: 'f2efe6', font: 'archivo', bordDiepte: 0.04, depth: 0.012, frac: 0.8 });
+  for (const u of [AX[0] + 1.15, AX[1] + 1.15]) merkUithang(k, 'Slijterij Groningen', { x: X(u), y: 3.0, z: WALL, w: 0.8, h: 0.6, d: 0.02, uit: 0.06, tekst: 'SLIJTERIJ\nGRONINGEN', bg: '151515', fg: 'f2efe6', font: 'archivo', frac: 0.3 });
+  merkUithang(k, 'Basarz', { x: X(0.15), y: 3.1, z: WALL, w: 0.8, h: 0.6, d: 0.02, uit: 0.06, tekst: 'basarz', bg: 'e24a3c', fg: 'f6f1ea', font: 'archivoBlack', frac: 0.42 });
   k.mat('natuursteen');
   // waterlijst boven de arcade, tussenband en kroonlijst
   k.ledge(-W / 2 - 0.03, W / 2 + 0.03, 4.45, steppedProfile([[0.12, 0.12], [0.2, 0.14], [0.26, 0.1]]), BAND);
