@@ -22,5 +22,13 @@ Index: `node scripts/straatref.mjs --streets "Akerkhof"`; werkwijze: [docs/straa
 | Akerkhof 24 (`0014100010920607`) | sliver dashcam 2021 | – | alles | `akerkhof-4` | `?campos=-291.8,1.7,351.7&look=-287.2,5.0,365.0&fov=60` |
 | Akerkhof 20 / Schoolholm 2 (`0014100010909238`) | Mapillary 504824387526136, 374990183848066 (2021, schuin) | wit pleister, zwarte deur 20A | indeling vensters | `akerkhof-4` | `?campos=-259.5,1.7,333.6&look=-251.6,4.5,346.3&fov=60` |
 | Akerkhof 18 (`0014100010944531`) | – | – | alles (BAG-hoogte 3,9 m) | `akerkhof-4` | `?campos=-247.3,1.7,327.8&look=-240.3,3.0,338.8&fov=60` |
+| Akerkhof 22 / Schoolholm 3 (`0014100010948986`) | [Commons 11783146](https://commons.wikimedia.org/?curid=11783146) (CWKramer, 2010, frontaal) | oostdeel (3 traveeën, boogjes, pijlers), westdeel (poort, erker, trapgevel) | Schoolholm-zijgevel | `akerkhof-4b` | `?campos=-264.4,1.6,342.2&look=-270,5.5,360&fov=50` |
+| Akerkhof 32/34 (`0014100010920610`) | [Commons 11783268](https://commons.wikimedia.org/?curid=11783268) (2010, schuin), Mapillary 272241694629681 (2020) | donkere baksteen, witte speklagen, wit/grijs portaal | traveeën, dak, zuidgevel | `akerkhof-4b` | `?campos=-319.4,1.7,359.8&look=-334.9,7,363.6&fov=60` |
+| Akerkhof 16 (`0014100010927650`) | Mapillary 461588831612860 (2018, schuin) | witte baksteen, boogvenster, tegelpaneel | verdiepingen | `akerkhof-5` | `?campos=-240.3,1.7,322.8&look=-232.5,5,334.4&fov=60` |
+| Akerkhof 14 (`0014100010913491`) | geen | – | alles | `akerkhof-5` | `?campos=-234.2,1.7,318.9&look=-226.9,3.5,330.9&fov=60` |
+| Akerkhof 12 (`0014100010906541`) | geen (rood metselwerk met balkon op de foto van 16) | baksteen, balkon | alles | `akerkhof-5` | `?campos=-229.1,1.7,311.1&look=-219.4,7,326.3&fov=60` |
+| Akerkhof 10 + Poortje (`0014100010906576`) | Mapillary 1057461544742335, 287451776425146 (2018) | zwarte rustica-pui, Poortje 1683 (rood, groene deur) | verdiepingen | `akerkhof-5` | `?campos=-221.2,1.7,306.3&look=-212.1,7,321.9&fov=60` |
+| Akerkhof 8 (`0014100010951608`) | Mapillary 287451776425146, 198565158800015 (2018) | witte jugendstilpui, HANX | verdiepingen | `akerkhof-5` | `?campos=-209.5,1.7,304.6&look=-203.6,5,317.3&fov=60` |
+| Akerkhof 6 (`0014100010948940`) | Mapillary 149500120414645 (2020) | wit tegelwerk, rolluik, trap, balkon, CAPRICIO | verdiepingen | `akerkhof-5` | `?campos=-203.5,1.7,301.8&look=-197.5,4.5,314.4&fov=60` |
 
 Straatdek (gezien, niet gewijzigd): oker klinkers in visgraat, grijze natuursteenband (goot), kinderkopjes aan de Korenbeurszijde, boomspiegels langs de noordwand.

@@ -15,7 +15,7 @@ BAG-opmerking: het skelet (`straatref`) kende alleen de smalle 4,3 m-oostrand va
 ## Gezien vs geschat
 - **Gezien**: 22 oost: alle traveeën, vensterassen en -hoogtes, boogjes, pijlers, kleur (frontale foto, 88,7 px/m). 22 west: poort, erker, trapgevel (schuin, maten ± 0,3 m). 34 oost: wit/grijs gestreept portaal met zwarte deur, donkere baksteen met witte speklagen en witte kozijnen, vier lagen. 34 zuid: dezelfde bouwstijl, bakstenen onderbouw met grote ramen, plint donkergrijs.
 - **Geschat**: aantal en verdeling van de traveeën van 34 (4 oost, 7 zuid), de hoogte van de lagen (BAG 15,5 m), daken, Schoolholm-gevel van 22, achterzijden.
-- **Names**: Eeterie de Globe en Humanitas staan als opschrift op de ruiten (niet nagebouwd), Lente Verswaren (OSM shop=deli) is niet als bord nagebouwd (niet op de foto's).
+- **Namen**: Eeterie de Globe en Humanitas staan als opschrift op de ruiten (niet nagebouwd), Lente Verswaren (OSM shop=deli) is niet als bord nagebouwd (niet op de foto's).
 - Opmerking voor akerkhof-3: "Van Daal & Meyer" (Commons 11783268, drie traveeën met leien dak, kajuiten, stenen onderbouw) staat links van het bankgebouw en lijkt het zuidelijke, **geschatte** deel van BAG …733 te zijn; dat deel zou naar deze foto herbouwd kunnen worden.
 
 ## Kleur (gemeten, geen factor)
