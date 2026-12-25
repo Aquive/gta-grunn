@@ -43,13 +43,21 @@ export function huis(k, o) {
   const glass = o.glass ?? '1f282c', winCol = o.winCol ?? 'e9e4d6';
   k.node(o.knoop);
   const holes = [];
-  if (o.puiH) holes.push(rect(L + 0.01, 0, R - 0.01, o.puiH));
+  // zones (optioneel): [{ x0, x1, col }] in modelmaten vanaf links (0..W): de muurplaat wordt per zone in eigen kleur gemaakt (bv. twee gevelkleuren in één gevel)
+  const zones = o.zones ?? null;
+  if (o.puiH && !zones) holes.push(rect(L + 0.01, 0, R - 0.01, o.puiH));
   for (const r of o.rows) for (const c of r.cols) {
     const w = r.w ?? 1.1;
     if (r.arch) holes.push([[s(c) - w / 2, r.y0], [s(c) + w / 2, r.y0], ...k.roundTop(s(c), r.y1 - r.arch, w, { rise: r.arch, n: 6 }).reverse()]);
     else holes.push(rect(s(c) - w / 2, r.y0, s(c) + w / 2, r.y1));
   }
-  k.mat(o.mat).slab(rect(L, 0, R, o.eave), 0, WALL, o.col, { holes });
+  if (zones) {
+    for (const zn of zones) {
+      const zx0 = L + zn.x0, zx1 = L + zn.x1, zh = holes.filter((h) => { const xs = h.map((q) => q[0]); return Math.min(...xs) >= zx0 - 1e-6 && Math.max(...xs) <= zx1 + 1e-6; });
+      if (o.puiH) zh.push(rect(Math.max(L + 0.01, zx0 + 0.01), 0, Math.min(R - 0.01, zx1 - 0.01), o.puiH));
+      k.mat(o.mat).slab(rect(zx0, 0, zx1, zn.eave ?? o.eave), 0, WALL, zn.col, { holes: zh });
+    }
+  } else k.mat(o.mat).slab(rect(L, 0, R, o.eave), 0, WALL, o.col, { holes });
   const ctx = { k, L, R, W, s, WALL, glass, winCol };
   if (o.top) {
     const t = o.top;
