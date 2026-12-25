@@ -148,6 +148,8 @@ import { createDynRes, effectiveRatio } from './lib/dynRes.js';
 import { createPost } from './post.js';
 import { parsePostParam, postConfig, postSizes } from './lib/post.js';
 import { loadSettings } from './menu.js';
+import { installContextGuard } from './contextLoss.js';
+import { createEco } from './lib/ecoMode.js';
 import { createStudents } from './students.js';
 import { rectCircles, terraceCircles } from './lib/obstacles.js';
 import { HORSE } from './lib/horse.js';
@@ -377,6 +379,7 @@ async function main() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.VSMShadowMap;
   document.getElementById('app').appendChild(renderer.domElement);
+  installContextGuard(renderer.domElement); // contextverlies: melding + herladen (src/contextLoss.js)
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b8c6d4');
@@ -757,6 +760,7 @@ async function main() {
     },
   };
   const post = createPost(renderer);
+  const eco = createEco(); let ecoPrev = 0; const ecoOn = new URLSearchParams(location.search).get('eco') !== '0'; // ?eco=0 = uit
   const postNight = () => nightOf(scene.userData.dayMode);
   let afterDraw = null; // video-opname (src/videoRec.js) neemt het beeld direct na het tekenen over
   const draw = () => { post.render(scene, camera, { night: postNight(), time: performance.now() / 1000, fog: scene.fog }); afterDraw?.(); };
@@ -1279,6 +1283,12 @@ async function main() {
       if (dyn.scale < 1) dyn.apply();
     }
     dyn.tick(now);
+    { // eco-stand (src/lib/ecoMode.js): pas als de dynamische resolutie op zijn minimum zit; niet tijdens titelscherm/pauze
+      const ms = ecoPrev ? now - ecoPrev : 0; ecoPrev = now;
+      const st = menu.settings;
+      const q = eco.push(now, ms, { quality: st.quality, enabled: ecoOn && st.eco, busy: game.paused || !!document.getElementById('title') || document.hidden, pixelFloor: dyn.low || dyn.off || dynFixed != null || dyn.scale <= 0.6 });
+      if (q) { menu.ecoLower(q); ui.flash(t('eco.flash', { q: t(`menu.q.${q}`) }), 6000); }
+    }
     devNotes?.afterRender();
     if (import.meta.env.DEV && !inspect && now - lastResumeSave > 1000) { lastResumeSave = now; saveResume(sessionStorage, devState()); }
     if (statsEl && now - lastStats > 1000) {

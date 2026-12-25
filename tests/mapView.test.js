@@ -32,9 +32,10 @@ describe('mapView', () => {
     expect(Math.abs(s.angle)).toBeLessThanOrEqual(Math.PI / 2);
   });
   it('mergeSettings valt terug op defaults', () => {
-    expect(mergeSettings(null)).toEqual({ quality: 'hoog', muted: false, minimap: 'draai', hints: true });
-    expect(mergeSettings({ quality: 'laag', muted: true, x: 1 })).toEqual({ quality: 'laag', muted: true, minimap: 'draai', hints: true });
-    expect(mergeSettings({ quality: 'ultra', muted: 'ja', minimap: 'scheef', hints: 1 })).toEqual({ quality: 'hoog', muted: false, minimap: 'draai', hints: true });
+    expect(mergeSettings(null)).toEqual({ quality: 'hoog', muted: false, minimap: 'draai', hints: true, eco: true, ecoFrom: null });
+    expect(mergeSettings({ quality: 'laag', muted: true, x: 1 })).toEqual({ quality: 'laag', muted: true, minimap: 'draai', hints: true, eco: true, ecoFrom: null });
+    expect(mergeSettings({ quality: 'ultra', muted: 'ja', minimap: 'scheef', hints: 1 })).toEqual({ quality: 'hoog', muted: false, minimap: 'draai', hints: true, eco: true, ecoFrom: null });
+    expect(mergeSettings({ eco: false, ecoFrom: 'hoog' })).toMatchObject({ eco: false, ecoFrom: 'hoog' });
     expect(mergeSettings({ minimap: 'noord', hints: false })).toMatchObject({ minimap: 'noord', hints: false });
     expect(mergeSettings({ quality: 'standaard' }).quality).toBe('standaard');
   });
