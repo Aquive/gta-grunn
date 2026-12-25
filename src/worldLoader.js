@@ -110,6 +110,9 @@ import { landmarkEmissives } from './landmarks-grotemarkt.js';
 import { createWaterReflection } from './waterReflection.js';
 import { waterMode } from './lib/waterReflection.js';
 import { getPeople } from './people.js';
+import { fpsOpt } from './lib/fpsOpt.js';
+import { nightOf } from './lib/crowd.js';
+import { lodCamera } from './lib/lodFade.js';
 
 async function loadCity() {
   const res = await fetch('./city.json');
@@ -426,6 +429,7 @@ export async function buildCity({ scene, renderer, shadowCache, precompile, lt, 
   precompile();
   await paintLoading(78, 'Verkeer plaatsen');
   lt('paint78');
+  let frame = null; // per-frame-afhankelijkheden (attachFrame)
   return { group: world, collisionPolygons, grid, softSets, tufts, canals, props, stoepborden, graffiti, signsGroup, furniture, kunst, bordenNdw,
     market, kerstsfeer, kerstmarkt, pandenStream, brugOpen, railways, arrow, targetMarker, edge, tileCuller, traffic, trafficMeshes, haltePaalen,
     peds, boys, students, redLight, parked, billboards, ads, verkiezing, gulls, roeken, plantsoen, plas, dronken, police, wrongWay, pedZone, horse,
@@ -462,6 +466,40 @@ export async function buildCity({ scene, renderer, shadowCache, precompile, lt, 
         waterRefl.precompile(warmCam);
       }
       return waterRefl;
+    },
+    /**
+     * Plak d: per frame de levende stad. `attachFrame` één keer vóór de framelus (safe, game, day, camera, onFoot, car, audio
+     * en de in main.js gemaakte rainExtras/dieren/vliegtuig/snackcorner). `update(dt, now)` direct na env.lateUpdate,
+     * `updateMeshes(now, alpha)` na render.followSun (alpha = interpolatie tussen vaste stappen). De volgorde is die van
+     * vroeger in main.js en moet zo blijven: hij bepaalt de Math.random-volgorde (A/B-beeld).
+     */
+    attachFrame(deps) { frame = deps; },
+    update(dt, now) {
+      const { safe, game, day, camera, onFoot, car, audio, rainExtras, dieren, vliegtuig, snackcorner } = frame;
+      safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode)));
+      if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode)));
+      safe('regen', () => rainExtras?.update(dt, camera));
+      safe('meeuwen', () => gulls.update(dt));
+      safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours, { date: day.date, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, speed: onFoot.active ? 0 : Math.abs(car.speed) / 6 }));
+      safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 }));
+      safe('markt', () => market.update({ hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, paused: game.paused }));
+      safe('kerstmarkt', () => kerstmarkt.update({ date: day.date, hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, night: nightOf(scene.userData.dayMode), paused: game.paused }));
+      safe('kerstsfeer', () => kerstsfeer.update({ date: day.date, night: nightOf(scene.userData.dayMode), camera }));
+      safe('dronken', () => dronken.update({ dt, camera, hours: day.hours, car: onFoot.active ? null : { x: car.x, z: car.z, speed: car.speed }, paused: game.paused }));
+      safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused }));
+      safe('vliegtuig', () => vliegtuig.update({ dt: game.paused ? 0 : dt, camera, hours: day.hours }));
+      safe('snackcorner', () => snackcorner.update({ dt, camera, player: onFoot.active ? onFoot.actor : null, paused: game.paused, hours: day.hours }));
+      safe('meubilair', () => furniture.update?.(traffic.time));
+      safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
+      lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
+      safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
+      safe('pollen', () => tufts?.update(camera.position.x, camera.position.z));
+    },
+    updateMeshes(now, alpha) {
+      const { safe, camera } = frame;
+      safe('bomen', () => props.trees?.update(camera.position, now / 1000)); // boom-LOD (vertakt < 120 m) + wind
+      safe('verkeer-mesh', () => trafficMeshes.update(alpha, now / 1000, fpsOpt() ? camera.position : null, camera)); // na de camera-update: culling per instance met de camerastand van dit frame (lib/trafficCull.js, ?trafficcull=0 = uit)
+      safe('mensen', () => getPeople().update(camera, alpha, now)); // voetgangers + fietsers (VAT-figuren, LOD op cameraafstand)
     },
   };
 }

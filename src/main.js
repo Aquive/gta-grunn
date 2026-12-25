@@ -78,7 +78,6 @@ import { createLevend } from './levend.js'; // levende stad: bellen, praten, ter
 import { createMinigames } from './minigames.js'; // friet inpakken bij een snackbar, koffie zetten in een café (leuven.site, MIT; ?minigames=0 = uit)
 import { createSnackcorner } from './snackcorner.js'; // Big Snack Hoek: kroketdief + bedelaar (?snackcorner=1 meteen, =0 uit)
 import { createBewegen } from './bewegen.js'; // springen + tokkelbaan (leuven.site, MIT; ?bewegen=0 = uit)
-import { lodCamera } from './lib/lodFade.js';
 import { playEdgeBrake, clampToPlay } from './hoogkerk.js';
 import { createLoadTimer } from './lib/loadTiming.js';
 import { createForumInterior, createForumPeople } from './forumBinnen.js';
@@ -147,9 +146,8 @@ async function main() {
     dronkenAudio: { context: () => audio?.context?.(), hey: () => audio?.hey?.() }, // audio komt later (na de camera)
     extraObstacles: () => snackcorner.obstacles(), // de wegrennende kroketdief (src/snackcorner.js), later aangemaakt
   });
-  const { group: world, grid, softSets, tufts, props, stoepborden, furniture, kunst, bordenNdw, market, kerstsfeer, kerstmarkt,
-    pandenStream, brugOpen, arrow, targetMarker, edge, tileCuller, traffic, trafficMeshes, haltePaalen, peds, boys, students, redLight, parked,
-    ads, gulls, roeken, plantsoen, plas, dronken, police, wrongWay, pedZone, horse } = cityWorld;
+  const { group: world, grid, softSets, props, stoepborden, furniture, kunst, bordenNdw, market, kerstsfeer, kerstmarkt, pandenStream, brugOpen,
+    arrow, targetMarker, edge, traffic, trafficMeshes, haltePaalen, peds, boys, students, redLight, parked, ads, police, wrongWay, pedZone } = cityWorld;
 
   const q = new URLSearchParams(location.search);
   initLang();
@@ -461,6 +459,7 @@ async function main() {
   if (q.get('debug') === '1') { window.__ansicht = ansicht; window.__verken = verken; window.__navigatie = navigatie; window.__bewaren = bewaren; }
   if (q.get('verken')) verken.open(q.get('verken')); // ?verken=landmarks|improvements|postcards (screenshots)
   player.attachFrame({ ov, interact, torenFx, safe, game, carKind }); // per frame: step/pose (src/playerController.js)
+  cityWorld.attachFrame({ safe, game, day, camera, onFoot, car, audio, rainExtras, dieren, vliegtuig, snackcorner }); // per frame: levende stad (src/worldLoader.js)
   render.attachFrame({ cs, q, freecam, player, interact, safe, waterRefl, perf, gpuTimer, verken, ansicht }); // camera, tekenen, opnames per frame (src/renderSystem.js)
   const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
   let lodTick = 0;
@@ -628,18 +627,12 @@ async function main() {
         ui.flash(t('bridgeOpening'), 1800);
       }
     }); safe('panden', () => pandenStream.update(camera.position)); // gebakken panden laden/weggooien naar afstand (lib/pandenStream.js), ná het plaatsen van de camera
-    safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); env.lateUpdate(dt, { camera, paused: game.paused, safe }); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode))); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours, { date: day.date, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, speed: onFoot.active ? 0 : Math.abs(car.speed) / 6 })); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('markt', () => market.update({ hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, paused: game.paused })); safe('kerstmarkt', () => kerstmarkt.update({ date: day.date, hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, night: nightOf(scene.userData.dayMode), paused: game.paused })); safe('kerstsfeer', () => kerstsfeer.update({ date: day.date, night: nightOf(scene.userData.dayMode), camera })); safe('dronken', () => dronken.update({ dt, camera, hours: day.hours, car: onFoot.active ? null : { x: car.x, z: car.z, speed: car.speed }, paused: game.paused })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused })); safe('vliegtuig', () => vliegtuig.update({ dt: game.paused ? 0 : dt, camera, hours: day.hours }));
-    safe('snackcorner', () => snackcorner.update({ dt, camera, player: onFoot.active ? onFoot.actor : null, paused: game.paused, hours: day.hours }));
-    safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
-    lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
-    safe('tegels', () => tileCuller.update(camera.position.x, camera.position.z)); // Hoogkerk-tegels in detail rond de camera (ook in inspectie)
-    safe('pollen', () => tufts?.update(camera.position.x, camera.position.z));
+    safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); env.lateUpdate(dt, { camera, paused: game.paused, safe });
+    cityWorld.update(dt, now); // rosse buurt, roeken, regen, meeuwen, plantsoen, plas, markten, kerst, dronken, dieren, vliegtuig, snackcorner, meubilair, paard, tegels, pollen (src/worldLoader.js; volgorde = Math.random-volgorde)
     // Schaduwcamera rond de auto: met de cache springt het doel per ~85 m, vooruit in de rijrichting (src/shadowCache.js), anders een 2 m-raster
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
     render.followSun(fx, fz);
-    safe('bomen', () => props.trees?.update(camera.position, now / 1000)); // boom-LOD (vertakt < 120 m) + wind
-    safe('verkeer-mesh', () => trafficMeshes.update(ps.acc / FIXED_DT, now / 1000, fpsOpt() ? camera.position : null, camera)); // na de camera-update: culling per instance met de camerastand van dit frame (lib/trafficCull.js, ?trafficcull=0 = uit)
-    safe('mensen', () => getPeople().update(camera, ps.acc / FIXED_DT, now)); // voetgangers + fietsers (VAT-figuren, LOD op cameraafstand)
+    cityWorld.updateMeshes(now, ps.acc / FIXED_DT); // bomen, verkeer-mesh, mensen: na de camera-update (src/worldLoader.js)
     if (shadowCache) safe('schaduwcache', () => shadowCache.update(fx, fz)); // na alle mesh-updates: wijzigingen in de stad nog dit frame in de kaart
     render.drawFrame(dt); // waterspiegeling + tekenen
     render.captures(); // ansichtkaart / kadermodus / foto op volle resolutie
