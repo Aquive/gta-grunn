@@ -33,11 +33,11 @@ const C = {
 const ANKER = [255.5, 49.5]; // ongeveer het midden van de dakrand (wereld)
 const M = ([x, y, z]) => [x - ANKER[0], y, z - ANKER[1]];
 const xs = LOD.footprint.map((p) => p[0] - ANKER[0]);
-/** Wereldpunt (model-lokaal, y = 1) van de ingangsas op de gevellijn: daar staat de schuifdeur (zie DOOR in forumBinnen.js). */
+/** Wereldpunt (y = 1) van de ingangsas op de gevellijn: daar staat de schuifdeur (zie DOOR in forumBinnen.js). */
 const doorPoint = (naam) => {
   const e = ENTRANCES.find((x) => x.naam === naam), L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
   const [x, z] = toWorld(e.a[0] + ((e.b[0] - e.a[0]) / L) * e.gevel, e.a[1] + ((e.b[1] - e.a[1]) / L) * e.gevel);
-  return [x - ANKER[0], 1, z - ANKER[1]];
+  return [x, 1, z]; // wereldcoördinaten, zoals de LoD-vlakken (M zet ze later om naar model-lokaal)
 };
 const gevel = { anker: ANKER, richting: 180, breedte: Math.ceil(2 * Math.max(...xs.map(Math.abs)) + 1) };
 
@@ -156,7 +156,8 @@ function glazing(F, poly, { pitch = 1.35, depth = 0.25, rows = [], door = null }
   // schuifdeur: opening d0..d1 tot vTop, daarboven glas (bovenlicht); links/rechts glas
   const dr = door && (() => {
     const umin = Math.min(...us), umax = Math.max(...us), vmin = Math.min(...vs), vmax = Math.max(...vs);
-    const uc = Math.max(umin + DOOR.w / 2 + 1.5, Math.min(umax - DOOR.w / 2 - 1.5, door.uc));
+    const m = Math.min(1.5, (umax - umin - DOOR.w) / 2 - 0.05), uc = Math.max(umin + DOOR.w / 2 + m, Math.min(umax - DOOR.w / 2 - m, door.uc));
+    console.log(`deur ${door.naam}: band u ${umin.toFixed(2)}…${umax.toFixed(2)}, deur ${uc.toFixed(2)} (as ${door.uc.toFixed(2)})`);
     return { d0: uc - DOOR.w / 2, d1: uc + DOOR.w / 2, umin, umax, vmin, vmax, vTop: vmin + DOOR.h / Math.abs(F.v[1]) };
   })();
   if (dr) {
@@ -189,7 +190,8 @@ function glazing(F, poly, { pitch = 1.35, depth = 0.25, rows = [], door = null }
     faceBox(F, dr.d0 - W, dr.d0, dr.vmin, dr.vTop, fz, fz + 0.2, C.mullion);
     faceBox(F, dr.d1, dr.d1 + W, dr.vmin, dr.vTop, fz, fz + 0.2, C.mullion);
     faceBox(F, dr.d0 - W, dr.d1 + W, dr.vTop, dr.vTop + 0.2, fz, fz + 0.2, C.mullion);
-    for (const [a, b] of [[dr.d0 - W - 1.25, dr.d0 - W], [dr.d1 + W, dr.d1 + W + 1.25]]) {
+    const lw = Math.max(0.3, Math.min(1.25, dr.d0 - W - dr.umin - 0.05, dr.umax - dr.d1 - W - 0.05));
+    for (const [a, b] of [[dr.d0 - W - lw, dr.d0 - W], [dr.d1 + W, dr.d1 + W + lw]]) {
       const f0 = fz + 0.2, T = 0.06;
       for (const [u0, u1, v0, v1] of [[a, a + T, dr.vmin, dr.vTop - 0.1], [b - T, b, dr.vmin, dr.vTop - 0.1], [a, b, dr.vmin, dr.vmin + 0.1], [a, b, dr.vTop - 0.2, dr.vTop - 0.1]]) faceBox(F, u0, u1, v0, v1, f0, f0 + 0.05, C.frame);
       k.mat('glas');
@@ -325,6 +327,7 @@ function bandOverlay(g, band) {
     if (g !== 'noord') return null;
     const [uc, hc] = groups.noord.G.uh(doorPoint('noord'));
     if (uc < u0 + 2 || uc > u1 - 2 || hc < h0 || hc > h1 || h1 - h0 < DOOR.h + 1) return null;
+    console.log(`deur noord: band u ${u0.toFixed(1)}…${u1.toFixed(1)}, as ${uc.toFixed(2)}`);
     return { d0: uc - DOOR.w / 2, d1: uc + DOOR.w / 2, h0, top: h0 + DOOR.h };
   })();
   // ruiten: band ∩ cel (één stijlvak × één verdieping)
@@ -423,7 +426,7 @@ for (const f of faces) {
   k.mat('natuursteen');
   for (const r of wins) windowIn(F, r);
   const doorNaam = { 10: 'west', 14: 'oost' }[f.i];
-  for (const b of bands) glazing(F, b, { rows: [], door: doorNaam ? { uc: F.to2(doorPoint(doorNaam))[0] } : null });
+  for (const b of bands) glazing(F, b, { rows: [], door: doorNaam ? { naam: doorNaam, uc: F.to2(doorPoint(doorNaam))[0] } : null });
   report.push(`${f.i}\t${kind}\t${f.dir}°\tA=${f.A.toFixed(0)}\tramen ${wins.length}\tentree ${bands.length}\t${grp ?? ''}`);
 }
 for (const g of Object.keys(groups)) {
