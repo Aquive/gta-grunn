@@ -35,6 +35,13 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 | 27 | Lutkenieuwstraat 2f; Brugstraat 3, 3a, 3b, 3c (`0014100010942194`) | BAG<br>OSM | luifel, reclame<br>gemeentelijk monument, hoek Lutkenieuwstraat | materiaal, kleur, kozijn, stijl, lagen, assen, pui, top | [spawn](http://localhost:5173/?x=-346&z=311&h=-0.22) |
 | 28 | Brugstraat 2 (`0014100010937296`) | [Mapillary 3932002693587826](https://www.mapillary.com/app/?pKey=3932002693587826&focus=photo) (2020-05-29, kijkt ZW)<br>[Mapillary 937597397032376](https://www.mapillary.com/app/?pKey=937597397032376&focus=photo) (2020-05-29, kijkt ZW)<br>BAG | materiaal, kleur, kozijn, lagen, luifel<br>wit gepleisterd pand aan het eind van de straat (hoek), drie lagen | stijl, assen, top, pui | [spawn](http://localhost:5173/?x=-353&z=313&h=3.13) |
 
+## Zijgevels (2026-12-25, bakplak brugstraat-1 ronde 3)
+
+| Wand | Bron | Gezien / geschat | Spawn |
+|---|---|---|---|
+| Brugstraat 7, oostwand boven de daken van 3 en 5 (`bs7-oost`) | [RCE-beeldbank 20397164 via Commons](https://commons.wikimedia.org/wiki/File:Zicht_op_de_voorgevel_en_omliggende,_gezien_vanaf_het_A-kerkhof_-_Groningen_-_20397164_-_RCE.jpg) (CC BY-SA 4.0, kijkt WNW); [Mapillary 774015426813257](https://www.mapillary.com/app/?pKey=774015426813257&focus=photo) (2020-03-20, kijkt W) | tekst 'HEREN-KLEDING L. de Vries Hzⁿ' (zwart op crème), drie schoorstenen, muurkleur gezien; maten ± 0,3 m en diepte (6,3 m) geschat | [spawn](http://localhost:5173/?campos=-328,1.6,309&look=-354,9.5,296&fov=54) |
+| Lutkenieuwstraat-zijde van Brugstraat 3 (`bs3-oost`) | geen beeld (BAG-footprint en hoogte) | alles geschat: wit pleister, puntgevel, vensterrij, zijdeur (Lutkenieuwstraat 2f) | [spawn](http://localhost:5173/?campos=-343.2,1.7,289.9&look=-348.5,6,289&fov=70) |
+
 ## Nog zonder spec (0)
 
 

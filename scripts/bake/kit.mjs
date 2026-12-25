@@ -227,29 +227,33 @@ export function createKit() {
    */
   function pane(x, y0, y1, w, opts = {}) {
     const { z = 0.03, frame = 0.08, depth = 0.07, bar = 0.032, cols = 1, rows = 1, transom = null, top = null, rail = null,
-      colour = 'f2eee2', glass = '2b3438', panel = null, panelColour = colour, arched = 0 } = opts;
+      colour = 'f2eee2', glass = '2b3438', panel = null, panelColour = colour, arched = 0, lean = false } = opts;
     const prev = material;
     material = 'schrijnwerk';
     const xm = x - w / 2, xp = x + w / 2, zf = z + depth / 2;
+    // lean: alleen de zichtbare vlakken (geen achterkant, geen vlakken tegen de dagkant of tegen elkaar) en roeden als
+    // plat voorvlak: ~55% minder driehoeken, zelfde aanblik op spelafstand (brugstraat-1: schrijnwerk 11,3k → ~5k)
+    const fb = (a, b, c, d, e, f, col, skip) => block(a, b, c, d, e, f, col, lean ? { skip } : undefined);
     // kozijn: stijlen + dorpel + bovendorpel
-    block(xm, y0, z - 0.02, xm + frame, y1, z + depth, colour);
-    block(xp - frame, y0, z - 0.02, xp, y1, z + depth, colour);
-    block(xm + frame, y0, z - 0.02, xp - frame, y0 + frame, z + depth, colour);
-    if (!arched) block(xm + frame, y1 - frame, z - 0.02, xp - frame, y1, z + depth, colour);
+    fb(xm, y0, z - 0.02, xm + frame, y1, z + depth, colour, ['back', 'left']);
+    fb(xp - frame, y0, z - 0.02, xp, y1, z + depth, colour, ['back', 'right']);
+    fb(xm + frame, y0, z - 0.02, xp - frame, y0 + frame, z + depth, colour, ['back', 'left', 'right', 'bottom']);
+    if (!arched) fb(xm + frame, y1 - frame, z - 0.02, xp - frame, y1, z + depth, colour, ['back', 'left', 'right', 'top']);
     const gx0 = xm + frame, gx1 = xp - frame, gy0 = y0 + frame, gy1 = y1 - (arched ? 0 : frame);
+    const flat = (a, b, c, d) => add([[a, b, zf - 0.005], [c, b, zf - 0.005], [c, d, zf - 0.005], [a, d, zf - 0.005]], [[0, 1, 2, 3]], colour);
     const grid = (ya, yb, c, r) => {
-      for (let i = 1; i < c; i++) { const xx = gx0 + ((gx1 - gx0) * i) / c; block(xx - bar / 2, ya, z + 0.002, xx + bar / 2, yb, zf - 0.005, colour); }
-      for (let j = 1; j < r; j++) { const yy = ya + ((yb - ya) * j) / r; block(gx0, yy - bar / 2, z + 0.002, gx1, yy + bar / 2, zf - 0.005, colour); }
+      for (let i = 1; i < c; i++) { const xx = gx0 + ((gx1 - gx0) * i) / c; if (lean) flat(xx - bar / 2, ya, xx + bar / 2, yb); else block(xx - bar / 2, ya, z + 0.002, xx + bar / 2, yb, zf - 0.005, colour); }
+      for (let j = 1; j < r; j++) { const yy = ya + ((yb - ya) * j) / r; if (lean) flat(gx0, yy - bar / 2, gx1, yy + bar / 2); else block(gx0, yy - bar / 2, z + 0.002, gx1, yy + bar / 2, zf - 0.005, colour); }
     };
     let low = gy0;
-    if (panel != null) { block(gx0, gy0, z, gx1, panel, z + 0.04, panelColour); low = panel; block(gx0, panel - 0.02, z, gx1, panel + 0.03, zf, colour); }
+    if (panel != null) { fb(gx0, gy0, z, gx1, panel, z + 0.04, panelColour, ['back', 'left', 'right', 'bottom']); low = panel; fb(gx0, panel - 0.02, z, gx1, panel + 0.03, zf, colour, ['back', 'left', 'right']); }
     if (transom != null) {
-      block(gx0, transom - frame / 2, z - 0.02, gx1, transom + frame / 2, z + depth, colour);
+      fb(gx0, transom - frame / 2, z - 0.02, gx1, transom + frame / 2, z + depth, colour, ['back', 'left', 'right']);
       grid(transom + frame / 2, gy1, top?.cols ?? cols, top?.rows ?? 1);
-      if (rail != null) { block(gx0, rail - 0.03, z, gx1, rail + 0.03, zf, colour); grid(low, rail - 0.03, cols, Math.max(1, Math.round(rows / 2))); grid(rail + 0.03, transom - frame / 2, cols, Math.max(1, rows - Math.round(rows / 2))); }
+      if (rail != null) { fb(gx0, rail - 0.03, z, gx1, rail + 0.03, zf, colour, ['back', 'left', 'right']); grid(low, rail - 0.03, cols, Math.max(1, Math.round(rows / 2))); grid(rail + 0.03, transom - frame / 2, cols, Math.max(1, rows - Math.round(rows / 2))); }
       else grid(low, transom - frame / 2, cols, rows);
     } else if (rail != null) {
-      block(gx0, rail - 0.03, z, gx1, rail + 0.03, zf, colour);
+      fb(gx0, rail - 0.03, z, gx1, rail + 0.03, zf, colour, ['back', 'left', 'right']);
       grid(low, rail - 0.03, cols, Math.max(1, Math.round(rows / 2)));
       grid(rail + 0.03, gy1, cols, Math.max(1, rows - Math.round(rows / 2)));
     } else grid(low, gy1, cols, rows);
