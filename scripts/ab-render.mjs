@@ -76,6 +76,7 @@ async function shoot(browser, base, view, out) {
   await page.waitForFunction((f) => globalThis.__abClock?.frames >= f, FRAMES, { timeout: 240000, polling: 200 });
   await page.evaluate(() => { // titelscherm (spelstandpunten) weg; puur DOM. Te voet: figuur verbergen (zie VIEWS)
     document.getElementById('title')?.remove();
+    const fps = document.getElementById('fps'); if (fps) fps.style.visibility = 'hidden'; // telt calls van één frame: wisselt met asynchrone schaduwhertekening
     const g = globalThis.__game; if (g?.onFoot?.active) g.onFoot.group.visible = false;
   });
   await page.waitForTimeout(4000); // asynchrone laders (contextring, panden) bij stilstaande klok laten afronden

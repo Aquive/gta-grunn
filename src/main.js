@@ -27,7 +27,6 @@ import { createCarMesh, createSwappableCarMesh } from './car-mesh.js';
 import { createVehicleSwap } from './vehicles.js';
 import { createInteractions } from './interactions.js';
 import { createInteractionSystem } from './interactionSystem.js';
-import { BASE_FOV, drivingFov } from './lib/viewMode.js';
 import { createFootprintIndex, clearDistance } from './lib/facadeAnchors.js';
 import { abriItems, facadeItems, plateItems, bannerItems, kunstItems, bridgeItems, adItems } from './lib/interactSources.js';
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
@@ -92,7 +91,7 @@ import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
 import { createGrid, resolveCollisions, lastImpact, takeBroken, pointBlocked } from './lib/collision.js';
 import { dispatchBreak } from './lib/breakable.js';
-import { shakeFor, shakeDecay } from './lib/softHit.js';
+import { shakeFor } from './lib/softHit.js';
 import { takeKnocks } from './lib/knockdown.js';
 import { buildRoadGraph } from './lib/roadGraph.js';
 import { createTraffic, CAR_SPACING } from './lib/traffic.js';
@@ -184,7 +183,6 @@ import { createTorenUitzicht, torenEnabled } from './lib/torenUitzicht.js'; // M
 import { createTorenUitzicht3D } from './torenUitzicht.js';
 import { combineWalkables } from './lib/walkables.js';
 import { pointInPolygon } from './lib/polygon.js';
-import { applyCamPose } from './lib/camPose.js';
 
 const FIXED_DT = 1 / 60;
 const rideSmooth = createRideSmoother();
@@ -360,7 +358,7 @@ async function main() {
   const scene = new THREE.Scene();
   const { hemi, ambient, sun } = createAtmosphere(scene); // achtergrond, mist, hemi/ambient/zon (src/environmentSystem.js)
   const render = createRenderSystem({ renderer, postParam, scene, sun });
-  const { shadowCache, skyEnv, warmCam, precompile, sunOffset: SUN_OFFSET, SNAP } = render;
+  const { shadowCache, skyEnv, warmCam, precompile } = render;
   await paintLoading(35, 'Renderer starten');
   lt('renderer');
 
@@ -888,6 +886,7 @@ async function main() {
   if (q.get('debug') === '1') window.__videoRec = videoRec;
   if (q.get('debug') === '1') { window.__ansicht = ansicht; window.__verken = verken; window.__navigatie = navigatie; window.__bewaren = bewaren; }
   if (q.get('verken')) verken.open(q.get('verken')); // ?verken=landmarks|improvements|postcards (screenshots)
+  render.attachFrame({ cs, q, freecam, onFoot, glijden, ride, walk, interact, car, safe, waterRefl, perf, gpuTimer, verken, ansicht }); // camera, tekenen, opnames per frame (src/renderSystem.js)
   const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
   let lodTick = 0;
   function frameStep(now) {
@@ -1041,35 +1040,7 @@ async function main() {
     safe('forum-binnen', () => forumInt?.update({ x: pose.x, z: pose.z, y: footY }, camera));
     car.surfY = carFoot.y; if (onFoot.active) onFoot.actor.surfY = footY; // hoogteband van botsvlakken (spoorviaducten, lib/collision.js inBand)
     const view = { ...pose, speed: actor.speed, y: footY }; // y: camera volgt de oprit
-    if (inspect && cs.camPose) applyCamPose(camera, cs.camPose, surfaceY);
-    else if (inspect) {
-      // 110 m vanuit het zuidwesten (west = -x, zuid = +z), 60 m hoog, kijkend naar 20 m boven het centroid
-      // optioneel &from=n|ne|e|se|s|sw|w|nw (standaard sw) voor als het zuidwesten door een ander gebouw geblokkeerd is
-      const dirs = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0], nw: [-1, -1] };
-      const fromKey = q.get('from');
-      const [dx, dz] = Object.hasOwn(dirs, fromKey) ? dirs[fromKey] : dirs.sw;
-      // optioneel &d=<afstand m>&y=<hoogte m> voor close-ups (standaard 110 / 60, kijkdoel 20 m hoog, bij lage y op y/2)
-      const dist = Number(q.get('d')) > 0 ? Number(q.get('d')) : 110;
-      const camY = Number(q.get('y')) > 0 ? Number(q.get('y')) : 60;
-      const d = dist / Math.hypot(dx, dz);
-      camera.position.set(inspect.x + dx * d, camY, inspect.z + dz * d);
-      camera.lookAt(inspect.x, Number(q.get('ly')) || Math.min(20, camY / 2), inspect.z); // &ly=<kijkhoogte m>
-    } else {
-      dragOrbit.update(dt);
-      camera.position.sub(cs.shakeOff); cs.shakeOff.set(0, 0, 0); // schok van vorige frame eraf vóór de volgcamera
-      camClip?.restore(camera);
-      if (!freecam.active && !(onFoot.active && glijden.camera(camera, view, dt, dragOrbit))) {
-        const cc = onFoot.active ? walkChase : chase;
-        cc.update(view, dt, dragOrbit);
-        // fiets first person (Q): oog op de fiets, ná de volgcamera (die vloeit bij het verlaten vanzelf terug)
-        if (ride?.wantsFp && ride.fpWeight === 0) camClip?.idle(camera); // near van camClip eerst terug
-        cs.fpCam = ride ? safe('fiets-fp', () => ride.applyCamera(camera, dt, dragOrbit), null) : null;
-        if (camClip) safe('camclip', () => cs.fpCam ? camClip.apply(camera, cs.fpCam.pivot, null, dt) : camClip.apply(camera, cc.pivot, cc.look, dt));
-      } else { camClip?.idle(camera); cs.fpCam = null; }
-      if (onFoot.active && !cs.fpCam && !glijden.active && !freecam.active && walk.clampCamera(camera.position, pose.x, pose.z, footY)) camera.lookAt(pose.x, footY + 1.55, pose.z); // binnen: niet door gevel of plafond; toren: niet in de kern
-      cs.shake = shakeDecay(cs.shake, dt);
-      if (cs.shake > 0.005 && !freecam.active && !inspect) { cs.shakeOff.set((Math.random() - 0.5) * 2 * cs.shake, (Math.random() - 0.5) * cs.shake, (Math.random() - 0.5) * 2 * cs.shake); camera.position.add(cs.shakeOff); }
-      interact.applyCamera(dt, cs.fpCam && !freecam.active ? BASE_FOV + (cs.fpCam.fov - BASE_FOV) * ride.fpWeight : onFoot.active || freecam.active ? BASE_FOV : drivingFov(car.speed)); // bekijkmodus: camera vloeit naar de framing (en terug)
+    if (render.updateCamera(dt, view, pose, footY)) { // spelcamera (src/renderSystem.js); inspectie (?cam=/?campos=) = vast standpunt
       safe('ov', () => { ov.update(game.paused ? 0 : dt, inp0, day.hours); if (!freecam.active) ov.applyCamera(acc / FIXED_DT); if (ov.takeChanged()) { const w = onFoot.actor; prev = { x: w.x, z: w.z, heading: w.heading }; acc = 0; chase.snap(); walkChase.snap(); } }); // passagier: camera op de zitplaats, halteomroep
       if (torenFx && !freecam.active) safe('toren-uitzicht', () => torenFx.update({ x: pose.x, z: pose.z, y: footY, heading: pose.heading, viewing: interact.viewing }, camera, dt)); // verrekijker na de bekijkcamera
       interact.update(!game.paused && !menu.isOpen && !bigmap.isOpen && !freecam.active && !clOpen());
@@ -1135,37 +1106,13 @@ async function main() {
     safe('pollen', () => tufts?.update(camera.position.x, camera.position.z));
     // Schaduwcamera rond de auto: met de cache springt het doel per ~85 m, vooruit in de rijrichting (src/shadowCache.js), anders een 2 m-raster
     const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
-    if (!shadowCache) {
-      const sx = Math.round(fx / SNAP) * SNAP, sz = Math.round(fz / SNAP) * SNAP;
-      sun.target.position.set(sx, 0, sz);
-      sun.position.set(sx + SUN_OFFSET.x, SUN_OFFSET.y, sz + SUN_OFFSET.z);
-      sun.target.updateMatrixWorld();
-    }
+    render.followSun(fx, fz);
     safe('bomen', () => props.trees?.update(camera.position, now / 1000)); // boom-LOD (vertakt < 120 m) + wind
     safe('verkeer-mesh', () => trafficMeshes.update(acc / FIXED_DT, now / 1000, fpsOpt() ? camera.position : null, camera)); // na de camera-update: culling per instance met de camerastand van dit frame (lib/trafficCull.js, ?trafficcull=0 = uit)
     safe('mensen', () => getPeople().update(camera, acc / FIXED_DT, now)); // voetgangers + fietsers (VAT-figuren, LOD op cameraafstand)
     if (shadowCache) safe('schaduwcache', () => shadowCache.update(fx, fz)); // na alle mesh-updates: wijzigingen in de stad nog dit frame in de kaart
-    gpuTimer?.begin();
-    if (waterRefl) { if (perf) perf.time('water', () => waterRefl.update(camera, dt)); else waterRefl.update(camera, dt); }
-    if (perf) perf.time('render', draw); else draw();
-    gpuTimer?.end(); gpuTimer?.poll();
-    if (verken.pendingCard) { // ansichtkaart van het huidige beeld (vol formaat, zoals de PNG in fotomodus)
-      if (dyn.scale < 1) { dyn.apply(1); draw(); }
-      safe('ansichtkaart', () => verken.capture(renderer.domElement));
-      if (dyn.scale < 1) dyn.apply();
-    }
-    if (ansicht.wantsShot) { // ansichtkaart uit het kader: volle resolutie (min. 2× pixelratio), zonder HUD (src/ansicht.js)
-      const hi = Math.min(devicePixelRatio, 2) < 2 || dyn.scale < 1;
-      if (hi) { dyn.apply(1, 2); draw(); }
-      safe('ansicht', () => ansicht.finish(renderer.domElement));
-      if (hi) dyn.apply();
-    }
-    if (freecam.consumeShot()) {
-      if (dyn.scale < 1) { dyn.apply(1); draw(); } // schermafbeelding altijd op volle resolutie (met post)
-      const nm = `gta-grunn-${Math.round(camera.position.x)}-${Math.round(camera.position.z)}.png`;
-      renderer.domElement.toBlob((bl) => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = nm; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
-      if (dyn.scale < 1) dyn.apply();
-    }
+    render.drawFrame(dt); // waterspiegeling + tekenen
+    render.captures(); // ansichtkaart / kadermodus / foto op volle resolutie
     dyn.tick(now);
     { // eco-stand (src/lib/ecoMode.js): pas als de dynamische resolutie op zijn minimum zit; niet tijdens titelscherm/pauze
       const ms = ecoPrev ? now - ecoPrev : 0; ecoPrev = now;
