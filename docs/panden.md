@@ -206,7 +206,7 @@ Ook: **Kwinkenplein plak 1: Kwinkenplein 1-73 (woonblok 1963, zuidgevel in drie 
    `brickMortar`/`VOEG` in `src/panden.js`) en matte steen (ruwheid ≥ 0,7) krijgt maar 30 % van de standaardglans
    (`MATTE_SPEC_K`), zodat een gebakken pand dezelfde kleur heeft als een generatorpand met dezelfde hex. De oude
    regel "shader maakt vertexkleur ~1,6× lichter" geldt niet meer; bakscripts met die compensatie ogen nu te donker.
-   A/B: `?pandkleur=0` = oude kleurweg.
+   A/B: `?pandkleur=0` = oude kleurweg. Hoe je de hex meet en beoordeelt: **Kleur kiezen** hieronder.
 6. **Bakken:** `node scripts/bake/<pand>.mjs`. De uitvoer meldt het aantal driehoeken en de kB per materiaal.
 7. **Vergelijken:** `.superpowers/browserlock.sh node scripts/verify-pand.mjs <pand>`.
    - Vite moet draaien (standaard `http://localhost:5254/`, anders `--url`). De browserlock zorgt dat er over alle
@@ -222,6 +222,40 @@ Ook: **Kwinkenplein plak 1: Kwinkenplein 1-73 (woonblok 1963, zuidgevel in drie 
    - Draai `npx vitest run tests/bakeKit.test.js tests/panden.test.js`.
    - Noteer de kosten: driehoeken, kB en draw calls (`?stats=1`).
    - Vul de bronnen aan in `docs/panden/<pand>.md`.
+
+## Kleur kiezen (meten, niet op het oog; fix-baksteenkleur 2026-12-25)
+
+De kleurpijplijn klopt. Gemeten met kleurchips (`scripts/meet-kleur.mjs`): het gebakken steenmateriaal geeft gemiddeld
+dezelfde kleur als Lambert/generatorpanden (ΔL ≤ 0,01 OKLab) en voegt geen verzadiging toe. Wat een hex in het spel
+wordt, hangt af van het **licht**. Dat geldt voor de hele stad, niet alleen voor gebakken panden:
+
+| licht (muur loodrecht naar de zon) | `#ac543b` wordt | `#808080` wordt |
+|---|---|---|
+| zomer 21-06 12:00 (referentie) | `#cb6946` (L +0,08) | `#98938b` |
+| `verify-pand`-standaard 16-03 14:00 | `#e07e56` (L +0,14) | `#afa799` (beige) |
+| winter 25-12 12:00 (zon 13°, belichting 1,45×) | `#eb8252` (L +0,16) | `#bba98c` (geel) |
+| schaduw (alleen hemel) | `#772e1d` (L −0,15) | `#4a5157` (blauwgrijs) |
+
+"Te fel oranje" komt dus van een lage, warme zon (zonder `date=` speelt het spel op vandaag: in december altijd
+oranje strijklicht) of van een vergelijking met een bewolkte foto. De hex bijstellen tot het in zo'n licht klopt, is
+opnieuw per script compenseren. Werkwijze:
+1. **Meet de hex op de foto**, niet op het oog: `node scripts/fotokleur.mjs <foto> x,y,w,h [--zon]`, met een vak dat
+   alleen muur bevat (voegen mee, geen ramen, lijsten, bomen of luifelschaduw). Het script geeft het gemiddelde, steen
+   en voeg en de hex voor het bakscript:
+   - een **zonbeschenen muur** (`--zon`): de hex die in de zomerzon de fotokleur teruggeeft. Die is ~10 % donkerder
+     dan de foto (`hexUitFoto` in `src/lib/kleurmeting.js`). Gecontroleerd: zonfoto A-kerk `#925f4b` → `#6d4b41`
+     (bakscript `#654339`), Martinitoren `#a08f75` → `#837867` (bakscript `#867d6e`);
+   - een **bewolkte foto**: het fotogemiddelde zelf. Dat is geschat en niet fotometrisch: noteer het als geschat.
+   Een zonfoto gaat voor een bewolkte.
+2. **Beoordeel alleen in het referentielicht**: `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0`
+   (bij `verify-pand`: `--time 12:00 --extra "&date=2026-06-21"`). Vergelijk een muur in de zon met een zonfoto en
+   een schaduwmuur met een schaduwfoto. Wat een hex wordt, reken je uit met `renderHex(hex)` (zon) of
+   `renderHex(hex, LICHT.schaduw)`.
+3. **Steen en voeg**: dichtbij (< ~30 m) zie je de stenen. Die zijn ~1,3× zo verzadigd als het gemiddelde, omdat de
+   voeg grijs is en het gemiddelde gelijk moet blijven. Op foto's is dat 1,1–1,3×. Beoordeel daarom de hele muur, niet
+   één steen.
+4. Een gebakken pand dat feller oogt dan een generatorbuurman, is geen reden om de hex aan te passen. De
+   generatorkleuren komen uit gekalibreerde Mapillary-metingen en zijn vaak grauwer: zie de backlog.
 
 ## Tijd per pand (pilot)
 
