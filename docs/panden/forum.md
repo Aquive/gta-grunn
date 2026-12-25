@@ -61,8 +61,8 @@ Het Forum is betreedbaar: `src/lib/forumBinnen.js` (puur: plattegrond, vloerkeuz
   loodrecht binnen de schuine/overhellende gevels.
 - **Ingangen:** west (kop aan de Martinitoren-kant, het bestaande deurgat in vlak 10), noord (glaspui aan de Nieuwe
   Markt, plint u 40–62, waar de echte glazen pui tot de grond loopt) en oost (kop aan de Schoolstraat, deurgat in
-  vlak 14). De deuren zelf zijn het glas van het gebakken model (je loopt erdoor, schuifdeur). Achter elke deur
-  staan paaltjes: te voet kun je erdoor, met de auto niet. **Oude Boteringestraat:** die ligt in de data ~350 m
+  vlak 14). Elke ingang heeft een echte schuifdeur (ronde 3, `DOOR` in `lib/forumBinnen.js`: opening 2,6 × 2,6 m midden op de ingangsas, kozijn, twee open deurbladen voor het zijglas, bovenlicht); de glaswand ernaast is een botsvlak (`forumColliders` 2b), dus alleen door de deur kom je binnen. Het bakscript sneed hem uit het glas van west (vlak 10) en oost (vlak 14) in `glazing()` en uit de noordelijke plintband (`bandOverlay`, `dd`); de binnenpui aan de noordkant is bij de ingang open. Achter elke deur
+  staan een even aantal paaltjes (de deur staat tussen de middelste twee): te voet kun je erdoor, met de auto niet. De plaats van de deuren op de gevel (west = Nieuwe Markt-kant/Martinitoren, noord = Nieuwe Markt, oost = Schoolstraat-/Oude Kijk in 't Jatstraat-kant) is geschat; de maten van de deur zijn geschat (schuifdeuren, Commons 130175241 toont de westentree). **Oude Boteringestraat:** die ligt in de data ~350 m
   westelijk (x ≈ −100), niet aan het Forum; de westkop aan het plein bij de Martinitoren is gekozen.
 - **Botsing:** de footprint-ring van het model krijgt `open(actor)` (`lib/collision.js` `inBand`): binnen de
   binnenring/een ingang of boven de begane grond botst hij niet; dan gelden de binnenwanden (0,6 m achter de
