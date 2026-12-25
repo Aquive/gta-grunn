@@ -9,7 +9,7 @@
 // nodig bij koele Mapillary/dashcam-foto's, waar witte muren anders blauwgrijs meten.
 // Vereist ImageMagick (`magick`).
 import { execFileSync } from 'node:child_process';
-import { hexUitFoto, renderHex, oklab, srgbToLin, linToSrgb, srgbToHex, wbGains } from '../src/lib/kleurmeting.js';
+import { hexUitFoto, renderHex, oklab, srgbToLin, linToSrgb, srgbToHex, wbGains, zonTint } from '../src/lib/kleurmeting.js';
 
 const args = process.argv.slice(2);
 const zon = args.includes('--zon');
@@ -26,7 +26,8 @@ const pixels = (c) => {
   for (let i = 0; i + 2 < buf.length; i += 3) out.push([srgbToLin(buf[i] / 255), srgbToLin(buf[i + 1] / 255), srgbToLin(buf[i + 2] / 255)]);
   return out;
 };
-const gains = wbVak ? wbGains(mean(pixels(wbVak))) : [1, 1, 1];
+// bij --zon: het neutrale vak naar de tint van grijs in de spelzon (niet puur grijs), anders dubbele correctie
+const gains = wbVak ? wbGains(mean(pixels(wbVak)), zon ? zonTint() : [1, 1, 1]) : [1, 1, 1];
 if (wbVak) console.log(`witbalans op ${wbVak}: factoren ${gains.map((g) => g.toFixed(3)).join(' / ')} (R/G/B)`);
 for (const c of crops) {
   const px = pixels(c).map((p) => p.map((v, k) => Math.min(1, v * gains[k])));

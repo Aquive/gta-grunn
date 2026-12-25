@@ -79,7 +79,15 @@ export function hexUitFoto(fotoHex, E = LICHT.zomer) {
  * vlak grijs maken met behoud van zijn luminantie. Mapillary/dashcam-foto's zijn vaak koel; zonder dit meten witte
  * muren blauwgrijs. `ref` = lineair gemiddelde van het neutrale vlak.
  */
-export function wbGains(ref) {
-  const Y = 0.2126 * ref[0] + 0.7152 * ref[1] + 0.0722 * ref[2];
-  return ref.map((c) => (c > 1e-6 ? Y / c : 1));
+export function wbGains(ref, tint = [1, 1, 1]) {
+  const lum = (p) => 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+  const Y = lum(ref), T = lum(tint);
+  return ref.map((c, i) => (c > 1e-6 ? (Y * tint[i]) / (T * c) : 1));
 }
+
+/**
+ * Kleurzweem van een neutraal (grijs) vlak in de spelzon, lineair. Bij `--zon --wb` moet een zonbeschenen neutraal
+ * vak naar díe tint, niet naar puur grijs: anders haalt hexUitFoto de zonkleur er een tweede keer af en wordt alles
+ * blauwgrijs (grijs in de foto → #65686f).
+ */
+export const zonTint = (E = LICHT.zomer) => hexToSrgb(renderHex('#808080', E)).map(srgbToLin);

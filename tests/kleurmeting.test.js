@@ -59,3 +59,15 @@ describe('wbGains', () => {
     wbGains([0.4, 0.4, 0.4]).forEach((k) => expect(k).toBeCloseTo(1, 6));
   });
 });
+
+describe('wbGains met zonTint (geen dubbele correctie)', () => {
+  it('een zonbeschenen neutraal vak geeft na --zon --wb weer een neutrale hex', async () => {
+    const m = await import('../src/lib/kleurmeting.js');
+    const ref = [0.30, 0.35, 0.45]; // koel gefotografeerd wit in de zon
+    const g = m.wbGains(ref, m.zonTint());
+    const foto = m.srgbToHex(ref.map((c, i) => m.linToSrgb(c * g[i])));
+    const hex = m.hexUitFoto(foto).hex;
+    const o = m.oklabHex(hex);
+    expect(o.C).toBeLessThan(0.01);
+  });
+});

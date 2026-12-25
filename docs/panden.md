@@ -248,7 +248,9 @@ opnieuw per script compenseren. Werkwijze:
    - een **bewolkte foto**: het fotogemiddelde zelf. Dat is geschat en niet fotometrisch: noteer het als geschat.
    - **koele of blauwige foto** (Mapillary, dashcam: wit meet blauwgrijs): voeg `--wb x,y,w,h` toe met een vak dat
      neutraal hoort te zijn (wit kozijn, grijze stoep of goot, wolkenlucht). Het script maakt dat vak eerst grijs
-     (`wbGains`) en meet dan. Noteer het witbalansvak in de doc.
+     (`wbGains`) en meet dan; met `--zon` wordt het vak niet puur grijs maar de tint van grijs in de spelzon (`zonTint`),
+     anders telt de zon dubbel en wordt alles blauwgrijs (fix 25-12; metingen met `--zon --wb` van vóór die fix opnieuw
+     doen). Noteer het witbalansvak in de doc. Kies een vak in hetzelfde licht als de muur (zon/zon, schaduw/schaduw).
    Een zonfoto gaat voor een bewolkte.
 2. **Beoordeel alleen in het referentielicht**: `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog` (zonder `weer=droog` geeft 21 juni regen)
    (bij `verify-pand`: `--time 12:00 --extra "&date=2026-06-21"`). Vergelijk een muur in de zon met een zonfoto en
