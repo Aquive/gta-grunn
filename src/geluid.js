@@ -12,6 +12,7 @@ export const ROAD_GAIN = 0.5;
 import { WaterSound, nearestWater } from './lib/waterSound.js';
 import { MarketSound } from './marketSound.js';
 import { levelOf, nextLevel, LEVELS, rainGain } from './lib/geluidMix.js';
+import { rainMuffle, rollTone } from './lib/geluidCover.js';
 
 const KEY = 'gta-grun-geluid';
 const PED_STEP = 1.53 / 2; // voetgangers lopen de gebakken survivor-gang (survivorWalkStride 1,53 m per cyclus): één voetcontact per halve cyclus
@@ -30,7 +31,7 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, market = nu
   const bank = new FootstepBank(), samples = new StepSamples(), passing = new PassingSteps(), road = new RoadSound(), water = new WaterSound(), marketSound = new MarketSound();
   const own = strideCounter();
   const pedStride = new Map(); // ped.id -> { acc, foot }
-  let prevX = null, prevZ = null, prevPhase = null, spatialSteps = 0, tick = 0, waterT = 0, waterTarget = null, trafficT = 0, rainEl = null;
+  let prevX = null, prevZ = null, prevPhase = null, spatialSteps = 0, tick = 0, waterT = 0, waterTarget = null, trafficT = 0, rainEl = null, rainFilter = null, roll = null;
   const ear = { x: 0, y: 0, z: 0 }, dir = new Vector3();
 
   function init() {
@@ -48,8 +49,16 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, market = nu
     const lo = ctx.createBiquadFilter(); lo.type = 'lowpass'; lo.frequency.value = 900;
     const rg = ctx.createGain(); rg.gain.value = 0;
     const rg2 = ctx.createGain(); rg2.gain.value = 0.5;
-    src.connect(hi).connect(rg); src.connect(lo).connect(rg2).connect(rg); rg.connect(ambience); src.start();
-    rainEl = rg;
+    src.connect(hi).connect(rg); src.connect(lo).connect(rg2).connect(rg); const rainLp = ctx.createBiquadFilter(); rainLp.type = 'lowpass'; rainLp.frequency.value = 20000; // onder dak/in auto gedempt (lib/geluidCover.js)
+    rg.connect(rainLp).connect(ambience); src.start();
+    rainEl = rg; rainFilter = rainLp;
+    // rolgeluid van eigen fiets/longboard (Effecten-kanaal): ruis → bandpass → lowpass → gain, toon/sterkte uit vaart en ondergrond
+    const rs = ctx.createBufferSource(); rs.buffer = noise; rs.loop = true;
+    const rbp = ctx.createBiquadFilter(); rbp.type = 'bandpass'; rbp.frequency.value = 600; rbp.Q.value = 0.6;
+    const rlp = ctx.createBiquadFilter(); rlp.type = 'lowpass'; rlp.frequency.value = 3000;
+    const rgn = ctx.createGain(); rgn.gain.value = 0;
+    rs.connect(rbp).connect(rlp).connect(rgn).connect(effects); rs.start(0, Math.random() * 1.5);
+    roll = { bp: rbp, lp: rlp, gain: rgn };
     g = { ctx, master, effects, ambience, noise };
     samples.load(ctx);
     return true;
@@ -115,7 +124,16 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, market = nu
     listener(p.camera);
     const live = !p.paused;
     // regen
-    rainEl.gain.setTargetAtTime(live ? rainGain(p.rain) : 0, ctx.currentTime, 0.4);
+    const muf = rainMuffle({ sheltered: !!p.sheltered, inCar: !!p.inCar });
+    rainEl.gain.setTargetAtTime(live ? rainGain(p.rain) * muf.mul : 0, ctx.currentTime, 0.4);
+    rainFilter.frequency.setTargetAtTime(muf.cutoff, ctx.currentTime, 0.25);
+    // rolgeluid fiets/longboard
+    {
+      const t = p.vehicle && live ? rollTone(p.vehicle, p.vehSpeed, footingOf(site.classAt(p.x, p.z)), !!p.airborne) : rollTone('bike', 0, 'tile');
+      roll.gain.gain.setTargetAtTime(t.gain, ctx.currentTime, 0.12);
+      roll.bp.frequency.setTargetAtTime(t.freq, ctx.currentTime, 0.12); roll.bp.Q.value = t.q;
+      roll.lp.frequency.setTargetAtTime(t.cutoff, ctx.currentTime, 0.12);
+    }
     // eigen voetstappen: op het voetcontact van de loop-/renanimatie (survivor-gang: links op fase 0, rechts op 0,5);
     // zonder fase (ander figuurmodel) op afgelegde afstand met de leuven.site-pas. Alleen bij > 0,45 m/s (leuven street.ts),
     // niet bij een sprong (> 1,2 m per frame), niet in de lucht en niet in een voertuig (onFoot = false of snelheid 0).
@@ -172,6 +190,8 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, market = nu
 
   const api = {
     update, levels,
+    /** Dev-hook: huidige regen-/rolgain en regenfilter (headless controle). */
+    debug() { return g ? { rain: rainEl.gain.value, rainCutoff: rainFilter.frequency.value, roll: roll.gain.gain.value, rollFreq: roll.bp.frequency.value } : null; },
     setLevel(ch, v) {
       levels[ch] = levelOf(v);
       if (g) g[ch].gain.setTargetAtTime(levels[ch], g.ctx.currentTime, 0.05);

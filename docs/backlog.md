@@ -41,7 +41,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Licentie Commons 'Groningen Poelestraat 29.jpg' controleren (poeleplein-2, API-limiet); Poelestraat 23 wacht op foto; Mapillary-poses Poelestraat-reeks ~40–60° fout.
 - [ ] Echte namen restpunten: Dommelsch gotisch (geen blackletter-font); witte rand HOOGHOUDT ongelijk; Vismarkt-namen van 2020 nalopen met Mapillary 2024-07-07; ongebruikte fontloads in bakscripts.
 - [ ] Artefacten restpunten: geen MSAA op kwaliteit standaard → FXAA/SMAA-pass overwegen; AO-sterkte smaakkeuze.
-- [ ] Geluid: rennen niet in het spel gecontroleerd; geen hout-ondergrond voor voetstappen; evt. CC0-motorsample.
+- [ ] Geluid: rennen niet in het spel gecontroleerd; geen hout-ondergrond voor voetstappen (samples + `stepSet(…,{wood})` bestaan, maar `classAt`/`city.bridges` hebben geen materiaal: eerst brug-/steigermateriaal in de data); evt. CC0-motorsample; rolgeluid fiets/longboard (`lib/geluidCover.js` `rollTone`) en regendemping alleen met unit-tests en gain-hook (`?debug=1` → `__geluid.debug()`) gecontroleerd, niet beluisterd.
 - [ ] Plantsoen: struiksoorten geschat (BGT zegt alleen 'heesters'; gebruiker weet soorten? → `SHRUB_MIX`); grasplukjes (`tufts.js`) op vijverrand; grasoever Plantsoengracht (`quays.js grassBank`) fel gestreept.
 - [ ] Paterswoldseweg parkeervakken: `node scripts/fetch-pw-gemeente.mjs` + `derive-parkeervakken.mjs`.
 - [ ] Hereweg: ringweg-tunnel N7 en muur Van Mesdagkliniek niet nagebouwd.
@@ -158,7 +158,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Hoendiep: waterspiegeling langs het Hoendiep kost 166 van 430 draw calls bij de Van Heemskerckstraat (`?x=-1180&z=714&h=1.2`); reflectie goedkoper/LOD.
 - [ ] Hoendiep/Paterswoldseweg-noord: 19 panden zonder gebruiksdoel, 13 zonder dakkleur (z > 845).
 - [ ] Zelf fietsen: rijder staat rechtop (geen zit-/trap-pose), voorwiel/vork/pedalen draaien niet; valcamera = gewone camera (`src/rideBike.js`, `?x=-297&z=305&h=3`).
-- [ ] Geluid: regenruis niet gedempt onder een dak; geen rolgeluid voor longboard/fiets.
 - [ ] [G] Parkeervakken-ophaalscript: contactgegevens in de clientnaam; besluit gebruiker (generieke naam of laten staan).
 - Mensen (Leuven-figuren, wt/mensen): Groningse kleding-variatie (studenten, regenjassen, fietstassen) en regenkleding-hook (met `lv-regen`) nog niet uitgewerkt; voetgangerbudget is nu prioriteitsgebaseerd (festival = -1), eventueel eigen afstandsbudget.
 - [ ] Martinitoren: steen bij tegenlicht lichter/egaler dan op foto's; AHN-bron in credits/README noemt alleen kades.
