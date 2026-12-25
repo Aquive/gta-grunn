@@ -53,9 +53,9 @@ function awning(x0, x1, y1, y0, uit, col, zs = WALL) {
 /** Kroonlijst over de hele breedte: stapeling van `layers` [uitsteek, hoogte] (steppedProfile telt de hoogtes op). */
 const cornice = (x0, x1, y, layers, col) => k.mat('pleister').ledge(x0, x1, y, prof(layers), col, { ends: true });
 
-// ── Kleuren (shader maakt vertexkleur ~1,6× lichter: baksteen donkerder dan de foto) ──
+// ── Kleuren (herkleur 2026-12-24: baksteen ×1,4 lineair lichter dan de oude, tegen de ~1,6×-shader gekozen waarden; hex = muurkleur overdag) ──
 const C = {
-  brick: '7a4630', brickDark: '3a2420', white: 'dedacb', wht2: 'e6e2d4', glass: '1f2a30', roof: '2c3038',
+  brick: '8e5339', brickDark: '452c27', white: 'dedacb', wht2: 'e6e2d4', glass: '1f2a30', roof: '2c3038',
   grey: '8d989b', greyD: '4c5457', black: '1d1f22', green: '23382c', orange: 'a8381f', slate: '2a2d32',
 };
 
