@@ -43,3 +43,6 @@ Ronde 1 (3 standpunten, referentielicht): volgorde, breedtes en kleur kloppen gl
 ## Spawn (poort 5173; `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog`)
 - 28, 30-2, 30 vanaf het westen: standpunt 1 = Mapillary 200201715271165 (≈ `?campos=154.9,2.4,477.9&look=175,5,476&fov=60`)
 - AH-blok: Mapillary 694814125251745 (≈ `?campos=231.7,1.8,439.8&look=248,5,438&fov=60`)
+
+## Herrekenen (aanvulling 25-12 23:50)
+`--schaduw` is in herijking. Gebruikt voor 30, 30-2 en 28 (foto Mapillary 200201715271165, vakken 1839,143,110,220 / 1790,500,70,400 / 1230,585,150,40 / 1155,500,36,58, wb-vak 1682,40,12,200, schaduw); de hexen van 30 en 30-2 zijn geklipt en dus 'geschat', 28 (#c3b6a7) moet bij herijking opnieuw. Alle foto's zijn sRGB zonder eigen ICC-profiel (gecontroleerd).
