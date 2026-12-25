@@ -31,6 +31,8 @@ Mapillary (CC BY-SA 4.0; `.cache/mapillary/img`): 503478530700216 (2020-06-26 08
 | 122 baksteen | Mapillary 1565058307884369 | 1524,800,16,170 | bewolkt | geen | **#524a48** (geschat; lichte voegen in het vak) |
 Geschat (niet gemeten): crème omlijstingen/pui (#d8cdb0), tiledak 130/128 (#5a4b3e), leiendak (#4a4b50), kozijnen 134 (#5b2a2a), witte omlijsting 136 (#e9e6dd), goud van de letters (#d9b23c).
 
+**Herijking `--schaduw` (coördinator, 25-12 23:50):** de hexen met modus `--schaduw` in de tabel hierboven (136 en 134) kunnen te licht zijn; foto, vak en wb-vak (geen) staan in de tabel zodat ze opnieuw te rekenen zijn. Mapillary-JPEG's zijn sRGB (geen ICC-omzetting nodig).
+
 ## Gezien vs geschat
 **Gezien:** 134 en 136 (indeling: boogramen/deuren, kroonlijsten, dakkapel 134), 130 (erker, ramen, overstek, pui, dakerker), 128 (boogramen, fries, dakkapel, schoorsteen), 122 (pui, boogramen, overstek), 132 (glasgevel, balkonhekken).
 **Geschat:** alle breedtemaat-verdelingen binnen de BAG-gevelbreedte (alles schuin gezien, 45–64°), hoogtes van daken, de westelijke meter van 130, het achterste dak van 122/130 (achterbouw 122: 15,5 m), alle kleuren van kozijnen/daken, de uitkraging van 132.

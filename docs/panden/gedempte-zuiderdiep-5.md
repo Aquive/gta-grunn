@@ -30,6 +30,8 @@ Mapillary (CC BY-SA 4.0; `.cache/mapillary/img`): 913823685844634 (2020-06-27 17
 | 46 baksteen | Mapillary 805763297032303 (westgevel in diepe schaduw) | vier vakken (o.a. 1993,140,35,90; 1853,260,30,120) | `--schaduw` | geen | **#8f7b74 = nr. 36, GESCHAT**: de vier metingen geven bijna zwart-grijs (#3f2e2c…#4d4745, L ≤ 0,27) door onderbelichting: niet bruikbaar |
 Geschat (niet gemeten): crème omlijsting 40 (#e2d6a8), grijze souterrainband (#767a7c), witte kozijnen (#ece9e0), pui-kleuren (36: #5b2a22), luifel (#6e8a55), lichte omlijstingen 32 (#bfbcc2), daken (#4a4b50).
 
+**Herijking `--schaduw` (coördinator, 25-12 23:50):** de hexen met modus `--schaduw` in de tabel hierboven (38, 36, 34 en 32 (en de metingen bij 46)) kunnen te licht zijn; foto, vak en wb-vak (geen) staan in de tabel zodat ze opnieuw te rekenen zijn. Mapillary-JPEG's zijn sRGB (geen ICC-omzetting nodig).
+
 ## Gezien vs geschat
 **Gezien:** 40 (portaal, serre, ramen), 38 (assen, kappen, deur), 36 (ramen, pui, luifel, uithangbord), 34 (pilasters, balkon, borden), 32 (banden, ramen, pui; ver).
 **Geschat:** 46 volledig (alleen de westzijgevel gezien; geen foto van de voorgevel), aantal assen van 36 (4), 34 (4) en 32 (3), alle hoogtes van de bovenste laag/daken, alle dakvlakken (hoogtes uit BAG), kleuren van 46 en 34, kozijnkleuren.
