@@ -23,6 +23,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] Oude Boteringestraat plak 5/7 (gebakken 25-12): plak 7 (62-69) en 45/46/48 grotendeels geschat (Mapillary-poses ~8 m fout, geen Commons); OB 52 / Havenstraat 1-2 (BAG 0014100010916147) nog niet gebakken (Commons 28216062/63 frontaal); SPAAK-pand tussen 64 en 68 niet in plak (alleen vlag op 64); De Witte Wolf/SPAAK 2026 onbekend; wolf zelf niet nagebouwd.
 - [ ] Hoge der A plak 4/5 (gebakken 25-12): nr. 8 eerste-verdiepingsramen te hoog (~2,4 vs 1,9 m); hoek Brugstraat niet met Mapillary vergeleken; nr. 2 en 1a-d grotendeels geschat (RCE ~1960); niet gebakken: nr. 15 (937434), 949391, 907021, Libau/Eem-pakhuizen (22187139/40). Rapport `fix-hoge-der-a-45-report.md`.
 - [ ] Vliegtuig (kleinwerk): routeplek Diepenring is een geschat punt (-100, -370); gamepad R3 = fiets-FP niet in de browser getest; banner blijft onbelicht materiaal (kleur volgt daglicht).
 - [ ] Figuur op straat: zoolcorrectie (`animatedMinY`) wordt sinds boot-figuur lokaal gemeten; boven y = 0 krijgt de speler nu een paar mm–cm lift die eerder op 0 werd afgekapt — op straat kijken of hij niet zweeft/wegzakt. Alles in het grachtgat onder grondhoogte moet `RO_SUNKEN` krijgen (bv. toekomstige figuren op rondvaartboten).
