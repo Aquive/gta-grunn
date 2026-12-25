@@ -15,6 +15,8 @@ import { edgePlacement } from '../../src/lib/panden.js';
 import { bagPand } from './pandData.mjs';
 
 const k = createKit();
+// Zuinige ramen (kit `lean`): alleen zichtbare vlakken, roeden plat. Schrijnwerk 11,3k → minder driehoeken, zelfde aanblik.
+{ const pane = k.pane; k.pane = (x, y0, y1, w, o = {}) => pane(x, y0, y1, w, { lean: true, ...o }); }
 await loadMerkFonts();
 const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
