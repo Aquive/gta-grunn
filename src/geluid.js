@@ -7,6 +7,8 @@ import { Vector3 } from 'three';
 import { FootstepBank, PassingSteps, StepSamples, stepSet, pickStep, footingOf, strideCounter, gaitContact, stepVoice } from './lib/footsteps.js';
 import { SNOW } from './snow.js';
 import { RoadSound } from './lib/roadSound.js';
+
+export const ROAD_GAIN = 0.5;
 import { WaterSound, nearestWater } from './lib/waterSound.js';
 import { MarketSound } from './marketSound.js';
 import { levelOf, nextLevel, LEVELS, rainGain } from './lib/geluidMix.js';
@@ -152,7 +154,9 @@ export function createGeluid({ audio, site, traffic, peds, surfaceY, market = nu
         if (Math.abs(a.x - ear.x) > 45 || Math.abs(a.z - ear.z) > 45) continue;
         road.add(ear, a.id, a.kind === 'bike' ? 'bike' : a.kind === 'bus' ? 'bus' : 'car', { x: a.x, y: surfaceY(a.x, a.z), z: a.z }, Math.abs(a.speed), !!a.braking && a.kind === 'bike');
       }
-      road.mix(ctx, g.ambience, g.noise, ear, () => false);
+      // verkeer klonk te dominant t.o.v. voetstappen/stad (backlog): eigen bus op 0,5
+      if (!g.roadBus) { g.roadBus = ctx.createGain(); g.roadBus.gain.value = ROAD_GAIN; g.roadBus.connect(g.ambience); }
+      road.mix(ctx, g.roadBus, g.noise, ear, () => false);
       if (!live) road.dispose();
     }
     // water (~5 Hz zoeken)
