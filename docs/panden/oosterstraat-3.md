@@ -48,8 +48,16 @@ het bord van 40 (naam uit OSM; pui niet scherp gezien), 45 (verdiepingshoogtes),
 4 mapillary:813302169287947
 ```
 
+## Rondes en kosten
+Eén vergelijking met 4 standpunten (1 meer dan het plan; 1 bekeken). Volgorde, breedtes en kleuren kloppen; muren in zomerzon ogen lichter/grijzer dan de bewolkte foto (conform meting, niet bijgesteld).
+Open punten: de gele portiek van 41 is een massief blok (in het echt een uitgespaarde nis), het Vera-bord is groot t.o.v. de foto, Mapillary-poses wijken enkele meters af, hoogte van 41 (13,2 m) wijkt af van de BAG (6,4 m).
+Kosten: ~13,8k driehoeken (letters ±4,6k), 221 kB, +0 draw calls; glb-coplanar 3,2 m².
+
 ## Spawn (poort 5173; kleur: `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog`)
-Zie de onderstaande standpunten-URL's na de vergelijking (sectie Rondes en kosten).
+- 45, 43, 41 (west) en 44, 42 (oost): `?campos=237.2,2.6,270.9&look=232.1,3.3,262.4&fov=53.6`
+- 43, 41 vanaf het zuiden: `?campos=238.3,2.4,274.7&look=233.2,3.1,266.1&fov=55`
+- 44 en 42: `?campos=238.2,2.5,275.5&look=235.4,3.7,266.0&fov=54.5`
+- 42 en 40: `?campos=237.0,2.5,271.8&look=232.8,3.3,262.8&fov=51.7`
 
 ## Straatdek
 Ongewijzigd (zie plak 1 en 4).
