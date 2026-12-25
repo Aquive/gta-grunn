@@ -61,7 +61,9 @@ function withBarriers(access, r, center) {
  *     ri: index van de weg in `roads`, dir: 1 heen / -1 terug, contra: tegen de eenrichting in (alleen OV),
  *     nb: [middenlijnpunt naast de from-knoop, middenlijnpunt naast de to-knoop]}
  */
-export function buildRoadGraph(roads, { roadAt = null, turns = null, reverseOneway = false } = {}) {
+export function buildRoadGraph(roads, { roadAt = null, turns = null, reverseOneway = false, lanes = null } = {}) {
+  // lanes: vooraf berekende rijstrookoffsets per kant (src/roadLanesWorker.js, zelfde code) → geen rijbaanscan hier
+  const pre = (f) => (lanes ? lanes[edges.length] ?? undefined : f());
   const usable = roads.filter((r) => (r.group === 'road' || r.group === 'cycleway') && r.points.length >= 2);
   const count = new Map();
   for (const r of usable) for (const p of r.points) count.set(key(p), (count.get(key(p)) ?? 0) + 1);
@@ -95,7 +97,7 @@ export function buildRoadGraph(roads, { roadAt = null, turns = null, reverseOnew
       const barred = access !== (r.access ?? 'all');
       const fit = roadAt && kind === 'road';
       const dense = fit ? densify(center, 2.5) : center;
-      const kerbs = fit ? scanKerbs(dense, roadAt) : null;
+      const kerbs = fit && !lanes ? scanKerbs(dense, roadAt) : null;
       const n = center.length;
       const add = (from, to, pts, acc, off, dir, base = std) => {
         const points = offsetPolyline(pts, off ?? base);
@@ -107,11 +109,11 @@ export function buildRoadGraph(roads, { roadAt = null, turns = null, reverseOnew
         edges.push(e);
       };
       const rev = [...dense].reverse();
-      add(a, b, dense, access, kerbs && laneProfile(kerbs, r, dense, roadAt, { right: r.parking === 'right' || r.parking === 'both', left: r.parking === 'left' || r.parking === 'both' }), 1);
+      add(a, b, dense, access, lanes ? lanes[edges.length] : kerbs && laneProfile(kerbs, r, dense, roadAt, { right: r.parking === 'right' || r.parking === 'both', left: r.parking === 'left' || r.parking === 'both' }), 1);
       // tegenrichting: rechts en links wisselen mee; het profiel is dan de linkerkant van de heenrichting
-      if (!r.oneway) add(b, a, rev, withBarriers(r.accessBack ?? r.access ?? 'all', r, center), kerbs ? laneProfile(reverseKerbs(kerbs), r, rev, roadAt, { right: r.parking === 'left' || r.parking === 'both', left: r.parking === 'right' || r.parking === 'both' }) : undefined, -1);
+      if (!r.oneway) add(b, a, rev, withBarriers(r.accessBack ?? r.access ?? 'all', r, center), pre(() => kerbs ? laneProfile(reverseKerbs(kerbs), r, rev, roadAt, { right: r.parking === 'left' || r.parking === 'both', left: r.parking === 'right' || r.parking === 'both' }) : undefined), -1);
       // eenrichtingsweg met busbaan/taxi in de tegenrichting (oneway:psv=no): eigen kant rechts van de as
-      else if (r.contra && kind === 'road') add(b, a, rev, withBarriers(r.contra, r, center), kerbs ? laneProfile(reverseKerbs(kerbs), { width: r.width, oneway: false }, rev, roadAt, { right: r.parking === 'left' || r.parking === 'both', left: r.parking === 'right' || r.parking === 'both' }) : undefined, -1, laneOffset(r.width, false, kind));
+      else if (r.contra && kind === 'road') add(b, a, rev, withBarriers(r.contra, r, center), pre(() => kerbs ? laneProfile(reverseKerbs(kerbs), { width: r.width, oneway: false }, rev, roadAt, { right: r.parking === 'left' || r.parking === 'both', left: r.parking === 'right' || r.parking === 'both' }) : undefined), -1, laneOffset(r.width, false, kind));
       // eenrichtingsweg waar fietsers tegen de richting in mogen (oneway:bicycle=no): alleen-fietsen-kant, auto's en bussen niet
       else if (r.bikeContra && kind === 'road') add(b, a, rev, 'none', undefined, -1, laneOffset(r.width, false, kind));
       else if (reverseOneway && kind === 'road' && !r.rb) add(b, a, rev, withBarriers(r.access ?? 'all', r, center), undefined, -1, laneOffset(r.width, false, kind));

@@ -89,6 +89,57 @@ function fitHeight(model, height = 1.76) {
 const _toParent = new THREE.Matrix4();
 const _parentInverse = new THREE.Matrix4();
 
+const _skinData = new WeakMap();
+const _bone = new Float64Array(16 * 256);
+/**
+ * = SkinnedMesh.computeBoundingBox() (three r186: getVertexPosition → applyBoneTransform per hoekpunt), zelfde rekensom
+ * in dezelfde volgorde (dus dezelfde getallen), maar zonder Vector3/Matrix4-aanroepen per hoekpunt: bot × inverse één
+ * keer per bot, attributen één keer uitgelezen. ~5× sneller; het zoolprofiel (48 houdingen per clip) kostte 0,3 s per clip.
+ * Met morph targets of > 256 botten: three zelf.
+ */
+export function skinnedBox(mesh) {
+  const g = mesh.geometry, bones = mesh.skeleton.bones;
+  if (g.morphAttributes.position || bones.length > 256) { mesh.computeBoundingBox(); return; }
+  let d = _skinData.get(g);
+  if (!d) {
+    const p = g.getAttribute('position'), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), n = p.count;
+    d = { n, pos: new Float64Array(n * 3), idx: new Uint16Array(n * 4), w: new Float64Array(n * 4) };
+    for (let i = 0; i < n; i++) {
+      d.pos[i * 3] = p.getX(i); d.pos[i * 3 + 1] = p.getY(i); d.pos[i * 3 + 2] = p.getZ(i);
+      d.idx[i * 4] = si.getX(i); d.idx[i * 4 + 1] = si.getY(i); d.idx[i * 4 + 2] = si.getZ(i); d.idx[i * 4 + 3] = si.getW(i);
+      d.w[i * 4] = sw.getX(i); d.w[i * 4 + 1] = sw.getY(i); d.w[i * 4 + 2] = sw.getZ(i); d.w[i * 4 + 3] = sw.getW(i);
+    }
+    _skinData.set(g, d);
+  }
+  const inv = mesh.skeleton.boneInverses;
+  for (let j = 0; j < bones.length; j++) { _matrix.multiplyMatrices(bones[j].matrixWorld, inv[j]); _bone.set(_matrix.elements, j * 16); }
+  const b = mesh.bindMatrix.elements, q = mesh.bindMatrixInverse.elements;
+  let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  const { n, pos, idx, w } = d;
+  for (let i = 0; i < n; i++) {
+    let x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    let k = 1 / (b[3] * x + b[7] * y + b[11] * z + b[15]); // _basePosition.copy(target).applyMatrix4(bindMatrix)
+    const bx = (b[0] * x + b[4] * y + b[8] * z + b[12]) * k, by = (b[1] * x + b[5] * y + b[9] * z + b[13]) * k, bz = (b[2] * x + b[6] * y + b[10] * z + b[14]) * k;
+    let tx = 0, ty = 0, tz = 0;
+    for (let c = 0; c < 4; c++) {
+      const wt = w[i * 4 + c];
+      if (wt === 0) continue;
+      const o = idx[i * 4 + c] * 16;
+      k = 1 / (_bone[o + 3] * bx + _bone[o + 7] * by + _bone[o + 11] * bz + _bone[o + 15]);
+      tx += (_bone[o] * bx + _bone[o + 4] * by + _bone[o + 8] * bz + _bone[o + 12]) * k * wt;
+      ty += (_bone[o + 1] * bx + _bone[o + 5] * by + _bone[o + 9] * bz + _bone[o + 13]) * k * wt;
+      tz += (_bone[o + 2] * bx + _bone[o + 6] * by + _bone[o + 10] * bz + _bone[o + 14]) * k * wt;
+    }
+    k = 1 / (q[3] * tx + q[7] * ty + q[11] * tz + q[15]); // target.applyMatrix4(bindMatrixInverse)
+    x = (q[0] * tx + q[4] * ty + q[8] * tz + q[12]) * k; y = (q[1] * tx + q[5] * ty + q[9] * tz + q[13]) * k; z = (q[2] * tx + q[6] * ty + q[10] * tz + q[14]) * k;
+    if (x < minX) minX = x; if (y < minY) minY = y; if (z < minZ) minZ = z;
+    if (x > maxX) maxX = x; if (y > maxY) maxY = y; if (z > maxZ) maxZ = z;
+  }
+  (mesh.boundingBox ??= new THREE.Box3()).min.set(minX, minY, minZ);
+  mesh.boundingBox.max.set(maxX, maxY, maxZ);
+}
+const _matrix = new THREE.Matrix4();
+
 /**
  * Laagste punt van de geanimeerde huid, in het assenstelsel van de ouder van het model (de spelergroep).
  * Niet in wereldcoördinaten: de groep staat op straat-, dek- of vloerhoogte, en die hoogte mag niet in het
@@ -101,7 +152,7 @@ function animatedMinY(model) {
   model.traverse((node) => {
     if (!node.isSkinnedMesh) return;
     node.skeleton.update();
-    node.computeBoundingBox();
+    skinnedBox(node);
     const box = node.boundingBox.clone().applyMatrix4(_toParent.multiplyMatrices(_parentInverse, node.matrixWorld));
     minY = Math.min(minY, box.min.y);
   });
