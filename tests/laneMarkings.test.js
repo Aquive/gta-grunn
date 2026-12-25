@@ -5,6 +5,26 @@ import { extractMarkings, crossingKind, zebraQuads } from '../src/lib/roadDetail
 const road = (id, kind, width, points, extra = {}) => ({ id, kind, group: 'road', width, points, access: 'all', ...extra });
 const bbox = (quads) => { const p = quads.flat(); const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; };
 
+describe('geen belijning op keper-/voetgangersstraten (astraat-1)', () => {
+  it('Astraat/Brugstraat: geen kantstreep, pijlen of rijstrookstrepen; asfaltstraat wel', async () => {
+    const { edgeDashes } = await import('../src/lib/roadDetails.js');
+    const { onewayArrows } = await import('../src/lib/onewayArrows.js');
+    const { noMarkings } = await import('../src/lib/streetProfiles.js');
+    const pts = [[0, 0], [60, 0]];
+    for (const name of ['Astraat', 'Brugstraat']) {
+      const r = road(1, 'residential', 6, pts, { name, oneway: true, lanes: 2 });
+      expect(noMarkings(name), name).toBe(true);
+      expect(edgeDashes([r]).length, name).toBe(0);
+      expect(onewayArrows([r]).length, name).toBe(0);
+      expect(laneLines([r]).length, name).toBe(0);
+    }
+    const a = road(2, 'residential', 6, pts, { name: 'Oosterstraat', oneway: true });
+    expect(noMarkings('Oosterstraat')).toBe(false);
+    expect(edgeDashes([a]).length).toBeGreaterThan(0);
+    expect(onewayArrows([a]).length).toBeGreaterThan(0);
+  });
+});
+
 describe('crossingKind', () => {
   it('zebra, blok bij verkeerslichten, streeplijnen, rest niets', () => {
     expect(crossingKind({ crossing: 'zebra' })).toBe('z');

@@ -1,6 +1,7 @@
 // Bronnenlijst voor het Esc-menu. Commons-foto's worden alleen getoond als ze in het spel
 // gebruikt worden (usedKeys); in deze versie is dat nog leeg.
 import { formatCreditLine } from './lib/credits.js';
+import { t } from './strings.js';
 
 const STATIC_CREDITS = [
   { name: 'OpenStreetMap', text: 'Kaartdata © OpenStreetMap-bijdragers, ODbL', url: 'https://www.openstreetmap.org/copyright' },
@@ -34,6 +35,17 @@ const STATIC_CREDITS = [
   { name: 'Google Fonts', text: 'Lettertypen op de (fictieve) reclameposters, alleen als beeld, en als 3D-letters op gebakken panden (Lobster van Impallari Type, Archivo, Playfair Display, Archivo Black van Omnibus-Type, Bebas Neue van Dharma Type, Varela Round van Joe Prince, Abril Fatface van TypeTogether, Alfa Slab One van JM Solé, Pacifico van Vernon Adams, Courier Prime en Anton; in huisstijl bij echte winkelnamen): Anton (Vernon Adams), Archivo (Omnibus-Type), Playfair Display (Claus Eggers Sørensen), Space Grotesk (Florian Karsten), Public Sans (USWDS), Caveat Brush (Impallari Type) en Courier Prime (Alan Dague-Greene), SIL Open Font License 1.1. De posters zelf (fictieve merken en partijen) zijn eigen ontwerp, CC0', url: 'https://github.com/google/fonts' },
 ];
 
+// Wat NIET uit een bron komt maar door ons verzonnen of geschat is (eerlijk naast de open data).
+const INVENTED = [
+  'Geparkeerde en rijdende auto’s: plek langs de stoep is geschat (alleen de parkeervakken zijn gemeentedata), model en kleurverdeling komen uit het RDW-autopark; de kentekens en wie waar staat zijn verzonnen.',
+  'Verlichte ramen, winkelverlichting en lichtkleuren in de avond: verzonnen; ook welke panden ’s avonds licht hebben.',
+  'Gevelkleur, -materiaal en -stijl waar geen straatbeeld of foto beschikbaar was: geschat uit luchtfoto, bouwjaar en omgeving.',
+  'Winkelnamen, reclameposters en campagnes: huisstijl nagebouwd of fictief; echte merken alleen als nagebouwd logo op de gevel.',
+  'Voetgangers, fietsers, verkeer, duiven, eenden en vlinders: verzonnen gedrag en aantallen (alleen de drukte op hoofdwegen is geijkt op NDW-metingen).',
+  'Weer, dag/nacht, seizoenen, de kerstmarkt en de versiering: verzonnen of benaderd; bomen, struiken en straatmeubilair waar de bron ze mist.',
+  'Ruimte binnen panden en alle details op straat die geen bron hebben (bankjes, afval, gevelplanten): ons eigen ontwerp.',
+];
+
 /** usedPhotos: array van commons.json-records die in het spel gebruikt worden. */
 export function createCredits({ usedPhotos = [] } = {}) {
   const el = document.createElement('div');
@@ -50,6 +62,10 @@ export function createCredits({ usedPhotos = [] } = {}) {
     ul.append(li);
   }
   el.append(ul);
+  const hv = document.createElement('h3'); hv.textContent = t('credits.invented');
+  const iv = document.createElement('ul');
+  for (const x of INVENTED) { const li = document.createElement('li'); li.textContent = x; iv.append(li); }
+  el.append(hv, iv);
   if (usedPhotos.length) {
     const h = document.createElement('h3'); h.textContent = 'Foto’s (Wikimedia Commons)';
     const pl = document.createElement('ul');

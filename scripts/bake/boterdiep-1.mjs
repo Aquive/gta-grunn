@@ -58,9 +58,9 @@ function dormer(x, y0, y1, ridge, w, h, o) {
   k.pane(x, base + 0.2, base + h - 0.12, w - 0.3, { z: zf - 0.02, colour: o.kozijn, glass: o.glas, cols: 2, rows: 2, frame: 0.05 });
 }
 
-// ── Kleuren (shader maakt vertexkleur ~1,6× lichter: baksteen donkerder dan de foto) ──
+// ── Kleuren (herkleur 2026-12-24: baksteen ×1,4 lineair lichter dan de oude, tegen de ~1,6×-shader gekozen waarden; hex = muurkleur overdag) ──
 const C = {
-  brick24: '7a3a28', brick6: '3d2219', brickU: '4d2b22', brickN: '56302a', white: 'b4b0a2', frame: 'cfcab8', glass: '1f2a30',
+  brick24: '8e4530', brick6: '48291f', brickU: '5b3429', brickN: '653932', white: 'b4b0a2', frame: 'cfcab8', glass: '1f2a30',
   roof: '2c3038', tile: '7a3b22', plinth: '2c2f33', dark: '1f2226', sill: '8a8a84',
 };
 

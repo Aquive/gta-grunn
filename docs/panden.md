@@ -288,3 +288,6 @@ Ook: **Gedempte Zuiderdiep plak 12: nr. 73 (Chaplin's Pub), 75, 77, 79, 81, 83 (
 
 ## Bewaker: dubbele vlakken in het GLB
 `npm run check:glb-coplanar` (of `node scripts/glb-coplanar.mjs public/models/<pand>.glb --top=15`) meet coplanaire, overlappende vlakken binnen elk pand (z-fighting), per node (een plak-GLB bevat meerdere panden in eigen assen). Na een bake: nieuwe overlap boven ~1 m² nalopen (`--fail=1`). Overlap met de BAG-schil of de grond valt hierbuiten: `scripts/coplanar-check.mjs`.
+
+### `gevel()` — uitsteek gecapt (straatklein)
+`gevel()` staat in `scripts/bake/pandData.mjs` (niet in `kit.mjs`). De uitsteek van een getrapte gevel (`gevelUitsteek`) is nu gecapt op `MAX_UITSTEEK` = 1 m: een niet-convexe BAG-footprint zette een vleugel 13 m naar buiten (poststraat-1). Test: `tests/gevelUitsteek.test.js`. Bestaande GLB's zijn **niet** opnieuw gebakken; bij een volgende bak van een pand met een trapgevel >1 m kan het model iets verschuiven (poststraat-1 nakijken).

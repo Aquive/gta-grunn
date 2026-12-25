@@ -3,6 +3,9 @@
 // rood/grijs fietspad) liggen op dezelfde hoogte en worden alleen door de offset (sub) geordend.
 // De renderer draait met een omgekeerde dieptebuffer (zie src/depth.js); deze stapel is de marge daaronder.
 export const MIN_GAP = 0.02;
+// three.js-laag (geen hoogte): objecten alléén op deze laag zien alleen de schaduwcamera's van de zon (main.js,
+// shadowCache.js). Gebruikt voor de verborgen speler in fiets-FP: onzichtbaar, maar met eigen schaduw.
+export const SHADOW_ONLY = 5;
 
 /** Van onder naar boven; de volgorde is ook de tekenvoorrang bij overlap. */
 export const STACK = Object.freeze([

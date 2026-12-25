@@ -16,7 +16,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Winkelinterieurs restpunten: kleding van dichtbij 'barcode'; dichte kledingzaken 's nachts te fel (0,3 → 0,2?); `public/winkelbinnen.json` handmatig herbouwen (`npm run build:winkelbinnen`) bij nieuwe BAG-ids (evt. in land.sh).
 - [ ] Vismarkt 34-40: zijgevel 40 Haddingestraat, uithangborden/vlaggen, baksteen iets te fel rood.
 - [ ] Forum binnen ronde 2: atrium nog kaal (balie, café, zitjes, boeken/expo, mensen), kriskras-roltrappen prominenter, deuropening uitsnijden in het gebakken glas (nu loop je door het glas), plattegrond geschat.
-- [ ] Missiepijl te voet: vanuit lage camera lijkt hij een zwevende plank vóór etalages (F8 14:24) → te voet lager/kleiner of alleen tonen als doel > 30 m, of als grondpijl/HUD-kompas.
 - [ ] Festival 's avonds ~340 mensen uit het gedeelde mensenbudget (400/480) → elders minder voetgangers.
 - [ ] Noorderplantsoen restpunten: rozentuin, bruggetjes/poorten, terras Paviljoen, zit-pose, joggers, lage bakstenen grachtrand; 2 bushaltes 'Noorderplantsoen' ontbreken tot `npm run fetch:gtfs` + build:city (gebruiker; plugin blokkeerde agent).
 - [ ] Straatdek restpunten: Grote Markt asfalt (los vlak bij override), Folkingestraat/Zwanestraat OSM-stroken buiten profiel, natuursteenstroken/graniet A-brug.
@@ -31,11 +30,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Figuur op straat: zoolcorrectie (`animatedMinY`) wordt sinds boot-figuur lokaal gemeten; boven y = 0 krijgt de speler nu een paar mm–cm lift die eerder op 0 werd afgekapt — op straat kijken of hij niet zweeft/wegzakt. Alles in het grachtgat onder grondhoogte moet `RO_SUNKEN` krijgen (bv. toekomstige figuren op rondvaartboten).
 - [ ] Stadhuis-restpunten (stadhuis-fix): ~111 m² overige coplanaire overlap in het GLB (hoeken hoofdgestellen, wandvlakken x = ±7, meest achter pilasters); erf aan de Waagplein-kant nu visgraat (`klinkerRoodroze` beter?); voetstappen op `erf` klinken als grind; geel voorwerp op de noordtrap met geparkeerde auto ervoor (`?x=43.6&z=72.1&h=3.38`).
 - [ ] CI (`docs/ci.md`): job `e2e-vervoer` staat op `continue-on-error` (SwiftShader ~2 fps); na een paar groene runs blokkerend maken. Eerste echte run op GitHub nalopen (`gh run list`).
-- [ ] Noorderhaven-stoep: echt grijze betonstraatstenen met granieten band, profiel geeft tegels (test aanpassen) (zoutstraat-1).
 - [ ] Bakkit `gevel()`: uitsteek fout op niet-convexe BAG-footprints (Rölingvleugel stond 13 m naar buiten) → uitsteek cappen + test (poststraat-1).
 - [ ] Museumstraat/Praediniussingel 59: grote grijze vlakken aan de nabije museumvleugel (`?campos=-428.5,2.5,505&look=-435.5,6.5,482&fov=62`), tekst museumbord ontbreekt (museumstraat-1).
 - [ ] Nieuwe Kijk in 't Jatstraat 46 (BAG 935197) zit in geen enkele plak: prioriteitslijst/plakindeling controleren op meer weesgevallen.
-- [ ] OSM-oneway tekent witte stippellijnen op de rijbaan van A-straat en Brugstraat (voetgangers-/winkelstraat): geen belijning bij keperprofiel (astraat-1).
 - [ ] A-straat: gevelletters ~12k van 18k driehoeken (astraat-1.glb) → letters vereenvoudigen/atlas.
 - [ ] Ossenmarkt-plein oogt lichter dan op foto (`klinkerDonker`/`betonsteen`). Ossenmarkt 3 wacht op foto.
 - [ ] Brugstraat: zijgevels ontbreken (oostwand 7 met 'Herenkleding L. de Vries Hzn.', Lutkenieuwstraat-zijde 3); ramen 11k driehoeken (zuiniger); kruisingsvlak A-brug kinderkopjes niet aangepast.
@@ -44,13 +41,12 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Licentie Commons 'Groningen Poelestraat 29.jpg' controleren (poeleplein-2, API-limiet); Poelestraat 23 wacht op foto; Mapillary-poses Poelestraat-reeks ~40–60° fout.
 - [ ] Echte namen restpunten: Dommelsch gotisch (geen blackletter-font); witte rand HOOGHOUDT ongelijk; Vismarkt-namen van 2020 nalopen met Mapillary 2024-07-07; ongebruikte fontloads in bakscripts.
 - [ ] Artefacten restpunten: geen MSAA op kwaliteit standaard → FXAA/SMAA-pass overwegen; AO-sterkte smaakkeuze.
-- [ ] Geluid: rennen niet in het spel gecontroleerd; geen hout-ondergrond voor voetstappen; evt. CC0-motorsample; verkeer te dominant → gain ~0,5 op RoadSound.
+- [ ] Geluid: rennen niet in het spel gecontroleerd; geen hout-ondergrond voor voetstappen; evt. CC0-motorsample.
 - [ ] Plantsoen: struiksoorten geschat (BGT zegt alleen 'heesters'; gebruiker weet soorten? → `SHRUB_MIX`); grasplukjes (`tufts.js`) op vijverrand; grasoever Plantsoengracht (`quays.js grassBank`) fel gestreept.
-- [ ] `.superpowers/commit-baked.sh` stage't alleen `city-w*.json`; ook `city-s*.json` en `city-h*.json` meenemen.
 - [ ] Paterswoldseweg parkeervakken: `node scripts/fetch-pw-gemeente.mjs` + `derive-parkeervakken.mjs`.
 - [ ] Hereweg: ringweg-tunnel N7 en muur Van Mesdagkliniek niet nagebouwd.
-- [ ] Markt: reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen).
-- [ ] Snackcorner: auto's reageren niet op de dief; klant/dief elke ronde gelijk; glazen ingang overdag weinig interieur.
+- [ ] Markt: reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen); crowd-volgers (hond, kinderwagen) gebruiken het botsingsgrid i.p.v. de kraamcirkels; nog ~8 voetganger-s/30 s in hoekjes van kramen.
+- [ ] Snackcorner: glazen ingang overdag weinig interieur.
 - [ ] Verticale zwarte lijn over het hele canvas op het Waagplein (ook in ansichtkaart) → agent `artefacten`.
 - [ ] Dronken studenten: geluid (gelal) via kanaal Omgeving i.p.v. master; eigen lig-/rolclip (nu: idle/drink-clip in een liggende stand `orient`, benen strak) — beoordeel na test door de gebruiker.
 - [ ] Verkenfoto's opnieuw schieten na nieuwe standpunten (UB, Forum, Der Aa-kerk, Academiegebouw).
@@ -117,17 +113,15 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Gemeentebomen: 16 bomen nog weggefilterd (diep in rijbaan, `GEM_ROAD_EDGE_MARGIN` 2,5 m); 90 lege boomspiegels bewust leeg (gekapt/herplant); maandelijks verversen met `npm run fetch:bomen`.
 - [ ] Groninger Museum: egaal gekleurd zonder glasreflectie; trommel-kade alleen gemeten (`?x=-6.6&z=800&h=0`). Overzicht: `?cam=museum&from=e&d=110&y=22`.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
-- [ ] **[G]** Uit domstad.online (MIT, 2026-12): WebGL-contextverlies opvangen (`webglcontextlost`/`restored` op de canvas: melding + herladen in plaats van een zwart beeld; komt nu nergens voor in `src/`).
-- [ ] **[G]** Uit domstad.online: in de bronnenlijst (`src/credits.js`) een kopje "Door ons verzonnen" (geparkeerde auto's, verlichte ramen, gevelkleuren/-stijl waar geschat), eerlijk naast de open data.
-- [ ] Fiets FP: eigen schaduw weg in FP (hele figuur verborgen).
-- [ ] Kerstsfeer: menulabel "Kerstsfeer" niet vertaald; straatlijst `KERST_STREETS` mogelijk te ruim (Nieuwstad, Pelsterstraat, Gelkingestraat); kransen verdwijnen bij omrijden i.p.v. om te vallen.
+- [ ] Fiets FP: figuur nu via three-laag `SHADOW_ONLY` verborgen (eigen schaduw blijft; schaduw zelf niet in beeld gecontroleerd).
+- [ ] Kerstsfeer: straatlijst `KERST_STREETS` mogelijk te ruim (Nieuwstad, Pelsterstraat, Gelkingestraat); kransen verdwijnen bij omrijden i.p.v. om te vallen.
 - [ ] Vervoer/Doen: Doen-kaarten zonder eigen foto's en zonder ontdek-teller; bus bij de waypoint-halte hangt van de dienstregeling af; fiets-hints tonen Q i.p.v. X (bel staat nog in H).
 - [ ] Hoofdnaad: fietsers (`Cyclists.glb`) niet gedilateerd en voetgangers alleen in een breed shot bekeken; als er bij fietsers ook een streep over het achterhoofd zit, dezelfde `scripts/lib/uvDilate.mjs` in de rider-bake gebruiken.
 
 ## Middel
-- [ ] **Na kleurfix (agent kleur, 24-12)** ogen 18+ gebakken panden te donker, omdat hun bakscript de oude ~1,6× oplichting compenseerde: 1e-drift-ged-zuiderdiep-1, aakerk (ronde 2+3), blekerstraat-1, boterdiep-1, brugstraat-3, gedempte-zuiderdiep-4/-12, jacobijnerstraat-1, kwinkenplein-1, martinitoren (ronde 3: −20 %), oosterstraat-4, oude-ebbingestraat-1, poststraat-1, waagstraat-1, turfsingel-2/-6, westerbinnensingel-1, zoutstraat-1; vermoedelijk hoge-der-a-3, kerkplein-1, herestraat-11. Per pand de kleur opnieuw uit de foto nemen en opnieuw bakken (`?pandkleur=0` = oude kleurweg ter vergelijking). Rapport `fix-kleur-report.md`.
+- [ ] Laadtijd ronde 3 geland (~10,5 → 8,6–9,5 s; budget < 5 s niet gehaald). Resterende posten: buildWorld ~1,35 s, props ~1,2 s (canals 0,65), liftStatic 0,65, eerste frame 0,4 s (35 shaderprogramma's niet voorgecompileerd, raakt post.js), reclame-atlas 0,35 s. Voor < 5 s: mesh-bouw in workers of verre delen (plantsoen, Hoornseplas) na het titelscherm laden. Heap groeit ~2,7 MB/min (lek? langere run); festival zwaarst. Bench-baseline opnieuw opslaan (`npm run bench`) op een wakkere Mac. Zorgpunt: grondwijzigingen tussen initSurface en roadGraph ook in `roadLanesInput`. Bestaand: atlas-worker (borden) antwoordt soms niet; straatnaambordjes-atlas past 336 van 410 namen.
+- [ ] **Na kleurfix (agent kleur, 24-12)** te donkere gebakken panden (bakscript compenseerde oude ~1,6× oplichting). Ronde 1 geland (aakerk, martinitoren, boterdiep-1, turfsingel-2/-6, gedempte-zuiderdiep-4; baksteen ×1,4, steen ×1,6 geschat; Martinitoren nog donkerder dan zonfoto #968874; lei/stuc niet aangeraakt, aakerk-lei evt. lichter). Ronde 2 loopt (poststraat-1, zoutstraat-1, waagstraat-1, oosterstraat-4, jacobijnerstraat-1, kwinkenplein-1, blekerstraat-1, brugstraat-3). Daarna nog: 1e-drift-ged-zuiderdiep-1, gedempte-zuiderdiep-12, oude-ebbingestraat-1, westerbinnensingel-1; waarschijnlijk hoge-der-a-3, kerkplein-1, herestraat-11. Rapport `fix-herkleur-1-report.md`.
 - [ ] Dubbele vlakken in gebakken GLB's (`npm run check:glb-coplanar`, 2026-12-24: 9678 m² over 122 GLB's): grootste Groninger Museum 1537 m² (pleister #5, grote vlakken), Hoofdstation 1326, A-kerk 1305, Martinitoren 581, Academiegebouw 458 (agent `academie` loopt), Drie Gezusters 298, Korenbeurs 202. Veel kan achter andere vlakken verborgen liggen: per pand in beeld nalopen waar het flikkert, fix in het bakscript.
-- [ ] Laadtijd: eerste speelbaar beeld 10–11 s in productiebuild (budget < 5 s, `npm run bench`, `perf-budget.json`); elke benchrun één frame-hik van ~220–280 ms; heap groeit ~2,7 MB/min (langere run: lek?); festival zwaarst (CPU 6,3 ms, 4,7 M driehoeken). Rapport `fix-perfbudget-report.md`.
 - Kerstlicht restpunten: nachtdimming −45 % geldt overal (niet alleen in de ring); grote pleinboom oogt lichtgrijs (sneeuw + maan); lichtvlekken niet op auto's/mensen; grondvlekken kunnen op hellingen/bruggen zweven.
 - Fiets smooth restpunten: op 25 km/u iets scherper (1,69 vs 1,44 rad/s; knoppen `STEER.rateTop`/`rateFade`), 120 Hz-winst niet gemeten.
 - Kerst binnenstad restpunten: pleinboom Vismarkt uit wegcentrum (botsing 0,8 m); strikken zijn octaëders; Grote Markt-boom overgeslagen (kerstmarkt). Kerstmarkt-LOD niveau 1/2 niet visueel gecontroleerd (`?x=-50&z=70&h=1.57&time=night&kerstmarkt=1`, `?x=20&z=260&h=0.3&time=night&kerstmarkt=1`); waterreflectie gebruikt dezelfde cel-culling (decor buiten beeld kan in de spiegeling ontbreken).
@@ -211,7 +205,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Ideeën uit leuven.site (MIT, three.js, 2026-12): ansichtkaart-toets (P, screenshot met kader); stations-/haltevertrekborden uit GTFS-dienstregeling (statisch, geen server nodig).
 - [ ] **[G]** Uit domstad.online: ijs op de grachten/het Diep in de winter (vlak leigrijs water met losse ijsschotsen; bij sneeuw dichtgevroren met scheuren), evt. schaatsers als VAT-bron. Domstad 0.63/0.64.
 - [ ] **[G]** Uit domstad.online (`pipeline/find_spires.py`, `spires.py`): torens/spitsen die de BAG-schil mist automatisch vinden waar AHN veel hoger is dan het dak, en een spits passend op AHN zetten (Der Aa-kerk, Nieuwe Kerk, Academiegebouw e.d.; Martinitoren is al gebakken).
-- [ ] **[G]** Uit domstad.online: kwaliteit automatisch omlaag bij lage fps (eco-stand onthouden in de browser; 30 fps, 1× resolutie, geen schaduwen) en pauze/geluid uit bij verborgen tab (`visibilitychange` komt nu niet voor in `src/`).
+- [ ] **[G]** Uit domstad.online: pauze/geluid uit bij verborgen tab (`visibilitychange` komt nog niet voor in `src/`). (Eco-stand zelf is klaar.)
 - [ ] **[G]** Uit slop-utrecht (MIT, fork van mrdoob/slop-newyork; `js/audio-acoustics.js`): geluid achter gebouwen dempen (gecachete gebouwgrenzen dichtbij, een paar stralen per seconde per hoorbare bron → lowpass + gain, geen mesh-raycasts). Lost ook de ontbrekende muurtest bij terrasgeluid op (`wall = () => false`).
 - [ ] **[G]** Uit slop-utrecht (`js/passages.js`): doorgangen door panden begaanbaar maken waar een OSM-voetpad (`tunnel=building_passage`, `covered`, poortjes) een gevel kruist — opening in het botsvlak bij een kruishoek > ~25°. Kandidaat: onderdoorgang Uurwerker.
 - [ ] **[G]** Uit slop-utrecht (`js/cameras.js`): filmcamera's — automatische regiedrone die rond de speler/het verkeer snijdt, vaste architectuurcamera's (Martinitoren, Vismarkt, Forum, Groninger Museum) en een lage actiecamera achter het voertuig.

@@ -15,6 +15,7 @@
 
 import * as THREE from 'three';
 import { shadowFrustum } from './lib/shadowFrustum.js';
+import { SHADOW_ONLY } from './layers.js';
 import {
   nextCentre, shadowParamsKey, redrawDecision, dynRadius, patchLightsChunk, patchShadowParsChunk, proxyMapping,
   trackVelocity, lightAngleDeg, zonDue, createMotionTracker, recordRedraw, staticMapSize, staticRadius, recentreFor,
@@ -52,6 +53,7 @@ export function installShadowCache(renderer, scene, sun) {
   dyn.shadow.mapSize.set(DYN_MAP, DYN_MAP);
   dyn.shadow.blurSamples = sun.shadow.blurSamples;
   dyn.shadow.autoUpdate = true;
+  dyn.shadow.camera.layers.enable(SHADOW_ONLY);
   scene.add(dyn, dyn.target); // ná de zon: three sorteert stabiel, de zon blijft index 0
 
   const dynamic = new Set(); // wortels van bewegende werpers (addDynamic)

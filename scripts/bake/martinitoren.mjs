@@ -18,12 +18,12 @@ const k = createKit();
 // ───────── kleuren (Commons 54607578 / 120737402 zon, 117975842 luchtfoto; zie doc) ─────────
 const C = {
   // ronde 2: donkerder en grijzer (foto's: verweerde Bentheimer, grijsbruin met bijna zwarte blokken)
-  // ronde 3: nog ~20 % donkerder (vergelijking 1: het spel belicht lichter dan de foto's)
-  stone: '6c6458', stoneLight: '7d7466', stoneDark: '4b463f', stoneDeep: '393530', stoneT1: '8a8172',
-  ashlar: ['686054', '5d564b', '72695b', '47433c', '7b7262', '554f46', '6b6355', '3f3b35'],
-  louvre: '58534c', void: '1d1c1a', copper: '5c8878', copperDark: '44695b', copperLight: '73a08e', paint: 'd9d5c9',
+  // ronde 3 (−20 %) was tegen de oude shader gekozen; herkleur 2026-12-24: steen ×1,6, baksteen ×1,4 lineair lichter (hex = kleur overdag)
+  stone: '867d6e', stoneLight: '9b907f', stoneDark: '5e5850', stoneDeep: '48433d', stoneT1: 'aba08e',
+  ashlar: ['827869', '746c5e', '8e8372', '59554c', '998e7a', '6a6358', '857b6a', '504b43'],
+  louvre: '6e685f', void: '1d1c1a', copper: '5c8878', copperDark: '44695b', copperLight: '73a08e', paint: 'd9d5c9',
   gold: 'c9a043', clock: '1b1c1e', iron: '2a2b2d', dial: 'e9e4d6',
-  brick: '7c4f40', brickDark: '6d4336', brickChoir: '7a4d3e', plaster: 'e5e0d4', slate: '6d737a', lead: '5a5f64',
+  brick: '915d4c', brickDark: '804f40', brickChoir: '8e5b49', plaster: 'e5e0d4', slate: '6d737a', lead: '5a5f64',
   glass: '35424a', sill: 'b5ad9c',
 };
 

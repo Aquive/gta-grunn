@@ -73,7 +73,10 @@ export function createMenu(game, { audio, setQuality, respawn }) {
   const renderSettings = () => {
     settingsList.replaceChildren();
     const r1 = setRow(t('menu.quality.label'), t('menu.quality.hint'));
-    r1.append(seg(QUALITY_CYCLE.map((q) => [q, t(`menu.q.${q}`)]), () => settings.quality, (q) => { settings.quality = q; setQuality(q); save(); }));
+    r1.append(seg(QUALITY_CYCLE.map((q) => [q, t(`menu.q.${q}`)]), () => settings.quality, (q) => { settings.quality = q; settings.ecoFrom = null; setQuality(q); save(); renderSettings(); }));
+    const rEco = setRow(t('menu.eco.label'), settings.ecoFrom ? t('menu.eco.active', { q: t(`menu.q.${settings.quality}`), from: t(`menu.q.${settings.ecoFrom}`) }) : t('menu.eco.hint'));
+    rEco.append(seg([[true, t('menu.eco.auto')], [false, t('off')]], () => settings.eco, (v) => { settings.eco = v; save(); }));
+    if (settings.ecoFrom) { const b = mk('button', null, t('menu.eco.restore', { from: t(`menu.q.${settings.ecoFrom}`) })); b.type = 'button'; b.addEventListener('click', () => api.ecoRestore()); rEco.append(b); }
     const r2 = setRow(t('menu.sound.label'), t('menu.sound.hint'));
     r2.append(seg([[false, t('on')], [true, t('off')]], () => settings.muted, (m) => { if (m !== settings.muted) api.setMuted(audio.toggleMute()); }));
     const r3 = setRow(t('menu.minimap.label'), t('menu.minimap.hint'));
@@ -82,7 +85,7 @@ export function createMenu(game, { audio, setQuality, respawn }) {
     r4.append(seg([[true, t('on')], [false, t('off')]], () => settings.hints, (v) => { settings.hints = v; save(); }));
     const r5 = setRow(t('menu.lang.label'));
     r5.append(seg([['nl', 'Nederlands'], ['gn', 'Grunnegs']], () => getLang(), (l) => { if (l !== getLang()) { setLang(nextLang(getLang())); history.replaceState(null, '', stripLangParam(location.href)); location.reload(); } }));
-    settingsList.append(r1, r2, r3, r4, r5);
+    settingsList.append(r1, rEco, r2, r3, r4, r5);
   };
   pages.settings.append(settingsList, extraSettings);
 
@@ -121,6 +124,9 @@ export function createMenu(game, { audio, setQuality, respawn }) {
     close() { if (el.hidden) return; el.hidden = true; game.paused = false; },
     toggle() { el.hidden ? api.open() : api.close(); },
     settings,
+    /** Eco-stand (src/lib/ecoMode.js): kwaliteit automatisch lager; de oorspronkelijke keuze blijft bewaard. */
+    ecoLower(q) { settings.ecoFrom ??= settings.quality; settings.quality = q; setQuality(q); save(); renderSettings(); },
+    ecoRestore() { if (!settings.ecoFrom) return; settings.quality = settings.ecoFrom; settings.ecoFrom = null; setQuality(settings.quality); save(); renderSettings(); },
   };
   // opgeslagen instellingen toepassen
   setQuality(settings.quality);

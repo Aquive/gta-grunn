@@ -21,6 +21,22 @@ export function bagPand(id) {
   return b;
 }
 
+/** Hoogste uitsteek (m) die de uitsteek van een getrapte gevel mag krijgen: een niet-convexe BAG-footprint heeft vleugels die ver buiten de gevellijn steken (poststraat-1: 13 m). */
+export const MAX_UITSTEEK = 1;
+
+/**
+ * Hoe ver steken footprinthoeken binnen de gevelbreedte buiten de rechte gevellijn uit (naar buiten, in m), gecapt op
+ * MAX_UITSTEEK. `links` = linkerhoek, `pl` = { rechts, normaal, breedte } van edgePlacement.
+ */
+export function gevelUitsteek(fp, links, pl, max = MAX_UITSTEEK) {
+  let uit = 0;
+  for (const q of fp) {
+    const dx = q[0] - links[0], dz = q[1] - links[1], u = dx * pl.rechts[0] + dz * pl.rechts[1];
+    if (u > 0.05 && u < pl.breedte - 0.05) uit = Math.max(uit, dx * pl.normaal[0] + dz * pl.normaal[1]);
+  }
+  return Math.min(uit, max);
+}
+
 /**
  * Footprintzijde van pand `id` die het best past bij de punten a en b (benadering, ± 1 m): geeft de exacte
  * hoeken en de plaatsing (anker, richting, breedte) terug. Zo komen de maten uit de BAG, niet uit het script.
@@ -39,11 +55,7 @@ export function gevel(id, a, b) {
   const links = toRight ? best.s : best.t, rechtsHoek = toRight ? best.t : best.s;
   // getrapte gevel: hoe ver steken footprinthoeken binnen de breedte buiten de rechte lijn uit? Zo ver schuift het
   // model naar buiten (+2 cm), anders prikt de BAG-schil door de ramen heen.
-  let uit = 0;
-  for (const q of fp) {
-    const dx = q[0] - links[0], dz = q[1] - links[1], u = dx * pl.rechts[0] + dz * pl.rechts[1];
-    if (u > 0.05 && u < pl.breedte - 0.05) uit = Math.max(uit, dx * pl.normaal[0] + dz * pl.normaal[1]);
-  }
+  const uit = gevelUitsteek(fp, links, pl);
   const off = Math.max(uit + 0.02, 0.12); // minstens 12 cm: de schilgevel ligt niet overal precies op de BAG-lijn
   const anker = [pl.anker[0] + pl.normaal[0] * off, pl.anker[1] + pl.normaal[1] * off];
   return { links, rechtsHoek, ...pl, anker, uit: off };

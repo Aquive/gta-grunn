@@ -102,3 +102,7 @@ alle hoogtes uit de DSM.
 Spawn (camera): Grote Markt `?campos=36.65,30.62,52.79&look=120.56,42.10,-0.38&fov=59.1`,
 Martinikerkhof van boven `?campos=226.24,38.21,33.52&look=158.11,38.55,-39.68&fov=63.6`,
 Oosterstraat van ver `?campos=212.908,2.478,215.503&look=209.003,3.603,206.366&fov=56.67`. Oude modellen: plus `&panden=0`.
+
+## Herkleur (2026-12-24)
+
+Steen (`stone*`, `ashlar`, `louvre`) ×1,6 en baksteen (`brick*`) ×1,4 lineair lichter: ronde 2 én ronde 3 (−20 %) waren tegen de oude steenshader donkerder gekozen. Hex = steenkleur overdag (`stone` `#6c6458` → `#867d6e`). **Gezien**: verweerde Bentheimer, grijsbruin met donkere blokken (Commons 54607578/120737402). **Geschat**: de factoren. De regel 'in het spel ~20 % donkerder dan gemeten' geldt niet meer.

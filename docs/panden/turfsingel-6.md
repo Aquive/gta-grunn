@@ -62,3 +62,7 @@ Spawn: `http://localhost:5173/?campos=103.8,2.5,-294.2&look=100,5,-279&fov=52` (
 
 ## Straatdek
 Plak 6 van de straat: profiel `Turfsingel` uit plak 1 geldt ook hier (betonsteen-stoep, rode fietsstroken); geen wijziging.
+
+## Herkleur (2026-12-24)
+
+Baksteen `brick41`, `brick41D`, `brick`, `brickGF` ×1,4 lineair lichter (`brick` `#4c1f17` → `#5a261d`); was tegen de oude shader donkerder gekozen. Stuc en daken ongewijzigd. **Gezien**: tuitgevelbaksteen (Bouma-complex) en nr. 41. **Geschat**: de factor.

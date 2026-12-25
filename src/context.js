@@ -229,12 +229,17 @@ export async function buildContext(data, bounds, { batch = 1500, pause = yieldTa
   return group;
 }
 
-/** Laad context.bin na de start (niet-blokkerend, in batches). Fout = alleen een waarschuwing; de game draait door. */
-export function loadContext(scene, city, url = './context.bin') {
+/**
+ * Laad context.bin na de start (niet-blokkerend, in batches). Fout = alleen een waarschuwing; de game draait door.
+ * `after` (optioneel, promise): pas daarna bouwen. main.js geeft "laadscherm klaar" mee: het ophalen loopt parallel,
+ * het bouwen (~0,2 s in batches) valt dan niet meer in de laadtijd maar achter het (bijna dekkende) titelscherm.
+ */
+export function loadContext(scene, city, url = './context.bin', { after = null } = {}) {
   let t0 = 0;
   return fetch(url)
     .then((res) => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.arrayBuffer(); })
     .then(async (buf) => {
+      if (after) await after;
       await yieldTask();
       t0 = performance.now();
       return buildContext(decodeContext(buf), city.core ?? city.bounds, { mask: playMask(city), level: createWaterLevel(city.quayDrop) });

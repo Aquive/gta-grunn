@@ -2,6 +2,7 @@
 // Pijlen staan op de middenlijn (bij `lanes` ≥ 2 één pijl per rijstrook, midden van elke strook): eerst kort na elk kruispunt/wegbegin, daarna om de ~55 m, niet vlak voor het einde.
 // Niet op klinkerstraten (BGT/OSM-bestrating), woonerven en busbanen: daar zijn geen pijlen en oogt het onecht.
 
+import { noMarkings } from './streetProfiles.js';
 export const ARROW = { length: 3.4, headW: 1.0, stemW: 0.3, headL: 1.2, afterJunction: 9, spacing: 55, minRun: 16, endGap: 8 };
 const COBBLE = new Set(['paving_stones', 'sett', 'cobblestone', 'unhewn_cobblestone', 'cobblestone:flattened', 'brick', 'bricks', 'clinker']);
 
@@ -10,7 +11,7 @@ const key = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1);
 /** Mag deze weg pijlen krijgen? */
 export function arrowRoad(r) {
   return !!r.oneway && r.group === 'road' && r.points?.length >= 2 && r.access !== 'none'
-    && !['service', 'busway', 'living_street', 'track'].includes(r.kind) && !COBBLE.has(r.surface);
+    && !['service', 'busway', 'living_street', 'track'].includes(r.kind) && !COBBLE.has(r.surface) && !noMarkings(r.name);
 }
 
 /** Puntlijst op afstand s: {x, z, dx, dz (eenheidsrichting)}. */
