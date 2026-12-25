@@ -33,3 +33,7 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 ## Nog zonder spec (3)
 
 0 Poelestraat 23, 23a, 23b, 23c, 23d, 23e, 23f (beeld) · 1 Poelestraat 21 · 2 Poelestraat 27, 27a (beeld)
+
+## Gebakken (plak 2 en 3, fix-peperstraat-23)
+
+Nu als GLB (gezien vs geschat en spawn-URL's per pand): [peperstraat-2](../panden/peperstraat-2.md) (8, 10, 12, 14, 15, 17) en [peperstraat-3](../panden/peperstraat-3.md) (16, 18, 19, 20, 25). Frontaal gezien alleen 18 (Commons 57000077) en 20 (Commons 105602335); 8 en 15 deels (Mapillary, schuin); 10, 12, 14, 16, 17, 19 geheel geschat (geen beeld). Opschriften volgens OSM 2026-03: Caïro grillroom (8), Karaokebar Sing Along (10), 't Pakhuis (12), Donovan's (15), Streetlife (16), Club Bordeaux (17, OSM 2022), Dorst!? (25).
