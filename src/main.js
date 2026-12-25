@@ -1,4 +1,4 @@
-import { createSnow } from './snow.js'; // EERST: installeert de centrale sneeuwpatch op Material.prototype (vóór alle materialen)
+import './snow.js'; // EERST: installeert de centrale sneeuwpatch op Material.prototype (vóór alle materialen)
 import * as THREE from 'three';
 import { buildSigns } from './signs.js';
 import { modelSegments, nearPois } from './signObstacles.js';
@@ -15,7 +15,7 @@ import { buildStreetStyles } from './streetstyles.js';
 import { buildCanals } from './canals.js';
 import { createBridgeOpen } from './bridgeOpen.js';
 import { createBoten } from './boten.js';
-import { RO_SUNKEN, SHADOW_ONLY } from './layers.js';
+import { RO_SUNKEN } from './layers.js';
 import { brugOpenMode } from './lib/bridgeOpenings.js';
 import { buildRailways } from './rails.js';
 import { createTrains } from './trains.js';
@@ -31,8 +31,8 @@ import { BASE_FOV, drivingFov } from './lib/viewMode.js';
 import { createFootprintIndex, clearDistance } from './lib/facadeAnchors.js';
 import { abriItems, facadeItems, plateItems, bannerItems, kunstItems, bridgeItems, adItems } from './lib/interactSources.js';
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
-import { createSky, skyEnvironment } from './sky.js';
-import { createDayCycle } from './daycycle.js';
+import { skyEnvironment } from './sky.js';
+import { createAtmosphere, createEnvironmentSystem } from './environmentSystem.js';
 import { createGuard, guardedLoop } from './lib/guard.js';
 import { createFramePerf, createGpuTimer } from './lib/framePerf.js';
 import { fastBatchedCull } from './batchedCull.js';
@@ -41,7 +41,7 @@ import { installShadowCache } from './shadowCache.js';
 import { shadowCacheEnabled } from './lib/shadowCache.js';
 import { installCellCull, propCullEnabled } from './cellCull.js';
 import { fpsOpt } from './lib/fpsOpt.js';
-import { formatClock, pedestrianDensity, trafficDensity, bikeDensity, busDensity, parseClock } from './lib/dayclock.js';
+import { parseClock } from './lib/dayclock.js';
 import { nightOf } from './lib/crowd.js';
 import { terraceDiners } from './lib/terraceMix.js';
 import { getLitMaterials, preparePavingTextures } from './materials.js';
@@ -90,10 +90,9 @@ import { createSiteIndex } from './lib/abriGround.js';
 import { createHaltePalen } from './haltepaal.js';
 import { buildMarket } from './market.js';
 import { createDronken } from './dronken.js'; // twee dronken studenten bij de bomen tegenover Vindicat ('s nachts); ?dronken=1|0
-import { kerstStartHours } from './lib/kerstsfeer.js';
 import { createKerstsfeer } from './kerstsfeer.js'; // kerstsfeer binnenstad: lichtsnoeren, boompjes, kransen (aan/uit/auto, ?kerst=1|0)
 import { createKerstmarkt } from './kerstmarkt.js'; // Winterstad op de Grote Markt (leuven.site kerstmarkt, MIT); ?kerstmarkt=1|0
-import { marketStandsAt, nextMarketVisit } from './lib/marketSchedule.js';
+import { nextMarketVisit } from './lib/marketSchedule.js';
 import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
 import { createGrid, resolveCollisions, lastImpact, takeBroken, pointBlocked } from './lib/collision.js';
@@ -108,15 +107,13 @@ import { taxiOptions } from './lib/taxi.js';
 import { bezorgerOptions } from './lib/bezorgers.js';
 import { createWeather } from './weather.js';
 import { createRainExtras } from './rainExtras.js';
-import { parseWeer, weatherForDate } from './lib/rain.js';
+import { weatherSetup } from './lib/streetLife.js';
 import { createWaterReflection } from './waterReflection.js';
 import { waterMode } from './lib/waterReflection.js';
 import { parseDateParam, formatDate, addDays } from './lib/sun.js';
-import { dayTypeOf, weekdayLife } from './lib/dayType.js';
+import { dayTypeOf } from './lib/dayType.js';
 import { createShopHours } from './shopHours.js';
-import { rainOnDate } from './lib/season.js';
 import { createSeagulls } from './seagulls.js';
-import { createWind } from './wind.js';
 import { createRoeken } from './roeken.js';
 import { buildPlantsoen } from './plantsoen.js';
 import { createVliegtuig } from './vliegtuig.js'; // reclamevliegtuig met sleepbanner en grappige teksten; ?vliegtuig=1 meteen, ?vliegtuig=0 uit
@@ -163,7 +160,6 @@ import { createGlijden } from './glijden.js';
 import { createVervoer } from './vervoer.js'; // direct wisselen 1–4 + Verken 'Doen' (lib/vervoer.js, lib/activiteiten.js)
 import { parseVervoer } from './lib/vervoer.js'; // paragliden + longboard zoals in leuven.site (MIT)
 import { createLevend } from './levend.js'; // levende stad: bellen, praten, terugzwaaien (leuven.site, MIT; ?levend=0 = uit)
-import { rushFactor } from './lib/levend.js';
 import { createMinigames } from './minigames.js'; // friet inpakken bij een snackbar, koffie zetten in een café (leuven.site, MIT; ?minigames=0 = uit)
 import { createSnackcorner } from './snackcorner.js'; // Big Snack Hoek: kroketdief + bedelaar (?snackcorner=1 meteen, =0 uit)
 import { createBewegen } from './bewegen.js'; // springen + tokkelbaan (leuven.site, MIT; ?bewegen=0 = uit)
@@ -382,23 +378,7 @@ async function main() {
   installContextGuard(renderer.domElement); // contextverlies: melding + herladen (src/contextLoss.js)
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#b8c6d4');
-  scene.fog = new THREE.Fog('#b8c6d4', 350, 1100);
-  const hemi = new THREE.HemisphereLight('#dfe8f2', '#8a7f72', 2.6), ambient = new THREE.AmbientLight('#ffffff', 0.5);
-  scene.add(hemi, ambient);
-  const sun = new THREE.DirectionalLight('#fff1dc', 2.4);
-  sun.position.set(-180, 220, 140); // laag in het zuidwesten: zijlicht op gevels
-  sun.castShadow = true;
-  sun.shadow.camera.layers.enable(SHADOW_ONLY); // verborgen speler in fiets-FP werpt nog schaduw
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.left = sun.shadow.camera.bottom = -250;
-  sun.shadow.camera.right = sun.shadow.camera.top = 250;
-  sun.shadow.camera.far = 1200;
-  sun.shadow.bias = -0.00012;
-  sun.shadow.normalBias = 0.025;
-  sun.shadow.radius = 2;
-  sun.shadow.blurSamples = 8;
-  scene.add(sun, sun.target);
+  const { hemi, ambient, sun } = createAtmosphere(scene); // achtergrond, mist, hemi/ambient/zon (src/environmentSystem.js)
   setupDepth(renderer, sun);
   const SUN_OFFSET = sun.userData.offset = sun.position.clone(); // daycycle past dit aan
   // schaduwcache (src/shadowCache.js): statische kaart alleen hertekenen als nodig + kleine kaart voor bewegende werpers; ?shadowcache=0 = uit
@@ -550,8 +530,6 @@ async function main() {
   if (propCullEnabled()) globalThis.__propcull = installCellCull(scene, { roots: [props.group, furniture.group, bordenNdw.group, billboards.group], shared: new Set([props.lampMaterial]) }); // culling per cel (cellCull.js)
   lt('propcull');
   await paintLoading(74, 'Straten afwerken');
-  const wind = createWind(); // stadswind (wind.js): wapperende luifels, vlaggetjes, parasols; sterkte volgt het weer; ?wind=0 = stil
-  const windReduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const gulls = createSeagulls(city); scene.add(gulls.group);
   const roekenAt = new URLSearchParams(location.search).get('roeken') === '0' ? null : landmarkCentre(city, 'martinitoren');
   const roeken = roekenAt ? createRoeken({ x: roekenAt.x, y: surfaceY(roekenAt.x, roekenAt.z), z: roekenAt.z }) : null; // roeken boven de Martinitoren (+1 draw call, ?roeken=0 = uit)
@@ -596,8 +574,8 @@ async function main() {
   const daySearch = new URLSearchParams(location.search); if (gameDate) daySearch.set('date', gameDate);
   const searchWithDate = `?${daySearch}`;
   // Regen & natte stad (leuven.site, MIT; src/rainExtras.js): ?weer=regen|buien|droog, zonder = per speldatum; ?regen=0 = oud weer (A/B)
-  const regenNieuw = q.get('regen') !== '0', weerKeuze = parseWeer(location.search, parseDateParam(searchWithDate), rainOnDate);
-  const weather = createWeather(scene, world.userData.roadMaterials, regenNieuw ? { mode: weerKeuze.mode } : { nieuw: false, rain: q.get('weather') === 'rain' || (q.get('weather') === 'auto' && rainOnDate(parseDateParam(searchWithDate))) }); scene.add(weather.points); // weather=auto: regenkans per maand (lib/season.js)
+  const { regenNieuw, weerKeuze, options: weatherOptions } = weatherSetup(location.search, searchWithDate); // weather=auto: regenkans per maand (lib/season.js)
+  const weather = createWeather(scene, world.userData.roadMaterials, weatherOptions); scene.add(weather.points);
   lt('weather');
   // terugkeerpunt (lib/returnPoint.js): zonder spawn-URL/dev-stand verder op de laatste plek; ?navigatie=0 of ?fresh=1 = standaardspawn
   const returnSaved = navigatieEnabled(location.search) && !resume && wantsResume(q) && !q.has('cam') ? returnPoints().saved : null;
@@ -628,9 +606,9 @@ async function main() {
   scene.add(boten.group); shadowCache?.addDynamic(boten.group);
   lt('car+onFoot');
   const vehicles = createVehicleSwap({ car, carMesh, onFoot, traffic, parked, grid, police });
-  const sky = createSky(scene, renderer, skyEnv); const day = createDayCycle(scene, { hemi, ambient, sun, carMesh }, getLitMaterials(), searchWithDate);
-  day.onDayChange((date) => { gameDayType = dayTypeOf(date); lifeStep = -1; traffic.setBusFrequencies(hourlyFor(fleetLabels, gameDayType)); }); // na middernacht: volgend dagtype (drukte, buskeertijden; abri-borden lezen gameDayType via getter)
-  const snow = createSnow({ scene, hemi, date: () => day.date }); // sneeuw (src/snow.js): laag, vlokken, sfeer; menu + ?sneeuw=1|0
+  // omgeving (src/environmentSystem.js): lucht, dagcyclus + dagtype, sneeuw, wind; straatleven volgt de klok
+  const env = createEnvironmentSystem({ scene, renderer, skyEnv, hemi, ambient, sun, carMesh, litMaterials: getLitMaterials(), searchWithDate, weather, weerKeuze, dayType: gameDayType, fleetLabels, traffic });
+  const { day, snow, wind } = env;
   let trains = null;
   { // treinen bij het hoofdstation (trains.js): schema uit trains.json, rijden in echte tijd op de spelklok
     const sched = await trainsP;
@@ -646,8 +624,7 @@ async function main() {
   const shopHours = createShopHours(city); // openingstijden → etalageverlichting (shopHours.js), eens per speltijd-minuut
   lt('vehicles+sky+day');
   if (q.get('debug') === '1') window.__game = { peds, boten, brugOpen, police, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, weather, get rainExtras() { return rainExtras; }, get camera() { return camera; } };
-  if (resume && !q.has('time')) day.hours = resume.hours;
-  { const start = kerstStartHours({ mode: kerstsfeer.mode, hasTime: q.has('time') || q.has('hours'), resumed: !!resume }); if (start != null) day.hours = start; } // kerst expliciet aan: begin op een winteravond (18:30)
+  env.applyStartHours({ resume, q, kerstMode: kerstsfeer.mode }); // dev-hervatten; kerst expliciet aan: begin op een winteravond (18:30)
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
   if (canals.bridgeGlow) day.registerEmissive(canals.bridgeGlow, 1.4); // brugseinen en brugwachtershuisjes branden 's nachts
   if (props.lampMaterial) day.registerEmissive(props.lampMaterial, 1.4); // lantaarns branden 's nachts
@@ -663,7 +640,7 @@ async function main() {
   day.registerHeadlights(police); // politie: koplampen/achterlichten gloeien 's nachts
   day.registerHeadlights(trafficMeshes); // koplampen + lichtvlek van het verkeer 's avonds
   const rainExtras = regenNieuw ? createRainExtras({ scene, weather, traffic, car, onFoot, people: getPeople(), abriPlacements: props.abriViews?.placements, market, wallClear: (x, z) => !pointBlocked(grid, x, z, 0) }) : null;
-  if (rainExtras) { day.registerHeadlights(rainExtras); if (!weerKeuze.forced) day.onDayChange((date) => weather.setMode(weatherForDate(date, rainOnDate))); } // koplampen op nat wegdek; weer volgt de speldatum
+  if (rainExtras) { day.registerHeadlights(rainExtras); env.followDateWeather(); } // koplampen op nat wegdek; weer volgt de speldatum
   lt('emissives');
   // spiegelreflectie in het grachtwater (src/waterReflection.js; ?water=0 oud, ?water=sky alleen lucht, ?waterres=0.35)
   const waterInfo = world.userData.water, wMode = waterMode(location.search);
@@ -811,7 +788,7 @@ async function main() {
   if (q.get('debug') === '1') window.__interact = interact;
   if (!inspect && !carFront) { // bekijkbare dingen aanmelden: abri-posters + gevels met info (Wikidata/RCE)
     const groundY = (x, z) => surfaceY(x, z);
-    if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY, () => day.hours, () => gameDayType, (i, side) => ads.assetOf(ads.abriSurfaceIdOf?.(i, side))));
+    if (props.abriViews) interact.registry.addMany(abriItems(props.abriViews.stops, props.abriViews.placements, groundY, () => day.hours, () => env.dayType, (i, side) => ads.assetOf(ads.abriSurfaceIdOf?.(i, side))));
     { // reclame (zuil, verkiezingsbord, billboard, lantaarnposter): campagnenaam en slogan; verkiezingsborden alleen als ze er staan
       let adIds = [];
       const addAds = () => {
@@ -919,22 +896,7 @@ async function main() {
     footY = walk.floorY(to.x, to.z, to.y) ?? to.y; w.surfY = footY;
     prev = { x: w.x, z: w.z, heading: w.heading }; acc = 0; walkChase.snap();
   };
-  // Straatleven volgt de klok: iets minder voetgangers en verkeer 's nachts (stappen van 0,05 tegen onnodig herplaatsen)
-  const gameDow = (d) => new Date(Date.UTC(d.y, d.m - 1, d.d)).getUTCDay();
-  let lifeStep = -1;
-  function streetLife() {
-    hud.setClock(formatClock(day.hours));
-    if (shopHours.update(day.date, day.hours, gameDayType)) stoepborden.setOpen(); // stoepborden weg als de zaak dicht is
-    market.setOpen(marketStandsAt(day.date, day.hours)); // kramen alleen di/vr/za (opbouw 6:00 - afbouw 18:30)
-    market.hideStallsIn(kerstmarkt.zone, kerstmarkt.active); // Winterstad haalt de gewone kramen van de Grote Markt weg
-    const wl = weekdayLife(gameDayType, day.hours); // za/zo (en feestdagen): rustiger ochtend, zondag stiller (lib/dayType.js)
-    traffic.setLifeDensity({ bike: bikeDensity(day.hours) * wl.bike, bus: busDensity(day.hours) });
-    const n = Math.round(nightOf(scene.userData.dayMode) * 20), key = n * 100 + Math.round(wl.ped * 20) + Math.round(rushFactor(day.hours, gameDow(day.date)) * 50) * 100000;
-    if (key === lifeStep) return;
-    lifeStep = key;
-    peds.sim.density = pedestrianDensity(n / 20) * wl.ped * (q.get('levend') === '0' ? 1 : rushFactor(day.hours, gameDow(day.date)));
-    traffic.setDensity(trafficDensity(n / 20) * wl.car);
-  }
+  env.attachStreetLife({ hud, shopHours, stoepborden, market, kerstmarkt, traffic, peds, levendOff: q.get('levend') === '0' }); // straatleven volgt de klok (lib/streetLife.js)
   // fout in één subsysteem: dat subsysteem uit, de framelus loopt door (anders bevriest alles); melding in beeld
   const guard = createGuard((name, err) => { console.error(`[${name}] uitgeschakeld na fout:`, err); showFault(name); });
   // ?perf=1 (dev): CPU-ms per subsysteem → window.__perf.report(); &perfgpu=1 ook GPU-ms (timer query; op Metal onbetrouwbaar en de uitleesaanroep remt zelf)
@@ -957,8 +919,7 @@ async function main() {
     bikeSlots: props.bikes?.slots ?? [], busStops: (await gtfsP)?.stops ?? [], footY: () => footY, flash: (m, ms) => ui.flash(m, ms), toggles: vvToggles, waypoint: (p) => (navigatie ? navigatie.goTo(p) : !mission && hud.setTarget([p.x, p.z])),
     resync(moved) { const w = onFoot.actor; prev = { x: w.x, z: w.z, heading: w.heading }; acc = 0; if (moved) footY = null; chase.snap(); walkChase.snap(); },
   });
-  vvToggles.weer = { cycle: () => weather.toggle(), label: () => t(`weer.${weather.mode}`) };
-  vvToggles.tijd = { cycle: () => day.toggle(), label: () => `Tijd: ${formatClock(day.hours)}` };
+  env.registerToggles(vvToggles); // weer en tijd
   let vervoerStart = parseVervoer(location.search); // ?vervoer=fiets|auto|lopen|board
   if (q.get('debug') === '1') window.__vervoer = vervoer;
   const verken = createVerken({
@@ -987,7 +948,7 @@ async function main() {
     flash: (s) => ui.flash(s, 2600),
   });
   menu.addButton('verken.menuButton', () => { menu.close(); verken.open(); });
-  { const b = menu.addButton('Sneeuw', () => { snow.cycle(); b.textContent = snow.label(); }); b.textContent = snow.label(); vvToggles.sneeuw = { cycle: () => { snow.cycle(); b.textContent = snow.label(); }, label: () => snow.label() }; }
+  env.addSnowButton(menu, vvToggles);
   // Stadsgeluid (leuven.site, MIT; src/geluid.js): voetstappen per BGT-ondergrond, verkeersruis, water, regen; ?geluid=0 = uit
   const geluid = geluidEnabled(location.search) ? createGeluid({ audio, site: siteIdx, traffic, peds, market, surfaceY: (x, z) => surfaceY(x, z) }) : null;
   if (q.get('debug') === '1' && geluid) window.__geluid = geluid;
@@ -1001,12 +962,7 @@ async function main() {
     return { ...out, vehicle, vehSpeed: onFoot.actor.speed, airborne: glijden.flying };
   }
   if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
-  { // Kerstsfeer: auto (27 nov–6 jan) / aan / uit, onthouden in localStorage; ?kerst=1|0 gaat voor
-    const label = () => `${t('menu.kerst')}: ${t(`kerst.${kerstsfeer.mode}`)}`;
-    const kb = menu.addButton('menu.kerst', () => { kerstsfeer.cycle(); kb.textContent = label(); });
-    kb.textContent = label();
-    vvToggles.kerstsfeer = { cycle: () => { kerstsfeer.cycle(); kb.textContent = label(); }, label };
-  }
+  env.addKerstButton(menu, vvToggles, kerstsfeer); // Kerstsfeer: auto (27 nov–6 jan) / aan / uit; ?kerst=1|0 gaat voor
   const vliegtuig = createVliegtuig({ scene, audio, search: location.search, level: () => geluid?.levels.ambience ?? 1, ctx: () => ({ mode: ov.riding ? 'bus' : boten.driving ? 'boat' : glijden.flying ? 'glide' : glijden.riding ? 'board' : ride?.riding ? 'bike' : onFoot.active ? 'foot' : 'car', kmh: onFoot.active ? 0 : Math.abs(car.speed) * 3.6, score, weather: weather.mode, rain: scene.userData.rain ?? 0, wind: wind.strength, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z } }) });
   bigmap.setPois?.(() => verken.mapPois(), (id, shift) => verken.go(id, shift && navigatie ? 'route' : 'walk'));
   bigmap.onWaypoint((p) => { if (!p) { navigatie?.clear(); if (!mission) hud.setTarget(null); } else if (navigatie) navigatie.goTo(p); else if (!mission) hud.setTarget([p.x, p.z]); }); // klik op de grote kaart = waypoint + gouden route
@@ -1026,8 +982,7 @@ async function main() {
     const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // eerste rAF-tijdstempel kan vóór performance.now() liggen
     acc += dt;
     last = now;
-    if (input.consumeDayCycle()) day.toggle();
-    if (input.consumeWeather()) { const m = weather.toggle(); if (typeof m === 'string') ui.flash(t(`weer.${m}`), 1200); }
+    env.handleInput(input, (m, ms) => ui.flash(m, ms)); // T dagcyclus, J weer
     if (input.consumeChangelog() && !bigmap.isOpen && !menu.isOpen && !freecam.active) changelog.toggle();
     // Esc sluit alleen het bovenste overlay (changelog sluit zichzelf in changelog.js)
     if (input.consumeHelp() && !clOpen()) helpOverlay.toggle();
@@ -1245,7 +1200,7 @@ async function main() {
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
       }
     }
-    sky.update(dt); day.update(dt);
+    env.update(dt); // lucht + dagcyclus
     safe('bruggen-open', () => {
       brugOpen.update({ hours: day.hours, date: day.date, now, player: onFoot.actor });
       const actor = onFoot.actor, k = boten.driving ? null : brugOpen.kick(actor); // (aan boord onder een open brug door: geen kick) // op het val terwijl het opengaat: netjes vóór de slagboom zetten
@@ -1258,7 +1213,7 @@ async function main() {
         ui.flash(t('bridgeOpening'), 1800);
       }
     }); safe('panden', () => pandenStream.update(camera.position)); // gebakken panden laden/weggooien naar afstand (lib/pandenStream.js), ná het plaatsen van de camera
-    safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); safe('straatleven', streetLife); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); safe('weer', () => weather.update(dt, camera)); safe('sneeuw', () => snow.update(dt)); safe('wind', () => wind.update(game.paused ? 0 : dt, windReduced)); if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode))); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours, { date: day.date, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, speed: onFoot.active ? 0 : Math.abs(car.speed) / 6 })); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('markt', () => market.update({ hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, paused: game.paused })); safe('kerstmarkt', () => kerstmarkt.update({ date: day.date, hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, night: nightOf(scene.userData.dayMode), paused: game.paused })); safe('kerstsfeer', () => kerstsfeer.update({ date: day.date, night: nightOf(scene.userData.dayMode), camera })); safe('dronken', () => dronken.update({ dt, camera, hours: day.hours, car: onFoot.active ? null : { x: car.x, z: car.z, speed: car.speed }, paused: game.paused })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused })); safe('vliegtuig', () => vliegtuig.update({ dt: game.paused ? 0 : dt, camera, hours: day.hours }));
+    safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); env.lateUpdate(dt, { camera, paused: game.paused, safe }); safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode))); if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode))); safe('regen', () => rainExtras?.update(dt, camera)); safe('meeuwen', () => gulls.update(dt)); safe('plantsoen', () => plantsoen?.update(dt, camera, day.hours, { date: day.date, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, speed: onFoot.active ? 0 : Math.abs(car.speed) / 6 })); safe('hoornseplas', () => plas?.update(dt, camera, { month: day.date.m, hours: day.hours, rain: scene.userData.rain ?? 0 })); safe('markt', () => market.update({ hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, paused: game.paused })); safe('kerstmarkt', () => kerstmarkt.update({ date: day.date, hours: day.hours, player: onFoot.active ? onFoot.actor : { x: car.x, z: car.z }, dt, night: nightOf(scene.userData.dayMode), paused: game.paused })); safe('kerstsfeer', () => kerstsfeer.update({ date: day.date, night: nightOf(scene.userData.dayMode), camera })); safe('dronken', () => dronken.update({ dt, camera, hours: day.hours, car: onFoot.active ? null : { x: car.x, z: car.z, speed: car.speed }, paused: game.paused })); safe('dieren', () => dieren?.update({ dt, camera, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, inCar: false } : { x: car.x, z: car.z, inCar: true }, hours: day.hours, date: day.date, rain: scene.userData.rain ?? 0, paused: game.paused })); safe('vliegtuig', () => vliegtuig.update({ dt: game.paused ? 0 : dt, camera, hours: day.hours }));
     safe('snackcorner', () => snackcorner.update({ dt, camera, player: onFoot.active ? onFoot.actor : null, paused: game.paused, hours: day.hours }));
     safe('meubilair', () => furniture.update?.(traffic.time)); safe('paard', () => horse.update(game.paused ? 0 : dt, onFoot.actor, audio));
     lodCamera.value?.set(camera.position.x, 0, camera.position.z); // schaduwdither van de tegel-LOD (lib/lodFade.js)
