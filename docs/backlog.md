@@ -116,7 +116,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
 - [ ] **[G]** Uit domstad.online (MIT, 2026-12): WebGL-contextverlies opvangen (`webglcontextlost`/`restored` op de canvas: melding + herladen in plaats van een zwart beeld; komt nu nergens voor in `src/`).
 - [ ] **[G]** Uit domstad.online: in de bronnenlijst (`src/credits.js`) een kopje "Door ons verzonnen" (geparkeerde auto's, verlichte ramen, gevelkleuren/-stijl waar geschat), eerlijk naast de open data.
-- [ ] Fiets FP: eigen schaduw weg in FP (hele figuur verborgen).
+- [ ] Fiets FP: figuur nu via three-laag `SHADOW_ONLY` verborgen (eigen schaduw blijft; schaduw zelf niet in beeld gecontroleerd); hint toont in FP nog "Q first person".
 - [ ] Kerstsfeer: menulabel "Kerstsfeer" niet vertaald; straatlijst `KERST_STREETS` mogelijk te ruim (Nieuwstad, Pelsterstraat, Gelkingestraat); kransen verdwijnen bij omrijden i.p.v. om te vallen.
 - [ ] Vervoer/Doen: Doen-kaarten zonder eigen foto's en zonder ontdek-teller; bus bij de waypoint-halte hangt van de dienstregeling af; fiets-hints tonen Q i.p.v. X (bel staat nog in H).
 - [ ] Hoofdnaad: fietsers (`Cyclists.glb`) niet gedilateerd en voetgangers alleen in een breed shot bekeken; als er bij fietsers ook een streep over het achterhoofd zit, dezelfde `scripts/lib/uvDilate.mjs` in de rider-bake gebruiken.

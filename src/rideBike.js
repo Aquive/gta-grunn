@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SHADOW_ONLY } from './layers.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bikeRideGeometries, bikeRideShader, bikeRideUniforms, BIKE_WHEEL } from './lib/bikeModels.js';
 import { BIKE_FIT, steerAngle, steerMatrix, crankRotation } from './lib/bikeSeat.js';
@@ -187,9 +188,12 @@ export function createBikeRide({ scene, props, onFoot, grid, floor, audio, flash
     if (o) { walker.x = o.x; walker.z = o.z; }
   }
 
+  // Verbergen via de three-laag SHADOW_ONLY i.p.v. visible = false: de camera ziet de figuur niet meer, de
+  // schaduwcamera's van de zon wel (eigen schaduw blijft in FP).
+  const setRiderLayer = (only) => onFoot.group.traverse((o) => { if (only) o.layers.set(SHADOW_ONLY); else o.layers.set(0); });
   function showRider(show) {
-    if (show && riderHidden) { riderHidden = false; onFoot.group.visible = onFoot.active; }
-    else if (!show && !riderHidden) { riderHidden = true; onFoot.group.visible = false; }
+    if (show && riderHidden) { riderHidden = false; setRiderLayer(false); }
+    else if (!show && !riderHidden) { riderHidden = true; setRiderLayer(true); }
   }
 
   /** Armen van schouder naar handvat (fietsruimte → wereld via de framematrix van place()). */
