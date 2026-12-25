@@ -53,7 +53,7 @@ export function sane(s, label = '') {
 }
 
 /** Wachttijd-factor: SwiftShader draait ~2 fps, de vaste simulatiestap loopt dan achter. */
-export const SLOW = process.env.GL === 'swiftshader' ? 5 : 1;
+export const SLOW = Number(process.env.E2E_SLOW) || (process.env.GL === 'swiftshader' ? 5 : 1);
 /** Korte toetsdruk. Op SwiftShader (~500 ms per frame) minstens 700 ms, anders valt down+up tussen twee frames en mist het spel de toets. */
 export const press = async (page, key, ms = 60) => { await page.keyboard.down(key); await page.waitForTimeout(SLOW > 1 ? Math.max(ms, 700) : ms); await page.keyboard.up(key); };
 export const hold = async (page, key, ms) => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };

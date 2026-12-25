@@ -74,6 +74,8 @@ jobs:
         env:
           GL: swiftshader
           E2E_TIMEOUT: '300000'
+          # GitHub-runners draaien SwiftShader ~3× trager dan een Mac (fiets opstappen > 20 s)
+          E2E_SLOW: '15'
         run: |
           npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
           npx --yes wait-on -t 60000 http://localhost:4173/
