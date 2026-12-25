@@ -19,18 +19,21 @@ Mapillary (CC BY-SA 4.0): 486182859255590 (2020-07-01), 1123837948095709 (2020-0
 259703189271032 (2020-07-05), 813302169287947, 223215929226582, 972430200166432. Commons leverde voor de Oosterstraat 40-45 niets (zoekopdrachten op straat, adres en monumentnummer 18608 leeg). BAG en OSM voor de namen
 (MF Horeca, Reshare Store, Vera en O'42 staan op de foto's; Olijfboom Greek Canteen alleen in OSM).
 
-## Gemeten kleuren (`node scripts/fotokleur.mjs <foto> <vak> [--zon] --wb <neutraal vak>`)
-Mapillary-iPhone: koele witbalans, daarom altijd met `--wb` op een neutraal vlak in dezelfde foto (witte wegmarkering of witte bestelbus/bordrand).
-| Pand | Foto | Meetvak | Modus | wb-vak | Gemeten (in foto) | **hex in script** |
+## Gemeten kleuren (`node scripts/fotokleur.mjs <foto> <vak> [--zon] --wb <neutraal vak>`; herijkt 2026-12-25 na de `zonTint`-fix)
+Mapillary-iPhone: koele witbalans, daarom altijd met `--wb` op een neutraal vlak in hetzelfde licht (wit kozijn; geen wegmarkering of bestelbus meer).
+| Pand | Foto | Meetvak | Modus | wb-vak | **oud** | **nieuw** |
 |---|---|---|---|---|---|---|
-| 45 salie beplanking | 486182859255590 | 622,160,20,200 | `--zon` | 1180,1400,90,40 (wegmarkering) | #98a2a7 | **#7f8fa0** |
-| 43 baksteen | 1123837948095709 | 305,40,25,180 | `--zon` | 1055,1073,60,12 (wegmarkering) | #5b4840 | **#433a38** (tweede vak 75,20,40,100: #3b3332) |
-| 41 crème | 536804857482224 | 160,90,100,130 | bewolkt | 950,1250,80,30 (wegmarkering) | #abaaa3 | **#abaaa3** |
-| 44 baksteen | 1218050865318119 | 1793,520,40,100 | `--zon` | 1850,215,10,60 (wit van het Vera-bord) | #815a52 | **#604846** (tweede vak 1703,60,35,130: #604d52) |
-| 42 baksteen | 813302169287947 | 1643,320,18,170 | `--zon` | 1275,780,80,40 (witte bestelbus) | #594c4d | **#433d41** |
-| 40 baksteen | 813302169287947 | 1524,550,8,80 (smal) | `--zon` | idem | #605151 | **#484144** |
+| 45 salie beplanking | 486182859255590 | 622,160,20,200 | `--zon` | 601,230,8,160 (wit kozijn, zelfde gevel) | #7f8fa0 | **#8a8d89** |
+| 43 baksteen | 1123837948095709 | 305,40,25,180 | `--zon` | 1830,350,10,100 (wit kozijn oostwand) | #433a38 | **#453938** |
+| 41 crème | 536804857482224 | 160,90,100,130 | bewolkt | 1895,200,12,200 (wit kozijn) | #abaaa3 | **#afa9a5** |
+| 44 baksteen | 1218050865318119 | 1793,520,40,100 | `--zon` | 1410,380,10,110 (wit kozijn van 42, zelfde wand) | #604846 | **#614842** |
+| 42 baksteen | 813302169287947 | 1643,320,18,170 | bewolkt (schaduwmuur) | 1676,280,8,130 (wit kozijn, schaduw) | #433d41 | **#594c4d** |
+| 40 baksteen | 813302169287947 | 1524,550,8,80 (smal) | bewolkt (schaduwmuur) | idem | #484144 | **#615152** |
 
-Opmerking 43: eerste poging (486182859255590, vak 752,370,18,80) kwam ongunstig uit (schaduwrand, #494955, grauw-lila); vervangen door de zonbeschenen pijler in 1123837948095709.
+Controle wb-vak: 45: kozijn 520,150,10,130 gaf #8d8c8e (≈ #8a8d89); oude wegmarkering 1180,1400,90,40 gaf #848e94. 43: wegmarkering 1055,1073,60,12 gaf #453a35, kozijn 1883,330,12,130 #433a39 (alle ≤ 3 verschil); 44: Vera-bord 1850,215,10,60 #624843, 1855,222,20,50 #624842 (de gekozen kozijnmeting #614842 valt daar op).
+41: wegmarkering gaf #abaaa3 (≈ gekozen).
+Wijziging in aanpak: in foto 813302169287947 (ochtendzon uit het oosten) staat de oostwand (42, 40) in de **schaduw**; de witte bestelbus (zon) was dus een wb-vak in ander licht en `--zon` onjuist. Nu schaduw/schaduw met een wit kozijn op dezelfde wand en bewolkt-modus (= fotogemiddelde; geschat, zie panden.md). Daardoor 42 en 40 lichter dan voorheen.
+Opmerking 43: eerste poging (486182859255590, vak 752,370,18,80) kwam ongunstig uit (schaduwrand, grauw-lila); vervangen door de zonbeschenen pijler in 1123837948095709.
 Geschat (niet gemeten): pui-/kozijnkleuren, daken, gele omlijsting van 44 (#d9c56e), zonneschermen, borden.
 
 ## Gezien vs geschat
@@ -49,7 +52,7 @@ het bord van 40 (naam uit OSM; pui niet scherp gezien), 45 (verdiepingshoogtes),
 ```
 
 ## Rondes en kosten
-Eén vergelijking met 4 standpunten (1 meer dan het plan; 1 bekeken). Volgorde, breedtes en kleuren kloppen; muren in zomerzon ogen lichter/grijzer dan de bewolkte foto (conform meting, niet bijgesteld).
+Eén vergelijking met 4 standpunten (1 meer dan het plan; 1 bekeken). Volgorde, breedtes en kleuren kloppen; muren in zomerzon ogen lichter/grijzer dan de bewolkte foto (conform meting, niet bijgesteld). Herijking 25-12: één controleshot (standpunt 1, referentielicht) na de nieuwe `--wb`-metingen; baksteen 43/44 warm bruinrood, 42/40 (schaduwmuur-meting) lichter, 45 grijsgroen.
 Open punten: de gele portiek van 41 is een massief blok (in het echt een uitgespaarde nis), het Vera-bord is groot t.o.v. de foto, Mapillary-poses wijken enkele meters af, hoogte van 41 (13,2 m) wijkt af van de BAG (6,4 m).
 Kosten: ~13,8k driehoeken (letters ±4,6k), 221 kB, +0 draw calls; glb-coplanar 3,2 m².
 
