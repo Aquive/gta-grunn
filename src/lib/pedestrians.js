@@ -144,7 +144,24 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
     for (let i = 0; i < gates.length; i++) if (crossesGate(gates[i], x0, z0, x1, z1)) return true;
     return false;
   }
-  function setBlockers(circles = [], dyn = null) { blockIndex = circles.length ? createBlockerIndex(circles) : null; dynamicFn = dyn; dynamic = null; }
+  let baseCircles = [], tempSets = [], tempSig = null, tempClock = 0;
+  function rebuildBlockers() {
+    const all = baseCircles.slice();
+    for (const t of tempSets) all.push(...t.circles());
+    blockIndex = all.length ? createBlockerIndex(all) : null;
+  }
+  function setBlockers(circles = [], dyn = null) { baseCircles = circles; dynamicFn = dyn; dynamic = null; rebuildBlockers(); }
+  /** Tijdelijke hindernissen (createTemporaryObstacles: kramen die alleen bij een markt staan); het raster wordt opnieuw gemaakt als er een bij komt of weggaat. */
+  function setTemporary(sets = []) { tempSets = sets; tempSig = null; tempClock = 0; rebuildBlockers(); }
+  function checkTemporary(dt) {
+    if (!tempSets.length) return;
+    tempClock -= dt;
+    if (tempClock > 0) return;
+    tempClock = 0.5;
+    let sig = 0;
+    for (const t of tempSets) sig = sig * 1.000003 + t.signature();
+    if (sig !== tempSig) { tempSig = sig; rebuildBlockers(); if (blockIndex) evict((x, z) => !!blockIndex.hit(x, z, 0)); } // wie in een net verschenen kraam staat, elders neerzetten
+  }
   const pt = [0, 0];
   function pointInArea(a) {
     const b = a.bbox;
@@ -201,6 +218,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
     }
     const ref = player ?? ref0;
     curRef = ref;
+    checkTemporary(dt);
     dynamic = dynamicFn ? dynamicFn() : null;
     gates = gateFn ? gateFn() : null;
     const budget = budgetAt(ref);
@@ -290,5 +308,5 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
   }
 
   if (ref0) for (const p of peds) if (!relocate(p, ref0, 6, PED_RESPAWN[1])) relocate(p, ref0, 6, Infinity);
-  return { peds, step, setBlockers, setGates, evict, isHot: (p) => p.area >= 0 && !!areas[p.area]?.hot, set density(f) { density = Math.min(1, Math.max(0, f)); }, get density() { return density; }, get placed() { return ref0 !== null; } };
+  return { peds, step, setBlockers, setTemporary, setGates, evict, isHot: (p) => p.area >= 0 && !!areas[p.area]?.hot, set density(f) { density = Math.min(1, Math.max(0, f)); }, get density() { return density; }, get placed() { return ref0 !== null; } };
 }

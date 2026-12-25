@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isMarketDay, marketStandsAt } from '../src/lib/marketSchedule.js';
+import { isMarketDay, marketStandsAt, nextMarketVisit } from '../src/lib/marketSchedule.js';
 
 describe('marktdagen', () => {
   it('dinsdag, vrijdag en zaterdag zijn marktdagen', () => {
@@ -22,5 +22,22 @@ describe('marktdagen', () => {
     expect(marketStandsAt(di, 18.5)).toBe(false);
     expect(marketStandsAt({ y: 2026, m: 10, d: 14 }, 12)).toBe(false);
     expect(marketStandsAt(null, 12)).toBe(false);
+  });
+});
+
+describe('nextMarketVisit (Ga erheen naar de warenmarkt)', () => {
+  const add = (d, n) => { const t = new Date(Date.UTC(d.y, d.m - 1, d.d + n)); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() }; };
+  it('markt open: niets veranderen', () => {
+    expect(nextMarketVisit({ y: 2026, m: 10, d: 13 }, 12, add)).toBeNull();
+  });
+  it('dinsdag 7:00: dezelfde dag 10:00', () => {
+    expect(nextMarketVisit({ y: 2026, m: 10, d: 13 }, 7, add)).toEqual({ date: { y: 2026, m: 10, d: 13 }, hours: 10 });
+  });
+  it('dinsdag 20:00: vrijdag 10:00', () => {
+    expect(nextMarketVisit({ y: 2026, m: 10, d: 13 }, 20, add)).toEqual({ date: { y: 2026, m: 10, d: 16 }, hours: 10 });
+  });
+  it('woensdag: vrijdag 10:00; Kerst 2026 (vr+za feestdag): dinsdag 29 dec', () => {
+    expect(nextMarketVisit({ y: 2026, m: 10, d: 14 }, 12, add).date).toEqual({ y: 2026, m: 10, d: 16 });
+    expect(nextMarketVisit({ y: 2026, m: 12, d: 25 }, 11, add).date).toEqual({ y: 2026, m: 12, d: 29 });
   });
 });

@@ -56,7 +56,7 @@ export const LANDMARKS = [
   {
     id: 'vismarkt', name: 'Vismarkt', cat: 'markt', qid: 'Q2061419', at: [-100, 240],
     text: 'Langgerekt marktplein tussen het Waagplein en de A-kerk, met de Korenbeurs en een warenmarkt op dinsdag, vrijdag en zaterdag.',
-    walk: [-122, 236, 1.75], view: { pos: [-100, 18, 330], look: [-100, 4, 240], fov: 60 },
+    walk: [-122, 236, 1.75], market: true, view: { pos: [-100, 18, 330], look: [-100, 4, 240], fov: 60 },
   },
   {
     id: 'korenbeurs', name: 'Korenbeurs', cat: 'markt', qid: 'Q2455191', at: [-210.9, 303.9],

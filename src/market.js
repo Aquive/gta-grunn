@@ -429,7 +429,7 @@ export function buildMarket(city) {
     life?.update({ open, hours: hours ?? 12, player, dt, paused });
   };
   refresh();
-  return { group, collisionPolygons, stalls, layout, life, terraces: all, glowMaterial, setOpen, hideStallsIn, update, fall, get open() { return open; } };
+  return { group, collisionPolygons, obstaclePolys: [...stallPolys, ...solidPolys], stalls, layout, life, terraces: all, glowMaterial, setOpen, hideStallsIn, update, fall, get open() { return open; } };
 }
 
 /** Parasoldoeken op de horecapleinen: crème, bordeaux, antraciet, flessengroen, marine. */
