@@ -91,3 +91,24 @@ export function wbGains(ref, tint = [1, 1, 1]) {
  * blauwgrijs (grijs in de foto → #65686f).
  */
 export const zonTint = (E = LICHT.zomer) => hexToSrgb(renderHex('#808080', E)).map(srgbToLin);
+
+/** Wit schilderwerk zoals de bakscripts het zetten (kozijnen, lijsten): het anker van `--wit`. */
+export const WIT = '#efece4';
+
+/**
+ * Belichtingsanker (fix-schaduwijk 25-12): factoren per kanaal (lineair) die een gemeten wit vlak `ref` (lineair
+ * gemiddelde van een wit kozijn in hetzelfde licht als de muur) precies de kleur geven die `wit` in licht `E` in het spel
+ * krijgt. Dat corrigeert witbalans én belichting van de camera in één keer. Nodig voor schaduwmuren: een camera belicht
+ * een schaduwgevel naar wat er verder in beeld is, waardoor de zon/schaduw-verhouding op foto's 2,3× tot 12× is (spel
+ * 4,2×). Zonder anker wordt `--schaduw` dan te licht (gevel vult het beeld) of te donker (smalle straat met zon in beeld).
+ */
+export function witAnker(ref, E = LICHT.schaduw, wit = WIT) {
+  const doel = hexToSrgb(renderHex(wit, E)).map(srgbToLin);
+  return ref.map((c, i) => (c > 1e-6 ? doel[i] / c : 1));
+}
+
+/** Hex voor het bakscript uit een muurmeting `wand` en een wit vlak `ref` in hetzelfde licht `E` (beide lineair). */
+export function hexMetWit(wand, ref, E = LICHT.schaduw, wit = WIT) {
+  const g = witAnker(ref, E, wit);
+  return hexUitFoto(srgbToHex(wand.map((v, i) => linToSrgb(v * g[i]))), E);
+}
