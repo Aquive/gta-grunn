@@ -10,3 +10,5 @@ Noorderhaven 8, 10 en 12 (zuidwand) hebben geen Mapillary-dekking aan de wegkant
 
 Let op: Commons-bestanden 'Noorderhaven 13/16/32.JPG' (2013, Marion Golsteijn) zijn **Harlingen**, niet Groningen: controleer altijd de Commons-categorie voordat een foto als referentie dient.
 Mapillary (2020) dekt de noordwand (oneven) vanaf de straat; de zuidwand (even) alleen via Commons.
+- plak 5 (31, 29, 25, 34, 36, 38): [docs/panden/noorderhaven-5.md](../panden/noorderhaven-5.md)
+- plak 6 (40, 42, 44, 46, 37, 39): [docs/panden/noorderhaven-6.md](../panden/noorderhaven-6.md)
