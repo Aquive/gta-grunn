@@ -100,6 +100,8 @@ terrastafeltjes.
 de verdiepingshoogtes (afgerond op de raamrijen), de plaats van de noordingang in de plint, en dat de lift op het
 terras uitkomt (op de foto zijn het glazen deuren in de terraswand).
 
+**Inrichting (ronde 2, geschat naar Commons-foto's):** balie met hangend bord en lichtlijn, café (10 tafeltjes, 4 barkrukken, achterwand met licht), twee loungebanken en een leestribune (3 houten treden, niet beloopbaar) op de begane grond, 5 expo-panelen, 9 boekenkasten op verdieping 1 en 2, 19 stilstaande bezoekers (VAT-idle; zittende figuren bestaan niet in de set). Roltrappen: witte zijpanelen, lichtlijn, warm licht onder het vakwerk, gele kamplaten. Alles in de bestaande 2 meshes; botsvlakken voor alle meubels. Spawn: café `?x=266&z=44&h=1.13`, balie `?x=227.7&z=64.5&h=1.13`.
+
 Spawn-URL's (te voet): buiten bij de westingang `?x=213.4&z=69.5&h=1.138`, atrium `?x=263.0&z=45.5&h=-2.0`,
 1e verdieping `?x=236.6&z=57.6&h=1.138&fy=5.4`, bij de lift `?x=255.0&z=54.5&h=2.709`, dakterras
 `?x=250.4&z=52.9&h=1.138&fy=44`.
