@@ -179,7 +179,16 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
   // ---- toestand
   let t = 0, round = null, s = 0, wait = mode === 'now' ? 0.5 : 20 + 30 * rand(), routeNo = 0, dropAt = null, dropPos = null;
   let custSay = 0, coins = 0, thanksUntil = 0, askUntil = 0, askNext = 3, raise = 0, propsDone = false, player = null;
-  const startRound = () => { round = planRound(spots, routeNo); routeNo = (routeNo + 1) % 2; s = 0; dropAt = null; dropPos = null; custSay = 0; };
+  // elke ronde een ander uiterlijk voor klant en dief (de dief houdt zijn gemillimeterde haar: portrait 2)
+  const CUST_COATS = ['#356696', '#a33b3b', '#3f7a52', '#c2a24a', '#6a4a8c', '#d8d4cc', '#2f4a6b', '#8a5a3a'];
+  const THIEF_COATS = ['#2a2b30', '#3a2f2a', '#26384a', '#4a1f24', '#2f3f33', '#55565c'];
+  const PANTS = ['#2b3140', '#3b4a63', '#222226', '#4a3f35', '#1d2433'];
+  const pick = (arr) => arr[Math.floor(rand() * arr.length) % arr.length];
+  const reroll = () => {
+    cust.look = look(9301 + Math.floor(rand() * 900), { coat: pick(CUST_COATS), pants: pick(PANTS), female: rand() < 0.45 });
+    thief.look = look(9302 + Math.floor(rand() * 900), { coat: pick(THIEF_COATS), pants: pick(PANTS), portrait: 2 });
+  };
+  const startRound = () => { reroll(); round = planRound(spots, routeNo); routeNo = (routeNo + 1) % 2; s = 0; dropAt = null; dropPos = null; custSay = 0; };
 
   function pose(fig, st, dt) {
     fig.prevX = fig.x; fig.prevZ = fig.z; fig.prevHeading = fig.heading;
