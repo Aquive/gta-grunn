@@ -23,5 +23,5 @@ export function createPedestrianSystem(city) {
     demo?.step(dt);
     return hits;
   }
-  return { group: people.group, step, setGrid(g) { grid = g; }, setBlockers: sim.setBlockers, peds: sim.peds, crowd, sim, update() {} };
+  return { group: people.group, step, setGrid(g) { grid = g; }, setBlockers: sim.setBlockers, setTemporary: sim.setTemporary, peds: sim.peds, crowd, sim, update() {} };
 }

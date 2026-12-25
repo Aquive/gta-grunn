@@ -14,7 +14,7 @@ const WALL = 0.14;
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const prof = (layers) => steppedProfile(layers, WALL);
 // Kleuren: baksteen paarsbruin (foto ~#8b5a50, shader maakt ~1,6× lichter), zandsteen crème, kozijnen zwart/crème.
-const C = { brick: '6a4037', brickArch: '7c4e43', stone: 'b9aa88', frame: '1b1c1e', glass: '3c4c58', sash: 'e6e2d4', sashGlass: '2f3a40', dak: '4a4f4b' };
+const C = { brick: '945a4d', brickArch: 'ae6d5e', stone: 'b9aa88', frame: '1b1c1e', glass: '3c4c58', sash: 'e6e2d4', sashGlass: '2f3a40', dak: '4a4f4b' };
 // Hoogtes (m): boogaanzet, kroon, plint, banden, vensterrijen, goot en nok (BAG ~17 m). Geschat uit Mapillary 457768058648736/305804674478583.
 const H = { plint: 1.7, spring: 6.2, rise: 1.0, beam: 4.1, band1: 8.4, rowA: [9.2, 11.7], band2: 12.3, rowB: [13.0, 15.4], cb: 15.9, top: 17.0 };
 

@@ -53,10 +53,10 @@ const along = (g, bag, s0, s1) => {
   return { ...pl, anker, uit: g.uit, links: P(s0), rechtsHoek: P(s1) };
 };
 
-// Kleuren (shader maakt vertexkleur ~1,6× lichter: baksteen donkerder dan de foto)
+// Kleuren: hex = kleur overdag (compensatie oude shader teruggedraaid, herkleur 2026-12-25; baksteen ×1,4, graniet ×1,4)
 const C = {
-  brick: '51251e', brickD: '431f1a', brickBr: '40221b', cream: 'b0a070', creamD: '8f825c', white: 'cfcab8', glass: '1f2a30', frame: 'cdc8b6',
-  granite: '55302c', cap: '77736b', plinth: '6f6b64', wood: '7a4a22', woodD: '3b2a1c', roof: '2c3038', cornice: '4a4a48',
+  brick: '71342a', brickD: '5e2b24', brickBr: '5a3026', cream: 'b0a070', creamD: '8f825c', white: 'cfcab8', glass: '1f2a30', frame: 'cdc8b6',
+  granite: '77433d', cap: '77736b', plinth: '6f6b64', wood: '7a4a22', woodD: '3b2a1c', roof: '2c3038', cornice: '4a4a48',
   black: '1c1d20', stone: 'a29d92', stoneL: 'b7b2a6', ochre: '9a7a34',
 };
 

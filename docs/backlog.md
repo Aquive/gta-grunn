@@ -45,7 +45,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Plantsoen: struiksoorten geschat (BGT zegt alleen 'heesters'; gebruiker weet soorten? → `SHRUB_MIX`); grasplukjes (`tufts.js`) op vijverrand; grasoever Plantsoengracht (`quays.js grassBank`) fel gestreept.
 - [ ] Paterswoldseweg parkeervakken: `node scripts/fetch-pw-gemeente.mjs` + `derive-parkeervakken.mjs`.
 - [ ] Hereweg: ringweg-tunnel N7 en muur Van Mesdagkliniek niet nagebouwd.
-- [ ] Markt: 'Ga erheen' in Verken springt niet naar een marktdag (dagcyclus heeft geen datumsetter); voetgangers lopen niet om kramen heen; reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen).
+- [ ] Markt: reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen); crowd-volgers (hond, kinderwagen) gebruiken het botsingsgrid i.p.v. de kraamcirkels; nog ~8 voetganger-s/30 s in hoekjes van kramen.
 - [ ] Snackcorner: glazen ingang overdag weinig interieur.
 - [ ] Verticale zwarte lijn over het hele canvas op het Waagplein (ook in ansichtkaart) → agent `artefacten`.
 - [ ] Dronken studenten: geluid (gelal) via kanaal Omgeving i.p.v. master; eigen lig-/rolclip (nu: idle/drink-clip in een liggende stand `orient`, benen strak) — beoordeel na test door de gebruiker.

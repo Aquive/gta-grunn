@@ -41,3 +41,7 @@ r1 eerste bak (camera te dichtbij; boogvensters als één groot glasvlak gaven d
 2 mapillary:866424523938993 h=2
 3 mapillary:811431632800685 h=2
 ```
+
+## Herkleur (2026-12-25)
+
+Baksteen `brick` `#35201b` → `#4a2d26`, speklaag `brickPat` `#4a2f22` → `#684230`, tegelvelden `tile` `#6a4328` → `#945e38` (×1,4 lineair); was tegen de oude shader donkerder dan de foto gekozen (r3: "baksteen en tegelvelden donkerder"). **Gezien**: donkerpaarsbruine baksteen (~#58382f op de foto, bewolkt), wit stuc. **Geschat**: de factor en de tegelkleur. Stuc, glas en dak niet aangeraakt.

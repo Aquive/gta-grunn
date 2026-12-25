@@ -45,7 +45,7 @@ const awning = (x0, x1, y0, y1, uit, col, mat = 'schrijnwerk') => {
 /** Dakrand: lijst met uitsteek, plus een rij klossen. */
 const cornice = (L, R, y, col, big = 1) => k.mat('pleister').ledge(L - 0.08, R + 0.08, y, prof([[0.08 * big, 0.06], [0.2 * big, 0.14], [0.34 * big, 0.26]]), col, { ends: true });
 
-// Kleuren: de shader maakt vertexkleur ~1,6× lichter, dus baksteen en doek donkerder kiezen dan op de foto.
+// Kleuren: hex = kleur overdag (compensatie oude shader teruggedraaid, herkleur 2026-12-25; baksteen ×1,4); doek/luifel niet aangepast.
 const C = { black: '18181a', glass: '1f282c', white: 'e9e4d6', glassD: '12161a', roof: '3a3f45' };
 
 // ── Oosterstraat 39 (BAG 0014100010953817, 5,8 m; 1650 + verbouwing): zwarte houten pui met openslaande deuren, zwart doek-
@@ -55,7 +55,7 @@ const g39 = gevel('0014100010953817', [219.9, 257.2], [217.6, 251.9]);
 {
   k.node('o39-voor');
   const W = g39.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
-  const BR = '4c241d', EAVE = 9.7, FL = [[5.1, 7.3], [7.9, 9.4]], cols = [1.5, 4.3];
+  const BR = '6a3229', EAVE = 9.7, FL = [[5.1, 7.3], [7.9, 9.4]], cols = [1.5, 4.3];
   const holes = [rect(L + 0.01, 0, R - 0.01, 4.5)];
   for (const [y0, y1] of FL) for (const c of cols) holes.push(rect(s(c - 0.55), y0, s(c + 0.55), y1));
   k.mat('baksteen').slab(rect(L, 0, R, EAVE), 0, WALL, BR, { holes });
@@ -87,7 +87,7 @@ const g37 = gevel('0014100010932589', [217.6, 251.9], [215.7, 247.3]);
 {
   k.node('o37-voor');
   const W = g37.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
-  const BR = '4f2820', EAVE = 9.9;
+  const BR = '6f382d', EAVE = 9.9;
   const holes = [rect(L + 0.01, 0, R - 0.01, 3.6), rect(s(3.55), 4.9, s(4.55), 7.2), rect(s(0.55), 7.9, s(1.65), 9.5), rect(s(3.55), 7.9, s(4.55), 9.5)];
   k.mat('baksteen').slab(rect(L, 0, R, EAVE), 0, WALL, BR, { holes });
   // pui: witte pui, rolluik links (grijs, lamellen), donkere deur rechts
@@ -117,7 +117,7 @@ const g35 = gevel('0014100010904368', [215.7, 247.3], [213.5, 242.2]);
 {
   k.node('o35-voor');
   const W = g35.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
-  const BR = '54281f', EAVE = 12.1, FL = [[4.65, 6.95], [7.55, 9.85], [10.4, 11.8]];
+  const BR = '76382b', EAVE = 12.1, FL = [[4.65, 6.95], [7.55, 9.85], [10.4, 11.8]];
   const holes = [rect(L + 0.01, 0, R - 0.01, 3.9)];
   for (const [y0, y1] of FL) holes.push(rect(s(0.6), y0, s(1.6), y1));
   for (const [y0, y1] of FL.slice(0, 2)) holes.push(rect(s(3.2), y0, s(5.2), y1));
@@ -149,7 +149,7 @@ const g38 = gevel('0014100010946665', [226.0, 238.4], [228.6, 244.7]);
 {
   k.node('o38-voor');
   const W = g38.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
-  const BR = '5e2a22', EAVE = 9.1;
+  const BR = '843b30', EAVE = 9.1;
   const big = [1.7, 5.1], top = [1.1, 3.4, 5.7];
   const holes = [rect(L + 0.01, 0, R - 0.01, 3.6)];
   for (const c of big) holes.push(archHole(s(c), 4.15, 1.5, 6.3, 0.45));
@@ -238,7 +238,7 @@ const g26 = gevel('0014100022189679', [212.6, 207.3], [210.4, 202.4]);
 {
   k.node('o26-voor');
   const W = g26.breedte, L = -W / 2, R = W / 2, s = (v) => L + v;
-  const BR = '58281f', EAVE = 8.4, FL = [[3.9, 6.1], [6.7, 8.0]], cols = [1.2, 3.1, 4.6].map((c) => c);
+  const BR = '7b382b', EAVE = 8.4, FL = [[3.9, 6.1], [6.7, 8.0]], cols = [1.2, 3.1, 4.6].map((c) => c);
   const holes = [rect(L + 0.01, 0, R - 0.01, 3.4)];
   for (const [y0, y1] of FL) for (const c of cols.slice(0, 2)) holes.push(rect(s(c - 0.55), y0, s(c + 0.55), y1));
   k.mat('baksteen').slab(rect(L, 0, R, EAVE), 0, WALL, BR, { holes });

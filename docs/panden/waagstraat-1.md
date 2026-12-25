@@ -41,3 +41,7 @@ Geen zaaknaam vast te stellen (niet in OSM, niet leesbaar): het logo is een wit 
 ## Generator-wijkingen
 
 `streetstyles.js` en `signPlan.js` slaan de generator-erkers (halve cilinders met zandsteenbanden) over voor panden met `b.pand3d`: ze staan niet op de foto's en zouden door het model steken.
+
+## Herkleur (2026-12-25)
+
+Baksteen `brick` `#6a4037` → `#945a4d`, `brickArch` `#7c4e43` → `#ae6d5e` (×1,4); komt nu overeen met de fotokleur (~#8b5a50, bewolkt) waar het script al "shader ~1,6× lichter" noemde. **Gezien**: paarsbruine baksteen, crème zandsteen. **Geschat**: de factor/zonkleur. Zandsteen `stone`, kozijnen en dak niet aangeraakt.
