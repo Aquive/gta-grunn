@@ -23,6 +23,35 @@ const SYNC = ['emissiveIntensity', 'opacity', 'visible', 'envMapIntensity'];
 const SYNC_COLOR = ['color', 'emissive'];
 
 /**
+ * Niet-geïndexeerd: driehoek t beslaat de waarden [t·3·s, (t+1)·3·s). `tris` is oplopend (partitionTriangles), dus
+ * opeenvolgende driehoeken gaan als één blok mee (set/subarray). Zelfde inhoud als per hoekpunt kopiëren, veel sneller
+ * (laadtijd: propcull kostte ~0,4 s).
+ */
+function copyTriangleRuns(src, tris, s) {
+  const per = 3 * s, dst = new src.constructor(tris.length * per);
+  let o = 0;
+  for (let i = 0; i < tris.length;) {
+    let j = i + 1;
+    while (j < tris.length && tris[j] === tris[j - 1] + 1) j++;
+    const a = tris[i] * per, b = (tris[j - 1] + 1) * per;
+    dst.set(src.subarray(a, b), o);
+    o += b - a;
+    i = j;
+  }
+  return dst;
+}
+
+/** Geïndexeerd: waarden van de hoekpunten `verts` (in die volgorde) achter elkaar; vaste lussen per itemSize. */
+function gatherVerts(src, verts, s) {
+  const n = verts.length, dst = new src.constructor(n * s);
+  if (s === 3) for (let i = 0; i < n; i++) { const v = verts[i] * 3; dst[i * 3] = src[v]; dst[i * 3 + 1] = src[v + 1]; dst[i * 3 + 2] = src[v + 2]; }
+  else if (s === 2) for (let i = 0; i < n; i++) { const v = verts[i] * 2; dst[i * 2] = src[v]; dst[i * 2 + 1] = src[v + 1]; }
+  else if (s === 1) for (let i = 0; i < n; i++) dst[i] = src[verts[i]];
+  else for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) dst[i * s + k] = src[verts[i] * s + k];
+  return dst;
+}
+
+/**
  * Vervangt een samengevoegde statische mesh door een BatchedMesh met één deel per cel. Geeft de nieuwe mesh terug (al
  * in de ouder van de oude geplaatst), of null als het niet kan/hoeft.
  * @param {THREE.Mesh} mesh
@@ -44,22 +73,18 @@ export function batchByCell(mesh, { cell = 160, group = 640, shared = false } = 
   const remap = index ? new Int32Array(geo.attributes.position.count).fill(-1) : null;
   for (const tris of parts.values()) {
     const g = new THREE.BufferGeometry();
-    let verts;
+    let nv;
     if (index) {
       const c = compactTriangles(index, tris, remap);
-      verts = c.verts;
+      nv = c.verts.length;
       g.setIndex(new THREE.BufferAttribute(c.index, 1));
       nIndex += c.index.length;
+      for (const [name, a] of attrs) g.setAttribute(name, new THREE.BufferAttribute(gatherVerts(a.array, c.verts, a.itemSize), a.itemSize, a.normalized));
     } else {
-      verts = new Uint32Array(tris.length * 3);
-      for (let i = 0; i < tris.length; i++) { verts[i * 3] = tris[i] * 3; verts[i * 3 + 1] = tris[i] * 3 + 1; verts[i * 3 + 2] = tris[i] * 3 + 2; }
+      nv = tris.length * 3;
+      for (const [name, a] of attrs) g.setAttribute(name, new THREE.BufferAttribute(copyTriangleRuns(a.array, tris, a.itemSize), a.itemSize, a.normalized));
     }
-    for (const [name, a] of attrs) {
-      const s = a.itemSize, src = a.array, dst = new src.constructor(verts.length * s);
-      for (let i = 0; i < verts.length; i++) for (let k = 0; k < s; k++) dst[i * s + k] = src[verts[i] * s + k];
-      g.setAttribute(name, new THREE.BufferAttribute(dst, s, a.normalized));
-    }
-    nVert += verts.length;
+    nVert += nv;
     geos.push(g);
   }
 

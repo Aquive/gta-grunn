@@ -456,6 +456,10 @@ export function createPandenStream(data, { groundAt = footprintY, interiorOf = (
       buildSome();
       flush();
     },
+    /** Alvast ophalen (zonder bouwen of wachten) wat preload(x, z) straks nodig heeft: het netwerk loopt dan parallel aan de bouw. */
+    prefetch(x, z) {
+      for (const id of (all ? items.map((it) => it.id) : preloadSet(items, x, z))) if (stateOf(id) === 'none') start(id);
+    },
     /** Vóór "Klaar": laad en wacht op alles binnen PRELOAD_R van (x, z) (bij `eager`/?pandstream=0 alles). */
     preload(x, z) {
       cam = { x, z };

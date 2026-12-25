@@ -61,7 +61,10 @@ async function runScenario(browser, sc) {
   await page.mouse.click(640, 360); await page.keyboard.press('w'); await page.waitForTimeout(500);
   await page.waitForTimeout(8000); // inregelen: shaders, schaduwcache, tegels, mensen
   const heap0 = await heapMB(cdp);
-  await page.evaluate(() => { window.__perf?.reset(); window.__bench.d = []; window.__bench.on = true; });
+  // de geforceerde GC hierboven legt de pagina 120-240 ms stil; die ene lange frame hoort niet in het meetvenster
+  // (was de 'één frame-hik van ~250 ms per run'): eerst twee frames laten lopen, dan pas meten vanaf een verse rAF
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.evaluate(() => { window.__perf?.reset(); const b = window.__bench; b.d = []; b.last = 0; b.on = true; });
   await page.waitForTimeout(SECS * 1000);
   const m = await page.evaluate(() => { window.__bench.on = false; return { d: window.__bench.d, perf: window.__perf?.report() ?? null }; });
   // rest van het heapvenster (doorlopen tot HEAP_SECS na heap0)

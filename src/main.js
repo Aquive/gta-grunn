@@ -154,6 +154,7 @@ import { HORSE } from './lib/horse.js';
 import { createRedLight } from './redLight.js';
 import { initSurface, footprintPose, footprintY, surfaceY, baseY, liftY, groundLowY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
+import { prepareRoadLanes, startRoadLanes, lanesIfValid } from './roadLanes.js';
 import { createUnstuck } from './unstuck.js';
 import { createBikeRide, ridingEnabled } from './rideBike.js';
 import { createGlijden } from './glijden.js';
@@ -268,9 +269,12 @@ async function loadNdwIntensity() {
 
 async function main() {
   const { step: lt, times: loadTimes } = createLoadTimer(); globalThis.__loadTimes = loadTimes; // laadtijd per onderdeel
+  const titleReady = {}; titleReady.promise = new Promise((ok) => { titleReady.resolve = ok; }); // na "Klaar" + eerste frame: uitgesteld werk (contextring)
   await paintLoading(4, 'Kaartgegevens laden');
   const pavingP = preparePavingTextures(); // bestratingstexturen in een worker, parallel aan het laden
-  const graffitiP = startGraffitiAtlas(); // graffiti-atlas in een worker (OffscreenCanvas): geen raster in het laadframe
+  const graffitiP = startGraffitiAtlas();
+  const lanesPrep = prepareRoadLanes(); // rijstroken-worker nu al opstarten (src/roadLanes.js)
+  const ndwP = loadNdwIntensity(); // NDW-drukte nu al ophalen (nodig bij het wegennet, na de bouw) // graffiti-atlas in een worker (OffscreenCanvas): geen raster in het laadframe
   // treinschema station Groningen (npm run fetch:trains → public/trains.json); ?trains=0 = geen treinen
   const trainsP = new URLSearchParams(location.search).get('trains') === '0' ? Promise.resolve(null) : fetch('./trains.json').then((r) => (r.ok ? r.json() : null), () => null);
   // buildings.bin ophalen + decoderen in src/tileWorker.js (uit leuven.site), posities komen overgedragen terug; ?worker=0 = oude pad.
@@ -283,11 +287,14 @@ async function main() {
   // glooiend maaiveld Noorderplantsoen (AHN4, build-city → lib/plantsoenTerrain.js); ?plantsoen=0 = vlak (oud gedrag)
   const terrainP = plantsoenEnabled(location.search) ? fetch('./plantsoen-terrain.bin').then((r) => (r.ok ? r.arrayBuffer() : null), () => null) : Promise.resolve(null);
   bldP.catch(() => {}); // fout wordt hieronder gemeld; voorkomt unhandled rejection als city.json eerst faalt
+  // kleine bestanden die pas na city.json nodig zijn: nu al ophalen (anders één netwerkronde per stuk na elkaar)
+  const parkingP = loadParkingBays();
+  const wegwijzersP = new URLSearchParams(location.search).get('wegwijzers') !== '0' ? fetch('./wegwijzers.json').then((r) => (r.ok ? r.json() : null), () => null).catch(() => null) : Promise.resolve(null);
   let city, positions;
   try { city = await cityP; }
   catch (e) { showError(`Kaart kon niet laden (${e.message}). Draai: npm run build:city`); return; }
   await loadLandmarkInfo(city); // Wikidata-namen en infokaartjes (optioneel; ontbreekt het bestand dan leeg)
-  city.parkingBays = await loadParkingBays();
+  city.parkingBays = await parkingP;
   const groundBuf = await groundP;
   city.parkTerrain = decodeTerrain(await terrainP); // null = vlak
   city.ground = groundBuf ? assignGroundTiles(decodeGround(groundBuf), city.core) : [];
@@ -301,9 +308,8 @@ async function main() {
   // Noorderplantsoen ronde 2: festivalplan (rond de vijver; ?festival=0 = uit) en ruig gras, vóór bomen en grondmasker
   if (plantsoenEnabled(location.search)) preparePark(city, { festival: festivalEnabled(location.search), park: PARK_POLY, isParkWater, plantingOf, height: parkTerrainFor(city)?.lift ?? null });
   { // bewegwijzering (scripts/build-wegwijzers.mjs): wegwijzers en fietsknooppunten delen de verkeersbordenmesh; ?wegwijzers=0 = uit
-    if (new URLSearchParams(location.search).get('wegwijzers') !== '0') {
-      try { const r = await fetch('./wegwijzers.json'); if (r.ok) city.props = city.props.concat((await r.json()).props ?? []); } catch { /* optioneel */ }
-    }
+    const ww = await wegwijzersP; // optioneel; ?wegwijzers=0 = uit
+    if (ww) city.props = city.props.concat(ww.props ?? []);
   }
   let haltePaalen = null; // omrijdbare haltepalen ({step, reset})
   let gameDayType = 'wk', fleetLabels = [];
@@ -341,6 +347,7 @@ async function main() {
   }
   lt('applyGroundProfiles');
   initSurface(city); // hoogte van het bovenste oppervlak: voertuigen en voeten staan niet op y = 0 (lib/surface.js)
+  const lanesP = startRoadLanes(lanesPrep, city); // rijstrookliggingen in een worker, parallel aan de bouw hieronder (src/roadLanes.js; ?roadworker=0 = hier)
   lt('initSurface');
   // Forum betreedbaar (lib/forumBinnen.js): ingangen, vloeren, roltrappen, lift; ?forumbinnen=0 = dicht botsvlak zoals eerst
   const forumDeel = forumBinnenEnabled() ? pandenData.placements?.find((p) => p.naam === 'forum')?.delen?.[0] : null;
@@ -453,6 +460,7 @@ async function main() {
   scene.add(buildStreetStyles(city));
   const pandenStream = (() => { const byId = new Map(city.buildings.map((b) => [String(b.id), b])); return createPandenStream(pandenData, { interiorOf: (id) => shopInteriorOf(byId.get(id) ?? { id }), onChange: () => shadowCache?.invalidate('panden') }); })(); // gebakken panden: per afstand gestreamd (src/panden.js, lib/pandenStream.js; +3 draw calls)
   scene.add(pandenStream.group); globalThis.__panden.stream = pandenStream.stats;
+  { const q0 = new URLSearchParams(location.search), px = Number(q0.get('x')), pz = Number(q0.get('z')); if (q0.has('x') && q0.has('z') && Number.isFinite(px) && Number.isFinite(pz)) pandenStream.prefetch(px, pz); } // spawn-URL: gebakken panden rond de spawn nu al ophalen (preload wacht er straks op)
   lt('streetStyles');
   scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
   const clockHps = parseClock(location.search).hoursPerSecond;
@@ -469,12 +477,16 @@ async function main() {
   await paintLoading(58, 'Straten en gebouwen bouwen');
   lt('paint58');
   const arrow = createArrow(), targetMarker = createTargetMarker(); scene.add(arrow.mesh, targetMarker.mesh);
-  const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city)); // rijgrens + contextring (async) + tegel-culling
+  const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city, undefined, { after: titleReady.promise })); // rijgrens + contextring (async) + tegel-culling
   lt('edge+context');
-  const roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions });
+  const lanes = lanesIfValid(await lanesP, city.roads);
+  lt('lanesWait');
+  let roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions, lanes: lanes?.lanes });
+  if (lanes && roadGraph.edges.length !== lanes.edges) { console.warn('rijstroken-worker: ander aantal kanten, hoofdthread rekent'); roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions }); }
+  if (new URLSearchParams(location.search).get('debug') === '1') globalThis.__roadGraph = roadGraph; // dev/test: worker- vs hoofdthreadrijstroken vergelijken
   lt('roadGraph');
   await paintLoading(62, 'Wegennet'); // de bouw tussen 58 en 78 (~3 s) in stukken: de laadbalk blijft lopen
-  const flow = flowWeightsFor(roadGraph, city.roads, await loadNdwIntensity(), CAR_SPACING); // NDW-ijking van de drukte per weg
+  const flow = flowWeightsFor(roadGraph, city.roads, await ndwP, CAR_SPACING); // NDW-ijking van de drukte per weg
   lt('ndwFlow');
   if (new URLSearchParams(location.search).get('debug') === '1') console.info('[ndw] gekoppeld', flow?.matched.length ?? 0, 'meetpunten,', flow?.inherited ?? 0, 'kanten geërfd');
   const traffic = createTraffic(roadGraph, { flowWeights: flow?.weights ?? null, cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search), ...bezorgerOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
@@ -1277,7 +1289,7 @@ async function main() {
   }
   lt('rest');
   loadingReady();
-  { let n = 0; const tf = () => requestAnimationFrame(() => { lt(`raf${++n}`); if (n < 4) tf(); }); tf(); } // eerste frames (shadercompile/upload)
+  { let n = 0; const tf = () => requestAnimationFrame(() => { lt(`raf${++n}`); if (n === 2) titleReady.resolve(); if (n < 4) tf(); }); tf(); } // eerste frames (shadercompile/upload); daarna het uitgestelde werk
   requestAnimationFrame(frame);
 }
 
