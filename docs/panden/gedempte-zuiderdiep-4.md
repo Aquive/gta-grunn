@@ -43,3 +43,7 @@ koffie shop, Mr. Bakels/LUNCH DINER CAFE, KON NED VER EHBO (huisstijl/vorm gesch
 4 mapillary:165414435515850
 5 mapillary:300271408230156
 ```
+
+## Herkleur (2026-12-24)
+
+Baksteen (`BR` per pand) ×1,4 lineair lichter (nr. 54 `#55291f` → `#643126`); was tegen de oude shader donkerder gekozen. Stuc, doek en deuren ongewijzigd. **Gezien**: donkerbruinrode baksteen (Commons 86, Mapillary 2020/2025). **Geschat**: de factor.
