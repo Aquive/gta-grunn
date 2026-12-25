@@ -68,3 +68,8 @@ niet te zien op de beelden (dak, achterkant).
 - Mapillary 949961365776804 (2020-06-09, CC BY-SA 4.0), 813745722874760 (2020-04-26): alleen referentie.
 - BAG, OSM (Zaal Leatherwear, Nightshop). Straatdek: `docs/straatdek.md` § Oude Ebbingestraat.
 - De beelden staan alleen in `.cache/panden/oude-ebbingestraat-1/ref/` (gitignored), nooit in het spel.
+
+## Herkleur (2026-12-25)
+
+Baksteen `brick` `#4c2a1f` → `#5a3226`, `brickD` `#3c2018` → `#47271e` ×1,4 lineair lichter (compensatie voor de oude steenshader). **Gezien**: donkerbruine baksteen op Commons 56999650 (2017). **Geschat**: de factor. Zwart graniet, wit, hout, crème niet aangeraakt.
+Spawn: `?campos=-62,1.7,-262&look=-51,5.5,-254&fov=55&time=12:00&kerstmarkt=0&sneeuw=0`
