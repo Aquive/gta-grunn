@@ -79,6 +79,14 @@ async function scenarioB(browser) {
     await page.evaluate((p) => window.__game.onFoot.placeOnFoot({ ...p, heading: 0 }), spawn);
     await settle(page, 1500);
   }, { mode: 'lopen', foot: true, bus: false });
+  if (s3.mode !== 'lopen') {
+    // diagnose voor CI (niet lokaal te reproduceren): draait de vaste stap nog, en waar is de bus?
+    const diag = await page.evaluate(() => {
+      const g = window.__game, ov = window.__ov;
+      return { paused: g.paused, riding: ov?.riding, active: g.onFoot.active, hidden: document.hidden, fps: g.fps ?? null };
+    });
+    fails.push(`B3 diagnose: ${JSON.stringify(diag)}`);
+  }
   // ov.follow: wie > 40 m van de bus wordt gezet, stapt uit en blijft op de teleportplek (niet terug naar de busdeur)
   if (dist(s3, spawn) > 5) fails.push(`B3: speler staat niet op de teleportplek (${dist(s3, spawn).toFixed(1)} m ervandaan, ${dist(s3, inBus).toFixed(1)} m van de bus)`);
   if (dist(inBus, spawn) < 30) fails.push('B3: de bus stond te dicht bij de teleportplek om het te toetsen');
