@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   toWorld, toUV, INTERIOR, ENTRANCES, LEVELS, ESCALATORS, LIFT, TERRACE, ROOF_RING, ROOF_TERRACE, ROOF_TOP, GROUND_H,
   surfacesAt, pickSurface, fallStep, createForumBinnen, forumColliders, insetRing, escalatorH, holeSegments, forumBaseY,
-  forumBinnenEnabled, ceilingAt, bollards,
+  forumBinnenEnabled, ceilingAt, bollards, CAFE_TABLES, BAR_STOOLS, LOUNGES, TRIBUNE_SEAT, EXPO, SHELVES, FORUM_PEOPLE,
 } from '../src/lib/forumBinnen.js';
 import { pointInPolygon } from '../src/lib/polygon.js';
 import { inBand, createGrid, resolveCollisions } from '../src/lib/collision.js';
@@ -232,5 +232,38 @@ describe('forumBinnen: overig', () => {
     expect(pointInPolygon([cu, cv], INTERIOR)).toBe(true);
     expect(cam.y).toBeLessThan(Y0 + 5);
     expect(cu).toBeCloseTo(10, 3);
+  });
+});
+
+describe('forumBinnen: inrichting (ronde 2)', () => {
+  const hoek = ([u0, u1, v0, v1]) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  const inside = (ring) => ring.every((p) => pointInPolygon(p, INTERIOR));
+  it('alle meubels staan binnen de binnenring', () => {
+    for (const [u, v] of CAFE_TABLES) expect(inside(hoek([u - 0.45, u + 0.45, v - 1.05, v + 1.05]))).toBe(true);
+    for (const [u, v] of BAR_STOOLS) expect(pointInPolygon([u, v], INTERIOR)).toBe(true);
+    for (const [u0, u1, v0, v1] of LOUNGES) expect(inside(hoek([u0, u1, v0, v1]))).toBe(true);
+    const T = TRIBUNE_SEAT; expect(inside(hoek([T.u[0], T.u[1], T.v0, T.v0 + T.rows * T.depth]))).toBe(true);
+    for (const [u, v] of EXPO) expect(inside(hoek([u - 1.25, u + 1.25, v - 0.15, v + 0.15]))).toBe(true);
+    for (const [u0, u1, v0, v1] of SHELVES) expect(inside(hoek([u0, u1, v0, v1]))).toBe(true);
+  });
+  it('de begane grond-meubels staan niet in het atriumgat of op de ingangsroutes', () => {
+    for (const e of ENTRANCES) {
+      for (const [u, v] of [...CAFE_TABLES, ...EXPO.map(([a, b]) => [a, b])]) {
+        const t = ((u - e.a[0]) * (e.b[0] - e.a[0]) + (v - e.a[1]) * (e.b[1] - e.a[1])) / Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) ** 2;
+        const px = e.a[0] + (e.b[0] - e.a[0]) * t, pz = e.a[1] + (e.b[1] - e.a[1]) * t;
+        if (t > 0 && t < 1.6) expect(Math.hypot(u - px, v - pz)).toBeGreaterThan(e.w / 2 - 0.2);
+      }
+    }
+  });
+  it('tafels, bank en kasten zijn botsvlakken; mensen staan op een vloer binnen het gebouw, niet in meubels', () => {
+    const fb = createForumBinnen(0.1);
+    const polys = fb.colliders();
+    const hit = (u, v, y) => polys.some((r) => pointInPolygon(toWorld(u, v), r) && !(r.minY > y) && !(r.maxY < y));
+    for (const [u, v] of CAFE_TABLES) expect(hit(u, v, 1)).toBe(true);
+    for (const [u0, u1, v0, v1, h] of SHELVES) expect(hit((u0 + u1) / 2, (v0 + v1) / 2, h + 0.1 + 0.1)).toBe(true);
+    for (const [u, v, h] of FORUM_PEOPLE) {
+      expect(pointInPolygon([u, v], INTERIOR)).toBe(true);
+      expect(hit(u, v, 0.1 + h + 0.3)).toBe(false);
+    }
   });
 });

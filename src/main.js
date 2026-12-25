@@ -194,7 +194,7 @@ import { tileWorkerEnabled, buildingPositions } from './lib/tileCodec.js';
 import { loadPanden, markPandenInCity, createPandenStream, pandenEmissives } from './panden.js'; // gebakken panden (docs/panden.md)
 import { botsingPolygons, botsingVervangt } from './lib/panden.js';
 import { createForumBinnen, forumBaseY, forumBinnenEnabled } from './lib/forumBinnen.js'; // Forum van binnen (docs/panden/forum.md)
-import { createForumInterior } from './forumBinnen.js';
+import { createForumInterior, createForumPeople } from './forumBinnen.js';
 import { createTorenUitzicht, torenEnabled } from './lib/torenUitzicht.js'; // Martinitoren beklimmen (docs/panden/martinitoren.md)
 import { createTorenUitzicht3D } from './torenUitzicht.js';
 import { combineWalkables } from './lib/walkables.js';
@@ -898,6 +898,7 @@ async function main() {
   if (resume?.foot || forumSpawn || (returnSpawn && returnSaved.foot)) { vehicles.interact(); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // dev: te voet verder
   if (q.get('boat') === '1' && !boten.driving) { const st = boten.vessel.step; onFoot.placeOnFoot({ x: st.x, z: st.z, heading: -st.yaw }); boten.embark(onFoot.actor); prev = { x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading }; walkChase.snap(); } // ?boat=1: meteen aan boord
   const forumInt = forumB ? createForumInterior(scene, forumB) : null; // binnenmesh: alleen zichtbaar als je binnen bent
+  if (forumB && forumInt) createForumPeople(forumB, forumInt); // bezoekers en personeel (stilstaand)
   if (forumB && q.get('debug') === '1') window.__forum = { fb: forumB, int: forumInt, footY: () => footY, walker: () => onFoot.actor, onFoot: () => onFoot.active };
   const torenFx = toren ? createTorenUitzicht3D(scene, toren, { dom: renderer.domElement, viewMode: q.get('torenzicht') !== '0' }) : null; // hekwerk, deuren, bordjes, overgang, verrekijker
   if (toren && q.get('debug') === '1') window.__toren = { tu: toren, fx: torenFx, footY: () => footY, walker: () => onFoot.actor };
