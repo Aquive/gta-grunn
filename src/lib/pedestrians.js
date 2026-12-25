@@ -286,7 +286,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
         }
         const dir = p.tt >= p.t ? 1 : -1;
         place(p);
-        if ((blockIndex || dynamic) && pushOut(p.x, p.z, PED.radius, blockIndex, dynamic, null, PO).hit) { p.ox += PO.x - p.x; p.oz += PO.z - p.z; p.x = PO.x; p.z = PO.z; if (PO.stuck && curRef && !relocate(p, curRef, 6, PED_RESPAWN[1])) p.hidden = true; } // om een obstakel heen (vast: elders neerzetten)
+        if ((blockIndex || dynamic) && pushOut(p.x, p.z, PED.radius, blockIndex, dynamic, null, PO).hit) { p.ox += PO.x - p.x; p.oz += PO.z - p.z; p.x = PO.x; p.z = PO.z; } // om een obstakel heen
         if (!p.stopped) p.heading = Math.atan2(P.dx * dir, -P.dz * dir);
       } else if (!p.stopped) {
         const dx = p.tx - p.x, dz = p.tz - p.z;
@@ -297,7 +297,7 @@ export function createPedestrians(walk, { count = PED.count, rng = mulberry32(41
           if (blockIndex || dynamic) { // langs het obstakel schuiven; zit er geen doorkomen aan: stap terug en ander doel
             toward[0] = p.tx; toward[1] = p.tz;
             if (pushOut(p.x, p.z, PED.radius, blockIndex, dynamic, toward, PO).hit) {
-              if (PO.stuck) { p.x = x0; p.z = z0; newTarget(p); if (curRef && blockIndex?.hit(x0, z0, 0) && !relocate(p, curRef, 6, PED_RESPAWN[1])) p.hidden = true; } // vast in een hindernis: elders neerzetten else { p.x = PO.x; p.z = PO.z; }
+              if (PO.stuck) { p.x = x0; p.z = z0; newTarget(p); } else { p.x = PO.x; p.z = PO.z; }
             }
           }
         }
