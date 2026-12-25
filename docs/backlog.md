@@ -47,7 +47,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Hereweg: ringweg-tunnel N7 en muur Van Mesdagkliniek niet nagebouwd.
 - [ ] Markt: reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen); crowd-volgers (hond, kinderwagen) gebruiken het botsingsgrid i.p.v. de kraamcirkels; nog ~8 voetganger-s/30 s in hoekjes van kramen.
 - [ ] Snackcorner: glazen ingang overdag weinig interieur.
-- [ ] Verticale zwarte lijn over het hele canvas op het Waagplein (ook in ansichtkaart) → agent `artefacten`.
 - [ ] Dronken studenten: geluid (gelal) via kanaal Omgeving i.p.v. master; eigen lig-/rolclip (nu: idle/drink-clip in een liggende stand `orient`, benen strak) — beoordeel na test door de gebruiker.
 - [ ] Verkenfoto's opnieuw schieten na nieuwe standpunten (UB, Forum, Der Aa-kerk, Academiegebouw).
 - [ ] Bewegen (lv-bewegen): `riderPose` (harnas/board) werkt alleen met het Kenney-skelet; de standaardfiguur (survivor.glb) heeft andere botten (armupL/handL/ikhandL, legupL…), daar werkt alleen de arm-IK voor de tokkelbaan (`hang`). Paraglider-harnas en longboard-stand voor survivor nog doen; ook kijken of de tokkelbaantoren/-palen een botsvlak moeten krijgen (spawn `?x=-616.3&z=-645&h=1.2`, E).
