@@ -14,7 +14,7 @@
 // Draai via .superpowers/browserlock.sh (één zware browsertaak tegelijk).
 import { chromium } from 'playwright';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, symlinkSync, lstatSync, unlinkSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GPU_ARGS } from './lib/browserArgs.mjs';
@@ -104,7 +104,10 @@ else if (refCommit) {
   if (!existsSync(wt)) execFileSync('git', ['-C', ROOT, 'worktree', 'add', '-q', '--detach', wt, refCommit]);
   else execFileSync('git', ['-C', wt, 'checkout', '-q', '--detach', refCommit]);
   for (const p of ['node_modules', '.cache', 'public/photo-facades']) {
-    const src = join(ROOT, p); if (existsSync(src) && !existsSync(join(wt, p))) symlinkSync(src, join(wt, p));
+    const src = join(ROOT, p), dst = join(wt, p); if (!existsSync(src)) continue;
+    // dode link (bv. naar een opgeruimde agent-worktree) weghalen; altijd naar het echte pad linken
+    try { if (lstatSync(dst).isSymbolicLink() && !existsSync(dst)) unlinkSync(dst); } catch { /* bestaat niet */ }
+    if (!existsSync(dst)) symlinkSync(realpathSync(src), dst);
   }
   refServer = spawn('npx', ['vite', '--port', String(REF_PORT), '--strictPort'], { cwd: wt, stdio: 'ignore', detached: true });
   refUrl = `http://localhost:${REF_PORT}/`;
