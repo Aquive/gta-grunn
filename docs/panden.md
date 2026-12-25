@@ -246,6 +246,9 @@ opnieuw per script compenseren. Werkwijze:
      dan de foto (`hexUitFoto` in `src/lib/kleurmeting.js`). Gecontroleerd: zonfoto A-kerk `#925f4b` → `#6d4b41`
      (bakscript `#654339`), Martinitoren `#a08f75` → `#837867` (bakscript `#867d6e`);
    - een **bewolkte foto**: het fotogemiddelde zelf. Dat is geschat en niet fotometrisch: noteer het als geschat.
+   - **koele of blauwige foto** (Mapillary, dashcam: wit meet blauwgrijs): voeg `--wb x,y,w,h` toe met een vak dat
+     neutraal hoort te zijn (wit kozijn, grijze stoep of goot, wolkenlucht). Het script maakt dat vak eerst grijs
+     (`wbGains`) en meet dan. Noteer het witbalansvak in de doc.
    Een zonfoto gaat voor een bewolkte.
 2. **Beoordeel alleen in het referentielicht**: `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog` (zonder `weer=droog` geeft 21 juni regen)
    (bij `verify-pand`: `--time 12:00 --extra "&date=2026-06-21"`). Vergelijk een muur in de zon met een zonfoto en

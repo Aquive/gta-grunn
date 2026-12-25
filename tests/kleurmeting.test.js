@@ -42,3 +42,20 @@ describe('kleurmeting', () => {
     expect(oklabHex(renderHex(foto)).L).toBeGreaterThan(oklabHex(foto).L + 0.05);
   });
 });
+
+describe('wbGains', () => {
+  it('maakt het referentievlak neutraal en houdt zijn luminantie', async () => {
+    const { wbGains } = await import('../src/lib/kleurmeting.js');
+    const ref = [0.30, 0.35, 0.45]; // koel wit
+    const g = wbGains(ref);
+    const uit = ref.map((c, i) => c * g[i]);
+    expect(uit[0]).toBeCloseTo(uit[1], 6);
+    expect(uit[1]).toBeCloseTo(uit[2], 6);
+    const Y = (p) => 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+    expect(Y(uit)).toBeCloseTo(Y(ref), 6);
+  });
+  it('laat een neutraal vlak ongemoeid', async () => {
+    const { wbGains } = await import('../src/lib/kleurmeting.js');
+    wbGains([0.4, 0.4, 0.4]).forEach((k) => expect(k).toBeCloseTo(1, 6));
+  });
+});

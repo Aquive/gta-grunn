@@ -73,3 +73,13 @@ export function hexUitFoto(fotoHex, E = LICHT.zomer) {
   const terug = hexToSrgb(renderHex(hex, E)), f = hexToSrgb(fotoHex);
   return { hex, rest: Math.round(Math.max(...terug.map((v, i) => Math.abs(v - f[i]))) * 255) };
 }
+
+/**
+ * Witbalans uit een vlak dat neutraal hoort te zijn (wit kozijn, grijze stoep): factoren per kanaal (lineair) die dat
+ * vlak grijs maken met behoud van zijn luminantie. Mapillary/dashcam-foto's zijn vaak koel; zonder dit meten witte
+ * muren blauwgrijs. `ref` = lineair gemiddelde van het neutrale vlak.
+ */
+export function wbGains(ref) {
+  const Y = 0.2126 * ref[0] + 0.7152 * ref[1] + 0.0722 * ref[2];
+  return ref.map((c) => (c > 1e-6 ? Y / c : 1));
+}
