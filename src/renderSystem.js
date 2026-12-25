@@ -130,9 +130,11 @@ export function createRenderSystem({ renderer, postParam, scene, sun }) {
    * - `drawFrame(dt)`: waterspiegeling + tekenen (met ?perf=1-meting en GPU-timer).
    * - `captures()`: ansichtkaart (Verken), kadermodus (I) en fotomodus-PNG op volle resolutie, opnieuw getekend.
    * `cs` = createCamState; `q` = URL-parameters (&from, &d, &y, &ly bij ?cam=).
+   * `player` = createPlayerController (figuur, glijden, fiets, betreedbare panden, auto).
    */
-  function attachFrame({ cs, q, freecam, onFoot, glijden, ride, walk, interact, car, safe, waterRefl, perf, gpuTimer, verken, ansicht }) {
+  function attachFrame({ cs, q, freecam, player, interact, safe, waterRefl, perf, gpuTimer, verken, ansicht }) {
     const { camera, chase, walkChase, dragOrbit, camClip, dyn, draw } = sys;
+    const { onFoot, glijden, ride, walk, car } = player; // src/playerController.js (alle onderdelen staan er al)
     const { inspect } = cs;
     const updateCamera = (dt, view, pose, footY) => {
       if (inspect && cs.camPose) { applyCamPose(camera, cs.camPose, surfaceY); return false; }
