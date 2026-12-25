@@ -50,7 +50,7 @@ const awning = (x0, x1, y0, y1, uit, col) => {
   k.block(x0, y1 - 0.2, WALL + uit - 0.04, x1, y1, WALL + uit, col);
 };
 
-// Kleuren: de shader maakt vertexkleur ~1,6× lichter, dus baksteen en doek donkerder kiezen dan op de foto.
+// Kleuren: hex = kleur overdag (compensatie oude shader voor baksteen teruggedraaid, herkleur 2026-12-25; doek ongemoeid).
 const C = { black: '18181a', glass: '1f282c', glassD: '12161a', white: 'e9e4d6', roof: '2c2f33' };
 
 
@@ -64,7 +64,7 @@ const g73 = gevel('0014100010944535', [-37.1, 531.5], [-32.0, 530.6]);
 {
   k.node('zd73-voor');
   const W = g73.breedte, L = -W / 2, R = W / 2, s = (v) => L + v * (W / 5.2);
-  const BR = '3c2a22', CREAM = 'c9b46a', EAVE = 6.6;
+  const BR = '473229', CREAM = 'c9b46a', EAVE = 6.6;
   const holes = [rect(L + 0.01, 0, R - 0.01, 3.3), rect(s(0.6), 3.9, s(2.0), 5.7), rect(s(3.2), 3.9, s(4.6), 5.7)];
   k.mat('baksteen').slab(rect(L, 0, R, EAVE), 0, WALL, BR, { holes });
   k.mat('schrijnwerk').block(L, 0, 0, R, 3.3, WALL - 0.1, '1a2a24'); // achterwand pui
@@ -200,7 +200,7 @@ const g83 = gevel('0014100010948934', [-65.5, 531.1], [-59.8, 531.5]);
 {
   k.node('zd83-voor');
   const W = g83.breedte, L = -W / 2, R = W / 2, s = (v) => L + v * (W / 5.7);
-  const BR = '4e2a20', BR2 = '42221a', CREAM = 'c9bd96', EAVE = 12.15, GREENR = '6f9c88', RED = '9a1a14';
+  const BR = '5c3227', BR2 = '4e2920', CREAM = 'c9bd96', EAVE = 12.15, GREENR = '6f9c88', RED = '9a1a14';
   const FL = [[3.85, 5.35], [6.4, 7.9]];
   const holes = [rect(L + 0.01, 0, R - 0.01, 2.75)];
   holes.push(rect(s(1.3), 3.85, s(4.3), 5.35)); // groot raam 1e verdieping (liggend)
