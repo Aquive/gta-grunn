@@ -74,6 +74,32 @@ export const ROOF_ZONE = 38; // m: daarboven telt alleen het dak
 export const BALIE = [8.0, 12.0, 3.0, 4.0, 1.1];
 export const BAR = [62.5, 64.0, -0.5, 5.0, 1.1];
 
+/** Inrichting (ronde 2, geschat naar Commons-foto's). Alles [u, v] of [u0, u1, v0, v1] in het (u, v)-stelsel. */
+/** Café (oostkant, begane grond): tafeltjes met twee stoelen (u, v), barkrukken langs de bar. */
+export const CAFE_TABLES = [[48.5, 1.0], [48.5, 4.6], [51.8, 1.0], [51.8, 4.6], [55.1, 1.0], [55.1, 4.6], [58.4, 1.0], [58.4, 4.6], [53.4, 6.8], [56.8, 6.8]];
+export const BAR_STOOLS = [0.3, 1.5, 2.7, 3.9].map((v) => [61.4, v]);
+/** Zitjes: loungebanken (u0, u1, v0, v1, h, zitrichting ±v) op begane grond en verdieping. */
+export const LOUNGES = [[13.5, 17.0, 3.6, 4.6, GROUND_H, 1], [18.0, 21.5, 3.6, 4.6, GROUND_H, 1]];
+/** Leestribune (begane grond, westkant): drie treden van hout met kussens (u0, u1, v0, v1 per tree, hoogte). Niet beloopbaar, wel botsvlak. */
+export const TRIBUNE_SEAT = { u: [17.0, 26.0], v0: 5.4, rows: 3, depth: 0.7, rise: 0.4 };
+/** Expo-panelen op de begane grond (vrijstaand, 2,5 × 2,4 m): [u, v, kleur-index]. Dikte 0,12 m, langs u. */
+export const EXPO = [[13.5, -3.4, 0], [17.0, -3.4, 1], [20.5, -3.4, 2], [45.0, 8.2, 3], [49.0, 8.3, 0]];
+/** Boekenkasten (u0, u1, v0, v1, vloerhoogte): verdieping 1 en 2 langs de lamellenwand, plus de bestaande leeshoek. */
+export const SHELVES = [
+  [6.6, 9.4, -2.7, -2.1, 5.4], [10.6, 13.4, -2.7, -2.1, 5.4], [14.6, 17.4, -2.7, -2.1, 5.4],
+  [22.0, 28.0, 7.4, 8.0, 5.4], [30.0, 36.0, 7.9, 8.5, 5.4], [38.0, 44.0, 8.7, 9.3, 5.4],
+  [22.0, 28.0, 7.4, 8.0, 10.2], [30.0, 36.0, 7.9, 8.5, 10.2], [38.0, 44.0, 8.7, 9.3, 10.2],
+];
+/** Mensen (stilstaand, VAT-idle): [u, v, vloerhoogte, kijkt naar (u, v)]. Zittende figuren bestaan niet in de VAT-set. */
+export const FORUM_PEOPLE = [
+  [9.0, 2.0, GROUND_H, [10, 3.5]], [10.8, 2.2, GROUND_H, [10, 3.5]], [10.0, 5.1, GROUND_H, [10, 3.5]],
+  [14.3, -2.2, GROUND_H, [13.5, -3.4]], [18.4, -2.3, GROUND_H, [17, -3.4]], [19.2, -2.1, GROUND_H, [20.5, -3.4]],
+  [60.5, 0.6, GROUND_H, [63.7, 1]], [60.6, 2.4, GROUND_H, [63.7, 2.4]], [64.8, 2.0, GROUND_H, [62.5, 2.0]],
+  [50.2, 2.8, GROUND_H, [51.8, 4.6]], [57.2, 2.9, GROUND_H, [58.4, 1.0]], [55.0, 5.8, GROUND_H, [53.4, 6.8]],
+  [30.5, -1.0, GROUND_H, [35.3, -2.5]], [38.5, 5.0, GROUND_H, [38.5, 0]],
+  [25.0, 6.4, 5.4, [25, 8.0]], [33.0, 6.8, 5.4, [33, 8.5]], [12.0, -1.6, 5.4, [12, -2.4]], [41.0, 7.5, 10.2, [41, 9.3]], [26.0, 6.4, 10.2, [25, 8.0]],
+];
+
 /** Dak (3D BAG): bovenkant 48,4 m, verdiept dakterras op 44 m, trap (schuin vlak 83) en drie kleine putten. */
 export const ROOF_RING = [[33.7, 12.8], [70.4, 7.6], [73.2, -7.6], [72.6, -7.9], [39.1, -9.6], [36.2, -10.4], [36.3, -9.7], [0.8, -4.7], [-0.8, 4.8], [29.9, 11.9], [30.4, 13.3]];
 export const TERRACE = [[42.1, -2.8], [42.2, -3.2], [29.6, -4.0], [28.3, 6.7], [40.5, 6.6]];
@@ -298,6 +324,13 @@ export function forumColliders(y0) {
   add(boxW(LIFT.box));
   add(boxW(BALIE.slice(0, 4)), { maxY: 3 });
   add(boxW(BAR.slice(0, 4)), { maxY: 3 });
+  // 5b. inrichting: caféTafeltjes (met stoelen), loungebanken, leestribune, expo-panelen, boekenkasten
+  for (const [u, v] of CAFE_TABLES) add(boxW([u - 0.45, u + 0.45, v - 1.05, v + 1.05]), { maxY: 3 });
+  for (const v of BAR_STOOLS) add(boxW([v[0] - 0.25, v[0] + 0.25, v[1] - 0.25, v[1] + 0.25]), { maxY: 3 });
+  for (const [u0, u1, v0, v1] of LOUNGES) add(boxW([u0, u1, v0, v1]), { maxY: 3 });
+  add(boxW([TRIBUNE_SEAT.u[0], TRIBUNE_SEAT.u[1], TRIBUNE_SEAT.v0, TRIBUNE_SEAT.v0 + TRIBUNE_SEAT.rows * TRIBUNE_SEAT.depth]), { maxY: 3 });
+  for (const [u, v] of EXPO) add(boxW([u - 1.25, u + 1.25, v - 0.15, v + 0.15]), { maxY: 3 });
+  for (const [u0, u1, v0, v1, h] of SHELVES) add(boxW([u0, u1, v0, v1]), { minY: h - 0.6, maxY: h + 2.6 });
   // 6. dak: glazen balustrade langs de dakrand, wanden van het verdiepte terras (open aan de bovenkant van de trap), putten
   const rs = RING_SIDE(ROOF_RING);
   for (let i = 0; i < ROOF_RING.length; i++) {

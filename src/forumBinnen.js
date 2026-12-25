@@ -6,9 +6,10 @@
 import * as THREE from 'three';
 import {
   O, D, N, INTERIOR, ENTRANCES, LEVELS, ATRIUM, ATRIUM_TOP, SLAB, GROUND_H, ESCALATORS, ESC_W, LIFT, ROOF_TERRACE,
-  BALIE, BAR, holeSegments, bollards, insetRing, ROOF_TOP, ROOF_STAIR, TRIBUNE_STEPS,
+  BALIE, BAR, CAFE_TABLES, BAR_STOOLS, LOUNGES, TRIBUNE_SEAT, EXPO, SHELVES, FORUM_PEOPLE, toWorld, holeSegments, bollards, insetRing, ROOF_TOP, ROOF_STAIR, TRIBUNE_STEPS,
 } from './lib/forumBinnen.js';
 import { pointInPolygon } from './lib/polygon.js';
+import { getPeople } from './people.js';
 
 // trap op het dak: onderrand (44 m) en bovenrand (48,4 m), elk van noord naar zuid
 const ROOF_STAIR_E = [[ROOF_STAIR[4][0], ROOF_STAIR[4][1]], [ROOF_STAIR[0][0], ROOF_STAIR[0][1]]];
@@ -18,7 +19,7 @@ const C = {
   tribune: '#c4b79f', glassDoor: '#33404a', slabEdge: '#f1efea', truss: '#e9e9e7',
   steps: '#3d4044', rail: '#1e2124', light: '#fff4dc', wood: '#a8794a', woodLight: '#c9a77c', white: '#f3f2ee',
   chair: '#2f3a44', mullion: '#e9e9e6', door: '#3a3f44', bollard: '#5b6066', shelf: '#2e4638', books: '#8a5a3c',
-  seat: '#55697a', sky: '#dfeefa',
+  seat: '#55697a', sky: '#dfeefa', comb: '#e8b822', skirt: '#f5f4f0', stepsLit: '#585d64', cushion: '#c8573a', cushion2: '#d9a441', teal: '#2f6f73',
 };
 
 function acc() { return { pos: [], nor: [], col: [], glow: [] }; }
@@ -160,13 +161,24 @@ export function buildForumInterior() {
       const [s0, h0] = prof[i], [s1, h1] = prof[i + 1];
       let up = norm(cross(sub(P(s1, 0, h1), P(s0, 0, h0)), [nx, 0, nz]));
       if (up[1] < 0) up = up.map((x) => -x);
-      poly(A, [P(s0, -ESC_W / 2, h0 + 0.01), P(s1, -ESC_W / 2, h1 + 0.01), P(s1, ESC_W / 2, h1 + 0.01), P(s0, ESC_W / 2, h0 + 0.01)], up, C.steps);
+      poly(A, [P(s0, -ESC_W / 2, h0 + 0.01), P(s1, -ESC_W / 2, h1 + 0.01), P(s1, ESC_W / 2, h1 + 0.01), P(s0, ESC_W / 2, h0 + 0.01)], up, C.stepsLit, 0.35);
       beam(A, P(s0, 0, h0 - 0.5), P(s1, 0, h1 - 0.5), ESC_W + 0.1, 1.0, C.truss);
+      // onderkant: warm licht dat het vakwerk uit het atrium laat oplichten
+      poly(A, [P(s0, -ESC_W / 2, h0 - 1.01), P(s1, -ESC_W / 2, h1 - 1.01), P(s1, ESC_W / 2, h1 - 1.01), P(s0, ESC_W / 2, h0 - 1.01)], up.map((x) => -x), C.light, 1.5);
       for (const sg of [-1, 1]) {
         const o = sg * (ESC_W / 2);
-        poly(G, [P(s0, o, h0), P(s1, o, h1), P(s1, o, h1 + 0.95), P(s0, o, h0 + 0.95)], [nx * sg, 0, nz * sg], C.sky);
+        poly(A, [P(s0, o + sg * 0.05, h0 - 1.0), P(s1, o + sg * 0.05, h1 - 1.0), P(s1, o + sg * 0.05, h1 + 0.32), P(s0, o + sg * 0.05, h0 + 0.32)], [nx * sg, 0, nz * sg], C.skirt, 0.25); // witte zijpanelen
+        poly(A, [P(s0, o + sg * 0.052, h0 + 0.3), P(s1, o + sg * 0.052, h1 + 0.3), P(s1, o + sg * 0.052, h1 + 0.36), P(s0, o + sg * 0.052, h0 + 0.36)], [nx * sg, 0, nz * sg], C.light, 2.4); // lichtlijn
+        poly(G, [P(s0, o, h0 + 0.32), P(s1, o, h1 + 0.32), P(s1, o, h1 + 0.95), P(s0, o, h0 + 0.95)], [nx * sg, 0, nz * sg], C.sky);
         beam(A, P(s0, o, h0 + 0.98), P(s1, o, h1 + 0.98), 0.09, 0.07, C.rail);
       }
+    }
+  }
+  for (const e of ESCALATORS) { // gele kamplaten aan beide einden (opvallend, waarschuwt bij het opstappen)
+    const dx = e.b[0] - e.a[0], dz = e.b[1] - e.a[1], L = Math.hypot(dx, dz), tx = dx / L, tz = dz / L, nx = -tz, nz = tx;
+    for (const [s0, s1, h] of [[-0.4, 0.05, e.a[2]], [L - 0.05, L + 0.4, e.b[2]]]) {
+      const Q = (s, o) => [e.a[0] + tx * s + nx * o, h + 0.02, e.a[1] + tz * s + nz * o];
+      poly(A, [Q(s0, -ESC_W / 2), Q(s1, -ESC_W / 2), Q(s1, ESC_W / 2), Q(s0, ESC_W / 2)], [0, 1, 0], C.comb, 0.5);
     }
   }
   // ── lift: glazen schacht met stijlen, deuren per stop, lifthuis op het dakterras ──
@@ -183,16 +195,47 @@ export function buildForumInterior() {
     poly(A, [[LIFT.door[0] - 0.55, ROOF_TERRACE, v0 - 0.02], [LIFT.door[0] + 0.55, ROOF_TERRACE, v0 - 0.02], [LIFT.door[0] + 0.55, ROOF_TERRACE + 2.2, v0 - 0.02], [LIFT.door[0] - 0.55, ROOF_TERRACE + 2.2, v0 - 0.02]], [0, 0, -1], C.door);
     poly(A, [[LIFT.door[0] - 0.7, ROOF_TERRACE + 2.35, v0 - 0.03], [LIFT.door[0] + 0.7, ROOF_TERRACE + 2.35, v0 - 0.03], [LIFT.door[0] + 0.7, ROOF_TERRACE + 2.55, v0 - 0.03], [LIFT.door[0] - 0.7, ROOF_TERRACE + 2.55, v0 - 0.03]], [0, 0, -1], C.light, 1.5);
   }
-  // ── balie (westkant), café met bar en tafeltjes (oostkant, achter de glaspui), boekenkasten en zitjes boven ──
-  { const [u0, u1, v0, v1, h] = BALIE; box(A, [u0, 0, v0], [u1, h - 0.05, v1], C.white); box(A, [u0 - 0.05, h - 0.05, v0 - 0.05], [u1 + 0.05, h, v1 + 0.05], C.wood); }
-  { const [u0, u1, v0, v1, h] = BAR; box(A, [u0, 0, v0], [u1, h - 0.05, v1], C.wood); box(A, [u0 - 0.05, h - 0.05, v0 - 0.05], [u1 + 0.05, h, v1 + 0.05], C.white); }
-  for (const u of [50, 53.5, 57]) for (const v of [0.2, 3.6]) {
+  // ── balie met bord en lichtlijn (westkant), café met bar, krukken en tafeltjes (oostkant), zitjes, leestribune, expo, boekenkasten ──
+  { const [u0, u1, v0, v1, h] = BALIE; box(A, [u0, 0, v0], [u1, h - 0.05, v1], C.white); box(A, [u0 - 0.05, h - 0.05, v0 - 0.05], [u1 + 0.05, h, v1 + 0.05], C.wood);
+    box(A, [u0 + 0.2, 0.25, v1 - 0.02], [u1 - 0.2, 0.32, v1 + 0.02], C.light, { glow: 2 }); // lichtlijn voor de balie
+    box(A, [u0 + 0.4, h, v0 + 0.1], [u0 + 1.0, h + 0.4, v0 + 0.6], C.chair); box(A, [u1 - 1.0, h, v0 + 0.1], [u1 - 0.4, h + 0.4, v0 + 0.6], C.chair); // schermen
+    box(A, [u0 + 0.5, 3.0, v0 + 0.4], [u1 - 0.5, 3.6, v0 + 0.5], C.teal); // hangend bord 'Informatie'
+    box(A, [u0 + 0.6, 3.05, v0 + 0.36], [u1 - 0.6, 3.55, v0 + 0.4], C.light, { glow: 1.6 }); }
+  { const [u0, u1, v0, v1, h] = BAR; box(A, [u0, 0, v0], [u1, h - 0.05, v1], C.wood); box(A, [u0 - 0.05, h - 0.05, v0 - 0.05], [u1 + 0.05, h, v1 + 0.05], C.white);
+    box(A, [u1 + 0.3, 0, v0], [u1 + 0.7, 2.2, v1], C.shelf); box(A, [u1 + 0.1, 1.2, v0 + 0.2], [u1 + 0.3, 2.1, v1 - 0.2], C.light, { glow: 1.4 }); // achterwand met flessen/licht
+    box(A, [u0 - 0.3, 0.2, v0 + 0.1], [u0 - 0.25, 0.3, v1 - 0.1], C.light, { glow: 2 }); }
+  for (const [u, v] of BAR_STOOLS) { box(A, [u - 0.04, 0, v - 0.04], [u + 0.04, 0.65, v + 0.04], C.rail); box(A, [u - 0.2, 0.65, v - 0.2], [u + 0.2, 0.72, v + 0.2], C.cushion); }
+  for (const [u, v] of CAFE_TABLES) {
     box(A, [u - 0.4, 0.7, v - 0.4], [u + 0.4, 0.75, v + 0.4], C.woodLight);
     box(A, [u - 0.05, 0, v - 0.05], [u + 0.05, 0.7, v + 0.05], C.rail);
     for (const sg of [-1, 1]) { const cv = v + sg * 0.75; box(A, [u - 0.22, 0, cv - 0.22], [u + 0.22, 0.45, cv + 0.22], C.chair); box(A, [u - 0.22, 0.45, cv + sg * 0.17], [u + 0.22, 0.85, cv + sg * 0.22], C.chair); }
   }
-  // 1e verdieping: boekenkasten (donkergroen) en een leeshoek op bruin tapijt (Commons 85792647)
-  for (const [u, v] of [[8, -2.4], [12, -2.4], [16, -2.4]]) { box(A, [u - 1.4, 5.4, v - 0.3], [u + 1.4, 7.6, v + 0.3], C.shelf); box(A, [u - 1.3, 5.7, v - 0.32], [u + 1.3, 7.4, v + 0.32], C.books); }
+  // loungebanken op de begane grond (rug naar de noordkant, kussens)
+  for (const [u0, u1, v0, v1, h] of LOUNGES) {
+    box(A, [u0, h, v0], [u1, h + 0.42, v1], C.sofa); box(A, [u0, h + 0.42, v0], [u1, h + 0.9, v0 + 0.22], C.sofa);
+    for (let u = u0 + 0.2; u < u1 - 0.5; u += 1.2) box(A, [u, h + 0.42, v0 + 0.25], [u + 1.0, h + 0.55, v1 - 0.05], Math.round(u) % 2 ? C.cushion : C.cushion2);
+  }
+  // leestribune: brede houten treden met kussens (Commons 85793545-serie)
+  { const T = TRIBUNE_SEAT; for (let r = 0; r < T.rows; r++) {
+      const v0 = T.v0 + r * T.depth, h = GROUND_H + (r + 1) * T.rise;
+      box(A, [T.u[0], GROUND_H, v0], [T.u[1], h, v0 + T.depth], C.woodLight);
+      for (let u = T.u[0] + 0.3; u < T.u[1] - 1; u += 2.2) box(A, [u, h, v0 + 0.1], [u + 1.1, h + 0.1, v0 + T.depth - 0.1], (Math.round(u) + r) % 2 ? C.cushion : C.teal);
+    } }
+  // expo-panelen: vrijstaande witte panelen met gekleurde vlakken (informatie/kunst), lichtlijn erboven
+  EXPO.forEach(([u, v, k], n) => {
+    const f = [C.teal, C.cushion, C.cushion2, '#3b5b8a'][k % 4];
+    box(A, [u - 1.25, 0, v - 0.06], [u + 1.25, 2.4, v + 0.06], C.white);
+    box(A, [u - 1.0, 0.7, v - 0.07], [u + 0.1, 2.0, v + 0.07], f);
+    box(A, [u + 0.25, 1.1, v - 0.07], [u + 1.0, 2.0, v + 0.07], C.sky, { glow: 0.5 });
+    box(A, [u - 1.25, 2.4, v - 0.1], [u + 1.25, 2.5, v + 0.1], C.light, { glow: 1.8 });
+  });
+  // boekenkasten (donkergroen met gekleurde ruggen), verdieping 1 en 2
+  for (const [u0, u1, v0, v1, h] of SHELVES) {
+    box(A, [u0, h, v0], [u1, h + 2.2, v1], C.shelf);
+    box(A, [u0 + 0.06, h + 0.3, v0 - 0.02], [u1 - 0.06, h + 2.1, v1 + 0.02], C.books);
+    for (let hh = 0.7; hh < 2.1; hh += 0.45) box(A, [u0 + 0.05, h + hh, v0 - 0.03], [u1 - 0.05, h + hh + 0.04, v1 + 0.03], C.shelf);
+  }
+  // leeshoek op bruin tapijt (1e verdieping west, 2e verdieping oost) met banken
   for (const [u0, u1, v0, v1, h] of [[6, 18, 0.5, 4.5, 5.4], [48, 62, -0.5, 4.5, 10.2]]) {
     poly(A, [[u0, h + 0.01, v0], [u1, h + 0.01, v0], [u1, h + 0.01, v1], [u0, h + 0.01, v1]], [0, 1, 0], C.carpet);
     for (let u = u0 + 2; u < u1 - 1; u += 4) { box(A, [u - 1.1, h, v0 + 1.2], [u + 1.1, h + 0.45, v0 + 2.0], C.sofa); box(A, [u - 1.1, h + 0.45, v0 + 1.2], [u + 1.1, h + 0.85, v0 + 1.45], C.sofa); }
@@ -285,4 +328,18 @@ export function createForumInterior(scene, fb, { indoorFar = 260 } = {}) {
       }
     },
   };
+}
+
+/**
+ * Stilstaande bezoekers en personeel (VAT-idle, bestaande voetgangersfiguren: +0 draw calls). Alleen zichtbaar als het
+ * interieur zichtbaar is. Zittende figuren bestaan niet in de VAT-set; ze staan bij balie, bar, expo, kasten en roltrap.
+ */
+export function createForumPeople(fb, interior, people = getPeople()) {
+  const list = FORUM_PEOPLE.map(([u, v, h, look], i) => {
+    const [x, z] = toWorld(u, v), [lx, lz] = toWorld(look[0], look[1]);
+    const heading = Math.atan2(lx - x, -(lz - z));
+    return { id: 7000 + i * 13, x, z, prevX: x, prevZ: z, heading, prevHeading: heading, speed: 0, gy: fb.y0 + h };
+  });
+  people.addSource({ list, kind: 'ped', idBase: 460000, visible: () => interior.group.visible });
+  return { list };
 }
