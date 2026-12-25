@@ -206,7 +206,7 @@ Ook: **Kwinkenplein plak 1: Kwinkenplein 1-73 (woonblok 1963, zuidgevel in drie 
    `brickMortar`/`VOEG` in `src/panden.js`) en matte steen (ruwheid ≥ 0,7) krijgt maar 30 % van de standaardglans
    (`MATTE_SPEC_K`), zodat een gebakken pand dezelfde kleur heeft als een generatorpand met dezelfde hex. De oude
    regel "shader maakt vertexkleur ~1,6× lichter" geldt niet meer; bakscripts met die compensatie ogen nu te donker.
-   A/B: `?pandkleur=0` = oude kleurweg.
+   A/B: `?pandkleur=0` = oude kleurweg. Hoe je de hex meet en beoordeelt: **Kleur kiezen** hieronder.
 6. **Bakken:** `node scripts/bake/<pand>.mjs`. De uitvoer meldt het aantal driehoeken en de kB per materiaal.
 7. **Vergelijken:** `.superpowers/browserlock.sh node scripts/verify-pand.mjs <pand>`.
    - Vite moet draaien (standaard `http://localhost:5254/`, anders `--url`). De browserlock zorgt dat er over alle
@@ -222,6 +222,40 @@ Ook: **Kwinkenplein plak 1: Kwinkenplein 1-73 (woonblok 1963, zuidgevel in drie 
    - Draai `npx vitest run tests/bakeKit.test.js tests/panden.test.js`.
    - Noteer de kosten: driehoeken, kB en draw calls (`?stats=1`).
    - Vul de bronnen aan in `docs/panden/<pand>.md`.
+
+## Kleur kiezen (meten, niet op het oog; fix-baksteenkleur 2026-12-25)
+
+De kleurpijplijn klopt. Gemeten met kleurchips (`scripts/meet-kleur.mjs`): het gebakken steenmateriaal geeft gemiddeld
+dezelfde kleur als Lambert/generatorpanden (ΔL ≤ 0,01 OKLab) en voegt geen verzadiging toe. Wat een hex in het spel
+wordt, hangt af van het **licht**. Dat geldt voor de hele stad, niet alleen voor gebakken panden:
+
+| licht (muur loodrecht naar de zon) | `#ac543b` wordt | `#808080` wordt |
+|---|---|---|
+| zomer 21-06 12:00 (referentie) | `#cb6946` (L +0,08) | `#98938b` |
+| `verify-pand`-standaard 16-03 14:00 | `#e07e56` (L +0,14) | `#afa799` (beige) |
+| winter 25-12 12:00 (zon 13°, belichting 1,45×) | `#eb8252` (L +0,16) | `#bba98c` (geel) |
+| schaduw (alleen hemel) | `#772e1d` (L −0,15) | `#4a5157` (blauwgrijs) |
+
+"Te fel oranje" komt dus van een lage, warme zon (zonder `date=` speelt het spel op vandaag: in december altijd
+oranje strijklicht) of van een vergelijking met een bewolkte foto. De hex bijstellen tot het in zo'n licht klopt, is
+opnieuw per script compenseren. Werkwijze:
+1. **Meet de hex op de foto**, niet op het oog: `node scripts/fotokleur.mjs <foto> x,y,w,h [--zon]`, met een vak dat
+   alleen muur bevat (voegen mee, geen ramen, lijsten, bomen of luifelschaduw). Het script geeft het gemiddelde, steen
+   en voeg en de hex voor het bakscript:
+   - een **zonbeschenen muur** (`--zon`): de hex die in de zomerzon de fotokleur teruggeeft. Die is ~10 % donkerder
+     dan de foto (`hexUitFoto` in `src/lib/kleurmeting.js`). Gecontroleerd: zonfoto A-kerk `#925f4b` → `#6d4b41`
+     (bakscript `#654339`), Martinitoren `#a08f75` → `#837867` (bakscript `#867d6e`);
+   - een **bewolkte foto**: het fotogemiddelde zelf. Dat is geschat en niet fotometrisch: noteer het als geschat.
+   Een zonfoto gaat voor een bewolkte.
+2. **Beoordeel alleen in het referentielicht**: `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0`
+   (bij `verify-pand`: `--time 12:00 --extra "&date=2026-06-21"`). Vergelijk een muur in de zon met een zonfoto en
+   een schaduwmuur met een schaduwfoto. Wat een hex wordt, reken je uit met `renderHex(hex)` (zon) of
+   `renderHex(hex, LICHT.schaduw)`.
+3. **Steen en voeg**: dichtbij (< ~30 m) zie je de stenen. Die zijn ~1,3× zo verzadigd als het gemiddelde, omdat de
+   voeg grijs is en het gemiddelde gelijk moet blijven. Op foto's is dat 1,1–1,3×. Beoordeel daarom de hele muur, niet
+   één steen.
+4. Een gebakken pand dat feller oogt dan een generatorbuurman, is geen reden om de hex aan te passen. De
+   generatorkleuren komen uit gekalibreerde Mapillary-metingen en zijn vaak grauwer: zie de backlog.
 
 ## Tijd per pand (pilot)
 
@@ -292,6 +326,11 @@ Ook: **Oude Boteringestraat plak 3: nr. 27 (gele stuc, rijksmonument), 29, 30, 3
 Ook: **Oude Boteringestraat plak 4: nr. 37 (SRC Reizen), 39, 40, 41 (philip elchers), 42 (monument) en 43 (Hotel Halbert)** (`docs/panden/oude-boteringestraat-4.md`, `scripts/bake/oude-boteringestraat-4.mjs`; zes gevelknopen, ~7,5k driehoeken, 137 kB; 37, 41, 42, 43 frontaal gezien, 39 en 40 grotendeels geschat; opschriften SRC, philip elchers, HOTEL HALBERT; glb-coplanar 1,6 m²).
 Ook: **Oude Boteringestraat plak 5: nr. 44 (herenhuis 1791, olijfgroene omlijstingen, RUG), 46, 48, 50 (drie traveeën, crème omlijst), 45 en 51 (café De Witte Wolf)** (`docs/panden/oude-boteringestraat-5.md`, `scripts/bake/oude-boteringestraat-5.mjs`; zes gevelknopen, ~9,1k driehoeken, 149 kB; 44, 50, 51 frontaal/schuin gezien, 45, 46 en 48 grotendeels geschat; opschrift De Witte Wolf; glb-coplanar 0,5 m²).
 Ook: **Oude Boteringestraat plak 7: nr. 65, 67, 69 (Pausgang), 62, 64 (boogdoorgang, SPAAK-vlag) en 68** (`docs/panden/oude-boteringestraat-7.md`, `scripts/bake/oude-boteringestraat-7.mjs`; zes gevelknopen, ~4,1k driehoeken, 95 kB; alle gevels grazend gezien (Mapillary 2020-21), traveeën en kleuren geschat; opschrift SPAAK; glb-coplanar 0 m²).
+Ook: **Zwanestraat plak 2: nr. 29, 25, 9 (noordkant) en 28, 26, 2-4 (zuidkant)** (`docs/panden/zwanestraat-2.md`, `scripts/bake/zwanestraat-2.mjs`, hulpjes `scripts/bake/zwanestraatKit.mjs`; zes gevelknopen, ~13,1k driehoeken, 196 kB; 25, 9, 28, 26 van Commons-foto's, 29 en 2-4 geschat; opschriften Ugly Duck, Bakkerscafé, Cledingraad; glb-coplanar 1,8 m²).
+Ook: **Zwanestraat plak 3: nr. 1-1 (hoek, zuid- en oostgevel met topgevel 1891), 1, 3, 5, 7 (noordkant) en 2-2, 2-3 (zuidkant)** (`docs/panden/zwanestraat-3.md`, `scripts/bake/zwanestraat-3.mjs`; acht gevelknopen, ~11,2k driehoeken, 192 kB; 1-1 en 1 van Commons 56998679, 3/5/7/2-2/2-3 geschat; opschriften Salsa Shop, de Prins, One More Chapter, Kosa Dome; glb-coplanar 2,3 m²).
+
+Ook: **Akerkhof plak 1: nr. 5 (1949), 9, 11 (Claudia Sträter), 13 (Sissy-Boy), 15 (Junior Shop) en 17 (halsgevel 1733, Apotheek Venema)** (`docs/panden/akerkhof-1.md`, `scripts/bake/akerkhof-1.mjs`, hulpjes `scripts/bake/akerkhofKit.mjs`; zes gevelknopen, ~10,5k driehoeken (letters ~4k), 180 kB; 11, 15, 17 frontaal uit Commons (CWKramer 2010), 13 schuin, 9 en 5 geschat; opschriften claudia sträter, SISSY-BOY, JUNIOR SHOP, Apotheek Venema; glb-coplanar 0,36 m²; straatdek ongewijzigd). Vervangt het besluit "niet bakken" van 2026-12-19.
+Ook: **Akerkhof plak 2: nr. 19a/b, 21 (summum), 23 (STATE OF ART), 25, 33/35 (Bakker de Rappe, trapgevel 1890) en 37 (Hugo Boss)** (`docs/panden/akerkhof-2.md`, `scripts/bake/akerkhof-2.mjs`; zes gevelknopen, ~8,8k driehoeken, 159 kB; alleen 33/35 frontaal gezien, 21 en 23 uit Mapillary 2024, 19, 25 en 37 grotendeels geschat; BAG-hoogtes van 23 en 37 kloppen niet met de foto's; glb-coplanar 0,26 m²; straatdek ongewijzigd).
 
 ## Bewaker: dubbele vlakken in het GLB
 `npm run check:glb-coplanar` (of `node scripts/glb-coplanar.mjs public/models/<pand>.glb --top=15`) meet coplanaire, overlappende vlakken binnen elk pand (z-fighting), per node (een plak-GLB bevat meerdere panden in eigen assen). Na een bake: nieuwe overlap boven ~1 m² nalopen (`--fail=1`). Overlap met de BAG-schil of de grond valt hierbuiten: `scripts/coplanar-check.mjs`.
