@@ -5,7 +5,7 @@
 import { createKit, gableOutline, steppedProfile } from './kit.mjs';
 import { loadBakeFont } from './ttf.mjs';
 import { gevel, save } from './pandData.mjs';
-import { loadMerkFonts, letters, merkUithang } from './merk.mjs';
+import { loadMerkFonts, letters, merkUithang, merkBord } from './merk.mjs';
 
 const k = createKit();
 const archivo = await loadBakeFont('archivo');
@@ -82,7 +82,7 @@ const g34 = gevel('0014100010923287', [-81.4, 253.9], [-74.2, 248.6]);
 {
   k.node('vm34-voor');
   const W = g34.breedte, X = (u) => u - W / 2;
-  const BRICK = '8d4a3a', BAND = 'c9b088', GATE = 10.95, TOP = 15.9;
+  const BRICK = '8a523f', BAND = 'c9b088', GATE = 10.95, TOP = 15.9;
   const wins = [];
   const holes = [];
   const add = (u, y0, y1, w, o = {}) => { holes.push(o.round ? roundHole(X(u), y0, y1, w) : rect(X(u) - w / 2, y0, X(u) + w / 2, y1)); wins.push({ u, y0, y1, w, o }); };
@@ -132,6 +132,8 @@ const g34 = gevel('0014100010923287', [-81.4, 253.9], [-74.2, 248.6]);
   k.ledge(-W / 2 - 0.03, W / 2 + 0.03, 7.55, steppedProfile([[0.1, 0.1], [0.14, 0.1]]), BAND);
     k.ledge(-W / 2 - 0.04, W / 2 + 0.04, GATE - 0.1, steppedProfile([[0.18, 0.12], [0.3, 0.12]]), BAND);
   stepCaps(gable, GATE, BAND);
+  // Basarz (deli, OSM 2025): rode vlag op een korte stok boven de luifel, wit klein opschrift (Mapillary 808809846732521, 2020-06-20)
+  k.at({ x: X(7.0), yaw: 0.7 }, () => merkUithang(k, 'Basarz', { x: 0, y: 3.85, z: WALL, w: 0.8, h: 0.55, d: 0.02, uit: 0.06, tekst: 'basarz', bg: 'e24a3c', fg: 'f6f1ea', font: 'archivoBlack', frac: 0.42 }));
   // boogvelden boven de ronde ramen van de derde laag: ruitmotief (twee blokjes) overgeslagen
 }
 
@@ -140,7 +142,7 @@ const g36 = gevel('0014100010946352', [-87.9, 257.2], [-81.4, 253.9]);
 {
   k.node('vm36-voor');
   const W = g36.breedte, X = (u) => u - W / 2;
-  const BRICK = 'a04230', BAND = 'efe8d8', TOP = 13.0;
+  const BRICK = '9a4e3d', BAND = 'efe8d8', TOP = 13.0;
   const AX = [1.25, 3.55, 5.85];
   const holes = [];
   for (const u of AX) holes.push(pointedHole(X(u), 0.4, 2.0, 1.9));
@@ -166,6 +168,11 @@ const g36 = gevel('0014100010946352', [-87.9, 257.2], [-81.4, 253.9]);
     roundSurround(X(u), 9.4, 11.4, 1.3, BAND, { side: 0.14, band: 0.16 });
   }
   quoins(W, 5.0, 12.4, 0.62, BAND);
+  // Slijterij Groningen (OSM 2020-03; Mapillary 808809846732521, 2020-06-20): zwart bord met witte hoofdletters in de eerste spitsboog,
+  // twee zwarte vlaggen (witte fles + opschrift) op stokken boven de bogen; rode Basarz-vlag (naam van de buurman op 34) bij de linkerpijler
+  merkBord(k, 'Slijterij Groningen', { x: X(AX[0]), y: 1.75, z: 0.03, w: 1.15, h: 0.62, tekst: 'SLIJTERIJ\nGRONINGEN', bg: '151515', fg: 'f2efe6', font: 'archivo', bordDiepte: 0.04, depth: 0.012, frac: 0.8 });
+  for (const u of [AX[0] + 1.15, AX[1] + 1.15]) k.at({ x: X(u), yaw: 0.7 }, () => merkUithang(k, 'Slijterij Groningen', { x: 0, y: 3.0, z: WALL, w: 0.8, h: 0.6, d: 0.02, uit: 0.06, tekst: 'SLIJTERIJ\nGRONINGEN', bg: '151515', fg: 'f2efe6', font: 'archivo', frac: 0.3 }));
+  k.at({ x: X(0.15), yaw: 0.7 }, () => merkUithang(k, 'Basarz', { x: 0, y: 3.1, z: WALL, w: 0.8, h: 0.6, d: 0.02, uit: 0.06, tekst: 'basarz', bg: 'e24a3c', fg: 'f6f1ea', font: 'archivoBlack', frac: 0.42 }));
   k.mat('natuursteen');
   // waterlijst boven de arcade, tussenband en kroonlijst
   k.ledge(-W / 2 - 0.03, W / 2 + 0.03, 4.45, steppedProfile([[0.12, 0.12], [0.2, 0.14], [0.26, 0.1]]), BAND);
@@ -272,9 +279,66 @@ const g40 = gevel('0014100010941698', [-99.3, 263], [-91.3, 259.1]);
   k.mat('schrijnwerk').sign('YAYA', X(AX[1]) + 0.1, 5.85, WALL + 0.02, { font: archivo, size: 0.6, depth: 0.04, colour: 'f4f2ec', tracking: 0.45, curveSegments: 1 });
 }
 
+// ── Vismarkt 40, zijgevel aan de Haddingestraat (22 m): licht gestucte gevel met voegen, hoge begane grond, twee lagen ramen onder een lijst.
+//    Bronnen: RCE 20365389 (1998, zwart-wit, schuin van voren: indeling en lijst), Mapillary 5681409018567776 (2020-06-22) en
+//    968823323927909 (2020-06-20): hoekvak, YAYA-letters, zwarte plint, zonnescherm. Hoek met de Vismarkt = links (x = −W/2). ──
+const g40z = gevel('0014100010941698', [-99.3, 263], [-89.2, 282.5]);
+{
+  k.node('vm40-zij');
+  const W = g40z.breedte, X = (d) => d - W / 2; // d = afstand tot de hoek met de Vismarkt
+  const STUC = 'e8e0c8', LIJST = 'f0ead8', VOEG = 'd2c9ae', TOP = 11.4, PLINT = 0.9;
+  const GW = [[1.6, 1.3], [6.0, 0.9], [7.4, 0.9], [8.8, 0.9], [12.4, 0.9], [13.8, 0.9], [17.2, 0.9], [19.0, 0.9]]; // begane grond
+  const FW = [1.6, 6.0, 8.8, 12.4, 15.0, 17.8, 20.6]; // eerste verdieping (alle 1,0 m)
+  const G0 = 0.95, G1 = 4.1, F0 = 6.3, F1 = 9.4;
+  const holes = [...GW.map(([d, w]) => rect(X(d) - w / 2, G0, X(d) + w / 2, G1)), ...FW.map((d) => rect(X(d) - 0.5, F0, X(d) + 0.5, F1)), rect(X(20.9) - 0.5, 0.05, X(20.9) + 0.5, 2.7)];
+  k.mat('pleister').slab(rect(-W / 2, 0, W / 2, TOP), 0, WALL, STUC, { holes });
+  /** Stucomlijsting (pleister): stijlen, dorpel, latei. */
+  const omlijst = (x, y0, y1, w, { side = 0.1, lintel = 0.14, sill = 0.08 } = {}) => {
+    k.mat('pleister');
+    k.block(x - w / 2 - side, y0 - sill, WALL - 0.03, x - w / 2, y1 + lintel, WALL + 0.06, LIJST);
+    k.block(x + w / 2, y0 - sill, WALL - 0.03, x + w / 2 + side, y1 + lintel, WALL + 0.06, LIJST);
+    k.block(x - w / 2 - side, y1, WALL - 0.03, x + w / 2 + side, y1 + lintel, WALL + 0.08, LIJST);
+    k.block(x - w / 2 - side - 0.03, y0 - sill, WALL - 0.03, x + w / 2 + side + 0.03, y0, WALL + 0.1, LIJST);
+  };
+  for (const [d, w] of GW) {
+    k.pane(X(d), G0, G1, w, { colour: '2a2d2f', glass: '1f2528', cols: w > 1 ? 2 : 1, rows: 2, transom: 3.3, top: { cols: w > 1 ? 2 : 1, rows: 1 }, frame: 0.06 });
+    omlijst(X(d), G0, G1, w);
+  }
+  for (const d of FW) {
+    k.pane(X(d), F0, F1, 1.0, { colour: 'f1eee4', glass: '252c30', cols: 2, rows: 3, transom: 8.4, top: { cols: 2, rows: 2 }, frame: 0.06 });
+    omlijst(X(d), F0, F1, 1.0);
+  }
+  k.pane(X(20.9), 0.05, 2.7, 1.0, { colour: '2a2d2f', panel: 1.7, panelColour: '2a2d2f', frame: 0.07 });
+  omlijst(X(20.9), 0.05, 2.7, 1.0, { sill: 0 });
+  // voegen (ashlar-lagen om de 0,62 m), onderbroken bij de ramen
+  const spans = [...GW.map(([d, w]) => [X(d) - w / 2 - 0.15, X(d) + w / 2 + 0.15, G0 - 0.1, G1 + 0.3]), ...FW.map((d) => [X(d) - 0.65, X(d) + 0.65, F0 - 0.1, F1 + 0.3]), [X(20.9) - 0.7, X(20.9) + 0.7, 0, 3.0]];
+  const ys = []; for (let y = PLINT + 0.3; y < TOP - 0.3; y += 0.62) ys.push(y);
+  k.mat('pleister');
+  for (const y of ys) {
+    let segs = [[-W / 2, W / 2]];
+    for (const [a, b, c, e] of spans) {
+      if (y + 0.03 <= c || y >= e) continue;
+      segs = segs.flatMap(([s0, e0]) => (b <= s0 || a >= e0 ? [[s0, e0]] : [[s0, Math.min(e0, a)], [Math.max(s0, b), e0]].filter(([q, r]) => r - q > 0.05)));
+    }
+    for (const [q, r] of segs) k.block(q, y, WALL - 0.03, r, y + 0.03, WALL + 0.006, VOEG);
+  }
+  // zwarte plint (graffiti-vlak in 2020), band onder de eerste verdieping en kroonlijst
+  k.mat('natuursteen').block(-W / 2, 0, 0, W / 2, PLINT, WALL + 0.04, '28292b');
+  k.mat('pleister');
+  k.block(-W / 2 - 0.02, 5.0, WALL - 0.055, W / 2 + 0.02, 5.18, WALL + 0.05, LIJST);
+  k.at({ z: -0.02 }, () => k.ledge(-W / 2 - 0.04, W / 2 + 0.04, TOP - 0.2, steppedProfile([[0.2, 0.12], [0.3, 0.12], [0.42, 0.14]]), LIJST));
+  // zwarte zonneschermen: hoekraam begane grond en drie ramen eerste verdieping (Mapillary 2020; in 1998 gestreept)
+  k.mat('schrijnwerk');
+  for (const [d, w, y] of [[1.6, 1.3, 4.35], [1.6, 1.0, 9.55], [6.0, 1.0, 9.55], [8.8, 1.0, 9.55]]) k.ledge(X(d) - w / 2 - 0.1, X(d) + w / 2 + 0.1, y, [[0.05, 0], [0.7, -0.5], [0.75, -0.43], [0.1, 0.05]], '121315');
+  // regenpijp bij de hoek en YAYA-letters (donker, ruim gespatieerd) op de witte muur
+  k.mat('ijzer').rod([X(0.3), PLINT, WALL + 0.06], [X(0.3), TOP - 0.2, WALL + 0.06], 0.045, 'a9a69d', { n: 6, caps: false });
+  k.mat('schrijnwerk').sign('YAYA', X(2.1), 5.45, WALL + 0.02, { font: archivo, size: 0.55, depth: 0.03, colour: '2b2b2b', tracking: 0.45, curveSegments: 1 });
+}
+
 save('vismarkt-34-40', k, [
   { knoop: 'vm34-voor', bag: '0014100010923287', gevel: g34 },
   { knoop: 'vm36-voor', bag: '0014100010946352', gevel: g36 },
   { knoop: 'vm38-voor', bag: '0014100010948905', gevel: g38 },
   { knoop: 'vm40-voor', bag: '0014100010941698', gevel: g40 },
+  { knoop: 'vm40-zij', bag: '0014100010941698', gevel: g40z },
 ], { bron: 'docs/panden/vismarkt-34-40.md', append: true });
