@@ -2,11 +2,11 @@
 // die main.js had (aanmaakvolgorde van three-objecten = sortering; laadbalk en window.__loadTimes gelijk).
 // Plak a: `loadCityData` = workers/fetches starten, city.json + tegels, gebouwen, BGT, plaatsfixes, GTFS/busvloot,
 // gevelstijlen, straatref, panden, bestrating, grondprofielen, initSurface, Forum/toren betreedbaar.
-import { startGraffitiAtlas } from './graffiti.js';
-import { loadBuildings } from './world.js';
+import { startGraffitiAtlas, buildGraffiti } from './graffiti.js';
+import { loadBuildings, buildWorld } from './world.js';
 import { decodeStyles, applyFacadeStyles } from './lib/facadeStyleData.js';
 import { loadStreetRefs, applyStreetRefsToCity } from './straatref.js';
-import { loadShopInteriors, setShopInteriors } from './shopInterior.js';
+import { loadShopInteriors, setShopInteriors, shopInteriorOf } from './shopInterior.js';
 import { validateBuildings, decodeBuildings } from './lib/bag.js';
 import { loadLandmarkInfo } from './lib/landmarkInfo.js';
 import { applyPlaceFixes } from './lib/placeFixes.js';
@@ -14,8 +14,8 @@ import { busLabels, applyGtfsStopNames } from './lib/gtfsMatch.js';
 import { planFleet, gtfsStopsOnRoute, hourlyFor } from './lib/busFleet.js';
 import { gameDateAtLoad } from './lib/gameDate.js';
 import { preparePavingTextures } from './materials.js';
-import { initSurface, footprintY } from './lib/surface.js';
-import { prepareRoadLanes, startRoadLanes } from './roadLanes.js';
+import { initSurface, footprintY, surfaceY, baseY } from './lib/surface.js';
+import { prepareRoadLanes, startRoadLanes, lanesIfValid } from './roadLanes.js';
 import { applyPaving } from './lib/paving.js';
 import { applyGroundProfiles, isRaised, kerbCarriage } from './lib/groundSurface.js';
 import { inrittenFor } from './lib/inritten.js';
@@ -26,15 +26,86 @@ import { festivalEnabled } from './lib/festival.js';
 import { preparePark } from './lib/plantsoenDecor.js';
 import { decodeTerrain } from './lib/plantsoenTerrain.js';
 import { decodeGround, assignGroundTiles } from './lib/bgt.js';
-import { loadCityTiles } from './hoogkerk.js';
+import { loadCityTiles, createTileCuller } from './hoogkerk.js';
 import { loadBuildingsInWorker } from './tileLoader.js';
 import { tileWorkerEnabled, buildingPositions } from './lib/tileCodec.js';
-import { loadPanden, markPandenInCity } from './panden.js';
+import { loadPanden, markPandenInCity, createPandenStream } from './panden.js';
 import { botsingPolygons, botsingVervangt } from './lib/panden.js';
 import { createForumBinnen, forumBaseY, forumBinnenEnabled } from './lib/forumBinnen.js';
 import { createTorenUitzicht, torenEnabled } from './lib/torenUitzicht.js';
 import { combineWalkables } from './lib/walkables.js';
 import { pointInPolygon } from './lib/polygon.js';
+import * as THREE from 'three';
+import { buildSigns } from './signs.js';
+import { modelSegments, nearPois } from './signObstacles.js';
+import { buildLandmarks, landmarkCentre } from './landmarks.js';
+import { buildFacadeDetails } from './facades.js';
+import { buildStreetStyles } from './streetstyles.js';
+import { buildCanals } from './canals.js';
+import { createBridgeOpen } from './bridgeOpen.js';
+import { brugOpenMode } from './lib/bridgeOpenings.js';
+import { buildRailways } from './rails.js';
+import { createCarMesh } from './car-mesh.js';
+import { installCellCull, propCullEnabled } from './cellCull.js';
+import { parseClock } from './lib/dayclock.js';
+import { createArrow, createTargetMarker } from './arrow.js';
+import { buildProps } from './props.js';
+import { createVerkiezingsbord } from './verkiezingsbord.js';
+import { createPrikbord } from './prikbord.js';
+import { buildReclamezuilen } from './reclamezuil.js';
+import { buildStoepborden } from './stoepbord.js';
+import { buildRaamposters } from './raamposter.js';
+import { buildLantaarnposters } from './lantaarnposter.js';
+import { buildKunst } from './kunst.js';
+import { busStopsAtShelters } from './lib/abriPlacement.js';
+import { haltePalen } from './lib/haltepaal.js';
+import { stopBoard } from './lib/stopBoard.js';
+import { createSiteIndex } from './lib/abriGround.js';
+import { createHaltePalen } from './haltepaal.js';
+import { buildMarket } from './market.js';
+import { createDronken } from './dronken.js';
+import { createKerstsfeer } from './kerstsfeer.js';
+import { createKerstmarkt } from './kerstmarkt.js';
+import { buildFurniture } from './furniture.js';
+import { buildVerkeersborden } from './verkeersborden.js';
+import { createGrid } from './lib/collision.js';
+import { buildRoadGraph } from './lib/roadGraph.js';
+import { createTraffic, CAR_SPACING } from './lib/traffic.js';
+import { flowWeightsFor } from './lib/ndwIntensity.js';
+import { createTrafficMeshes } from './traffic.js';
+import { taxiOptions } from './lib/taxi.js';
+import { bezorgerOptions } from './lib/bezorgers.js';
+import { createSeagulls } from './seagulls.js';
+import { createRoeken } from './roeken.js';
+import { buildPlantsoen } from './plantsoen.js';
+import { buildHoornseplas, plasEnabled } from './hoornseplas.js';
+import { buildWallAds } from './billboards.js';
+import { buildSpandoeken } from './spandoek.js';
+import { buildBouwhek } from './bouwhek.js';
+import { buildVlaggen } from './vlag.js';
+import { getAdAtlas } from './adAtlas.js';
+import { createPedestrianSystem } from './pedestrians.js';
+import { createPoliceSystem } from './police.js';
+import { createWrongWayWatch } from './lib/wrongWay.js';
+import { createPedZoneWatch } from './lib/pedZone.js';
+import { createHorse } from './horse.js';
+import { createBoys } from './boys.js';
+import { buildRoadDetails } from './roadDetails.js';
+import { buildParkedCars } from './parked.js';
+import { buildBuildingDetails } from './buildingDetails.js';
+import { createStudents } from './students.js';
+import { rectCircles, terraceCircles, createTemporaryObstacles } from './lib/obstacles.js';
+import { HORSE } from './lib/horse.js';
+import { createRedLight } from './redLight.js';
+import { carriagewayTest } from './lib/carriageway.js';
+import { buildRampGround, buildUnderpassDecks, liftStatic, liftBuildings } from './terrain.js';
+import { rampPaving, groundPavingMaterialFor } from './ground.js';
+import { inDiepenring } from './lib/diepenring.js';
+import { buildViaducts } from './viaducts.js';
+import { createEdge } from './edge.js';
+import { loadContext } from './context.js';
+import { buildCountryside } from './countryside.js';
+import { createTufts } from './tufts.js';
 
 async function loadCity() {
   const res = await fetch('./city.json');
@@ -167,4 +238,191 @@ export async function loadCityData({ lt, paintLoading, showError }) {
   const walk = combineWalkables([forumB, toren]); // betreedbare panden samen (lib/walkables.js)
   return { city, positions, pandenData, forumB, toren, walk, resume: when.resume, gameDate: when.gameDate, gameDayType: when.dayType, fleetLabels,
     pavingP, graffitiP, ndwP, trainsP, gtfsP, lanesP };
+}
+
+/**
+ * Plak b: de statische stad bouwen (laadbalk 35 → 78, laadmetingen `pavingWait` t/m `paint78`), in exact de volgorde
+ * van vroeger in main.js: aanmaakvolgorde van three-objecten = sortering (doorzichtig), dus niets herordenen.
+ * deps: { scene, renderer, shadowCache, precompile, lt, paintLoading, showFault, data (uit loadCityData),
+ *         contextAfter (promise: contextring pas na 'Klaar' + eerste frames), dronkenAudio ({context, hey}),
+ *         extraObstacles (() => cirkels; verkeer remt ervoor, bv. de kroketdief) }
+ * → { group (de wereldgroep), collisionPolygons, grid, softSets, props, furniture, market, kerstsfeer, kerstmarkt,
+ *     traffic, trafficMeshes, peds, boys, students, redLight, parked, police, horse, … } (zie return)
+ */
+export async function buildCity({ scene, renderer, shadowCache, precompile, lt, paintLoading, showFault, data, contextAfter, dronkenAudio, extraObstacles }) {
+  const { city, positions, pandenData, pavingP, graffitiP, lanesP, ndwP, gtfsP } = data;
+  let haltePaalen = null; // omrijdbare haltepalen ({step, reset})
+  await pavingP; // meestal al klaar; anders schildert pavingTextures() zelf
+  lt('pavingWait');
+  const softSets = (() => { const list = []; return { add(f) { if (f) list.push(f); }, step(d) { for (const f of list) f.step(d); }, reset() { for (const f of list) f.reset(); }, tidy(x, z) { for (const f of list) f.tidy?.(x, z); } }; })();
+  const { group: world, collisionPolygons } = buildWorld(city, positions);
+  scene.add(world);
+  lt('buildWorld');
+  buildCountryside(city, world); // sloten, hekken/schrikdraad, heggen, struiken (per tegel; countryside.js)
+  lt('countryside');
+  const tufts = createTufts(world.userData.groundMask); // 3D-grasplukjes/bloemen/riet rond de camera (+1 call)
+  if (tufts) scene.add(tufts.mesh);
+  lt('tufts');
+  scene.add(buildLandmarks(city));
+  lt('landmarks');
+  getAdAtlas().setAreas(city); // reclamegebieden (lib/adAreas.js: binnenstad, winkel-/uitgaansstraten, hoofdroutes) voor de verdeler (lib/adMix.js)
+  const brugMode = brugOpenMode(location.search); // ?brugopen=0 = alles statisch, =nu = dichtstbijzijnde brug meteen open
+  const canals = buildCanals(city, { movable: brugMode !== 'off' }); // vóór de props: leuninglampen op een val draaien mee (props skipRail)
+  const props = buildProps(city, { skipRail: (x, z) => canals.movable?.some((d) => d.model?.moving?.inLeaf(x, z)) });
+  scene.add(props.group);
+  lt('props');
+  const zuilen = buildReclamezuilen(); props.group.add(zuilen.group); collisionPolygons.push(...zuilen.collisionPolygons); // reclamezuilen (src/reclamezuil.js, frame +1 draw call; posters op de gedeelde reclame-atlas); in props.group voor liftStatic en cel-culling
+  const stoepborden = buildStoepborden({ city }); props.group.add(stoepborden.group); collisionPolygons.push(...stoepborden.collisionPolygons); // stoepborden (src/stoepbord.js): A-bord op de stoep vóór winkel/horeca, alleen als de zaak open is; frame/posters op de gedeelde reclame-atlas
+  const raamposters = buildRaamposters({ city }); props.group.add(raamposters.group); // winkelraamposters (src/raamposter.js): poster in de etalageruit, ~1 op 3 winkel/horeca; posters op de gedeelde reclame-atlas
+  const lposters = buildLantaarnposters(props.lampSites ?? []); props.group.add(lposters.group); if (props.lamps) { props.lamps.onBreak = lposters.breakLamp; props.lamps.onReset = lposters.reset; } // lantaarnposters (src/lantaarnposter.js, frame +1 draw call; posters op de gedeelde reclame-atlas); volgen de lantaarn-LOD en omrijden
+  props.trees?.bake(renderer)?.then((t) => { if (!t) showFault('boom-impostors (verre bomen blijven echt)'); shadowCache?.invalidate('impostors'); }); // boom-impostors: 8 aanzichten per model in één atlas (treeImpostor.js)
+  lt('treeImpostors');
+  collisionPolygons.push(...props.collisionPolygons);
+  const graffiti = buildGraffiti(city, positions, await graffitiP); scene.add(graffiti.group); collisionPolygons.push(...graffiti.collisionPolygons);
+  lt('graffiti');
+  const signsGroup = buildSigns(city, positions, { extraWalls: modelSegments(pandenData.placements, pandenData.glbs, { near: nearPois(city) }) }); // uitsteeksels van gebakken panden vóór buurborden (signObstacles.js)
+  scene.add(signsGroup);
+  lt('signs');
+  const furniture = buildFurniture(city); scene.add(furniture.group); collisionPolygons.push(...furniture.collisionPolygons);
+  const kunst = buildKunst(city); scene.add(kunst.group); collisionPolygons.push(...kunst.collisionPolygons); // OSM-kunstwerken (src/kunst.js)
+  lt('furniture');
+  const bordenNdw = buildVerkeersborden(city); scene.add(bordenNdw.group); collisionPolygons.push(...bordenNdw.collisionPolygons);
+  lt('verkeersborden');
+  globalThis.__bordAtlas = { signs: signsGroup.children[0]?.material.map ?? null, borden: bordenNdw.atlas?.texture ?? null }; // dev/test: pixelvergelijking van de borden-atlassen
+  const market = buildMarket(city); scene.add(market.group); collisionPolygons.push(...market.collisionPolygons);
+  const kerstsfeer = createKerstsfeer({ scene, city, lampSites: props.lampSites ?? [], collisionPolygons }); // lichtsnoeren dwars over winkelstraten, boompjes bij winkeldeuren, kransen aan lantaarns; lazy gebouwd
+  if (props.lamps) { const prev = props.lamps.onBreak; props.lamps.onBreak = (i) => { prev?.(i); kerstsfeer.breakLamp(i); }; const prevReset = props.lamps.onReset; props.lamps.onReset = () => { prevReset?.(); kerstsfeer.reset(); }; }
+  const kerstmarkt = createKerstmarkt({ scene, city, floor: (x, z) => surfaceY(x, z), collisionPolygons }); // kramen/rad/tunnel/ijsbaan van 27 nov t/m 3 jan; botsing staat uit tot de markt actief is
+  lt('market');
+  const facadeDetails = buildFacadeDetails(city, positions); scene.add(facadeDetails);
+  lt('facadeDetails');
+  const buildingDetails = buildBuildingDetails(city); scene.add(buildingDetails);
+  lt('buildingDetails');
+  scene.add(buildStreetStyles(city));
+  const pandenStream = (() => { const byId = new Map(city.buildings.map((b) => [String(b.id), b])); return createPandenStream(pandenData, { interiorOf: (id) => shopInteriorOf(byId.get(id) ?? { id }), onChange: () => shadowCache?.invalidate('panden') }); })(); // gebakken panden: per afstand gestreamd (src/panden.js, lib/pandenStream.js; +3 draw calls)
+  scene.add(pandenStream.group); globalThis.__panden.stream = pandenStream.stats;
+  { const q0 = new URLSearchParams(location.search), px = Number(q0.get('x')), pz = Number(q0.get('z')); if (q0.has('x') && q0.has('z') && Number.isFinite(px) && Number.isFinite(pz)) pandenStream.prefetch(px, pz); } // spawn-URL: gebakken panden rond de spawn nu al ophalen (preload wacht er straks op)
+  lt('streetStyles');
+  scene.add(canals.group); collisionPolygons.push(...canals.collisionPolygons);
+  const clockHps = parseClock(location.search).hoursPerSecond;
+  const brugOpen = createBridgeOpen(canals.movable, {
+    mode: brugMode, hps: () => clockHps,
+    rail: props.railMoved, railGeometry: props.railMoved?.length ? props.deckLampGeometry() : null, railMaterial: props.railMoved?.length ? props.getLampMaterial() : null, // leuninglampen draaien mee met het val
+    traffic: () => traffic.agents, walkers: () => peds.sim.peds, // wie nog op het val staat: de brug laat hen eerst uitrijden/-lopen
+    evict: (inside) => { traffic.evict(inside); peds.sim.evict(inside); }, // en wie er dan nog staat, wordt netjes weggezet
+  }); scene.add(brugOpen.group); // bruggen gaan open (src/bridgeOpen.js, +1 draw call)
+  lt('canals');
+  const railways = buildRailways(city); scene.add(railways.group); collisionPolygons.push(...railways.collisionPolygons);
+  lt('railways');
+  precompile();
+  await paintLoading(58, 'Straten en gebouwen bouwen');
+  lt('paint58');
+  const arrow = createArrow(), targetMarker = createTargetMarker(); scene.add(arrow.mesh, targetMarker.mesh);
+  const edge = createEdge(city); scene.add(edge.mesh); const tileCuller = createTileCuller(city, world, loadContext(scene, city, undefined, { after: contextAfter })); // rijgrens + contextring (async) + tegel-culling
+  lt('edge+context');
+  const lanes = lanesIfValid(await lanesP, city.roads);
+  lt('lanesWait');
+  let roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions, lanes: lanes?.lanes });
+  if (lanes && roadGraph.edges.length !== lanes.edges) { console.warn('rijstroken-worker: ander aantal kanten, hoofdthread rekent'); roadGraph = buildRoadGraph(city.roads, { roadAt: carriagewayTest(baseY), turns: city.turnRestrictions }); }
+  if (new URLSearchParams(location.search).get('debug') === '1') globalThis.__roadGraph = roadGraph; // dev/test: worker- vs hoofdthreadrijstroken vergelijken
+  lt('roadGraph');
+  await paintLoading(62, 'Wegennet'); // de bouw tussen 58 en 78 (~3 s) in stukken: de laadbalk blijft lopen
+  const flow = flowWeightsFor(roadGraph, city.roads, await ndwP, CAR_SPACING); // NDW-ijking van de drukte per weg
+  lt('ndwFlow');
+  if (new URLSearchParams(location.search).get('debug') === '1') console.info('[ndw] gekoppeld', flow?.matched.length ?? 0, 'meetpunten,', flow?.inherited ?? 0, 'kanten geërfd');
+  const traffic = createTraffic(roadGraph, { flowWeights: flow?.weights ?? null, cars: Math.min(400, Number(new URLSearchParams(location.search).get('cars'))) || undefined, buses: city.busRoutes ?? [], stops: busStopsAtShelters(city), signals: (city.props ?? []).filter((p) => p.kind === 'signal'), center: null, ...taxiOptions(city, location.search), ...bezorgerOptions(city, location.search) }), trafficMeshes = createTrafficMeshes(traffic, createCarMesh); scene.add(trafficMeshes.group);
+  lt('traffic');
+  await paintLoading(66, 'Verkeer plaatsen');
+  { // GTFS-haltes zonder bushokje: haltepaal aan de stoeprand, binnen het speelgebied, met naambord (+2 draw calls)
+    const gtfs = await gtfsP;
+    const palen = haltePalen(city.busRoutes, busStopsAtShelters(city), 25, { site: createSiteIndex(city), playArea: city.playArea ?? null });
+    for (const p of palen) p.board = gtfs && p.idx >= 0 ? stopBoard(gtfs, p.idx) : [];
+    globalThis.__haltepalen = palen; // dev/test: posities van de palen
+    const paal = createHaltePalen(palen); if (paal) { scene.add(paal); haltePaalen = paal.userData.fall; collisionPolygons.push(...paal.userData.collisionPolygons); }
+  }
+  const peds = createPedestrianSystem(city); scene.add(peds.group);
+  lt('pedestrians');
+  const boys = createBoys(city); // twee jongens (8 en 10) in de Kerkstraat bij nr. 86
+  lt('boys');
+  const students = createStudents(city, positions, { obstacles: collisionPolygons }); scene.add(students.group); collisionPolygons.push(...students.collisionPolygons); // studentenverenigingen: spandoeken + studenten met bier (+2 draw calls); bierfiets botst
+  lt('students');
+  const redLight = createRedLight(city, positions); globalThis.__gtaRedLight = redLight; scene.add(redLight.group); collisionPolygons.push(...redLight.collisionPolygons); // rosse buurt Nieuwstad: raamvitrines, neon, scooters, kijkers (+4 draw calls)
+  lt('redLight');
+  const roadDetailsGroup = buildRoadDetails(city).group; scene.add(roadDetailsGroup);
+  lt('roadDetails');
+  const parked = buildParkedCars(city, collisionPolygons, createCarMesh, carriagewayTest(baseY)); scene.add(parked.group); collisionPolygons.push(...parked.collisionPolygons);
+  if (shadowCache) for (const k of ['remove', 'add']) { const f = parked[k]; parked[k] = (...a) => { shadowCache.invalidate('geparkeerd'); return f(...a); }; } // instance weg/erbij: statische schaduw opnieuw
+  lt('parked');
+  // Brugopritten (terrain.js): statische grondobjecten op het hoogteveld leggen, grondlap over de opritten (+1 draw call).
+  // Wat al op surfaceY/footprintY staat (verkeer, voetgangers, geparkeerde auto's, terrassen) loopt vanzelf mee.
+  for (const [obj, maxHeight] of [[world, 1.5], [props.group, Infinity], [furniture.group, Infinity], [bordenNdw.group, Infinity], [railways.group, Infinity], [roadDetailsGroup, Infinity], [edge.mesh, Infinity]]) liftStatic(obj, { maxHeight, maxEdge: 4 });
+  // panden aan een bruggenhoofd op de oprit (niet ~1 m erin), met wat aan hun gevels hangt (zelfde veld, per vertex)
+  liftBuildings(world, { tallOnly: true });
+  for (const obj of [facadeDetails, buildingDetails, signsGroup, graffiti.group]) liftBuildings(obj);
+  lt('liftStatic');
+  await paintLoading(70, 'Straten afwerken');
+  const rampGround = city.ground?.length
+    ? buildRampGround(city, groundPavingMaterialFor(), { paving: rampPaving(inDiepenring) }) // bestrating, geen effen lap
+    : buildRampGround(city, world.getObjectByName('grondvlak')?.material ?? new THREE.MeshLambertMaterial({ color: '#8a8478' }));
+  if (rampGround) world.add(rampGround);
+  const underDecks = buildUnderpassDecks(new THREE.MeshLambertMaterial({ color: '#9a968e' })); // dekplaat boven onderdoorgangen (+1 draw call)
+  if (underDecks) world.add(underDecks);
+  const viaducts = buildViaducts(city); world.add(viaducts.group); collisionPolygons.push(...viaducts.collisionPolygons); // spoorviaducten: landhoofden, pijlers, borstweringen, keermuren (+1 draw call, lib/railViaducts.js)
+  lt('rampGround');
+  const billboards = buildWallAds(city, signsGroup.userData.rects, signsGroup.userData.frontIndex); // gevel- en vrijstaande billboards (campagnesysteem)
+  scene.add(billboards.group);
+  const spandoeken = buildSpandoeken(city); // straat- en gevelspandoeken (banner 3:1, gedeelde atlas)
+  scene.add(spandoeken.group);
+  const bouwhek = buildBouwhek(city); scene.add(bouwhek.group); collisionPolygons.push(...bouwhek.collisionPolygons); // bouwhekken met reclamedoeken (src/bouwhek.js; 0 extra draw calls)
+  const vlaggen = buildVlaggen(city); // mast- en gevelvlaggen (flag 2:3, wapperen in de vertex-shader, gedeelde atlas)
+  scene.add(vlaggen.group);
+  lt('wallAds');
+  // gedeelde reclame-atlas (src/adAtlas.js): alle postervlakken (abri, zuil, verkiezingsbord, lantaarn, billboard) in 2 meshes
+  // (`reclame-posters`, `reclame-billboards`) en alle constructies in 1 BatchedMesh (`reclame-frames`); vóór de cel-culling
+  const ads = getAdAtlas();
+  const verkiezing = createVerkiezingsbord({ scene, ads });
+  createPrikbord({ scene, ads }); // prikbord: kurkborden met flyers (aan gevels + Vismarkt)
+  ads.build(scene);
+  lt('reclame');
+  if (propCullEnabled()) globalThis.__propcull = installCellCull(scene, { roots: [props.group, furniture.group, bordenNdw.group, billboards.group], shared: new Set([props.lampMaterial]) }); // culling per cel (cellCull.js)
+  lt('propcull');
+  await paintLoading(74, 'Straten afwerken');
+  const gulls = createSeagulls(city); scene.add(gulls.group);
+  const roekenAt = new URLSearchParams(location.search).get('roeken') === '0' ? null : landmarkCentre(city, 'martinitoren');
+  const roeken = roekenAt ? createRoeken({ x: roekenAt.x, y: surfaceY(roekenAt.x, roekenAt.z), z: roekenAt.z }) : null; // roeken boven de Martinitoren (+1 draw call, ?roeken=0 = uit)
+  if (roeken) scene.add(roeken.mesh);
+  lt('gulls');
+  const plantsoen = plantsoenEnabled(location.search) ? buildPlantsoen(city) : null; // Noorderplantsoen: struiken, rozen, riet, watervogels
+  if (plantsoen) { scene.add(plantsoen.group); collisionPolygons.push(...plantsoen.collisionPolygons); } // + lantaarns, terras, festival (src/festival.js)
+  lt('plantsoen');
+  const plas = plasEnabled(location.search) ? buildHoornseplas(city) : null; // Hoornseplas: strandleven, zwemmers, bootjes (+4)
+  if (plas) scene.add(plas.group);
+  lt('hoornseplas');
+  // omrijdbare sets van overige bronnen (zuilen, stoepborden, markt, bouwhek, ...): step/reset/tidy (lib/softHit.js)
+  softSets.add(zuilen.fall); softSets.add(stoepborden.fall); softSets.add(market.fall); softSets.add(bouwhek.fall); softSets.add(graffiti.fall); softSets.add(redLight.fall); softSets.add(canals.fall); softSets.add(plantsoen?.fall);
+  const grid = createGrid(collisionPolygons, 50);
+  kerstsfeer.attachGrid(grid); kerstmarkt.attachGrid(grid); // lazy gebouwde kerstpolygonen (bomen, kramen) komen er alsnog in
+  const dronken = createDronken({ scene, city, floor: (x, z) => surfaceY(x, z), collisionGrid: () => grid, audio: dronkenAudio, search: location.search });
+  lt('grid');
+  peds.setGrid(grid);
+  const police = createPoliceSystem(city, grid); scene.add(police.group); shadowCache?.addDynamic(police.group);
+  lt('police');
+  const wrongWay = createWrongWayWatch(city.roads);
+  const pedZone = createPedZoneWatch(city.roads);
+  const horse = createHorse(city, { police }); scene.add(horse.group); shadowCache?.addDynamic(horse.group); // Haflinger in de Kerkstraat (Hoogkerk); botst via police.nearbyRects
+  { // obstakels: verkeer remt voor paard en bierfiets, voetgangers lopen om terrassen, bierfiets en paard heen (lib/obstacles.js)
+    const bikeCircles = students.beerbikes.flatMap((b) => rectCircles(b.x, b.z, b.heading, b.len, b.wid));
+    const hs = horse.sim?.state, horseCircles = () => (hs ? rectCircles(hs.x + Math.sin(hs.heading) * HORSE.rectForward, hs.z - Math.cos(hs.heading) * HORSE.rectForward, hs.heading, HORSE.length, HORSE.width) : []);
+    traffic.setObstacles(() => bikeCircles.concat(horseCircles(), extraObstacles())); // + de wegrennende kroketdief (src/snackcorner.js)
+    peds.setBlockers(terraceCircles(market.terraces).concat(bikeCircles), horseCircles);
+    peds.setTemporary([createTemporaryObstacles(market.obstaclePolys), createTemporaryObstacles(kerstmarkt.obstaclePolys)]); // kramen: alleen een hindernis als de markt staat
+    traffic.setHolds(brugOpen.holds); peds.sim.setGates(brugOpen.gates); peds.crowd.setGates(brugOpen.gates); // open brug: wachten vóór de slagboom
+  }
+  lt('wrongWay+horse');
+  precompile();
+  await paintLoading(78, 'Verkeer plaatsen');
+  lt('paint78');
+  return { group: world, collisionPolygons, grid, softSets, tufts, canals, props, stoepborden, graffiti, signsGroup, furniture, kunst, bordenNdw,
+    market, kerstsfeer, kerstmarkt, pandenStream, brugOpen, railways, arrow, targetMarker, edge, tileCuller, traffic, trafficMeshes, haltePaalen,
+    peds, boys, students, redLight, parked, billboards, ads, verkiezing, gulls, roeken, plantsoen, plas, dronken, police, wrongWay, pedZone, horse };
 }
