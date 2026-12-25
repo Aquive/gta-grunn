@@ -237,3 +237,10 @@ function ringContains(ring, [x, z]) {
 export function profileFor(name) {
   return (name && Object.prototype.hasOwnProperty.call(STREET_PROFILES, name) && STREET_PROFILES[name]) || null;
 }
+
+/** Straat zonder belijning (kantstreep, eenrichtingspijlen): keperrijbaan of voetgangersachtig profiel (`vlak` met eigen rijbaanmateriaal, niet asfalt). */
+export function noMarkings(name) {
+  const p = profileFor(name);
+  if (!p || !p.rijbaan) return false;
+  return /^keper/.test(p.rijbaan) || (p.vlak === true && p.rijbaan !== 'asfalt');
+}
