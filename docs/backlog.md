@@ -22,6 +22,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] Akerkhof plak 4 (gebakken 25-12): 30 benedenbogen te diep, speklagen te ijl, dak blauwig i.p.v. groen (BAG-schilkleur); 28 linkerhelft, 26/24/20/18 geschat (dashcam onderbelicht, pleister #868c8c gedeeld). Herkleur akerkhof-2: alleen 35 uit zonfoto, rest (19/21/37) uit schaduw — hermeten bij zonfoto. Mapillary-poses `meta-diepenring.json` hier ~40°/8 m fout. Nog bakken: 22 (De Globe, Commons 11783146), 32/34 (Commons 11783268), plak 5.
 - [ ] A/B-ruis standpunt `toren` (`scripts/ab-render.mjs`): ook `--self` geeft soms 16–55 px op boomkruinen (impostor-timing, ondanks opwarmrun); toren-opname bv. langer laten wachten of de bomen-LOD vóór de opname forceren, zodat refactors niet 2–3× herhaald hoeven (fix-refactor-loop-report.md).
 - [ ] Voeg iets lichter/minder grijs: `VOEG.mix` 0,65 → ~0,5 (A-kerkfoto); `verify-pand` een vlag `--kleurlicht` (juni 12:00) geven.
 - [ ] Akerkhof plak 1/2 (gebakken 25-12): BAG-hoogte 23 (7,0 m) en 37 (5,1 m) wijkt af van foto (model ±12/14 m) → `fitShells`-schil nakijken; 5, 9, 19, 25, 37 grotendeels geschat; 21/23 namen van foto 2024 (summum, State of Art; OSM nog Purdey/Tommy Hilfiger). Vervolg: Akerkhof 27/29/31 (Mercado, Riverwoods, tabak; Commons 11736340, 11614221).
