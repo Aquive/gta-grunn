@@ -1,0 +1,18 @@
+## Gebakken: Gedempte Zuiderdiep 11–25a en 31–45 (agent gz89, 2026-12-25)
+
+Per pand bron (kijkmateriaal, niet in de repo), spawn-URL's en wat *gezien* vs *geschat* is. Volledig per plak: [plak 8](../panden/gedempte-zuiderdiep-8.md) en [plak 9](../panden/gedempte-zuiderdiep-9.md). Beelden: Mapillary (CC BY-SA 4.0) en Wikimedia Commons (licentie per foto, genoemd in de plak-doc).
+
+| Adres (BAG-id) | Beelden | Gezien | Geschat | Spawn (poort 5173, + referentielicht) |
+|---|---|---|---|---|
+| GZ 11 (`0014100010910976`) | Mapillary 465524821176965 (2020-05-05, kijkt ZW), 1213821299071409 | wit geschilderd, 2 lagen ramen, luifels | verdiepingshoogtes, assen, kleur (wit geklipt) | `?campos=264.544,1.2,400.666&look=256.23,1.569,406.211&fov=54.78` |
+| GZ 13 (`0014100010948977`) | Commons 'Gedempte Zuiderdiep 13.jpg' (2017-02-12, frontaal) | baksteen (gemeten), 4 boogramen, kroonlijst, dakkapel | pui, daken | idem |
+| GZ 17 (`0014100010937330`) | Commons 'Groningen Gedempte Zuiderdiep 17.JPG' (2010-10-05); Mapillary 506550273722707 (zijgevel) | hoekhuis, 4 ramen voor, zijgevel | kleur (overbelicht → bewolkte Mapillary), pui | idem; zijgevel: `?campos=207.259,3.429,403.349&look=212.452,3.715,411.89&fov=52.5` |
+| GZ 19 / Burchtstraat 5b (`0014100010931885`) | Mapillary 506550273722707 (2020-07-05) | beige baksteen, witte betonkolom, arcade | voorgevel-assen, balkons, Burchtstraat-zijde niet gebakken | zelfde als zijgevel 17 |
+| GZ 21 (`0014100010919446`) | Mapillary 2880739705472905 (2020-06-26, rand) | rode baksteen, pui | assen, banden | `?campos=216.845,1.2,430.909&look=207.974,1.797,435.486&fov=54.62` |
+| GZ 23/23a (`0014100010946098`) | Mapillary 2880739705472905 | gele baksteen, erkers, pui, deur 23a, bord LEKKEL LEKKEL WOK | topgevel | idem |
+| GZ 25a (`0014100010944513`) | Mapillary 2880739705472905 | grijsroze baksteen, erker, balkonhek, restaurant | assen, pui | idem |
+| Herestraat 74 (`0014100010910757`) | Mapillary 2880739705472905 (2020-06-26, zuidwestzijde) | grijze steenstrips, donker glas, overstek, luchtroosters | GZ-voorgevel en Herestraatzijde (extrapolatie) | `?campos=154.826,2.283,463.832&look=146.035,2.727,468.579&fov=53.17` |
+| GZ 31 / Herestraat 83 (`0014100010938881`) | Mapillary 1707017019482263 (2020-05-05), 322503092605804 | donkere baksteen, zandsteenbanden, hoge ramen | assen, arcade | idem |
+| GZ 37 (`0014100010923302`) | Mapillary 322503092605804 (2020-05-05) | baksteen met meanderbanden, witte ramen, bord H&M HOME | assen | `?campos=116.582,1.969,480.199&look=106.818,2.06,482.36&fov=53.17` |
+| GZ 39/39a/41 (`0014100010958790`) | Mapillary 149534140413583 (2020-06-26, schuin) | gestreepte gevel met boogvenster en bordes (vorm) | geheel naar nr. 45 geschat, kleur | `?campos=85.395,1.896,494.916&look=75.694,2.707,497.205&fov=51.99` |
+| GZ 45 (`0014100010927664`) | Commons 'Groningen Gedempte Zuiderdiep 45.JPG' (2010-10-07, CC BY-SA 3.0 nl, frontaal) | gestreept herenhuis, boogvensters, boogdeur, topgevel | kleur (bewolkt gemiddelde), zijkanten | idem |

@@ -36,10 +36,10 @@ huis(k, {
 });
 
 // ── Gedempte Zuiderdiep 13 (BAG 0014100010948977, 5,78 m, BAG h 9,04; 1915; gemeentelijk monument; La Martina steak & grill café): rode baksteen, vier segmentboogramen met witte omlijsting, brede witte kroonlijst met krullen, rode pannen dak met witte dakkapel.
-//    Kleur gemeten: Commons 'Gedempte Zuiderdiep 13.jpg' (2017-02-12, CC BY-SA 4.0), baksteen vak 560,1110,40,170 --zon (witte kroonlijst is crème, dus geen wb) → #4d2d27 (zonvak 235,1100,50,180: #432724); kroonlijst/kozijnen crème → #c8c1a9 (vak 400,860,700,50); dak vak: geschat #8a4a35.
+//    Kleur gemeten: Commons 'Gedempte Zuiderdiep 13.jpg' (2017-02-12, CC BY-SA 4.0), baksteen vak 560,1110,40,170 --zon, foto eerst van ProPhoto naar sRGB omgezet (kroonlijst is crème, dus geen wb) → #741f27 (zonvak 235,1100,50,180: #611d26); kroonlijst/kozijnen crème → #d8c7b1 (vak 400,860,700,50, 40 % overbelicht: ondergrens, geschat); dak: geschat #8a4a35.
 //    Frontaal gezien (≈ 220 px/m): assen en raamhoogtes uit de foto; de 2020-gevel (Mapillary) toont de buur op nr. 11 wit. ──
 const g13 = gevel('0014100010948977', [233.1, 408.4], [238.1, 405.5]);
-const R13 = '4d2d27', CREME = 'c8c1a9';
+const R13 = '741f27', CREME = 'd8c7b1';
 huis(k, {
   knoop: 'gz13-voor', W: g13.breedte, mat: 'baksteen', col: R13, eave: 7.6, winCol: CREME, glass: GLAS, puiH: 3.5,
   rows: [{ y0: 4.25, y1: 6.5, cols: [0.88, 2.29, 3.64, 4.95], w: 1.1, arch: 0.18, rows: 4, paneO: { colour: CREME, arched: 0.18, cols: 1 } }],
@@ -142,7 +142,6 @@ huis(k, {
     { y0: 7.0, y1: 8.7, cols: [1.5, 5.3], w: 1.6, rows: 3, paneO: { colour: KR, cols: 2 } },
     { y0: 4.3, y1: 6.5, cols: [8.0], w: 1.0, rows: 4, paneO: { colour: KR, cols: 2 } },
     { y0: 7.0, y1: 8.7, cols: [8.0], w: 1.0, rows: 3, paneO: { colour: KR, cols: 2 } },
-    { y0: 8.7 + 0.2, y1: 9.9, cols: [2.9, 6.6], w: 0.7, rows: 2, sill: false, paneO: { colour: KR } },
   ],
   extra: (c) => {
     k.mat('natuursteen'); for (const y of [3.3, 6.75]) k.block(c.L - 0.02, y, 0, c.R + 0.02, y + 0.3, WALL + 0.08, PAARS); // paarsbruine banden
@@ -153,6 +152,7 @@ huis(k, {
       k.pane(c.s(x), 4.35, 6.45, w - 0.3, { z: WALL + 0.61, colour: KR, glass: GLAS, cols: 3, rows: 3, frame: 0.06, depth: 0.05 });
       k.mat('dak').block(c.s(x) - w / 2 - 0.1, 6.6, 0.1, c.s(x) + w / 2 + 0.1, 6.75, WALL + 0.7, 'f1ede0');
     }
+    for (const x of [2.9, 6.6]) k.pane(c.s(x), 9.0, 9.9, 0.7, { z: WALL + 0.01, colour: KR, glass: GLAS, cols: 1, rows: 2, frame: 0.06, depth: 0.05 }); // zolderraampjes in de topgevel
     // rood bord LEKKEL LEKKEL – WOK boven de pui (echte naam, foto 2020)
     merkBord(k, 'LEKKEL LEKKEL', { x: c.s(3.7), y: 3.0, z: WALL + 0.03, w: 4.8, h: 0.65, tekst: 'LEKKEL LEKKEL  WOK', bord: true, bg: 'c8202a', fg: 'f6f1e4', font: 'archivo', frac: 0.55, bordDiepte: 0.06, pad: 0.3 });
   },
