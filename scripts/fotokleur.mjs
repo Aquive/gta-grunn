@@ -39,5 +39,8 @@ for (const c of crops) {
   const advies = zon ? hexUitFoto(hexOf(gem), E).hex : hexOf(gem);
   console.log(`vak ${c}: gemiddeld ${fmt(gem)}`);
   console.log(`  steen ${fmt(mean(byL.slice(0, Math.floor(byL.length * 0.7))))}  voeg ${fmt(mean(byL.slice(Math.floor(byL.length * 0.9))))}`);
+  const over = px.filter((p) => Math.max(...p) >= srgbToLin(250 / 255)).length / px.length;
+  if (over > 0.05) console.log(`  LET OP: ${Math.round(over * 100)} % van het vak is overbelicht (kanaal ≥ 250): meting is een ondergrens, noteer 'geschat' of kies een andere foto`);
+  if (advies.slice(1).match(/../g).some((h) => h === 'ff' || h === '00')) console.log(`  LET OP: de hex klemt aan 0/255 (${advies}): de foto valt buiten het bereik van het spellicht; niet gebruiken zonder 'geschat'`);
   console.log(`  hex voor het bakscript (${schaduw ? 'schaduwmuur op zonfoto' : zon ? 'zonfoto' : 'bewolkte foto'}): ${advies}  → in de spelzon ${renderHex(advies)}, in de schaduw ${renderHex(advies, LICHT.schaduw)}`);
 }
