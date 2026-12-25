@@ -307,10 +307,13 @@ vec3 fsShop(vec2 pane, vec2 halfM, vec2 sight, float id, float kind, float seed,
     float along = t == tx ? t : at.x;
     if (k < 1.5) {
       // kleding: roede op 1,5 m met hangende kledingstukken, erboven een plank met stapels
-      float slot = floor(along / 0.09);
+      // kledingstukken ~0,42 m breed (geen 9 cm-strepen = geen barcode van dichtbij); per hanger 8% tintvariatie, een smalle naad tussen stukken
+      float slot = floor(along / 0.42);
+      float hanger = floor(along / 0.07);
       vec3 cloth = mix(vec3(0.08), vec3(0.55, 0.50, 0.46), fsHash2(vec2(slot, id + 3.0))) * mix(vec3(1.0), vec3(fsHash2(vec2(slot, 1.0)), fsHash2(vec2(slot, 2.0)), fsHash2(vec2(slot, 4.0))) * 1.4, 0.45 * s2);
+      cloth *= 0.92 + 0.16 * fsHash2(vec2(hanger, id + 11.0));
       float hang = step(0.5 + 0.35 * fsHash2(vec2(slot, 7.0)), hgt) * step(hgt, 1.5) * step(fsHash2(vec2(floor(along / 1.6), 5.0)), dense + 0.2);
-      c = mix(c, cloth, hang * step(0.12, fract(along / 0.09)));
+      c = mix(c, cloth, hang * step(0.06, fract(along / 0.42)) * (1.0 - 0.25 * smoothstep(0.7, 1.0, fract(along / 0.42))));
       c = mix(c, vec3(0.75), step(abs(hgt - 1.52), 0.015));
       float stack = step(1.95, hgt) * step(hgt, 1.95 + 0.25 * fsHash2(vec2(floor(along / 0.35), 9.0))) * step(0.35, fract(along / 0.35));
       c = mix(c, cloth * 1.1, stack * step(0.4, dense));
