@@ -28,7 +28,7 @@ Branch `wt/refactor-player` (worktree `../gta-grun-wt-refactor-player`), basis `
 - **A/B tegen `b89346f`** (`scripts/ab-render.mjs`, 5488 vs 5487): na plak a, b én c alle zes standpunten (dag, nacht, toren, auto, lopen, fiets) **0 px**, geen herhaling nodig.
 - `node scripts/e2e-vervoer.mjs --url http://localhost:5488` (browserlock, GPU): A0–A9 en B1–B7 **ok** (lopen ↔ fiets ↔ auto, respawn R, autorijden, auto terugroepen, bus in/uit, teleport uit de bus, bus → fiets).
 - Rooktest (5488): `''`, `?time=night`, `?x=252&z=53&fy=44`, `?boat=1`, `?toren=omloop`, `?vervoer=board`, `?fietsen=0`, `?vervoer=fiets&fietscam=fp` ok. Extra (`?debug=1`): Forumdak te voet op 44,1 m, `?boat=1` aan boord (`boten.driving`), toren-omloop te voet op 40,1 m, `?fietsen=0` in de auto, geen foutmeldingen.
-- Volledige suite na merge fase1: zie hieronder.
+- Volledige suite na merge fase1 (`da11acb4`): **359 bestanden, 4002 tests groen**.
 
 ## Zorgpunten
 - A/B dekt geen rijden met input; dat dekt e2e-vervoer (posities/modus, geen pixels). Een vaste toetsreeks in `ab-render.mjs` zou de vaste stap ook pixel-exact toetsen.
