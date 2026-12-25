@@ -4,11 +4,13 @@
 // Na elke stap: vervoersmodus, positie, grondhoogte (surfaceY) en pageerrors worden gecontroleerd.
 // Gebruik: node scripts/e2e-vervoer.mjs [--url http://localhost:4173] [--only A|B]   (GL=swiftshader zonder GPU)
 // Pure toestandsmachine: tests/vervoer.test.js. Exitcode 1 bij een fout.
-import { launch, openGame, snapshot, sane, press, settle, walk, until } from './lib/e2e.mjs';
+import { launch, openGame, snapshot, sane, press, settle, walk, until, SLOW } from './lib/e2e.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
 const base = arg('url', 'http://localhost:4173'), only = arg('only', null);
 const fails = [];
+// op trage CI (E2E_SLOW) is een frame seconden lang en de dt per frame begrensd: dan alleen toetsen *dat* er beweging is
+const MIN = (m) => (SLOW > 1 ? Math.min(m, 0.2) : m);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 async function step(page, errors, label, fn, expect = {}) {
@@ -30,16 +32,16 @@ async function scenarioA(browser) {
   await step(page, errors, 'A2 fiets (3)', async () => { await press(page, 'Digit3'); await settle(page, 2500); }, { mode: 'fiets', bike: 'riding' });
   let d = 0;
   await step(page, errors, 'A3 fietsen (W)', async () => { d = await walk(page, 'KeyW', 1); }, { mode: 'fiets' });
-  if (d < 1) fails.push(`A3: fiets kwam niet vooruit (${d.toFixed(1)} m)`);
+  if (d < MIN(1)) fails.push(`A3: fiets kwam niet vooruit (${d.toFixed(1)} m)`);
   const s4 = await step(page, errors, 'A4 respawn (R)', async () => { await press(page, 'KeyR'); await settle(page, 1200); }, { mode: 'auto', foot: false, bike: 'foot' });
   if (dist(s4, s0) > 6) fails.push(`A4: respawn niet bij de start (${dist(s4, s0).toFixed(1)} m)`);
   await step(page, errors, 'A5 autorijden (W)', async () => { d = await walk(page, 'KeyW', 3); }, { mode: 'auto', foot: false });
-  if (d < 3) fails.push(`A5: auto kwam niet vooruit (${d.toFixed(1)} m)`);
+  if (d < MIN(3)) fails.push(`A5: auto kwam niet vooruit (${d.toFixed(1)} m)`);
   await step(page, errors, 'A6 fiets vanuit auto (3)', async () => { await press(page, 'Digit3'); await settle(page, 2500); }, { mode: 'fiets', bike: 'riding' });
   await step(page, errors, 'A7 auto terugroepen (2)', async () => { await press(page, 'Digit2'); await settle(page, 1500); }, { mode: 'auto', foot: false, bike: 'foot' });
   await step(page, errors, 'A8 lopen (1)', async () => { await press(page, 'Digit1'); await settle(page); }, { mode: 'lopen', foot: true });
   await step(page, errors, 'A9 lopen (W)', async () => { d = await walk(page, 'KeyW', 1); }, { mode: 'lopen' });
-  if (d < 1) fails.push(`A9: lopen kwam niet vooruit (${d.toFixed(1)} m)`);
+  if (d < MIN(1)) fails.push(`A9: lopen kwam niet vooruit (${d.toFixed(1)} m)`);
   await page.close();
 }
 
@@ -92,7 +94,7 @@ async function scenarioB(browser) {
   if (dist(inBus, spawn) < 30) fails.push('B3: de bus stond te dicht bij de teleportplek om het te toetsen');
   let d = 0;
   await step(page, errors, 'B4 lopen (W)', async () => { d = await walk(page, 'KeyW', 1); }, { mode: 'lopen' });
-  if (d < 1) fails.push(`B4: lopen na de bus kwam niet vooruit (${d.toFixed(1)} m)`);
+  if (d < MIN(1)) fails.push(`B4: lopen na de bus kwam niet vooruit (${d.toFixed(1)} m)`);
   // opnieuw instappen en nu direct naar de fiets wisselen
   const put2 = await putBesideBus(page);
   if (put2.ok) {
