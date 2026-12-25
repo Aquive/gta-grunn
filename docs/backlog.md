@@ -227,4 +227,4 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - Pakhuizen (B04) en gasthuizen (B15) worden nu gegenereerd, tegen §5 van het geveldocument in: akkoord?
 
 - [ ] Ossenmarkt 3 wacht op foto.
-- Oude Boteringestraat plak 3/4: HERO_PANDEN bijwerken na refactor-render; 30, 34, 39, 40 nogmaals bekijken met betere foto's; 41 opschrift 'philip elchers' controleren (zaak nog actief?).
+- Oude Boteringestraat plak 3/4: na refactor-render; 30, 34, 39, 40 nogmaals bekijken met betere foto's; 41 opschrift 'philip elchers' controleren (zaak nog actief?).
