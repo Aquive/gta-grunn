@@ -277,7 +277,7 @@ describe('echte data (public/ground.bin + city.json)', () => {
     expect(mats('Oosterstraat', ['trottoir'])).toEqual(new Set(['klinkerOker']));
   });
   it('Brugstraat klinkers, Herestraat winkelklinker, Grote Markt visgraat', () => {
-    expect(mats('Brugstraat', ['rijklinker'])).toEqual(new Set(['keperBrugstraat'])); // goudgele keper (brugstraat-1)
+    expect(mats('Brugstraat', ['rijklinker'])).toEqual(new Set(['keperBrugstraat', 'klinkerGranietRoze'])); // goudgele keper (brugstraat-1), behalve het kruisingsvlak voor de A-brug (GROUND_OVERRIDES)
     expect(mats('Herestraat', ['trottoir'])).toEqual(new Set(['winkel'])); // ook langs het asfaltstuk gele winkelklinker (verhoogd, stoepLangsAsfalt)
     expect(mats('Grote Markt', ['trottoir'])).toEqual(new Set(['visgraat']));
   });
@@ -673,6 +673,19 @@ describe('override per BGT-vlak (GROUND_OVERRIDES)', () => {
     expect(erf[0].mat).toBe('visgraat');
     expect(erf[0].layer).toBe('PED');
     expect(erf[0].rings.length).toBeGreaterThan(1); // pandfootprint als gat: het vlak is de strook om het Stadhuis
+  });
+  it('A-brug-kruising in de echte data: roze-grijs graniet voor de brug, niet het goudgele Brugstraat-keperverband', async () => {
+    const { unpackCity } = await import('../src/lib/cityPack.js');
+    const { assignGroundTiles } = await import('../src/lib/bgt.js');
+    const city = unpackCity(JSON.parse(readFileSync('public/city.json', 'utf8')));
+    city.ground = assignGroundTiles(decodeGround(readFileSync('public/ground.bin')), city.core);
+    applyGroundProfiles(city);
+    const k = city.ground.filter((g) => g.override === 'A-brug-kruising');
+    expect(k).toHaveLength(1);
+    expect(k[0].cls).toBe('rijklinker');
+    expect(k[0].mat).toBe('klinkerGranietRoze');
+    expect(k[0].flat).toBe(true);
+    expect(SURFACE_MATERIALS.klinkerGranietRoze.color).toMatch(/^#[0-9a-f]{6}$/);
   });
   it('alleen het vlak met die klasse en het punt in de buitenring', async () => {
     const { groundOverrideFor } = await import('../src/lib/streetProfiles.js');
