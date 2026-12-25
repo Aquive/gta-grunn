@@ -235,6 +235,13 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
     set hours(h) { hours = wrapHours(h); pending = 0; apply(modeFor(hours)); },
     /** Speldatum {y, m, d} (`?date=YYYY-MM-DD`, standaard vandaag) met zonsopkomst/-ondergang (kloktijd-uren). */
     get date() { return date; },
+    /** Zet de speldatum (bv. naar de eerstvolgende marktdag); zon, seizoen, bewolking en dagluisteraars volgen. */
+    setDate(next) {
+      if (!next || (next.y === date.y && next.m === date.m && next.d === date.d)) return;
+      date = { y: next.y, m: next.m, d: next.d }; sunDay = withMoon(createSunDay(date)); cover = cloudCoverFor(date, search); applyDate();
+      for (const cb of dayListeners) cb(date);
+      apply(modeFor(hours));
+    },
     get sunDay() { return sunDay; },
     /** Roept `cb(date)` aan zodra de speldatum na middernacht doorschuift (dagtype, drukte). */
     onDayChange(cb) { dayListeners.push(cb); },

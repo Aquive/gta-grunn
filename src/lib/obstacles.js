@@ -80,3 +80,48 @@ export function pushOut(x, z, radius, index, dynamic, toward, out = { x: 0, z: 0
   out.stuck = true; // na alle pogingen nog in een obstakel (dicht cirkelmuurtje): aanroeper zet de stap terug
   return out;
 }
+
+/**
+ * Cirkels voor een botsingspolygoon (gesloten ring): een rechthoek (4 hoeken) als rijtje cirkels langs de lange as,
+ * elke andere vorm als één cirkel om het zwaartepunt (r ≤ 6 m, grotere vormen vallen af: dat zijn vlakken zoals een ijsbaan).
+ */
+export function polygonCircles(ring, out = []) {
+  const n = ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring.length - 1 : ring.length;
+  if (n < 3) return out;
+  let cx = 0, cz = 0;
+  for (let i = 0; i < n; i++) { cx += ring[i][0]; cz += ring[i][1]; }
+  cx /= n; cz /= n;
+  if (n === 4) {
+    const e0x = ring[1][0] - ring[0][0], e0z = ring[1][1] - ring[0][1], e1x = ring[2][0] - ring[1][0], e1z = ring[2][1] - ring[1][1];
+    const l0 = Math.hypot(e0x, e0z), l1 = Math.hypot(e1x, e1z);
+    const [len, wid, dx, dz] = l0 >= l1 ? [l0, l1, e0x / l0, e0z / l0] : [l1, l0, e1x / l1, e1z / l1];
+    if (wid > 4) { // brede vlakken (ijsbaan): raster van cirkels, net over de rand
+      const ex = e0x / l0, ez = e0z / l0, fx = e1x / l1, fz = e1z / l1, r = 1.5, inset = 1;
+      const nu = Math.max(1, Math.ceil((l0 - 2 * inset) / 2.1) + 1), nv = Math.max(1, Math.ceil((l1 - 2 * inset) / 2.1) + 1);
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+        const u = nu === 1 ? l0 / 2 : inset + ((l0 - 2 * inset) * i) / (nu - 1), v = nv === 1 ? l1 / 2 : inset + ((l1 - 2 * inset) * j) / (nv - 1);
+        out.push({ x: ring[0][0] + ex * u + fx * v, z: ring[0][1] + ez * u + fz * v, r });
+      }
+      return out;
+    }
+    if (wid > 1e-3) return rectCircles(cx, cz, Math.atan2(dx, -dz), len, Math.max(wid, 0.3), out);
+  }
+  let r = 0;
+  for (let i = 0; i < n; i++) r = Math.max(r, Math.hypot(ring[i][0] - cx, ring[i][1] - cz));
+  if (r > 0 && r <= 6) out.push({ x: cx, z: cz, r });
+  return out;
+}
+
+/**
+ * Tijdelijke hindernissen: polygonen met `broken` (true = niet aanwezig, zoals marktkramen buiten markttijd).
+ * `circles()` geeft de cirkels van de nu aanwezige polygonen; `signature()` is een goedkoop kenmerk (aantal aanwezig)
+ * om te zien of het raster opnieuw moet.
+ */
+export function createTemporaryObstacles(polys = []) {
+  const cached = []; // lazy: de lijst mag groeien (kerstmarkt maakt zijn plan pas bij de eerste activering)
+  return {
+    size: polys.length,
+    signature() { let n = 0, h = 0; for (let i = 0; i < polys.length; i++) if (!polys[i].broken) { n++; h = (h * 31 + i) | 0; } return n * 1e6 + (h >>> 0) % 1e6; },
+    circles() { const out = []; for (let i = 0; i < polys.length; i++) if (!polys[i].broken) for (const c of (cached[i] ??= polygonCircles(polys[i]))) out.push(c); return out; },
+  };
+}

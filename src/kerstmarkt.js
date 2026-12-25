@@ -364,6 +364,7 @@ export function createKerstmarkt({ scene, city, floor, search = typeof location 
   // Layout, botsing en mensen kosten ~75 ms (marketCorridors/findMouths): pas bij de eerste activering (of eerste gebruik van layout/zone
   // terwijl de markt actief is), niet bij het opstarten: buiten het seizoen en bij ?kerstmarkt=0 wordt het nooit gedaan.
   let grid = null, P = null;
+  const tempPolys = [];
   function makePlan() {
     const obstacles = createObstacles(city);
     // Mondingen van de straten rond de Grote Markt blijven vrij (lib/marketMouths.js): niets in een corridor, grote elementen op afstand.
@@ -382,7 +383,7 @@ export function createKerstmarkt({ scene, city, floor, search = typeof location 
     })();
     const polys = [];
     // Botsing: kramen, onderkant rad, tunnelpalen, kersttoren en dennen (uit tot de markt actief is).
-    const poly = (ring) => { ring.broken = true; polys.push(ring); collisionPolygons.push(ring); if (grid) addToGrid(grid, ring); };
+    const poly = (ring) => { ring.broken = true; polys.push(ring); tempPolys.push(ring); collisionPolygons.push(ring); if (grid) addToGrid(grid, ring); };
     const fpStalls = layout.stalls.map((st) => fp.stalls[ALL_STALLS.indexOf(st)]);
     for (const r of fpStalls) poly(r);
     if (layout.ok.wheel) poly(fp.wheel);
@@ -423,6 +424,8 @@ export function createKerstmarkt({ scene, city, floor, search = typeof location 
   const api = {
     get layout() { return plan().layout; },
     /** Verbind het botsingsgrid (main.js): polygonen die pas later ontstaan komen er alsnog in. */
+    /** Botsingspolygonen die alleen bij een actieve markt gelden (`broken` = uit); lijst groeit zodra het plan er is. */
+    get obstaclePolys() { return tempPolys; },
     attachGrid(g) { grid = g; for (const p of P?.polys ?? []) addToGrid(g, p); },
     /** Rechthoek (wereld) waarbinnen de gewone marktkramen van de Grote Markt wijken. */
     get zone() { return P ? P.zone : active ? plan().zone : APPROX_ZONE; },

@@ -93,7 +93,7 @@ import { createDronken } from './dronken.js'; // twee dronken studenten bij de b
 import { kerstStartHours } from './lib/kerstsfeer.js';
 import { createKerstsfeer } from './kerstsfeer.js'; // kerstsfeer binnenstad: lichtsnoeren, boompjes, kransen (aan/uit/auto, ?kerst=1|0)
 import { createKerstmarkt } from './kerstmarkt.js'; // Winterstad op de Grote Markt (leuven.site kerstmarkt, MIT); ?kerstmarkt=1|0
-import { marketStandsAt } from './lib/marketSchedule.js';
+import { marketStandsAt, nextMarketVisit } from './lib/marketSchedule.js';
 import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
 import { createGrid, resolveCollisions, lastImpact, takeBroken, pointBlocked } from './lib/collision.js';
@@ -149,7 +149,7 @@ import { createPost } from './post.js';
 import { parsePostParam, postConfig, postSizes } from './lib/post.js';
 import { loadSettings } from './menu.js';
 import { createStudents } from './students.js';
-import { rectCircles, terraceCircles } from './lib/obstacles.js';
+import { rectCircles, terraceCircles, createTemporaryObstacles } from './lib/obstacles.js';
 import { HORSE } from './lib/horse.js';
 import { createRedLight } from './redLight.js';
 import { initSurface, footprintPose, footprintY, surfaceY, baseY, liftY, groundLowY } from './lib/surface.js';
@@ -564,6 +564,7 @@ async function main() {
     const hs = horse.sim?.state, horseCircles = () => (hs ? rectCircles(hs.x + Math.sin(hs.heading) * HORSE.rectForward, hs.z - Math.cos(hs.heading) * HORSE.rectForward, hs.heading, HORSE.length, HORSE.width) : []);
     traffic.setObstacles(() => bikeCircles.concat(horseCircles()));
     peds.setBlockers(terraceCircles(market.terraces).concat(bikeCircles), horseCircles);
+    peds.setTemporary([createTemporaryObstacles(market.obstaclePolys), createTemporaryObstacles(kerstmarkt.obstaclePolys)]); // kramen: alleen een hindernis als de markt staat
     traffic.setHolds(brugOpen.holds); peds.sim.setGates(brugOpen.gates); peds.crowd.setGates(brugOpen.gates); // open brug: wachten vóór de slagboom
   }
   lt('wrongWay+horse');
@@ -628,7 +629,7 @@ async function main() {
   }
   const shopHours = createShopHours(city); // openingstijden → etalageverlichting (shopHours.js), eens per speltijd-minuut
   lt('vehicles+sky+day');
-  if (q.get('debug') === '1') window.__game = { boten, brugOpen, police, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, weather, get rainExtras() { return rainExtras; }, get camera() { return camera; } };
+  if (q.get('debug') === '1') window.__game = { peds, boten, brugOpen, police, trains, bordenNdw, car, grid, onFoot, traffic, trafficMeshes, parked, carMesh, vehicles, props, market, city, renderer, scene, day, weather, get rainExtras() { return rainExtras; }, get camera() { return camera; } };
   if (resume && !q.has('time')) day.hours = resume.hours;
   { const start = kerstStartHours({ mode: kerstsfeer.mode, hasTime: q.has('time') || q.has('hours'), resumed: !!resume }); if (start != null) day.hours = start; } // kerst expliciet aan: begin op een winteravond (18:30)
   if (canals.houseboatGlow) day.registerEmissive(canals.houseboatGlow, 1.1); // woonbootramen branden 's nachts
@@ -950,6 +951,7 @@ async function main() {
       if (bigmap.isOpen) bigmap.close();
       interact.escape();
       const [x, z, h] = tg.walk;
+      if (tg.market) { const v = nextMarketVisit(day.date, day.hours, addDays); if (v) { day.setDate(v.date); day.hours = v.hours; } } // warenmarkt: naar de eerstvolgende marktdag 10:00 als er nu geen markt is
       onFoot.placeOnFoot({ x, z, heading: h });
       prev = { x, z, heading: h }; footY = null; acc = 0;
       walkChase.snap();

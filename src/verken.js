@@ -321,7 +321,7 @@ export function createVerken({ city, game, onWalk, onView, onRoute, onTour, getP
       const at = item.walk ?? item.at; if (!at || !onRoute) return;
       api.close(); onRoute({ name: item.name ?? item.title, x: at[0], z: at[1] }); return;
     }
-    const target = { name: item.name ?? item.title, walk: item.walk, view: item.view };
+    const target = { name: item.name ?? item.title, walk: item.walk, view: item.view, market: !!item.market };
     if (mode === 'view' && !target.view) mode = 'walk';
     if (mode === 'walk' && !target.walk) mode = 'view';
     api.close();
