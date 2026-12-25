@@ -31,7 +31,10 @@ const docs = {};
 for (const f of fs.readdirSync(path.join(ROOT, 'docs/panden'))) if (f.endsWith('.md')) docs[`docs/panden/${f}`] = fs.readFileSync(path.join(ROOT, 'docs/panden', f), 'utf8');
 const items = [...LANDMARKS, ...manualItems(VERBETERINGEN), ...pandItems(placements, docs, {})];
 const { shots, keys } = planShots(items);
-const todo = shots.slice(0, limit);
+const only = opt('only', '');  // --only lm:ub,lm:forum → alleen die foto's opnieuw, in de bestaande atlas (zelfde indexen)
+const onlyIdx = only ? [...new Set(only.split(',').map((k) => keys[k]).filter((i) => i != null))] : null;
+if (only && !onlyIdx.length) throw new Error('--only: geen bekende sleutels');
+const todo = onlyIdx ? onlyIdx.map((i) => shots[i]) : shots.slice(0, limit);
 console.log(`${items.length} plekken → ${shots.length} unieke standpunten`);
 
 fs.mkdirSync(TMP, { recursive: true });
@@ -59,6 +62,19 @@ try {
   process.stdout.write('\n');
 } finally { await browser.close(); }
 
+if (onlyIdx) { // bestaande atlas bijwerken: alleen de gekozen cellen vervangen
+  const atlas = path.join(ROOT, 'public/verken/fotos.webp');
+  const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/verken/fotos.json'), 'utf8'));
+  const tmpAtlas = path.join(TMP, 'atlas.png');
+  execFileSync('magick', [atlas, tmpAtlas]);
+  for (const [n, idx] of onlyIdx.entries()) {
+    const col = idx % man.cols, row = Math.floor(idx / man.cols);
+    execFileSync('magick', [tmpAtlas, '(', path.join(TMP, `${String(n).padStart(3, '0')}.png`), '-gravity', 'center', '-crop', '92%x92%+0+0', '+repage', '-resize', `${CELL[0]}x${CELL[1]}^`, '-extent', `${CELL[0]}x${CELL[1]}`, ')', '-geometry', `+${col * CELL[0]}+${row * CELL[1]}`, '-composite', tmpAtlas]);
+  }
+  execFileSync('magick', [tmpAtlas, '-strip', '-quality', '68', '-define', 'webp:method=6', atlas]);
+  console.log(`atlas bijgewerkt: ${onlyIdx.join(',')}`);
+  process.exit(0);
+}
 // atlas: midden 92 % (randen van vignet/post weg), naar 288×192, rijen van 10
 const rows = Math.ceil(todo.length / COLS);
 const cmd = [];

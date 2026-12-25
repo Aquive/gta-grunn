@@ -81,7 +81,7 @@ export const LANDMARKS = [
   {
     id: 'ub', name: 'Universiteitsbibliotheek', cat: 'universiteit', qid: 'Q200899', at: [-241.9, 55.7],
     text: 'De Universiteitsbibliotheek aan de Broerstraat, tegenover het Academiegebouw.',
-    walk: [-187, 52.5, -1.63], view: { pos: [-191.1, 6, 34.7], look: [-241.9, 8, 55.7], fov: 60 },
+    walk: [-187, 52.5, -1.63], view: { pos: [-241.9, 5, 28], look: [-241.9, 13, 55.7], fov: 68 }, // vanaf het Academieplein (oude standpunt stond tegen de gevel)
   },
   {
     id: 'harmonie', name: 'Harmoniecomplex', cat: 'universiteit', qid: 'Q2526574', at: [-358.8, 25.9],
