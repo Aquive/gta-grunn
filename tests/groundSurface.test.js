@@ -681,4 +681,10 @@ describe('override per BGT-vlak (GROUND_OVERRIDES)', () => {
     expect(groundOverrideFor('gras', ring)).toBeNull();
     expect(groundOverrideFor('erf', [[0, 0], [5, 0], [5, 5], [0, 5]])).toBeNull();
   });
+  it('Ossenmarkt: eigen, donkerder plein- en stoepmateriaal dan klinkerDonker/betonsteen', () => {
+    const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11; };
+    expect(STREET_PROFILES.Ossenmarkt).toMatchObject({ rijbaan: 'klinkerOssenmarkt', stoep: 'betonsteenDonker' });
+    expect(lum(SURFACE_MATERIALS.klinkerOssenmarkt.color)).toBeLessThan(lum(SURFACE_MATERIALS.klinkerDonker.color));
+    expect(lum(SURFACE_MATERIALS.betonsteenDonker.color)).toBeLessThan(lum(SURFACE_MATERIALS.betonsteen.color));
+  });
 });

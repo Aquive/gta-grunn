@@ -15,7 +15,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Vismarkt 34-40: zijgevel 40 Haddingestraat, uithangborden/vlaggen, baksteen iets te fel rood.
 - [ ] Forum binnen ronde 3: deuropening uitsnijden in het gebakken glas (nu loop je door het glas), plattegrond/inrichting geschat; geen zittende figuren in de VAT-set (bezoekers staan), roltrappen zonder bewegende treden, kleuren van expo-panelen/kussens geschat. (ronde 2 geland op wt/forum2: balie met bord, café met 10 tafels en krukken, loungebanken, leestribune, expo-panelen, 9 boekenkasten, 19 bezoekers, roltrappen met witte zijpanelen/lichtlijn/kamplaten; test spawn atrium `?x=263&z=45.5&h=-2.0`, café `?x=266&z=44&h=1.13`, balie `?x=227.7&z=64.5&h=1.13`)
 - [ ] Noorderplantsoen restpunten: rozentuin, terras Paviljoen, joggers en grasoever Plantsoengracht staan er al (ronde 2/3, zie `docs/panden/noorderplantsoen.md`). Open: bruggetjes (OSM heeft in het park geen brug-ways of doodlopende paden over de gracht; bewust niet verzonnen, alleen de festival-loopbrug), lage bakstenen grachtrand (alleen als er bron/foto is; nu grasoever + betonrand vijver), zit-pose (VAT-set heeft geen zittende figuur), 2 bushaltes 'Noorderplantsoen' tot `npm run fetch:gtfs` + build:city (gebruiker).
-- [ ] Straatdek restpunten: Grote Markt asfalt (los vlak bij override), Folkingestraat/Zwanestraat OSM-stroken buiten profiel, natuursteenstroken/graniet A-brug.
+- [ ] Natuursteenstroken/graniet bij de A-brug (Waagplein-kruis, Peperstraat-keitjes, Guldenstraat-granietband): vragen elk een eigen patroon in `paving.js`, past niet in het profielsysteem; wacht tot brugstraat-zij klaar is. (Grote Markt asfalt en Folkingestraat/Zwanestraat-stroken: niet meer reproduceerbaar, BGT-laag dekt alles.)
 - [G] **Leuven-overname goedgekeurd (A–U, geen multiplayer)**, zie `docs/leuven-overname.md`: wachtrij lv-terras (loopt), lv-regen, lv-fietsen, lv-dieren (+carillon), lv-wind, lv-geluid, lv-ov, lv-boten, lv-bewegen, lv-navigatie, lv-daken, lv-bezorgers, lv-kerstmarkt, lv-minigames, lv-levend (na mensen), lv-streaming (laatst). Briefs via `scratchpad/mkleuven.py <naam> <poort>`.
 - [G] Vismarkt doorlopend met het Leuven-proces, **tot 4 agents tegelijk** (zware stappen via browserlock, 1 tegelijk; speelgebied-uitbreidingen na elkaar), blokken op volgorde (vm-54-56 geland): vm-42-50, vm-34-40, vm-26-32, vm-12-24, vm-1-17, vm-21-31, vm-33-41. Daarna **de hele binnenstad**: 138 straten met foto's, 275 plakken van ~6 panden (winkelstraten eerst: Herestraat, Oude Ebbingestraat, Folkingestraat, Zwanestraat, Oosterstraat, Poelestraat, Peperstraat, Brugstraat, Guldenstraat, …). Panden zonder foto (~2100 van 3305) houden de straatref/generator.
 - [ ] **[G]** Detailniveau als leuven.site (gebruiker: "veel gedetailleerder"; straatref gaf weinig zichtbaar verschil, gestucte specs werden vlakke kleur):
@@ -31,7 +31,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Museumstraat/Praediniussingel 59: grote grijze vlakken aan de nabije museumvleugel (`?campos=-428.5,2.5,505&look=-435.5,6.5,482&fov=62`), tekst museumbord ontbreekt (museumstraat-1).
 - [ ] Nieuwe Kijk in 't Jatstraat 46 (BAG 935197) zit in geen enkele plak: prioriteitslijst/plakindeling controleren op meer weesgevallen.
 - [ ] A-straat: gevelletters ~12k van 18k driehoeken (astraat-1.glb) → letters vereenvoudigen/atlas.
-- [ ] Ossenmarkt-plein oogt lichter dan op foto (`klinkerDonker`/`betonsteen`). Ossenmarkt 3 wacht op foto.
 - [ ] Brugstraat: zijgevels ontbreken (oostwand 7 met 'Herenkleding L. de Vries Hzn.', Lutkenieuwstraat-zijde 3); ramen 11k driehoeken (zuiniger); kruisingsvlak A-brug kinderkopjes niet aangepast.
 - [ ] Zwanestraat 45-47: BAG-schil zichtbaar boven kroonlijst (mansarde niet in `modelProfile`); straatdek klinkerWarm niet in spel gecontroleerd.
 - [ ] Poelestraat: 'De Brouwerij' staat nu op twee panden (937319 via poeleplein-2 en hoek 956004 via peperstraat-1): controleren of het café beide beslaat; Peperstraat: blauwgrijze middengoot ontbreekt; `klinkerDonker` werd warmer (#86705e), globaal, niet met shot gecontroleerd.
@@ -225,3 +224,5 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - Ondertitel "Stad in de steigers" op het titelscherm vervangen?
 - Busbaanmarkering: rood asfalt / "BUS" op de weg?
 - Pakhuizen (B04) en gasthuizen (B15) worden nu gegenereerd, tegen §5 van het geveldocument in: akkoord?
+
+- [ ] Ossenmarkt 3 wacht op foto.

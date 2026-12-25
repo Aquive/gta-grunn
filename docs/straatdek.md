@@ -147,8 +147,8 @@ Legenda: **G** = gezien (foto), **S** = geschat. Foto's zijn Mapillary (pKey) te
 
 ### Ossenmarkt (plak 1, `docs/panden/ossenmarkt-1.md`)
 
-- **Plein/rijbaan**: donker grijsbruine gebakken klinkers in strekverband over het hele plein (parkeerplein; korte witte strepen voor de vakken), Commons-panorama Wutsje 2011-11-20 en '20110217 Ossenmarkt 8'. Profiel `Ossenmarkt`: rijbaan `klinkerDonker` (`#6f645b`). **Gezien** (donkere, licht paarsbruine klinker); kleur geschat op de foto.
-- **Stoep langs de gevels**: een hoge grijze natuursteenband met goot, daarachter een verhoogde stoep van grijze rechthoekige betonstraatstenen (profiel `stoep: 'betonsteen'`), dan de ijzeren hekjes van de voortuinen (2011). **Gezien**.
+- **Plein/rijbaan**: donker grijsbruine gebakken klinkers in strekverband over het hele plein (parkeerplein; korte witte strepen voor de vakken), Commons-panorama Wutsje 2011-11-20 en '20110217 Ossenmarkt 8'. Profiel `Ossenmarkt`: rijbaan `klinkerOssenmarkt` (`#665b53`, eigen materiaal: `klinkerDonker` `#86705e` oogde te licht, dec 2026). **Gezien** (donkere, licht paarsbruine klinker); kleur geschat op de foto.
+- **Stoep langs de gevels**: een hoge grijze natuursteenband met goot, daarachter een verhoogde stoep van grijze rechthoekige betonstraatstenen (profiel `stoep: 'betonsteenDonker'`, `#78736c`, donkerder dan `betonsteen`), dan de ijzeren hekjes van de voortuinen (2011). **Gezien**.
 - **Ontbreekt**: de hekjes en voortuintjes zelf (geen prop), de witte parkeerstrepen, de betonnen banken midden op het plein, de kelderlichtschachten.
 
 

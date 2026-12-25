@@ -195,7 +195,7 @@ export const STREET_PROFILES = Object.freeze({
   // Ossenmarkt (plak 1, Commons-panorama 2011-11-20, Wutsje, en Commons 2011-02-17 'Ossenmarkt 8'): het plein ligt vol
   // donker grijsbruine gebakken klinkers in strekverband (parkeervakken met korte witte strepen), langs de gevels een
   // hoge grijze natuursteenband met goot en een verhoogde stoep van grijze betonstraatstenen, daarachter de ijzeren hekjes.
-  Ossenmarkt: { rijbaan: 'klinkerDonker', stoep: 'betonsteen' },
+  Ossenmarkt: { rijbaan: 'klinkerOssenmarkt', stoep: 'betonsteenDonker' },
   // Stationsstraat (plak 1, Mapillary 2018-09-04 en 2025-12-29, docs/straatdek.md): asfaltrijbaan met onderbroken middenlijn en
   // fietssuggestiestroken, verhoogde stoepen van oker-oranje gebakken klinkers (strekverband, blauwgrijze rij) met grijze granieten band.
   Stationsstraat: { stoep: 'klinkerOker' },
