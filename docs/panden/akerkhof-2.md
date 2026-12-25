@@ -39,6 +39,20 @@ Ongewijzigd (oker visgraat, grijze goot, kinderkopjes aan de Korenbeurszijde): k
 - 21: `?campos=-244.5,1.7,281.5&look=-247.8,5.0,271.0&fov=60`; 23: `?campos=-251.4,1.7,283.7&look=-254.6,5.5,273.1&fov=60`
 - 19: `?campos=-237.1,1.7,279.1&look=-240.8,5.5,268.7&fov=60`; 25: `?campos=-257.4,1.7,284.4&look=-260.1,4.5,274.8&fov=60`
 
+## Herkleur (meting, 2026-12-25)
+Zelfde regel (fotokleur.mjs op de foto, geen factor) en referentielicht met `&weer=droog`.
+
+| Pand | Foto (vak) | Gemeten gemiddelde | Hex voor | Hex na | Betrouwbaarheid |
+|---|---|---|---|---|---|
+| 35 (33/35) | p33 Commons (zon, `--zon`): 960,680,120,85 · 975,565,100,70 (met spekbanden erin: te licht) | `#b59681`/`#caa890` | `6f3f30` | `9c8073` | goed (zonfoto); foto is fel belicht |
+| 37 | p33, linkerrand, `--zon`: 790,370,40,55 · 765,500,50,45 | `#9f9288`/`#938c86` | `6a4036` | `847c7a` | laag: schaduwzijde van de pijlers, grijzer dan echt |
+| 19 | Mapillary 1647940222429160 (2024, bewolkt/schaduw, `--bewolkt`) 520,300,20,28 | `#9a7a65` | `764838` | `9a7a65` (strek `a88570`) | laag: klein vak, geschat |
+| 21 | zelfde Mapillary-foto, `--bewolkt`: 325,225,50,30 | `#978b85` | `7a4a3c` | `948780` | laag: grauw (Mapillary) |
+| 23 | zelfde Mapillary-foto, wit pleister 107,95,30,200 | `#dbdcd8` | `e6e3dc` | `dbdcd8` | redelijk |
+| 25 | geen foto | – | `7e5040` | ongewijzigd | – |
+
+Alleen Akerkhof 35 heeft een echte zonfoto; de rest is met bewolkte/schaduw-Mapillary geschat en moet opnieuw gemeten worden zodra er een zonfoto is. Na de herkleur is alleen 35 (eerste hex `aa897a`, in het spel te bleek/roze) nog bijgesteld naar het schonere vak; die laatste hex is niet opnieuw gefotografeerd.
+
 ## Rondes
 r1: één bak en drie vergelijkingen (standpunt 1 Commons, 2 en 3 Mapillary-pose); layout en opschriften kloppen; bakstenen te fel oranje t.o.v. de foto's → donkerder gemaakt (geen compensatie). Standpunten 2 en 3 zijn verre Mapillary-poses (± 8 m SfM-drift): alleen structureel beoordeeld.
 

@@ -23,10 +23,10 @@ const g19 = gevel('0014100010921029', [-243.9, 269.8], [-237.7, 267.6]);
 {
   k.node('ak19-voor');
   const M = meters(g19), L = M.L, R = M.R;
-  const C = { brick: '764838', white: 'ece6d6', glass: '4a545a', pui: '1c1d1f', cream: 'dccdb0' };
+  const C = { brick: '9a7a65', white: 'ece6d6', glass: '4a545a', pui: '1c1d1f', cream: 'dccdb0' };
   const EAVE = 11.3, GND = 4.5;
-  const W = [...rij(M, [-1.8, 0, 1.8], 5.0, 7.5, 1.3, { cols: 2, rows: 3, kozijn: C.white, glas: C.glass, sill: 'd6d2c8', strek: { col: '9c6652', h: 0.28 } }),
-    ...rij(M, [-1.8, 0, 1.8], 8.2, 10.3, 1.2, { cols: 2, rows: 3, kozijn: C.white, glas: C.glass, sill: 'd6d2c8', strek: { col: '9c6652', h: 0.28 } })];
+  const W = [...rij(M, [-1.8, 0, 1.8], 5.0, 7.5, 1.3, { cols: 2, rows: 3, kozijn: C.white, glas: C.glass, sill: 'd6d2c8', strek: { col: 'a88570', h: 0.28 } }),
+    ...rij(M, [-1.8, 0, 1.8], 8.2, 10.3, 1.2, { cols: 2, rows: 3, kozijn: C.white, glas: C.glass, sill: 'd6d2c8', strek: { col: 'a88570', h: 0.28 } })];
   muur('baksteen', C.brick, rect(L, GND, R, EAVE), W.map((w) => raamGat(M, w)));
   bouwRamen(M, W);
   muur('schrijnwerk', C.pui, rect(L, 0, R, GND), [rect(L + 0.5, 0.15, R - 0.5, 3.7)]);
@@ -45,7 +45,7 @@ const g21 = gevel('0014100010935121', [-251.6, 272.2], [-243.9, 269.8]);
 {
   k.node('ak21-voor');
   const M = meters(g21), L = M.L, R = M.R;
-  const C = { brick: '7a4a3c', white: 'e9e3d6', glass: '3a4248', wood: '9a6a3c', frame: 'e8e2d4' };
+  const C = { brick: '948780', white: 'e9e3d6', glass: '3a4248', wood: '9a6a3c', frame: 'e8e2d4' };
   const EAVE = 8.9, GND = 4.0;
   const xs = [-2.55, 0, 2.55];
   const W = [];
@@ -72,7 +72,7 @@ const g23 = gevel('0014100010951704', [-257.7, 274.1], [-251.6, 272.2]);
 {
   k.node('ak23-voor');
   const M = meters(g23), L = M.L, R = M.R;
-  const C = { wall: 'e6e3dc', white: 'f4f2ec', glass: '5a666c', pui: '16181a' };
+  const C = { wall: 'dbdcd8', white: 'f4f2ec', glass: '5a666c', pui: '16181a' };
   const EAVE = 12.0, GND = 4.2;
   const W = [];
   for (const [y0, y1] of [[4.8, 7.2], [7.9, 10.0], [10.5, 11.5]]) W.push(...rij(M, [-1.95, 0, 1.95], y0, y1, 1.25, { cols: 2, rows: y1 - y0 > 2 ? 3 : 2, kozijn: C.white, glas: C.glass, sill: 'd6d2c8' }));
@@ -113,7 +113,7 @@ const g35 = gevel('0014100010939445', [-292.3, 284.5], [-287.5, 283.2]);
 {
   k.node('ak35-voor');
   const M = meters(g35), L = M.L, R = M.R;
-  const C = { brick: '6f3f30', white: 'ece5d6', glass: '2e3438', tile: '1a1a1c', geel: 'f0c020', navy: '1c2340' };
+  const C = { brick: '9c8073', white: 'ece5d6', glass: '2e3438', tile: '1a1a1c', geel: 'f0c020', navy: '1c2340' };
   const EAVE = 8.8, GAB = 13.0, GND = 4.4, neck = 0.9, steps = 3;
   const dx = (R - neck / 2) / steps, dy = (GAB - EAVE) / (steps + 1);
   const right = [[R, GND], [R, EAVE]];
@@ -155,7 +155,7 @@ const g37 = gevel('0014100010909328', [-299.9, 286.8], [-292.3, 284.5]);
 {
   k.node('ak37-voor');
   const M = meters(g37), L = M.L, R = M.R;
-  const C = { brick: '6a4036', white: 'ece5d6', glass: '3a4248', pui: '17181a' };
+  const C = { brick: '847c7a', white: 'ece5d6', glass: '3a4248', pui: '17181a' };
   const EAVE = 14.2, GND = 4.5;
   const W = [];
   for (const [y0, y1] of [[5.0, 7.4], [8.2, 10.6], [11.4, 13.4]]) W.push(...rij(M, [-1.9, 1.9], y0, y1, 1.5, { cols: 2, rows: 3, kozijn: C.white, glas: C.glass, sill: C.white, omlijst: { col: C.white, b: 0.16 } }));

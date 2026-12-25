@@ -247,7 +247,7 @@ opnieuw per script compenseren. Werkwijze:
      (bakscript `#654339`), Martinitoren `#a08f75` → `#837867` (bakscript `#867d6e`);
    - een **bewolkte foto**: het fotogemiddelde zelf. Dat is geschat en niet fotometrisch: noteer het als geschat.
    Een zonfoto gaat voor een bewolkte.
-2. **Beoordeel alleen in het referentielicht**: `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0`
+2. **Beoordeel alleen in het referentielicht**: `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog` (zonder `weer=droog` geeft 21 juni regen)
    (bij `verify-pand`: `--time 12:00 --extra "&date=2026-06-21"`). Vergelijk een muur in de zon met een zonfoto en
    een schaduwmuur met een schaduwfoto. Wat een hex wordt, reken je uit met `renderHex(hex)` (zon) of
    `renderHex(hex, LICHT.schaduw)`.

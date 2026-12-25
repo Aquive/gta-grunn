@@ -41,6 +41,20 @@ Het ongetrapte spel, poort 5173 (of 5471 in de worktree):
 - 15: `?campos=-226.0,1.7,275.4&look=-229.1,5.0,264.9&fov=60`; 17: `?campos=-231.4,1.7,277.1&look=-234.8,6.0,266.6&fov=60`
 - 9: `?campos=-206.1,1.7,267.5&look=-209.8,5.5,258.2&fov=60`; 5: `?campos=-194.1,1.7,262.7&look=-197.6,5.5,253.3&fov=60`
 
+## Herkleur (meting, 2026-12-25)
+Regel uit docs/panden.md "Kleur kiezen": hex per pand gemeten met `node scripts/fotokleur.mjs <foto> x,y,w,h --zon` (muurvakken zonder ramen/lijsten/bomen), geen factor. Beoordeeld in `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog` (let op `weer=droog`: 21 juni geeft anders regen).
+
+| Pand | Foto (vak, x,y,w,h in 2400×1800) | Gemeten gemiddelde | Hex voor | Hex na |
+|---|---|---|---|---|
+| 11 | p11 (bewolkt, `--zon` gebruikt: zie onder) 752,520,44,300 · 956,520,40,290 · 1160,520,40,290 | `#957569`/`#9b7565`/`#9a7668` | `86503f` | `7a5f59` (lint `876862`) |
+| 13 | p13 (zon, schuin, half in schaduw) 790,300,90,300 · 1070,720,50,240 | `#8b7063`/`#8f786e` | `865240` | `70615f` (lint `7b6b68`) — flets, geschat |
+| 15 | p15 (zon, frontaal) 620,280,80,600 · 1006,530,48,410 · 1334,530,46,410 | `#ac8b78`/`#b08c78`/`#b08b77` | `946a52` | `947569` (lint `a07e71`) |
+| 17 | p17 (bewolkt, `--zon`) 1372,680,64,280 · 744,800,46,280 · 1450,660,54,300 | `#947b6e`/`#8f7c6e`/`#987d71` | `764434` | `786562` (lint/strek `87706d`) |
+| 9 | rand van p11 (bewolkt) 1640,800,30,160 | `#8f766b` | `82503f` | `705f5c` — smalle strook, geschat |
+| 5 | geen bruikbare foto (natuursteen/crème, geen baksteen) | – | `b8b2a2` | ongewijzigd |
+
+Afwijking van de regel: p11 en p17 zijn **bewolkte** foto's (Commons, CWKramer 2010-09-27), maar toch met `--zon` omgezet. Reden: de camera belicht automatisch, het gemiddelde is even licht als de zonfoto's p13/p15 (L 0,59–0,61 tegen 0,57–0,67); `--bewolkt` zou `#957569`-achtige hexen geven die in de spelzon +0,08 L te licht zijn. Dit is dezelfde keuze als in het rapport fix-baksteenkleur (`#7e655f` voor p11).
+
 ## Rondes
 r1: eerste bak + 3 vergelijkingen (11, 15, 17); indeling en assen klopten meteen; bakstenen te fel oranje t.o.v. de foto's → alle bakstenen donkerder naar de foto (geen compensatie), halsgevel van 17 breder (hals 2,0 m). r2: nog één controle van 11 en 17 (zie rapport). Resterend verschil: bomen/lantaarn voor de gevel, pilaren van 15 zijn effen in plaats van rolsteen.
 
