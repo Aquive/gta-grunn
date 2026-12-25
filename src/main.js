@@ -15,7 +15,6 @@ import { buildStreetStyles } from './streetstyles.js';
 import { buildCanals } from './canals.js';
 import { createBridgeOpen } from './bridgeOpen.js';
 import { createBoten } from './boten.js';
-import { RO_SUNKEN } from './layers.js';
 import { brugOpenMode } from './lib/bridgeOpenings.js';
 import { buildRailways } from './rails.js';
 import { createTrains } from './trains.js';
@@ -31,7 +30,7 @@ import { abriItems, facadeItems, plateItems, bannerItems, kunstItems, bridgeItem
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
 import { createAtmosphere, createEnvironmentSystem } from './environmentSystem.js';
 import { createRenderer, createRenderSystem, createCamState } from './renderSystem.js';
-import { createPlayerController } from './playerController.js';
+import { createPlayerController, FIXED_DT } from './playerController.js';
 import { resolveSpawn } from './lib/playerSpawn.js';
 import { createGuard, guardedLoop } from './lib/guard.js';
 import { createFramePerf, createGpuTimer } from './lib/framePerf.js';
@@ -65,9 +64,7 @@ import { loadResume, saveResume, resumeState, wantsResume, resumeDate } from './
 import { createDevNotes } from './devNotes.js';
 import { applyPlaceFixes } from './lib/placeFixes.js';
 import { createMissionUi } from './missions-ui.js';
-import { stepCar, tuningFor } from './lib/car.js';
-import { wheelFootprint } from './lib/carModels.js';
-import { interpolatePose } from './lib/pose.js';
+import { tuningFor } from './lib/car.js';
 import { buildProps } from './props.js';
 import { createVerkiezingsbord } from './verkiezingsbord.js';
 import { createPrikbord } from './prikbord.js';
@@ -90,7 +87,7 @@ import { createKerstmarkt } from './kerstmarkt.js'; // Winterstad op de Grote Ma
 import { nextMarketVisit } from './lib/marketSchedule.js';
 import { buildFurniture } from './furniture.js';
 import { buildVerkeersborden } from './verkeersborden.js';
-import { createGrid, resolveCollisions, lastImpact, takeBroken, pointBlocked } from './lib/collision.js';
+import { createGrid, lastImpact, takeBroken, pointBlocked } from './lib/collision.js';
 import { dispatchBreak } from './lib/breakable.js';
 import { shakeFor } from './lib/softHit.js';
 import { takeKnocks } from './lib/knockdown.js';
@@ -139,7 +136,7 @@ import { createStudents } from './students.js';
 import { rectCircles, terraceCircles, createTemporaryObstacles } from './lib/obstacles.js';
 import { HORSE } from './lib/horse.js';
 import { createRedLight } from './redLight.js';
-import { initSurface, footprintPose, footprintY, surfaceY, baseY, liftY } from './lib/surface.js';
+import { initSurface, footprintY, surfaceY, baseY, liftY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
 import { prepareRoadLanes, startRoadLanes, lanesIfValid } from './roadLanes.js';
 import { createUnstuck } from './unstuck.js';
@@ -151,7 +148,6 @@ import { createLevend } from './levend.js'; // levende stad: bellen, praten, ter
 import { createMinigames } from './minigames.js'; // friet inpakken bij een snackbar, koffie zetten in een café (leuven.site, MIT; ?minigames=0 = uit)
 import { createSnackcorner } from './snackcorner.js'; // Big Snack Hoek: kroketdief + bedelaar (?snackcorner=1 meteen, =0 uit)
 import { createBewegen } from './bewegen.js'; // springen + tokkelbaan (leuven.site, MIT; ?bewegen=0 = uit)
-import { createRideSmoother } from './lib/rideSmooth.js';
 import { buildRampGround, buildUnderpassDecks, liftStatic, liftBuildings } from './terrain.js';
 import { applyPaving } from './lib/paving.js';
 import { applyGroundProfiles, isRaised, kerbCarriage } from './lib/groundSurface.js';
@@ -184,8 +180,6 @@ import { createTorenUitzicht3D } from './torenUitzicht.js';
 import { combineWalkables } from './lib/walkables.js';
 import { pointInPolygon } from './lib/polygon.js';
 
-const FIXED_DT = 1 / 60;
-const rideSmooth = createRideSmoother();
 
 const loadingTitle = document.getElementById('title');
 const loadingBar = loadingTitle?.querySelector('.loading');
@@ -845,7 +839,7 @@ async function main() {
   if (q.get('debug') === '1' && geluid) window.__geluid = geluid;
   // Beschutting (regen onder dak/brug dempen) en eigen rolgeluid (fiets/longboard) voor src/geluid.js
   function geluidVoertuig() {
-    const inCar = !onFoot.active && !ride?.active && !boten.driving && !ov.riding && !glijden.active && !bewegen.zipping;
+    const inCar = player.inCar();
     const x = onFoot.active ? onFoot.actor.x : car.x, z = onFoot.active ? onFoot.actor.z : car.z;
     const out = { inCar, sheltered: rainExtras ? rainExtras.sheltered(x, surfaceY(x, z, camera.position.y - 2) + 1, z) : false };
     if (!onFoot.active) return { ...out, x, z };
@@ -854,7 +848,7 @@ async function main() {
   }
   if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
   env.addKerstButton(menu, vvToggles, kerstsfeer); // Kerstsfeer: auto (27 nov–6 jan) / aan / uit; ?kerst=1|0 gaat voor
-  const vliegtuig = createVliegtuig({ scene, audio, search: location.search, level: () => geluid?.levels.ambience ?? 1, ctx: () => ({ mode: ov.riding ? 'bus' : boten.driving ? 'boat' : glijden.flying ? 'glide' : glijden.riding ? 'board' : ride?.riding ? 'bike' : onFoot.active ? 'foot' : 'car', kmh: onFoot.active ? 0 : Math.abs(car.speed) * 3.6, score, weather: weather.mode, rain: scene.userData.rain ?? 0, wind: wind.strength, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z } }) });
+  const vliegtuig = createVliegtuig({ scene, audio, search: location.search, level: () => geluid?.levels.ambience ?? 1, ctx: () => ({ mode: player.mode(), kmh: onFoot.active ? 0 : Math.abs(car.speed) * 3.6, score, weather: weather.mode, rain: scene.userData.rain ?? 0, wind: wind.strength, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z } }) });
   bigmap.setPois?.(() => verken.mapPois(), (id, shift) => verken.go(id, shift && navigatie ? 'route' : 'walk'));
   bigmap.onWaypoint((p) => { if (!p) { navigatie?.clear(); if (!mission) hud.setTarget(null); } else if (navigatie) navigatie.goTo(p); else if (!mission) hud.setTarget([p.x, p.z]); }); // klik op de grote kaart = waypoint + gouden route
   bigmap.onTeleport((x, z) => player.walkTo(x, z, onFoot.actor.heading)); // alleen dev (Alt+klik)
@@ -865,7 +859,8 @@ async function main() {
   if (q.get('debug') === '1') window.__videoRec = videoRec;
   if (q.get('debug') === '1') { window.__ansicht = ansicht; window.__verken = verken; window.__navigatie = navigatie; window.__bewaren = bewaren; }
   if (q.get('verken')) verken.open(q.get('verken')); // ?verken=landmarks|improvements|postcards (screenshots)
-  render.attachFrame({ cs, q, freecam, onFoot, glijden, ride, walk, interact, car, safe, waterRefl, perf, gpuTimer, verken, ansicht }); // camera, tekenen, opnames per frame (src/renderSystem.js)
+  player.attachFrame({ ov, interact, torenFx, safe, game, carKind }); // per frame: step/pose (src/playerController.js)
+  render.attachFrame({ cs, q, freecam, player, interact, safe, waterRefl, perf, gpuTimer, verken, ansicht }); // camera, tekenen, opnames per frame (src/renderSystem.js)
   const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
   let lodTick = 0;
   function frameStep(now) {
@@ -931,22 +926,7 @@ async function main() {
     let impact = 0;
     while (!game.paused && ps.acc >= FIXED_DT) {
       const actor = onFoot.actor;
-      ps.resync(actor, { keepAcc: true, snap: 'none' });
-      let hit;
-      if (ov.riding) ov.follow(actor); // passagier: zit op zijn stoel en rijdt mee (geen looptoestand)
-      else if (onFoot.active && boten.driving) {
-        boten.step(inp, FIXED_DT, actor); // aan boord: het bootje bepaalt de plek van de speler
-      } else if (onFoot.active) {
-        hit = bewegen.zipping && !onFoot.busy
-          ? bewegen.zip.step(FIXED_DT, onFoot.walker)
-          : ride?.active ? ride.step(inp, FIXED_DT, traffic.nearbyRects(actor))
-          : glijden.active && !onFoot.busy
-          ? glijden.step(inp, FIXED_DT, onFoot.walker, () => resolveCollisions(onFoot.walker, grid, traffic.nearbyRects(actor), police.nearbyRects(actor)))
-          : onFoot.step(inp, FIXED_DT, traffic.nearbyRects(actor), police.nearbyRects(actor));
-      } else {
-        stepCar(car, inp, FIXED_DT, car.tuning);
-        hit = resolveCollisions(car, grid, traffic.nearbyRects(car), police.nearbyRects(car));
-      }
+      const hit = player.step(inp, FIXED_DT); // input → beweging + botsing (auto/lopen/fiets/glijden/tokkel/boot/bus)
       safe('verkeer', () => traffic.step(FIXED_DT, actor));
       const caught = safe('politie', () => police.step(FIXED_DT, actor), false);
       if (hit) impact = Math.max(impact, lastImpact());
@@ -987,34 +967,10 @@ async function main() {
     }
     safe('boten', () => boten.update(game.paused ? 0 : dt, { camera: camera.position, actor: onFoot.actor, onFootActive: onFoot.active, paused: game.paused })); // rondvaart, roeiers, bootje (src/boten.js)
     const actor = onFoot.actor;
-    const pose = interpolatePose(ps.prev, actor, ps.acc / FIXED_DT);
-    const carPose = onFoot.active ? car : pose;
-    const wfp = wheelFootprint(carMesh.kind ?? carKind); // banden per carrosserie (WHEEL_SPEC)
-    const foot = footprintPose(carPose.x, carPose.z, carPose.heading, wfp.hl, wfp.hw);
-    const carFoot = rideSmooth(carPose.x, carPose.z, foot.y, foot.pitch, dt, foot.roll); // vering: zacht de stoep op/af (lib/rideSmooth.js)
-    carMesh.group.position.set(carPose.x, carFoot.y, carPose.z);
-    carMesh.group.rotation.set(carFoot.pitch, -carPose.heading, carFoot.roll, 'YXZ'); // oprit: kantelt mee; half op de stoep: rolt
-    carMesh.update(car, onFoot.active ? 0 : dt);
-    if (onFoot.active && glijden.flying) ps.footY = glijden.y; // in de lucht: hoogte van de vleugel
-    else if (onFoot.active && bewegen.zipping) ps.footY = pose.footY = bewegen.zip.footY; // tokkelbaan: klimmen/hangen aan de kabel
-    else if (onFoot.active) { // voethoogte vóór de figuur: in het Forum de vloer/roltrap/het dak (lib/forumBinnen.js), anders surfaceY
-      const fy = walk.footY(pose.x, pose.z, ps.footY, dt);
-      if (fy !== null) pose.footY = fy;
-      ps.footY = fy ?? (boten.driving ? boten.footY : null) ?? surfaceY(pose.x, pose.z, ps.footY ?? undefined); // yHint: onder een dek blijven; aan boord het dek van het bootje
-      if (boten.driving && boten.footY != null) pose.footY = boten.footY;
-    } else ps.footY = null;
-    if (onFoot.active) glijden.beforeCharacter(onFoot.walker);
-    onFoot.setRenderOrder(onFoot.active && boten.driving ? RO_SUNKEN : 0); // aan boord ligt de figuur onder de grond-uitsparing (world.js): mee in de verdiepte pass, anders zie je alleen het hoofd boven het water
-    onFoot.update(pose, dt);
-    safe('fiets', () => ride?.update(pose, dt, ps.acc / FIXED_DT)); // alpha: stuur/helling/crank tussen de vaste stappen
-    if (onFoot.active) safe('glijden', () => glijden.afterCharacter(onFoot.group, onFoot.walker, pose, dt, ps.acc / FIXED_DT));
-    if (onFoot.active) safe('bewegen', () => { bewegen.update(game.paused ? 0 : dt, { handbrake: inp.handbrake, allowed: !game.paused && !onFoot.busy && !interact.viewing && !glijden.flying && !boten.driving && !torenFx?.busy, ground: ps.footY ?? 0 }); bewegen.afterCharacter(onFoot.group, dt); }); // springen (Spatie) + tokkelbaanhouding
+    const { pose, view } = player.pose(dt, inp); // interpolatie, autovering, voethoogte, figuur/fiets/glijden/springen (src/playerController.js)
     safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)
     safe('voetgangers-mesh', () => peds.update(ps.acc / FIXED_DT)); safe('politie-mesh', () => police.update(ps.acc / FIXED_DT, now));
-    if (!onFoot.active) ps.footY = carFoot.y;
     safe('forum-binnen', () => forumInt?.update({ x: pose.x, z: pose.z, y: ps.footY }, camera));
-    car.surfY = carFoot.y; if (onFoot.active) onFoot.actor.surfY = ps.footY; // hoogteband van botsvlakken (spoorviaducten, lib/collision.js inBand)
-    const view = { ...pose, speed: actor.speed, y: ps.footY }; // y: camera volgt de oprit
     if (render.updateCamera(dt, view, pose, ps.footY)) { // spelcamera (src/renderSystem.js); inspectie (?cam=/?campos=) = vast standpunt
       safe('ov', () => { ov.update(game.paused ? 0 : dt, inp0, day.hours); if (!freecam.active) ov.applyCamera(ps.acc / FIXED_DT); if (ov.takeChanged()) ps.resync(onFoot.actor); }); // passagier: camera op de zitplaats, halteomroep
       if (torenFx && !freecam.active) safe('toren-uitzicht', () => torenFx.update({ x: pose.x, z: pose.z, y: ps.footY, heading: pose.heading, viewing: interact.viewing }, camera, dt)); // verrekijker na de bekijkcamera
@@ -1024,7 +980,7 @@ async function main() {
         camera.lookAt(pose.x, 0.8, pose.z);
       }
       hud.update(view);
-      { hud.setMode({ mode: ov.riding ? 'bus' : boten.driving ? 'boat' : glijden.flying ? 'glide' : glijden.riding ? 'board' : ride?.riding ? 'bike' : onFoot.active ? 'foot' : 'car', fp: !!ride?.wantsFp, mission: !!mission, route: !!navigatie?.active }); if (bigmap.waypoint && navigatie && !navigatie.active) bigmap.clearWaypoint(); } // contexttoetsen naast de minimap (lib/controls.js)
+      { hud.setMode({ mode: player.mode(), fp: !!ride?.wantsFp, mission: !!mission, route: !!navigatie?.active }); if (bigmap.waypoint && navigatie && !navigatie.active) bigmap.clearWaypoint(); } // contexttoetsen naast de minimap (lib/controls.js)
       monumentSign.update(view);
       bigmap.update(view, mission?.target.point ?? navigatie?.target); freecam.update(dt);
       // te voet: kleinere pijl net boven het hoofd, alleen als het doel > 30 m weg is (dichtbij volstaat HUD/minimap; vanuit de lage camera leek hij anders een zwevende balk vóór etalages)
@@ -1053,8 +1009,7 @@ async function main() {
         audio.terrace(camera.position, { x: dir.x, z: dir.z }, terrasDiners, day.hours, () => false, !game.paused);
       }
       if (geluid) safe('geluid', () => geluid.update({ camera, dt, paused: game.paused, onFoot: onFoot.active && !ride.active && !glijden.active && !boten.driving && !ov.riding && !bewegen.zipping, x: onFoot.actor.x, z: onFoot.actor.z, speed: onFoot.actor.speed, gait: onFoot.gait, flying: glijden.flying, rain: scene.userData.rain ?? 0, ...geluidVoertuig() }));
-      const inCar = !onFoot.active && !ride.active && !boten.driving && !ov.riding && !glijden.active && !bewegen.zipping;
-      audio.update(car, { engine: inCar && !game.paused, collision: !onFoot.active && impact > 0, impact, handbrake: !onFoot.active && inp.handbrake, throttle: onFoot.active ? 0 : inp.throttle, siren: game.paused ? 0 : police.siren });
+      audio.update(car, { engine: player.inCar() && !game.paused, collision: !onFoot.active && impact > 0, impact, handbrake: !onFoot.active && inp.handbrake, throttle: onFoot.active ? 0 : inp.throttle, siren: game.paused ? 0 : police.siren });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {
         audioOn = !audioOn;
         helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
