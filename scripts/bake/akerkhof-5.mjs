@@ -7,7 +7,8 @@
 // voor 10, 287451776425146 / 198565158800015 / 525495421939268 voor 8 en het poortje, 149500120414645 voor 6); geen foto van 14 en 12. De
 // verdiepingen, daken en de verdeling van de traveeën zijn **geschat** (BAG-hoogtes), kleuren van de witte/zwarte delen zijn schaduwmetingen.
 import { createKit } from './kit.mjs';
-import { gevel, save } from './pandData.mjs';
+import { gevel, save, bagPand } from './pandData.mjs';
+import { edgePlacement } from '../../src/lib/panden.js';
 import { loadMerkFonts, merkBord, merkUithang, schijfUithang } from './merk.mjs';
 import { fixBlocks, roofBack, hek, treden } from './gevelFoto.mjs';
 import { WALL, rect, prof, meters, helpers, raamGat, raamDelen } from './akerkhofKit.mjs';
@@ -111,8 +112,17 @@ const w10 = pand('ak10-voor', g10, {
 {
   // rustica: horizontale voegen als dunne banden over de zwarte gevel
   for (let y = 5.0; y < 13.2; y += 0.42) band('schrijnwerk', w10.L, w10.R, y, y + 0.05, '30353b', 0.015);
-  // poortje (buiten de BAG-gevelbreedte, links van 10 gezien vanaf de straat, 2,3 m): rood gepleisterd, boog met groene deur
-  const px0 = w10.L - 2.3, px1 = w10.L - 0.04;
+}
+// Poortje (gang tussen 10 en 8, 2,26 m breed, geen eigen BAG-pand): eigen knoop op de lijn van 10, links van 10 gezien vanaf de straat, bij BAG 10
+const poortGevel = (() => {
+  const a = [-215.7, 323.9], b = [-208.6, 319.8], len = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+  const s = [b[0] + u[0] * 0.04, b[1] + u[1] * 0.04], t = [b[0] + u[0] * 2.3, b[1] + u[1] * 2.3];
+  const pl = edgePlacement(s, t, bagPand('0014100010906576').footprint);
+  return { ...pl, anker: [pl.anker[0] + pl.normaal[0] * g10.uit, pl.anker[1] + pl.normaal[1] * g10.uit], uit: g10.uit };
+})();
+{
+  k.node('ak10-poort');
+  const W = poortGevel.breedte, px0 = -W / 2, px1 = W / 2;
   const O = [[px0, 0], [px1, 0], [px1, 5.0], [px0, 5.0]];
   const gat = (() => { const pts = [[px0 + 0.3, 0], [px1 - 0.3, 0]]; const n = 10; for (let i = 0; i <= n; i++) { const t = 1 - i / n, x = px0 + 0.3 + (px1 - px0 - 0.6) * t, u = (2 * (x - px0 - 0.3)) / (px1 - px0 - 0.6) - 1; pts.push([x, 2.55 + 0.6 * (1 - u * u)]); } return pts; })();
   k.mat('pleister').slab(O, 0, WALL, '7a4e46', { holes: [gat] });
@@ -177,6 +187,7 @@ save('akerkhof-5', k, [
   { knoop: 'ak14-voor', bag: '0014100010913491', gevel: g14 },
   { knoop: 'ak12-voor', bag: '0014100010906541', gevel: g12 },
   { knoop: 'ak10-voor', bag: '0014100010906576', gevel: g10 },
+  { knoop: 'ak10-poort', bag: '0014100010906576', gevel: poortGevel },
   { knoop: 'ak8-voor', bag: '0014100010951608', gevel: g8 },
   { knoop: 'ak6-voor', bag: '0014100010948940', gevel: g6 },
 ], { bron: 'docs/panden/akerkhof-5.md', append: true });

@@ -1,6 +1,6 @@
 # Akerkhof, plak 5 (oosthoek: 16, 14, 12, 10 + Poortje, 8, 6)
 
-Script `scripts/bake/akerkhof-5.mjs` → `public/models/akerkhof-5.glb`: knopen `ak16-voor`, `ak14-voor`, `ak12-voor`, `ak10-voor` (met het Poortje van 1683 links ernaast), `ak8-voor`, `ak6-voor`; ~6,8k driehoeken (neon/letters ~2k, ijzer 0,6k), 131 kB, +0 draw calls. `node scripts/glb-coplanar.mjs`: 0,01 m². De gevels kijken naar het NNW (de straat langs de oosthoek), van west naar oost 16 → 6.
+Script `scripts/bake/akerkhof-5.mjs` → `public/models/akerkhof-5.glb`: knopen `ak16-voor`, `ak14-voor`, `ak12-voor`, `ak10-voor`, `ak10-poort` (het Poortje van 1683, eigen knoop op de lijn van 10, links ervan), `ak8-voor`, `ak6-voor`; ~6,8k driehoeken (neon/letters ~2k, ijzer 0,6k), 135 kB, +0 draw calls. `node scripts/glb-coplanar.mjs`: 0,01 m². De gevels kijken naar het NNW (de straat langs de oosthoek), van west naar oost 16 → 6.
 
 ## Welke gevel op welk BAG-pand
 Geen van de zes was eerder gebakken (gecontroleerd in `public/models/placements.json`, `scripts/bake/*.mjs` incl. akerkhof-1…4b, `docs/panden/*.md`).
@@ -11,7 +11,7 @@ Geen van de zes was eerder gebakken (gecontroleerd in `public/models/placements.
 | 0014100010913491 | Akerkhof 14 / Sint Walburgstraat 9-29 (1850, gem. monument, 7,0 m, BAG 5,5 m; Gombert) | **gebakken, geschat** (geen foto): laag pand, donker winkelfront, bord GOMBERT |
 | 0014100010906541 | Akerkhof 12 / Praediniussingel 3b (1926, gem. monument, 8,8 m, BAG 15,6 m; Noorderlicht) | **gebakken, grotendeels geschat**: rode baksteen, vijf lagen, witte balkonplaat (rode baksteen met balkon op de foto van 16, buurpand) |
 | 0014100010906576 | Akerkhof 10 (1350, 8,2 m, BAG 14,2 m; Marktkantoor) | **gebakken, begane grond gezien**: zwart geschilderde rustica-gevel met hoge donkere ramen en glazen deuren; verdiepingen geschat |
-| (geen BAG-pand: gang van 2,5 m tussen 10 en 8) | Poortje 1683 (RCE 18425) | **gebakken als onderdeel van de 10-knoop**, links van 10 gezien vanaf de straat: rood gepleisterde boog met groene poortdeur en sluitsteen |
+| (geen BAG-pand: gang van 2,5 m tussen 10 en 8) | Poortje 1683 (RCE 18425) | **gebakken als eigen knoop `ak10-poort` (zelfde BAG-id als 10, gevelbreedte 2,26 m)**, links van 10 gezien vanaf de straat: rood gepleisterde boog met groene poortdeur en sluitsteen |
 | 0014100010951608 | Akerkhof 8 (1580, gem. monument, 6,2 m, BAG 10,5 m; Hanx) | **gebakken, begane grond gezien**: witte jugendstilpui met zwarte plint, HANX-bord (teal/oranje); verdiepingen geschat |
 | 0014100010948940 | Akerkhof 6 / Westerhaven 48 (1904, 7,3 m, BAG 9,0 m; Capricio) | **gebakken, begane grond gezien**: wit geglazuurd tegelwerk, grijs rolluik, ingang met trap en lantaarns, balkon met hekwerk, uithangbord CAPRICIO en Heineken-schijf |
 
@@ -54,4 +54,4 @@ Poort 5173 (of 5471 in de worktree); voor kleur `&date=2026-06-21&time=12:00&clo
 - overzicht 16–12 `?campos=-238,1.7,314&look=-226,6,329&fov=60`; 6 en 8 schuin `?campos=-196,1.6,305&look=-199,4.5,315&fov=60`
 
 ## Rondes
-r1: bakken + 5 spawnshots (16–12 overzicht, 10/8 gezicht, 8 + Poortje, 6 schuin): Poortje stond eerst rechts van 10 in plaats van links (tussen 10 en 8) → verplaatst. Coplanair 1,1 → 0,01 m² (plint/penanten/hekwerk aangepast). Geen foto-overlay: de Mapillary-poses van dit stuk zijn onbetrouwbaar (zie akerkhof-4.md) en de foto's zijn grazend op de begane grond.
+r1: bakken + 5 spawnshots (16–12 overzicht, 10/8 gezicht, 8 + Poortje, 6 schuin): Poortje stond eerst rechts van 10 in plaats van links (tussen 10 en 8) → verplaatst, en daarna als eigen knoop (de smoketest eist dat een knoop binnen zijn gevelbreedte blijft). Coplanair 1,1 → 0,01 m² (plint/penanten/hekwerk aangepast). Geen foto-overlay: de Mapillary-poses van dit stuk zijn onbetrouwbaar (zie akerkhof-4.md) en de foto's zijn grazend op de begane grond.
