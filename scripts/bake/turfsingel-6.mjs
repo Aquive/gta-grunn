@@ -48,19 +48,19 @@ function saddle(x0, x1, y0, y1, ridge, diep, col, { uit = 0.35 } = {}) {
 /** Kroonlijst over de hele breedte: stapeling van `layers` [uitsteek, hoogte]. */
 const cornice = (mat, x0, x1, y, layers, col) => k.mat(mat).ledge(x0, x1, y, prof(layers), col, { ends: true });
 
-// ── Kleuren (shader maakt vertexkleur ~1,6× lichter: baksteen donkerder dan de foto) ──
+// ── Kleuren (herkleur 2026-12-24: baksteen ×1,4 lineair lichter dan de oude, tegen de ~1,6×-shader gekozen waarden; hex = muurkleur overdag) ──
 const C = {
   roof: '2c3038', glass: '1f2a30', frameDark: '22332d', white: 'dedacb', wht2: 'e6e2d4', black: '1d1f22',
   // 39: gele stuc
   yellow: 'c3b07f', yellowD: '8f7a55', plint: '6f7578', leaded: '3a4440',
   // 41: baksteen met witte lijsten
-  brick41: '583427', brick41D: '3e2420', pil: 'd8d4c6',
+  brick41: '673e2f', brick41D: '492c27', pil: 'd8d4c6',
   // 47: gestuct, begane grond donker gebosseerd
   st47: 'c9c4b2', st47D: '565451', orn47: 'ded9c8', door47: '1f2a25',
   // 49
   st49: 'cfcbbf', tile: '1a1b1c', red: '7a1f1c',
   // gevels Bouma-complex (1937)
-  brick: '4c1f17', brickGF: '2a1912', cream: 'cfc49a', green: '2a3a33', roofT: '1c1d20',
+  brick: '5a261d', brickGF: '321f17', cream: 'cfc49a', green: '2a3a33', roofT: '1c1d20',
 };
 
 // ═══ Turfsingel 39: gele stucgevel, twee assen ═══ (links = oost)

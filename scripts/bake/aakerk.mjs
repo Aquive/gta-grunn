@@ -18,7 +18,7 @@ const k = createKit();
 // ───────── kleuren (Commons 54374014/54374012 toren in de zon, 54373998 zuidkant, 26729045 noordkant; zie doc) ─────────
 const C = {
   // ronde 2: baksteen bruiner en donkerder (spel belicht roze), lei donkerder, torenlei grijzer, oker minder citroen
-  brick: '563830', brickDark: '4a2e26', brickTower: '5a3a2f', brickWarm: '5f3e33', // ronde 3: nog donkerder (zon maakt het roze)
+  brick: '654339', brickDark: '57372e', brickTower: '6a4538', brickWarm: '6f493d', // herkleur 2026-12-24: baksteen ×1,4 lineair lichter (ronde 2+3 waren tegen de oude shader donkerder gekozen)
   stone: 'b3a68c', stoneDark: '8e8470', band: '958670', sill: 'b9ae98',
   ochre: 'c99c33', ochreDark: '9c7626', ochreLight: 'd6ab45', slateSpire: '4f5660', slateSpireDark: '343a43',
   red: 'a12a1d', void: '16171a', dial: '1d2026', gold: 'c9a043', paint: 'e9e4d6', mullion: 'cfc9bb', tracery: 'a8a193',

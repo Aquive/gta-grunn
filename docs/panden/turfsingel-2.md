@@ -52,3 +52,7 @@ Spawn: `http://localhost:5173/?campos=-18.4,1.8,-294.1&look=-8.7,1.8,-296.3&fov=
 
 ## Straatdek
 Plak 2 van de straat: profiel `Turfsingel` uit plak 1 geldt ook hier; geen wijziging.
+
+## Herkleur (2026-12-24)
+
+Baksteen `brick` en `brickDark` ×1,4 lineair lichter (`brick` `#7a4630` → `#8e5339`); was tegen de oude shader donkerder gekozen. **Gezien**: bruine baksteen nr. 7, donkergrijs geschilderde baksteen nr. 11 (Mapillary, bewolkt). **Geschat**: de factor.

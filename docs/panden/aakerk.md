@@ -81,3 +81,7 @@ Vergelijkingen in `.cache/panden/aakerk/ronde<n>/vergelijk-<standpunt>.png` (nie
 5. Torenbanden minder contrastrijk (Mapillary Brugstraat), baksteen iets bruiner. Restverschil zit vooral buiten de kerk (marktkramen, generatorpanden, bomen) en in de belichting; gestopt.
 
 Bewust niet: open galmgaten met klokken, maaswerk in detail, westportaal-beelden, de kooromgang-kapellen van dichtbij (geen foto-standpunt).
+
+## Herkleur (2026-12-24)
+
+Baksteen (`brick`, `brickDark`, `brickTower`, `brickWarm`) is ×1,4 lineair lichter gemaakt: ronde 2 en 3 hadden het donkerder gekozen tegen de oude steenshader (~1,4–1,6× te licht). Hex = muurkleur overdag (`#563830` → `#654339`). **Gezien**: steenkleur op Commons 54374014/40923190 (zonbeschenen, warm roodbruin). **Geschat**: de exacte factor (1,4); lei, natuursteen en oker ongewijzigd. A/B: `?pandkleur=0` toont de oude kleurweg.

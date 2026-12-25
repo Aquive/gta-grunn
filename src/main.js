@@ -15,7 +15,7 @@ import { buildStreetStyles } from './streetstyles.js';
 import { buildCanals } from './canals.js';
 import { createBridgeOpen } from './bridgeOpen.js';
 import { createBoten } from './boten.js';
-import { RO_SUNKEN } from './layers.js';
+import { RO_SUNKEN, SHADOW_ONLY } from './layers.js';
 import { brugOpenMode } from './lib/bridgeOpenings.js';
 import { buildRailways } from './rails.js';
 import { createTrains } from './trains.js';
@@ -389,6 +389,7 @@ async function main() {
   const sun = new THREE.DirectionalLight('#fff1dc', 2.4);
   sun.position.set(-180, 220, 140); // laag in het zuidwesten: zijlicht op gevels
   sun.castShadow = true;
+  sun.shadow.camera.layers.enable(SHADOW_ONLY); // verborgen speler in fiets-FP werpt nog schaduw
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = sun.shadow.camera.bottom = -250;
   sun.shadow.camera.right = sun.shadow.camera.top = 250;

@@ -50,7 +50,7 @@ const awning = (x0, x1, y0, y1, uit, col) => {
   k.block(x0, y1 - 0.2, WALL + uit - 0.04, x1, y1, WALL + uit, col);
 };
 
-// Kleuren: de shader maakt vertexkleur ~1,6× lichter, dus baksteen en doek donkerder kiezen dan op de foto.
+// Kleuren: herkleur 2026-12-24: baksteen (BR) ×1,4 lineair lichter dan de oude, tegen de ~1,6×-shader gekozen waarden; hex = muurkleur overdag.
 const C = { black: '18181a', glass: '1f282c', glassD: '12161a', white: 'e9e4d6', roof: '2c2f33' };
 
 // ── Gedempte Zuiderdiep 86 (BAG 0014100010905469, 6,4 m; gemeentelijk monument): crèmekleurig stucwerk met tanbruine
@@ -104,7 +104,7 @@ const g88 = gevel('0014100010938860', [-56.2, 563.3], [-50.2, 564.1]);
 {
   k.node('zd88-voor');
   const W = g88.breedte, L = -W / 2, R = W / 2, s = (v) => L + v * (W / 6.0);
-  const BR = '55291f', EAVE = 7.0, FRAME = '1b2520';
+  const BR = '643126', EAVE = 7.0, FRAME = '1b2520';
   const wins = [[0.8, 0.95], [2.15, 0.95], [4.7, 1.6]];
   const holes = [rect(L + 0.01, 0, R - 0.01, 3.3)];
   for (const [c, w] of wins) holes.push(rect(s(c - w / 2), 4.25, s(c + w / 2), 6.2));
@@ -138,7 +138,7 @@ const g62 = gevel('0014100010910221', [25.7, 544.8], [29.8, 543.0]);
 {
   k.node('zd62-voor');
   const W = g62.breedte, L = -W / 2, R = W / 2, s = (v) => L + v * (W / 4.5);
-  const BR = '4a2e27', ST = 'cfc3a0', EAVE = 8.2;
+  const BR = '57372f', ST = 'cfc3a0', EAVE = 8.2;
   const wins = [[1.05, 1.0], [3.2, 1.15]];
   const holes = [];
   for (const c of [0.65, 2.0, 3.55]) holes.push(archHole(s(c), 0.2, 0.95, 2.35, 0.4));
@@ -177,7 +177,7 @@ const g54 = gevel('0014100010931339', [56.6, 531.5], [61.7, 529.3]);
 {
   k.node('zd54-voor');
   const W = g54.breedte, L = -W / 2, R = W / 2, s = (v) => L + v * (W / 5.6);
-  const BR = '3a2220', EAVE = 10.2, CRM = 'cdc4aa';
+  const BR = '452927', EAVE = 10.2, CRM = 'cdc4aa';
   const wins1 = [[1.45, 1.1], [3.95, 1.35]];
   const holes = [rect(L + 0.01, 0, R - 0.01, 4.1)];
   for (const [c, w] of wins1) holes.push(archHole(s(c), 4.55, w, 6.9, 0.55));
@@ -211,7 +211,7 @@ const g56 = gevel('0014100010945559', [44.8, 536.5], [54.7, 532.3]);
 {
   k.node('zd56-voor');
   const W = g56.breedte, L = -W / 2, R = W / 2, s = (v) => L + v * (W / 10.8);
-  const BR = '6a3322', BAND = 'b09a62', EAVE = 11.3;
+  const BR = '7c3d29', BAND = 'b09a62', EAVE = 11.3;
   const winsX = [1.0, 3.0, 5.0, 7.0];
   const holes = [rect(L + 0.01, 0, R - 0.01, 4.3)];
   for (const c of winsX) { holes.push(archHole(s(c), 5.0, 1.05, 7.6, 0.5)); holes.push(archHole(s(c), 8.55, 1.0, 10.2, 0.45)); }
@@ -262,7 +262,7 @@ const g50 = gevel('0014100010917262', [66.3, 527.6], [71.0, 526.6]);
 {
   k.node('zd50-voor');
   const W = g50.breedte, L = -W / 2, R = W / 2, s = (v) => L + v * (W / 4.8);
-  const BR = '4f2620', EAVE = 10.1;
+  const BR = '5d2e27', EAVE = 10.1;
   const FL = [[4.45, 6.55], [7.25, 9.2]];
   const cols = [1.25, 3.45];
   const holes = [rect(L + 0.01, 0, R - 0.01, 3.9)];
@@ -288,7 +288,7 @@ const g48 = gevel('0014100010945561', [71.0, 525.8], [74.8, 524.6]);
 {
   k.node('zd48-voor');
   const W = g48.breedte, L = -W / 2, R = W / 2, s = (v) => L + v * (W / 4.0);
-  const BR = '6b3a2c', EAVE = 7.3;
+  const BR = '7d4535', EAVE = 7.3;
   const holes = [rect(L + 0.01, 0, R - 0.01, 3.5), rect(s(0.35), 4.4, s(1.45), 6.5), rect(s(2.4), 4.4, s(3.5), 6.5)];
   k.mat('baksteen').slab(rect(L, 0, R, EAVE), 0, WALL, BR, { holes });
   k.mat('schrijnwerk').block(L, 0, 0, R, 0.4, WALL + 0.06, '1a1a1c');
