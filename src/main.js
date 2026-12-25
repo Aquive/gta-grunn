@@ -1199,9 +1199,11 @@ async function main() {
       { hud.setMode({ mode: ov.riding ? 'bus' : boten.driving ? 'boat' : glijden.flying ? 'glide' : glijden.riding ? 'board' : ride?.riding ? 'bike' : onFoot.active ? 'foot' : 'car', fp: !!ride?.wantsFp, mission: !!mission, route: !!navigatie?.active }); if (bigmap.waypoint && navigatie && !navigatie.active) bigmap.clearWaypoint(); } // contexttoetsen naast de minimap (lib/controls.js)
       monumentSign.update(view);
       bigmap.update(view, mission?.target.point ?? navigatie?.target); freecam.update(dt);
-      // te voet geen 3D-pijl: vanuit de lage/schoudercamera leek hij een zwevende balk vóór etalages en in de lucht (F8-meldingen); minimap wijst het doel
+      // te voet: kleinere pijl net boven het hoofd, alleen als het doel > 30 m weg is (dichtbij volstaat HUD/minimap; vanuit de lage camera leek hij anders een zwevende balk vóór etalages)
       const inRing = mission && distanceTo(mission, actor) <= RING_RADIUS; // in de gele ring: pijl weg (PR 2)
-      if ((mission || navigatie?.active) && !onFoot.active && !inRing) arrow.update({ ...pose, y: view.y + carTop() + 0.6 }, mission ? mission.target.point : navigatie.target, now / 1000); // boven het dak, ook op hoge grond
+      const aTarget = mission ? mission.target.point : navigatie?.active ? navigatie.target : null;
+      const aFar = !onFoot.active || (aTarget && Math.hypot((Array.isArray(aTarget) ? aTarget[0] : aTarget.x) - pose.x, (Array.isArray(aTarget) ? aTarget[1] : aTarget.z) - pose.z) > 30);
+      if (aTarget && aFar && !inRing) arrow.update({ ...pose, y: view.y + (onFoot.active ? 2.0 : carTop() + 0.6) }, aTarget, now / 1000, onFoot.active ? 0.38 : 0.62); // auto: boven het dak, ook op hoge grond
       else arrow.update(pose, null);
       targetMarker.update(mission?.target, now / 1000);
       edge.update(pose, now);
