@@ -245,6 +245,9 @@ opnieuw per script compenseren. Werkwijze:
    - een **zonbeschenen muur** (`--zon`): de hex die in de zomerzon de fotokleur teruggeeft. Die is ~10 % donkerder
      dan de foto (`hexUitFoto` in `src/lib/kleurmeting.js`). Gecontroleerd: zonfoto A-kerk `#925f4b` → `#6d4b41`
      (bakscript `#654339`), Martinitoren `#a08f75` → `#837867` (bakscript `#867d6e`);
+   - een **schaduwmuur op een zonnige foto** (noordgevel, muur van de zon af): `--schaduw` (rekent terug in
+     `LICHT.schaduw`; wb-vak dan ook in de schaduw). Níet het fotogemiddelde als hex nemen: dat wordt veel te donker
+     (Hardewikerstraat 42-58: gemiddelde #625751, juist #9c877b; fix-hw4-turf3-report.md);
    - een **bewolkte foto**: het fotogemiddelde zelf. Dat is geschat en niet fotometrisch: noteer het als geschat.
    - **koele of blauwige foto** (Mapillary, dashcam: wit meet blauwgrijs): voeg `--wb x,y,w,h` toe met een vak dat
      neutraal hoort te zijn (wit kozijn, grijze stoep of goot, wolkenlucht). Het script maakt dat vak eerst grijs
