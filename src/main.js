@@ -578,7 +578,7 @@ async function main() {
   { // obstakels: verkeer remt voor paard en bierfiets, voetgangers lopen om terrassen, bierfiets en paard heen (lib/obstacles.js)
     const bikeCircles = students.beerbikes.flatMap((b) => rectCircles(b.x, b.z, b.heading, b.len, b.wid));
     const hs = horse.sim?.state, horseCircles = () => (hs ? rectCircles(hs.x + Math.sin(hs.heading) * HORSE.rectForward, hs.z - Math.cos(hs.heading) * HORSE.rectForward, hs.heading, HORSE.length, HORSE.width) : []);
-    traffic.setObstacles(() => bikeCircles.concat(horseCircles()));
+    traffic.setObstacles(() => bikeCircles.concat(horseCircles(), snackcorner.obstacles())); // + de wegrennende kroketdief (src/snackcorner.js)
     peds.setBlockers(terraceCircles(market.terraces).concat(bikeCircles), horseCircles);
     traffic.setHolds(brugOpen.holds); peds.sim.setGates(brugOpen.gates); peds.crowd.setGates(brugOpen.gates); // open brug: wachten vóór de slagboom
   }

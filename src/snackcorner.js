@@ -288,6 +288,8 @@ export function createSnackcorner({ scene, floor, audio, flash = () => {}, effec
     return true;
   };
   /** dev/test: ronde nu opnieuw (route 0/1) en de stand opvragen. */
+  /** Verkeersobstakel (lib/traffic.js setObstacles): de wegrennende dief, zodat auto's remmen als hij de rijbaan oversteekt. */
+  api.obstacles = () => (!thief.hidden && round && thief.clip === 'flee' ? [{ x: thief.x, z: thief.z, r: 0.5 }] : []);
   api.restart = (route = routeNo) => { routeNo = route; round = null; wait = 0; };
   api.state = () => ({ s, round: round ? { ...round } : null, wait, coins, cust: { x: cust.x, z: cust.z, clip: cust.clip, hidden: cust.hidden }, thief: { x: thief.x, z: thief.z, clip: thief.clip, hidden: thief.hidden } });
   if (import.meta.env?.DEV) globalThis.__snackcorner = api;
