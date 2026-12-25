@@ -46,7 +46,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Artefacten restpunten: geen MSAA op kwaliteit standaard → FXAA/SMAA-pass overwegen; AO-sterkte smaakkeuze.
 - [ ] Geluid: rennen niet in het spel gecontroleerd; geen hout-ondergrond voor voetstappen; evt. CC0-motorsample; verkeer te dominant → gain ~0,5 op RoadSound.
 - [ ] Plantsoen: struiksoorten geschat (BGT zegt alleen 'heesters'; gebruiker weet soorten? → `SHRUB_MIX`); grasplukjes (`tufts.js`) op vijverrand; grasoever Plantsoengracht (`quays.js grassBank`) fel gestreept.
-- [ ] `.superpowers/commit-baked.sh` stage't alleen `city-w*.json`; ook `city-s*.json` en `city-h*.json` meenemen.
 - [ ] Paterswoldseweg parkeervakken: `node scripts/fetch-pw-gemeente.mjs` + `derive-parkeervakken.mjs`.
 - [ ] Hereweg: ringweg-tunnel N7 en muur Van Mesdagkliniek niet nagebouwd.
 - [ ] Markt: 'Ga erheen' in Verken springt niet naar een marktdag (dagcyclus heeft geen datumsetter); voetgangers lopen niet om kramen heen; reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen).
