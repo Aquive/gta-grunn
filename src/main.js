@@ -1,3 +1,7 @@
+// GTA Grunn — opstartmodule: laadt de stad, maakt alle systemen aan in een vaste volgorde en knoopt ze aan elkaar;
+// de framelus zelf staat in src/gameLoop.js. Architectuur en volgorde-valkuilen (aanmaakvolgorde three-objecten,
+// Math.random-volgorde, open attach-zakken): docs/map.md, 'Architectuur main.js'. Niets herordenen zonder A/B
+// (scripts/ab-render.mjs).
 import './snow.js'; // EERST: installeert de centrale sneeuwpatch op Material.prototype (vóór alle materialen)
 import * as THREE from 'three';
 import { landmarkCentre } from './landmarks.js';
@@ -14,7 +18,7 @@ import { abriItems, facadeItems, plateItems, bannerItems, kunstItems, bridgeItem
 import { getLandmarkInfo } from './lib/landmarkInfo.js';
 import { createAtmosphere, createEnvironmentSystem } from './environmentSystem.js';
 import { createRenderer, createRenderSystem, createCamState } from './renderSystem.js';
-import { createPlayerController, FIXED_DT } from './playerController.js';
+import { createPlayerController } from './playerController.js';
 import { resolveSpawn } from './lib/playerSpawn.js';
 import { createGuard, guardedLoop } from './lib/guard.js';
 import { createFramePerf, createGpuTimer } from './lib/framePerf.js';
@@ -37,20 +41,18 @@ import { createVideoRec } from './videoRec.js'; // video-opname (toets Y), downl
 import { createNavigatie, navigatieEnabled } from './navigatie.js'; // navigatie & delen (leuven.site, MIT): gouden lijn, wandelroutes
 import { createBewaren } from './bewaren.js'; // deel-link, terugkeerpunt, kijkinstellingen, tips, voortgang
 import { createMonumentSign } from './monumentSign.js';
-import { LANDMARK_SPOT, RING_RADIUS, pickTarget, createMission, isArrived, scoreFor, distanceTo, kindFor, pickLandmarkTarget, missionText, missionResultText, photoProgress, LANDMARK_NAMES } from './lib/missions.js';
-import { comboMultiplier, driftPoints, loadHighscores, saveHighscore } from './score.js';
+import { createGameKeys } from './gameInput.js'; // toetsen en overlays per frame (stap 6b)
+import { createGameLoop } from './gameLoop.js'; // vaste stap en framelus (stap 6c/d)
+import { createMissions } from './missionSystem.js'; // missies en score (stap 6a)
 import { insideRing } from './lib/playArea.js';
 import { returnPoints } from './lib/returnPoint.js';
-import { saveResume, resumeState, wantsResume } from './lib/devResume.js';
+import { resumeState, wantsResume } from './lib/devResume.js';
 import { createDevNotes } from './devNotes.js';
 import { createMissionUi } from './missions-ui.js';
 import { tuningFor } from './lib/car.js';
 import { createSiteIndex } from './lib/abriGround.js';
 import { nextMarketVisit } from './lib/marketSchedule.js';
-import { lastImpact, takeBroken, pointBlocked } from './lib/collision.js';
-import { dispatchBreak } from './lib/breakable.js';
-import { shakeFor } from './lib/softHit.js';
-import { takeKnocks } from './lib/knockdown.js';
+import { pointBlocked } from './lib/collision.js';
 import { createWeather } from './weather.js';
 import { createRainExtras } from './rainExtras.js';
 import { weatherSetup } from './lib/streetLife.js';
@@ -64,9 +66,7 @@ import { initLang, t } from './strings.js';
 import { addPhotoFacades } from './photofacades.js';
 import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 import { getPeople } from './people.js';
-import { WRONG_WAY } from './lib/wrongWay.js';
 import { createFpsCounter } from './fps.js';
-import { createEco } from './lib/ecoMode.js';
 import { surfaceY, baseY, liftY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
 import { createUnstuck } from './unstuck.js';
@@ -78,48 +78,11 @@ import { createLevend } from './levend.js'; // levende stad: bellen, praten, ter
 import { createMinigames } from './minigames.js'; // friet inpakken bij een snackbar, koffie zetten in een café (leuven.site, MIT; ?minigames=0 = uit)
 import { createSnackcorner } from './snackcorner.js'; // Big Snack Hoek: kroketdief + bedelaar (?snackcorner=1 meteen, =0 uit)
 import { createBewegen } from './bewegen.js'; // springen + tokkelbaan (leuven.site, MIT; ?bewegen=0 = uit)
-import { playEdgeBrake, clampToPlay } from './hoogkerk.js';
 import { createLoadTimer } from './lib/loadTiming.js';
 import { createForumInterior, createForumPeople } from './forumBinnen.js';
 import { createTorenUitzicht3D } from './torenUitzicht.js';
 import { loadCityData, buildCity } from './worldLoader.js'; // stadsdata laden + statische stad bouwen (stap 5)
-
-
-const loadingTitle = document.getElementById('title');
-const loadingBar = loadingTitle?.querySelector('.loading');
-const loadingFill = loadingTitle?.querySelector('.loading-fill');
-const loadingStatus = loadingTitle?.querySelector('.loading-status');
-const startPrompt = loadingTitle?.querySelector('.press');
-const loadingLabel = loadingStatus?.querySelector('.loading-label');
-const loadingPct = loadingStatus?.querySelector('.loading-pct');
-
-function loadingProgress(value, label) {
-  const percentage = Math.max(0, Math.min(100, Math.round(value)));
-  if (loadingFill) loadingFill.style.width = `${percentage}%`;
-  loadingBar?.setAttribute('aria-valuenow', String(percentage));
-  // label + geanimeerde puntjes (CSS) + percentage; de puntjes blijven staan zodat de animatie doorloopt
-  if (loadingLabel) loadingLabel.textContent = label;
-  if (loadingPct) loadingPct.textContent = `${percentage}%`;
-}
-
-function paintLoading(value, label) {
-  loadingProgress(value, label);
-  return new Promise((resolve) => requestAnimationFrame(resolve));
-}
-
-function loadingReady() {
-  loadingProgress(100, 'Klaar');
-  if (loadingStatus) loadingStatus.textContent = 'Klaar · 100%';
-  if (startPrompt) startPrompt.hidden = false;
-}
-
-function showError(msg) {
-  const el = document.getElementById('error');
-  el.style.display = 'grid';
-  el.textContent = msg;
-  if (loadingStatus) loadingStatus.textContent = 'Laden mislukt';
-  loadingBar?.setAttribute('aria-invalid', 'true');
-}
+import { paintLoading, loadingReady, showError, showFault } from './loadingScreen.js'; // laadbalk, 'Klaar', laadfout, uitgezet subsysteem
 
 async function main() {
   const { step: lt, times: loadTimes } = createLoadTimer(); globalThis.__loadTimes = loadTimes; // laadtijd per onderdeel
@@ -170,7 +133,6 @@ async function main() {
   const { car, carMesh } = player.attachCar({ scene, shadowCache, carKind, tuning });
   // Terrasgeroezemoes: bezette tafels van de terrassen (lib/terraceMix.js); ?terras=0 zet ook dit uit
   const terrasDiners = new URLSearchParams(location.search).get('terras') === '0' ? null : terraceDiners(market.terraces, surfaceY);
-  const terrasDir = new THREE.Vector3(); let terrasTick = 0;
   const onFoot = player.attachOnFoot({ scene, shadowCache, grid });
   const boten = createBoten(city, { brugOpen, mode: new URLSearchParams(location.search).get('boten') === '0' ? 'off' : 'on' }); // rondvaartboten, roeiers en het bootje van de speler (src/boten.js, +2 draw calls; ?boten=0 uit)
   scene.add(boten.group); shadowCache?.addDynamic(boten.group); player.attach({ boten });
@@ -233,7 +195,6 @@ async function main() {
   peds.crowd.onBark = (g, pan, pitch) => audio.bark(g, pan, pitch); // hondenblaf (src/crowd.js)
   const helpEl = document.getElementById('help');
   const helpBase = helpEl.textContent;
-  let audioOn = false;
   if (inspect || carFront || resume) document.getElementById('title')?.remove();
   if (!inspect) {
     const go = () => {
@@ -245,28 +206,14 @@ async function main() {
     addEventListener('pointerdown', go);
   }
   const game = { paused: false };
-  const clOpen = () => document.getElementById('changelog')?.hidden === false;
-  let escHadChangelog = false;
-  addEventListener('keydown', (e) => { if (e.code === 'Escape') escHadChangelog = clOpen(); }); // vóór changelog's eigen Esc-handler
+  const keys = createGameKeys(); // Esc-luisteraar vóór die van de changelog (src/gameInput.js)
   const changelog = createChangelog(game);
   // post-processing, dynamische resolutie (?dynres=0 uit, ?dynres=<schaal> vast) en kwaliteit (src/renderSystem.js)
   const { dyn, draw, setQuality } = render.attachPost({ camera, game, waterRefl, debug: q.get('debug') === '1' || import.meta.env.DEV });
-  const eco = createEco(); let ecoPrev = 0; const ecoOn = new URLSearchParams(location.search).get('eco') !== '0'; // ?eco=0 = uit
 
-  let respawnCar = () => {};
-  let tidyAt = 0, shadowRedoAt = -1; // omrijden: statische schaduw opnieuw zodra een omgereden object ligt
-  // dakhoogte van de huidige auto (per model één keer gemeten), voor de missiepijl
-  const roofCache = new Map(), roofBox = new THREE.Box3();
-  const carTop = () => {
-    const k = carMesh.kind ?? 'car';
-    if (!roofCache.has(k)) {
-      const g = carMesh.group, p = g.position.clone(), r = g.rotation.clone();
-      g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
-      const h = roofBox.setFromObject(g).max.y;
-      g.position.copy(p); g.rotation.copy(r); g.updateMatrixWorld(true);
-      roofCache.set(k, Number.isFinite(h) && h > 0.5 ? Math.min(h, 4.5) : 1.6);
-    }
-    return roofCache.get(k);
+  const respawnCar = () => { // R, menu, gepakt door de politie: omgereden spul terug + speler op de spawn
+    props.lamps?.reset(); props.reset(); bordenNdw.reset(); furniture.reset(); haltePaalen?.reset(); softSets.reset();
+    player.respawn(); // figuur, glijden/bewegen, auto op de spawn (src/playerController.js)
   };
   const bigmap = createBigMap(city, game);
   lt('bigmap');
@@ -305,7 +252,6 @@ async function main() {
   const helpOverlay = createHelpOverlay({ dev: import.meta.env.DEV });
   const extras = createExtras({ scene, city, car, input, menu, carKind, inspect, sharePlace: () => devState() });
   lt('help+extras');
-  const b = city.bounds;
 
   // Missies: 'rij naar straat X'. Gepauzeerd in inspectiemodus.
   const ui = createMissionUi();
@@ -320,33 +266,7 @@ async function main() {
   const minigames = createMinigames({ pois: city.pois, game, flash: (m, ms) => ui.flash(m, ms), enabled: q.get('minigames') !== '0' }); // E bij een snackbar/café
   const snackcorner = createSnackcorner({ scene, floor: (x, z) => surfaceY(x, z), audio, flash: (m, ms) => ui.flash(m, ms), effectsLevel: () => geluid?.levels.effects ?? 1 }); // src/snackcorner.js
   if (q.get('debug') === '1') window.__minigames = minigames;
-  const SCORE_KEY = 'gta-grun-score';
-  let score = 0;
-  try { score = Number(localStorage.getItem(SCORE_KEY)) || 0; } catch { /* geen storage */ }
-  ui.setScore(score);
-  let mission = null, pathLen = 0, prevHit = false, nextMissionAt = null, started = false;
-  const landmarkList = Object.entries(LANDMARK_SPOT).filter(([id]) => city.buildings.some((bd) => bd.landmark === id))
-    .map(([id, [x, z]]) => ({ id, name: LANDMARK_NAMES[id], x, z }));
-  let missionIndex = 0, streak = 0, driftAcc = 0;
-  const today = () => new Date().toISOString().slice(0, 10);
-  function addScore(n) {
-    score += n;
-    try { localStorage.setItem(SCORE_KEY, String(score)); } catch { /* geen storage */ }
-    ui.setScore(score);
-  }
-  function startMission(now) {
-    const actor = onFoot.actor;
-    const kind = kindFor(missionIndex++);
-    let t = kind === 'street' ? null : pickLandmarkTarget(landmarkList, actor, kind);
-    const mk = t ? kind : 'street';
-    if (!t) t = pickTarget(city.roads, actor);
-    if (!t) t = pickTarget(city.roads, actor, Math.random, { maxDist: 1200 });
-    if (!t) { mission = null; ui.hide(); hud.setTarget(null); nextMissionAt = now + 5000; return; }
-    mission = createMission(t, now, { x: actor.x, z: actor.z }, mk);
-    pathLen = 0; prevHit = false; nextMissionAt = null;
-    hud.setTarget(t.point);
-    ui.show(missionText(mk, t.name)); ui.setPhoto(0);
-  }
+  const missions = createMissions({ city, ui, hud, onFoot, car }); // missies + score (src/missionSystem.js)
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
@@ -361,11 +281,9 @@ async function main() {
   // dev: stand elke seconde bewaren (herladen = verder hier); F8 = melding naar de backlog-inbox
   const devState = () => resumeState({ x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading, foot: onFoot.active, hours: day.hours, date: formatDate(day.date) });
   const devNotes = import.meta.env.DEV && !inspect ? createDevNotes({ game, state: devState, canvas: renderer.domElement }) : null;
-  let lastResumeSave = 0;
   const statsEl = q.get('stats') === '1' ? document.getElementById('help') : null; // dev-only
-  let lastStats = 0;
   const fpsCounter = createFpsCounter(renderer, () => dyn.low ? 1 : dyn.scale);
-  let last = performance.now();
+  const startTime = performance.now(); // eerste dt van de framelus
   // speler-toestand tussen de vaste stappen (prev/acc/footY) + resync na elke verplaatsing (src/playerController.js)
   const ps = player.attachState({ chase, walkChase });
   player.startPlacement({ startOnFoot, boat: q.get('boat') === '1' }); // dev/Forum/terugkeerpunt te voet; ?boat=1 meteen aan boord
@@ -394,7 +312,7 @@ async function main() {
   // Navigatie & delen (leuven.site, MIT; src/navigatie.js, src/bewaren.js): ?navigatie=0 = uit (A/B)
   const navOn = navigatieEnabled(location.search);
   const navActor = () => ({ x: onFoot.actor.x, z: onFoot.actor.z, heading: onFoot.actor.heading, foot: onFoot.active });
-  const navigatie = navOn ? createNavigatie({ scene, city, game, footValid: unstuck.footValid, surfaceY: (x, z) => surfaceY(x, z), getActor: navActor, flash: (m, ms) => ui.flash(m, ms), setMapTarget: (p) => { if (!mission) hud.setTarget(p); } }) : null;
+  const navigatie = navOn ? createNavigatie({ scene, city, game, footValid: unstuck.footValid, surfaceY: (x, z) => surfaceY(x, z), getActor: navActor, flash: (m, ms) => ui.flash(m, ms), setMapTarget: (p) => { if (!missions.active) hud.setTarget(p); } }) : null;
   hud.setRoute?.(() => navigatie?.routePoints ?? null); bigmap.setRoute?.(() => navigatie?.routePoints ?? null);
   const bewaren = navOn && !inspect ? createBewaren({ menu, game, flash: (m, ms) => ui.flash(m, ms), dragOrbit, getActor: navActor, getPlace: devState, inPlay: (x, z) => !city.playArea || insideRing(city.playArea, x, z) }) : null;
   // Verken-menu (toets V, src/verken.js): landmarks/verbeteringen erheen (te voet of vliegende camera), ansichtkaarten, ontdekken
@@ -402,11 +320,10 @@ async function main() {
   const vvToggles = {}; // gevuld bij de menuknoppen hieronder (Sneeuw, Kerstsfeer) + weer/tijd
   const vervoer = createVervoer({
     onFoot, car, ride, glijden, boten, ov, bewegen, unstuck, traffic, toren, torenFx, kerstmarkt, forum: forumB,
-    bikeSlots: props.bikes?.slots ?? [], busStops: (await gtfsP)?.stops ?? [], footY: () => ps.footY, flash: (m, ms) => ui.flash(m, ms), toggles: vvToggles, waypoint: (p) => (navigatie ? navigatie.goTo(p) : !mission && hud.setTarget([p.x, p.z])),
+    bikeSlots: props.bikes?.slots ?? [], busStops: (await gtfsP)?.stops ?? [], footY: () => ps.footY, flash: (m, ms) => ui.flash(m, ms), toggles: vvToggles, waypoint: (p) => (navigatie ? navigatie.goTo(p) : !missions.active && hud.setTarget([p.x, p.z])),
     resync(moved) { ps.resync(onFoot.actor, { clearFoot: moved }); },
   });
   env.registerToggles(vvToggles); // weer en tijd
-  let vervoerStart = parseVervoer(location.search); // ?vervoer=fiets|auto|lopen|board
   if (q.get('debug') === '1') window.__vervoer = vervoer;
   const verken = createVerken({
     city, game,
@@ -436,20 +353,11 @@ async function main() {
   // Stadsgeluid (leuven.site, MIT; src/geluid.js): voetstappen per BGT-ondergrond, verkeersruis, water, regen; ?geluid=0 = uit
   const geluid = geluidEnabled(location.search) ? createGeluid({ audio, site: siteIdx, traffic, peds, market, surfaceY: (x, z) => surfaceY(x, z) }) : null;
   if (q.get('debug') === '1' && geluid) window.__geluid = geluid;
-  // Beschutting (regen onder dak/brug dempen) en eigen rolgeluid (fiets/longboard) voor src/geluid.js
-  function geluidVoertuig() {
-    const inCar = player.inCar();
-    const x = onFoot.active ? onFoot.actor.x : car.x, z = onFoot.active ? onFoot.actor.z : car.z;
-    const out = { inCar, sheltered: rainExtras ? rainExtras.sheltered(x, surfaceY(x, z, camera.position.y - 2) + 1, z) : false };
-    if (!onFoot.active) return { ...out, x, z };
-    const vehicle = ride?.riding ? 'bike' : glijden.riding ? 'board' : null;
-    return { ...out, vehicle, vehSpeed: onFoot.actor.speed, airborne: glijden.flying };
-  }
   if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
   env.addKerstButton(menu, vvToggles, kerstsfeer); // Kerstsfeer: auto (27 nov–6 jan) / aan / uit; ?kerst=1|0 gaat voor
-  const vliegtuig = createVliegtuig({ scene, audio, search: location.search, level: () => geluid?.levels.ambience ?? 1, ctx: () => ({ mode: player.mode(), kmh: onFoot.active ? 0 : Math.abs(car.speed) * 3.6, score, weather: weather.mode, rain: scene.userData.rain ?? 0, wind: wind.strength, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z } }) });
+  const vliegtuig = createVliegtuig({ scene, audio, search: location.search, level: () => geluid?.levels.ambience ?? 1, ctx: () => ({ mode: player.mode(), kmh: onFoot.active ? 0 : Math.abs(car.speed) * 3.6, score: missions.score, weather: weather.mode, rain: scene.userData.rain ?? 0, wind: wind.strength, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z } }) });
   bigmap.setPois?.(() => verken.mapPois(), (id, shift) => verken.go(id, shift && navigatie ? 'route' : 'walk'));
-  bigmap.onWaypoint((p) => { if (!p) { navigatie?.clear(); if (!mission) hud.setTarget(null); } else if (navigatie) navigatie.goTo(p); else if (!mission) hud.setTarget([p.x, p.z]); }); // klik op de grote kaart = waypoint + gouden route
+  bigmap.onWaypoint((p) => { if (!p) { navigatie?.clear(); if (!missions.active) hud.setTarget(null); } else if (navigatie) navigatie.goTo(p); else if (!missions.active) hud.setTarget([p.x, p.z]); }); // klik op de grote kaart = waypoint + gouden route
   bigmap.onTeleport((x, z) => player.walkTo(x, z, onFoot.actor.heading)); // alleen dev (Alt+klik)
   hud.setPois?.(() => verken.mapPois());
   const ansicht = createAnsicht({ freecam, camera, game, verken, getPlayer: () => (onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z }), flash: (m) => ui.flash(m, 2600) }); // kadermodus (toets I)
@@ -461,197 +369,17 @@ async function main() {
   player.attachFrame({ ov, interact, torenFx, safe, game, carKind }); // per frame: step/pose (src/playerController.js)
   cityWorld.attachFrame({ safe, game, day, camera, onFoot, car, audio, rainExtras, dieren, vliegtuig, snackcorner }); // per frame: levende stad (src/worldLoader.js)
   render.attachFrame({ cs, q, freecam, player, interact, safe, waterRefl, perf, gpuTimer, verken, ansicht }); // camera, tekenen, opnames per frame (src/renderSystem.js)
-  const frame = guardedLoop(frameStep, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
-  let lodTick = 0;
-  function frameStep(now) {
-    perf?.begin();
-    renderer.info.reset(); // autoReset staat uit (post): calls/triangles per hele frame
-    const dt = Math.max(0, Math.min((now - last) / 1000, 0.1)); // eerste rAF-tijdstempel kan vóór performance.now() liggen
-    ps.acc += dt;
-    last = now;
-    env.handleInput(input, (m, ms) => ui.flash(m, ms)); // T dagcyclus, J weer
-    if (input.consumeChangelog() && !bigmap.isOpen && !menu.isOpen && !freecam.active) changelog.toggle();
-    // Esc sluit alleen het bovenste overlay (changelog sluit zichzelf in changelog.js)
-    if (input.consumeHelp() && !clOpen()) helpOverlay.toggle();
-    const esc = input.consumeMenu();
-    if (esc && helpOverlay.isOpen) helpOverlay.close();
-    else if (esc && !escHadChangelog) { if (interact.escape()) { /* bekijkmodus verlaten, geen menu */ } else if (bigmap.isOpen) bigmap.close(); else if (freecam.active) freecam.stop(); else menu.toggle(); }
-    if (input.consumeMap() && !menu.isOpen && !freecam.active && !clOpen()) bigmap.toggle();
-    if (input.consumePhoto() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !inspect) freecam.toggle();
-    if (input.consumeHighscores()) ui.toggleHighscores(loadHighscores(localStorage));
-    if (input.consumeVideo()) videoRec.toggle();
-    if (input.consumeAnsicht() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !helpOverlay.isOpen && !verken.isOpen && !inspect) ansicht.toggle();
-    if (input.consumeVerken() && !menu.isOpen && !bigmap.isOpen && !clOpen() && !helpOverlay.isOpen && !inspect) verken.toggle();
-    if (game.paused) ps.acc = 0;
-    respawnCar = () => {
-      props.lamps?.reset(); props.reset(); bordenNdw.reset(); furniture.reset(); haltePaalen?.reset(); softSets.reset();
-      player.respawn(); // figuur, glijden/bewegen, auto op de spawn (src/playerController.js)
-    };
-    if (input.consumeRespawn() && !game.paused) respawnCar();
-    if (input.consumeUnstuck() && !game.paused && !inspect && !freecam.active && !bigmap.isOpen && !menu.isOpen && !clOpen()) {
-      if (unstuck.activate(onFoot.active ? onFoot.actor : car, onFoot.active)) {
-        const a = onFoot.active ? onFoot.actor : car;
-        ps.resync(a, { clearFoot: true });
-      } else ui.flash('Geen vrije plek in de buurt', 1500);
-    }
-    player.applyForumSpawn(); // Forum/toren: te voet op de plek zodra de figuur vrij staat
-    const inp0 = input.read(), inp = interact.viewing || torenFx?.busy || ov.riding ? { throttle: 0, steer: 0, handbrake: false, run: false } : inp0; // bekijken: speler staat stil
-    if (input.consumeInteract() && !game.paused && !inspect && !carFront && !freecam.active && !bigmap.isOpen && !clOpen()) {
-      eActions.press(); // src/interactionSystem.js
-    }
-    if (input.consumeBoard() && !game.paused && !inspect && !freecam.active && !bigmap.isOpen && !clOpen() && onFoot.active && !onFoot.busy) {
-      const msg = glijden.pressBoard(onFoot.actor, ps.footY); // F: longboard (op het Forumdak: ringenparcours)
-      if (msg) { ui.flash(msg, 2200); ps.resync(onFoot.actor, { snap: 'none' }); }
-    }
-    if (vervoerStart && !player.forumSpawn && !onFoot.busy && !game.paused) { vervoer.go(vervoerStart, { quiet: true }); vervoerStart = null; } // ?vervoer=
-    safe('vervoer', () => vervoer.update(dt, input, { blocked: game.paused || !!inspect || freecam.active || bigmap.isOpen || menu.isOpen || clOpen() || verken.isOpen || interact.viewing }));
-    if (!onFoot.active && (glijden.active || bewegen.zipping)) { glijden.reset(); bewegen.reset(); } // ingestapt
-    if (!inspect) {
-      if (!started && (inp.throttle || inp.steer)) { started = true; nextMissionAt = now + 3000; ui.flash(t('greeting'), 2000); }
-      if (input.consumeSkip() && started) startMission(now);
-      else if (nextMissionAt != null && now >= nextMissionAt) startMission(now);
-    }
-    safe('extras', () => extras.update(game.paused ? 0 : dt, now, game.paused));
-    safe('lantaarns', () => props.lamps?.update(game.paused ? 0 : dt));
-    safe('verkeersborden', () => bordenNdw.update(game.paused ? 0 : dt));
-    safe('meubilair-vallen', () => {
-      const d = game.paused ? 0 : dt; furniture.step(d); props.step(d); haltePaalen?.step(d); softSets.step(d);
-      if (shadowRedoAt > 0 && (shadowRedoAt -= d) <= 0) { shadowRedoAt = -1; shadowCache?.invalidate('omrijden'); }
-      if ((tidyAt -= d) <= 0) { tidyAt = 2; const a = onFoot.actor; for (const f of [furniture, props, haltePaalen, softSets]) f?.tidy?.(a.x, a.z); } // buiten beeld weer rechtop
-    });
-    if (input.consumeMute()) menu.setMuted(audio.toggleMute());
-    if (input.consumeBell() && ride?.riding && !game.paused) ride.bell(now / 1000);
-    if (input.consumeBikeView() && ride?.active && !game.paused && !freecam.active) ui.flash(ride.toggleView(), 1600); // fiets: Q = first person (src/rideBike.js, lib/fietsCam.js)
-    ride?.setLook(inp0.look?.[0] ?? 0, inp0.look?.[1] ?? 0); // rechterstick: rondkijken in FP
-    let impact = 0;
-    while (!game.paused && ps.acc >= FIXED_DT) {
-      const actor = onFoot.actor;
-      const hit = player.step(inp, FIXED_DT); // input → beweging + botsing (auto/lopen/fiets/glijden/tokkel/boot/bus)
-      safe('verkeer', () => traffic.step(FIXED_DT, actor));
-      const caught = safe('politie', () => police.step(FIXED_DT, actor), false);
-      if (hit) impact = Math.max(impact, lastImpact());
-      for (const b of takeBroken()) { if (!b.shock) { dispatchBreak(b.poly, b.dx, b.dz); shadowRedoAt = 0.8; } else b.poly.onShock?.(b.dx, b.dz); impact = Math.max(impact, b.impact ?? 0); cs.shake = Math.max(cs.shake, shakeFor(b.impact)); } // omrijden (lib/softHit.js): klap + camera-schok
-      if (mission) {
-        pathLen += Math.hypot(actor.x - actor.prevX, actor.z - actor.prevZ);
-        if (hit && !prevHit) { mission.collisions++; streak = 0; }
-      }
-      const pedHits = safe('voetgangers', () => peds.step(FIXED_DT, onFoot.active ? (ride?.riding ? ride.walker : null) : car), 0) + safe('jongens', () => boys.step(FIXED_DT, onFoot.active ? null : car), 0);
-      safe('levende-stad', () => levend.step(FIXED_DT, onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z, onFoot: true } : { x: car.x, z: car.z, onFoot: false }));
-      safe('rosse-buurt', () => redLight.step(FIXED_DT));
-      if (takeKnocks()) audio.hey?.(); // aangereden voetganger/fietser: 'hé!' (lib/knockdown.js)
-      if (pedHits) { addScore(-50 * pedHits); ui.flash('Kijk uit! −50', 1200); if (mission) { mission.collisions += pedHits; streak = 0; } }
-      if (!caught && !onFoot.active) police.incident((hit?.agent && hit.agent.kind !== 'police' && !prevHit ? 1 : 0) + pedHits);
-      if (safe('spookrijden', () => wrongWay.step(FIXED_DT, onFoot.active ? null : car), false)) {
-        ui.flash('Je rijdt tegen het verkeer in!', 2000);
-        if (police.nearest < WRONG_WAY.copRadius) police.incident(1); // politie in de buurt ziet het
-      }
-      if (safe('voetgangersstraat', () => pedZone.step(FIXED_DT, onFoot.active ? null : car), false)) {
-        ui.flash('Je rijdt door een voetgangersgebied!', 2000);
-        police.incident(1); // politie is alert op voetgangersstraten
-      }
-      if (caught) { addScore(-500); police.busted(); respawnCar(); }
-      prevHit = !!hit;
-      const dp = onFoot.active ? 0 : driftPoints(Math.atan2(Math.abs(car.lateral), Math.max(Math.abs(car.speed), 0.1)), Math.abs(car.speed), FIXED_DT);
-      if (dp > 0) driftAcc += dp;
-      else if (driftAcc > 0) { const n = Math.round(driftAcc); driftAcc = 0; if (n > 0) { addScore(n); ui.flashDrift(`+${n} drift`); } }
-      if (!onFoot.active) playEdgeBrake(car, city, FIXED_DT); // zacht afremmen tegen de rijgrens (alleen rijdend); de klem hieronder blijft de harde grens
-      clampToPlay(actor, city); // speelgebied-polygoon (binnenstad + Hoendiep + Hoogkerk)
-      ps.acc -= FIXED_DT;
-    }
-    if (!game.paused && !inspect) safe('verken', () => verken.update(onFoot.actor.x, onFoot.actor.z, now)); // ontdekken (vinkjes)
-    if (navigatie && !game.paused && !inspect) safe('navigatie', () => navigatie.update(now));
-    if (bewaren && !inspect) safe('bewaren', () => bewaren.update({ now, onFoot: onFoot.active && !freecam.active, flying: glijden.flying, paused: game.paused || menu.isOpen || bigmap.isOpen || verken.isOpen, yaw: onFoot.actor.heading + dragOrbit.yaw }));
-    if (!game.paused && !inspect) {
-      const ua = onFoot.actor;
-      safe('vastzitten', () => unstuck.update(dt, { onFoot: onFoot.active, wantsMove: Math.abs(inp.throttle) > 0.2, x: ua.x, z: ua.z, ok: glijden.flying || bewegen.zipping || (onFoot.active && walk.ok(ua.x, ua.z, ps.footY)) }));
-    }
-    safe('boten', () => boten.update(game.paused ? 0 : dt, { camera: camera.position, actor: onFoot.actor, onFootActive: onFoot.active, paused: game.paused })); // rondvaart, roeiers, bootje (src/boten.js)
-    const actor = onFoot.actor;
-    const { pose, view } = player.pose(dt, inp); // interpolatie, autovering, voethoogte, figuur/fiets/glijden/springen (src/playerController.js)
-    safe('geparkeerd-lod', () => { if ((lodTick++ & 3) === 0) parked.updateLod(camera.position.x, camera.position.z); }); // verre carrosserie (src/parked.js)
-    safe('voetgangers-mesh', () => peds.update(ps.acc / FIXED_DT)); safe('politie-mesh', () => police.update(ps.acc / FIXED_DT, now));
-    safe('forum-binnen', () => forumInt?.update({ x: pose.x, z: pose.z, y: ps.footY }, camera));
-    if (render.updateCamera(dt, view, pose, ps.footY)) { // spelcamera (src/renderSystem.js); inspectie (?cam=/?campos=) = vast standpunt
-      safe('ov', () => { ov.update(game.paused ? 0 : dt, inp0, day.hours); if (!freecam.active) ov.applyCamera(ps.acc / FIXED_DT); if (ov.takeChanged()) ps.resync(onFoot.actor); }); // passagier: camera op de zitplaats, halteomroep
-      if (torenFx && !freecam.active) safe('toren-uitzicht', () => torenFx.update({ x: pose.x, z: pose.z, y: ps.footY, heading: pose.heading, viewing: interact.viewing }, camera, dt)); // verrekijker na de bekijkcamera
-      interact.update(!game.paused && !menu.isOpen && !bigmap.isOpen && !freecam.active && !clOpen());
-      if (carFront) {
-        camera.position.set(pose.x + Math.sin(pose.heading) * 7, 2.5, pose.z - Math.cos(pose.heading) * 7);
-        camera.lookAt(pose.x, 0.8, pose.z);
-      }
-      hud.update(view);
-      { hud.setMode({ mode: player.mode(), fp: !!ride?.wantsFp, mission: !!mission, route: !!navigatie?.active }); if (bigmap.waypoint && navigatie && !navigatie.active) bigmap.clearWaypoint(); } // contexttoetsen naast de minimap (lib/controls.js)
-      monumentSign.update(view);
-      bigmap.update(view, mission?.target.point ?? navigatie?.target); freecam.update(dt);
-      // te voet: kleinere pijl net boven het hoofd, alleen als het doel > 30 m weg is (dichtbij volstaat HUD/minimap; vanuit de lage camera leek hij anders een zwevende balk vóór etalages)
-      const inRing = mission && distanceTo(mission, actor) <= RING_RADIUS; // in de gele ring: pijl weg (PR 2)
-      const aTarget = mission ? mission.target.point : navigatie?.active ? navigatie.target : null;
-      const aFar = !onFoot.active || (aTarget && Math.hypot((Array.isArray(aTarget) ? aTarget[0] : aTarget.x) - pose.x, (Array.isArray(aTarget) ? aTarget[1] : aTarget.z) - pose.z) > 30);
-      if (aTarget && aFar && !inRing) arrow.update({ ...pose, y: view.y + (onFoot.active ? 2.0 : carTop() + 0.6) }, aTarget, now / 1000, onFoot.active ? 0.38 : 0.62); // auto: boven het dak, ook op hoge grond
-      else arrow.update(pose, null);
-      targetMarker.update(mission?.target, now / 1000);
-      edge.update(pose, now);
-      if (mission) {
-        if (isArrived(mission, { street: hud.currentStreet, x: actor.x, z: actor.z, speed: actor.speed }, now)) {
-          const r = scoreFor(mission, now, pathLen);
-          if (mission.collisions === 0) streak++; else streak = 0;
-          const mult = comboMultiplier(streak);
-          const pts = Math.round(r.points * mult);
-          addScore(pts);
-          saveHighscore(localStorage, { score: pts, date: today() });
-          ui.flash(missionResultText(pts, r.avgKmh, mult));
-          mission = null; ui.hide(); ui.setPhoto(0); hud.setTarget(null);
-          nextMissionAt = now + 2500;
-        } else { ui.update(distanceTo(mission, actor), (now - mission.startedAt) / 1000, inRing && mission.kind === 'photo' ? t('mission.hold') : ''); ui.setPhoto(photoProgress(mission, now)); }
-      }
-      if (terrasDiners && (++terrasTick & 7) === 0) { // geroezemoes van terrassen (src/terraceSound.js, ~7 Hz bemonsterd)
-        const dir = camera.getWorldDirection(terrasDir);
-        audio.terrace(camera.position, { x: dir.x, z: dir.z }, terrasDiners, day.hours, () => false, !game.paused);
-      }
-      if (geluid) safe('geluid', () => geluid.update({ camera, dt, paused: game.paused, onFoot: onFoot.active && !ride.active && !glijden.active && !boten.driving && !ov.riding && !bewegen.zipping, x: onFoot.actor.x, z: onFoot.actor.z, speed: onFoot.actor.speed, gait: onFoot.gait, flying: glijden.flying, rain: scene.userData.rain ?? 0, ...geluidVoertuig() }));
-      audio.update(car, { engine: player.inCar() && !game.paused, collision: !onFoot.active && impact > 0, impact, handbrake: !onFoot.active && inp.handbrake, throttle: onFoot.active ? 0 : inp.throttle, siren: game.paused ? 0 : police.siren });
-      if (!statsEl && (audio.getState() === 'running') !== audioOn) {
-        audioOn = !audioOn;
-        helpEl.textContent = audioOn ? `${helpBase} ♪` : helpBase;
-      }
-    }
-    env.update(dt); // lucht + dagcyclus
-    safe('bruggen-open', () => {
-      brugOpen.update({ hours: day.hours, date: day.date, now, player: onFoot.actor });
-      const actor = onFoot.actor, k = boten.driving ? null : brugOpen.kick(actor); // (aan boord onder een open brug door: geen kick) // op het val terwijl het opengaat: netjes vóór de slagboom zetten
-      if (k) {
-        actor.x = actor.prevX = k.x; actor.z = actor.prevZ = k.z; actor.heading = actor.prevHeading = k.heading;
-        if ('speed' in actor) actor.speed = 0;
-        if ('lateral' in actor) actor.lateral = 0;
-        ps.resync(k);
-        ui.flash(t('bridgeOpening'), 1800);
-      }
-    }); safe('panden', () => pandenStream.update(camera.position)); // gebakken panden laden/weggooien naar afstand (lib/pandenStream.js), ná het plaatsen van de camera
-    safe('treinen', () => trains?.update(day.hours * 60)); safe('perron', () => ov.updateRail(day.hours * 60, camera.position, trainRate)); env.lateUpdate(dt, { camera, paused: game.paused, safe });
-    cityWorld.update(dt, now); // rosse buurt, roeken, regen, meeuwen, plantsoen, plas, markten, kerst, dronken, dieren, vliegtuig, snackcorner, meubilair, paard, tegels, pollen (src/worldLoader.js; volgorde = Math.random-volgorde)
-    // Schaduwcamera rond de auto: met de cache springt het doel per ~85 m, vooruit in de rijrichting (src/shadowCache.js), anders een 2 m-raster
-    const fx = inspect ? inspect.x : pose.x, fz = inspect ? inspect.z : pose.z;
-    render.followSun(fx, fz);
-    cityWorld.updateMeshes(now, ps.acc / FIXED_DT); // bomen, verkeer-mesh, mensen: na de camera-update (src/worldLoader.js)
-    if (shadowCache) safe('schaduwcache', () => shadowCache.update(fx, fz)); // na alle mesh-updates: wijzigingen in de stad nog dit frame in de kaart
-    render.drawFrame(dt); // waterspiegeling + tekenen
-    render.captures(); // ansichtkaart / kadermodus / foto op volle resolutie
-    dyn.tick(now);
-    { // eco-stand (src/lib/ecoMode.js): pas als de dynamische resolutie op zijn minimum zit; niet tijdens titelscherm/pauze
-      const ms = ecoPrev ? now - ecoPrev : 0; ecoPrev = now;
-      const st = menu.settings;
-      const q = eco.push(now, ms, { quality: st.quality, enabled: ecoOn && st.eco, busy: game.paused || !!document.getElementById('title') || document.hidden, pixelFloor: dyn.low || dyn.off || dyn.fixed != null || dyn.scale <= 0.6 });
-      if (q) { menu.ecoLower(q); ui.flash(t('eco.flash', { q: t(`menu.q.${q}`) }), 6000); }
-    }
-    devNotes?.afterRender();
-    if (import.meta.env.DEV && !inspect && now - lastResumeSave > 1000) { lastResumeSave = now; saveResume(sessionStorage, devState()); }
-    if (statsEl && now - lastStats > 1000) {
-      lastStats = now;
-      statsEl.textContent = `calls ${renderer.info.render.calls} · triangles ${renderer.info.render.triangles}`;
-    }
-    fpsCounter.update(now);
-    perf?.end();
-  }
+  keys.attachFrame({ input, env, ui, changelog, helpOverlay, interact, bigmap, freecam, menu, videoRec, ansicht, verken, inspect, carFront, game, ps,
+    unstuck, onFoot, car, player, torenFx, ov, eActions, glijden, bewegen, vervoer, safe, audio, ride, respawn: respawnCar,
+    vervoerStart: parseVervoer(location.search) }); // ?vervoer=fiets|auto|lopen|board
+  // framelus (src/gameLoop.js): toetsen, vaste stap, spelerpose, HUD/geluid, wereld, tekenen
+  const loop = createGameLoop({ safe, game, city, cs, ps, player, missions, ui, audio, onFoot, car, ride, extras, props, bordenNdw, furniture,
+    haltePaalen, softSets, shadowCache, traffic, police, peds, boys, levend, redLight, wrongWay, pedZone, respawn: respawnCar,
+    perf, renderer, keys, input, inspect, carFront, verken, navigatie, bewaren, freecam, glijden, bewegen, menu, bigmap, dragOrbit,
+    unstuck, walk, boten, camera, parked, forumInt, render, ov, day, torenFx, interact, hud, monumentSign, arrow, targetMarker, edge,
+    carMesh, terrasDiners, geluid, rainExtras, scene, env, brugOpen, pandenStream, trains, trainRate, cityWorld, dyn, devNotes,
+    devState, statsEl, helpEl, helpBase, fpsCounter, startTime, q });
+  const frame = guardedLoop(loop.frame, undefined, (err, n) => { console.error('[frame] fout:', err); showFault(`frame${n > 1 ? ` (${n}×)` : ''}`); }, () => draw()); // na een mislukte frame toch tekenen: geen bevroren beeld
   lt('rest');
   loadingReady();
   { let n = 0; const tf = () => requestAnimationFrame(() => { lt(`raf${++n}`); if (n === 2) titleReady.resolve(); if (n < 4) tf(); }); tf(); } // eerste frames (shadercompile/upload); daarna het uitgestelde werk
@@ -659,18 +387,3 @@ async function main() {
 }
 
 main();
-
-/** Kleine melding linksboven als een subsysteem door createGuard is uitgeschakeld (blijft tot herladen). */
-function showFault(name) {
-  let box = document.getElementById('faults');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'faults';
-    box.style.cssText = 'position:fixed;left:12px;top:44px;z-index:50;font:13px/1.35 system-ui,sans-serif;color:#fff;pointer-events:none';
-    document.body.appendChild(box);
-  }
-  const row = document.createElement('div');
-  row.style.cssText = 'background:rgba(160,30,30,.88);padding:4px 9px;border-radius:6px;margin-bottom:4px';
-  row.textContent = `⚠ ${name} uitgezet na een fout — herlaad om te herstellen (details in de console)`;
-  box.appendChild(row);
-}
