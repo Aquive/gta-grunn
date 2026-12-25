@@ -15,6 +15,13 @@ if echo "$U" | grep -qx "public/models/placements.json"; then
   U=$(git diff --name-only --diff-filter=U)
   [ -z "$U" ] && git commit -qm "$MSGFULL"
 fi
+# docs/panden.md en docs/straatref/*.md: bakagents voegen alleen regels toe → beide kanten houden
+MD=$(echo "$U" | grep -E '^docs/(panden\.md|straatref/.*\.md)$')
+if [ -n "$MD" ]; then
+  python3 .superpowers/merge-union.py $MD && git add $MD
+  U=$(git diff --name-only --diff-filter=U)
+  [ -z "$U" ] && git commit -qm "$MSGFULL"
+fi
 if [ -n "$U" ]; then
   if [ "$U" = "scripts/screenshots.mjs" ]; then
     sed -i '' -E "/^(<<<<<<< HEAD|=======|>>>>>>> wt\/$N)\$/d" scripts/screenshots.mjs && node --check scripts/screenshots.mjs && git add scripts/screenshots.mjs && git commit -qm "$MSGFULL"
