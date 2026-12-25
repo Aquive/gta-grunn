@@ -61,3 +61,7 @@ Vier vergelijkingsrondes, elk bekeken (`.cache/panden/brugstraat-3/ronde1…4`, 
 - **Ronde 4** (na de laatste wijziging, alle vijf standpunten bekeken): `erf`-profiel (strook nu klinker), gele band lichter, extra Roka-standpunt. Resterend verschil: de pilaren zijn iets te dik, de gele band is iets groener dan op de foto, de pui van 17 en 15 is geschat, 18/20 en de gotische buren zijn generiek, mensen/fietsen/rode lopers ontbreken, het weer in het spel (regen) maakt het beeld grijzer.
 
 Spawn: `http://localhost:5173/?campos=-404.6,1.6,314.7&look=-414.5,2.7,314&fov=54` (galerij 21/19 vanaf de straat) en `http://localhost:5173/?campos=-387.8,1.6,314.8&look=-397.7,2.9,315.3&fov=54` (15 en 17 vanaf het oosten).
+
+## Herkleur (2026-12-25)
+
+Baksteen `brick` `#51251e` → `#71342a`, `brickD` `#431f1a` → `#5e2b24`, `brickBr` `#40221b` → `#5a3026`, pilaren (`granite`, rendert met baksteenstructuur) `#55302c` → `#77433d` (×1,4); r2/r3 hadden de baksteen steeds donkerder gemaakt voor de oude shader. **Gezien**: rode/donkerbruine baksteen, roodbruin graniet (Mapillary 2020, bewolkt). **Geschat**: de factor. Crème, steen, hout, dak niet aangeraakt.
