@@ -53,3 +53,8 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 ## Nog zonder spec (0)
 
 
+
+## Gebakken plak 2 en 3 (2026-12-25)
+Panden uit plak 2 (29, 25, 9, 28, 26, 2-4: `docs/panden/zwanestraat-2.md`) en plak 3 (1-1, 1, 3, 5, 7, 2-2, 2-3: `docs/panden/zwanestraat-3.md`) hebben nu een gebakken
+model. Correcties op de spec hierboven: 26 heeft drie assen (niet twee), 28 is de witte stucgevel met schelpen (Ugly Duck), Zwanestraat 1-1 is het
+neo-renaissance hoekpand (Commons 56998679, 2017) en niet het donkerrode Douglas-pand (Guldenstraat 42-1, BAG 940681); Salsa Shop (OSM) staat op 1-1.
