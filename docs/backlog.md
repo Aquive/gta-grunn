@@ -16,7 +16,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Winkelinterieurs restpunten: kleding van dichtbij 'barcode'; dichte kledingzaken 's nachts te fel (0,3 → 0,2?); `public/winkelbinnen.json` handmatig herbouwen (`npm run build:winkelbinnen`) bij nieuwe BAG-ids (evt. in land.sh).
 - [ ] Vismarkt 34-40: zijgevel 40 Haddingestraat, uithangborden/vlaggen, baksteen iets te fel rood.
 - [ ] Forum binnen ronde 2: atrium nog kaal (balie, café, zitjes, boeken/expo, mensen), kriskras-roltrappen prominenter, deuropening uitsnijden in het gebakken glas (nu loop je door het glas), plattegrond geschat.
-- [ ] Missiepijl te voet: vanuit lage camera lijkt hij een zwevende plank vóór etalages (F8 14:24) → te voet lager/kleiner of alleen tonen als doel > 30 m, of als grondpijl/HUD-kompas.
 - [ ] Festival 's avonds ~340 mensen uit het gedeelde mensenbudget (400/480) → elders minder voetgangers.
 - [ ] Noorderplantsoen restpunten: rozentuin, bruggetjes/poorten, terras Paviljoen, zit-pose, joggers, lage bakstenen grachtrand; 2 bushaltes 'Noorderplantsoen' ontbreken tot `npm run fetch:gtfs` + build:city (gebruiker; plugin blokkeerde agent).
 - [ ] Straatdek restpunten: Grote Markt asfalt (los vlak bij override), Folkingestraat/Zwanestraat OSM-stroken buiten profiel, natuursteenstroken/graniet A-brug.
@@ -47,7 +46,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Paterswoldseweg parkeervakken: `node scripts/fetch-pw-gemeente.mjs` + `derive-parkeervakken.mjs`.
 - [ ] Hereweg: ringweg-tunnel N7 en muur Van Mesdagkliniek niet nagebouwd.
 - [ ] Markt: 'Ga erheen' in Verken springt niet naar een marktdag (dagcyclus heeft geen datumsetter); voetgangers lopen niet om kramen heen; reclamezuil/prikborden Vismarkt niet als obstakel getoetst; ~247 marktfiguren delen het mensenbudget (400/480); echte namen van Groninger marktkooplui op kraamborden (nu soortnamen).
-- [ ] Snackcorner: auto's reageren niet op de dief; klant/dief elke ronde gelijk; glazen ingang overdag weinig interieur.
+- [ ] Snackcorner: glazen ingang overdag weinig interieur.
 - [ ] Verticale zwarte lijn over het hele canvas op het Waagplein (ook in ansichtkaart) → agent `artefacten`.
 - [ ] Dronken studenten: geluid (gelal) via kanaal Omgeving i.p.v. master; eigen lig-/rolclip (nu: idle/drink-clip in een liggende stand `orient`, benen strak) — beoordeel na test door de gebruiker.
 - [ ] Verkenfoto's opnieuw schieten na nieuwe standpunten (UB, Forum, Der Aa-kerk, Academiegebouw).
@@ -114,8 +113,8 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Gemeentebomen: 16 bomen nog weggefilterd (diep in rijbaan, `GEM_ROAD_EDGE_MARGIN` 2,5 m); 90 lege boomspiegels bewust leeg (gekapt/herplant); maandelijks verversen met `npm run fetch:bomen`.
 - [ ] Groninger Museum: egaal gekleurd zonder glasreflectie; trommel-kade alleen gemeten (`?x=-6.6&z=800&h=0`). Overzicht: `?cam=museum&from=e&d=110&y=22`.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
-- [ ] Fiets FP: figuur nu via three-laag `SHADOW_ONLY` verborgen (eigen schaduw blijft; schaduw zelf niet in beeld gecontroleerd); hint toont in FP nog "Q first person".
-- [ ] Kerstsfeer: menulabel "Kerstsfeer" niet vertaald; straatlijst `KERST_STREETS` mogelijk te ruim (Nieuwstad, Pelsterstraat, Gelkingestraat); kransen verdwijnen bij omrijden i.p.v. om te vallen.
+- [ ] Fiets FP: figuur nu via three-laag `SHADOW_ONLY` verborgen (eigen schaduw blijft; schaduw zelf niet in beeld gecontroleerd).
+- [ ] Kerstsfeer: straatlijst `KERST_STREETS` mogelijk te ruim (Nieuwstad, Pelsterstraat, Gelkingestraat); kransen verdwijnen bij omrijden i.p.v. om te vallen.
 - [ ] Vervoer/Doen: Doen-kaarten zonder eigen foto's en zonder ontdek-teller; bus bij de waypoint-halte hangt van de dienstregeling af; fiets-hints tonen Q i.p.v. X (bel staat nog in H).
 - [ ] Hoofdnaad: fietsers (`Cyclists.glb`) niet gedilateerd en voetgangers alleen in een breed shot bekeken; als er bij fietsers ook een streep over het achterhoofd zit, dezelfde `scripts/lib/uvDilate.mjs` in de rider-bake gebruiken.
 

@@ -21,8 +21,9 @@ export function createArrow() {
   mesh.visible = false;
   return {
     mesh,
-    update(pose, target, t = 0) {
+    update(pose, target, t = 0, scale = 0.62) {
       if (!target) { mesh.visible = false; return; }
+      mesh.scale.setScalar(scale);
       const tx = Array.isArray(target) ? target[0] : target.x;
       const tz = Array.isArray(target) ? target[1] : target.z;
       mesh.visible = true;
