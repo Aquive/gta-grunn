@@ -69,6 +69,8 @@ export const POST_TUNING = {
   aoFar: 5,        // m, straalschaal op afstand (gevels/straatprofiel)
   aoFadeEnd: 220,  // m, daarna geen AO meer
   aoGain: 3.2,     // versterking van de AO-schatter (vóór de dag/nacht-vermenigvuldiger)
+  aoBias: 0.35,    // hoekdrempel (cos) per monster: hoger = smallere halo rond uitsteeksels
+  aoMinH: 0.1,     // m bij aoRadius (schaalt mee met de straal): lagere uitsteeksels geven geen AO
 };
 
 export function postStrengths(night, t = POST_TUNING) {
@@ -91,6 +93,17 @@ export function postStrengths(night, t = POST_TUNING) {
 export function aoRotationIndex(x, y) {
   const b2 = (cx, cy) => { cx = Math.floor(cx); cy = Math.floor(cy); const v = cx * 0.5 + cy * cy * 0.75; return v - Math.floor(v); };
   return Math.round((b2(0.5 * x, 0.5 * y) * 0.25 + b2(x, y)) * 16);
+}
+
+/**
+ * Bijdrage van één AO-monster (zelfde formule als de lus in de AO-shader van src/post.js): hv = hoogte van het monster
+ * boven het vlak (m, langs de normaal), L = afstand tot het monster (m), R = AO-straal op deze afstand (m).
+ * Monsters lager dan ~aoMinH (kozijnen, lijsten) tellen niet; de hoekdrempel aoBias beperkt de halo.
+ */
+export function aoSampleWeight(hv, L, R, t = POST_TUNING) {
+  const ss = (a, b, x) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+  const hMin = t.aoMinH * R / t.aoRadius, kb = 0.86 / (1 - t.aoBias);
+  return Math.max(0, hv / Math.max(L, 1e-3) - t.aoBias) * kb * ss(hMin, hMin * 3, hv) * (1 - ss(0, 1, L / (R * 2)));
 }
 
 /** Aantal volledige-schermpasses per frame (voor de draw-callbegroting). */
