@@ -26,4 +26,4 @@ Plak 2: 35 `?campos=-287.3,1.7,293.5&look=-289.9,6.0,283.9&fov=60`; 37 `?campos=
 - Bakstenen kwamen eerst te fel oranje uit de shader t.o.v. de foto's; alle bakstenen zijn naar de foto donkerder gekozen (geen compensatie), maar controleer nog één keer in zonlicht.
 - Niet nagebouwd: logo's (Sissy-Boy zon, Bakker-figuurtje, Hugo Boss), Van Vuure-bord (nr. 9).
 - Vervolg: Akerkhof plak 4 en 5 (zuidkant 6-30) en 27/29/31 (Mercado, Riverwoods, tabak A-Kerk; frontale Commons-foto's 11736340 en 11614221 bestaan).
-- Volledige vitest: zie onder.
+- Volledige vitest: 360 bestanden, 4006 tests groen.
