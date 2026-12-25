@@ -6,10 +6,10 @@ import { profileFor } from '../src/lib/streetProfiles.js';
 import { HERO_PANDEN } from '../src/lib/facade3d.js';
 
 describe('Noorderhaven plak 1', () => {
-  it('parkeervlakken langs het water zijn grijze keien, de stoep blijft tegel, de rijbaan asfalt', () => {
+  it('parkeervlakken langs het water zijn grijze keien, de stoep is betonstraatsteen, de rijbaan asfalt', () => {
     const profile = profileFor('Noorderhaven');
     expect(materialFor('parkeren', { surf: 'sierbestrating', centre: true, profile })).toBe('kinderkopjesGrijs');
-    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile })).toBe('tegel');
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile })).toBe('betonsteen');
     expect(materialFor('asfalt', { surf: 'asfalt', centre: true, profile })).toBe('asfalt');
   });
   it('andere straten houden hun parkeermateriaal (geen profielsleutel parkeren)', () => {

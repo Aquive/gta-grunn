@@ -1,5 +1,6 @@
 import { turnLaneField } from './turnLaneArrows.js';
 import { offsetPolyline } from './roadGraph.js';
+import { noMarkings } from './streetProfiles.js';
 import { onOtherRoad, rectQuad, sampleAlong, createSegIndex } from './roadDetails.js';
 
 // Datagedreven belijning uit OSM-tags (pure, vlak in x/z; hoogte en BGT-rijbaanfilter doet src/roadDetails.js).
@@ -37,7 +38,7 @@ const cum = (pts) => { const c = [0]; for (let i = 1; i < pts.length; i++) c.pus
 
 /** Mag deze weg lijnen krijgen? (geen erven, steegjes, busbanen, klinkerstraten; lane_markings=no wint). */
 export function markableRoad(r) {
-  return r.group === 'road' && r.points?.length >= 2 && !NO_MARKS.has(r.kind) && r.access !== 'none' && r.lm !== 0 && !COBBLE.has(r.surface);
+  return r.group === 'road' && r.points?.length >= 2 && !NO_MARKS.has(r.kind) && r.access !== 'none' && r.lm !== 0 && !COBBLE.has(r.surface) && !noMarkings(r.name);
 }
 
 /**

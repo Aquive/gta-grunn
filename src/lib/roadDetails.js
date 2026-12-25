@@ -1,5 +1,6 @@
 import { offsetPolyline } from './roadGraph.js';
 import { distToSegment } from './polygon.js';
+import { noMarkings } from './streetProfiles.js';
 
 // Pure geometrie voor wegdetails: wegmarkering, trottoirbanden. Alle uitvoer is vlak (x/z-paren), y komt van de aanroeper.
 
@@ -83,7 +84,7 @@ export const DASH = { width: 0.12, on: 1, period: 3, inset: 0.3, minRoad: 6 };
 export function edgeDashes(roads, index = createSegIndex(roads)) {
   const quads = [];
   for (const r of roads) {
-    if (r.group !== 'road' || r.width < DASH.minRoad || r.points.length < 2) continue;
+    if (r.group !== 'road' || r.width < DASH.minRoad || r.points.length < 2 || noMarkings(r.name)) continue;
     for (const side of [1, -1]) {
       if (r.bl?.[side === 1 ? 1 : 0]) continue; // fietsstrook aan deze kant: die heeft een eigen lijn (lib/laneMarkings.js)
       const line = offsetPolyline(r.points, side * (r.width / 2 - DASH.inset));

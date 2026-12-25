@@ -442,9 +442,8 @@ describe('keienstraten, keperverband, erf en randstraten', () => {
     expect(materialFor('erf', { centre: false, seed: 0.1 })).toBe('tegel');
   });
   it('straten langs de diepenring (BGT: tegels) houden tegels, ook binnen de ring; Westerhaven blijft baksteen', () => {
-    for (const naam of ['Noorderhaven']) {
-      expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: profileFor(naam) }), naam).toBe('tegel');
-    }
+    // Noorderhaven (zoutstraat-1): grijze betonstraatstenen, geen tegels
+    expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: profileFor('Noorderhaven') })).toBe('betonsteen');
     // Turfsingel (turfsingel-1): grijsbruine betonstraatstenen in halfsteensverband op de stoep, geen vierkante tegels
     expect(materialFor('trottoir', { surf: 'tegels', centre: true, profile: profileFor('Turfsingel') })).toBe('betonsteen');
     expect(profileFor('Westerhaven')).toBeNull();
