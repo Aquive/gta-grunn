@@ -216,6 +216,12 @@ export const GROUND_OVERRIDES = Object.freeze([
   // (Commons 195990932, 2026, avondzon: roodbruine klinkers tot de gevel; Commons 120739916, 2022: marktvloer tot de
   // trappen). Gezien: verhard tot de gevel, geen groen. Geschat: verband = dat van de Grote Markt (visgraat).
   { naam: 'Stadhuis-erf', cls: 'erf', in: [32, 97], mat: 'visgraat', layer: 'PED' },
+  // A-brug (Brugstraat/Hoge der A, x -462…-453, z 301…326): BGT 'rijklinker/betonstraatstenen' kreeg het goudgele
+  // Brugstraat-keperverband. Echt ligt voor de brug een kruisingsvlak van roze-grijze graniet-achtige blokken in strekverband
+  // (Mapillary 1598305463698145, 2020-03-20, kijkt W; 989521848531460 (2020-07-08) toont de goudgele klinkers tot ~x -445 en
+  // dan de overgang). Gezien: kleur en verband op het vlak voor de brug. Geschat: het BGT-vlak loopt tot x -453, de echte
+  // overgang ligt ~7 m eerder (de aansluitende BGT-trottoirvlak, x -453…-428, blijft goudgeel: één vlak, niet te knippen).
+  { naam: 'A-brug-kruising', cls: 'rijklinker', in: [-458, 311], mat: 'klinkerGranietRoze' },
 ]);
 
 /** Override (GROUND_OVERRIDES) voor een grondvlak met klasse `cls` en buitenring `ring`, of null. */

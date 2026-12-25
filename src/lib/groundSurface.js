@@ -50,6 +50,7 @@ export const SURFACE_MATERIALS = Object.freeze({
   // Straatdek per straat (docs/straatdek.md): zelfde texturen, doelkleur uit foto's (Mapillary 2018-2024)
   keperBrugstraat: { pave: 'keper', color: '#b39463' },  // Brugstraat: goudgele klinkers in keperverband (rijbaan, Mapillary 2020)
   klinkerBrugstraat: { pave: 'baksteen', color: '#ad9060' }, // Brugstraat: dezelfde klinker in strekverband (stoepzones)
+  klinkerGranietRoze: { pave: 'baksteen', color: '#8b7c77' }, // A-brug: roze-grijze granietachtige blokken in strekverband op het kruisingsvlak voor de brug (Mapillary 1598305463698145, 2020-03-20)
   keienBruin: { pave: 'cobble', color: '#b89d92' },      // Hardewikerstraat: warm roodbruine kinderkopjes (Mapillary 2018-09-04)
   kinderkopjesTaupe: { pave: 'cobble', color: '#8e847b' }, // Butjesstraat (plak 1): warmgrijze kinderkopjes in de smalle rijbaan (Commons LG-Groningen- 182, 2013; Insulinde 2016)
   klinkerOranje: { pave: 'baksteen', color: '#a67858' },  // Vismarkt: oranje-bruine klinkers in strekverband
@@ -444,7 +445,7 @@ export function applyGroundProfiles(city, { inRing = inDiepenring, lifted = () =
     it.mat = materialFor(it.cls, { surf: surf ?? '', ownSurf: it.surf ?? null, profile, ...ctx.get(it), alongAsphalt: along });
     if (overrides.get(it)?.mat) it.mat = overrides.get(it).mat;
     const group = SIDE_CLASSES.has(it.cls) ? 'stoep' : CARRIAGE.has(it.cls) || it.cls === PARKING ? 'rijbaan' : null;
-    if (group && it.street && it.mat && !along && !(it.cls === PARKING && profile?.parkeren)) { // profiel `parkeren`: eigen materiaal, buiten de twee-materialenregel
+    if (group && it.street && it.mat && !along && !overrides.get(it)?.mat && !(it.cls === PARKING && profile?.parkeren)) { // profiel `parkeren`: eigen materiaal, buiten de twee-materialenregel
       let l = perStreet.get(it.street);
       if (!l) perStreet.set(it.street, (l = []));
       l.push({ group, mat: it.mat, area: ringArea(it.rings[0]), it });
