@@ -42,7 +42,8 @@ const fmt = (lin) => { const o = oklab(lin); return `${hexOf(lin)} (L ${o.L.toFi
 const mean = (a) => [0, 1, 2].map((k) => a.reduce((s, p) => s + p[k], 0) / a.length);
 const pixels = (c) => {
   const [x, y, w, h] = c.split(',').map(Number);
-  const buf = execFileSync('magick', [file, ...conv, '-crop', `${w}x${h}+${x}+${y}`, '+repage', '-depth', '8', 'rgb:-'], { maxBuffer: 1 << 28 });
+  const buf = execFileSync('magick', [file, ...conv, '-crop', `${w}x${h}+${x}+${y}`, '+repage', '-depth', '8', 'rgb:-'], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+  if (buf.length < w * h * 3 * 0.9) { console.error(`vak ${c} valt (deels) buiten de foto: controleer de coördinaten en de fotomaat (magick identify)`); process.exit(1); }
   const out = [];
   for (let i = 0; i + 2 < buf.length; i += 3) out.push([srgbToLin(buf[i] / 255), srgbToLin(buf[i + 1] / 255), srgbToLin(buf[i + 2] / 255)]);
   return out;
