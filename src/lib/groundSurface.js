@@ -37,6 +37,7 @@ export const SURFACE_MATERIALS = Object.freeze({
   keperGeel: { pave: 'keper', color: '#a68e6e' },         // geel-bruine gebakken klinkers in keperverband (A-Kerkhof)
   keperGeel90: { pave: 'keper', color: '#a68e6e', across: true },
   fietsklinker: { pave: 'baksteen', color: '#88493d' },   // rode klinkers op een vrijliggend fietspad
+  betonsteenDonker: { pave: 'baksteen', color: '#78736c' }, // Ossenmarkt: grijze betonstraatstenen, donkerder dan `betonsteen` (plein oogde lichter dan op de foto)
   betonsteen: { pave: 'baksteen', color: '#8f8a82' },     // warmgrijze betonstraatstenen (buiten de binnenstad)
   tegel: { pave: 'tegel', color: '#978f85' },             // warmgrijze stoeptegels 30 × 30 (buiten de binnenstad)
   grind: { pave: 'korrel', color: '#968a73' },            // halfverharding: grind/zand (buiten de binnenstad)
@@ -61,6 +62,7 @@ export const SURFACE_MATERIALS = Object.freeze({
   betonDonker: { pave: 'baksteen', color: '#6b6761' },   // Haddingestraat (plak 1): antraciet-bruingrijze betonklinkers 30 × 20 in halfsteensverband (Mapillary 2018-09-04)
   klinkerBruin: { pave: 'baksteen', color: '#937d6b' },   // Poelestraat: bruin-beige klinkers, strekverband (Mapillary 323720205932605, 2018-09-04)
   klinkerBruin90: { pave: 'baksteen', color: '#937d6b', across: true }, // idem, lange kant dwars op de straat (Poelestraat; vlakken met het frame langs de straat)
+  klinkerOssenmarkt: { pave: 'baksteen', color: '#665b53' }, // Ossenmarkt: donker grijsbruin, paarsbruin verweerd (Commons 2011), donkerder dan klinkerDonker
   klinkerDonker: { pave: 'baksteen', color: '#86705e' },  // Peperstraat: warm donkerbruin, verweerd (Mapillary 2018: zonkant ~#9a8466, schaduwkant ~#6b5a4d)
   klinkerRoodroze: { pave: 'baksteen', color: '#8f665a' }, // Waagplein: rood-roze klinkers met lichtgrijze natuursteenstroken
   keperZalm: { pave: 'keper', color: '#a07a64' },         // Guldenstraat, stoep: warmer zalmbruin keperverband naast de taupe rijbaan (Mapillary 4425167770849870, 2020)
