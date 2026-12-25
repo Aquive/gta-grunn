@@ -14,11 +14,11 @@ const L0 = 0.01;
 const DAK = '2a2e33';
 
 // ── Hardewikerstraat 13 (BAG 0014100010930269, 6,6 m): donkere baksteen (1915) met witte kozijnen: begane grond met smalle zijdeur, dubbele garagedeur en een groene
-//    deur met rondboog en bovenlicht, op de verdieping twee rondboogramen en een groot raam. Hele gevel in schaduw: hex uit schaduwfoto (hexUitFoto, LICHT.schaduw).
+//    deur met rondboog en bovenlicht, op de verdieping twee rondboogramen en een groot raam. Hele gevel in schaduw: hex #564e49: fotokleur --schaduw --wb 1720,520,8,260 op Mapillary 898161267428758 vak 1956,380,45,200.
 //    Gezien: Mapillary 898161267428758 (2018-09-04), 2833824550202431; verdelingen/hoogtes geschat. ──
 const g13 = gevel('0014100010930269', [-106.1, -219.6], [-99.9, -221.8]);
 huis(k, {
-  knoop: 'hw13-voor', W: g13.breedte, mat: 'baksteen', col: '5a4d46', eave: 8.4, winCol: KOZ, glass: '1d2326',
+  knoop: 'hw13-voor', W: g13.breedte, mat: 'baksteen', col: '564e49', eave: 8.4, winCol: KOZ, glass: '1d2326',
   rows: [
     { y0: 0, y1: 2.9, cols: [0.65], w: 0.85, rows: 3, paneO: { colour: KOZ, glass: '1d2a28', cols: 1 } },
     { y0: 0, y1: 3.4, cols: [2.5], w: 2.2, rows: 3, sill: false, paneO: { colour: KOZ, glass: '1b2420', cols: 2, transom: 2.5, top: { cols: 4, rows: 1 } } },
@@ -32,10 +32,10 @@ huis(k, {
 });
 
 // ── Hardewikerstraat 15 (BAG 0014100010948852, 8,4 m; 1915): wit/crème gepleisterd met pilasters, garagedeur (dubbel, zwart) en voordeur 15 met bovenlicht, op de verdieping een rondboograam,
-//    een blind boogveld en een groot raam, grijze goot en dakkapel met witte kast. Hex: schaduwdeel van de gevel (zon overbelicht), ondergrens. ──
+//    een blind boogveld en een groot raam, grijze goot en dakkapel met witte kast. Hex #ffffff (ondergrens): fotokleur --schaduw --wb 1720,520,8,260, vak 1578,270,50,100 (schaduwdeel; zon overbelicht). ──
 const g15 = gevel('0014100010948852', [-114.1, -216.9], [-106.1, -219.6]);
 huis(k, {
-  knoop: 'hw15-voor', W: g15.breedte, mat: 'pleister', col: 'fffff5', eave: 8.0, winCol: KOZ, glass: '1d2326', sillCol: 'd8d3c4',
+  knoop: 'hw15-voor', W: g15.breedte, mat: 'pleister', col: 'ffffff', eave: 8.0, winCol: KOZ, glass: '1d2326', sillCol: 'd8d3c4',
   rows: [
     { y0: 0.8, y1: 2.6, cols: [0.55], w: 0.7, rows: 3, paneO: { colour: KOZ, glass: '22282b', cols: 1 } },
     { y0: 0, y1: 3.4, cols: [2.6], w: 2.3, rows: 3, sill: false, paneO: { colour: KOZ, glass: '1b1d1f', cols: 2, transom: 2.6, top: { cols: 4, rows: 1 } } },
