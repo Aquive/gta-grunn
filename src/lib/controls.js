@@ -142,7 +142,7 @@ export function contextHints(s = {}) {
   const out = [];
   switch (s.mode) {
     case 'car': out.push(['Spatie', 'hint.handbrake'], ['E', 'hint.exit']); break;
-    case 'bike': out.push(['Q', 'hint.bikeView'], ['E', 'hint.dismount']); break;
+    case 'bike': out.push(['Q', s.fp ? 'hint.bikeViewTp' : 'hint.bikeView'], ['E', 'hint.dismount']); break;
     case 'boat': out.push(['Shift', 'hint.faster'], ['E', 'hint.moor']); break;
     case 'glide': out.push(['Spatie', 'hint.climb'], ['Shift', 'hint.sink']); break;
     case 'board': out.push(['Spatie', 'hint.jump'], ['F', 'hint.boardOff']); break;

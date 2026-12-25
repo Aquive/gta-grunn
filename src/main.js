@@ -989,8 +989,8 @@ async function main() {
   const geluid = geluidEnabled(location.search) ? createGeluid({ audio, site: siteIdx, traffic, peds, market, surfaceY: (x, z) => surfaceY(x, z) }) : null;
   if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
   { // Kerstsfeer: auto (27 nov–6 jan) / aan / uit, onthouden in localStorage; ?kerst=1|0 gaat voor
-    const label = () => `Kerstsfeer: ${{ auto: 'auto', aan: 'aan', uit: 'uit' }[kerstsfeer.mode]}`;
-    const kb = menu.addButton('Kerstsfeer', () => { kerstsfeer.cycle(); kb.textContent = label(); });
+    const label = () => `${t('menu.kerst')}: ${t(`kerst.${kerstsfeer.mode}`)}`;
+    const kb = menu.addButton('menu.kerst', () => { kerstsfeer.cycle(); kb.textContent = label(); });
     kb.textContent = label();
     vvToggles.kerstsfeer = { cycle: () => { kerstsfeer.cycle(); kb.textContent = label(); }, label };
   }
@@ -1196,7 +1196,7 @@ async function main() {
         camera.lookAt(pose.x, 0.8, pose.z);
       }
       hud.update(view);
-      { hud.setMode({ mode: ov.riding ? 'bus' : boten.driving ? 'boat' : glijden.flying ? 'glide' : glijden.riding ? 'board' : ride?.riding ? 'bike' : onFoot.active ? 'foot' : 'car', mission: !!mission, route: !!navigatie?.active }); if (bigmap.waypoint && navigatie && !navigatie.active) bigmap.clearWaypoint(); } // contexttoetsen naast de minimap (lib/controls.js)
+      { hud.setMode({ mode: ov.riding ? 'bus' : boten.driving ? 'boat' : glijden.flying ? 'glide' : glijden.riding ? 'board' : ride?.riding ? 'bike' : onFoot.active ? 'foot' : 'car', fp: !!ride?.wantsFp, mission: !!mission, route: !!navigatie?.active }); if (bigmap.waypoint && navigatie && !navigatie.active) bigmap.clearWaypoint(); } // contexttoetsen naast de minimap (lib/controls.js)
       monumentSign.update(view);
       bigmap.update(view, mission?.target.point ?? navigatie?.target); freecam.update(dt);
       // te voet geen 3D-pijl: vanuit de lage/schoudercamera leek hij een zwevende balk vóór etalages en in de lucht (F8-meldingen); minimap wijst het doel
