@@ -35,7 +35,7 @@ export function polylineLength(points) {
 }
 
 // minimap: 'draai' = kaart draait mee (rijrichting boven), 'noord' = noord boven; hints = contexttoetsen in de HUD
-export const DEFAULT_SETTINGS = { quality: 'hoog', muted: false, minimap: 'draai', hints: true };
+export const DEFAULT_SETTINGS = { quality: 'hoog', muted: false, minimap: 'draai', hints: true, eco: true, ecoFrom: null };
 /** Voegt opgeslagen instellingen samen met defaults; ongeldige waarden vallen terug. */
 export function mergeSettings(stored) {
   const s = { ...DEFAULT_SETTINGS };
@@ -44,6 +44,8 @@ export function mergeSettings(stored) {
     if (typeof stored.muted === 'boolean') s.muted = stored.muted;
     if (stored.minimap === 'draai' || stored.minimap === 'noord') s.minimap = stored.minimap;
     if (typeof stored.hints === 'boolean') s.hints = stored.hints;
+    if (typeof stored.eco === 'boolean') s.eco = stored.eco;
+    if (stored.ecoFrom === 'hoog' || stored.ecoFrom === 'standaard') s.ecoFrom = stored.ecoFrom; // kwaliteit vóór de eco-stand
   }
   return s;
 }

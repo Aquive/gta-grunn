@@ -114,8 +114,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Gemeentebomen: 16 bomen nog weggefilterd (diep in rijbaan, `GEM_ROAD_EDGE_MARGIN` 2,5 m); 90 lege boomspiegels bewust leeg (gekapt/herplant); maandelijks verversen met `npm run fetch:bomen`.
 - [ ] Groninger Museum: egaal gekleurd zonder glasreflectie; trommel-kade alleen gemeten (`?x=-6.6&z=800&h=0`). Overzicht: `?cam=museum&from=e&d=110&y=22`.
 - [ ] Meshes met per-vertex-offsets (zoals abri `posterQuads.start`) moeten `geometry.userData.lifted`/`noLift` zetten: nalopen bij nieuwe meshes.
-- [ ] **[G]** Uit domstad.online (MIT, 2026-12): WebGL-contextverlies opvangen (`webglcontextlost`/`restored` op de canvas: melding + herladen in plaats van een zwart beeld; komt nu nergens voor in `src/`).
-- [ ] **[G]** Uit domstad.online: in de bronnenlijst (`src/credits.js`) een kopje "Door ons verzonnen" (geparkeerde auto's, verlichte ramen, gevelkleuren/-stijl waar geschat), eerlijk naast de open data.
 - [ ] Fiets FP: eigen schaduw weg in FP (hele figuur verborgen).
 - [ ] Kerstsfeer: menulabel "Kerstsfeer" niet vertaald; straatlijst `KERST_STREETS` mogelijk te ruim (Nieuwstad, Pelsterstraat, Gelkingestraat); kransen verdwijnen bij omrijden i.p.v. om te vallen.
 - [ ] Vervoer/Doen: Doen-kaarten zonder eigen foto's en zonder ontdek-teller; bus bij de waypoint-halte hangt van de dienstregeling af; fiets-hints tonen Q i.p.v. X (bel staat nog in H).
@@ -208,7 +206,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Ideeën uit leuven.site (MIT, three.js, 2026-12): ansichtkaart-toets (P, screenshot met kader); stations-/haltevertrekborden uit GTFS-dienstregeling (statisch, geen server nodig).
 - [ ] **[G]** Uit domstad.online: ijs op de grachten/het Diep in de winter (vlak leigrijs water met losse ijsschotsen; bij sneeuw dichtgevroren met scheuren), evt. schaatsers als VAT-bron. Domstad 0.63/0.64.
 - [ ] **[G]** Uit domstad.online (`pipeline/find_spires.py`, `spires.py`): torens/spitsen die de BAG-schil mist automatisch vinden waar AHN veel hoger is dan het dak, en een spits passend op AHN zetten (Der Aa-kerk, Nieuwe Kerk, Academiegebouw e.d.; Martinitoren is al gebakken).
-- [ ] **[G]** Uit domstad.online: kwaliteit automatisch omlaag bij lage fps (eco-stand onthouden in de browser; 30 fps, 1× resolutie, geen schaduwen) en pauze/geluid uit bij verborgen tab (`visibilitychange` komt nu niet voor in `src/`).
+- [ ] **[G]** Uit domstad.online: pauze/geluid uit bij verborgen tab (`visibilitychange` komt nog niet voor in `src/`). (Eco-stand zelf is klaar.)
 - [ ] **[G]** Uit slop-utrecht (MIT, fork van mrdoob/slop-newyork; `js/audio-acoustics.js`): geluid achter gebouwen dempen (gecachete gebouwgrenzen dichtbij, een paar stralen per seconde per hoorbare bron → lowpass + gain, geen mesh-raycasts). Lost ook de ontbrekende muurtest bij terrasgeluid op (`wall = () => false`).
 - [ ] **[G]** Uit slop-utrecht (`js/passages.js`): doorgangen door panden begaanbaar maken waar een OSM-voetpad (`tunnel=building_passage`, `covered`, poortjes) een gevel kruist — opening in het botsvlak bij een kruishoek > ~25°. Kandidaat: onderdoorgang Uurwerker.
 - [ ] **[G]** Uit slop-utrecht (`js/cameras.js`): filmcamera's — automatische regiedrone die rond de speler/het verkeer snijdt, vaste architectuurcamera's (Martinitoren, Vismarkt, Forum, Groninger Museum) en een lage actiecamera achter het voertuig.
