@@ -10,11 +10,12 @@
 // - `--ref-commit <sha>`: maakt/actualiseert een losse worktree ../gta-grun-ab-ref op die commit (symlinks
 //   node_modules, .cache en public/photo-facades), start daar vite op `--ref-port` en stopt die aan het eind.
 // - `--self`: vergelijkt `--cur` met zichzelf (twee runs); moet 0 px geven, anders is de methode niet ruisvrij.
+// - `rijden`: als `auto`, maar met een vaste toetsreeks (KEYS, frame-exact via de nep-klok): toetst de vaste stap met input.
 // - Verschil per standpunt via `magick compare -metric AE` (zonder fuzz). Exitcode 1 als er ergens verschil is.
 // Draai via .superpowers/browserlock.sh (één zware browsertaak tegelijk).
 import { chromium } from 'playwright';
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, symlinkSync, lstatSync, unlinkSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GPU_ARGS } from './lib/browserArgs.mjs';
@@ -36,12 +37,20 @@ const VIEWS = {
   // te voet/fiets: de figuur zelf is niet ruisvrij (animatie start bij het asynchroon laden), daarom verborgen (via ?debug=1)
   lopen: '?x=-10&z=69&h=0&date=2026-06-23&time=evening&weer=regen&vervoer=lopen&fresh=1&debug=1',
   fiets: '?x=-10&z=69&h=0&date=2026-06-23&time=day&vervoer=fiets&fietscam=fp&fresh=1&debug=1', // figuur verborgen, zie lopen
+  rijden: '?x=-10&z=69&h=0&date=2026-06-23&time=day&vervoer=auto&fresh=1', // auto met vaste toetsreeks (KEYS): toetst de vaste stap
+};
+// Vaste toetsreeks per standpunt: [frame, 'keydown'|'keyup', code], verstuurd in de nep-klok vóór de rAF-callbacks van dat frame
+// (dus frame-exact, los van Playwright-timing). rijden: gas, kort links, kort rechts, gas los. Eerste gas pas na frame 120:
+// de eerste missie start 3 s (180 frames) na het eerste gas, dus ná de laatste frame; haar doelkeuze (Math.random) racet
+// met de geluidsstart (toets → audio.start, asynchroon) en gaf zo twee mogelijke beelden.
+const KEYS = {
+  rijden: [[125, 'keydown', 'KeyW'], [170, 'keydown', 'KeyA'], [195, 'keyup', 'KeyA'], [220, 'keydown', 'KeyD'], [245, 'keyup', 'KeyD'], [285, 'keyup', 'KeyW']],
 };
 const views = (arg('views') ?? 'dag,nacht').split(',').filter(Boolean);
 for (const v of views) if (!VIEWS[v]) { console.error(`onbekend standpunt '${v}' (${Object.keys(VIEWS).join(', ')})`); process.exit(2); }
 
 // Wordt in de pagina geïnjecteerd vóór elk ander script.
-function fakeClock({ frames }) {
+function fakeClock({ frames, keys = [] }) {
   let seed = 0x9e3779b9;
   Math.random = () => { // mulberry32
     seed = (seed + 0x6d2b79f5) | 0;
@@ -57,7 +66,10 @@ function fakeClock({ frames }) {
   performance.now = () => (ready() ? fake : realNow());
   let queue = [], id = 0, pumping = false;
   const pump = (ts) => {
-    if (ready()) { if (n < frames) { n++; fake = BASE + n * STEP; } }
+    if (ready() && n < frames) {
+      n++; fake = BASE + n * STEP;
+      for (const [f, type, code] of keys) if (f === n) window.dispatchEvent(new KeyboardEvent(type, { code, key: code.replace(/^Key/, '').toLowerCase(), bubbles: true }));
+    }
     const run = queue; queue = [];
     if (run.length) { const t = armed ? fake : ts; for (const [, cb] of run) { try { cb(t); } catch (e) { setTimeout(() => { throw e; }); } } }
     if (queue.length) realRaf(pump); else pumping = false;
@@ -71,7 +83,7 @@ async function shoot(browser, base, view, out) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
-  await page.addInitScript(fakeClock, { frames: FRAMES });
+  await page.addInitScript(fakeClock, { frames: FRAMES, keys: KEYS[view] ?? [] });
   await page.goto(base + VIEWS[view], { timeout: 180000, waitUntil: 'domcontentloaded' });
   await page.waitForFunction((f) => globalThis.__abClock?.frames >= f, FRAMES, { timeout: 240000, polling: 200 });
   await page.evaluate(() => { // titelscherm (spelstandpunten) weg; puur DOM. Te voet: figuur verbergen (zie VIEWS)
@@ -104,7 +116,10 @@ else if (refCommit) {
   if (!existsSync(wt)) execFileSync('git', ['-C', ROOT, 'worktree', 'add', '-q', '--detach', wt, refCommit]);
   else execFileSync('git', ['-C', wt, 'checkout', '-q', '--detach', refCommit]);
   for (const p of ['node_modules', '.cache', 'public/photo-facades']) {
-    const src = join(ROOT, p); if (existsSync(src) && !existsSync(join(wt, p))) symlinkSync(src, join(wt, p));
+    const src = join(ROOT, p), dst = join(wt, p); if (!existsSync(src)) continue;
+    // dode link (bv. naar een opgeruimde agent-worktree) weghalen; altijd naar het echte pad linken
+    try { if (lstatSync(dst).isSymbolicLink() && !existsSync(dst)) unlinkSync(dst); } catch { /* bestaat niet */ }
+    if (!existsSync(dst)) symlinkSync(realpathSync(src), dst);
   }
   refServer = spawn('npx', ['vite', '--port', String(REF_PORT), '--strictPort'], { cwd: wt, stdio: 'ignore', detached: true });
   refUrl = `http://localhost:${REF_PORT}/`;
