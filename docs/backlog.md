@@ -16,7 +16,6 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Winkelinterieurs restpunten: kleding van dichtbij 'barcode'; dichte kledingzaken 's nachts te fel (0,3 → 0,2?); `public/winkelbinnen.json` handmatig herbouwen (`npm run build:winkelbinnen`) bij nieuwe BAG-ids (evt. in land.sh).
 - [ ] Vismarkt 34-40: zijgevel 40 Haddingestraat, uithangborden/vlaggen, baksteen iets te fel rood.
 - [ ] Forum binnen ronde 2: atrium nog kaal (balie, café, zitjes, boeken/expo, mensen), kriskras-roltrappen prominenter, deuropening uitsnijden in het gebakken glas (nu loop je door het glas), plattegrond geschat.
-- [ ] Missiepijl te voet: vanuit lage camera lijkt hij een zwevende plank vóór etalages (F8 14:24) → te voet lager/kleiner of alleen tonen als doel > 30 m, of als grondpijl/HUD-kompas.
 - [ ] Festival 's avonds ~340 mensen uit het gedeelde mensenbudget (400/480) → elders minder voetgangers.
 - [ ] Noorderplantsoen restpunten: rozentuin, bruggetjes/poorten, terras Paviljoen, zit-pose, joggers, lage bakstenen grachtrand; 2 bushaltes 'Noorderplantsoen' ontbreken tot `npm run fetch:gtfs` + build:city (gebruiker; plugin blokkeerde agent).
 - [ ] Straatdek restpunten: Grote Markt asfalt (los vlak bij override), Folkingestraat/Zwanestraat OSM-stroken buiten profiel, natuursteenstroken/graniet A-brug.
