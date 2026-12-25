@@ -42,4 +42,4 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 
 ## Nog zonder spec (0)
 
-
+**Vismarkt 40, zijgevel Haddingestraat (ronde 6, 2026-12-25):** [Mapillary 5681409018567776](https://www.mapillary.com/app/?pKey=5681409018567776&focus=photo) (2020-06-22, kijkt NW), [Mapillary 968823323927909](https://www.mapillary.com/app/?pKey=968823323927909&focus=photo) (2020-06-20, kijkt NW), [Commons RCE 20365389](https://commons.wikimedia.org/wiki/File:Overzicht_voorgevel_en_rechter_zijgevel_met_omgeving_-_Groningen_-_20365389_-_RCE.jpg) (1998-07). Gezien: stuc, voegen, plint, hoekraam, YAYA, zonneschermen; geschat: raamassen buiten het hoekvak, achterste uitbouw. [spawn](http://localhost:5173/?x=-105&z=267.3&h=1.09). Vlaggen Basarz/Slijterij Groningen: [Mapillary 808809846732521](https://www.mapillary.com/app/?pKey=808809846732521&focus=photo), [spawn](http://localhost:5173/?x=-87&z=246&h=2.67). Zie `docs/panden/vismarkt-34-40.md`.

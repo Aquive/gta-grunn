@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  toWorld, toUV, INTERIOR, ENTRANCES, LEVELS, ESCALATORS, LIFT, TERRACE, ROOF_RING, ROOF_TERRACE, ROOF_TOP, GROUND_H,
+  toWorld, toUV, DOOR, INTERIOR, ENTRANCES, LEVELS, ESCALATORS, LIFT, TERRACE, ROOF_RING, ROOF_TERRACE, ROOF_TOP, GROUND_H,
   surfacesAt, pickSurface, fallStep, createForumBinnen, forumColliders, insetRing, escalatorH, holeSegments, forumBaseY,
   forumBinnenEnabled, ceilingAt, bollards, CAFE_TABLES, BAR_STOOLS, LOUNGES, TRIBUNE_SEAT, EXPO, SHELVES, FORUM_PEOPLE,
 } from '../src/lib/forumBinnen.js';
@@ -156,14 +156,25 @@ describe('forumBinnen: botsing en lift', () => {
     expect(inBand(ring, { x: ox, z: oz, surfY: 0 })).toBe(true);
     expect(inBand(ring, { x: ox + 1, z: oz, surfY: Y0 + 44 })).toBe(false);
   });
-  it('te voet door elke ingang naar binnen', () => {
+  const doorWalk = (grid, e, o, after = 2) => {
+    const dx = e.b[0] - e.a[0], dz = e.b[1] - e.a[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
+    const [sx, sz] = toWorld(e.a[0] - (dx / L) * 3 + nx * o, e.a[1] - (dz / L) * 3 + nz * o);
+    const w = createWalker({ x: sx, z: sz }); w.surfY = Y0;
+    return walkTo(grid, w, e.b[0] + (dx / L) * after + nx * o, e.b[1] + (dz / L) * after + nz * o);
+  };
+  it('te voet door de deur van elke ingang naar binnen', () => {
+    const { grid } = setup();
+    for (const e of ENTRANCES) expect(doorWalk(grid, e, 0)).toBeLessThan(0.5);
+  });
+  it('naast de deur is de glaswand dicht: je loopt er niet doorheen, ook niet vlak naast de opening', () => {
     const { grid } = setup();
     for (const e of ENTRANCES) {
-      const dx = e.b[0] - e.a[0], dz = e.b[1] - e.a[1], L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L;
-      const [bu, bv] = bollards(e)[0], o = (-e.w / 2 + ((bu - e.a[0]) * nx + (bv - e.a[1]) * nz)) / 2; // tussen zijwand en eerste paaltje
-      const [sx, sz] = toWorld(e.a[0] - (dx / L) * 3 + nx * o, e.a[1] - (dz / L) * 3 + nz * o);
-      const w = createWalker({ x: sx, z: sz }); w.surfY = Y0;
-      expect(walkTo(grid, w, e.b[0] + (dx / L) * 2 + nx * o, e.b[1] + (dz / L) * 2 + nz * o)).toBeLessThan(0.5);
+      for (const sg of [-1, 1]) {
+        expect(doorWalk(grid, e, sg * (DOOR.w / 2 + 0.3))).toBeGreaterThan(1);
+        expect(doorWalk(grid, e, sg * (DOOR.w / 2 + 0.9))).toBeGreaterThan(1);
+      }
+      expect(DOOR.w).toBeGreaterThanOrEqual(2.2);
+      expect(DOOR.w).toBeLessThan(e.w - 1);
     }
   });
   it('door de gevel naast een ingang kom je niet', () => {
