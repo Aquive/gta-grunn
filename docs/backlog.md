@@ -23,6 +23,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] Hoge der A plak 4/5 (gebakken 25-12): nr. 8 eerste-verdiepingsramen te hoog (~2,4 vs 1,9 m); hoek Brugstraat niet met Mapillary vergeleken; nr. 2 en 1a-d grotendeels geschat (RCE ~1960); niet gebakken: nr. 15 (937434), 949391, 907021, Libau/Eem-pakhuizen (22187139/40). Rapport `fix-hoge-der-a-45-report.md`.
 - [ ] Vliegtuig (kleinwerk): routeplek Diepenring is een geschat punt (-100, -370); gamepad R3 = fiets-FP niet in de browser getest; banner blijft onbelicht materiaal (kleur volgt daglicht).
 - [ ] Figuur op straat: zoolcorrectie (`animatedMinY`) wordt sinds boot-figuur lokaal gemeten; boven y = 0 krijgt de speler nu een paar mm–cm lift die eerder op 0 werd afgekapt — op straat kijken of hij niet zweeft/wegzakt. Alles in het grachtgat onder grondhoogte moet `RO_SUNKEN` krijgen (bv. toekomstige figuren op rondvaartboten).
 - [ ] Stadhuis-restpunten (stadhuis-fix): ~111 m² overige coplanaire overlap in het GLB (hoeken hoofdgestellen, wandvlakken x = ±7, meest achter pilasters); erf aan de Waagplein-kant nu visgraat (`klinkerRoodroze` beter?); voetstappen op `erf` klinken als grind; geel voorwerp op de noordtrap met geparkeerde auto ervoor (`?x=43.6&z=72.1&h=3.38`).
