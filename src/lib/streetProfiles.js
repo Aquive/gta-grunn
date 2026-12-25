@@ -150,9 +150,9 @@ export const STREET_PROFILES = Object.freeze({
   '1e Drift Ged. Zuiderdiep': { rijbaan: 'klinkerOker', stoep: 'klinkerOker', vlak: true },
   // Kleine Leliestraat (plak 1; Commons 'Groningen - Kleine Leliestraat 5', Hardscarf 2017-06-04): woonstraat zonder stoepband, van gevel tot gevel grijs-paarse klinkers in strekverband (donkerder en lichter door elkaar).
   'Kleine Leliestraat': { rijbaan: 'klinkerPaarsGrijs', stoep: 'klinkerPaarsGrijs', vlak: true },
-  // Noorderhaven (plak 1, Mapillary 2020-03-19/20 en 2020-06-08): asfaltrijbaan met rood fietsvak, stoep van grijze betontegels
-  // (grote rechthoekige tegels, granieten band), de parkeerstrook langs het water in grijze graniet-keien.
-  Noorderhaven: { stoep: 'tegel', parkeren: 'kinderkopjesGrijs' },
+  // Noorderhaven (plak 1, Mapillary 2020-03-19/20 en 2020-06-08; zoutstraat-1): asfaltrijbaan met rood fietsvak, stoep van grijze
+  // betonstraatstenen (halfsteensverband, geen vierkante tegels) met granieten band, de parkeerstrook langs het water in grijze graniet-keien.
+  Noorderhaven: { stoep: 'betonsteen', parkeren: 'kinderkopjesGrijs' },
   // Havenstraat (plak 1; Commons 'Havenstraat 3', Wutsje 2010-09-04, en RCE 20092229/20092304, 1980): rijbaan van donkere grijsbruine klinkers in visgraat, langs de gevels een strook grijsbruine keien, granieten band.
   // Rodeweeshuisstraat (plak 1; Mapillary 2020-04/06 828126121454663, 4399995960091539, 545495676617248): visgraat in zandbeige klinkers, stoep strekverband, granieten band; donkergrijze tegels op de parkeerstroken.
   Rodeweeshuisstraat: { rijbaan: 'keperRodeweeshuis', stoep: 'klinkerRodeweeshuis' },
