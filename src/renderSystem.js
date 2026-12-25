@@ -13,6 +13,39 @@ import { createPost } from './post.js';
 import { parsePostParam, postConfig, postSizes } from './lib/post.js';
 import { loadSettings } from './menu.js';
 import { nightOf } from './lib/crowd.js';
+import { createChaseCamera, createDragOrbit } from './camera.js';
+import { createCamClip, cityPrismSource, ringBase, camClipEnabled } from './lib/camClip.js';
+import { cityEpoch } from './lib/cityVersion.js';
+import { groundLowY } from './lib/surface.js';
+import { botsingPolygons } from './lib/panden.js';
+import { landmarkCentre } from './landmarks.js';
+import { parseCamPose } from './lib/camPose.js';
+
+/** Volgcamera te voet (de auto krijgt `chaseFor(carKind)` uit src/extras.js). */
+const WALK_CHASE = { back: 5.5, up: 2.65, lookUp: 1.55, rate: 10, lookAhead: 0.1, maxAhead: 1 };
+
+/**
+ * Camera-toestand die main.js en de framelus delen: inspectie (`?cam=<landmark>|x,z`, `?campos=`), `?cam=car`,
+ * fiets-first-person (`fpCam` = {fov, pivot} van ride.applyCamera of null) en de schok bij omrijden (lib/softHit.js).
+ * Inspectiecamera: ?cam=<landmark-id> of ?cam=x,z; vast, auto en HUD verborgen (dat verbergen doet main.js).
+ * @returns {{ inspect: null | {x: number, z: number}, carFront: boolean, camPose: object | null, fpCam: null | {fov: number, pivot: object},
+ *   shake: number, shakeOff: THREE.Vector3 }}
+ */
+export function createCamState({ q, city, search = location.search, dev = false }) {
+  const st = { inspect: null, carFront: q.get('cam') === 'car', camPose: parseCamPose(search), fpCam: null, shake: 0, shakeOff: new THREE.Vector3() };
+  // ?campos=x,h,z&look=x,h,z&fov= (scripts/verify-pand.mjs); verify-pand: ander standpunt zonder herladen,
+  // inspect volgt mee: schaduw rond het nieuwe standpunt (scripts/verken-fotos.mjs)
+  if (dev && st.camPose) globalThis.__setCamPose = (s) => { st.camPose = parseCamPose(s) ?? st.camPose; if (st.inspect) { st.inspect.x = st.camPose.pos[0]; st.inspect.z = st.camPose.pos[2]; } };
+  if (st.camPose && !q.has('cam')) st.inspect = { x: st.camPose.pos[0], z: st.camPose.pos[2] };
+  if (q.has('cam') && !st.carFront) {
+    const v = q.get('cam');
+    const m = v.split(',').map(Number);
+    const c = m.length === 2 && v.split(',').every((t) => t.trim() !== '') && m.every(Number.isFinite) ? { x: m[0], z: m[1] } : landmarkCentre(city, v);
+    if (c) st.inspect = c;
+    else console.warn(`?cam=${v}: onbekend landmark`);
+  }
+  return st;
+}
 
 /** Schaduwdoel zonder cache: 2 m-raster (anders springt de cache zelf per ~85 m, src/shadowCache.js). */
 const SNAP = 2;
@@ -40,6 +73,7 @@ export function createRenderer(search = location.search) {
  * Deel 2, direct na `createAtmosphere(scene)`: diepte/zon, schaduwcache, omgevingsmap en voorcompileren.
  * Later (na camera en `game`) `attachPost(...)` voor post, dynamische resolutie, `draw` en `setQuality`.
  * @returns {{ renderer, scene, sun, postParam, shadowCache, skyEnv, warmCam, sunOffset: THREE.Vector3, precompile(): void,
+ *   attachCamera(deps): { camera, chase, walkChase, dragOrbit, camClip },
  *   attachPost(deps): { post, dyn, draw(): void, setQuality(q: string): void }, afterDraw: null | (() => void) }}
  */
 export function createRenderSystem({ renderer, postParam, scene, sun }) {
@@ -56,8 +90,23 @@ export function createRenderSystem({ renderer, postParam, scene, sun }) {
   const warmCam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1.0, 1500);
   const precompile = () => { try { renderer.compile(scene, warmCam); } catch (e) { console.warn('voorcompileren mislukt', e); } };
 
-  const sys = { renderer, scene, sun, postParam, shadowCache, skyEnv, warmCam, sunOffset, SNAP, precompile, attachPost, afterDraw: null };
+  const sys = { renderer, scene, sun, postParam, shadowCache, skyEnv, warmCam, sunOffset, SNAP, precompile, attachCamera, attachPost, afterDraw: null };
   return sys;
+
+  /**
+   * Spelcamera + volgcamera's (auto: `chase` met `chaseParams`, te voet: `walkChase`), slepen om te kijken en
+   * camClip (camera niet door gebouwen, lib/camClip.js: direct inkorten, langzaam terug; ?camclip=0 = oud gedrag).
+   * `placements` = gebakken panden (bordes/trappen als extra botsringen).
+   */
+  function attachCamera({ city, placements, chaseParams }) {
+    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1.0, 1500);
+    const chase = createChaseCamera(camera, chaseParams);
+    const walkChase = createChaseCamera(camera, WALK_CHASE);
+    const dragOrbit = createDragOrbit(renderer.domElement);
+    const camClip = camClipEnabled(location.search) ? createCamClip(cityPrismSource(city, { baseOf: (r) => ringBase(r, groundLowY), epoch: cityEpoch, extraRings: botsingPolygons(placements) })) : null;
+    Object.assign(sys, { camera, chase, walkChase, dragOrbit, camClip });
+    return { camera, chase, walkChase, dragOrbit, camClip };
+  }
 
   /**
    * Post, dynamische resolutie en kwaliteit. `game.paused` remt de regelaar; `waterRefl` (of null) volgt de kwaliteit;

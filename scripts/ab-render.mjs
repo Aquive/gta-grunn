@@ -31,10 +31,11 @@ const REF_PORT = Number(arg('ref-port', 5487));
 const VIEWS = {
   dag: '?campos=-10,1.7,70&look=-10,5,0&date=2026-06-23&time=day&fresh=1',
   nacht: '?campos=-10,1.7,70&look=-10,5,0&date=2026-06-23&time=night&weer=regen&fresh=1',
+  toren: '?cam=martinitoren&date=2026-06-23&time=day&fresh=1', // inspectie via ?cam=<landmark> (110 m uit het zuidwesten)
   auto: '?x=-10&z=69&h=0&date=2026-06-23&time=day&vervoer=auto&fresh=1',
-  // te voet: de figuur zelf is niet ruisvrij (animatie start bij het asynchroon laden), daarom verborgen (via ?debug=1)
+  // te voet/fiets: de figuur zelf is niet ruisvrij (animatie start bij het asynchroon laden), daarom verborgen (via ?debug=1)
   lopen: '?x=-10&z=69&h=0&date=2026-06-23&time=evening&weer=regen&vervoer=lopen&fresh=1&debug=1',
-  fiets: '?x=-10&z=69&h=0&date=2026-06-23&time=day&vervoer=fiets&fietscam=fp&fresh=1',
+  fiets: '?x=-10&z=69&h=0&date=2026-06-23&time=day&vervoer=fiets&fietscam=fp&fresh=1&debug=1', // figuur verborgen, zie lopen
 };
 const views = (arg('views') ?? 'dag,nacht').split(',').filter(Boolean);
 for (const v of views) if (!VIEWS[v]) { console.error(`onbekend standpunt '${v}' (${Object.keys(VIEWS).join(', ')})`); process.exit(2); }
