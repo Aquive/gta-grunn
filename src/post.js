@@ -45,7 +45,7 @@ export function createPost(renderer) {
   });
 
   // AO: dieptegebaseerde hemisfeerschatter (leuven.site 'contact'-modus), op halve resolutie uit de volle diepte.
-  const mAo = mat(/* glsl */ `precision highp float; uniform highp sampler2D d; uniform vec2 px, tf; uniform float near, far, rad, radFar, fadeEnd, scrH, aoGain; varying vec2 vUv;
+  const mAo = mat(/* glsl */ `precision highp float; uniform highp sampler2D d; uniform vec2 px, tf; uniform float near, far, rad, radFar, fadeEnd, scrH, aoGain, bias, minH; varying vec2 vUv;
     ${LZ}
     float bayer2(vec2 c){ c = floor(c); return fract(dot(c, vec2(.5, c.y*.75))); }
     float bayer4(vec2 c){ return bayer2(.5*c)*.25 + bayer2(c); }
@@ -63,15 +63,19 @@ export function createPost(renderer) {
       // draaiing per pixel uit een 4×4-Bayerpatroon: de 4×4-blur hieronder middelt precies alle 16 draaiingen, dus op
       // vlakke stukken blijft geen ruis over (de oude ruis per pixel bleef als korrel staan en kroop bij het lopen)
       float a = (bayer4(gl_FragCoord.xy) + 1./32.)*6.283, occ = 0.;
+      // kleine uitsteeksels (kozijnen, lijsten, banden van ~10 cm) gaven brede grijze vegen op vlakke gevels: een monster
+      // telt pas mee als het minstens minH boven het vlak uitsteekt (schaalt mee met de straal), en de hoekdrempel (bias)
+      // houdt de halo binnen ~3× de hoogte van het uitsteeksel; echte hoeken (muur/grond, toonbank) blijven donker
+      float hMin = minH*R/rad, kb = .86/(1. - bias);
       for (int i = 0; i < 10; i++) {
         float t = (float(i) + .5)/10., an = a + float(i)*2.39996;
-        vec3 v = vp(vUv + vec2(cos(an), sin(an))*sr*sqrt(t)*px) - P; float L = length(v);
-        occ += max(0., dot(N, v/max(L, 1e-3)) - .14)*smoothstep(1., 0., L/(R*2.));
+        vec3 v = vp(vUv + vec2(cos(an), sin(an))*sr*sqrt(t)*px) - P; float L = length(v), hv = dot(N, v);
+        occ += max(0., hv/max(L, 1e-3) - bias)*kb*smoothstep(hMin, hMin*3., hv)*smoothstep(1., 0., L/(R*2.));
       }
       // schuin bekeken vlakken (gevel evenwijdig aan de kijkrichting) geven strepen: daar de AO laten wegvallen
       float fade = smoothstep(.05, .25, abs(dot(N, normalize(P))))*smoothstep(1., 3., dist)*(1. - smoothstep(fadeEnd*.6, fadeEnd, dist));
       gl_FragColor = vec4(vec3(clamp(1. - fade*occ/10.*aoGain, 0., 1.)), 1.);
-    }`, { d: null, px: new THREE.Vector2(), tf: new THREE.Vector2(), near: 1, far: 2, rad: 1, radFar: 3, fadeEnd: 200, scrH: 1, aoGain: 2.4 });
+    }`, { d: null, px: new THREE.Vector2(), tf: new THREE.Vector2(), near: 1, far: 2, rad: 1, radFar: 3, fadeEnd: 200, scrH: 1, aoGain: 2.4, bias: .14, minH: 0 });
 
   // Diepte-bewuste 4×4-blur van de AO (halve resolutie).
   const mBlur = mat(/* glsl */ `precision highp float; uniform sampler2D t; uniform highp sampler2D d; uniform vec2 px; uniform float near, far; varying vec2 vUv;
@@ -169,6 +173,7 @@ export function createPost(renderer) {
         const th = Math.tan((cam.fov * Math.PI) / 360);
         let u = mAo.uniforms; u.d.value = D; u.px.value.set(1 / w, 1 / h); u.tf.value.set(th * cam.aspect, th); u.near.value = near; u.far.value = far;
         u.rad.value = api.tuning.aoRadius; u.radFar.value = api.tuning.aoFar; u.fadeEnd.value = api.tuning.aoFadeEnd; u.scrH.value = h; u.aoGain.value = api.tuning.aoGain ?? 2.4;
+        u.bias.value = api.tuning.aoBias ?? .14; u.minH.value = api.tuning.aoMinH ?? 0;
         pass(mAo, ao);
         u = mBlur.uniforms; u.t.value = ao.texture; u.d.value = D; u.px.value.set(2 / w, 2 / h); u.near.value = near; u.far.value = far;
         pass(mBlur, ao2);

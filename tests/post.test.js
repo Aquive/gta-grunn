@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parsePostParam, postConfig, postSizes, linearDepthReversed, postStrengths, postPassCount, nextQuality, aoRotationIndex, POST_LEVELS } from '../src/lib/post.js';
+import { parsePostParam, postConfig, postSizes, linearDepthReversed, postStrengths, postPassCount, nextQuality, aoRotationIndex, aoSampleWeight, POST_TUNING, POST_LEVELS } from '../src/lib/post.js';
 
 describe('post: niveaus en URL', () => {
   it('volgt de kwaliteit zonder ?post', () => {
@@ -58,5 +58,23 @@ describe('AO-ruispatroon', () => {
       for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) seen.add(aoRotationIndex(ox + x, oy + y));
       expect([...seen].sort((a, b) => a - b)).toEqual([...Array(16).keys()]);
     }
+  });
+});
+
+describe('AO-monstergewicht (geen vegen rond kozijnen)', () => {
+  const R = POST_TUNING.aoRadius;
+  it('een kozijn of lijst van 8 cm op 40 cm afstand geeft geen AO', () => {
+    expect(aoSampleWeight(0.08, Math.hypot(0.4, 0.08), R)).toBe(0);
+  });
+  it('vlakke gevel (monster in het vlak) geeft geen AO', () => {
+    expect(aoSampleWeight(0, 0.5, R)).toBe(0);
+  });
+  it('een uitsteeksel geeft alleen dichtbij AO (halo ≲ 3× de hoogte)', () => {
+    const h = 0.3;
+    expect(aoSampleWeight(h, Math.hypot(0.3, h), R)).toBeGreaterThan(0.2);
+    expect(aoSampleWeight(h, Math.hypot(1.0, h), R)).toBe(0);
+  });
+  it('echte hoek (muur haaks op de grond) blijft donker', () => {
+    expect(aoSampleWeight(0.5, Math.hypot(0.2, 0.5), R)).toBeGreaterThan(0.4);
   });
 });
