@@ -245,6 +245,9 @@ opnieuw per script compenseren. Werkwijze:
    - een **zonbeschenen muur** (`--zon`): de hex die in de zomerzon de fotokleur teruggeeft. Die is ~10 % donkerder
      dan de foto (`hexUitFoto` in `src/lib/kleurmeting.js`). Gecontroleerd: zonfoto A-kerk `#925f4b` → `#6d4b41`
      (bakscript `#654339`), Martinitoren `#a08f75` → `#837867` (bakscript `#867d6e`);
+   - een **schaduwmuur op een zonnige foto** (noordgevel, muur van de zon af): `--schaduw` (rekent terug in
+     `LICHT.schaduw`; wb-vak dan ook in de schaduw). Níet het fotogemiddelde als hex nemen: dat wordt veel te donker
+     (Hardewikerstraat 42-58: gemiddelde #625751, juist #9c877b; fix-hw4-turf3-report.md);
    - een **bewolkte foto**: het fotogemiddelde zelf. Dat is geschat en niet fotometrisch: noteer het als geschat.
    - **koele of blauwige foto** (Mapillary, dashcam: wit meet blauwgrijs): voeg `--wb x,y,w,h` toe met een vak dat
      neutraal hoort te zijn (wit kozijn, grijze stoep of goot, wolkenlucht). Het script maakt dat vak eerst grijs
@@ -345,6 +348,8 @@ Ook: **Brugstraat plak 2: nr. 12 (Albert Heijn, getrapte topgevel), 16 (gele ple
 Ook: **Peperstraat plak 4: nr. 27 (Pitchers Bar), 29 (Copas), 31, 33/35, 37/39 en het Pepergasthuis (Peperstraat 22: poortje van 1640 met bekroning 1743 en de lange gepleisterde westgevel)** (`docs/panden/peperstraat-4.md`, `scripts/bake/peperstraat-4.mjs`; zeven gevelknopen op zes BAG-panden, ~7,2k driehoeken, 136 kB; poortje frontaal gezien (Commons 1787445), 29/31/33 schuin (Mapillary 2018), 27 en 37/39 geheel geschat; glb-coplanar 0,9 m²; straatdek ongewijzigd).
 Ook: **Oosterstraat plak 7 (hoek Grote Markt): nr. 5 (Hasret), 3 (Gustatio), 2/4 (hoek Poelestraat 1 met toren, Pearle), 6 (Optiek Magnifiek), 8 (Hartendief) en 10** (`docs/panden/oosterstraat-7.md`, `scripts/bake/oosterstraat-7.mjs`, `huisKit.mjs` kreeg de optie `zones`; acht gevelknopen, ~10,1k driehoeken, 190 kB; 5 en 3 frontaal, 2/4 schuin, 6/8 schuin en 10 van ver, deels geschat; glb-coplanar 0,63 m²; straatdek ongewijzigd).
 Ook: **Noorderhaven plak 2: nr. 7 (De Drie Pijlers), 9 (klokgevel), 11 (Anno 1623) en 8, 10, 12** (`docs/panden/noorderhaven-2.md`, `scripts/bake/noorderhaven-2.mjs`; zes gevelknopen, ~4,3k driehoeken, 93 kB; 12, 10, 7, 9 frontaal gezien (Commons), 8 en 11 schuin; daken geschat; glb-coplanar 0,23 m²; geen opschriften; straatdek ongewijzigd).
+Ook: **Noorderhaven plak 3: nr. 14, 16a, 16/18, 20 (zuidwand) en 13, 15 (noordwand)** (`docs/panden/noorderhaven-3.md`, `scripts/bake/noorderhaven-3.mjs`; zes gevelknopen, ~4,0k driehoeken, 94 kB; 14 en 20 frontaal gezien (Commons 2017), 13 en 15 schuin, 16a/16/18 alleen als buurpand (±1,5 m) gezien en grotendeels geschat; geen neutraal wb-vak, hexen bewolkt/zon zonder wb; glb-coplanar 1,0 m²; geen opschriften; straatdek ongewijzigd).
+Ook: **Noorderhaven plak 4: nr. 17, 19/21 (Pakhuis Engeland, opschrift ENGELAND), 23 (rijksmonument 1729, westelijke 9,6 m) en 22a, 30(?), 32 (zuidwand)** (`docs/panden/noorderhaven-4.md`, `scripts/bake/noorderhaven-4.mjs`; zes gevelknopen, ~6,4k driehoeken, 118 kB; Engeland frontaal (kleur met `--zon --wb` op het witte bord), 17 en 23 schuin, 22a/32 deels, BAG 0014100010944628 (adres onbekend, ligt naast 32) geheel geschat; glb-coplanar 0,06 m²; straatdek ongewijzigd).
 
 ## Bewaker: dubbele vlakken in het GLB
 `npm run check:glb-coplanar` (of `node scripts/glb-coplanar.mjs public/models/<pand>.glb --top=15`) meet coplanaire, overlappende vlakken binnen elk pand (z-fighting), per node (een plak-GLB bevat meerdere panden in eigen assen). Na een bake: nieuwe overlap boven ~1 m² nalopen (`--fail=1`). Overlap met de BAG-schil of de grond valt hierbuiten: `scripts/coplanar-check.mjs`.

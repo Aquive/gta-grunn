@@ -9,6 +9,12 @@ OVER=$(comm -12 <(git diff --name-only fase1...wt/$N | sort) <(git diff --name-o
 for f in $OVER; do mkdir -p "$T/$(dirname $f)"; cp "$f" "$T/$f.wip"; git show HEAD:"$f" > "$T/$f.base"; git checkout -- "$f"; done
 git merge --no-ff -m "$MSGFULL" wt/$N >/dev/null 2>&1
 U=$(git diff --name-only --diff-filter=U)
+# placements.json: per pand (naam) samenvoegen — veel bakagents tegelijk schrijven er elk hun eigen panden in
+if echo "$U" | grep -qx "public/models/placements.json"; then
+  node .superpowers/merge-placements.mjs && git add public/models/placements.json
+  U=$(git diff --name-only --diff-filter=U)
+  [ -z "$U" ] && git commit -qm "$MSGFULL"
+fi
 if [ -n "$U" ]; then
   if [ "$U" = "scripts/screenshots.mjs" ]; then
     sed -i '' -E "/^(<<<<<<< HEAD|=======|>>>>>>> wt\/$N)\$/d" scripts/screenshots.mjs && node --check scripts/screenshots.mjs && git add scripts/screenshots.mjs && git commit -qm "$MSGFULL"
