@@ -173,3 +173,28 @@ describe('echte stappen: ondergrond -> opname', () => {
     expect(pickStep(stepSet('tile'), () => 0.999).variant).toBe(4);
   });
 });
+
+import { shelteredAt, rainMuffle, rollTone, roughnessOf } from '../src/lib/geluidCover.js';
+import { NO_COVER } from '../src/lib/rainCover.js';
+describe('geluidCover', () => {
+  it('shelteredAt: onder het dak ja, erboven/geen dak nee', () => {
+    const top = (x) => (x < 5 ? 2.4 : NO_COVER);
+    expect(shelteredAt(top, 1, 0.5, 0)).toBe(true);
+    expect(shelteredAt(top, 1, 3, 0)).toBe(false);
+    expect(shelteredAt(top, 9, 0.5, 0)).toBe(false);
+  });
+  it('rainMuffle: dak dempt het sterkst, auto matig, open niet', () => {
+    const a = rainMuffle({ sheltered: true }), c = rainMuffle({ inCar: true }), o = rainMuffle({});
+    expect(a.mul).toBeLessThan(c.mul); expect(c.mul).toBeLessThan(o.mul);
+    expect(a.cutoff).toBeLessThan(c.cutoff); expect(rainMuffle({ sheltered: true, inCar: true }).mul).toBe(a.mul);
+  });
+  it('rollTone: stil stilstaand/in de lucht, schaalt met snelheid, klinkers ruwer dan asfalt', () => {
+    expect(rollTone('bike', 0.1, 'street').gain).toBe(0);
+    expect(rollTone('board', 5, 'street', true).gain).toBe(0);
+    expect(rollTone('bike', 6, 'street').gain).toBeGreaterThan(rollTone('bike', 2, 'street').gain);
+    expect(rollTone('board', 6, 'square').gain).toBeGreaterThan(rollTone('board', 6, 'street').gain);
+    expect(rollTone('board', 6, 'street').gain).toBeGreaterThan(rollTone('bike', 6, 'street').gain);
+    expect(rollTone('bike', 6, 'grass').gain).toBeLessThan(rollTone('bike', 6, 'street').gain);
+    expect(roughnessOf('onbekend')).toBeGreaterThan(0);
+  });
+});

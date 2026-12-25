@@ -989,6 +989,16 @@ async function main() {
   { const b = menu.addButton('Sneeuw', () => { snow.cycle(); b.textContent = snow.label(); }); b.textContent = snow.label(); vvToggles.sneeuw = { cycle: () => { snow.cycle(); b.textContent = snow.label(); }, label: () => snow.label() }; }
   // Stadsgeluid (leuven.site, MIT; src/geluid.js): voetstappen per BGT-ondergrond, verkeersruis, water, regen; ?geluid=0 = uit
   const geluid = geluidEnabled(location.search) ? createGeluid({ audio, site: siteIdx, traffic, peds, market, surfaceY: (x, z) => surfaceY(x, z) }) : null;
+  if (q.get('debug') === '1' && geluid) window.__geluid = geluid;
+  // Beschutting (regen onder dak/brug dempen) en eigen rolgeluid (fiets/longboard) voor src/geluid.js
+  function geluidVoertuig() {
+    const inCar = !onFoot.active && !ride?.active && !boten.driving && !ov.riding && !glijden.active && !bewegen.zipping;
+    const x = onFoot.active ? onFoot.actor.x : car.x, z = onFoot.active ? onFoot.actor.z : car.z;
+    const out = { inCar, sheltered: rainExtras ? rainExtras.sheltered(x, surfaceY(x, z, camera.position.y - 2) + 1, z) : false };
+    if (!onFoot.active) return { ...out, x, z };
+    const vehicle = ride?.riding ? 'bike' : glijden.riding ? 'board' : null;
+    return { ...out, vehicle, vehSpeed: onFoot.actor.speed, airborne: glijden.flying };
+  }
   if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
   { // Kerstsfeer: auto (27 nov–6 jan) / aan / uit, onthouden in localStorage; ?kerst=1|0 gaat voor
     const label = () => `${t('menu.kerst')}: ${t(`kerst.${kerstsfeer.mode}`)}`;
@@ -1226,7 +1236,7 @@ async function main() {
         const dir = camera.getWorldDirection(terrasDir);
         audio.terrace(camera.position, { x: dir.x, z: dir.z }, terrasDiners, day.hours, () => false, !game.paused);
       }
-      if (geluid) safe('geluid', () => geluid.update({ camera, dt, paused: game.paused, onFoot: onFoot.active && !ride.active && !glijden.active && !boten.driving && !ov.riding && !bewegen.zipping, x: onFoot.actor.x, z: onFoot.actor.z, speed: onFoot.actor.speed, gait: onFoot.gait, flying: glijden.flying, rain: scene.userData.rain ?? 0 }));
+      if (geluid) safe('geluid', () => geluid.update({ camera, dt, paused: game.paused, onFoot: onFoot.active && !ride.active && !glijden.active && !boten.driving && !ov.riding && !bewegen.zipping, x: onFoot.actor.x, z: onFoot.actor.z, speed: onFoot.actor.speed, gait: onFoot.gait, flying: glijden.flying, rain: scene.userData.rain ?? 0, ...geluidVoertuig() }));
       const inCar = !onFoot.active && !ride.active && !boten.driving && !ov.riding && !glijden.active && !bewegen.zipping;
       audio.update(car, { engine: inCar && !game.paused, collision: !onFoot.active && impact > 0, impact, handbrake: !onFoot.active && inp.handbrake, throttle: onFoot.active ? 0 : inp.throttle, siren: game.paused ? 0 : police.siren });
       if (!statsEl && (audio.getState() === 'running') !== audioOn) {

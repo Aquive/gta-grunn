@@ -15,6 +15,7 @@ const snowAmount = () => SNOW.uSnowAmt.value;
 import { createTyreSpray } from './tyreSpray.js';
 import { createAwningRain } from './awningRain.js';
 import { createRainwear } from './rainwear.js';
+import { shelteredAt } from './lib/geluidCover.js';
 import { COVER_N, NO_COVER, coverOrigin, fillCover, createRoofIndex, roofRect, inPolygon } from './lib/rainCover.js';
 import { wetLampPairs, smoothstep, WET_LAMPS } from './lib/rain.js';
 import { surfaceY, groundY, underDeck } from './lib/surface.js';
@@ -113,6 +114,8 @@ export function createRainExtras({ scene, weather, traffic = null, car = null, o
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   return {
+    /** Staat (x, y, z) onder een dak/overkapping/brug? (geluid: regen dempen; zelfde bron als het dekkingsveld) */
+    sheltered: (x, y, z) => shelteredAt(topAt, x, y, z),
     meshes: [spray.mesh, awnings.drops, awnings.splash, ...(rainwear ? [rainwear.mesh] : [])],
     stats: () => ({ lamps: U.uWetLampCount.value, spray: spray.mesh.geometry.instanceCount, umbrellas: rainwear?.stats.n ?? 0, abris: abri.edges.length, stalls: stalls.edges.length }),
     /** Koplampstand 0..1 (daycycle registerHeadlights). */
