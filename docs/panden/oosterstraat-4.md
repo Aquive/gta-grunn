@@ -54,3 +54,7 @@ Eerste: `ronde1/vergelijk-1.png`; laatste: `ronde3/vergelijk-{1..4}.png`.
 ## Straatdek
 
 Dit is plak 4 van de Oosterstraat: het straatdek is al vastgelegd in plak 1 (`docs/panden/oosterstraat-1.md`, `klinkerOker`).
+
+## Herkleur (2026-12-25)
+
+Baksteen per pand (`BR`) ×1,4: nr. 39 `#4c241d` → `#6a3229`, nr. 37 `#4f2820` → `#6f382d`, nr. 35 `#54281f` → `#76382b`, nr. 38 `#5e2a22` → `#843b30`, nr. 26 `#58281f` → `#7b382b`; was tegen de oude shader donkerder dan de foto gekozen. **Gezien**: roodbruine baksteen (Mapillary, bewolkt). **Geschat**: de factor. Zwart doek/luifel, stuc en steen niet aangeraakt.
