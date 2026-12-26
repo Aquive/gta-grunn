@@ -355,6 +355,7 @@ async function main() {
   if (q.get('debug') === '1' && geluid) window.__geluid = geluid;
   if (geluid) for (const [ch, naam] of [['effects', 'Effecten'], ['ambience', 'Omgeving']]) { const b = menu.addButton(naam, () => { geluid.cycle(ch); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }); b.textContent = `${naam}: ${Math.round(geluid.levels[ch] * 100)}%`; }
   env.addKerstButton(menu, vvToggles, kerstsfeer); // Kerstsfeer: auto (27 nov–6 jan) / aan / uit; ?kerst=1|0 gaat voor
+  env.addSeasonToggles(kerstsfeer, kerstmarkt); // grote aan/uit-knoppen Sneeuw en Kerst rechtsboven (Kerst = kerstsfeer + kerstmarkt)
   const vliegtuig = createVliegtuig({ scene, audio, search: location.search, level: () => geluid?.levels.ambience ?? 1, ctx: () => ({ mode: player.mode(), kmh: onFoot.active ? 0 : Math.abs(car.speed) * 3.6, score: missions.score, weather: weather.mode, rain: scene.userData.rain ?? 0, wind: wind.strength, player: onFoot.active ? { x: onFoot.actor.x, z: onFoot.actor.z } : { x: car.x, z: car.z } }) });
   bigmap.setPois?.(() => verken.mapPois(), (id, shift) => verken.go(id, shift && navigatie ? 'route' : 'walk'));
   bigmap.onWaypoint((p) => { if (!p) { navigatie?.clear(); if (!missions.active) hud.setTarget(null); } else if (navigatie) navigatie.goTo(p); else if (!missions.active) hud.setTarget([p.x, p.z]); }); // klik op de grote kaart = waypoint + gouden route

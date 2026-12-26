@@ -359,7 +359,7 @@ function buildMarket(source, layout, ground) {
  */
 export function createKerstmarkt({ scene, city, floor, search = typeof location === 'undefined' ? '' : location.search, collisionPolygons = [] }) {
   const param = new URLSearchParams(search).get('kerstmarkt');
-  const forced = param === '1' ? true : param === '0' ? false : null;
+  let forced = param === '1' ? true : param === '0' ? false : null; // ?kerstmarkt=, of de Kerst-schakelaar in de hoofd-UI (setForced)
   const f = frameOf();
   // Layout, botsing en mensen kosten ~75 ms (marketCorridors/findMouths): pas bij de eerste activering (of eerste gebruik van layout/zone
   // terwijl de markt actief is), niet bij het opstarten: buiten het seizoen en bij ?kerstmarkt=0 wordt het nooit gedaan.
@@ -468,6 +468,8 @@ export function createKerstmarkt({ scene, city, floor, search = typeof location 
       }
     },
     get active() { return active; },
+    /** true = altijd (en open), false = uit, null = volgens de speldatum. */
+    setForced(v) { forced = v; },
     get ready() { return ready; },
     /** LOD-stand en driehoeken dichtbij/ver (dev). */
     get lod() { return world ? { tier: lodTier, near: lodTier === 0, ...world.tris } : null; },
