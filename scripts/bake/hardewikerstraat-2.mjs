@@ -18,7 +18,7 @@ const DAK = '2a2e33';
 //    Gezien: Mapillary 898161267428758 (2018-09-04), 2833824550202431; verdelingen/hoogtes geschat. ──
 const g13 = gevel('0014100010930269', [-106.1, -219.6], [-99.9, -221.8]);
 huis(k, {
-  knoop: 'hw13-voor', W: g13.breedte, mat: 'baksteen', col: '564e49', eave: 8.4, winCol: KOZ, glass: '1d2326',
+  knoop: 'hw13-voor', W: g13.breedte, mat: 'baksteen', col: '89776d', eave: 8.4, winCol: KOZ, glass: '1d2326',
   rows: [
     { y0: 0, y1: 2.9, cols: [0.65], w: 0.85, rows: 3, paneO: { colour: KOZ, glass: '1d2a28', cols: 1 } },
     { y0: 0, y1: 3.4, cols: [2.5], w: 2.2, rows: 3, sill: false, paneO: { colour: KOZ, glass: '1b2420', cols: 2, transom: 2.5, top: { cols: 4, rows: 1 } } },

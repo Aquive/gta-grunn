@@ -11,11 +11,11 @@ zuinigePane(k);
 const WIT = 'c2c1b7', KOZ = '676e87', GL = '1d2328';
 
 // ── 108 (BAG 0014100010941714, 5,10 m, BAG h 8,11; 1875): rode baksteen, rechthoekige ramen met witte omlijsting op de verdieping, rondboogramen en rondboogdeur beneden (bord '108'), dakkapel, leien zadeldak.
-//    Kleur gemeten: Mapillary 466267854636735 (2018, zonnig, noordgevel in schaduw), pijler vak 1690,500,35,160 --schaduw --wb 1731,600,6,80 (wit kozijn in de schaduw) → #7d6260.
+//    Kleur gemeten: Mapillary 466267854636735 (2018, zonnig, noordgevel in schaduw), pijler vak 1690,500,35,160 --schaduw --wb 1731,600,6,80 (wit kozijn in de schaduw) → #7d6260 (oud, schaduwregel zonder anker; herijkt 2026-12-26 met --wit naar #a67d76).
 //    Schuin gezien (Mapillary 466267854636735, 1652866759228968); assen en hoogtes geschat. ──
 const g108 = gevel('0014100010941714', [-143.2, 556.7], [-148.3, 556.4]);
 huis(k, {
-  knoop: 'gz108-voor', W: g108.breedte, mat: 'baksteen', col: '7d6260', eave: 6.2, winCol: WIT, glass: GL,
+  knoop: 'gz108-voor', W: g108.breedte, mat: 'baksteen', col: 'a67d76', eave: 6.2, winCol: WIT, glass: GL,
   rows: [
     { y0: 3.7, y1: 5.7, cols: [1.3, 3.8], w: 1.0, rows: 3, paneO: { colour: WIT } },
     { y0: 0.9, y1: 3.0, cols: [1.3], w: 1.1, arch: 0.4, rows: 3, paneO: { colour: WIT, arched: 0.4 } },

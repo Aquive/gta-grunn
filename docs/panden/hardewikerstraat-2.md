@@ -43,3 +43,10 @@ Eén vergelijking (3 shots in het referentielicht, spel-only): volgorde en breed
 
 ## Straatdek
 Ongewijzigd.
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+| pand | oud | nieuw | meting |
+|---|---|---|---|
+| 13 baksteen | #564e49 | **#89776d** | Mapillary 898161267428758, vak 1956,380,45,200 `--schaduw --wit 1711,560,9,300` (kozijnstijl van 17; het oude vak 1720,… raakte de rand) |
+
+GLB opnieuw gebakken. 15 (crème, #ffffff geklipt) blijft **geschat (oude schaduwregel)**.

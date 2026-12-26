@@ -86,12 +86,12 @@ huis(k, {
 });
 
 // ── Hardewikerstraat 10-40 (BAG 0014100010923188; wooncomplex 1980, vijf lagen): donkere baksteen met witte kozijnen, regelmatige ramen, garage-rolluik en een glazen trappenhuis.
-//    Voorgevel (32,6 m, noordgevel, schaduw) kleur gemeten: Mapillary 1436834543329951 (2018-09-04, zon), vak 385,230,115,330, --schaduw --wb 680,410,10,230 (wit kozijn in de schaduw) → #746461.
-//    Oostgevel (14,3 m, schaduw): Mapillary 2833824550202431, vak 88,483,190,205, --schaduw --wb 293,175,8,500 → #625d5f. Raamverdeling en rolluikpositie GESCHAT. ──
+//    Voorgevel (32,6 m, noordgevel, schaduw) kleur gemeten: Mapillary 1436834543329951 (2018-09-04, zon), vak 385,230,115,330, --schaduw --wb 680,410,10,230 (wit kozijn in de schaduw) → #746461 (oud, schaduwregel zonder anker; herijkt 2026-12-26 met --wit naar #856e67).
+//    Oostgevel (14,3 m, schaduw): Mapillary 2833824550202431, vak 88,483,190,205, --schaduw --wb 293,175,8,500 → #625d5f (oud, schaduwregel zonder anker; herijkt 2026-12-26 met --wit naar #8d8381). Raamverdeling en rolluikpositie GESCHAT. ──
 const g10 = gevel('0014100010923188', [-117.5, -207.9], [-147.3, -194.7]);
 const cols10 = []; for (let x = 1.4; x < g10.breedte - 0.8; x += 2.45) cols10.push(+x.toFixed(2));
 huis(k, {
-  knoop: 'hw10-voor', W: g10.breedte, mat: 'baksteen', col: '746461', eave: 11.4, winCol: KOZ, glass: '1f282c',
+  knoop: 'hw10-voor', W: g10.breedte, mat: 'baksteen', col: '856e67', eave: 11.4, winCol: KOZ, glass: '1f282c',
   rows: [
     { y0: 3.6, y1: 5.6, cols: cols10, w: 1.3, rows: 3, paneO: { colour: KOZ, glass: '2a3438', cols: 2 } },
     { y0: 6.6, y1: 8.6, cols: cols10, w: 1.3, rows: 3, paneO: { colour: KOZ, glass: '2a3438', cols: 2 } },
@@ -104,7 +104,7 @@ huis(k, {
 });
 const g10o = gevel('0014100010923188', [-111.7, -194.8], [-117.5, -207.9]);
 huis(k, {
-  knoop: 'hw10-oost', W: g10o.breedte, mat: 'baksteen', col: '625d5f', eave: 11.4, winCol: KOZ, glass: '1f282c',
+  knoop: 'hw10-oost', W: g10o.breedte, mat: 'baksteen', col: '8d8381', eave: 11.4, winCol: KOZ, glass: '1f282c',
   rows: [3.6, 6.6, 9.5].map((y0, i) => ({ y0, y1: y0 + (i === 2 ? 1.5 : 2.0), cols: [2.2, 5.4, 8.6, 11.8], w: 1.5, rows: 3, paneO: { colour: KOZ, glass: '2a3438', cols: 2 } })),
   cornice: { y: 11.3, col: 'cfc9bd', big: 0.6 },
   roof: { y0: 11.4, y1: 12.2, diep: 8, col: DAK, uit: 0.2 },
