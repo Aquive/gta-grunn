@@ -107,7 +107,8 @@ describe('alle borden van de stad (public/city.json + tegels, buildings.bin, str
 
   it('de meting ziet het probleem: vóór de fix snijdt een lijst of luifel door tientallen borden', () => {
     console.info(`borden ${before.kept.length}; botsingen vóór: ${before.hits.length} (plat ${before.hits.filter((x) => !x.c.blade).length}, uithangbord ${before.hits.filter((x) => x.c.blade).length}), model ${before.model.length}`);
-    expect(before.hits.length).toBeGreaterThan(50);
+    // drempel daalt vanzelf naarmate meer panden gebakken zijn (gebakken gevels vervangen procedurele lijsten/luifels)
+    expect(before.hits.length).toBeGreaterThan(20);
   });
   it('na de fix staat geen enkele lijst of luifel in of voor een bord', () => {
     console.info(`borden ${after.kept.length}; botsingen ná: ${after.hits.length}, model ${after.model.length}; gelift ${after.stats.lifted} (door reliëf/kit ${after.stats.reliefLifted}), op bordbak ${after.stats.bak}, omhoog ${after.stats.risen}, geblokkeerd ${after.stats.blocked}`);

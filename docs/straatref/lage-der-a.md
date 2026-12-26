@@ -17,3 +17,7 @@ Westwand van de Lage der A (nummers lopen naar het noorden op; gevels kijken het
 | 11 | 0014100010915679 | lage-der-a-4 | linker ±4,5 m |
 | 10 / 9 | 0014100010908672 / 0014100010942152 | lage-der-a-4 | frontaal (blok 1933) |
 | 8 | 0014100010936784 | lage-der-a-4 | frontaal |
+
+
+## Lage der A 25–30 (plak 2; agent gz15-lda2)
+Gebakken in `lage-der-a-2` ([doc](../panden/lage-der-a-2.md)): 30 (hoek Grote Leliestraat, torenkap), 29, 28, 27, 26 (zinken opbouw), 25. Bron: Mapillary 970881673727488, 278464673956202, 810918026505131 (2018-09-04, CC BY-SA 4.0). Kleuren grotendeels geschat (schaduw/telefoon); zie plak-doc.
