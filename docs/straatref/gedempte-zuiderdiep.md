@@ -41,3 +41,6 @@ Nummers lopen naar het westen op (47 oostelijkst, x≈60; 71 westelijkst, x≈-3
 - plak 13 (89, 91, 93, 95, 99, 101): [docs/panden/gedempte-zuiderdiep-13.md](../panden/gedempte-zuiderdiep-13.md)
 - plak 14 (103/105, 109, 113, 117, 121, 123): [docs/panden/gedempte-zuiderdiep-14.md](../panden/gedempte-zuiderdiep-14.md)
 Mapillary (2020, zon) dekt alleen grazend vanaf de straat; frontaal alleen Commons 113 en 123 (2013). Tussen 95 en 99, 99 en 101 en 109 en 113 liggen BAG-panden zonder plak (niet gebakken).
+
+## Gedempte Zuiderdiep 125–135 (noordwand, plak 15; agent gz15-lda2)
+Gebakken in `gedempte-zuiderdiep-15` ([doc](../panden/gedempte-zuiderdiep-15.md)): 125 (Alida), 127, 129, 131 (Antiquités), 133 (houten pui, zwarte tegels), 135 (crème neorenaissance, monument). Bron: Mapillary 293661402369233/799467274334975 (2018), 3041357756076566/1268904106898605 (2020), Commons 31221267. Gezien vs geschat: zie de plak-doc; 129 en daken geschat.
