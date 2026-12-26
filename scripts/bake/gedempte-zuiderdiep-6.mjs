@@ -19,7 +19,7 @@ const WIT = 'f2f2f2', GLAS = '1d2328';
 //    Schuin/grazend gezien (46°): assen en hoogtes uit de verhoudingen op de BAG-breedte; dakkapel en nokhoogte uit de BAG. ──
 const g28 = gevel('0014100010920573', [182.3, 472.9], [176.3, 475.4]);
 huis(k, {
-  knoop: 'zd28-voor', W: g28.breedte, mat: 'pleister', col: 'c3b6a7', eave: 8.7, winCol: WIT, glass: GLAS, puiH: 3.7,
+  knoop: 'zd28-voor', W: g28.breedte, mat: 'pleister', col: '978878', eave: 8.7, winCol: WIT, glass: GLAS, puiH: 3.7,
   rows: [
     { y0: 4.25, y1: 6.6, cols: [1.8, 4.7], w: 1.25, rows: 4, paneO: { colour: WIT } },
     { y0: 7.05, y1: 8.4, cols: [1.8, 4.7], w: 1.15, rows: 3, paneO: { colour: WIT } },
@@ -35,7 +35,7 @@ huis(k, {
   },
   extra: (c) => {
     // dakkapel met tegeldak
-    k.mat('pleister').block(c.s(3.25) - 1.1, 8.8, -1.2, c.s(3.25) + 1.1, 10.1, WALL + 0.1, 'c3b6a7');
+    k.mat('pleister').block(c.s(3.25) - 1.1, 8.8, -1.2, c.s(3.25) + 1.1, 10.1, WALL + 0.1, '978878');
     k.pane(c.s(3.25), 8.95, 9.95, 1.1, { z: WALL + 0.11, colour: WIT, glass: GLAS, cols: 2, rows: 2, frame: 0.06, depth: 0.06 });
     k.mat('dak').block(c.s(3.25) - 1.3, 10.1, -1.3, c.s(3.25) + 1.3, 10.3, WALL + 0.25, '828880');
     // neonbord 'GIRLEY fashion' (foto): verticaal blauw + horizontaal rood, geschat qua kleur
@@ -49,7 +49,7 @@ huis(k, {
 //    Schuin gezien; tweede rij kleine ramen en dak geschat. ──
 const g302 = gevel('0014100010932604', [176.3, 475.4], [170.3, 478.1]);
 huis(k, {
-  knoop: 'zd30-2-voor', W: g302.breedte, mat: 'pleister', col: 'ffe3b8', eave: 8.4, winCol: WIT, glass: GLAS, puiH: 3.8,
+  knoop: 'zd30-2-voor', W: g302.breedte, mat: 'pleister', col: 'c2a482', eave: 8.4, winCol: WIT, glass: GLAS, puiH: 3.8,
   rows: [
     { y0: 4.3, y1: 7.0, cols: [1.15, 3.3, 5.45], w: 1.15, arch: 0.5, rows: 4, paneO: { colour: WIT, arched: 0.5 } },
   ],
@@ -57,7 +57,7 @@ huis(k, {
   roof: { y0: 8.5, y1: 9.67, diep: 9, col: '747b73', uit: 0.25 },
   pui: (c) => {
     k.mat('baksteen').block(c.R - 0.95, 0, 0, c.R, 3.8, WALL + 0.06, 'b99a56'); // gele baksteenpijler
-    k.mat('pleister').block(c.L, 3.3, 0, c.R - 0.95, 3.8, WALL + 0.07, 'ffe3b8');
+    k.mat('pleister').block(c.L, 3.3, 0, c.R - 0.95, 3.8, WALL + 0.07, 'c2a482');
     k.pane(c.s(2.85), 0.1, 3.3, 5.2, { z: WALL - 0.04, colour: '2f4a3a', glass: GLAS, cols: 4, rows: 2, frame: 0.07, depth: 0.07 });
   },
   extra: (c) => {
@@ -71,7 +71,7 @@ huis(k, {
 const g30 = gevel('0014100010927692', [169.7, 478.3], [160.4, 482.4]);
 const wit30 = { colour: WIT };
 huis(k, {
-  knoop: 'zd30-voor', W: g30.breedte, mat: 'baksteen', col: 'f2f0ec', eave: 12.0, winCol: WIT, glass: GLAS, puiH: 4.0,
+  knoop: 'zd30-voor', W: g30.breedte, mat: 'baksteen', col: 'dfc7ac', eave: 12.0, winCol: WIT, glass: GLAS, puiH: 4.0,
   rows: [
     { y0: 4.6, y1: 6.9, cols: [1.7, 5.1, 8.5], w: 2.0, rows: 3, paneO: { ...wit30, cols: 2 } },
     { y0: 7.5, y1: 9.8, cols: [1.7, 5.1, 8.5], w: 2.0, rows: 3, paneO: { ...wit30, cols: 2 } },
@@ -79,7 +79,7 @@ huis(k, {
   ],
   roof: { y0: 12.05, y1: 12.3, diep: 8, col: '737a70', uit: 0.15 },
   pui: (c) => {
-    k.mat('schrijnwerk').slab(rect(c.L, 0, c.R, 4.0), WALL - 0.04, WALL + 0.05, 'beb1a3', { holes: [rect(c.s(0.8), 0.5, c.s(4.6), 3.3), rect(c.s(5.6), 0.5, c.s(9.4), 3.3)] });
+    k.mat('schrijnwerk').slab(rect(c.L, 0, c.R, 4.0), WALL - 0.04, WALL + 0.05, '948475', { holes: [rect(c.s(0.8), 0.5, c.s(4.6), 3.3), rect(c.s(5.6), 0.5, c.s(9.4), 3.3)] });
     for (const x of [2.7, 7.5]) k.pane(c.s(x), 0.5, 3.3, 3.8, { z: WALL - 0.04, colour: '2a2e33', glass: GLAS, cols: 3, rows: 2, frame: 0.08, depth: 0.08 });
   },
   extra: (c) => {

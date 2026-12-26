@@ -53,3 +53,4 @@ De hex van 108 was gemeten met de oude `--schaduw --wb`-regel. Opnieuw gemeten m
 | 108 baksteen | #7d6260 | **#a67d76** | `node scripts/fotokleur.mjs` Mapillary 466267854636735, vak 1690,500,35,160 `--schaduw --wit 1731,600,6,80` (het oude wb-vak, wit kozijn in dezelfde schaduw) |
 
 GLB opnieuw gebakken (plaatsing ongewijzigd).
+116 (#9d7962) en 118 (#dcba93) blijven staan, **geschat (oude schaduwregel)**: foto 2849701755361377 is bewolkt/tegenlicht, geen `--schaduw`-foto en `--wit` is daar niet toegestaan.

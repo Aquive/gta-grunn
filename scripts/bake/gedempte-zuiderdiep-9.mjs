@@ -95,7 +95,7 @@ hoek31('gz31-herestraat', g31h, [1.4, 4.2, 7.0]);
 //    Kleur gemeten: Mapillary 322503092605804 (2020-05-05, avondschaduw), vak 1655,230,55,200 --schaduw (met wb op wit kozijn 1722,260,10,150: #7e6b67) → #7e6a62; frieze/band geschat #a89477.
 //    Schuin gezien (±18°); aantal assen en lagen uit de foto. ──
 const g37 = gevel('0014100010923302', [95, 479.5], [101.1, 477]);
-const B37 = '7e6a62';
+const B37 = '8e726a'; // herijkt 2026-12-26 met --wit 1722,260,10,150 (oud #7e6a62)
 huis(k, {
   knoop: 'gz37-voor', W: g37.breedte, mat: 'baksteen', col: B37, eave: 10.6, winCol: 'efeee9', glass: GLAS, puiH: 3.8,
   rows: [

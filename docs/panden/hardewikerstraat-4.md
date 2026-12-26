@@ -42,3 +42,6 @@ Kosten: ~6,4k driehoeken, 94 kB, +0 draw calls. Straatdek: ongewijzigd (Hardewik
 ## Spawn (poort 5173 + referentielicht)
 - 35 en 42-58: `?campos=-170.4,2.0,-188.2&look=-180.0,1.3,-185.5&fov=83`
 - 41 en 71: `?campos=-204.5,2.9,-176.1&look=-213.9,2.7,-172.6&fov=82`
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+Alle drie blijven staan, **geschat (oude schaduwregel)**: 71 (#e6d0ba): de muur is lichter dan het witte kozijn, het anker klemt op #ffffff; 42-58 (#9c877b): op foto 132645582242496 staat geen wit kozijn in dezelfde schaduw (alleen grijze stoeptegels); 41 (#efe9dc): was al geschat.
