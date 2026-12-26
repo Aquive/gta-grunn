@@ -31,3 +31,6 @@ Beelden alleen in `.cache/panden/pp4-brug2/ref/` (niet in git, niet in het spel)
 2 mapillary:928079971259203 h=1.6
 3 mapillary:1607948659396688 h=1.6
 ```
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+pe29 (#7b6260) en pe31 (#41444b) blijven staan, **geschat (oude schaduwregel)**: geen meetvakken genoteerd en geen wit kozijn in dezelfde schaduw vastgelegd; niet opnieuw te meten.

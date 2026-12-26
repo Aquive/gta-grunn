@@ -51,3 +51,6 @@ Geschat: kozijnen, luiken (#a8453f), daken, bandjes, de crème omlijsting van 40
 
 ## Straatdek
 Ongewijzigd.
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+40 (#c7a89b), 42 (#f2f2f2) en 46 (#a97d61) blijven staan, **geschat (oude schaduwregel)**: de Commons-foto (1280×1707) staat niet in `.cache` (b40.jpg is 750×1000), dus niet opnieuw te meten.

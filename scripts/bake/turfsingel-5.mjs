@@ -28,11 +28,11 @@ huis(k, {
 });
 
 // ── Turfsingel 33 (BAG 0014100010948853, 5,3 m; 1929) en 33-1 (0014100010934584, 5,8 m; 1934; horeca): 33 = donkere baksteen met breed wit raam, 33-1 = rode baksteen, glazen pui met blauw zonnescherm.
-//    Kleur: Mapillary 317412066410589 (2020-06, gevel in schaduw): 33 vak 1910,1053,110,123 --schaduw --wb 1628,690,12,230 (wit kozijn) → #75645e; 33-1 vak 1555,700,18,300 --schaduw --wb (idem) → #cc7d6f (smal vak).
+//    Kleur: Mapillary 317412066410589 (2020-06, gevel in schaduw): 33 vak 1910,1053,110,123 --schaduw --wb 1628,690,12,230 (wit kozijn) → #75645e (oud, schaduwregel zonder anker; herijkt 2026-12-26 met --wit naar #615048); 33-1 vak 1555,700,18,300 --schaduw --wb (idem) → #cc7d6f (oud, schaduwregel zonder anker; herijkt 2026-12-26 met --wit naar #a16354) (smal vak).
 //    Naam 'Da Vinci' (Commons 'Turfsingel 35.jpg', 2017-03): niet in OSM, mogelijk verouderd; bord geschat. Verdiepingen van 33 en 33-1 geschat.
 const g33 = gevel('0014100010948853', [70, -289.4], [75, -287.7]);
 huis(k, {
-  knoop: 't33-voor', W: g33.breedte, mat: 'baksteen', col: '75645e', eave: 8.9, winCol: WIN, glass: '1d2328',
+  knoop: 't33-voor', W: g33.breedte, mat: 'baksteen', col: '615048', eave: 8.9, winCol: WIN, glass: '1d2328',
   rows: [
     { y0: 1.0, y1: 2.9, cols: [1.9], w: 2.6, rows: 2, sill: false, paneO: { colour: WIN, cols: 3, transom: 2.4, top: { cols: 3, rows: 1 } } },
     { y0: 4.0, y1: 6.0, cols: [1.9], w: 2.6, rows: 2, sill: false, paneO: { colour: WIN, cols: 3, transom: 5.2, top: { cols: 3, rows: 1 } } },
@@ -42,7 +42,7 @@ huis(k, {
 });
 const g331 = gevel('0014100010934584', [75, -287.7], [80.5, -285.9]);
 huis(k, {
-  knoop: 't331-voor', W: g331.breedte, mat: 'baksteen', col: 'cc7d6f', eave: 6.3, winCol: WIN, glass: '1d2328',
+  knoop: 't331-voor', W: g331.breedte, mat: 'baksteen', col: 'a16354', eave: 6.3, winCol: WIN, glass: '1d2328',
   rows: [
     { y0: 0.6, y1: 2.9, cols: [2.4], w: 4.0, rows: 1, sill: false, paneO: { colour: '2a2a2a', cols: 4, transom: 2.4, top: { cols: 4, rows: 1 } } },
     { y0: 0.1, y1: 2.6, cols: [5.1], w: 1.0, rows: 1, sill: false, paneO: { colour: '2a2a2a', panel: 1.9, panelColour: '2a2a2a' } },
@@ -77,11 +77,11 @@ huis(k, {
 });
 
 // ── Turfsingel 37 (BAG 0014100010941638, 7,43 m: gevel van hoek tot hoek; 1625, gemeentelijk monument): rode baksteen met okergele banden, wit fries onder de kroonlijst, twee grote ramen en een dubbele deur met smeedijzeren paneel, rechts een ovaal bovenlicht.
-//    Kleur: Commons 'Turfsingel 37.jpg' (2017-03-11, CC BY-SA 4.0, noordgevel in schaduw onder zonnige hemel): baksteen vak 991,948,110,268 --schaduw → #e9b69c; oker vak 1512,792,180,408 --schaduw → #ffffb7 (clipt; geschat #f0e6a8); wit (clipt) geschat #e6e2d4. Frontaal gezien (≈ 89 px/m).
+//    Kleur: Commons 'Turfsingel 37.jpg' (2017-03-11, CC BY-SA 4.0, noordgevel in schaduw onder zonnige hemel): baksteen vak 991,948,110,268 --schaduw → #e9b69c (oud, schaduwregel zonder anker; herijkt 2026-12-26 met --wit naar #b68573); oker vak 1512,792,180,408 --schaduw → #ffffb7 (clipt; geschat #f0e6a8); wit (clipt) geschat #e6e2d4. Frontaal gezien (≈ 89 px/m).
 const g37 = gevel('0014100010941638', [85.7, -284.3], [92.8, -282.1]);
 const OKER = 'f0e6a8';
 huis(k, {
-  knoop: 't37-voor', W: g37.breedte, mat: 'baksteen', col: 'e9b69c', eave: 7.0, winCol: WIN, glass: '1d2328',
+  knoop: 't37-voor', W: g37.breedte, mat: 'baksteen', col: 'b68573', eave: 7.0, winCol: WIN, glass: '1d2328',
   rows: [
     { y0: 0.1, y1: 3.1, cols: [1.43], w: 1.2, rows: 1, sill: false, paneO: { colour: '1b1b1e', panel: 2.4, panelColour: '1b1b1e', transom: 2.5 } },
     { y0: 0.79, y1: 3.19, cols: [3.13, 5.07], w: 1.19, rows: 3, paneO: { colour: DARK, transom: 2.5, top: { cols: 2, rows: 2 } } },

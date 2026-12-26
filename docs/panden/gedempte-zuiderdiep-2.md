@@ -44,3 +44,13 @@ Geschat: crème banden/kozijnen 116/118/120, oranje banden, daken, winkelpuien (
 Ronde 1: 4 standpunten (referentielicht), geen verbeterronde voor de vorm (volgorde, breedtes, hoogtes en gevelvormen komen overeen op 118/116/108). Afwijking: 110/112a oogt in het spel lichtgrijs-lavendel (gemeten hex #979096 uit een HDR-achtige, bewolkte Commons-foto, voegen wit); de foto toont donkerbruin. Niet bijgesteld (regel: meten); een andere foto is er niet. 116–120 staan in het spel iets te veel op de voorgrond; asverdeling geschat.
 Kosten: 3.444 driehoeken, 84 kB, +0 draw calls.
 Spawn (plus `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog`): `?campos=-153.0,3.0,540.0&look=-153.0,5.5,556.0&fov=45` (110/112a), Mapillary-poses van standpunt 2-4 in de doc via `verify-pand`.
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+De hex van 108 was gemeten met de oude `--schaduw --wb`-regel. Opnieuw gemeten met het witte anker (`--schaduw --wit`, `docs/panden.md` "Kleur kiezen").
+
+| pand | oud | nieuw | meting |
+|---|---|---|---|
+| 108 baksteen | #7d6260 | **#a67d76** | `node scripts/fotokleur.mjs` Mapillary 466267854636735, vak 1690,500,35,160 `--schaduw --wit 1731,600,6,80` (het oude wb-vak, wit kozijn in dezelfde schaduw) |
+
+GLB opnieuw gebakken (plaatsing ongewijzigd).
+116 (#9d7962) en 118 (#dcba93) blijven staan, **geschat (oude schaduwregel)**: foto 2849701755361377 is bewolkt/tegenlicht, geen `--schaduw`-foto en `--wit` is daar niet toegestaan.

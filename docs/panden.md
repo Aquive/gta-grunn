@@ -245,15 +245,30 @@ opnieuw per script compenseren. Werkwijze:
    - een **zonbeschenen muur** (`--zon`): de hex die in de zomerzon de fotokleur teruggeeft. Die is ~10 % donkerder
      dan de foto (`hexUitFoto` in `src/lib/kleurmeting.js`). Gecontroleerd: zonfoto A-kerk `#925f4b` → `#6d4b41`
      (bakscript `#654339`), Martinitoren `#a08f75` → `#837867` (bakscript `#867d6e`);
-   - een **schaduwmuur op een zonnige foto** (noordgevel, muur van de zon af): `--schaduw` (rekent terug in
-     `LICHT.schaduw`; wb-vak dan ook in de schaduw). Níet het fotogemiddelde als hex nemen: dat wordt veel te donker
-     (Hardewikerstraat 42-58: gemiddelde #625751, juist #9c877b; fix-hw4-turf3-report.md);
+   - een **schaduwmuur op een zonnige foto** (noordgevel, muur van de zon af): `--schaduw --wit x,y,w,h`, met als
+     wit vak een **wit geschilderd kozijn of lijst in dezelfde schaduw** (fix-schaduwijk 25-12). Het script maakt dat
+     vak precies wit (`WIT` = `#efece4`) in `LICHT.schaduw` (witbalans én belichting, `witAnker`) en rekent dan terug.
+     Zonder anker klopt de hex niet: de camera belicht een schaduwgevel naar wat er verder in beeld is. Gemeten
+     zon/schaduw-verhouding van één materiaal op foto's: 2,3× tot 12× (spel 4,2×); het anker zette de belichting per
+     foto 0,4× tot 3,1× bij. Vult de gevel het beeld (Commons-frontaal), dan wordt `--schaduw` zonder anker te licht
+     en roze (Turfsingel 37: `#e9b69c`, met anker ~`#b68573`); in een smalle straat met zon in beeld te donker
+     (Hardewikerstraat 17: zon `#796f6c`, schaduw oud `#4e4846`, met anker `#786f68`).
+     - Gebruik `--wit` in plaats van `--wb` (oude `--schaduw --wb` trok een wit kozijn naar de blauwe tint van
+       *grijs* in de schaduw; wit rendert in de schaduw bijna neutraal, dus de muur werd roziger).
+     - Het witte vak mag niet overbelicht zijn (het script waarschuwt boven 5 %); smalle kozijnstijlen zonder glas of
+       muurrand meten. Geen wit in dezelfde schaduw, of is de muur zelf wit (lichter dan het kozijn → klemt aan
+       `#ffffff`)? Dan `--schaduw` zonder anker als **geschat** noteren, of een andere foto zoeken.
+     - Níet het fotogemiddelde als hex nemen: dat wordt veel te donker (Hardewikerstraat 42-58).
+   - `--wit` werkt ook bij `--zon`, maar een wit kozijn in de zon is bijna altijd overbelicht: daar gewoon `--zon`
+     (met `--wb` bij een koele foto).
    - een **bewolkte foto**: het fotogemiddelde zelf. Dat is geschat en niet fotometrisch: noteer het als geschat.
    - **koele of blauwige foto** (Mapillary, dashcam: wit meet blauwgrijs): voeg `--wb x,y,w,h` toe met een vak dat
      neutraal hoort te zijn (wit kozijn, grijze stoep of goot, wolkenlucht). Het script maakt dat vak eerst grijs
      (`wbGains`) en meet dan; met `--zon` wordt het vak niet puur grijs maar de tint van grijs in de spelzon (`zonTint`),
      anders telt de zon dubbel en wordt alles blauwgrijs (fix 25-12; metingen met `--zon --wb` van vóór die fix opnieuw
      doen). Noteer het witbalansvak in de doc. Kies een vak in hetzelfde licht als de muur (zon/zon, schaduw/schaduw).
+   - Commons-foto's met een ander ICC-profiel dan sRGB (ProPhoto, Adobe RGB) zet het script eerst om naar sRGB; de
+     uitvoer meldt dat. Een vak buiten de foto geeft een fout (controleer de fotomaat: `magick identify`).
    Een zonfoto gaat voor een bewolkte.
 2. **Beoordeel alleen in het referentielicht**: `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog` (zonder `weer=droog` geeft 21 juni regen)
    (bij `verify-pand`: `--time 12:00 --extra "&date=2026-06-21"`). Vergelijk een muur in de zon met een zonfoto en
@@ -362,3 +377,5 @@ Ook: **Hardewikerstraat plak 2: nr. 13, 15, 17 (monument 1450), 19 (monument 170
 Ook: **Hardewikerstraat plak 3: nr. 25a, 25, 27, 33 en 10-40 (voor- en oostgevel)** (`docs/panden/hardewikerstraat-3.md`, `scripts/bake/hardewikerstraat-3.mjs`; zes gevelknopen, ~6,7k driehoeken, 118 kB; crème 25/25a geschat (overbelicht), raster 10-40 geschat; glb-coplanar 0,4 m²; straatdek ongewijzigd).
 Ook: **Noorderhaven plak 5: nr. 31, 29, 25 (noordwand, alleen de voorgevel van BAG 935165 = 25 + 27-x) en 34 (rijksmonument 1643, pilastergevel), 36, 38 (zuidwand)** (`docs/panden/noorderhaven-5.md`, `scripts/bake/noorderhaven-5.mjs`; zes gevelknopen, ~4,7k driehoeken, 99 kB; 34/36/38 uit Commons, 31/29/25 alleen grazend (Mapillary 2020) en grotendeels geschat; geen opschriften; glb-coplanar 2,3 m²; straatdek ongewijzigd).
 Ook: **Noorderhaven plak 6: nr. 40 (ANTIQUITEITEN), 42, 44, 46 (zuidwand) en 37, 39 (noordwand)** (`docs/panden/noorderhaven-6.md`, `scripts/bake/noorderhaven-6.mjs`; zes gevelknopen, ~6,9k driehoeken (letters ~2,7k), 125 kB; 40 en 37 frontaal uit Commons, 39 grazend (Mapillary 2020, CANNABIS LIGHT SHOP), 42 en 46 grotendeels, 44 geheel geschat (geen foto); zuidwandkleuren gemeten met `--schaduw`; glb-coplanar 0,7 m²).
+Ook: **Gedempte Zuiderdiep plak 13: nr. 89, 91, 93, 95 (Nieuwstad 44, Fietsverhuur Groningen), 99 en 101** (`docs/panden/gedempte-zuiderdiep-13.md`, `scripts/bake/gedempte-zuiderdiep-13.mjs`; zes gevelknopen, ~6,0k driehoeken, 116 kB; alle foto's grazend, kleuren 89/99/101 gemeten (`--zon`), 95 geschat (klemt), 91/93 geschat; opschrift FIETSVERHUUR GRONINGEN; straatdek ongewijzigd).
+Ook: **Gedempte Zuiderdiep plak 14: nr. 103/105, 109, 113 (klimop), 117 (Veilinghuis Klinkhamer), 121 (ModieS) en 123** (`docs/panden/gedempte-zuiderdiep-14.md`, `scripts/bake/gedempte-zuiderdiep-14.mjs`; zes gevelknopen, ~8,7k driehoeken, 149 kB; 113 en 123 frontaal van Commons 2013, 109 geschat; opschriften VEILINGHUIS KLINKHAMER, ModieS, TATTOO; straatdek ongewijzigd).

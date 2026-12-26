@@ -57,9 +57,9 @@ huis(k, {
 });
 
 // ── Turfsingel 25 (BAG 0014100010927590, 6,33 m; 1937; 12,95 m) en 27 (0014100010927591, 6,14 m; 1937): donkerrode baksteen, vier lagen, toegangspoort met boog (27).
-//    Kleur: Mapillary 954948521944238 (2020-06, zon op de straat, gevel in schaduw) vak 1839,165,234,289 --schaduw --wb 1296,454,62,193 (witte gevel van nr. 29 in dezelfde schaduw) → #8b7772.
+//    Kleur: Mapillary 954948521944238 (2020-06, zon op de straat, gevel in schaduw) vak 1839,165,234,289 --schaduw --wb 1296,454,62,193 (witte gevel van nr. 29 in dezelfde schaduw) → #8b7772 (oud, schaduwregel zonder anker; herijkt 2026-12-26 met --wit naar #7d685f).
 //    25 is niet apart gezien: zelfde kleur en bouwjaar, ramen geschat (zusterpand van 27).
-const BR27 = '8b7772';
+const BR27 = '7d685f';
 const g25 = gevel('0014100010927590', [41.9, -298.8], [47.9, -296.8]);
 huis(k, {
   knoop: 't25-voor', W: g25.breedte, mat: 'baksteen', col: BR27, eave: 11.4, winCol: WIN, glass: '1d2328',
