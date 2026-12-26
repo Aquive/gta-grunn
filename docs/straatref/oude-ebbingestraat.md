@@ -65,3 +65,10 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 ## Nog zonder spec (0)
 
 
+
+## Gebakken door oe67 (plak 6 en 7)
+Zie `docs/panden/oude-ebbingestraat-6.md` en `docs/panden/oude-ebbingestraat-7.md` (bron, opnamedatum, kijkrichting, gemeten hex, gezien vs geschat, spawn-URL).
+- Nr. 55, 53, 51, 49: Mapillary 284478333130198 (2012-08-04, kijkt W, frontaal; kleur `--zon`). Spawn: `?campos=-25.0,2.0,-139.0&look=-9.0,7.0,-137.5&fov=62`
+- Nr. 47 (twee huizen, 2,6 + 4,9 m) en 45 (Commons LG-Groningen- 168, 2013-09-08, frontaal, schaduwwand `--schaduw --wit`). Spawn 45: `?campos=-15.5,1.6,-125.0&look=-3.1,6.5,-122.5&fov=50`
+- Nr. 46 (Commons Smaakaron 2023: alleen beganegrond), 44 (geheel geschat), 42/40/38 (Mapillary 963713157732753, 2020-06-09, grazend; geschat). Spawn 42-38: `?campos=-4.0,2.0,-117.0&look=-18.0,5.0,-117.5&fov=60`
+- BAG 0014100010941658 (46a-h): achterpand zonder straatgevel, niet gebakken.

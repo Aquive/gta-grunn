@@ -48,15 +48,15 @@ huisBanden(k, {
     doek(c.s(4.0), c.R - 0.1, 4.3, WALL + 0.06, 3.9, WALL + 0.5, '1cada9');
     // stoep met trap
     k.mat('natuursteen');
-    for (let i = 0; i < 4; i++) k.block(c.s(2.7), 0, WALL, c.s(3.9), 0.35 * (i + 1), WALL + 1.4 - 0.35 * i, '8b877f');
+    for (let i = 0; i < 4; i++) k.block(c.s(2.7), 0, WALL + 1.4 - 0.35 * (i + 1), c.s(3.9), 0.35 * (i + 1), WALL + 1.4 - 0.35 * i, '8b877f');
   },
 });
 
 // ── Oude Ebbingestraat 45 (BAG 0014100010913461, 7,4 m, BAG h 12,97; 1904, A.Th. van Elmpt, Art Nouveau): rode baksteen op souterrain met hoge stoep, houten voordeur rechts met bovenlicht, twee hoge boogramen met gestreepte zonneschermen beneden, drie ramen in een groep en een los raam boven, topgevel met witte zesruits dakkapel, leien dak; grijze natuursteen plint en lijsten, bakstenen ontlastingsbogen.
-//    Kleur: Commons 'LG-Groningen- 168.JPG' (2013-09-08, CC BY-SA 3.0 nl): zie doc voor de meting en het witte kozijn-vak (schaduwwand op zonfoto).
+//    Kleur gemeten: Commons 'LG-Groningen- 168.JPG' (2013-09-08, CC BY-SA 3.0 nl), gevel in de schaduw op een zonfoto: vakken 447,490,27,90 en 683,550,50,90 --schaduw --wit 579,478,5,68 (wit kozijnstijl in dezelfde schaduw; anker #e4e6e8) → #83675c / #88685c, gemiddeld #86685d (controle met wit-vak 515,474,5,76: #86685d / #89695e). Bij herijking van --schaduw opnieuw rekenen.
 //    Frontaal gezien (69,3 px/m op 1000 px breed; links px 262, grond py 1100; y = (1100-py)/69,3). ──
 const g45 = gevel('0014100010913461', [-4.6, -125.9], [-1.6, -119.1]);
-const BR45 = '8a5a46'; // PLAATSHOUDER: wordt in de doc/hieronder vervangen door de gemeten waarde
+const BR45 = '86685d'; // gemeten, zie het commentaar hierboven
 huisBanden(k, {
   knoop: 'oe45-voor', W: g45.breedte, mat: 'baksteen', winCol: WIT, glass: '1d2328', sillCol: '9a9086',
   bands: [
@@ -80,7 +80,7 @@ huisBanden(k, {
     k.mat('pleister').block(c.s(1.6), 9.55, WALL, c.s(3.2), 10.65, WALL + 0.12, WIT); // dakkapelomlijsting in de top
     k.pane(c.s(2.4), 9.6, 10.6, 1.4, { z: WALL + 0.13, colour: WIT, glass: '1d2328', cols: 6, rows: 2, frame: 0.05, depth: 0.05 });
     k.mat('natuursteen');
-    for (let i = 0; i < 4; i++) k.block(c.s(5.2), 0, WALL, c.s(7.0), 0.22 * (i + 1), WALL + 1.1 - 0.28 * i, '8b877f'); // stoep met trap
+    for (let i = 0; i < 4; i++) k.block(c.s(5.2), 0, WALL + 1.12 - 0.28 * (i + 1), c.s(7.0), 0.22 * (i + 1), WALL + 1.12 - 0.28 * i, '8b877f'); // stoep met trap
     for (const x0 of [0.87, 2.64]) doek(c.s(x0), c.s(x0 + 1.3), 4.9, WALL + 0.05, 4.2, WALL + 0.5, '9a8a6a'); // gestreepte zonneschermen (geschat)
   },
 });
