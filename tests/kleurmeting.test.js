@@ -71,3 +71,36 @@ describe('wbGains met zonTint (geen dubbele correctie)', () => {
     expect(o.C).toBeLessThan(0.01);
   });
 });
+
+describe('witAnker (fix-schaduwijk: schaduwmuur met wit kozijn)', () => {
+  const lin = async () => import('../src/lib/kleurmeting.js');
+  const dE = (m, a, b) => { const p = m.oklabHex(a), q = m.oklabHex(b); return Math.hypot(p.L - q.L, p.C - q.C); };
+  it('maakt het witte vak precies wit in het spellicht', async () => {
+    const m = await lin();
+    const ref = [0.09, 0.095, 0.11];
+    const g = m.witAnker(ref, m.LICHT.schaduw);
+    const uit = m.srgbToHex(ref.map((c, i) => m.linToSrgb(c * g[i])));
+    expect(dist(uit, m.renderHex(m.WIT, m.LICHT.schaduw))).toBeLessThanOrEqual(1);
+  });
+  it('is ongevoelig voor de belichting van de camera', async () => {
+    const m = await lin();
+    const wand = [0.03, 0.025, 0.022], ref = [0.09, 0.095, 0.11];
+    const a = m.hexMetWit(wand, ref).hex, b = m.hexMetWit(wand.map((v) => v * 2.5), ref.map((v) => v * 2.5)).hex;
+    expect(dist(a, b)).toBeLessThanOrEqual(1);
+  });
+  // Hardewikerstraat 17 (Mapillary 898161267428758): zelfde baksteen, bovenin zon, onderin schaduw (smalle straat),
+  // wit deurkozijn in dezelfde schaduw. Lineaire gemiddelden uit scripts/fotokleur.mjs.
+  const ZON = '#96867c'; // vak 1705,30,45,150 (zon)
+  const SCH = [0.0203, 0.0194, 0.0212]; // vak 1665,500,35,350 (#272628, schaduw)
+  const WITV = [0.0887, 0.0953, 0.1095]; // kozijn 1711,560,9,300 (#54575d, schaduw)
+  it('zon- en schaduwdeel van één muur geven met wit anker dezelfde hex (ΔE OKLab ≤ 0,02)', async () => {
+    const m = await lin();
+    const zon = m.hexUitFoto(ZON).hex, sch = m.hexMetWit(SCH, WITV).hex;
+    expect(dE(m, zon, sch)).toBeLessThanOrEqual(0.02);
+  });
+  it('zonder anker wijkt het schaduwdeel ver af (oude regel: ΔL > 0,1)', async () => {
+    const m = await lin();
+    const oud = m.hexUitFoto(m.srgbToHex(SCH.map(m.linToSrgb)), m.LICHT.schaduw).hex;
+    expect(m.oklabHex(m.hexUitFoto(ZON).hex).L - m.oklabHex(oud).L).toBeGreaterThan(0.1);
+  });
+});
