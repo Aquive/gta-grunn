@@ -143,24 +143,26 @@ huisBanden(k, {
   },
 });
 
-// ── Oude Ebbingestraat 46 (BAG 0014100010906500, 6,3 m front, BAG h 10; 1750): westwand, gevel kijkt naar het oosten. Smaakaron (macarons): donkerblauwgrijs paneel boven een glazen pui met dubbele deur; daarboven pleistergevel met witte ramen (3 lagen), geschat.
-//    Kleur: Commons 'Smaakaron, Groningen (2023) 01.jpg' (CC BY-SA 4.0, bewolkt) alleen het pui-/bordniveau gezien: bordpaneel vak 1500,170,300,150 → zie doc (bewolkt, geschat); bovengevel NIET gezien → straatref-kleur #e0d6bf (pleister, geschat).
+// ── Oude Ebbingestraat 46 (BAG 0014100010906500, 6,3 m front, BAG h 10; 1750): westwand, gevel kijkt naar het oosten. Smaakaron (macarons): antracietgrijs betimmerde gevel (horizontale delen met witte neuslijsten) boven een glazen pui met aluminium kozijnen en dubbele deur; zwart bord met roze neon-S en SMAAKARON; boven witte ramen. Rode baksteen zichtbaar bij de bovenste hoek (buurpand).
+//    Kleur: Commons 'Smaakaron, Groningen (2023) 01.jpg' (CC BY-SA 4.0, schemerfoto met koel licht): bovenste delen vak 1420,330,300,100 --bewolkt --wb 35,100,28,380 (wit raamkozijn links) → #52575f; pui-/onderdelen vak 1500,560,150,120 (zelfde wb) → #39404b. GESCHAT (schemer, kunstlicht). Alleen de onderste verdieping gezien: ramen en hoogte uit BAG (10 m) en de afstand tot nr. 44/48 geschat.
 const g46 = gevel('0014100010906500', [-26.7, -134.1], [-28.8, -140.0]);
 huisBanden(k, {
-  knoop: 'oe46-voor', W: g46.breedte, mat: 'pleister', winCol: 'f2f2f2', glass: '2a3035', sillCol: 'd8d4cc',
+  knoop: 'oe46-voor', W: g46.breedte, mat: 'schrijnwerk', winCol: 'f2f2f2', glass: '2a3035', sillCol: 'd8d4cc',
   bands: [
-    { y0: 0, y1: 3.4, col: '2d3a4a', mat: 'schrijnwerk' },
-    { y0: 3.4, y1: 9.4, col: 'e0d6bf', mat: 'pleister' },
+    { y0: 0, y1: 3.4, col: '39404b', mat: 'schrijnwerk' },
+    { y0: 3.4, y1: 9.4, col: '52575f', mat: 'schrijnwerk' },
   ],
   rows: [
-    { y0: 0.2, y1: 3.0, cols: [3.15], w: 5.4, rows: 2, sill: false, paneO: { colour: '2d3a4a', glass: '3a3f45', cols: 5 } },
+    { y0: 0.2, y1: 3.0, cols: [3.15], w: 5.4, rows: 2, sill: false, paneO: { colour: 'a6a9ad', glass: '3a3f45', cols: 5 } },
     { y0: 4.1, y1: 5.9, cols: [1.1, 3.15, 5.2], w: 1.0, rows: 4, paneO: { colour: 'f2f2f2' } },
     { y0: 6.6, y1: 8.4, cols: [1.1, 3.15, 5.2], w: 1.0, rows: 4, paneO: { colour: 'f2f2f2' } },
   ],
   cornice: { y: 9.4, col: 'f2f2f2', big: 1 },
   roof: { y0: 9.8, y1: 10.5, diep: 9, col: SLATE, uit: 0.2 },
   extra: (c) => {
-    merkBord(k, 'SMAAKARON', { x: c.s(c.W / 2), y: 3.7, z: WALL + 0.03, w: 3.0, h: 0.7, tekst: 'SMAAKARON', bord: true, bg: '1a1f2e', fg: 'e84a9a', font: 'archivo', frac: 0.5, bordDiepte: 0.12, pad: 0.3 });
+    k.mat('pleister');
+    for (const y of [3.6, 4.5, 6.3, 7.1, 8.9]) k.block(c.L - 0.01, y, 0, c.R + 0.01, y + 0.08, WALL + 0.08, 'f2f2f2'); // witte neuslijsten
+    merkBord(k, 'SMAAKARON', { x: c.s(c.W * 0.42), y: 3.75, z: WALL + 0.03, w: 3.4, h: 0.9, tekst: 'SMAAKARON', bord: true, bg: '111317', fg: 'e84a9a', font: 'archivo', frac: 0.45, bordDiepte: 0.12, pad: 0.3 });
   },
 });
 
