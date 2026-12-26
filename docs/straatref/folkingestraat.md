@@ -72,3 +72,6 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 ## Nog zonder spec (0)
 
 
+
+## Gebakken door folk45 (plak 4 en 5)
+Identificatie oost-/westwand gecorrigeerd met OSM-adressen: zie docs/panden/folkingestraat-4.md en folkingestraat-5.md (25 = De Zwarte Raaf, 27 = Elan, 29 = Nust, 31 = Smart Point; 22 = Het KadoCafé, 24 = The Clown/'t Voor Thee, 26 = Zumo).
