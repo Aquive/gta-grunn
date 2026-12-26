@@ -52,3 +52,8 @@ Geschat (niet gemeten): kozijnkleuren zwart/groen, plinten, leien daken, pilaste
 
 ## Straatdek
 Ongewijzigd (Munnekeholm staat al in `STREET_PROFILES`, plak 1).
+
+## Rondes en kosten
+Ronde 1: 3 standpunten; twee waren onbruikbaar door mijn standpunt (camera binnen de BAG-schil van nr. 4 en vlak bij nr. 12) en door 3:4-foto's die `verify-pand` naar 4:3 rekt. Ronde 2: standpunten verplaatst en de foto's van 10 en 8 met grijze banden op 4:3 gebracht (`-43.jpg`). Vorm van 10, 8, 6 en nr. 1 klopt in hoofdlijnen (volgorde, breedtes, assen, hoogtes); geen verdere verbeterronde.
+Bekende afwijking: de baksteen van nr. 1 (#7f746f, geschat) rendert in het referentielicht lichter en grijzer dan de donkerrode baksteen op de foto; de muur ligt in de foto in de schaduw en er was geen wit kozijn in dezelfde schaduw (de kozijnen zijn crème natuursteen). Herrekenen kan met een zonbeschenen foto van deze muur.
+Kosten: ~9,2k driehoeken, 137 kB, +0 draw calls; glb-coplanar 4,4 m².

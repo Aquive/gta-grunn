@@ -36,3 +36,7 @@ Geschat zonder meting: kozijnen (#1d2022), daken, deur, luifelband (#1f3a6a), et
 
 ## Straatdek
 Ongewijzigd.
+
+## Rondes en kosten
+Ronde 1: 2 standpunten (standpunt 2 stond in een buurmuur, genegeerd); de vorm van 19 (drie assen boven, twee ramen + portaal beneden, plint, kroonlijst) en de verhouding met 17 kloppen; geen verbeterronde nodig. Het kleurverschil (19 rendert lichter/beiger dan de olijfgrijze foto) komt van de bewolkte meting (geschat).
+Kosten: ~1,5k driehoeken, 33 kB, +0 draw calls; glb-coplanar 1,1 m².
