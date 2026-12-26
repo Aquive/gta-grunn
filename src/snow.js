@@ -192,6 +192,13 @@ export function createSnow({ scene, hemi = null, date = () => null, flash = () =
       if (!installed && wanted()) flash('Sneeuw: herlaad zonder ?sneeuw=0');
       return mode;
     },
+    /** Directe schakelaar (hoofd-UI): staat hij nu aan → 'uit', anders 'aan'; onthouden. */
+    toggle() {
+      mode = wanted() ? 'uit' : 'aan';
+      try { storage?.setItem(SNOW_KEY, mode); } catch { /* geen opslag */ }
+      if (!installed && wanted()) flash('Sneeuw: herlaad zonder ?sneeuw=0');
+      return mode;
+    },
     label() {
       const name = { auto: 'auto', aan: 'aan', uit: 'uit' }[mode];
       return `Sneeuw: ${name}${mode === 'auto' ? ` (${wanted() ? 'aan' : 'uit'})` : ''}${PARAM != null ? ' · URL' : ''}`;
