@@ -245,15 +245,30 @@ opnieuw per script compenseren. Werkwijze:
    - een **zonbeschenen muur** (`--zon`): de hex die in de zomerzon de fotokleur teruggeeft. Die is ~10 % donkerder
      dan de foto (`hexUitFoto` in `src/lib/kleurmeting.js`). Gecontroleerd: zonfoto A-kerk `#925f4b` → `#6d4b41`
      (bakscript `#654339`), Martinitoren `#a08f75` → `#837867` (bakscript `#867d6e`);
-   - een **schaduwmuur op een zonnige foto** (noordgevel, muur van de zon af): `--schaduw` (rekent terug in
-     `LICHT.schaduw`; wb-vak dan ook in de schaduw). Níet het fotogemiddelde als hex nemen: dat wordt veel te donker
-     (Hardewikerstraat 42-58: gemiddelde #625751, juist #9c877b; fix-hw4-turf3-report.md);
+   - een **schaduwmuur op een zonnige foto** (noordgevel, muur van de zon af): `--schaduw --wit x,y,w,h`, met als
+     wit vak een **wit geschilderd kozijn of lijst in dezelfde schaduw** (fix-schaduwijk 25-12). Het script maakt dat
+     vak precies wit (`WIT` = `#efece4`) in `LICHT.schaduw` (witbalans én belichting, `witAnker`) en rekent dan terug.
+     Zonder anker klopt de hex niet: de camera belicht een schaduwgevel naar wat er verder in beeld is. Gemeten
+     zon/schaduw-verhouding van één materiaal op foto's: 2,3× tot 12× (spel 4,2×); het anker zette de belichting per
+     foto 0,4× tot 3,1× bij. Vult de gevel het beeld (Commons-frontaal), dan wordt `--schaduw` zonder anker te licht
+     en roze (Turfsingel 37: `#e9b69c`, met anker ~`#b68573`); in een smalle straat met zon in beeld te donker
+     (Hardewikerstraat 17: zon `#796f6c`, schaduw oud `#4e4846`, met anker `#786f68`).
+     - Gebruik `--wit` in plaats van `--wb` (oude `--schaduw --wb` trok een wit kozijn naar de blauwe tint van
+       *grijs* in de schaduw; wit rendert in de schaduw bijna neutraal, dus de muur werd roziger).
+     - Het witte vak mag niet overbelicht zijn (het script waarschuwt boven 5 %); smalle kozijnstijlen zonder glas of
+       muurrand meten. Geen wit in dezelfde schaduw, of is de muur zelf wit (lichter dan het kozijn → klemt aan
+       `#ffffff`)? Dan `--schaduw` zonder anker als **geschat** noteren, of een andere foto zoeken.
+     - Níet het fotogemiddelde als hex nemen: dat wordt veel te donker (Hardewikerstraat 42-58).
+   - `--wit` werkt ook bij `--zon`, maar een wit kozijn in de zon is bijna altijd overbelicht: daar gewoon `--zon`
+     (met `--wb` bij een koele foto).
    - een **bewolkte foto**: het fotogemiddelde zelf. Dat is geschat en niet fotometrisch: noteer het als geschat.
    - **koele of blauwige foto** (Mapillary, dashcam: wit meet blauwgrijs): voeg `--wb x,y,w,h` toe met een vak dat
      neutraal hoort te zijn (wit kozijn, grijze stoep of goot, wolkenlucht). Het script maakt dat vak eerst grijs
      (`wbGains`) en meet dan; met `--zon` wordt het vak niet puur grijs maar de tint van grijs in de spelzon (`zonTint`),
      anders telt de zon dubbel en wordt alles blauwgrijs (fix 25-12; metingen met `--zon --wb` van vóór die fix opnieuw
      doen). Noteer het witbalansvak in de doc. Kies een vak in hetzelfde licht als de muur (zon/zon, schaduw/schaduw).
+   - Commons-foto's met een ander ICC-profiel dan sRGB (ProPhoto, Adobe RGB) zet het script eerst om naar sRGB; de
+     uitvoer meldt dat. Een vak buiten de foto geeft een fout (controleer de fotomaat: `magick identify`).
    Een zonfoto gaat voor een bewolkte.
 2. **Beoordeel alleen in het referentielicht**: `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog` (zonder `weer=droog` geeft 21 juni regen)
    (bij `verify-pand`: `--time 12:00 --extra "&date=2026-06-21"`). Vergelijk een muur in de zon met een zonfoto en
