@@ -34,3 +34,10 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 - plak 11 (59, 61, 63, 65, 69, 71): [docs/panden/gedempte-zuiderdiep-11.md](../panden/gedempte-zuiderdiep-11.md)
 
 Nummers lopen naar het westen op (47 oostelijkst, x≈60; 71 westelijkst, x≈-30). Mapillary-poses wijken lokaal enkele meters af: gevels identificeren op borden/BAG-breedte, niet op de projectie. Bij 53/55 (Commons 2014) staan Giovanni's en Hanasato; 2020: De Herbivoor op 59, OSM 2026: op 53. Nr. 67 (tussen 65 en 69) ligt buiten de plakken.
+# Straatreferentie Gedempte Zuiderdiep (gebakken panden)
+
+
+## Plak 13 en 14 (gz1314): nr. 89–101 en 103–123, noordwand
+- plak 13 (89, 91, 93, 95, 99, 101): [docs/panden/gedempte-zuiderdiep-13.md](../panden/gedempte-zuiderdiep-13.md)
+- plak 14 (103/105, 109, 113, 117, 121, 123): [docs/panden/gedempte-zuiderdiep-14.md](../panden/gedempte-zuiderdiep-14.md)
+Mapillary (2020, zon) dekt alleen grazend vanaf de straat; frontaal alleen Commons 113 en 123 (2013). Tussen 95 en 99, 99 en 101 en 109 en 113 liggen BAG-panden zonder plak (niet gebakken).
