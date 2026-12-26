@@ -65,3 +65,7 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 ## Nog zonder spec (0)
 
 
+
+## Plak 4/5 (agent oe45, 26-12): gebakken
+Zie `docs/panden/oude-ebbingestraat-4.md` en `-5.md` (bronnen, gezien/geschat, gemeten kleuren). Gebakken: 62, 60, 58a-c, erkerhuis (BAG 958707, deurbordje 54), 65, 63, 61-3, 61, 61-1, 54 (trapgevel), 59, 57, 48.
+Spawn: [62](http://localhost:5173/?x=-38&z=-187&h=-1.86) · [58/erkerhuis](http://localhost:5173/?x=-39&z=-172&h=-1.9) · [54 trapgevel](http://localhost:5173/?x=-29&z=-157&h=-2.0) · [Ebbinghuis](http://localhost:5173/?x=-34&z=-170&h=1.2) · [59/57](http://localhost:5173/?x=-24&z=-155&h=1.15) · [48](http://localhost:5173/?x=-22&z=-146&h=-1.9).
