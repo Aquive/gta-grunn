@@ -244,6 +244,12 @@
 #gg-actions .explore:hover { background: #ffebc5; }
 #gg-actions kbd { min-width: 1.6em; height: 1.6em; font-size: .8em; background: #ffffff1f; color: inherit; box-shadow: none; }
 #gg-actions .explore kbd { background: #1428261f; }
+#gg-actions .season { font-size: calc(15px * var(--gg-k)); padding: calc(10px * var(--gg-k)) calc(17px * var(--gg-k)); }
+#gg-actions .season .ico { font-size: 1.25em; line-height: 1; }
+#gg-actions .season .state { font-size: .78em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .15em .55em; border-radius: 10px; background: #ffffff1f; }
+#gg-actions .season[aria-pressed="true"].snow { background: #dfeefa; color: #142826; }
+#gg-actions .season[aria-pressed="true"].kerst { background: #b3262e; color: #fff; }
+#gg-actions .season[aria-pressed="true"] .state { background: #0000001f; }
 #gg-actions svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 #score { top: calc(var(--gg-edge) + 50px * var(--gg-k)); font-weight: 600; }
 #wanted { top: calc(var(--gg-edge) + 82px * var(--gg-k)); }

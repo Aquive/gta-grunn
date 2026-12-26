@@ -89,6 +89,24 @@ export function createEnvironmentSystem({ scene, renderer, skyEnv, hemi, ambient
     addSnowButton(menu, vvToggles) {
       const b = menu.addButton('Sneeuw', () => { snow.cycle(); b.textContent = snow.label(); }); b.textContent = snow.label(); vvToggles.sneeuw = { cycle: () => { snow.cycle(); b.textContent = snow.label(); }, label: () => snow.label() };
     },
+    /** Grote aan/uit-schakelaars Sneeuw en Kerst in de hoofd-UI (#gg-actions); Kerst = kerstsfeer + kerstmarkt samen. */
+    addSeasonToggles(kerstsfeer, kerstmarkt) {
+      const bar = document.getElementById('gg-actions'); if (!bar) return;
+      const mk = (cls, icon, naam, isOn, flip) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = `season ${cls}`;
+        const sync = () => { const on = isOn(); b.setAttribute('aria-pressed', String(on)); b.innerHTML = `<span class="ico">${icon}</span>${naam}<span class="state">${on ? 'aan' : 'uit'}</span>`; };
+        b.addEventListener('click', (e) => { e.stopPropagation(); b.blur(); flip(); sync(); });
+        sync(); setInterval(sync, 1000); // ook bijwerken als het menu of de datum de stand verandert
+        return b;
+      };
+      const kerstOn = () => kerstsfeer.active || !!kerstmarkt?.active;
+      // markt volgt een vaste keuze (aan/uit) van de kerstsfeer, ook na herladen; ?kerstmarkt= gaat voor
+      if (kerstsfeer.mode !== 'auto' && !new URLSearchParams(location.search).has('kerstmarkt')) kerstmarkt?.setForced(kerstsfeer.mode === 'aan');
+      bar.prepend(
+        mk('snow', '❄', 'Sneeuw', () => snow.on, () => snow.toggle()),
+        mk('kerst', '🎄', 'Kerst', kerstOn, () => { const on = !kerstOn(); kerstsfeer.setMode(on ? 'aan' : 'uit'); kerstmarkt?.setForced(on); }),
+      );
+    },
     /** Kerstsfeer: auto (27 nov–6 jan) / aan / uit, onthouden in localStorage; ?kerst=1|0 gaat voor. */
     addKerstButton(menu, vvToggles, kerstsfeer) {
       const label = () => `${t('menu.kerst')}: ${t(`kerst.${kerstsfeer.mode}`)}`;
