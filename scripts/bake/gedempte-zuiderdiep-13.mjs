@@ -31,7 +31,7 @@ const bandjes = (c, ys, col, mat = 'natuursteen') => { k.mat(mat); for (const y 
 const erker = (c, x, y0, y1, w, col, uit = 0.5) => {
   k.mat('schrijnwerk');
   k.block(c.s(x) - w / 2, y0, WALL, c.s(x) + w / 2, y1, WALL + uit, col);
-  k.pane(c.s(x), y0 + 0.2, y1 - 0.2, w - 0.3, { z: WALL + uit + 0.0, colour: WIT, glass: GLAS, cols: 3, rows: 2, frame: 0.06, depth: 0.05 });
+  k.pane(c.s(x), y0 + 0.2, y1 - 0.2, w - 0.3, { z: WALL + uit + 0.02, colour: WIT, glass: GLAS, cols: 3, rows: 2, frame: 0.06, depth: 0.05 });
   k.mat('natuursteen').block(c.s(x) - w / 2 - 0.05, y1, WALL, c.s(x) + w / 2 + 0.05, y1 + 0.12, WALL + uit + 0.08, WIT);
 };
 
@@ -149,7 +149,7 @@ huis(k, {
   cornice: { y: 7.7, col: WIT, big: 1.1 },
   roof: { y0: 7.8, y1: 8.5, diep: 5, col: '3a3d42', uit: 0.15 },
   pui: (c) => {
-    k.mat('baksteen').block(c.L, 0, 0, c.R, 3.6, WALL + 0.02, '5b4b4a');
+    k.mat('baksteen').block(c.L + 0.02, 0, 0, c.R - 0.02, 3.6, WALL - 0.03, '5b4b4a');
     pui(c, { h: 3.6, achter: '2a2e33', ruiten: [[1.7, 2.0]], deur: { x: 5.0, w: 1.3 } });
     awning(c.s(0.2), c.s(6.6), 3.3, 3.7, 0.7, '3a3f45');
   },

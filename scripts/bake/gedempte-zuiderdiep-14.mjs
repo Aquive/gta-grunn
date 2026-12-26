@@ -28,7 +28,7 @@ const bandjes = (c, ys, col, mat = 'natuursteen') => { k.mat(mat); for (const y 
 const erker = (c, x, y0, y1, w, col, uit = 0.5) => {
   k.mat('schrijnwerk');
   k.block(c.s(x) - w / 2, y0, WALL, c.s(x) + w / 2, y1, WALL + uit, col);
-  k.pane(c.s(x), y0 + 0.2, y1 - 0.2, w - 0.3, { z: WALL + uit, colour: WIT, glass: GLAS, cols: 3, rows: 2, frame: 0.06, depth: 0.05 });
+  k.pane(c.s(x), y0 + 0.2, y1 - 0.2, w - 0.3, { z: WALL + uit + 0.02, colour: WIT, glass: GLAS, cols: 3, rows: 2, frame: 0.06, depth: 0.05 });
   k.mat('natuursteen').block(c.s(x) - w / 2 - 0.05, y1, WALL, c.s(x) + w / 2 + 0.05, y1 + 0.12, WALL + uit + 0.08, WIT);
 };
 
