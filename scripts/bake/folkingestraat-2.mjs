@@ -19,9 +19,9 @@ const prof = (layers) => steppedProfile(layers, WALL);
 /** Witte omlijsting (stucwerk) om een raam: twee stijlen, latei en dorpel. */
 const omlijst = (c, x, y0, y1, w, col, { dik = 0.09, lat = 0.2 } = {}) => {
   k.mat('pleister');
-  for (const sx of [-1, 1]) k.block(c.s(x) + sx * (w / 2 + dik / 2) - dik / 2, y0 - 0.04, 0, c.s(x) + sx * (w / 2 + dik / 2) + dik / 2, y1 + lat, WALL + 0.05, col);
-  k.block(c.s(x) - w / 2 - dik, y1, 0, c.s(x) + w / 2 + dik, y1 + lat, WALL + 0.07, col);
-  k.block(c.s(x) - w / 2 - dik - 0.04, y0 - 0.1, 0, c.s(x) + w / 2 + dik + 0.04, y0, WALL + 0.08, col);
+  for (const sx of [-1, 1]) k.block(c.s(x) + sx * (w / 2 + dik / 2) - dik / 2, y0, WALL, c.s(x) + sx * (w / 2 + dik / 2) + dik / 2, y1, WALL + 0.05, col);
+  k.block(c.s(x) - w / 2 - dik, y1, WALL, c.s(x) + w / 2 + dik, y1 + lat, WALL + 0.07, col);
+  k.block(c.s(x) - w / 2 - dik - 0.04, y0 - 0.1, WALL, c.s(x) + w / 2 + dik + 0.04, y0, WALL + 0.08, col);
 };
 
 // ── Folkingestraat 11, 11a (BAG 0014100010934682; 1650): De Jurkenwinkel. Houten pui (bruine kozijnen, deur links, groot raam rechts), lichtroze
@@ -30,7 +30,7 @@ const omlijst = (c, x, y0, y1, w, col, { dik = 0.09, lat = 0.2 } = {}) => {
 //    Schuin gezien (±70°): assen/hoogtes uit BAG 6,97 m en foto's. ──
 const g11 = gevel('0014100010934682', [-146.3, 356.2], [-148.6, 351]);
 huis(k, {
-  knoop: 'f11-voor', W: g11.breedte, mat: 'baksteen', col: BR, eave: 7.15, winCol: WIT, glass: '20262a',
+  knoop: 'f11-voor', W: g11.breedte, mat: 'baksteen', col: BR, eave: 7.19, winCol: WIT, glass: '20262a',
   puiH: 5.1,
   rows: [{ y0: 5.55, y1: 6.95, cols: [1.45, 4.25], w: 1.1, rows: 3, paneO: { colour: WIT } }],
   cornice: { y: 7.15, col: WIT, big: 1.3 },
@@ -38,9 +38,9 @@ huis(k, {
   pui: (c) => {
     const wood = '6b4a28';
     k.mat('pleister');
-    k.block(c.L, 3.85, 0, c.R, 5.1, WALL + 0.12, ROZE); // fries
-    k.block(c.L, 0, 0, c.s(0.5), 3.85, WALL + 0.1, ROZE); // pilaster
-    k.mat('natuursteen').block(c.L, 0, 0, c.R, 0.55, WALL + 0.08, '1b1b1d'); // plint
+    k.block(c.L - 0.02, 3.85, WALL, c.R + 0.02, 5.1, WALL + 0.12, ROZE); // fries
+    k.block(c.L - 0.02, 0, WALL, c.s(0.5), 3.85, WALL + 0.1, ROZE); // pilaster
+    k.mat('natuursteen').block(c.L - 0.02, 0, WALL, c.R + 0.02, 0.55, WALL + 0.08, '1b1b1d'); // plint
     k.mat('schrijnwerk');
     k.pane(c.s(1.15), 0.55, 3.8, 1.2, { z: WALL - 0.03, colour: wood, glass: '2c3438', frame: 0.08, panel: 1.0, panelColour: wood, transom: 2.9 });
     k.pane(c.s(3.7), 0.55, 3.8, 3.0, { z: WALL - 0.03, colour: wood, glass: '3a4348', frame: 0.08, cols: 2, transom: 3.2 });
@@ -54,19 +54,19 @@ huis(k, {
 //    steen, crème en kozijnen geschat (doc). ──
 const g13 = gevel('0014100010937341', [-143.7, 361.9], [-146.3, 356.2]);
 huis(k, {
-  knoop: 'f13-voor', W: g13.breedte, mat: 'baksteen', col: BR, eave: 8.3, winCol: 'dcd6c6', glass: '1d2328',
+  knoop: 'f13-voor', W: g13.breedte, mat: 'baksteen', col: BR, eave: 8.34, winCol: 'dcd6c6', glass: '1d2328',
   puiH: 4.65,
   rows: [{ y0: 5.35, y1: 7.8, cols: [1.05, 3.15, 5.25], w: 1.0, arch: 0.5, rows: 4, paneO: { colour: 'dcd6c6', arched: 0.5 } }],
   cornice: { y: 8.3, col: CR, big: 1.6 },
   roof: { y0: 9.05, y1: 10.5, diep: 8, col: SCHIEFER, uit: 0.3 },
   pui: (c) => {
     k.mat('pleister');
-    k.block(c.L, 4.05, 0, c.R, 4.65, WALL + 0.1, CR); // fries
+    k.block(c.L - 0.02, 4.05, WALL, c.R + 0.02, 4.65, WALL + 0.1, CR); // fries
     k.ledge(c.L - 0.05, c.R + 0.05, 4.65, prof([[0.1, 0.08], [0.22, 0.16], [0.34, 0.24]]), CR);
-    k.block(c.L, 0, 0, c.s(0.4), 4.05, WALL + 0.1, CR);
-    k.block(c.s(2.45), 0, 0, c.s(2.7), 4.05, WALL + 0.1, CR);
-    k.block(c.s(6.0), 0, 0, c.R, 4.05, WALL + 0.1, CR);
-    k.mat('natuursteen').block(c.L, 0, 0, c.R, 0.5, WALL + 0.08, '1b1b1d');
+    k.block(c.L - 0.02, 0, WALL, c.s(0.4), 4.05, WALL + 0.1, CR);
+    k.block(c.s(2.45), 0, WALL, c.s(2.7), 4.05, WALL + 0.1, CR);
+    k.block(c.s(6.0), 0, WALL, c.R + 0.02, 4.05, WALL + 0.1, CR);
+    k.mat('natuursteen').block(c.L - 0.02, 0, WALL, c.R + 0.02, 0.5, WALL + 0.08, '1b1b1d');
     k.mat('schrijnwerk');
     k.pane(c.s(1.4), 0.5, 4.0, 1.9, { z: WALL - 0.03, colour: '1c2224', glass: '202c32', frame: 0.07, panel: 1.1, panelColour: '1c2224', transom: 3.1 });
     k.pane(c.s(4.35), 0.5, 4.0, 3.5, { z: WALL - 0.03, colour: '1c2224', glass: '2b3a40', frame: 0.08, cols: 3, transom: 3.2 });
@@ -87,7 +87,7 @@ const g15 = gevel('0014100010927694', [-139.4, 371.4], [-141.6, 366.6]);
   const venster = { y0: 5.0, y1: 7.45, w: 1.05, rows: 4, paneO: { colour: KOZ, glass: GLS, cols: 2 } };
   // 15 (links, 5,3 m): drie assen, twee etalageramen, de linkerhelft van de winkeldeur
   huis(k, {
-    knoop: 'f15-voor', W: g15.breedte, mat: 'baksteen', col: BR, eave: 7.9, winCol: KOZ, glass: GLS,
+    knoop: 'f15-voor', W: g15.breedte, mat: 'baksteen', col: BR, eave: 7.94, winCol: KOZ, glass: GLS,
     rows: [
       { ...venster, cols: [1.7, 3.25, 4.8] },
       { y0: 0.95, y1: 3.45, cols: [0.7], w: 0.75, rows: 5, sill: true, paneO: { colour: KOZ, glass: '3b3f3c', cols: 1 } },
@@ -99,14 +99,14 @@ const g15 = gevel('0014100010927694', [-139.4, 371.4], [-141.6, 366.6]);
     extra: (c) => {
       for (const x of [1.7, 3.25, 4.8]) omlijst(c, x, 5.0, 7.45, 1.05, 'dcd9d0', { lat: 0.12 });
       for (const [x, w, y1] of [[0.7, 0.75, 3.45], [2.55, 1.25, 3.55]]) omlijst(c, x, 0.95, y1, w, 'dcd9d0', { lat: 0.1 });
-      k.mat('schrijnwerk').block(c.L, 3.9, 0, c.s(5.0), 4.5, WALL + 0.1, ZWF); // winkelfries (donker)
-      k.block(c.L + 0.02, 0, 0, c.R - 0.02, 0.15, WALL + 0.05, '3a3430');
+      k.mat('schrijnwerk').block(c.L - 0.02, 3.9, WALL, c.s(5.0), 4.5, WALL + 0.1, ZWF); // winkelfries (donker)
+      k.block(c.L + 0.02, 0, WALL, c.R - 0.02, 0.15, WALL + 0.05, '3a3430');
       merkBord(k, 'my', { x: c.s(4.0), y: 4.2, z: WALL + 0.12, w: 0.9, h: 0.4, tekst: 'my', bord: false, fg: 'e8509a', font: 'pacifico', depth: 0.02 });
     },
   });
   // 15a (rechts, 5,2 m): drie assen, etalage, de rechterhelft van de winkeldeur en de groene voordeur 15a met bovenlicht; dakkapel met fronton
   huis(k, {
-    knoop: 'f15a-voor', W: g15a.breedte, mat: 'baksteen', col: BR, eave: 7.9, winCol: KOZ, glass: GLS,
+    knoop: 'f15a-voor', W: g15a.breedte, mat: 'baksteen', col: BR, eave: 7.94, winCol: KOZ, glass: GLS,
     rows: [
       { ...venster, cols: [1.06, 2.61, 4.16] },
       { y0: 0.05, y1: 3.95, cols: [0.65], w: 1.3, sill: false, paneO: { colour: KOZ, glass: '202626', transom: 3.2, cols: 1 } },
@@ -120,7 +120,7 @@ const g15 = gevel('0014100010927694', [-139.4, 371.4], [-141.6, 366.6]);
       for (const x of [1.06, 2.61, 4.16]) omlijst(c, x, 5.0, 7.45, 1.05, 'dcd9d0', { lat: 0.12 });
       omlijst(c, 2.6, 0.95, 3.55, 1.1, 'dcd9d0', { lat: 0.1 });
       omlijst(c, 4.36, 0.05, 3.85, 1.0, 'dcd9d0', { lat: 0.15 });
-      k.mat('schrijnwerk').block(c.s(0.0), 3.9, 0, c.s(1.3), 4.5, WALL + 0.1, ZWF);
+      k.mat('schrijnwerk').block(c.s(0.0), 3.9, WALL, c.s(1.3), 4.5, WALL + 0.1, ZWF);
       // dakkapel met fronton (baksteen, drie ramen, witte lijst)
       k.mat('baksteen').block(c.s(0.2), 8.7, -1.5, c.s(3.5), 10.5, WALL + 0.14, BR);
       k.pane(c.s(1.85), 9.0, 10.15, 2.7, { z: WALL + 0.15, colour: KOZ, glass: GLS, cols: 3, rows: 3, frame: 0.06, depth: 0.06 });
@@ -144,12 +144,12 @@ huis(k, {
   ],
   roof: { y0: 10.0, y1: 11.0, diep: 8, col: '504c4c', uit: 0.15 },
   pui: (c) => {
-    k.mat('baksteen').block(c.L, 0, 0, c.R, 4.1, WALL + 0.03, '1f1f21'); // zwarte baksteen
+    k.mat('baksteen').block(c.L - 0.02, 0, WALL, c.R + 0.02, 4.1, WALL + 0.03, '1f1f21'); // zwarte baksteen
     k.mat('schrijnwerk');
     k.pane(c.s(2.4), 0.6, 3.7, 4.0, { z: WALL + 0.02, colour: '15161a', glass: '4a5560', frame: 0.08, cols: 2, transom: 3.2 });
     k.pane(c.s(7.3), 0.1, 3.8, 1.5, { z: WALL + 0.02, colour: '15161a', glass: '4a5560', frame: 0.08, panel: 1.0, panelColour: '15161a', transom: 3.1 });
     k.pane(c.s(10.9), 0.6, 3.7, 3.6, { z: WALL + 0.02, colour: '15161a', glass: '4a5560', frame: 0.08, cols: 2, transom: 3.2 });
-    k.mat('pleister').block(c.L, 4.1, 0, c.R, 4.3, WALL + 0.08, '3a3638'); // lijst boven de pui
+    k.mat('pleister').block(c.L - 0.02, 4.1, WALL, c.R + 0.02, 4.3, WALL + 0.08, '3a3638'); // lijst boven de pui
   },
   extra: (c) => {
     // oranje balkondeuren (geschat) op twee assen
@@ -164,7 +164,7 @@ huis(k, {
 //    5,0 m. Alleen de zuid-/noordrand en een deel van de verdiepingen zijn gezien (Mapillary 3713903508739125, 2020): grotendeels geschat; wit gemeten op nr. 19 (Commons, #bfc0bf). ──
 const g14 = gevel('0014100010955982', [-132.7, 366.5], [-130.6, 371]);
 huis(k, {
-  knoop: 'f14-voor', W: g14.breedte, mat: 'pleister', col: 'bfc0bf', eave: 8.3, winCol: 'dcd9d0', glass: '20262a',
+  knoop: 'f14-voor', W: g14.breedte, mat: 'pleister', col: 'bfc0bf', eave: 8.34, winCol: 'dcd9d0', glass: '20262a',
   puiH: 4.1,
   rows: [
     { y0: 4.75, y1: 6.85, cols: [1.4, 3.6], w: 1.05, rows: 4, paneO: { colour: 'dcd9d0' } },
@@ -173,9 +173,9 @@ huis(k, {
   cornice: { y: 8.3, col: 'cfccc2', big: 1.3 },
   roof: { y0: 9.0, y1: 10.2, diep: 7, col: SCHIEFER, uit: 0.25 },
   pui: (c) => {
-    k.mat('pleister').block(c.L, 3.65, 0, c.R, 4.1, WALL + 0.1, 'b8b2a2');
-    k.block(c.L, 0, 0, c.s(0.35), 3.65, WALL + 0.1, 'b8b2a2'); k.block(c.s(c.W - 0.35), 0, 0, c.R, 3.65, WALL + 0.1, 'b8b2a2');
-    k.mat('natuursteen').block(c.L, 0, 0, c.R, 0.5, WALL + 0.07, '2a2a2c');
+    k.mat('pleister').block(c.L - 0.02, 3.65, WALL, c.R + 0.02, 4.1, WALL + 0.1, 'b8b2a2');
+    k.block(c.L - 0.02, 0, WALL, c.s(0.35), 3.65, WALL + 0.1, 'b8b2a2'); k.block(c.s(c.W - 0.35), 0, WALL, c.R + 0.02, 3.65, WALL + 0.1, 'b8b2a2');
+    k.mat('natuursteen').block(c.L - 0.02, 0, WALL, c.R + 0.02, 0.5, WALL + 0.07, '2a2a2c');
     k.mat('schrijnwerk');
     k.pane(c.s(1.2), 0.5, 3.6, 1.2, { z: WALL - 0.03, colour: '1c2224', glass: '202c32', frame: 0.07, panel: 1.1, panelColour: '1c2224', transom: 3.0 });
     k.pane(c.s(3.35), 0.5, 3.6, 2.2, { z: WALL - 0.03, colour: '1c2224', glass: '2b3a40', frame: 0.07, cols: 2, transom: 3.0 });
