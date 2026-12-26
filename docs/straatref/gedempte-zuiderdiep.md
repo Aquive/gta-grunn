@@ -34,3 +34,6 @@ Beelden alleen als referentie (Mapillary CC BY-SA 4.0, Commons per foto); in het
 - plak 11 (59, 61, 63, 65, 69, 71): [docs/panden/gedempte-zuiderdiep-11.md](../panden/gedempte-zuiderdiep-11.md)
 
 Nummers lopen naar het westen op (47 oostelijkst, x≈60; 71 westelijkst, x≈-30). Mapillary-poses wijken lokaal enkele meters af: gevels identificeren op borden/BAG-breedte, niet op de projectie. Bij 53/55 (Commons 2014) staan Giovanni's en Hanasato; 2020: De Herbivoor op 59, OSM 2026: op 53. Nr. 67 (tussen 65 en 69) ligt buiten de plakken.
+
+## Gedempte Zuiderdiep 125–135 (noordwand, plak 15; agent gz15-lda2)
+Gebakken in `gedempte-zuiderdiep-15` ([doc](../panden/gedempte-zuiderdiep-15.md)): 125 (Alida), 127, 129, 131 (Antiquités), 133 (houten pui, zwarte tegels), 135 (crème neorenaissance, monument). Bron: Mapillary 293661402369233/799467274334975 (2018), 3041357756076566/1268904106898605 (2020), Commons 31221267. Gezien vs geschat: zie de plak-doc; 129 en daken geschat.
