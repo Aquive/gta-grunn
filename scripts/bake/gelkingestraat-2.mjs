@@ -92,27 +92,27 @@ const g9 = gevel('0014100010909221', [108.5, 198.5], [107.1, 191.8]);
     extra: (c) => {
       const { s } = c, W = c.W;
       // begane grond: twee dubbele paneeldeuren met affiches + glas, crème stijlen
-      k.mat('schrijnwerk').block(c.L, 0, 0, c.R, 0.6, WALL + 0.04, CR);
+      k.mat('schrijnwerk').block(c.L, 0, 0.02, c.R, 0.6, WALL + 0.04, CR);
       for (const [a, b] of [[0.25, 3.35], [3.5, W - 0.2]]) {
         k.pane((s(a) + s(b)) / 2, 0.6, 4.0, b - a, { z: WALL - 0.02, colour: CR, glass: RD, cols: 2, rows: 4, frame: 0.1, depth: 0.1, panel: 1.1, panelColour: RD });
       }
-      k.block(c.L, 4.0, 0, c.R, 4.3, WALL + 0.1, CR); // dwarsbalk boven de deuren
-      for (const x of [0.12, 3.43, W - 0.1]) k.block(s(x) - 0.12, 0, 0, s(x) + 0.12, 4.3, WALL + 0.1, CR);
+      k.block(c.L, 4.0, 0.02, c.R, 4.3, WALL + 0.1, CR); // dwarsbalk boven de deuren
+      for (const x of [0.12, 3.43, W - 0.1]) k.block(s(x) - 0.12, 0, 0.02, s(x) + 0.12, 4.3, WALL + 0.1, CR);
       // erker (twee lagen): onderkant, crème houtwerk, grote ruiten
       const U = 0.8; // uitkraging
-      k.mat('schrijnwerk').block(c.L + 0.1, 4.4, 0, c.R - 0.1, 5.0, WALL + U, CR); // onderkant/borstwering
+      k.mat('schrijnwerk').block(c.L + 0.1, 4.4, 0.02, c.R - 0.1, 5.0, WALL + U, CR); // onderkant/borstwering
       k.block(c.L + 0.35, 4.75, WALL + U, c.R - 0.35, 5.15, WALL + U + 0.03, RD);
-      k.block(c.L + 0.1, 5.0, 0, c.R - 0.1, 10.3, WALL - 0.02, CR);
+      k.block(c.L + 0.1, 5.0, 0.02, c.R - 0.1, 10.3, WALL - 0.02, CR);
       for (const [y0, y1] of [[5.35, 7.6], [8.0, 10.0]]) {
         k.pane(0, y0, y1, W - 0.5, { z: WALL + U - 0.05, colour: CR, glass: GL, cols: 3, rows: 2, frame: 0.1, depth: 0.12 });
       }
       k.block(c.L + 0.1, 7.7, WALL + U - 0.1, c.R - 0.1, 8.0, WALL + U + 0.08, CR); // tussenregel
-      k.block(c.L + 0.05, 10.0, 0, c.R - 0.05, 10.5, WALL + U + 0.1, CR); // erkerdak/kroonlijst
+      k.block(c.L + 0.05, 10.0, 0.02, c.R - 0.05, 10.5, WALL + U + 0.1, CR); // erkerdak/kroonlijst
       // ijzeren consoles onder de erker
       k.mat('ijzer'); for (const x of [0.5, 3.4, W - 0.5]) k.block(s(x) - 0.04, 3.8, WALL + 0.05, s(x) + 0.04, 4.5, WALL + 0.7, '1b1b1e');
       // bovenste verdieping + dakrand
       k.pane(0, 10.9, 12.0, 1.6, { z: WALL - 0.06, colour: CR, glass: GL, cols: 2, rows: 1, frame: 0.08, depth: 0.08 });
-      k.mat('natuursteen').block(c.L - 0.05, 12.0, 0, c.R + 0.05, 12.3, WALL + 0.2, CR);
+      k.mat('natuursteen').block(c.L - 0.05, 12.0, 0.02, c.R + 0.05, 12.3, WALL + 0.2, CR);
       // Jupiler-uithangbord met ‘café de doos’
       k.mat('neon'); k.mat('schrijnwerk').block(s(W - 0.9), 6.2, WALL + U + 0.1, s(W - 0.82), 7.3, WALL + U + 1.0, 'c9242b'); // schijf als dunne plaat
       letters(k, 'Jupiler', s(W - 0.86), 6.75, WALL + U + 1.02, 0.5, 0.18, { font: 'archivoBlack', colour: 'f2eee2', depth: 0.01 });
@@ -135,9 +135,9 @@ huis(k, {
   cornice: { y: 8.6, col: 'e6e1d3', big: 1.1 },
   roof: { y0: 8.9, y1: 10.0, diep: 7, col: '4a4a4f', uit: 0.15 },
   extra: (c) => {
-    k.mat('schrijnwerk').block(c.L, 0, 0, c.R, 0.5, WALL + 0.03, '2b2b2e');
+    k.mat('schrijnwerk').block(c.L, 0, 0.02, c.R, 0.5, WALL + 0.03, '2b2b2e');
     k.pane(c.s(2.0), 0.5, 3.1, 3.2, { z: WALL - 0.05, colour: '1f2a22', glass: '1b2023', cols: 3, rows: 1, frame: 0.07 });
-    k.block(c.L, 3.1, 0, c.R, 3.7, WALL + 0.06, '1f2a22'); // fries
+    k.block(c.L, 3.1, 0.02, c.R, 3.7, WALL + 0.06, '1f2a22'); // fries
     luifel(c.L + 0.05, c.R - 0.05, 3.5, 3.05, 0.9, '2f5a3f', 0.28);
     merkBord(k, 'TRAM 13', { x: c.s(1.5), y: 3.2, z: WALL + 0.06, w: 2.1, h: 0.4, tekst: 'TRAM 13', bord: true, bg: 'e3b52a', fg: '2a2318', font: 'archivoBlack', bordDiepte: 0.04, pad: 0.04 });
   },
@@ -157,13 +157,13 @@ huis(k, {
   cornice: { y: 8.5, col: 'cfcabd', big: 1.2 },
   roof: { y0: 8.7, y1: 10.2, diep: 7, col: '4d4a48', uit: 0.15 },
   extra: (c) => {
-    k.mat('pleister').block(c.L, 0, 0, c.R, 0.4, WALL + 0.03, 'a8a29a');
+    k.mat('pleister').block(c.L, 0, 0.02, c.R, 0.4, WALL + 0.03, 'a8a29a');
     for (const x of [0.12, c.W - 0.12]) k.block(c.s(x) - 0.12, 0.4, 0, c.s(x) + 0.12, 4.6, WALL + 0.08, 'cfcabd'); // pilasters
     k.pane(c.s(1.95), 0.9, 3.4, 1.9, { z: WALL - 0.04, colour: 'cfcabd', glass: '23272a', cols: 1, rows: 1, frame: 0.08 }); // etalage
     k.pane(c.s(4.15), 0.4, 3.3, 0.95, { z: WALL - 0.02, colour: 'c9c1ae', glass: 'a19577', cols: 1, rows: 1, frame: 0.1, panel: 2.0, panelColour: 'c9c1ae' }); // deur
     merkBord(k, 'Bar Restaurant', { x: c.s(1.9), y: 3.55, z: WALL + 0.04, w: 2.4, h: 0.5, tekst: 'Bar Restaurant', bord: true, bg: 'e8e8e2', fg: '1f4a33', font: 'playfair', bordDiepte: 0.07, pad: 0.05 });
     merkBord(k, 'SIDE', { x: c.s(4.0), y: 3.55, z: WALL + 0.04, w: 1.2, h: 0.5, tekst: 'SIDE', bord: true, bg: 'e8e8e2', fg: 'b0282e', font: 'alfaslab', bordDiepte: 0.07, pad: 0.04 });
-    k.mat('natuursteen').block(c.L - 0.02, 4.55, 0, c.R + 0.02, 4.75, WALL + 0.1, 'cfcabd'); // lijst boven de pui
+    k.mat('natuursteen').block(c.L - 0.02, 4.55, 0.02, c.R + 0.02, 4.75, WALL + 0.1, 'cfcabd'); // lijst boven de pui
   },
 });
 
@@ -180,8 +180,8 @@ huis(k, {
   cornice: { y: 7.6, col: 'c7c3bd', big: 1.0 },
   roof: { y0: 7.8, y1: 9.0, diep: 7, col: '4d4a48', uit: 0.15 },
   extra: (c) => {
-    k.mat('schrijnwerk').block(c.L, 3.55, 0, c.R, 4.4, WALL + 0.05, '1d1d20'); // zwarte fries
-    k.mat('natuursteen').block(c.L, 0, 0, c.R, 0.45, WALL + 0.04, 'a39f9a');
+    k.mat('schrijnwerk').block(c.L, 3.55, 0.02, c.R, 4.4, WALL + 0.05, '1d1d20'); // zwarte fries
+    k.mat('natuursteen').block(c.L, 0, 0.02, c.R, 0.45, WALL + 0.04, 'a39f9a');
     k.pane(c.s(2.45), 0.45, 3.5, 4.6, { z: WALL - 0.04, colour: 'b0552d', glass: '22282b', cols: 4, rows: 1, frame: 0.09, panel: 0.4, panelColour: 'b0552d' });
     luifel(c.L + 0.2, c.R - 0.2, 3.5, 3.4, 0.5, 'd8d6d0', 0.1);
     merkBord(k, 'CAFE DE BARRAGE', { x: c.s(2.55), y: 3.75, z: WALL + 0.05, w: 4.0, h: 0.5, tekst: 'CAFE DE BARRAGE', bord: false, fg: 'd02a31', font: 'alfaslab' });
@@ -212,20 +212,20 @@ const g18 = gevel('0014100010941764', [117.8, 191.4], [120.4, 198.1]);
     extra: (c) => {
       const { s } = c;
       // brede witte kroonlijst op het rechterdeel + witte band/lijsten tussen de lagen
-      k.mat('pleister').block(s(3.1), 10.35, 0, c.R + 0.05, 10.9, WALL + 0.3, WTH);
-      for (const y of [3.55, 6.65, 9.85]) k.block(c.L - 0.02, y, 0, c.R + 0.02, y + 0.12, WALL + 0.05, 'd2b98f');
+      k.mat('pleister').block(s(3.1), 10.35, 0.02, c.R + 0.05, 10.9, WALL + 0.3, WTH);
+      for (const y of [3.55, 6.65, 9.85]) k.block(c.L - 0.02, y, 0.02, c.R + 0.02, y + 0.12, WALL + 0.05, 'd2b98f');
       // erker (rechts, eerste verdieping): wit houtwerk
       const bx0 = s(3.85), bx1 = c.R - 0.15, U = 0.6;
-      k.mat('schrijnwerk').block(bx0, 3.55, 0, bx1, 4.0, WALL + U, WTH); // onderkant
+      k.mat('schrijnwerk').block(bx0, 3.55, 0.02, bx1, 4.0, WALL + U, WTH); // onderkant
       k.block(bx0, 4.0, WALL + U - 0.08, bx1, 4.12, WALL + U, WTH);
       k.pane((bx0 + bx1) / 2, 4.15, 6.4, bx1 - bx0 - 0.3, { z: WALL + U - 0.06, colour: KZ, glass: '1f282c', cols: 2, rows: 2, frame: 0.1, depth: 0.1, transom: 5.5, top: { cols: 4, rows: 1 } });
       for (const sg of [bx0, bx1 - 0.1]) k.block(sg, 4.0, 0, sg + 0.1, 6.5, WALL + U, WTH);
-      k.block(bx0, 6.4, 0, bx1, 6.7, WALL + U + 0.06, WTH);
+      k.block(bx0, 6.4, 0.02, bx1, 6.7, WALL + U + 0.06, WTH);
       // gevelstuk links: luikvenster uitkragend
       k.block(s(0.6), 11.2, WALL, s(1.7), 12.3, WALL + 0.4, WTH);
       k.pane(s(1.15), 11.35, 12.15, 0.8, { z: WALL + 0.41, colour: 'cfc6b0', glass: '1f282c', cols: 1, rows: 2, frame: 0.05, depth: 0.05 });
       // begane grond: zwarte pui, donker zonnescherm met naam
-      k.mat('schrijnwerk').block(c.L, 0, 0, c.R, 3.5, WALL - 0.02, '17181b');
+      k.mat('schrijnwerk').block(c.L, 0, 0.02, c.R, 3.5, WALL - 0.02, '17181b');
       k.pane(s(2.6), 0.4, 3.0, 4.6, { z: WALL - 0.04, colour: '17181b', glass: '2a2418', cols: 3, rows: 1, frame: 0.06 });
       luifel(c.L - 0.05, c.R + 0.05, 3.55, 3.1, 0.9, '1a1d24', 0.38);
       merkBord(k, 'imono', { x: s(3.6), y: 3.05, z: WALL + 0.92, w: 1.5, h: 0.2, tekst: 'imono', bord: false, fg: 'e8e4d8', font: 'archivo' });
