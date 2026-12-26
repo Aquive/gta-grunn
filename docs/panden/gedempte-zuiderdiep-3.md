@@ -44,3 +44,6 @@ Geschat (niet gemeten): crème omlijstingen/pui (#d8cdb0), tiledak 130/128 (#5a4
 2 mapillary:3885854344880543 dx=0 h=2.0
 3 mapillary:1565058307884369 dx=0 h=2.0
 ```
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+136 (#7f8086) en 134 (#a2a4b1) blijven staan: **geschat (oude schaduwregel)**. Op Mapillary 503478530700216 (lensflare) is geen wit kozijn in dezelfde schaduw te vinden; 134 is zelf het witte vlak. Niet op het oog bijgesteld.

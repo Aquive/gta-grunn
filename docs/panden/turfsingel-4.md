@@ -44,3 +44,10 @@ Spawn (in referentielicht `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0
 2 mapillary:954948521944238
 3 mapillary:519638429043606
 ```
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+| pand | oud | nieuw | meting |
+|---|---|---|---|
+| 25 en 27 baksteen | #8b7772 | **#7d685f** | Mapillary 954948521944238, vak 1839,165,234,289 `--schaduw --wit 1296,454,62,193` (witte gevel nr. 29, zelfde schaduw) |
+
+GLB opnieuw gebakken.

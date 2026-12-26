@@ -46,3 +46,16 @@ Ronde 1 (3 standpunten, referentielicht): volgorde, breedtes en kleur kloppen gl
 
 ## Herrekenen (aanvulling 25-12 23:50)
 `--schaduw` is in herijking. Gebruikt voor 30, 30-2 en 28 (foto Mapillary 200201715271165, vakken 1839,143,110,220 / 1790,500,70,400 / 1230,585,150,40 / 1155,500,36,58, wb-vak 1682,40,12,200, schaduw); de hexen van 30 en 30-2 zijn geklipt en dus 'geschat', 28 (#c3b6a7) moet bij herijking opnieuw. Alle foto's zijn sRGB zonder eigen ICC-profiel (gecontroleerd).
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+Opnieuw gemeten met het witte anker: `node scripts/fotokleur.mjs .cache/mapillary/img/200201715271165.jpg <vak> --schaduw --wit 1682,40,12,200` (wit kozijn in dezelfde schaduw; anker L 0,81, niet geklipt).
+
+| pand | oud | nieuw | vak |
+|---|---|---|---|
+| 30 baksteen | #f2f0ec (geschat, klemde) | **#dfc7ac** | 1839,143,110,220 |
+| 30 houten delen | #beb1a3 | **#948475** | 1790,500,70,400 |
+| 30-2 stuc (ook luifelblok) | #ffe3b8 (geschat) | **#c2a482** | 1230,585,150,40 |
+| 28 stuc (ook dakkapel) | #c3b6a7 | **#978878** | 1155,500,36,58 |
+| 28 pui wit | #f2eee2 | ongewijzigd, **geschat (oude schaduwregel)** | 1127,700,80,90 meet #ccae8f: onder het anker, dus de pui zit in luifelschaduw of weerkaatst geel; geen betrouwbare meting |
+
+GLB opnieuw gebakken.

@@ -54,10 +54,10 @@ huis(k, {
 });
 
 // ── Noorderhaven 62a (BAG 0014100010951698, 6,54 m, BAG h 9,67; 1915): lager rood bakstenen pand, begane grond met crème pilasters en grote etalageruiten, daarboven vier ramen met crème omlijsting, dakkapel.
-//    Kleur gemeten (schaduwmuur op zonnige foto): Commons 'Groningen Noorderhaven.jpg' (2015-09-29), baksteen vak 765,505,115,10 --schaduw --wb 930,478,90,32 (wit stucco van 64 in dezelfde schaduw) → #9f7368 (vak 765,600,110,14: #997570). ──
+//    Kleur gemeten (schaduwmuur op zonnige foto): Commons 'Groningen Noorderhaven.jpg' (2015-09-29), baksteen vak 765,505,115,10 --schaduw --wb 930,478,90,32 (wit stucco van 64 in dezelfde schaduw) → #9f7368 (oud, schaduwregel zonder anker; herijkt 2026-12-26 met --wit naar #8b6256) (vak 765,600,110,14: #997570). ──
 const g62 = gevel('0014100010951698', [-583.4, 0], [-588.5, 4.1]);
 huis(k, {
-  knoop: 'nh62a-nw', W: g62.breedte, mat: 'baksteen', col: '9f7368', eave: 7.6, winCol: 'dcd2bd', glass: '1d2328',
+  knoop: 'nh62a-nw', W: g62.breedte, mat: 'baksteen', col: '8b6256', eave: 7.6, winCol: 'dcd2bd', glass: '1d2328',
   rows: [{ y0: 4.2, y1: 6.7, cols: [0.9, 2.45, 4.05, 5.6], w: 0.8, rows: 5, paneO: { colour: 'dcd2bd', cols: 2 } }],
   cornice: { y: 7.6, col: 'dcd2bd', big: 0.9 },
   roof: { y0: 7.7, y1: 10.2, diep: 6, col: '7a4a3c', uit: 0.25 },
@@ -69,10 +69,10 @@ huis(k, {
 });
 
 // ── Noorderhaven 60 'De Compagnie' (BAG 0014100010937436, 13,4 m, BAG h 12,57; 1915): voormalig pakhuis, donkere baksteen met rijen smalle ramen, hoog zadeldak met dakramen; witte letters DE COMPAGNIE halverwege.
-//    Kleur gemeten (schaduwmuur): Commons 'Groningen Noorderhaven.jpg' vak 645,440,100,18 --schaduw --wb 930,478,90,32 → #a49192. Opschrift zoals op de foto 2015 (witte letters op de muur). Ramen en rijen geschat (zes assen, vier rijen). ──
+//    Kleur gemeten (schaduwmuur): Commons 'Groningen Noorderhaven.jpg' vak 645,440,100,18 --schaduw --wb 930,478,90,32 → #a49192 (oud, schaduwregel zonder anker; herijkt 2026-12-26 met --wit naar #8f7b75). Opschrift zoals op de foto 2015 (witte letters op de muur). Ramen en rijen geschat (zes assen, vier rijen). ──
 const g60 = gevel('0014100010937436', [-572.1, -7.2], [-583.4, 0]);
 huis(k, {
-  knoop: 'nh60-nw', W: g60.breedte, mat: 'baksteen', col: 'a49192', eave: 11.0, winCol: '5a4f50', glass: '1d2328',
+  knoop: 'nh60-nw', W: g60.breedte, mat: 'baksteen', col: '8f7b75', eave: 11.0, winCol: '5a4f50', glass: '1d2328',
   rows: [
     { y0: 1.5, y1: 3.0, cols: [1.5, 3.6, 5.7, 7.8, 9.9, 12.0], w: 0.8, rows: 3, paneO: { colour: '5a4f50', cols: 1 } },
     { y0: 4.3, y1: 5.8, cols: [1.5, 3.6, 5.7, 7.8, 9.9, 12.0], w: 0.8, rows: 3, paneO: { colour: '5a4f50', cols: 1 } },

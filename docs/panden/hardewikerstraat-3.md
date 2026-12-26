@@ -37,3 +37,11 @@ Eén vergelijking (3 shots): vorm en volgorde kloppen; geen verbeterronde. ~6,7k
 
 ## Straatdek
 Ongewijzigd.
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+| gevel | oud | nieuw | meting |
+|---|---|---|---|
+| 10-40 voorgevel | #746461 | **#856e67** | Mapillary 1436834543329951, vak 385,230,115,330 `--schaduw --wit 680,410,10,230` |
+| 10-40 oostgevel | #625d5f (violet, h 351°) | **#8d8381** | Mapillary 2833824550202431, vak 88,483,190,205 `--schaduw --wit 293,175,8,500` |
+
+GLB opnieuw gebakken.

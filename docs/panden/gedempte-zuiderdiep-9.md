@@ -55,3 +55,11 @@ Opmerking nr. 45: de Commons-baksteen is een gemiddelde inclusief de witte voege
 Ongewijzigd.
 
 **Herrekenen na de `--schaduw`-herijking (25-12):** nr. 31 → foto Mapillary 1707017019482263 (2048×1536, geen ICC), vak 1745,240,25,230, `--schaduw`, geen wb-vak (hex #66504c); nr. 37 → foto Mapillary 322503092605804, vak 1655,230,55,200, `--schaduw`, wb-vak 1722,260,10,150 (wit kozijn, zelfde schaduw; zonder wb #7e6a62, met wb #7e6b67; hex #7e6a62). Beide dus mogelijk te licht en **geschat** tot de herijking. De Commons-foto 45 en 17 hebben ICC 'c2' (≈ sRGB; omzetting gaf dezelfde waarde).
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+| pand | oud | nieuw | meting |
+|---|---|---|---|
+| 37 baksteen | #7e6a62 | **#8e726a** | Mapillary 322503092605804, vak 1655,230,55,200 `--schaduw --wit 1722,260,10,150` (wit kozijn, zelfde schaduw; anker L 0,62) |
+| 31 baksteen | #66504c | ongewijzigd, **geschat (oude schaduwregel)** | geen wit kozijn in dezelfde schaduw te vinden op Mapillary 1707017019482263 |
+
+GLB opnieuw gebakken.

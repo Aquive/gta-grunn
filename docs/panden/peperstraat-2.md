@@ -30,3 +30,6 @@ Mapillary, CC BY-SA 4.0, 2018-09-04 (beelden alleen in `.cache/mapillary/img/`):
 1 mapillary:2675930595986876 dz=-7
 2 mapillary:1364990990550719 dz=-7
 ```
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+pe15 (#755f57) blijft staan, **geschat (oude schaduwregel)**: er zijn geen meetvakken genoteerd en in de pand-doc staat geen wit kozijn in dezelfde schaduw; niet opnieuw te meten zonder nieuw foto-onderzoek.

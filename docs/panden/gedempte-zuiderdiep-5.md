@@ -43,3 +43,6 @@ Geschat (niet gemeten): crème omlijsting 40 (#e2d6a8), grijze souterrainband (#
 2 mapillary:1969289716568885 dx=0 h=2.0
 3 mapillary:297423018493799 dx=0 h=2.0
 ```
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+38 (#8b7e7b), 36 (#8f7b74), 32 (#4b4855) en 46 (= 36, geschat) blijven staan: **geschat (oude schaduwregel)**. Voor 38/36 is op Mapillary 835877100643140 geprobeerd het witte kozijn van de eerste verdieping van 36 als anker te nemen: twee vakken op dezelfde jamb (1588,260,6,100 en 1590,200,5,150) geven anker L 0,60 en 0,75 en daarmee #a38a7a en #7f6a5d voor 36: een factor 1,8 verschil, dus geen betrouwbaar anker (smalle lijst, weerkaatsing van de blauwe lucht, h 253-262°). Voor 32 (foto 297423018493799) en 34 (stuc, klemt) is geen wit kozijn in dezelfde schaduw gezocht/gevonden.

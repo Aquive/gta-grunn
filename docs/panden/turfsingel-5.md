@@ -44,3 +44,13 @@ Spawn (met `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&w
 2 mapillary:317412066410589
 3 mapillary:395422374838799
 ```
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+| pand | oud | nieuw | meting |
+|---|---|---|---|
+| 33 baksteen | #75645e | **#615048** | Mapillary 317412066410589, vak 1910,1053,110,123 `--schaduw --wit 1628,690,12,230` |
+| 33-1 baksteen | #cc7d6f | **#a16354** | idem, vak 1555,700,18,300 (smal vak) |
+| 37 baksteen | #e9b69c | **#b68573 (geschat)** | Commons 57210315: het doc-vak 991,948,110,268 meet nu #fff0f1 (geen baksteen?). Gemeten op de penant 1230,580,70,300 met kozijnstijl 1019,600,4,250 `--schaduw --wit` (7 % geklipt, dus eerder iets donkerder). Andere stijlen: #c48d78 / #cb937d |
+| 35 stuc | #dad9d3 | ongewijzigd | geschat (geklipt) |
+
+GLB opnieuw gebakken.

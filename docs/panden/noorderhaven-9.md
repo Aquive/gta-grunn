@@ -47,3 +47,11 @@ Foto A: de NW-gevels (60, 62a, 64 NW) liggen in de schaduw en zijn daarom met `-
 2 foto:panden/noorderhaven-10/ref/c10395475.jpg campos=-612.0,5.3,-24.0 look=-634.0,6.5,-39.0 fov=60
 3 foto:panden/noorderhaven-10/ref/c10675018.jpg campos=-626.0,5.3,38.0 look=-596.0,6.5,14.0 fov=50
 ```
+
+## Herijking schaduwmuren (2026-12-26, fix-herijk)
+| pand | oud | nieuw | meting |
+|---|---|---|---|
+| 62a baksteen | #9f7368 | **#8b6256** | Commons 'Groningen Noorderhaven.jpg', vak 765,505,115,10 `--schaduw --wit 930,478,90,32` (wit stuc van 64 in dezelfde schaduw) |
+| 60 baksteen | #a49192 (roze, h 14°) | **#8f7b75** | idem, vak 645,440,100,18 |
+
+GLB opnieuw gebakken.
