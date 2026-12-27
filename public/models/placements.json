@@ -15763,6 +15763,26 @@
      "breedte": 5.108
     }
    ]
+  },
+  {
+   "naam": "haddingestraat-4",
+   "glb": "haddingestraat-4.glb",
+   "bron": "docs/panden/haddingestraat-4.md",
+   "bag": [
+    "0014100010913526"
+   ],
+   "delen": [
+    {
+     "knoop": "h14-voor",
+     "bag": "0014100010913526",
+     "anker": [
+      -59.20687263178894,
+      344.70457325878584
+     ],
+     "richting": 242.95,
+     "breedte": 5.277
+    }
+   ]
   }
  ]
 }
