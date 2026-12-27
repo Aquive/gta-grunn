@@ -14439,6 +14439,90 @@
    ]
   },
   {
+   "naam": "turftorenstraat-2",
+   "glb": "turftorenstraat-2.glb",
+   "bron": "Commons Turftorenstraat 13/15 (2010), RCE 20094364/65",
+   "bag": [
+    "0014100010949387",
+    "0014100010949388",
+    "0014100010935117"
+   ],
+   "delen": [
+    {
+     "knoop": "tt15-voor",
+     "bag": "0014100010949387",
+     "anker": [
+      -352.7162231718459,
+      133.41514827779804
+     ],
+     "richting": 163.65,
+     "breedte": 7.816
+    },
+    {
+     "knoop": "tt13-voor",
+     "bag": "0014100010949388",
+     "anker": [
+      -344.8689045720695,
+      131.21590114046816
+     ],
+     "richting": 164.98,
+     "breedte": 8.49
+    },
+    {
+     "knoop": "tt11-voor",
+     "bag": "0014100010935117",
+     "anker": [
+      -337.26402080839114,
+      129.01447924602815
+     ],
+     "richting": 162.55,
+     "breedte": 7.338
+    }
+   ]
+  },
+  {
+   "naam": "turftorenstraat-3",
+   "glb": "turftorenstraat-3.glb",
+   "bron": "Commons Turftorenstraat 19-21 en 22-22a (2017), 15.JPG (2010), RCE 20094365",
+   "bag": [
+    "0014100010907042",
+    "0014100010928116",
+    "0014100010956481"
+   ],
+   "delen": [
+    {
+     "knoop": "tt19-voor",
+     "bag": "0014100010907042",
+     "anker": [
+      -365.7088472031317,
+      137.3627228783784
+     ],
+     "richting": 159.94,
+     "breedte": 6.707
+    },
+    {
+     "knoop": "tt17-voor",
+     "bag": "0014100010928116",
+     "anker": [
+      -359.7157033854039,
+      135.36499453129278
+     ],
+     "richting": 163.39,
+     "breedte": 5.948
+    },
+    {
+     "knoop": "tt22-voor",
+     "bag": "0014100010956481",
+     "anker": [
+      -369.1374124501477,
+      147.33598110431183
+     ],
+     "richting": 341.83,
+     "breedte": 6.736
+    }
+   ]
+  },
+  {
    "naam": "tweede-drift-spilsluizen-1",
    "glb": "tweede-drift-spilsluizen-1.glb",
    "bron": "docs/panden/tweede-drift-spilsluizen-1.md",
