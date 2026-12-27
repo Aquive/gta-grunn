@@ -17162,6 +17162,37 @@
      "breedte": 5.814
     }
    ]
+  },
+  {
+   "naam": "kleine-leliestraat-3",
+   "glb": "kleine-leliestraat-3.glb",
+   "bron": "docs/panden/kleine-leliestraat-3.md",
+   "bag": [
+    "0014100010914046",
+    "0014100010914066"
+   ],
+   "delen": [
+    {
+     "knoop": "n12-voor",
+     "bag": "0014100010914046",
+     "anker": [
+      -422.96468644357077,
+      -295.50107256807934
+     ],
+     "richting": 327.38,
+     "breedte": 5.936
+    },
+    {
+     "knoop": "nk23-voor",
+     "bag": "0014100010914066",
+     "anker": [
+      -435.40605454996165,
+      -282.9438534735497
+     ],
+     "richting": 242.1,
+     "breedte": 7.694
+    }
+   ]
   }
  ]
 }
