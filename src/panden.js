@@ -67,12 +67,14 @@ async function fetchGlb(url) {
 
 /**
  * Vóór de bouw van gevels/details: panden met een model markeren en hun BAG-schil (positions, in place) onder het
- * model drukken + dakkleur van het model (lib/panden.js fitShells). `?schil=0` = schil ongemoeid (A/B).
+ * model drukken + dakkleur van het model (lib/panden.js fitShells). `?schil=0` = schil ongemoeid (A/B),
+ * `?mansarde=0` = zonder de extra vlakken onder mansardedaken (A/B).
  */
 export function markPandenInCity(city, data, positions) {
   const n = markPanden(city, data.placements);
-  const schil = positions && new URLSearchParams(globalThis.location?.search ?? '').get('schil') !== '0'
-    ? fitShells(city, positions, data.placements, data.glbs) : null;
+  const q = new URLSearchParams(globalThis.location?.search ?? '');
+  const schil = positions && q.get('schil') !== '0'
+    ? fitShells(city, positions, data.placements, data.glbs, { mansarde: q.get('mansarde') !== '0' }) : null;
   return { panden: data.placements.length, bag: n, schil };
 }
 

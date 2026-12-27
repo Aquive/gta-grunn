@@ -1178,6 +1178,98 @@
    ]
   },
   {
+   "naam": "carolieweg-1",
+   "glb": "carolieweg-1.glb",
+   "bron": "docs/panden/carolieweg-1.md",
+   "bag": [
+    "0014100010916224",
+    "0014100010948967",
+    "0014100010909228"
+   ],
+   "delen": [
+    {
+     "knoop": "c33-oost",
+     "bag": "0014100010916224",
+     "anker": [
+      255.89732356113714,
+      317.67979939852404
+     ],
+     "richting": 54.2,
+     "breedte": 7.521
+    },
+    {
+     "knoop": "c33-hoek",
+     "bag": "0014100010916224",
+     "anker": [
+      252.696566840007,
+      314.18940375498346
+     ],
+     "richting": 22.83,
+     "breedte": 2.062
+    },
+    {
+     "knoop": "c33-caro",
+     "bag": "0014100010916224",
+     "anker": [
+      247.0376063663725,
+      316.59749617332625
+     ],
+     "richting": 328.67,
+     "breedte": 10.77
+    },
+    {
+     "knoop": "o55-oost",
+     "bag": "0014100010948967",
+     "anker": [
+      243.6527425193279,
+      307.63800020385384
+     ],
+     "richting": 58.89,
+     "breedte": 6.774
+    },
+    {
+     "knoop": "o55-caro",
+     "bag": "0014100010948967",
+     "anker": [
+      241.46475993376646,
+      313.2010254966757
+     ],
+     "richting": 147.34,
+     "breedte": 9.265
+    },
+    {
+     "knoop": "c31-voor",
+     "bag": "0014100010909228",
+     "anker": [
+      239.33380899707078,
+      321.4499062882534
+     ],
+     "richting": 326.52,
+     "breedte": 7.433
+    }
+   ]
+  },
+  {
+   "naam": "carolieweg-2",
+   "glb": "carolieweg-2.glb",
+   "bron": "docs/panden/carolieweg-2.md",
+   "bag": [
+    "0014100010917972"
+   ],
+   "delen": [
+    {
+     "knoop": "c23-voor",
+     "bag": "0014100010917972",
+     "anker": [
+      216.8826056980437,
+      337.3949441763623
+     ],
+     "richting": 327.32,
+     "breedte": 6.297
+    }
+   ]
+  },
+  {
    "naam": "donkersgang-1",
    "glb": "donkersgang-1.glb",
    "bron": "docs/panden/donkersgang-1.md",
@@ -4176,6 +4268,26 @@
    ]
   },
   {
+   "naam": "grote-markt-1",
+   "glb": "grote-markt-1.glb",
+   "bron": "docs/panden/grote-markt-1.md",
+   "bag": [
+    "0014100010909218"
+   ],
+   "delen": [
+    {
+     "knoop": "o1-voor",
+     "bag": "0014100010909218",
+     "anker": [
+      163.61059624501658,
+      127.50343315999302
+     ],
+     "richting": 67.17,
+     "breedte": 6.185
+    }
+   ]
+  },
+  {
    "naam": "grote-markt-42",
    "glb": "grote-markt-42.glb",
    "bron": "docs/panden/grote-markt-42.md",
@@ -4418,6 +4530,90 @@
      ],
      "richting": 68.75,
      "breedte": 3.863
+    }
+   ]
+  },
+  {
+   "naam": "haddingestraat-3",
+   "glb": "haddingestraat-3.glb",
+   "bron": "docs/panden/haddingestraat-3.md",
+   "bag": [
+    "0014100010927703",
+    "0014100010948954",
+    "0014100010917778",
+    "0014100010932316",
+    "0014100010946345"
+   ],
+   "delen": [
+    {
+     "knoop": "h15-voor",
+     "bag": "0014100010927703",
+     "anker": [
+      -66.13918039405152,
+      351.003967240606
+     ],
+     "richting": 67.44,
+     "breedte": 7.038
+    },
+    {
+     "knoop": "h17-voor",
+     "bag": "0014100010948954",
+     "anker": [
+      -62.9891509463714,
+      358.35403819727594
+     ],
+     "richting": 67.48,
+     "breedte": 8.877
+    },
+    {
+     "knoop": "h19a-voor",
+     "bag": "0014100010917778",
+     "anker": [
+      -58.99023760750863,
+      367.65150033820146
+     ],
+     "richting": 66.16,
+     "breedte": 9.402
+    },
+    {
+     "knoop": "h20-voor",
+     "bag": "0014100010932316",
+     "anker": [
+      -50.960961371816964,
+      363.39568997663054
+     ],
+     "richting": 247.62,
+     "breedte": 5.515
+    },
+    {
+     "knoop": "h22-voor",
+     "bag": "0014100010946345",
+     "anker": [
+      -48.510418556275425,
+      369.0969866196917
+     ],
+     "richting": 246.95,
+     "breedte": 5.108
+    }
+   ]
+  },
+  {
+   "naam": "haddingestraat-4",
+   "glb": "haddingestraat-4.glb",
+   "bron": "docs/panden/haddingestraat-4.md",
+   "bag": [
+    "0014100010913526"
+   ],
+   "delen": [
+    {
+     "knoop": "h14-voor",
+     "bag": "0014100010913526",
+     "anker": [
+      -59.20687263178894,
+      344.70457325878584
+     ],
+     "richting": 242.95,
+     "breedte": 5.277
     }
    ]
   },
@@ -15605,182 +15801,6 @@
      ],
      "richting": 333.43,
      "breedte": 5.814
-    }
-   ]
-  },
-  {
-   "naam": "carolieweg-1",
-   "glb": "carolieweg-1.glb",
-   "bron": "docs/panden/carolieweg-1.md",
-   "bag": [
-    "0014100010916224",
-    "0014100010948967",
-    "0014100010909228"
-   ],
-   "delen": [
-    {
-     "knoop": "c33-oost",
-     "bag": "0014100010916224",
-     "anker": [
-      255.89732356113714,
-      317.67979939852404
-     ],
-     "richting": 54.2,
-     "breedte": 7.521
-    },
-    {
-     "knoop": "c33-hoek",
-     "bag": "0014100010916224",
-     "anker": [
-      252.696566840007,
-      314.18940375498346
-     ],
-     "richting": 22.83,
-     "breedte": 2.062
-    },
-    {
-     "knoop": "c33-caro",
-     "bag": "0014100010916224",
-     "anker": [
-      247.0376063663725,
-      316.59749617332625
-     ],
-     "richting": 328.67,
-     "breedte": 10.77
-    },
-    {
-     "knoop": "o55-oost",
-     "bag": "0014100010948967",
-     "anker": [
-      243.6527425193279,
-      307.63800020385384
-     ],
-     "richting": 58.89,
-     "breedte": 6.774
-    },
-    {
-     "knoop": "o55-caro",
-     "bag": "0014100010948967",
-     "anker": [
-      241.46475993376646,
-      313.2010254966757
-     ],
-     "richting": 147.34,
-     "breedte": 9.265
-    },
-    {
-     "knoop": "c31-voor",
-     "bag": "0014100010909228",
-     "anker": [
-      239.33380899707078,
-      321.4499062882534
-     ],
-     "richting": 326.52,
-     "breedte": 7.433
-    }
-   ]
-  },
-  {
-   "naam": "carolieweg-2",
-   "glb": "carolieweg-2.glb",
-   "bron": "docs/panden/carolieweg-2.md",
-   "bag": [
-    "0014100010917972"
-   ],
-   "delen": [
-    {
-     "knoop": "c23-voor",
-     "bag": "0014100010917972",
-     "anker": [
-      216.8826056980437,
-      337.3949441763623
-     ],
-     "richting": 327.32,
-     "breedte": 6.297
-    }
-   ]
-  },
-  {
-   "naam": "haddingestraat-3",
-   "glb": "haddingestraat-3.glb",
-   "bron": "docs/panden/haddingestraat-3.md",
-   "bag": [
-    "0014100010927703",
-    "0014100010948954",
-    "0014100010917778",
-    "0014100010932316",
-    "0014100010946345"
-   ],
-   "delen": [
-    {
-     "knoop": "h15-voor",
-     "bag": "0014100010927703",
-     "anker": [
-      -66.13918039405152,
-      351.003967240606
-     ],
-     "richting": 67.44,
-     "breedte": 7.038
-    },
-    {
-     "knoop": "h17-voor",
-     "bag": "0014100010948954",
-     "anker": [
-      -62.9891509463714,
-      358.35403819727594
-     ],
-     "richting": 67.48,
-     "breedte": 8.877
-    },
-    {
-     "knoop": "h19a-voor",
-     "bag": "0014100010917778",
-     "anker": [
-      -58.99023760750863,
-      367.65150033820146
-     ],
-     "richting": 66.16,
-     "breedte": 9.402
-    },
-    {
-     "knoop": "h20-voor",
-     "bag": "0014100010932316",
-     "anker": [
-      -50.960961371816964,
-      363.39568997663054
-     ],
-     "richting": 247.62,
-     "breedte": 5.515
-    },
-    {
-     "knoop": "h22-voor",
-     "bag": "0014100010946345",
-     "anker": [
-      -48.510418556275425,
-      369.0969866196917
-     ],
-     "richting": 246.95,
-     "breedte": 5.108
-    }
-   ]
-  },
-  {
-   "naam": "haddingestraat-4",
-   "glb": "haddingestraat-4.glb",
-   "bron": "docs/panden/haddingestraat-4.md",
-   "bag": [
-    "0014100010913526"
-   ],
-   "delen": [
-    {
-     "knoop": "h14-voor",
-     "bag": "0014100010913526",
-     "anker": [
-      -59.20687263178894,
-      344.70457325878584
-     ],
-     "richting": 242.95,
-     "breedte": 5.277
     }
    ]
   }
