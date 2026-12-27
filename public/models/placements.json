@@ -16109,6 +16109,36 @@
      "breedte": 16.905
     }
    ]
+  },
+  {
+   "naam": "hoge-der-a-15",
+   "glb": "hoge-der-a-15.glb",
+   "bron": "docs/panden/turftorenstraat-5.md",
+   "bag": [
+    "0014100010937434"
+   ],
+   "delen": [
+    {
+     "knoop": "hda15-voor",
+     "bag": "0014100010937434",
+     "anker": [
+      -461.21122195587515,
+      188.2950519314937
+     ],
+     "richting": 247.95,
+     "breedte": 8.523
+    },
+    {
+     "knoop": "hda15-zij",
+     "bag": "0014100010937434",
+     "anker": [
+      -453.74667664444485,
+      180.38945005263062
+     ],
+     "richting": 337.11,
+     "breedte": 19.539
+    }
+   ]
   }
  ]
 }
