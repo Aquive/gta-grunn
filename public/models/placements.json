@@ -7605,6 +7605,48 @@
    ]
   },
   {
+   "naam": "lutkenieuwstraat-2",
+   "glb": "lutkenieuwstraat-2.glb",
+   "bron": "docs/panden/lutkenieuwstraat-2.md",
+   "bag": [
+    "0014100010918493",
+    "0014100010914000",
+    "0014100010921041"
+   ],
+   "delen": [
+    {
+     "knoop": "lk32-voor",
+     "bag": "0014100010918493",
+     "anker": [
+      -363.38858279709376,
+      218.00543311883752
+     ],
+     "richting": 68.2,
+     "breedte": 4.847
+    },
+    {
+     "knoop": "lk34-voor",
+     "bag": "0014100010914000",
+     "anker": [
+      -365.28858279709374,
+      213.25543311883752
+     ],
+     "richting": 68.2,
+     "breedte": 5.385
+    },
+    {
+     "knoop": "lk36-voor",
+     "bag": "0014100010921041",
+     "anker": [
+      -368.5386514932996,
+      205.15526176070074
+     ],
+     "richting": 68.11,
+     "breedte": 12.07
+    }
+   ]
+  },
+  {
    "naam": "marktstraat-1",
    "glb": "marktstraat-1.glb",
    "bron": "docs/panden/marktstraat-1.md",
@@ -13251,6 +13293,110 @@
    ]
   },
   {
+   "naam": "spilsluizen-2",
+   "glb": "spilsluizen-2.glb",
+   "bron": "docs/panden/spilsluizen-2.md",
+   "bag": [
+    "0014100010909593",
+    "0014100010959147"
+   ],
+   "delen": [
+    {
+     "knoop": "s5-voor",
+     "bag": "0014100010909593",
+     "anker": [
+      -134.3927489764515,
+      -299.5445375882001
+     ],
+     "richting": 151.5,
+     "breedte": 11.947
+    },
+    {
+     "knoop": "s7-voor",
+     "bag": "0014100010959147",
+     "anker": [
+      -145.59385347354973,
+      -293.54394545003834
+     ],
+     "richting": 152.1,
+     "breedte": 13.465
+    }
+   ]
+  },
+  {
+   "naam": "spilsluizen-3",
+   "glb": "spilsluizen-3.glb",
+   "bron": "docs/panden/spilsluizen-3.md",
+   "bag": [
+    "0014100010941634",
+    "0014100010942239",
+    "0014100010942240"
+   ],
+   "delen": [
+    {
+     "knoop": "s18-voor",
+     "bag": "0014100010941634",
+     "anker": [
+      -158.9548482639803,
+      -225.7567317569346
+     ],
+     "richting": 332.8,
+     "breedte": 8.095
+    },
+    {
+     "knoop": "s13-voor",
+     "bag": "0014100010942239",
+     "anker": [
+      -176.6930080878652,
+      -276.39439733927964
+     ],
+     "richting": 151.65,
+     "breedte": 7.159
+    },
+    {
+     "knoop": "s15-voor",
+     "bag": "0014100010942240",
+     "anker": [
+      -182.79142165656597,
+      -273.0452690223452
+     ],
+     "richting": 150.78,
+     "breedte": 6.76
+    }
+   ]
+  },
+  {
+   "naam": "spilsluizen-4",
+   "glb": "spilsluizen-4.glb",
+   "bron": "docs/panden/spilsluizen-4.md",
+   "bag": [
+    "0014100010937258",
+    "0014100010934577"
+   ],
+   "delen": [
+    {
+     "knoop": "s30-voor",
+     "bag": "0014100010937258",
+     "anker": [
+      -208.4030909083787,
+      -200.857616706173
+     ],
+     "richting": 333.74,
+     "breedte": 8.363
+    },
+    {
+     "knoop": "s28-voor",
+     "bag": "0014100010934577",
+     "anker": [
+      -199.254634717904,
+      -205.45684122612337
+     ],
+     "richting": 332.92,
+     "breedte": 9.884
+    }
+   ]
+  },
+  {
    "naam": "stadhuis",
    "glb": "stadhuis.glb",
    "bron": "docs/panden/stadhuis.md",
@@ -14197,6 +14343,37 @@
      ],
      "richting": 118.16,
      "breedte": 8.053
+    }
+   ]
+  },
+  {
+   "naam": "turftorenstraat-1",
+   "glb": "turftorenstraat-1.glb",
+   "bron": "docs/panden/turftorenstraat-1.md",
+   "bag": [
+    "0014100010949401",
+    "0014100010913997"
+   ],
+   "delen": [
+    {
+     "knoop": "t3-voor",
+     "bag": "0014100010949401",
+     "anker": [
+      -314.4720912144134,
+      122.96670946699852
+     ],
+     "richting": 166.55,
+     "breedte": 4.73
+    },
+    {
+     "knoop": "t8-voor",
+     "bag": "0014100010913997",
+     "anker": [
+      -324.2812627616028,
+      133.73414388347192
+     ],
+     "richting": 344.9,
+     "breedte": 6.525
     }
    ]
   },
