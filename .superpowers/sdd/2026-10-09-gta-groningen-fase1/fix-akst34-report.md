@@ -20,4 +20,4 @@ Hexen: Van Erp muur #d9d2c2 (vak 750,700,70,300), kroon #7d4462, omlijsting #b29
 - Standpunt 1 (Van Erp) is na de eerste shot aangepast (camera zat in een gebouw) en niet opnieuw gedraaid; Mapillary-poses lagen meters naast de foto (camera in gebouw in standpunt 2/3/4), model-uitlijning visueel plausibel (24/26 en Van Erp, 20, Convent herkenbaar).
 - 24/26 en 23/25/27: assen uit sterk schuine beelden geschat (±0,4–0,7 m); 27 en 25 grotendeels geschat; BAG-hoogten (Van Erp 7,39 m) kloppen niet met de foto (±11 m): model volgt de foto.
 - docs/straatref/akerkstraat.md: ik heb een eigen sectie toegevoegd (bestand bestond nog niet in fase1); akst12 maakt vermoedelijk hetzelfde bestand: bij landen beide secties houden.
-- Vite 5474 gestopt (zie onder). Volledige vitest: zie onderaan indien afgerond.
+- Vite 5474 gestopt (zie onder). Volledige vitest (na merge fase1): 364 bestanden / 4042 tests groen.
