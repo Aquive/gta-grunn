@@ -50,4 +50,4 @@ Goud van de letters (#c8a24a), zwart houtwerk, torentje: geschat.
 
 ## Rondes en kosten
 
-R1: eerste bouw; R2: dak hoger (nok 8,7 → 11,2 m: de foto toont een groot pannendak), dakkapel van 5 verkleind, schoorstenen hoger. Resterend verschil: valuiken (7) zijn platte rechthoeken, de gebouwen links en rechts zijn generator (grijs/rood), baksteenkleur rendert in zon lichter dan de bewolkte foto (zie *Kleur kiezen*). **5464 driehoeken, 84 kB**, geen extra draw calls (de gouden letters gebruiken `neon`).
+R1: eerste bouw; R2: dak hoger (nok 8,7 → 11,2 m: de foto toont een groot pannendak), dakkapel van 5 verkleind, schoorstenen hoger. Resterend verschil: valuiken (7) zijn platte rechthoeken, de gebouwen links en rechts zijn generator (grijs/rood), baksteenkleur rendert in zon lichter dan de bewolkte foto (zie *Kleur kiezen*). **5464 driehoeken, 84 kB**, glb-coplanar 0,4 m², geen extra draw calls (de gouden letters gebruiken `neon`).

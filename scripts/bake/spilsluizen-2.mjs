@@ -17,9 +17,9 @@ const ZWART = '1d2328';
 /** Witte omlijsting om een venster (pleister): twee stijlen, een latei en een lage dorpel. */
 function omlijsting(c, x, y0, y1, w, col, t = 0.11) {
   k.mat('pleister');
-  k.block(c.s(x) - w / 2 - t, y0 - 0.05, 0, c.s(x) - w / 2, y1 + t, WALL + 0.05, col);
-  k.block(c.s(x) + w / 2, y0 - 0.05, 0, c.s(x) + w / 2 + t, y1 + t, WALL + 0.05, col);
-  k.block(c.s(x) - w / 2, y1, 0, c.s(x) + w / 2, y1 + t, WALL + 0.05, col);
+  k.block(c.s(x) - w / 2 - t, y0 - 0.05, 0, c.s(x) - w / 2 + 0.012, y1 + t, WALL + 0.05, col);
+  k.block(c.s(x) + w / 2 - 0.012, y0 - 0.05, 0, c.s(x) + w / 2 + t, y1 + t, WALL + 0.05, col);
+  k.block(c.s(x) - w / 2, y1 - 0.012, 0, c.s(x) + w / 2, y1 + t, WALL + 0.05, col);
   k.block(c.s(x) - w / 2 - t, y0 - 0.12, 0, c.s(x) + w / 2 + t, y0 - 0.02, WALL + 0.09, col);
 }
 
