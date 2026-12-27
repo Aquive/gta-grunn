@@ -174,6 +174,7 @@ Ook: **Munnekeholm 3b/3c, 5, 12, 14, 16, 18, 20** (`docs/panden/munnekeholm-1.md
 
 Ook: **Kwinkenplein plak 1: Kwinkenplein 1-73 (woonblok 1963, zuidgevel in drie delen) en Kwinkenplein 4 (bakstenen kopgevel, Pasfoto Shop)** (`docs/panden/kwinkenplein-1.md`, `scripts/bake/kwinkenplein-1.mjs`; vier gevelknopen op twee BAG-panden, ~6,6k driehoeken, 104 kB; Mapillary-poses ± 6–10 m bijgesteld; straatdek: oker klinkers op de stoep).
 
+Ook: **Oude Boteringestraat 47 / Butjesstraat 12** (`docs/panden/butjesstraat-2.md`, `scripts/bake/butjesstraat-2.mjs`; Amsterdamse-Schoolhoek met afgeronde toren; baksteenkleur geschat (bewolkte foto); de andere vijf panden van de plak niet gebakken (geen foto); ~3k driehoeken, 48 kB).
 Ook: **Akerkstraat plak 1 en 2: Akerkhof 31 en 29 (hoeken, Mercado-toren), Akerkstraat 1, 2, 3, 6 en 5, 7 (HEYKENS), 8, 10, 12 (tegelplint, Thuisbezorgd), 14** (`docs/panden/akerkstraat-1.md`, `-2.md`, `scripts/bake/akerkstraat-1.mjs`, `-2.mjs`; 8 + 7 gevelknopen, ~9,3k en ~7,2k driehoeken, 167 en 139 kB; smalle steeg: Mapillary-poses 1–8 m bijgesteld, kleuren op bewolkte foto's = geschat; Akerkstraat 14 noordgevel en 12 noordzijde niet gebakken (geen foto); straatdek ongewijzigd).
 
 ## Werkwijze per pand
