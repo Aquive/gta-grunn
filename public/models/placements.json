@@ -16461,6 +16461,68 @@
      "breedte": 5.814
     }
    ]
+  },
+  {
+   "naam": "stoeldraaierstraat-1",
+   "glb": "stoeldraaierstraat-1.glb",
+   "bron": "docs/panden/stoeldraaierstraat-1.md",
+   "bag": [
+    "0014100010906531",
+    "0014100010909141",
+    "0014100010920516"
+   ],
+   "delen": [
+    {
+     "knoop": "sd31-voor",
+     "bag": "0014100010906531",
+     "anker": [
+      -214.81141720290623,
+      156.0445668811625
+     ],
+     "richting": 248.2,
+     "breedte": 11.847
+    },
+    {
+     "knoop": "sd25-voor",
+     "bag": "0014100010909141",
+     "anker": [
+      -207.5130288391213,
+      180.19030485736107
+     ],
+     "richting": 250.37,
+     "breedte": 13.696
+    },
+    {
+     "knoop": "sd23-voor",
+     "bag": "0014100010920516",
+     "anker": [
+      -204.13233747513962,
+      190.01875019554444
+     ],
+     "richting": 249.34,
+     "breedte": 6.519
+    }
+   ]
+  },
+  {
+   "naam": "stoeldraaierstraat-2",
+   "glb": "stoeldraaierstraat-2.glb",
+   "bron": "docs/panden/stoeldraaierstraat-2.md",
+   "bag": [
+    "0014100010946112"
+   ],
+   "delen": [
+    {
+     "knoop": "sd11-voor",
+     "bag": "0014100010946112",
+     "anker": [
+      -198.51286646796302,
+      204.74075733565329
+     ],
+     "richting": 250.14,
+     "breedte": 7.655
+    }
+   ]
   }
  ]
 }
