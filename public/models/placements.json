@@ -1567,6 +1567,46 @@
    ]
   },
   {
+   "naam": "butjesstraat-2",
+   "glb": "butjesstraat-2.glb",
+   "bron": "docs/panden/butjesstraat-2.md",
+   "bag": [
+    "0014100010927600"
+   ],
+   "delen": [
+    {
+     "knoop": "bs12-west",
+     "bag": "0014100010927600",
+     "anker": [
+      -177.90733126292,
+      -86.04633436854
+     ],
+     "richting": 243.43,
+     "breedte": 4.025
+    },
+    {
+     "knoop": "bs12-noord",
+     "bag": "0014100010927600",
+     "anker": [
+      -170.10241405023362,
+      -92.20794798440966
+     ],
+     "richting": 334.1,
+     "breedte": 19.231
+    },
+    {
+     "knoop": "bs12-hoek",
+     "bag": "0014100010927600",
+     "anker": [
+      -178.189,
+      -87.729
+     ],
+     "richting": 288.77,
+     "breedte": 1.2
+    }
+   ]
+  },
+  {
    "naam": "carolieweg-1",
    "glb": "carolieweg-1.glb",
    "bron": "docs/panden/carolieweg-1.md",
