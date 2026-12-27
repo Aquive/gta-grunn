@@ -28,3 +28,6 @@ Niet vastgelegd: geen foto van de straat zelf. Aansluiting aan de Brugstraat is 
 ## Voor een volgende poging
 Eigen opnamen of Commons-foto's van de Lutkenieuwstraat zelf (frontaal vanaf de overkant, 5–6 m), of Mapillary-reeks lopend door de straat.
 Dan eerst Brugstraat 1 (15,6 m, westmuur + front) en Lutkenieuwstraat 5+7.
+
+## Herbeoordeling (2026-12-27, agent lutk12): nog steeds niet bakken
+Commons-categorieën Brugstraat/Zwanestraat/Akerkhof/Lutkenieuwstraat doorzocht. Enige beeld van de hoek Brugstraat/Lutkenieuwstraat/Akerkhof 49: RCE 'Overzicht A-Kerkhof - Brugstraat' (20092140, 1980, CC BY-SA 4.0): zwart-wit en 46 jaar oud, winkelpuien sindsdien vervangen: geen kleurmeting mogelijk. Mapillary Brugstraat toont de gevels niet bruikbaar. Het smalle straatje zelf (Lutkenieuwstraat 5/7, 9-11a, 12, 28) is nergens gefotografeerd.
