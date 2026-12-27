@@ -15847,6 +15847,37 @@
      "breedte": 8.916
     }
    ]
+  },
+  {
+   "naam": "turftorenstraat-1",
+   "glb": "turftorenstraat-1.glb",
+   "bron": "docs/panden/turftorenstraat-1.md",
+   "bag": [
+    "0014100010949401",
+    "0014100010913997"
+   ],
+   "delen": [
+    {
+     "knoop": "t3-voor",
+     "bag": "0014100010949401",
+     "anker": [
+      -314.4720912144134,
+      122.96670946699852
+     ],
+     "richting": 166.55,
+     "breedte": 4.73
+    },
+    {
+     "knoop": "t8-voor",
+     "bag": "0014100010913997",
+     "anker": [
+      -324.2812627616028,
+      133.73414388347192
+     ],
+     "richting": 344.9,
+     "breedte": 6.525
+    }
+   ]
   }
  ]
 }
