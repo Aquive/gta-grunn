@@ -45,6 +45,9 @@ De dashcam geeft donkerder/koeler waarden (bv. baksteen nr. 1 #534233 met wb 365
 ## Straatdek
 Ongewijzigd: de generator toont klinkers in visgraat (grijs/roodbruin) met een grijze goot, passend bij Mapillary 2020/2021.
 
+## Rondes
+r1: eerste bak + 3 vergelijkingen (Commons-foto van Akerkhof 29 frontaal; Mapillary 603773204348766 en 509921943473683 met dx = −8 / −6,5 m: de SfM-positie ligt in de smalle straat meters naast het wegdek; na die correctie sluiten assen en plint aan). Afwijkingen in VORM: toren van 29 ontbrak (kroonlijst als bovenkant), plint van 2 te laag en de deur stond aan de zuidkant. r2 (verbeterronde): torentje met piramidedak toegevoegd, plint 2,5 m, deur aan de noordkant; standpunt 4 (schuin van onderen) liet het torentje zien, maar de piramide stond er met binnenwaartse winding (niet zichtbaar): omgedraaid in de definitieve bak en niet opnieuw bekeken. Resterend verschil: baksteen van Akerkhof 29 (voorgevel) pastelliger dan op de foto (de Commons-foto is licht belicht; gemeten hex niet bijgesteld), geen luifelkasten of erker op 31, geen fietsen en borden.
+
 ## Spawn-URL's
 Het ongetrapte spel, poort 5173 (5476 in de worktree); voor kleur `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog`:
 - ak31-oost (8.1 m): `?campos=-276.4,1.7,275.3&look=-279.6,4.0,276.3&fov=70`
