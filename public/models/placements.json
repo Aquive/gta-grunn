@@ -998,6 +998,26 @@
    ]
   },
   {
+   "naam": "blekerstraat-2",
+   "glb": "blekerstraat-2.glb",
+   "bron": "docs/panden/blekerstraat-2.md",
+   "bag": [
+    "0014100010929775"
+   ],
+   "delen": [
+    {
+     "knoop": "bl12-voor",
+     "bag": "0014100010929775",
+     "anker": [
+      -687.1556021005232,
+      281.39268253837776
+     ],
+     "richting": 302.39,
+     "breedte": 11.014
+    }
+   ]
+  },
+  {
    "naam": "boterdiep-1",
    "glb": "boterdiep-1.glb",
    "bron": "docs/panden/boterdiep-1.md",
