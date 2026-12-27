@@ -174,6 +174,8 @@ Ook: **Munnekeholm 3b/3c, 5, 12, 14, 16, 18, 20** (`docs/panden/munnekeholm-1.md
 
 Ook: **Kwinkenplein plak 1: Kwinkenplein 1-73 (woonblok 1963, zuidgevel in drie delen) en Kwinkenplein 4 (bakstenen kopgevel, Pasfoto Shop)** (`docs/panden/kwinkenplein-1.md`, `scripts/bake/kwinkenplein-1.mjs`; vier gevelknopen op twee BAG-panden, ~6,6k driehoeken, 104 kB; Mapillary-poses ± 6–10 m bijgesteld; straatdek: oker klinkers op de stoep).
 
+Ook: **Kleine Leliestraat 12 en Nieuwe Kijk in 't Jatstraat 23 (westgevel)** (`docs/panden/kleine-leliestraat-3.md`, `scripts/bake/kleine-leliestraat-3.mjs`; plak 3; 10, 27, 29, 31, 33 niet gebakken (geen foto), plak 2 (15–25) geen foto; ~2,4k driehoeken, 44 kB).
+
 ## Werkwijze per pand
 
 1. **BAG-id en gevellijn.** Zoek het pand in `public/city.json`. Vul `gevel(id, linkerhoek, rechterhoek)` met ruwe
