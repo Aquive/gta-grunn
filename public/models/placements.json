@@ -14977,6 +14977,26 @@
      "breedte": 5.814
     }
    ]
+  },
+  {
+   "naam": "grote-markt-1",
+   "glb": "grote-markt-1.glb",
+   "bron": "docs/panden/grote-markt-1.md",
+   "bag": [
+    "0014100010909218"
+   ],
+   "delen": [
+    {
+     "knoop": "o1-voor",
+     "bag": "0014100010909218",
+     "anker": [
+      163.61059624501658,
+      127.50343315999302
+     ],
+     "richting": 67.17,
+     "breedte": 6.185
+    }
+   ]
   }
  ]
 }
