@@ -17127,6 +17127,26 @@
      "breedte": 6.708
     }
    ]
+  },
+  {
+   "naam": "broerstraat-1",
+   "glb": "broerstraat-1.glb",
+   "bron": "docs/panden/broerstraat-1.md",
+   "bag": [
+    "0014100010934571"
+   ],
+   "delen": [
+    {
+     "knoop": "ob24-oost",
+     "bag": "0014100010934571",
+     "anker": [
+      -136.44294823431204,
+      10.595778975820377
+     ],
+     "richting": 63.14,
+     "breedte": 8.631
+    }
+   ]
   }
  ]
 }
