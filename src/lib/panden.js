@@ -258,11 +258,86 @@ export const DAK_DIEPTE = 2;
 const HELLING_MIN = 0.15, HELLING_MAX = 1;
 const VOOR = 0.5; // m: alles vanaf z = −0,5 (model-z, 0 = BAG-gevellijn) telt als gevelplaat
 
+// Mansardedak (huisKit roofBack: leien dakvlak dat vanaf de kroonlijst over de hele breedte naar achteren oploopt):
+// voor/achter hierboven nemen het hoogste punt, ook van smalle delen die boven de kroonlijst uitsteken (kajuit,
+// dakkapel, schoorsteen, topgevel). Dan staat de schil over de hele breedte tot die hoogte op de gevellijn en steekt
+// hij als baksteenblok boven de kroonlijst en door het dak (Stationsstraat 6 en 7: kajuit met voorvlak op z ≈ −0,3 →
+// schil tot 12,9 m bij een kroonlijst van 9,5 m). Heeft het model zo'n dakvlak (naar achteren oplopende
+// dak-driehoeken over ≥ DAK_BREED van de breedte in de gevelstrook z ≥ −VOOR), dan geeft modelProfile ook
+// dak = { voet, top }: de laagste dakhoogte in de gevelstrook en de top van het dakvlak, elk het DEKKING_Q-kwantiel
+// over de breedte (stroken van BIN). shellPlanes legt daar extra vlakken op; het laagste vlak telt, dus de schil
+// komt nergens hoger dan zonder dak-vlakken.
+const BIN = 0.1; // m: breedte van een x-strook
+const DEKKING_Q = 0.1; // ≤ 10 % van de breedte (randen, dakkapellen) telt niet mee
+const DAK_BREED = 0.6; // deel van de modelbreedte (gevelstrook) dat het dakvlak moet beslaan
+const DAK_STIJGT = 0.1; // dakdriehoek: minstens zoveel m omhoog per m naar achteren (en niet verticaal)
+
+/** Driehoek van een dakvlak dat naar achteren (−z) oploopt; windingsonafhankelijk. */
+function rijstNaarAchter(P, a, b, c) {
+  const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2];
+  const vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+  const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  const len = Math.hypot(nx, ny, nz);
+  return len > 0 && Math.abs(ny) >= 0.1 * len && nz / ny >= DAK_STIJGT;
+}
+
 /**
- * Profiel van een GLB-knoop (model-assen: z naar buiten, y omhoog): { voor, diepte, achter, helling }.
+ * Per x-strook (BIN) de hoogste (laag = false) of laagste (laag = true) y van de driehoeken, afgeknipt op z ≥ zMin;
+ * alleen materiaal 'dak' en oplopende dakvlakken als dak = true. Geeft Map<strook, y>.
+ */
+function stroken(node, zMin, { dak = false, laag = false } = {}) {
+  const out = new Map();
+  const poly = [];
+  for (const prim of node.prims ?? []) {
+    const P = prim.positions, I = prim.indices;
+    if (!I?.length || (dak && prim.material !== 'dak')) continue;
+    for (let t = 0; t + 2 < I.length; t += 3) {
+      if (dak && !rijstNaarAchter(P, I[t] * 3, I[t + 1] * 3, I[t + 2] * 3)) continue;
+      poly.length = 0;
+      for (let e = 0; e < 3; e++) { // Sutherland-Hodgman tegen z ≥ zMin
+        const a = I[t + e] * 3, b = I[t + (e + 1) % 3] * 3;
+        const za = P[a + 2], zb = P[b + 2], ina = za >= zMin, inb = zb >= zMin;
+        if (ina) poly.push(P[a], P[a + 1]);
+        if (ina !== inb) { const f = (zMin - za) / (zb - za); poly.push(P[a] + f * (P[b] - P[a]), P[a + 1] + f * (P[b + 1] - P[a + 1])); }
+      }
+      if (poly.length < 6) continue;
+      let xl = Infinity, xr = -Infinity;
+      for (let i = 0; i < poly.length; i += 2) { if (poly[i] < xl) xl = poly[i]; if (poly[i] > xr) xr = poly[i]; }
+      for (let k = Math.ceil(xl / BIN - 0.5); (k + 0.5) * BIN <= xr; k++) {
+        const x = (k + 0.5) * BIN;
+        let y = laag ? Infinity : -Infinity;
+        for (let i = 0, n = poly.length; i < n; i += 2) {
+          const x0 = poly[i], y0 = poly[i + 1], x1 = poly[(i + 2) % n], y1 = poly[(i + 3) % n];
+          if (x0 === x1 || (x - x0) * (x - x1) > 0) continue;
+          const v = y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+          if (laag ? v < y : v > y) y = v;
+        }
+        if (!Number.isFinite(y)) continue;
+        const o = out.get(k);
+        if (o === undefined || (laag ? y < o : y > o)) out.set(k, y);
+      }
+    }
+  }
+  return out;
+}
+
+/** DEKKING_Q-kwantiel van de strookhoogten (van onder). */
+const kwantiel = (m) => { const ys = [...m.values()].sort((p, q) => p - q); return ys[Math.floor(DEKKING_Q * (ys.length - 1))]; };
+
+/** { voet, top } van een mansardedak over de breedte van het model, of null (zie boven). */
+function mansarde(node) {
+  const breed = stroken(node, -VOOR).size;
+  const voet = stroken(node, -VOOR, { dak: true, laag: true });
+  if (!breed || voet.size < DAK_BREED * breed) return null;
+  return { voet: kwantiel(voet), top: kwantiel(stroken(node, -Infinity, { dak: true })) };
+}
+
+/**
+ * Profiel van een GLB-knoop (model-assen: z naar buiten, y omhoog): { voor, diepte, achter, helling, dak? }.
  * voor = hoogste punt van de gevelplaat (z ≥ −0,5), diepte = hoe ver het model achter de gevellijn reikt,
  * achter = hoogste punt daarachter (dak/dakkapel), helling = (achter − voor) / diepte begrensd als het model een
- * dakvlak heeft (diepte ≥ DAK_DIEPTE), anders SCHIL_HELLING.
+ * dakvlak heeft (diepte ≥ DAK_DIEPTE), anders SCHIL_HELLING. dak = { voet, top } van een mansardedak over de
+ * breedte (alleen als dat lager ligt dan voor/achter; zie boven).
  */
 export function modelProfile(node) {
   if (node && node.profile !== undefined) return node.profile; // voorberekend in panden-index.json (lib/pandenIndex.js)
@@ -278,7 +353,12 @@ export function modelProfile(node) {
   if (!Number.isFinite(voor)) return null;
   const diepte = -zmin;
   const helling = diepte >= DAK_DIEPTE && achter > voor ? Math.min(HELLING_MAX, Math.max(HELLING_MIN, (achter - voor) / diepte)) : SCHIL_HELLING;
-  return { voor, diepte, achter: Number.isFinite(achter) ? achter : voor, helling };
+  const prof = { voor, diepte, achter: Number.isFinite(achter) ? achter : voor, helling };
+  if (diepte >= DAK_DIEPTE) {
+    const dak = mansarde(node);
+    if (dak && dak.top > dak.voet + 0.05 && (dak.voet < prof.voor - 0.01 || dak.top < prof.achter - 0.01)) prof.dak = dak;
+  }
+  return prof;
 }
 
 /**
@@ -286,10 +366,11 @@ export function modelProfile(node) {
  * Zonder eigen dakvlak één vlak: bovenkant gevel + SCHIL_HELLING. Met een dakvlak (diepte ≥ DAK_DIEPTE) twee: tot de
  * achterkant van het modeldak de helling van dat dak, daarachter weer SCHIL_HELLING vanaf de top van het modeldak
  * (anders rijst de schil achter een steile mansarde als een schuin vlak op). Het laagste vlak telt (shellCap).
+ * Met een mansardedak (prof.dak) nog twee: van de dakvoet naar de top en daarachter SCHIL_HELLING (`mansarde: false` = uit).
  * `deel.schil` (placements) gaat voor: false = deze gevel drukt de schil niet, { hoogte, helling } = één vast vlak.
  * hoogte is t.o.v. de grond van het model (in de schil: t.o.v. y = 0 van buildings.bin) en geldt op de gevellijn.
  */
-export function shellPlanes(placements, glbs) {
+export function shellPlanes(placements, glbs, { mansarde = true } = {}) {
   const out = new Map();
   for (const p of placements) {
     const glb = glbs?.get(p.glb);
@@ -302,6 +383,10 @@ export function shellPlanes(placements, glbs) {
       const vlak = (h, k) => ({ anker: d.anker, normaal: normalFromBearing(d.richting), hoogte: h, helling: k });
       const vlakken = [vlak(hoogte, Number.isFinite(d.schil?.helling) ? d.schil.helling : vast ? SCHIL_HELLING : prof.helling)];
       if (!vast && Math.abs(prof.helling - SCHIL_HELLING) > 1e-3) vlakken.push(vlak(prof.achter - SCHIL_HELLING * prof.diepte, SCHIL_HELLING));
+      if (!vast && mansarde && prof.dak) { // onder het mansardedak: van de dakvoet naar de top, daarachter flauw (zie mansarde())
+        const { voet, top } = prof.dak;
+        vlakken.push(vlak(voet, Math.min(HELLING_MAX, (top - voet) / prof.diepte)), vlak(top - SCHIL_HELLING * prof.diepte, SCHIL_HELLING));
+      }
       const id = String(d.bag);
       if (!out.has(id)) out.set(id, []);
       out.get(id).push(...vlakken);
@@ -414,8 +499,8 @@ export function pushShell(positions, b, fronts) {
   return n;
 }
 
-export function fitShells(city, positions, placements, glbs) {
-  const planes = shellPlanes(placements, glbs);
+export function fitShells(city, positions, placements, glbs, opts) {
+  const planes = shellPlanes(placements, glbs, opts);
   const fronts = shellFronts(placements);
   const kleur = new Map();
   for (const p of placements) {
