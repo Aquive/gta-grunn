@@ -14977,6 +14977,26 @@
      "breedte": 5.814
     }
    ]
+  },
+  {
+   "naam": "carolieweg-3",
+   "glb": "carolieweg-3.glb",
+   "bron": "docs/panden/carolieweg-3.md",
+   "bag": [
+    "0014100010934689"
+   ],
+   "delen": [
+    {
+     "knoop": "c18-voor",
+     "bag": "0014100010934689",
+     "anker": [
+      195.310124352465,
+      342.1538511542577
+     ],
+     "richting": 149.93,
+     "breedte": 6.586
+    }
+   ]
   }
  ]
 }
