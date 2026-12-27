@@ -6,7 +6,7 @@
 // public/models/panden-index.json (gemaakt door de vite-plugin scripts/lib/pandenIndexPlugin.mjs, nooit met de hand):
 // { v: 1, glbs: { '<naam>.glb': { bytes, n: { <knoop>: { box, prof, dak, seg } } } } }
 // - box  = [x0, y0, z0, x1, y1, z1] van de knoop in modelcoördinaten (m, naar buiten afgerond op cm)
-// - prof = modelProfile(knoop) (voor, diepte, achter, helling) of null
+// - prof = modelProfile(knoop) (voor, diepte, achter, helling, evt. dak: { voet, top } van een mansardedak) of null
 // - dak  = [Σr, Σg, Σb, n] van de hoekpunten met materiaal 'dak' (materialHex), of null
 // - seg  = voorkant van het model op bordhoogte als muurstukken [ax, az, bx, bz, y0, y1] in cm (modelassen), zie
 //          frontSegments
@@ -81,7 +81,7 @@ export function indexEntry(glb, bytes = 0) {
     const r4 = (v) => Math.round(v * 1e4) / 1e4;
     n[node.name] = {
       box: [...lo.map((v) => Math.floor(v * 100) / 100), ...hi.map((v) => Math.ceil(v * 100) / 100)],
-      prof: prof && { voor: r4(prof.voor), diepte: r4(prof.diepte), achter: r4(prof.achter), helling: r4(prof.helling) },
+      prof: prof && { voor: r4(prof.voor), diepte: r4(prof.diepte), achter: r4(prof.achter), helling: r4(prof.helling), ...(prof.dak && { dak: { voet: r4(prof.dak.voet), top: r4(prof.dak.top) } }) },
       dak: k ? [r, g, b, k] : null,
       seg: frontSegments(node),
     };
