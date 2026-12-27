@@ -1071,6 +1071,26 @@
    ]
   },
   {
+   "naam": "broerstraat-1",
+   "glb": "broerstraat-1.glb",
+   "bron": "docs/panden/broerstraat-1.md",
+   "bag": [
+    "0014100010934571"
+   ],
+   "delen": [
+    {
+     "knoop": "ob24-oost",
+     "bag": "0014100010934571",
+     "anker": [
+      -136.44294823431204,
+      10.595778975820377
+     ],
+     "richting": 63.14,
+     "breedte": 8.631
+    }
+   ]
+  },
+  {
    "naam": "brugstraat-1",
    "glb": "brugstraat-1.glb",
    "bron": "docs/panden/brugstraat-1.md",
@@ -6570,6 +6590,92 @@
    ]
   },
   {
+   "naam": "hofstraat-3",
+   "glb": "hofstraat-3.glb",
+   "bron": "docs/panden/hofstraat-3.md",
+   "bag": [
+    "0014100010941640",
+    "0014100010948856",
+    "0014100010920482",
+    "0014100010948855",
+    "0014100010958689",
+    "0014100010939658",
+    "0014100010913466"
+   ],
+   "delen": [
+    {
+     "knoop": "hf12-voor",
+     "bag": "0014100010941640",
+     "anker": [
+      3.285115831849295,
+      -225.43092665479438
+     ],
+     "richting": 187.13,
+     "breedte": 4.031
+    },
+    {
+     "knoop": "hf14-voor",
+     "bag": "0014100010948856",
+     "anker": [
+      7.25,
+      -224.88
+     ],
+     "richting": 180,
+     "breedte": 3.9
+    },
+    {
+     "knoop": "hf16-voor",
+     "bag": "0014100010920482",
+     "anker": [
+      16.886245107041784,
+      -223.93079092769548
+     ],
+     "richting": 186.58,
+     "breedte": 13.086
+    },
+    {
+     "knoop": "hf18-voor",
+     "bag": "0014100010948855",
+     "anker": [
+      27.185115831849295,
+      -222.58092665479435
+     ],
+     "richting": 187.13,
+     "breedte": 4.837
+    },
+    {
+     "knoop": "hf13-voor",
+     "bag": "0014100010958689",
+     "anker": [
+      22.767746614672568,
+      -215.3186804856228
+     ],
+     "richting": 8.5,
+     "breedte": 10.819
+    },
+    {
+     "knoop": "hf11-voor",
+     "bag": "0014100010939658",
+     "anker": [
+      14.01745927885938,
+      -216.61872309624377
+     ],
+     "richting": 8.37,
+     "breedte": 6.873
+    },
+    {
+     "knoop": "hf9-voor",
+     "bag": "0014100010913466",
+     "anker": [
+      7.517238676704501,
+      -217.56875532840877
+     ],
+     "richting": 8.26,
+     "breedte": 6.265
+    }
+   ]
+  },
+  {
    "naam": "hoge-der-a-1",
    "glb": "hoge-der-a-1.glb",
    "bron": "docs/panden/hoge-der-a-1.md",
@@ -7406,6 +7512,57 @@
    ]
   },
   {
+   "naam": "kleine-haddingestraat-1",
+   "glb": "kleine-haddingestraat-1.glb",
+   "bron": "docs/panden/kleine-haddingestraat-1.md",
+   "bag": [
+    "0014100010934669",
+    "0014100010920558"
+   ],
+   "delen": [
+    {
+     "knoop": "cabin-zuid",
+     "bag": "0014100010934669",
+     "anker": [
+      -13.855433118837508,
+      525.5114172029062
+     ],
+     "richting": 158.2,
+     "breedte": 5.385
+    },
+    {
+     "knoop": "cabin-hoek",
+     "bag": "0014100010934669",
+     "anker": [
+      -11.03699097060862,
+      523.7403603676398
+     ],
+     "richting": 109.65,
+     "breedte": 1.487
+    },
+    {
+     "knoop": "cabin-oost",
+     "bag": "0014100010934669",
+     "anker": [
+      -11.832088022764601,
+      514.4777117604007
+     ],
+     "richting": 79.3,
+     "breedte": 16.69
+    },
+    {
+     "knoop": "heineken-noord",
+     "bag": "0014100010920558",
+     "anker": [
+      -22.821466252584,
+      472.681935610788
+     ],
+     "richting": 349.7,
+     "breedte": 6.708
+    }
+   ]
+  },
+  {
    "naam": "kleine-leliestraat-1",
    "glb": "kleine-leliestraat-1.glb",
    "bron": "docs/panden/kleine-leliestraat-1.md",
@@ -7426,6 +7583,37 @@
       "hoogte": 4,
       "helling": 1.2
      }
+    }
+   ]
+  },
+  {
+   "naam": "kleine-leliestraat-3",
+   "glb": "kleine-leliestraat-3.glb",
+   "bron": "docs/panden/kleine-leliestraat-3.md",
+   "bag": [
+    "0014100010914046",
+    "0014100010914066"
+   ],
+   "delen": [
+    {
+     "knoop": "n12-voor",
+     "bag": "0014100010914046",
+     "anker": [
+      -422.96468644357077,
+      -295.50107256807934
+     ],
+     "richting": 327.38,
+     "breedte": 5.936
+    },
+    {
+     "knoop": "nk23-voor",
+     "bag": "0014100010914066",
+     "anker": [
+      -435.40605454996165,
+      -282.9438534735497
+     ],
+     "richting": 242.1,
+     "breedte": 7.694
     }
    ]
   },
@@ -17074,77 +17262,6 @@
      ],
      "richting": 333.43,
      "breedte": 5.814
-    }
-   ]
-  },
-  {
-   "naam": "kleine-haddingestraat-1",
-   "glb": "kleine-haddingestraat-1.glb",
-   "bron": "docs/panden/kleine-haddingestraat-1.md",
-   "bag": [
-    "0014100010934669",
-    "0014100010920558"
-   ],
-   "delen": [
-    {
-     "knoop": "cabin-zuid",
-     "bag": "0014100010934669",
-     "anker": [
-      -13.855433118837508,
-      525.5114172029062
-     ],
-     "richting": 158.2,
-     "breedte": 5.385
-    },
-    {
-     "knoop": "cabin-hoek",
-     "bag": "0014100010934669",
-     "anker": [
-      -11.03699097060862,
-      523.7403603676398
-     ],
-     "richting": 109.65,
-     "breedte": 1.487
-    },
-    {
-     "knoop": "cabin-oost",
-     "bag": "0014100010934669",
-     "anker": [
-      -11.832088022764601,
-      514.4777117604007
-     ],
-     "richting": 79.3,
-     "breedte": 16.69
-    },
-    {
-     "knoop": "heineken-noord",
-     "bag": "0014100010920558",
-     "anker": [
-      -22.821466252584,
-      472.681935610788
-     ],
-     "richting": 349.7,
-     "breedte": 6.708
-    }
-   ]
-  },
-  {
-   "naam": "broerstraat-1",
-   "glb": "broerstraat-1.glb",
-   "bron": "docs/panden/broerstraat-1.md",
-   "bag": [
-    "0014100010934571"
-   ],
-   "delen": [
-    {
-     "knoop": "ob24-oost",
-     "bag": "0014100010934571",
-     "anker": [
-      -136.44294823431204,
-      10.595778975820377
-     ],
-     "richting": 63.14,
-     "breedte": 8.631
     }
    ]
   }
