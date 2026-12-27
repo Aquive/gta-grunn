@@ -7605,6 +7605,68 @@
    ]
   },
   {
+   "naam": "lutkenieuwstraat-2",
+   "glb": "lutkenieuwstraat-2.glb",
+   "bron": "docs/panden/lutkenieuwstraat-2.md",
+   "bag": [
+    "0014100010918493",
+    "0014100010914000",
+    "0014100010921041"
+   ],
+   "delen": [
+    {
+     "knoop": "lk32-voor",
+     "bag": "0014100010918493",
+     "anker": [
+      -363.38858279709376,
+      218.00543311883752
+     ],
+     "richting": 68.2,
+     "breedte": 4.847
+    },
+    {
+     "knoop": "lk34-voor",
+     "bag": "0014100010914000",
+     "anker": [
+      -365.28858279709374,
+      213.25543311883752
+     ],
+     "richting": 68.2,
+     "breedte": 5.385
+    },
+    {
+     "knoop": "lk36-voor",
+     "bag": "0014100010921041",
+     "anker": [
+      -368.5386514932996,
+      205.15526176070074
+     ],
+     "richting": 68.11,
+     "breedte": 12.07
+    }
+   ]
+  },
+  {
+   "naam": "lutkenieuwstraat-3",
+   "glb": "lutkenieuwstraat-3.glb",
+   "bron": "docs/panden/lutkenieuwstraat-3.md",
+   "bag": [
+    "0014100010935126"
+   ],
+   "delen": [
+    {
+     "knoop": "tt28-voor",
+     "bag": "0014100010935126",
+     "anker": [
+      -391.3932090712862,
+      155.6880492243949
+     ],
+     "richting": 338.9,
+     "breedte": 6.11
+    }
+   ]
+  },
+  {
    "naam": "marktstraat-1",
    "glb": "marktstraat-1.glb",
    "bron": "docs/panden/marktstraat-1.md",
@@ -12958,6 +13020,47 @@
    ]
   },
   {
+   "naam": "schoolstraat-2",
+   "glb": "schoolstraat-2.glb",
+   "bron": "docs/panden/schoolstraat-2.md",
+   "bag": [
+    "0014100010953134",
+    "0014100010930252"
+   ],
+   "delen": [
+    {
+     "knoop": "sch2a-poel",
+     "bag": "0014100010953134",
+     "anker": [
+      304.8235339362166,
+      101.61766968108292
+     ],
+     "richting": 168.69,
+     "breedte": 9.178
+    },
+    {
+     "knoop": "sch2a-zij",
+     "bag": "0014100010953134",
+     "anker": [
+      307.867082248598,
+      93.67369891517002
+     ],
+     "richting": 77.34,
+     "breedte": 14.144
+    },
+    {
+     "knoop": "s35-voor",
+     "bag": "0014100010930252",
+     "anker": [
+      311.13381272896527,
+      82.98000863291625
+     ],
+     "richting": 255.52,
+     "breedte": 15.596
+    }
+   ]
+  },
+  {
    "naam": "singelstraat-1",
    "glb": "singelstraat-1.glb",
    "bron": "docs/panden/singelstraat-1.md",
@@ -14332,6 +14435,90 @@
      ],
      "richting": 344.9,
      "breedte": 6.525
+    }
+   ]
+  },
+  {
+   "naam": "turftorenstraat-2",
+   "glb": "turftorenstraat-2.glb",
+   "bron": "Commons Turftorenstraat 13/15 (2010), RCE 20094364/65",
+   "bag": [
+    "0014100010949387",
+    "0014100010949388",
+    "0014100010935117"
+   ],
+   "delen": [
+    {
+     "knoop": "tt15-voor",
+     "bag": "0014100010949387",
+     "anker": [
+      -352.7162231718459,
+      133.41514827779804
+     ],
+     "richting": 163.65,
+     "breedte": 7.816
+    },
+    {
+     "knoop": "tt13-voor",
+     "bag": "0014100010949388",
+     "anker": [
+      -344.8689045720695,
+      131.21590114046816
+     ],
+     "richting": 164.98,
+     "breedte": 8.49
+    },
+    {
+     "knoop": "tt11-voor",
+     "bag": "0014100010935117",
+     "anker": [
+      -337.26402080839114,
+      129.01447924602815
+     ],
+     "richting": 162.55,
+     "breedte": 7.338
+    }
+   ]
+  },
+  {
+   "naam": "turftorenstraat-3",
+   "glb": "turftorenstraat-3.glb",
+   "bron": "Commons Turftorenstraat 19-21 en 22-22a (2017), 15.JPG (2010), RCE 20094365",
+   "bag": [
+    "0014100010907042",
+    "0014100010928116",
+    "0014100010956481"
+   ],
+   "delen": [
+    {
+     "knoop": "tt19-voor",
+     "bag": "0014100010907042",
+     "anker": [
+      -365.7088472031317,
+      137.3627228783784
+     ],
+     "richting": 159.94,
+     "breedte": 6.707
+    },
+    {
+     "knoop": "tt17-voor",
+     "bag": "0014100010928116",
+     "anker": [
+      -359.7157033854039,
+      135.36499453129278
+     ],
+     "richting": 163.39,
+     "breedte": 5.948
+    },
+    {
+     "knoop": "tt22-voor",
+     "bag": "0014100010956481",
+     "anker": [
+      -369.1374124501477,
+      147.33598110431183
+     ],
+     "richting": 341.83,
+     "breedte": 6.736
     }
    ]
   },
