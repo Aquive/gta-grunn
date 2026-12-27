@@ -13978,6 +13978,67 @@
    ]
   },
   {
+   "naam": "stoeldraaierstraat-3",
+   "glb": "stoeldraaierstraat-3.glb",
+   "bron": "docs/panden/stoeldraaierstraat-3.md",
+   "bag": [
+    "0014100010921031",
+    "0014100010928118"
+   ],
+   "delen": [
+    {
+     "knoop": "sd2n-voor",
+     "bag": "0014100010921031",
+     "anker": [
+      -212.18886030639285,
+      197.00474551398034
+     ],
+     "richting": 67.84,
+     "breedte": 18.031
+    },
+    {
+     "knoop": "sd2m-voor",
+     "bag": "0014100010921031",
+     "anker": [
+      -204.81158770767124,
+      213.64159502453361
+     ],
+     "richting": 67.96,
+     "breedte": 13.593
+    },
+    {
+     "knoop": "sd2z-voor",
+     "bag": "0014100010921031",
+     "anker": [
+      -199.83851174624218,
+      227.45561115822605
+     ],
+     "richting": 68.29,
+     "breedte": 11.625
+    },
+    {
+     "knoop": "sd2b-voor",
+     "bag": "0014100010928118",
+     "anker": [
+      -194.48886030639284,
+      241.20474551398033
+     ],
+     "richting": 67.84,
+     "breedte": 18.031
+    },
+    {
+     "knoop": "sd2b-akerkhof",
+     "bag": "0014100010928118",
+     "anker": [
+      -193.6075329483101,
+      251.71223435089476
+     ],
+     "richting": 159.27,
+     "breedte": 3.956
+    }
+   ]
+  },
+  {
    "naam": "turfsingel-1",
    "glb": "turfsingel-1.glb",
    "bron": "docs/panden/turfsingel-1.md",
