@@ -6296,6 +6296,36 @@
    ]
   },
   {
+   "naam": "hoge-der-a-15",
+   "glb": "hoge-der-a-15.glb",
+   "bron": "docs/panden/turftorenstraat-5.md",
+   "bag": [
+    "0014100010937434"
+   ],
+   "delen": [
+    {
+     "knoop": "hda15-voor",
+     "bag": "0014100010937434",
+     "anker": [
+      -461.21122195587515,
+      188.2950519314937
+     ],
+     "richting": 247.95,
+     "breedte": 8.523
+    },
+    {
+     "knoop": "hda15-zij",
+     "bag": "0014100010937434",
+     "anker": [
+      -453.74667664444485,
+      180.38945005263062
+     ],
+     "richting": 337.11,
+     "breedte": 19.539
+    }
+   ]
+  },
+  {
    "naam": "hoge-der-a-2",
    "glb": "hoge-der-a-2.glb",
    "bron": "docs/panden/hoge-der-a-2.md",
@@ -13780,6 +13810,68 @@
    ]
   },
   {
+   "naam": "stoeldraaierstraat-1",
+   "glb": "stoeldraaierstraat-1.glb",
+   "bron": "docs/panden/stoeldraaierstraat-1.md",
+   "bag": [
+    "0014100010906531",
+    "0014100010909141",
+    "0014100010920516"
+   ],
+   "delen": [
+    {
+     "knoop": "sd31-voor",
+     "bag": "0014100010906531",
+     "anker": [
+      -214.81141720290623,
+      156.0445668811625
+     ],
+     "richting": 248.2,
+     "breedte": 11.847
+    },
+    {
+     "knoop": "sd25-voor",
+     "bag": "0014100010909141",
+     "anker": [
+      -207.5130288391213,
+      180.19030485736107
+     ],
+     "richting": 250.37,
+     "breedte": 13.696
+    },
+    {
+     "knoop": "sd23-voor",
+     "bag": "0014100010920516",
+     "anker": [
+      -204.13233747513962,
+      190.01875019554444
+     ],
+     "richting": 249.34,
+     "breedte": 6.519
+    }
+   ]
+  },
+  {
+   "naam": "stoeldraaierstraat-2",
+   "glb": "stoeldraaierstraat-2.glb",
+   "bron": "docs/panden/stoeldraaierstraat-2.md",
+   "bag": [
+    "0014100010946112"
+   ],
+   "delen": [
+    {
+     "knoop": "sd11-voor",
+     "bag": "0014100010946112",
+     "anker": [
+      -198.51286646796302,
+      204.74075733565329
+     ],
+     "richting": 250.14,
+     "breedte": 7.655
+    }
+   ]
+  },
+  {
    "naam": "turfsingel-1",
    "glb": "turfsingel-1.glb",
    "bron": "docs/panden/turfsingel-1.md",
@@ -14435,6 +14527,90 @@
      ],
      "richting": 344.9,
      "breedte": 6.525
+    }
+   ]
+  },
+  {
+   "naam": "turftorenstraat-2",
+   "glb": "turftorenstraat-2.glb",
+   "bron": "Commons Turftorenstraat 13/15 (2010), RCE 20094364/65",
+   "bag": [
+    "0014100010949387",
+    "0014100010949388",
+    "0014100010935117"
+   ],
+   "delen": [
+    {
+     "knoop": "tt15-voor",
+     "bag": "0014100010949387",
+     "anker": [
+      -352.7162231718459,
+      133.41514827779804
+     ],
+     "richting": 163.65,
+     "breedte": 7.816
+    },
+    {
+     "knoop": "tt13-voor",
+     "bag": "0014100010949388",
+     "anker": [
+      -344.8689045720695,
+      131.21590114046816
+     ],
+     "richting": 164.98,
+     "breedte": 8.49
+    },
+    {
+     "knoop": "tt11-voor",
+     "bag": "0014100010935117",
+     "anker": [
+      -337.26402080839114,
+      129.01447924602815
+     ],
+     "richting": 162.55,
+     "breedte": 7.338
+    }
+   ]
+  },
+  {
+   "naam": "turftorenstraat-3",
+   "glb": "turftorenstraat-3.glb",
+   "bron": "Commons Turftorenstraat 19-21 en 22-22a (2017), 15.JPG (2010), RCE 20094365",
+   "bag": [
+    "0014100010907042",
+    "0014100010928116",
+    "0014100010956481"
+   ],
+   "delen": [
+    {
+     "knoop": "tt19-voor",
+     "bag": "0014100010907042",
+     "anker": [
+      -365.7088472031317,
+      137.3627228783784
+     ],
+     "richting": 159.94,
+     "breedte": 6.707
+    },
+    {
+     "knoop": "tt17-voor",
+     "bag": "0014100010928116",
+     "anker": [
+      -359.7157033854039,
+      135.36499453129278
+     ],
+     "richting": 163.39,
+     "breedte": 5.948
+    },
+    {
+     "knoop": "tt22-voor",
+     "bag": "0014100010956481",
+     "anker": [
+      -369.1374124501477,
+      147.33598110431183
+     ],
+     "richting": 341.83,
+     "breedte": 6.736
     }
    ]
   },
@@ -16037,6 +16213,26 @@
    ]
   },
   {
+   "naam": "westersingel-4",
+   "glb": "westersingel-4.glb",
+   "bron": "docs/panden/westersingel-4.md",
+   "bag": [
+    "0014100010913934"
+   ],
+   "delen": [
+    {
+     "knoop": "ws19-voor",
+     "bag": "0014100010913934",
+     "anker": [
+      -620.2611626731253,
+      258.79519800995206
+     ],
+     "richting": 247.87,
+     "breedte": 9.823
+    }
+   ]
+  },
+  {
    "naam": "zoutstraat-1",
    "glb": "zoutstraat-1.glb",
    "bron": "docs/panden/zoutstraat-1.md",
@@ -16345,26 +16541,6 @@
      ],
      "richting": 333.43,
      "breedte": 5.814
-    }
-   ]
-  },
-  {
-   "naam": "westersingel-4",
-   "glb": "westersingel-4.glb",
-   "bron": "docs/panden/westersingel-4.md",
-   "bag": [
-    "0014100010913934"
-   ],
-   "delen": [
-    {
-     "knoop": "ws19-voor",
-     "bag": "0014100010913934",
-     "anker": [
-      -620.2611626731253,
-      258.79519800995206
-     ],
-     "richting": 247.87,
-     "breedte": 9.823
     }
    ]
   }
