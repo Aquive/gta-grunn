@@ -4,6 +4,8 @@
 1 foto:panden/blekerstraat-2/ref/c11075913-43.jpg campos=-704.6,1.6,287.6 look=-686.7,5.5,281.6 fov=62
 ```
 
+Spawn: `?x=-692.2&z=278.2&h=2.14` (zes meter voor de gevel, kijkt ernaar).
+
 Script `scripts/bake/blekerstraat-2.mjs` → `public/models/blekerstraat-2.glb`: één knoop `bl12-voor` (BAG 0014100010929775, Blekerstraat 12 / Aweg 4;
 voorgevel = de 11,0 m lange westzijde van de footprint, links = noord, rechts = zuid; de buurkant rechts is het nieuwbouwpand 0014100022188141, 2021). 722 driehoeken, 17 kB.
 Hoekpandcontrole: de gekozen zijde is niet de gedeelde muur met een buur (die loopt van (-689,7;286,3) naar (-673,7;316,4)); zijde ligt aan de straat, normaal -0,84/-0,54 naar de camera.
