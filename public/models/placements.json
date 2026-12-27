@@ -6716,6 +6716,48 @@
    ]
   },
   {
+   "naam": "hofstraat-5",
+   "glb": "hofstraat-5.glb",
+   "bron": "docs/panden/hofstraat-5.md",
+   "bag": [
+    "0014100010934586",
+    "0014100010934585",
+    "0014100010906489"
+   ],
+   "delen": [
+    {
+     "knoop": "hf32-voor",
+     "bag": "0014100010934586",
+     "anker": [
+      73.48637440906072,
+      -216.88077607928122
+     ],
+     "richting": 186.52,
+     "breedte": 7.046
+    },
+    {
+     "knoop": "hf34-voor",
+     "bag": "0014100010934585",
+     "anker": [
+      79.83128449118324,
+      -216.0314684441605
+     ],
+     "richting": 188.97,
+     "breedte": 5.771
+    },
+    {
+     "knoop": "hf36-voor",
+     "bag": "0014100010906489",
+     "anker": [
+      85.73439591558397,
+      -215.28101885632785
+     ],
+     "richting": 187.47,
+     "breedte": 6.152
+    }
+   ]
+  },
+  {
    "naam": "hoge-der-a-1",
    "glb": "hoge-der-a-1.glb",
    "bron": "docs/panden/hoge-der-a-1.md",
