@@ -16564,6 +16564,26 @@
      "breedte": 5.814
     }
    ]
+  },
+  {
+   "naam": "westersingel-2",
+   "glb": "westersingel-2.glb",
+   "bron": "docs/panden/westersingel-2.md",
+   "bag": [
+    "0014100010931996"
+   ],
+   "delen": [
+    {
+     "knoop": "ws11-voor",
+     "bag": "0014100010931996",
+     "anker": [
+      -610.5607095852574,
+      282.69629673565305
+     ],
+     "richting": 247.31,
+     "breedte": 5.962
+    }
+   ]
   }
  ]
 }
