@@ -16286,6 +16286,26 @@
      "breedte": 6.519
     }
    ]
+  },
+  {
+   "naam": "stoeldraaierstraat-2",
+   "glb": "stoeldraaierstraat-2.glb",
+   "bron": "docs/panden/stoeldraaierstraat-2.md",
+   "bag": [
+    "0014100010946112"
+   ],
+   "delen": [
+    {
+     "knoop": "sd11-voor",
+     "bag": "0014100010946112",
+     "anker": [
+      -198.51286646796302,
+      204.74075733565329
+     ],
+     "richting": 250.14,
+     "breedte": 7.655
+    }
+   ]
   }
  ]
 }

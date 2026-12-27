@@ -14,7 +14,7 @@ Oostkant: gevels kijken naar het westen, links = noord. Volgorde van noord naar 
 Opschrift: **woldring** (ronde witte bordjes op de pijlers van nr. 25, zoals op Commons 2014; de bordjes staan nog op Mapillary 2020 al leeg/Pasta Fabriek op de linker etalage). De glasopdruk 'Groningen' van nr. 31-35 is niet nagemaakt.
 
 ## Bronnen (alleen kijkmateriaal, niet in git)
-Wikimedia Commons: File:Groningen Stoeldraaierstraat 25 Woldring.jpg (pageid 32149123, 2014, zon; ICC 'c2'; CC BY-SA; Commons-categorie en coördinaten gecontroleerd: Groningen).
+Wikimedia Commons: File:Groningen - Stoeldraaierstraat 21-25 Soephuisstraatje 18.jpg (pageid 32149123, 2014-04-11, CC BY-SA 3.0 nl; categorie gemeentelijke monumenten Groningen; wand in de schaduw, zon van rechts; ICC-profiel 'c2'). Het buurpand 27 (File:Groningen - Stoeldraaierstraat 27 - Soephuisstraatje 15-19.jpg, pageid 32149478) staat niet in de plak.
 Mapillary (CC BY-SA 4.0, 2020, schuin 45-55°, zon): 461496024917819 (2020-05-29), 1607692046089891 (2020-06-22), 167343391989602 en 3946848675393324 (2020-05-29), 277237360810226 (2020-05-29), 2893701387537841 (2020-04-16). Geen Street View.
 
 ## Gemeten kleuren (`node scripts/fotokleur.mjs <foto> <vak> [--zon] [--wit]`)
