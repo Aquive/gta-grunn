@@ -1232,6 +1232,69 @@
    ]
   },
   {
+   "naam": "burchtstraat-2",
+   "glb": "burchtstraat-2.glb",
+   "bron": "docs/panden/burchtstraat-2.md",
+   "bag": [
+    "0014100010956002",
+    "0014100010941769",
+    "0014100010927709",
+    "0014100010913557"
+   ],
+   "delen": [
+    {
+     "knoop": "hoek-oost",
+     "bag": "0014100010956002",
+     "anker": [
+      269.95695336369135,
+      375.39558513075355
+     ],
+     "richting": 63.03,
+     "breedte": 6.395
+    },
+    {
+     "knoop": "hoek-zuid",
+     "bag": "0014100010956002",
+     "anker": [
+      269.1027052158406,
+      379.5078061233103
+     ],
+     "richting": 153.95,
+     "breedte": 5.009
+    },
+    {
+     "knoop": "wing-voor",
+     "bag": "0014100010941769",
+     "anker": [
+      260.70740221931544,
+      383.95538019366876
+     ],
+     "richting": 151.42,
+     "breedte": 14.006
+    },
+    {
+     "knoop": "b6-voor",
+     "bag": "0014100010927709",
+     "anker": [
+      236.25559050512123,
+      382.35634705327544
+     ],
+     "richting": 152.4,
+     "breedte": 4.965
+    },
+    {
+     "knoop": "b9-voor",
+     "bag": "0014100010913557",
+     "anker": [
+      235.14538667282528,
+      390.29314783813646
+     ],
+     "richting": 332.93,
+     "breedte": 10.107
+    }
+   ]
+  },
+  {
    "naam": "butjesstraat-1",
    "glb": "butjesstraat-1.glb",
    "bron": "Commons LG-Groningen- 182/183 (2013-09-08, CC BY-SA 3.0 nl), Insulinde (2016-02-19, CC BY-SA)",
