@@ -16059,6 +16059,56 @@
      "breedte": 5.814
     }
    ]
+  },
+  {
+   "naam": "carolieweg-3",
+   "glb": "carolieweg-3.glb",
+   "bron": "docs/panden/carolieweg-3.md",
+   "bag": [
+    "0014100010934689"
+   ],
+   "delen": [
+    {
+     "knoop": "c18-voor",
+     "bag": "0014100010934689",
+     "anker": [
+      195.310124352465,
+      342.1538511542577
+     ],
+     "richting": 149.93,
+     "breedte": 6.586
+    }
+   ]
+  },
+  {
+   "naam": "carolieweg-4",
+   "glb": "carolieweg-4.glb",
+   "bron": "docs/panden/carolieweg-4.md",
+   "bag": [
+    "0014100010903927"
+   ],
+   "delen": [
+    {
+     "knoop": "h68-west",
+     "bag": "0014100010903927",
+     "anker": [
+      130.79091222125268,
+      394.44999856525914
+     ],
+     "richting": 245.38,
+     "breedte": 5.28
+    },
+    {
+     "knoop": "h68-noord",
+     "bag": "0014100010903927",
+     "anker": [
+      137.29605061218703,
+      388.09281108474005
+     ],
+     "richting": 333.28,
+     "breedte": 16.905
+    }
+   ]
   }
  ]
 }
