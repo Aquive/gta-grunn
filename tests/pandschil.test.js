@@ -7,8 +7,9 @@ const prim = (material, pts, rgb = [10, 20, 30]) => ({
   material, positions: new Float32Array(pts.flat()), normals: new Float32Array(pts.length * 3),
   colors: new Uint8Array(pts.flatMap(() => rgb)), indices: new Uint16Array([0, 1, 2]),
 });
-// gevelplaat tot 12 m op z = 0..0,5, dak tot 3 m diep oplopend naar 14 m
-const gevel = { name: 'g-voor', prims: [prim('baksteen', [[-3, 0, 0], [3, 0, 0.5], [0, 12, 0.2]]), prim('dak', [[-3, 12, 0], [3, 12, 0], [0, 14, -3]], [60, 64, 70])] };
+// gevelplaat tot 12 m op z = 0..0,5, dak over de hele breedte tot 3 m diep oplopend naar 14 m
+const dakvlak = { ...prim('dak', [[-3, 12, 0], [3, 12, 0], [3, 14, -3], [-3, 14, -3]], [60, 64, 70]), indices: new Uint16Array([0, 1, 2, 0, 2, 3]) };
+const gevel = { name: 'g-voor', prims: [prim('baksteen', [[-3, 0, 0], [3, 0, 0.5], [0, 12, 0.2]]), dakvlak] };
 const plaat = { name: 'p-voor', prims: [prim('baksteen', [[-3, 0, 0], [3, 0, 0.4], [0, 10, 0]])] };
 
 describe('modelProfile', () => {
@@ -154,5 +155,63 @@ describe('shellPlanes met een modeldak', () => {
     expect(shellCap(planes, 0, -1.5)).toBeCloseTo(13); // halverwege het modeldak
     expect(shellCap(planes, 0, -3)).toBeCloseTo(14); // top van het modeldak
     expect(shellCap(planes, 0, -7)).toBeCloseTo(14 + SCHIL_HELLING * 4); // daarachter flauw (niet 12 + 2/3·7)
+  });
+});
+
+// Mansardedak (scripts/bake/huisKit.mjs roofBack) met een smalle kajuit vóór z = −0,5, naar Stationsstraat 6:
+// gevel 6,8 m breed tot 8,2 m, kroonlijst tot 9,5 m, leien dak van 9,2 m (z = 0,49) naar 11,55 m op 6 m diep,
+// kajuit (2,6 m breed) met voorvlak op z = −0,22 en top 12,9 m, zijwangen tot 1,3 m diep (12,26 m).
+const mesh = (material, pts, tris) => ({
+  material, positions: new Float32Array(pts.flat()), normals: new Float32Array(pts.length * 3),
+  colors: new Uint8Array(pts.flatMap(() => [40, 40, 40])), indices: new Uint16Array(tris.flat()),
+});
+const blok = (material, x0, y0, z0, x1, y1, z1) => mesh(material,
+  [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]],
+  [[0, 1, 2], [0, 2, 3], [4, 6, 5], [4, 7, 6], [3, 2, 6], [3, 6, 7], [0, 4, 5], [0, 5, 1], [1, 5, 6], [1, 6, 2], [0, 3, 7], [0, 7, 4]]);
+const mansarde = { name: 'm-voor', prims: [
+  blok('baksteen', -3.4, 0, 0, 3.4, 8.2, 0.14), // gevelplaat
+  blok('pleister', -3.52, 8.25, 0, 3.52, 9.5, 0.69), // kroonlijst
+  mesh('dak', [[-3.35, 9.2, 0.49], [3.35, 9.2, 0.49], [3.35, 11.55, -6], [-3.35, 11.55, -6], [-3.35, 9.2, -6], [3.35, 9.2, -6]], [[0, 1, 2], [0, 2, 3], [0, 3, 4], [1, 5, 2]]),
+  blok('pleister', -1.3, 9.2, -0.22, 1.3, 12.0, -0.36), // kajuit voorvlak
+  mesh('pleister', [[-1.4, 12.2, -0.26], [1.4, 12.2, -0.26], [0, 12.9, -0.26]], [[0, 1, 2]]), // tympaan
+  blok('pleister', -1.45, 9.2, -1.3, -1.3, 12.0, -0.16), blok('pleister', 1.3, 9.2, -1.3, 1.45, 12.0, -0.16), // zijwangen
+  blok('dak', -1.45, 12.2, -1.3, 1.45, 12.26, -0.16), // kajuitdak
+] };
+const dakY = (t) => 9.2 + (11.55 - 9.2) * (t + 0.49) / 6.49; // hoogte van het leien dak t m achter de gevellijn
+
+describe('mansardedak met kajuit (roofBack)', () => {
+  it('dak = voet en top van het leien dak (de smalle kajuit telt niet mee); voor/achter blijven het hoogste punt', () => {
+    const p = modelProfile(mansarde);
+    expect(p.voor).toBeCloseTo(12.9);
+    expect(p.dak.voet).toBeGreaterThan(9.1);
+    expect(p.dak.voet).toBeLessThanOrEqual(9.4);
+    expect(p.dak.top).toBeCloseTo(11.55);
+  });
+  it('geen dak-veld zonder oplopend dakvlak over de breedte (topgevel, alleen een kajuit)', () => {
+    expect(modelProfile(plaat).dak).toBeUndefined();
+    const alleenKajuit = { name: 'k', prims: mansarde.prims.filter((p) => p.material !== 'dak' || p.positions.length !== 18) };
+    expect(modelProfile(alleenKajuit).dak).toBeUndefined();
+  });
+  it('de schil blijft onder het leien dak (geen baksteenblok boven de kroonlijst)', () => {
+    const pl = parsePlacements({ v: 1, panden: [{ naam: 'm', glb: 'm.glb', bag: ['2'], delen: [{ knoop: 'm-voor', bag: '2', anker: [0, 0], richting: 180, breedte: 6.8 }] }] });
+    const planes = shellPlanes(pl, new Map([['m.glb', { nodes: [mansarde], materials: [] }]])).get('2');
+    for (const t of [0, 0.5, 1, 2, 3, 4, 5, 6]) expect(shellCap(planes, 2.5, -t)).toBeLessThanOrEqual(dakY(t) + 0.15);
+  });
+});
+
+describe('mansardedak: index en A/B', () => {
+  it('panden-index bewaart dak (voet, top) en de schijn-GLB geeft het terug', async () => {
+    const { indexEntry, glbsFromIndex, INDEX_VERSION } = await import('../src/lib/pandenIndex.js');
+    const e = indexEntry({ nodes: [mansarde] });
+    expect(e.n['m-voor'].prof.dak.top).toBeCloseTo(11.55);
+    const g = glbsFromIndex({ v: INDEX_VERSION, glbs: { 'm.glb': e } }).get('m.glb');
+    expect(modelProfile(g.nodes[0]).dak.voet).toBeCloseTo(modelProfile(mansarde).dak.voet, 3);
+  });
+  it('shellPlanes(…, { mansarde: false }) = alleen de oude vlakken (?mansarde=0)', () => {
+    const pl = parsePlacements({ v: 1, panden: [{ naam: 'm', glb: 'm.glb', bag: ['2'], delen: [{ knoop: 'm-voor', bag: '2', anker: [0, 0], richting: 180, breedte: 6.8 }] }] });
+    const g = new Map([['m.glb', { nodes: [mansarde], materials: [] }]]);
+    expect(shellPlanes(pl, g, { mansarde: false }).get('2')).toHaveLength(1);
+    expect(shellCap(shellPlanes(pl, g, { mansarde: false }).get('2'), 0, 0)).toBeCloseTo(12.9);
+    expect(shellPlanes(pl, g).get('2')).toHaveLength(3);
   });
 });
