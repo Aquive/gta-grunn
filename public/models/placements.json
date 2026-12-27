@@ -4726,6 +4726,90 @@
    ]
   },
   {
+   "naam": "haddingestraat-3",
+   "glb": "haddingestraat-3.glb",
+   "bron": "docs/panden/haddingestraat-3.md",
+   "bag": [
+    "0014100010927703",
+    "0014100010948954",
+    "0014100010917778",
+    "0014100010932316",
+    "0014100010946345"
+   ],
+   "delen": [
+    {
+     "knoop": "h15-voor",
+     "bag": "0014100010927703",
+     "anker": [
+      -66.13918039405152,
+      351.003967240606
+     ],
+     "richting": 67.44,
+     "breedte": 7.038
+    },
+    {
+     "knoop": "h17-voor",
+     "bag": "0014100010948954",
+     "anker": [
+      -62.9891509463714,
+      358.35403819727594
+     ],
+     "richting": 67.48,
+     "breedte": 8.877
+    },
+    {
+     "knoop": "h19a-voor",
+     "bag": "0014100010917778",
+     "anker": [
+      -58.99023760750863,
+      367.65150033820146
+     ],
+     "richting": 66.16,
+     "breedte": 9.402
+    },
+    {
+     "knoop": "h20-voor",
+     "bag": "0014100010932316",
+     "anker": [
+      -50.960961371816964,
+      363.39568997663054
+     ],
+     "richting": 247.62,
+     "breedte": 5.515
+    },
+    {
+     "knoop": "h22-voor",
+     "bag": "0014100010946345",
+     "anker": [
+      -48.510418556275425,
+      369.0969866196917
+     ],
+     "richting": 246.95,
+     "breedte": 5.108
+    }
+   ]
+  },
+  {
+   "naam": "haddingestraat-4",
+   "glb": "haddingestraat-4.glb",
+   "bron": "docs/panden/haddingestraat-4.md",
+   "bag": [
+    "0014100010913526"
+   ],
+   "delen": [
+    {
+     "knoop": "h14-voor",
+     "bag": "0014100010913526",
+     "anker": [
+      -59.20687263178894,
+      344.70457325878584
+     ],
+     "richting": 242.95,
+     "breedte": 5.277
+    }
+   ]
+  },
+  {
    "naam": "hardewikerstraat-1",
    "glb": "hardewikerstraat-1.glb",
    "bron": "docs/panden/hardewikerstraat-1.md",
