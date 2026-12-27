@@ -36,6 +36,9 @@ Geschat (niet gemeten): alle kozijnen, glas, daken, ijzerwerk, betonlijsten, 'TE
 **Gezien:** 20/22 en 30-42 frontaal (assen, lagen, loggia's, onderpui, opschriften); 42-1 raamverdeling en pui (schuin, deel van de gevel); 15 Idenza-pui en de eenheid (zelfde type als plak 1).
 **Geschat:** alle raamhoogtes bij 12 (schuin), aantal ramen van 42-1 (7), 13 en 11 (alleen als eenheid gezien), daken, de dakrand van 30-42, kleur van de kozijnen.
 
+## Kosten
+~13,7k driehoeken (neon-letters ~2,9k), 216 kB, +0 draw calls; glb-coplanar 9,4 m² (rest zit in het eenheid-ontwerp van het 1996-blok, plak 1 heeft 39 m²).
+
 ## Standpunten
 
 ```standpunten

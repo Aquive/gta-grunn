@@ -35,3 +35,6 @@ Geschat: crème kozijnen/lijsten (#e8e4d8), daken, ijzer, natuursteen stoep.
 2 mapillary:357461605792405
 3 mapillary:960172504811667
 ```
+
+## Kosten
+~4,4k driehoeken, 82 kB, +0 draw calls; glb-coplanar 2,3 m².

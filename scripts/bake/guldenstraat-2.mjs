@@ -35,7 +35,7 @@ huis(k, {
     for (const y of [7.15, 9.95, 12.75]) k.block(c.L - 0.03, y, 0, c.R + 0.03, y + 0.22, WALL + 0.06, RB.tegel); // betonlijsten
     k.block(c.L - 0.03, 13.2, 0, c.R + 0.03, 13.55, WALL + 0.14, RB.tegel);
     // begane grond: donkere sokkel + glazen pui + bord
-    k.mat('schrijnwerk').block(c.L, 0, 0, c.R, 4.6, WALL + 0.02, RB.frame);
+    k.mat('schrijnwerk').block(c.L + 0.02, 0.01, 0, c.R - 0.02, 4.55, WALL + 0.02, RB.frame);
     k.pane(c.s(2.9), 0.3, 3.7, 4.6, { z: WALL + 0.03, colour: RB.frame, glass: '56626c', cols: 3, rows: 2, frame: 0.07, depth: 0.07 });
     k.pane(c.s(7.9), 0.3, 3.7, 4.2, { z: WALL + 0.03, colour: RB.frame, glass: '56626c', cols: 3, rows: 2, frame: 0.07, depth: 0.07 });
     k.mat('schrijnwerk').block(c.s(0.4), 3.75, WALL, c.s(10.0), 4.6, WALL + 0.12, RB.band);
@@ -65,7 +65,7 @@ const g20 = gevel('0014100010955928', [-54.3, 130.4], [-62.8, 117.3]);
     for (let i = 0; i < 6; i++) k.pane(s(PIER + 0.05 + (i + 0.5) * cw), y + 0.5, y + 1.75, cw, { z: 0.02, colour: T.frame, glass: T.glass, cols: 1, rows: 1, frame: 0.05, depth: 0.08 });
     k.mat('natuursteen').block(s(PIER) - 0.05, y + 1.75, 0, R - PIER + 0.05, y + 2.2, WALL + 0.42, T.slab); // doorlopende betonrand (uitkragend)
   }
-  k.mat('natuursteen').block(L - 0.05, 14.0, 0, R + 0.05, 14.35, WALL + 0.5, T.slab); // dakrand
+  k.mat('natuursteen').block(L - 0.05, 13.97, 0, R + 0.05, 14.5, WALL + 0.5, T.slab); // dakrand
   // ruwbetonnen penanten over de volle hoogte
   k.mat('natuursteen').block(L, 0, 0, L + PIER, 14.0, WALL + 0.12, T.pier);
   k.block(R - PIER, 0, 0, R, 14.0, WALL + 0.12, T.pier);
@@ -79,7 +79,7 @@ const g20 = gevel('0014100010955928', [-54.3, 130.4], [-62.8, 117.3]);
   k.mat('neon');
   letters(k, 'T·K·maxx', 0, 3.95, WALL + 0.23, 3.6, 0.6, { font: 'archivoBlack', colour: 'f2f2f2', depth: 0.03 });
   k.mat('schrijnwerk').block(R - PIER - 0.15, 3.7, WALL + 0.25, R - PIER + 0.05, 4.5, WALL + 0.55, 'e8431f'); // oranje uithangbord (haaks)
-  k.mat('dak').block(L, 14.2, -9, R, 14.35, WALL + 0.1, '4a4c52');
+  k.mat('dak').block(L + 0.1, 14.0, -9, R - 0.1, 14.3, -0.01, '4a4c52');
 }
 
 // ── Guldenstraat 30-42 (BAG 0014100010948887, 15,6 m; Boekenvoordeel, Jeans Centre; 1957; BAG h 6,63 klopt niet met de foto: vier lagen ≈ 17 m): lichte gele baksteen met witte raamomlijstingen,
@@ -130,7 +130,7 @@ const g30 = gevel('0014100010948887', [-62.8, 117.3], [-72.4, 105]);
   letters(k, 'JEANS CENTRE', s(12.2), 3.95, WALL + 0.21, 5.0, 0.55, { font: 'archivoBlack', colour: '63dc2a', depth: 0.03 });
   k.mat('schrijnwerk').block(s(0.6), 3.6, WALL + 0.2, s(5.0), 4.3, WALL + 0.26, '161a26');
   k.block(s(1.0), 3.68, WALL + 0.26, s(2.8), 4.22, WALL + 0.29, 'e8431f'); // 'TE HUUR'-bord (rood/wit, gezien)
-  k.mat('dak').block(L, 17.1, -9, R, 17.2, WALL + 0.1, '4a4c52');
+  k.mat('dak').block(L + 0.35, 16.9, -9, R - 0.35, 17.15, -0.01, '4a4c52');
 }
 
 // ── Guldenstraat 42-1 (BAG 0014100010940681, 17,1 m, BAG h 17,55; 1939; Douglas, gemeentelijk monument): donkerrode baksteen met hoge getoogde ramen met groen-grijze kozijnen en gele hoekblokken,
@@ -157,7 +157,7 @@ const g421 = gevel('0014100010940681', [-72.5, 105.1], [-84.6, 93]);
   // onderpui: zwarte pilaren, brede luifelrand, glazen etalages
   k.mat('natuursteen');
   for (const x of [0.0, 4.6, 12.0, 16.75]) k.block(s(x) - (x === 0 ? 0 : 0.5), 0, 0, s(x) + (x === 0 ? 0.6 : (x > 16 ? 0 : 0.5)), 4.4, WALL + 0.35, D.black);
-  k.block(L, 3.7, 0, R, 4.4, WALL + 0.45, D.black); // luifelrand
+  k.block(L + 0.02, 3.7, 0, R - 0.02, 4.4, WALL + 0.45, D.black); // luifelrand
   k.mat('schrijnwerk');
   k.pane(s(2.35), 0.1, 3.7, 3.4, { z: WALL, colour: '2f4a43', glass: '8a7a6a', cols: 2, rows: 2, frame: 0.06, depth: 0.07 });
   k.pane(s(8.3), 0.1, 3.7, 7.0, { z: WALL, colour: '2a2d2e', glass: '9a8a72', cols: 6, rows: 2, frame: 0.06, depth: 0.07 });
@@ -188,7 +188,7 @@ function eenheid(naam, g, o = {}) {
     else for (const x of [-1.3, 1.3]) gat.push(rect(x - 0.5, a, x + 0.5, b));
   });
   k.mat('baksteen').slab(rect(L, -0.4, R, EAVE), 0, WALL, E.brick, { holes: gat });
-  k.mat('baksteen').slab(archContour(0, 0, SPRING, OPEN + 0.5, RISE + 0.25), 0, WALL + 0.05, E.brickL, { holes: [archContour(0, 0, SPRING, OPEN, RISE)] });
+  k.mat('baksteen').slab(archContour(0, 0.03, SPRING, OPEN + 0.5, RISE + 0.25), 0, WALL + 0.05, E.brickL, { holes: [archContour(0, 0.03, SPRING, OPEN - 0.04, RISE - 0.02)] });
   k.mat('natuursteen');
   for (const s of [-1, 1]) {
     k.block(s < 0 ? L : R - 0.9, -0.4, 0, s < 0 ? L + 0.9 : R, 1.5, WALL + 0.07, E.cream);
@@ -237,15 +237,15 @@ const g13 = gevel('0014100010955913', [-47.4, 121.3], [-44.1, 126.1]);
 const g11 = gevel('0014100010955912', [-44.1, 126.1], [-40.6, 130.7]);
 { // Guldenstraat 15: Idenza (zwart bord, witte letters; foto 2020)
   eenheid('g15-voor', g15, { laatste: true, loggia: [1] });
-  k.mat('schrijnwerk').block(-OPEN / 2, 3.0, 0.02, OPEN / 2, 3.7, WALL + 0.07, '151515');
+  k.mat('schrijnwerk').block(-OPEN / 2, 3.0, 0.02, OPEN / 2, 3.7, WALL + 0.08, '151515');
   k.mat('neon');
-  letters(k, 'IDENZA', 0, 3.0 + 0.35, WALL + 0.08, 2.6, 0.38, { font: 'archivo', colour: 'f2f2f2', depth: 0.03 });
+  letters(k, 'IDENZA', 0, 3.0 + 0.35, WALL + 0.09, 2.6, 0.38, { font: 'archivo', colour: 'f2f2f2', depth: 0.03 });
 }
 { // Guldenstraat 13: Omoda (OSM; geen foto van het bord)
   eenheid('g13-voor', g13, { deur: 1.15 });
-  k.mat('schrijnwerk').block(-OPEN / 2, 3.0, 0.02, OPEN / 2, 3.7, WALL + 0.07, '111111');
+  k.mat('schrijnwerk').block(-OPEN / 2, 3.0, 0.02, OPEN / 2, 3.7, WALL + 0.08, '111111');
   k.mat('neon');
-  letters(k, 'OMODA', 0, 3.35, WALL + 0.08, 2.4, 0.34, { font: 'archivo', colour: 'f2f2f2', depth: 0.03 });
+  letters(k, 'OMODA', 0, 3.35, WALL + 0.09, 2.4, 0.34, { font: 'archivo', colour: 'f2f2f2', depth: 0.03 });
 }
 { // Guldenstraat 11: geen naam bekend
   eenheid('g11-voor', g11, { loggia: [1] });
