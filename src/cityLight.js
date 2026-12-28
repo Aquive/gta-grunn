@@ -1,5 +1,5 @@
-// Stadslichtkaart (three-kant van lib/cityLight.js; idee naar Grunn op scheuvels look/src/city-light.ts, MIT, Copyright (c)
-// 2026 de makers van Grunn op scheuvels). Eén half-float-kaart van 768 × 768 m rond de camera met alle lantaarns,
+// Stadslichtkaart (three-kant van lib/cityLight.js; idee naar Grunn op scheuvels look/src/city-light.ts, MIT,
+// Copyright (c) 2026 Luuk-Ros and contributors). Eén half-float-kaart van 768 × 768 m rond de camera met alle lantaarns,
 // gevel-/overspanningslampen en etalages; elk belicht materiaal (Lambert/Phong/Standard/Physical/Toon) leest hem met
 // één texture-lookup per beeldpunt en telt één gewogen lamp mee via RE_Direct. Geen puntlampen, +0 draw calls in de
 // hoofdpass (de bake = 1 draw call, alleen bij het verschuiven van het venster of een omgereden lantaarn).

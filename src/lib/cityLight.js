@@ -1,6 +1,6 @@
 // Stadslichtkaart: lantaarns, gevel-/overspanningslampen en etalages verlichten 's avonds echt de straat en de gevels,
 // zonder puntlampen. Idee en shaderopzet naar Grunn op scheuvels (look/src/city-light.ts, MIT-licentie,
-// Copyright (c) 2026 de makers van Grunn op scheuvels), aangepast voor GTA Grunn: geen kaart over de hele stad maar een
+// Copyright (c) 2026 Luuk-Ros and contributors), aangepast voor GTA Grunn: geen kaart over de hele stad maar een
 // venster rond de camera (de stad is kilometers groot; 1 m per texel), vastgeklikt op het texelrooster zodat een
 // verplaatsing van het venster niets aan het beeld verandert (geen kruipen of flikkeren).
 // Pure logica (geen three): bronnen, venster, valfunctie en de GLSL-stukken. Three-kant: src/cityLight.js.
