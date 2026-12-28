@@ -9,6 +9,7 @@ import { createKit } from './kit.mjs';
 import { gevel, save } from './pandData.mjs';
 import { zuinigePane, roofBack, WALL, rect } from './huisKit.mjs';
 import { loadMerkFonts, merkBord } from './merk.mjs';
+import { dakKnoop } from './hkKit.mjs';
 
 const k = createKit();
 zuinigePane(k);
@@ -18,10 +19,10 @@ await loadMerkFonts();
 function raam(L, m, y0, y1, w, o = {}) {
   const x = L + m, { omlijst = 'c4af7f', kozijn = '27342f', glass = '1d2a2c', cols = 2, rows = Math.max(2, Math.round((y1 - y0) / 0.55)), sill = true } = o;
   k.pane(x, y0, y1, w, { z: WALL - 0.06, frame: 0.06, depth: 0.07, colour: kozijn, glass, cols, rows });
-  const b = 0.1; // omlijsting
+  const b = 0.1, e = 0.01; // omlijsting, e = 1 cm van de gatrand af (geen coplanair vlak met de gatwand)
   k.mat('natuursteen');
-  k.block(x - w / 2 - b, y0 - 0.03, WALL - 0.02, x - w / 2, y1 + b, WALL + 0.045, omlijst); k.block(x + w / 2, y0 - 0.03, WALL - 0.02, x + w / 2 + b, y1 + b, WALL + 0.045, omlijst);
-  k.block(x - w / 2, y1, WALL - 0.02, x + w / 2, y1 + b, WALL + 0.045, omlijst);
+  k.block(x - w / 2 - b - e, y0 - 0.03, WALL - 0.02, x - w / 2 - e, y1 + b + e, WALL + 0.045, omlijst); k.block(x + w / 2 + e, y0 - 0.03, WALL - 0.02, x + w / 2 + b + e, y1 + b + e, WALL + 0.045, omlijst);
+  k.block(x - w / 2 - e, y1 + e, WALL - 0.02, x + w / 2 + e, y1 + b + e, WALL + 0.045, omlijst);
   if (sill) k.block(x - w / 2 - b - 0.03, y0 - 0.1, WALL - 0.02, x + w / 2 + b + 0.03, y0 - 0.01, WALL + 0.09, o.dorpel ?? '777a7a');
 }
 /** Muurplaat in twee kleuren: onder (y0..yb, gepleisterd) en boven (yb..eave, baksteen), elk met gaten. */
@@ -63,7 +64,6 @@ const gSk = gevel('0014100010917409', [-4385, 363.9], [-4372.3, 361.6]);
   k.block(L - 0.06, 6.15, 0, R + 0.06, 6.62, WALL + 0.1, SK_FR);
   k.block(L - 0.18, 6.62, 0, R + 0.18, 6.92, WALL + 0.34, SK_FR);
   merkBord(k, 'MAKELAARDIJ JOHN SCHOKKER', { x: 0.2, y: 6.26, z: WALL + 0.1, w: W * 0.88, h: 0.3, tekst: 'MAKELAARDIJ JOHN SCHOKKER', bord: false, fg: '2c2a26', font: 'playfair', frac: 0.9, depth: 0.02 });
-  dak(L, R, 6.92, 9.9, 6.0, SLEI, 0.45);
   schoorsteen(s(3.4), 8.7, 11.0, -3.6, SK_BR); schoorsteen(s(10.8), 8.7, 11.0, -3.6, SK_BR);
 }
 // westgevel (Kerkstraatzijde, 7,30 m; links = noord): twee assen, geschat uit Commons 2014 (Café Reijer (left)), schuin gezien
@@ -80,7 +80,6 @@ const gSkW = gevel('0014100010917409', [-4386.2, 356.7], [-4385, 363.9]);
   band(L, R, 3.17, 3.36, SK_CR, 0.14, 'pleister');
   k.mat('pleister').block(L - 0.06, 6.15, 0, R + 0.06, 6.62, WALL + 0.1, SK_FR);
   k.block(L - 0.18, 6.62, 0, R + 0.18, 6.92, WALL + 0.34, SK_FR);
-  dak(L, R, 6.92, 9.6, 4.5, SLEI, 0.45);
 }
 
 // ── winkelstrookje naast Hoendiep 211 (zelfde BAG 0014100010917409; 6,39 m): donkerder bruine baksteen, winkelpui met luifel, twee bovenramen, zwart bord JOHN SCHOKKER op de gevel.
@@ -154,7 +153,6 @@ const gWz = gevel('0014100010929233', [-4410.1, 371.6], [-4399.7, 367.8]);
   // balkon bij de deur/balkondeur
   k.mat('natuursteen').block(s(5.6) - 0.85, 3.85, WALL, s(5.6) + 0.85, 3.97, WALL + 0.62, WG_CR);
   k.block(s(5.6) - 0.85, 3.97, WALL + 0.58, s(5.6) + 0.85, 4.85, WALL + 0.62, WG_CR);
-  dak(L, R, 6.9, 8.8, 5.0, WG_DK, 0.35);
 }
 const gWs = gevel('0014100010929233', [-4399.7, 367.8], [-4398.6, 366.3]);
 {
@@ -179,8 +177,11 @@ const gWo = gevel('0014100010929233', [-4398.6, 366.3], [-4398.6, 361.3]);
   for (const y of [3.85, 4.1]) band(L, R, y, y + 0.1, WG_CR, 0.05); band(L, R, 6.15, 6.25, WG_CR, 0.05);
   k.mat('natuursteen').block(L - 0.1, 6.62, 0, R + 0.1, 6.9, WALL + 0.3, WG_CR);
   for (const m of [1.15, 3.9]) k.mat('schrijnwerk').block(s(m) - 0.8, 2.95, WALL, s(m) + 0.8, 3.2, WALL + 0.3, '2d3b33');
-  dak(L, R, 6.9, 8.8, 5.0, WG_DK, 0.35);
 }
+
+// één dak over zuid-, schuine en oostgevel (eigen knoop: geen wiggen per gevel)
+const gWd = dakKnoop(k, 'wg-dak', gWz, '0014100010929233', [0, 5, 4, 3, 2, 1], 6.9, 8.8, WG_DK);
+const gSd = dakKnoop(k, 'sk-dak', gSk, null, [[-4385, 363.9], [-4372.3, 361.6], [-4373.8, 353.2], [-4386.5, 355.5]], 6.92, 9.9, SLEI, 0.45); // één schilddak over voor- en westgevel
 
 const delen = [
   { knoop: 'sk-voor', bag: '0014100010917409', gevel: gSk },
@@ -190,6 +191,8 @@ const delen = [
   { knoop: 'wg-zuid', bag: '0014100010929233', gevel: gWz },
   { knoop: 'wg-schuin', bag: '0014100010929233', gevel: gWs },
   { knoop: 'wg-oost', bag: '0014100010929233', gevel: gWo },
+  { knoop: 'wg-dak', bag: '0014100010929233', gevel: gWd, schil: false },
+  { knoop: 'sk-dak', bag: '0014100010917409', gevel: gSd, schil: false },
 ];
 save('hk-kerk-1', k, delen, { bron: 'docs/panden/hk-kerk-1.md', append: true });
 for (const d of delen) console.log(d.knoop, d.gevel.breedte.toFixed(2), 'uit', d.gevel.uit.toFixed(2));
