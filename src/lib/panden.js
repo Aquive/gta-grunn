@@ -449,6 +449,7 @@ export function materialHex(glb, names, mat = 'dak') {
  * Schil van alle gemarkeerde panden aanpassen aan hun model: verlagen onder de vlakken (capShell) en het schildak in
  * de dakkleur van het model (`dakKleur` uit placements, anders materiaal 'dak' van de eigen knopen, dan van het hele
  * model). Vóór buildWorld aanroepen (alles wat positions leest ziet dan de aangepaste schil).
+ * `opts.cap === false` (?schil=bag): alleen achter het modelvlak schuiven en de dakkleur, niet verlagen.
  * Geeft { panden, hoekpunten }.
  */
 // ---- schil achter het model ---------------------------------------------------------------------------------------
@@ -518,7 +519,7 @@ export function fitShells(city, positions, placements, glbs, opts) {
     const id = String(b.id);
     if (kleur.has(id)) b.roofColour = kleur.get(id);
     terug += pushShell(positions, b, fronts.get(id)); // eerst naar achteren, dan omlaag (de vlakken lopen naar achteren op)
-    const n = capShell(positions, b, planes.get(id));
+    const n = opts?.cap === false ? 0 : capShell(positions, b, planes.get(id)); // ?schil=bag: BAG-blok blijft heel (lib/schilBag.js)
     if (n) { panden++; hoekpunten += n; }
   }
   return { panden, hoekpunten, terug };
