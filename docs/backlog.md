@@ -193,7 +193,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Hoofdnaad: fietsers (`Cyclists.glb`) niet gedilateerd en voetgangers alleen in een breed shot bekeken; als er bij fietsers ook een streep over het achterhoofd zit, dezelfde `scripts/lib/uvDilate.mjs` in de rider-bake gebruiken.
 
 ## Middel
-- [ ] Stadslicht vervolg (28-12, agent licht): etalagebron 1,5 m vóór de pui + openingstijden; lampkleur per type (2500/4000 K); warme waas in drukke straten (`CITY_LIGHT.gain`, `SOURCE_KIND.reach`); geen afscherming door gebouwen; via tegelstreaming later geladen lantaarns tellen niet mee; harde maanschaduwen van bomen.
+- [ ] Stadslicht rest (28-12, licht2): lampkleur per soort vraagt 2e kaart of RGBA32F; afscherming door gebouwen; harde maanschaduwen bomen; hoekpand-etalage soms op zijstraat; niveau na sluiting vast 0,3; `?levend=0` → alle etalages vol; eerste bake koud 0,5–2,3 s; waas laten beoordelen (`CITY_LIGHT.tail/knee/max`).
 - [ ] Spawn Grote Markt `?x=-10&z=69&h=0`: camera in/op autodak.
 - [ ] Modeldaken gebakken panden zijn effen grijs; valt meer op sinds de mansarde-schilfix (27-12) → dakpannen/leien-textuur of kleurvariatie in huisKit `roofBack`/daken.
 - [ ] Mansarde-schilfix: 65 panden zakken > 3 m in de eerste 8 m (o.a. Brugstraat 11/13, Oude Boteringestraat 19, Stadhuis, Noorderhaven 19, Goudkantoor) — steekproef in het spel (A/B met `?mansarde=0`); topgevels staan van achteren nu vrij boven het dak.
