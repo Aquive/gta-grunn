@@ -20,9 +20,9 @@ function raam(L, m, y0, y1, w, o = {}) {
   k.pane(x, y0, y1, w, { z: WALL - 0.06, frame: 0.06, depth: 0.07, colour: kozijn, glass, cols, rows });
   const b = 0.1; // omlijsting
   k.mat('natuursteen');
-  k.block(x - w / 2 - b, y0 - 0.03, 0, x - w / 2, y1 + b, WALL + 0.045, omlijst); k.block(x + w / 2, y0 - 0.03, 0, x + w / 2 + b, y1 + b, WALL + 0.045, omlijst);
-  k.block(x - w / 2, y1, 0, x + w / 2, y1 + b, WALL + 0.045, omlijst);
-  if (sill) k.block(x - w / 2 - b - 0.03, y0 - 0.1, 0, x + w / 2 + b + 0.03, y0 - 0.01, WALL + 0.09, o.dorpel ?? '777a7a');
+  k.block(x - w / 2 - b, y0 - 0.03, WALL - 0.02, x - w / 2, y1 + b, WALL + 0.045, omlijst); k.block(x + w / 2, y0 - 0.03, WALL - 0.02, x + w / 2 + b, y1 + b, WALL + 0.045, omlijst);
+  k.block(x - w / 2, y1, WALL - 0.02, x + w / 2, y1 + b, WALL + 0.045, omlijst);
+  if (sill) k.block(x - w / 2 - b - 0.03, y0 - 0.1, WALL - 0.02, x + w / 2 + b + 0.03, y0 - 0.01, WALL + 0.09, o.dorpel ?? '777a7a');
 }
 /** Muurplaat in twee kleuren: onder (y0..yb, gepleisterd) en boven (yb..eave, baksteen), elk met gaten. */
 function plaat(L, R, yb, eave, colLo, colUp, lo, up, { matLo = 'pleister' } = {}) {
@@ -30,7 +30,7 @@ function plaat(L, R, yb, eave, colLo, colUp, lo, up, { matLo = 'pleister' } = {}
   k.mat('baksteen').slab(rect(L, yb, R, eave), 0, WALL, colUp, { holes: holes(up) });
   k.mat(matLo).slab(rect(L, 0, R, yb), 0, WALL, colLo, { holes: holes(lo) });
 }
-const band = (L, R, y0, y1, col, uit = 0.07, mat = 'natuursteen') => k.mat(mat).block(L - 0.02, y0, 0, R + 0.02, y1, WALL + uit, col);
+const band = (L, R, y0, y1, col, uit = 0.07, mat = 'natuursteen') => k.mat(mat).block(L - 0.02, y0, 0.03, R + 0.02, y1, WALL + uit, col);
 const dak = (L, R, y0, y1, diep, col, uit = 0.4) => roofBack(k, L - 0.12, R + 0.12, y0, y1, diep, col, { uit });
 const schoorsteen = (x, y0, y1, z, col, kop = '2c2f33') => {
   k.mat('baksteen').block(x - 0.45, y0, z - 0.45, x + 0.45, y1, z + 0.45, col);
@@ -91,12 +91,12 @@ const gWi = gevel('0014100010917409', [-4371.3, 360.1], [-4365, 359]);
   k.node('sk-winkel');
   const up = [[1.22, 4.2, 5.75, 1.2], [4.7, 4.2, 5.75, 2.2]];
   const lo = [[2.55, 0.5, 2.9, 3.9]];
-  k.mat('baksteen').slab(rect(L, 0, R, 6.95), 0, WALL, '86756d', { holes: [...up, ...lo].map(([m, y0, y1, w]) => rect(s(m) - w / 2, y0, s(m) + w / 2, y1)) });
+  k.mat('baksteen').slab(rect(L, 0, R, 6.93), 0, WALL, '86756d', { holes: [...up, ...lo].map(([m, y0, y1, w]) => rect(s(m) - w / 2, y0, s(m) + w / 2, y1)) });
   raam(L, 1.22, 4.2, 5.75, 1.2, { omlijst: 'a39a8c', cols: 2, rows: 3 }); raam(L, 4.7, 4.2, 5.75, 2.2, { omlijst: 'a39a8c', cols: 4, rows: 3 });
   k.pane(s(2.55), 0.5, 2.9, 3.9, { z: WALL - 0.06, frame: 0.08, depth: 0.08, colour: '27342f', glass: '1d2a2c', cols: 4, rows: 2 });
-  k.mat('schrijnwerk').block(s(0.5), 2.95, 0, s(4.6), 3.45, WALL + 0.6, '2d3b33'); // luifel
+  k.mat('schrijnwerk').block(s(0.5), 2.95, WALL - 0.02, s(4.6), 3.45, WALL + 0.6, '2d3b33'); // luifel
   k.mat('schrijnwerk').block(s(5.35), 0, WALL, s(5.95), 2.5, WALL + 0.06, '1f2b27'); // zijdeur
-  k.mat('pleister').block(L - 0.02, 6.95, 0, R + 0.02, 7.15, WALL + 0.12, '9a8f80'); // deklijst
+  k.mat('pleister').block(L - 0.02, 6.93, WALL - 0.02, R + 0.02, 7.15, WALL + 0.12, '9a8f80'); // deklijst
   merkBord(k, 'JOHN SCHOKKER', { x: s(5.05), y: 5.6, z: WALL + 0.02, w: 2.5, h: 2.1, tekst: 'JOHN SCHOKKER', bord: true, bg: '1e1d1c', fg: 'efece4', font: 'playfair', frac: 0.18, bordDiepte: 0.1 });
 }
 
@@ -112,7 +112,7 @@ const gGh = gevel('0014100010910111', [-4361.8, 358.3], [-4344.3, 354.5]);
   const loG = [1.64, 3.8, 8.31, 10.69].map((m) => [m, 0.65, 3.2, 1.1]);
   const upJ = [[13.35, 4.3, 6.6, 0.6], [14.9, 4.3, 6.6, 1.15], [16.2, 4.3, 6.6, 0.6]], loJ = [[13.35, 0.65, 3.2, 0.6], [14.9, 0.65, 3.2, 1.15], [16.2, 0.65, 3.2, 0.6]];
   const portaal = [6.12, 0, 3.05, 1.3, 0.5];
-  k.mat('baksteen').slab(rect(L, 0, R, 7.2), 0, WALL, GH_BR, { holes: [...upG, ...loG, ...upJ, ...loJ, portaal].map(([m, y0, y1, w, arch]) => (arch ? [[s(m) - w / 2, y0], [s(m) + w / 2, y0], ...k.roundTop(s(m), y1 - arch, w, { rise: arch, n: 6 }).reverse()] : rect(s(m) - w / 2, y0, s(m) + w / 2, y1))) });
+  k.mat('baksteen').slab(rect(L, 0, R, 7.22), 0, WALL, GH_BR, { holes: [...upG, ...loG, ...upJ, ...loJ, portaal].map(([m, y0, y1, w, arch]) => (arch ? [[s(m) - w / 2, y0], [s(m) + w / 2, y0], ...k.roundTop(s(m), y1 - arch, w, { rise: arch, n: 6 }).reverse()] : rect(s(m) - w / 2, y0, s(m) + w / 2, y1))) });
   for (const [m, y0, y1, w] of [...upG, ...loG]) raam(L, m, y0, y1, w, { omlijst: GH_WIT, kozijn: '2c3436', cols: 2, rows: 3, dorpel: 'a39e94' });
   for (const [m, y0, y1, w] of [...upJ, ...loJ]) raam(L, m, y0, y1, w, { omlijst: 'a39e94', kozijn: '2c3436', cols: 1, rows: 3, dorpel: 'a39e94' });
   // portaal: donkere deur in boog, cartouche met GEMEENTEHUIS
@@ -121,14 +121,14 @@ const gGh = gevel('0014100010910111', [-4361.8, 358.3], [-4344.3, 354.5]);
   merkBord(k, 'GEMEENTEHUIS', { x: s(6.12), y: 3.34, z: WALL + 0.07, w: 1.7, h: 0.36, tekst: 'GEMEENTEHUIS', bord: false, fg: '8a7a52', font: 'alfaslab', frac: 0.9, depth: 0.02 });
   // witte banden (sponning/lateien) en sierfries
   for (const [y0, y1] of [[3.2, 3.32], [4.2, 4.3], [6.6, 6.72], [0.56, 0.65]]) band(L, s(12.4), y0, y1, GH_WIT, 0.05);
-  k.mat('baksteen').block(L, 6.8, 0, s(12.4), 7.2, WALL + 0.03, GH_FR); // sierfries
-  k.mat('pleister').block(L - 0.1, 7.2, 0, s(12.4) + 0.1, 7.45, WALL + 0.14, GH_WIT);
-  k.block(L - 0.25, 7.45, 0, s(12.4) + 0.25, 7.95, WALL + 0.36, GH_WIT);
+  k.mat('baksteen').block(L, 6.8, 0.03, s(12.4), 7.15, WALL + 0.03, GH_FR); // sierfries
+  k.mat('pleister').block(L - 0.1, 7.2, 0.03, s(12.4) + 0.1, 7.45, WALL + 0.14, GH_WIT);
+  k.block(L - 0.25, 7.45, 0.03, s(12.4) + 0.25, 7.95, WALL + 0.36, GH_WIT);
   dak(L, s(12.4), 7.95, 9.3, 5.0, SLEI, 0.4);
   schoorsteen(s(2.5), 8.4, 10.4, -2.6, GH_BR, '2c2f33'); schoorsteen(s(10.2), 8.4, 10.4, -2.6, GH_BR, '2c2f33');
   // Jugendstil-aanbouw: oranje pijlers, getrapte topgevel, balustrade
-  k.mat('baksteen').block(s(12.45), 0, 0, s(12.95), 8.6, WALL + 0.05, GH_OR); k.block(s(16.45), 0, 0, s(16.95), 8.9, WALL + 0.05, GH_OR);
-  k.mat('baksteen').slab([[s(12.95), 7.2], [s(16.45), 7.2], [s(16.45), 8.1], [s(15.9), 8.1], [s(15.9), 9.3], [s(14.5), 9.9], [s(13.8), 9.3], [s(13.8), 8.1], [s(12.95), 8.1]], 0, WALL, 'b87a58'); // getrapte topgevel
+  k.mat('baksteen').block(s(12.45), 0, 0.03, s(12.95), 8.6, WALL + 0.05, GH_OR); k.block(s(16.45), 0, 0.03, s(16.95), 8.9, WALL + 0.05, GH_OR);
+  k.mat('baksteen').slab([[s(12.95), 7.25], [s(16.45), 7.25], [s(16.45), 8.1], [s(15.9), 8.1], [s(15.9), 9.3], [s(14.5), 9.9], [s(13.8), 9.3], [s(13.8), 8.1], [s(12.95), 8.1]], 0, WALL, 'b87a58'); // getrapte topgevel
   k.mat('natuursteen').block(s(12.45), 7.15, 0, s(16.95), 7.3, WALL + 0.12, 'a39e94'); // band onder de balustrade
   k.mat('natuursteen').block(s(12.4), 8.55, 0, s(12.98), 8.75, WALL + 0.1, 'cfc6b0'); k.block(s(16.42), 8.85, 0, s(17.0), 9.05, WALL + 0.1, 'cfc6b0'); // pijlerkoppen
   k.mat('baksteen').block(s(12.95), 8.0, 0, s(13.8), 8.3, WALL + 0.05, 'd3bd8d'); k.block(s(15.9), 8.0, 0, s(16.45), 8.3, WALL + 0.05, 'd3bd8d'); // balustraderesten
