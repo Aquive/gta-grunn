@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseLicht, CITY_LIGHT, citySources, windowAt, needsRecentre, sourcesIn, poolAt, heightScale, patchCityLightChunks, LIT_POI } from '../src/lib/cityLight.js';
+import { parseLicht, CITY_LIGHT, citySources, windowAt, needsRecentre, sourcesIn, poolAt, heightScale, patchCityLightChunks, LIT_POI, shopFronts, shopLevel, SHOP_OUT, SHOP_LEVEL, lightCurve, BEGIN_GLSL } from '../src/lib/cityLight.js';
 
 describe('stadslichtkaart (lib/cityLight.js)', () => {
   it('?licht=0 zet hem uit, standaard aan', () => {
@@ -59,5 +59,53 @@ describe('stadslichtkaart (lib/cityLight.js)', () => {
     expect(c.lights_pars_begin.match(/GTA_CITY_LIGHT/g).length).toBe(2); // #ifndef + #define, één keer
     expect(c.lights_fragment_begin.startsWith('BEGIN')).toBe(true);
     expect(c.lights_fragment_begin.match(/RE_Direct\( cityLamp/g).length).toBe(1);
+  });
+  // pand 10 × 10 m (x 0..10, z 0..10), straat langs z = -4 (zuidkant), buurpand tegen de oostgevel (x 10..20)
+  const sq = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
+  const roads = [{ name: 'Herestraat', points: [[-30, -4], [40, -4]] }];
+  it('etalage: bron 1,5 m vóór de straatgevel, bij de POI, niet midden in het pand', () => {
+    const buildings = [{ id: 'a', use: 'winkel', oh: 3, footprint: sq(0, 0, 10, 10) }, { id: 'b', use: 'wonen', footprint: sq(10, 0, 20, 10) }];
+    const s = shopFronts({ pois: [{ kind: 'shop', x: 7, z: 6 }], buildings, roads });
+    expect(s).toHaveLength(1);
+    expect(s[0].z).toBeCloseTo(-SHOP_OUT); // zuidgevel (naar de straat), niet de dichterbij liggende oost- of noordgevel
+    expect(s[0].x).toBeCloseTo(7);
+    expect(s[0]).toMatchObject({ oh: 3, horeca: false, bid: 'a' });
+    // zelfde pand met de ring andersom gewonden: zelfde plek (buitennormaal klopt bij beide windrichtingen)
+    const rev = shopFronts({ pois: [{ kind: 'shop', x: 7, z: 6 }], buildings: [{ ...buildings[0], footprint: [...buildings[0].footprint].reverse() }, buildings[1]], roads });
+    expect(rev[0].z).toBeCloseTo(-SHOP_OUT);
+  });
+  it('etalage: winkelpand zonder POI krijgt er één; zonder pand blijft de POI-plek; horeca herkend', () => {
+    const buildings = [{ id: 'h', use: 'horeca', footprint: sq(0, 0, 10, 10) }];
+    const s = shopFronts({ pois: [{ kind: 'bar', x: 100, z: 100 }], buildings, roads });
+    expect(s).toHaveLength(2);
+    expect(s[0]).toMatchObject({ x: 100, z: 100, horeca: true, bid: null });
+    expect(s[1].z).toBeCloseTo(-SHOP_OUT); expect(s[1].x).toBeCloseTo(5); expect(s[1].horeca).toBe(true);
+    const viaCity = citySources({ pois: [{ kind: 'cafe', x: 5, z: 5 }], buildings, roads, groundAt: () => 1 });
+    expect(viaCity).toHaveLength(1);
+    expect(viaCity[0]).toMatchObject({ kind: 'shop', horeca: true });
+    expect(viaCity[0].z).toBeCloseTo(-SHOP_OUT);
+  });
+  it('etalageniveau volgt de openingstijden, anders winkels tot 22:00 en horeca tot 01:00', () => {
+    const open = new Uint8Array(8); open[2] = 255;
+    expect(shopLevel({ oh: 2 }, { openData: open, hours: 23 })).toBe(SHOP_LEVEL.open);
+    expect(shopLevel({ oh: 3 }, { openData: open, hours: 15 })).toBe(SHOP_LEVEL.closed);
+    expect(shopLevel({}, { hours: 21.5 })).toBe(SHOP_LEVEL.open);
+    expect(shopLevel({}, { hours: 22.5 })).toBe(SHOP_LEVEL.closed);
+    expect(shopLevel({ horeca: true }, { hours: 0.5 })).toBe(SHOP_LEVEL.open);
+    expect(shopLevel({ horeca: true }, { hours: 2 })).toBe(SHOP_LEVEL.closed);
+    expect(shopLevel({}, { hours: 3 })).toBe(SHOP_LEVEL.closed);
+  });
+  it('lichtcurve: één lamp onder de kop ongewijzigd, staart zwakker, opgetelde overlap begrensd, monotoon', () => {
+    expect(lightCurve(1)).toBeCloseTo(1);
+    expect(lightCurve(0)).toBe(0);
+    expect(lightCurve(0.1) / 0.1).toBeLessThan(0.5); // staart (rand van een pool, verre etalages) onderdrukt
+    expect(lightCurve(20)).toBeLessThanOrEqual(CITY_LIGHT.max);
+    let prev = 0;
+    for (let e = 0.01; e < 8; e += 0.05) { const v = lightCurve(e); expect(v).toBeGreaterThanOrEqual(prev); prev = v; }
+    // continu bij de knie (geen zichtbare rand in de lichtpoel)
+    const k = CITY_LIGHT.knee, eK = (() => { let lo = 0, hi = 5; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; const v = m * m / (m + CITY_LIGHT.tail) * (1 + CITY_LIGHT.tail); if (v < k) lo = m; else hi = m; } return lo; })();
+    expect(lightCurve(eK + 1e-4) - lightCurve(eK - 1e-4)).toBeLessThan(1e-3);
+    expect(BEGIN_GLSL).toContain(CITY_LIGHT.knee.toFixed(3));
+    expect(BEGIN_GLSL).not.toContain('${');
   });
 });

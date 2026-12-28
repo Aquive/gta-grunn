@@ -478,7 +478,7 @@ export async function buildCity({ scene, renderer, shadowCache, precompile, lt, 
     attachFrame(deps) { frame = deps; },
     update(dt, now) {
       const { safe, game, day, camera, onFoot, car, audio, rainExtras, dieren, vliegtuig, snackcorner } = frame;
-      safe('stadslicht', () => cityLight?.update(camera.position, scene.userData.dayMode));
+      safe('stadslicht', () => cityLight?.update(camera.position, scene.userData.dayMode, scene.userData.dayHours));
       safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode)));
       if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode)));
       safe('regen', () => rainExtras?.update(dt, camera));
