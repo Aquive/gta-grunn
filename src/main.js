@@ -53,7 +53,8 @@ import { createMissionUi } from './missions-ui.js';
 import { tuningFor } from './lib/car.js';
 import { createSiteIndex } from './lib/abriGround.js';
 import { nextMarketVisit } from './lib/marketSchedule.js';
-import { pointBlocked } from './lib/collision.js';
+import { pointBlocked, findCollision } from './lib/collision.js';
+import { findFreeSpawn } from './lib/spawnFree.js';
 import { createWeather } from './weather.js';
 import { createRainExtras } from './rainExtras.js';
 import { weatherSetup } from './lib/streetLife.js';
@@ -139,6 +140,15 @@ async function main() {
   scene.add(boten.group); shadowCache?.addDynamic(boten.group); player.attach({ boten });
   lt('car+onFoot');
   const vehicles = player.attachVehicles({ traffic, parked, grid, police });
+  if (!forumSpawn) { // spawn in een gebouw/prop of vlak bij een auto (geparkeerd/verkeer): naar de dichtstbijzijnde vrije plek (lib/spawnFree.js)
+    const T = car.tuning, roomy = { ...T, length: T.length + 4, width: T.width + 4 }, probe = { ...T, length: 3, width: 6 }; // 2 m ruimte rondom; camera-punt achter de auto
+    const free = findFreeSpawn(spawn, {
+      blocked: (x, z, heading) => !!findCollision(grid, { x, z, heading, tuning: roomy, surfY: 0 }),
+      others: [...parked.cars, ...traffic.agents],
+      behind: (x, z, heading) => !findCollision(grid, { x, z, heading, tuning: probe, surfY: 0 }),
+    });
+    if (free.moved) { Object.assign(spawn, { x: free.x, z: free.z }); car.x = car.prevX = free.x; car.z = car.prevZ = free.z; }
+  }
   // omgeving (src/environmentSystem.js): lucht, dagcyclus + dagtype, sneeuw, wind; straatleven volgt de klok
   const env = createEnvironmentSystem({ scene, renderer, skyEnv, hemi, ambient, sun, carMesh, litMaterials: getLitMaterials(), searchWithDate, weather, weerKeuze, dayType: gameDayType, fleetLabels, traffic });
   const { day, snow, wind } = env;
