@@ -4,7 +4,7 @@
 
 ### Echte namen, ronde 2 (2026-12-19): controle en verouderde namen
 
-Regel: de naam op de recentste foto (Mapillary uit `.cache`, Commons; geen Street View). Is die foto ouder dan de
+Regel: de naam op de recentste foto (Mapillary uit `.cache`, Commons, sinds 28-12 ook Street View via `npm run streetview`). Is die foto ouder dan de
 huidige OSM-vermelding en noemt OSM iets anders, dan wint OSM (`.cache/osm`, okt. 2026; datum = laatste bewerking).
 Zonder foto van de nieuwe zaak: bordvorm van de oude foto, kleur/letter uit `brandStyles` (keten) of `resolveStyle`
 (zelfstandig), gemarkeerd als geschat.
@@ -184,11 +184,12 @@ Ook: **Akerkstraat plak 1 en 2: Akerkhof 31 en 29 (hoeken, Mercado-toren), Akerk
    coördinaten; de functie zoekt zelf de footprinthoeken. Lees de breedte af en controleer de hoogtes (muur, nok) uit
    buildings.bin of 3D BAG.
 2. **Referenties** verzamel je in `.cache/panden/<pand>/ref/` (gitignored). Referenties gaan **nooit** in git en
-   **nooit** in het spel. Gebruik geen Google Street View. Bruikbare bronnen:
+   **nooit** in het spel. Google Street View alleen via `npm run streetview` (zie **Street View als bron**). Bruikbare bronnen:
    - Mapillary (`.cache/mapillary/meta-*.json` + `img/`; levert ook de camerapose);
    - Wikimedia Commons (licentie per foto);
    - de RCE-monumentomschrijving;
-   - een luchtfoto.
+   - een luchtfoto;
+   - Google Street View (`.cache/streetview/<bag>/`, besluit gebruiker 28-12; zie **Street View als bron**).
 3. **Standpunten** zet je in `docs/panden/<pand>.md`, in een ```` ```standpunten ```` blok. Twee vormen:
    - `<n> mapillary:<id> [h= dx= dz= yaw= pitch=]`: pose uit OpenSfM, met correcties;
    - `<n> foto:<pad onder .cache> campos=x,h,z look=x,h,z fov=`.
@@ -283,6 +284,49 @@ opnieuw per script compenseren. Werkwijze:
    één steen.
 4. Een gebakken pand dat feller oogt dan een generatorbuurman, is geen reden om de hex aan te passen. De
    generatorkleuren komen uit gekalibreerde Mapillary-metingen en zijn vaak grauwer: zie de backlog.
+
+## Street View als bron (besluit gebruiker 2026-12-28)
+
+Google Street View mag als fotobron bij het bakken (hobbyproject; het risico op de Google-voorwaarden is door de
+gebruiker geaccepteerd). Vooral voor straten waar Mapillary niets heeft (triage: 91 plakken met 0 Mapillary-beelden).
+Script: `scripts/streetview.mjs` (`npm run streetview`), pure delen in `src/lib/streetview.js` (tests `tests/streetview.test.js`).
+
+**Harde voorwaarden (ingebouwd):**
+- Alleen de officiële **Street View Static API** (`maps.googleapis.com/maps/api/streetview` en `/streetview/metadata`)
+  met `GOOGLE_MAPS_KEY` uit `.env.local` (hoofdrepo). Nooit google.com/maps scrapen. De sleutel wordt nooit geprint,
+  gelogd, gecommit of in `src/` gebruikt (meldingen gaan door `redact`). Ontbreekt hij: uitleg + exit 2.
+- Beelden alleen in `.cache/streetview/<bag>/` (gitignored); nooit in `public/`, het spel of git. In de repo alleen
+  metadata en afgeleide feiten (maten, kleur, indeling).
+- Zuinig: eerst de gratis metadata-endpoint (`source=outdoor`, `radius` 20 m), cache per vraagpunt
+  (`.cache/streetview/meta/`) en per beeld (pano + heading/pitch/fov; ook tussen panden gedeeld); harde limiet per run
+  `--max` (standaard 60 beelden) en `--max-meta` (600). Bij `REQUEST_DENIED`/`OVER_QUERY_LIMIT`/HTTP 403 stopt het script.
+
+**Sleutel aanmaken (eenmalig, gebruiker):** Google Cloud Console → project (factuuraccount nodig; Static API heeft een
+gratis maandtegoed, metadata is gratis) → *APIs & Services → Library* → **Street View Static API** → *Enable* →
+*Credentials → Create credentials → API key* → *Restrict key* op alleen die API (eventueel een daglimiet in *Quotas*) →
+`GOOGLE_MAPS_KEY=…` in `.env.local`.
+
+**Gebruik door een bakagent:**
+1. Triage (alleen metadata): `npm run streetview -- --triage --plak p-<straat>-<n>` of `--straat "<naam>"`;
+   alle 0-Mapillary-plakken: `--triage --plakken-uit <triage2.md>` → `.cache/streetview/triage.md` (per plak:
+   bruikbaar/n = panorama ≤ 25 m en ≤ 40° van de gevelnormaal, jongste opnamedatum).
+2. Plannen zonder verzoeken: `--dry` (werkt zonder sleutel): toont per straatgevel het vraagpunt en de beoogde
+   heading/pitch/fov.
+3. Beelden: `npm run streetview -- --plak p-…` of `--bag <id>[,<id>]` (`--schuin` = ook twee standpunten ±25°).
+   Per pand de straatgevel(s) uit de BAG-footprint (rand met een benoemde weg ervoor, gedeelde muren eruit, getrapte
+   randen samen), een vraagpunt 8–15 m vóór het gevelmidden, dan een beeld **640×480 (4:3)** met heading recht op het
+   gevelmidden, fov zodat breedte en hoogte passen, pitch omhoog voor hoge panden.
+4. `.cache/streetview/<bag>/index.json` heeft per beeld: `pano`, `date` (jjjj-mm), `lat/lng`, positie in
+   **spelcoördinaten** `x,z` (`project()` = hetzelfde stelsel als de BAG via `rd.js`), `heading/pitch/fov` (fov =
+   horizontaal), `vfov` (verticaal), `dist`, `angle` (0 = frontaal), `link`, `bron` (bronregel) en een kant-en-klaar
+   **`standpunt`**: `<n> foto:streetview/<bag>/<bestand>.jpg campos=x,2.5,z look=… fov=<vfov>` (camerahoogte 2,5 m:
+   gangbare opgave voor de Street View-auto, niet uit de API; wijkt de horizon af, dan `h` bijstellen en noteren).
+   Het beeld is al 4:3, dus geen letterbox nodig in `verify-pand.mjs`.
+5. Kleur: `node scripts/fotokleur.mjs .cache/streetview/<bag>/<bestand>.jpg …` zoals bij elke foto (**Kleur kiezen**);
+   Street View is vaak bewolkt of sterk gecomprimeerd: bij twijfel 'geschat'.
+6. **Bronregel** in `docs/panden/<pand>.md` (zoals leuven.site): panorama-id, opnamedatum, kijkrichting en de link
+   `https://www.google.com/maps/@?api=1&map_action=pano&pano=<id>&heading=<h>&pitch=<p>&fov=<f>`, plus wat *gezien*
+   en wat *geschat* is. Geen beeld, geen uitsnede in de repo.
 
 ## Tijd per pand (pilot)
 
