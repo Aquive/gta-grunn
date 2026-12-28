@@ -113,6 +113,7 @@ import { getPeople } from './people.js';
 import { fpsOpt } from './lib/fpsOpt.js';
 import { nightOf } from './lib/crowd.js';
 import { lodCamera } from './lib/lodFade.js';
+import { createCityLight } from './cityLight.js';
 
 async function loadCity() {
   const res = await fetch('./city.json');
@@ -281,7 +282,8 @@ export async function buildCity({ scene, renderer, shadowCache, precompile, lt, 
   const zuilen = buildReclamezuilen(); props.group.add(zuilen.group); collisionPolygons.push(...zuilen.collisionPolygons); // reclamezuilen (src/reclamezuil.js, frame +1 draw call; posters op de gedeelde reclame-atlas); in props.group voor liftStatic en cel-culling
   const stoepborden = buildStoepborden({ city }); props.group.add(stoepborden.group); collisionPolygons.push(...stoepborden.collisionPolygons); // stoepborden (src/stoepbord.js): A-bord op de stoep vóór winkel/horeca, alleen als de zaak open is; frame/posters op de gedeelde reclame-atlas
   const raamposters = buildRaamposters({ city }); props.group.add(raamposters.group); // winkelraamposters (src/raamposter.js): poster in de etalageruit, ~1 op 3 winkel/horeca; posters op de gedeelde reclame-atlas
-  const lposters = buildLantaarnposters(props.lampSites ?? []); props.group.add(lposters.group); if (props.lamps) { props.lamps.onBreak = lposters.breakLamp; props.lamps.onReset = lposters.reset; } // lantaarnposters (src/lantaarnposter.js, frame +1 draw call; posters op de gedeelde reclame-atlas); volgen de lantaarn-LOD en omrijden
+  const lposters = buildLantaarnposters(props.lampSites ?? []); props.group.add(lposters.group); const cityLight = createCityLight({ renderer, city, lampSites: props.lampSites ?? [], groundAt: surfaceY }); // stadslichtkaart (src/cityLight.js, ?licht=0 = uit): lantaarns/etalages verlichten straat en gevels
+  if (props.lamps) { props.lamps.onBreak = (i) => { lposters.breakLamp(i); cityLight?.breakLamp(i); }; props.lamps.onReset = () => { lposters.reset(); cityLight?.reset(); }; } // lantaarnposters (src/lantaarnposter.js, frame +1 draw call; posters op de gedeelde reclame-atlas); volgen de lantaarn-LOD en omrijden
   props.trees?.bake(renderer)?.then((t) => { if (!t) showFault('boom-impostors (verre bomen blijven echt)'); shadowCache?.invalidate('impostors'); }); // boom-impostors: 8 aanzichten per model in één atlas (treeImpostor.js)
   lt('treeImpostors');
   collisionPolygons.push(...props.collisionPolygons);
@@ -476,6 +478,7 @@ export async function buildCity({ scene, renderer, shadowCache, precompile, lt, 
     attachFrame(deps) { frame = deps; },
     update(dt, now) {
       const { safe, game, day, camera, onFoot, car, audio, rainExtras, dieren, vliegtuig, snackcorner } = frame;
+      safe('stadslicht', () => cityLight?.update(camera.position, scene.userData.dayMode));
       safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode)));
       if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode)));
       safe('regen', () => rainExtras?.update(dt, camera));
