@@ -3,6 +3,7 @@
 // Math.random-volgorde, open attach-zakken): docs/map.md, 'Architectuur main.js'. Niets herordenen zonder A/B
 // (scripts/ab-render.mjs).
 import './snow.js'; // EERST: installeert de centrale sneeuwpatch op Material.prototype (vóór alle materialen)
+import './cityLight.js'; // stadslichtkaart: ShaderChunk-patch vóór de eerste shader (?licht=0 = uit)
 import * as THREE from 'three';
 import { landmarkCentre } from './landmarks.js';
 import { createBoten } from './boten.js';

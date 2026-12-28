@@ -5,6 +5,7 @@ import { seasonAt } from './lib/season.js';
 import { shadowFrustum } from './lib/shadowFrustum.js';
 import { WINDOW_UNIFORMS, VEG_UNIFORMS, SEASON_UNIFORMS } from './materials.js';
 import { parseAvond, warmSunHex, liftHex, NIGHT_SKY_LIFT } from './lib/avondlicht.js';
+import { parseLicht, CITY_LIGHT } from './lib/cityLight.js';
 import { luchtOn, skyLight, moonAt, moonStrength, cloudCoverFor, cloudThickness, NIGHT, moonWeightAtSun, siderealRad, gameMs } from './lib/lucht.js';
 
 /** Versterking zonder tonemapping tot de sky er een zet (skyLucht.js LDR_GAIN). */
@@ -117,6 +118,7 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
   const clock = parseClock(search);
   let date = parseDateParam(search);
   const avond = parseAvond(search); // Leuvens avondlicht (lib/avondlicht.js): warmere lage zon, blauwere nachthemel; ?avond=0 = oud
+  const licht = parseLicht(search); // stadslichtkaart (lib/cityLight.js): 's nachts minder hemellicht, de lampen dragen het beeld; ?licht=0 = oud
   const lucht = luchtOn(search); // fysische lucht (lib/lucht.js, skyLucht.js); ?lucht=0 = MODES-licht
   const withMoon = (sd) => (lucht ? { ...sd, moon: (h) => moonAt(sd.date, h), moonWeight: moonWeightAtSun } : sd);
   let sunDay = withMoon(createSunDay(date));
@@ -211,7 +213,7 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
   let appliedDimK = 1;
   /** 1 = geen dimming; scene.userData.nightDim (0..1, gezet door kerstsfeer.js) × nachtwaarde van de huidige stand. */
   function nightDim() {
-    const d = scene.userData.nightDim ?? 0;
+    const d = 1 - (1 - (scene.userData.nightDim ?? 0)) * (1 - (licht ? CITY_LIGHT.nightDim : 0)); // kerst × stadslicht
     if (!d || !current) return 1;
     return 1 - d * Math.min(1, Math.max(0, (current.windows ?? 0) / MODES.night.windows));
   }
@@ -270,7 +272,7 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
     get cover() { return cover; },
     set cover(v) { cover = Math.min(1, Math.max(0, v)); apply(modeFor(hours)); },
     update(dt) {
-      if (clock.hoursPerSecond === 0 && pending <= 1e-9 && (lucht || scene.userData.nightDim != null) && luchtStale()) apply(modeFor(hours)); // stilstaande klok: regen/tonemapping toch volgen
+      if (clock.hoursPerSecond === 0 && pending <= 1e-9 && (lucht || licht || scene.userData.nightDim != null) && luchtStale()) apply(modeFor(hours)); // stilstaande klok: regen/tonemapping toch volgen
       let adv = clock.hoursPerSecond * dt;
       if (pending > 1e-9) {
         const step = Math.min(pending, SKIP_SPEED * dt);
@@ -285,7 +287,7 @@ export function createDayCycle(scene, lights, materials = [], search = typeof lo
       }
       const d = Math.abs(hours - appliedAt);
       if (d >= APPLY_STEP || 24 - d < APPLY_STEP || adv >= APPLY_STEP) apply(modeFor(hours));
-      else if ((lucht || scene.userData.nightDim != null) && luchtStale()) apply(modeFor(hours));
+      else if ((lucht || licht || scene.userData.nightDim != null) && luchtStale()) apply(modeFor(hours));
     },
   };
 }
