@@ -5,7 +5,8 @@
 // hoofdpass (de bake = 1 draw call, alleen bij het verschuiven van het venster of een omgereden lantaarn).
 // `?licht=0` = uit (geen shaderpatch). Moet vóór de eerste shadercompilatie geïmporteerd zijn (main.js, na snow.js).
 import * as THREE from 'three';
-import { parseLicht, CITY_LIGHT, citySources, windowAt, needsRecentre, sourcesIn, BAKE_VS, BAKE_FS, patchCityLightChunks } from './lib/cityLight.js';
+import { parseLicht, CITY_LIGHT, citySources, windowAt, needsRecentre, sourcesIn, shopLevel, BAKE_VS, BAKE_FS, patchCityLightChunks } from './lib/cityLight.js';
+import { shopOpenTexture } from './shopHours.js';
 
 const black = () => { const t = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType); t.needsUpdate = true; return t; };
 
@@ -35,8 +36,28 @@ if (lichtOn && typeof window !== 'undefined') installCityLight();
  */
 export function createCityLight({ renderer, city, lampSites = [], groundAt }) {
   if (!lichtOn) return null;
-  const sources = citySources({ lamps: lampSites, props: city.props ?? [], pois: city.pois ?? [], groundAt });
-  const base = sources.map((s) => s.power);
+  const t0 = performance.now();
+  const sources = citySources({ lamps: lampSites, props: city.props ?? [], pois: city.pois ?? [], buildings: city.buildings ?? [], roads: city.roads ?? [], groundAt });
+  for (const s of sources) { s.base = s.power; s.level = 1; s.broken = false; }
+  const shops = sources.filter((s) => s.kind === 'shop');
+  let lampCount = lampSites.length;
+  /** Later binnengekomen lantaarns (lampSites groeit, bv. tegelstreaming): alsnog als bron opnemen. */
+  function addNewLamps() {
+    if (lampSites.length <= lampCount) return false;
+    const extra = citySources({ lamps: lampSites.slice(lampCount), groundAt });
+    for (const s of extra) { s.lamp += lampCount; s.base = s.power; s.level = 1; s.broken = false; sources.push(s); }
+    lampCount = lampSites.length; stats.sources = sources.length; stats.lateLamps = (stats.lateLamps ?? 0) + extra.length;
+    return true;
+  }
+  /** Etalages volgen de openingstijden (shopHours.js) of de klok; true als er iets veranderde. */
+  function updateShops(hours) {
+    const openData = shopOpenTexture.image?.data ?? null;
+    let changed = false, open = 0;
+    for (const s of shops) { const l = shopLevel(s, { openData, hours }); if (l !== s.level) { s.level = l; changed = true; } if (l === 1) open++; }
+    stats.shopsOpen = open;
+    return changed;
+  }
+  const refresh = () => { for (const s of sources) s.power = s.broken ? 0 : s.base * s.level; };
   const res = CITY_LIGHT.res;
   const target = new THREE.WebGLRenderTarget(res, res, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
   const box = new THREE.Vector4();
@@ -52,8 +73,8 @@ export function createCityLight({ renderer, city, lampSites = [], groundAt }) {
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
   const scene = new THREE.Scene(); scene.add(mesh);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); // wordt niet gebruikt (clip uit de vertexshader), maar depth.js wil een echte projectie
-  let win = null, dirty = true;
-  const stats = { sources: sources.length, bakes: 0, inWindow: 0, ms: 0 };
+  let win = null, dirty = true, tick = 0;
+  const stats = { sources: sources.length, shops: shops.length, bakes: 0, inWindow: 0, ms: 0, buildMs: Math.round(performance.now() - t0) };
 
   function bake() {
     const t0 = performance.now();
@@ -81,16 +102,17 @@ export function createCityLight({ renderer, city, lampSites = [], groundAt }) {
   const api = {
     stats,
     /** Per frame: venster volgen (bake alleen bij verschuiven/omrijden), sterkte uit de dagcyclus (m.head 0..1). */
-    update(pos, mode) {
-      if (needsRecentre(win, pos.x, pos.z)) { win = windowAt(pos.x, pos.z); dirty = true; }
+    update(pos, mode, hours) {
+      if (needsRecentre(win, pos.x, pos.z)) { win = windowAt(pos.x, pos.z); dirty = true; addNewLamps(); }
+      if (tick++ % 30 === 0 && updateShops(Number.isFinite(hours) ? hours : 20)) { refresh(); dirty = true; } // ~2× per s: openingstijden/klok (goedkoop, bake alleen bij verandering)
       const k = Math.max(0, Math.min(1, mode?.head ?? 0));
       const [r, g, b] = CITY_LIGHT.colour, s = CITY_LIGHT.gain * k;
       CITY_LIGHT_UNIFORMS.uCityLamp.value.set(r * s, g * s, b * s, k > 0.01 ? 1 : 0);
       if (dirty && k > 0.01) bake(); // overdag niet bakken (pas bij de eerste schemering)
     },
     /** Omgereden lantaarn (props.lamps.breakLamp): zijn licht gaat uit. */
-    breakLamp(i) { for (let j = 0; j < sources.length; j++) if (sources[j].lamp === i) sources[j].power = 0; dirty = true; },
-    reset() { sources.forEach((s, j) => { s.power = base[j]; }); dirty = true; },
+    breakLamp(i) { for (const s of sources) if (s.lamp === i) { s.broken = true; s.power = 0; } dirty = true; },
+    reset() { for (const s of sources) s.broken = false; refresh(); dirty = true; },
   };
   if (typeof window !== 'undefined') window.__licht = api;
   /** Debug: kaartwaarde [R, G, B, A] op wereldpunt (x, z) (leest de GPU terug; alleen voor tests/console). */
@@ -100,6 +122,7 @@ export function createCityLight({ renderer, city, lampSites = [], groundAt }) {
     renderer.readRenderTargetPixels(target, px, pz, 1, 1, out);
     return [...out].map((v) => THREE.DataUtils.fromHalfFloat(v));
   };
+  api.lampSitesNow = () => lampSites.length; // debug: groeit de lantaarnlijst na het laden? (zie addNewLamps)
   api.near = (x, z, r = 20) => sources.filter((s) => Math.hypot(s.x - x, s.z - z) < r);
   return api;
 }
