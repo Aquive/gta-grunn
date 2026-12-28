@@ -10,6 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
+- [ ] **[G]** Street View: workflow geland (`npm run streetview`); wacht op sleutel `GOOGLE_MAPS_KEY` in `.env.local` van de gebruiker; dan triage 91 plakken (`--triage --plakken-uit triage2.md`) en bakagents. Camerahoogte 2,5 m en GPS-afwijking bij eerste beelden controleren.
 - [ ] **[G]** Nieuwe werkwijze panden: **breedte-eerst in lagen** i.p.v. één plak perfect. Laag 1 = snelle verbetering voor álle panden binnen de Diepenring (generator: 3D BAG-daken, bouwjaarstijl, kleur/materiaal, puien uit OSM, geveldiepte) (agent `laag1`, eerst in de wachtrij); laag 2 = snelle bake per straat met één fotoronde; laag 3 = volledig Leuven-proces alleen voor iconen/zichtpanden. Plak-bakken pauzeert tot laag 1 er is.
 - [ ] Vismarkt 34-40 (rest): raamassen zijgevel 40 buiten het hoekvak geschat (Mapillary vanaf de Haddingestraat zelf ontbreekt, nieuwe foto zoeken), dakkappel(len) van de zijgevel en het lagere achterstuk niet; Basarz-/Slijterij-vlag zonder fles-logo; Bloemenatelier In de Roos (OSM Vismarkt 40) niet geplaatst. GLB-overlap 80,8 → 89,8 m² na zijgevel vm40-zij (niet zichtbaar, oorzaak niet gevonden).
 - [ ] Forum binnen ronde 3 (deuren geland op wt/forum3: schuifdeuren west/noord/oost, glas ernaast = botsing; spawn deur west `?x=213.4&z=69.5&h=1.138`, noord `?x=263.9&z=32.9&h=3.037`, oost `?x=294.7&z=38.4&h=-1.80`): plattegrond/inrichting geschat; geen zittende figuren in de VAT-set (bezoekers staan), roltrappen zonder bewegende treden, kleuren van expo-panelen/kussens geschat. (ronde 2 geland op wt/forum2: balie met bord, café met 10 tafels en krukken, loungebanken, leestribune, expo-panelen, 9 boekenkasten, 19 bezoekers, roltrappen met witte zijpanelen/lichtlijn/kamplaten; test spawn atrium `?x=263&z=45.5&h=-2.0`, café `?x=266&z=44&h=1.13`, balie `?x=227.7&z=64.5&h=1.13`)
@@ -22,6 +23,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] Kerkstraat Hoogkerk (28-12, hk-kerk 1/2): dakruiter kerk lager/breder dan foto; kk-zuid 1 m vóór echte muur, deur te hoog; kerk-oostgevel en noordgevel schip-west geen foto (Street View); baksteen kerk-west te oranje (avondzon); Hoendiep 206 oogt roze; één dakkleur voor alle schilddaken; De Brug zonder dakkapel; huizen 1915 hoogtes geschat; generieke BAG-schil kerk-noord.
 - [ ] Lage der A / Vismarkt 2 (28-12): lda34a-zuidgevel niet bevestigd in controleshot (generatorpanden ervoor?) → controleren; 34a-baksteen geschat (flare); baksteen oogt oranjer dan foto. Vismarkt 15-17/15a (noordwand) geen foto (marktkramen), BAG-hoogte 6,2 m klopt niet.
 - [ ] Grote Leliestraat 7/8 (28-12): alleen Havenstraat 28/30 (Grote Leliestraatzijde; Havenstraatzijde nog generator) en 51 gebakken; 34-49, 36, 43/45, 47/49, 115, 117, 119-127 geen bruikbare foto (borden, bomen, zijmuren). 28/30 schaduwgemeten → oogt koel grijspaars in zon.
 - [ ] Reitdiepskade 1 / Achter de Muur 1 (28-12): Reitdiepskade 2 geen foto, 3 assen geschat (hex = nr 4); Westersingel 57-93 baksteen mogelijk te licht (anker = wit geschilderde plint); wit blok …188606 plint/kolommen geschat; steegwand Poelestraat 35-3 koppeling aan BAG onbevestigd.
@@ -193,6 +195,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Hoofdnaad: fietsers (`Cyclists.glb`) niet gedilateerd en voetgangers alleen in een breed shot bekeken; als er bij fietsers ook een streep over het achterhoofd zit, dezelfde `scripts/lib/uvDilate.mjs` in de rider-bake gebruiken.
 
 ## Middel
+- [ ] Schil hybride (28-12, agent schil): `?schil=bag` (BAG-blok blijft, gevel als schil) alleen per pand waar BAG-goot op gevellijn en modeltop < ~0,5 m verschillen, anders huidige schil; meting in scratchpad `schil/onderzoek.mjs`. BAG-muurstrook boven gebakken kroonlijst effen kleur i.p.v. generatorramen; Stoeldraaierstraat-hoek rode schil; Brugstraat 11/13 model vs BAG (>3 m verschil) met foto checken; modeldak-kleurvariatie (`?modeldak=0`) nog niet gebouwd.
 - [ ] Stadslicht rest (28-12, licht2): lampkleur per soort vraagt 2e kaart of RGBA32F; afscherming door gebouwen; harde maanschaduwen bomen; hoekpand-etalage soms op zijstraat; niveau na sluiting vast 0,3; `?levend=0` → alle etalages vol; eerste bake koud 0,5–2,3 s; waas laten beoordelen (`CITY_LIGHT.tail/knee/max`).
 - [ ] Spawn Grote Markt `?x=-10&z=69&h=0`: camera in/op autodak.
 - [ ] Modeldaken gebakken panden zijn effen grijs; valt meer op sinds de mansarde-schilfix (27-12) → dakpannen/leien-textuur of kleurvariatie in huisKit `roofBack`/daken.
