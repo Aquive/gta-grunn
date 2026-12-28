@@ -13,6 +13,7 @@ import { readGlb } from './lib/glb.js';
 import { windowRain } from './windowRain.js';
 import { parsePlacements, markPanden, fitShells, partMatrix, bearingFromNormal, normalFromBearing, glassPanes, paneHash, PANE_KIND, PAND_MATERIALS, materialRemap } from './lib/panden.js';
 import { glbsFromIndex } from './lib/pandenIndex.js';
+import { schilBagMode, bagRoofField, insideBag, filterPrim } from './lib/schilBag.js';
 import { pandBounds, lodRadius, streamPlan, preloadSet, shouldFlush, pandDistance } from './lib/pandenStream.js';
 import { FACADE_SHADER_GLSL } from './lib/facadeShader.js';
 import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, WINDOW_TINT_GLSL } from './materials.js';
@@ -73,9 +74,14 @@ async function fetchGlb(url) {
 export function markPandenInCity(city, data, positions) {
   const n = markPanden(city, data.placements);
   const q = new URLSearchParams(globalThis.location?.search ?? '');
+  const bag = schilBagMode();
   const schil = positions && q.get('schil') !== '0'
-    ? fitShells(city, positions, data.placements, data.glbs, { mansarde: q.get('mansarde') !== '0' }) : null;
-  return { panden: data.placements.length, bag: n, schil };
+    ? fitShells(city, positions, data.placements, data.glbs, { mansarde: q.get('mansarde') !== '0', cap: !bag }) : null;
+  if (bag && positions) { // ?schil=bag: BAG-blok + 3D BAG-dak blijven heel, van het model alleen de gevel (lib/schilBag.js)
+    const byId = new Map(city.buildings.filter((b) => b.source === 'bag').map((b) => [String(b.id), b]));
+    data.bagRoofs = new Map(data.placements.map((p) => [p.naam, bagRoofField(positions, p.bag.map((id) => byId.get(String(id))).filter(Boolean))]));
+  }
+  return { panden: data.placements.length, bag: n, schil, schilBag: bag };
 }
 
 // emmers: welke GLB-materialen samen in één mesh gaan
@@ -273,7 +279,7 @@ const LIN = new Float32Array(256).map((_, i) => srgbToLinear(i / 255));
  * Geometrie van één pand per emmer (wereldcoördinaten): { steen, glas, neon } (BufferGeometry of null) + tris/delen.
  * `groundAt(x, z, heading, hl, hw)` = grondhoogte langs de gevel (standaard footprintY, 0,4 m voor de gevel op de stoep).
  */
-export function buildPandGeometry(p, glb, { groundAt = footprintY, interiorOf = () => 0 } = {}) {
+export function buildPandGeometry(p, glb, { groundAt = footprintY, interiorOf = () => 0, bagRoof = null } = {}) {
   const acc = { steen: newAcc(), glas: newAcc(), neon: newAcc() };
   const stats = { delen: 0, tris: 0, missing: [] };
   const matByName = new Map([...Object.entries(PAND_MATERIALS).map(([name, m]) => [name, { name, ...m }]), ...glb.materials.map((m) => [m.name, m])]);
@@ -285,7 +291,10 @@ export function buildPandGeometry(p, glb, { groundAt = footprintY, interiorOf = 
     const heading = (bearingFromNormal([nz, -nx]) * Math.PI) / 180; // langs de gevel (rechts)
     const y0 = Number.isFinite(deel.y) ? deel.y : groundAt(deel.anker[0] + nx * 0.4, deel.anker[1] + nz * 0.4, heading, deel.breedte / 2, 0.3);
     const m = partMatrix(deel, y0);
-    for (const prim of node.prims) {
+    const weg = bagRoof && { dak: insideBag(bagRoof, m, { dak: true }), rest: insideBag(bagRoof, m) }; // ?schil=bag
+    for (const prim0 of node.prims) {
+      const prim = weg ? filterPrim(prim0, prim0.material === 'dak' ? weg.dak : weg.rest) : prim0;
+      if (!prim.indices.length) continue;
       const mat = matByName.get(prim.material) ?? { roughness: 0.9, metalness: 0 };
       const matOf = remap && ((r, g, b) => matByName.get(remap(prim.material, r, g, b)) ?? mat);
       appendPrim(acc[bucketOf(prim.material)], prim, m, mat, bucketOf(prim.material) === 'glas', interiorOf(String(deel.bag ?? p.bag[0] ?? '')), seedOf(String(deel.bag ?? p.bag[0] ?? p.naam)), matOf);
@@ -457,7 +466,7 @@ export function createPandenStream(data, { groundAt = footprintY, interiorOf = (
       const { item, glb } = pending.pop();
       const s = state.get(item.id);
       if (!s || s.st !== 'loading') continue;
-      const g = buildPandGeometry(item.p, glb, { groundAt, interiorOf });
+      const g = buildPandGeometry(item.p, glb, { groundAt, interiorOf, bagRoof: data.bagRoofs?.get(item.p.naam) ?? null });
       for (const m of g.missing) if (!stats.missing.includes(m)) stats.missing.push(m);
       s.st = 'built'; s.tris = g.tris;
       queue.push({ item, geos: g, at: performance.now() / 1000 });
