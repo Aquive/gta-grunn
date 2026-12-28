@@ -91,7 +91,10 @@ export function createEnvironmentSystem({ scene, renderer, skyEnv, hemi, ambient
     },
     /** Grote aan/uit-schakelaars Sneeuw en Kerst in de hoofd-UI (#gg-actions); Kerst = kerstsfeer + kerstmarkt samen. */
     addSeasonToggles(kerstsfeer, kerstmarkt) {
-      const bar = document.getElementById('gg-actions'); if (!bar) return;
+      const actions = document.getElementById('gg-actions'); if (!actions) return;
+      // eigen groep links boven (onder klok/fps): in de actiebalk rechts liepen ze over de missiekaart heen
+      let bar = document.getElementById('gg-season');
+      if (!bar) { bar = document.createElement('div'); bar.id = 'gg-season'; actions.parentElement.appendChild(bar); }
       const mk = (cls, icon, naam, isOn, flip) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = `season ${cls}`;
         const sync = () => { const on = isOn(); b.setAttribute('aria-pressed', String(on)); b.innerHTML = `<span class="ico">${icon}</span>${naam}<span class="state">${on ? 'aan' : 'uit'}</span>`; };
