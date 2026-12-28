@@ -16,10 +16,18 @@ let city = null;
 /** BAG-pand uit de stadsdata (footprint, hoogte, bouwjaar). */
 export function bagPand(id) {
   city ??= unpackCity(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/city.json'), 'utf8')));
-  const b = city.buildings.find((x) => String(x.id) === String(id));
-  if (!b) throw new Error(`BAG-pand ${id} niet in public/city.json`);
+  let b = city.buildings.find((x) => String(x.id) === String(id));
+  if (!b) { // buiten de kern: de tegels (city-w*/s*/h*.json: Hoogkerk, Paterswolde, Hereweg)
+    for (const f of fs.readdirSync(path.join(ROOT, 'public')).filter((n) => /^city-[wsh]\d+\.json$/.test(n))) {
+      tegels[f] ??= unpackCity(JSON.parse(fs.readFileSync(path.join(ROOT, 'public', f), 'utf8')));
+      b = tegels[f].buildings.find((x) => String(x.id) === String(id));
+      if (b) break;
+    }
+  }
+  if (!b) throw new Error(`BAG-pand ${id} niet in public/city.json of de tegels`);
   return b;
 }
+const tegels = {};
 
 /** Hoogste uitsteek (m) die de uitsteek van een getrapte gevel mag krijgen: een niet-convexe BAG-footprint heeft vleugels die ver buiten de gevellijn steken (poststraat-1: 13 m). */
 export const MAX_UITSTEEK = 1;
