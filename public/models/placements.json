@@ -4831,6 +4831,37 @@
    ]
   },
   {
+   "naam": "grote-leliestraat-7",
+   "glb": "grote-leliestraat-7.glb",
+   "bron": "docs/panden/grote-leliestraat-7.md",
+   "bag": [
+    "0014100010944883",
+    "0014100010949482"
+   ],
+   "delen": [
+    {
+     "knoop": "gl-hav30-voor",
+     "bag": "0014100010944883",
+     "anker": [
+      -586.3648909109576,
+      -192.2009414170452
+     ],
+     "richting": 327.26,
+     "breedte": 9.986
+    },
+    {
+     "knoop": "gl-51-voor",
+     "bag": "0014100010949482",
+     "anker": [
+      -590.4346013979285,
+      -201.29938676604394
+     ],
+     "richting": 146.98,
+     "breedte": 4.771
+    }
+   ]
+  },
+  {
    "naam": "grote-markt-1",
    "glb": "grote-markt-1.glb",
    "bron": "docs/panden/grote-markt-1.md",
