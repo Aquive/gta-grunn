@@ -161,6 +161,48 @@
    ]
   },
   {
+   "naam": "achter-de-muur-1",
+   "glb": "achter-de-muur-1.glb",
+   "bron": "docs/panden/achter-de-muur-1.md",
+   "bag": [
+    "0014100022188606",
+    "0014100010953833",
+    "0014100010932607"
+   ],
+   "delen": [
+    {
+     "knoop": "adm1-voor",
+     "bag": "0014100022188606",
+     "anker": [
+      356.82736736815787,
+      184.31683761021225
+     ],
+     "richting": 166.82,
+     "breedte": 22.801
+    },
+    {
+     "knoop": "ps354-voor",
+     "bag": "0014100010953833",
+     "anker": [
+      332.46194424234244,
+      186.30677400543212
+     ],
+     "richting": 68.89,
+     "breedte": 10.827
+    },
+    {
+     "knoop": "ps353-voor",
+     "bag": "0014100010932607",
+     "anker": [
+      318.2111713386257,
+      177.18645558113283
+     ],
+     "richting": 341.12,
+     "breedte": 20.397
+    }
+   ]
+  },
+  {
    "naam": "akerkhof-1",
    "glb": "akerkhof-1.glb",
    "bron": "docs/panden/akerkhof-1.md",
@@ -13498,6 +13540,59 @@
    ]
   },
   {
+   "naam": "reitdiepskade-1",
+   "glb": "reitdiepskade-1.glb",
+   "bron": "docs/panden/reitdiepskade-1.md",
+   "bag": [
+    "0014100010946393",
+    "0014100010922727",
+    "0014100010956443",
+    "0014100010931997"
+   ],
+   "delen": [
+    {
+     "knoop": "rk4-voor",
+     "bag": "0014100010946393",
+     "anker": [
+      -659.672384874041,
+      43.03210633005048
+     ],
+     "richting": 349.25,
+     "breedte": 8.041
+    },
+    {
+     "knoop": "rk3-voor",
+     "bag": "0014100010922727",
+     "anker": [
+      -650.5556408163909,
+      41.78013265169178
+     ],
+     "richting": 357.31,
+     "breedte": 8.509
+    },
+    {
+     "knoop": "rk5-voor",
+     "bag": "0014100010956443",
+     "anker": [
+      -667.9191626612696,
+      44.73153991215153
+     ],
+     "richting": 350.81,
+     "breedte": 6.888
+    },
+    {
+     "knoop": "ws57-voor",
+     "bag": "0014100010931997",
+     "anker": [
+      -680.7225686724946,
+      47.08214137697294
+     ],
+     "richting": 349.16,
+     "breedte": 19.142
+    }
+   ]
+  },
+  {
    "naam": "rodeweeshuisstraat-1",
    "glb": "rodeweeshuisstraat-1.glb",
    "bron": "docs/panden/rodeweeshuisstraat-1.md",
@@ -15646,6 +15741,59 @@
    ]
   },
   {
+   "naam": "verlengde-visserstraat-1",
+   "glb": "verlengde-visserstraat-1.glb",
+   "bron": "docs/panden/verlengde-visserstraat-1.md",
+   "bag": [
+    "0014100010925146",
+    "0014100010949359",
+    "0014100010913963",
+    "0014100010939272"
+   ],
+   "delen": [
+    {
+     "knoop": "vv13-voor",
+     "bag": "0014100010925146",
+     "anker": [
+      -654.571781842044,
+      91.26663505288533
+     ],
+     "richting": 166.4,
+     "breedte": 6.379
+    },
+    {
+     "knoop": "vv11-voor",
+     "bag": "0014100010949359",
+     "anker": [
+      -647.3226844759554,
+      89.61684974174626
+     ],
+     "richting": 166.84,
+     "breedte": 7.908
+    },
+    {
+     "knoop": "vv9-voor",
+     "bag": "0014100010913963",
+     "anker": [
+      -640.2247332708866,
+      88.01730981374084
+     ],
+     "richting": 167.85,
+     "breedte": 6.649
+    },
+    {
+     "knoop": "vv7-voor",
+     "bag": "0014100010939272",
+     "anker": [
+      -632.9736585365854,
+      86.4170731707317
+     ],
+     "richting": 167.32,
+     "breedte": 8.2
+    }
+   ]
+  },
+  {
    "naam": "vismarkt-1-17",
    "glb": "vismarkt-1-17.glb",
    "bron": "docs/panden/vismarkt-1-17.md",
@@ -17386,59 +17534,6 @@
      ],
      "richting": 333.43,
      "breedte": 5.814
-    }
-   ]
-  },
-  {
-   "naam": "verlengde-visserstraat-1",
-   "glb": "verlengde-visserstraat-1.glb",
-   "bron": "docs/panden/verlengde-visserstraat-1.md",
-   "bag": [
-    "0014100010925146",
-    "0014100010949359",
-    "0014100010913963",
-    "0014100010939272"
-   ],
-   "delen": [
-    {
-     "knoop": "vv13-voor",
-     "bag": "0014100010925146",
-     "anker": [
-      -654.571781842044,
-      91.26663505288533
-     ],
-     "richting": 166.4,
-     "breedte": 6.379
-    },
-    {
-     "knoop": "vv11-voor",
-     "bag": "0014100010949359",
-     "anker": [
-      -647.3226844759554,
-      89.61684974174626
-     ],
-     "richting": 166.84,
-     "breedte": 7.908
-    },
-    {
-     "knoop": "vv9-voor",
-     "bag": "0014100010913963",
-     "anker": [
-      -640.2247332708866,
-      88.01730981374084
-     ],
-     "richting": 167.85,
-     "breedte": 6.649
-    },
-    {
-     "knoop": "vv7-voor",
-     "bag": "0014100010939272",
-     "anker": [
-      -632.9736585365854,
-      86.4170731707317
-     ],
-     "richting": 167.32,
-     "breedte": 8.2
     }
    ]
   }
