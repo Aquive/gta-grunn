@@ -14,6 +14,12 @@ export const GEVEL_STROOK = 0.5;
 export const BINNEN_MARGE = 0.12;
 /** Monsterpunten van een driehoek schuiven zoveel naar het zwaartepunt: randen op een scheidsmuur tellen dan als binnen. */
 const KRIMP = 0.15;
+/**
+ * m (model-z): modeldak dichter dan dit achter de gevellijn (mansardes, kappen achter de kroonlijst) volgt dezelfde regel
+ * als de rest (alleen weg als het helemaal onder het BAG-dak ligt). Het dekt dan de BAG-voormuur af die boven de
+ * kroonlijst uitsteekt (Stoeldraaierstraat 2: anders een generatorband met tegeltjes achter de dakkapellen).
+ */
+export const DAK_VOOR = 2.5;
 const CEL = 2; // m: rastermaat van het dakveld
 
 /**
@@ -62,7 +68,7 @@ export function bagRoofField(positions, buildings) {
  * Filter voor de driehoeken van één prim van een deel: geeft een functie (P, a, b, c) → true = weg, met a/b/c de
  * hoekpuntindices in `P` (modelcoördinaten van de knoop) en `m` de partMatrix (model → wereld). Weg = zwaartepunt
  * achter de gevelstrook en binnen een footprint, en dan:
- * - `dak` = true (driehoek van materiaal 'dak'): altijd; model- en BAG-dak liggen meters uit elkaar (mediaan −0,5 m,
+ * - `dak` = true (driehoek van materiaal 'dak') en verder dan DAK_VOOR achter de gevel: altijd; model- en BAG-dak liggen meters uit elkaar (mediaan −0,5 m,
  *   5–95 %: −4..+2,7 m) en snijden elkaar anders schots en scheef. Het 3D BAG-dak is dan het enige dak.
  * - anders: als elk monsterpunt (zwaartepunt + de iets ingekrompen hoeken) binnen een footprint ligt en niet hoger dan
  *   BINNEN_MARGE boven het BAG-dak (zijkanten, dakkapelwangen onder het BAG-dak).
@@ -79,7 +85,7 @@ export function insideBag(field, m, { dak = false } = {}) {
     const cx = P[c * 3], cy = P[c * 3 + 1], cz = P[c * 3 + 2];
     const gx = (ax + bx + cx) / 3, gy = (ay + by + cy) / 3, gz = (az + bz + cz) / 3;
     if (gz >= -GEVEL_STROOK) return false; // gevel(strook): altijd houden
-    if (dak) return Number.isFinite(field.heightAt(w(gx, gy, gz, 0), w(gx, gy, gz, 2)));
+    if (dak && gz < -DAK_VOOR) return Number.isFinite(field.heightAt(w(gx, gy, gz, 0), w(gx, gy, gz, 2)));
     if (!binnen(gx, gy, gz)) return false;
     const k = (p, g) => p + (g - p) * KRIMP;
     return binnen(k(ax, gx), k(ay, gy), k(az, gz)) && binnen(k(bx, gx), k(by, gy), k(bz, gz)) && binnen(k(cx, gx), k(cy, gy), k(cz, gz));

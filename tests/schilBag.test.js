@@ -41,6 +41,11 @@ describe('insideBag / filterPrim', () => {
   it('boven het BAG-dak: blijft', () => expect(rest(P, 6, 7, 8)).toBe(false));
   it('buiten de footprint: blijft', () => expect(rest(P, 9, 10, 11)).toBe(false));
   it('modeldak boven het BAG-dak maar binnen de footprint: weg (BAG-dak is het dak)', () => expect(dak(P, 6, 7, 8)).toBe(true));
+  it('modeldak vlak achter de gevel (mansarde) boven het BAG-dak: blijft', () => {
+    const Q = new Float32Array([-2, 11, -1, 2, 11, -1, 0, 12, -2]);
+    expect(dak(Q, 0, 1, 2)).toBe(false);
+    expect(dak(new Float32Array([-2, 8, -1, 2, 8, -1, 0, 9, -2]), 0, 1, 2)).toBe(true); // eronder: weg
+  });
   it('modeldak achter de footprint: blijft', () => expect(dak(P, 9, 10, 11)).toBe(false));
   it('gevelstrook = GEVEL_STROOK', () => {
     const Q = new Float32Array([-1, 2, -GEVEL_STROOK + 0.1, 1, 2, -GEVEL_STROOK + 0.1, 0, 3, -GEVEL_STROOK + 0.1]);
