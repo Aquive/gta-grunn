@@ -16,6 +16,7 @@
     "smoke:ci": "node scripts/smoke-ci.mjs",
     "e2e:vervoer": "node scripts/e2e-vervoer.mjs",
     "verify:spawnlinks": "node scripts/verify-spawnlinks.mjs",
+    "streetview": "node scripts/streetview.mjs",
     "build:changelog": "node scripts/build-changelog.mjs",
     "build:city": "node scripts/build-city.mjs",
     "build:ads": "node scripts/build-ads.mjs",
