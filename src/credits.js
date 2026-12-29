@@ -28,6 +28,8 @@ const STATIC_CREDITS = [
   { name: 'freesound (xkeril)', text: 'Achtergrondstemmen op terrassen en de warenmarkt (public/audio/Terras.mp3, twee fragmenten van Crowd walla (french english) EXT door xkeril, bewerkt in leuven.site): freesound.org, CC0', url: 'https://freesound.org/people/xkeril/sounds/741283/' },
   { name: 'Poly Haven', text: 'Texturen en HDRI’s: Poly Haven, CC0', url: 'https://polyhaven.com/' },
   { name: 'Poly Haven', text: 'Texturen, normal maps (baksteen, pleister) en HDRI’s: Poly Haven, CC0', url: 'https://polyhaven.com/' },
+  { name: 'Poly Haven (grondscans)', text: 'PBR-grond (?grond=2, public/textures/grond/: kleur, normal map, occlusie, ruwheid, hoogte): Herringbone Brick 03 (Charlotte Baglioni), Pavement 06 (Jan Martens), Concrete Tiles en Clean Asphalt (Dimitrios Savva), Cobblestone Floor 08 (Rob Tuytel); Poly Haven, CC0', url: 'https://polyhaven.com/textures' },
+  { name: 'Volta', text: 'Inspiratie voor de PBR-grond (?grond=2): CC0-fotoscans ingepakt als colour/normal/orm-webp (tools/art/textures.mjs); MIT-licentie, Copyright (c) 2026 jcllobet; geen code of texturen overgenomen', url: 'https://github.com/jcllobet/volta' },
   { name: 'OpenOV / OVapi', text: 'Buslijnen, bestemmingen en haltenamen: GTFS-dienstregeling van OpenOV/OVapi, CC0', url: 'https://openov.nl/' },
   { name: 'RDW Open Data', text: 'Kleurverdeling van het Nederlandse personenautopark (lakkleuren van rijdende en geparkeerde auto’s): RDW Open Data, Gekentekende voertuigen, CC0', url: 'https://opendata.rdw.nl/' },
   { name: 'Kenney', text: 'Voetstappen: Kenney Impact Sounds, CC0', url: 'https://kenney.nl/assets/impact-sounds' },
