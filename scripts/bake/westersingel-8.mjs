@@ -99,5 +99,5 @@ const delen = [
   { knoop: 'ws38-voor', bag: '0014100010920997', gevel: g38 },
   { knoop: 'ws40-voor', bag: '0014100010920996', gevel: g40 },
 ];
-save('westersingel-8', k, delen, { bron: 'docs/panden/westersingel-8.md' });
+save('westersingel-8', k, delen, { bron: 'docs/panden/westersingel-8.md', append: true });
 for (const d of delen) console.log(d.knoop, d.gevel.breedte.toFixed(2), 'uit', d.gevel.uit.toFixed(2));
