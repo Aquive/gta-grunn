@@ -83,6 +83,10 @@ export function createWaterReflection({ renderer, scene, material, positions, su
     hidden.length = 0;
     hidden.push(...explicit);
     scene.traverse((o) => { if (o !== scene && matchesSkip(o.name) && !hidden.includes(o)) hidden.push(o); });
+    // elk ander water met het spiegelbeeld (watermateriaal van een andere kaarttegel, of de kloon van cellCull als BatchedMesh
+    // per cel): material.visible = false geldt daar niet, en dan leest het water zijn eigen spiegelbeeld terwijl erin
+    // getekend wordt (Feedback loop bij de Hoge der A, fix-vschaduw2)
+    scene.traverse((o) => { if (o.material?.userData?.waterPatched && o.material !== material && !hidden.includes(o)) hidden.push(o); });
     stats.hiddenObjects = hidden.length;
     small.length = 0;
     scene.traverse((o) => {

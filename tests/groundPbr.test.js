@@ -63,8 +63,8 @@ describe('PBR-grond: shaderpatch', () => {
     expect(out).toContain('pScan ? clamp( pScanN.w, 0.3, 1.0 )');
     // procedurele samplers van de gescande typen zijn weg (textuureenheden), de rest blijft
     expect(out).not.toContain('textureGrad( uPaveKeper, t, tx, ty )');
-    expect(out).not.toContain('textureGrad( map, t, tx, ty )');
-    expect(out).toContain('textureGrad( uPaveWaaier, t, tx, ty )');
+    expect(out).not.toContain('textureGrad( uPaveKW, vec3( t, 0.0 ), tx, ty )');
+    expect(out).toContain('textureGrad( uPaveKW, vec3( t, 1.0 ), tx, ty )'); // boogverband deelt de array met de kinderkopjes
     expect(out.indexOf('float paveBlob( vec2 w ) {')).toBeLessThan(out.indexOf('void scanSample('));
     expect(out.indexOf('void scanSample(')).toBeLessThan(out.indexOf('int pL = scanLayer'));
   });

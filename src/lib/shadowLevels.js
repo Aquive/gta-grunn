@@ -39,12 +39,27 @@ export function schaduwLevelsOn(search = typeof location === 'undefined' ? '' : 
 /**
  * Lagen: halve breedte (m), texels, `go` = opnieuw tekenen na dit deel van de halve breedte, `lead` = s vooruit in de
  * rijrichting (hoogstens `go`·half), `tiles` = K×K tegels (één per frame).
+ * Eén tegel per kaart (fix-vschaduw2): de draw calls van een tegel zijn vooral dezelfde grote (Batched/Instanced)
+ * meshes, dus 2×2 tegels kostte ~4× zoveel calls als één keer het hele vlak (~62 tegen ~65). Met één tegel en iets
+ * later hertekenen (10 m / 39 m) is het bij 50 km/u ~2 calls per frame in plaats van ~10.
  */
 export const LEVELS = [
-  { name: 'dichtbij', half: 40, size: 2048, go: 0.2, lead: 0.6, tiles: 2 },
-  { name: 'midden', half: 130, size: 2048, go: 0.2, lead: 2, tiles: 2 },
+  { name: 'dichtbij', half: 40, size: 2048, go: 0.25, lead: 0.6, tiles: 1 },
+  { name: 'midden', half: 130, size: 2048, go: 0.3, lead: 2, tiles: 1 },
 ];
-export const SLOTS = LEVELS.length + 1; // + reservelaag om in te tekenen
+/**
+ * Dynamische laag (bewegende werpers: speler, spelerauto, politie, treinen, ...): elk frame helemaal, rond de speler,
+ * op het texelrooster (geen kruipende randen). Vervangt de VSM-hulpzon 'zon-dynamisch': één sampler en de VSM-blur
+ * minder, en PCF met contact-hardening onder voeten en banden.
+ */
+export const DYN_LEVEL = { name: 'dynamisch', half: 80, size: 2048 };
+// lagen: per niveau de getekende + de klaargezette voor de volgende zonstand (zonstap over frames), daarna de dynamische
+export const SLOTS = LEVELS.length * 2 + 1;
+export const DYN_SLOT = SLOTS - 1;
+export const PREP_MAX_FRAMES = 40; // zonstap: zijn de lagen dan nog niet klaar, dan toch meteen (zoals voorheen)
+// zonstap groter dan dit (T, middernacht, datum): meteen alles. Kleiner (lopende klok: zonDue vuurt bij > 1° of na 4 s):
+// eerst de lagen klaarzetten. Gemeten: met de klok lopen er per keer ~1–3° op.
+export const ZON_JUMP_DEG = 5;
 export const Z_SNAP = 16; // m: diepte-as op een grof raster (alleen voor een stabiel frustum)
 export const Z_PAD = 8; // m: speling op near/far voor dat raster
 export const TELEPORT_HALVES = 3; // verder dan 3 halve breedtes van het midden: meteen helemaal opnieuw
@@ -141,23 +156,41 @@ export function afterStaticPlan(reason, dirChanged) {
 }
 
 /**
- * Patcht `shadowmap_pars_fragment` voor ?schaduw=2: `gtaSunShadow(n, l)` met de lagen (dichtbij → midden → VSM)
- * en daarna, zoals voorheen, het minimum met de dynamische kaart.
+ * Zonstap met lagen (shadowCache.update): een kleine lichtstap wordt pas toegepast als beide lagen al met de nieuwe
+ * lichtrichting klaarstaan (over frames getekend); dan wisselt alles in één frame zonder dat de lagen opnieuw moeten.
+ * @param {{ due: boolean, big: boolean, ready: boolean, frames: number }} o  due = de lichtstap moet nu (of mag mee),
+ *   big = grote stap (> ZON_MAX_DEG: meteen), ready = lagen klaar voor de klaargezette stand, frames = zo lang al bezig
+ * @returns {'wait'|'prep'|'apply'|'now'}  wait = niets, prep = (door)tekenen, apply = toepassen met de klaargezette
+ *   lagen, now = meteen toepassen en de lagen in hetzelfde frame helemaal (oude gedrag)
+ */
+export function zonStepPlan({ due, big, ready, frames, maxFrames = PREP_MAX_FRAMES }) {
+  if (!due) return 'wait';
+  if (big) return 'now';
+  if (ready) return 'apply';
+  return frames >= maxFrames ? 'now' : 'prep';
+}
+
+/** Voorwaarde in de shaderchunks bij ?schaduw=2: alleen de zon (de dynamische hulpzon is een laag geworden). */
+export const LEVELS_COND = 'NUM_DIR_LIGHTS == 1 && NUM_DIR_LIGHT_SHADOWS == 1';
+
+/**
+ * Patcht `shadowmap_pars_fragment` voor ?schaduw=2: `gtaSunShadow(n, l)` = dichtbij → midden → VSM (statisch),
+ * daarna het minimum met de dynamische laag (bewegende werpers, ook met contact-hardening). Alles in één
+ * sampler2DArrayShadow; de VSM-kaart van de zon blijft voor verder dan ±130 m. Geen tweede schaduwzon meer.
  * @param {string} src  three's chunk
- * @param {number} fade  randuitdoving van de dynamische kaart (DYN_FADE)
+ * @param {number} _fade  (ongebruikt; de dynamische laag dooft uit zoals de andere lagen)
  * @param {boolean} reversed  omgekeerde dieptebuffer (dichtbij = 1)
  * @param {boolean} [debugPen]  dev: halfschaduwtak zwart (?lagen=pen)
  */
-export function patchShadowParsChunkLevels(src, fade, reversed, debugPen = false) {
+export function patchShadowParsChunkLevels(src, _fade, reversed, debugPen = false) {
   const toward = reversed ? '+' : '-'; // richting de zon in dieptewaarden
   return `${src}
-#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHTS == 2 && NUM_DIR_LIGHT_SHADOWS == 2
-	// schaduwlagen (src/shadowLevels.js, naar Volta, MIT): dichtbij/midden in één depth-array, contact-hardening
+#if defined( USE_SHADOWMAP ) && ${LEVELS_COND}
+	// schaduwlagen (src/shadowLevels.js, naar Volta, MIT): dichtbij/midden/dynamisch in één depth-array, contact-hardening
 	uniform highp sampler2DArrayShadow gtaKept;
-	uniform vec4 gtaKeptMap[ 2 ]; // uv_l = uv_s * xy + zw
-	uniform vec4 gtaKeptZ[ 2 ]; // diepte A, B, laag, aan (0/1)
-	uniform vec4 gtaKeptK[ 2 ]; // uv per m (x, y), diepte per m, texel (m)
-	float gtaKeptTap( vec2 uv, float layer, float z ) { return texture( gtaKept, vec4( uv, layer, z ) ); }
+	uniform vec4 gtaKeptMap[ 3 ]; // uv_l = uv_s * xy + zw
+	uniform vec4 gtaKeptZ[ 3 ]; // diepte A, B, laag, aan (0/1)
+	uniform vec4 gtaKeptK[ 3 ]; // uv per m (x, y), diepte per m, texel (m)
 	// tap op uv + o (uv-eenheden) met de diepte van het ontvangvlak daar (gradiënt g, begrensd: geen acne op schuine grond)
 	float gtaKeptAt( vec2 uv, vec2 o, float layer, float z, vec2 g, float lim ) {
 		return texture( gtaKept, vec4( uv + o, layer, z + clamp( dot( g, o ), - lim, lim ) ) );
@@ -174,7 +207,7 @@ export function patchShadowParsChunkLevels(src, fade, reversed, debugPen = false
 		vec2 k = K.xy, g = gs * Z.x / M.xy; // dz/duv in deze laag
 		z += dz * ( 0.02 + K.w * ( 0.5 + slope ) ); // bias: vast + helling × texel (bilineaire PCF)
 		vec2 h = vec2( cos( phi ), sin( phi ) );
-		if ( i > 0 ) { // midden: twee hardware-PCF-taps (elk 2×2), geen contact-hardening (te ver weg om te zien; scheelt GPU)
+		if ( i == 1 ) { // midden: twee hardware-PCF-taps (elk 2×2), geen contact-hardening (te ver weg om te zien; scheelt GPU)
 			h *= 0.6 * K.w * k;
 			return 0.5 * ( gtaKeptAt( uv, h, layer, z, g, lim ) + gtaKeptAt( uv, - h, layer, z, g, lim ) );
 		}
@@ -197,9 +230,8 @@ ${debugPen ? '		return 0.0; // ?lagen=pen: waar de dure halfschaduwtak loopt\n' 
 	}
 	float gtaSunShadow( vec3 n, vec3 l ) {
 		DirectionalLightShadow s0 = directionalLightShadows[ 0 ];
-		DirectionalLightShadow s1 = directionalLightShadows[ 1 ];
 		vec3 cs = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w;
-		float nl = dot( n, l ), near = 1.0, mid = 1.0, w0 = 0.0, w1 = 0.0;
+		float nl = dot( n, l ), near = 1.0, mid = 1.0, dy = 1.0, w0 = 0.0, w1 = 0.0, w2 = 0.0;
 		// ontvangvlak in de statische schaduwruimte: dz/duv uit de schermafgeleiden (receiver-plane depth bias)
 		vec3 cdx = dFdx( cs ), cdy = dFdy( cs );
 		float det = cdx.x * cdy.y - cdx.y * cdy.x;
@@ -210,21 +242,17 @@ ${debugPen ? '		return 0.0; // ?lagen=pen: waar de dure halfschaduwtak loopt\n' 
 			float phi = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2831853;
 			near = gtaKeptLevel( 0, cs, gs, slope, phi, w0 );
 			if ( w0 < 1.0 ) mid = gtaKeptLevel( 1, cs, gs, slope, phi, w1 );
+			dy = gtaKeptLevel( 2, cs, gs, slope, phi, w2 ); // bewegende werpers
 		}
 		float wm = ( 1.0 - w0 ) * w1, wf = 1.0 - w0 - wm;
 		float st = w0 * near + wm * mid;
 		if ( wf > 0.0 ) st += wf * getShadow( directionalShadowMap[ 0 ], s0.shadowMapSize, 1.0, s0.shadowBias, s0.shadowRadius, vDirectionalShadowCoord[ 0 ] );
+		st = min( st, mix( 1.0, dy, w2 ) );
 		// elk blok van 2×2 pixels deelt zijn taps: minder korrel in de halfschaduw (Volta)
 		vec2 q = 1.0 - 2.0 * floor( fract( gl_FragCoord.xy * 0.5 ) * 2.0 );
 		float sx = st + dFdx( st ) * q.x * 0.5;
 		st = clamp( sx + dFdy( sx ) * q.y * 0.5, 0.0, 1.0 );
-		st = mix( 1.0, st, s0.shadowIntensity );
-		vec2 dc = vDirectionalShadowCoord[ 1 ].xy / vDirectionalShadowCoord[ 1 ].w;
-		float edge = min( min( dc.x, 1.0 - dc.x ), min( dc.y, 1.0 - dc.y ) );
-		float f = smoothstep( 0.0, ${fade.toFixed(4)}, edge );
-		if ( f <= 0.0 ) return st;
-		float dy = getShadow( directionalShadowMap[ 1 ], s1.shadowMapSize, s1.shadowIntensity, s1.shadowBias, s1.shadowRadius, vDirectionalShadowCoord[ 1 ] );
-		return min( st, mix( 1.0, dy, f ) );
+		return mix( 1.0, st, s0.shadowIntensity );
 	}
 #endif
 `;
