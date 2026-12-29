@@ -26,6 +26,23 @@ const OBC = new WeakMap(), KEY = new WeakMap();
 const P = THREE.Material.prototype;
 const NOOP = P.onBeforeCompile;
 
+/**
+ * Heeft de shader al een regen-dekkingsveld (`uCoverTex`, lib/rainCover.js), dan is `uSnowCoverTex` dezelfde textuur:
+ * als alias, zodat er geen tweede textuureenheid verbruikt wordt (bgt-bestrating zat met BatchedMesh op 17 van 16).
+ */
+export function shareCoverSampler(shader) {
+  const OWN = 'uniform highp sampler2D uCoverTex;', SNOW = 'uniform highp sampler2D uSnowCoverTex;';
+  const fs = shader.fragmentShader;
+  const own = fs.indexOf(OWN), snow = fs.indexOf(SNOW);
+  if (own < 0 || snow < 0) return false;
+  // de sneeuwcode staat vaak vóór de regencode: de (enige) declaratie verhuist dan naar de plek van de sneeuwdeclaratie
+  shader.fragmentShader = own < snow
+    ? fs.replace(SNOW, '#define uSnowCoverTex uCoverTex')
+    : fs.replace(OWN, '').replace(SNOW, `${OWN}\n#define uSnowCoverTex uCoverTex`);
+  delete shader.uniforms.uSnowCoverTex;
+  return true;
+}
+
 function applySnow(material, shader) {
   const ud = material.userData;
   if (!ud || ud.waterPatched) return;
@@ -37,6 +54,7 @@ function applySnow(material, shader) {
   shader.uniforms.uSnowAmt = SNOW.uSnowAmt;
   shader.uniforms.uSnowColor = SNOW.uSnowColor;
   shader.uniforms.uSnowCoverTex = RU.uCoverTex; // gedeeld met de regen (rainExtras vult hem, ook bij sneeuw)
+  shareCoverSampler(shader);
   shader.uniforms.uSnowCoverOrigin = RU.uCoverOrigin;
 }
 
