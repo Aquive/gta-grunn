@@ -3500,6 +3500,26 @@
    ]
   },
   {
+   "naam": "gedempte-zuiderdiep-16",
+   "glb": "gedempte-zuiderdiep-16.glb",
+   "bron": "docs/panden/gedempte-zuiderdiep-16.md",
+   "bag": [
+    "0014100010953158"
+   ],
+   "delen": [
+    {
+     "knoop": "hm-zuid",
+     "bag": "0014100010953158",
+     "anker": [
+      107.14387828469076,
+      474.5116901792128
+     ],
+     "richting": 158.55,
+     "breedte": 12.033
+    }
+   ]
+  },
+  {
    "naam": "gedempte-zuiderdiep-2",
    "glb": "gedempte-zuiderdiep-2.glb",
    "bron": "docs/panden/gedempte-zuiderdiep-2.md",
@@ -11828,6 +11848,26 @@
    ]
   },
   {
+   "naam": "oude-boteringestraat-8",
+   "glb": "oude-boteringestraat-8.glb",
+   "bron": "docs/panden/oude-boteringestraat-8.md",
+   "bag": [
+    "0014100010946111"
+   ],
+   "delen": [
+    {
+     "knoop": "ob1-zuid",
+     "bag": "0014100010946111",
+     "anker": [
+      -67.05156317521084,
+      70.70979013618874
+     ],
+     "richting": 156.19,
+     "breedte": 29.729
+    }
+   ]
+  },
+  {
    "naam": "oude-ebbingestraat-1",
    "glb": "oude-ebbingestraat-1.glb",
    "bron": "docs/panden/oude-ebbingestraat-1.md",
@@ -14284,6 +14324,26 @@
      ],
      "richting": 207.05,
      "breedte": 5.277
+    }
+   ]
+  },
+  {
+   "naam": "reitemakersrijge-13",
+   "glb": "reitemakersrijge-13.glb",
+   "bron": "docs/panden/reitemakersrijge-13.md",
+   "bag": [
+    "0014100010916189"
+   ],
+   "delen": [
+    {
+     "knoop": "rr13-voor",
+     "bag": "0014100010916189",
+     "anker": [
+      -386.925817467193,
+      445.20278898236586
+     ],
+     "richting": 206.52,
+     "breedte": 53.531
     }
    ]
   },
@@ -18068,6 +18128,26 @@
    ]
   },
   {
+   "naam": "westersingel-36",
+   "glb": "westersingel-36.glb",
+   "bron": "docs/panden/westersingel-36.md",
+   "bag": [
+    "0014100010942169"
+   ],
+   "delen": [
+    {
+     "knoop": "ws36-voor",
+     "bag": "0014100010942169",
+     "anker": [
+      -703.8346434394844,
+      100.71901334399608
+     ],
+     "richting": 172.65,
+     "breedte": 15.628
+    }
+   ]
+  },
+  {
    "naam": "westersingel-4",
    "glb": "westersingel-4.glb",
    "bron": "docs/panden/westersingel-4.md",
@@ -18150,6 +18230,26 @@
       "hoogte": 7.2,
       "helling": 0
      }
+    }
+   ]
+  },
+  {
+   "naam": "zuiderkuipen-19",
+   "glb": "zuiderkuipen-19.glb",
+   "bron": "docs/panden/zuiderkuipen-19.md",
+   "bag": [
+    "0014100010948918"
+   ],
+   "delen": [
+    {
+     "knoop": "zk19-voor",
+     "bag": "0014100010948918",
+     "anker": [
+      -384.0588398759934,
+      459.35033431658456
+     ],
+     "richting": 310.54,
+     "breedte": 10
     }
    ]
   },
@@ -18427,66 +18527,6 @@
      ],
      "richting": 333.43,
      "breedte": 5.814
-    }
-   ]
-  },
-  {
-   "naam": "reitemakersrijge-13",
-   "glb": "reitemakersrijge-13.glb",
-   "bron": "docs/panden/reitemakersrijge-13.md",
-   "bag": [
-    "0014100010916189"
-   ],
-   "delen": [
-    {
-     "knoop": "rr13-voor",
-     "bag": "0014100010916189",
-     "anker": [
-      -386.925817467193,
-      445.20278898236586
-     ],
-     "richting": 206.52,
-     "breedte": 53.531
-    }
-   ]
-  },
-  {
-   "naam": "zuiderkuipen-19",
-   "glb": "zuiderkuipen-19.glb",
-   "bron": "docs/panden/zuiderkuipen-19.md",
-   "bag": [
-    "0014100010948918"
-   ],
-   "delen": [
-    {
-     "knoop": "zk19-voor",
-     "bag": "0014100010948918",
-     "anker": [
-      -384.0588398759934,
-      459.35033431658456
-     ],
-     "richting": 310.54,
-     "breedte": 10
-    }
-   ]
-  },
-  {
-   "naam": "westersingel-36",
-   "glb": "westersingel-36.glb",
-   "bron": "docs/panden/westersingel-36.md",
-   "bag": [
-    "0014100010942169"
-   ],
-   "delen": [
-    {
-     "knoop": "ws36-voor",
-     "bag": "0014100010942169",
-     "anker": [
-      -703.8346434394844,
-      100.71901334399608
-     ],
-     "richting": 172.65,
-     "breedte": 15.628
     }
    ]
   }
