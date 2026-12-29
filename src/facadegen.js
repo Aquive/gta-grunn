@@ -14,6 +14,8 @@ import { SHOP_UNIFORMS, SHOP_SLOTS, CLOSED_GLOW, OPEN_GLOW } from './shopHours.j
 import { gevel3dFor } from './facade3d.js';
 import { shopInteriorOf } from './shopInterior.js';
 import { packGround } from './lib/shopInterior.js';
+import { stijlMode } from './lib/gevelStijl.js';
+import { recordStijlFront, spekBands, PANEEL } from './lib/stijlDress.js';
 
 /** Etalagegloed 's nachts als een kleding-/schoenen-/sieradenzaak dicht is (de rest: CLOSED_GLOW, leeg: 0). */
 const CLOSED_GLOW_ETALAGE = 0.2;
@@ -25,6 +27,9 @@ import { FACADE_SHADER_GLSL, SHOP_KIND_GLSL, GLASS_ALPHA, REVEAL_DEPTH, WIN_KIND
  * glasbanden, baksteen/pleister/natuursteen/hout/beton/geschilderde baksteen met normal maps. `?ramen=0` = oud gedrag.
  */
 export const RAMEN = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('ramen') === '0');
+/** Gevelstijlen per bouwjaar (?stijl=1|proef, lib/gevelStijl.js): banden in de shader (aStijl) + dress dichtbij (src/stijlDress.js). */
+export const STIJL = typeof location !== 'undefined' && stijlMode(location.search) !== 'uit';
+const STIJL_SHADER = STIJL && !/[?&]stijlshader=0/.test(location.search); // ?stijlshader=0: banden uit (meten)
 
 /**
  * Modulaire gevelgenerator (taak 45, docs/references/gevelreferenties.md §7.4). Per stijl S01–S08 één materiaal met
@@ -514,7 +519,11 @@ varying vec4 vFrame;
 varying vec2 vWall;
 varying vec4 vLay;
 varying vec4 vMod;
-varying vec2 vBays;`;
+varying vec2 vBays;
+#ifdef FG_STIJL
+attribute vec4 aStijl;
+varying vec4 vStijl;
+#endif`;
 
 // aOpen: bits 0–9 openingstijden, 10–12 muurmateriaal, 13–14 raammasker (lib/facadeShader.js encodeOpen)
 const VERT_MAIN = `
@@ -523,7 +532,10 @@ vOpen = mod(aOpen, 1024.0);
 float fgHi = floor(aOpen / 1024.0);
 vMat = mod(fgHi, 8.0); vWMask = floor(fgHi / 8.0);
 vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-vWN = mat3(modelMatrix) * normal;`;
+vWN = mat3(modelMatrix) * normal;
+#ifdef FG_STIJL
+vStijl = vec4(pow(aStijl.rgb, vec3(2.2)), aStijl.a);
+#endif`;
 
 const FRAG_DECL = `
 uniform sampler2D uAtlas;
@@ -552,6 +564,9 @@ varying vec4 vLay;
 varying vec4 vMod;
 varying vec2 vBays;
 varying vec4 vFrame;
+#ifdef FG_STIJL
+varying vec4 vStijl;
+#endif
 // integer-hash: invoer exact (afgerond), anders geeft de sin-hash ruis per pixel
 float fgHash(vec3 p) { p = floor(p + 0.5); p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }`;
 
@@ -655,6 +670,42 @@ if (gType < 6.5 && nBays > 0.5) {
     if (ax >= 0.0 && ax < 1.0) { sy = 1.0 / uAtticH; cont = vec2(ax, (y - eave) * sy); cell = 5.0; }
   }
 }
+#ifdef FG_STIJL
+// gevelstijlen (?stijl=1, lib/gevelStijl.js): speklagen (1), borstweringpanelen (2), gemetselde banden (3); dezelfde maten
+// als de dress (lib/stijlDress.js spekBands/PANEEL), zodat het reliëf dichtbij precies op deze banden valt.
+// Alleen panden met een band rekenen (tak per pand, coherent); afgeleiden uit dX/dY van vóór de takken.
+float stCode = floor(vStijl.a * 255.0 + 0.5);
+if (stCode > 0.5 && stCode < 3.5 && gType < 6.5 && nBays > 0.5 && vWMask < 1.5 && y >= gH && y < cornBot) {
+  #define ST_BAND(a, b, v, w) (smoothstep((a) - (w), (a) + (w), (v)) * (1.0 - smoothstep((b) - (w), (b) + (w), (v))))
+  float stYa = max(abs(dX.y) + abs(dY.y), 0.002); // m per pixel in y
+  float stBand = 0.0;
+  if (stCode > 2.5) {
+    // gemetselde banden (Amsterdamse School): elke 0,6 m een donkere laag van 0,18 m, vervaagt ver weg (geen moiré)
+    wallCol *= 1.0 - 0.16 * ST_BAND(0.0, 0.18, fract(y / 0.6) * 0.6, stYa) * (1.0 - smoothstep(0.04, 0.12, stYa));
+  } else {
+    float stF = (y - gH) / fH;
+    float stCellH = min(fH, uFloorH);
+    float stLy = ((y - gH) - floor(stF) * fH - max(fH - uFloorH, 0.0) * 0.5) / stCellH;
+    float stYm = stLy * uFloorH; // celmeters
+    float stAa = stYa * uFloorH / stCellH;
+    if (stLy >= 0.0 && stLy < 1.0) {
+      if (stCode < 1.5) {
+        float stH = 2.3 * (uVariant > 0.5 && uVariant < 1.5 && stF < 1.0 ? 1.08 : 1.0);
+        stBand = max(ST_BAND(${spekBands()[0][0].toFixed(3)}, ${spekBands()[0][1].toFixed(3)}, stYm, stAa), ST_BAND(0.65 + stH - 0.58, 0.65 + stH - 0.45, stYm, stAa));
+      } else {
+        float stX = ${(PANEEL.x / 3.0).toFixed(4)}, stAx = max(abs(dX.x) + abs(dY.x), 0.001);
+        stBand = ST_BAND(${PANEEL.y0.toFixed(3)}, ${PANEEL.y1.toFixed(3)}, stYm, stAa) * ST_BAND(stX, 1.0 - stX, fract(bu), stAx);
+      }
+    }
+  }
+  if (stBand > 0.0) {
+    wallCol = mix(wallCol, vStijl.rgb * (0.85 + 0.3 * plaster.g / 0.66) * 0.87, stBand);
+#ifdef FG_RAMEN
+    fgNT = normalize(mix(fgNT, vec3(0.0, 0.0, 1.0), stBand));
+#endif
+  }
+}
+#endif
 #ifdef FG_RAMEN
 // masker van de 3D-gevels (gevel3d): 1 = geen shaderramen boven de begane grond, 2 = nergens op deze gevel
 if (vWMask > 1.5 || (vWMask > 0.5 && cell < 5.5)) cell = -1.0;
@@ -873,7 +924,8 @@ export function getFacadeMaterials() {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>${VERT_DECL}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>${VERT_MAIN}`);
-      shader.fragmentShader = (RAMEN ? '#define FG_RAMEN\n' : '') + (RAMEN && METSEL ? '#define FG_METSEL\n' : '') + (RAMEN && SLIJT ? '#define FG_SLIJT\n' : '') + shader.fragmentShader
+      if (STIJL_SHADER) shader.vertexShader = '#define FG_STIJL\n' + shader.vertexShader;
+      shader.fragmentShader = (STIJL_SHADER ? '#define FG_STIJL\n' : '') + (RAMEN ? '#define FG_RAMEN\n' : '') + (RAMEN && METSEL ? '#define FG_METSEL\n' : '') + (RAMEN && SLIJT ? '#define FG_SLIJT\n' : '') + shader.fragmentShader
         .replace('#include <common>', `#include <common>${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}${FRAG_DECL}${RAMEN ? FACADE_SHADER_GLSL : SHOP_KIND_GLSL}${RAMEN && METSEL ? METSELWERK_GLSL : ''}${RAMEN && SLIJT ? SLIJT_GLSL : ''}`)
         .replace('#include <color_fragment>', FRAG_COLOR)
         .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
@@ -884,7 +936,7 @@ export function getFacadeMaterials() {
           .replace('#include <opaque_fragment>', `if (fgGlass > 0.5) ${paneRainChunk('vWall')}\n#include <opaque_fragment>`);
       }
     };
-    m.customProgramCacheKey = () => `gevelgenerator-v11-${RAMEN ? 'ramen' : 'oud'}${METSEL ? '-metsel' : ''}${SLIJT ? '-slijt' : ''}`;
+    m.customProgramCacheKey = () => `gevelgenerator-v11-${RAMEN ? 'ramen' : 'oud'}${METSEL ? '-metsel' : ''}${SLIJT ? '-slijt' : ''}${STIJL_SHADER ? '-stijl' : ''}`;
     registerLitMaterial(m);
     return m;
   });
@@ -909,6 +961,7 @@ export const styleIndexOf = (bld) => STYLES.indexOf(facadeClassOf(bld).style);
 export function addFacadeAttributes(geo, entries, { streets = null, footprints = null, inner = false } = {}) {
   const pos = geo.attributes.position.array;
   const nv = pos.length / 3;
+  const aStijl = STIJL ? new Uint8Array(nv * 4) : null;
   const aOpen = new Uint16Array(nv), aWall = new Float32Array(nv * 2), aLay = new Float32Array(nv * 4), aMod = new Uint8Array(nv * 4), aBays = new Float32Array(nv * 2), aFrame = new Uint8Array(nv * 4);
   let off = 0; // in floats
   for (const { range: [, count], bld } of entries) {
@@ -930,6 +983,8 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
     const mat = wallMaterialCode(facadeOf(bld), bld.ps, bld.material); // muurmateriaal (lib/facadeShader.js)
     const wMask = inner ? 0 : windowMaskOf(bld); // 3D-gevel (gevel3d): geen shaderramen op de straatgevel
     const doors = farm?.doorHex && !inner ? barnDoors(bld.id, farm.role, planes) : null; // schuurdeuren (alleen op gevels, shader tekent ze)
+    const gsb = STIJL && !inner ? bld.sr?.gsBand : null; // gevelstijl-band (lib/gevelStijl.js)
+    const stRgba = gsb?.kleur ? [parseInt(gsb.kleur.slice(1, 3), 16), parseInt(gsb.kleur.slice(3, 5), 16), parseInt(gsb.kleur.slice(5, 7), 16), gsb.code] : null;
     const doorRgba = farm?.doorHex ? [parseInt(farm.doorHex.slice(1, 3), 16), parseInt(farm.doorHex.slice(3, 5), 16), parseInt(farm.doorHex.slice(5, 7), 16), 255] : null;
     const lays = planes.map((pl, pi) => {
       let gType; // landmark zonder fc (cls.g = −1): geen beganegrondmodule, alleen ramen
@@ -944,6 +999,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
       if (gType === G_BLANK) L.doorBay = 0; // doorBay heeft op blinde vlakken geen betekenis; 1 = er zit een schuurdeur in
       if (door) { L.doorBay = 1; L.bayW = door.c; L.nBays = door.w; L.shift = door.h; L.door = true; }
       if (street && !inner && gevel3dFor(bld)) recordFront(bld, pl, L, cls.style, cls.load); // 3D-gevel (facade3d.js)
+      if (STIJL && street && !inner && bld.sr?.gs && gType <= 5) recordStijlFront(bld, pl, L, cls.style, gType); // dress (src/stijlDress.js)
       return L;
     });
     const g3Plane = bld.g3d && !bld.g3d.load && !inner ? planes.findIndex((pl) => pl.u0 === bld.g3d.plane.u0 && pl.d === bld.g3d.plane.d) : -1; // shaderramen weg (GEVEL3D_FLAG)
@@ -959,6 +1015,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
         aMod[v * 4] = L.mod; aMod[v * 4 + 1] = L.doorBay; aMod[v * 4 + 2] = p === g3Plane ? flags | GEVEL3D_FLAG : flags; aMod[v * 4 + 3] = seed; aOpen[v] = L.open;
         aFrame.set(L.door ? doorRgba : frame, v * 4);
         aBays[v * 2] = L.nBays; aBays[v * 2 + 1] = L.shift;
+        if (stRgba) aStijl.set(stRgba, v * 4);
       }
     }
     off += count;
@@ -969,6 +1026,7 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
   geo.setAttribute('aBays', new THREE.BufferAttribute(aBays, 2));
   geo.setAttribute('aFrame', new THREE.BufferAttribute(aFrame, 4, true));
   geo.setAttribute('aOpen', new THREE.BufferAttribute(aOpen, 1));
+  if (aStijl) geo.setAttribute('aStijl', new THREE.BufferAttribute(aStijl, 4, true));
   return geo;
 }
 
