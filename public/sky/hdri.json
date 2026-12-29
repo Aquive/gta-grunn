@@ -1,0 +1,52 @@
+[
+ {
+  "id": "helder",
+  "name": "Kloofendal 43d Clear (Pure Sky)",
+  "by": "Greg Zaal",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/kloofendal_43d_clear_puresky",
+  "sunEl": 43,
+  "sun": true,
+  "mean": 0.5
+ },
+ {
+  "id": "half",
+  "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+  "by": "Greg Zaal en Jarod Guest",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+  "sunEl": 47.9,
+  "sun": true,
+  "mean": 0.5
+ },
+ {
+  "id": "grijs",
+  "name": "Kloofendal Overcast (Pure Sky)",
+  "by": "Greg Zaal",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/kloofendal_overcast_puresky",
+  "sunEl": 45,
+  "sun": false,
+  "mean": 0.5
+ },
+ {
+  "id": "avond",
+  "name": "Qwantani Sunset (Pure Sky)",
+  "by": "Greg Zaal en Jarod Guest",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/qwantani_sunset_puresky",
+  "sunEl": 6.1,
+  "sun": true,
+  "mean": 0.5
+ },
+ {
+  "id": "nacht",
+  "name": "Kloppenheim 07 (Pure Sky)",
+  "by": "Greg Zaal en Jarod Guest",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/kloppenheim_07_puresky",
+  "sunEl": 45,
+  "sun": false,
+  "mean": 0.5
+ }
+]
