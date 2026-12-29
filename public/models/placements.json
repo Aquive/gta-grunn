@@ -14378,6 +14378,47 @@
    ]
   },
   {
+   "naam": "schuitendiep-1",
+   "glb": "schuitendiep-1.glb",
+   "bron": "docs/panden/schuitendiep-1.md",
+   "bag": [
+    "0014100010941679",
+    "0014100010906522"
+   ],
+   "delen": [
+    {
+     "knoop": "sj25-noord",
+     "bag": "0014100010941679",
+     "anker": [
+      338.6077421077172,
+      -39.710031035207955
+     ],
+     "richting": 351.98,
+     "breedte": 7.17
+    },
+    {
+     "knoop": "sj25-oost",
+     "bag": "0014100010941679",
+     "anker": [
+      344.31309132945773,
+      -36.44012918142049
+     ],
+     "richting": 70.46,
+     "breedte": 6.579
+    },
+    {
+     "knoop": "sd1-oost",
+     "bag": "0014100010906522",
+     "anker": [
+      347.86349865637095,
+      -26.488962225321362
+     ],
+     "richting": 71.05,
+     "breedte": 7.084
+    }
+   ]
+  },
+  {
    "naam": "singelstraat-1",
    "glb": "singelstraat-1.glb",
    "bron": "docs/panden/singelstraat-1.md",
@@ -17795,6 +17836,37 @@
      ],
      "richting": 247.87,
      "breedte": 9.823
+    }
+   ]
+  },
+  {
+   "naam": "westersingel-8",
+   "glb": "westersingel-8.glb",
+   "bron": "docs/panden/westersingel-8.md",
+   "bag": [
+    "0014100010920997",
+    "0014100010920996"
+   ],
+   "delen": [
+    {
+     "knoop": "ws38-voor",
+     "bag": "0014100010920997",
+     "anker": [
+      -698.8341261089776,
+      87.66880318318626
+     ],
+     "richting": 74.93,
+     "breedte": 8.078
+    },
+    {
+     "knoop": "ws40-voor",
+     "bag": "0014100010920996",
+     "anker": [
+      -700.8838539556496,
+      79.91983219627261
+     ],
+     "richting": 75.44,
+     "breedte": 7.956
     }
    ]
   },
