@@ -3,6 +3,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { MODEL_DIMS, WHEEL_SPEC } from './lib/carModels.js';
 import { fpsOpt } from './lib/fpsOpt.js';
 import { vehiclesV2 } from './lib/vehicleLook.js';
+import { probeAware } from './carMaterials.js';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -315,6 +316,7 @@ function createPassengerCar(kind, opts = {}) {
     sign: new THREE.MeshStandardMaterial({ color: '#fff3b0', emissive: '#ffc928', emissiveIntensity: 0.35, roughness: 0.7 }),
     chrome: new THREE.MeshStandardMaterial({ color: '#a9adb2', metalness: 0.7, roughness: 0.3 }),
   };
+  if (v2) { probeAware(mat.paint); probeAware(mat.glass); } // ?spiegel=2: echte omgeving in lak en ruiten (src/carProbe.js)
   const add = (geo, material, part = 'detail', parent = body, shadow = false) => {
     const m = new THREE.Mesh(geo, material);
     m.userData.carPart = part;

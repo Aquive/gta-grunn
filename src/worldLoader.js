@@ -108,6 +108,8 @@ import { buildCountryside } from './countryside.js';
 import { createTufts } from './tufts.js';
 import { landmarkEmissives } from './landmarks-grotemarkt.js';
 import { createWaterReflection } from './waterReflection.js';
+import { createCarProbe } from './carProbe.js';
+import { spiegelMode } from './lib/spiegel.js';
 import { waterMode } from './lib/waterReflection.js';
 import { getPeople } from './people.js';
 import { fpsOpt } from './lib/fpsOpt.js';
@@ -458,11 +460,14 @@ export async function buildCity({ scene, renderer, shadowCache, precompile, lt, 
      */
     attachWater({ sun, weather, snow, rainExtras, warmCam }) {
       const waterInfo = world.userData.water, wMode = waterMode(location.search), q = new URLSearchParams(location.search);
+      const v2 = spiegelMode(location.search) === 2; // ?spiegel=2: Volta-spiegelingen (water + cubemap voor lak/ruiten)
       const waterRefl = waterInfo && wMode !== 'off' ? createWaterReflection({
         renderer, scene, sun, weather, material: waterInfo.material, positions: waterInfo.positions, mode: wMode,
         scale: Math.min(1, Math.max(0.15, +(q.get('waterres') ?? 0.5) || 0.5)), far: +(q.get('waterfar') ?? 450) || 450,
+        v2, occlusion: q.get('wq') !== '0', probe: v2 && q.get('probe') !== '0' ? createCarProbe({ renderer, scene }) : null, // ?wq=0 / ?probe=0: meting
       }) : null;
       if (waterRefl) {
+        if (v2) { window.__probe = waterRefl.probe?.stats; window.__spiegel = waterRefl; } // dev/meting: setV2, probe.setEnabled
         waterRefl.exclude(getPeople().group, gulls.group, weather.points, snow.mesh, tufts?.mesh, ...(rainExtras?.meshes ?? []));
         window.__water = waterRefl.stats;
         waterRefl.precompile(warmCam);
