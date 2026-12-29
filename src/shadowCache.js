@@ -21,12 +21,17 @@ import {
   trackVelocity, lightAngleDeg, zonDue, createMotionTracker, recordRedraw, staticMapSize, staticRadius, recentreFor,
   DYN_R, DYN_MAP, DYN_FADE, PROXY_K,
 } from './lib/shadowCache.js';
+import { schaduwLevelsOn, patchShadowParsChunkLevels, LEVELS_CALL } from './lib/shadowLevels.js';
+import { createShadowLevels } from './shadowLevels.js';
 
 let chunksPatched = false;
-function patchChunks() {
+function patchChunks(levels, reversed) {
   if (chunksPatched) return;
-  THREE.ShaderChunk.lights_fragment_begin = patchLightsChunk(THREE.ShaderChunk.lights_fragment_begin);
-  THREE.ShaderChunk.shadowmap_pars_fragment = patchShadowParsChunk(THREE.ShaderChunk.shadowmap_pars_fragment, DYN_FADE);
+  // ?schaduw=2: lagen dichtbij/midden met contact-hardening (src/shadowLevels.js); anders ongewijzigd
+  THREE.ShaderChunk.lights_fragment_begin = patchLightsChunk(THREE.ShaderChunk.lights_fragment_begin, levels ? LEVELS_CALL : undefined);
+  THREE.ShaderChunk.shadowmap_pars_fragment = levels
+    ? patchShadowParsChunkLevels(THREE.ShaderChunk.shadowmap_pars_fragment, DYN_FADE, reversed, new URLSearchParams(location.search).get('lagen') === 'pen')
+    : patchShadowParsChunk(THREE.ShaderChunk.shadowmap_pars_fragment, DYN_FADE);
   chunksPatched = true;
 }
 
@@ -39,7 +44,9 @@ const REBUILD_FRAMES = 30; // lijst van statische schaduwmeshes opnieuw opbouwen
  * @param {THREE.DirectionalLight} sun  zon met castShadow (wordt in de scène verwacht)
  */
 export function installShadowCache(renderer, scene, sun) {
-  patchChunks();
+  const reversed = !!renderer.capabilities?.reversedDepthBuffer;
+  const levels = schaduwLevelsOn() ? createShadowLevels(renderer, { reversed }) : null;
+  patchChunks(!!levels, reversed);
   const mapSize = staticMapSize();
   sun.shadow.mapSize.set(mapSize, mapSize);
   sun.userData.groundR = staticRadius(mapSize); // daycycle.applySunShadow → shadowFrustum(..., R)
@@ -59,7 +66,6 @@ export function installShadowCache(renderer, scene, sun) {
   const dynamic = new Set(); // wortels van bewegende werpers (addDynamic)
   const autoDyn = new Set(); // statische schaduwmeshes die nu bewegen (createMotionTracker), tijdelijk dynamisch
   const movers = createMotionTracker();
-  const reversed = !!renderer.capabilities?.reversedDepthBuffer;
   const proxy = createGroundProxy(reversed);
   scene.add(proxy); // alleen zichtbaar tijdens de dynamische pass
   dynamic.add(proxy);
@@ -69,6 +75,7 @@ export function installShadowCache(renderer, scene, sun) {
     // fix-schaduwhik: duur per reden ({n, ms, max}; CPU-ms van de pass), laatste hertekeningen, kaartmaat/venster,
     // snelheid/voorsprong, uitgestelde lichtstap, objecten die nu tijdelijk dynamisch zijn
     byReason: {}, recent: [], mapSize, recentre, lead: null, zonPending: 0, moving: [], movedToDyn: 0,
+    levels: levels?.stats ?? null, // ?schaduw=2: tegels/hertekeningen van de lagen dichtbij/midden
   };
 
   let centre = null, paramsKey = '', moved = false, forced = null, enabledKey = '';
@@ -156,7 +163,12 @@ export function installShadowCache(renderer, scene, sun) {
       stats.lastReason = r; stats.reasons[r] = (stats.reasons[r] ?? 0) + 1;
       recordRedraw(stats, r, stats.staticMs, stats.staticCalls);
       staticCam = camInfo(sun.shadow.camera); // grondproxy: stand van deze hertekening
+      levels?.afterStatic(r, staticCam);
       dirtyReason = null;
+    }
+    if (on && levels) { // schaduwlagen (?schaduw=2): zonder bewegende werpers, zoals de statische kaart
+      hide(dynamic, autoDyn);
+      try { levels.work(render, sc, camera); } finally { restore(); }
     }
     if (on && lights.includes(dyn) && dynamic.size) {
       const c0 = info.calls, t0 = performance.now();
@@ -254,6 +266,7 @@ export function installShadowCache(renderer, scene, sun) {
       const pk = shadowParamsKey(ap.off, sun.shadow.camera, ap.bias, ap.normalBias, sun.shadow.mapSize.x);
       const paramsChanged = pk !== paramsKey;
       if (paramsChanged) { paramsKey = pk; applyDynFrustum(ap.off); }
+      levels?.update(x, z, vel, ap.off);
       sun.target.position.set(centre.x, 0, centre.z);
       sun.position.set(centre.x + ap.off.x, ap.off.y, centre.z + ap.off.z);
       sun.target.updateMatrixWorld();
