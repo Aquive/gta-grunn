@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ShaderChunk } from 'three';
 import {
-  shadowCacheEnabled, nextCentre, shadowParamsKey, redrawDecision, dynEdgeFade, dynRadius,
+  shadowCacheEnabled, nextCentre, shadowParamsKey, redrawDecision, dynEdgeFade, dynRadius, DYN_RADIUS_MAX,
   patchLightsChunk, patchShadowParsChunk, proxyMapping, RECENTRE_M, CENTRE_SNAP, STATIC_PAD, DYN_R, DYN_MAP,
   STATIC_MAP, BASE_MAP, EDGE_MIN, LEAD_FRAC, staticMapSize, staticRadius, recentreFor, trackVelocity, lightAngleDeg, zonDue,
   createMotionTracker, recordRedraw, ZON_DELAY_MS, SETTLE_FRAMES,
@@ -170,7 +170,12 @@ describe('schaduwcache: dynamische kaart', () => {
   });
   it('blurstraal zo dat de halfschaduw in meters gelijk blijft', () => {
     const st = (2 * (GROUND_R + STATIC_PAD)) / 2048, dy = (2 * DYN_R) / DYN_MAP;
-    expect(dynRadius(2, st, dy) * dy).toBeCloseTo(2 * st, 6);
+    expect(dynRadius(2, st, dy, Infinity) * dy).toBeCloseTo(2 * st, 6);
+    expect(dynRadius(1, st, dy)).toBeCloseTo(st / dy, 6); // onder de grens: ongewijzigd
+  });
+  it('blurstraal hoogstens DYN_RADIUS_MAX (anders verdwijnt de schaduw van de spelerauto)', () => {
+    const st = (2 * 327) / 2560, dy = (2 * DYN_R) / 1024;
+    expect(dynRadius(2, st, dy)).toBe(DYN_RADIUS_MAX);
   });
   it('dynamisch frustum: zelfde dieptebereik-logica, kleiner gebied, fijnere texels', () => {
     const s = shadowFrustum(0.6, 320, 2048, GROUND_R + STATIC_PAD), d = shadowFrustum(0.6, 320, DYN_MAP, DYN_R);

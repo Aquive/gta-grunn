@@ -157,7 +157,8 @@ ${ASPHALT_GLSL}`)
 // water in de voegen en plassen, spiegelende kop. Hier: hoogte in het alfakanaal van onze procedurele texturen
 // (lib/paving.js, lib/pavingRelief.js), Lambert-belichting met eigen glans/zonneglinstering erbovenop.
 // Alleen de textuur van het eigen type wordt gesampled (textureGrad met de afgeleiden van de niet-verschoven uv:
-// mipmaps kloppen ook na parallax en op typegrenzen). Geen extra draw calls of textuureenheden (kinderkopjes = map).
+// mipmaps kloppen ook na parallax en op typegrenzen). Geen extra draw calls; kinderkopjes en boogverband delen één
+// textuureenheid (sampler2DArray `uPaveKW`, beide 512²): de bestrating zat op 16 en ?licht=2 voegt er één toe.
 
 const f = (v) => v.toFixed(6);
 /** Meters per texel per type (voor de eindige verschillen van de normaal). */
@@ -169,7 +170,8 @@ const RELIEF = { 0: PAVE_RELIEF.cobble, 1: PAVE_RELIEF.winkel, 2: PAVE_RELIEF.vi
 const glslTable = (name, t) => `float ${name}( int k ) {\n${Object.entries(t).map(([k, v]) => `  if ( k == ${k} ) return ${f(v)};`).join('\n')}\n  return ${f(t[5])};\n}`;
 
 export const RELIEF_GLSL = `
-uniform sampler2D uPaveWinkel; uniform sampler2D uPaveVisgraat; uniform sampler2D uPaveBaksteen; uniform sampler2D uPaveTegel; uniform sampler2D uPaveKorrel; uniform sampler2D uPaveKeper; uniform sampler2D uPaveWaaier;
+uniform sampler2D uPaveWinkel; uniform sampler2D uPaveVisgraat; uniform sampler2D uPaveBaksteen; uniform sampler2D uPaveTegel; uniform sampler2D uPaveKorrel; uniform sampler2D uPaveKeper;
+uniform highp sampler2DArray uPaveKW; // kinderkopjes (laag 0) en boogverband (1): één textuureenheid (fix-vschaduw2)
 uniform vec2 uPaveKoppenSize; uniform vec2 uPaveWinkelSize; uniform vec2 uPaveVisSize; uniform vec2 uPaveBakSize; uniform vec2 uPaveTegelSize; uniform vec2 uPaveKorrelSize; uniform vec2 uPaveKeperSize; uniform vec2 uPaveWaaierSize;
 uniform float uKorrelMean; uniform float uPaveWet;
 varying float vPave; varying vec2 vPaveUv; varying vec3 vPaveP;
@@ -186,13 +188,13 @@ vec2 paveTuv( int k, vec2 m ) { vec2 s = paveSize( k ); return k == 1 ? vec2( m.
 vec4 paveTex( int k, vec2 m, vec2 gx, vec2 gy ) {
   vec2 t = paveTuv( k, m ), s = paveSize( k );
   vec2 tx = gx / s, ty = gy / s;
-  if ( k == 0 ) return textureGrad( map, t, tx, ty );
+  if ( k == 0 ) return textureGrad( uPaveKW, vec3( t, 0.0 ), tx, ty );
   if ( k == 1 ) return textureGrad( uPaveWinkel, t, tx, ty );
   if ( k == 2 ) return textureGrad( uPaveVisgraat, t, tx, ty );
   if ( k == 3 ) return textureGrad( uPaveBaksteen, t, tx, ty );
   if ( k == 4 ) return textureGrad( uPaveTegel, t, tx, ty );
   if ( k == 7 ) return textureGrad( uPaveKeper, t, tx, ty );
-  if ( k == 8 ) return textureGrad( uPaveWaaier, t, tx, ty );
+  if ( k == 8 ) return textureGrad( uPaveKW, vec3( t, 1.0 ), tx, ty );
   return textureGrad( uPaveKorrel, t, tx, ty );
 }
 // hoogte 0–1 uit een sample: alfa; korrel (asfalt/grind): grijswaarde, scheuren (alfa) dieper
@@ -208,12 +210,28 @@ float paveBlob( vec2 w ) {
 }
 `;
 
+/** Even grote RGBA8-DataTextures als lagen van één sampler2DArray (zelfde filters, sRGB, herhaling, mipmaps). */
+export function textureArray(texs) {
+  const { width: w, height: h } = texs[0].image;
+  if (texs.some((t) => t.image.width !== w || t.image.height !== h)) throw new Error('textureArray: texturen niet even groot');
+  const data = new Uint8Array(w * h * 4 * texs.length);
+  texs.forEach((t, i) => data.set(t.image.data, i * w * h * 4));
+  const a = new THREE.DataArrayTexture(data, w, h, texs.length);
+  a.format = THREE.RGBAFormat; a.type = THREE.UnsignedByteType;
+  a.colorSpace = texs[0].colorSpace; a.wrapS = a.wrapT = THREE.RepeatWrapping;
+  a.magFilter = THREE.LinearFilter; a.minFilter = THREE.LinearMipmapLinearFilter; a.generateMipmaps = true;
+  a.anisotropy = texs[0].anisotropy;
+  a.needsUpdate = true;
+  return a;
+}
+
 export function reliefPavingMaterial() {
   const { winkel, visgraat, keper, baksteen, tegel, korrel, koppen, waaier } = pavingTextures();
-  const mat = new THREE.MeshLambertMaterial({ map: koppen, vertexColors: true });
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   const v2 = (t) => new THREE.Vector2(...t.userData.meters);
   const uniforms = {
-    uPaveWinkel: { value: winkel }, uPaveVisgraat: { value: visgraat }, uPaveBaksteen: { value: baksteen }, uPaveTegel: { value: tegel }, uPaveKorrel: { value: korrel }, uPaveKeper: { value: keper }, uPaveWaaier: { value: waaier },
+    uPaveWinkel: { value: winkel }, uPaveVisgraat: { value: visgraat }, uPaveBaksteen: { value: baksteen }, uPaveTegel: { value: tegel }, uPaveKorrel: { value: korrel }, uPaveKeper: { value: keper },
+    uPaveKW: { value: textureArray([koppen, waaier]) },
     uPaveKoppenSize: { value: v2(koppen) }, uPaveWinkelSize: { value: v2(winkel) }, uPaveVisSize: { value: v2(visgraat) }, uPaveBakSize: { value: v2(baksteen) }, uPaveTegelSize: { value: v2(tegel) }, uPaveKorrelSize: { value: v2(korrel) }, uPaveKeperSize: { value: v2(keper) }, uPaveWaaierSize: { value: v2(waaier) },
     uKorrelMean: { value: korrelMeanLinear() },
     // regen: weather.js maakt de kleur van dit (witte) materiaal donkerder; daaruit volgt de natheid (lib/pavingRelief.js)

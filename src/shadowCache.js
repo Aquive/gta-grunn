@@ -21,14 +21,16 @@ import {
   trackVelocity, lightAngleDeg, zonDue, createMotionTracker, recordRedraw, staticMapSize, staticRadius, recentreFor,
   DYN_R, DYN_MAP, DYN_FADE, PROXY_K,
 } from './lib/shadowCache.js';
-import { schaduwLevelsOn, patchShadowParsChunkLevels, LEVELS_CALL } from './lib/shadowLevels.js';
+import { schaduwLevelsOn, patchShadowParsChunkLevels, LEVELS_CALL, LEVELS_COND, zonStepPlan, ZON_JUMP_DEG } from './lib/shadowLevels.js';
 import { createShadowLevels } from './shadowLevels.js';
 
 let chunksPatched = false;
 function patchChunks(levels, reversed) {
   if (chunksPatched) return;
   // ?schaduw=2: lagen dichtbij/midden met contact-hardening (src/shadowLevels.js); anders ongewijzigd
-  THREE.ShaderChunk.lights_fragment_begin = patchLightsChunk(THREE.ShaderChunk.lights_fragment_begin, levels ? LEVELS_CALL : undefined);
+  THREE.ShaderChunk.lights_fragment_begin = levels
+    ? patchLightsChunk(THREE.ShaderChunk.lights_fragment_begin, LEVELS_CALL, LEVELS_COND)
+    : patchLightsChunk(THREE.ShaderChunk.lights_fragment_begin);
   THREE.ShaderChunk.shadowmap_pars_fragment = levels
     ? patchShadowParsChunkLevels(THREE.ShaderChunk.shadowmap_pars_fragment, DYN_FADE, reversed, new URLSearchParams(location.search).get('lagen') === 'pen')
     : patchShadowParsChunk(THREE.ShaderChunk.shadowmap_pars_fragment, DYN_FADE);
@@ -61,14 +63,15 @@ export function installShadowCache(renderer, scene, sun) {
   dyn.shadow.blurSamples = sun.shadow.blurSamples;
   dyn.shadow.autoUpdate = true;
   dyn.shadow.camera.layers.enable(SHADOW_ONLY);
-  scene.add(dyn, dyn.target); // ná de zon: three sorteert stabiel, de zon blijft index 0
+  // ?schaduw=2: de bewegende werpers gaan in een laag van de depth-array (src/shadowLevels.js drawDyn); de hulpzon
+  // blijft dan buiten de scène (geen tweede schaduwkaart, geen VSM-blur, geen sampler directionalShadowMap[1])
+  if (!levels) scene.add(dyn, dyn.target); // ná de zon: three sorteert stabiel, de zon blijft index 0
 
   const dynamic = new Set(); // wortels van bewegende werpers (addDynamic)
   const autoDyn = new Set(); // statische schaduwmeshes die nu bewegen (createMotionTracker), tijdelijk dynamisch
   const movers = createMotionTracker();
-  const proxy = createGroundProxy(reversed);
-  scene.add(proxy); // alleen zichtbaar tijdens de dynamische pass
-  dynamic.add(proxy);
+  const proxy = levels ? null : createGroundProxy(reversed); // PCF-laag heeft geen grondproxy nodig
+  if (proxy) { scene.add(proxy); dynamic.add(proxy); } // alleen zichtbaar tijdens de dynamische pass
   const stats = {
     enabled: true, redraws: 0, frames: 0, lastReason: null, reasons: {}, staticCalls: 0, staticMs: 0,
     dynCalls: 0, dynMs: 0, watched: 0, centre: null, lastChanged: null, changed: {},
@@ -83,6 +86,7 @@ export function installShadowCache(renderer, scene, sun) {
   // lichtstap uitstellen: `applied` = stand van de laatste hertekening (lichtrichting, frustum, bias), `pendingP` = nieuwere
   // stand van daycycle die nog wacht; tot de volgende hertekening zet update() de zon terug op `applied`
   let applied = null, pendingP = null, pendingSince = 0, writtenKey = '';
+  let prepP = null, prepFrames = 0; // ?schaduw=2: lichtstand waarvoor de lagen nu klaargezet worden
   const snapParams = () => { const c = sun.shadow.camera, o = sun.userData.offset ?? sun.position;
     return { off: { x: o.x, y: o.y, z: o.z }, left: c.left, right: c.right, top: c.top, bottom: c.bottom, near: c.near, far: c.far,
       bias: sun.shadow.bias, normalBias: sun.shadow.normalBias }; };
@@ -146,8 +150,10 @@ export function installShadowCache(renderer, scene, sun) {
   const render = sm.render.bind(sm);
   const sunOnly = [sun], dynOnly = [dyn], rest = [];
   const info = renderer.info.render;
+  let passFrame = -1; // lagen en dynamische laag hoogstens één keer per frame (update() telt de frames)
   sm.render = function (lights, sc, camera) {
     if (sc !== scene || !lights.includes(sun)) return render(lights, sc, camera);
+    const firstPass = passFrame !== stats.frames; passFrame = stats.frames;
     rest.length = 0;
     for (const l of lights) if (l !== sun && l !== dyn) rest.push(l);
     if (rest.length) render(rest, sc, camera);
@@ -166,11 +172,16 @@ export function installShadowCache(renderer, scene, sun) {
       levels?.afterStatic(r, staticCam);
       dirtyReason = null;
     }
-    if (on && levels) { // schaduwlagen (?schaduw=2): zonder bewegende werpers, zoals de statische kaart
+    if (on && levels && firstPass) { // schaduwlagen (?schaduw=2): zonder bewegende werpers, zoals de statische kaart
       hide(dynamic, autoDyn);
       try { levels.work(render, sc, camera); } finally { restore(); }
+      const c0 = info.calls, t0 = performance.now();
+      computeStaticSiblings();
+      hide(staticSiblings); // dynamische laag: alleen de bewegende werpers
+      try { levels.drawDyn(render, sc, camera); } finally { restore(); }
+      stats.dynCalls = info.calls - c0; stats.dynMs = performance.now() - t0;
     }
-    if (on && lights.includes(dyn) && dynamic.size) {
+    if (on && !levels && lights.includes(dyn) && dynamic.size) {
       const c0 = info.calls, t0 = performance.now();
       computeStaticSiblings();
       hide(staticSiblings);
@@ -257,7 +268,18 @@ export function installShadowCache(renderer, scene, sun) {
       for (const o of mv.stop) autoDyn.delete(o);
       if (mv.start.length || mv.stop.length) stats.moving = [...autoDyn].map((o) => o.name || o.type);
       if (mv.reason) stats.changed[stats.lastChanged] = (stats.changed[stats.lastChanged] ?? 0) + 1;
-      if (pendingP && (zonNow || other || mv.reason)) { applied = pendingP; pendingP = null; pendingSince = 0; }
+      let due = !!pendingP && (zonNow || other || !!mv.reason);
+      if (due && levels && applied) {
+        // ?schaduw=2: kleine lichtstap pas als de lagen al met de nieuwe richting klaarstaan (over frames getekend)
+        prepP ??= pendingP;
+        const big = lightAngleDeg(applied.off, pendingP.off) > ZON_JUMP_DEG; // sprong (T, middernacht): meteen
+        const plan = zonStepPlan({ due, big, ready: !big && levels.prepare(prepP.off), frames: prepFrames++ });
+        if (plan === 'prep') due = false;
+        else if (plan === 'apply' && prepP !== pendingP) { // klaargezette stand toepassen; de nieuwere wacht opnieuw
+          applied = prepP; prepP = null; prepFrames = 0; pendingSince = now; due = false;
+        } else if (plan === 'now') levels.cancelPrep();
+      }
+      if (due) { applied = pendingP; pendingP = null; pendingSince = 0; prepP = null; prepFrames = 0; }
       // zon en schaduwcamera op de getekende stand: sun.position bepaalt lichtrichting én schaduwmatrix (cellCull zet die elk frame)
       const ap = applied ?? snapParams();
       writeParams(ap);
