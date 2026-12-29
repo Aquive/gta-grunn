@@ -8177,6 +8177,100 @@
    ]
   },
   {
+   "naam": "kleine-gelkingestraat-1",
+   "glb": "kleine-gelkingestraat-1.glb",
+   "bron": "docs/panden/kleine-gelkingestraat-1.md",
+   "bag": [
+    "0014100010903928",
+    "0014100010956003",
+    "0014100010951596",
+    "0014100010951597",
+    "0014100010960309"
+   ],
+   "delen": [
+    {
+     "knoop": "kg903-oost",
+     "bag": "0014100010903928",
+     "anker": [
+      186.00375502783984,
+      370.5397099162552
+     ],
+     "richting": 59.84,
+     "breedte": 17.117
+    },
+    {
+     "knoop": "kg903-noord",
+     "bag": "0014100010903928",
+     "anker": [
+      178.38343597645297,
+      365.2001539646795
+     ],
+     "richting": 326.31,
+     "breedte": 7.572
+    },
+    {
+     "knoop": "kg956-west",
+     "bag": "0014100010956003",
+     "anker": [
+      190.29786660378105,
+      363.2129981696304
+     ],
+     "richting": 238.33,
+     "breedte": 12.572
+    },
+    {
+     "knoop": "kg956-noord",
+     "bag": "0014100010956003",
+     "anker": [
+      189.18133820847711,
+      356.20158476548386
+     ],
+     "richting": 325.1,
+     "breedte": 5.243
+    },
+    {
+     "knoop": "kg956-oost",
+     "bag": "0014100010956003",
+     "anker": [
+      196.40232539699062,
+      359.287314171213
+     ],
+     "richting": 58.51,
+     "breedte": 13.017
+    },
+    {
+     "knoop": "kg951-west",
+     "bag": "0014100010951596",
+     "anker": [
+      197.84722969587892,
+      375.6119537294347
+     ],
+     "richting": 238.92,
+     "breedte": 16.464
+    },
+    {
+     "knoop": "kg2-west",
+     "bag": "0014100010951597",
+     "anker": [
+      204.14572181303473,
+      386.2593806342441
+     ],
+     "richting": 240.34,
+     "breedte": 8.286
+    },
+    {
+     "knoop": "burcht2-west",
+     "bag": "0014100010960309",
+     "anker": [
+      207.99394545003835,
+      393.25614652645027
+     ],
+     "richting": 242.1,
+     "breedte": 7.694
+    }
+   ]
+  },
+  {
    "naam": "kleine-haddingestraat-1",
    "glb": "kleine-haddingestraat-1.glb",
    "bron": "docs/panden/kleine-haddingestraat-1.md",
@@ -9499,6 +9593,47 @@
      ],
      "richting": 89.38,
      "breedte": 9.201
+    }
+   ]
+  },
+  {
+   "naam": "nieuwe-boteringestraat-1",
+   "glb": "nieuwe-boteringestraat-1.glb",
+   "bron": "docs/panden/nieuwe-boteringestraat-1.md",
+   "bag": [
+    "0014100010910951",
+    "0014100010960295"
+   ],
+   "delen": [
+    {
+     "knoop": "guy-nb",
+     "bag": "0014100010910951",
+     "anker": [
+      -332.8520432991295,
+      -309.41931439067446
+     ],
+     "richting": 54.72,
+     "breedte": 62.844
+    },
+    {
+     "knoop": "guy-plein",
+     "bag": "0014100010910951",
+     "anker": [
+      -324.985734956957,
+      -277.09865897058603
+     ],
+     "richting": 147.62,
+     "breedte": 24.274
+    },
+    {
+     "knoop": "nb11-voor",
+     "bag": "0014100010960295",
+     "anker": [
+      -335.56679390622884,
+      -351.84969239735653
+     ],
+     "richting": 326.18,
+     "breedte": 12.037
     }
    ]
   },
