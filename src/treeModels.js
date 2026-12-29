@@ -4,7 +4,12 @@ import { patchVegLight, SEASON_UNIFORMS, SEASON_HASH_GLSL, SEASON_LEAF_GLSL } fr
 import { groundLowY as surfaceY, underDeck, inSleuf } from './lib/surface.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TREE_TYPES, TREE_TYPE_NAMES, posHash } from './lib/treeTypes.js';
-import { generateTree, treeSeed, treeModelVariant, TREE_VARIANTS, mulberry32 } from './lib/treeGen.js';
+import { generateTree, treeSeed, treeModelVariant, TREE_VARIANTS, mulberry32, parseBomenParam, heartMesh } from './lib/treeGen.js';
+import { WIND } from './wind.js';
+import { STREET_GUST } from './lib/wind.js';
+
+/** ?bomen=2: vollere kronen (extra kaarten, klonten binnenin, donker bladhart) en wiegen met de stadswind (src/wind.js). */
+export const TREES_FULL = typeof location !== 'undefined' && parseBomenParam(new URLSearchParams(location.search).get('bomen')) === 2;
 import { nearLod, failLod, treeDist, FADE_START, FADE_END } from './lib/treeImpostor.js';
 import { createTreeImpostors, TREE_DITHER_GLSL } from './treeImpostor.js';
 
@@ -106,6 +111,22 @@ function leafCards(leaves, rnd, crown) {
   return g;
 }
 
+/** Donker, ondoorzichtig bladhart (?bomen=2) in het midden van een bladcluster-vak; valt mee met de eerste derde blad. */
+function heartGeometry(crown, cell) {
+  if (cell === 2) cell = 0; // hangende twijgen hebben geen dicht midden
+  const u0 = (cell % 2) * 0.5, v0 = (1 - Math.floor(cell / 2)) * 0.5;
+  const h = heartMesh(crown, undefined, [u0 + 0.17, v0 + 0.17, u0 + 0.33, v0 + 0.33]);
+  const n = h.pos.length / 3;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(h.pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(h.nor, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(h.uv, 2));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(0.5), 3));
+  g.setAttribute('leafSeed', new THREE.BufferAttribute(new Float32Array(n).fill(0.35), 1));
+  g.setIndex(Array.from(h.index));
+  return g;
+}
+
 /** Bladvalvolgorde per card (los van de rnd-stroom, zodat de modellen zelf niet veranderen). */
 function cardSeed(k) {
   let h = Math.imul(k + 1, 2654435761) ^ 0x9e3779b9;
@@ -126,13 +147,14 @@ function barkShade(type) {
 }
 
 /** Eén variant: geometrieën (schors, blad), kroonmaat voor de impostor-belichting + kerngetallen. */
-export function buildTreeModel(type, variant) {
-  const sk = generateTree(type, treeSeed(type, variant));
+export function buildTreeModel(type, variant, full = TREES_FULL) {
+  const sk = generateTree(type, treeSeed(type, variant), { full });
   const rnd = mulberry32(treeSeed(type, variant) ^ 0x9e3779b9);
   const col = BARK_COL[type] ?? 0;
   const shade = barkShade(type);
   const bark = mergeGeometries(sk.branches.map((b) => tube(b, col, rnd, shade)));
-  const leaves = leafCards(sk.leaves, rnd, sk.crown);
+  let leaves = leafCards(sk.leaves, rnd, sk.crown);
+  if (full) leaves = mergeGeometries([heartGeometry(sk.crown, sk.leaves[0]?.cell ?? 0), leaves]); // hart eerst: dekt wat erachter ligt af
   return { type, variant, height: sk.height, bark, leaves, crown: sk.crown, branches: sk.branches.length, cards: sk.leaves.length };
 }
 
@@ -285,6 +307,12 @@ const WIND_GLSL = /* glsl */`
   float twH = max(0.0, transformed.y - 1.2);
   float twK = 0.0035 * twH * twH * uTreeWind;
   float twA = sin(uTreeTime * 1.1 + twPh) * 0.6 + sin(uTreeTime * 2.3 + twPh * 1.7) * 0.25;
+#ifdef TREE_STREETWIND
+  // ?bomen=2: stoten van de stadswind (src/wind.js) trekken als golven door de straat, sterkte volgt het weer
+  twDir = vec3(uStreetWind.x, 0.0, uStreetWind.y);
+  twA = streetGust(twPos.xz, uStreetWind.xy, uStreetWind.z) * 0.7 + twA * 0.35;
+  twK *= 0.5 + 1.5 * uStreetWind.w;
+#endif
   transformed.xz += normalize(twDir.xz) * twK * twA;
   transformed.y -= twK * twA * 0.08;
 #ifdef TREE_LEAF
@@ -333,7 +361,8 @@ function addWind(material, uniforms, leaf) {
     sh.uniforms.uTreeWind = uniforms.wind;
     sh.uniforms.uTreeCam = uniforms.cam;
     sh.uniforms.uTreeFadeOn = uniforms.fadeOn;
-    sh.vertexShader = (leaf ? '#define TREE_LEAF\n' : '') + 'uniform float uTreeTime;\nuniform float uTreeWind;\nuniform vec3 uTreeCam;\nuniform float uTreeFadeOn;\n'
+    if (TREES_FULL) sh.uniforms.uStreetWind = WIND;
+    sh.vertexShader = (leaf ? '#define TREE_LEAF\n' : '') + (TREES_FULL ? `#define TREE_STREETWIND\nuniform vec4 uStreetWind;\n${STREET_GUST}\n` : '') + 'uniform float uTreeTime;\nuniform float uTreeWind;\nuniform vec3 uTreeCam;\nuniform float uTreeFadeOn;\n'
       + (depth ? '' : 'varying float vTreeFade;\n')
       + (leaf ? `attribute float leafSeed;\nvarying float vLeafSeed;\nvarying float vTreeH;\n${SEASON_HASH_GLSL}` : '')
       + sh.vertexShader.replace('#include <begin_vertex>', WIND_GLSL + (depth ? '' : FADE_VERT_GLSL) + (leaf ? SEASON_VERT_GLSL : ''));
@@ -357,7 +386,7 @@ function addWind(material, uniforms, leaf) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\n  normal *= faceDirection;\n#endif');
     }
   };
-  material.customProgramCacheKey = () => (leaf ? 'tree-leaf' : 'tree-bark') + (depth ? '-depth' : '');
+  material.customProgramCacheKey = () => (leaf ? 'tree-leaf' : 'tree-bark') + (depth ? '-depth' : '') + (TREES_FULL ? '-vol' : '');
   return material;
 }
 
