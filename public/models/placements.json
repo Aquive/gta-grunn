@@ -1463,6 +1463,47 @@
    ]
   },
   {
+   "naam": "bruine-ruiterstraat-1",
+   "glb": "bruine-ruiterstraat-1.glb",
+   "bron": "docs/panden/bruine-ruiterstraat-1.md",
+   "bag": [
+    "0014100010913522",
+    "0014100010910756"
+   ],
+   "delen": [
+    {
+     "knoop": "gm46-noord",
+     "bag": "0014100010913522",
+     "anker": [
+      119.90436219643014,
+      437.78901715950053
+     ],
+     "richting": 337.65,
+     "breedte": 11.569
+    },
+    {
+     "knoop": "gm46-oost",
+     "bag": "0014100010913522",
+     "anker": [
+      127.81141720290623,
+      439.5054331188375
+     ],
+     "richting": 68.2,
+     "breedte": 8.078
+    },
+    {
+     "knoop": "gstar-oost",
+     "bag": "0014100010910756",
+     "anker": [
+      119.2109248720242,
+      427.10422148138684
+     ],
+     "richting": 67.57,
+     "breedte": 6.815
+    }
+   ]
+  },
+  {
    "naam": "burchtstraat-1",
    "glb": "burchtstraat-1.glb",
    "bron": "docs/panden/burchtstraat-1.md",
@@ -4984,6 +5025,48 @@
      ],
      "richting": 147.34,
      "breedte": 4.632
+    }
+   ]
+  },
+  {
+   "naam": "grote-leliestraat-6",
+   "glb": "grote-leliestraat-6.glb",
+   "bron": "docs/panden/grote-leliestraat-6.md",
+   "bag": [
+    "0014100010932313",
+    "0014100010960219",
+    "0014100010928155"
+   ],
+   "delen": [
+    {
+     "knoop": "gl6-34-3-voor",
+     "bag": "0014100010932313",
+     "anker": [
+      -548.5143479350094,
+      -215.1012884162184
+     ],
+     "richting": 327.57,
+     "breedte": 10.07
+    },
+    {
+     "knoop": "gl6-34-15-voor",
+     "bag": "0014100010960219",
+     "anker": [
+      -538.8646067132522,
+      -221.20112355117746
+     ],
+     "richting": 327.43,
+     "breedte": 8.544
+    },
+    {
+     "knoop": "gl6-31-voor",
+     "bag": "0014100010928155",
+     "anker": [
+      -549.6851628190425,
+      -227.4490240624432
+     ],
+     "richting": 147.3,
+     "breedte": 11.29
     }
    ]
   },
@@ -13872,6 +13955,36 @@
    ]
   },
   {
+   "naam": "pottebakkersrijge-1",
+   "glb": "pottebakkersrijge-1.glb",
+   "bron": "docs/panden/pottebakkersrijge-1.md",
+   "bag": [
+    "0014100010958170"
+   ],
+   "delen": [
+    {
+     "knoop": "as2-oost",
+     "bag": "0014100010958170",
+     "anker": [
+      -493.8300314543262,
+      319.24725262872505
+     ],
+     "richting": 88.69,
+     "breedte": 13.103
+    },
+    {
+     "knoop": "as2-noord",
+     "bag": "0014100010958170",
+     "anker": [
+      -499.7905557017496,
+      312.1303722221616
+     ],
+     "richting": 4.51,
+     "breedte": 11.435
+    }
+   ]
+  },
+  {
    "naam": "praediniussingel-1",
    "glb": "praediniussingel-1.glb",
    "bron": "docs/panden/praediniussingel-1.md",
@@ -18179,48 +18292,6 @@
      ],
      "richting": 333.43,
      "breedte": 5.814
-    }
-   ]
-  },
-  {
-   "naam": "grote-leliestraat-6",
-   "glb": "grote-leliestraat-6.glb",
-   "bron": "docs/panden/grote-leliestraat-6.md",
-   "bag": [
-    "0014100010932313",
-    "0014100010960219",
-    "0014100010928155"
-   ],
-   "delen": [
-    {
-     "knoop": "gl6-34-3-voor",
-     "bag": "0014100010932313",
-     "anker": [
-      -548.5143479350094,
-      -215.1012884162184
-     ],
-     "richting": 327.57,
-     "breedte": 10.07
-    },
-    {
-     "knoop": "gl6-34-15-voor",
-     "bag": "0014100010960219",
-     "anker": [
-      -538.8646067132522,
-      -221.20112355117746
-     ],
-     "richting": 327.43,
-     "breedte": 8.544
-    },
-    {
-     "knoop": "gl6-31-voor",
-     "bag": "0014100010928155",
-     "anker": [
-      -549.6851628190425,
-      -227.4490240624432
-     ],
-     "richting": 147.3,
-     "breedte": 11.29
     }
    ]
   }
