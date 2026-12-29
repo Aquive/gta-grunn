@@ -196,7 +196,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 ## Middel
 - [ ] **[G]** Volta-licht (29-12, doel «onderdelen van Barcelona overnemen»): hemelafscherming in nauwe straten, teruggekaatst zonlicht, luchtperspectief → proef `?licht=2` (agent vlicht).
-- [ ] **[G]** Volta-materialen (29-12): gevelslijtage (tint per steen, regenstrepen, roet onder lijsten, stof bij grond) → proef `?slijt=1` (agent vslijt).
+- [ ] Volta-slijtage (geland 29-12, `?slijt=1`, standaard uit tot oordeel gebruiker): subtiel, sterktes in `SL` (src/lib/slijt.js); gebakken panden zonder roet onder lijsten en zonder mos (goothoogte per vertex nodig); `aEave` vanaf laagste dakpunt → mos mist goot hoofddak bij lage aanbouw; tint per steen herhaalt per fototegel.
 - [ ] **[G]** Volta-schaduwen (29-12): scherp aan de voet/zacht verder, fijnere gecachete schaduwlagen dichtbij, contactschaduw → proef `?schaduw=2` (agent vschaduw).
 - [ ] **[G]** Volta-grond (29-12): CC0-fotoscans met normal/ORM (klinkers keperverband, betontegels, asfalt), anti-tiling → proef `?grond=2` (agent vgrond).
 - [ ] **[G]** Volta-rijden (29-12, na de 4 lopende proeven): (a) autolak/ruiten spiegelen de echte omgeving (lage-res cubemap rond de speler, om de N frames bijgewerkt); (b) bewegingsonscherpte bij snelheid (alleen camera, goedkope post-pass, uit bij lage fps); (c) vollere straatbomen (dichte kruinen, impostors ver weg); (d) betere auto-modellen (koplampen, banden, interieur).
