@@ -18449,6 +18449,26 @@
      "breedte": 29.729
     }
    ]
+  },
+  {
+   "naam": "gedempte-zuiderdiep-16",
+   "glb": "gedempte-zuiderdiep-16.glb",
+   "bron": "docs/panden/gedempte-zuiderdiep-16.md",
+   "bag": [
+    "0014100010953158"
+   ],
+   "delen": [
+    {
+     "knoop": "hm-zuid",
+     "bag": "0014100010953158",
+     "anker": [
+      107.14387828469076,
+      474.5116901792128
+     ],
+     "richting": 158.55,
+     "breedte": 12.033
+    }
+   ]
   }
  ]
 }
