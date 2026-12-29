@@ -7,6 +7,8 @@
 // - oeverkaart (vervaagd watermasker, 2 m/texel): donkere rand langs de kademuur, troebel-groen naar de kant;
 // - lange lichtstrepen: alleen echte lichtbronnen (lantaarns, ramen) boven de daglichtdrempel trekken een gebroken
 //   streep naar de kijker toe.
+// - ?spiegel=2 (define GTA_WATER_V2, src/waterReflection.js): rimpeling groeit met de afstand achter het water (diepte
+//   van het spiegelbeeld), naar Volta (MIT, Copyright (c) 2026 jcllobet; zie src/lib/spiegel.js en src/credits.js).
 // Licht- en streeptechniek naar leuven.site `water.ts` (MIT, © leuven.site-auteurs; zie src/credits.js en README).
 import * as THREE from 'three';
 import { shoreBox } from './lib/waterReflection.js';
@@ -49,6 +51,17 @@ uniform mat4 uReflMat;
 uniform float uReflOn, uReflPlane, uWTime, uChop, uLightThr;
 uniform vec2 uWind;
 uniform vec4 uShoreBox;
+#ifdef GTA_WATER_V2
+// naar Volta (MIT, src/road/reflection.js PLANAR): de alpha van het spiegelbeeld is 1/afstand tot wat daar
+// weerspiegelt (0 = lucht). Een golfje kantelt de straal; het beeld verschuift met die afstand achter het water, dus een
+// verre gevel wiegt meer dan een romp aan de waterlijn.
+float gtaReflGrow(vec2 uv, float near) {
+  float a = texture2D(uReflTex, uv).a;
+  if (a <= 0.0) return 1.0; // lucht
+  float beyond = max(1.0 / a - near, 0.0);
+  return beyond / (beyond + near + 2.0);
+}
+#endif
 vec3 gWN; vec2 gSl; float gDist;
 // helling uit drie bewegende, gedraaide schalen van de normalmap (rgb = helling, zie materials.waterNormalTexture)
 vec2 gtaWaveSlope(vec2 p, float t) {
@@ -87,6 +100,9 @@ const FRAG_OUT = /* glsl */ `
       if (rp.w > 0.001 && planeOk > 0.0) {
         vec2 ruv = rp.xy / rp.w;
         float amp = (0.012 + 0.012 * uChop) / (1.0 + gDist * 0.012);
+        #ifdef GTA_WATER_V2
+          amp *= 0.3 + 1.5 * gtaReflGrow(clamp(ruv, 0.0, 1.0), gDist);
+        #endif
         vec2 d0 = gSl * amp;
         // drie tikken, verticaal uitgerekt: golven die naar de kijker kantelen rekken het beeld uit
         for (int i = 0; i < 3; i++) {
@@ -140,7 +156,7 @@ export function patchWaterMaterial(material) {
       .replace('#include <opaque_fragment>', `${FRAG_OUT}\n#include <opaque_fragment>`);
   };
   const prevKey = material.customProgramCacheKey?.bind(material);
-  material.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}|gta-water${material.defines?.GTA_WATER_OLD ? '-old' : ''}`;
+  material.customProgramCacheKey = () => `${prevKey ? prevKey() : ''}|gta-water${material.defines?.GTA_WATER_OLD ? '-old' : ''}${material.defines?.GTA_WATER_V2 ? '-v2' : ''}`;
   return material;
 }
 
