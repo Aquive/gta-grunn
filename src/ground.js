@@ -17,6 +17,7 @@ import { BAKSTEEN_MEAN, TEGEL, KORREL } from './lib/paving.js';
 import { groundPavingMaterial, PAVE_KIND, BESTRATING } from './groundPaving.js';
 import { encodePave } from './lib/pavingRelief.js';
 import { tintRatio } from './materials.js';
+import { GROND_PBR, applyGroundPbr } from './groundPbr.js';
 
 /** Hoogte (m) van een grondvlak: de laag uit applyGroundProfiles (it.layer), anders GREEN. */
 export const groundHeight = (cls, it) => (LAYER_Y[it?.layer] ?? GREEN) + (OVERLAP_BIAS[cls] ?? 0);
@@ -34,6 +35,8 @@ const ownMaterials = new Map();
 function materialFor(key) {
   if (key === 'bestrat') {
     const mat = groundPavingMaterial();
+    // ?grond=2: CC0-fotoscans (normal/occlusie/ruwheid) voor keper, baksteen, tegel, asfalt, kinderkopjes (groundPbr.js)
+    if (GROND_PBR && BESTRATING) applyGroundPbr(mat);
     if (!mat.polygonOffset) layerMaterial(mat, 'GREEN', groundVariant('bestrat')); // eigen variant (layers.js GREEN_VARIANT)
     return mat;
   }
