@@ -6,9 +6,12 @@ import { injectSnow } from '../src/lib/snow.js';
 import { shareCoverSampler } from '../src/snow.js';
 
 // bgt-bestrating moet in 16 textuureeenheden passen (WebGL2-minimum van veel GPU's). Vast door three/de rest van het spel:
-// map, envMap, uCityLight (cityLight.js), directionalShadowMap[2], en bij BatchedMesh batchingTexture + batchingIdTexture.
-const FIXED = 1 + 1 + 1 + 2; // map, envMap, uCityLight, directionalShadowMap[2]
+// envMap, uCityLight (cityLight.js), directionalShadowMap[2], en bij BatchedMesh batchingTexture + batchingIdTexture.
+// Geen `map` meer: kinderkopjes en boogverband zitten samen in de sampler2DArray uPaveKW (fix-vschaduw2).
+// ?schaduw=2: directionalShadowMap[1] wordt gtaKept (lagen + dynamische laag), dus even veel; ?licht=2: + uTownSky.
+const FIXED = 1 + 1 + 2; // envMap, uCityLight, directionalShadowMap[2] (of [0] + gtaKept)
 const BATCHED = 2;
+const TOWN = 1; // ?licht=2 (townLight.js PARS_GLSL)
 
 function fragmentOf(mat) {
   const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
@@ -23,16 +26,18 @@ const samplers = (fs) => [...new Set([...fs.matchAll(/uniform\s+(?:highp\s+|medi
   .filter((n) => fs.split(new RegExp(`\\b${n}\\b`)).length > 2);
 
 describe('textuureeenheden van bgt-bestrating', () => {
-  it('standaardmateriaal: ≤ 16 met BatchedMesh, snow en regen delen het dekkingsveld', () => {
+  it('standaardmateriaal: ≤ 16 met BatchedMesh en ?licht=2, snow en regen delen het dekkingsveld', () => {
     const fs = fragmentOf(reliefPavingMaterial());
     const s = samplers(fs);
     expect(s).toContain('uCoverTex');
     expect(s).not.toContain('uSnowCoverTex');
-    expect(s.length + FIXED + BATCHED).toBeLessThanOrEqual(16);
+    expect(s.length + FIXED + BATCHED + TOWN).toBeLessThanOrEqual(16);
+    expect(s).toContain('uPaveKW');
+    expect(s).not.toContain('uPaveWaaier');
   });
-  it('grond=2: ≤ 16 met BatchedMesh', () => {
+  it('grond=2: ≤ 16 met BatchedMesh en ?licht=2', () => {
     const fs = fragmentOf(applyGroundPbr(reliefPavingMaterial()));
-    expect(samplers(fs).length + FIXED + BATCHED).toBeLessThanOrEqual(16);
+    expect(samplers(fs).length + FIXED + BATCHED + TOWN).toBeLessThanOrEqual(16);
   });
   it('shareCoverSampler laat shaders zonder regen-dekking met rust', () => {
     const shader = { uniforms: {}, fragmentShader: 'uniform highp sampler2D uSnowCoverTex;' };

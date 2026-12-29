@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ShaderChunk } from 'three';
 import {
   schaduwLevelsOn, LEVELS, lightAxes, levelView, levelTarget, levelUrgency, levelUniforms, tileOf, afterStaticPlan,
-  patchShadowParsChunkLevels, LEVELS_CALL, dirKey,
+  patchShadowParsChunkLevels, LEVELS_CALL, dirKey, LEVELS_COND, zonStepPlan, SLOTS, DYN_SLOT, DYN_LEVEL, PREP_MAX_FRAMES,
 } from '../src/lib/shadowLevels.js';
 import { patchLightsChunk, DYN_FADE } from '../src/lib/shadowCache.js';
 import { shadowFrustum } from '../src/lib/shadowFrustum.js';
@@ -56,10 +56,10 @@ describe('schaduwlagen: stand en raster', () => {
     expect(t.x).toBeCloseTo(LEVELS[0].go * LEVELS[0].half);
     expect(levelTarget(0, 0, { vx: 1, vz: 0 }, LEVELS[0]).x).toBeCloseTo(0.6);
   });
-  it('urgentie > 1 na 1/5 halve breedte', () => {
-    const v = levelView(OFF, 0, 0, 40, 2048);
-    expect(levelUrgency(v, 7, 0, LEVELS[0])).toBeLessThan(1);
-    expect(levelUrgency(v, 9, 0, LEVELS[0])).toBeGreaterThan(1);
+  it('urgentie > 1 na go·halve breedte', () => {
+    const v = levelView(OFF, 0, 0, 40, 2048), go = LEVELS[0].go * LEVELS[0].half;
+    expect(levelUrgency(v, go - 1, 0, LEVELS[0])).toBeLessThan(1);
+    expect(levelUrgency(v, go + 1, 0, LEVELS[0])).toBeGreaterThan(1);
     expect(levelUrgency(null, 0, 0, LEVELS[0])).toBe(Infinity);
   });
   it('sleutel volgt lichtrichting', () => {
@@ -114,5 +114,36 @@ describe('schaduwlagen: shaderpatch', () => {
     const lights = patchLightsChunk(ShaderChunk.lights_fragment_begin, LEVELS_CALL);
     expect(lights).toContain(LEVELS_CALL);
     expect(patchLightsChunk(ShaderChunk.lights_fragment_begin)).toContain('gtaSunShadow()');
+  });
+});
+
+describe('schaduwlagen: dynamische laag en zonstap', () => {
+  it('rijden: hooguit ~4 calls per frame bij 50 km/u en 60 fps (~65 calls per tegel)', () => {
+    const v = 50 / 3.6, perTile = 65;
+    const perS = LEVELS.reduce((a, l) => a + perTile * l.tiles * l.tiles * v / (l.go * l.half), 0);
+    expect(perS / 60).toBeLessThanOrEqual(4);
+  });
+  it('lagen: per niveau getekend + klaargezet, dynamisch als laatste', () => {
+    expect(SLOTS).toBe(LEVELS.length * 2 + 1);
+    expect(DYN_SLOT).toBe(SLOTS - 1);
+    expect(DYN_LEVEL.size).toBe(LEVELS[0].size); // één array: alle lagen even groot
+  });
+  it('shader: één schaduwzon, geen tweede schaduwkaart (één sampler minder), dynamische laag in de array', () => {
+    const pars = patchShadowParsChunkLevels(ShaderChunk.shadowmap_pars_fragment, DYN_FADE, true);
+    const own = pars.slice(ShaderChunk.shadowmap_pars_fragment.length);
+    expect(own).toContain(`#if defined( USE_SHADOWMAP ) && ${LEVELS_COND}`);
+    expect(own).not.toContain('directionalShadowMap[ 1 ]');
+    expect(own).toContain('gtaKeptMap[ 3 ]');
+    expect(own).toContain('gtaKeptLevel( 2,');
+    const lights = patchLightsChunk(ShaderChunk.lights_fragment_begin, LEVELS_CALL, LEVELS_COND);
+    expect(lights).toContain(`#if ${LEVELS_COND} && UNROLLED_LOOP_INDEX == 0`);
+    expect(lights).not.toContain('NUM_DIR_LIGHTS == 2');
+  });
+  it('zonstap: wachten, klaarzetten over frames, dan wisselen; grote stap of te lang = meteen', () => {
+    expect(zonStepPlan({ due: false, big: false, ready: false, frames: 0 })).toBe('wait');
+    expect(zonStepPlan({ due: true, big: false, ready: false, frames: 3 })).toBe('prep');
+    expect(zonStepPlan({ due: true, big: false, ready: true, frames: 8 })).toBe('apply');
+    expect(zonStepPlan({ due: true, big: true, ready: true, frames: 0 })).toBe('now');
+    expect(zonStepPlan({ due: true, big: false, ready: false, frames: PREP_MAX_FRAMES })).toBe('now');
   });
 });

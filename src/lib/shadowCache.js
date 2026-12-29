@@ -167,9 +167,15 @@ export function dynEdgeFade(u, v, fade = DYN_FADE) {
   return t * t * (3 - 2 * t); // smoothstep
 }
 
-/** VSM-blurstraal van de dynamische kaart zodat de halfschaduw in meters even breed is als in de statische kaart. */
-export function dynRadius(staticRadius, staticTexel, dynTexel) {
-  return dynTexel > 0 ? staticRadius * staticTexel / dynTexel : staticRadius;
+/**
+ * Bovengrens (texels) van de VSM-blurstraal van de dynamische kaart. Gemeten (fix-vschaduw2): bij de berekende ~3,3
+ * texel (2 × 25 cm / 15,6 cm) was de schaduw van de spelerauto vrijwel weg, bij 0,6–2,2 texel staat hij er goed.
+ */
+export const DYN_RADIUS_MAX = 2;
+
+/** VSM-blurstraal van de dynamische kaart zodat de halfschaduw in meters even breed is als in de statische kaart (hoogstens DYN_RADIUS_MAX). */
+export function dynRadius(staticRadius, staticTexel, dynTexel, max = DYN_RADIUS_MAX) {
+  return Math.min(max, dynTexel > 0 ? staticRadius * staticTexel / dynTexel : staticRadius);
 }
 
 /**
@@ -206,16 +212,17 @@ const RE_DIRECT_RE = /RE_Direct\( directLight[^\n]*\n/;
  * Patcht three's `lights_fragment_begin`: bij precies twee zonnen met schaduw (zon = 0, dynamische hulpzon = 1)
  * krijgt zon 0 de schaduw min(statisch, dynamisch) en valt de lus voor de hulpzon (intensiteit 0) helemaal weg.
  * Zonder hulpzon (cache uit, lage kwaliteit) is de shader ongewijzigd. Gooit als three's tekst niet meer klopt.
- * `call`: de aanroep (?schaduw=2 geeft normaal en lichtrichting mee, lib/shadowLevels.js).
+ * `call`: de aanroep (?schaduw=2 geeft normaal en lichtrichting mee, lib/shadowLevels.js); `cond`: wanneer (?schaduw=2:
+ * alleen de zon, `LEVELS_COND`, want de bewegende werpers zitten dan in een laag).
  */
-export function patchLightsChunk(src, call = 'gtaSunShadow()') {
+export function patchLightsChunk(src, call = 'gtaSunShadow()', cond = 'NUM_DIR_LIGHTS == 2 && NUM_DIR_LIGHT_SHADOWS == 2') {
   const a = src.indexOf(DIR_BEGIN);
   const b = a < 0 ? -1 : src.indexOf(LOOP_END, a);
   if (a < 0 || b < 0) throw new Error('shadowCache: lights_fragment_begin onbekend (directionele lus niet gevonden)');
   let part = src.slice(a, b);
   if (!part.includes(LIGHT_LINE) || !SHADOW_RE.test(part) || !RE_DIRECT_RE.test(part)) throw new Error('shadowCache: lights_fragment_begin onbekend (schaduwregel niet gevonden)');
-  part = part.replace(LIGHT_LINE, `#if !( NUM_DIR_LIGHTS == 2 && NUM_DIR_LIGHT_SHADOWS == 2 && UNROLLED_LOOP_INDEX == 1 )\n\t\t${LIGHT_LINE}`);
-  part = part.replace(SHADOW_RE, (line) => `#if NUM_DIR_LIGHTS == 2 && NUM_DIR_LIGHT_SHADOWS == 2 && UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? ${call} : 1.0;\n\t\t#else\n\t\t${line}\t\t#endif\n`);
+  part = part.replace(LIGHT_LINE, `#if !( ${cond} && UNROLLED_LOOP_INDEX == 1 )\n\t\t${LIGHT_LINE}`);
+  part = part.replace(SHADOW_RE, (line) => `#if ${cond} && UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? ${call} : 1.0;\n\t\t#else\n\t\t${line}\t\t#endif\n`);
   part = part.replace(RE_DIRECT_RE, (line) => `${line}\t\t#endif\n`);
   return src.slice(0, a) + part + src.slice(b);
 }

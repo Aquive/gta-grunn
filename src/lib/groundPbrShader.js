@@ -60,12 +60,12 @@ export const ANCHORS = {
 };
 
 /**
- * Regel in paveTex (groundPaving.js) per type met een scan: die valt weg, zodat de sampler (map = koppen, baksteen,
+ * Regel in paveTex (groundPaving.js) per type met een scan: die valt weg, zodat de sampler (koppen (gedeeld met waaier), baksteen,
  * tegel, keper) niet meer actief is. Zo blijft het aantal textuureenheden gelijk (WebGL: max. 16 per fragmentshader;
  * de bestrating zat al op de grens) ondanks de twee scanarrays.
  */
 export const PROC_TEX = {
-  0: '  if ( k == 0 ) return textureGrad( map, t, tx, ty );\n',
+  0: '  if ( k == 0 ) return textureGrad( uPaveKW, vec3( t, 0.0 ), tx, ty );\n', // kinderkopjes: laag 0 (boogverband = 1 blijft)
   3: '  if ( k == 3 ) return textureGrad( uPaveBaksteen, t, tx, ty );\n',
   4: '  if ( k == 4 ) return textureGrad( uPaveTegel, t, tx, ty );\n',
   7: '  if ( k == 7 ) return textureGrad( uPaveKeper, t, tx, ty );\n',
