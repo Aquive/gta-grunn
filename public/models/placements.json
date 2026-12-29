@@ -18294,6 +18294,26 @@
      "breedte": 5.814
     }
    ]
+  },
+  {
+   "naam": "reitemakersrijge-13",
+   "glb": "reitemakersrijge-13.glb",
+   "bron": "docs/panden/reitemakersrijge-13.md",
+   "bag": [
+    "0014100010916189"
+   ],
+   "delen": [
+    {
+     "knoop": "rr13-voor",
+     "bag": "0014100010916189",
+     "anker": [
+      -386.925817467193,
+      445.20278898236586
+     ],
+     "richting": 206.52,
+     "breedte": 53.531
+    }
+   ]
   }
  ]
 }
