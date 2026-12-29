@@ -11,6 +11,7 @@ import { installContextGuard } from './contextLoss.js';
 import { createDynRes, effectiveRatio } from './lib/dynRes.js';
 import { createPost } from './post.js';
 import { parsePostParam, postConfig, postSizes } from './lib/post.js';
+import { beeldLook } from './lib/beeld.js';
 import { loadSettings } from './menu.js';
 import { nightOf } from './lib/crowd.js';
 import { createChaseCamera, createDragOrbit } from './camera.js';
@@ -227,7 +228,16 @@ export function createRenderSystem({ renderer, postParam, scene, sun }) {
     };
     const post = createPost(renderer);
     const postNight = () => nightOf(scene.userData.dayMode);
-    const draw = () => { post.render(scene, camera, { night: postNight(), time: performance.now() / 1000, fog: scene.fog }); sys.afterDraw?.(); };
+    // ?beeld=2: knoppen per uur (lib/beeld.js beeldLook) uit de luchtstand; alleen opnieuw als zon/regen/dek veranderen
+    let lookKey = '', look = null;
+    const beeldNow = () => {
+      const L = scene.userData.lucht; if (!post.beeld || !L) return null;
+      const el = Math.asin(Math.max(-1, Math.min(1, L.sunDir[1]))) * 180 / Math.PI, rain = scene.userData.rain ?? 0, thick = L.sky?.thick ?? 0;
+      const key = `${el.toFixed(1)}|${rain.toFixed(2)}|${thick.toFixed(2)}`;
+      if (key !== lookKey) { lookKey = key; look = beeldLook(el, rain, thick); }
+      return look;
+    };
+    const draw = () => { post.render(scene, camera, { night: postNight(), time: performance.now() / 1000, fog: scene.fog, look: beeldNow() }); sys.afterDraw?.(); };
     if (debug) window.__post = post;
     const showEdges = new URLSearchParams(location.search).get('edges') === '1'; // Gebouwranden kunnen flikkeren bij beweging. Alleen aan voor vergelijking.
     const setQuality = (qv) => {

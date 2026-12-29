@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { parseBeeld } from '../src/lib/beeld.js';
 import { resolveGraphics, parseStored, createFpsWatch, GRAFISCH_ONDERDELEN } from '../src/lib/graphicsFlags.js';
 import { schaduwLevelsOn } from '../src/lib/shadowLevels.js';
 import { parseLicht2 } from '../src/lib/townLight.js';
@@ -13,7 +14,7 @@ describe('resolveGraphics', () => {
     expect(Object.values(r.flags).every((v) => v === false)).toBe(true);
     expect(r.search).toBe('?x=1');
   });
-  it('mooi=1 zet alle acht aan; de bestaande lezers zien ze', () => {
+  it('mooi=1 zet alle negen aan; de bestaande lezers zien ze', () => {
     const r = resolveGraphics('?mooi=1&x=5');
     expect(Object.values(r.flags).every(Boolean)).toBe(true);
     expect(r.flags).toHaveProperty('bomen');
@@ -23,6 +24,7 @@ describe('resolveGraphics', () => {
     expect(parseBomenParam(new URLSearchParams(s).get('bomen'))).toBe(2);
     expect(new URLSearchParams(s).get('slijt')).toBe('1'); expect(new URLSearchParams(s).get('grond')).toBe('2');
     expect(new URLSearchParams(s).get('x')).toBe('5');
+    expect(parseBeeld(s)).toBe(true);
   });
   it('mooi=0 zet alles uit, ook de bewaarde keuze', () => {
     const stored = Object.fromEntries(GRAFISCH_ONDERDELEN.map((o) => [o.id, true]));

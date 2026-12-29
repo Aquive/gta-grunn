@@ -27,11 +27,18 @@
 //   Copyright (c) 2026 jcllobet
 //   (zelfde voorwaarden als de leuven.site-licentie hierboven)
 //
+// Beeld (`?beeld=2`, standaard uit; src/lib/beeld.js): de grade-pass krijgt de camera-curve van Volta (src/light/finish.js
+// `film`/`develop`, zelfde MIT-licentie): AgX-kleuren met een S-curve, lucht ingehouden en diepe schaduw geopend naar een
+// lage-resolutie gloedkopie (het 1/16-bloomniveau), en een oog dat zich traag aanpast. Het oog is één extra kolom van
+// dat 1/16-niveau (ping-pong tussen twee doelen), dus geen extra pass; zonder bloom (kwaliteit standaard) lopen de twee
+// kleine verkleiningen toch, alleen voor de meting.
+//
 // Diepte: de renderer gebruikt een omgekeerde dieptebuffer (src/depth.js): 1 = near, 0 = far/lucht, clip [0, 1].
 // De depthTexture is daarom FloatType (32-bit) en `lz()` hieronder rekent met die omgekeerde afbeelding.
 
 import * as THREE from 'three';
 import { postStrengths, POST_TUNING, parseBlurParam, createBlurState, BLUR_TUNING } from './lib/post.js';
+import { parseBeeld, FILM_GLSL, OOG, BEELD_LOCAL, eyeStep } from './lib/beeld.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const LZ = 'float lz(float d){ return near*far/(near + d*(far-near)); }';
@@ -47,8 +54,9 @@ export function createPost(renderer) {
   quad.frustumCulled = false;
   const pscene = new THREE.Scene(); pscene.add(quad);
   const pcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const mat = (fs, u) => new THREE.ShaderMaterial({
-    vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false,
+  const beeld = typeof location !== 'undefined' && parseBeeld(location.search);
+  const mat = (fs, u, defines = {}) => new THREE.ShaderMaterial({
+    vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false, defines,
     uniforms: Object.fromEntries(Object.entries(u).map(([k, v]) => [k, { value: v }])),
   });
 
@@ -93,14 +101,32 @@ export function createPost(renderer) {
         float k = exp(-abs(lz(texture2D(d, u).r) - z0)/(z0*.03 + .05)); c += texture2D(t, u).r*k; w += k; }
       gl_FragColor = vec4(vec3(c/max(w, 1e-4)), 1.); }`, { t: null, d: null, px: new THREE.Vector2(), near: 1, far: 2 });
 
-  // Bloom: 2 verkleiningen (1/4 en 1/16) met 3×3 bilineaire taps; eerste met Karis-weging tegen vuurvliegjes.
+  // Bloom: 2 verkleiningen (1/4 en 1/16) met 3×3 bilineaire taps; eerste met Karis-weging tegen vuurvliegjes (first = 1),
+  // of alleen begrensd (first = 2, ?beeld=2: de gloedkopie is ook de lichtmeter, Karis zou het gemiddelde te laag maken).
   const mDown = mat(/* glsl */ `uniform sampler2D t; uniform vec2 px; uniform float first; varying vec2 vUv;
     void main(){ vec3 c = vec3(0.); float w = 0.;
       for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) { vec3 s = texture2D(t, vUv + vec2(x, y)*px*2.).rgb; float k = (x == 0 ? 2. : 1.)*(y == 0 ? 2. : 1.);
-        if (first > .5) { s = min(s, vec3(16.)); k /= 1. + dot(s, vec3(.3)); } c += s*k; w += k; }
+        if (first > .5) { s = min(s, vec3(16.)); if (first < 1.5) k /= 1. + dot(s, vec3(.3)); } c += s*k; w += k; }
       gl_FragColor = vec4(c/w, 1.); }`, { t: null, px: new THREE.Vector2(), first: 0 });
 
+  // ?beeld=2: tweede verkleining (1/4 → 1/16) met één extra kolom rechts = het oog (Volta mEye): log-gemiddelde helderheid
+  // van de straat (9×7 monsters, midden telt zwaarder) → gewenste opening, traag gemengd met de vorige (ping-pong).
+  const L = BEELD_LOCAL;
+  const mDownEye = beeld ? mat(/* glsl */ `uniform sampler2D t, prev; uniform vec2 px, n; uniform float k, key, ex, eyeU; varying vec2 vUv;
+    void main(){
+      if (gl_FragCoord.x > n.x) {
+        float s = 0., w = 0.;
+        for (int y = 0; y < 7; y++) for (int x = 0; x < 9; x++) { vec2 q = (vec2(x, y) + .5)/vec2(9., 7.); float g = 1.3 - length(q - vec2(.5, .48));
+          s += log(clamp(dot(texture2D(t, q).rgb, vec3(.3, .59, .11))*ex, .01, 6.))*g; w += g; }
+        float want = clamp(pow(key/exp(s/w), ${OOG.pow.toFixed(3)}), ${OOG.min.toFixed(3)}, ${OOG.max.toFixed(3)}), o = texture2D(prev, vec2(eyeU, .5)).r;
+        gl_FragColor = vec4(o > .01 ? mix(o, want, k) : want, 0., 0., 1.); return;
+      }
+      vec2 u = gl_FragCoord.xy/n; vec3 c = vec3(0.); float w = 0.;
+      for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) { float kk = (x == 0 ? 2. : 1.)*(y == 0 ? 2. : 1.); c += texture2D(t, u + vec2(x, y)*px*2.).rgb*kk; w += kk; }
+      gl_FragColor = vec4(c/w, 1.); }`, { t: null, prev: null, px: new THREE.Vector2(), n: new THREE.Vector2(), k: 1, key: 0.35, ex: 1, eyeU: 1 }) : null;
+
   const mGrade = mat(/* glsl */ `precision highp float; uniform sampler2D t, a, b1, b2; uniform highp sampler2D d; uniform vec2 px2;
+    uniform vec4 look; uniform float bOpen, bGrain, eyeU, uMax;
     uniform mat4 reproj; uniform vec4 focus; uniform vec2 res, tf; uniform float blurK, maxPx, minPx, zRev;
     uniform float dbg, aoK, bloom, expo, contrast, sat, night, agxOn, aoOn, bloomOn, near, far, fogNear, fogFar, time; varying vec2 vUv;
     ${LZ}
@@ -110,6 +136,7 @@ export function createPost(renderer) {
       v = M*v; v = clamp((log2(max(v, 1e-10)) + 12.47393)/16.5, 0., 1.); vec3 x2 = v*v, x4 = x2*x2;
       v = 15.5*x4*x2 - 40.14*x4*v + 31.96*x4 - 6.868*x2*v + .4298*x2 + .1191*v - .00232;
       float l = dot(v, vec3(.2126, .7152, .0722)); v = pow(max(v, 0.), vec3(contrast)); v = l + (v - l)*sat; return I*clamp(v, 0., 1.); }
+    ${beeld ? FILM_GLSL : ''}
     vec3 srgb(vec3 c){ c = clamp(c, 0., 1.); return mix(c*12.92, 1.055*pow(c, vec3(1./2.4)) - .055, step(.0031308, c)); }
     vec3 tent(sampler2D s, vec2 u, vec2 p){ return (texture2D(s, u).rgb*4. + (texture2D(s, u + vec2(p.x, 0.)).rgb + texture2D(s, u - vec2(p.x, 0.)).rgb + texture2D(s, u + vec2(0., p.y)).rgb + texture2D(s, u - vec2(0., p.y)).rgb)*2.
       + texture2D(s, u + p).rgb + texture2D(s, u - p).rgb + texture2D(s, u + vec2(p.x, -p.y)).rgb + texture2D(s, u - vec2(p.x, -p.y)).rgb)/16.; }
@@ -142,6 +169,23 @@ export function createPost(renderer) {
       if (aoOn > .5) { ao = texture2D(a, vUv).r; float occ = min((1. - ao)*aoK, .8)*(1. - air);
         c *= max(vec3(0.), 1. - occ*vec3(1., .985, .96)); }
       if (dbg > .5) { gl_FragColor = vec4(vec3(ao), 1.); return; }
+      #ifdef BEELD
+      // camera-curve (Volta develop/film): oog, lucht inhouden / diepe schaduw openen naar de gloedkopie, S-curve, koel/warm
+      float n0 = fract(sin(dot(gl_FragCoord.xy + fract(time)*61., vec2(12.9898, 78.233)))*43758.5453);
+      vec2 u2 = vec2(min(vUv.x*uMax, uMax - px2.x*1.5), vUv.y); vec3 g2 = tent(b2, u2, px2);
+      float eye = texture2D(b2, vec2(eyeU, .5)).r;
+      if (bloomOn > .5) c += (texture2D(b1, vUv).rgb*.6 + g2*1.4)*bloom;
+      c *= expo*eye;
+      float around = dot(g2, vec3(.3, .59, .11))*expo*eye, sky = dz <= 1e-7 ? 1. : 0.;
+      float held = pow(clamp(around, ${L.heldLo.toFixed(2)}, ${L.heldHi.toFixed(2)})*2., ${L.heldPow.toFixed(2)});
+      float lifted = mix(clamp(pow(${L.openRef.toFixed(2)}/max(around, .01), ${L.openPow.toFixed(2)}), 1., ${L.maxOpen.toFixed(1)}), 1., 1. - (1. - night*.8)*bOpen);
+      c *= mix(lifted, held, sky);
+      c = bFilm(c, look.x, look.y);
+      float l = dot(c, vec3(.3, .59, .11));
+      c += look.z*vec3(-.012, .003, .015)*(1. - l)*smoothstep(0., .25, l) + look.w*vec3(.018, .005, -.02)*l*(1. - l*l*l*.9);
+      c *= 1. - dot(p*vec2(1., .8), p*vec2(1., .8))*.22; // lichte lensrand
+      gl_FragColor = vec4(clamp(c, 0., 1.) + (n0 - .5)*(.006 + bGrain*.03*(1. - smoothstep(.02, .3, l))), 1.); return; // korrel alleen in het donker
+      #endif
       if (bloomOn > .5) c += (texture2D(b1, vUv).rgb*.6 + tent(b2, vUv, px2)*1.4)*bloom;
       if (agxOn > .5) {
         vec3 g = agx(c*expo); g = mix(g, g*vec3(1.02, 1., .97) + vec3(0., .002, .005), 1. - night*.6);
@@ -150,7 +194,8 @@ export function createPost(renderer) {
       } else c = srgb(c);
       float n = fract(sin(dot(gl_FragCoord.xy + fract(time)*61., vec2(12.9898, 78.233)))*43758.5453);
       gl_FragColor = vec4(clamp(c, 0., 1.) + (n - .5)*.006, 1.); }`,
-  { t: null, a: null, b1: null, b2: null, d: null, px2: new THREE.Vector2(), reproj: new THREE.Matrix4(), focus: new THREE.Vector4(), res: new THREE.Vector2(), tf: new THREE.Vector2(), blurK: 0, maxPx: 0, minPx: 1, zRev: 1, dbg: 0, aoK: 1, bloom: 0, expo: 1, contrast: 1, sat: 1, night: 0, agxOn: 1, aoOn: 1, bloomOn: 0, near: 1, far: 2, fogNear: 1e5, fogFar: 2e5, time: 0 });
+  { look: new THREE.Vector4(1.66, 1.12, 1, .5), bOpen: 1, bGrain: 0, eyeU: 1, uMax: 1,
+    t: null, a: null, b1: null, b2: null, d: null, px2: new THREE.Vector2(), reproj: new THREE.Matrix4(), focus: new THREE.Vector4(), res: new THREE.Vector2(), tf: new THREE.Vector2(), blurK: 0, maxPx: 0, minPx: 1, zRev: 1, dbg: 0, aoK: 1, bloom: 0, expo: 1, contrast: 1, sat: 1, night: 0, agxOn: 1, aoOn: 1, bloomOn: 0, near: 1, far: 2, fogNear: 1e5, fogFar: 2e5, time: 0 }, beeld ? { BEELD: '' } : {});
 
   // CAS: contrast-adaptieve verscherping tijdens het opschalen naar het canvas.
   const mFinal = mat(/* glsl */ `precision highp float; uniform sampler2D t; uniform vec2 px; uniform float sharp; varying vec2 vUv;
@@ -165,8 +210,8 @@ export function createPost(renderer) {
   const blur = createBlurState(BLUR_TUNING), prevVP = new THREE.Matrix4(), curVP = new THREE.Matrix4(), invVP = new THREE.Matrix4();
   const focusW = new THREE.Vector4(), focusV = new THREE.Vector3();
   let havePrev = false, lastT = 0;
-  let rt = null, ao = null, ao2 = null, ldr = null, bl1 = null, bl2 = null;
-  const disposeAll = () => { for (const x of [rt, ao, ao2, ldr, bl1, bl2]) { x?.depthTexture?.dispose(); x?.dispose(); } rt = ao = ao2 = ldr = bl1 = bl2 = null; };
+  let rt = null, ao = null, ao2 = null, ldr = null, bl1 = null, bl2 = null, bl2b = null, eyeFresh = true, eyeT = 0;
+  const disposeAll = () => { for (const x of [rt, ao, ao2, ldr, bl1, bl2, bl2b]) { x?.depthTexture?.dispose(); x?.dispose(); } rt = ao = ao2 = ldr = bl1 = bl2 = bl2b = null; };
   const mk = (a, b, extra = {}) => {
     const t = new THREE.WebGLRenderTarget(Math.max(1, Math.round(a)), Math.max(1, Math.round(b)), { type: THREE.HalfFloatType, depthBuffer: false, ...extra });
     t.texture.minFilter = t.texture.magFilter = THREE.LinearFilter; t.texture.generateMipmaps = false;
@@ -178,7 +223,8 @@ export function createPost(renderer) {
     rt = mk(w, h, { depthBuffer: true, samples });
     rt.depthTexture = new THREE.DepthTexture(rt.width, rt.height, THREE.FloatType);
     if (cfg.ao) { ao = mk(w / 2, h / 2, { type: THREE.UnsignedByteType }); ao2 = mk(w / 2, h / 2, { type: THREE.UnsignedByteType }); }
-    if (cfg.bloom) { bl1 = mk(w / 4, h / 4); bl2 = mk(w / 16, h / 16); }
+    if (beeld) { bl1 = mk(w / 4, h / 4); bl2 = mk(Math.max(1, Math.round(w / 16)) + 1, h / 16); bl2b = mk(bl2.width, bl2.height); eyeFresh = true; } // + oogkolom
+    else if (cfg.bloom) { bl1 = mk(w / 4, h / 4); bl2 = mk(w / 16, h / 16); }
     if (cfg.cas) ldr = mk(w, h, { type: THREE.UnsignedByteType });
   }
   const pass = (m, to) => { quad.material = m; r.setRenderTarget(to); r.render(pscene, pcam); };
@@ -206,6 +252,17 @@ export function createPost(renderer) {
     get config() { return cfg; },
     get size() { return { w, h, ow, oh }; },
     get target() { return rt; },
+    /** ?beeld=2: camera-curve, oog en lucht inhouden in de grade-pass (src/lib/beeld.js). */
+    beeld,
+    /** dev: huidige oogopening (leest 1 texel terug; niet in de framelus gebruiken). */
+    readEye() {
+      if (!beeld || !bl2) return null;
+      const W2 = bl2.width, H2 = bl2.height, buf = new Uint16Array(W2 * H2 * 4); r.readRenderTargetPixels(bl2, 0, 0, W2, H2, buf);
+      const h2f = THREE.DataUtils.fromHalfFloat, eye = h2f(buf[(H2 >> 1) * W2 * 4 + (W2 - 1) * 4]), ex = postStrengths(0, api.tuning).exposure;
+      const ar = []; for (let y = 0; y < H2; y++) for (let x = 0; x < W2 - 1; x++) { const i = (y * W2 + x) * 4; ar.push((h2f(buf[i]) * .3 + h2f(buf[i + 1]) * .59 + h2f(buf[i + 2]) * .11) * ex * eye); }
+      ar.sort((a, b) => a - b); const q = (f) => +ar[Math.floor(ar.length * f)].toFixed(3);
+      return { eye, around: { p10: q(0.1), p50: q(0.5), p90: q(0.9) } };
+    },
     tuning: POST_TUNING,
     /** ?blur=1: bewegingsonscherpte aan (standaard uit). */
     blurOn,
@@ -240,15 +297,26 @@ export function createPost(renderer) {
         u = mBlur.uniforms; u.t.value = ao.texture; u.d.value = D; u.px.value.set(2 / w, 2 / h); u.near.value = near; u.far.value = far;
         pass(mBlur, ao2);
       }
-      if (cfg.bloom) {
+      if (beeld) { // altijd (ook zonder bloom): gloedkopie + oog
+        const u = mDown.uniforms; u.t.value = rt.texture; u.px.value.set(1 / w, 1 / h); u.first.value = 2; pass(mDown, bl1);
+        [bl2, bl2b] = [bl2b, bl2]; // bl2 = nieuw, bl2b = vorig beeld (oog)
+        const now = performance.now(), dt = eyeT ? (now - eyeT) / 1000 : 0; eyeT = now;
+        const e = mDownEye.uniforms, W2 = bl2.width - 1; e.t.value = bl1.texture; e.prev.value = bl2b.texture; e.px.value.set(1 / bl1.width, 1 / bl1.height);
+        e.n.value.set(W2, bl2.height); e.eyeU.value = (W2 + 0.5) / bl2.width; e.k.value = eyeFresh ? 1 : eyeStep(dt); e.key.value = o.look?.key ?? 0.35; e.ex.value = s.exposure;
+        eyeFresh = false; pass(mDownEye, bl2);
+      } else if (cfg.bloom) {
         let u = mDown.uniforms; u.t.value = rt.texture; u.px.value.set(1 / w, 1 / h); u.first.value = 1; pass(mDown, bl1);
         u.t.value = bl1.texture; u.px.value.set(1 / bl1.width, 1 / bl1.height); u.first.value = 0; pass(mDown, bl2);
       }
       const g = mGrade.uniforms;
       g.t.value = rt.texture; g.d.value = D; g.a.value = ao2?.texture ?? null; g.b1.value = bl1?.texture ?? null; g.b2.value = bl2?.texture ?? null;
       if (bl2) g.px2.value.set(1 / bl2.width, 1 / bl2.height);
+      if (beeld) {
+        const W2 = bl2.width - 1, lk = o.look; g.uMax.value = W2 / bl2.width; g.eyeU.value = (W2 + 0.5) / bl2.width;
+        if (lk) { g.look.value.set(lk.con, lk.sat, lk.cool, lk.warm); g.bOpen.value = lk.open; g.bGrain.value = lk.grain ?? 0; }
+      }
       g.dbg.value = api.debug === 'ao' ? 1 : 0; g.aoOn.value = cfg.ao ? 1 : 0; g.bloomOn.value = cfg.bloom ? 1 : 0; g.agxOn.value = cfg.agx ? 1 : 0;
-      g.aoK.value = s.ao; g.bloom.value = s.bloom; g.expo.value = cfg.agx ? s.exposure : 1; g.contrast.value = s.contrast; g.sat.value = s.sat;
+      g.aoK.value = s.ao; g.bloom.value = s.bloom; g.expo.value = cfg.agx || beeld ? s.exposure : 1; g.contrast.value = s.contrast; g.sat.value = s.sat;
       g.blurK.value = blurOn ? blurUniforms(cam, g) : 0;
       g.night.value = o.night ?? 0; g.near.value = near; g.far.value = far; g.time.value = (o.time ?? 0) % 1000;
       const fog = o.fog; g.fogNear.value = fog?.isFog ? fog.near : 1e5; g.fogFar.value = fog?.isFog ? fog.far : 2e5;
@@ -258,7 +326,7 @@ export function createPost(renderer) {
         pass(mFinal, null);
       } else pass(mGrade, null);
     },
-    dispose() { disposeAll(); for (const m of [mAo, mBlur, mDown, mGrade, mFinal]) m.dispose(); quad.geometry.dispose(); },
+    dispose() { disposeAll(); for (const m of [mAo, mBlur, mDown, mGrade, mFinal, mDownEye]) m?.dispose(); quad.geometry.dispose(); },
   };
   return api;
 }

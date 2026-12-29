@@ -6,6 +6,12 @@ import * as THREE from 'three';
 import { SCATTER_GLSL, envNeedsBake, ENV_RULES } from './lib/lucht.js';
 import { GRONINGEN } from './lib/sun.js';
 import { scrollWater } from './materials.js';
+import { parseBeeld } from './lib/beeld.js';
+import { createSkyFoto, FOTO_GLSL } from './skyFoto.js';
+
+/** ?beeld=2: HDR-lucht van foto's (src/skyFoto.js) als koepel en omgevingsmap; tot de eerste foto er is de oude lucht. */
+const BEELD = typeof location !== 'undefined' && parseBeeld(location.search);
+const DEFS = BEELD ? { BEELD: '' } : {};
 
 const SKY_R = 1400;
 const RAW_SIZE = 256, ENV_SIZE = 128;
@@ -85,11 +91,20 @@ const ENV_FRAG = /* glsl */`
 uniform samplerCube uSky;
 varying vec3 vDir;
 ${COMMON}
+#ifdef BEELD
+${FOTO_GLSL}
+#endif
 void main() {
   vec3 d = normalize(vDir);
-  vec3 sky = textureCube(uSky, vec3(d.x, max(d.y, 0.0), d.z)).rgb;
+  vec3 sky = vec3(0.0);
+  #ifdef BEELD
+  if (uFoto < 0.999) { sky = textureCube(uSky, vec3(d.x, max(d.y, 0.0), d.z)).rgb; vec4 cl = cloudLayer(d); sky = mix(sky, cl.rgb, cl.a); }
+  if (uFoto > 0.001) sky = mix(sky, bPhoto(d), uFoto);
+  #else
+  sky = textureCube(uSky, vec3(d.x, max(d.y, 0.0), d.z)).rgb;
   vec4 cl = cloudLayer(d);
   sky = mix(sky, cl.rgb, cl.a);
+  #endif
   sky = mix(uFog, sky, smoothstep(0.0, 0.06, d.y));
   vec3 c = d.y >= 0.0 ? sky : mix(uFog, uGround, smoothstep(0.0, -0.12, d.y));
   gl_FragColor = vec4(c, 1.0);
@@ -104,10 +119,21 @@ uniform float uDomeK, uGain, uStars, uMoonIllum, uSunVis, uMoonVis;
 uniform mat3 uStarRot;
 varying vec3 vDir;
 ${COMMON}
+#ifdef BEELD
+${FOTO_GLSL}
+#endif
 float skyHash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float lum3(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 void main() {
   vec3 d = normalize(vDir);
-  vec3 col = textureCube(uSky, vec3(d.x, max(d.y, 0.0), d.z)).rgb;
+  vec3 col = vec3(0.0);
+  float starK = 1.0;
+  #ifdef BEELD
+  if (uFoto < 0.999) col = textureCube(uSky, vec3(d.x, max(d.y, 0.0), d.z)).rgb;
+  if (uFoto > 0.001) { vec3 ph = bPhoto(d); col = mix(col, ph, uFoto); starK = 1.0 - uFoto * smoothstep(0.4, 1.2, lum3(ph) / max(uFlatL, 1e-6)); } // sterren niet door wolken
+  #else
+  col = textureCube(uSky, vec3(d.x, max(d.y, 0.0), d.z)).rgb;
+  #endif
   float up = smoothstep(0.0, 0.25, d.y);
   // sterren (draaien met de sterrentijd om de pool), uitdovend naar de horizon
   if (uStars > 0.001 && d.y > 0.0) {
@@ -120,7 +146,7 @@ void main() {
       float tw = 0.75 + 0.25 * sin(uTime * (1.3 + 4.0 * fract(r * 71.0)) + r * 400.0);
       float mag = 0.15 + 0.85 * pow((r - 0.972) / 0.028, 3.0);
       vec3 tint = mix(vec3(1.0, 0.85, 0.7), vec3(0.75, 0.85, 1.0), fract(r * 37.0));
-      col += tint * s * mag * tw * uStars * 0.35 * up;
+      col += tint * s * mag * tw * uStars * 0.35 * up * starK;
     }
   }
   // maan: schijf (0,7°) met fase (belicht vanuit de echte zonrichting), mare-vlekken, aardschijn en halo
@@ -142,9 +168,13 @@ void main() {
   // zon: schijf (0,27°) in HDR, begrensd zodat bloom niet ontploft
   float sd = dot(d, uSunTrue);
   col += uSunCol * smoothstep(0.999985, 0.999991, sd) * 40.0 * uSunVis;
-  // wolken drijven over alles heen
+  // wolken drijven over alles heen (met ?beeld=2 zitten ze in de foto)
+  #ifdef BEELD
+  if (uFoto < 0.999) { vec4 cl = cloudLayer(d); col = mix(col, cl.rgb, cl.a * (1.0 - uFoto)); }
+  #else
   vec4 cl = cloudLayer(d);
   col = mix(col, cl.rgb, cl.a);
+  #endif
   // aansluiting op de mist aan de horizon en eronder
   col = mix(uFog, col, smoothstep(-0.005, 0.07, d.y));
   gl_FragColor = vec4(col * uGain * uDomeK, 1.0);
@@ -173,6 +203,7 @@ function commonUniforms(noise) {
  */
 function createRig(renderer) {
   const noise = noiseTexture();
+  const foto = BEELD ? createSkyFoto() : null;
   const rawRT = new THREE.WebGLCubeRenderTarget(RAW_SIZE, { type: THREE.HalfFloatType, generateMipmaps: false });
   const envRT = new THREE.WebGLCubeRenderTarget(ENV_SIZE, { type: THREE.HalfFloatType, generateMipmaps: false });
   const geo = new THREE.SphereGeometry(1, 32, 16);
@@ -184,8 +215,8 @@ function createRig(renderer) {
   const common = commonUniforms(noise);
   const envMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthTest: false, depthWrite: false,
-    uniforms: { ...THREE.UniformsUtils.clone(common), uNoise: { value: noise }, uSky: { value: rawRT.texture } },
-    vertexShader: VERT, fragmentShader: ENV_FRAG,
+    uniforms: { ...THREE.UniformsUtils.clone(common), uNoise: { value: noise }, uSky: { value: rawRT.texture }, ...(foto?.uniforms ?? {}) },
+    vertexShader: VERT, fragmentShader: ENV_FRAG, defines: DEFS,
   });
   const atmoScene = new THREE.Scene(), envScene = new THREE.Scene();
   atmoScene.add(new THREE.Mesh(geo, atmoMat));
@@ -217,7 +248,7 @@ function createRig(renderer) {
     const t0 = performance.now();
     setFrom(envMat.uniforms, L, atmoMat.uniforms);
     envMat.uniforms.uTime.value = time;
-    atmoCam.update(renderer, atmoScene);
+    if (!(foto && foto.uniforms.uFoto.value >= 0.999)) atmoCam.update(renderer, atmoScene); // foto staat er helemaal: atmosfeerkubus niet nodig
     envCam.update(renderer, envScene);
     target = pmrem.fromCubemap(envRT.texture, target);
     const ms = performance.now() - t0;
@@ -225,7 +256,7 @@ function createRig(renderer) {
     stats.reasons[reason] = (stats.reasons[reason] ?? 0) + 1;
     return target.texture;
   }
-  return { bake, rawRT, noise, setFrom, stats, get texture() { return target?.texture; }, commonUniforms: common };
+  return { bake, rawRT, noise, setFrom, stats, foto, get texture() { return target?.texture; }, commonUniforms: common };
 }
 
 /** Standaard luchtstand (middag, half bewolkt) voor de eerste bake vóór de daycycle er is. */
@@ -268,8 +299,9 @@ export function createLucht(scene, renderer, rig) {
     uSunTrue: v3(0, 1, 0), uMoonCol: v3(1.4, 1.42, 1.5), uDomeK: { value: 1 }, uGain: { value: scene.userData.luchtGain },
     uStars: { value: 0 }, uMoonIllum: { value: 0 }, uSunVis: { value: 1 }, uMoonVis: { value: 0 },
     uStarRot: { value: new THREE.Matrix3() },
+    ...(rig.foto?.uniforms ?? {}),
   };
-  const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: VERT, fragmentShader: DOME_FRAG });
+  const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u, vertexShader: VERT, fragmentShader: DOME_FRAG, defines: DEFS });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(SKY_R, 48, 24), skyMat);
   dome.name = 'lucht';
   dome.renderOrder = -1000;
@@ -281,6 +313,7 @@ export function createLucht(scene, renderer, rig) {
   let time = 0, last = null, lastKey = null;
   const stats = rig.stats;
   globalThis.__lucht = stats;
+  if (rig.foto) stats.foto = rig.foto.stats; // ?beeld=2: welke foto (a, b), overvloeien, geladen
 
   function uniformsFrom(L) {
     rig.setFrom(u, L, null);
@@ -311,8 +344,9 @@ export function createLucht(scene, renderer, rig) {
         if (L !== lastKey) { lastKey = L; uniformsFrom(L); }
         const now = performance.now() / 1000;
         const next = { sunDir: L.sunDir, moonDir: L.moonDir, cover: L.cover + L.sky.thick, lamps: L.sky.lamps, at: now };
-        if (envNeedsBake(last, next, now)) {
-          const reason = !last ? 'start' : Math.abs(last.cover - next.cover) > ENV_RULES.minCover ? 'wolken' : 'zon';
+        const fotoBake = rig.foto ? rig.foto.update(L, scene.userData.rain ?? 0, dt) : false; // ?beeld=2: foto erbij / overvloeien
+        if (fotoBake || envNeedsBake(last, next, now)) {
+          const reason = fotoBake ? 'foto' : !last ? 'start' : Math.abs(last.cover - next.cover) > ENV_RULES.minCover ? 'wolken' : 'zon';
           scene.environment = rig.bake(L, time, reason);
           last = next;
           stats.at = now;

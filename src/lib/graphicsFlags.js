@@ -1,7 +1,7 @@
-// Grafische proeven (acht vlaggen, standaard uit) in één voorinstelling: ?mooi=1 = alle aan, ?mooi=0 = alle uit.
+// Grafische proeven (negen vlaggen, standaard uit) in één voorinstelling: ?mooi=1 = alle aan, ?mooi=0 = alle uit.
 // Rangorde per onderdeel: eigen URL-vlag (?blur=0 / ?blur=1 …) > ?mooi > bewaarde menukeuze > uit.
 // `resolveGraphics` is puur; src/lib/graphicsBoot.js past de uitkomst vóór alle andere modules op de URL toe, zodat de
-// bestaande lezers (townLight, slijt, groundPbr, waterReflection, shadowLevels, gevelStijl, post, treeModels) ongewijzigd
+// bestaande lezers (townLight, slijt, groundPbr, waterReflection, shadowLevels, gevelStijl, post, treeModels, beeld) ongewijzigd
 // hun eigen vlag uit location.search lezen.
 
 /** id, URL-parameter, waarde die 'aan' betekent, menutitel-sleutel (src/strings.js: `graf.<id>`). */
@@ -14,6 +14,7 @@ export const GRAFISCH_ONDERDELEN = [
   { id: 'stijl', param: 'stijl', on: '1' },
   { id: 'blur', param: 'blur', on: '1' },
   { id: 'bomen', param: 'bomen', on: '2' },
+  { id: 'beeld', param: 'beeld', on: '2' }, // camera-curve + HDR-lucht (src/lib/beeld.js)
 ];
 
 /** Alle parameters die het menu bij een wijziging uit de URL haalt (zodat de bewaarde keuze weer telt). */
