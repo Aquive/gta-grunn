@@ -18334,6 +18334,26 @@
      "breedte": 10
     }
    ]
+  },
+  {
+   "naam": "westersingel-36",
+   "glb": "westersingel-36.glb",
+   "bron": "docs/panden/westersingel-36.md",
+   "bag": [
+    "0014100010942169"
+   ],
+   "delen": [
+    {
+     "knoop": "ws36-voor",
+     "bag": "0014100010942169",
+     "anker": [
+      -703.8346434394844,
+      100.71901334399608
+     ],
+     "richting": 172.65,
+     "breedte": 15.628
+    }
+   ]
   }
  ]
 }
