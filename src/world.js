@@ -1,4 +1,5 @@
 import { skylightQuads } from './lib/farms.js';
+import { restoreBakedStijl } from './straatref.js';
 import { PARK_POLY } from './lib/plantsoen.js';
 import { centroid as polyCentroid, pointInPolygon as pip } from './lib/polygon.js';
 import { patchTileGroup } from './lib/lodFade.js';
@@ -401,6 +402,7 @@ const TILED = ['roads', 'buildings', 'water', 'green', 'plazas', 'ground'];
 export function buildWorld(city, positions = new Float32Array(0)) {
   const pick = (pred) => Object.fromEntries(TILED.map((k) => [k, (city[k] ?? []).filter(pred)]));
   prepareFarms(city.buildings); // boerderijen/schuren in de tegels (lib/farms.js); vóór alle delen, buren tellen over de rand mee
+  restoreBakedStijl(city.buildings); // ?stijl=1: gebakken panden houden hun eigen gevel (straatref.js)
   const groundMask = createGroundMask(city); // gras/verhard/padranden in wereldruimte (grass.js, lib/groundMask.js)
   // Coplanaire gebouwvlakken (z-fighting): dubbel BAG-pand niet tekenen, overlappende driehoeken 2 cm schuiven (lib/buildingOverlap.js); één keer, de schuif is niet idempotent
   const dupBuildings = applyBuildingFixes(city.buildings, positions, BUILDING_FIXES);

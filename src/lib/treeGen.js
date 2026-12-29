@@ -11,6 +11,15 @@ export const TREE_VARIANTS = 3;
 export const LOD_NEAR = 120;
 export const LOD_HYST = 8;
 
+/**
+ * Vollere kronen (`?bomen=2`, naar Volta's groeiwijze: takmassa's × klonten × kaarten, https://github.com/jcllobet/volta
+ * docs/GREEN.md, MIT, Copyright (c) 2026 jcllobet). Zelfde skelet als normaal (eigen PRNG, de gewone stroom blijft gelijk):
+ * extra kaarten per klont, klonten binnen in de kroon en een donker, ondoorzichtig hart (src/treeModels.js) zodat er
+ * geen lucht door het midden van de kroon schijnt. extra = kaarten per klont erbij; spread = klontstraal × kaartmaat;
+ * fill = klonten binnenin per m³ kroon; fillMax = hoogstens zoveel; heart = hartstraal als deel van de kroon.
+ */
+export const TREE_FULL = { extra: 1, spread: 0.85, size: 1.08, fill: 0.05, fillMax: 18, heart: 0.6 };
+
 /** Mulberry32: snelle deterministische PRNG → functie die [0, 1) teruggeeft. */
 export function mulberry32(seed) {
   let a = seed >>> 0;
@@ -93,10 +102,12 @@ function rotate(v, k, a) {
  *   leaves: {c: number[], a: number[], b: number[], n: number[], cell: number, shade: number}[],
  *   crown: {cy: number, ry: number, r: number}}}
  */
-export function generateTree(type, seed = 1) {
+export function generateTree(type, seed = 1, { full = false } = {}) {
   const ty = TREE_TYPES[type], form = TREE_FORMS[type];
   if (!ty || !form) throw new Error(`onbekende boomsoort ${type}`);
   const rnd = mulberry32(seed);
+  const rx = mulberry32(seed ^ 0x5bd1e995); // alleen voor ?bomen=2: de gewone stroom (skelet) blijft gelijk
+  const rxr = (a, b) => a + (b - a) * rx();
   const rr = (a, b) => a + (b - a) * rnd();
   const H = (ty.height[0] + ty.height[1]) / 2;
   const R = ty.crownR;
@@ -157,6 +168,19 @@ export function generateTree(type, seed = 1) {
     return { p: add(a, [c[0] - a[0], c[1] - a[1], c[2] - a[2]], k), d: norm([c[0] - a[0], c[1] - a[1], c[2] - a[2]]), r: b.radii[i] + (b.radii[i + 1] - b.radii[i]) * k };
   }
 
+  /** ?bomen=2: extra kaarten rond klont p, wat verder uitgespreid en iets groter (eigen PRNG). */
+  function fullCards(p, dir, out, size, count, shade) {
+    for (let k = 0; k < count; k++) {
+      const s = size * TREE_FULL.size * rxr(0.85, 1.15);
+      const nrm = norm(add(add(out, [rxr(-1, 1), rxr(-0.5, 1), rxr(-1, 1)], 0.9), dir, 0.3));
+      const a = perp(nrm), b = cross(nrm, a);
+      const spin = rxr(0, Math.PI * 2), cs = Math.cos(spin), sn = Math.sin(spin);
+      const ax = add(a.map((v) => v * cs), b, sn), bx = add(b.map((v) => v * cs), a, -sn);
+      const c = add(p, [rxr(-1, 1), rxr(-0.6, 0.8), rxr(-1, 1)], s * TREE_FULL.spread);
+      leaves.push({ c, a: ax.map((v) => v * s), b: bx.map((v) => v * s), n: norm(add(out, nrm, 0.35)), cell: form.leafCell, shade: shade * rxr(0.9, 1) });
+    }
+  }
+
   /** Bladcluster rond punt p: cards met naar buiten gerichte schaduwnormaal. */
   function cluster(p, dir, size, count) {
     const out = norm(add([p[0], (p[1] - (crownBase + H) / 2) * 0.6, p[2]], [0, 0.25, 0]));
@@ -172,6 +196,7 @@ export function generateTree(type, seed = 1) {
       const c = add(p, [rr(-0.25, 0.25), rr(-0.15, 0.25), rr(-0.25, 0.25)], s * 0.6);
       leaves.push({ c, a: ax.map((v) => v * s), b: bx.map((v) => v * s), n: norm(add(out, nrm, 0.35)), cell: form.leafCell, shade });
     }
+    if (full) fullCards(p, dir, out, size, TREE_FULL.extra, shade);
     if (form.hanging) { // berk: hangende twijgen, verticale cards met de bovenrand aan de tak
       const hs = rr(0.55, 0.85), az = rr(0, Math.PI * 2);
       const a = [Math.cos(az) * 0.32, 0, Math.sin(az) * 0.32];
@@ -228,6 +253,21 @@ export function generateTree(type, seed = 1) {
     }
   }
 
+  // ?bomen=2: klonten binnen in de kroon (tussen de takuiteinden), donkerder naar binnen
+  if (full && form.profile !== 'weeping' && leaves.length) {
+    // punt tussen de kroonas en een bestaande klont: blijft binnen de gewone bladwolk (zelfde omvang als de impostor)
+    let y0 = Infinity, y1 = -Infinity;
+    for (const l of leaves) { y0 = Math.min(y0, l.c[1]); y1 = Math.max(y1, l.c[1]); }
+    const cy = (y0 + y1) / 2, base = leaves.length;
+    const n = Math.min(TREE_FULL.fillMax, Math.round(TREE_FULL.fill * Math.PI * R * R * (H - crownBase)));
+    for (let i = 0; i < n; i++) {
+      const l = leaves[Math.floor(rx() * base)], f = rxr(0.4, 0.8);
+      const p = [l.c[0] * f, cy + (l.c[1] - cy) * f, l.c[2] * f];
+      const out = norm([p[0], (p[1] - cy) * 0.6 + 0.25, p[2]]);
+      fullCards(p, out, out, form.leafSize, 2, 0.6 + 0.25 * f);
+    }
+  }
+
   // Kroonmaat voor de LOD-kroon: ellipsoïde rond de bladmassa.
   let minY = Infinity, maxY = -Infinity, rMax = 0, sumR = 0;
   for (const l of leaves) {
@@ -256,4 +296,31 @@ export function windOffset(y, time, px = 0, pz = 0, strength = 1) {
   const h = Math.max(0, y - 1.2);
   const k = 0.0035 * h * h * strength;
   return [k * (Math.sin(time * 1.1 + ph) * 0.6 + Math.sin(time * 2.3 + ph * 1.7) * 0.25), k * 0.5 * Math.cos(time * 0.9 + ph * 1.3)];
+}
+
+/** `?bomen=` lezen: '2' = vollere kronen (TREE_FULL), al het andere de gewone bomen. */
+export function parseBomenParam(v) {
+  return String(v ?? '').trim() === '2' ? 2 : 1;
+}
+
+/**
+ * Ondoorzichtig, donker bladhart voor ?bomen=2: ellipsoïde (k × kroonmaat) als ring × segment-vlakjes, elk met de hele
+ * uv-uitsnede (`win` = [u0, v0, u1, v1]) zodat het bladpatroon per vlakje herhaalt. Pure arrays; src/treeModels.js maakt er
+ * geometrie van. Geeft { pos, nor, uv, index } (Float32Array/Uint16Array).
+ */
+export function heartMesh(crown, k = TREE_FULL.heart, win = [0.35, 0.35, 0.65, 0.65], seg = 8, rings = 5) {
+  const pos = [], nor = [], uv = [], index = [];
+  const P = (i, j) => {
+    const th = Math.PI * i / rings, ph = 2 * Math.PI * j / seg;
+    const nx = Math.sin(th) * Math.cos(ph), ny = Math.cos(th), nz = Math.sin(th) * Math.sin(ph);
+    return [[nx * crown.r * k, crown.cy + ny * crown.ry * k, nz * crown.r * k], [nx, ny, nz]];
+  };
+  for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
+    const b = pos.length / 3;
+    const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)];
+    const uvq = [[win[0], win[3]], [win[0], win[1]], [win[2], win[1]], [win[2], win[3]]];
+    q.forEach(([p, n], m) => { pos.push(...p); nor.push(...n); uv.push(...uvq[m]); });
+    index.push(b, b + 2, b + 1, b, b + 3, b + 2); // naar buiten gericht (CCW van buiten)
+  }
+  return { pos: new Float32Array(pos), nor: new Float32Array(nor), uv: new Float32Array(uv), index: new Uint16Array(index) };
 }

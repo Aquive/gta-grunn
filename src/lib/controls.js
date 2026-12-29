@@ -88,6 +88,7 @@ export const CONTROL_GROUPS = [
     { keys: 'H / ?', text: 'ctl.help', code: 'KeyH' },
     { keys: 'Esc', text: 'ctl.menu', code: 'Escape' },
     { keys: 'F3 / `', text: 'ctl.fps', code: 'F3', also: ['Backquote'] },
+    { keys: 'F9', text: 'ctl.grafisch', code: 'F9' },
   ] },
   { id: 'pad', items: [ // src/input.js + lib/gamepadEdges.js (leuven.site gamepad.ts), src/touch.js
     { keys: 'Linkerstick · RT / LT', text: 'ctl.pad.move' },
@@ -103,7 +104,7 @@ export const CONTROL_GROUPS = [
 
 export const URL_PARAMS = [
   ['?x=&z=&h=', 'ctl.url.spawn'], ['?time=night|evening|21:30', 'ctl.url.time'], ['?weer=regen|buien|droog', 'ctl.url.rain'],
-  ['?stats=1', 'ctl.url.stats'], ['?fietsen=0', 'ctl.url.fietsen'], ['?fietscam=fp', 'ctl.url.fietscam'], ['?vervoer=fiets|auto|lopen|board', 'ctl.url.vervoer'], ['?fps=1', 'ctl.url.fps'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'], ['?boten=0', 'ctl.url.boten'], ['?boat=1', 'ctl.url.boat'], ['?ov=0', 'ctl.url.ov'], ['?navigatie=0', 'ctl.url.navigatie'], ['?bewegen=0', 'ctl.url.bewegen'], ['?toetsen=azerty', 'ctl.url.toetsen'],
+  ['?stats=1', 'ctl.url.stats'], ['?fietsen=0', 'ctl.url.fietsen'], ['?fietscam=fp', 'ctl.url.fietscam'], ['?vervoer=fiets|auto|lopen|board', 'ctl.url.vervoer'], ['?fps=1', 'ctl.url.fps'], ['?mooi=1', 'ctl.url.mooi'], ['?fresh=1', 'ctl.url.fresh'], ['?lang=gn', 'ctl.url.lang'], ['?boten=0', 'ctl.url.boten'], ['?boat=1', 'ctl.url.boat'], ['?ov=0', 'ctl.url.ov'], ['?navigatie=0', 'ctl.url.navigatie'], ['?bewegen=0', 'ctl.url.bewegen'], ['?toetsen=azerty', 'ctl.url.toetsen'],
 ];
 
 /** Groepen met de dev-only regels eruit (tenzij dev). */

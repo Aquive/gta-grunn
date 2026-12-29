@@ -2,6 +2,7 @@
 // de framelus zelf staat in src/gameLoop.js. Architectuur en volgorde-valkuilen (aanmaakvolgorde three-objecten,
 // Math.random-volgorde, open attach-zakken): docs/map.md, 'Architectuur main.js'. Niets herordenen zonder A/B
 // (scripts/ab-render.mjs).
+import './lib/graphicsBoot.js'; // ALLEREERST: ?mooi=1 en bewaarde grafische keuze → URL-vlaggen (src/lib/graphicsFlags.js)
 import './snow.js'; // EERST: installeert de centrale sneeuwpatch op Material.prototype (vóór alle materialen)
 import './cityLight.js'; // stadslichtkaart: ShaderChunk-patch vóór de eerste shader (?licht=0 = uit)
 import * as THREE from 'three';
@@ -69,6 +70,7 @@ import { addPhotoFacades } from './photofacades.js';
 import { createExtras, resolveCarKind, chaseFor } from './extras.js';
 import { getPeople } from './people.js';
 import { createFpsCounter } from './fps.js';
+import { createGrafischMenu } from './grafischMenu.js';
 import { surfaceY, baseY, liftY } from './lib/surface.js';
 import { carriagewayTest } from './lib/carriageway.js';
 import { createUnstuck } from './unstuck.js';
@@ -361,6 +363,7 @@ async function main() {
   });
   menu.addButton('verken.menuButton', () => { menu.close(); verken.open(); });
   env.addSnowButton(menu, vvToggles);
+  createGrafischMenu({ menu, flash: (m, ms) => ui.flash(m, ms) }); // Grafisch (proef): acht proeven aan/uit, F9, fps-wacht
   // Stadsgeluid (leuven.site, MIT; src/geluid.js): voetstappen per BGT-ondergrond, verkeersruis, water, regen; ?geluid=0 = uit
   const geluid = geluidEnabled(location.search) ? createGeluid({ audio, site: siteIdx, traffic, peds, market, surfaceY: (x, z) => surfaceY(x, z) }) : null;
   if (q.get('debug') === '1' && geluid) window.__geluid = geluid;

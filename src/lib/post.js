@@ -111,3 +111,76 @@ export function postPassCount(cfg) {
   if (!cfg) return 0;
   return (cfg.ao ? 2 : 0) + (cfg.bloom ? 2 : 0) + 1 /* grade */ + (cfg.cas ? 1 : 0);
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Bewegingsonscherpte (?blur=1, standaard uit). Idee naar Volta (https://github.com/jcllobet/volta, src/light/smear.js,
+// MIT, Copyright (c) 2026 jcllobet): een sluiter van 180° bij 60 beelden/s, nooit langer dan ~2,2 % van de beeldhoogte.
+// Hier sterk vereenvoudigd: alleen camerabeweging (uit diepte + vorige view-projectie), geen bewegingsvectoren per object.
+
+/** `?blur=` lezen: '1'/'aan'/'on' = aan, al het andere uit. */
+export function parseBlurParam(v) {
+  const s = String(v ?? '').trim().toLowerCase();
+  return s === '1' || s === 'aan' || s === 'on';
+}
+
+export const BLUR_TUNING = {
+  speedLo: 45 / 3.6,  // m/s: hieronder geen vervaging
+  speedHi: 95 / 3.6,  // m/s: volle sterkte
+  teleport: 90,       // m/s: sneller = sprong (respawn, snelreis), dat frame niets
+  fpsOff: 38,         // onder deze fps uit …
+  fpsOn: 43,          // … en pas boven deze weer aan (hysterese)
+  shutter: 0.5,       // 180° bij 60 beelden/s
+  maxFrac: 0.022,     // langste veeg als deel van de beeldhoogte
+  minPx: 0.75,        // kortere vegen worden niet getekend (pixel overgeslagen)
+  focusR: 3.2,        // m: straal om de eigen auto die scherp blijft (beweegt mee met de camera)
+};
+
+const smooth = (a, b, x) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+
+/** Sterkte 0..1 uit de camerasnelheid (m/s): 0 onder speedLo, 1 vanaf speedHi, 0 bij een sprong. */
+export function blurAmount(speed, t = BLUR_TUNING) {
+  if (!(speed > 0) || speed > t.teleport) return 0;
+  return smooth(t.speedLo, t.speedHi, speed);
+}
+
+/** fps-poort met hysterese: true = blur mag. `prev` = vorige stand. */
+export function blurFpsGate(fps, prev, t = BLUR_TUNING) {
+  if (!(fps > 0)) return prev;
+  return prev ? fps >= t.fpsOff : fps >= t.fpsOn;
+}
+
+/**
+ * Vermenigvuldiger op de beweging per frame (scherm-uv) → lengte van de veeg: sluiter × (1/60 s ÷ frametijd) × sterkte.
+ * Zo is de veeg bij elke framerate even lang als bij 60 beelden/s.
+ */
+export function blurScale(amount, dt, t = BLUR_TUNING) {
+  if (!(amount > 0) || !(dt > 0)) return 0;
+  return amount * t.shutter * Math.min(2, (1 / 60) / dt);
+}
+
+/**
+ * Toestand per frame: `step(dt, camPos)` → { scale, amount } met gladde snelheid en fps (exponentieel, ~0,25 s / 1 s).
+ * camPos = {x, y, z} (wereld, m). Geeft scale 0 terug bij stilstand, lage fps of een sprong.
+ */
+export function createBlurState(t = BLUR_TUNING) {
+  let px = NaN, py = 0, pz = 0, speed = 0, fps = 60, gate = true;
+  return {
+    get speed() { return speed; },
+    get fps() { return fps; },
+    get gate() { return gate; },
+    reset() { px = NaN; speed = 0; },
+    step(dt, cam) {
+      if (!(dt > 0)) return { scale: 0, amount: 0, jump: false };
+      let jump = false;
+      if (Number.isFinite(px)) {
+        const v = Math.hypot(cam.x - px, cam.y - py, cam.z - pz) / dt;
+        if (v > t.teleport) { jump = true; speed = 0; } else speed += (v - speed) * (1 - Math.exp(-dt / 0.25));
+      }
+      px = cam.x; py = cam.y; pz = cam.z;
+      fps += (1 / dt - fps) * (1 - Math.exp(-dt / 1));
+      gate = blurFpsGate(fps, gate, t);
+      const amount = jump || !gate ? 0 : blurAmount(speed, t);
+      return { scale: blurScale(amount, dt, t), amount, jump };
+    },
+  };
+}
