@@ -14,7 +14,8 @@ export function gevel3dEnabled() {
 }
 
 /** Facadegen-aanhaakpunt: mag dit pand op dit vlak 3D-ramen krijgen (en de shader de zijne wegmaskeren)? */
-export function gevel3dFor(b) { return gevel3dEnabled() && wants3d(b); }
+/** Gevelstijl-panden (?stijl=1, `sr.gs`) krijgen geen zware 3D-gevel maar de lichte dress van src/stijlDress.js. */
+export function gevel3dFor(b) { return gevel3dEnabled() && wants3d(b) && !b.sr?.gs; }
 
 const LOD_GLSL = `
 attribute vec2 aC;
@@ -121,7 +122,7 @@ export function buildFacade3dMeshes(city) {
   const G = { pos: [], nrm: [], col: [], ctr: [], seed: [], cache: R.cache };
   for (const b of city.buildings ?? []) {
     const g3 = b.g3d;
-    if (!g3 || !wants3d(b)) continue;
+    if (!g3 || !wants3d(b) || b.sr?.gs) continue;
     const pl = g3.plane;
     const toX = (t) => { const e = b.srEdge; return (e.a[0] + e.u[0] * t) * pl.dx + (e.a[1] + e.u[1] * t) * pl.dz - pl.u0; };
     const r = buildFacade3d({
