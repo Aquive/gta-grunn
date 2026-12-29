@@ -17983,6 +17983,26 @@
      "breedte": 5.243
     }
    ]
+  },
+  {
+   "naam": "de-laan-1",
+   "glb": "de-laan-1.glb",
+   "bron": "docs/panden/de-laan-1.md",
+   "bag": [
+    "0014100010958867"
+   ],
+   "delen": [
+    {
+     "knoop": "laan9-voor",
+     "bag": "0014100010958867",
+     "anker": [
+      -410.7692019837118,
+      121.79803614359177
+     ],
+     "richting": 215.22,
+     "breedte": 12.485
+    }
+   ]
   }
  ]
 }
