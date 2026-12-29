@@ -37,4 +37,3 @@ Geen witbalans: de regenpijp (1125,60,24,450) was te smal als wit anker (`--wb` 
 ```
 
 Spawn-URL: `http://localhost:5173/?campos=-409.9,1.1,125.1&look=-417.5,1.1,118.5&up=0,1,0&fov=75&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog`
-Speler-URL (loopniveau): `?x=-407&z=123&h=...` (zelfde straat).
