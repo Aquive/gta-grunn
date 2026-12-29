@@ -118,6 +118,9 @@ export function createMenu(game, { audio, setQuality, respawn }) {
       (PLAY.test(label) ? extraPlay : extraSettings).append(b); return b; // t() geeft onbekende sleutels ongewijzigd terug
     },
     addControl(k, d) { extraCtl.push([k, d]); },
+    /** Eigen blok in 'Instellingen' (src/grafischMenu.js). */
+    addSection(node) { extraSettings.append(node); },
+    show,
     get isOpen() { return !el.hidden; },
     setMuted(m) { settings.muted = !!m; save(); renderSettings(); },
     open() { if (!el.hidden) return; el.hidden = false; game.paused = true; render(); show('play'); bResume.focus({ preventScroll: true }); },
