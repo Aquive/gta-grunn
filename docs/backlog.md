@@ -195,6 +195,9 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 - [ ] Hoofdnaad: fietsers (`Cyclists.glb`) niet gedilateerd en voetgangers alleen in een breed shot bekeken; als er bij fietsers ook een streep over het achterhoofd zit, dezelfde `scripts/lib/uvDilate.mjs` in de rider-bake gebruiken.
 
 ## Middel
+- [ ] **[G]** Volta-licht (29-12, doel «onderdelen van Barcelona overnemen»): hemelafscherming in nauwe straten, teruggekaatst zonlicht, luchtperspectief → proef `?licht=2` (agent vlicht).
+- [ ] **[G]** Volta-materialen (29-12): gevelslijtage (tint per steen, regenstrepen, roet onder lijsten, stof bij grond) → proef `?slijt=1` (agent vslijt).
+- [ ] **[G]** Volta-gevelstijlen (29-12): stijl per BAG-bouwjaar/buurt voor niet-gebakken panden, shaderlayout ver + echte lijsten dichtbij (na vlicht/vslijt).
 - [ ] Schil hybride (28-12, agent schil): `?schil=bag` (BAG-blok blijft, gevel als schil) alleen per pand waar BAG-goot op gevellijn en modeltop < ~0,5 m verschillen, anders huidige schil; meting in scratchpad `schil/onderzoek.mjs`. BAG-muurstrook boven gebakken kroonlijst effen kleur i.p.v. generatorramen; Stoeldraaierstraat-hoek rode schil; Brugstraat 11/13 model vs BAG (>3 m verschil) met foto checken; modeldak-kleurvariatie (`?modeldak=0`) nog niet gebouwd.
 - [ ] Stadslicht rest (28-12, licht2): lampkleur per soort vraagt 2e kaart of RGBA32F; afscherming door gebouwen; harde maanschaduwen bomen; hoekpand-etalage soms op zijstraat; niveau na sluiting vast 0,3; `?levend=0` → alle etalages vol; eerste bake koud 0,5–2,3 s; waas laten beoordelen (`CITY_LIGHT.tail/knee/max`).
 - [ ] Grote Markt: gebouwpolygoon oostkant (x ≈ −0,4, rond z 65–91) ligt mogelijk vóór de zichtbare gevel → controleren (gmspawn 28-12).
