@@ -75,12 +75,19 @@ export function built(p, a, b, { soft = 10, blind = 0.15, old = 0 } = {}) {
  */
 export function plotOf(b, ctx = {}) {
   const id = String(b.id);
+  const j = ctx.jaar; // verbeterd zichtbaar jaar (lib/gevelJaar.js schatJaren): rij, buurt, hoogte, breedte
   return {
     seed: id, id, base: ctx.blok ?? id,
-    year: Number.isFinite(b.bouwjaar) && b.bouwjaar !== BAG_ONBEKEND_OUD ? b.bouwjaar : 0,
-    old: b.bouwjaar === BAG_ONBEKEND_OUD,
+    year: j ? j.year : Number.isFinite(b.bouwjaar) && b.bouwjaar !== BAG_ONBEKEND_OUD ? b.bouwjaar : 0,
+    old: j ? j.old : b.bouwjaar === BAG_ONBEKEND_OUD,
+    /** onzeker geschat jaar: oudere stijl zonder uitgesproken kenmerken (geen speklagen, erker, klokgevel) */
+    neutraal: !!j?.neutraal, jaarBron: j?.bron ?? 'bag', buurt: j?.buurt ?? null,
     H: b.height ?? 8, W: ctx.frontage ?? 6,
     ring: ctx.ring === 'in', street: ctx.street ?? '', shopStreet: !!ctx.shopStreet,
+    /** zaak in het pand: BAG-gebruik winkel/horeca of een OSM-winkel/-horeca-poi in de footprint ('winkel'|'horeca'|null) */
+    shop: ctx.shop ?? (b.use === 'winkel' || b.use === 'horeca' ? b.use : b.ps?.shop && b.ps.c >= 0.45 ? 'winkel' : null),
+    /** beganegrondtype van de generator (fc[2]: 0 = G01 woon, 1–3 = G02–G04 winkel/horeca) */
+    fcGround: Array.isArray(b.fc) ? b.fc[2] : null,
     use: b.use ?? 'onbekend',
     measured: !!((b.ps && b.ps.c >= 0.45) || b.colour || b.material || b.monument?.materiaal),
     monumentType: b.monument?.type ?? null, monumentMat: b.monument?.materiaal ?? null,
@@ -132,6 +139,9 @@ export function stijlSpec(p, stijl, plint = winkelplint) {
   if (plint?.applies(p)) {
     spec.pui = plint.layout(p, H, L).pui;
     spec.gsPlint = plint.meta.id;
+    spec.est.push('pui');
+  } else if (!p.shop && p.fcGround >= 1 && p.fcGround <= 3) {
+    spec.pui = 'woon'; // generatorwinkelpui zonder zaak (woonpand in een winkelstraat): woonbegane grond
     spec.est.push('pui');
   }
   return spec;

@@ -17,7 +17,7 @@ const STEEN = ['#5e2f27', '#6a3329', '#4f2a26', '#5a3330', '#6e3a2c', '#4a2b2a',
 export function layout(p, h) {
   // een bouwblok (zelfde bouwjaar, aaneen) deelt kleur, kozijn en erker: { seed: p.base }
   const blok = { seed: p.base };
-  const erker = p.use === 'wonen' && p.W >= 4.5 && p.W <= 9 && h.chance(blok, 'erker', 0.45);
+  const erker = !p.neutraal && p.use === 'wonen' && p.W >= 4.5 && p.W <= 9 && h.chance(blok, 'erker', 0.45);
   return {
     atlas: 'S06', top: 'plat',
     materiaal: 'baksteen', kleur: h.tone(h.pick(blok, 'steen', STEEN), h.range(p, 'var', 0.96, 1.04)),

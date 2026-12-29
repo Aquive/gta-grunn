@@ -15,7 +15,7 @@ import { gevel3dFor } from './facade3d.js';
 import { shopInteriorOf } from './shopInterior.js';
 import { packGround } from './lib/shopInterior.js';
 import { stijlMode } from './lib/gevelStijl.js';
-import { recordStijlFront, spekBands, PANEEL } from './lib/stijlDress.js';
+import { recordStijlFront, achtergang, spekBands, PANEEL } from './lib/stijlDress.js';
 
 /** Etalagegloed 's nachts als een kleding-/schoenen-/sieradenzaak dicht is (de rest: CLOSED_GLOW, leeg: 0). */
 const CLOSED_GLOW_ETALAGE = 0.2;
@@ -999,7 +999,8 @@ export function addFacadeAttributes(geo, entries, { streets = null, footprints =
       if (gType === G_BLANK) L.doorBay = 0; // doorBay heeft op blinde vlakken geen betekenis; 1 = er zit een schuurdeur in
       if (door) { L.doorBay = 1; L.bayW = door.c; L.nBays = door.w; L.shift = door.h; L.door = true; }
       if (street && !inner && gevel3dFor(bld)) recordFront(bld, pl, L, cls.style, cls.load); // 3D-gevel (facade3d.js)
-      if (STIJL && street && !inner && bld.sr?.gs && gType <= 5) recordStijlFront(bld, pl, L, cls.style, gType); // dress (src/stijlDress.js)
+      // dress (src/stijlDress.js) op elke straatzijde (hoekpanden ook de zijgevel), niet aan een achtergang/steeg
+      if (STIJL && !inner && bld.sr?.gs && g >= 0 && gType === g && gType <= 5 && !achtergang(footprints, bld, pl.mid, [pl.nx, pl.nz])) recordStijlFront(bld, pl, L, cls.style, gType);
       return L;
     });
     const g3Plane = bld.g3d && !bld.g3d.load && !inner ? planes.findIndex((pl) => pl.u0 === bld.g3d.plane.u0 && pl.d === bld.g3d.plane.d) : -1; // shaderramen weg (GEVEL3D_FLAG)
