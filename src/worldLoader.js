@@ -108,12 +108,15 @@ import { buildCountryside } from './countryside.js';
 import { createTufts } from './tufts.js';
 import { landmarkEmissives } from './landmarks-grotemarkt.js';
 import { createWaterReflection } from './waterReflection.js';
+import { createCarProbe } from './carProbe.js';
+import { spiegelMode } from './lib/spiegel.js';
 import { waterMode } from './lib/waterReflection.js';
 import { getPeople } from './people.js';
 import { fpsOpt } from './lib/fpsOpt.js';
 import { nightOf } from './lib/crowd.js';
 import { lodCamera } from './lib/lodFade.js';
 import { createCityLight } from './cityLight.js';
+import { createTownLight } from './townLight.js'; // ?licht=2: hemelafscherming, teruggekaatst zonlicht, luchtperspectief (naar Volta)
 
 async function loadCity() {
   const res = await fetch('./city.json');
@@ -282,7 +285,7 @@ export async function buildCity({ scene, renderer, shadowCache, precompile, lt, 
   const zuilen = buildReclamezuilen(); props.group.add(zuilen.group); collisionPolygons.push(...zuilen.collisionPolygons); // reclamezuilen (src/reclamezuil.js, frame +1 draw call; posters op de gedeelde reclame-atlas); in props.group voor liftStatic en cel-culling
   const stoepborden = buildStoepborden({ city }); props.group.add(stoepborden.group); collisionPolygons.push(...stoepborden.collisionPolygons); // stoepborden (src/stoepbord.js): A-bord op de stoep vóór winkel/horeca, alleen als de zaak open is; frame/posters op de gedeelde reclame-atlas
   const raamposters = buildRaamposters({ city }); props.group.add(raamposters.group); // winkelraamposters (src/raamposter.js): poster in de etalageruit, ~1 op 3 winkel/horeca; posters op de gedeelde reclame-atlas
-  const lposters = buildLantaarnposters(props.lampSites ?? []); props.group.add(lposters.group); const cityLight = createCityLight({ renderer, city, lampSites: props.lampSites ?? [], groundAt: surfaceY }); // stadslichtkaart (src/cityLight.js, ?licht=0 = uit): lantaarns/etalages verlichten straat en gevels
+  const lposters = buildLantaarnposters(props.lampSites ?? []); props.group.add(lposters.group); const cityLight = createCityLight({ renderer, city, lampSites: props.lampSites ?? [], groundAt: surfaceY }); const townLight = createTownLight({ renderer, scene, city, groundAt: surfaceY }); // stadslichtkaart (src/cityLight.js, ?licht=0 = uit): lantaarns/etalages verlichten straat en gevels
   if (props.lamps) { props.lamps.onBreak = (i) => { lposters.breakLamp(i); cityLight?.breakLamp(i); }; props.lamps.onReset = () => { lposters.reset(); cityLight?.reset(); }; } // lantaarnposters (src/lantaarnposter.js, frame +1 draw call; posters op de gedeelde reclame-atlas); volgen de lantaarn-LOD en omrijden
   props.trees?.bake(renderer)?.then((t) => { if (!t) showFault('boom-impostors (verre bomen blijven echt)'); shadowCache?.invalidate('impostors'); }); // boom-impostors: 8 aanzichten per model in één atlas (treeImpostor.js)
   lt('treeImpostors');
@@ -458,11 +461,14 @@ export async function buildCity({ scene, renderer, shadowCache, precompile, lt, 
      */
     attachWater({ sun, weather, snow, rainExtras, warmCam }) {
       const waterInfo = world.userData.water, wMode = waterMode(location.search), q = new URLSearchParams(location.search);
+      const v2 = spiegelMode(location.search) === 2; // ?spiegel=2: Volta-spiegelingen (water + cubemap voor lak/ruiten)
       const waterRefl = waterInfo && wMode !== 'off' ? createWaterReflection({
         renderer, scene, sun, weather, material: waterInfo.material, positions: waterInfo.positions, mode: wMode,
         scale: Math.min(1, Math.max(0.15, +(q.get('waterres') ?? 0.5) || 0.5)), far: +(q.get('waterfar') ?? 450) || 450,
+        v2, occlusion: q.get('wq') !== '0', probe: v2 && q.get('probe') !== '0' ? createCarProbe({ renderer, scene }) : null, // ?wq=0 / ?probe=0: meting
       }) : null;
       if (waterRefl) {
+        if (v2) { window.__probe = waterRefl.probe?.stats; window.__spiegel = waterRefl; } // dev/meting: setV2, probe.setEnabled
         waterRefl.exclude(getPeople().group, gulls.group, weather.points, snow.mesh, tufts?.mesh, ...(rainExtras?.meshes ?? []));
         window.__water = waterRefl.stats;
         waterRefl.precompile(warmCam);
@@ -479,6 +485,7 @@ export async function buildCity({ scene, renderer, shadowCache, precompile, lt, 
     update(dt, now) {
       const { safe, game, day, camera, onFoot, car, audio, rainExtras, dieren, vliegtuig, snackcorner } = frame;
       safe('stadslicht', () => cityLight?.update(camera.position, scene.userData.dayMode, scene.userData.dayHours));
+      if (townLight) safe('stadslicht-dag', () => townLight.update(camera.position, scene.userData.dayMode));
       safe('rosse-buurt-licht', () => redLight.update(nightOf(scene.userData.dayMode)));
       if (roeken) safe('roeken', () => roeken.update(now / 1000, scene.fog?.color, nightOf(scene.userData.dayMode)));
       safe('regen', () => rainExtras?.update(dt, camera));

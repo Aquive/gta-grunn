@@ -1,6 +1,7 @@
 import { PANE_RAIN_PARS, paneRainChunk, paneRainUniforms } from './windowRain.js';
 import * as THREE from 'three';
 import { DAKEN, METSELWERK_GLSL } from './lib/metselwerk.js';
+import { SLIJT, SLIJT_GLSL, SL_ON } from './lib/slijt.js';
 import { assignFacades, facadeChoice, roofChoice, WALL_MATERIAL_COLORS, FACADE_PALETTES, ROOF_PALETTES } from './lib/facadePalette.js';
 import { classifyFarms, farmLook } from './lib/farms.js';
 import { paintWinkel, paintVisgraat, paintKeper, paintBaksteen, paintTegel, paintKorrel } from './lib/paving.js';
@@ -446,19 +447,21 @@ export function getLitMaterials() { return [...getBuildingMaterials(), ...(eraMa
  * Effen daken (schuin effen, plat): vlekken en korrel naar limestone.ts/masonry.ts (leuven.site, lib/metselwerk.js
  * mwRoof) in het dakvlak (wereld-xz), zodat bitumen/grind/zink niet als één vlakke kleur oogt. ?daken=0 = uit.
  */
-function roofGrain(m) {
-  if (!DAKEN) return m;
+function roofGrain(m, pitched = false) {
+  const sl = SLIJT && pitched; // ?slijt=1: schuin effen (lei, mansarde): tint per vlak/lei, mos aan de goot (lib/slijt.js)
+  if (!DAKEN && !sl) return m;
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRoofW;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvRoofW = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vRoofW;\n${METSELWERK_GLSL}`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mwRoof(diffuseColor.rgb, vRoofW, fwidth(vRoofW));');
+    if (sl) s.uniforms.uSlOn = SL_ON;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec2 vRoofW;${sl ? '\nattribute float aEave;\nvarying float vEave;' : ''}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\nvRoofW = (modelMatrix * vec4(transformed, 1.0)).xz;${sl ? ' vEave = aEave;' : ''}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vRoofW;${sl ? '\nvarying float vEave;' : ''}\n${DAKEN ? METSELWERK_GLSL : ''}${sl ? SLIJT_GLSL : ''}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${DAKEN ? 'diffuseColor.rgb = mwRoof(diffuseColor.rgb, vRoofW, fwidth(vRoofW));' : ''}${sl ? '\n{ vec2 slF = fwidth(vRoofW); diffuseColor.rgb = slRoof(diffuseColor.rgb, vRoofW, vEave, 1.0 - smoothstep(0.03, 0.12, max(slF.x, slF.y))); }' : ''}`);
   };
-  m.customProgramCacheKey = () => 'dak-vlekken';
+  m.customProgramCacheKey = () => `dak-vlekken${DAKEN ? '' : '-0'}${sl ? '-slijt' : ''}`;
   return m;
 }
 export function getRoofMaterials() {
-  if (!roofMats) roofMats = ROOF_COLORS.map(() => roofGrain(new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true })));
+  if (!roofMats) roofMats = ROOF_COLORS.map((_, i) => roofGrain(new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true }), i === 0));
   return roofMats;
 }
 /** Dakpannen-foto, neutraal grijs (ROOF_TILE_BASE; kleur per pand via roofTint), 1 tegel = 2 m (uv metrisch langs het dakvlak). */
@@ -481,6 +484,16 @@ export function getRoofTileMaterial() {
     tex.anisotropy = 4;
     loadPhoto(TEXTURES.roofTiles.id).then((img) => { if (img) { paint(img); tex.needsUpdate = true; } });
     roofTileMat = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true });
+    if (SLIJT) { // ?slijt=1 (lib/slijt.js, naar Volta): tint per pan/vlak, mos en vuil aan de onderrand
+      roofTileMat.onBeforeCompile = (s) => {
+        s.uniforms.uSlOn = SL_ON;
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aEave;\nvarying float vEave;\nvarying vec2 vSlUv;')
+          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvEave = aEave; vSlUv = uv;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vEave;\nvarying vec2 vSlUv;\n${SLIJT_GLSL}`)
+          .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec2 slF = fwidth(vSlUv); diffuseColor.rgb = slRoof(diffuseColor.rgb, vSlUv, vEave, 1.0 - smoothstep(0.03, 0.12, max(slF.x, slF.y))); }');
+      };
+      roofTileMat.customProgramCacheKey = () => 'dakpannen-slijt';
+    }
   }
   return roofTileMat;
 }

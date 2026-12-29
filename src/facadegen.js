@@ -1,5 +1,6 @@
 import { PANE_RAIN_PARS, paneRainChunk, paneRainUniforms } from './windowRain.js';
 import { METSEL, METSELWERK_GLSL, AGE } from './lib/metselwerk.js';
+import { SLIJT, SLIJT_GLSL, SL, SL_ON, brickIdChannel, BRICK_B_MIN } from './lib/slijt.js';
 import * as THREE from 'three';
 import { STYLES, styleFromYear, decodeFc, hash01 } from './lib/facadeClass.js';
 import { barnDoors } from './lib/farms.js';
@@ -461,6 +462,8 @@ function wallPhoto(key, grey) {
 }
 
 const normalTex = new Map();
+/** ?slijt=1: 1 zodra de steen-ids in de normal map staan (anders geen tint per steen). */
+const SL_IDS = { brickRed: { value: 0 }, brickBrown: { value: 0 } };
 /**
  * Normal map (Poly Haven nor_gl, public/textures/<id>_nor_gl.jpg, zelfde uv als de foto); vlak (128,128,255) tot hij
  * geladen is of als het bestand ontbreekt.
@@ -475,7 +478,20 @@ function wallNormal(key) {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.NoColorSpace;
   tex.anisotropy = 4;
-  loadPhoto(`${TEXTURES[key].id}_nor_gl`).then((img) => { if (img && img.naturalWidth === 512 && img.naturalHeight === 512) { tex.image = img; tex.needsUpdate = true; } });
+  const nor = loadPhoto(`${TEXTURES[key].id}_nor_gl`);
+  nor.then((img) => { if (img && img.naturalWidth === 512 && img.naturalHeight === 512) { tex.image = img; tex.needsUpdate = true; } });
+  // ?slijt=1: per steen een getal in het blauwe kanaal (fsWall leest alleen .xy), lib/slijt.js brickIdChannel
+  if (SLIJT && key !== 'plaster') Promise.all([nor, loadPhoto(TEXTURES[key].id)]).then(([n, ph]) => {
+    if (!n || !ph || n.naturalWidth !== 512 || n.naturalHeight !== 512 || ph.naturalWidth !== 512 || ph.naturalHeight !== 512) return;
+    const read = (img) => { const cc = document.createElement('canvas'); cc.width = cc.height = 512; const gg = cc.getContext('2d', { willReadFrequently: true }); gg.drawImage(img, 0, 0); return [cc, gg, gg.getImageData(0, 0, 512, 512)]; };
+    const [, , pd] = read(ph);
+    const [nc, ng, nd] = read(n);
+    const ids = brickIdChannel(pd.data, 512, 512);
+    for (let i = 0; i < ids.length; i++) nd.data[i * 4 + 2] = ids[i];
+    ng.putImageData(nd, 0, 0);
+    tex.image = nc; tex.needsUpdate = true;
+    SL_IDS[key].value = 1;
+  });
   normalTex.set(key, tex);
   return tex;
 }
@@ -524,6 +540,7 @@ uniform float uAtticH;
 uniform float uHour;
 uniform float uVariant;
 uniform float uFloorH;
+uniform float uSlIds;
 uniform sampler2D uShopOpen;
 varying float vOpen;
 varying float vMat;
@@ -567,14 +584,29 @@ vec2 fgSight = clamp(vec2(dot(fgV, fgT), fgV.y) / fgFacing, -4.0, 4.0); // later
 float fgPx = max(length(dFdx(wm)), length(dFdy(wm))); // meters per pixel
 float fgNearW = fsNear(fgPx), fgFarW = fsFar(fgPx);
 float fgFine = 1.0 - smoothstep(0.015, 0.08, fgPx);
+#ifdef FG_SLIJT
+float fgSlNear = 1.0 - smoothstep(0.05, 0.25, fgPx); // dorpelstrepen tot ~5 px per 1 m-ish
+#else
+float fgSlNear = fgFine;
+#endif
 vec3 fgNT = vec3(0.0, 0.0, 1.0);
-vec3 wallCol = fsWall(floor(vMat + 0.5), wm, vMod.w, fgFine, brick, texture2D(uBrickN, bUv).xyz * 2.0 - 1.0, plaster, texture2D(uPlasterN, wm / uPhotoSize.y).xyz * 2.0 - 1.0, fgNT);
+vec3 fgBN = texture2D(uBrickN, bUv).xyz;
+vec3 wallCol = fsWall(floor(vMat + 0.5), wm, vMod.w, fgFine, brick, fgBN * 2.0 - 1.0, plaster, texture2D(uPlasterN, wm / uPhotoSize.y).xyz * 2.0 - 1.0, fgNT);
 #ifdef FG_METSEL
 { // metselwerk/natuursteen naar leuven.site (lib/metselwerk.js): natuursteen verweert (vlekken, voet, spikkels), de rest krijgt korrel
   vec2 mwFw = fwidth(wm);
   float mwD = mwDetail(mwFw), mwG = mwGrain(wm, mwFw), mwMat = floor(vMat + 0.5);
   if (mwMat > 1.5 && mwMat < 2.5) wallCol = mwWeather(wallCol, wm, wm.y, ${AGE.gevel}, mwD);
   else if (mwMat < 5.5) wallCol *= mwG;
+}
+#endif
+#ifdef FG_SLIJT
+// slijtage (lib/slijt.js, naar Volta): baksteen elke steen een eigen tint (id in het blauwe kanaal van de normal map), voegen grijzer
+if (floor(vMat + 0.5) < 0.5 && uSlIds > 0.5) {
+  float slB = fgBN.z;
+  float slW = smoothstep(${((BRICK_B_MIN - 30) / 255).toFixed(3)}, ${((BRICK_B_MIN + 8) / 255).toFixed(3)}, slB) * fgFine;
+  float slM = (1.0 - smoothstep(0.06, ${((BRICK_B_MIN - 20) / 255).toFixed(3)}, slB)) * fgFine;
+  wallCol = slBrick(wallCol, clamp((slB - ${(BRICK_B_MIN / 255).toFixed(4)}) / ${(1 - BRICK_B_MIN / 255).toFixed(4)}, 0.0, 1.0), slW, slM);
 }
 #endif
 #else
@@ -634,6 +666,10 @@ float fgG3 = mod(floor(flags / ${GEVEL3D_FLAG}.0), 2.0) > 0.5 && cell >= 0.0 && 
 // schaduw/vuil onder de kroonlijst
 if (gType < 6.5 && nBays > 0.5 && vWMask < 1.5) wallCol *= 1.0 - 0.13 * smoothstep(cornBot - 0.7, cornBot, y) * step(y, cornBot);
 #endif
+#ifdef FG_SLIJT
+// strepen, roet onder de kroonlijst (in strepen naar beneden), opspatvuil aan de voet; hout/glas-materialen niet
+if (floor(vMat + 0.5) != 3.0) wallCol = slWall(wallCol, wm, y, gType < 6.5 && nBays > 0.5 && vWMask < 1.5 && y < cornBot ? cornBot - y : -1.0);
+#endif
 float wh = fgHash(vec3(bay, fl, vMod.w));
 vec4 det = vec4(0.0);
 vec2 glowRG = vec2(0.0);
@@ -670,7 +706,7 @@ if (cell >= 0.0) {
       paneM = clamp(p1, -halfM, halfM);
       lcS = wr.xy + paneM / cellM;
     }
-  } else if (wc.y > 0.5 && fgFine > 0.0) {
+  } else if (wc.y > 0.5 && fgSlNear > 0.0) {
     // vuil onder het raam van deze cel: strepen van de dorpel naar beneden (lichte gevels)
     vec4 r0 = uWins[int(wc.x + 0.5)];
     float k0 = floor(r0.x / 10.0);
@@ -680,6 +716,15 @@ if (cell >= 0.0) {
       float streak = exp(-below * 1.4) * (0.35 + 0.65 * fsNoise(vec2(lc.x * cellM.x * 9.0, vMod.w)));
       wallCol *= 1.0 - 0.2 * streak * fgFine * smoothstep(0.12, 0.45, fsLum(wallCol));
     }
+#ifdef FG_SLIJT
+    // regenstrepen van de dorpel naar beneden (Volta: vuil loopt bij de hoeken van de vensterbank uit): langer, ook op donkere steen
+    if (k0 < 0.5 && below > 0.0 && uSlOn > 0.5) {
+      float ex = abs(lc.x - c0.x) * cellM.x, hw0 = r0.z * cellM.x;
+      float run = slNoise(vec2(wm.x * 5.0, below * 0.35 + vMod.w)) * (1.0 - smoothstep(hw0 - 0.05, hw0 + 0.12, ex));
+      float corner = 1.0 - smoothstep(0.0, 0.14, abs(ex - hw0 + 0.06));
+      wallCol *= 1.0 - ${SL.dorpel.toFixed(3)} * exp(-below * 0.75) * clamp(run * 0.8 + corner * 0.6, 0.0, 1.0) * fgSlNear;
+    }
+#endif
   }
   lc = lcS;
 #endif
@@ -819,7 +864,7 @@ export function getFacadeMaterials() {
       uBrickN: { value: normals?.[SPEC[style].photo] ?? null }, uPlasterN: { value: normals?.plaster ?? null },
       uWinCells: { value: cellsV }, uWins: { value: winsV },
       uPhotoSize: { value: new THREE.Vector2(b.size, plaster.size) }, uCornH: { value: CORNICE_HEIGHT[style] },
-      uAtticH: { value: ATTIC_H }, uHour: WINDOW_UNIFORMS.uHour, ...SHOP_UNIFORMS, uVariant: { value: SPEC[style].variant }, uFloorH: { value: floorHeight(style) },
+      uAtticH: { value: ATTIC_H }, uHour: WINDOW_UNIFORMS.uHour, ...SHOP_UNIFORMS, uVariant: { value: SPEC[style].variant }, uFloorH: { value: floorHeight(style) }, uSlIds: SL_IDS[SPEC[style].photo] ?? { value: 0 }, uSlOn: SL_ON,
     };
     const m = new THREE.MeshLambertMaterial({ color: '#ffffff', vertexColors: true, emissive: '#ffd890', emissiveIntensity: 0 });
     m.name = `gevel-${style}`;
@@ -828,8 +873,8 @@ export function getFacadeMaterials() {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>${VERT_DECL}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>${VERT_MAIN}`);
-      shader.fragmentShader = (RAMEN ? '#define FG_RAMEN\n' : '') + (RAMEN && METSEL ? '#define FG_METSEL\n' : '') + shader.fragmentShader
-        .replace('#include <common>', `#include <common>${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}${FRAG_DECL}${RAMEN ? FACADE_SHADER_GLSL : SHOP_KIND_GLSL}${RAMEN && METSEL ? METSELWERK_GLSL : ''}`)
+      shader.fragmentShader = (RAMEN ? '#define FG_RAMEN\n' : '') + (RAMEN && METSEL ? '#define FG_METSEL\n' : '') + (RAMEN && SLIJT ? '#define FG_SLIJT\n' : '') + shader.fragmentShader
+        .replace('#include <common>', `#include <common>${WINDOW_GATE_GLSL}${WINDOW_TINT_GLSL}${FRAG_DECL}${RAMEN ? FACADE_SHADER_GLSL : SHOP_KIND_GLSL}${RAMEN && METSEL ? METSELWERK_GLSL : ''}${RAMEN && SLIJT ? SLIJT_GLSL : ''}`)
         .replace('#include <color_fragment>', FRAG_COLOR)
         .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance *= fgGlow;${RAMEN ? '\ntotalEmissiveRadiance += fgGlassEmit;' : ''}`);
@@ -839,7 +884,7 @@ export function getFacadeMaterials() {
           .replace('#include <opaque_fragment>', `if (fgGlass > 0.5) ${paneRainChunk('vWall')}\n#include <opaque_fragment>`);
       }
     };
-    m.customProgramCacheKey = () => `gevelgenerator-v11-${RAMEN ? 'ramen' : 'oud'}${METSEL ? '-metsel' : ''}`;
+    m.customProgramCacheKey = () => `gevelgenerator-v11-${RAMEN ? 'ramen' : 'oud'}${METSEL ? '-metsel' : ''}${SLIJT ? '-slijt' : ''}`;
     registerLitMaterial(m);
     return m;
   });

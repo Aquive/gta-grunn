@@ -21,6 +21,7 @@ import { museumSolids } from './landmarks-south.js';
 import { addPlinthColors } from './roofs.js';
 import { roofReliefNormals } from './lib/roofRelief.js';
 import { DAKEN, DAKHOEK } from './lib/metselwerk.js';
+import { SLIJT } from './lib/slijt.js';
 import { pointInPolygon, bboxOf, distToSegment, signedArea2, median } from './lib/polygon.js';
 import { overlapsWater } from './lib/quays.js';
 import { createWaterLevel } from './lib/waterLevel.js';
@@ -77,19 +78,22 @@ function roofGeometries(positions, entries) {
   const all = sliceGeometry(positions, entries.map((e) => e.range));
   if (!all) return [];
   const pos = all.attributes.position.array, nrm = all.attributes.normal.array;
-  const buckets = ROOF_BUCKET_COLORS.map(() => ({ arr: new Float32Array(pos.length), col: new Float32Array(pos.length), uv: [], n: 0 }));
+  const buckets = ROOF_BUCKET_COLORS.map(() => ({ arr: new Float32Array(pos.length), col: new Float32Array(pos.length), uv: [], eave: SLIJT ? new Float32Array(pos.length / 3) : null, n: 0 }));
   let t = 0;
   const slate = tintRatio(MANSARD_SLATE, ROOF_BUCKET_COLORS[1]);
   for (const { range: [, count], bld } of entries) {
     const tints = ROOF_BUCKET_COLORS.map((_, i) => roofTint(bld, i));
     const farm = farmLookOf(bld);
     const mansard = !farm && decodeFc(bld.fc)?.roof_type === 'mansardedak'; // dakmodule: steile mansardevlakken in leien
+    let y0 = Infinity; // ?slijt=1: laagste dakpunt van het pand ≈ goot (mos/vuil aan de onderrand)
+    if (SLIJT) for (let k = t + 1; k < t + count; k += 3) if (pos[k] < y0) y0 = pos[k];
     for (const end = t + count; t < end; t += 9) {
       const steep = mansard && nrm[t + 1] < MANSARD_COS;
       const i = steep ? 1 : farm?.thatch ? (roofBucket(nrm[t + 1]) === 2 ? 2 : 1) : roofBucket(nrm[t + 1], farm?.roofMaterial ?? bld.roofMaterial); // riet: effen, geen pannenfoto
       const b = buckets[i];
       b.arr.set(pos.subarray(t, t + 9), b.n);
       for (let k = 0; k < 9; k += 3) b.col.set(steep ? slate : tints[i], b.n + k);
+      if (b.eave) for (let k = 0; k < 3; k++) b.eave[b.n / 3 + k] = pos[t + k * 3 + 1] - y0;
       if (i === 0) {
         const nx = nrm[t], ny = nrm[t + 1], nz = nrm[t + 2];
         let ex = -nz, ez = nx; // horizontaal in het vlak
@@ -111,6 +115,7 @@ function roofGeometries(positions, entries) {
     // dakreliëf-normalen (lib/roofRelief.js → roofNormals van leuven.site): bijna-gelijke facetten glad, nok scherp
     if (DAKEN) geo.setAttribute('normal', new THREE.BufferAttribute(roofReliefNormals(geo.attributes.position.array, { crease: DAKHOEK }), 3));
     if (i === 0) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(b.uv), 2));
+    if (b.eave && i < 2) geo.setAttribute('aEave', new THREE.BufferAttribute(b.eave.slice(0, b.n / 3), 1)); // pannen en schuin effen
     return geo;
   });
 }
