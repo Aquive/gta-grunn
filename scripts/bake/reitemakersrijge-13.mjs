@@ -87,14 +87,14 @@ for (const [px, y0, y1] of [[555, 0, Hlow], [740, 0, Hlow], [1360, 0, Hlow], [59
   const kl = [767, 831, 893, 955, 1018, 1080, 1143].map(U);
   for (const u of kl) hs.push(rect(s(u - 0.38), Y(540), s(u + 0.38), Y(488)));
   const vest = [s(U(760)), s(U(865))], inrit = [s(U(877)), s(U(1030))];
-  hs.push(rect(vest[0], 0, vest[1], Y(607)), rect(inrit[0], 0, inrit[1], Y(612)));
-  k.mat('steenplaat').slab(rect(x0, 0, x1, y1), 0, T, C.corten, { holes: hs });
+  hs.push(rect(vest[0], 0.01, vest[1], Y(607)), rect(inrit[0], 0.01, inrit[1], Y(612)));
+  k.mat('steenplaat').slab(rect(x0, 0.01, x1, y1), 0.01, T, C.corten, { holes: hs });
   k.mat('glas');
   for (const u of kl) k.add([[s(u - 0.38), Y(540), 0.2], [s(u + 0.38), Y(540), 0.2], [s(u + 0.38), Y(488), 0.2], [s(u - 0.38), Y(488), 0.2]], [[0, 1, 2, 3]], C.glas);
   k.add([[vest[0], 0, 0.16], [vest[1], 0, 0.16], [vest[1], Y(607), 0.16], [vest[0], Y(607), 0.16]], [[0, 1, 2, 3]], '2f4046');
   k.add([[inrit[0], 0, 0.16], [inrit[1], 0, 0.16], [inrit[1], Y(612), 0.16], [inrit[0], Y(612), 0.16]], [[0, 1, 2, 3]], C.donker);
   k.mat('schrijnwerk').block(vest[0] - 0.05, Y(607), 0, vest[1] + 0.05, Y(607) + 0.1, T + 0.9, C.wit, { skip: ['back', 'bottom'] }); // luifel entree
-  k.mat('pleister').block(s(U(1030)), 0, 0, s(U(1052)), Y(612), T, C.beton, { skip: ['back', 'bottom'] }); // betonnen stijl naast de inrit
+  k.mat('pleister').block(s(U(1030)) + 0.03, 0, 0.02, s(U(1052)), Y(612), T, C.beton, { skip: ['back', 'bottom'] }); // betonnen stijl naast de inrit
   // luchtspleten rechts (vijf)
   k.mat('glas');
   for (let i = 0; i < 5; i++) { const yy = Y(600 + i * 13.5); k.add([[s(U(1130)), yy, T + 0.01], [s(U(1160)), yy, T + 0.01], [s(U(1160)), yy + 0.15, T + 0.01], [s(U(1130)), yy + 0.15, T + 0.01]], [[0, 1, 2, 3]], C.donker); }

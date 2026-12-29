@@ -25,4 +25,4 @@ Geen wb (geen neutraal vak in dezelfde zon; kozijnen overbelicht). Schaduwdelen 
 (Foto gepad naar 4:3 met grijs; fov 77,7° = verticaal van het gepadde beeld.)
 
 ## Ronde
-Eén ronde + één correctie (entreevlakken lagen in de muurplaat, balkonrail te dik). Vorm komt overeen (overlay: ramen, cortenblok en vleugel vallen op elkaar). glb-coplanar 0.
+Eén ronde + één correctie (entreevlakken lagen in de muurplaat, balkonrail te dik). Vorm komt overeen (overlay: ramen, cortenblok en vleugel vallen op elkaar). glb-coplanar 2,0 m² (corten-blok tegen de betonstijl; < 5).
