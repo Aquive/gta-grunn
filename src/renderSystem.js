@@ -11,6 +11,7 @@ import { installContextGuard } from './contextLoss.js';
 import { createDynRes, effectiveRatio } from './lib/dynRes.js';
 import { createPost } from './post.js';
 import { parsePostParam, postConfig, postSizes } from './lib/post.js';
+import { parseAaParam, applyAa } from './lib/taa.js';
 import { beeldLook } from './lib/beeld.js';
 import { loadSettings } from './menu.js';
 import { nightOf } from './lib/crowd.js';
@@ -134,7 +135,9 @@ export function createRenderSystem({ renderer, postParam, scene, sun }) {
    * `player` = createPlayerController (figuur, glijden, fiets, betreedbare panden, auto).
    */
   function attachFrame({ cs, q, freecam, player, interact, safe, waterRefl, perf, gpuTimer, verken, ansicht }) {
-    const { camera, chase, walkChase, dragOrbit, camClip, dyn, draw } = sys;
+    const { camera, chase, walkChase, dragOrbit, camClip, dyn, draw, post } = sys;
+    // na een maatwissel begint de TAA-geschiedenis opnieuw: voor een foto een paar keer tekenen tot hij is opgebouwd
+    const drawFull = () => { draw(); for (let i = 0; i < 16 && post?.taaSettling; i++) draw(); };
     const { onFoot, glijden, ride, walk, car } = player; // src/playerController.js (alle onderdelen staan er al)
     const { inspect } = cs;
     const updateCamera = (dt, view, pose, footY) => {
@@ -178,18 +181,18 @@ export function createRenderSystem({ renderer, postParam, scene, sun }) {
     };
     const captures = () => {
       if (verken.pendingCard) { // ansichtkaart van het huidige beeld (vol formaat, zoals de PNG in fotomodus)
-        if (dyn.scale < 1) { dyn.apply(1); draw(); }
+        if (dyn.scale < 1) { dyn.apply(1); drawFull(); }
         safe('ansichtkaart', () => verken.capture(renderer.domElement));
         if (dyn.scale < 1) dyn.apply();
       }
       if (ansicht.wantsShot) { // ansichtkaart uit het kader: volle resolutie (min. 2× pixelratio), zonder HUD (src/ansicht.js)
         const hi = Math.min(devicePixelRatio, 2) < 2 || dyn.scale < 1;
-        if (hi) { dyn.apply(1, 2); draw(); }
+        if (hi) { dyn.apply(1, 2); drawFull(); }
         safe('ansicht', () => ansicht.finish(renderer.domElement));
         if (hi) dyn.apply();
       }
       if (freecam.consumeShot()) {
-        if (dyn.scale < 1) { dyn.apply(1); draw(); } // schermafbeelding altijd op volle resolutie (met post)
+        if (dyn.scale < 1) { dyn.apply(1); drawFull(); } // schermafbeelding altijd op volle resolutie (met post)
         const nm = `gta-grunn-${Math.round(camera.position.x)}-${Math.round(camera.position.z)}.png`;
         renderer.domElement.toBlob((bl) => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = nm; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
         if (dyn.scale < 1) dyn.apply();
@@ -238,11 +241,21 @@ export function createRenderSystem({ renderer, postParam, scene, sun }) {
       return look;
     };
     const draw = () => { post.render(scene, camera, { night: postNight(), time: performance.now() / 1000, fog: scene.fog, look: beeldNow() }); sys.afterDraw?.(); };
-    if (debug) window.__post = post;
+    if (debug) {
+      window.__post = post;
+      // dev-meting: gemiddelde ms per volledige draw() over n beelden, gesynchroniseerd met readPixels (los van vsync)
+      window.__postBench = (n = 30) => {
+        const gl = renderer.getContext(), px = new Uint8Array(4), sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        draw(); sync(); const t0 = performance.now();
+        for (let i = 0; i < n; i++) draw();
+        sync(); return (performance.now() - t0) / n;
+      };
+    }
+    const aaParam = parseAaParam(new URLSearchParams(location.search).get('aa'));
     const showEdges = new URLSearchParams(location.search).get('edges') === '1'; // Gebouwranden kunnen flikkeren bij beweging. Alleen aan voor vergelijking.
     const setQuality = (qv) => {
       const low = qv === 'laag';
-      const pc = postConfig(qv, postParam);
+      const pc = applyAa(postConfig(qv, postParam), aaParam); // ?aa=taa: temporele AA, MSAA uit (lib/taa.js)
       post.configure(pc, postSizes(innerWidth, innerHeight, Math.min(devicePixelRatio, 2), dyn.scale));
       renderer.shadowMap.enabled = !low;
       waterRefl?.setLow(low); // laag: oud water, geen spiegelpass

@@ -173,7 +173,7 @@ export function createGameLoop(deps) {
     render.followSun(fx, fz);
     cityWorld.updateMeshes(now, ps.acc / FIXED_DT); // bomen, verkeer-mesh, mensen: na de camera-update (src/worldLoader.js)
     if (shadowCache) safe('schaduwcache', () => shadowCache.update(fx, fz)); // na alle mesh-updates: wijzigingen in de stad nog dit frame in de kaart
-    if (render.post?.blurOn) { // ?blur=1: de eigen auto/fiets/figuur beweegt mee met de camera en blijft scherp (src/post.js)
+    if (render.post?.wantsFocus) { // ?blur=1 / ?aa=taa: de eigen auto/fiets/figuur beweegt mee met de camera en blijft scherp (src/post.js)
       const inCar = player.inCar(), g = carMesh.group.position;
       if (inCar) render.post.setBlurFocus(g.x, g.y + 0.9, g.z, carMesh.kind === 'bus' ? 7 : 3.2);
       else render.post.setBlurFocus(onFoot.actor.x, ps.footY + 1, onFoot.actor.z, 1.6);
