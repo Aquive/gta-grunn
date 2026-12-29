@@ -206,15 +206,16 @@ const RE_DIRECT_RE = /RE_Direct\( directLight[^\n]*\n/;
  * Patcht three's `lights_fragment_begin`: bij precies twee zonnen met schaduw (zon = 0, dynamische hulpzon = 1)
  * krijgt zon 0 de schaduw min(statisch, dynamisch) en valt de lus voor de hulpzon (intensiteit 0) helemaal weg.
  * Zonder hulpzon (cache uit, lage kwaliteit) is de shader ongewijzigd. Gooit als three's tekst niet meer klopt.
+ * `call`: de aanroep (?schaduw=2 geeft normaal en lichtrichting mee, lib/shadowLevels.js).
  */
-export function patchLightsChunk(src) {
+export function patchLightsChunk(src, call = 'gtaSunShadow()') {
   const a = src.indexOf(DIR_BEGIN);
   const b = a < 0 ? -1 : src.indexOf(LOOP_END, a);
   if (a < 0 || b < 0) throw new Error('shadowCache: lights_fragment_begin onbekend (directionele lus niet gevonden)');
   let part = src.slice(a, b);
   if (!part.includes(LIGHT_LINE) || !SHADOW_RE.test(part) || !RE_DIRECT_RE.test(part)) throw new Error('shadowCache: lights_fragment_begin onbekend (schaduwregel niet gevonden)');
   part = part.replace(LIGHT_LINE, `#if !( NUM_DIR_LIGHTS == 2 && NUM_DIR_LIGHT_SHADOWS == 2 && UNROLLED_LOOP_INDEX == 1 )\n\t\t${LIGHT_LINE}`);
-  part = part.replace(SHADOW_RE, (line) => `#if NUM_DIR_LIGHTS == 2 && NUM_DIR_LIGHT_SHADOWS == 2 && UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? gtaSunShadow() : 1.0;\n\t\t#else\n\t\t${line}\t\t#endif\n`);
+  part = part.replace(SHADOW_RE, (line) => `#if NUM_DIR_LIGHTS == 2 && NUM_DIR_LIGHT_SHADOWS == 2 && UNROLLED_LOOP_INDEX == 0\n\t\tdirectLight.color *= ( directLight.visible && receiveShadow ) ? ${call} : 1.0;\n\t\t#else\n\t\t${line}\t\t#endif\n`);
   part = part.replace(RE_DIRECT_RE, (line) => `${line}\t\t#endif\n`);
   return src.slice(0, a) + part + src.slice(b);
 }
