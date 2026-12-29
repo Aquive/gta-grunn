@@ -25,10 +25,7 @@ Opmerking: lage avondzon (april): kan warmer/oranjer zijn dan de steen echt is; 
 **Geschat:** de afgeronde/afgeschuinde hoek (niet als aparte knoop; het model schuift 1 m naar buiten voor de hoek), exacte raamverdeling op de oostgevel, hoogtes van Schuitendiep 1, daken, plintafwerking.
 
 ## Standpunten
-```standpunten
-1 foto:panden/schuitendiep-1/zicht-noord campos=329.9,2.05,-70.6 look=338,8,-38 fov=50
-```
-(Geen bestandsnaam beschikbaar in `.cache/panden`; vergelijken via Mapillary 3864881920296669 met `mapillary:`-regel in verify-pand: pose klopt.)
+Geen `standpunten`-blok: de Mapillary-poses van de oostgevel-foto's zitten meters ernaast en de noordfoto (3864881920296669) is alleen met `mapillary:3864881920296669` te gebruiken (pose klopt). Controle gebeurde met losse camera's (zie Spawn).
 
 ## Spawn (poort 5173; kleur: `&date=2026-06-21&time=12:00&clock=0&wolken=0&sneeuw=0&kerstmarkt=0&weer=droog`)
 - Noordgevel hoek: `?campos=329.9,2.05,-70.6&look=338,8,-38&fov=50`
