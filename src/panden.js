@@ -19,6 +19,7 @@ import { FACADE_SHADER_GLSL } from './lib/facadeShader.js';
 import { WINDOW_UNIFORMS, WINDOW_GATE_GLSL, WINDOW_TINT_GLSL } from './materials.js';
 import { footprintY } from './lib/surface.js';
 import { METSEL, METSELWERK_GLSL, AGE } from './lib/metselwerk.js';
+import { SLIJT, SLIJT_GLSL, SL_ON } from './lib/slijt.js';
 import { packPane, seedOf } from './lib/shopInterior.js';
 
 export const pandenEnabled = (search = globalThis.location?.search ?? '') => new URLSearchParams(search).get('panden') !== '0';
@@ -176,11 +177,18 @@ vec3 panPattern(vec3 col, vec2 f, float kind) {
     mortar = mix(col, vec3(0.42, 0.40, 0.37), 0.4); stone = col; // ?pandkleur=0: vaste lichtgrijze voeg (A/B)
 #endif
     vec3 brick = stone * (0.9 + 0.2 * h) * (1.0 + 0.12 * mott);
+#ifdef PAN_SLIJT
+    brick = slBrick(brick, panHash(floor(b) + 53.0), detail, 0.0); // ?slijt=1: eigen tint per steen (lib/slijt.js)
+    mortar = slBrick(mortar, 0.5, 0.0, detail); // voegen grijzer
+#endif
     return mix(brick, mortar, m);
   }
   vec2 g = fract(b);
   float edge = smoothstep(0.0, 0.18, g.y) * (1.0 - 0.35 * smoothstep(0.9, 1.0, g.y));
   float slit = 1.0 - (1.0 - smoothstep(0.0, 0.04, min(g.x, 1.0 - g.x))) * 0.5;
+#ifdef PAN_SLIJT
+  col = slBrick(col, panHash(floor(b) + 71.0), detail * 0.6, 0.0); // ?slijt=1: pannen/leien elk een eigen tint
+#endif
   return col * mix(${ROOF_MEAN}, (0.75 + 0.3 * h) * mix(0.7, 1.0, edge) * slit, detail);
 }
 `;
@@ -243,6 +251,18 @@ const GLASS_REFLECT = /* glsl */ `
 // Metselwerk en natuursteen naar leuven.site (lib/metselwerk.js; masonry.ts, limestone.ts): baksteen krijgt de korrel,
 // natuursteen (lijsten, plinten, omlijstingen) lagen, toon per blok, verwering en vervuiling aan de voet (vFac.y = m
 // boven de voet van het model); pleister glad met zachte vlekken, zonder voegen. Afgeleiden vóór de takken.
+// ?slijt=1 (lib/slijt.js, naar Volta): staande vlakken strepen + opspatvuil aan de voet (vFac.y = m boven de voet van het
+// model), onderkanten van lijsten/luifels donkerder (roet waar geen regen komt). Glas/schrijnwerk (ruwheid < 0,6) niet.
+const SLIJT_STEEN = /* glsl */ `
+{
+  vec3 slN = normalize(vNormal), slUpV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  float slUp = dot(slN, slUpV);
+  if (vRM.x > 0.6 && uSlOn > 0.5) {
+    if (abs(slUp) < 0.5) diffuseColor.rgb = slWall(diffuseColor.rgb, vFac, vFac.y, -1.0);
+    diffuseColor.rgb *= 1.0 - 0.16 * smoothstep(-0.3, -0.85, slUp);
+  }
+}
+`;
 const METSEL_STEEN = /* glsl */ `
 {
   vec2 mwFw = fwidth(vFac);
@@ -309,16 +329,17 @@ export function buildPandGeometry(p, glb, { groundAt = footprintY, interiorOf = 
 export function pandMaterials() {
   const steen = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   steen.onBeforeCompile = (s) => {
+    if (SLIJT) s.uniforms.uSlOn = SL_ON;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRM;\nattribute vec2 aFac;\nvarying vec3 vRM;\nvarying vec2 vFac;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = aRM; vFac = aFac;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRM;\nvarying vec2 vFac;\n' + PATTERN_GLSL + (METSEL ? METSELWERK_GLSL : ''))
-      .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = panPattern(diffuseColor.rgb, vFac, vRM.z);${METSEL ? METSEL_STEEN : ''}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRM;\nvarying vec2 vFac;\n' + (SLIJT ? '#define PAN_SLIJT\n' + SLIJT_GLSL : '') + PATTERN_GLSL + (METSEL ? METSELWERK_GLSL : ''))
+      .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb = panPattern(diffuseColor.rgb, vFac, vRM.z);${METSEL ? METSEL_STEEN : ''}${SLIJT ? SLIJT_STEEN : ''}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vRM.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;')
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n${PAND_KLEUR ? MATTE_SPEC : ''}`);
     if (!PAND_KLEUR) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#define PAN_OUDE_KLEUR\n#include <common>');
   };
-  steen.customProgramCacheKey = () => `panden-steen${METSEL ? '-metsel' : ''}${PAND_KLEUR ? '-mat' : ''}`;
+  steen.customProgramCacheKey = () => `panden-steen${METSEL ? '-metsel' : ''}${PAND_KLEUR ? '-mat' : ''}${SLIJT ? '-slijt' : ''}`;
   const glas = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0, envMapIntensity: 2.4, emissive: new THREE.Color('#ffb46a'), emissiveIntensity: 0 });
   glas.onBeforeCompile = (s) => {
     s.uniforms.uHour = WINDOW_UNIFORMS.uHour;
