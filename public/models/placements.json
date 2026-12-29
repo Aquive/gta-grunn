@@ -18317,6 +18317,47 @@
      "breedte": 7.694
     }
    ]
+  },
+  {
+   "naam": "nieuwe-boteringestraat-1",
+   "glb": "nieuwe-boteringestraat-1.glb",
+   "bron": "docs/panden/nieuwe-boteringestraat-1.md",
+   "bag": [
+    "0014100010910951",
+    "0014100010960295"
+   ],
+   "delen": [
+    {
+     "knoop": "guy-nb",
+     "bag": "0014100010910951",
+     "anker": [
+      -332.8520432991295,
+      -309.41931439067446
+     ],
+     "richting": 54.72,
+     "breedte": 62.844
+    },
+    {
+     "knoop": "guy-plein",
+     "bag": "0014100010910951",
+     "anker": [
+      -324.985734956957,
+      -277.09865897058603
+     ],
+     "richting": 147.62,
+     "breedte": 24.274
+    },
+    {
+     "knoop": "nb11-voor",
+     "bag": "0014100010960295",
+     "anker": [
+      -335.56679390622884,
+      -351.84969239735653
+     ],
+     "richting": 326.18,
+     "breedte": 12.037
+    }
+   ]
   }
  ]
 }
