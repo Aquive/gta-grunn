@@ -18429,6 +18429,26 @@
      "breedte": 5.814
     }
    ]
+  },
+  {
+   "naam": "oude-boteringestraat-8",
+   "glb": "oude-boteringestraat-8.glb",
+   "bron": "docs/panden/oude-boteringestraat-8.md",
+   "bag": [
+    "0014100010946111"
+   ],
+   "delen": [
+    {
+     "knoop": "ob1-zuid",
+     "bag": "0014100010946111",
+     "anker": [
+      -67.05156317521084,
+      70.70979013618874
+     ],
+     "richting": 156.19,
+     "breedte": 29.729
+    }
+   ]
   }
  ]
 }
