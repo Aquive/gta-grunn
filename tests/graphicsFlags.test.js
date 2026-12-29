@@ -7,6 +7,7 @@ import { spiegelMode } from '../src/lib/spiegel.js';
 import { stijlMode } from '../src/lib/gevelStijl.js';
 import { parseBlurParam } from '../src/lib/post.js';
 import { parseBomenParam } from '../src/lib/treeGen.js';
+import { parseAaParam } from '../src/lib/taa.js';
 
 describe('resolveGraphics', () => {
   it('standaard alles uit en URL ongewijzigd', () => {
@@ -14,7 +15,7 @@ describe('resolveGraphics', () => {
     expect(Object.values(r.flags).every((v) => v === false)).toBe(true);
     expect(r.search).toBe('?x=1');
   });
-  it('mooi=1 zet alle negen aan; de bestaande lezers zien ze', () => {
+  it('mooi=1 zet alle tien aan; de bestaande lezers zien ze', () => {
     const r = resolveGraphics('?mooi=1&x=5');
     expect(Object.values(r.flags).every(Boolean)).toBe(true);
     expect(r.flags).toHaveProperty('bomen');
@@ -25,6 +26,10 @@ describe('resolveGraphics', () => {
     expect(new URLSearchParams(s).get('slijt')).toBe('1'); expect(new URLSearchParams(s).get('grond')).toBe('2');
     expect(new URLSearchParams(s).get('x')).toBe('5');
     expect(parseBeeld(s)).toBe(true);
+    expect(parseAaParam(new URLSearchParams(s).get('aa'))).toBe('taa');
+  });
+  it('aa=msaa zet TAA expliciet uit, ook onder mooi=1', () => {
+    expect(resolveGraphics('?mooi=1&aa=msaa').flags.taa).toBe(false);
   });
   it('mooi=0 zet alles uit, ook de bewaarde keuze', () => {
     const stored = Object.fromEntries(GRAFISCH_ONDERDELEN.map((o) => [o.id, true]));

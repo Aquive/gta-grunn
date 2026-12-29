@@ -33,12 +33,18 @@
 // dat 1/16-niveau (ping-pong tussen twee doelen), dus geen extra pass; zonder bloom (kwaliteit standaard) lopen de twee
 // kleine verkleiningen toch, alleen voor de meting.
 //
+// Temporele AA (`?aa=taa`, in ?mooi=1; src/lib/taa.js): de scène wordt per beeld een deel van een pixel verschoven
+// getekend (Halton), na de grade (LDR) over de geschiedenis gelegd langs de camerabeweging (diepte + vorige
+// view-projectie, zoals de veeg), met YCoCg-buurtklem tegen spookbeelden; de eigen auto/figuur (focus) neemt geen
+// camerabeweging mee. Eén extra pass; MSAA gaat dan uit. Naar Volta src/light/steady.js (zelfde MIT-licentie).
+//
 // Diepte: de renderer gebruikt een omgekeerde dieptebuffer (src/depth.js): 1 = near, 0 = far/lucht, clip [0, 1].
 // De depthTexture is daarom FloatType (32-bit) en `lz()` hieronder rekent met die omgekeerde afbeelding.
 
 import * as THREE from 'three';
 import { postStrengths, POST_TUNING, parseBlurParam, createBlurState, BLUR_TUNING } from './lib/post.js';
 import { parseBeeld, FILM_GLSL, OOG, BEELD_LOCAL, eyeStep } from './lib/beeld.js';
+import { taaJitter, jitterProjection, taaAgeK, TAA_TUNING } from './lib/taa.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const LZ = 'float lz(float d){ return near*far/(near + d*(far-near)); }';
@@ -197,12 +203,52 @@ export function createPost(renderer) {
   { look: new THREE.Vector4(1.66, 1.12, 1, .5), bOpen: 1, bGrain: 0, eyeU: 1, uMax: 1,
     t: null, a: null, b1: null, b2: null, d: null, px2: new THREE.Vector2(), reproj: new THREE.Matrix4(), focus: new THREE.Vector4(), res: new THREE.Vector2(), tf: new THREE.Vector2(), blurK: 0, maxPx: 0, minPx: 1, zRev: 1, dbg: 0, aoK: 1, bloom: 0, expo: 1, contrast: 1, sat: 1, night: 0, agxOn: 1, aoOn: 1, bloomOn: 0, near: 1, far: 2, fogNear: 1e5, fogFar: 2e5, time: 0 }, beeld ? { BEELD: '' } : {});
 
-  // CAS: contrast-adaptieve verscherping tijdens het opschalen naar het canvas.
-  const mFinal = mat(/* glsl */ `precision highp float; uniform sampler2D t; uniform vec2 px; uniform float sharp; varying vec2 vUv;
-    void main(){ vec3 c = texture2D(t, vUv).rgb, n = texture2D(t, vUv + vec2(0., px.y)).rgb, s = texture2D(t, vUv - vec2(0., px.y)).rgb, e = texture2D(t, vUv + vec2(px.x, 0.)).rgb, w = texture2D(t, vUv - vec2(px.x, 0.)).rgb;
+  // TAA (?aa=taa): nieuw beeld (t, verschoven met jit px) over de geschiedenis (hist, vorig resultaat, onverschoven).
+  // Buurt 3×3 in YCoCg: gewogen schatting op het onverschoven pixelmidden, gemiddelde ± spreiding als klem, dichtstbijzijnde
+  // diepte voor de herprojectie (randen van voorwerpen volgen het voorwerp, niet de achtergrond). Geschiedenis met een
+  // 5-taps Catmull-Rom (blijft scherp). Gewichten: lib/taa.js taaBlend.
+  const T = TAA_TUNING;
+  const mTaa = mat(/* glsl */ `precision highp float; uniform sampler2D t, hist; uniform highp sampler2D d; uniform mat4 reproj; uniform vec4 focus;
+    uniform vec2 res, jit, tf; uniform float near, far, fresh, kAge, zRev; varying vec2 vUv;
+    ${LZ}
+    vec3 ycc(vec3 c){ return vec3(dot(c, vec3(.25, .5, .25)), dot(c, vec3(.5, 0., -.5)), dot(c, vec3(-.25, .5, -.25))); }
+    vec3 rgb(vec3 c){ float q = c.x - c.z; return vec3(q + c.y, c.x + c.z, q - c.y); }
+    vec3 memory(vec2 q){
+      vec2 p = q*res, c = floor(p - .5) + .5, f = p - c, w0 = f*(-.5 + f*(1. - .5*f)), w1 = 1. + f*f*(-2.5 + 1.5*f), w2 = f*(.5 + f*(2. - 1.5*f)), w3 = f*f*(-.5 + .5*f), w = w1 + w2;
+      vec2 ip = 1./res, a = (c - 1.)*ip, b = (c + w2/w)*ip, e = (c + 2.)*ip;
+      vec3 s = texture2D(hist, vec2(b.x, a.y)).rgb*(w.x*w0.y) + texture2D(hist, vec2(a.x, b.y)).rgb*(w0.x*w.y) + texture2D(hist, b).rgb*(w.x*w.y) + texture2D(hist, vec2(e.x, b.y)).rgb*(w3.x*w.y) + texture2D(hist, vec2(b.x, e.y)).rgb*(w.x*w3.y);
+      return max(s/(w.x*w0.y + w0.x*w.y + w.x*w.y + w3.x*w.y + w.x*w3.y), 0.);
+    }
+    void main(){
+      vec2 p = vUv*res + jit; ivec2 m = ivec2(res) - 1, c = ivec2(floor(p)), nc = clamp(c, ivec2(0), m);
+      vec3 s = vec3(0.), a = vec3(0.), b = vec3(0.), lo = vec3(1e9), hi = vec3(-1e9); float w = 0., best = 0., dn = zRev > .5 ? -1. : 2.;
+      for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        ivec2 q = clamp(c + ivec2(x, y), ivec2(0), m); vec3 l = ycc(texelFetch(t, q, 0).rgb); vec2 o = vec2(c + ivec2(x, y)) + .5 - p; float k = exp(-2.29*dot(o, o));
+        s += l*k; w += k; best = max(best, k); a += l; b += l*l; lo = min(lo, l); hi = max(hi, l);
+        float dz = texelFetch(d, q, 0).r; if (zRev > .5 ? dz > dn : dz < dn) { dn = dz; nc = q; }
+      }
+      s /= w;
+      vec2 q = (vec2(nc) + .5 - jit)/res; vec4 h4 = reproj*vec4(q*2. - 1., zRev > .5 ? dn : dn*2. - 1., 1.);
+      vec2 go = h4.w > 1e-6 ? q - (h4.xy/h4.w*.5 + .5) : vec2(0.);
+      if (focus.w > 0.) { float z = lz(dn); go *= smoothstep(focus.w, focus.w*1.5, distance(vec3((q*2. - 1.)*tf*z, -z), focus.xyz)); }
+      vec2 from = vUv - go;
+      if (fresh > .5 || h4.w <= 1e-6 || min(from.x, from.y) < 0. || max(from.x, from.y) > 1.) { gl_FragColor = vec4(rgb(s), 1.); return; }
+      vec3 old = ycc(memory(from)); float speed = length(go*res);
+      a /= 9.; vec3 sd = sqrt(max(b/9. - a*a, 0.))*mix(1.35, .95, clamp(speed*.12, 0., 1.)) + .002;
+      lo = max(min(lo, s), a - sd); hi = min(max(hi, s), a + sd);
+      vec3 mid = (lo + hi)*.5, hf = max((hi - lo)*.5, 1e-4), off = (old - mid)/hf; float out_ = max(abs(off.x), max(abs(off.y), abs(off.z)));
+      if (out_ > 1.) old = mid + (old - mid)/out_;
+      float k = mix(${T.kMin.toFixed(3)}, ${T.kMax.toFixed(3)}, clamp(speed*${T.speedPx.toFixed(3)}, 0., 1.))*mix(.35, 1., best);
+      k = mix(k, min(1., k*${T.clipBoost.toFixed(2)}), clamp((out_ - 1.)*.5, 0., 1.)); k = max(k, kAge);
+      gl_FragColor = vec4(clamp(rgb(mix(old, s, k)), 0., 1.), 1.);
+    }`, { t: null, hist: null, d: null, reproj: new THREE.Matrix4(), focus: new THREE.Vector4(), res: new THREE.Vector2(), jit: new THREE.Vector2(), tf: new THREE.Vector2(), near: 1, far: 2, fresh: 1, kAge: 1, zRev: 1 });
+
+  // CAS: contrast-adaptieve verscherping tijdens het opschalen naar het canvas (on = 0: alleen kopiëren, TAA zonder CAS).
+  const mFinal = mat(/* glsl */ `precision highp float; uniform sampler2D t; uniform vec2 px; uniform float sharp, on; varying vec2 vUv;
+    void main(){ if (on < .5) { gl_FragColor = vec4(texture2D(t, vUv).rgb, 1.); return; } vec3 c = texture2D(t, vUv).rgb, n = texture2D(t, vUv + vec2(0., px.y)).rgb, s = texture2D(t, vUv - vec2(0., px.y)).rgb, e = texture2D(t, vUv + vec2(px.x, 0.)).rgb, w = texture2D(t, vUv - vec2(px.x, 0.)).rgb;
       vec3 mn = min(c, min(min(n, s), min(e, w))), mx = max(c, max(max(n, s), max(e, w)));
       vec3 k = sqrt(clamp(min(mn, 1. - mx)/max(mx, vec3(1e-4)), 0., 1.))*(-1./mix(8., 5., sharp));
-      gl_FragColor = vec4((c + (n + s + e + w)*k)/(1. + 4.*k), 1.); }`, { t: null, px: new THREE.Vector2(), sharp: 0.5 });
+      gl_FragColor = vec4((c + (n + s + e + w)*k)/(1. + 4.*k), 1.); }`, { t: null, px: new THREE.Vector2(), sharp: 0.5, on: 1 });
 
   let cfg = null, w = 0, h = 0, ow = 0, oh = 0, samples = -1;
   // bewegingsonscherpte: vorige view-projectie, snelheid/fps-toestand (lib/post.js), focus (eigen auto) in wereldruimte
@@ -211,21 +257,31 @@ export function createPost(renderer) {
   const focusW = new THREE.Vector4(), focusV = new THREE.Vector3();
   let havePrev = false, lastT = 0;
   let rt = null, ao = null, ao2 = null, ldr = null, bl1 = null, bl2 = null, bl2b = null, eyeFresh = true, eyeT = 0;
-  const disposeAll = () => { for (const x of [rt, ao, ao2, ldr, bl1, bl2, bl2b]) { x?.depthTexture?.dispose(); x?.dispose(); } rt = ao = ao2 = ldr = bl1 = bl2 = bl2b = null; };
+  // TAA: geschiedenis (ping-pong, HalfFloat: kleine stapjes van ~8 % blijven anders in 8 bit hangen), vorige view-projectie,
+  // beeldteller voor de verschuiving, leeftijd sinds een reset. `carry` = geschiedenis van vóór een maatwissel (dynres):
+  // uv-gebaseerd, dus het eerste beeld leest gewoon het oude formaat (geen flits zonder AA bij elke dynres-stap).
+  let hist = null, hist2 = null, carry = null, taaAge = 0, taaFrame = 0, taaHave = false;
+  const taaPrev = new THREE.Matrix4(), taaCur = new THREE.Matrix4(), taaInv = new THREE.Matrix4(), jit = { x: 0, y: 0 }, taaEye = new THREE.Vector3();
+  const disposeAll = (keepHist = false) => {
+    carry?.dispose(); carry = null;
+    if (keepHist && hist) { carry = hist; hist2?.dispose(); hist = hist2 = null; }
+    for (const x of [rt, ao, ao2, ldr, bl1, bl2, bl2b, hist, hist2]) { x?.depthTexture?.dispose(); x?.dispose(); } rt = ao = ao2 = ldr = bl1 = bl2 = bl2b = hist = hist2 = null;
+  };
   const mk = (a, b, extra = {}) => {
     const t = new THREE.WebGLRenderTarget(Math.max(1, Math.round(a)), Math.max(1, Math.round(b)), { type: THREE.HalfFloatType, depthBuffer: false, ...extra });
     t.texture.minFilter = t.texture.magFilter = THREE.LinearFilter; t.texture.generateMipmaps = false;
     return t;
   };
   function alloc() {
-    disposeAll();
+    disposeAll(!!cfg.taa && taaHave);
     samples = cfg.msaa | 0;
     rt = mk(w, h, { depthBuffer: true, samples });
     rt.depthTexture = new THREE.DepthTexture(rt.width, rt.height, THREE.FloatType);
     if (cfg.ao) { ao = mk(w / 2, h / 2, { type: THREE.UnsignedByteType }); ao2 = mk(w / 2, h / 2, { type: THREE.UnsignedByteType }); }
     if (beeld) { bl1 = mk(w / 4, h / 4); bl2 = mk(Math.max(1, Math.round(w / 16)) + 1, h / 16); bl2b = mk(bl2.width, bl2.height); eyeFresh = true; } // + oogkolom
     else if (cfg.bloom) { bl1 = mk(w / 4, h / 4); bl2 = mk(w / 16, h / 16); }
-    if (cfg.cas) ldr = mk(w, h, { type: THREE.UnsignedByteType });
+    if (cfg.cas || cfg.taa) ldr = mk(w, h, { type: THREE.UnsignedByteType });
+    if (cfg.taa) { hist = mk(w, h); hist2 = mk(w, h); if (!carry) { taaHave = false; taaAge = 0; } }
   }
   const pass = (m, to) => { quad.material = m; r.setRenderTarget(to); r.render(pscene, pcam); };
 
@@ -278,7 +334,7 @@ export function createPost(renderer) {
     configure(next, sizes) {
       const was = cfg; cfg = next ? { ...next } : null;
       if (!cfg) { disposeAll(); w = h = 0; return; }
-      const same = was && sizes.w === w && sizes.h === h && (cfg.msaa | 0) === samples && !!was.ao === !!cfg.ao && !!was.bloom === !!cfg.bloom && !!was.cas === !!cfg.cas && rt;
+      const same = was && sizes.w === w && sizes.h === h && (cfg.msaa | 0) === samples && !!was.ao === !!cfg.ao && !!was.bloom === !!cfg.bloom && !!was.cas === !!cfg.cas && !!was.taa === !!cfg.taa && rt;
       ({ w, h, ow, oh } = sizes);
       if (!same) alloc();
     },
@@ -286,7 +342,15 @@ export function createPost(renderer) {
     render(scene, cam, o = {}) {
       if (!cfg) { r.setRenderTarget(null); r.render(scene, cam); return; }
       const s = postStrengths(o.night ?? 0, api.tuning);
-      if (!o.skipScene) { r.setRenderTarget(rt); r.render(scene, cam); } // skipScene: alleen de passes (meten)
+      const taa = !!cfg.taa;
+      if (!o.skipScene) { // skipScene: alleen de passes (meten)
+        r.setRenderTarget(rt);
+        if (taa && !api.taaFreeze) { // verschoven projectie alleen voor de scène; daarna meteen terug (veeg, herprojectie, rest van het spel)
+          taaJitter(taaFrame++, jit); const e = cam.projectionMatrix.elements, was = jitterProjection(e, jit.x, jit.y, w, h);
+          cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+          try { r.render(scene, cam); } finally { e[8] = was[0]; e[9] = was[1]; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }
+        } else { jit.x = jit.y = 0; r.render(scene, cam); }
+      }
       const D = rt.depthTexture, near = cam.near, far = cam.far;
       if (cfg.ao) {
         const th = Math.tan((cam.fov * Math.PI) / 360);
@@ -320,13 +384,41 @@ export function createPost(renderer) {
       g.blurK.value = blurOn ? blurUniforms(cam, g) : 0;
       g.night.value = o.night ?? 0; g.near.value = near; g.far.value = far; g.time.value = (o.time ?? 0) % 1000;
       const fog = o.fog; g.fogNear.value = fog?.isFog ? fog.near : 1e5; g.fogFar.value = fog?.isFog ? fog.far : 2e5;
-      if (cfg.cas) {
+      if (taa) {
         pass(mGrade, ldr);
-        const f = mFinal.uniforms; f.t.value = ldr.texture; f.px.value.set(1 / w, 1 / h); f.sharp.value = s.sharp;
+        const tu = mTaa.uniforms, jump = taaHave && cam.position.distanceTo(taaEye) > TAA_TUNING.jumpM;
+        taaCur.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+        if (taaHave && !jump) tu.reproj.value.multiplyMatrices(taaPrev, taaInv.copy(taaCur).invert());
+        else taaAge = 0;
+        const th = Math.tan((cam.fov * Math.PI) / 360);
+        tu.t.value = ldr.texture; tu.d.value = D; tu.hist.value = (carry ?? hist).texture; tu.res.value.set(w, h); tu.jit.value.set(jit.x, jit.y);
+        tu.tf.value.set(th * cam.aspect, th); tu.near.value = near; tu.far.value = far; tu.zRev.value = cam.reversedDepth ? 1 : 0;
+        tu.fresh.value = taaHave && !jump ? 0 : 1; tu.kAge.value = taaAgeK(taaAge);
+        if (focusW.w > 0) { focusV.set(focusW.x, focusW.y, focusW.z).applyMatrix4(cam.matrixWorldInverse); tu.focus.value.set(focusV.x, focusV.y, focusV.z, focusW.w); } else tu.focus.value.set(0, 0, 0, 0);
+        pass(mTaa, hist2);
+        [hist, hist2] = [hist2, hist]; carry?.dispose(); carry = null;
+        taaPrev.copy(taaCur); taaEye.copy(cam.position); taaHave = true; taaAge++;
+        const f = mFinal.uniforms; f.t.value = hist.texture; f.px.value.set(1 / w, 1 / h); f.sharp.value = s.sharp * api.taaSharp; f.on.value = cfg.cas ? 1 : 0;
+        pass(mFinal, null);
+      } else if (cfg.cas) {
+        pass(mGrade, ldr);
+        const f = mFinal.uniforms; f.t.value = ldr.texture; f.px.value.set(1 / w, 1 / h); f.sharp.value = s.sharp; f.on.value = 1;
         pass(mFinal, null);
       } else pass(mGrade, null);
     },
-    dispose() { disposeAll(); for (const m of [mAo, mBlur, mDown, mGrade, mFinal, mDownEye]) m?.dispose(); quad.geometry.dispose(); },
+    /** ?aa=taa: temporele AA aan (lib/taa.js). */
+    get taaOn() { return !!cfg?.taa; },
+    /** Nog aan het opbouwen na een reset (foto's: een paar keer extra tekenen, src/renderSystem.js `captures`). */
+    get taaSettling() { return !!cfg?.taa && taaAge < TAA_TUNING.settle; },
+    /** Eigen auto/figuur scherp houden (veeg en TAA): main/gameLoop zet de focus alleen als dit waar is. */
+    get wantsFocus() { return blurOn || !!cfg?.taa; },
+    /** dev: CAS-sterkte bij TAA (vermenigvuldiger op POST_TUNING.sharp). */
+    taaSharp: 1,
+    /** dev: geen verschuiving (A/B, metingen: de geschiedenis werkt dan als gewone vervaging). */
+    taaFreeze: false,
+    /** Geschiedenis weg (bv. na een harde scènewissel). */
+    taaReset() { taaHave = false; taaAge = 0; },
+    dispose() { disposeAll(); for (const m of [mAo, mBlur, mDown, mGrade, mFinal, mDownEye, mTaa]) m?.dispose(); quad.geometry.dispose(); },
   };
   return api;
 }
