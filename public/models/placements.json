@@ -18314,6 +18314,26 @@
      "breedte": 53.531
     }
    ]
+  },
+  {
+   "naam": "zuiderkuipen-19",
+   "glb": "zuiderkuipen-19.glb",
+   "bron": "docs/panden/zuiderkuipen-19.md",
+   "bag": [
+    "0014100010948918"
+   ],
+   "delen": [
+    {
+     "knoop": "zk19-voor",
+     "bag": "0014100010948918",
+     "anker": [
+      -384.0588398759934,
+      459.35033431658456
+     ],
+     "richting": 310.54,
+     "breedte": 10
+    }
+   ]
   }
  ]
 }
