@@ -10,7 +10,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 ## Inbox (meldtoets F8, nog indelen)
 
 ## Lopend
-- [ ] **[G]** Bakken hervat (29-12, zonder Street View): glel12 (Grote Leliestraat plak 1/2), laan-ganz (De Laan 1, Ganzevoortsingel 2); reitem12 geland; daarna verder in triage2-volgorde.
+- [ ] **[G]** Bakken hervat (29-12, zonder Street View): glel12 (Grote Leliestraat plak 1/2), ws8-schuit (Westersingel 8, Schuitendiep 1); reitem12 en laan-ganz geland; daarna verder in triage2-volgorde.
 - [ ] **[G]** Street View: workflow geland (`npm run streetview`); wacht op sleutel `GOOGLE_MAPS_KEY` in `.env.local` van de gebruiker; dan triage 91 plakken (`--triage --plakken-uit triage2.md`) en bakagents. Camerahoogte 2,5 m en GPS-afwijking bij eerste beelden controleren.
 - [ ] **[G]** Nieuwe werkwijze panden: **breedte-eerst in lagen** i.p.v. één plak perfect. Laag 1 = snelle verbetering voor álle panden binnen de Diepenring (generator: 3D BAG-daken, bouwjaarstijl, kleur/materiaal, puien uit OSM, geveldiepte) (agent `laag1`, eerst in de wachtrij); laag 2 = snelle bake per straat met één fotoronde; laag 3 = volledig Leuven-proces alleen voor iconen/zichtpanden. Plak-bakken pauzeert tot laag 1 er is.
 - [ ] Vismarkt 34-40 (rest): raamassen zijgevel 40 buiten het hoekvak geschat (Mapillary vanaf de Haddingestraat zelf ontbreekt, nieuwe foto zoeken), dakkappel(len) van de zijgevel en het lagere achterstuk niet; Basarz-/Slijterij-vlag zonder fles-logo; Bloemenatelier In de Roos (OSM Vismarkt 40) niet geplaatst. GLB-overlap 80,8 → 89,8 m² na zijgevel vm40-zij (niet zichtbaar, oorzaak niet gevonden).
@@ -24,6 +24,7 @@ over een paar bestanden (Sonnet) · **Zwaar** = nieuw systeem, rendering-archite
 
 
 ## Licht
+- [ ] De Laan / Ganzevoortsingel (29-12, laan-ganz): alleen Ganzevoortsingel 4, 6/6a en De Laan 9-11 gebakken; Ganzevoortsingel 2a, 8/8a, 10, 17/17a en De Laan 1, 2a-d, 13, 16-26, Turftorenstraat 27 geen bruikbare foto (Mapillary-poses Turftorenstraat ±14° af); De Laan 9-11 raamassen geschat (frontale foto nodig); Commons-selfie `Herman van der Veer.jpg` (38323090) en `Hoge der A 26` (≠ De Laan 26) uit prioriteit/triage filteren.
 - [ ] Reitemakersrijge (29-12, reitem12): 24-30 gebakken; baksteen #876d54 eigenlijk geschat (dashcam-belichting wisselt), oogt lichter/oranjer; 17 en 22/23 geen foto; PTT-telefooncentrale (13, Commons 31368564) en Academie van Bouwkunst (Zuiderkuipen 19, Commons 34069047) nog bakken.
 - [ ] Kerkstraat Hoogkerk (28-12, hk-kerk 1/2): dakruiter kerk lager/breder dan foto; kk-zuid 1 m vóór echte muur, deur te hoog; kerk-oostgevel en noordgevel schip-west geen foto (Street View); baksteen kerk-west te oranje (avondzon); Hoendiep 206 oogt roze; één dakkleur voor alle schilddaken; De Brug zonder dakkapel; huizen 1915 hoogtes geschat; generieke BAG-schil kerk-noord.
 - [ ] Lage der A / Vismarkt 2 (28-12): lda34a-zuidgevel niet bevestigd in controleshot (generatorpanden ervoor?) → controleren; 34a-baksteen geschat (flare); baksteen oogt oranjer dan foto. Vismarkt 15-17/15a (noordwand) geen foto (marktkramen), BAG-hoogte 6,2 m klopt niet.
