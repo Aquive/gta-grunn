@@ -18,8 +18,8 @@ const SPEK = ['#e8e2d2', '#ddd5c3', '#e6dfcc'];
 
 export function layout(p, h) {
   const geel = h.chance(p, 'geel', 0.2);
-  const spek = h.chance(p, 'spek', 0.65);
-  const erker = p.use === 'wonen' && p.W >= 5.5 && p.W <= 10 && h.chance(p, 'erker', 0.22);
+  const spek = !p.neutraal && h.chance(p, 'spek', 0.65); // neutraal (geschat jaar, lib/gevelJaar.js): kale rode gevel
+  const erker = !p.neutraal && p.use === 'wonen' && p.W >= 5.5 && p.W <= 10 && h.chance(p, 'erker', 0.22);
   return {
     atlas: 'S04', top: 'lijst',
     materiaal: 'baksteen', kleur: geel ? h.pick(p, 'geel', GEEL) : h.pick(p, 'rood', ROOD),

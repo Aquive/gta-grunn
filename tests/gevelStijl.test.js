@@ -2,11 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { stijlMode, plotOf, kiesStijl, stijlSpec, built, H, STIJLEN, STIJL_BY_ID, BAG_ONBEKEND_OUD } from '../src/lib/gevelStijl.js';
 import {
   makeFront, sills, cornice, speklagen, panelen, pui, boxesToWorld, bucketInstances, nearCells, dressDepth, atlasColor, lin,
-  spekBands, floorFrames, INST, DRESS_FADE, DRESS_FAR, recordStijlFront,
+  spekBands, floorFrames, INST, DRESS_FADE, DRESS_FAR, recordStijlFront, achtergang,
 } from '../src/lib/stijlDress.js';
 import { windowRects } from '../src/lib/facade3d.js';
 import { layoutPlane } from '../src/lib/facadeLayout.js';
 import { fcWithSpec } from '../src/lib/streetRef.js';
+import { createFootprintIndex } from '../src/lib/facadeLayout.js';
 
 const pand = (o = {}) => ({ id: '0014100010000001', bouwjaar: 1890, height: 10, use: 'wonen', fc: [1, 3, 0, 0, 0, 3, 1], ...o });
 const plot = (o = {}, ctx = {}) => plotOf(pand(o), { frontage: 7, street: 'Teststraat', ...ctx });
@@ -67,6 +68,31 @@ describe('stijlSpec', () => {
     expect(stijlSpec(plot({ bouwjaar: 1960, use: 'winkel' }), STIJL_BY_ID.grn_wederopbouw).pui).toBe('modern');
     expect(stijlSpec(plot({ bouwjaar: 1960, use: 'horeca' }), STIJL_BY_ID.grn_wederopbouw).pui).toBe('horeca');
     expect(stijlSpec(plot({ bouwjaar: 1960, use: 'kantoor' }, { shopStreet: true, ring: 'in' }), STIJL_BY_ID.grn_wederopbouw).pui).toBeUndefined();
+  });
+  it('winkelplint alleen bij een zaak: woonpand in een winkelstraat niet, OSM-winkel in de footprint wel', () => {
+    for (let i = 0; i < 40; i++) { // vroeger 55 % kans per woonpand in een winkelstraat binnen de ring
+      const p = plotOf(pand({ id: `w${i}`, bouwjaar: 1885, use: 'wonen' }), { frontage: 7, shopStreet: true, ring: 'in' });
+      expect(stijlSpec(p, STIJL_BY_ID.grn_neorenaissance).gsPlint).toBeUndefined();
+    }
+    expect(stijlSpec(plot({ bouwjaar: 1885, use: 'wonen' }, { shop: 'winkel' }), STIJL_BY_ID.grn_neorenaissance).pui).toBe('etalage');
+    expect(stijlSpec(plot({ bouwjaar: 1885, use: 'wonen' }, { shop: 'horeca' }), STIJL_BY_ID.grn_neorenaissance).pui).toBe('horeca');
+  });
+  it('generatorwinkelpui zonder zaak wordt een woonbegane grond', () => {
+    const s = stijlSpec(plot({ bouwjaar: 1885, use: 'wonen', fc: [1, 3, 1, 0, 0, 3, 1] }), STIJL_BY_ID.grn_neorenaissance);
+    expect(s.pui).toBe('woon');
+    expect(fcWithSpec([1, 3, 1, 0, 0, 3, 1], s)[2]).toBe(0);
+    expect(stijlSpec(plot({ bouwjaar: 1885, use: 'wonen' }), STIJL_BY_ID.grn_neorenaissance).pui).toBeUndefined(); // G01 blijft
+  });
+  it('neutraal (geschat jaar): geen speklagen, erker of klokgevel', () => {
+    for (let i = 0; i < 30; i++) {
+      const p = plotOf(pand({ id: `n${i}`, bouwjaar: 1979, height: 7 }), { frontage: 6, jaar: { year: 1906, old: false, neutraal: true, bron: 'buurt' } });
+      expect(p.year).toBe(1906);
+      const st = kiesStijl(p);
+      expect(st.meta.id).toBe('grn_neorenaissance');
+      const L = st.layout(p, H);
+      expect(L.band).toBeNull();
+      expect(L.erker).toBeNull();
+    }
   });
   it('bouwblok (Amsterdamse School) deelt kleur en kozijn', () => {
     const a = stijlSpec(plotOf(pand({ id: 'a1', bouwjaar: 1928 }), { frontage: 6, blok: 'blok7' }), STIJL_BY_ID.grn_amsterdamse_school);
@@ -154,11 +180,23 @@ describe('dress', () => {
     expect(dressDepth(DRESS_FAR + 5)).toBe(0);
     expect(dressDepth((DRESS_FADE + DRESS_FAR) / 2)).toBeCloseTo(0.5);
   });
-  it('recordStijlFront: langste straatvlak wint', () => {
+  it('recordStijlFront: elke straatzijde één keer (hoekpanden), kleine stukjes niet', () => {
     const b = {};
     recordStijlFront(b, plane, { nBays: 3 }, 'S04', 0);
-    recordStijlFront(b, { ...plane, len: 4 }, { nBays: 1 }, 'S04', 0);
-    expect(b.stF.L.nBays).toBe(3);
+    recordStijlFront(b, plane, { nBays: 3 }, 'S04', 0); // zelfde vlak opnieuw
+    recordStijlFront(b, { ...plane, nx: 1, nz: 0, dx: 0, dz: -1, u0: 3, d: 9, len: 4 }, { nBays: 1 }, 'S04', 0); // zijgevel
+    recordStijlFront(b, { ...plane, nx: 0.7, nz: 0.7, u0: 1, d: 2, len: 1.2 }, { nBays: 0 }, 'S04', 0); // afgeschuinde hoek
+    expect(b.stF.length).toBe(2);
+    expect(b.stF.map((r) => r.L.nBays)).toEqual([3, 1]);
+  });
+  it('achtergang: buurpand binnen 4 m vóór het vlak, een straat niet', () => {
+    const sq = (x0, z0, x1, z1, id) => ({ id, footprint: [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]] });
+    const self = sq(0, 0, 6, 10, 'a');
+    const steeg = createFootprintIndex([self, sq(-2, 12.3, 8, 20, 'b')]); // 2,3 m erachter (Boterdiep)
+    const straat = createFootprintIndex([self, sq(-2, 19, 8, 28, 'c')]); // 9 m: straat
+    expect(achtergang(steeg, self, [3, 10], [0, 1])).toBe(true);
+    expect(achtergang(straat, self, [3, 10], [0, 1])).toBe(false);
+    expect(achtergang(null, self, [3, 10], [0, 1])).toBe(false);
   });
   it('elke stijl kleedt een gevel zonder fouten en binnen de muur', () => {
     for (const s of STIJLEN) {

@@ -40,9 +40,11 @@ function dressMaterial() {
   float sdT = clamp((distance(sdC.xz, cameraPosition.xz) - ${DRESS_FADE.toFixed(1)}) / ${(DRESS_FAR - DRESS_FADE).toFixed(1)}, 0.0, 1.0);
   float sdZ = max(length(instanceMatrix[2].xyz), 1e-4);
   transformed.z *= clamp(max(1.0 - sdT * sdT * (3.0 - 2.0 * sdT), ${DRESS_MIN_DEPTH.toFixed(3)} / sdZ), 0.0, 1.0);
+  // voorbij DRESS_FAR schildert de gevelshader hetzelfde vlak: doos weg (nul-oppervlak, geen fragmenten)
+  if (sdT >= 1.0) transformed = vec3(0.0);
 }`);
   };
-  m.customProgramCacheKey = () => 'gevelstijl-dress-v1';
+  m.customProgramCacheKey = () => 'gevelstijl-dress-v2';
   registerLitMaterial(m);
   return m;
 }
@@ -58,9 +60,9 @@ export function buildStijlDress(city) {
   const DBG = typeof location !== 'undefined' && /[?&]stijldbg=1/.test(location.search) ? (globalThis.__stijlDbg = []) : null; // alleen onderzoek
   // ?stijldress=0: alleen de shaderlaag (Volta 'shader'-blik: de verre versie moet er alleen ook goed uitzien)
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('stijldress') === '0') return { mesh: null, stats };
-  for (const b of city.buildings ?? []) {
-    const rec = b.stF, gs = b.sr?.gs;
-    if (!rec || !gs || b.pand3d || b.landmark) continue;
+  for (const b of city.buildings ?? []) for (const rec of b.stF ?? []) { // elke straatzijde (hoekpanden: ook de zijgevel)
+    const gs = b.sr?.gs;
+    if (!gs || b.pand3d || b.landmark) continue;
     const st = STIJL_BY_ID[gs];
     if (!st?.dress) continue;
     const id = String(b.id);
