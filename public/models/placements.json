@@ -17952,6 +17952,57 @@
      "breedte": 5.277
     }
    ]
+  },
+  {
+   "naam": "ganzevoortsingel-2",
+   "glb": "ganzevoortsingel-2.glb",
+   "bron": "docs/panden/ganzevoortsingel-2.md",
+   "bag": [
+    "0014100010937300",
+    "0014100010927687"
+   ],
+   "delen": [
+    {
+     "knoop": "gz4-voor",
+     "bag": "0014100010937300",
+     "anker": [
+      -322.3500014347408,
+      599.1909122212527
+     ],
+     "richting": 24.62,
+     "breedte": 5.28
+    },
+    {
+     "knoop": "gz6-voor",
+     "bag": "0014100010927687",
+     "anker": [
+      -326.8813382084771,
+      596.601584765484
+     ],
+     "richting": 34.9,
+     "breedte": 5.243
+    }
+   ]
+  },
+  {
+   "naam": "de-laan-1",
+   "glb": "de-laan-1.glb",
+   "bron": "docs/panden/de-laan-1.md",
+   "bag": [
+    "0014100010958867"
+   ],
+   "delen": [
+    {
+     "knoop": "laan9-voor",
+     "bag": "0014100010958867",
+     "anker": [
+      -410.7692019837118,
+      121.79803614359177
+     ],
+     "richting": 215.22,
+     "breedte": 12.485
+    }
+   ]
   }
  ]
 }
