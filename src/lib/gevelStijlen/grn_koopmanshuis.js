@@ -20,7 +20,7 @@ export function layout(p, h) {
   const stuc = p.monumentMat === 'pleister' || h.chance(p, 'stuc', 0.55);
   const smal = p.W <= 7.5 && p.H <= 13;
   // klokgevel alleen als het register een topgevel noemt of (smal) met 30 % kans; anders lijstgevel
-  const top = p.monumentType === 'klokgevel' || p.monumentType === 'halsgevel' ? 'klok' : smal && h.chance(p, 'klok', 0.3) ? 'klok' : 'lijst';
+  const top = p.monumentType === 'klokgevel' || p.monumentType === 'halsgevel' ? 'klok' : smal && !p.neutraal && h.chance(p, 'klok', 0.3) ? 'klok' : 'lijst';
   return {
     atlas: 'S03', top,
     materiaal: stuc ? 'pleister' : 'baksteen',

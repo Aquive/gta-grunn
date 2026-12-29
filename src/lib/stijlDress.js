@@ -12,12 +12,13 @@
  */
 import { windowRects } from './facade3d.js';
 import { bayTarget, floorHeight } from './facadeClass.js';
-import { CORNICE_HEIGHT, GROUND_HEIGHT } from './facadeLayout.js';
+import { CORNICE_HEIGHT, GROUND_HEIGHT, insideOther } from './facadeLayout.js';
 
 /** Afstand (m, xz camera ↔ doosmidden) waarboven de dress plat wordt (`DRESS_FADE` = begin, `DRESS_FAR` = plat). */
 export const DRESS_FADE = 45, DRESS_FAR = 60;
-/** Straal (m) waarbinnen dozen in de instancebuffer staan; opnieuw kiezen na `DRESS_STEP` m lopen. */
-export const DRESS_RADIUS = 72, DRESS_STEP = 8, DRESS_CELL = 32;
+/** Straal (m) waarbinnen dozen in de instancebuffer staan (DRESS_FAR + DRESS_STEP: verder is de dress plat en weg);
+ * opnieuw kiezen na `DRESS_STEP` m lopen. */
+export const DRESS_STEP = 8, DRESS_RADIUS = DRESS_FAR + DRESS_STEP, DRESS_CELL = 32;
 /** Kleinste diepte (m) als de dress plat is: net vóór de muur, geen z-fighting. */
 export const DRESS_MIN_DEPTH = 0.012;
 /** Bandcodes voor de gevelshader (aStijl.a): 1 speklagen (S04), 2 borstweringpanelen (S07), 3 gemetselde banden. */
@@ -186,13 +187,15 @@ export function cornice(f, { scale = 1 } = {}) {
       f.box(x - 0.11 * sx, x + 0.11 * sx, bot + 0.12, f.eave - 0.24, 0.2 * scale, cons);
     }
   } else if (style === 'S04') {
+    // zelfde vlakken als de atlascel (CORNICE.S04 in facadegen.js): fries 0…0,55 H met klossen, bakgoot 0,55 H…goot.
+    // Ondiep (goot 12 cm, klossen 4 cm): dichtbij reliëf, maar het beeld blijft dat van de verre atlas (geen verspringing)
     const low = f.paint('#e9e2d0'), goot = f.paint(WHITE), kl = lin('#9c6b4e');
-    f.box(0, f.W, bot, bot + 0.55 * H, 0.04 * scale, low);
-    f.box(-0.05, f.W + 0.05, bot + 0.55 * H, f.eave, 0.32 * scale, goot);
+    f.box(0, f.W, bot, bot + 0.55 * H, 0.015, low);
+    f.box(-0.02, f.W + 0.02, bot + 0.55 * H, f.eave, 0.12 * scale, goot);
     for (let k = 0; k < L.nBays; k++) for (let c = 0.15; c < bayTarget(style); c += 0.5) {
       const x = edges[k] + c * sx;
       if (x < 0.05 || x + 0.22 * sx > f.W - 0.05) continue;
-      f.box(x, x + 0.22 * sx, bot + 0.18 * H, bot + 0.36 * H, 0.22 * scale, kl);
+      f.box(x, x + 0.22 * sx, bot + 0.18 * H, bot + 0.36 * H, 0.04 * scale, kl, 0.015);
     }
   } else if (style === 'S06') {
     f.box(-0.05, f.W + 0.05, bot + 0.6 * H, f.eave, 0.35 * scale, lin('#5c4b3e'));
@@ -331,14 +334,32 @@ export function dressDepth(d) {
   return 1 - t * t * (3 - 2 * t);
 }
 
-/** facadegen-aanhaakpunt: langste straatvlak van een stijlpand vastleggen (b.stF), zoals recordFront voor gevel3d. */
+/** Een straatgevel met een buurpand binnen `ACHTERGANG` m ervoor ligt aan een achtergang/steeg: geen dress. */
+export const ACHTERGANG = 4;
+/** Kortste straatvlak (m) dat dress krijgt (kortere stukjes: afgeschuinde hoeken, knikjes). */
+export const DRESS_MIN_LEN = 2;
+
+/** Ligt het vlak (midden `mid`, buitennormaal `n`) aan een achtergang: een ander pand binnen `max` m ervoor? */
+export function achtergang(fpIndex, self, mid, n, max = ACHTERGANG) {
+  if (!fpIndex) return false;
+  for (const d of [1.5, 2.5, max - 0.5]) if (insideOther(fpIndex, self, [mid[0] + n[0] * d, mid[1] + n[1] * d])) return true;
+  return false;
+}
+
+/**
+ * facadegen-aanhaakpunt: een straatvlak van een stijlpand vastleggen (b.stF = lijst), zoals recordFront voor gevel3d.
+ * Hoekpanden krijgen zo dress op elke straatzijde; hetzelfde vlak twee keer telt één keer.
+ */
 export function recordStijlFront(b, pl, L, style, gType) {
-  const prev = b.stF;
-  if (prev && prev.plane.len >= pl.len) return prev;
-  b.stF = {
+  if (!(pl.len >= DRESS_MIN_LEN)) return null;
+  const list = Array.isArray(b.stF) ? b.stF : (b.stF = []);
+  const same = list.find((r) => Math.abs(r.plane.u0 - pl.u0) < 1e-3 && Math.abs(r.plane.d - pl.d) < 1e-3 && r.plane.nx * pl.nx + r.plane.nz * pl.nz > 0.999);
+  if (same) return same;
+  const rec = {
     plane: { dx: pl.dx, dz: pl.dz, nx: pl.nx, nz: pl.nz, d: pl.d, u0: pl.u0, len: pl.len, eave: pl.eave, top: pl.top, mid: [...pl.mid] },
     L: { nBays: L.nBays, bayW: L.bayW, gH: L.gH, fH: L.fH, floors: L.floors, cornH: L.cornH, doorBay: L.doorBay, shift: L.shift },
     style, gType,
   };
-  return b.stF;
+  list.push(rec);
+  return rec;
 }
