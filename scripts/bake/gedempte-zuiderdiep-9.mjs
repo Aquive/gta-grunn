@@ -91,8 +91,8 @@ const hoek31 = (knoop, g, cols) => huis(k, {
 hoek31('gz31-voor', g31, [1.2, 3.6, 6.0, 8.4, 10.8]);
 hoek31('gz31-herestraat', g31h, [1.4, 4.2, 7.0]);
 
-// ── Gedempte Zuiderdiep 37 (BAG 0014100010923302, 6,59 m, BAG h 11,75; 1890): donkere baksteen met Griekse-meanderfriezen tussen de lagen, witte kozijnen, beneden wit beplakte winkelruiten (H&M Home-bord).
-//    Kleur gemeten: Mapillary 322503092605804 (2020-05-05, avondschaduw), vak 1655,230,55,200 --schaduw (met wb op wit kozijn 1722,260,10,150: #7e6b67) → #7e6a62; frieze/band geschat #a89477.
+// ── Gedempte Zuiderdiep 37 (BAG 0014100010923302, 6,59 m, BAG h 11,75; 1890): donkere baksteen met witte steenbanden en witte kozijnen, beneden wit beplakte winkelruiten; het H&M HOME-bord hangt aan de rechterkant (hoek met de pijler van BAG 953158). De Griekse-meanderbanden horen bij het buurpand BAG 953158 (gedempte-zuiderdiep-16), NIET hier (Mapillary 322503092605804 + 488522842576906).
+//    Kleur gemeten: Mapillary 322503092605804 (2020-05-05, avondschaduw), vak 1655,230,55,200 --schaduw (met wb op wit kozijn 1722,260,10,150: #7e6b67) → #7e6a62; witte banden geschat #e9e6dc.
 //    Schuin gezien (±18°); aantal assen en lagen uit de foto. ──
 const g37 = gevel('0014100010923302', [95, 479.5], [101.1, 477]);
 const B37 = '8e726a'; // herijkt 2026-12-26 met --wit 1722,260,10,150 (oud #7e6a62)
@@ -104,7 +104,7 @@ huis(k, {
   ],
   roof: { y0: 10.8, y1: 11.7, diep: 6, col: '4c4f55', uit: 0.2 },
   extra: (c) => {
-    k.mat('natuursteen'); for (const y of [3.85, 7.15, 10.25]) k.block(c.L - 0.02, y, 0, c.R + 0.02, y + 0.35, WALL + 0.07, 'a89477'); // meanderbanden
+    k.mat('natuursteen'); for (const y of [3.85, 7.15, 10.25]) k.block(c.L - 0.02, y, 0, c.R + 0.02, y + 0.2, WALL + 0.07, 'e9e6dc'); // smalle witte steenbanden (geen meander: die zit op 953158)
     k.mat('schrijnwerk').block(c.L + 0.1, 0.1, WALL, c.R - 0.1, 3.7, WALL + 0.05, 'efeee9'); // witte panelen
     winkel(c, 1.7, 2.4, 3.5, 'efeee9', { cols: 1, glass: 'e3e1da' }); winkel(c, 4.8, 1.8, 3.5, 'efeee9', { cols: 1, glass: 'e3e1da' });
     merkBord(k, 'H&M HOME', { x: c.s(5.75), y: 4.15, z: WALL + 0.03, w: 1.0, h: 0.45, tekst: 'H&M HOME', bord: true, bg: '15161a', fg: 'f4f4f4', font: 'archivo', frac: 0.45, bordDiepte: 0.1, pad: 0.1 });

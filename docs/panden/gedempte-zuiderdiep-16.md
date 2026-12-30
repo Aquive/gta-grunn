@@ -24,7 +24,7 @@ Script `scripts/bake/gedempte-zuiderdiep-16.mjs` → `public/models/gedempte-zui
 | kozijn `e9e2c8`, meanderband `a98b73`, beplakt glas `d9dadc` | – | – | – | – | geschat |
 
 ## Open punt
-In gz37 (`gedempte-zuiderdiep-9`) zijn de meanderbanden en het H&M HOME-bord op het 6,6 m brede BAG 923302 gezet; de overlay van Mapillary 488522842576906 op de BAG-hoeken suggereert dat de meandergevel (rechts van de bordpijler) bij BAG 953158 hoort. Niet aangepast (buurpand); nakijken in het spel.
+Opgelost (fix hm-dubbel): gz37 had ten onrechte ook meanderbanden; die zijn eraf (nu smalle witte steenbanden). De meandergevel staat alleen op BAG 953158; het H&M HOME-bord blijft op de rechterrand van gz37 (aan de pijler, zoals op Mapillary 322503092605804).
 
 ## Bronnen (alleen kijkmateriaal, niet in git)
 Mapillary (CC BY-SA 4.0): 488522842576906 (2020-05-05), 912113339569179 (2020-06-26), 322503092605804 (2020-05-05). Geen Street View.
