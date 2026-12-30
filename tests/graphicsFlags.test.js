@@ -10,10 +10,11 @@ import { parseBomenParam } from '../src/lib/treeGen.js';
 import { parseAaParam } from '../src/lib/taa.js';
 
 describe('resolveGraphics', () => {
-  it('standaard alles uit en URL ongewijzigd', () => {
+  it('standaard alles aan (zonder URL-vlag, mooi of bewaarde keuze)', () => {
     const r = resolveGraphics('?x=1');
-    expect(Object.values(r.flags).every((v) => v === false)).toBe(true);
-    expect(r.search).toBe('?x=1');
+    expect(Object.values(r.flags).every(Boolean)).toBe(true);
+    expect(new URLSearchParams(r.search).get('x')).toBe('1');
+    expect(r.search).toBe(resolveGraphics('?mooi=1&x=1').search.replace('mooi=1&', ''));
   });
   it('mooi=1 zet alle tien aan; de bestaande lezers zien ze', () => {
     const r = resolveGraphics('?mooi=1&x=5');
@@ -51,7 +52,7 @@ describe('resolveGraphics', () => {
   });
   it('stijl=proef blijft aan en onaangeroerd', () => {
     const r = resolveGraphics('?stijl=proef');
-    expect(r.flags.stijl).toBe(true); expect(r.search).toBe('?stijl=proef');
+    expect(r.flags.stijl).toBe(true); expect(new URLSearchParams(r.search).get('stijl')).toBe('proef');
   });
 });
 

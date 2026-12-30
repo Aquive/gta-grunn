@@ -1,5 +1,5 @@
-// Grafische proeven (tien vlaggen, standaard uit) in één voorinstelling: ?mooi=1 = alle aan, ?mooi=0 = alle uit.
-// Rangorde per onderdeel: eigen URL-vlag (?blur=0 / ?blur=1 …) > ?mooi > bewaarde menukeuze > uit.
+// Grafische proeven (tien vlaggen, sinds 30-12 standaard aan) in één voorinstelling: ?mooi=1 = alle aan, ?mooi=0 = alle uit.
+// Rangorde per onderdeel: eigen URL-vlag (?blur=0 / ?blur=1 …) > ?mooi > bewaarde menukeuze > aan.
 // `resolveGraphics` is puur; src/lib/graphicsBoot.js past de uitkomst vóór alle andere modules op de URL toe, zodat de
 // bestaande lezers (townLight, slijt, groundPbr, waterReflection, shadowLevels, gevelStijl, post, treeModels, beeld, renderSystem/aa) ongewijzigd
 // hun eigen vlag uit location.search lezen.
@@ -36,7 +36,7 @@ export function resolveGraphics(search = '', stored = null) {
     const raw = q.get(o.param);
     if (raw !== null) flags[o.id] = raw === o.on || (o.id === 'stijl' && (raw === 'stad' || raw === 'proef'));
     else if (preset) flags[o.id] = preset === '1';
-    else flags[o.id] = !!stored?.[o.id];
+    else flags[o.id] = stored ? !!stored[o.id] : true;
     if (raw === null && flags[o.id]) q.set(o.param, o.on);
   }
   const s = q.toString();
