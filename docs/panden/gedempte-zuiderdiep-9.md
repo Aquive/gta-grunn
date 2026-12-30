@@ -16,7 +16,7 @@ Geen van de zes BAG-id's was eerder gebakken (gecontroleerd in `placements.json`
 | `gz25a-voor` | 0014100010944513 (25a; 1915; h 9,6) | grijsroze baksteen, crème kozijnen, erker + balkonhek, restaurant beneden | 6,28 m | Mapillary 2880739705472905 (schuin, zon) |
 | `gz74-voor`, `gz74-hoek`, `gz74-herestraat` | 0014100010910757 (Herestraat 74-78; 1972; h 18,53) | warenhuisdoos: lichtgrijze steen, beneden donker glas + overstek, luchtroosters, raamstrook | 27,68 / 11,78 / 27,43 m | Mapillary 2880739705472905 (alleen zuidwestzijde schuin) |
 | `gz31-voor`, `gz31-herestraat` | 0014100010938881 (GZ 31 / Herestraat 83; 1850; h 14,27; gem. monument) | donkere baksteen, zandsteenbanden, hoge witte ramen, beneden winkelruiten (H&M), leisteen kap | 12,11 / 8,45 m | Mapillary 1707017019482263 en 322503092605804 (schuin) |
-| `gz37-voor` | 0014100010923302 (37; 1890; h 11,75) | donkere baksteen met meanderbanden, witte kozijnen, beneden witte panelen met bord H&M HOME | 6,59 m | Mapillary 322503092605804 (schuin) |
+| `gz37-voor` | 0014100010923302 (37; 1890; h 11,75) | donkere baksteen met witte steenbanden, witte kozijnen, beneden witte panelen met bord H&M HOME (meanderbanden: buurpand 953158, plak 16) | 6,59 m | Mapillary 322503092605804 (schuin) |
 | `gz39-voor` | 0014100010958790 (39/39a/41; 1915; h 12,26) | gestreepte (baksteen/witte banden) neorenaissancegevel, boogramen, bordes | 5,92 m | **geschat naar nr. 45**; oblique Mapillary 149534140413583 |
 | `gz45-voor` | 0014100010927664 (45; 1885; rijksmonument; h 13,23) | gestreept herenhuis op bordes, boogramen, boogdeur met rond bovenlicht, witte kroonlijst, topgevel met oculus | 5,74 m | Commons 'Groningen Gedempte Zuiderdiep 45.JPG' (frontaal) |
 
@@ -36,7 +36,7 @@ Opschriften: **H&M HOME** (zwart bord, wit) op 37 zoals op de foto's 2020-05-05;
 | 45 baksteen | Commons 45 (1920×2560, diffuus) | 915,1180,105,42 (alleen baksteenvak, voegen mee) | `--bewolkt` | geen (banden crème) | **#877570** — geschat (bewolkt; steen #5f4943, voeg #eee0d9) |
 | 45 witte banden | idem | 915,1232,105,16 | `--bewolkt` | — | **#dedad4** |
 | 39/41 | geen eigen meting | — | — | — | = nr. 45 (**geschat**) |
-Geschat (niet gemeten): zandsteenbanden van 31 (#b9a98c), meanderbanden van 37 (#a89477), kozijnen (wit/crème), daken (leisteen #4c4f55), luifels, glas en kolommen van nr. 74 (alleen de zuidwestzijde is gezien).
+Geschat (niet gemeten): zandsteenbanden van 31 (#b9a98c), steenbanden van 37 (#e9e6dc), kozijnen (wit/crème), daken (leisteen #4c4f55), luifels, glas en kolommen van nr. 74 (alleen de zuidwestzijde is gezien).
 Opmerking nr. 45: de Commons-baksteen is een gemiddelde inclusief de witte voegen op een scherpe foto; in het spel oogt de gestreepte gevel daardoor lichter/roziger dan de donkerbruine/witte foto's. Niet op het oog bijgesteld; zie rapport.
 
 ## Gezien vs geschat
