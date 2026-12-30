@@ -111,7 +111,7 @@ huis(k, {
     // witte betonrand en ronde kolommen boven de glazen winkelpui; BRANDFIELD-opschrift
     k.mat('natuursteen').block(c.L - 0.03, 3.65, 0, c.R + 0.03, 4.15, WALL + 0.55, 'e9e6e0');
     pui(c, { x0: 0.3, x1: c.W - 0.3, h: 3.4, frame: '3c3a38', glas: '34383a', stijlen: [3.0, 6.0, 9.0], plint: 0.5 });
-    for (const x of [0.2, 4.0, 8.2, 11.8]) k.mat('natuursteen').turned(c.s(x), 0, WALL + 0.55, [[0.16, 0], [0.16, 3.65]], 'e9e6e0');
+    for (const x of [0.2, 4.0, 8.2, 11.8]) k.mat('natuursteen').turned(c.s(x), 0, WALL + 0.55, [[0, 0.16], [3.65, 0.16]], 'e9e6e0');
     merkBord(k, 'BRANDFIELD', { x: c.s(5.2), y: 3.72, z: WALL + 0.56, w: 3.2, h: 0.38, tekst: 'BRANDFIELD', bord: false, fg: '2a2a2a', font: 'archivo', frac: 0.85 });
   },
 });
